@@ -1,0 +1,24 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+out/
+build/
+coverage/
+playwright-report/
+test-results/
+/supabase/.temp/
+/supabase/.branches/
+.DS_Store
+*.tsbuildinfo
+/tmp/hero-regression-final/
+/tmp/hero-regression-results/
+/tmp/hero-test-results/
+/tmp/hero-verification/
+.vercel
+.env*
+
+# Copied from node_modules by scripts/copy-ocr-assets.mjs
+/public/ocr/worker.min.js
+/public/ocr/tesseract-core-*.js

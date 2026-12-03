@@ -1,0 +1,239 @@
+/* Shusthota — tactile, calm journal. Tokens only (prohor-tokens.css). */
+
+.enter {
+  animation: settle-in 320ms var(--pro-ease) both;
+}
+
+/* ── Tactile controls ──────────────────────────────────────────────
+   A raised card with a soft "ledge" underneath so it reads as pressable.
+   Selected state = 2px primary border + tinted fill + check badge
+   (never colour alone). Works for <label> wrapping a native input
+   (:has(:checked)) and for <button aria-pressed>. */
+.tile {
+  position: relative;
+  border: 1.5px solid var(--pro-control-border);
+  background: var(--pro-elevated);
+  color: var(--pro-text);
+  box-shadow: 0 3px 0 var(--pro-surface-2);
+  transition:
+    transform var(--pro-duration-fast) var(--pro-ease),
+    box-shadow var(--pro-duration-fast) var(--pro-ease),
+    background-color var(--pro-duration-fast) var(--pro-ease),
+    border-color var(--pro-duration-fast) var(--pro-ease);
+}
+.tile:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--pro-surface) 35%, var(--pro-elevated));
+  box-shadow: 0 4px 0 var(--pro-surface-2), var(--pro-shadow-1);
+}
+.tile:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--pro-surface-2);
+}
+.tile:has(:checked),
+.tile[aria-pressed="true"] {
+  border: 2px solid var(--pro-primary);
+  background: var(--pro-surface);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pro-primary) 18%, transparent);
+}
+.tile:has(:focus-visible),
+.chip:has(:focus-visible),
+.segmentItem:has(:focus-visible) {
+  outline: 3px solid var(--pro-focus);
+  outline-offset: 2px;
+}
+.tile:has(:disabled),
+.chip:has(:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+}
+
+/* Check badge: hidden until the parent tile is selected. */
+.badge {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--pro-control-border);
+  background: var(--pro-elevated);
+  color: transparent;
+  flex: none;
+  transition: background-color var(--pro-duration-fast) var(--pro-ease);
+}
+.tile:has(:checked) .badge,
+.tile[aria-pressed="true"] .badge,
+.chip:has(:checked) .badge {
+  border-color: var(--pro-primary);
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+}
+.chip:has(:checked) .badge {
+  border-color: var(--pro-on-primary);
+  background: var(--pro-on-primary);
+  color: var(--pro-primary);
+}
+
+/* Pill chip (multi or single select). */
+.chip {
+  border: 1.5px solid var(--pro-control-border);
+  background: var(--pro-elevated);
+  color: var(--pro-text);
+  box-shadow: 0 2px 0 var(--pro-surface-2);
+  transition:
+    transform var(--pro-duration-fast) var(--pro-ease),
+    background-color var(--pro-duration-fast) var(--pro-ease),
+    box-shadow var(--pro-duration-fast) var(--pro-ease);
+}
+.chip:hover { transform: translateY(-1px); background: var(--pro-surface); }
+.chip:active { transform: translateY(1px); box-shadow: none; }
+.chip:has(:checked),
+.chip[aria-pressed="true"] {
+  border-color: var(--pro-primary);
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+  box-shadow: none;
+}
+
+/* Segmented scale (energy). */
+.segment {
+  background: var(--pro-surface);
+  border: 1.5px solid var(--pro-border);
+}
+.segmentItem {
+  color: var(--pro-text);
+  transition: background-color var(--pro-duration-fast) var(--pro-ease), color var(--pro-duration-fast) var(--pro-ease);
+}
+.segmentItem:hover { background: color-mix(in srgb, var(--pro-elevated) 70%, var(--pro-surface)); }
+.segmentItem:has(:checked) {
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+  box-shadow: var(--pro-shadow-3);
+}
+
+/* Calendar day cells. */
+.day {
+  color: var(--pro-text);
+  transition: background-color var(--pro-duration-fast) var(--pro-ease);
+}
+.day:hover { background: var(--pro-surface); }
+.dayHasRecords { background: var(--pro-surface); font-weight: 700; }
+.daySelected,
+.daySelected:hover {
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+  font-weight: 800;
+}
+.dayToday { box-shadow: inset 0 0 0 2px var(--pro-primary); }
+.daySelected.dayToday { box-shadow: inset 0 0 0 2px var(--pro-on-primary); }
+.dot { background: var(--pro-primary); }
+.daySelected .dot { background: var(--pro-accent); }
+
+/* Save / action dock: an inverted band so the main action is unmistakable. */
+.dock {
+  background: var(--pro-text);
+  color: var(--pro-bg);
+}
+.dockPrimary {
+  background: var(--pro-accent);
+  color: var(--pro-on-accent);
+  border: 2px solid var(--pro-accent);
+  transition: transform var(--pro-duration-fast) var(--pro-ease), filter var(--pro-duration-fast) var(--pro-ease);
+}
+.dockPrimary:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-1px); }
+.dockPrimary:active:not(:disabled) { transform: translateY(1px); }
+.dockSecondary {
+  border: 1.5px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+.dockSecondary:hover:not(:disabled) { background: color-mix(in srgb, var(--pro-bg) 12%, transparent); }
+.dock :focus-visible { outline-color: var(--pro-accent); }
+
+/* Mood illustrations */
+.moodCharacter {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--pro-primary);
+  background: var(--pro-surface);
+  transition: transform var(--pro-duration-fast) var(--pro-ease);
+}
+.tile:hover .moodCharacter { transform: rotate(-4deg); }
+.tile:has(:checked) .moodCharacter { background: color-mix(in srgb, var(--pro-accent) 40%, var(--pro-elevated)); }
+.moodSvg { width: 3rem; height: 3rem; overflow: visible; }
+.sunFace { fill: var(--pro-accent); }
+.cloudFace { fill: var(--pro-elevated); }
+.moonFace { fill: var(--pro-surface-2); }
+.heart { fill: var(--pro-accent); stroke: currentColor; stroke-width: 1.5; }
+.tile:has(:checked) .moodSvg { animation: character-greeting 420ms var(--pro-ease) both; }
+
+.supportMoment,
+.pauseMoment,
+.saveConfirmed { animation: settle-in 220ms var(--pro-ease) both; }
+.breathingOrb {
+  display: grid;
+  width: 4.25rem;
+  height: 4.25rem;
+  place-items: center;
+  border: 1px solid var(--pro-border);
+  border-radius: 50%;
+  background: var(--pro-elevated);
+}
+.breathingOrb span {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--pro-accent) 65%, var(--pro-surface));
+  animation: easy-breath 5s ease-in-out infinite alternate;
+}
+
+.journalPaper {
+  background-color: var(--pro-elevated);
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 2.05rem, color-mix(in srgb, var(--pro-border) 30%, transparent) 2.05rem, color-mix(in srgb, var(--pro-border) 30%, transparent) 2.1rem);
+  background-position: 0 0.25rem;
+}
+
+.scrollArea {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pro-border) transparent;
+}
+
+@keyframes settle-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes character-greeting {
+  0% { transform: scale(0.94); }
+  70% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes easy-breath {
+  from { transform: scale(0.88); opacity: 0.78; }
+  to { transform: scale(1.12); opacity: 1; }
+}
+
+/* Windows high contrast: keep selection visible without our colours. */
+@media (forced-colors: active) {
+  .tile:has(:checked), .tile[aria-pressed="true"],
+  .chip:has(:checked), .chip[aria-pressed="true"],
+  .segmentItem:has(:checked), .daySelected { outline: 3px solid Highlight; }
+  .dot { background: CanvasText; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter, .tile, .chip, .segmentItem, .day, .badge, .dockPrimary, .moodCharacter,
+  .tile:has(:checked) .moodSvg, .supportMoment, .pauseMoment, .saveConfirmed,
+  .breathingOrb span { animation: none; transition: none; }
+  .tile:hover, .tile:active, .chip:hover, .chip:active, .dockPrimary:hover, .tile:hover .moodCharacter { transform: none; }
+}
+:global(html[data-motion="reduce"]) :is(.enter, .tile, .chip, .segmentItem, .day, .badge, .dockPrimary, .moodCharacter, .moodSvg, .supportMoment, .pauseMoment, .saveConfirmed, .breathingOrb span) {
+  animation: none;
+  transition: none;
+}
+:global(html[data-motion="reduce"]) :is(.tile, .chip, .dockPrimary, .moodCharacter):is(:hover, :active),
+:global(html[data-motion="reduce"]) .tile:hover .moodCharacter { transform: none; }

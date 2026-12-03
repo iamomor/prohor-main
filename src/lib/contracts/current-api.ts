@@ -1,0 +1,342 @@
+import { z } from "zod";
+import { apiErrorSchema, nonEmptyText } from "./common";
+import { currentUserSchema } from "./platform";
+import { bartaRequestSchema, bartaAnswerSchema, bartaAudioRequestSchema } from "./barta";
+import {
+  careRecipientsSchema, closeSupportRequestRequestSchema, consentGrantSchema, createConsentGrantRequestSchema,
+  createSupportRequestRequestSchema, providerAcknowledgeRequestSchema, providerRequestSchema,
+  providerRequestSummarySchema, providerRespondRequestSchema, revokeConsentResponseSchema,
+  supportRequestEventSummarySchema, supportRequestSchema,
+} from "./bondhon";
+import { bondhonDetailSchema } from "./bondhon-detail";
+import { availableRecordSchema, followUpRequestSchema } from "./coordination";
+import { patchAccessPreferencesSchema, preferencesResponseSchema } from "./adapt";
+import { apiSuccessSchema, currentUserResponseSchema, pageSchema, paginationQuerySchema } from "./transport";
+import { directoryQuerySchema, directoryResponseSchema, nearbyQuerySchema, nearbyResponseSchema, pothErrorSchema } from "./poth-current";
+import { createDiaryEntryRequestSchema, createWellnessEntryRequestSchema } from "./wellness";
+import { shonketProviderQueueSchema, shonketRequestCreateSchema, shonketRequestListSchema, shonketRequestSchema } from "./shonket-requests";
+import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema } from "./health";
+import {
+  activityPreferencesRequestSchema, activityPreferencesResponseSchema, createHabitRequestSchema,
+  combinedHabitEventsResponseSchema, habitEventRequestSchema, habitEventsResponseSchema, habitsResponseSchema,
+  hydrationGetQuerySchema, hydrationRequestSchema, hydrationResponseSchema,
+} from "./shusthota-p1";
+
+// Derived from the existing feature schemas; no second domain validation system.
+export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: true });
+export const starterCareRequestSchema = createSupportRequestRequestSchema.pick({ message: true, method: true });
+export const starterBartaResponseSchema = z.strictObject({ message: nonEmptyText(500), status: z.literal("not_connected") });
+const bartaErrorSchema = z.strictObject({ message: nonEmptyText(500) });
+const transcriptionErrorSchema = z.strictObject({
+  code: z.enum(["server-unconfigured", "server-busy", "server-failed", "too-long", "no-speech"]),
+  message: nonEmptyText(500),
+});
+export const currentBartaRequestSchema = z.union([bartaRequestSchema, starterBartaRequestSchema]);
+export const currentBartaResponseSchema = z.union([bartaAnswerSchema, starterBartaResponseSchema, bartaErrorSchema]);
+export const starterCareResponseSchema = z.strictObject({ message: nonEmptyText(500), status: z.literal("not_sent") });
+export const starterHealthResponseSchema = z.strictObject({ message: nonEmptyText(500) });
+export const legacyIdentityResponseSchema = z.strictObject({ profile: z.strictObject({
+  user_id: currentUserSchema.shape.id, display_name: currentUserSchema.shape.displayName,
+  role: currentUserSchema.shape.role,
+}) });
+export const legacyIdentityErrorSchema = z.strictObject({ code: z.enum(["session-required", "unavailable", "access-denied"]) });
+
+type CurrentRoute = {
+  source: string;
+  status: "Implemented" | "Limited" | "Mock";
+  owners: readonly string[];
+  auth: "confirmed-user" | "mother" | "request-participant" | "provider" | "session-only-stub" | "public-stub" | "public";
+  request: z.ZodType;
+  responses: Readonly<Record<number, z.ZodType>>;
+};
+
+const careErrorResponses = {
+  400: apiErrorSchema, 401: apiErrorSchema, 403: apiErrorSchema,
+  404: apiErrorSchema, 409: apiErrorSchema, 503: apiErrorSchema,
+} as const;
+
+/** Actual exported /api route methods; care uses a simulated queue with separate UI acceptance. */
+export const currentApiContracts = {
+  "GET /api/me": {
+    source: "src/app/api/me/route.ts", status: "Implemented", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: currentUserResponseSchema, 401: apiErrorSchema, 404: apiErrorSchema, 500: apiErrorSchema },
+  },
+  "GET /api/preferences": {
+    source: "src/app/api/preferences/route.ts", status: "Implemented", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: preferencesResponseSchema, 401: apiErrorSchema, 403: apiErrorSchema, 409: apiErrorSchema, 500: apiErrorSchema },
+  },
+  "PATCH /api/preferences": {
+    source: "src/app/api/preferences/route.ts", status: "Implemented", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    request: patchAccessPreferencesSchema,
+    responses: { 200: preferencesResponseSchema, 400: apiErrorSchema, 401: apiErrorSchema, 403: apiErrorSchema, 409: apiErrorSchema, 500: apiErrorSchema },
+  },
+  "GET /api/auth/me": {
+    source: "src/app/api/auth/me/route.ts", status: "Implemented", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: legacyIdentityResponseSchema, 401: legacyIdentityErrorSchema, 503: legacyIdentityErrorSchema },
+  },
+  "GET /api/auth/provider": {
+    source: "src/app/api/auth/provider/route.ts", status: "Implemented", owners: ["Omor", "Samin"], auth: "provider",
+    request: z.undefined(), responses: { 200: legacyIdentityResponseSchema, 401: legacyIdentityErrorSchema, 403: legacyIdentityErrorSchema, 503: legacyIdentityErrorSchema },
+  },
+  "GET /api/health": {
+    source: "src/app/api/health/route.ts", status: "Mock", owners: ["Ifty", "Omor"], auth: "session-only-stub",
+    request: z.undefined(), responses: { 401: starterHealthResponseSchema, 501: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/jibonrekha": {
+    source: "src/app/api/jibonrekha/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.undefined(), responses: {
+      200: z.strictObject({
+        pregnancies: z.array(z.object({ id: z.uuid(), label: z.string() })),
+        babies: z.array(z.object({ id: z.uuid(), label: z.string() })),
+        observations: z.array(z.object({ id: z.uuid(), subject: z.enum(["mother", "baby"]), kind: z.string(), value: z.string() })),
+        conditions: z.array(z.object({ id: z.uuid(), label: z.string() })),
+        symptomNotes: z.array(z.object({ id: z.uuid(), note: z.string() })),
+        visits: z.array(z.object({ id: z.uuid(), subject: z.enum(["mother", "baby"]) })),
+        corrections: z.array(z.object({ id: z.uuid(), old_observation_id: z.uuid(), new_observation_id: z.uuid() })),
+      }),
+      401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema,
+    },
+  },
+  "POST /api/jibonrekha": {
+    source: "src/app/api/jibonrekha/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.discriminatedUnion("type", [
+      z.strictObject({ type: z.literal("pregnancy"), record: createPregnancyRequestSchema }),
+      z.strictObject({ type: z.literal("baby"), record: createBabyRequestSchema }),
+      z.strictObject({ type: z.literal("observation"), record: createObservationRequestSchema }),
+      z.strictObject({ type: z.literal("condition"), record: createMaternalConditionRequestSchema }),
+      z.strictObject({ type: z.literal("symptom_note"), record: createSymptomNoteRequestSchema }),
+      z.strictObject({ type: z.literal("visit"), record: z.strictObject({ subject: z.enum(["mother", "baby"]), parentId: z.uuid().nullable(), occurredAt: z.iso.datetime({ offset: true }), placeNote: z.string().trim().min(1).max(300).nullable(), note: z.string().trim().min(1).max(2000).nullable() }) }),
+      z.strictObject({ type: z.literal("correction"), record: z.strictObject({ subject: z.enum(["mother", "baby"]), observationId: z.uuid(), value: z.string().trim().min(1).max(2000), unit: z.string().trim().max(20).nullable(), reason: z.string().trim().min(1).max(500) }) }),
+    ]),
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/reports/commit": {
+    source: "src/app/api/reports/commit/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.strictObject({ reviewId: z.uuid(), fieldId: z.uuid(), confirmSave: z.literal(true) }),
+    responses: {
+      200: z.strictObject({ saved: z.literal(true), observationId: z.string().uuid() }),
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema,
+      409: starterHealthResponseSchema, 503: starterHealthResponseSchema,
+    },
+  },
+  "POST /api/reports/reviews": {
+    source: "src/app/api/reports/reviews/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.strictObject({
+      reportId: z.uuid(), pregnancyId: z.uuid(), fieldId: z.uuid(), sourceSha256: z.string().regex(/^[0-9a-f]{64}$/),
+      rawLabel: z.string().trim().min(1).max(120), rawValue: z.string().max(40), rawUnit: z.string().max(20),
+      reviewedValue: z.string().max(40), reviewedUnit: z.string().max(20), observedOn: z.iso.date(),
+      decision: z.enum(["verified", "pending", "rejected"]),
+    }),
+    responses: { 201: z.strictObject({ reviewId: z.uuid(), fieldId: z.uuid(), decision: z.enum(["verified", "pending", "rejected"]), savedToAccount: z.literal(false) }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/auth/phone": {
+    source: "src/app/api/auth/phone/route.ts", status: "Limited", owners: ["Omor", "Apurbo"], auth: "public",
+    request: z.union([
+      z.strictObject({ action: z.literal("request"), phone: z.string().regex(/^\+8801[3-9][0-9]{8}$/), assistedBy: z.uuid().optional() }),
+      z.strictObject({ action: z.literal("verify"), phone: z.string().regex(/^\+8801[3-9][0-9]{8}$/), token: z.string().regex(/^[0-9]{6,8}$/) }),
+    ]),
+    responses: { 200: z.strictObject({ code: z.literal("phone-verified"), accountId: z.uuid(), onboardingRequired: z.literal(true) }), 202: z.strictObject({ code: z.literal("otp-request-accepted"), delivered: z.literal(false) }), 400: z.strictObject({ code: z.string() }), 403: z.strictObject({ code: z.literal("request-denied") }), 429: z.strictObject({ code: z.literal("rate-limited") }), 501: z.strictObject({ code: z.literal("assisted-registration-unavailable") }), 503: z.strictObject({ code: z.enum(["auth-unconfigured", "otp-unavailable"]) }) },
+  },
+  "GET /api/notifications/preferences": {
+    source: "src/app/api/notifications/preferences/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.undefined(), responses: { 200: z.strictObject({ providerConfigured: z.literal(false), channels: z.array(z.strictObject({ channel: z.enum(["sms", "push"]), optedIn: z.boolean(), updatedAt: z.iso.datetime({ offset: true }).nullable() })) }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "PUT /api/notifications/preferences": {
+    source: "src/app/api/notifications/preferences/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.strictObject({ channel: z.enum(["sms", "push"]), optedIn: z.boolean() }),
+    responses: { 200: z.strictObject({ channel: z.enum(["sms", "push"]), optedIn: z.boolean(), providerConfigured: z.literal(false) }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/poth/access-evidence": {
+    source: "src/app/api/poth/access-evidence/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
+    request: z.strictObject({ facilityId: z.array(z.string().regex(/^(dghs\/|(?:node|way|relation)\/)[A-Za-z0-9_-]{1,80}$/)).min(1).max(20) }),
+    responses: { 200: z.strictObject({ claims: z.array(z.strictObject({ facility_id: z.string(), attribute: z.enum(["wheelchair", "accessibleToilet", "hearingLoop"]), value: z.enum(["reported_available", "reported_limited", "reported_unavailable", "unknown"]), verification_status: z.literal("verified"), verification_source: z.string().nullable(), verified_by: z.uuid().nullable(), verified_on: z.iso.date().nullable(), updated_at: z.iso.datetime({ offset: true }) })), absentClaims: z.literal("unknown") }), 400: pothErrorSchema, 503: pothErrorSchema },
+  },
+  "GET /api/poth/access-evidence/review": {
+    source: "src/app/api/poth/access-evidence/review/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: z.strictObject({ reviewer: z.boolean() }) },
+  },
+  "POST /api/poth/access-evidence/review": {
+    source: "src/app/api/poth/access-evidence/review/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: z.strictObject({ facilityId: z.string().regex(/^(dghs\/|(?:node|way|relation)\/)[A-Za-z0-9_-]{1,80}$/), attribute: z.enum(["wheelchair", "accessibleToilet", "hearingLoop"]), value: z.enum(["reported_available", "reported_limited", "reported_unavailable", "unknown"]), status: z.enum(["verified", "withdrawn"]), source: z.string().trim().max(300) }),
+    responses: { 200: z.strictObject({ code: z.literal("saved") }), 400: z.strictObject({ code: z.literal("invalid-claim") }), 403: z.strictObject({ code: z.literal("access-denied") }), 503: z.strictObject({ code: z.literal("unavailable") }) },
+  },
+  "GET /api/wellness": {
+    source: "src/app/api/wellness/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    request: z.undefined(), responses: {
+      // Mirrors the route's select list exactly (snake_case wire rows, max 100, newest first).
+      200: z.strictObject({ entries: z.array(z.strictObject({
+        id: z.uuid(), occurred_at: z.iso.datetime({ offset: true }), created_at: z.iso.datetime({ offset: true }),
+        mood: createWellnessEntryRequestSchema.shape.mood, energy: createWellnessEntryRequestSchema.shape.energy,
+        activity_note: z.string().nullable(), rest_note: z.string().nullable(),
+      })).max(100) }),
+      401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema,
+    },
+  },
+  "POST /api/wellness": {
+    source: "src/app/api/wellness/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    request: createWellnessEntryRequestSchema,
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/diary": {
+    source: "src/app/api/diary/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    request: z.undefined(), responses: {
+      200: z.strictObject({ entries: z.array(z.strictObject({
+        id: z.uuid(), text: z.string(), privacy: z.literal("owner_only"),
+        occurred_at: z.iso.datetime({ offset: true }), created_at: z.iso.datetime({ offset: true }),
+      })).max(100) }),
+      401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema,
+    },
+  },
+  "POST /api/diary": {
+    source: "src/app/api/diary/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    request: createDiaryEntryRequestSchema,
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/hydration": {
+    source: "src/app/api/hydration/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
+    request: hydrationGetQuerySchema, responses: { 200: hydrationResponseSchema, 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/hydration": {
+    source: "src/app/api/hydration/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: hydrationRequestSchema,
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/wellness-habits": {
+    source: "src/app/api/wellness-habits/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
+    request: z.undefined(), responses: { 200: habitsResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/wellness-habits": {
+    source: "src/app/api/wellness-habits/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: createHabitRequestSchema,
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/wellness-habits/:id/events": {
+    source: "src/app/api/wellness-habits/[id]/events/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
+    request: z.undefined(), responses: { 200: habitEventsResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/wellness-habits/:id/events": {
+    source: "src/app/api/wellness-habits/[id]/events/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: habitEventRequestSchema,
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/wellness-habit-events": {
+    source: "src/app/api/wellness-habit-events/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
+    request: z.undefined(), responses: { 200: combinedHabitEventsResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/wellness/activity-preferences": {
+    source: "src/app/api/wellness/activity-preferences/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
+    request: z.undefined(), responses: { 200: activityPreferencesResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/wellness/activity-preferences": {
+    source: "src/app/api/wellness/activity-preferences/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: activityPreferencesRequestSchema,
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/ai/chat": {
+    source: "src/app/api/ai/chat/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",
+    request: currentBartaRequestSchema,
+    responses: { 200: bartaAnswerSchema, 400: currentBartaResponseSchema, 501: currentBartaResponseSchema, 503: currentBartaResponseSchema },
+  },
+  "POST /api/ai/barta-audio": {
+    source: "src/app/api/ai/barta-audio/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",
+    request: bartaAudioRequestSchema,
+    responses: { 200: z.instanceof(Uint8Array), 400: bartaErrorSchema, 403: bartaErrorSchema, 404: bartaErrorSchema, 429: bartaErrorSchema, 502: bartaErrorSchema, 503: bartaErrorSchema },
+  },
+  "POST /api/ai/transcribe": {
+    source: "src/app/api/ai/transcribe/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",
+    request: z.instanceof(Uint8Array).refine(audio => audio.byteLength > 0 && audio.byteLength <= 3_000_000),
+    responses: {
+      200: z.strictObject({ text: z.string().max(2000), model: z.string() }),
+      400: transcriptionErrorSchema, 413: transcriptionErrorSchema, 415: transcriptionErrorSchema,
+      429: transcriptionErrorSchema, 502: transcriptionErrorSchema, 503: transcriptionErrorSchema,
+    },
+  },
+  "POST /api/tts/cartesia": {
+    source: "src/app/api/tts/cartesia/route.ts", status: "Limited", owners: ["Iftee"], auth: "public",
+    request: z.strictObject({ text: z.string().min(1).max(2500), language: z.enum(["en", "bn"]) }),
+    responses: { 200: z.instanceof(Uint8Array), 400: z.strictObject({ error: z.literal("invalid_request") }), 422: z.strictObject({ error: z.literal("voice_unavailable") }), 502: z.strictObject({ error: z.enum(["voice_unavailable", "provider_failed"]) }), 503: z.strictObject({ error: z.literal("voice_unavailable") }) },
+  },
+  "GET /api/poth/facilities": {
+    source: "src/app/api/poth/facilities/route.ts", status: "Limited", owners: ["Iftee", "Samin", "Omor"], auth: "public",
+    request: directoryQuerySchema, responses: { 200: directoryResponseSchema, 400: pothErrorSchema },
+  },
+  "GET /api/poth/nearby": {
+    source: "src/app/api/poth/nearby/route.ts", status: "Limited", owners: ["Iftee", "Samin", "Omor"], auth: "public",
+    request: nearbyQuerySchema, responses: { 200: nearbyResponseSchema, 400: pothErrorSchema, 429: pothErrorSchema, 503: pothErrorSchema },
+  },
+  "GET /api/care-recipients": {
+    source: "src/app/api/care-recipients/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.undefined(), responses: { 200: apiSuccessSchema(careRecipientsSchema), ...careErrorResponses },
+  },
+  "POST /api/consents": {
+    source: "src/app/api/consents/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: createConsentGrantRequestSchema, responses: { 201: apiSuccessSchema(consentGrantSchema), ...careErrorResponses },
+  },
+  "POST /api/consents/:id/revoke": {
+    source: "src/app/api/consents/[id]/revoke/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.undefined(), responses: { 200: apiSuccessSchema(revokeConsentResponseSchema), ...careErrorResponses },
+  },
+  "POST /api/care-requests": {
+    source: "src/app/api/care-requests/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.union([createSupportRequestRequestSchema, shonketRequestCreateSchema]), responses: { 201: apiSuccessSchema(z.union([supportRequestSchema, shonketRequestSchema])), ...careErrorResponses },
+  },
+  "GET /api/care-records": {
+    source: "src/app/api/care-records/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.undefined(), responses: { 200: apiSuccessSchema(z.array(availableRecordSchema).max(100)), ...careErrorResponses },
+  },
+  "GET /api/care-requests": {
+    source: "src/app/api/care-requests/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.union([paginationQuerySchema, z.strictObject({ workflow: z.literal("shonket"), limit: z.coerce.number().int().min(1).max(50).optional() })]),
+    responses: { 200: apiSuccessSchema(z.union([pageSchema(supportRequestSchema), shonketRequestListSchema])), ...careErrorResponses },
+  },
+  "GET /api/care-requests/:id": {
+    source: "src/app/api/care-requests/[id]/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "request-participant",
+    request: z.undefined(), responses: { 200: apiSuccessSchema(z.union([supportRequestSchema, providerRequestSchema])), ...careErrorResponses },
+  },
+  "GET /api/care-requests/:id/coordination": {
+    source: "src/app/api/care-requests/[id]/coordination/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "request-participant",
+    request: z.undefined(), responses: { 200: apiSuccessSchema(bondhonDetailSchema), ...careErrorResponses },
+  },
+  "POST /api/care-requests/:id/messages": {
+    source: "src/app/api/care-requests/[id]/messages/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "request-participant",
+    request: followUpRequestSchema, responses: { 200: apiSuccessSchema(bondhonDetailSchema), ...careErrorResponses },
+  },
+  "POST /api/care-requests/:id/revoke": {
+    source: "src/app/api/care-requests/[id]/revoke/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.undefined(), responses: { 200: apiSuccessSchema(bondhonDetailSchema), ...careErrorResponses },
+  },
+  "POST /api/care-requests/:id/shonket-revoke": {
+    source: "src/app/api/care-requests/[id]/shonket-revoke/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.undefined(), responses: { 200: apiSuccessSchema(shonketRequestSchema), ...careErrorResponses },
+  },
+  "GET /api/care-requests/:id/events": {
+    source: "src/app/api/care-requests/[id]/events/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "request-participant",
+    request: z.undefined(), responses: { 200: apiSuccessSchema(pageSchema(supportRequestEventSummarySchema)), ...careErrorResponses },
+  },
+  "GET /api/provider/requests": {
+    source: "src/app/api/provider/requests/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "provider",
+    request: z.union([z.undefined(), paginationQuerySchema, z.strictObject({ workflow: z.literal("shonket"), limit: z.coerce.number().int().min(1).max(50).optional() })]),
+    responses: { 200: apiSuccessSchema(z.union([pageSchema(providerRequestSummarySchema), shonketProviderQueueSchema])), ...careErrorResponses },
+  },
+  "POST /api/provider/requests/:id/open": {
+    source: "src/app/api/provider/requests/[id]/open/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "provider",
+    request: z.strictObject({}), responses: { 200: apiSuccessSchema(shonketRequestSchema), ...careErrorResponses },
+  },
+  "POST /api/provider/requests/:id/acknowledge": {
+    source: "src/app/api/provider/requests/[id]/acknowledge/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "provider",
+    request: providerAcknowledgeRequestSchema, responses: { 200: apiSuccessSchema(providerRequestSchema), ...careErrorResponses },
+  },
+  "POST /api/provider/requests/:id/respond": {
+    source: "src/app/api/provider/requests/[id]/respond/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "provider",
+    request: providerRespondRequestSchema, responses: { 200: apiSuccessSchema(providerRequestSchema), ...careErrorResponses },
+  },
+  "POST /api/care-requests/:id/close": {
+    source: "src/app/api/care-requests/[id]/close/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "request-participant",
+    request: closeSupportRequestRequestSchema, responses: { 200: apiSuccessSchema(z.union([supportRequestSchema, providerRequestSchema])), ...careErrorResponses },
+  },
+} as const satisfies Record<string, CurrentRoute>;
+
+export type CurrentApiRoute = keyof typeof currentApiContracts;
+type CurrentOperation<K extends CurrentApiRoute> = {
+  request: z.input<(typeof currentApiContracts)[K]["request"]>;
+  response: z.output<(typeof currentApiContracts)[K]["responses"][keyof (typeof currentApiContracts)[K]["responses"]]>;
+};
+export type CurrentApiOperations = { [K in CurrentApiRoute]: CurrentOperation<K> };
+export type CurrentApiRequest<K extends CurrentApiRoute> = CurrentApiOperations[K]["request"];
+export type CurrentApiResponse<K extends CurrentApiRoute> = CurrentApiOperations[K]["response"];
