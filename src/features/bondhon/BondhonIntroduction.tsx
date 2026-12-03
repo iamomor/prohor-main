@@ -33,7 +33,7 @@ export function BondhonIntroduction() {
         <p className={styles.eyebrow}>{t(words("Your choices", "আপনার বাছাই"))}</p>
         <h2 id="bondhon-choices">{t(words("Share only what helps", "যা কাজে লাগে শুধু তা শেয়ার করুন"))}</h2>
         <ul className={styles.plainList}>
-          <li>{t(words("Choose a named, approved simulated recipient.", "নামসহ অনুমোদিত সিমুলেটেড প্রাপক বাছুন।"))}</li>
+          <li>{t(words("Choose a named, approved demo recipient.", "নামসহ অনুমোদিত ডেমো প্রাপক বাছুন।"))}</li>
           <li>{t(words("Send a message on its own, or select exact record fields.", "শুধু বার্তা পাঠান, অথবা রেকর্ডের নির্দিষ্ট তথ্য বাছুন।"))}</li>
           <li>{t(words("Choose an end time and whether to allow replies.", "শেষ সময় ও উত্তরের অনুমতি বাছুন।"))}</li>
           <li>{t(words("Review everything before sending; stop future access whenever you choose.", "পাঠানোর আগে সব দেখুন; চাইলে ভবিষ্যতের প্রবেশ বন্ধ করুন।"))}</li>
@@ -49,7 +49,7 @@ export function BondhonIntroduction() {
     <details className={`${styles.panel} ${styles.softDetails}`}>
       <summary>{t(words("Helping with the demo?", "ডেমোতে সহায়তা করছেন?"))}</summary>
       <p>{t(words("The mother and provider use separate approved accounts. The provider sees only authorized requests and selected information.", "মা ও সেবাদাতা আলাদা অনুমোদিত অ্যাকাউন্ট ব্যবহার করেন। সেবাদাতা শুধু অনুমোদিত অনুরোধ ও বাছা তথ্য দেখেন।"))}</p>
-      <div className={styles.actions}><Link className="pro-btn pro-btn-secondary" href="/provider/bondhon">{t(words("Open simulated provider queue", "সিমুলেটেড সেবাদাতার তালিকা খুলুন"))}</Link><Link className="pro-btn pro-btn-secondary" href="/poth">{t(words("Find care and prepare a visit", "সেবা খুঁজুন ও সাক্ষাতের প্রস্তুতি নিন"))}</Link></div>
+      <div className={styles.actions}><Link className="pro-btn pro-btn-secondary" href="/provider/bondhon">{t(words("Open demo provider queue", "ডেমো সেবাদাতার তালিকা খুলুন"))}</Link><Link className="pro-btn pro-btn-secondary" href="/poth">{t(words("Find care and prepare a visit", "সেবা খুঁজুন ও সাক্ষাতের প্রস্তুতি নিন"))}</Link></div>
     </details>
   </main>;
 }

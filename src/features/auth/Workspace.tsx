@@ -16,7 +16,7 @@ export function Workspace({ profile, children }: { profile: OwnProfile; children
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-pro-border pb-4">
         <div className="grid gap-1">
           <p className="w-fit rounded-pill border border-pro-border bg-pro-surface px-2.5 py-0.5 text-sm font-semibold text-pro-primary">
-            {t({ en: "Simulated provider portal", bn: "সিমুলেটেড সেবাদাতা পোর্টাল" })}
+            {t({ en: "Demo provider portal (synthetic data)", bn: "ডেমো সেবাদাতা পোর্টাল" })}
           </p>
           <h1 className="pro-editorial text-2xl font-bold text-pro-text sm:text-3xl">
             {t({ en: "Care request queue", bn: "সহায়তা অনুরোধের তালিকা" })}

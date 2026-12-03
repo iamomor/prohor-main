@@ -91,11 +91,11 @@ export function nextStep(status: SupportRequestStatus, access: Access): { meanin
   const byStatus: Record<Exclude<SupportRequestStatus, "closed">, { meaning: Words; next: Words }> = {
     submitted: { meaning: w("Saved on PROHOR. It has not been delivered to the demo queue yet.", "প্রহরে সংরক্ষিত। এখনও ডেমো তালিকায় পৌঁছায়নি।"),
       next: w("Refresh in a moment. If it stays like this, check your connection.", "একটু পরে আবার দেখুন। একই থাকলে সংযোগ দেখুন।") },
-    delivered: { meaning: w("Your request reached the demo queue. A simulated provider has not acknowledged it yet.", "আপনার অনুরোধ ডেমো তালিকায় পৌঁছেছে। সিমুলেটেড সেবাদাতা এখনও গ্রহণের বিষয়টি নিশ্চিত করেননি।"),
+    delivered: { meaning: w("Your request reached the demo queue. A demo provider has not acknowledged it yet.", "আপনার অনুরোধ ডেমো তালিকায় পৌঁছেছে। ডেমো সেবাদাতা এখনও গ্রহণের বিষয়টি নিশ্চিত করেননি।"),
       next: w("Nothing for you to do. Refresh in a moment, or close the request if you no longer need it.", "আপনার কিছু করার নেই। একটু পরে আবার দেখুন, অথবা আর দরকার না হলে বন্ধ করুন।") },
-    acknowledged: { meaning: w("A simulated provider has acknowledged your request.", "একজন সিমুলেটেড সেবাদাতা আপনার অনুরোধ গ্রহণ করেছেন।"),
+    acknowledged: { meaning: w("A demo provider has acknowledged your request.", "একজন ডেমো সেবাদাতা আপনার অনুরোধ গ্রহণ করেছেন।"),
       next: w("A reply may come. Nothing is guaranteed, and nobody watches this live.", "উত্তর আসতে পারে। নিশ্চয়তা নেই, এবং কেউ সরাসরি নজর রাখছেন না।") },
-    responded: { meaning: w("A simulated reply is recorded below.", "একটি সিমুলেটেড উত্তর নিচে লিপিবদ্ধ আছে।"),
+    responded: { meaning: w("A demo reply is recorded below.", "একটি ডেমো উত্তর নিচে লিপিবদ্ধ আছে।"),
       next: w("Read it below. You can follow up on this same purpose, or close the request.", "নিচে পড়ুন। একই উদ্দেশ্যে পরবর্তী বার্তা পাঠাতে বা অনুরোধ বন্ধ করতে পারেন।") },
   };
   return byStatus[status];
@@ -112,15 +112,15 @@ function sentence(action: string, actor: "mother" | "provider", count: number): 
     case "consent.created": return { who: "you", text: w(`You approved sharing (${r.en})`, `আপনি শেয়ারে সম্মত হয়েছেন (${r.bn})`) };
     case "consent.revoked": return { who: "you", text: w(`Sharing stopped (${r.en})`, `শেয়ার বন্ধ হয়েছে (${r.bn})`) };
     case "request.delivered": return { who: "system", text: w("Delivered to the demo queue", "ডেমো তালিকায় পৌঁছেছে") };
-    case "request.acknowledged": return { who: "provider", text: w("A simulated provider acknowledged it", "একজন সিমুলেটেড সেবাদাতা গ্রহণ করেছেন") };
-    case "request.responded": return { who: "provider", text: w("A simulated provider replied", "একজন সিমুলেটেড সেবাদাতা উত্তর দিয়েছেন") };
+    case "request.acknowledged": return { who: "provider", text: w("A demo provider acknowledged it", "একজন ডেমো সেবাদাতা গ্রহণ করেছেন") };
+    case "request.responded": return { who: "provider", text: w("A demo provider replied", "একজন ডেমো সেবাদাতা উত্তর দিয়েছেন") };
     case "request.consent_created": return { who: "you", text: w("You approved sending this request", "আপনি এই অনুরোধ পাঠাতে সম্মত হয়েছেন") };
     case "request.access_denied": return { who: "system", text: w("An access attempt after sharing stopped was blocked", "শেয়ার বন্ধ হওয়ার পর একটি প্রবেশের চেষ্টা আটকানো হয়েছে") };
     case "request.permission_revoked": return { who: "you", text: w("You stopped sharing", "আপনি শেয়ার বন্ধ করেছেন") };
     case "request.closed": return actor === "mother" ? { who: "you", text: w("You closed the request", "আপনি অনুরোধ বন্ধ করেছেন") }
-      : { who: "provider", text: w("A simulated provider closed the request", "একজন সিমুলেটেড সেবাদাতা অনুরোধ বন্ধ করেছেন") };
+      : { who: "provider", text: w("A demo provider closed the request", "একজন ডেমো সেবাদাতা অনুরোধ বন্ধ করেছেন") };
     case "request.follow_up": return actor === "mother" ? { who: "you", text: w("You sent a follow-up message", "আপনি পরবর্তী বার্তা পাঠিয়েছেন") }
-      : { who: "provider", text: w("A simulated provider sent a follow-up", "একজন সিমুলেটেড সেবাদাতা পরবর্তী বার্তা পাঠিয়েছেন") };
+      : { who: "provider", text: w("A demo provider sent a follow-up", "একজন ডেমো সেবাদাতা পরবর্তী বার্তা পাঠিয়েছেন") };
     default: return { who: "system", text: w("Activity recorded", "কাজ লিপিবদ্ধ হয়েছে") }; // never show a raw server string
   }
 }

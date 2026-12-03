@@ -111,7 +111,7 @@ export function AskForHelp() {
         <aside className={styles.helpAside} aria-label="About human help">
           <span className={styles.asideIcon}><HeartHandshakeIcon /></span>
           <p className={styles.eyebrow}>WHO RECEIVES THIS</p>
-          <p>A simulated demo provider, not a real clinician or emergency service. For an emergency, call 999.</p>
+          <p>A demo provider with synthetic data, not a real clinician or emergency service. For an emergency, call 999.</p>
           <Link href="/safety">Return to Shonket</Link>
         </aside>
       </div>

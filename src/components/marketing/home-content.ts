@@ -53,7 +53,7 @@ export const capabilityGroups: CapabilityGroup[] = [
 export const statusLabels = {
   Working: copy("Working", "চলমান"),
   Limited: copy("Limited", "সীমিত"),
-  Simulated: copy("Simulated", "নমুনা"),
+  Simulated: copy("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"),
   Future: copy("Future", "ভবিষ্যৎ"),
 };
 

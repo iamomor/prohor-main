@@ -98,12 +98,12 @@ test('M8 two-account proof: two exact records, reply, real withdrawal and sign-o
     await continueStep(pageA); await continueStep(pageA);
     await pageA.getByRole('radio', { name: '1 hour', exact: true }).check();
     for (const item of chosen) await pageA.locator(`[data-record-key="${item.record.type}/${item.record.id}"]`).getByRole('checkbox').first().check();
-    await pageA.getByRole('checkbox', { name: 'Allow the simulated provider to reply', exact: false }).check();
+    await pageA.getByRole('checkbox', { name: 'Allow the demo provider to reply', exact: false }).check();
     await noOverflow(pageA);
     await pageA.getByRole('button', { name: 'Review information and permissions', exact: true }).click();
     await expect(pageA.getByRole('heading', { name: 'Review your sharing decision' })).toBeFocused();
     await expect(pageA.getByText('Everything else: diary, AI conversations, files, other records, and any note you did not tick.', { exact: true })).toBeVisible();
-    const send = pageA.getByRole('button', { name: 'Approve and send to simulated queue', exact: true });
+    const send = pageA.getByRole('button', { name: 'Approve and send to demo queue', exact: true });
     await expect(send).toBeDisabled();
     await pageA.getByRole('checkbox', { name: 'I approve sharing exactly this information', exact: false }).check();
     const sent = pageA.waitForResponse(response => response.url().endsWith('/api/care-requests') && response.request().method() === 'POST');
@@ -131,11 +131,11 @@ test('M8 two-account proof: two exact records, reply, real withdrawal and sign-o
       expect(shown.fields).toEqual(selected.record.fields);
     }
     expect(projection.grants).toEqual([]); expect(projection.audit).toEqual([]);
-    await pageB.getByRole('button', { name: 'Acknowledge simulated request', exact: true }).click();
+    await pageB.getByRole('button', { name: 'Acknowledge demo request', exact: true }).click();
     await expect(pageB.getByLabel('Follow-up message', { exact: true })).toBeVisible();
     await pageB.screenshot({ path: testInfo.outputPath('05-provider-exact-records.png'), fullPage: true });
     await pageA.getByRole('button', { name: 'Refresh current access', exact: true }).click();
-    await expect(pageA.getByRole('heading', { name: 'Acknowledged by simulated provider', exact: true })).toBeVisible();
+    await expect(pageA.getByRole('heading', { name: 'Acknowledged by demo provider', exact: true })).toBeVisible();
     await expect(pageA.getByText(/A provider account opened this request/).first()).toBeVisible();
     await pageB.getByLabel('Follow-up message', { exact: true }).fill('Please bring your ANC card (demo)');
     await pageB.getByRole('checkbox', { name: 'I reviewed this message.', exact: false }).check();

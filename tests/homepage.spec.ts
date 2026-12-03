@@ -48,9 +48,9 @@ test("exact product counts, seven phones, eight modules and all 24 capabilities"
 test("roadmap totals, filters, shared mapping and ARIA keyboard tabs", async ({ page }) => {
   await page.goto("/");
   const filters = page.getByRole("group", { name: "Filter capabilities by status" });
-  await expect(filters.locator("button")).toHaveText(["All24", "Working0", "Limited1", "Simulated0", "Future23"]);
+  await expect(filters.locator("button")).toHaveText(["All24", "Working0", "Limited1", "Demo data (synthetic)0", "Future23"]);
   await expect(filters.getByRole("button", { name: "Working 0", exact: true })).toHaveAttribute("aria-disabled", "true");
-  await expect(filters.getByRole("button", { name: "Simulated 0", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(filters.getByRole("button", { name: "Demo data (synthetic) 0", exact: true })).toHaveAttribute("aria-disabled", "true");
   await filters.getByRole("button", { name: "Working 0", exact: true }).focus(); await page.keyboard.press("Enter");
   await expect(filters.getByRole("button", { name: "All 24", exact: true })).toHaveAttribute("aria-pressed", "true");
   await filters.getByRole("button", { name: "Future 23", exact: true }).click();

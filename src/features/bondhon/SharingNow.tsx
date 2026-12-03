@@ -60,7 +60,7 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
   }, [account]);
   const { active } = splitSharing(items, now);
   const nodes = ringNodes(active, names, now);
-  const who = (item: SupportRequest) => names[item.recipientUserId] ?? t(words("Your chosen simulated recipient", "আপনার বাছাই করা সিমুলেটেড প্রাপক"));
+  const who = (item: SupportRequest) => names[item.recipientUserId] ?? t(words("Your chosen demo recipient", "আপনার বাছাই করা ডেমো প্রাপক"));
   const count = active.length;
   const peopleRequests = new Map<string, SupportRequest[]>();
   for (const item of active) peopleRequests.set(item.recipientUserId, [...(peopleRequests.get(item.recipientUserId) ?? []), item]);
@@ -111,7 +111,7 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
         <div className={styles.cardHead}>
           <span aria-hidden="true" className={styles.avatar}>{[...person][0]?.toUpperCase()}</span>
           <div><h3>{person}</h3><p className={styles.meta}>{t(words(`${requests.length} ${requests.length === 1 ? "active request" : "active requests"}`, `${digits(requests.length, "bn")}টি কার্যকর অনুরোধ`))}</p></div>
-          <span className={`${styles.chip} ${styles.chipSim}`}>{t(words("Simulated", "সিমুলেটেড"))}</span>
+          <span className={`${styles.chip} ${styles.chipSim}`}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span>
         </div>
         {requests.map(item => {
           const c = item.coordination;

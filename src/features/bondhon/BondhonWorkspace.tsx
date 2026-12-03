@@ -133,13 +133,13 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
     </nav>}
     {!embedded && <header className={styles.pageHeader}>
       <p className={styles.eyebrow}>{t(words("PROHOR / Bondhon", "প্রহর / বন্ধন"))}</p>
-      <h1 ref={heading} tabIndex={-1} className={styles.heading}>{t(provider ? words("Bondhon · Simulated provider queue", "বন্ধন · সিমুলেটেড সেবাদাতার তালিকা") : words("Bondhon · Your sharing decisions", "বন্ধন · শেয়ারের সিদ্ধান্ত আপনার"))}</h1>
+      <h1 ref={heading} tabIndex={-1} className={styles.heading}>{t(provider ? words("Bondhon · Demo provider queue", "বন্ধন · ডেমো সেবাদাতার তালিকা") : words("Bondhon · Your sharing decisions", "বন্ধন · শেয়ারের সিদ্ধান্ত আপনার"))}</h1>
       <p>{t(words("A little support, on your terms. Choose what to share and keep every request in one place.", "আপনার সিদ্ধান্তে একটু সহায়তা। কী শেয়ার করবেন বাছুন, প্রতিটি অনুরোধ এক জায়গায় রাখুন।"))}</p>
     </header>}
 
     {view === "list" && !provider && <BondhonGuide />}
     <aside className={styles.simulationNote}>
-      <p>{t(words("Simulated care coordination · synthetic information only. This is not a staffed medical or emergency service.", "সিমুলেটেড সেবা সমন্বয় · শুধু নমুনা তথ্য। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়।"))}</p>
+      <p>{t(words("Demo data (synthetic) · care coordination with synthetic information only. This is not a staffed medical or emergency service.", "ডেমো সেবা সমন্বয় · শুধু নমুনা তথ্য। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়।"))}</p>
       <Link className="underline inline-flex min-h-12 items-center" href={provider ? "/poth#poth-sos" : "/app/poth#poth-sos"} target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>
 
     </aside>

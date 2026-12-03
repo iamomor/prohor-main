@@ -76,7 +76,7 @@ export function RequestStatus({ requestId }: { requestId?: string }) {
               <div><dt>Request ID</dt><dd className="break-all font-mono text-sm">{request.id}</dd></div>
             </dl>
           </>}
-          <p className="text-sm text-pro-muted">The provider is simulated: a demo account, not a real clinician or emergency service. For an emergency, call 999.</p>
+          <p className="text-sm text-pro-muted">The provider is a demo account with synthetic data, not a real clinician or emergency service. For an emergency, call 999.</p>
           <div className="flex flex-wrap gap-3">
             <button type="button" onClick={() => void load()} className="pro-btn pro-btn-secondary"><RefreshCw size={17} aria-hidden="true" /> Refresh status</button>
             {request && !closed && <button type="button" onClick={() => void close()} aria-disabled={busy} className="pro-btn pro-btn-secondary text-pro-danger">{busy ? "Closing…" : "Close request and stop sharing"}</button>}
