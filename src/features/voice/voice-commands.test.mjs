@@ -1,0 +1,79 @@
+// Run: node --test src/features/voice/voice-commands.test.mjs   (Node 22.13+, no dependencies)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { loadTs } from "./load-ts.mjs";
+
+const { parseVoiceCommand: p } = await loadTs(new URL("./voice-commands.ts", import.meta.url));
+
+// The 22 cases shipped with the Upgrade Kit parser, unchanged.
+const kitCases = [
+  ["Hey Prohor, open Barta", { type: "open", module: "barta" }],
+  ["Hey Prohor, open Sanket", { type: "open", module: "shonket" }],
+  ["হেই প্রহর, সংকেত খোলো", { type: "open", module: "shonket" }],
+  ["প্রহর বার্তা খুলুন", { type: "open", module: "barta" }],
+  ["open jibon rekha", { type: "open", module: "jibonrekha" }],
+  ["poth", { type: "open", module: "poth" }],
+  ["Hey Prohor, write আমি কেমন আছি on Barta", { type: "write", text: "আমি কেমন আছি", module: "barta" }],
+  ["বার্তায় লেখো আমি কেমন আছি", { type: "write", text: "আমি কেমন আছি", module: "barta" }],
+  ["আমি কেমন আছি বার্তায় লিখে দাও", { type: "write", text: "আমি কেমন আছি", module: "barta" }],
+  ["write I feel tired", { type: "write", text: "I feel tired" }],
+  ["write meet me in the garden", { type: "write", text: "meet me in the garden" }],
+  ["Hey Prohor, read aloud", { type: "read_aloud" }],
+  ["পড়ে শোনাও", { type: "read_aloud" }],
+  ["থামো", { type: "stop" }],
+  ["go back", { type: "back" }],
+  ["লেখা বড় করো", { type: "text_size", delta: 1 }],
+  ["what can I say", { type: "help" }],
+  ["Hey Prohor", { type: "help" }],
+  ["জরুরি", { type: "urgent" }],
+  ["write emergency on barta", { type: "urgent" }],
+  ["call 999", { type: "urgent" }],
+  ["what is the weather", { type: "unknown", text: "what is the weather" }],
+];
+
+// PDF 09 additions and the regressions the master prompt asked for.
+const extendedCases = [
+  ["please call 911", { type: "urgent" }],
+  ["call 112", { type: "urgent" }],
+  ["৯৯৯ এ কল করো", { type: "urgent" }],
+  ["call ৯১১", { type: "urgent" }],
+  ["ambulance!", { type: "urgent" }],
+  ["রক্ত যাচ্ছে", { type: "urgent" }],
+  ["don't open barta, it's an emergency", { type: "urgent" }],
+  ["add my blood pressure 112 by 70", { type: "unknown", text: "add my blood pressure 112 by 70" }],
+  ["cancel", { type: "stop" }],
+  ["বাতিল", { type: "stop" }],
+  ["আবার বলো", { type: "repeat" }],
+  ["repeat that.", { type: "repeat" }],
+  ["আস্তে বলো", { type: "slower" }],
+  ["find care in Chattogram", { type: "search_poth", text: "chattogram" }],
+  ["find a hospital near Gazipur", { type: "search_poth", text: "hospital near gazipur" }],
+  ["গাজীপুরে হাসপাতাল", { type: "search_poth", text: "গাজীপুরে হাসপাতাল" }],
+  ["Hey Prohor. Open Barta.", { type: "open", module: "barta" }],
+  ["OPEN BARTA!!!", { type: "open", module: "barta" }],
+  ["don't open barta", { type: "unknown", text: "don't open barta" }],
+  ["বার্তা খুলো না", { type: "unknown", text: "বার্তা খুলো না" }],
+  ['write "open barta" on Barta', { type: "write", text: "open barta", module: "barta" }],
+  ["write “আমার মাথা ব্যথা”", { type: "write", text: "আমার মাথা ব্যথা" }],
+  ["Prohor, bujhi kholo", { type: "open", module: "bujhi" }],
+  ["open my report", { type: "open", module: "bujhi" }],
+  ["বার্তায় যাও", { type: "open", module: "barta" }],
+  ["family", { type: "open", module: "bondhon" }],
+  ["make the text larger", { type: "text_size", delta: 1 }],
+  ["smaller text please", { type: "text_size", delta: -1 }],
+  ["turn on quiet mode", { type: "quiet_mode", on: true }],
+  ["turn off quiet mode", { type: "quiet_mode", on: false }],
+  ["   ", { type: "help" }],
+  ["আমার রিপোর্টটা একটু বুঝিয়ে বলো তো", { type: "unknown", text: "আমার রিপোর্টটা একটু বুঝিয়ে বলো তো" }],
+];
+
+for (const [input, expected] of [...kitCases, ...extendedCases]) {
+  test(`parse ${JSON.stringify(input)}`, () => assert.deepEqual(p(input), expected));
+}
+
+test("dictated words are kept exactly, never rewritten", () => {
+  const action = p("write My BP was 120/80, I think. on barta");
+  assert.equal(action.type, "write");
+  assert.equal(action.text, "My BP was 120/80, I think.");
+  assert.equal(action.module, "barta");
+});

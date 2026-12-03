@@ -3,6 +3,7 @@ import "./globals.css";
 import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
 import { homepagePreferenceBootstrap } from "@/components/marketing/preference-bootstrap";
 import { PreferenceRuntime } from "@/features/adapt/components/PreferenceRuntime";
+import { ProhorVoice } from "@/features/voice/ProhorVoice";
 
 export const metadata: Metadata = {
   title: { default: "PROHOR | Your care, your way", template: "%s | PROHOR" },
@@ -41,7 +42,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body><script dangerouslySetInnerHTML={{ __html: homepagePreferenceBootstrap }} /><PreferenceRuntime />{children}<ModuleCommunication /></body>
+      <body><script dangerouslySetInnerHTML={{ __html: homepagePreferenceBootstrap }} /><PreferenceRuntime />{children}<ModuleCommunication /><ProhorVoice /></body>
     </html>
   );
 }

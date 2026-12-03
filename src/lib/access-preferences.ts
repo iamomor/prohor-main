@@ -25,6 +25,8 @@ export type ProhorAccessPreferences = {
    * null = not chosen on this device, so it never overwrites her account choice (treat as off).
    */
   readAloud: boolean | null;
+  /** Quiet mode (Adapt M-Q): PROHOR never speaks on its own, sounds stay off, motion is calm. */
+  quietMode: boolean;
 };
 
 export const DEFAULT_PROHOR_PREFERENCES: ProhorAccessPreferences = {
@@ -39,6 +41,7 @@ export const DEFAULT_PROHOR_PREFERENCES: ProhorAccessPreferences = {
   language: "bn",
   focusedView: false,
   readAloud: null,
+  quietMode: false,
 };
 
 export const ACCESS_PREFERENCES_KEY = "prohor-access-preferences-v1";
@@ -83,6 +86,7 @@ export function sanitizePreferences(value: unknown): ProhorAccessPreferences {
     language: v.language === "en" ? "en" : "bn",
     focusedView: typeof v.focusedView === "boolean" ? v.focusedView : false,
     readAloud: typeof v.readAloud === "boolean" ? v.readAloud : null,
+    quietMode: typeof v.quietMode === "boolean" ? v.quietMode : false,
   };
 }
 
@@ -158,6 +162,11 @@ export function applyPreferences(preferences: ProhorAccessPreferences): void {
     html.dataset.focused = "true";
   } else {
     delete html.dataset.focused;
+  }
+  if (preferences.quietMode) {
+    html.dataset.quiet = "true";
+  } else {
+    delete html.dataset.quiet;
   }
   // IMPORTANT: Do not flip html.lang until the actual page copy is translated by i18n.
   // Communication choices belong to component interaction, not global automatic text rewrites.

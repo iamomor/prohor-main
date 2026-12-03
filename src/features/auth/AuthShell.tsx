@@ -586,7 +586,7 @@ export function AuthShell({
 
           <nav
             aria-label={t({ en: "Quick navigation", bn: "দ্রুত নেভিগেশন" })}
-            className="fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
+            className="voice-bottom-bar fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
           >
             <ul className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
               {mobileNav.map((item) => {

@@ -1,0 +1,34 @@
+// In-memory handoff from Prohor Voice to a module page: used once, expires after 60 seconds,
+// never written to the URL, storage, logs or analytics. A full reload clears it.
+import type { VoiceHandoff } from "./voice-actions";
+
+const TTL_MS = 60_000;
+let pending: { handoff: VoiceHandoff; at: number } | null = null;
+const listeners = new Set<() => void>();
+
+export function setVoiceHandoff(handoff: VoiceHandoff, now = Date.now()) {
+  pending = { handoff, at: now };
+  listeners.forEach((listener) => listener());
+}
+
+/** Take the handoff if it matches; it is removed whether or not it was still fresh. */
+export function takeVoiceHandoff<T extends VoiceHandoff["type"]>(
+  type: T,
+  match?: (handoff: Extract<VoiceHandoff, { type: T }>) => boolean,
+  now = Date.now(),
+): Extract<VoiceHandoff, { type: T }> | null {
+  if (!pending || pending.handoff.type !== type) return null;
+  const candidate = pending.handoff as Extract<VoiceHandoff, { type: T }>;
+  if (match && !match(candidate)) return null;
+  const fresh = now - pending.at <= TTL_MS;
+  pending = null;
+  return fresh ? candidate : null;
+}
+
+export function clearVoiceHandoff() { pending = null; }
+
+/** For pages that are already open when the handoff arrives (no navigation needed). */
+export function subscribeVoiceHandoff(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}

@@ -164,6 +164,6 @@ export function LifelineExperience() {
         </>}
       </div>
     </div>
-    <nav aria-label="জীবনরেখা প্রধান নেভিগেশন" className="lifeline-chrome fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-pro-border bg-pro-bg pb-[env(safe-area-inset-bottom)] lg:hidden">{nav.map(item => <button key={item.id} type="button" onClick={() => go(item.id)} aria-current={view === item.id ? "page" : undefined} className={`grid min-h-16 justify-items-center gap-1 border-t-2 px-1 py-2 text-sm font-semibold ${view === item.id ? "border-pro-primary bg-pro-surface text-pro-primary" : "border-transparent text-pro-muted"}`}><item.icon className="size-5" aria-hidden="true" />{item.label}</button>)}</nav>
+    <nav aria-label="জীবনরেখা প্রধান নেভিগেশন" className="lifeline-chrome voice-bottom-bar fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-pro-border bg-pro-bg pb-[env(safe-area-inset-bottom)] lg:hidden">{nav.map(item => <button key={item.id} type="button" onClick={() => go(item.id)} aria-current={view === item.id ? "page" : undefined} className={`grid min-h-16 justify-items-center gap-1 border-t-2 px-1 py-2 text-sm font-semibold ${view === item.id ? "border-pro-primary bg-pro-surface text-pro-primary" : "border-transparent text-pro-muted"}`}><item.icon className="size-5" aria-hidden="true" />{item.label}</button>)}</nav>
   </div>;
 }

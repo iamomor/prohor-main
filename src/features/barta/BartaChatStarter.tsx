@@ -21,6 +21,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
+import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { BartaEducationChat } from "./BartaEducationChat";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
@@ -76,9 +77,16 @@ export function BartaChatStarter({
   );
   const questionInput = useRef<HTMLTextAreaElement>(null);
   const pendingRequest = useRef<AbortController | null>(null);
+  // A confirmed Prohor Voice draft arrives in memory (never in the URL) and is only pre-filled, never sent.
   const [question, setQuestion] = useState(() =>
-    initialQuestion.slice(0, 1200),
+    (takeVoiceHandoff("draft", (handoff) => handoff.module === "barta")?.text ?? initialQuestion).slice(0, 1200),
   );
+  useEffect(() => subscribeVoiceHandoff(() => {
+    const handoff = takeVoiceHandoff("draft", (item) => item.module === "barta");
+    if (!handoff) return;
+    setQuestion(handoff.text.slice(0, 1200));
+    questionInput.current?.focus();
+  }), []);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pendingQuestion, setPendingQuestion] = useState<string>();
   const formLanguage =

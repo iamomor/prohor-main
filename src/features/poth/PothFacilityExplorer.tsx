@@ -10,13 +10,28 @@ import { PothAccessReviewer } from "./PothAccessReviewer";
 import { accessKeys, directoryKinds, type DirectoryResult, type DirectoryPlace } from "./directoryCore";
 import styles from "./poth.module.css";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
+import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
+import { needQuestions, parsePothIntent, type PothNeed } from "./poth-intent";
 const empty = { q: "", division: "", district: "", kind: "", source: "", access: "", page: 1 };
+
+/** Her words → filters (never facility names). Need-words become call-ahead questions, not filters. */
+function filtersFromWords(words: string) {
+  const intent = parsePothIntent(words);
+  return { filters: { ...empty, ...intent.filters }, needs: intent.needs };
+}
 
 export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: DirectoryPlace) => void } = {}) {
   const { language } = useLanguage();
   const bn = language === "bn";
   const t = (en: string, bangla: string) => bn ? bangla : en;
-  const [filters, setFilters] = useState(empty);
+  // A confirmed Prohor Voice search arrives in memory only (never in the URL) and becomes removable chips.
+  const [initialVoice] = useState(() => {
+    const handoff = takeVoiceHandoff("search_poth");
+    return handoff ? { words: handoff.text, ...filtersFromWords(handoff.text) } : null;
+  });
+  const [filters, setFilters] = useState(initialVoice?.filters ?? empty);
+  const [words, setWords] = useState(initialVoice?.words ?? "");
+  const [needs, setNeeds] = useState<PothNeed[]>(initialVoice?.needs ?? []);
   const [retry, setRetry] = useState(0);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [result, setResult] = useState<DirectoryResult | null>(null);
@@ -24,6 +39,19 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
   const [requestKey, setRequestKey] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const changedPage = useRef(false);
+  useEffect(() => subscribeVoiceHandoff(() => {
+    const handoff = takeVoiceHandoff("search_poth");
+    if (!handoff) return;
+    const next = filtersFromWords(handoff.text);
+    setWords(handoff.text); setFilters(next.filters); setNeeds(next.needs); setExpandedKey(null);
+    document.getElementById("poth-directory-title")?.focus();
+  }), []);
+  function searchWords(event: React.FormEvent) {
+    event.preventDefault();
+    if (!words.trim()) return;
+    const next = filtersFromWords(words);
+    changedPage.current = false; setExpandedKey(null); setFilters(next.filters); setNeeds(next.needs);
+  }
   const key = JSON.stringify(filters);
   const expansionKey = JSON.stringify({ ...filters, page: 0 });
   const expanded = expandedKey === expansionKey;
@@ -89,6 +117,21 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
     <label className={styles.field}>{t("Facility name, area or district", "প্রতিষ্ঠানের নাম, এলাকা বা জেলা")}
       <span className={styles.searchBox}><Search size={20} aria-hidden="true" /><input type="search" value={filters.q} maxLength={120} onChange={event => update("q", event.target.value)} placeholder={t("Try a name in English or Bangla", "বাংলা বা ইংরেজিতে নাম লিখুন")} /></span>
     </label>
+    <form className={styles.field} onSubmit={searchWords} aria-labelledby="poth-words-label">
+      <span id="poth-words-label">{t("Or search in your own words", "অথবা নিজের কথায় খুঁজুন")}</span>
+      <span className={styles.searchBox}><input type="text" value={words} maxLength={160} onChange={event => setWords(event.target.value)} placeholder={t("e.g. maternity care in Gazipur", "যেমন: গাজীপুরে মাতৃসেবা")} /><button type="submit" className={styles.button}>{t("Show filters", "ফিল্টার দেখান")}</button></span>
+      <span className={`${styles.meta} ${styles.small}`}>{t("Your words become filters you can remove. Nothing is sent to AI.", "আপনার কথা সরানো যায় এমন ফিল্টার হবে। কিছুই এআই-তে যায় না।")}</span>
+    </form>
+    {(filters.district || filters.kind || filters.access || filters.q) && <ul className={styles.chipRow} aria-label={t("Active filters", "চালু ফিল্টার")}>
+      {filters.district && <li><button type="button" className={styles.chip} onClick={() => update("district", "")}>{geoLabel(filters.district, language)} <X size={15} aria-hidden="true" /><span className="sr-only">{t("remove", "সরান")}</span></button></li>}
+      {filters.kind && <li><button type="button" className={styles.chip} onClick={() => update("kind", "")}>{kindNames[filters.kind as keyof typeof kindNames] ?? filters.kind} <X size={15} aria-hidden="true" /><span className="sr-only">{t("remove", "সরান")}</span></button></li>}
+      {filters.access && <li><button type="button" className={styles.chip} onClick={() => update("access", "")}>{accessNames[filters.access as keyof typeof accessNames] ?? filters.access} <X size={15} aria-hidden="true" /><span className="sr-only">{t("remove", "সরান")}</span></button></li>}
+      {filters.q && <li><button type="button" className={styles.chip} onClick={() => update("q", "")}>“{filters.q}” <X size={15} aria-hidden="true" /><span className="sr-only">{t("remove", "সরান")}</span></button></li>}
+    </ul>}
+    {needs.length > 0 && <div className={styles.notice} role="note">
+      <p><Info size={18} aria-hidden="true" /> {t("The directory cannot confirm these. Ask when you call ahead:", "তালিকা এগুলো নিশ্চিত করতে পারে না। ফোন করে জিজ্ঞেস করুন:")}</p>
+      <ul>{needs.map(need => <li key={need}>{t(needQuestions[need].en, needQuestions[need].bn)}</li>)}</ul>
+    </div>}
     <VoiceDictationButton language={bn ? "bn" : "en"} value={filters.q} maxLength={120} onChange={next => update("q", next)} />
     <div className={styles.filters}>
       <label className={styles.field}>{t("Division", "বিভাগ")}<select value={filters.division} onChange={e => update("division", e.target.value)}><option value="">{t("All divisions", "সব বিভাগ")}</option>{divisionNames.map(d => <option key={d} value={d}>{geoLabel(d, language)}</option>)}</select></label>

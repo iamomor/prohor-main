@@ -75,6 +75,11 @@ export const homepagePreferenceBootstrap = `(() => {
       root.dataset.motion = 'reduce';
     }
 
+    // ── Quiet mode ──
+    if (p && p.quietMode === true) {
+      root.dataset.quiet = 'true';
+    }
+
     // ── Focused view ──
     if (p && p.focusedView === true) {
       root.dataset.focused = 'true';

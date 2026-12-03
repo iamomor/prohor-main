@@ -8,6 +8,7 @@
     "check:env": "node scripts/check-env.mjs",
     "test:env": "node --test tests/config/env-report.test.mjs",
     "test:adapt": "node --test src/features/adapt/lib/*.test.mjs",
+    "test:voice": "node --test src/features/voice/*.test.mjs src/features/poth/poth-intent.test.mjs",
 
     "prebuild": "node scripts/copy-ocr-assets.mjs",
 
