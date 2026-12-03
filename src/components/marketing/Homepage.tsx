@@ -5,8 +5,10 @@ import { applyPreferences, readLocalPreferences, saveLocalPreferences } from "@/
 import { HomeContext } from "./HomeContext";
 import { HomePreferences, applyReadingPreferences, readReadingPreferences } from "./HomePreferences";
 import { PublicNav } from "./PublicNav";
-import { AdaptStory, HeroStory, ProblemStory, RoadmapStory, StoryFooter } from "./HomepageStory";
-import { AudiencePanels, CompanionStory, FinalCTA, JourneyStory, ProductStrip, ResponsibleCards, SupportStory, TeamStory } from "./HomepageUpgrade";
+import { HeroStory, ProblemStory, RoadmapStory, StoryFooter } from "./HomepageStory";
+import { AudiencePanels, FinalCTA, JourneyStory, ProductStrip, ResponsibleCards, SupportStory, TeamStory } from "./HomepageUpgrade";
+import { ModulePreviewDialog } from "./modules/ModulePreviewDialog";
+import { moduleFromHash, moduleSlug, type ModuleName } from "./modules/module-catalog";
 import { SignInNotice } from "./SignInNotice";
 import { copy, type Locale } from "./home-content";
 
@@ -15,6 +17,8 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [offline, setOffline] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
+  const [openModuleName, setOpenModuleName] = useState<ModuleName | null>(null);
+  const [moduleTrigger, setModuleTrigger] = useState<HTMLElement | null>(null);
   const initialLanguage = useRef<string | null>(null);
   const languageChosen = useRef(false);
   const previewFocusFrame = useRef<number | null>(null);
@@ -59,6 +63,27 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
     return () => { observer.disconnect(); root.removeEventListener("focusin", revealFocused); };
   }, []);
 
+  // Old links to module sections (#module-barta, #your-way) now open that module's preview.
+  useEffect(() => {
+    const name = moduleFromHash(window.location.hash);
+    if (!name) return;
+    const timer = setTimeout(() => {
+      const card = document.querySelector<HTMLElement>(`[data-module-card="${moduleSlug(name)}"]`);
+      card?.scrollIntoView({ block: "center", behavior: "instant" });
+      setModuleTrigger(card);
+      setOpenModuleName(name);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  function openModule(name: ModuleName, trigger?: HTMLElement | null) {
+    // Without a visible opener (for example the closed mobile menu), return focus to the module's card.
+    const fallback = document.querySelector<HTMLElement>(`[data-module-card="${moduleSlug(name)}"]`);
+    const visible = trigger && trigger.isConnected && trigger.getClientRects().length > 0 && !trigger.closest("dialog:not([open])");
+    setModuleTrigger(visible ? trigger : fallback);
+    setOpenModuleName(name);
+  }
+
   function setLocale(next: Locale) {
     languageChosen.current = true;
     setLocaleState(next);
@@ -69,7 +94,7 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
 
   function keepPreviewFocusVisible(event: FocusEvent<HTMLDivElement>) {
     const element = event.target;
-    if (!element.closest("main")) return;
+    if (!element.closest("main") || element.closest("dialog")) return;
     if (previewFocusFrame.current !== null) cancelAnimationFrame(previewFocusFrame.current);
     // Native focus can center tall content beneath the sticky header.
     // Correct only that overlap, after the browser completes its own scroll.
@@ -81,7 +106,7 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
     });
   }
 
-  return <HomeContext.Provider value={{ locale, setLocale, openPreferences: () => setPreferencesOpen(true), openSignIn: () => setSignInOpen(true) }}><div className={`pro-home ${fontVariables}`} lang={locale} onFocus={keepPreviewFocusVisible}>
+  return <HomeContext.Provider value={{ locale, setLocale, openPreferences: () => setPreferencesOpen(true), openSignIn: () => setSignInOpen(true), openModule }}><div className={`pro-home ${fontVariables}`} lang={locale} onFocus={keepPreviewFocusVisible}>
     <a className="home-skip" href="#main-content">{copy("Skip to main content", "মূল বিষয়বস্তুতে যান")[locale]}</a>
     <PublicNav />
     {offline && <p className="home-offline" role="status">{copy("You’re offline. Already loaded content is available; this homepage does not send care requests.", "আপনি অফলাইনে আছেন। আগে লোড হওয়া বিষয় পড়তে পারবেন; এই পাতা থেকে সেবার অনুরোধ পাঠানো হয় না।")[locale]}</p>}
@@ -89,8 +114,6 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
       <HeroStory />
       <ProductStrip />
       <ProblemStory />
-      <AdaptStory />
-      <CompanionStory />
       <JourneyStory />
       <SupportStory />
       <AudiencePanels />
@@ -102,5 +125,6 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
     <StoryFooter />
     {preferencesOpen && <HomePreferences open={preferencesOpen} onClose={() => setPreferencesOpen(false)} />}
     {signInOpen && <SignInNotice onClose={() => setSignInOpen(false)} />}
+    <ModulePreviewDialog name={openModuleName} trigger={moduleTrigger} onClose={() => setOpenModuleName(null)} />
   </div></HomeContext.Provider>;
 }

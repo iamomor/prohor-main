@@ -27,27 +27,28 @@ test("Adapt works by keyboard without changing the page or losing a draft", asyn
   await expect(preview.getByRole("button", { name: "I have a question", exact: true })).toBeFocused();
 });
 
-test("default typography, four alternate tag roles and equal bento heights", async ({ page }) => {
+test("default typography and tag roles for support steps and module previews", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
-  await expect(page.locator(".care-card")).toHaveCount(4);
   await expect(page.locator(".care-support-steps > li")).toHaveCount(4);
+  await page.locator('[data-module-card="barta"]').click();
+  const dialog = page.locator("dialog.module-dialog[open]");
+  await expect(dialog).toBeVisible();
   const metrics = await page.evaluate(() => ({
-    heights: [...document.querySelectorAll(".care-card")].map(element => element.getBoundingClientRect().height),
-    titles: [...document.querySelectorAll(".care-card h3,.care-support-steps h3")].map(element => ({ font: getComputedStyle(element).fontFamily, weight: getComputedStyle(element).fontWeight })),
-    tags: [...document.querySelectorAll(".care-module-tag,.care-screen-tag .story-sample")].map(element => getComputedStyle(element).fontFamily),
-    small: [...document.querySelectorAll(".care-companion *,.care-support *")].filter(element => [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())).filter(element => element.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(element).fontSize) < 12.5).map(element => element.className),
+    titles: [...document.querySelectorAll("dialog[open] .module-preview-title,.care-support-steps h3")].map(element => ({ font: getComputedStyle(element).fontFamily, weight: getComputedStyle(element).fontWeight })),
+    tags: [...document.querySelectorAll("dialog[open] .care-screen-tag .story-sample")].map(element => getComputedStyle(element).fontFamily),
+    small: [...document.querySelectorAll("dialog[open] .care-companion *,.care-support *")].filter(element => [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())).filter(element => element.getBoundingClientRect().width > 0 && parseFloat(getComputedStyle(element).fontSize) < 12.5).map(element => element.className),
     headingLines: document.querySelector("#support-title")!.getBoundingClientRect().height / parseFloat(getComputedStyle(document.querySelector("#support-title")!).lineHeight),
   }));
-  expect(Math.max(...metrics.heights) - Math.min(...metrics.heights)).toBeLessThan(1);
   expect(metrics.titles.every(title => title.font.includes("Fraunces") && title.weight === "600")).toBe(true);
+  expect(metrics.tags.length).toBeGreaterThan(0);
   expect(metrics.tags.every(font => font.includes("JetBrains Mono"))).toBe(true);
   expect(metrics.small).toEqual([]);
   expect(metrics.headingLines).toBeLessThanOrEqual(2.01);
   for (const preset of ["rubik", "google-sans", "noto-serif", "roboto-slab"]) {
     await page.evaluate(value => { document.documentElement.dataset.font = value; }, preset);
-    expect(await page.locator(".care-module-tag").first().evaluate(element => getComputedStyle(element).fontFamily)).not.toContain("JetBrains");
+    expect(await dialog.locator(".care-screen-tag .story-sample").first().evaluate(element => getComputedStyle(element).fontFamily)).not.toContain("JetBrains");
   }
 });
 
@@ -56,14 +57,24 @@ test("read-aloud fallback is announced and preview actions cannot send or call",
   page.on("request", request => { if (request.url().includes("/api/") && !["GET", "HEAD"].includes(request.method())) calls.push(request.url()); });
   await page.addInitScript(() => { Object.defineProperty(window, "speechSynthesis", { value: undefined, configurable: true }); });
   await page.goto("/");
-  await page.locator(".care-read-button").click();
-  await expect(page.locator(".care-speech-status")).toContainText("unavailable");
-  for (const selector of [".care-card-barta", ".care-card-shonket", ".care-card-bondhon"]) {
-    await expect(page.locator(selector).getByRole("img")).toHaveAccessibleName(/Sample data/);
-    await expect(page.locator(`${selector} .care-static-screen`)).toHaveAttribute("inert", "");
+  const dialog = page.locator("dialog.module-dialog[open]");
+  await page.locator('[data-module-card="adapt"]').click();
+  await dialog.locator(".care-read-button").click();
+  await expect(dialog.locator(".adapt-speech-status")).toContainText("unavailable");
+  await page.keyboard.press("Escape");
+  await page.locator('[data-module-card="barta"]').click();
+  await expect(dialog.getByRole("group", { name: /Sample data/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  for (const name of ["shonket", "bondhon"]) {
+    await page.locator(`[data-module-card="${name}"]`).click();
+    await expect(dialog.getByRole("img", { name: /Sample data/ })).toBeVisible();
+    await expect(dialog.locator(".care-static-screen")).toHaveAttribute("inert", "");
+    if (name === "shonket") {
+      await expect(dialog.locator('.care-request-steps [data-complete="true"]')).toHaveCount(1);
+      await expect(dialog.locator('.care-request-steps [data-complete="false"]')).toHaveCount(3);
+    }
+    await page.keyboard.press("Escape");
   }
-  await expect(page.locator('.care-request-steps [data-complete="true"]')).toHaveCount(1);
-  await expect(page.locator('.care-request-steps [data-complete="false"]')).toHaveCount(3);
   expect(calls).toEqual([]);
 });
 
