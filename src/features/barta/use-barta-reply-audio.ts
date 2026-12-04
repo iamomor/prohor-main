@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { claimAudioSession, releaseAudioSession } from "@/lib/audio-session";
 import { fetchBartaAudio } from "./barta-audio-file";
+import { nightVoice } from "./BartaCareSteps";
 import type { Language } from "./barta-education-copy";
 
 type Playback = { stop: () => void; retry?: () => void };
@@ -24,6 +25,8 @@ export function useBartaReplyAudio() {
     stop();
     const controller = new AbortController();
     const player = new Audio();
+    // Night companion: a little slower and quieter.
+    if (nightVoice()) { player.playbackRate = 0.9; player.volume = 0.8; }
     let url: string | undefined;
     const id = owner.current;
 

@@ -38,6 +38,7 @@ import styles from "./barta-education.module.css";
 import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
 import { BartaAudioFile } from "./BartaAudioFile";
 import { BartaLearningResources } from "./BartaLearningResources";
+import { BartaCareSteps, BartaNightNote, useBartaNight } from "./BartaCareSteps";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
 import { detectBartaLanguage } from "./chat-language";
@@ -198,6 +199,7 @@ const Answer = memo(function Answer({
   speakerDisabled,
   onToggleSpeaker,
   allowAudio,
+  night = false,
 }: {
   result: BartaAnswer;
   locale: Language;
@@ -210,17 +212,23 @@ const Answer = memo(function Answer({
   speakerDisabled: boolean;
   onToggleSpeaker: () => void;
   allowAudio: boolean;
+  night?: boolean;
 }) {
   const ready = useHydrated();
+  const [fullAnswer, setFullAnswer] = useState(false);
   const copy = educationCopy[locale];
   const [saveStatus, setSaveStatus] =
     useState<ReturnType<typeof saveVisitQuestion>>();
   const urgent = isUrgent(result);
-  const careHandoff =
-    urgent ||
-    (result.status === "abstained" &&
-      (result.reason === "outside_education_scope" ||
-        result.reason === "mental_health_support"));
+  // Never empty-handed: every non-urgent "I can't answer" still ends in care and a saved question.
+  const careHandoff = urgent || result.status === "abstained";
+  const extras = result.status === "grounded" || result.status === "abstained" || result.status === "clarification" ? result : undefined;
+  // Night companion keeps answers to three sentences until she asks for the rest.
+  const shownClaims = result.status === "grounded" && result.claims
+    ? result.claims.slice(0, night && !fullAnswer ? 3 : undefined) : undefined;
+  const allMatched = result.status === "grounded" && shownClaims
+    ? result.claims!.every((claim) => result.citations.some((citation) => citation.chunkId === claim.chunkId)) : false;
+  const n = (value: number) => value.toLocaleString(locale === "bn" ? "bn-BD" : "en");
   const optionHeading =
     result.status === "grounded" ? copy.followUp : copy.clarify;
   const options = showOptions
@@ -256,11 +264,14 @@ const Answer = memo(function Answer({
           />
         )}
       </header>
+      {extras?.opener && !urgent && (
+        <p className={styles.opener} data-warm-opener>{extras.opener}</p>
+      )}
       {result.status === "grounded" ? (
         <>
-          {result.claims ? (
+          {shownClaims ? (
             result.citations.map((citation, index) => {
-              const claims = result.claims?.filter(
+              const claims = shownClaims.filter(
                 (claim) => claim.chunkId === citation.chunkId,
               );
               if (!claims?.length) return null;
@@ -286,6 +297,18 @@ const Answer = memo(function Answer({
             })
           ) : (
             <p className={styles.answerText}>{result.answer}</p>
+          )}
+          {shownClaims && result.claims && shownClaims.length < result.claims.length && (
+            <button type="button" className={styles.read} onClick={() => setFullAnswer(true)}>
+              {locale === "bn" ? "পুরো উত্তর দেখুন" : "Show the full answer"}
+            </button>
+          )}
+          {allMatched && result.claims && (
+            <p className="mt-2 text-sm text-pro-muted" data-answer-trace>
+              {locale === "bn"
+                ? `নিরাপত্তা যাচাই হয়েছে → ${n(result.citations.length)}টি সূত্র → ${n(result.claims.length)}টি বাক্য, সবগুলো সূত্রে মিলেছে${result.careLinks?.links ? ` → ${n(result.careLinks.links)}টি যুক্ত পরামর্শ` : ""}`
+                : `Safety check passed → ${n(result.citations.length)} ${result.citations.length === 1 ? "source" : "sources"} → ${n(result.claims.length)} ${result.claims.length === 1 ? "sentence" : "sentences"}, each matched to a source${result.careLinks?.links ? ` → ${n(result.careLinks.links)} linked ${result.careLinks.links === 1 ? "step" : "steps"}` : ""}`}
+            </p>
           )}
           <section className={styles.sources} aria-label={copy.sources}>
             <h3>
@@ -348,6 +371,7 @@ const Answer = memo(function Answer({
           {result.message}
         </p>
       )}
+      {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
       {careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
           {urgent && (
@@ -360,7 +384,7 @@ const Answer = memo(function Answer({
           </Link>
         </div>
       )}
-      {result.status === "grounded" && question && (
+      {(result.status === "grounded" || (!urgent && (result.status === "abstained" || result.status === "clarification"))) && question && (
         <div className="mt-3 space-y-2">
           <p id={`${turnId}-visit-privacy`}>{copy.visitQuestionPrivacy}</p>
           <div className="flex flex-wrap gap-2">
@@ -462,6 +486,7 @@ export function BartaEducationChat({
     retry,
   } = useBartaReplyAudio();
   const { prefs: adaptPrefs } = useAdaptPreferences();
+  const { night, turnOff: turnOffNight } = useBartaNight();
   // Explicit "off" in Adapt hides Barta's speaker switch and keeps replies text-only.
   const audioAllowed = adaptPrefs.readAloud !== false;
   const [speakerOn, setSpeakerEnabled] = useState(false);
@@ -611,6 +636,7 @@ export function BartaEducationChat({
           formLanguage === "bn" ? "বার্তার কথোপকথন" : "Barta conversation"
         }
       >
+        {night && <BartaNightNote locale={formLanguage} onTurnOff={turnOffNight} />}
         {audioAllowed && (
           <div className={styles.speakerBar}>
             <div className={styles.speakerWrap}>
@@ -675,6 +701,7 @@ export function BartaEducationChat({
                     onSelect={onSelect}
                     busy={busy || audio.listening}
                     allowAudio={audioAllowed}
+                    night={night}
                     speakerEnabled={speakerEnabled}
                     speakerDisabled={
                       !ready || (!speakerEnabled && (busy || audio.listening))
@@ -693,6 +720,7 @@ export function BartaEducationChat({
                     onSelect={onSelect}
                     busy={busy || audio.listening}
                     allowAudio={audioAllowed}
+                    night={night}
                     speakerEnabled={speakerEnabled}
                     speakerDisabled={
                       !ready || (!speakerEnabled && (busy || audio.listening))

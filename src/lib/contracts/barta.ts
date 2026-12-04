@@ -46,6 +46,15 @@ const decisionFields = {
   confidence: z.enum(["source_supported", "high", "medium", "low"]).optional(),
   answer_bn: nonEmptyText(12000).optional(),
   answer_en: nonEmptyText(12000).optional(),
+  // Fixed-rule extras (never model-written): a warm opener and Care Graph next steps.
+  opener: nonEmptyText(200).optional(),
+  careLinks: z.strictObject({
+    action: z.strictObject({ href: z.string().regex(/^\/safety\/information\/[a-z-]+$/u), label: nonEmptyText(200), note: nonEmptyText(300) }).optional(),
+    questions: z.array(nonEmptyText(200)).max(2),
+    caesareanQuestions: z.array(nonEmptyText(200)).max(6).optional(),
+    links: z.number().int().min(0).max(3),
+    reviewed: z.boolean(),
+  }).optional(),
 };
 
 /** Citation existence, source approval and statement support must also be verified on the server. */

@@ -16,6 +16,8 @@ import { getBankSafety, getQuestionBankIntent } from "@/features/barta/question-
 import { getBartaRouteResponse, getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { getBartaDemoLanguage } from "@/features/barta/demo-questions";
 import { getSyntheticBartaAnswer } from "@/features/barta/synthetic-demo";
+import { expandCareGraph } from "@/features/barta/care-graph";
+import { pickWarmOpener } from "@/features/barta/warm-opener";
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { bartaAnswerSchema, bartaRequestSchema, type BartaAnswer, type BartaRequest } from "@/lib/contracts/barta";
@@ -39,16 +41,23 @@ function getKnowledge() {
   return preparedKnowledge;
 }
 
-async function decisionReply(answer: BartaAnswer, language: BartaRequest["language"], status: number) {
+async function decisionReply(answer: BartaAnswer, language: BartaRequest["language"], status: number, question?: string) {
   const speech = answer.status === "not_connected" ? undefined : buildBartaSpeechText(answer, language);
   const audioText = speech && speech.length <= maxSpeechText ? speech : undefined;
   const audioTicket = audioText ? issueAudioTicket(audioText, language) : undefined;
   const audioClipUrl = audioText && !audioTicket ? await getBundledSpeechUrl(audioText, language) : undefined;
+  // The urgent and crisis paths stay exactly as they were: no opener, no extra links.
+  const plain = !question || answer.status === "not_connected"
+    || (answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support"));
+  const opener = plain ? undefined : pickWarmOpener(question, language);
+  const careLinks = plain ? undefined : expandCareGraph(question, language);
   const audio = { audioText, audioTicket, audioClipUrl };
+  const extras = { ...(opener && { opener }), ...(careLinks && { careLinks }) };
   if (answer.status === "grounded") {
     return jsonNoStore(bartaAnswerSchema.parse({
       ...answer,
       ...audio,
+      ...extras,
       action_level: "info",
       abstained: false,
       confidence: "high",
@@ -62,6 +71,7 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
     return jsonNoStore(bartaAnswerSchema.parse({
       ...answer,
       ...audio,
+      ...extras,
       action_level: urgent ? "urgent" : seeProvider ? "see_provider" : "info",
       abstained: true, confidence: "low",
     }), status);
@@ -70,6 +80,7 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
     return jsonNoStore(bartaAnswerSchema.parse({
       ...answer,
       ...audio,
+      ...extras,
       action_level: "info", abstained: true, confidence: "low",
     }), status);
   }
@@ -104,23 +115,23 @@ export async function POST(request: Request) {
         : undefined);
     if (safetyResponse?.status === "abstained"
       && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
-      return decisionReply(safetyResponse, language, 200);
+      return decisionReply(safetyResponse, language, 200, question);
     }
     const hasPreviousAnswer = Boolean(previousChunkId);
     const coverage = getBartaCoverage(question, { hasPreviousAnswer });
     if (coverage?.type === "route") {
-      return decisionReply(getBartaRouteResponse(coverage.route, language), language, 200);
+      return decisionReply(getBartaRouteResponse(coverage.route, language), language, 200, question);
     }
-    if (safetyResponse) return decisionReply(safetyResponse, language, 200);
+    if (safetyResponse) return decisionReply(safetyResponse, language, 200, question);
     if (retention.mode !== "ephemeral") {
       return jsonNoStore({ message: "Saved Barta conversations are unavailable." }, 400);
     }
 
     if (coverage?.type === "reply" && coverage.id === "pii") {
-      return decisionReply({ status: "conversation", answer: null, citations: [], message: coverage[language] }, language, 200);
+      return decisionReply({ status: "conversation", answer: null, citations: [], message: coverage[language] }, language, 200, question);
     }
     const bleeding = getBartaBleedingClarification(questionWithoutGreeting, language);
-    if (bleeding) return decisionReply(bleeding, language, 200);
+    if (bleeding) return decisionReply(bleeding, language, 200, question);
 
     // Explicit safety replies and bleeding guidance return before the limiter.
     const retryAfter = await getBartaChatRetryAfter(request);
@@ -137,7 +148,7 @@ export async function POST(request: Request) {
     }
 
     const emojiReply = getBartaEmojiReply(question, language);
-    if (emojiReply) return decisionReply(emojiReply, language, 200);
+    if (emojiReply) return decisionReply(emojiReply, language, 200, question);
 
     if (followUpContext) {
       const continuation = continueBartaSymptom(followUpContext, questionWithoutGreeting, language);
@@ -145,11 +156,11 @@ export async function POST(request: Request) {
         const suggestions = continuation.topics
           ? bartaTopicSuggestions(getKnowledge(), language, continuation.topics)
           : continuation.answer.suggestions;
-        return decisionReply({ ...continuation.answer, suggestions }, language, 200);
+        return decisionReply({ ...continuation.answer, suggestions }, language, 200, question);
       }
     }
     const symptomContext = getBartaSymptomContext(questionWithoutGreeting, coverage?.type === "reply" && coverage.id === "symptom_context");
-    if (symptomContext) return decisionReply(askBartaSymptomStage(symptomContext, language), language, 200);
+    if (symptomContext) return decisionReply(askBartaSymptomStage(symptomContext, language), language, 200, question);
 
     if (coverage?.type === "reply") {
       const message = coverage[language];
@@ -159,11 +170,11 @@ export async function POST(request: Request) {
           suggestions: [educationTopics.anc[language], educationTopics.newborn[language], educationTopics.breastfeeding[language]],
         }
         : { status: "conversation", answer: null, citations: [], message };
-      return decisionReply(answer, language, 200);
+      return decisionReply(answer, language, 200, question);
     }
 
     const greeting = getBartaGreeting(question, language, hasPreviousAnswer);
-    if (greeting) return decisionReply(greeting, language, 200);
+    if (greeting) return decisionReply(greeting, language, 200, question);
 
     const knowledge = getKnowledge();
     if (knowledge?.available === false) {
@@ -178,18 +189,18 @@ export async function POST(request: Request) {
     const followUp = bartaFollowUpQuestion(knowledge, questionWithoutGreeting, language, previousChunkId);
     // A reviewed literal question takes priority over test-bank aliases and model routing.
     const exact = knowledge ? getBartaKnowledgeAnswer(knowledge, followUp, language) : undefined;
-    if (exact?.status === "grounded") return decisionReply(exact, language, 200);
+    if (exact?.status === "grounded") return decisionReply(exact, language, 200, question);
     // Short social messages and bare stage replies ("pore", "pregnancy") get a fixed reply or a reviewed-topic menu.
     const understood = getBartaUnderstoodReply(question) ?? getBartaUnderstoodReply(questionWithoutGreeting);
     if (understood) {
       const suggestions = understood.topics ? bartaTopicSuggestions(knowledge, language, understood.topics) : [];
       return decisionReply(suggestions.length
         ? { status: "clarification", answer: null, citations: [], message: understood[language], suggestions }
-        : { status: "conversation", answer: null, citations: [], message: understood[language] }, language, 200);
+        : { status: "conversation", answer: null, citations: [], message: understood[language] }, language, 200, question);
     }
     const query = stripBartaCourtesy(followUp);
     const querySafety = query !== followUp ? getBankSafety(query, language) ?? getBartaSafetyResponse(query, language) : undefined;
-    if (querySafety) return decisionReply(querySafety, language, 200);
+    if (querySafety) return decisionReply(querySafety, language, 200, question);
     const intent = getQuestionBankIntent(query, language);
     const answer = await resolveBartaKnowledgeAnswer(
       knowledge,
@@ -199,7 +210,7 @@ export async function POST(request: Request) {
     );
     const fallback = knowledge && intent && answer.status === "abstained" && answer.reason === "insufficient_evidence"
       ? intent.fallback() : answer;
-    return decisionReply(addBartaFallbackSuggestions(knowledge, fallback, language, query), language, knowledge ? 200 : 503);
+    return decisionReply(addBartaFallbackSuggestions(knowledge, fallback, language, query), language, knowledge ? 200 : 503, question);
   }
 
   const parsed = starterRequestSchema.safeParse(body);
