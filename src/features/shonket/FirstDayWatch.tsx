@@ -89,7 +89,7 @@ export function FirstDayWatch() {
   const savePlan = () => { if (saveWatch(watch)) { setDraft(null); setMessage(w({ en: "Saved on this phone.", bn: "এই ফোনে রাখা হয়েছে।" })); } else setMessage(w({ en: "Could not save on this phone.", bn: "এই ফোনে রাখা গেল না।" })); };
 
   return (
-    <div className="pro-shell grid gap-5 py-6" lang={language}>
+    <div className="grid gap-5" lang={language}>
       <header className="grid gap-2">
         <p className="font-semibold text-pro-primary">{w({ en: "Shonket", bn: "সংকেত" })}</p>
         <h1 id="shonket-screen-title" tabIndex={-1} className="text-3xl font-semibold">{w({ en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" })}</h1>

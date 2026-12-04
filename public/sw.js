@@ -5,7 +5,7 @@ const CACHE = `${CACHE_PREFIX}v6`; // v6: offline emergency text and the first-2
 const INSTALL_ASSETS = ["/offline", "/offline-safety.txt", "/icon-192.png", "/icon-512.png"];
 
 const PUBLIC_NAVIGATIONS = new Set(["/", "/accessibility", "/offline"]);
-const SAFETY_NAVIGATION = /^\/safety(?:\/first-24-hours|\/information(?:\/(?:pregnancy|labour-and-childbirth|postpartum|perinatal-mental-health))?)?\/?$/;
+const SAFETY_NAVIGATION = /^\/safety(?:\/first-24-hours|\/calm|\/information(?:\/(?:pregnancy|labour-and-childbirth|postpartum|perinatal-mental-health))?)?\/?$/;
 function mayCachePublicAsset(response) {
   return response.ok && !/\b(private|no-store|no-cache)\b/i.test(response.headers.get("Cache-Control") || "");
 }

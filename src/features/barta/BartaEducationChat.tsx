@@ -266,7 +266,14 @@ const Answer = memo(function Answer({
         )}
       </header>
       {extras?.opener && !urgent && (
-        <p className={styles.opener} data-warm-opener>{extras.opener}</p>
+        <>
+          <p className={styles.opener} data-warm-opener>{extras.opener}</p>
+          <p className="mb-3 text-sm">
+            <Link href="/safety/calm" className="font-semibold underline">
+              {locale === "bn" ? "পাঁচ মিনিট নিজের জন্য, আর কারো সাথে কথা বলার পথ" : "Five minutes for you, and someone to talk to"}
+            </Link>
+          </p>
+        </>
       )}
       {result.status === "grounded" ? (
         <>

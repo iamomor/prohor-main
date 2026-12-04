@@ -7,6 +7,7 @@ import { useLanguage } from "@/i18n/use-language";
 import type { WellnessEntry } from "@/lib/contracts/wellness";
 import { ReadAloudButton } from "@/features/adapt";
 import { saveWellnessEntry, shusthotaErrorCopy } from "./api";
+import { TalkToSomeone } from "./FiveMinutes";
 
 type MoodValue = NonNullable<WellnessEntry["mood"]>;
 const options: readonly { value: MoodValue; label: { en: string; bn: string } }[] = [
@@ -97,6 +98,7 @@ export function MoodCheckIn({ onClose, onSaved }: { onClose: () => void; onSaved
             </div>
           </>
         )}
+        {selected === "difficult" && <TalkToSomeone difficult />}
       </AppCard>
     </section>
   );

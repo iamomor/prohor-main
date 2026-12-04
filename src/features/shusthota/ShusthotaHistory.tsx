@@ -1,5 +1,6 @@
 "use client";
 
+import { calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
 import { AppButton } from "@/components/ui/AppButton";
 import { useLanguage } from "@/i18n/use-language";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -148,6 +149,8 @@ export function ShusthotaHistory({ refreshVersion = 0 }: { refreshVersion?: numb
     const id = useId();
     const today = dhakaToday();
     const [items, setItems] = useState<Item[]>([]);
+    const [calmSessions, setCalmSessions] = useState(0);
+    useEffect(() => { void Promise.resolve().then(() => setCalmSessions(calmSessionsThisWeek())); }, [refreshVersion]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [partial, setPartial] = useState(false);
@@ -234,6 +237,10 @@ export function ShusthotaHistory({ refreshVersion = 0 }: { refreshVersion?: numb
         hydration: monthItems.filter(item => item.category === "hydration").length,
         habits: monthItems.filter(item => item.category === "habit").length,
     };
+    // Weekly recap (V3): counts from her own entries in the last 7 days, never a verdict.
+    const weekStart = shiftDate(today, -6);
+    const weekItems = items.filter(item => dateKey(item.occurredAt) >= weekStart && dateKey(item.occurredAt) <= today);
+    const recap = weeklyRecap({ days: new Set(weekItems.map(item => dateKey(item.occurredAt))).size, rest: weekItems.filter(item => item.category === "rest").length, calm: calmSessions }, language === "bn" ? "bn" : "en");
     const firstDay = dateFromKey(`${visibleMonth}-01`);
     const gridStart = shiftDate(`${visibleMonth}-01`, -firstDay.getUTCDay());
     const calendarDays = Array.from({ length: 42 }, (_, index) => shiftDate(gridStart, index));
@@ -315,6 +322,7 @@ export function ShusthotaHistory({ refreshVersion = 0 }: { refreshVersion?: numb
                     ))}
                 </div>
             </header>
+            {recap && <p className="rounded-control border border-pro-border bg-pro-surface px-4 py-3 leading-relaxed" data-weekly-recap>{recap}</p>}
             <section aria-label={t({ en: "Monthly statistics", bn: "মাসিক পরিসংখ্যান" })} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {[
                     `${counts.days.toLocaleString(language === "bn" ? "bn-BD" : "en-BD")} ${t({ en: "days with records", bn: "দিনে রেকর্ড" })}`,
