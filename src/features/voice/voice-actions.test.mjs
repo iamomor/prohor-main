@@ -34,16 +34,19 @@ test("every route a plan can produce is on the allowlist", () => {
   }
 });
 
-test("writes, searches and setting changes always wait for her confirmation", () => {
-  assert.equal(plan("write I feel tired on barta").kind, "confirm");
-  assert.equal(plan("find care in Chattogram").kind, "confirm");
+test("Barta drafts and Poth filters run directly (reversible, never sent); setting changes wait for her confirmation", () => {
+  const draft = plan("write I feel tired on barta");
+  assert.equal(draft.kind, "handoff");
+  assert.deepEqual(draft.step, { type: "write", text: "I feel tired", module: "barta" });
+  assert.equal(draft.say.en, "Draft ready in Barta. Check it and send it yourself.");
+  assert.equal(plan("find care in Chattogram").kind, "handoff");
   assert.equal(plan("bigger text").kind, "confirm");
   assert.equal(plan("turn on quiet mode").kind, "confirm");
 });
 
 test("a draft for a module that cannot take one goes to Barta, never anywhere that sends", () => {
   const result = plan("write call my husband on bondhon");
-  assert.equal(result.kind, "confirm");
+  assert.equal(result.kind, "handoff");
   assert.equal(result.step.module, "barta");
 });
 
@@ -61,7 +64,7 @@ test("a diary draft is refused outside her signed-in space", () => {
 });
 
 test("unknown words ask her to choose rather than guess", () => {
-  assert.equal(plan("what is the weather").kind, "clarify");
+  assert.equal(plan("banana purple").kind, "clarify");
 });
 
 test("a diary draft outside her signed-in space is not kept or carried", () => {

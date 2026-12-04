@@ -1,7 +1,8 @@
 // Maps one parsed voice action to one allowlisted step. Pure, so it is tested in Node.
-// The plan never dials, sends, saves, shares or changes consent. Writes and setting changes
-// stop at a preview she confirms; urgent help opens Shonket and names 999, and only her own
-// tap on the real tel:999 link can start a call.
+// The plan never dials, sends, saves, shares or changes consent. Diary drafts and setting changes
+// stop at a preview she confirms. A Barta draft or Poth filters are reversible and never sent, so
+// they run directly. Urgent help opens Shonket and names 999; only her own tap on the real
+// tel:999 link can start a call.
 import type { ModuleId, VoiceAction } from "./voice-commands";
 
 export type VoiceRole = "mother" | "supporter" | "provider" | "public";
@@ -10,6 +11,8 @@ export type VoicePlan =
   | { kind: "navigate"; href: string; module: ModuleId; say: Words; handoff?: VoiceHandoff }
   | { kind: "urgent"; href: string; say: Words }
   | { kind: "confirm"; step: ConfirmStep; say: Words }
+  /** Reversible and never sent: a Barta draft or Poth filters she can remove. Runs without a confirm tap. */
+  | { kind: "handoff"; step: Extract<ConfirmStep, { type: "write" | "search_poth" }>; say: Words }
   | { kind: "local"; step: "stop" | "repeat" | "slower" | "back" | "read" | "help"; say: Words }
   | { kind: "clarify"; say: Words; options: ModuleId[] };
 
@@ -20,7 +23,8 @@ export type ConfirmStep =
   | { type: "search_poth"; text: string };
 
 export type VoiceHandoff =
-  | { type: "draft"; module: "barta" | "shusthota"; text: string }
+  /** `replace` only after she chose Replace; otherwise her existing draft is kept and the words are added. */
+  | { type: "draft"; module: "barta" | "shusthota"; text: string; mode?: "replace" }
   | { type: "search_poth"; text: string }
   | { type: "focus_emergency" };
 
@@ -87,10 +91,12 @@ export function planVoiceAction(action: VoiceAction, ctx: { pathname: string }):
       }
       const target = action.module && draftModules.has(action.module) ? action.module : "barta";
       const name = moduleNames[target];
+      if (target === "barta") return { kind: "handoff", step: { type: "write", text: action.text, module: "barta" }, say: { en: "Draft ready in Barta. Check it and send it yourself.", bn: "বার্তায় খসড়া তৈরি হয়েছে। দেখে নিজে পাঠান।" } };
+      // The private diary keeps its review step.
       return { kind: "confirm", step: { type: "write", text: action.text, module: target }, say: { en: `Put these words in ${name.en} as a draft? Nothing is sent.`, bn: `এই কথাগুলো ${name.bn}-এ খসড়া হিসেবে রাখব? কিছু পাঠানো হবে না।` } };
     }
     case "search_poth":
-      return { kind: "confirm", step: { type: "search_poth", text: action.text }, say: { en: `Search Poth for “${action.text}”? You can remove any filter.`, bn: `পথে “${action.text}” খুঁজব? যেকোনো ফিল্টার সরাতে পারবেন।` } };
+      return { kind: "handoff", step: { type: "search_poth", text: action.text }, say: { en: "Showing filters you can remove.", bn: "সরানো যায় এমন ফিল্টার দেখানো হচ্ছে।" } };
     case "text_size":
       return { kind: "confirm", step: { type: "text_size", delta: action.delta }, say: action.delta > 0 ? { en: "Make the text larger? Check the preview, then confirm.", bn: "লেখা বড় করব? দেখে নিশ্চিত করুন।" } : { en: "Make the text smaller? Check the preview, then confirm.", bn: "লেখা ছোট করব? দেখে নিশ্চিত করুন।" } };
     case "quiet_mode":

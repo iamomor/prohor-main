@@ -61,7 +61,9 @@ const findModule = (text: string): { module: ModuleId; rest: string } | undefine
   return best && { module: best.module, rest: best.rest };
 };
 
-const WAKE = new RegExp(nf("^(?:hey|hi|ok|okay|হে|হেই|ওকে)?\\s*(?:prohor|prahor|proho|প্রহর)[,!।.\\s]*"), "iu");
+const WAKE = new RegExp(nf("^(?:(?:hey|hay|hi|hello|helo|ok|okay|হে|হেই|হাই|হ্যালো|হেলো|ওকে)[,\\s]*)?(?:pro\\s?h[oa]r|pra\\s?h[oa]r|proho|porhor|প্রহর|প্রোহর)[,!।.\\s]*"), "iu");
+/** A plain greeting gets the page's help, never a clarification or a model call. */
+const GREETING = /^(?:hello|hi|hey|good (?:morning|afternoon|evening)|assalamu ?alaikum|salam|হ্যালো|হাই|নমস্কার|আসসালামু আলাইকুম|সালাম|শুভ সকাল)$/iu;
 const has = (text: string, words: string[]) =>
   words.some((w) => new RegExp(`(?:^|\\s)${esc(nf(w))}(?=\\s|$)`, "iu").test(text));
 
@@ -143,17 +145,20 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
 
   if (NEGATION.test(lower)) return { type: "unknown", text };
 
-  if (has(lower, STOP)) return { type: "stop" };
-  if (has(lower, SLOWER)) return { type: "slower" };
-  if (has(lower, REPEAT)) return { type: "repeat" };
-  if (has(lower, BACK)) return { type: "back" };
+  // "How do I stop vomiting?" or "what foods help with iron" is a question for Barta, not a command word.
+  const commandLike = !isQuestion(withoutWake) || lower.split(" ").length <= 3;
+  if (commandLike && has(lower, STOP)) return { type: "stop" };
+  if (commandLike && has(lower, SLOWER)) return { type: "slower" };
+  if (commandLike && has(lower, REPEAT)) return { type: "repeat" };
+  // A bare "back" only on its own: "my back hurts" is not navigation.
+  if (commandLike && (has(lower, BACK.filter((word) => word !== "back")) || /^(?:back|back please)$/u.test(lower))) return { type: "back" };
   if (has(lower, QUIET_OFF)) return { type: "quiet_mode", on: false };
   if (has(lower, QUIET_ON)) return { type: "quiet_mode", on: true };
   if (has(lower, BIGGER)) return { type: "text_size", delta: 1 };
   if (has(lower, SMALLER)) return { type: "text_size", delta: -1 };
   // "add my blood pressure 120 by 80": open Jibonrekha's own entry form; her words stay visible in the panel.
-  if (RECORD.test(lower)) return { type: "open", module: "jibonrekha" };
-  if (has(lower, READ)) {
+  if (commandLike && RECORD.test(lower)) return { type: "open", module: "jibonrekha" };
+  if (commandLike && has(lower, READ)) {
     const target = findModule(lower);
     // "read my report" opens Bujhi to choose a report; it never reads a record she has not selected.
     return target && target.module !== "poth" ? { type: "open", module: target.module } : { type: "read_aloud" };
@@ -174,8 +179,17 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
     const rest = cleanPlace(stripVerbs(lower));
     if (rest) return { type: "search_poth", text: rest };
   }
-  if (has(lower, HELP)) return { type: "help" };
+  // "What can I say" is a question that asks for help; a bare "help" inside a question is not.
+  if (has(lower, HELP.filter((word) => word !== "help" && word !== "সাহায্য")) || (commandLike && has(lower, HELP)) || GREETING.test(lower)) return { type: "help" };
   return { type: "unknown", text };
+};
+
+/** A question goes to Barta's reviewed answers as a draft she sends herself, never to a model first. */
+export const isQuestion = (raw: string) => {
+  const text = nf(raw).trim().toLowerCase();
+  return /[?？]$/u.test(text)
+    || /^(?:what|how|why|when|where|which|who|is|are|can|could|should|do|does|will|may)\s/u.test(text)
+    || /(?:^|\s)(?:কি|কী|কেন|কিভাবে|কীভাবে|কখন|কোথায়|কোন|কত)(?=\s|$|[?।])/u.test(text);
 };
 
 function stripVerbs(s: string) {

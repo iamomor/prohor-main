@@ -31,3 +31,14 @@ test("navigating somewhere else drops the handoff; the destination keeps it", ()
   h.clearVoiceHandoffUnlessFor("/poth", 5);
   assert.equal(h.takeVoiceHandoff("draft", undefined, 6), null);
 });
+
+test("peek reads without removing, so a doubled render cannot lose or duplicate the draft", () => {
+  h.setVoiceHandoff({ type: "draft", module: "barta", text: "x", mode: "replace" }, null, 0);
+  assert.equal(h.peekVoiceHandoff("draft", (d) => d.module === "barta", 5).text, "x");
+  assert.equal(h.peekVoiceHandoff("draft", (d) => d.module === "barta", 6).text, "x");
+  assert.equal(h.peekVoiceHandoff("draft", (d) => d.module === "shusthota", 6), null);
+  assert.equal(h.takeVoiceHandoff("draft", undefined, 7).mode, "replace");
+  assert.equal(h.peekVoiceHandoff("draft", undefined, 8), null);
+  h.setVoiceHandoff({ type: "search_poth", text: "y" }, null, 0);
+  assert.equal(h.peekVoiceHandoff("search_poth", undefined, 60_001), null);
+});

@@ -82,18 +82,22 @@ test("speech: Bangla words and Bangla digits are preserved in the draft preview"
   await script(page, { final: "বার্তায় লেখো আমার ওজন ৬০ কেজি" });
   await fab(page).click();
   await expect(panel(page).getByLabel("What I heard (you can edit)")).toHaveValue("বার্তায় লেখো আমার ওজন ৬০ কেজি");
-  await expect(panel(page).getByRole("region", { name: "What I'll do" }).locator("blockquote")).toHaveText("আমার ওজন ৬০ কেজি");
+  await expect(page).toHaveURL(/\/ask$/);
+  await expect(page.locator("#barta-question")).toHaveValue("আমার ওজন ৬০ কেজি");
+  await expect(panel(page).locator("blockquote")).toHaveText("আমার ওজন ৬০ কেজি");
 });
 
 test("editing what I heard cancels the pending action until it is run again", async ({ page }) => {
   await page.goto("/");
   await openTyped(page);
-  await run(page, "write I feel tired on Barta");
+  await run(page, "bigger text");
   await expect(panel(page).getByRole("region", { name: "What I'll do" })).toBeVisible();
-  await panel(page).getByRole("textbox").fill("write I feel very tired on Barta");
+  await expect(page.locator("html")).toHaveAttribute("data-text-scale", "large");
+  await panel(page).getByRole("textbox").fill("smaller text");
   await expect(panel(page).getByRole("region", { name: "What I'll do" })).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveAttribute("data-text-scale", "large");
   await panel(page).getByRole("button", { name: "Run" }).click();
-  await expect(panel(page).locator("blockquote")).toHaveText("I feel very tired");
+  await expect(panel(page).getByRole("region", { name: "What I'll do" })).toContainText("smaller");
 });
 
 test("Stop drops a late result: no navigation happens after Stop", async ({ page }) => {
@@ -129,17 +133,25 @@ test("call 911 opens Shonket, names 999 and focuses the real Call 999 link witho
   expect(tel).toEqual([]);
 });
 
-test("a spoken Barta draft is pre-filled only after Confirm, is never sent, and keeps an existing draft", async ({ page }) => {
+test("a Barta draft is never sent, and an existing draft is kept unless she chooses Add or Replace", async ({ page }) => {
   const asked: string[] = [];
   page.on("request", (request) => { if (request.url().includes("/api/ai/chat")) asked.push(request.url()); });
   await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "write I feel tired today on Barta");
+  await expect(page.locator("#barta-question")).toHaveValue("I feel tired today"); // empty composer: placed directly
+  await expect(panel(page).getByText("Draft ready in Barta. Check it and send it yourself.")).toBeVisible();
   await page.locator("#barta-question").fill("My question:");
   await openTyped(page);
   await run(page, "write I feel tired today on Barta");
   await expect(panel(page).locator("blockquote")).toHaveText("I feel tired today");
   await expect(page.locator("#barta-question")).toHaveValue("My question:");
-  await panel(page).getByRole("button", { name: "Confirm" }).click();
+  await panel(page).getByRole("button", { name: "Add to my draft" }).click();
   await expect(page.locator("#barta-question")).toHaveValue("My question: I feel tired today");
+  await openTyped(page);
+  await run(page, "write Only this on Barta");
+  await panel(page).getByRole("button", { name: "Replace" }).click();
+  await expect(page.locator("#barta-question")).toHaveValue("Only this");
   await expect(page).toHaveURL(/\/ask$/); // no words in the URL
   expect(asked).toEqual([]);
 });
@@ -148,7 +160,6 @@ test("a draft from another page arrives in the composer and the composer is focu
   await page.goto("/safety");
   await openTyped(page);
   await run(page, "বার্তায় লেখো আমি কেমন আছি");
-  await panel(page).getByRole("button", { name: "Confirm" }).click();
   await expect(page).toHaveURL(/\/ask$/);
   await expect(page.locator("#barta-question")).toHaveValue("আমি কেমন আছি");
   await expect(page.locator("#barta-question")).toBeFocused();
@@ -158,14 +169,12 @@ test("find care in Chattogram shows removable chips in Poth; need-words become c
   await page.goto("/");
   await openTyped(page);
   await run(page, "find care in Chattogram");
-  await panel(page).getByRole("button", { name: "Confirm" }).click();
   await expect(page).toHaveURL(/\/poth$/);
   const chips = page.getByRole("list", { name: "Active filters" });
   await expect(chips.getByRole("button", { name: /Chattogram/ })).toBeVisible();
   await page.goto("/");
   await openTyped(page);
   await run(page, "find a hospital in Gazipur for delivery at night");
-  await panel(page).getByRole("button", { name: "Confirm" }).click();
   await expect(chips.getByRole("button", { name: /Hospital/ })).toBeVisible();
   await expect(page.getByText("Is delivery possible at night?")).toBeVisible();
   await chips.getByRole("button", { name: /Hospital/ }).click();
@@ -208,7 +217,7 @@ test("unknown words offer a choice with the model off; Escape closes and returns
   page.on("request", (request) => { if (request.url().includes("/api/ai/voice-intent")) intent.push(request.url()); });
   await page.goto("/ask");
   await openTyped(page);
-  await run(page, "what is the weather");
+  await run(page, "banana purple");
   await expect(panel(page).getByRole("button", { name: "Barta" })).toBeVisible();
   expect(intent).toEqual([]); // AI help is off unless she turns it on
   await page.keyboard.press("Escape");

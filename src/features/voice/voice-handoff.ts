@@ -26,6 +26,17 @@ export function takeVoiceHandoff<T extends VoiceHandoff["type"]>(
   return fresh ? candidate : null;
 }
 
+/** Read without removing, for a useState initializer (React may run it twice); the page then takes it in an effect. */
+export function peekVoiceHandoff<T extends VoiceHandoff["type"]>(
+  type: T,
+  match?: (handoff: Extract<VoiceHandoff, { type: T }>) => boolean,
+  now = Date.now(),
+): Extract<VoiceHandoff, { type: T }> | null {
+  if (!pending || pending.handoff.type !== type || now - pending.at > TTL_MS) return null;
+  const candidate = pending.handoff as Extract<VoiceHandoff, { type: T }>;
+  return match && !match(candidate) ? null : candidate;
+}
+
 export function clearVoiceHandoff() { pending = null; }
 
 /** Called on every route change: a handoff meant for another page (or already stale) is dropped. */

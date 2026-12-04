@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import { AppButton } from "@/components/ui/AppButton";
 import { useLanguage } from "@/i18n/use-language";
-import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
+import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { AACComposer, HeldAacText, mergeAacText, ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 import { loadDiaryEntries, saveDiaryEntry, shusthotaErrorCopy, type DiaryHistoryEntry } from "./api";
 import styles from "./ShusthotaOverview.module.css";
@@ -36,12 +36,15 @@ export function PrivateDiary() {
   const submitting = useRef(false);
   const historyRequest = useRef<AbortController | null>(null);
   // A confirmed Prohor Voice diary draft arrives in memory only; it is never sent to a model or saved until she saves.
-  const [text, setText] = useState(() => takeVoiceHandoff("draft", (handoff) => handoff.module === "shusthota")?.text ?? "");
-  useEffect(() => subscribeVoiceHandoff(() => {
-    const handoff = takeVoiceHandoff("draft", (item) => item.module === "shusthota");
-    if (!handoff) return;
-    setText((current) => (current.trim() ? `${current.trimEnd()}\n${handoff.text}` : handoff.text)); // never overwrite her draft
-  }), []);
+  const [text, setText] = useState(() => peekVoiceHandoff("draft", (handoff) => handoff.module === "shusthota")?.text ?? "");
+  useEffect(() => {
+    takeVoiceHandoff("draft", (item) => item.module === "shusthota"); // used by the initializer above
+    return subscribeVoiceHandoff(() => {
+      const handoff = takeVoiceHandoff("draft", (item) => item.module === "shusthota");
+      if (!handoff) return;
+      setText((current) => (current.trim() ? `${current.trimEnd()}\n${handoff.text}` : handoff.text)); // never overwrite her draft
+    });
+  }, []);
   const [heldAac, setHeldAac] = useState("");
   const [entries, setEntries] = useState<DiaryHistoryEntry[] | null>(null);
   const [loading, setLoading] = useState(true);

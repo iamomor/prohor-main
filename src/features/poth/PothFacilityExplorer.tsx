@@ -10,7 +10,7 @@ import { PothAccessReviewer } from "./PothAccessReviewer";
 import { accessKeys, directoryKinds, type DirectoryResult, type DirectoryPlace } from "./directoryCore";
 import styles from "./poth.module.css";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
-import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
+import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { needQuestions, parsePothIntent, type PothNeed } from "./poth-intent";
 const empty = { q: "", division: "", district: "", kind: "", source: "", access: "", page: 1 };
 
@@ -26,7 +26,7 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
   const t = (en: string, bangla: string) => bn ? bangla : en;
   // A confirmed Prohor Voice search arrives in memory only (never in the URL) and becomes removable chips.
   const [initialVoice] = useState(() => {
-    const handoff = takeVoiceHandoff("search_poth");
+    const handoff = peekVoiceHandoff("search_poth");
     return handoff ? { words: handoff.text, ...filtersFromWords(handoff.text) } : null;
   });
   const [filters, setFilters] = useState(initialVoice?.filters ?? empty);
@@ -39,13 +39,16 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
   const [requestKey, setRequestKey] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const changedPage = useRef(false);
-  useEffect(() => subscribeVoiceHandoff(() => {
+  useEffect(() => {
+    takeVoiceHandoff("search_poth"); // used by the initializer above: remove it, once
+    return subscribeVoiceHandoff(() => {
     const handoff = takeVoiceHandoff("search_poth");
     if (!handoff) return;
     const next = filtersFromWords(handoff.text);
     setWords(handoff.text); setFilters(next.filters); setNeeds(next.needs); setExpandedKey(null);
     document.getElementById("poth-directory-title")?.focus();
-  }), []);
+    });
+  }, []);
   function searchWords(event: React.FormEvent) {
     event.preventDefault();
     if (!words.trim()) return;

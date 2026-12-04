@@ -93,3 +93,26 @@ test("dictated words are kept exactly, never rewritten", () => {
   assert.equal(action.text, "My BP was 120/80, I think.");
   assert.equal(action.module, "barta");
 });
+
+test("greetings get help; questions are recognised for Barta; the hello wake phrase is stripped", async () => {
+  const { isQuestion } = await loadTs(new URL("./voice-commands.ts", import.meta.url));
+  assert.deepEqual(p("hello"), { type: "help" });
+  assert.deepEqual(p("হ্যালো"), { type: "help" });
+  assert.deepEqual(p("Hello Prohor, open Barta"), { type: "open", module: "barta" });
+  assert.deepEqual(p("Hey Prohor, write আমাকে pregnant in Barta"), { type: "write", text: "আমাকে pregnant", module: "barta" });
+  assert.equal(isQuestion("what foods help with iron"), true);
+  assert.equal(isQuestion("আমি কি ডিম খেতে পারি"), true);
+  assert.equal(isQuestion("is swelling normal?"), true);
+  assert.equal(isQuestion("banana purple"), false);
+  assert.equal(isQuestion("open barta"), false);
+});
+
+test("command words inside a question or a sentence do not run commands", () => {
+  assert.equal(p("what foods help with iron").type, "unknown");
+  assert.equal(p("how do I stop vomiting").type, "unknown");
+  assert.equal(p("my back hurts").type, "unknown");
+  assert.deepEqual(p("go back"), { type: "back" });
+  assert.deepEqual(p("back"), { type: "back" });
+  assert.deepEqual(p("what can I say"), { type: "help" });
+  assert.deepEqual(p("can you stop"), { type: "stop" });
+});
