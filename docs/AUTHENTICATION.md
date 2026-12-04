@@ -267,3 +267,20 @@ Pre-existing uncommitted Steps 8–10 work was preserved by Step 11. A later cle
 removed the empty, unused `src/lib/supabase/client.ts` placeholder; active server
 and browser helpers remain. `AGENTS.md`, `DESIGN.md`, design tokens and domain feature modules are
 unchanged by Step 11.
+
+## Sign in on your own computer (local demo)
+
+Without a Supabase project in `.env.local`, every sign-in answers "unavailable" (503), so signed-in
+pages such as Jibonrekha and Shonket cannot be opened. The simplest fix uses a local Supabase stack:
+
+1. Install and start Docker Desktop.
+2. Run `npm run local:demo`. It starts the local stack (all migrations apply), writes `.env.local`
+   if you do not have one, and creates two synthetic accounts on this computer only.
+   If you already have a `.env.local`, it prints the three lines to set instead of changing it.
+3. Run `npm run dev` and sign in at http://localhost:3000/sign-in:
+   `mother@prohor.local` or `supporter@prohor.local`, with the password the script prints
+   (it is made on your computer and kept in the git-ignored `supabase/.temp/prohor-demo-password`).
+
+The script refuses any Supabase address that is not on this computer, and the accounts never exist in a
+hosted project. Stop the stack with `npx supabase stop`.
+

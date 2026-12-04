@@ -11,7 +11,9 @@ test("dictation fills an editable draft and the speaker starts muted", async ({ 
       processLocally = false;
       onresult?: (event: { results: { transcript: string }[][] }) => void;
       onend?: () => void;
-      start() { tracker.startedLocale = this.lang; }
+      onaudiostart?: () => void;
+      // Real engines report audio start once the microphone runs; Barta shows Recording only then.
+      start() { tracker.startedLocale = this.lang; queueMicrotask(() => this.onaudiostart?.()); }
       stop() {
         this.onresult?.({ results: [[{ transcript: "What does ANC mean?" }]] });
         this.onend?.();

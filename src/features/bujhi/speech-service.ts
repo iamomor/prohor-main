@@ -3,12 +3,14 @@ import { claimAudioSession, ownsAudioSession, releaseAudioSession } from "@/lib/
 type Recognition = {
   lang: string; continuous: boolean; interimResults: boolean; processLocally?: boolean;
   onresult: ((event: { results: ArrayLike<{ isFinal?: boolean; [index: number]: { transcript: string } }> }) => void) | null;
-  onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null;
+  onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null; onaudiostart?: (() => void) | null; onstart?: (() => void) | null;
   start: () => void; stop: () => void; abort: () => void;
 };
 type Constructor = { new(): Recognition; available?: (options: { langs: string[]; processLocally: true }) => Promise<string> };
 export type SpeechSession = { stop: () => void; cancel: () => void };
-export type SpeechOptions = { signal?: AbortSignal; language: SpeechLanguage; allowRemote: boolean; onText: (text: string) => void; onInterim?: (text: string) => void; onError: (message: string) => void; onEnd: () => void };
+export type SpeechOptions = { signal?: AbortSignal; language: SpeechLanguage; allowRemote: boolean; onText: (text: string) => void; onInterim?: (text: string) => void; onError: (message: string) => void; onEnd: () => void;
+  /** Explicit-stop dictation: keep listening through pauses until stop() or cancel(); the engine's own end-of-speech restarts quietly. */
+  keepAlive?: boolean };
 
 /** Provider boundary. No Azure SDK, credentials, API endpoint, or saved recording. */
 export async function transcribeSpeech(options: SpeechOptions): Promise<SpeechSession> {
@@ -25,8 +27,13 @@ export async function transcribeSpeech(options: SpeechOptions): Promise<SpeechSe
   // Edge's remote service is not enabled in this MVP to avoid Azure-backed processing.
   if (!local && /Edg\//.test(navigator.userAgent)) throw new Error("Remote speech in Microsoft Edge is not enabled here. Use on-device recognition or type the transcript.");
   if ("processLocally" in recognition) recognition.processLocally = local;
-  recognition.lang = options.language; recognition.continuous = false; recognition.interimResults = true;
+  recognition.lang = options.language; recognition.continuous = Boolean(options.keepAlive); recognition.interimResults = true;
   const owner = Symbol("bujhi-microphone");
+  // keepAlive: true once the mother pressed Stop or a fatal error happened, so the engine's end is final.
+  let finalEnd = !options.keepAlive;
+  let restarts = 0;
+  let markStarted: () => void = () => undefined;
+  const audioStarted = new Promise<void>((resolve) => { markStarted = resolve; });
   const cleanup = () => { releaseAudioSession(owner); options.signal?.removeEventListener("abort", cancel); };
   const cancel = () => {
     recognition.onresult = null; recognition.onerror = null; recognition.onend = null;
@@ -45,13 +52,28 @@ export async function transcribeSpeech(options: SpeechOptions): Promise<SpeechSe
     }
     options.onInterim?.(interim.join(" "));
   };
-  recognition.onerror = (event) => { cleanup(); options.onError(event.error === "not-allowed" ? "Microphone permission was denied. You can type the same information below." : `Speech could not complete (${event.error}). Retry or type your information.`); };
-  recognition.onend = () => { cleanup(); options.onEnd(); };
+  // Both fire only after the microphone was granted and the engine is listening.
+  recognition.onstart = () => markStarted();
+  recognition.onaudiostart = () => markStarted();
+  recognition.onerror = (event) => {
+    // A pause with no words is normal in explicit-stop dictation; the restart below keeps listening.
+    if (!finalEnd && event.error === "no-speech") return;
+    finalEnd = true; markStarted(); cleanup(); options.onError(event.error === "not-allowed" ? "Microphone permission was denied. You can type the same information below." : `Speech could not complete (${event.error}). Retry or type your information.`); };
+  recognition.onend = () => {
+    // Chrome ends a recognition after silence or about a minute; that is not the mother's Stop.
+    if (!finalEnd && ownsAudioSession(owner) && restarts < 100) {
+      restarts += 1; completedResults.clear();
+      try { recognition.start(); return; } catch { /* fall through and end */ }
+    }
+    markStarted(); cleanup(); options.onEnd();
+  };
   if (options.signal?.aborted) throw new Error("Speech cancelled before microphone start.");
   claimAudioSession({ id: owner, stop: cancel });
   options.signal?.addEventListener("abort", cancel, { once: true });
   try { recognition.start(); } catch (error) { cleanup(); throw error; }
-  return { stop: () => { if (ownsAudioSession(owner)) recognition.stop(); }, cancel };
+  // Show "Recording" only once the microphone really runs, never while the permission prompt waits.
+  if (options.keepAlive) await audioStarted;
+  return { stop: () => { finalEnd = true; if (ownsAudioSession(owner)) recognition.stop(); }, cancel };
 }
 
 export type SpeechProvider = { transcribe: typeof transcribeSpeech };

@@ -924,6 +924,8 @@ export function BartaEducationChat({
               <div className={styles.voiceStrip}>
                 <VoiceDictationButton
                   compact
+                  explicitStop
+                  mixedLanguage={voiceLanguage === "auto"}
                   language={
                     voiceLanguage === "auto" ? micLanguage : voiceLanguage
                   }

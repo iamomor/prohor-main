@@ -58,7 +58,23 @@ type Props = {
   onListeningChange?: (listening: boolean) => void;
   focusTargetRef?: RefObject<HTMLElement | null>;
   className?: string;
+  /**
+   * Explicit-stop dictation (Barta): keep recording through pauses until the mother presses
+   * Stop dictation, show the elapsed time, then add all words once. Other surfaces keep the
+   * default, which adds words at each pause.
+   */
+  explicitStop?: boolean;
+  /** The speaker may mix Bangla and English; server transcription is told to keep both scripts. */
+  mixedLanguage?: boolean;
 };
+
+/** Visible session cap for explicit-stop dictation. Pieces of at most 25 s keep each upload under the server's 30 s and 3 MB limits. */
+const EXPLICIT_MAX_SECONDS = 120;
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+/** Development-only lifecycle trace: event names and timings, never audio or words. */
+function trace(event: string, since: number) {
+  if (process.env.NODE_ENV === "development") console.info(`[dictation] ${event} +${Math.round(performance.now() - since)}ms`);
+}
 
 /** Hover has to rest on the help label this long before the popup opens. */
 const HOVER_DELAY_MS = 1000;
@@ -82,6 +98,12 @@ const copy = {
       "Your browser's built-in speech service is not working here. You can record your voice instead: it works in any browser that lets this site use the microphone. When you press Stop, the recording is sent once to PROHOR's server and a speech-to-text service (Google Gemini) to turn it into text. PROHOR does not store the audio. You can always type.",
     useRecorder: "Record and turn my voice into text",
     transcribing: "Turning your voice into text…",
+    waiting: "Waiting for the microphone…",
+    stopDictation: "Stop dictation",
+    recording: "Recording",
+    explicitListening: "Recording. Speak at your own pace; pauses are fine. Press Stop dictation when you finish (up to 2 minutes). Nothing is sent.",
+    explicitTranscribing: "Transcribing…",
+    capped: "You reached the 2-minute limit. What you said is in the box for review; tap the microphone to add more.",
   },
   bn: {
     start: "লেখার বদলে বলুন",
@@ -101,6 +123,12 @@ const copy = {
       "এখানে ব্রাউজারের নিজস্ব স্পিচ সেবা কাজ করছে না। তার বদলে আপনার কণ্ঠ রেকর্ড করতে পারেন; মাইক্রোফোনের অনুমতি দিলে যেকোনো ব্রাউজারে এটি চলে। থামান চাপলে রেকর্ডিং একবার প্রহরের সার্ভার ও একটি স্পিচ-টু-টেক্সট সেবায় (Google Gemini) গিয়ে লেখায় রূপ নেয়। প্রহর অডিও জমা রাখে না। আপনি সবসময় লিখতে পারেন।",
     useRecorder: "রেকর্ড করে কণ্ঠকে লেখায় বদলান",
     transcribing: "কণ্ঠকে লেখায় বদলানো হচ্ছে…",
+    waiting: "মাইক্রোফোনের অপেক্ষা…",
+    stopDictation: "বলা শেষ করুন",
+    recording: "রেকর্ড হচ্ছে",
+    explicitListening: "রেকর্ড হচ্ছে। নিজের মতো করে বলুন, মাঝে থামলেও চলবে। শেষ হলে \"বলা শেষ করুন\" চাপুন (সর্বোচ্চ ২ মিনিট)। কিছুই পাঠানো হয় না।",
+    explicitTranscribing: "লেখায় রূপান্তর হচ্ছে…",
+    capped: "২ মিনিটের সীমা পূর্ণ হয়েছে। যা বলেছেন তা দেখে নেওয়ার জন্য ঘরে আছে; আরও বলতে আবার মাইকে চাপ দিন।",
   },
 } as const;
 
@@ -139,8 +167,12 @@ function friendlyError(text: string, ui: "bn" | "en") {
         : "Your voice could not be turned into text. Try again, or type.";
     case "too-long":
       return bn
-        ? "রেকর্ডিং অনেক লম্বা। এক মিনিটের কম সময় বলুন।"
-        : "The recording is too long. Please speak for less than a minute.";
+        ? "রেকর্ডিংয়ের একটি অংশ অনেক লম্বা। একটু ছোট করে আবার বলুন।"
+        : "Part of the recording was too long. Please try again in shorter parts.";
+    case "interrupted":
+      return bn
+        ? "অন্য একটি অডিও বা মাইক্রোফোন বন্ধ হওয়ায় রেকর্ডিং থেমে গেছে। যা শোনা গেছে তা ঘরে আছে; চাইলে আবার বলুন বা লিখুন।"
+        : "Recording stopped because another audio feature started or the microphone was disconnected. What was heard is in the box; speak again or type.";
     case "audio-capture":
       return bn ? "মাইক্রোফোন পাওয়া যায়নি। ডিভাইস দেখুন বা লিখুন।" : "No microphone was found. Check your device or type instead.";
     case "service-not-allowed":
@@ -167,6 +199,8 @@ export function VoiceDictationButton({
   onListeningChange,
   focusTargetRef,
   className = "",
+  explicitStop = false,
+  mixedLanguage = false,
 }: Props) {
   const { prefs } = useAdaptPreferences();
   const hydrated = useHydrated();
@@ -259,6 +293,25 @@ export function VoiceDictationButton({
   const session = useRef<SpeechSession | null>(null);
   const heard = useRef(false);
   const failed = useRef(false);
+  /** Each start gets a number; callbacks from an older session are ignored. */
+  const run = useRef(0);
+  /** Explicit-stop: words collected during the session, added once at the end. */
+  const pending = useRef<string[]>([]);
+  const capped = useRef(false);
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    if (!explicitStop || state !== "listening") return;
+    const began = Date.now();
+    const tick = window.setInterval(() => {
+      const seconds = Math.floor((Date.now() - began) / 1000);
+      setElapsed(seconds);
+      if (seconds >= EXPLICIT_MAX_SECONDS && !capped.current) {
+        capped.current = true;
+        session.current?.stop();
+      }
+    }, 1000);
+    return () => window.clearInterval(tick);
+  }, [explicitStop, state]);
 
   useEffect(() => () => session.current?.cancel(), []);
 
@@ -304,23 +357,45 @@ export function VoiceDictationButton({
     heard.current = false;
     failed.current = false;
     cancelled.current = false;
+    capped.current = false;
+    pending.current = [];
+    const myRun = ++run.current;
+    const current = () => run.current === myRun;
+    const since = performance.now();
+    trace("start", since);
     startValue.current = latest.current.value;
     startHeld.current = held;
-    setMessage("");
+    setMessage(explicitStop ? c.waiting : "");
     setInterim("");
     setState("starting");
+    // The host form stays locked from the first tap until the words are in the field.
+    if (explicitStop) onListeningChange?.(true);
     let endedBeforeStartCompleted = false;
+    let lastInterim = "";
     try {
       const handlers = {
         onText: (text: string) => {
-          if (text.trim()) {
-            heard.current = true;
-            add(text.trim());
-            setInterim("");
+          if (!current() || !text.trim()) return;
+          heard.current = true;
+          trace("final-piece", since);
+          if (explicitStop) {
+            pending.current.push(text.trim());
+            lastInterim = "";
+            setInterim(pending.current.join(" "));
+            return;
           }
+          add(text.trim());
+          setInterim("");
         },
-        onInterim: (text: string) => setInterim(text),
+        onInterim: (text: string) => {
+          if (!current()) return;
+          lastInterim = text;
+          setInterim(explicitStop ? [...pending.current, lastInterim].join(" ").trim() : text);
+        },
         onError: (text: string) => {
+          if (!current()) return;
+          trace("error", since);
+          endedBeforeStartCompleted = true;
           failed.current = true;
           setState("idle");
           session.current = null;
@@ -334,7 +409,12 @@ export function VoiceDictationButton({
             setOfferRecorder(true);
         },
         onEnd: () => {
+          if (!current()) return;
+          trace(cancelled.current ? "cancelled" : "end", since);
           endedBeforeStartCompleted = true;
+          // Explicit-stop: all collected words go into the field once, after the mother pressed Stop.
+          if (explicitStop && !cancelled.current && pending.current.length) add(pending.current.join(" "));
+          pending.current = [];
           setState("idle");
           session.current = null;
           onListeningChange?.(false);
@@ -350,29 +430,37 @@ export function VoiceDictationButton({
                 ? "কথা বাতিল করা হয়েছে। আগের লেখা রাখা আছে।"
                 : "Dictation cancelled. Your earlier text is unchanged.",
             );
-          } else if (!failed.current)
+          } else if (capped.current && heard.current) setMessage(c.capped);
+          else if (!failed.current)
             setMessage(heard.current ? c.done : c.empty);
         },
       };
       const opened = server
         ? await startRecordedDictation({
             language: lang,
+            mixed: mixedLanguage,
+            explicit: explicitStop,
             onTranscribing: () => {
+              if (!current()) return;
+              trace("transcribing", since);
               setState("starting");
-              setMessage(c.transcribing);
+              setMessage(explicitStop ? c.explicitTranscribing : c.transcribing);
             },
             ...handlers,
           })
         : await browserSpeechProvider.transcribe({
             language: lang === "bn" ? "bn-BD" : "en-US",
             allowRemote: allowRemote || remoteOverride,
+            keepAlive: explicitStop,
             ...handlers,
           });
-      if (endedBeforeStartCompleted) return;
+      if (endedBeforeStartCompleted || !current()) return;
+      trace("recording", since);
+      setElapsed(0);
       session.current = opened;
       setState("listening");
       onListeningChange?.(true);
-      setMessage(c.listening);
+      setMessage(explicitStop ? c.explicitListening : c.listening);
     } catch (error) {
       setState("idle");
       onListeningChange?.(false);
@@ -388,6 +476,19 @@ export function VoiceDictationButton({
       setMessage(error instanceof Error ? friendlyError(error.message, ui) : c.empty);
     }
   }
+
+  /** Stop once: intake ends, and explicit-stop shows Transcribing until the words arrive. */
+  function stopNow() {
+    if (state !== "listening") return;
+    if (explicitStop) {
+      setState("starting");
+      setMessage(c.explicitTranscribing);
+    }
+    session.current?.stop();
+  }
+  const recordingLabel = explicitStop
+    ? `${c.recording} ${clock(elapsed)} / ${clock(EXPLICIT_MAX_SECONDS)}`
+    : ui === "bn" ? "রেকর্ড চলছে" : "Recording";
 
   const canRecord = hydrated && canRecordAudio();
   const remotePrompt = needsRemote || offerRecorder ? (
@@ -430,10 +531,10 @@ export function VoiceDictationButton({
         <AppButton
           variant="primary"
           size="sm"
-          onClick={() => session.current?.stop()}
+          onClick={stopNow}
         >
           <Square size={15} aria-hidden="true" />
-          {c.stop}
+          {explicitStop ? c.stopDictation : c.stop}
         </AppButton>
         <AppButton
           variant="ghost"
@@ -447,7 +548,7 @@ export function VoiceDictationButton({
           {c.cancel}
         </AppButton>
         <span aria-hidden="true" className="font-semibold text-pro-danger">
-          ● {ui === "bn" ? "রেকর্ড চলছে" : "Recording"}
+          ● {recordingLabel}
         </span>
       </>
     ) : (
@@ -625,10 +726,10 @@ export function VoiceDictationButton({
             <AppButton
               variant="primary"
               size="sm"
-              onClick={() => session.current?.stop()}
+              onClick={stopNow}
             >
               <Square size={15} aria-hidden="true" />
-              {c.stop}
+              {explicitStop ? c.stopDictation : c.stop}
             </AppButton>
             <AppButton
               variant="ghost"
@@ -642,7 +743,7 @@ export function VoiceDictationButton({
               {c.cancel}
             </AppButton>
             <span aria-hidden="true" className="font-semibold text-pro-danger">
-              ● {ui === "bn" ? "রেকর্ড চলছে" : "Recording"}
+              ● {recordingLabel}
             </span>
           </>
         ) : (

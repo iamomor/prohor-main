@@ -14,9 +14,7 @@
     "test:bondhon-roles": "node --test tests/unit/bondhon-roles.test.mjs",
     "test:shonket": "node --test tests/unit/shonket-*.test.mjs",
     "test:voice": "node --test src/features/voice/*.test.mjs src/features/poth/poth-intent.test.mjs",
-
     "prebuild": "node scripts/copy-ocr-assets.mjs",
-
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
@@ -34,7 +32,8 @@
     "test:auth:live": "node scripts/test-auth-live.mjs",
     "test:contracts": "playwright test --config playwright.contracts.config.ts",
     "check:contrast": "node scripts/check-color-contrast.mjs",
-    "test:db:onboarding": "node scripts/test-onboarding-single-role.mjs"
+    "test:db:onboarding": "node scripts/test-onboarding-single-role.mjs",
+    "local:demo": "node scripts/local-demo.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
