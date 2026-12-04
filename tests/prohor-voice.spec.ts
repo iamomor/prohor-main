@@ -264,3 +264,20 @@ test("the voice-intent route refuses cross-site calls and never sends urgent wor
   expect(body.call.name).toBe("show_help");
   expect(body.source).toBe("safety");
 });
+
+test("one sentence proposes two settings; Confirm applies both and Poth search text survives", async ({ page }) => {
+  await page.goto("/poth");
+  const search = page.locator('input[type="search"]').first();
+  await search.fill("মিরপুর");
+  await openTyped(page);
+  await run(page, "লেখা বড় করো আর নড়াচড়া কমাও");
+  const changes = panel(page).locator(".prohor-voice-changes input[type=checkbox]");
+  await expect(changes).toHaveCount(2);
+  await expect(page.locator("html")).toHaveAttribute("data-text-scale", "large");
+  await panel(page).getByRole("button", { name: "Confirm" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-text-scale", "large");
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-access-preferences-v1") ?? "{}"));
+  expect(saved.textScale).toBe("large");
+  expect(saved.reducedMotion).toBe(true);
+  await expect(search).toHaveValue("মিরপুর");
+});

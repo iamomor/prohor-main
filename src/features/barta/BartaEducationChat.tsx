@@ -38,6 +38,8 @@ import styles from "./barta-education.module.css";
 import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
 import { BartaAudioFile } from "./BartaAudioFile";
 import { BartaLearningResources } from "./BartaLearningResources";
+import { useWallet } from "@/features/adapt/hooks/useWallet";
+import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
 import { detectBartaLanguage } from "./chat-language";
 import { educationTopics, type EducationTopic } from "./education-topics";
 import { useBartaAudio } from "./use-barta-audio";
@@ -329,6 +331,14 @@ const Answer = memo(function Answer({
             citations={result.citations}
             locale={locale}
           />
+          <p className="mt-2 text-sm text-pro-muted" data-context-trace>
+            {locale === "bn"
+              ? "এই উত্তরে আপনার কোনো ব্যক্তিগত তথ্য ব্যবহার হয়নি, শুধু আপনার বেছে নেওয়া উত্তরের ভাষা। "
+              : "This answer used none of your personal information, only the answer language you chose. "}
+            <a href="/accessibility#context-wallet" className="underline">
+              {locale === "bn" ? "আমার তথ্য" : "My information"}
+            </a>
+          </p>
         </>
       ) : (
         <p
@@ -433,6 +443,16 @@ export function BartaEducationChat({
 }) {
   const ready = useHydrated();
   const copy = educationCopy[formLanguage];
+  // Adapt life-stage mode: topics that would hurt are hidden, never asked about.
+  const { lifeStage } = useWallet();
+  const hiddenTopics = hiddenTopicsFor(lifeStage);
+  const shownStarters = lifeStage === "after_loss"
+    ? (["postnatal", "mentalWellbeing", "warningSigns"] as const)
+    : starterTopics.filter((topic) => !hiddenTopics.has(topic));
+  const shownGroups = topicGroups
+    .map((group) => ({ ...group, topics: group.topics.filter((topic) => !hiddenTopics.has(topic)) }))
+    .filter((group) => group.topics.length > 0);
+  const shownAdditional = additionalTopics.filter((topic) => !hiddenTopics.has(topic));
   const audio = useBartaAudio();
   const { play: playAudio, stopSpeaking } = audio;
   const {
@@ -773,7 +793,7 @@ export function BartaEducationChat({
                     : "Try one of these"}
                 </p>
                 <ul>
-                  {starterTopics.map((topic) => (
+                  {shownStarters.map((topic) => (
                     <li key={topic}>
                       <button
                         type="button"
@@ -1022,7 +1042,7 @@ export function BartaEducationChat({
           <h2>
             <BookOpen size={20} aria-hidden="true" /> {copy.topics}
           </h2>
-          {topicGroups.map((group) => (
+          {shownGroups.map((group) => (
             <section key={group.name} className={styles.topicGroup}>
               <h3>{copy[group.name]}</h3>
               <ul>
@@ -1092,7 +1112,7 @@ export function BartaEducationChat({
               <ChevronDown size={16} aria-hidden="true" />
             </summary>
             <ul>
-              {additionalTopics.map((topic) => (
+              {shownAdditional.map((topic) => (
                 <li key={topic}>
                   <QuestionOption
                     prompt={educationTopics[topic][formLanguage]}

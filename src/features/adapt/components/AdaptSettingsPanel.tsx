@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
 import { AccessPresets } from "./AccessPresets";
+import { TalkSetup } from "./TalkSetup";
 import { EasyRead } from "./EasyRead";
 import { hasApprovedEasyRead } from "../lib/easy-read";
 import { InlineLiveRegion } from "@/components/accessibility/LiveRegion";
@@ -170,6 +171,8 @@ export function AdaptSettingsPanel() {
       <InlineLiveRegion message={announcement} />
 
       <AccessPresets />
+
+      <TalkSetup />
 
       {/* 1. Appearance / Theme */}
       <SettingsSection

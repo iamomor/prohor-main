@@ -75,6 +75,12 @@ export const homepagePreferenceBootstrap = `(() => {
       root.dataset.motion = 'reduce';
     }
 
+    // ── Life stage (Adapt V2): chosen by her in the Context Wallet, never inferred ──
+    try {
+      const wallet = JSON.parse(localStorage.getItem('prohor-context-wallet-v1') || 'null');
+      if (wallet && ['pregnant','after_birth','after_loss','baby_in_hospital'].includes(wallet.lifeStage)) root.dataset.lifeStage = wallet.lifeStage;
+    } catch { /* invalid wallet data is ignored */ }
+
     // ── Quiet mode ──
     if (p && p.quietMode === true) {
       root.dataset.quiet = 'true';

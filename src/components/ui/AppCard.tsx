@@ -6,6 +6,7 @@ type AppCardProps = {
   as?: ElementType;
   /** If true, renders with a subtle shadow; default uses border only. */
   elevated?: boolean;
+  "aria-labelledby"?: string;
 };
 
 /**
@@ -17,12 +18,13 @@ export function AppCard({
   className = "",
   as: Tag = "div",
   elevated = false,
+  "aria-labelledby": labelledBy,
 }: AppCardProps) {
   const base = `rounded-card border border-pro-border bg-pro-elevated p-[var(--pro-pad-card)] ${
     elevated ? "shadow-pro-3" : "shadow-pro-1"
   }`;
   return (
-    <Tag className={[base, className].filter(Boolean).join(" ")}>
+    <Tag className={[base, className].filter(Boolean).join(" ")} aria-labelledby={labelledBy}>
       {children}
     </Tag>
   );

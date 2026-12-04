@@ -9,6 +9,8 @@ import { audioSessionBusy, claimAudioSession, releaseAudioSession } from "@/lib/
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { preferredVoice } from "@/features/adapt/lib/speech-engine";
 import { builtInSpeechIsBlocked, canRecordAudio, startRecordedDictation } from "@/features/adapt/lib/recorded-dictation";
+import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
+import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
 import { isQuestion, parseVoiceCommand, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
@@ -59,11 +61,13 @@ type Pending =
   | { type: "suggest"; href: string; say: Words }
   | { type: "clarify"; options: ModuleId[]; say: Words }
   | { type: "draft_conflict"; text: string; say: Words }
+  /** Adapt A1: several settings from one sentence, each previewed and chosen before saving. */
+  | { type: "settings"; changes: AccessChange[]; chosen: string[]; say: Words }
   | { type: "help"; say: Words }
   | { type: "urgent"; say: Words }
   | { type: "consent" };
 /** Cards that wait for her answer: in hands-free a short follow-up window listens for it. */
-const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict"].includes(p.type);
+const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings"].includes(p.type);
 
 function readSettings(): Settings {
   try {
@@ -250,6 +254,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   }, [pathname, router]);
 
   const cancelPreview = useCallback(() => {
+    if (pendingNow.current?.type === "settings") restoreSavedAccess();
     if (previewBase.current === null) return;
     applyPreferences({ ...readLocalPreferences(), textScale: previewBase.current });
     previewBase.current = null;
@@ -552,7 +557,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const answer = (findWake(text)?.command ?? text).replace(/[।?!.,]+$/u, "").trim();
     if (followUp && waiting && answers.current) {
       const a = answers.current;
-      const reply = (waiting.type === "confirm" || waiting.type === "suggest") ? (YES.test(answer) ? a.confirm : NO.test(answer) ? a.cancel : null)
+      const reply = (waiting.type === "confirm" || waiting.type === "suggest" || waiting.type === "settings") ? (YES.test(answer) ? a.confirm : NO.test(answer) ? a.cancel : null)
         : waiting.type === "leave" ? (LEAVE.test(answer) ? a.confirm : STAY.test(answer) || NO.test(answer) ? a.stay : null)
           : waiting.type === "draft_conflict" ? (APPEND.test(answer) ? () => a.draft("append") : REPLACE.test(answer) ? () => a.draft("replace") : NO.test(answer) ? a.cancel : null)
             : null;
@@ -565,6 +570,20 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
     // A question goes to Barta's reviewed, source-linked answers as a draft she sends herself.
     if (action.type === "unknown" && isQuestion(answer)) action = { type: "write", text: answer, module: "barta" };
+    // "Make the text bigger and reduce motion": several settings at once, previewed, she chooses.
+    if (action.type === "text_size" || action.type === "quiet_mode" || action.type === "unknown") {
+      const changes = proposeAccessPatch(answer, readLocalPreferences());
+      if (changes.length >= 2 || (action.type === "unknown" && changes.length === 1)) {
+        const ask = { en: "Here is a preview. Keep the changes you want, then apply.", bn: "আগে দেখে নিন। যেগুলো চান রেখে প্রয়োগ করুন।" };
+        previewAccessChanges(changes);
+        setPending({ type: "settings", changes, chosen: changes.map((change) => change.key), say: ask });
+        say(ask);
+        dispatch({ e: "done", id });
+        if (spokenTurn.current) hfStep("respond");
+        afterTurn();
+        return;
+      }
+    }
     let fromModel = false;
     // The model sees only unclear, non-private commands, and only when she has turned it on.
     if (action.type === "unknown" && settings.ai && !privatePaths.test(pathname) && !privateWords.test(text) && navigator.onLine) {
@@ -598,7 +617,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     dispatch({ e: "done", id });
     if (spokenTurn.current) hfStep("respond");
     afterTurn();
-  }, [afterTurn, execute, pathname, pauseWake, settings.ai]);
+  }, [afterTurn, execute, pathname, pauseWake, say, setPending, settings.ai]);
 
   useEffect(() => {
     onTurnResultRef.current = (text, id, followUp) => { spokenTurn.current = true; dispatch({ e: "typed", id, text }); void handle(text, id, followUp); };
@@ -758,6 +777,16 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       collapseSoon();
       return;
     }
+    if (current.type === "settings") {
+      const accepted = current.changes.filter((change) => current.chosen.includes(change.key));
+      setPending(null);
+      saveAccessChanges(accepted);
+      const done = accepted.length
+        ? { en: `Saved on this device: ${accepted.map((change) => change.label.en).join(", ")}.`, bn: `এই ডিভাইসে রাখা হলো: ${accepted.map((change) => change.label.bn).join(", ")}।` }
+        : { en: "Nothing changed.", bn: "কিছু বদলায়নি।" };
+      setReply(w(done)); setStatus(w(done));
+      return;
+    }
     if (current.type !== "confirm") return;
     const step = current.step;
     setPending(null);
@@ -807,7 +836,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     if (turn.current && turn.current.phase !== "ready") cancelTurn(); // Escape cancels this turn; hands-free stays on
     else stopAll();
     const current = pendingNow.current;
-    if (current && ["confirm", "leave", "suggest", "draft_conflict"].includes(current.type)) setPending(null);
+    if (current && ["confirm", "leave", "suggest", "draft_conflict", "settings"].includes(current.type)) setPending(null);
     setOpen(false);
     window.setTimeout(() => fab.current?.focus(), 0);
   }, [cancelPreview, cancelTurn, setPending, stopAll]);
@@ -1030,7 +1059,26 @@ function VoiceCircle({ pathname }: { pathname: string }) {
               )}
               {pendingDraft && <blockquote>{pendingDraft}</blockquote>}
               {pending.type === "urgent" && <a className="prohor-voice-btn danger" href="tel:999"><PhoneCall size={17} aria-hidden="true" />{w({ en: "Call 999", bn: "৯৯৯-এ কল করুন" })}</a>}
-              {(pending.type === "confirm" || pending.type === "suggest") && (
+              {pending.type === "settings" && (
+                <fieldset className="prohor-voice-changes">
+                  <legend className="sr-only">{w({ en: "Changes to apply", bn: "যে পরিবর্তনগুলো হবে" })}</legend>
+                  {pending.changes.map((change) => (
+                    <label key={change.key}>
+                      <input
+                        type="checkbox"
+                        checked={pending.chosen.includes(change.key)}
+                        onChange={(event) => {
+                          const chosen = event.currentTarget.checked ? [...pending.chosen, change.key] : pending.chosen.filter((key) => key !== change.key);
+                          setPending({ ...pending, chosen });
+                          previewAccessChanges(pending.changes.filter((item) => chosen.includes(item.key)));
+                        }}
+                      />
+                      {w(change.label)}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {(pending.type === "confirm" || pending.type === "suggest" || pending.type === "settings") && (
                 <div className="prohor-voice-row">
                   <button type="button" className="prohor-voice-btn primary" onClick={confirm}>{w({ en: "Confirm", bn: "নিশ্চিত করুন" })}</button>
                   <button type="button" className="prohor-voice-btn" onClick={cancel}>{w({ en: "Cancel", bn: "বাতিল" })}</button>
