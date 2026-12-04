@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { voiceToolCallSchema } from "@/features/voice/voice-intent";
+import { voiceToolCallSchema } from "../../features/voice/voice-intent";
 import { apiErrorSchema, nonEmptyText } from "./common";
 import { currentUserSchema } from "./platform";
 import { bartaRequestSchema, bartaAnswerSchema, bartaAudioRequestSchema } from "./barta";

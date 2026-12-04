@@ -124,7 +124,6 @@ export function BartaChatStarter({
       id="barta-symbol-input"
       tabIndex={-1}
       className={styles.symbolPanel}
-      aria-label={chatCopy.useSymbols}
       lang={formLanguage}
     >
       <button

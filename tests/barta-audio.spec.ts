@@ -236,6 +236,7 @@ test("opt-in speaks typed and AAC-drafted turns in order on mobile", async ({ pa
   const banglaConversation = page.getByRole("region", { name: "বার্তার কথোপকথন" });
   const aac = page.locator("#barta-symbol-input");
   await expect(aac).toBeVisible({ timeout: 5000 });
+  await page.locator("#barta-symbol-toggle").click();
   await aac.getByRole("tab", { name: /অনুরোধ/ }).click();
   await aac.getByRole("button", { name: /সাহায্য চাই/ }).click();
   const composedMessage = aac.getByRole("textbox", { name: /Your sentence|আপনার বাক্য/ });

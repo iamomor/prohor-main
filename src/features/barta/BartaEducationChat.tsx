@@ -5,7 +5,6 @@ import {
   BookOpen,
   ChevronDown,
   HeartHandshake,
-  LayoutGrid,
   Lock,
   MousePointerClick,
   ShieldCheck,
@@ -950,23 +949,6 @@ export function BartaEducationChat({
                 />
               </div>
               <div className={styles.composerBar}>
-                {symbolPanel && (
-                  <button
-                    type="button"
-                    className={styles.tool}
-                    aria-controls="barta-symbol-body"
-                    onClick={() => {
-                      const toggle =
-                        document.getElementById("barta-symbol-toggle");
-                      if (toggle?.getAttribute("aria-expanded") === "false")
-                        toggle.click();
-                      toggle?.focus();
-                    }}
-                  >
-                    <LayoutGrid size={18} aria-hidden="true" />
-                    {copy.useSymbols}
-                  </button>
-                )}
                 <div className={styles.sendGroup}>
                   <span
                     className={styles.counter}

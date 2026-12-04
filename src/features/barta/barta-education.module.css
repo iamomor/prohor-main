@@ -549,46 +549,6 @@
   gap: 0.5rem;
   padding: 0.5rem 0.6rem 0.6rem;
 }
-.tool {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  max-width: 100%;
-  padding: 0.25rem 0.9rem;
-  border: 1px solid var(--pro-control-border);
-  border-radius: var(--pro-radius-pill);
-  background: var(--pro-elevated);
-  color: var(--pro-primary);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-align: start;
-  transition:
-    background-color var(--pro-duration-fast) var(--pro-ease),
-    color var(--pro-duration-fast) var(--pro-ease),
-    transform var(--pro-duration-fast) var(--pro-ease);
-}
-.tool:hover:not(:disabled) {
-  background: var(--pro-surface);
-}
-.tool:active:not(:disabled) {
-  transform: scale(0.985);
-}
-.tool[aria-expanded="true"] {
-  background: var(--pro-surface-2);
-  border-color: var(--pro-primary);
-  color: var(--pro-text);
-}
-.tool[data-active] {
-  background: var(--pro-primary);
-  border-color: var(--pro-primary);
-  color: var(--pro-on-primary);
-}
-.tool:disabled {
-  opacity: 0.55;
-}
 .liveDot {
   width: 0.7rem;
   height: 0.7rem;
@@ -1333,7 +1293,6 @@
     outline: 2px solid Highlight;
     outline-offset: 3px;
   }
-  .tool[data-active],
   .send {
     border: 2px solid ButtonText;
   }
