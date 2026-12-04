@@ -68,3 +68,11 @@ test("OCR recognizes additional CBC labels and count units without inventing val
     assert.equal(ambiguous.value, ""); assert.equal(ambiguous.parsingReliability, "uncertain");
   }
 });
+test("Bangla test names and Bangla digits read as the same allow-listed fields; the proof line stays as printed", () => {
+  const report = parseOcrText("নমুনা ল্যাব\nহিমোগ্লোবিন ১১.২ g/dL\nরক্তচাপ ১২০/৮০ mmHg\nরোগীর নাম: কাল্পনিক", "synthetic-bn");
+  assert.equal(report.fields.length, 2);
+  assert.equal(report.fields[0].label, "Hemoglobin"); assert.equal(report.fields[0].value, "11.2"); assert.equal(report.fields[0].unit, "g/dL");
+  assert.equal(report.fields[0].sourceText, "হিমোগ্লোবিন ১১.২ g/dL");
+  assert.equal(report.fields[1].value, "120/80"); assert.equal(report.fields[1].unit, "mmHg");
+  assert.ok(report.unrecognizedText.includes("রোগীর নাম: কাল্পনিক"), "unknown lines keep their printed text and are never observations");
+});

@@ -1,5 +1,5 @@
 // Serve Bujhi's OCR engine from our own origin so OCR does not depend on a third-party CDN.
-// eng.traineddata.gz is committed (public/ocr); the engine files are copied from node_modules.
+// eng.traineddata.gz and ben.traineddata.gz (tessdata 4.0.0_best_int via @tesseract.js-data 1.0.0) are committed (public/ocr); the engine files are copied from node_modules.
 import { copyFileSync, mkdirSync } from "node:fs";
 const out = new URL("../public/ocr/", import.meta.url);
 mkdirSync(out, { recursive: true });

@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ReadAloudButton } from "@/features/adapt";
+import { SaveVisitQuestions } from "@/features/shared/SaveVisitQuestions";
 import { BookOpen, CheckCheck, ClipboardList, ShieldCheck } from "lucide-react";
 import type { ExtractedReportField } from "./types";
 import { explainCheckedField, understandingSummary, type UnderstandingLanguage } from "./report-understanding";
@@ -37,10 +39,14 @@ export function ReportUnderstanding({ fields, language }: { fields: ExtractedRep
               <h4 className="font-semibold">{status}</h4>
               <p>{comparison ? w("রিপোর্টে মুদ্রিত সীমা: ", "Interval printed on your report: ") + comparison.lower + "–" + comparison.upper + " " + comparison.unit : w("সঠিক এককসহ স্পষ্ট মুদ্রিত সীমা নিশ্চিত হয়নি, অথবা এই তথ্যের জন্য সংখ্যার তুলনা প্রযোজ্য নয়। কোনো সীমা অনুমান করা হয়নি।", "An explicit interval in matching units could not be confirmed, or a numeric comparison does not apply. No interval has been assumed.")}</p>
               <p className="font-semibold">{w("চিকিৎসককে জিজ্ঞেস করতে পারেন", "A question for your clinician")}</p><p>{explanation.question}</p>
+              <SaveVisitQuestions questions={[explanation.question]} language={language} />
             </div>
           </div>
           {field.sourceText && <details className="mt-5 border-t border-pro-border pt-2"><summary className="min-h-12 cursor-pointer py-3 font-semibold text-pro-primary">{w("মূল রিপোর্টে কী পড়া হয়েছিল", "What was read from the report")}</summary><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{field.sourceText}</p>{field.correctionHistory?.length ? <p className="mt-2 text-pro-muted">{w("আপনার সংশোধনসহ দেখানো হয়েছে। মূল লেখা বদলানো হয়নি।", "Shown with your corrections. The source text is retained.")}</p> : null}</details>}
-          <a href={explanation.source.url} className="mt-3 inline-flex min-h-12 items-center text-pro-primary underline">{explanation.source.title}</a>
+          <div className="mt-3 flex flex-wrap items-center gap-4">
+            <a href={explanation.source.url} className="inline-flex min-h-12 items-center text-pro-primary underline">{explanation.source.title}</a>
+            <ReadAloudButton sensitive language={language} label={w("এই ফলটি শুনুন", "Listen to this result")} text={[field.label, field.value, field.unit, status, explanation.meaning, w("চিকিৎসককে জিজ্ঞেস করতে পারেন:", "A question for your clinician:"), explanation.question, field.sourceText ? w("রিপোর্টে লেখা ছিল:", "The report said:") + " " + field.sourceText : ""].filter(Boolean).join(". ")} />
+          </div>
         </article>;
       })}
     </div>

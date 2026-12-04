@@ -41,3 +41,10 @@ test("warm opener fires only on worry or sadness, in her language", () => {
   assert.equal(pickWarmOpener("What does ANC mean?", "en"), undefined);
   assert.equal(pickWarmOpener("taskbar", "en"), undefined);
 });
+
+test("report questions link to Bujhi (Barta B7 hand-off), not to an answer about her result", () => {
+  const links = expandCareGraph("আমার হিমোগ্লোবিন ৯.৫, এর মানে কী?", "bn");
+  assert.equal(links.action.href, "/bujhi");
+  assert.equal(links.questions.length, 1);
+  assert.equal(expandCareGraph("What does my CBC report mean?", "en").action.href, "/bujhi");
+});
