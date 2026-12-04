@@ -1,0 +1,45 @@
+// Bondhon final edition V2: role presets. A role is a named, fixed template that only PREFILLS a
+// scoped grant; the signed-in "before you share" step still confirms it. No model touches this.
+type Words = { en: string; bn: string };
+export const roleIds = ["driver", "blood_donor", "night_helper", "health_worker"] as const;
+export type RoleId = (typeof roleIds)[number];
+
+const field = {
+  "birth_plan.facility": { en: "where you plan to give birth", bn: "কোথায় প্রসব করবেন" },
+  "birth_plan.transport": { en: "the transport plan", bn: "যাতায়াতের পরিকল্পনা" },
+  "donor.self": { en: "that they are listed as a blood donor, with the group they told you", bn: "তাঁকে রক্তদাতা হিসেবে রাখা হয়েছে, তাঁর বলা গ্রুপসহ" },
+  "shonket.family_card": { en: "the danger signs and 999 card", bn: "বিপদচিহ্ন ও ৯৯৯-এর কার্ড" },
+  "first24h.watch": { en: "the First 24 Hours screen", bn: "প্রথম ২৪ ঘণ্টার পাতা" },
+} as const satisfies Record<string, Words>;
+export type RoleField = keyof typeof field;
+
+export const roles: Record<RoleId, { name: Words; fields: readonly RoleField[]; canReply: boolean; defaultDays: number }> = {
+  driver: { name: { en: "Driver", bn: "গাড়িচালক" }, fields: ["birth_plan.facility", "birth_plan.transport"], canReply: false, defaultDays: 60 },
+  blood_donor: { name: { en: "Blood donor", bn: "রক্তদাতা" }, fields: ["birth_plan.facility", "donor.self"], canReply: false, defaultDays: 60 },
+  night_helper: { name: { en: "Night helper", bn: "রাতের সহায়ক" }, fields: ["shonket.family_card", "first24h.watch"], canReply: true, defaultDays: 14 },
+  health_worker: { name: { en: "Health worker", bn: "স্বাস্থ্যকর্মী" }, fields: [], canReply: true, defaultDays: 30 },
+};
+
+// Never part of any role, whatever the role.
+export const neverShared: Words[] = [
+  { en: "your diary", bn: "আপনার ডায়েরি" },
+  { en: "your conversations with Barta", bn: "বার্তার সঙ্গে আপনার কথা" },
+  { en: "your reports and records", bn: "আপনার রিপোর্ট ও নথি" },
+  { en: "letters to your baby", bn: "বাবুর জন্য চিঠি" },
+];
+
+/** "Before you share", in plain words. */
+export function describeRole(id: RoleId, lang: "bn" | "en") {
+  const role = roles[id];
+  const w = (x: Words) => x[lang];
+  const sees = role.fields.map((f) => w(field[f]));
+  const join = (items: string[]) => items.join(lang === "bn" ? ", " : ", ");
+  return {
+    name: w(role.name),
+    sees: sees.length ? sees : [lang === "bn" ? "শুরুতে কিছুই না। আপনি নিজে নির্দিষ্ট তথ্য বাছবেন।" : "Nothing at first. You choose exact rows yourself."],
+    never: neverShared.map(w),
+    summary: lang === "bn"
+      ? `${w(role.name)} দেখবেন: ${sees.length ? join(sees) : "আপনি যা বাছবেন শুধু তা"}। ${role.canReply ? "উত্তর দিতে পারবেন।" : "উত্তর দিতে পারবেন না।"} ${role.defaultDays} দিন পর নিজে থেকে বন্ধ হবে, তার আগেই আপনি বন্ধ করতে পারেন।`
+      : `The ${w(role.name).toLowerCase()} sees: ${sees.length ? join(sees) : "only what you choose"}. ${role.canReply ? "They can reply." : "They cannot reply."} Access ends by itself after ${role.defaultDays} days, and you can end it sooner.`,
+  };
+}

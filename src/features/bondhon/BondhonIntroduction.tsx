@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight, LockKeyhole, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { BondhonGuide } from "./BondhonGuide";
+import { BondhonFamily } from "./BondhonFamily";
 import { SharingRing } from "./SharingRing";
 import { words } from "./bondhon-copy";
 import styles from "./bondhon.module.css";
@@ -23,6 +24,7 @@ export function BondhonIntroduction() {
       </div>
     </header>
     <BondhonGuide />
+    <BondhonFamily />
     <aside className={styles.simulationNote}>
       <strong>{t(words("A working hackathon simulation", "হ্যাকাথনের কার্যকর সিমুলেশন"))}</strong>
       <p>{t(words("Demo provider accounts and synthetic records only. This is not a staffed medical or emergency service; a reply is not guaranteed.", "শুধু ডেমো সেবাদাতার অ্যাকাউন্ট ও নমুনা রেকর্ড। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়; উত্তরের নিশ্চয়তা নেই।"))}</p>

@@ -12,6 +12,7 @@ import styles from "./poth.module.css";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { needQuestions, parsePothIntent, type PothNeed } from "./poth-intent";
+import { PothBirthReady } from "./PothBirthReady";
 const empty = { q: "", division: "", district: "", kind: "", source: "", access: "", page: 1 };
 
 /** Her words → filters (never facility names). Need-words become call-ahead questions, not filters. */
@@ -190,6 +191,7 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
 
         </dl>{p.website && <a className={styles.button} href={p.website} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden="true" />{t("Source-listed website", "উৎসে দেওয়া ওয়েবসাইট")}</a>}
 
+        <PothBirthReady place={p} bn={bn} verified={k => Boolean(claims[`${p.id}|${k}`])} />
         <p>{t("Ask about step-free entry, toilet and examination access, transfer assistance and your preferred communication method before a routine visit.", "সাধারণ সাক্ষাতের আগে সিঁড়িবিহীন প্রবেশ, টয়লেট ও পরীক্ষার সুবিধা, স্থানান্তর সহায়তা এবং পছন্দের যোগাযোগ সম্পর্কে জেনে নিন।")}</p></details>
       </article>)}</div>
       {result.total > 6 && <button type="button" className={styles.button} aria-expanded={expanded} aria-controls="poth-facility-cards"

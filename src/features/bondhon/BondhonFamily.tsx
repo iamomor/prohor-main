@@ -1,0 +1,84 @@
+"use client";
+
+import { Copy, Users } from "lucide-react";
+import { useState } from "react";
+import { ReadAloudButton } from "@/features/adapt";
+import { useWallet } from "@/features/adapt/hooks/useWallet";
+import { topicContent } from "@/features/shonket/topic-content";
+import { useLanguage } from "@/i18n/use-language";
+import { describeRole, roleIds, type RoleId } from "./roles";
+import styles from "./bondhon.module.css";
+
+/** A weekly note for her supporter (V1): fixed lines and the reviewed WHO signs; she shares it herself. */
+export function supporterNote(lang: "bn" | "en", stage: "pregnancy" | "postpartum", checkup: string | null) {
+  const signs = topicContent[stage].groups[0].items.map((item) => item[lang]);
+  return lang === "bn"
+    ? [
+        "এই সপ্তাহে তাঁর পাশে থাকুন। রাতে পানি এনে দেওয়া আর বিশ্রামের সুযোগ করে দেওয়া, ছোট সাহায্যও অনেক।",
+        ...(checkup ? [`${checkup} তারিখের চেকআপে তাঁর সঙ্গে যান।`] : []),
+        `এর যেকোনো একটি দেখলে দেরি করবেন না, এখনই হাসপাতালে নিন বা ৯৯৯-এ কল করুন: ${signs.join("; ")}।`,
+      ]
+    : [
+        "Stay close to her this week. Bringing water at night and making room for rest are small things that help a lot.",
+        ...(checkup ? [`Go with her to the check-up on ${checkup}.`] : []),
+        `If you see any one of these, do not wait: take her to hospital now or call 999: ${signs.join("; ")}.`,
+      ];
+}
+
+export function BondhonFamily() {
+  const { language } = useLanguage();
+  const lang = language === "bn" ? "bn" : "en";
+  const t = (en: string, bn: string) => (lang === "bn" ? bn : en);
+  const { lifeStage } = useWallet();
+  const [role, setRole] = useState<RoleId>("driver");
+  const [checkup, setCheckup] = useState("");
+  const [copied, setCopied] = useState("");
+  const described = describeRole(role, lang);
+  const hidden = lifeStage === "after_loss";
+  const checkupText = checkup && !Number.isNaN(Date.parse(checkup)) ? new Date(`${checkup}T12:00:00`).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long" }) : null;
+  const note = supporterNote(lang, lifeStage === "after_birth" || lifeStage === "baby_in_hospital" ? "postpartum" : "pregnancy", checkupText);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(note.join("\n")); setCopied(t("Copied. Paste it where you choose; PROHOR sends nothing.", "কপি হয়েছে। যেখানে চান পেস্ট করুন; প্রহর কিছু পাঠায় না।")); }
+    catch { setCopied(t("Copy did not work here. Select the text and copy it yourself.", "এখানে কপি হলো না। লেখাটি বেছে নিজে কপি করুন।")); }
+  };
+  return (
+    <div className={styles.introColumns}>
+      <section className={styles.panel} aria-labelledby="bondhon-roles" data-bondhon-roles>
+        <p className={styles.eyebrow}>{t("Preview", "আগে দেখে নিন")}</p>
+        <h2 id="bondhon-roles" className="flex items-center gap-2"><Users size={20} aria-hidden="true" />{t("Give each person a job", "প্রত্যেকের একটা দায়িত্ব")}</h2>
+        <fieldset className="mt-2 flex flex-wrap gap-2">
+          <legend className="sr-only">{t("Role", "দায়িত্ব")}</legend>
+          {roleIds.map((id) => (
+            <label key={id} className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-pro-control-border px-3">
+              <input type="radio" name="bondhon-role" className="size-5 accent-pro-primary" checked={role === id} onChange={() => setRole(id)} />{describeRole(id, lang).name}
+            </label>
+          ))}
+        </fieldset>
+        <p className="mt-3" role="status" data-role-summary>{described.summary}</p>
+        <p className="mt-2 font-semibold">{t("Never shared, with any role:", "কোনো দায়িত্বেই কখনো শেয়ার হয় না:")}</p>
+        <ul className={styles.plainList}>{described.never.map((item) => <li key={item}>{item}</li>)}</ul>
+        <p className={styles.meta}>{t("Roles only prefill a share. You confirm every share in your signed-in Bondhon, and you can end it any time.", "দায়িত্ব শুধু শেয়ারটি আগে থেকে সাজিয়ে দেয়। সাইন ইন করা বন্ধনে প্রতিটি শেয়ার আপনি নিশ্চিত করেন, যেকোনো সময় বন্ধ করতে পারেন।")}</p>
+      </section>
+      <section className={styles.panel} aria-labelledby="bondhon-note" data-supporter-note>
+        <p className={styles.eyebrow}>{t("For him, or for her mother", "স্বামী বা মায়ের জন্য")}</p>
+        <h2 id="bondhon-note">{t("A weekly note for your supporter", "সহায়কের জন্য সাপ্তাহিক বার্তা")}</h2>
+        {hidden ? (
+          <p>{t("Hidden while “After a loss” is chosen in My information.", "“সন্তান হারানোর পর” বেছে নেওয়া থাকায় এটি লুকানো আছে।")}</p>
+        ) : (
+          <>
+            <label className="mt-2 grid max-w-xs gap-1"><span className="font-semibold">{t("Next check-up (only if you want to share it)", "পরের চেকআপ (শুধু শেয়ার করতে চাইলে)")}</span>
+              <input type="date" value={checkup} onChange={(e) => setCheckup(e.target.value)} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" />
+            </label>
+            <div className="mt-3 grid gap-2" lang={lang}>{note.map((line) => <p key={line}>{line}</p>)}</div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" className="pro-btn pro-btn-secondary" onClick={copy}><Copy size={16} aria-hidden="true" />{t("Copy the note", "বার্তাটি কপি করুন")}</button>
+              <ReadAloudButton sensitive={Boolean(checkup)} text={note.join(" ")} language={lang} label={t("Listen", "শুনুন")} />
+            </div>
+            <p role="status" className="mt-2 text-sm">{copied}</p>
+            <p className={styles.meta}>{t("Written from fixed lines and the WHO danger-sign list, not by AI. Wording awaits clinical review.", "নির্দিষ্ট লেখা ও ডব্লিউএইচও-র বিপদচিহ্নের তালিকা থেকে, এআই নয়। লেখার চিকিৎসকীয় যাচাই বাকি।")}</p>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

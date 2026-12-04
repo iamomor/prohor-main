@@ -116,3 +116,15 @@ test("command words inside a question or a sentence do not run commands", () => 
   assert.deepEqual(p("what can I say"), { type: "help" });
   assert.deepEqual(p("can you stop"), { type: "stop" });
 });
+
+test("module voice moments: a low day opens calm help, a family plan opens roles; questions still go to Barta", () => {
+  assert.deepEqual(p("আজ মনটা ভালো নেই"), { type: "calm" });
+  assert.deepEqual(p("mon kharap"), { type: "calm" });
+  assert.deepEqual(p("I feel low"), { type: "calm" });
+  assert.equal(p("আমার মন খারাপ কেন হয়?").type, "unknown");
+  assert.deepEqual(p("ভাইকে আমার পরিকল্পনা দেখাও"), { type: "family_plan" });
+  assert.deepEqual(p("show my husband my plan"), { type: "family_plan" });
+  assert.equal(p("আমার জন্ম পরিকল্পনা দেখাও").type, "unknown");
+  assert.equal(p("what is a birth plan").type, "unknown");
+  assert.deepEqual(p("রক্ত যাচ্ছে, মন খারাপ"), { type: "urgent" });
+});

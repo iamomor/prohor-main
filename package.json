@@ -11,6 +11,7 @@
     "test:barta": "node --test tests/unit/barta-*.test.mjs",
     "test:jibonrekha": "node --test src/features/jibonrekha/weekly-letter.test.mjs",
     "test:shusthota": "node --test tests/unit/shusthota-*.test.mjs",
+    "test:bondhon-roles": "node --test tests/unit/bondhon-roles.test.mjs",
     "test:shonket": "node --test tests/unit/shonket-*.test.mjs",
     "test:voice": "node --test src/features/voice/*.test.mjs src/features/poth/poth-intent.test.mjs",
 

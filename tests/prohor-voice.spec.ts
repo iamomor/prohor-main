@@ -290,3 +290,18 @@ test("an emergency phrase opens the urgent card in one step with 999 and her sav
   await expect(panel(page).getByRole("link", { name: /Call 999/ })).toHaveAttribute("href", "tel:999");
   await expect(panel(page).getByRole("link", { name: "Call Karim (synthetic)" })).toHaveAttribute("href", "tel:+8801800000000");
 });
+
+test("module voice moments: a low day opens calm help, a place becomes Poth filters, a family plan opens roles", async ({ page }) => {
+  await page.goto("/");
+  await openTyped(page);
+  await run(page, "আজ মনটা ভালো নেই");
+  await expect(page).toHaveURL(/\/safety\/calm$/);
+  await expect(page.locator("[data-talk-to-someone]")).toBeVisible();
+  await openTyped(page);
+  await run(page, "গাজীপুরে মাতৃ সেবা কেন্দ্র");
+  await expect(page).toHaveURL(/\/poth/);
+  await expect(page.getByRole("list", { name: "Active filters" })).toBeVisible();
+  await openTyped(page);
+  await run(page, "show my husband my plan");
+  await expect(page).toHaveURL(/\/bondhon#bondhon-roles$/);
+});

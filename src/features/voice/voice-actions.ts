@@ -101,6 +101,8 @@ export function planVoiceAction(action: VoiceAction, ctx: { pathname: string }):
       return { kind: "confirm", step: { type: "text_size", delta: action.delta }, say: action.delta > 0 ? { en: "Make the text larger? Check the preview, then confirm.", bn: "লেখা বড় করব? দেখে নিশ্চিত করুন।" } : { en: "Make the text smaller? Check the preview, then confirm.", bn: "লেখা ছোট করব? দেখে নিশ্চিত করুন।" } };
     case "quiet_mode":
       return { kind: "confirm", step: { type: "quiet_mode", on: action.on }, say: action.on ? { en: "Turn on quiet mode? PROHOR will not speak unless you press Listen.", bn: "শান্ত মোড চালু করব? আপনি শুনুন না চাপলে প্রহর কথা বলবে না।" } : { en: "Turn off quiet mode?", bn: "শান্ত মোড বন্ধ করব?" } };
+    case "calm": return { kind: "navigate", href: "/safety/calm", module: "shusthota", say: { en: "Here is a quiet moment, and someone to talk to.", bn: "একটু থামুন। পাশে কথা বলার মানুষও আছে।" } };
+    case "family_plan": return { kind: "navigate", href: "/bondhon#bondhon-roles", module: "bondhon", say: { en: "Choose a job for them. You confirm every share yourself.", bn: "তাঁর দায়িত্ব বেছে নিন। প্রতিটি শেয়ার আপনি নিজে নিশ্চিত করবেন।" } };
     case "stop": return { kind: "local", step: "stop", say: { en: "Stopped.", bn: "থামানো হয়েছে।" } };
     case "repeat": return { kind: "local", step: "repeat", say: { en: "Repeating.", bn: "আবার বলছি।" } };
     case "slower": return { kind: "local", step: "slower", say: { en: "Repeating more slowly.", bn: "আস্তে আবার বলছি।" } };

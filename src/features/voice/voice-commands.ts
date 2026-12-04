@@ -25,6 +25,8 @@ export type VoiceAction =
   | { type: "help" }
   | { type: "text_size"; delta: 1 | -1 }
   | { type: "quiet_mode"; on: boolean }
+  | { type: "calm" }
+  | { type: "family_plan" }
   | { type: "unknown"; text: string };
 
 const nf = (s: string) => s.normalize("NFKC");
@@ -105,6 +107,9 @@ const FILLERS = /(?:^|\s)(?:a|an|the|me|for me|please|some|any|one|দয়া 
 const cleanPlace = (s: string) =>
   s.replace(FILLERS, " ").replace(/\s+/g, " ").trim().replace(/^(?:in|at|near|around|for|of)\s+/iu, "").trim();
 
+const LOW_MOOD = /(?:^|\s)(?:মন(?:টা)? (?:ভালো নেই|খারাপ)|mon(?:ta)? (?:bhalo nei|kharap)|i (?:feel|am feeling|am) (?:sad|low|down)|feeling (?:sad|low|down))(?=\s|$)/iu;
+const FAMILY_PLAN = /(?:^|\s)(?:ভাই|স্বামী|মা|বাবা|husband|brother|mother|family|bhai|shami)\S*\s(?:.*\s)?(?:আমার |my |amar )?(?:পরিকল্পনা|plan|porikolpona)\s?(?:টা )?(?:দেখাও|জানাও|dekhao|janao)|(?:^|\s)(?:show|share)\s(?:my\s)?(?:husband|brother|mother|family)\S*\s(?:my\s)?plan/iu;
+
 export const parseVoiceCommand = (raw: string): VoiceAction => {
   const original = nf(raw).replace(/\s+/g, " ").trim();
   // Dictated words keep her punctuation and digit script; commands match on a normalised copy.
@@ -143,6 +148,9 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
     if (body) return found ? { type: "write", text: body, module: found.module } : { type: "write", text: body };
   }
 
+  // Module voice moments: a low day opens the calm page (help beside it); "show my brother my plan" opens the roles.
+  if (LOW_MOOD.test(lower) && !isQuestion(withoutWake)) return { type: "calm" };
+  if (FAMILY_PLAN.test(lower)) return { type: "family_plan" };
   if (NEGATION.test(lower)) return { type: "unknown", text };
 
   // "How do I stop vomiting?" or "what foods help with iron" is a question for Barta, not a command word.

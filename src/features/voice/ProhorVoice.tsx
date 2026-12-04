@@ -12,6 +12,7 @@ import { preferredVoice } from "@/features/adapt/lib/speech-engine";
 import { builtInSpeechIsBlocked, canRecordAudio, startRecordedDictation } from "@/features/adapt/lib/recorded-dictation";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
+import { parsePothIntent } from "@/features/poth/poth-intent";
 import { isQuestion, parseVoiceCommand, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
@@ -571,6 +572,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
     // A question goes to Barta's reviewed, source-linked answers as a draft she sends herself.
     if (action.type === "unknown" && isQuestion(answer)) action = { type: "write", text: answer, module: "barta" };
+    // "গাজীপুরে মাতৃ সেবা কেন্দ্র": a place or a care type becomes Poth filters she can remove.
+    if (action.type === "unknown") { const poth = parsePothIntent(answer).filters; if (poth.district || poth.kind) action = { type: "search_poth", text: answer }; }
     // "Make the text bigger and reduce motion": several settings at once, previewed, she chooses.
     if (action.type === "text_size" || action.type === "quiet_mode" || action.type === "unknown") {
       const changes = proposeAccessPatch(answer, readLocalPreferences());
