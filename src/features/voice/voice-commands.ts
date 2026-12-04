@@ -36,9 +36,9 @@ const MODULE_ALIASES: Record<ModuleId, string[]> = {
   shonket: ["shonket", "sanket", "shanket", "sonket", "songket", "warning signs", "danger signs", "সংকেত", "বিপদ চিহ্ন"],
   jibonrekha: ["jibonrekha", "jibon rekha", "my records", "my pregnancy", "জীবনরেখা", "জীবন রেখা"],
   bujhi: ["bujhi", "buji", "report", "my report", "বুঝি", "রিপোর্ট"],
-  shusthota: ["shusthota", "susthota", "sustota", "wellness", "wellbeing", "diary", "সুস্থতা", "ডায়েরি"],
-  poth: ["poth", "find care", "hospital", "clinic", "পথ", "হাসপাতাল", "ক্লিনিক"],
-  bondhon: ["bondhon", "bandhan", "family", "বন্ধন", "পরিবার"],
+  shusthota: ["shusthota", "susthota", "sustota", "wellness", "wellbeing", "diary", "my diary", "check-in", "check in", "my check-in", "my check in", "সুস্থতা", "ডায়েরি", "আমার ডায়েরি", "চেক-ইন"],
+  poth: ["poth", "path", "find care", "hospital", "clinic", "পথ", "হাসপাতাল", "ক্লিনিক"],
+  bondhon: ["bondhon", "bandhan", "family", "prepare a message", "message my family", "বন্ধন", "পরিবার"],
 };
 
 // Optional Bangla case endings after a module name: বার্তায়, পথে, সংকেতের ...
@@ -91,6 +91,7 @@ const BIGGER = ["bigger text", "text bigger", "larger text", "make the text larg
 const SMALLER = ["smaller text", "text smaller", "make the text smaller", "লেখা ছোট করো", "ছোট করো", "lekha choto koro"];
 const QUIET_ON = ["turn on quiet mode", "quiet mode on", "quiet mode", "চুপচাপ মোড চালু করো", "শান্ত মোড চালু করো"];
 const QUIET_OFF = ["turn off quiet mode", "quiet mode off", "চুপচাপ মোড বন্ধ করো", "শান্ত মোড বন্ধ করো"];
+const RECORD = new RegExp(nf("(?:^|\\s)(?:add|log|record|enter|save|লিখে রাখো|যোগ করো)\\s.*(?:blood pressure|bp|weight|sugar|glucose|রক্তচাপ|প্রেশার|ওজন|সুগার)|(?:blood pressure|bp|weight|রক্তচাপ|প্রেশার|ওজন).*(?:যোগ করো|লিখে রাখো|add)"), "iu");
 const OPEN = ["open", "go to", "show", "show me", "take me to", "খোলো", "খুলুন", "খোল", "যাও", "দেখাও", "kholo", "dekhao"];
 const SEARCH = ["find", "search", "search for", "look for", "খুঁজুন", "খোঁজো", "খুঁজে দাও", "khujo"];
 const WRITE_BN = ["লিখে দাও", "লিখে দিন", "লেখো", "লিখো", "লিখুন", "টাইপ করো", "likhe dao", "lekho"];
@@ -103,16 +104,26 @@ const cleanPlace = (s: string) =>
   s.replace(FILLERS, " ").replace(/\s+/g, " ").trim().replace(/^(?:in|at|near|around|for|of)\s+/iu, "").trim();
 
 export const parseVoiceCommand = (raw: string): VoiceAction => {
-  const original = asciiDigits(nf(raw)).replace(/\s+/g, " ").trim();
+  const original = nf(raw).replace(/\s+/g, " ").trim();
+  // Dictated words keep her punctuation and digit script; commands match on a normalised copy.
   const withoutWake = original.replace(WAKE, "").replace(/[।?!.,;:]+$/u, "").trim();
-  // Commands are matched on a punctuation-free lowercase copy; dictated text keeps her punctuation.
-  const text = withoutWake.replace(/[,;:!?।]+/gu, " ").replace(/\s+/g, " ").trim();
+  const text = asciiDigits(withoutWake).replace(/[,;:!?।]+/gu, " ").replace(/\s+/g, " ").trim();
   if (!text) return { type: "help" };
   const lower = text.toLowerCase();
 
   // Urgent wins over everything, including dictation and negation: this path never waits for AI.
   if (has(lower, URGENT) || EMERGENCY_NUMBER.test(lower)) return { type: "urgent" };
 
+  // "write in my diary I feel calm": the target comes first.
+  const lead = withoutWake.match(/^(?:write|type|note)\s+(?:in|on|into|to)\s+(.+)$/iu);
+  if (lead) {
+    const words = lead[1].split(/\s+/u);
+    for (const size of [2, 1]) {
+      const target = findModule(words.slice(0, size).join(" ").toLowerCase());
+      const body = stripQuotes(words.slice(size).join(" "));
+      if (target && target.rest === "" && body) return { type: "write", text: body, module: target.module };
+    }
+  }
   const en = withoutWake.match(/^(?:write|type|note)\s+(.+)$/iu);
   if (en) {
     const body = en[1].trim();
@@ -140,7 +151,13 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
   if (has(lower, QUIET_ON)) return { type: "quiet_mode", on: true };
   if (has(lower, BIGGER)) return { type: "text_size", delta: 1 };
   if (has(lower, SMALLER)) return { type: "text_size", delta: -1 };
-  if (has(lower, READ)) return { type: "read_aloud" };
+  // "add my blood pressure 120 by 80": open Jibonrekha's own entry form; her words stay visible in the panel.
+  if (RECORD.test(lower)) return { type: "open", module: "jibonrekha" };
+  if (has(lower, READ)) {
+    const target = findModule(lower);
+    // "read my report" opens Bujhi to choose a report; it never reads a record she has not selected.
+    return target && target.module !== "poth" ? { type: "open", module: target.module } : { type: "read_aloud" };
+  }
 
   const found = findModule(lower);
   if (found?.module === "poth") {
@@ -170,7 +187,7 @@ function stripVerbs(s: string) {
 }
 
 function removePothName(text: string) {
-  return text.replace(/(?:^|\s)(?:find care|poth|পথ(?:ে)?)(?=\s|$)/giu, " ").replace(/\s+/g, " ").trim();
+  return text.replace(/(?:^|\s)(?:find care|poth|path|পথ(?:ে)?)(?=\s|$)/giu, " ").replace(/\s+/g, " ").trim();
 }
 
 function removeAlias(text: string, module: ModuleId) {

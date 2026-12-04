@@ -11,6 +11,8 @@ test("happy path: press, granted, end of speech, transcript, speak, done", () =>
   assert.deepEqual(st, { s: "finalizing", id: 1 });
   st = run([{ e: "transcript", id: 1, text: "open barta" }], st);
   assert.deepEqual(st, { s: "review", id: 1, transcript: "open barta" });
+  st = run([{ e: "act", id: 1 }], st);
+  assert.deepEqual(st, { s: "acting", id: 1 });
   st = run([{ e: "speak", id: 1 }, { e: "done", id: 1 }], st);
   assert.deepEqual(st, idleVoice);
 });
@@ -46,7 +48,9 @@ test("a typed command goes straight to review and is capped at 300 characters", 
   assert.equal(st.transcript.length, 300);
 });
 
-test("an error in the current session ends it; an old error is ignored", () => {
-  assert.deepEqual(run([{ e: "press", id: 6 }, { e: "granted", id: 6 }, { e: "error", id: 6 }]), idleVoice);
+test("an error in the current session is recoverable; an old error is ignored", () => {
+  const st = run([{ e: "press", id: 6 }, { e: "granted", id: 6 }, { e: "error", id: 6 }]);
+  assert.deepEqual(st, { s: "error", id: 6 });
+  assert.deepEqual(r(st, { e: "press", id: 8 }), { s: "permission", id: 8 }); // Try again
   assert.deepEqual(run([{ e: "press", id: 7 }, { e: "error", id: 6 }]), { s: "permission", id: 7 });
 });

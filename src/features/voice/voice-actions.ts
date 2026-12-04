@@ -38,7 +38,7 @@ export const moduleNames: Record<ModuleId, Words> = {
 /** Signed-in mother: her own /app routes. Everyone else: public pages only. */
 const motherRoutes: Record<ModuleId, string> = {
   adapt: "/app/accessibility", barta: "/app/ask", shonket: "/app/safety", jibonrekha: "/app/jibonrekha",
-  bujhi: "/app/bujhi", shusthota: "/app/wellbeing", poth: "/app/poth", bondhon: "/app/bondhon",
+  bujhi: "/app/bujhi", shusthota: "/app/shusthota", poth: "/app/poth", bondhon: "/app/bondhon",
 };
 const publicRoutes: Record<ModuleId, string> = {
   adapt: "/accessibility", barta: "/ask", shonket: "/safety", jibonrekha: "/jibonrekha",
@@ -78,9 +78,13 @@ export function planVoiceAction(action: VoiceAction, ctx: { pathname: string }):
       if (action.module === "shusthota" && role !== "mother") {
         return { kind: "navigate", href: publicRoutes.shusthota, module: "shusthota", say: { en: "Shusthota is private. Here is its preview; sign in to use your own diary.", bn: "সুস্থতা ব্যক্তিগত। এখানে নমুনা দেখুন; নিজের ডায়েরির জন্য সাইন ইন করুন।" } };
       }
-      return { kind: "navigate", href: routeFor(action.module, role), module: action.module, say: { en: `${name.en} opened.`, bn: `${name.bn} খোলা হয়েছে।` } };
+      return { kind: "navigate", href: routeFor(action.module, role), module: action.module, say: { en: `${name.en} is open.`, bn: `${name.bn} খুলেছি।` } };
     }
     case "write": {
+      if (action.module === "shusthota" && role !== "mother") {
+        // Private diary words are not carried through sign-in; nothing is kept.
+        return { kind: "clarify", options: ["shusthota", "barta"], say: { en: "Your diary is private. Sign in first, then say it again. I did not keep your words.", bn: "ডায়েরি ব্যক্তিগত। আগে সাইন ইন করে আবার বলুন। আপনার কথা রাখা হয়নি।" } };
+      }
       const target = action.module && draftModules.has(action.module) ? action.module : "barta";
       const name = moduleNames[target];
       return { kind: "confirm", step: { type: "write", text: action.text, module: target }, say: { en: `Put these words in ${name.en} as a draft? Nothing is sent.`, bn: `এই কথাগুলো ${name.bn}-এ খসড়া হিসেবে রাখব? কিছু পাঠানো হবে না।` } };

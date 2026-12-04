@@ -18,30 +18,34 @@
   body:has(.voice-bottom-bar) .prohor-voice { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
 .prohor-voice-fab {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  min-width: 3.5rem;
-  min-height: 3.5rem;
-  padding: 0 1.1rem 0 1rem;
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
   border: 2px solid var(--pro-on-primary, #fff);
   border-radius: 999px;
   background: var(--pro-primary);
   color: var(--pro-on-primary, #fff);
-  font: inherit;
-  font-weight: 700;
   box-shadow: var(--pro-shadow-3, 0 10px 30px rgb(0 0 0 / .18));
   cursor: pointer;
 }
 .prohor-voice-fab:focus-visible,
-.prohor-voice-panel :is(button, input, a):focus-visible {
+.prohor-voice-panel :is(button, input, a, summary):focus-visible {
   outline: 3px solid var(--pro-focus, currentColor);
   outline-offset: 3px;
 }
 .prohor-voice-fab[data-listening="true"] { background: var(--pro-text); color: var(--pro-bg); }
+/* Phones: the panel becomes a bottom sheet with its own Close; the circle hides behind it. */
 @media (max-width: 40rem) {
-  .prohor-voice-fab { padding: 0; justify-content: center; width: 3.5rem; }
-  .prohor-voice-fab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .prohor-voice[data-open="true"] { inset: auto 0 0 0; max-width: none; }
+  .prohor-voice[data-open="true"] .prohor-voice-fab { display: none; }
+  .prohor-voice[data-open="true"] .prohor-voice-panel {
+    width: 100%;
+    max-height: min(80dvh, 40rem);
+    border-radius: var(--pro-radius-card, 1.25rem) var(--pro-radius-card, 1.25rem) 0 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
 }
 .prohor-voice-panel {
   width: min(24rem, calc(100vw - 2rem));
@@ -104,13 +108,31 @@
 .prohor-voice-card ul { padding-inline-start: 1.1rem; display: grid; gap: .3rem; }
 .prohor-voice-card blockquote { margin: 0; padding: .5rem .75rem; border-inline-start: 3px solid var(--pro-primary); background: var(--pro-bg); }
 .prohor-voice-card.urgent { border-width: 2px; border-color: var(--pro-danger, #a4262c); }
+.prohor-voice-caption { padding: .6rem .75rem; border-radius: var(--pro-radius-control, .75rem); background: var(--pro-surface, var(--pro-bg)); }
+.prohor-voice-caption p { margin: 0; }
+.prohor-voice-caption-text { color: var(--pro-text); font-style: italic; min-height: 1.5em; }
+.prohor-voice-card-label { font-size: .8125rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--pro-muted); }
+.prohor-voice-meta { margin: 0; font-size: .875rem; color: var(--pro-muted); }
+.prohor-voice-reply { margin: 0; padding: .5rem .75rem; border-inline-start: 3px solid var(--pro-primary); }
+.prohor-voice-form input {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--pro-control-border, var(--pro-border));
+  border-radius: var(--pro-radius-control, .75rem);
+  background: var(--pro-bg);
+  color: var(--pro-text);
+  font: inherit;
+}
+.prohor-voice-settings summary { cursor: pointer; min-height: 2.25rem; display: flex; align-items: center; font-weight: 600; }
 .prohor-voice-settings { display: grid; gap: .4rem; margin: 0; padding: .6rem .75rem; border: 1px solid var(--pro-border); border-radius: var(--pro-radius-control, .75rem); }
-.prohor-voice-settings legend { padding: 0 .25rem; font-weight: 600; }
-.prohor-voice-settings label { display: flex; align-items: center; gap: .5rem; min-height: 2.25rem; }
-.prohor-voice-settings input { width: 1.25rem; height: 1.25rem; accent-color: var(--pro-primary); }
+.prohor-voice-settings label { display: flex; align-items: flex-start; gap: .5rem; min-height: 2.25rem; }
+.prohor-voice-settings input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .15rem; accent-color: var(--pro-primary); }
 .prohor-voice-note { margin: 0; font-size: .875rem; color: var(--pro-muted); }
 html[data-contrast="more"] .prohor-voice-panel, html[data-contrast="more"] .prohor-voice-btn { border-width: 2px; border-color: var(--pro-text); }
 @media (forced-colors: active) {
   .prohor-voice-fab, .prohor-voice-btn, .prohor-voice-panel { border: 2px solid CanvasText; }
 }
 @media print { .prohor-voice { display: none; } }
+/* Keyboard focus scrolls clear of the circle (WCAG 2.4.11 focus not obscured). */
+html:has(.prohor-voice-fab) { scroll-padding-bottom: 5.5rem; }

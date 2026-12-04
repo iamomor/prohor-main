@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowUpRight, LockKeyhole } from "lucide-react";
 import { AppButton } from "@/components/ui/AppButton";
 import { useLanguage } from "@/i18n/use-language";
+import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { AACComposer, HeldAacText, mergeAacText, ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 import { loadDiaryEntries, saveDiaryEntry, shusthotaErrorCopy, type DiaryHistoryEntry } from "./api";
 import styles from "./ShusthotaOverview.module.css";
@@ -34,7 +35,13 @@ export function PrivateDiary() {
   const id = useId();
   const submitting = useRef(false);
   const historyRequest = useRef<AbortController | null>(null);
-  const [text, setText] = useState("");
+  // A confirmed Prohor Voice diary draft arrives in memory only; it is never sent to a model or saved until she saves.
+  const [text, setText] = useState(() => takeVoiceHandoff("draft", (handoff) => handoff.module === "shusthota")?.text ?? "");
+  useEffect(() => subscribeVoiceHandoff(() => {
+    const handoff = takeVoiceHandoff("draft", (item) => item.module === "shusthota");
+    if (!handoff) return;
+    setText((current) => (current.trim() ? `${current.trimEnd()}\n${handoff.text}` : handoff.text)); // never overwrite her draft
+  }), []);
   const [heldAac, setHeldAac] = useState("");
   const [entries, setEntries] = useState<DiaryHistoryEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -100,7 +107,7 @@ export function PrivateDiary() {
         <label htmlFor={`${id}-note`} className="grid gap-2">
           <span className="font-semibold">{t(copy.label)}</span>
           <span id={`${id}-hint`} className="pro-muted text-sm leading-relaxed">{t(copy.hint)}</span>
-          <textarea id={`${id}-note`} value={text} onChange={event => { setText(event.target.value); if (saveStatus?.kind === "success") setSaveStatus(null); }} maxLength={10000} rows={7} aria-describedby={`${id}-hint ${id}-count`} placeholder={t(copy.placeholder)} className={`${styles.journalPaper} min-h-44 w-full resize-y rounded-field border border-pro-control-border px-4 py-3 text-base leading-relaxed text-pro-text placeholder:text-pro-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus`} />
+          <textarea id={`${id}-note`} data-voice-target="shusthota" value={text} onChange={event => { setText(event.target.value); if (saveStatus?.kind === "success") setSaveStatus(null); }} maxLength={10000} rows={7} aria-describedby={`${id}-hint ${id}-count`} placeholder={t(copy.placeholder)} className={`${styles.journalPaper} min-h-44 w-full resize-y rounded-field border border-pro-control-border px-4 py-3 text-base leading-relaxed text-pro-text placeholder:text-pro-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus`} />
           <span id={`${id}-count`} className="pro-muted text-sm tabular-nums">{text.length}/10000</span>
         </label>
         <VoiceDictationButton language={language === "en" ? "en" : "bn"} value={text} maxLength={10000} onChange={setText} />

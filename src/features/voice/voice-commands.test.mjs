@@ -40,7 +40,7 @@ const extendedCases = [
   ["ambulance!", { type: "urgent" }],
   ["রক্ত যাচ্ছে", { type: "urgent" }],
   ["don't open barta, it's an emergency", { type: "urgent" }],
-  ["add my blood pressure 112 by 70", { type: "unknown", text: "add my blood pressure 112 by 70" }],
+  ["add my blood pressure 112 by 70", { type: "open", module: "jibonrekha" }],
   ["cancel", { type: "stop" }],
   ["বাতিল", { type: "stop" }],
   ["আবার বলো", { type: "repeat" }],
@@ -65,11 +65,27 @@ const extendedCases = [
   ["turn off quiet mode", { type: "quiet_mode", on: false }],
   ["   ", { type: "help" }],
   ["আমার রিপোর্টটা একটু বুঝিয়ে বলো তো", { type: "unknown", text: "আমার রিপোর্টটা একটু বুঝিয়ে বলো তো" }],
+  ["write in my diary I feel calm today", { type: "write", text: "I feel calm today", module: "shusthota" }],
+  ["write I slept badly in my diary", { type: "write", text: "I slept badly", module: "shusthota" }],
+  ["ডায়েরিতে লেখো আজ ভালো লাগছে", { type: "write", text: "আজ ভালো লাগছে", module: "shusthota" }],
+  ["open my check-in", { type: "open", module: "shusthota" }],
+  ["add my blood pressure 120 by 80", { type: "open", module: "jibonrekha" }],
+  ["রক্তচাপ ১২০/৮০ যোগ করো", { type: "open", module: "jibonrekha" }],
+  ["read my report", { type: "open", module: "bujhi" }],
+  ["prepare a message", { type: "open", module: "bondhon" }],
+  ["read this", { type: "read_aloud" }],
+  ["open path", { type: "open", module: "poth" }],
+  ["Hey Prohor open Bartha", { type: "open", module: "barta" }],
+  ["find care in Chittagong", { type: "search_poth", text: "chittagong" }],
 ];
 
 for (const [input, expected] of [...kitCases, ...extendedCases]) {
   test(`parse ${JSON.stringify(input)}`, () => assert.deepEqual(p(input), expected));
 }
+
+test("Bangla digits stay in Bangla script inside a draft", () => {
+  assert.deepEqual(p("বার্তায় লেখো আমার ওজন ৬০ কেজি"), { type: "write", text: "আমার ওজন ৬০ কেজি", module: "barta" });
+});
 
 test("dictated words are kept exactly, never rewritten", () => {
   const action = p("write My BP was 120/80, I think. on barta");

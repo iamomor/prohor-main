@@ -851,6 +851,7 @@ export function BartaEducationChat({
             <div className={styles.composer}>
               <textarea
                 id="barta-question"
+                data-voice-target="barta"
                 ref={questionInput}
                 value={question}
                 placeholder={copy.placeholder}

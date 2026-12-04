@@ -84,7 +84,8 @@ export function BartaChatStarter({
   useEffect(() => subscribeVoiceHandoff(() => {
     const handoff = takeVoiceHandoff("draft", (item) => item.module === "barta");
     if (!handoff) return;
-    setQuestion(handoff.text.slice(0, 1200));
+    // Never overwrite her existing draft: add the spoken words after it.
+    setQuestion((current) => (current.trim() ? `${current.trimEnd()} ${handoff.text}` : handoff.text).slice(0, 1200));
     questionInput.current?.focus();
   }), []);
   const [turns, setTurns] = useState<Turn[]>([]);

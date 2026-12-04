@@ -63,3 +63,12 @@ test("a diary draft is refused outside her signed-in space", () => {
 test("unknown words ask her to choose rather than guess", () => {
   assert.equal(plan("what is the weather").kind, "clarify");
 });
+
+test("a diary draft outside her signed-in space is not kept or carried", () => {
+  const result = plan("write in my diary I feel low", "/");
+  assert.equal(result.kind, "clarify");
+  assert.doesNotMatch(JSON.stringify(result), /I feel low/);
+  const mine = plan("write in my diary I feel low", "/app");
+  assert.equal(mine.kind, "confirm");
+  assert.equal(mine.step.module, "shusthota");
+});

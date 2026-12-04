@@ -6,7 +6,10 @@ export type VoiceState =
   | { s: "listening"; id: number }
   | { s: "finalizing"; id: number }
   | { s: "review"; id: number; transcript: string }
-  | { s: "speaking"; id: number };
+  | { s: "acting"; id: number }
+  | { s: "speaking"; id: number }
+  /** Recoverable: she can try again or type. */
+  | { s: "error"; id: number };
 
 export type VoiceEvent =
   | { e: "press"; id: number }
@@ -16,6 +19,7 @@ export type VoiceEvent =
   | { e: "transcript"; id: number; text: string }
   /** She typed a command instead of speaking: same review step, no microphone. */
   | { e: "typed"; id: number; text: string }
+  | { e: "act"; id: number }
   | { e: "speak"; id: number }
   | { e: "done"; id: number }
   | { e: "error"; id: number }
@@ -25,10 +29,10 @@ export const idleVoice: VoiceState = { s: "idle" };
 
 export function voiceReducer(st: VoiceState, ev: VoiceEvent): VoiceState {
   if (ev.e === "stop") return idleVoice; // Stop, Escape, tab hide, route change and timeout always win
-  if (ev.e === "press") return st.s === "idle" || st.s === "review" ? { s: "permission", id: ev.id } : idleVoice; // press again = stop
+  if (ev.e === "press") return st.s === "idle" || st.s === "review" || st.s === "error" ? { s: "permission", id: ev.id } : idleVoice; // press again = stop
   if (ev.e === "typed") return { s: "review", id: ev.id, transcript: ev.text.slice(0, 300) };
   if (!("id" in st) || st.id !== ev.id) return st; // stale session: ignore
-  if (ev.e === "error") return idleVoice;
+  if (ev.e === "error") return { s: "error", id: ev.id };
   switch (`${st.s}:${ev.e}`) {
     case "permission:granted": return { s: "listening", id: ev.id };
     case "permission:denied": return idleVoice;
@@ -36,8 +40,12 @@ export function voiceReducer(st: VoiceState, ev: VoiceEvent): VoiceState {
     case "listening:transcript":
     case "finalizing:transcript":
       return { s: "review", id: ev.id, transcript: (ev as { text: string }).text.slice(0, 300) };
-    case "review:speak": return { s: "speaking", id: ev.id }; // the microphone is off before speech starts
+    case "review:act": return { s: "acting", id: ev.id };
+    case "review:speak":
+    case "acting:speak":
+      return { s: "speaking", id: ev.id }; // the microphone is off before speech starts
     case "review:done":
+    case "acting:done":
     case "speaking:done":
       return idleVoice;
     default:

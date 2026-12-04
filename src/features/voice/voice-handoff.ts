@@ -3,11 +3,12 @@
 import type { VoiceHandoff } from "./voice-actions";
 
 const TTL_MS = 60_000;
-let pending: { handoff: VoiceHandoff; at: number } | null = null;
+let pending: { handoff: VoiceHandoff; at: number; path: string | null } | null = null;
 const listeners = new Set<() => void>();
 
-export function setVoiceHandoff(handoff: VoiceHandoff, now = Date.now()) {
-  pending = { handoff, at: now };
+/** `path` is the allowlisted destination; navigating anywhere else drops the handoff. */
+export function setVoiceHandoff(handoff: VoiceHandoff, path: string | null = null, now = Date.now()) {
+  pending = { handoff, at: now, path };
   listeners.forEach((listener) => listener());
 }
 
@@ -26,6 +27,11 @@ export function takeVoiceHandoff<T extends VoiceHandoff["type"]>(
 }
 
 export function clearVoiceHandoff() { pending = null; }
+
+/** Called on every route change: a handoff meant for another page (or already stale) is dropped. */
+export function clearVoiceHandoffUnlessFor(pathname: string, now = Date.now()) {
+  if (pending && (now - pending.at > TTL_MS || (pending.path !== null && pending.path !== pathname))) pending = null;
+}
 
 /** For pages that are already open when the handoff arrives (no navigation needed). */
 export function subscribeVoiceHandoff(listener: () => void) {
