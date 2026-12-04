@@ -57,13 +57,13 @@ test("offline fallback is public-only and non-safety public navigation HTML is n
 test("safety routes cache only successful anonymous HTML and remain available offline", async () => {
   const html = () => new Response('<main>Cached warning detail <a href="tel:999">Call 999</a></main>', { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=0" } });
   const online = worker(async () => html());
-  for (const path of ["/safety", "/safety/information", "/safety/information/pregnancy", "/safety/information/labour-and-childbirth", "/safety/information/postpartum", "/safety/information/perinatal-mental-health"]) {
+  for (const path of ["/safety", "/safety/information", "/safety/information/pregnancy", "/safety/information/labour-and-childbirth", "/safety/information/postpartum", "/safety/information/perinatal-mental-health", "/safety/first-24-hours"]) {
     assert.equal((await online.request(path, { mode: "navigate" })).intercepted, true, path);
   }
-  assert.equal(online.writes.length, 6);
+  assert.equal(online.writes.length, 7);
   const state = worker(async () => { throw new Error("Synthetic offline"); });
   for (const [path, response] of online.records) state.records.set(path, response);
-  for (const path of ["/safety", "/safety/information", "/safety/information/pregnancy", "/safety/information/labour-and-childbirth", "/safety/information/postpartum", "/safety/information/perinatal-mental-health"]) {
+  for (const path of ["/safety", "/safety/information", "/safety/information/pregnancy", "/safety/information/labour-and-childbirth", "/safety/information/postpartum", "/safety/information/perinatal-mental-health", "/safety/first-24-hours"]) {
     const response = await state.request(path, { mode: "navigate" });
     assert.equal(response.intercepted, true, path);
     const body = await response.response.text();

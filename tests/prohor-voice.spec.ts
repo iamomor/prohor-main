@@ -281,3 +281,12 @@ test("one sentence proposes two settings; Confirm applies both and Poth search t
   expect(saved.reducedMotion).toBe(true);
   await expect(search).toHaveValue("মিরপুর");
 });
+
+test("an emergency phrase opens the urgent card in one step with 999 and her saved donors; nothing dials", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("prohor-first-24h-v1", JSON.stringify({ birthAt: null, donors: [{ name: "Karim (synthetic)", phone: "+8801800000000", group: "O+" }], checkins: false })));
+  await page.goto("/");
+  await openTyped(page);
+  await run(page, "রক্ত যাচ্ছে");
+  await expect(panel(page).getByRole("link", { name: /Call 999/ })).toHaveAttribute("href", "tel:999");
+  await expect(panel(page).getByRole("link", { name: "Call Karim (synthetic)" })).toHaveAttribute("href", "tel:+8801800000000");
+});

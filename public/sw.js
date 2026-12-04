@@ -1,11 +1,11 @@
 /* Public offline shell only. Never cache health, auth, API or Next.js bundles. */
 const CACHE_PREFIX = "prohor-public-shell-";
 
-const CACHE = `${CACHE_PREFIX}v5`; // v5: new PROHOR logo icons
-const INSTALL_ASSETS = ["/offline", "/icon-192.png", "/icon-512.png"];
+const CACHE = `${CACHE_PREFIX}v6`; // v6: offline emergency text and the first-24-hours page
+const INSTALL_ASSETS = ["/offline", "/offline-safety.txt", "/icon-192.png", "/icon-512.png"];
 
 const PUBLIC_NAVIGATIONS = new Set(["/", "/accessibility", "/offline"]);
-const SAFETY_NAVIGATION = /^\/safety(?:\/information(?:\/(?:pregnancy|labour-and-childbirth|postpartum|perinatal-mental-health))?)?\/?$/;
+const SAFETY_NAVIGATION = /^\/safety(?:\/first-24-hours|\/information(?:\/(?:pregnancy|labour-and-childbirth|postpartum|perinatal-mental-health))?)?\/?$/;
 function mayCachePublicAsset(response) {
   return response.ok && !/\b(private|no-store|no-cache)\b/i.test(response.headers.get("Cache-Control") || "");
 }

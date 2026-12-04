@@ -1,0 +1,161 @@
+"use client";
+
+import { Baby, Car, Droplet, MapPin, Phone, Printer } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { AppCard } from "@/components/ui/AppCard";
+import { ReadAloudButton } from "@/features/adapt";
+import { useLanguage } from "@/i18n/use-language";
+import { bloodGroups, cleanPhone, EMPTY_WATCH, readWatch, saveWatch, subscribeWatch, watchState, type Helper, type Watch } from "./first-24h";
+import { topicContent } from "./topic-content";
+
+type Words = { en: string; bn: string };
+const signs = topicContent.postpartum.groups[0];
+
+function useNow() {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => { const tick = () => setNow(new Date()); tick(); const id = window.setInterval(tick, 60_000); return () => window.clearInterval(id); }, []);
+  return now;
+}
+
+/** Saved helpers as Call links; shown on urgent cards too. Nothing is sent: each call is her tap. */
+export function SavedHelpers({ watch, w }: { watch: Watch; w: (words: Words) => string }) {
+  const people = [...(watch.transport ? [{ ...watch.transport, role: w({ en: "Drives", bn: "গাড়ি" }) }] : []), ...watch.donors.map((d) => ({ ...d, role: w({ en: "Gives blood", bn: "রক্ত দেবেন" }) }))];
+  if (!people.length) return null;
+  return (
+    <ul className="grid gap-2" data-saved-helpers>
+      {people.map((p, i) => (
+        <li key={i} className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">{p.name}</span>
+          <span className="text-sm text-pro-muted">{p.role}{p.group ? ` · ${p.group}` : ""}</span>
+          {p.phone && <a href={`tel:${p.phone}`} className="pro-btn pro-btn-secondary"><Phone size={16} aria-hidden="true" />{w({ en: `Call ${p.name}`, bn: `${p.name}-কে কল করুন` })}</a>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function UrgentHelpers() {
+  const watch = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
+  const { language } = useLanguage();
+  const w = (words: Words) => (language === "bn" ? words.bn : words.en);
+  if (!watch.transport && !watch.donors.length) return null;
+  return <div className="mt-3 w-full" data-urgent-helpers><p className="text-sm font-semibold">{w({ en: "Your people", bn: "আপনার মানুষজন" })}</p><SavedHelpers watch={watch} w={w} /></div>;
+}
+
+function HelperFields({ label, value, onChange, withGroup }: { label: string; value?: Helper; onChange: (h: Helper | undefined) => void; withGroup?: boolean }) {
+  const id = useId();
+  const { language } = useLanguage();
+  const w = (words: Words) => (language === "bn" ? words.bn : words.en);
+  // The draft keeps what she typed; saving drops helpers without a name and invalid phones.
+  const set = (patch: Partial<Helper>) => onChange({ name: "", ...value, ...patch });
+  const badPhone = Boolean(value?.phone) && !cleanPhone(value?.phone);
+  return (
+    <fieldset className="grid gap-2 rounded-field border border-pro-control-border p-3">
+      <legend className="px-1 font-semibold">{label}</legend>
+      <label className="grid gap-1" htmlFor={`${id}-name`}>{w({ en: "Name", bn: "নাম" })}
+        <input id={`${id}-name`} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.name ?? ""} maxLength={60} onChange={(e) => set({ name: e.target.value })} />
+      </label>
+      <label className="grid gap-1" htmlFor={`${id}-phone`}>{w({ en: "Phone (optional)", bn: "ফোন (চাইলে)" })}
+        <input id={`${id}-phone`} type="tel" inputMode="tel" className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.phone ?? ""} maxLength={20} aria-invalid={badPhone || undefined} aria-describedby={badPhone ? `${id}-err` : undefined} onChange={(e) => set({ phone: e.target.value })} />
+      </label>
+      {badPhone && <p id={`${id}-err`} className="text-sm text-pro-danger">{w({ en: "Use digits only, 6 to 15, with an optional + at the start. It will not be saved like this.", bn: "শুধু সংখ্যা লিখুন, ৬ থেকে ১৫টি, শুরুতে চাইলে +। এভাবে রাখা হবে না।" })}</p>}
+      {withGroup && (
+        <label className="grid gap-1" htmlFor={`${id}-group`}>{w({ en: "Blood group, as they told you", bn: "রক্তের গ্রুপ, তাঁরা যেমন বলেছেন" })}
+          <select id={`${id}-group`} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.group ?? ""} onChange={(e) => set({ group: (bloodGroups.find((g) => g === e.target.value)) })}>
+            <option value="">{w({ en: "Not known", bn: "জানা নেই" })}</option>
+            {bloodGroups.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </label>
+      )}
+    </fieldset>
+  );
+}
+
+export function FirstDayWatch() {
+  const saved = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
+  const [draft, setDraft] = useState<Watch | null>(null);
+  const [undo, setUndo] = useState<Watch | null>(null);
+  const [message, setMessage] = useState("");
+  const now = useNow();
+  const { language } = useLanguage();
+  const w = (words: Words) => (language === "bn" ? words.bn : words.en);
+  const watch = draft ?? saved;
+  const state = now ? watchState(saved, now) : { state: "not_started" as const };
+  const n = (v: number) => v.toLocaleString(language === "bn" ? "bn-BD" : "en");
+  const time = (d: Date) => d.toLocaleTimeString(language === "bn" ? "bn-BD" : "en", { hour: "numeric", minute: "2-digit" });
+  const signText = signs.items.map((s) => w(s)).join("। ");
+  const edit = (patch: Partial<Watch>) => setDraft({ ...watch, ...patch });
+  const savePlan = () => { if (saveWatch(watch)) { setDraft(null); setMessage(w({ en: "Saved on this phone.", bn: "এই ফোনে রাখা হয়েছে।" })); } else setMessage(w({ en: "Could not save on this phone.", bn: "এই ফোনে রাখা গেল না।" })); };
+
+  return (
+    <div className="pro-shell grid gap-5 py-6" lang={language}>
+      <header className="grid gap-2">
+        <p className="font-semibold text-pro-primary">{w({ en: "Shonket", bn: "সংকেত" })}</p>
+        <h1 id="shonket-screen-title" tabIndex={-1} className="text-3xl font-semibold">{w({ en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" })}</h1>
+        <p className="max-w-prose">{w({ en: "The first day after birth matters most. If you see any one of these signs, call 999 without waiting.", bn: "প্রসবের পর প্রথম ২৪ ঘণ্টা সবচেয়ে গুরুত্বপূর্ণ। এই লক্ষণগুলোর যেকোনো একটি দেখলে দেরি না করে ৯৯৯ নম্বরে ফোন করুন।" })}</p>
+        <div className="flex flex-wrap gap-2">
+          <a href="tel:999" className="pro-btn pro-btn-primary"><Phone size={18} aria-hidden="true" />{w({ en: "Call 999", bn: "৯৯৯-এ কল করুন" })}</a>
+          <button type="button" className="pro-btn pro-btn-secondary" onClick={() => window.print()}><Printer size={18} aria-hidden="true" />{w({ en: "Print for the family", bn: "পরিবারের জন্য প্রিন্ট করুন" })}</button>
+        </div>
+      </header>
+
+      <AppCard as="section" aria-labelledby="watch-status">
+        <h2 id="watch-status" className="flex items-center gap-2 text-xl font-semibold"><Baby size={20} aria-hidden="true" />{w({ en: "Watch", bn: "নজর" })}</h2>
+        <div role="status" className="mt-2" data-watch-state={state.state}>
+          {state.state === "not_started" && <p>{w({ en: "Not started. Tap when the baby is born, or set the time.", bn: "শুরু হয়নি। শিশু জন্মালে চাপুন, অথবা সময় লিখুন।" })}</p>}
+          {state.state === "first_day" && <p className="font-semibold">{w({ en: `First day: about ${n(state.hoursLeft)} hours left.`, bn: `প্রথম দিন: আর প্রায় ${n(state.hoursLeft)} ঘণ্টা।` })}</p>}
+          {state.state === "first_day" && state.nextCheckin && <p>{w({ en: `Next look at the signs: ${time(state.nextCheckin)}. Look at the signs list now. If you see any of them, press Call 999.`, bn: `পরের বার লক্ষণ দেখার সময়: ${time(state.nextCheckin)}। এখনই লক্ষণের তালিকা দেখুন। কোনোটি দেখলে ৯৯৯-এ কল চাপুন।` })}</p>}
+          {state.state === "second_day" && <p>{w({ en: "Second day. The signs stay here; reminders have stopped.", bn: "দ্বিতীয় দিন। লক্ষণগুলো এখানে থাকবে; মনে করানো বন্ধ।" })}</p>}
+          {state.state === "ended" && <p>{w({ en: "The first two days are over. The signs list stays in Shonket.", bn: "প্রথম দুই দিন শেষ। লক্ষণের তালিকা সংকেতে থাকবে।" })} <Link className="underline" href="/safety/information/postpartum">{w({ en: "Signs after birth", bn: "প্রসবের পরের লক্ষণ" })}</Link></p>}
+        </div>
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          {!saved.birthAt && <button type="button" className="pro-btn pro-btn-primary" onClick={() => { saveWatch({ ...saved, birthAt: new Date().toISOString() }); setMessage(w({ en: "Started. The watch runs for 24 hours on this phone.", bn: "শুরু হয়েছে। এই ফোনে ২৪ ঘণ্টা চলবে।" })); }}>{w({ en: "Baby is here", bn: "শিশু জন্মেছে" })}</button>}
+          <label className="grid gap-1">{w({ en: "Birth time", bn: "জন্মের সময়" })}
+            <input type="datetime-local" className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={saved.birthAt ? toLocalInput(saved.birthAt) : ""} onChange={(e) => { const d = new Date(e.target.value); if (!Number.isNaN(d.getTime()) && d.getTime() <= Date.now()) saveWatch({ ...saved, birthAt: d.toISOString() }); }} />
+          </label>
+          <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" role="switch" className="size-5 accent-pro-primary" checked={saved.checkins} onChange={(e) => saveWatch({ ...saved, checkins: e.target.checked })} />{w({ en: "Remind us to look at the signs every 4 hours (on this screen)", bn: "প্রতি ৪ ঘণ্টায় লক্ষণ দেখতে মনে করান (এই পাতায়)" })}</label>
+        </div>
+      </AppCard>
+
+      <AppCard as="section" aria-labelledby="watch-signs">
+        <h2 id="watch-signs" className="text-xl font-semibold">{w(signs.title)}</h2>
+        <ul className="mt-3 grid list-disc gap-1 ps-5">{signs.items.map((s) => <li key={s.en}>{w(s)}</li>)}</ul>
+        <p className="mt-2 text-sm text-pro-muted">{w({ en: "Source", bn: "সূত্র" })}: {signs.cite}. {w({ en: "Clinical review of this wording is pending.", bn: "এই লেখার চিকিৎসকীয় যাচাই বাকি।" })}</p>
+        <div className="mt-2"><ReadAloudButton text={signText} language={language} label={w({ en: "Listen to the signs", bn: "লক্ষণগুলো শুনুন" })} /></div>
+      </AppCard>
+
+      <AppCard as="section" aria-labelledby="watch-plan">
+        <h2 id="watch-plan" className="text-xl font-semibold">{w({ en: "Where to go, who drives, who gives blood", bn: "কোথায় যাবেন, কে নিয়ে যাবেন, কে রক্ত দেবেন" })}</h2>
+        <SavedHelpers watch={saved} w={w} />
+        {saved.facilityName && <p className="mt-2 flex items-center gap-2"><MapPin size={17} aria-hidden="true" />{saved.facilityName}</p>}
+        <details className="mt-3" open={!saved.facilityName && !saved.transport && !saved.donors.length}>
+          <summary className="min-h-11 cursor-pointer font-semibold text-pro-primary">{w({ en: "Edit the plan", bn: "পরিকল্পনা বদলান" })}</summary>
+          <div className="mt-3 grid gap-3">
+            <label className="grid gap-1"><span className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" />{w({ en: "Chosen facility", bn: "বেছে নেওয়া হাসপাতাল" })}</span>
+              <input className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" maxLength={120} value={watch.facilityName ?? ""} onChange={(e) => edit({ facilityName: e.target.value })} />
+            </label>
+            <HelperFields label={w({ en: "Who drives", bn: "কে গাড়ি নিয়ে যাবেন" })} value={watch.transport} onChange={(transport) => edit({ transport })} />
+            {[0, 1, 2].map((i) => (
+              <HelperFields key={i} withGroup label={w({ en: `Blood donor ${i + 1}`, bn: `রক্তদাতা ${n(i + 1)}` })} value={watch.donors[i]}
+                onChange={(d) => edit({ donors: [0, 1, 2].map((j) => (j === i ? d : watch.donors[j])) as Helper[] })} />
+            ))}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="pro-btn pro-btn-primary" onClick={savePlan}><Car size={17} aria-hidden="true" /><Droplet size={17} aria-hidden="true" />{w({ en: "Save the plan", bn: "পরিকল্পনা রাখুন" })}</button>
+              <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setUndo(saved); saveWatch(null); setDraft(null); setMessage(w({ en: "Cleared from this phone.", bn: "এই ফোন থেকে মুছে ফেলা হয়েছে।" })); }}>{w({ en: "Clear everything", bn: "সব মুছুন" })}</button>
+              {undo && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { saveWatch(undo); setUndo(null); setMessage(w({ en: "Restored.", bn: "ফিরিয়ে আনা হয়েছে।" })); }}>{w({ en: "Undo", bn: "ফিরিয়ে আনুন" })}</button>}
+            </div>
+          </div>
+        </details>
+        <p className="mt-3 text-sm text-pro-muted">{w({ en: "Everything here stays on this phone. Nothing is sent. To share it, print it or show this screen.", bn: "এখানের সব এই ফোনেই থাকে। কিছু পাঠানো হয় না। শেয়ার করতে প্রিন্ট করুন বা এই পাতা দেখান।" })}</p>
+      </AppCard>
+      <p role="status" className="text-sm">{message}</p>
+    </div>
+  );
+}
+
+function toLocalInput(iso: string) {
+  const d = new Date(iso);
+  const pad = (v: number) => String(v).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

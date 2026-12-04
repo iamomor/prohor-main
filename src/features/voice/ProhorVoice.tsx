@@ -1,5 +1,6 @@
 "use client";
 
+import { UrgentHelpers } from "@/features/shonket/FirstDayWatch";
 import { AlertCircle, Keyboard, Loader2, Mic, Pause, PhoneCall, Play, Repeat2, Square, Volume2, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useReducer, useRef, useState, type FormEvent } from "react";
@@ -1059,6 +1060,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
               )}
               {pendingDraft && <blockquote>{pendingDraft}</blockquote>}
               {pending.type === "urgent" && <a className="prohor-voice-btn danger" href="tel:999"><PhoneCall size={17} aria-hidden="true" />{w({ en: "Call 999", bn: "৯৯৯-এ কল করুন" })}</a>}
+              {pending.type === "urgent" && <UrgentHelpers />}
               {pending.type === "settings" && (
                 <fieldset className="prohor-voice-changes">
                   <legend className="sr-only">{w({ en: "Changes to apply", bn: "যে পরিবর্তনগুলো হবে" })}</legend>

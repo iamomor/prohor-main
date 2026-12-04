@@ -38,6 +38,7 @@ import styles from "./barta-education.module.css";
 import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
 import { BartaAudioFile } from "./BartaAudioFile";
 import { BartaLearningResources } from "./BartaLearningResources";
+import { UrgentHelpers } from "@/features/shonket/FirstDayWatch";
 import { BartaCareSteps, BartaNightNote, useBartaNight } from "./BartaCareSteps";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
@@ -379,6 +380,7 @@ const Answer = memo(function Answer({
               {copy.callEmergency}
             </a>
           )}
+          {urgent && <UrgentHelpers />}
           <Link href="/find-care" className={styles.read}>
             {copy.findCare}
           </Link>
