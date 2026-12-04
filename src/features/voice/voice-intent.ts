@@ -23,7 +23,7 @@ export const VOICE_SYSTEM_INSTRUCTION =
   "start_draft text must be copied from the user's words. If unsure, call clarify.";
 
 const moduleSchema = z.enum(MODULE_IDS as unknown as [string, ...string[]]);
-const callSchema = z.discriminatedUnion("name", [
+export const voiceToolCallSchema = z.discriminatedUnion("name", [
   z.object({ name: z.literal("open_module"), args: z.object({ module: moduleSchema }).strict() }),
   z.object({ name: z.literal("start_draft"), args: z.object({ module: z.literal("barta"), text: z.string().min(1).max(300) }).strict() }),
   z.object({ name: z.literal("search_poth"), args: z.object({ text: z.string().min(1).max(120) }).strict() }),
@@ -32,7 +32,7 @@ const callSchema = z.discriminatedUnion("name", [
   z.object({ name: z.literal("clarify"), args: z.object({ optionKeys: z.array(z.enum(CLARIFY_KEYS)).max(4).optional() }).strict() }),
 ]);
 
-export type VoiceToolCall = z.infer<typeof callSchema>;
+export type VoiceToolCall = z.infer<typeof voiceToolCallSchema>;
 export const clarifyCall: VoiceToolCall = { name: "clarify", args: { optionKeys: ["barta", "poth", "shonket"] } };
 
 const squash = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[\s"“”'‘’.,!?।]+/gu, " ").trim();
@@ -41,7 +41,7 @@ const urlOrPhone = /(?:https?:|www\.|\.com|tel:|\+?\d[\d\s-]{6,})/iu;
 /** Any failure becomes clarify. Draft and search text must come from her own words. */
 export function validateVoiceToolCall(raw: unknown, transcript: string): VoiceToolCall {
   const candidate = raw as { name?: unknown; args?: unknown } | null;
-  const parsed = callSchema.safeParse({ name: candidate?.name, args: candidate?.args ?? {} });
+  const parsed = voiceToolCallSchema.safeParse({ name: candidate?.name, args: candidate?.args ?? {} });
   if (!parsed.success) return clarifyCall;
   const call = parsed.data;
   if (call.name === "start_draft" || call.name === "search_poth") {
