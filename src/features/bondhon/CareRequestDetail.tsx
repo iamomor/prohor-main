@@ -148,7 +148,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   const timeline = detail ? auditTimeline(detail.audit, r?.createdAt) : [];
   const opens = detail ? providerOpens(detail.audit) : { count: 0, lastAt: null, atLeast: false };
   const receiverId = r && "recipientUserId" in r ? r.recipientUserId : "";
-  const person = recipientName || t(words("Your chosen simulated recipient", "আপনার বাছাই করা সিমুলেটেড প্রাপক"));
+  const person = recipientName || t(words("Your chosen demo recipient", "আপনার বাছাই করা ডেমো প্রাপক"));
   const nodes = !provider && r && active ? ringNodes([{ id: r.id, status: r.status, recipientUserId: receiverId, createdAt: r.createdAt, coordination: policy }], { [receiverId]: recipientName }, now) : [];
   function printReceipt() {
     if (!receipt.current) return;
@@ -224,7 +224,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       </div>}
       <div id={`${id}-sharing`} className={`${styles.panel} ${styles.anchor}`}>
         {!provider && <h3>{t(words("Who can see what", "কে কী দেখতে পারেন"))}</h3>}
-        <p className={styles.meta}>{t(words("Simulated coordination · synthetic data", "সিমুলেটেড সমন্বয় · নমুনা তথ্য"))} · {formatWhen(r.createdAt, language, now)}</p>
+        <p className={styles.meta}>{t(words("Demo data (synthetic) · coordination", "ডেমো তথ্য (কৃত্রিম) · সমন্বয়"))} · {formatWhen(r.createdAt, language, now)}</p>
         {"purpose" in r && <p>
       <strong>{t(words("Purpose", "উদ্দেশ্য"))}</strong> {r.purpose}</p>}
         <p className="whitespace-pre-wrap">{r.message}</p>
@@ -255,7 +255,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       </div>)}
         {provider && <div className={styles.privateBox}><p><strong>{t(words("Not shared with you", "আপনার সঙ্গে শেয়ার হয়নি"))}</strong><br />{t(words("Anything not listed above. To see more, the mother must send a new request.", "ওপরে যা নেই তা। আরও দেখতে হলে মাকে নতুন অনুরোধ পাঠাতে হবে।"))}</p></div>}
         <div className={styles.actions}>
-          {provider && r.status === "delivered" && <button className="pro-btn pro-btn-primary" disabled={busy || !!pending} onClick={() => mutate("acknowledge")}>{t(words("Acknowledge simulated request", "সিমুলেটেড অনুরোধ গ্রহণ করুন"))}</button>}
+          {provider && r.status === "delivered" && <button className="pro-btn pro-btn-primary" disabled={busy || !!pending} onClick={() => mutate("acknowledge")}>{t(words("Acknowledge demo request", "ডেমো অনুরোধ গ্রহণ করুন"))}</button>}
           {!provider && state !== "revoked" && r.status !== "closed" && <button className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={() => setConfirmation("revoke")}>{t(words("Stop sharing", "শেয়ার বন্ধ করুন"))}</button>}
           {r.status !== "closed" && <button className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={() => setConfirmation("close")}>{t(words("Close request", "অনুরোধ বন্ধ করুন"))}</button>}
         </div>
@@ -263,14 +263,14 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       </div>
       <section id={`${id}-messages`} className={`${styles.panel} ${styles.anchor}`} aria-labelledby={`${id}-messages-title`}>
         <h3 id={`${id}-messages-title`}>{t(words("Messages about this request", "এই অনুরোধের বার্তা"))}</h3>
-        <p>{t(words("All provider messages are simulated. A new purpose, recipient or record category needs a new reviewed request.", "সেবাদাতার সব বার্তা সিমুলেটেড। নতুন উদ্দেশ্য, প্রাপক বা ধরনের তথ্যের জন্য নতুন পর্যালোচিত অনুরোধ দরকার।"))}</p>
+        <p>{t(words("All provider messages are demo data (synthetic). A new purpose, recipient or record category needs a new reviewed request.", "সেবাদাতার সব বার্তা ডেমো। নতুন উদ্দেশ্য, প্রাপক বা ধরনের তথ্যের জন্য নতুন পর্যালোচিত অনুরোধ দরকার।"))}</p>
         {!detail.messages.length && <p>{t(words("No replies recorded.", "কোনো উত্তর লিপিবদ্ধ হয়নি।"))}</p>}
         <ol className={styles.list}>{detail.messages.map(item => <li className={styles.message} key={item.id}>
-      <strong>{t(item.sender === "mother" ? words("Mother", "মা") : words("Simulated provider", "সিমুলেটেড সেবাদাতা"))}</strong>
+      <strong>{t(item.sender === "mother" ? words("Mother", "মা") : words("Demo provider", "ডেমো সেবাদাতা"))}</strong>
       <p className={styles.meta}>{formatWhen(item.sentAt, language, now)}</p>
       <p>{item.message}</p>
       </li>)}</ol>
-        {!canWrite && <p className={styles.notice}>{t(!active ? words("Messages are unavailable because current access is not active.", "বর্তমান প্রবেশ চালু না থাকায় বার্তা পাঠানো যাবে না।") : !policy?.allowReplies ? words("Replies were not authorized for this request. A new reviewed request is needed to allow messages.", "এই অনুরোধে উত্তরের অনুমতি দেওয়া হয়নি। বার্তার জন্য নতুন পর্যালোচিত অনুরোধ দরকার।") : words("Acknowledge the simulated request before replying.", "উত্তরের আগে সিমুলেটেড অনুরোধ গ্রহণ করুন।"))}</p>}
+        {!canWrite && <p className={styles.notice}>{t(!active ? words("Messages are unavailable because current access is not active.", "বর্তমান প্রবেশ চালু না থাকায় বার্তা পাঠানো যাবে না।") : !policy?.allowReplies ? words("Replies were not authorized for this request. A new reviewed request is needed to allow messages.", "এই অনুরোধে উত্তরের অনুমতি দেওয়া হয়নি। বার্তার জন্য নতুন পর্যালোচিত অনুরোধ দরকার।") : words("Acknowledge the demo request before replying.", "উত্তরের আগে ডেমো অনুরোধ গ্রহণ করুন।"))}</p>}
         {canWrite && <form onSubmit={send} className={styles.choices}>
           <label className={styles.field}>
       <span>{t(words("Follow-up message", "পরবর্তী বার্তা"))}</span>
@@ -296,7 +296,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       {!provider && policy && <section ref={receipt} className={`${styles.receipt}`} aria-labelledby={`${id}-receipt`}>
         <h3 id={`${id}-receipt`}>{t(words("Sharing receipt", "শেয়ারের রসিদ"))}</h3>
         <dl>
-          <div><dt>{t(words("Shared with", "যাঁর সঙ্গে"))}</dt><dd>{person} · {t(words("Simulated", "সিমুলেটেড"))}</dd></div>
+          <div><dt>{t(words("Shared with", "যাঁর সঙ্গে"))}</dt><dd>{person} · {t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</dd></div>
           <div><dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt><dd>{"purpose" in r ? r.purpose : ""}</dd></div>
           {"recipientUserId" in r && <div><dt>{t(words("Recipient account", "প্রাপকের অ্যাকাউন্ট"))}</dt><dd>{r.recipientUserId}</dd></div>}
           <div><dt>{t(words("Items", "তথ্য"))}</dt><dd>{detail.grants.length ? detail.grants.map(g => `${t(recordNames[g.record.type])}: ${g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}`).join("; ") : t(words("Message, purpose, communication preference and selected access requests", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ"))}</dd></div>

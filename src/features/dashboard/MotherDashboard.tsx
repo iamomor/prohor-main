@@ -471,8 +471,8 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
 
         <p className="rounded-field bg-pro-surface/70 px-4 py-3 text-sm leading-relaxed text-pro-muted">
           {t({
-            en: "Demo: use fictional information only. Care providers are simulated; no diagnosis or emergency response is connected.",
-            bn: "ডেমো: শুধু কাল্পনিক তথ্য ব্যবহার করুন। সেবাদাতারা সিমুলেটেড; কোনো রোগ নির্ণয় বা জরুরি সেবা যুক্ত নেই।",
+            en: "Demo: use fictional information only. Care providers are demo accounts; no diagnosis or emergency response is connected.",
+            bn: "ডেমো: শুধু কাল্পনিক তথ্য ব্যবহার করুন। সেবাদাতারা ডেমো; কোনো রোগ নির্ণয় বা জরুরি সেবা যুক্ত নেই।",
           })}
         </p>
       </div>

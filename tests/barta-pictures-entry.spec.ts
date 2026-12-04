@@ -1,0 +1,73 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Fix 01: "Say it with pictures" is the only picture launcher in Barta's composer.
+const chatPosts = (page: Page) => {
+  const sent = { count: 0 };
+  page.on("request", (r) => { if (r.url().endsWith("/api/ai/chat") && r.method() === "POST") sent.count++; });
+  return sent;
+};
+
+for (const lang of ["en", "bn"] as const) {
+  test(`one picture launcher, keyboard flow, nothing sent until Ask (${lang})`, async ({ page }) => {
+    await page.addInitScript((language) => localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language, _schemaVersion: 4 })), lang);
+    const sent = chatPosts(page);
+    await page.goto("/ask");
+    await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption(lang);
+
+    await expect(page.getByRole("button", { name: /Use symbols|প্রতীক ব্যবহার/ })).toHaveCount(0);
+    const toggle = page.getByRole("button", { name: /Say it with pictures/ });
+    await expect(toggle).toHaveCount(1);
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    const question = page.locator("#barta-question");
+    await question.fill("Existing question");
+    const counter = page.locator("form").getByText(/\/1200$/);
+    await expect(counter).toHaveText("17/1200");
+
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const aac = page.locator("#barta-symbol-body");
+    const picture = aac.getByRole("tabpanel").locator("button[aria-pressed]").first();
+    await picture.focus();
+    await page.keyboard.press("Enter");
+    await expect(picture).toHaveAttribute("aria-pressed", "true");
+
+    // Close and reopen: the pick is kept, and the panel never submits the form.
+    await toggle.press("Enter");
+    await expect(aac).toBeHidden();
+    await toggle.press("Enter");
+    await expect(picture).toHaveAttribute("aria-pressed", "true");
+    await aac.getByRole("button", { name: "Clear all selected items" }).click();
+    await expect(picture).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Escape");
+    await picture.press("Enter");
+
+    const draft = aac.locator("textarea");
+    await expect(draft).not.toHaveValue("");
+    await draft.fill("Picture draft");
+    await aac.getByRole("button", { name: /Add to my question|আমার প্রশ্নে যোগ করুন/ }).click();
+    await expect(question).toHaveValue("Existing question\n\nPicture draft");
+    await expect(counter).toHaveText(`${"Existing question\n\nPicture draft".length}/1200`);
+    expect(sent.count, "opening, picking, closing and clearing send nothing").toBe(0);
+
+    await page.locator("form").getByRole("button", { name: /Ask Barta|বার্তাকে জিজ্ঞেস করুন/ }).click();
+    await expect.poll(() => sent.count).toBe(1);
+  });
+}
+
+// 320px is the reflow floor; 640px is a 1280px desktop window at 200% browser zoom.
+for (const width of [320, 640]) {
+  test(`the footer keeps counter and Ask inside the composer at ${width}px, with no sideways scroll`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto("/ask");
+    const counter = page.locator("form").getByText(/\/1200$/);
+    const ask = page.locator("form").getByRole("button", { name: /Ask Barta|বার্তাকে জিজ্ঞেস করুন/ });
+    const composer = page.locator("#barta-question").locator("xpath=ancestor::div[contains(@class,'composer')][1]");
+    const [c, a, box] = [await counter.boundingBox(), await ask.boundingBox(), await composer.boundingBox()];
+    for (const part of [c!, a!]) expect(part.x + part.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    await page.locator("#barta-symbol-toggle").click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  });
+}

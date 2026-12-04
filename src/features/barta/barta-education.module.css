@@ -549,46 +549,6 @@
   gap: 0.5rem;
   padding: 0.5rem 0.6rem 0.6rem;
 }
-.tool {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  max-width: 100%;
-  padding: 0.25rem 0.9rem;
-  border: 1px solid var(--pro-control-border);
-  border-radius: var(--pro-radius-pill);
-  background: var(--pro-elevated);
-  color: var(--pro-primary);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-align: start;
-  transition:
-    background-color var(--pro-duration-fast) var(--pro-ease),
-    color var(--pro-duration-fast) var(--pro-ease),
-    transform var(--pro-duration-fast) var(--pro-ease);
-}
-.tool:hover:not(:disabled) {
-  background: var(--pro-surface);
-}
-.tool:active:not(:disabled) {
-  transform: scale(0.985);
-}
-.tool[aria-expanded="true"] {
-  background: var(--pro-surface-2);
-  border-color: var(--pro-primary);
-  color: var(--pro-text);
-}
-.tool[data-active] {
-  background: var(--pro-primary);
-  border-color: var(--pro-primary);
-  color: var(--pro-on-primary);
-}
-.tool:disabled {
-  opacity: 0.55;
-}
 .liveDot {
   width: 0.7rem;
   height: 0.7rem;
@@ -1333,8 +1293,60 @@
     outline: 2px solid Highlight;
     outline-offset: 3px;
   }
-  .tool[data-active],
   .send {
     border: 2px solid ButtonText;
   }
+}
+
+/* Final edition: warm opener, Care Graph next steps, night companion. */
+.opener {
+  margin-bottom: 0.65rem;
+  color: var(--pro-text);
+  font-weight: 600;
+  line-height: 1.6;
+}
+.careSteps {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0.9rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--pro-border);
+  border-radius: var(--pro-radius-card, 1rem);
+  background: var(--pro-surface);
+}
+.careSteps h3 {
+  font-weight: 650;
+}
+.careSteps ul {
+  margin-top: 0.35rem;
+  padding-inline-start: 1.2rem;
+  list-style: disc;
+  line-height: 1.6;
+}
+.careAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  color: var(--pro-primary);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.nightNote {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--pro-border);
+  border-radius: var(--pro-radius-card, 1rem);
+  background: var(--pro-surface);
+  color: var(--pro-text);
+  line-height: 1.6;
+}
+.nightNote > svg {
+  flex: none;
+  margin-top: 0.2rem;
+  color: var(--pro-primary);
 }

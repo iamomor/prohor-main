@@ -8,10 +8,10 @@ import { sampleQuestion } from "./content";
 import { SampleTag } from "./ScreenFrame";
 
 export function MotherWindow() {
-  const { t } = useHome();
+  const { t, openModule } = useHome();
   return <div className="story-browser"><div className="story-browser-bar"><span aria-hidden="true">● ● ●</span><span lang="en">PROHOR / My care</span><SampleTag /></div><div className="story-mother-window"><HomeBrand /><h3 lang="bn">আজ একটু নিজের খোঁজ নিন।</h3><p>{t(copy("Your care, in one place.", "আপনার যত্ন, এক জায়গায়।"))}</p><div className="story-window-tasks">{[
-    { href: "#module-jibonrekha", icon: CalendarDays, label: copy("My care story", "আমার যত্নের গল্প") }, { href: "#module-barta", icon: MessageCircle, label: copy("My questions", "আমার প্রশ্ন") }, { href: "#module-adapt", icon: SlidersHorizontal, label: copy("My preferences", "আমার পছন্দ") },
-  ].map(({ href, icon: Icon, label }) => <a key={href} href={href}><Icon size={23} aria-hidden="true" /><span>{t(label)}</span><ChevronRight size={19} aria-hidden="true" /></a>)}</div><div className="story-window-note"><Heart size={26} aria-hidden="true" /><span>{t(copy("Motherhood is part of your story. You are at the centre.", "মাতৃত্ব আপনার গল্পের অংশ। কেন্দ্রে আছেন আপনি।"))}</span></div></div></div>;
+    { module: "Jibonrekha" as const, icon: CalendarDays, label: copy("My care story", "আমার যত্নের গল্প") }, { module: "Barta" as const, icon: MessageCircle, label: copy("My questions", "আমার প্রশ্ন") }, { module: "Adapt" as const, icon: SlidersHorizontal, label: copy("My preferences", "আমার পছন্দ") },
+  ].map(({ module, icon: Icon, label }) => <button type="button" key={module} aria-haspopup="dialog" onClick={event => openModule(module, event.currentTarget)}><Icon size={23} aria-hidden="true" /><span>{t(label)}</span><ChevronRight size={19} aria-hidden="true" /></button>)}</div><div className="story-window-note"><Heart size={26} aria-hidden="true" /><span>{t(copy("Motherhood is part of your story. You are at the centre.", "মাতৃত্ব আপনার গল্পের অংশ। কেন্দ্রে আছেন আপনি।"))}</span></div></div></div>;
 }
 
 export function ProviderWindow() {

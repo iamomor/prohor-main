@@ -9,11 +9,13 @@ import { useHome } from "./HomeContext";
 // Same order as the sections on the page, so the menu always reads top to bottom.
 const links = [
   ["#why-prohor", copy("Why PROHOR", "কেন প্রহর")],
-  ["#your-way", copy("Your way", "আপনার মতো")],
+  ["#module-adapt", copy("Your way", "আপনার মতো")],
   ["#features", copy("Features", "সুবিধাসমূহ")],
   ["#how-it-works", copy("How it works", "যেভাবে কাজ করে")],
   ["#responsible-ai", copy("Responsible AI", "দায়িত্বশীল এআই")],
 ] as const;
+// Adapt's preview moved into a dialog; this entry opens it instead of scrolling.
+const ADAPT_LINK = "#module-adapt";
 
 function LanguageControl() {
   const { locale, setLocale, t } = useHome();
@@ -25,7 +27,7 @@ function LanguageControl() {
 }
 
 export function PublicNav() {
-  const { openPreferences, openSignIn, t } = useHome();
+  const { openPreferences, openSignIn, openModule, t } = useHome();
   const [expanded, setExpanded] = useState(false);
   const [shrunk, setShrunk] = useState(false);
   const [active, setActive] = useState<string | null>(null);
@@ -102,7 +104,7 @@ export function PublicNav() {
     <div className="home-container home-nav">
       <HomeBrand />
       <nav className="home-desktop-nav" aria-label={t(copy("Primary", "প্রধান নেভিগেশন"))}>
-        {links.map(([href, label]) => <a key={href} href={href} aria-current={active === href ? "location" : undefined} onClick={() => setActive(href)}>{t(label)}</a>)}
+        {links.map(([href, label]) => <a key={href} href={href} aria-haspopup={href === ADAPT_LINK ? "dialog" : undefined} aria-current={active === href ? "location" : undefined} onClick={event => { if (href === ADAPT_LINK) { event.preventDefault(); openModule("Adapt", event.currentTarget); return; } setActive(href); }}>{t(label)}</a>)}
       </nav>
       <div className="home-nav-actions">
         <div className="nav-desktop-language"><LanguageControl /></div>
@@ -113,7 +115,7 @@ export function PublicNav() {
     </div>
     <dialog ref={sheet} id="home-mobile-menu" className="nav-mobile-sheet" aria-labelledby="nav-sheet-title" onKeyDown={trapMenuFocus} onCancel={event => { event.preventDefault(); closeMenu(); }} onClose={closeMenu}>
       <div className="nav-sheet-heading"><h2 id="nav-sheet-title">{t(copy("Explore PROHOR", "প্রহর ঘুরে দেখুন"))}</h2><button ref={closeButton} className="nav-sheet-close" aria-label={t(copy("Close navigation", "নেভিগেশন বন্ধ করুন"))} onClick={closeMenu}><X size={24} aria-hidden="true" /></button></div>
-      <nav aria-label={t(copy("Mobile primary", "মোবাইল প্রধান নেভিগেশন"))}>{links.map(([href, label]) => <a key={href} href={href} aria-current={active === href ? "location" : undefined} onClick={() => { setActive(href); closeMenu(); }}>{t(label)}<ArrowUpRight size={21} aria-hidden="true" /></a>)}</nav>
+      <nav aria-label={t(copy("Mobile primary", "মোবাইল প্রধান নেভিগেশন"))}>{links.map(([href, label]) => <a key={href} href={href} aria-haspopup={href === ADAPT_LINK ? "dialog" : undefined} aria-current={active === href ? "location" : undefined} onClick={event => { if (href === ADAPT_LINK) { event.preventDefault(); openFromMenu(() => openModule("Adapt", menuButton.current)); return; } setActive(href); closeMenu(); }}>{t(label)}<ArrowUpRight size={21} aria-hidden="true" /></a>)}</nav>
       <div className="nav-sheet-language"><span>{t(copy("Language", "ভাষা"))}</span><LanguageControl /></div>
       <button className="nav-sheet-adjust" onClick={() => openFromMenu(openPreferences)} aria-haspopup="dialog"><SlidersHorizontal size={20} aria-hidden="true" />{adjustLabel}</button>
       <button className="nav-sheet-sign-in" onClick={() => openFromMenu(openSignIn)} aria-haspopup="dialog">{t(copy("Sign in", "সাইন ইন"))}<ArrowUpRight size={20} aria-hidden="true" /></button>

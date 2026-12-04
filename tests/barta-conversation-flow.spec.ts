@@ -115,10 +115,12 @@ test("Barta's always-open picture builder and emoji suggestions lead to an edita
   await page.goto("/ask");
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
 
-  // Pictures are visible without opening anything; the composer link only moves focus to them.
+  // The full-width disclosure is the only way in; it opens by keyboard.
+  const toggle = page.getByRole("button", { name: /Say it with pictures/ });
+  await expect(toggle).toHaveCount(1);
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("button", { name: /Headache/ })).toBeVisible();
-  await page.getByRole("link", { name: "Say it with pictures" }).press("Enter");
-  await expect(page.locator("#barta-symbol-input")).toBeFocused();
 
   const question = page.getByRole("textbox", { name: "Your question" });
   await question.fill("🤕");

@@ -105,7 +105,7 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
     event.preventDefault(); setError("");
     const issue = composeIssue(step, { purpose, message, recipient }, recipients);
     if (issue) {
-      setError(t(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available simulated recipient before continuing.", "এগোনোর আগে উপলব্ধ সিমুলেটেড প্রাপক বাছুন।")));
+      setError(t(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available demo recipient before continuing.", "এগোনোর আগে উপলব্ধ ডেমো প্রাপক বাছুন।")));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
@@ -173,11 +173,11 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
   if (review) return <section className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-review`}>
     <p>{t(words("Step 5 of 5 · Review and approve", "ধাপ ৫/৫ · পর্যালোচনা ও অনুমতি"))}</p>
     <h2 id={`${id}-review`} ref={heading} tabIndex={-1}>{t(words("Review your sharing decision", "তথ্য শেয়ারের সিদ্ধান্ত পর্যালোচনা করুন"))}</h2>
-    <p>{t(words("Only the information below will be sent to this named simulated recipient.", "শুধু নিচের তথ্য এই নামের সিমুলেটেড প্রাপকের কাছে যাবে।"))}</p>
+    <p>{t(words("Only the information below will be sent to this named demo recipient.", "শুধু নিচের তথ্য এই নামের ডেমো প্রাপকের কাছে যাবে।"))}</p>
     <dl className={styles.values}>
       <div>
       <dt>{t(words("Recipient", "প্রাপক"))}</dt>
-      <dd>{receiver?.displayName} · {t(words("Simulated", "সিমুলেটেড"))}</dd>
+      <dd>{receiver?.displayName} · {t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</dd>
       </div>
       <div>
       <dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt>
@@ -222,10 +222,10 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
     <ReadAloudButton text={summary} language={language} label={t(words("Read my sharing summary", "শেয়ারের সারাংশ পড়ে শোনান"))} />
     <label className={styles.check}>
       <input type="checkbox" checked={confirmed} disabled={busy || uncertain} onChange={event => setConfirmed(event.target.checked)} />
-      <span>{t(words("I approve sharing exactly this information with this simulated recipient until the stated time.", "উল্লিখিত সময় পর্যন্ত এই সিমুলেটেড প্রাপকের সঙ্গে ঠিক এই তথ্য শেয়ারে আমি সম্মত।"))}</span>
+      <span>{t(words("I approve sharing exactly this information with this demo recipient until the stated time.", "উল্লিখিত সময় পর্যন্ত এই ডেমো প্রাপকের সঙ্গে ঠিক এই তথ্য শেয়ারে আমি সম্মত।"))}</span>
       </label>
     <div className={styles.actions}>
-      <button type="button" className="pro-btn pro-btn-primary" disabled={!confirmed || busy || (reviewExpired && !uncertain)} onClick={() => void send()}>{t(busy ? words("Confirming submission…", "জমা নিশ্চিত হচ্ছে…") : uncertain ? words("Retry the same request", "একই অনুরোধ আবার পাঠান") : words("Approve and send to simulated queue", "অনুমতি দিয়ে সিমুলেটেড তালিকায় পাঠান"))}</button>
+      <button type="button" className="pro-btn pro-btn-primary" disabled={!confirmed || busy || (reviewExpired && !uncertain)} onClick={() => void send()}>{t(busy ? words("Confirming submission…", "জমা নিশ্চিত হচ্ছে…") : uncertain ? words("Retry the same request", "একই অনুরোধ আবার পাঠান") : words("Approve and send to demo queue", "অনুমতি দিয়ে ডেমো তালিকায় পাঠান"))}</button>
       <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || uncertain} onClick={() => { setReview(null); setConfirmed(false); setStep(0); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back to edit", "সম্পাদনায় ফিরুন"))}</button>
     </div>
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
@@ -235,12 +235,12 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
     <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(step + 1, language)}/{digits(5, language)} · {t(stepNames[step])}</p>
     <ol className={styles.formSteps} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} aria-current={index === step ? "step" : undefined}>{digits(index + 1, language)}. {t(name)}</li>)}</ol>
     <p className={styles.meta}>{t(words("Demo: use sample information only. Nothing is sent until you review and approve.", "ডেমো: শুধু নমুনা তথ্য ব্যবহার করুন। পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না।"))}</p>
-    {loading && <p role="status">{t(words("Loading approved simulated recipients…", "অনুমোদিত সিমুলেটেড প্রাপক আসছে…"))}</p>}
+    {loading && <p role="status">{t(words("Loading approved demo recipients…", "অনুমোদিত ডেমো প্রাপক আসছে…"))}</p>}
     {failed && <div className={styles.notice}>
       <p role="alert">{t(words("The recipient directory is unavailable. Check your connection and account configuration.", "প্রাপকের তালিকা পাওয়া যাচ্ছে না। সংযোগ ও অ্যাকাউন্টের সেটিং দেখুন।"))}</p>
       <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); }}>{t(words("Retry loading", "আবার আনুন"))}</button>
       </div>}
-    {!loading && !failed && !recipients.length && <p className={styles.notice}>{t(words("No approved simulated provider is available. An administrator must approve a demo provider account before you can send.", "অনুমোদিত সিমুলেটেড সেবাদাতা নেই। পাঠানোর আগে প্রশাসককে একটি ডেমো সেবাদাতার অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
+    {!loading && !failed && !recipients.length && <p className={styles.notice}>{t(words("No approved demo provider is available. An administrator must approve a demo provider account before you can send.", "অনুমোদিত ডেমো সেবাদাতা নেই। পাঠানোর আগে প্রশাসককে একটি ডেমো সেবাদাতার অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
     {step === 0 && <>
     <div className={styles.urgentStrip}>
       <Siren size={20} aria-hidden="true" />
@@ -296,10 +296,10 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
       {recipients.map(item => <label key={item.id} className={styles.personCard}>
         <input type="radio" name="recipient" required value={item.id} checked={recipient === item.id} onChange={() => setRecipient(item.id)} disabled={loading || failed} />
         <span aria-hidden="true" className={styles.avatar}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
-        <span><strong>{item.displayName}</strong><br /><span className={`${styles.chip} ${styles.chipSim}`}>{t(words("Simulated", "সিমুলেটেড"))}</span></span>
+        <span><strong>{item.displayName}</strong><br /><span className={`${styles.chip} ${styles.chipSim}`}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span></span>
       </label>)}
     </fieldset>
-    <p className={styles.meta}>{t(words("Only approved demo accounts are listed. These are simulated provider accounts operated for the demo. Approved users can access only what you authorize.", "শুধু অনুমোদিত ডেমো অ্যাকাউন্ট দেখানো হয়। এগুলো ডেমোর সিমুলেটেড সেবাদাতা অ্যাকাউন্ট। অনুমোদিত ব্যবহারকারী শুধু আপনার অনুমতি দেওয়া তথ্য দেখতে পারেন।"))}</p>
+    <p className={styles.meta}>{t(words("Only approved demo accounts are listed. These are demo provider accounts operated for the demo. Approved users can access only what you authorize.", "শুধু অনুমোদিত ডেমো অ্যাকাউন্ট দেখানো হয়। এগুলো ডেমোর ডেমো সেবাদাতা অ্যাকাউন্ট। অনুমোদিত ব্যবহারকারী শুধু আপনার অনুমতি দেওয়া তথ্য দেখতে পারেন।"))}</p>
 </>}
     {step === 2 && <>
     <fieldset className={styles.choices}>
@@ -348,7 +348,7 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
     </fieldset>
     <label className={styles.check}>
       <input type="checkbox" checked={allowReplies} onChange={event => setAllowReplies(event.target.checked)} />
-      <span>{t(words("Allow the simulated provider to reply and allow follow-up messages about this same purpose. This gives no access to additional fields. Share additional information only through a new reviewed request.", "সিমুলেটেড সেবাদাতার উত্তর ও এই একই উদ্দেশ্যে পরবর্তী বার্তার অনুমতি দিন। এতে বাড়তি তথ্য দেখার অনুমতি হয় না। আরও তথ্য শেয়ার করতে নতুন অনুরোধ পর্যালোচনা করুন।"))}</span>
+      <span>{t(words("Allow the demo provider to reply and allow follow-up messages about this same purpose. This gives no access to additional fields. Share additional information only through a new reviewed request.", "ডেমো সেবাদাতার উত্তর ও এই একই উদ্দেশ্যে পরবর্তী বার্তার অনুমতি দিন। এতে বাড়তি তথ্য দেখার অনুমতি হয় না। আরও তথ্য শেয়ার করতে নতুন অনুরোধ পর্যালোচনা করুন।"))}</span>
     </label>
 </>}
     <div className={styles.actions}>

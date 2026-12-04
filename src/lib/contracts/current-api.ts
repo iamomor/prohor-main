@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { voiceToolCallSchema } from "../../features/voice/voice-intent";
 import { apiErrorSchema, nonEmptyText } from "./common";
 import { currentUserSchema } from "./platform";
 import { bartaRequestSchema, bartaAnswerSchema, bartaAudioRequestSchema } from "./barta";
@@ -27,6 +28,11 @@ export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: tru
 export const starterCareRequestSchema = createSupportRequestRequestSchema.pick({ message: true, method: true });
 export const starterBartaResponseSchema = z.strictObject({ message: nonEmptyText(500), status: z.literal("not_connected") });
 const bartaErrorSchema = z.strictObject({ message: nonEmptyText(500) });
+const voiceIntentResponseSchema = z.strictObject({
+  call: voiceToolCallSchema,
+  source: z.enum(["safety", "rules", "model", "fallback"]),
+  reason: z.string().max(40).optional(),
+});
 const transcriptionErrorSchema = z.strictObject({
   code: z.enum(["server-unconfigured", "server-busy", "server-failed", "too-long", "no-speech"]),
   message: nonEmptyText(500),
@@ -246,6 +252,12 @@ export const currentApiContracts = {
       400: transcriptionErrorSchema, 413: transcriptionErrorSchema, 415: transcriptionErrorSchema,
       429: transcriptionErrorSchema, 502: transcriptionErrorSchema, 503: transcriptionErrorSchema,
     },
+  },
+  "POST /api/ai/voice-intent": {
+    source: "src/app/api/ai/voice-intent/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",
+    // The transcript is read once for one tool choice and never stored or logged.
+    request: z.strictObject({ transcript: z.string().trim().min(1).max(300) }),
+    responses: { 200: voiceIntentResponseSchema, 400: voiceIntentResponseSchema, 403: z.strictObject({ code: z.literal("forbidden") }), 429: voiceIntentResponseSchema },
   },
   "POST /api/tts/cartesia": {
     source: "src/app/api/tts/cartesia/route.ts", status: "Limited", owners: ["Iftee"], auth: "public",

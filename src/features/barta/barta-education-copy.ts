@@ -4,7 +4,6 @@ export const educationCopy = {
     question: "Your question",
     prefillExplanation:
       "Review, edit or clear this question. Barta receives it only after you choose Ask Barta.",
-    useSymbols: "Use symbols",
     insertQuestion: "Add to my question",
     savedAacDraft: "Your saved picture sentence",
     insertSavedAac: "Add saved sentence",
@@ -107,7 +106,6 @@ export const educationCopy = {
     question: "আপনার প্রশ্ন",
     prefillExplanation:
       "প্রশ্নটি দেখে নিন, সম্পাদনা করুন বা মুছে ফেলুন। আপনি বার্তাকে জিজ্ঞেস করুন চাপলেই শুধু বার্তায় যাবে।",
-    useSymbols: "প্রতীক ব্যবহার করুন",
     insertQuestion: "আমার প্রশ্নে যোগ করুন",
     savedAacDraft: "আপনার সংরক্ষিত ছবির বাক্য",
     insertSavedAac: "সংরক্ষিত বাক্য যোগ করুন",

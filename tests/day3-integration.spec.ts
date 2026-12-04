@@ -122,8 +122,8 @@ test("AAC inserts once without sending; over-limit incoming text remains availab
   const f = await accounts(page); f.setActive(null); let sent = 0;
   page.on("request", request => { if (request.url().endsWith("/api/ai/chat")) sent++; });
   await page.goto("/ask"); await page.locator("#barta-question").fill("Existing question");
-  await page.locator('button[aria-controls="barta-symbol-input"]').click();
-  await expect(page.locator("#barta-symbol-input")).toBeFocused();
+  await page.locator("#barta-symbol-toggle").click();
+  await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
   const aac = page.getByRole("region", { name: /Say it with pictures/ });
   await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click();
   const output = aac.locator("textarea"); await output.fill("Synthetic AAC message");
@@ -186,8 +186,8 @@ test("AAC speech and Barta microphone/read-aloud stop the previous owner; dictat
   await expect(input).toHaveValue("Existing draft\n\nOne dictated phrase");
   await barta.getByRole("button", { name: "Ask Barta", exact: true }).click();
   await expect(barta.getByText("Synthetic educational greeting.")).toBeVisible();
-  await page.locator('button[aria-controls="barta-symbol-input"]').click();
-  await expect(page.locator("#barta-symbol-input")).toBeFocused();
+  await page.locator("#barta-symbol-toggle").click();
+  await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
   const aac = page.getByRole("region", { name: /Say it with pictures/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
   await aac.getByRole("button", { name: "Listen aloud", exact: true }).click();
   await expect(aac.getByRole("button", { name: "Stop reading", exact: true })).toBeVisible();
@@ -227,8 +227,8 @@ test("Barta dictation inserts once and Adapt read-aloud stops microphone ownersh
   await page.getByRole("button", { name: "Start microphone", exact: true }).click();
   await page.getByRole("button", { name: "Stop microphone", exact: true }).click();
   await expect(question).toHaveValue("Existing question\n\nSynthetic transcript");
-  await page.locator('button[aria-controls="barta-symbol-input"]').click();
-  await expect(page.locator("#barta-symbol-input")).toBeFocused();
+  await page.locator("#barta-symbol-toggle").click();
+  await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
   const aac = page.getByRole("region", { name: /Say it with pictures/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
   await page.getByRole("button", { name: "Start microphone", exact: true }).click();
   await aac.getByRole("button", { name: "Listen aloud", exact: true }).click();

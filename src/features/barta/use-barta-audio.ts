@@ -1,3 +1,4 @@
+import { nightVoice } from "./BartaCareSteps";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { prepareSpeechText } from "./barta-spoken-text";
 import type { Language } from "./barta-education-copy";
@@ -95,8 +96,9 @@ export function useBartaAudio() {
       const utterance = new SpeechSynthesisUtterance(sections[index] ?? speechText);
       utterance.voice = voice;
       utterance.lang = voice.lang;
-      utterance.rate = language === "bn" ? 0.84 : 0.9;
-      utterance.volume = 1;
+      const night = nightVoice();
+      utterance.rate = (language === "bn" ? 0.84 : 0.9) * (night ? 0.9 : 1);
+      utterance.volume = night ? 0.8 : 1;
       utterance.onstart = () => {
         if (activeSpeech.current === utterance) window.clearTimeout(voiceStartupTimer.current);
       };

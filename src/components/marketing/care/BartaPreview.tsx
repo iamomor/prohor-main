@@ -10,6 +10,7 @@ export function BartaPreview() {
   const { t } = useHome();
   return (
     <Preview
+      liveLinks
       description={t(
         copy(
           "A Bangla question and educational answer, WHO and CDC sources, and an explicit insufficient-evidence fallback. This is a product preview, not a live AI answer.",
@@ -23,7 +24,7 @@ export function BartaPreview() {
         </p>
         <div className="care-answer">
           <span className="care-answer-label font-tag" lang="en">
-            <MessageCircle size={15} />
+            <MessageCircle size={15} aria-hidden="true" />
             Barta
           </span>
           <p lang="bn">
@@ -37,7 +38,7 @@ export function BartaPreview() {
         <SourceTag warning />
       </div>
       <p className="care-evidence-note">
-        <Info size={18} />
+        <Info size={18} aria-hidden="true" />
         <span>
           {t(
             copy(

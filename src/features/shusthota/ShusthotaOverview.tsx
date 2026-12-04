@@ -1,5 +1,6 @@
 "use client";
 
+import { FiveMinutes, TalkToSomeone } from "./FiveMinutes";
 import { useLanguage } from "@/i18n/use-language";
 import { ArrowUpRight, BookHeart, CircleAlert, Leaf, Sparkles } from "lucide-react";
 import Link from "next/link";
@@ -126,6 +127,10 @@ export function ShusthotaOverview() {
             </aside>
 
             <ModuleFeatureOverview module="shusthota" />
+            <div className="grid gap-4 lg:grid-cols-2">
+                <FiveMinutes />
+                <TalkToSomeone />
+            </div>
             <section aria-labelledby={`${id}-checkin-title`} className={`${styles.enter} grid gap-4`}>
                 <header className="grid gap-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:gap-6">
                     <div>

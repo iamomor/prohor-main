@@ -8,7 +8,8 @@ export async function recognizeReportImage(file: File, onProgress: (status: stri
   const { createWorker } = await import("tesseract.js");
   const sourceFileId = await fileSha256(file);
   if (signal.aborted) throw new Error("OCR cancelled.");
-  const worker = await createWorker("eng", 1, { workerPath: "/ocr/worker.min.js", corePath: "/ocr/", langPath: "/ocr", logger: (event) => { if (!signal.aborted) onProgress(event.status, event.progress); } });
+  // Bangla and English together, so mixed reports read both. Both language files are served from /ocr.
+  const worker = await createWorker(["eng", "ben"], 1, { workerPath: "/ocr/worker.min.js", corePath: "/ocr/", langPath: "/ocr", logger: (event) => { if (!signal.aborted) onProgress(event.status, event.progress); } });
   let termination: Promise<unknown> | undefined;
   const terminate = () => termination ??= worker.terminate();
   const cancel = () => { void terminate().catch(() => undefined); };

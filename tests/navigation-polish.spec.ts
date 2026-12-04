@@ -30,7 +30,7 @@ test("full-width navbar stays flat and compact, tracks location, and exposes ico
   await header.getByRole("button", { name: "Adjust how you use PROHOR", exact: true }).focus();
   await expect(page.getByRole("tooltip")).toBeVisible(); await expect(header.locator(".nav-access-label")).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const card = page.locator(".upgrade-module-grid a").first(); await card.hover(); await expect(card).toHaveCSS("transform", "none");
+  const card = page.locator(".upgrade-module-grid .module-card").first(); await card.hover(); await expect(card).toHaveCSS("transform", "none");
 });
 
 test("mobile sheet traps focus, locks scrolling, switches language and restores its trigger", async ({ page }) => {
@@ -63,7 +63,7 @@ test("mobile sheet traps focus, locks scrolling, switches language and restores 
 
 test("module and roadmap typography, centered labels and available markers", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1050 }); await page.goto("/"); await page.evaluate(() => document.fonts.ready);
-  for (const selector of [".upgrade-module-grid strong", ".upgrade-showcase-phones .story-device-label > span:first-child", ".roadmap-panel h3", ".roadmap-tabs button > span[lang=en]"]) {
+  for (const selector of [".upgrade-module-grid strong", ".roadmap-panel h3", ".roadmap-tabs button > span[lang=en]"]) {
     const element = page.locator(selector).first(); expect(await element.evaluate(node => getComputedStyle(node).fontFamily)).toContain("Fraunces"); await expect(element).toHaveCSS("font-weight", "600");
   }
   await expect(page.locator(".upgrade-module-grid strong").first()).toHaveCSS("font-size", "20px");
@@ -72,7 +72,8 @@ test("module and roadmap typography, centered labels and available markers", asy
   await expect(page.locator(".roadmap-available-dot")).toHaveCount(1);
   await expect(page.locator("#roadmap-tab-0")).toHaveAttribute("aria-describedby", "roadmap-available-note");
   await expect(page.locator(".roadmap-filters button[aria-disabled=true]")).toHaveCount(2);
-  expect(await page.locator(".upgrade-showcase-phones .story-device-label").evaluateAll(elements => elements.every(element => { const name = element.children[0].getBoundingClientRect(); const tag = element.children[1].getBoundingClientRect(); return tag.left - name.right < 10 && Math.abs(name.top + name.height / 2 - tag.top - tag.height / 2) < 1; }))).toBe(true);
+  await page.locator('[data-module-card="jibonrekha"]').click();
+  expect(await page.locator("dialog.module-dialog[open] .story-device-label").evaluateAll(elements => elements.every(element => { const name = element.children[0].getBoundingClientRect(); const tag = element.children[1].getBoundingClientRect(); return tag.left - name.right < 10 && Math.abs(name.top + name.height / 2 - tag.top - tag.height / 2) < 1; }))).toBe(true);
 });
 
 test("200% Bangla mobile menu retains readable label widths and vertical scrolling", async ({ page }) => {

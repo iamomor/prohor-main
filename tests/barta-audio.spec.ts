@@ -11,7 +11,9 @@ test("dictation fills an editable draft and the speaker starts muted", async ({ 
       processLocally = false;
       onresult?: (event: { results: { transcript: string }[][] }) => void;
       onend?: () => void;
-      start() { tracker.startedLocale = this.lang; }
+      onaudiostart?: () => void;
+      // Real engines report audio start once the microphone runs; Barta shows Recording only then.
+      start() { tracker.startedLocale = this.lang; queueMicrotask(() => this.onaudiostart?.()); }
       stop() {
         this.onresult?.({ results: [[{ transcript: "What does ANC mean?" }]] });
         this.onend?.();
@@ -236,6 +238,7 @@ test("opt-in speaks typed and AAC-drafted turns in order on mobile", async ({ pa
   const banglaConversation = page.getByRole("region", { name: "বার্তার কথোপকথন" });
   const aac = page.locator("#barta-symbol-input");
   await expect(aac).toBeVisible({ timeout: 5000 });
+  await page.locator("#barta-symbol-toggle").click();
   await aac.getByRole("tab", { name: /অনুরোধ/ }).click();
   await aac.getByRole("button", { name: /সাহায্য চাই/ }).click();
   const composedMessage = aac.getByRole("textbox", { name: /Your sentence|আপনার বাক্য/ });

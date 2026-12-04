@@ -1,3 +1,4 @@
+import { claimAudioSession, releaseAudioSession } from "@/lib/audio-session";
 /**
  * Voice input that works in any browser that lets the page use the microphone
  * (the same access Discord or WhatsApp Web use). It does not depend on the
@@ -13,6 +14,15 @@
  */
 export type RecordedDictation = {
   language: "bn" | "en";
+  /** Ask the server to expect Bangla, English or both in one sentence (Barta's Auto speech language). */
+  mixed?: boolean;
+  /**
+   * Explicit-stop dictation (Barta): cut pieces only at longer pauses, so each piece keeps whole
+   * sentences for the speech-to-text model. The default (0.7 s pauses) suits short commands.
+   */
+  explicit?: boolean;
+  /** Called when the microphone really runs, after the permission prompt. */
+  onRecording?: () => void;
   onText: (text: string) => void;
   onError: (message: string) => void;
   /** Recording stopped and the audio is being turned into text. */
@@ -153,9 +163,10 @@ export async function startRecordedDictation(options: RecordedDictation) {
   let segmentHasSpeech = false;
   let silentSamples = 0;
   let noiseFloor = 0.01;
-  const pauseSamples = rate * 0.7;
-  const minSegmentSamples = rate * 1.5;
-  const maxSegmentSamples = rate * 20;
+  // The server accepts pieces of up to 30 s; explicit mode waits for a real pause and cuts by 25 s.
+  const pauseSamples = rate * (options.explicit ? 1.2 : 0.7);
+  const minSegmentSamples = rate * (options.explicit ? 8 : 1.5);
+  const maxSegmentSamples = rate * (options.explicit ? 25 : 20);
 
   type Result = { text?: string; error?: string };
   const results: (Result | undefined)[] = [];
@@ -176,7 +187,7 @@ export async function startRecordedDictation(options: RecordedDictation) {
 
   async function transcribe(index: number, samples: Float32Array) {
     try {
-      const response = await fetch(`/api/ai/transcribe?lang=${options.language}`, {
+      const response = await fetch(`/api/ai/transcribe?lang=${options.mixed ? "auto" : options.language}`, {
         method: "POST",
         headers: { "Content-Type": "audio/wav" },
         body: encodeWav(samples),
@@ -243,8 +254,18 @@ export async function startRecordedDictation(options: RecordedDictation) {
   processor.connect(context.destination); // required for onaudioprocess in Chromium; the output stays silent
 
   let finished = false;
+  let interrupted = false;
+  const owner = Symbol("recorded-dictation");
+  // One microphone owner: hands-free waits, and another PROHOR audio feature stops this one
+  // (keeping what was already said for review).
+  claimAudioSession({ id: owner, stop: () => { interrupted = true; void finish(false); } });
+  const lostTrack = () => { interrupted = true; void finish(false); };
+  stream.getAudioTracks().forEach((track) => track.addEventListener("ended", lostTrack));
+  options.onRecording?.();
   const release = () => {
     window.clearTimeout(timer);
+    releaseAudioSession(owner);
+    stream.getAudioTracks().forEach((track) => track.removeEventListener("ended", lostTrack));
     processor.onaudioprocess = null;
     source.disconnect();
     processor.disconnect();
@@ -271,8 +292,9 @@ export async function startRecordedDictation(options: RecordedDictation) {
     await Promise.all(requests);
     deliver();
     const heardText = results.some((result) => result?.text);
-    if (!heardText) options.onError(`Speech could not complete (${firstError ?? "no-speech"}).`);
+    if (!heardText) options.onError(`Speech could not complete (${firstError ?? (interrupted ? "interrupted" : "no-speech")}).`);
     else if (firstError) options.onError(`Speech could not complete (${firstError}).`);
+    else if (interrupted) options.onError(`Speech could not complete (interrupted).`);
     options.onEnd();
   }
 

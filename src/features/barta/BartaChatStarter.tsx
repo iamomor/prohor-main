@@ -21,6 +21,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
+import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { BartaEducationChat } from "./BartaEducationChat";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
@@ -76,9 +77,21 @@ export function BartaChatStarter({
   );
   const questionInput = useRef<HTMLTextAreaElement>(null);
   const pendingRequest = useRef<AbortController | null>(null);
-  const [question, setQuestion] = useState(() =>
-    initialQuestion.slice(0, 1200),
-  );
+  // A confirmed Prohor Voice draft arrives in memory (never in the URL) and is only pre-filled, never sent.
+  const [question, setQuestion] = useState(() => {
+    const spoken = peekVoiceHandoff("draft", (handoff) => handoff.module === "barta")?.text;
+    return (spoken ? (initialQuestion.trim() ? `${initialQuestion.trimEnd()} ${spoken}` : spoken) : initialQuestion).slice(0, 1200);
+  });
+  useEffect(() => {
+    takeVoiceHandoff("draft", (item) => item.module === "barta"); // used by the initializer above
+    return subscribeVoiceHandoff(() => {
+      const handoff = takeVoiceHandoff("draft", (item) => item.module === "barta");
+      if (!handoff) return;
+      // Her existing draft is kept unless she chose Replace in Prohor Voice.
+      setQuestion((current) => (handoff.mode !== "replace" && current.trim() ? `${current.trimEnd()} ${handoff.text}` : handoff.text).slice(0, 1200));
+      questionInput.current?.focus();
+    });
+  }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pendingQuestion, setPendingQuestion] = useState<string>();
   const formLanguage =
@@ -111,7 +124,6 @@ export function BartaChatStarter({
       id="barta-symbol-input"
       tabIndex={-1}
       className={styles.symbolPanel}
-      aria-label={chatCopy.useSymbols}
       lang={formLanguage}
     >
       <button

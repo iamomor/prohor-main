@@ -18,7 +18,7 @@ export function BondhonRequestTracker({ request, events, historyUnavailable, now
     .map(event => ({ type: event.status, at: event.occurredAt }))]);
   return <section className={styles.panel} aria-labelledby={`${id}-tracker`}>
     <h3 id={`${id}-tracker`}>{t(words("What has happened", "এখন পর্যন্ত যা হয়েছে"))}</h3>
-    <p>{t(words("Delivery means saved to the simulated queue. Acknowledgement and a response each need separate server confirmation.", "পৌঁছানো মানে সিমুলেটেড তালিকায় সংরক্ষিত হওয়া। গ্রহণ ও উত্তর প্রতিটির জন্য আলাদা সার্ভার নিশ্চিতকরণ দরকার।"))}</p>
+    <p>{t(words("Delivery means saved to the demo queue. Acknowledgement and a response each need separate server confirmation.", "পৌঁছানো মানে ডেমো তালিকায় সংরক্ষিত হওয়া। গ্রহণ ও উত্তর প্রতিটির জন্য আলাদা সার্ভার নিশ্চিতকরণ দরকার।"))}</p>
     <ol className={styles.tracker}>{stages.map(stage => {
       const current = stage.status === request.status;
       const recorded = stage.reached || current;

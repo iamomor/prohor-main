@@ -14,7 +14,7 @@ async function darkHeadingContrast(page: Page) {
     const background = rgb(tokens.getPropertyValue("--pro-primary"));
     const accent = rgb(tokens.getPropertyValue("--pro-accent"));
     const circleBackground = background.map((value,index) => value * .87 + accent[index] * .13);
-    return [ratio(rgb(getComputedStyle(document.querySelector(".story-adapt h2 em")!).color), background), ratio(rgb(getComputedStyle(document.querySelector(".upgrade-support-panel h2 em")!).color), background), ratio(rgb(getComputedStyle(document.querySelector(".upgrade-final-card h2 em")!).color), circleBackground)];
+    return [ratio(rgb(getComputedStyle(document.querySelector(".upgrade-support-panel h2 em")!).color), background), ratio(rgb(getComputedStyle(document.querySelector(".upgrade-final-card h2 em")!).color), circleBackground)];
   });
 }
 
@@ -48,9 +48,9 @@ test("exact product counts, seven phones, eight modules and all 24 capabilities"
 test("roadmap totals, filters, shared mapping and ARIA keyboard tabs", async ({ page }) => {
   await page.goto("/");
   const filters = page.getByRole("group", { name: "Filter capabilities by status" });
-  await expect(filters.locator("button")).toHaveText(["All24", "Working0", "Limited1", "Simulated0", "Future23"]);
+  await expect(filters.locator("button")).toHaveText(["All24", "Working0", "Limited1", "Demo data (synthetic)0", "Future23"]);
   await expect(filters.getByRole("button", { name: "Working 0", exact: true })).toHaveAttribute("aria-disabled", "true");
-  await expect(filters.getByRole("button", { name: "Simulated 0", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(filters.getByRole("button", { name: "Demo data (synthetic) 0", exact: true })).toHaveAttribute("aria-disabled", "true");
   await filters.getByRole("button", { name: "Working 0", exact: true }).focus(); await page.keyboard.press("Enter");
   await expect(filters.getByRole("button", { name: "All 24", exact: true })).toHaveAttribute("aria-pressed", "true");
   await filters.getByRole("button", { name: "Future 23", exact: true }).click();
@@ -176,11 +176,16 @@ test("practice inputs become editable only after their shared state initializes"
 
 test("facility filtering, check-in and consent stay local and truthful", async ({ page }) => {
   const calls: string[] = []; page.on("request", request => { if (request.url().includes("/api/") && !["GET", "HEAD"].includes(request.method())) calls.push(request.url()); }); await page.goto("/");
-  const search = page.getByLabel("Find a facility", { exact: true }); await search.fill("Mitford"); await expect(page.locator(".story-facility-list > a")).toHaveCount(1); await expect(page.locator(".story-facility-list > a")).toHaveAttribute("href", /facilities\/52\/profile/);
-  await search.fill("no example matches"); await expect(page.getByRole("status").filter({ hasText: "No match in these examples" })).toBeVisible();
-  await page.getByRole("radio", { name: "Tired", exact: true }).check(); await expect(page.getByRole("radio", { name: "Tired", exact: true })).toBeChecked();
-  const consent = page.locator("#module-bondhon"); await expect(consent.getByRole("img")).toHaveAccessibleName(/Sample data/); await expect(consent.getByRole("checkbox")).toHaveCount(0);
-  await expect(page.locator(".care-call")).toHaveCount(1); await expect(page.locator(".care-call")).toHaveJSProperty("disabled", false); expect(calls).toEqual([]);
+  const dialog = page.locator("dialog.module-dialog[open]");
+  await page.locator('[data-module-card="poth"]').click();
+  const search = dialog.getByLabel("Find a facility", { exact: true }); await search.fill("Mitford"); await expect(dialog.locator(".story-facility-list > a")).toHaveCount(1); await expect(dialog.locator(".story-facility-list > a")).toHaveAttribute("href", /facilities\/52\/profile/);
+  await search.fill("no example matches"); await expect(dialog.getByRole("status").filter({ hasText: "No match in these examples" })).toBeVisible();
+  await page.keyboard.press("Escape"); await page.locator('[data-module-card="shusthota"]').click();
+  await dialog.getByRole("radio", { name: "Tired", exact: true }).check(); await expect(dialog.getByRole("radio", { name: "Tired", exact: true })).toBeChecked();
+  await page.keyboard.press("Escape"); await page.locator('[data-module-card="bondhon"]').click();
+  await expect(dialog.getByRole("img", { name: /Sample data/ })).toBeVisible(); await expect(dialog.getByRole("checkbox")).toHaveCount(0);
+  await page.keyboard.press("Escape"); await page.locator('[data-module-card="shonket"]').click();
+  await expect(dialog.locator(".care-call")).toHaveCount(1); await expect(dialog.locator(".care-call")).toHaveJSProperty("disabled", false); expect(calls).toEqual([]);
 });
 
 test("320–1440px reflow includes 200% Bangla, spacious layout and relaxed spacing", async ({ page }) => {
@@ -200,6 +205,16 @@ test("axe checks all themes, independent contrast, Bangla and both dialogs", asy
   await page.goto("/");
   for (const theme of themes) for (const contrast of ["normal", "more"]) { await page.evaluate(({ theme, contrast }) => { document.documentElement.dataset.theme = theme; document.documentElement.dataset.contrast = contrast; }, { theme, contrast }); expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations, `${theme} ${contrast}`).toEqual([]); for (const ratio of await darkHeadingContrast(page)) expect(ratio, `4.5:1 floor for large accent text in ${theme} ${contrast}`).toBeGreaterThanOrEqual(4.5); }
   await openPreferences(page); expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]); await page.keyboard.press("Escape"); await page.getByRole("button", { name: "Sign in", exact: true }).first().click(); expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]); await page.keyboard.press("Escape"); await page.getByRole("button", { name: "Read this homepage in Bangla" }).click(); expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  // Every module preview dialog, in Bangla, default and higher contrast.
+  for (const contrast of ["normal", "more"]) {
+    await page.evaluate(value => { document.documentElement.dataset.theme = "quiet-garden"; document.documentElement.dataset.contrast = value; }, contrast);
+    for (const name of ["adapt", "barta", "shonket", "jibonrekha", "bujhi", "shusthota", "poth", "bondhon"]) {
+      await page.locator(`[data-module-card="${name}"]`).click();
+      await page.locator("dialog.module-dialog[open] details.module-status summary").click();
+      expect((await new AxeBuilder({ page }).include("dialog.module-dialog[open]").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations, `${name} ${contrast}`).toEqual([]);
+      await page.keyboard.press("Escape");
+    }
+  }
 });
 
 test("mobile menu, offline feedback, reduced motion and forced colors stay usable", async ({ page, context }) => {

@@ -77,7 +77,7 @@ export function CareHub() {
           </Link>
         </section>
         <p className="rounded-field bg-pro-surface/70 px-4 py-3 text-sm leading-relaxed text-pro-muted">
-          {t({ en: "Providers in this demo are simulated. A request is only “delivered” when PROHOR shows that status.", bn: "এই ডেমোর সেবাদাতারা সিমুলেটেড। PROHOR যখন দেখায় তখনই কেবল অনুরোধ “পৌঁছেছে” ধরা হয়।" })}
+          {t({ en: "Providers in this demo are demo accounts with synthetic data. A request is only “delivered” when PROHOR shows that status.", bn: "এই ডেমোর সেবাদাতারা ডেমো। PROHOR যখন দেখায় তখনই কেবল অনুরোধ “পৌঁছেছে” ধরা হয়।" })}
         </p>
       </div>
     </div>

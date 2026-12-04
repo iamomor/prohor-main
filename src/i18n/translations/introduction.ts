@@ -48,7 +48,7 @@ export const hero = {
         bn: "উৎস: বিশ্ব স্বাস্থ্য সংস্থা (WHO) ও স্বাস্থ্য অধিদপ্তর (DGHS) নির্দেশিকা",
       },
       nextVisit: { en: "Next Visit: 28 Weeks", bn: "পরবর্তী পরীক্ষা: ২৮তম সপ্তাহ" },
-      demoLabel: { en: "Simulated demo card", bn: "সিমুলেটেড নমুনা কার্ড" },
+      demoLabel: { en: "Demo card (synthetic data)", bn: "ডেমো কার্ড (কৃত্রিম তথ্য)" },
       previewFooter: {
         en: "Interactive preview: The same patient data adapts seamlessly across all view modes without changing care rights.",
         bn: "ইন্টারঅ্যাক্টিভ প্রিভিউ: একই স্বাস্থ্যতথ্য সব মোডে সুন্দরভাবে প্রদর্শিত হয়, যত্নের মানে কোনো পরিবর্তন ছাড়াই।",

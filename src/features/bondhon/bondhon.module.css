@@ -239,6 +239,8 @@
 .bondhonPage .check > span { min-width: 0; }
 .bondhonPage :is(button, a, summary) { touch-action: manipulation; }
 .bondhonPage :is(button, a, summary, input, select, textarea):focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 3px; scroll-margin-block: 7rem 2rem; }
+/* Chromium focuses date sub-fields; the last one does not match :focus-visible on the input. */
+.bondhonPage input[type="date"]:focus-within { outline: 3px solid var(--pro-focus); outline-offset: 3px; }
 .bondhonPage :is(h1, h2, h3)[tabindex="-1"]:focus { outline: 2px solid var(--pro-focus); outline-offset: .35rem; scroll-margin-block-start: 7rem; }
 .formPanel .records { max-height: 32rem; scrollbar-gutter: stable; }
 .formPanel .record { background: var(--pro-elevated); }

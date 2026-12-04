@@ -24,9 +24,9 @@ export const fieldNames: Record<string, { en: string; bn: string }> = {
   activityNote: words("Activity note", "কাজের নোট"), restNote: words("Rest note", "বিশ্রামের নোট"),
 };
 export const statusNames = {
-  submitted: words("Submitted", "জমা হয়েছে"), delivered: words("Delivered to simulated queue", "সিমুলেটেড তালিকায় পৌঁছেছে"),
-  acknowledged: words("Acknowledged by simulated provider", "সিমুলেটেড সেবাদাতা গ্রহণ করেছেন"),
-  responded: words("Simulated response recorded", "সিমুলেটেড উত্তর লিপিবদ্ধ হয়েছে"), closed: words("Closed", "বন্ধ"),
+  submitted: words("Submitted", "জমা হয়েছে"), delivered: words("Delivered to demo queue", "ডেমো তালিকায় পৌঁছেছে"),
+  acknowledged: words("Acknowledged by demo provider", "ডেমো সেবাদাতা গ্রহণ করেছেন"),
+  responded: words("Demo response recorded", "ডেমো উত্তর লিপিবদ্ধ হয়েছে"), closed: words("Closed", "বন্ধ"),
 };
 export function displayValue(value: unknown): string {
   if (value === null || value === undefined) return "—";

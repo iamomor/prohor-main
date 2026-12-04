@@ -194,7 +194,7 @@ export const shonket = {
     noPermission: { en: "This older request has no saved permission, so the provider cannot open it.", bn: "এই পুরোনো অনুরোধে কোনো সংরক্ষিত অনুমতি নেই, তাই সেবাদাতা এটি খুলতে পারবেন না।" },
   },
   provider: {
-    eyebrow: { en: "SHONKET · SIMULATED WORKFLOW", bn: "সংকেত · অনুকরণ করা ব্যবস্থা" },
+    eyebrow: { en: "SHONKET · DEMO WORKFLOW (SYNTHETIC DATA)", bn: "সংকেত · অনুকরণ করা ব্যবস্থা" },
     title: { en: "Demo provider (fictional)", bn: "ডেমো সেবাদাতা (কাল্পনিক)" },
     lead: { en: "Only requests assigned to this signed-in provider appear here. This is not a clinician workspace.", bn: "এই সাইন-ইন করা সেবাদাতাকে দেওয়া অনুরোধই এখানে দেখা যায়। এটি চিকিৎসকের কর্মক্ষেত্র নয়।" },
     loadError: { en: "The assigned queue could not be loaded.", bn: "নির্ধারিত অনুরোধের তালিকা লোড করা যায়নি।" },
