@@ -39,7 +39,7 @@ Verified in code: J3's save path writes to `health_observations` (`bujhi_commit_
 2. **Open Cartesia voice route.** `src/app/api/tts/cartesia/route.ts` speaks any text for anyone: no same-site check, no limit, unbounded body. Once the staging URL is shown on a projector, anyone can drain the credit. Fix: add `isSameOriginRequest`, the limiter from item 1, and `boundedJson`. *Owner: Omor.* Breaks: J1 read-aloud.
 3. **HTTPS staging + two real phones.** The microphone needs a secure page. Deploy staging, then run all four journeys on Android Chrome and iPhone Safari, including mic-until-Stop (PDF: code-only so far). *Owner: Omor deploys, Samin runs.* Breaks: J1–J3.
 4. **Demo password.** The PDF reports one in commit `3bb277a`. That commit is not in this checkout, so it is probably still on the original remote. Rotate the password now; decide about rewriting history after judging. *Owner: Omor.*
-5. **CI runs the real tests.** `.github/workflows/ci.yml` runs only lint, typecheck, contracts, build and contrast. Add the 13 `node --test` suites (438 tests, all pass today) so the freeze week cannot break Barta or voice silently. *Owner: Omor.*
+5. **CI runs the real tests.** `.github/workflows/ci.yml` runs only lint, typecheck, contracts, build and contrast. Add every offline `node --test` file as one `test:unit` script (426 tests; the 13 existing suites held 271) so the freeze week cannot break Barta or voice silently. *Owner: Omor.*
 
 ### P1 — gaps inside a journey (Day 2–4)
 
@@ -79,7 +79,7 @@ After the freeze: bug fixes on the four journeys only, each one through a PR int
 
 ## Current state (9 Dec)
 
-Typecheck clean; lint 0 errors / 5 warnings; 438 unit and database tests and 255 contract tests pass. Not yet tried: real phones, real microphones, screen readers, HTTPS staging.
+Typecheck clean; lint 0 errors / 5 warnings; 271 unit and database tests (13 suites) and 255 contract tests pass. Not yet tried: real phones, real microphones, screen readers, HTTPS staging.
 
 ## Left to the builder
 

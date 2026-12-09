@@ -7,6 +7,7 @@
     "dev": "next dev",
     "check:env": "node scripts/check-env.mjs",
     "test:env": "node --test tests/config/env-report.test.mjs",
+    "test:unit": "node --test tests/unit/*.test.mjs tests/database/*.test.mjs tests/config/*.test.mjs tests/rls/*.test.mjs src/features/adapt/lib/*.test.mjs src/features/voice/*.test.mjs src/features/poth/*.test.mjs src/features/bujhi/bujhi-review.test.mjs src/features/bujhi/kit-result.test.mjs src/features/bujhi/report-understanding.test.mjs src/features/bujhi/validation.test.mjs src/features/jibonrekha/account-history.test.mjs src/features/jibonrekha/account-journey.test.mjs src/features/jibonrekha/care-guide-data.test.mjs src/features/jibonrekha/care-guide-dating.test.mjs src/features/jibonrekha/demo-health.test.mjs src/features/jibonrekha/lifeline-arc.test.mjs src/features/jibonrekha/lifeline-record.test.mjs src/features/jibonrekha/records-v2.test.mjs src/features/jibonrekha/weekly-letter.test.mjs",
     "test:adapt": "node --test src/features/adapt/lib/*.test.mjs",
     "test:barta": "node --test tests/unit/barta-*.test.mjs",
     "test:jibonrekha": "node --test src/features/jibonrekha/weekly-letter.test.mjs",
