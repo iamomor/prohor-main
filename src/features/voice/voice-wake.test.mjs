@@ -236,3 +236,16 @@ test("calling PROHOR by name with a call word wakes it too: প্রহর ক�
   assert.equal(findWake("আমি প্রহর অ্যাপে কথা বলি"), null, "the name in a sentence without a call word does not wake");
   assert.equal(findWake("প্রহরের কথা বলো"), null, "প্রহরের (of PROHOR) is not a call");
 });
+
+// Interrupting PROHOR while it speaks: her words stop it; its own voice picked up by the mic never does.
+const { isEcho } = await loadTs(new URL("./voice-wake.ts", import.meta.url));
+
+test("words PROHOR is saying right now are echo, not an interruption", () => {
+  const reply = "প্রহরে ৮টি অংশ আছে। ১. বার্তা: যাচাই করা সূত্র থেকে গর্ভাবস্থা ও শিশুর যত্নের প্রশ্নের উত্তর";
+  assert.equal(isEcho("প্রহরে আটটি অংশ আছে বার্তা যাচাই করা", reply), true);
+  assert.equal(isEcho("যত্নের প্রশ্নের উত্তর", reply), true);
+  assert.equal(isEcho("থামো", reply), false);
+  assert.equal(isEcho("অ্যাকাউন্ট খুলব", reply), false);
+  assert.equal(isEcho("আমি বার্তা চাই না অ্যাকাউন্ট খুলব", reply), false, "her own sentence with one shared word");
+  assert.equal(isEcho("", reply), true, "nothing heard is not an interruption");
+});

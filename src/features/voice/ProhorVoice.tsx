@@ -24,7 +24,7 @@ import { fetchReadBack, speechChunks } from "./voice-speak";
 import { chime } from "./voice-chime";
 import { easeLevel, primeAudio, trackAudio } from "./voice-level";
 import { toVoiceAction, type VoiceToolCall } from "./voice-intent";
-import { createWakeTurn, findWake, handsFreeStep, saidDone, TAP_TIMING, tapSilenceMs, type Clock, type HandsFree, type WakeTurn } from "./voice-wake";
+import { createWakeTurn, findWake, handsFreeStep, isEcho, saidDone, TAP_TIMING, tapSilenceMs, type Clock, type HandsFree, type WakeTurn } from "./voice-wake";
 import { installWakeLanguage, startWakeListener, wakeSupport, type WakeListener, type WakeSupport } from "./wake-listener";
 import "./prohor-voice.css";
 
@@ -36,6 +36,8 @@ const COLLAPSE_AFTER_MS = 5_000;
 /** A hands-free result stays readable this long, across its own navigation, then the card folds away. */
 const HANDS_FREE_COLLAPSE_MS = 2_800;
 /** The recogniser closing this often means it cannot keep listening here. */
+/** Said over PROHOR's reply: stop talking and listen (no request of its own). */
+const BARGE_STOP = /^(?:থামো|থামুন|থাম|চুপ|চুপ করো|এক মিনিট|stop|wait|hold on)$/iu;
 const RESTART_LIMIT = { count: 5, withinMs: 10_000 };
 const scales: ProhorTextScale[] = ["default", "large", "extra-large"];
 const clock: Clock = { now: () => performance.now(), set: (fn, ms) => window.setTimeout(fn, ms), clear: (id) => window.clearTimeout(id) };
@@ -200,10 +202,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const spoken = useRef(0); // id of the last reply started
   const speaking = useRef(0); // id of the reply still being said, 0 when quiet
   const misses = useRef(0);
+  const stopReply = useRef<(() => void) | null>(null); // the hosted reply playing now; a newer reply or her click ends it
   const [talking, setTalking] = useState(false); // the orb shows PROHOR speaking
-  const whenQuiet = useRef<(() => void) | null>(null);
+  const whenQuiet = useRef<((carry: string) => void) | null>(null);
   const voiceTurn = useRef(false);
-  const listenRef = useRef<() => void>(() => {});
+  const listenRef = useRef<(carry?: string) => void>(() => {});
 
   // The orb moves with PROHOR's voice while it replies and is still otherwise: no idle animation.
   // Values go straight to CSS variables on the orb, so a frame never re-renders React.
@@ -237,23 +240,75 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     drawOrb(0);
   }, [drawOrb]);
 
+  // Interrupting PROHOR: while it answers someone who is talking by voice, a listener waits for her own words.
+  const byVoice = useRef(false); // her last turn was spoken (not typed); only then does PROHOR listen while speaking
+  const barge = useRef<Recognition | null>(null);
+  const bargeHeard = useRef(""); // her words heard over the reply that were too short to interrupt it
+  const startBargeRef = useRef<(text: string) => void>(() => {}); // restarts the listener if the browser closes it mid-reply
+  const stopBarge = useCallback(() => {
+    const rec = barge.current;
+    barge.current = null;
+    bargeHeard.current = "";
+    if (rec) { rec.onresult = null; rec.onend = null; rec.onerror = null; try { rec.abort(); } catch { /* ended */ } }
+  }, []);
+
   const quietNow = useCallback((n: number) => {
     if (n !== speaking.current) return; // a newer reply is still speaking
     speaking.current = 0;
     setTalking(false);
+    // Words she began saying before the reply ended are kept for her turn ("মর্জিনা" said over "আপনার নাম কী?").
+    const carry = bargeHeard.current;
+    stopBarge();
     stopOrb();
     const next = whenQuiet.current; whenQuiet.current = null;
-    if (next) window.setTimeout(next, 300);
-  }, [stopOrb]);
+    if (next) window.setTimeout(() => next(carry), carry ? 0 : 300);
+  }, [stopBarge, stopOrb]);
   const stopSpeech = useCallback(() => {
     whenQuiet.current = null;
     speaking.current = 0;
     setTalking(false);
+    stopBarge();
     stopOrb();
+    const playing = stopReply.current; stopReply.current = null; playing?.();
     if (typeof window === "undefined" || !window.speechSynthesis) return;
     releaseAudioSession(speechOwner.current);
     window.speechSynthesis.cancel();
-  }, [stopOrb]);
+  }, [stopBarge, stopOrb]);
+
+  /**
+   * While PROHOR says `text`, listen for her talking over it. Its own voice coming back through the microphone is
+   * ignored (isEcho); her words stop the reply at once and become the start of her turn, so she need not repeat them.
+   */
+  const startBarge = useCallback((text: string) => {
+    const Recognizer = builtInSpeechIsBlocked() ? null : recognitionClass();
+    if (!Recognizer || barge.current) return;
+    const rec = new Recognizer();
+    rec.lang = bn ? "bn-BD" : "en-US";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onresult = (event) => {
+      if (barge.current !== rec) return;
+      // Her words are the newest results that are not PROHOR's own voice.
+      let mine = "";
+      for (let i = event.results.length - 1; i >= 0; i -= 1) {
+        const piece = event.results[i][0].transcript;
+        if (isEcho(piece, text)) break;
+        mine = `${piece} ${mine}`;
+      }
+      mine = mine.trim();
+      bargeHeard.current = mine;
+      const stop = BARGE_STOP.test(mine);
+      if (!stop && mine.split(/\s+/u).length < 2) return; // one stray word is not enough to cut her reply off
+      stopSpeech(); // also closes this listener
+      listenRef.current(stop ? "" : mine);
+    };
+    rec.onend = () => { if (barge.current === rec) { barge.current = null; if (speaking.current) startBargeRef.current(text); } }; // the recogniser closed itself mid-reply: listen on
+    rec.onerror = () => undefined; // no-speech while she just listens is normal; onend decides
+    barge.current = rec;
+    try { rec.start(); } catch { barge.current = null; }
+  }, [bn, stopSpeech]);
+  useEffect(() => { startBargeRef.current = startBarge; }, [startBarge]);
 
   /** Close the tap-to-talk microphone: recogniser, recorder tracks, the timeout, any pending intent request. */
   const stopListening = useCallback(() => {
@@ -296,9 +351,12 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const quiet = document.documentElement.dataset.quiet === "true";
     if (quiet || !settings.speak || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
     const voice = preferredVoice(window.speechSynthesis.getVoices(), lang);
+    // A newer reply replaces whatever PROHOR was still saying, at once (she picked something else).
+    { const playing = stopReply.current; stopReply.current = null; whenQuiet.current = null; speaking.current = 0; stopBarge(); playing?.(); }
     const n = ++spoken.current;
     speaking.current = n; // until quietNow(n)
     setTalking(true);
+    if (byVoice.current) startBarge(text); // she can talk over the reply
     // Never listen to her own reply: hands-free waits until the reply has finished (it re-arms after).
     if (!voice) {
       // No device voice for this language (never Bangla read by an English voice): the hosted voice reads it;
@@ -319,6 +377,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         if (i === 0) {
           if (wake.current && turn.current?.phase === "ready") stopWake();
           claimAudioSession({ id, stop: () => { stopped = true; playing?.pause(); finish(); } });
+          stopReply.current = () => { stopped = true; playing?.pause(); finish(); };
         }
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
@@ -335,6 +394,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       return;
     }
     if (wake.current && turn.current?.phase === "ready") stopWake();
+    stopReply.current = null;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
     utterance.lang = voice.lang;
@@ -349,7 +409,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     pulseOrb();
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
-  }, [claimTabs, drawOrb, pulseOrb, quietNow, settings, stopWake]);
+  }, [claimTabs, drawOrb, pulseOrb, quietNow, settings, startBarge, stopBarge, stopWake]);
 
   const say = useCallback((words: Words) => speak(w(words), bn ? "bn" : "en"), [bn, speak, w]);
   // A page asks the panel to read something she asked for by voice (Barta's answer and its source).
@@ -511,6 +571,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           return;
         }
         setHeard(isSecret(pendingNow.current) ? "" : result.text); // exactly what the recogniser returned; a password is never shown
+        byVoice.current = true;
         setFromSpeech(true);
         if (result.partial) {
           // Cut at the 15 s cap: she checks the words before anything runs.
@@ -542,7 +603,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // "I didn't understand" twice in a row: stop reopening, so background noise cannot keep the mic open.
     misses.current = pendingNow.current?.type === "clarify" ? misses.current + 1 : 0;
     if (spoke && asksForAnswer(pendingNow.current) && misses.current <= 1 && (!settingsNow.current.wake || english)) {
-      const listen = () => { if (asksForAnswer(pendingNow.current)) listenRef.current(); };
+      const listen = (carry = "") => { if (asksForAnswer(pendingNow.current)) listenRef.current(carry); };
       if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
       if (english) return;
     }
@@ -924,14 +985,16 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     onTurnResultRef.current = (text, id, followUp) => { spokenTurn.current = true; dispatch({ e: "typed", id, text }); void handle(text, id, followUp); };
   }, [handle]);
 
-  const startListening = useCallback(async () => {
+  /** carry: words she already said while interrupting PROHOR; they start this turn so she need not repeat them. */
+  const startListening = useCallback(async (carry = "") => {
     stopWake(); // tap-to-talk takes the microphone; hands-free re-arms after this turn
     stopSpeech();
     cancelPreview();
     stopListening();
     window.clearTimeout(collapseTimer.current);
     const id = ++session.current;
-    setPending(null);
+    // A card waiting for her answer stays: this microphone is how she answers it (name, email, yes, a choice).
+    if (!asksForAnswer(pendingNow.current)) setPending(null);
     setOpen(true);
     setCaption("");
     setPlaced("");
@@ -960,7 +1023,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       rec.interimResults = true;
       rec.continuous = true; // a thinking pause must not end her turn; our own silence timer does
       rec.maxAlternatives = 1;
-      let finalText = "";
+      let finalText = carry;
       let quiet = 0;
       const waitForSilence = () => {
         window.clearTimeout(quiet);
@@ -970,7 +1033,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       rec.onresult = (event) => {
         if (session.current !== id) return;
         let interim = "";
-        finalText = "";
+        finalText = carry ? `${carry} ` : "";
         for (let i = 0; i < event.results.length; i += 1) {
           const result = event.results[i];
           if (result.isFinal) finalText += result[0].transcript;
@@ -979,7 +1042,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         setCaption(`${finalText}${interim}`); // provisional, replaced in place; nothing runs from it
         if (saidDone(`${finalText}${interim}`).done) { window.clearTimeout(quiet); try { rec.stop(); } catch { /* ended */ } } else waitForSilence();
       };
-      rec.onerror = (event) => fail(event.error === "not-allowed" || event.error === "service-not-allowed"
+      rec.onerror = (event) => (event.error === "no-speech" && carry) ? undefined /* her words so far are used on end */ : fail(event.error === "not-allowed" || event.error === "service-not-allowed"
         ? { en: "Microphone permission is off for this site. Turn it on in the browser's site settings, or type.", bn: "এই সাইটে মাইকের অনুমতি বন্ধ। ব্রাউজারের সাইট সেটিংসে চালু করুন, বা লিখে দিন।" }
         : event.error === "no-speech" ? { en: "I did not hear anything. Try again or type.", bn: "কিছু শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" }
           : event.error === "network" ? { en: "Speech recognition needs a connection on this browser. Type instead.", bn: "এই ব্রাউজারে কথা চেনার জন্য ইন্টারনেট লাগে। লিখে দিন।" }
@@ -998,9 +1061,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         setHeard(hidden ? "" : words); // exactly what the recogniser returned; a password is never shown
         setFromSpeech(true);
         voiceTurn.current = true;
+        byVoice.current = true;
         void handle(words, id);
       };
       try { rec.start(); } catch { fail({ en: "The microphone could not start. You can type instead.", bn: "মাইক চালু হয়নি। চাইলে লিখে দিন।" }); }
+      if (carry) { setCaption(carry); waitForSilence(); } // if she already finished, her words run after the usual pause
       return;
     }
     if (!canRecordAudio()) {
@@ -1033,6 +1098,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           setHeard(hidden ? "" : collected);
           setFromSpeech(true);
           voiceTurn.current = true;
+          byVoice.current = true;
           void handle(collected, id);
         },
       });
@@ -1043,20 +1109,21 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     }
   }, [afterTurn, bn, cancelPreview, claimTabs, handle, setPending, stopListening, stopSpeech, stopWake, w]);
 
-  useEffect(() => { listenRef.current = () => void startListening(); }, [startListening]);
+  useEffect(() => { listenRef.current = (carry?: string) => void startListening(carry); }, [startListening]);
 
   // The start link: greet her out loud, then open the microphone once the greeting has been said.
   const greetRef = useRef(() => {});
   useEffect(() => {
     greetRef.current = () => {
       primeAudio(); // her Enter press is what lets the page measure sound for the orb
+      byVoice.current = true; // she chose to talk: she may interrupt the greeting
       stopWake(); // the greeting owns this turn: standby must not catch room sound and cut it off
       chime("wake"); // heard at once, while the greeting audio arrives
       setOpen(true);
       const hello = greetingWords(settingsNow.current.wake);
       setReply(w(hello));
       say(hello);
-      const listen = () => listenRef.current();
+      const listen = (carry = "") => listenRef.current(carry);
       if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
     };
   }, [say, stopWake, w]);
@@ -1090,6 +1157,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     cancelPreview();
     const id = ++session.current;
     spokenTurn.current = false;
+    byVoice.current = false; // she typed: PROHOR does not listen while it replies
     const hidden = isSecret(pendingNow.current);
     // An answer to a question card leaves the box as soon as it is used (a typed password most of all).
     if (pendingNow.current?.type === "task" || pendingNow.current?.type === "about") setHeard("");
@@ -1239,6 +1307,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     afterNavigation.current = null;
     // A page she opened herself cancels cards waiting for an answer; a voice-opened page keeps its result.
     if (!focus && asksForAnswer(pendingNow.current)) { cancelPreview(); setPending(null); }
+    if (!focus) stopSpeech(); // she opened a page herself: the reply about the previous one is no longer what she wants
     if (takeVoiceHandoff("focus_emergency") || focus === "emergency") focusWhenReady(emergencyLink);
     else if (focus === "draft") focusWhenReady(draftField);
     else if (focus === "heading") focusWhenReady(pageHeading);
@@ -1247,7 +1316,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       if (privatePaths.test(pathname)) { stopWake(); hfStep("pause"); }
       else if (!userPaused.current && (!turn.current || turn.current.phase === "ready" || turnIsFollowUp.current)) { hfStep("enable"); armRef.current(); }
     }
-  }, [cancelPreview, pathname, setPending, stopListening, stopWake]);
+  }, [cancelPreview, pathname, setPending, stopListening, stopSpeech, stopWake]);
 
   // Hidden tab, page hide, back/forward cache or unmount: every microphone and utterance stops.
   useEffect(() => {

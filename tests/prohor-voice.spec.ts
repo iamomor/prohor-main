@@ -24,6 +24,8 @@ async function setup(page: Page) {
       start() {
         w.__voiceStarts = (w.__voiceStarts ?? 0) + 1;
         const script = w.__voice ?? {};
+        // She says it once: a later recogniser (PROHOR listening while it replies) hears silence, as a real mic would.
+        if (script.final !== undefined || script.interim) w.__voice = { delay: script.delay };
         const step = script.delay ?? 120;
         this.timers.push(window.setTimeout(() => this.onstart?.(), 10));
         if (script.error) { this.timers.push(window.setTimeout(() => this.onerror?.({ error: script.error }), step)); return; }
