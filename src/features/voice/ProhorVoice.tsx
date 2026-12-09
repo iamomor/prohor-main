@@ -76,9 +76,13 @@ type Pending =
   /** "What can I get here?": PROHOR's parts from the feature catalog; she picks one to hear more. */
   | { type: "about"; say: Words; choices: Words[]; order: CatalogModule[] };
 type TaskCtx = TaskContext & { accountId: string | null };
-const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta"]);
+const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta", "create_account"]);
 const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
 /** Cards that wait for her answer: in hands-free a short follow-up window listens for it. */
+/** A task step asking for her password: never shown, never read back. */
+const isSecret = (p: Pending | null) => p?.type === "task" && p.step.kind === "ask" && p.step.secret === true;
+/** A task step whose answer is said in English (an email or password), whatever the page language. */
+const listensInEnglish = (p: Pending | null) => p?.type === "task" && p.step.kind === "ask" && p.step.listen === "en";
 const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task", "about"].includes(p.type);
 
 function readSettings(): Settings {
@@ -449,7 +453,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           armRef.current();
           return;
         }
-        setHeard(result.text); // exactly what the recogniser returned
+        setHeard(isSecret(pendingNow.current) ? "" : result.text); // exactly what the recogniser returned; a password is never shown
         setFromSpeech(true);
         if (result.partial) {
           // Cut at the 15 s cap: she checks the words before anything runs.
@@ -472,13 +476,17 @@ function VoiceCircle({ pathname }: { pathname: string }) {
 
   /** After any turn: hands-free listens again, for her answer if a card is waiting. */
   const afterTurn = useCallback(() => {
+    const spoke = voiceTurn.current || spokenTurn.current;
     spokenTurn.current = false;
+    voiceTurn.current = false;
     // She spoke and PROHOR asked something back: listen for the answer once the question has been said.
-    if (voiceTurn.current && !settingsNow.current.wake && asksForAnswer(pendingNow.current)) {
+    // An email or password is heard by the tap microphone in English, even when hands-free is on.
+    const english = listensInEnglish(pendingNow.current);
+    if (spoke && asksForAnswer(pendingNow.current) && (!settingsNow.current.wake || english)) {
       const listen = () => { if (asksForAnswer(pendingNow.current)) listenRef.current(); };
       if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
+      if (english) return;
     }
-    voiceTurn.current = false;
     if (!settingsNow.current.wake) return;
     hfStep("settle");
     armRef.current(asksForAnswer(pendingNow.current));
@@ -660,6 +668,19 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         setPending(null); setBusy(true);
         const result = await runRequests(step.requests, fetch, ctx.accountId);
         setBusy(false);
+        if (step.requests[0]?.url === "/auth/sign-up") {
+          // Only the server's answer counts: a new account is announced only when it says so.
+          const target = (result.data as { redirectTo?: unknown } | undefined)?.redirectTo;
+          const to = typeof target === "string" && target.startsWith("/") && !target.startsWith("//") ? target : null; // same site only
+          const words = result.outcome === "done" && to ? { en: "Your account is ready. Opening PROHOR.", bn: "আপনার অ্যাকাউন্ট তৈরি হয়েছে। প্রহর খুলছি।" }
+            : result.code === "account-already-exists" ? { en: "This email already has an account. Say “sign in” or open sign-in.", bn: "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।" }
+              : result.code === "invalid-input" ? { en: "The email or password was not accepted. Say “create account” to try again.", bn: "ইমেইল বা পাসওয়ার্ড গ্রহণ হয়নি। আবার চেষ্টা করতে বলুন “অ্যাকাউন্ট খোলো”।" }
+                : result.code === "profile-pending" ? { en: "Your account was made, but setup did not finish. Open sign-up to finish it.", bn: "অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু সেটআপ শেষ হয়নি। শেষ করতে সাইন-আপ পাতা খুলুন।" }
+                  : { en: "The account was not created. Please try again, or use the sign-up page.", bn: "অ্যাকাউন্ট তৈরি হয়নি। আবার চেষ্টা করুন, বা সাইন-আপ পাতা ব্যবহার করুন।" };
+          say(words); setReply(w(words));
+          if (result.outcome === "done" && to) window.setTimeout(() => window.location.assign(to), 2500);
+          return;
+        }
         // A request reached the list; acceptance is the provider's, and is never claimed here.
         const words = result.outcome === "done" && step.requests[0]?.url === "/api/care-requests"
           ? { en: `${result.say.en} Status: ${statusWords("delivered").en}.`, bn: `${result.say.bn} অবস্থা: ${statusWords("delivered").bn}।` } : result.say;
@@ -724,7 +745,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const waiting = pendingNow.current;
     const answer = (findWake(text)?.command ?? text).replace(/[।?!.,]+$/u, "").trim();
     // While a task card waits, what she says or types is its answer (a detail, yes, or no).
-    if (waiting?.type === "task") { await continueTask(waiting, answer); dispatch({ e: "done", id }); afterTurn(); return; }
+    if (waiting?.type === "task") { await continueTask(waiting, isSecret(waiting) ? raw : answer); dispatch({ e: "done", id }); afterTurn(); return; }
     if (followUp && waiting && answers.current) {
       const a = answers.current;
       const reply = (waiting.type === "confirm" || waiting.type === "suggest" || waiting.type === "settings") ? (YES.test(answer) ? a.confirm : NO.test(answer) ? a.cancel : null)
@@ -841,7 +862,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     if (Recognizer) {
       const rec = new Recognizer();
       recognition.current = rec;
-      rec.lang = lang === "bn" ? "bn-BD" : "en-US";
+      rec.lang = lang === "bn" && !listensInEnglish(pendingNow.current) ? "bn-BD" : "en-US";
       rec.interimResults = true;
       rec.continuous = true; // a thinking pause must not end her turn; our own silence timer does
       rec.maxAlternatives = 1;
@@ -878,8 +899,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         const words = saidDone(finalText.trim()).text;
         if (!words) { fail({ en: "I did not hear anything. Try again or type.", bn: "কিছু শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" }); return; }
         dispatch({ e: "end_speech", id });
-        dispatch({ e: "transcript", id, text: words });
-        setHeard(words); // exactly what the recogniser returned
+        const hidden = isSecret(pendingNow.current);
+        dispatch({ e: "transcript", id, text: hidden ? "•••" : words });
+        setHeard(hidden ? "" : words); // exactly what the recogniser returned; a password is never shown
         setFromSpeech(true);
         voiceTurn.current = true;
         void handle(words, id);
@@ -903,7 +925,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     let collected = "";
     try {
       recorder.current = await startRecordedDictation({
-        language: lang,
+        language: listensInEnglish(pendingNow.current) ? "en" : lang,
         onText: (piece: string) => { if (session.current === id) collected = `${collected} ${piece}`.trim(); },
         onError: (message: string) => { if (session.current === id) { dispatch({ e: "error", id }); setStatus(message); } },
         onTranscribing: () => { if (session.current === id) { dispatch({ e: "end_speech", id }); setStatus(w({ en: "Writing down what you said…", bn: "আপনার কথা লিখছি…" })); } },
@@ -912,8 +934,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           window.clearTimeout(timer.current);
           recorder.current = null;
           if (!collected) { fail({ en: "I did not hear anything. Try again or type.", bn: "কিছু শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" }); return; }
-          dispatch({ e: "transcript", id, text: collected });
-          setHeard(collected);
+          const hidden = isSecret(pendingNow.current);
+          dispatch({ e: "transcript", id, text: hidden ? "•••" : collected });
+          setHeard(hidden ? "" : collected);
           setFromSpeech(true);
           voiceTurn.current = true;
           void handle(collected, id);
@@ -945,8 +968,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     cancelPreview();
     const id = ++session.current;
     spokenTurn.current = false;
-    dispatch({ e: "typed", id, text });
-    void handle(text, id);
+    const hidden = isSecret(pendingNow.current);
+    // An answer to a question card leaves the box as soon as it is used (a typed password most of all).
+    if (pendingNow.current?.type === "task" || pendingNow.current?.type === "about") setHeard("");
+    dispatch({ e: "typed", id, text: hidden ? "•••" : text });
+    void handle(hidden ? heard : text, id);
   };
 
   const resolveDraft = (mode: "append" | "replace") => {
@@ -1209,7 +1235,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           {handsFreeTurn && (
             <div className="prohor-voice-caption heard">
               <p className="prohor-voice-card-label">{w({ en: "What I heard", bn: "আমি যা শুনেছি" })}</p>
-              <p className="prohor-voice-caption-text">{caption || "…"}</p>
+              <p className="prohor-voice-caption-text">{isSecret(pending) && caption ? "••••••" : caption || "…"}</p>
               <div className="prohor-voice-row">
                 <button type="button" className="prohor-voice-btn" onClick={cancelTurn}><X size={16} aria-hidden="true" />{w({ en: "Cancel", bn: "বাতিল" })}</button>
               </div>
@@ -1218,7 +1244,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           {listening && !handsFreeTurn && (
             <div className="prohor-voice-caption">
               <p className="prohor-voice-card-label">{w({ en: "Hearing (not final)", bn: "শুনছি (চূড়ান্ত নয়)" })}</p>
-              <p className="prohor-voice-caption-text">{caption || "…"}</p>
+              <p className="prohor-voice-caption-text">{isSecret(pending) && caption ? "••••••" : caption || "…"}</p>
             </div>
           )}
 
@@ -1228,11 +1254,12 @@ function VoiceCircle({ pathname }: { pathname: string }) {
               ref={input}
               id={inputId}
               value={heard}
+              type={isSecret(pending) ? "password" : "text"}
               onChange={(event) => { setHeard(event.currentTarget.value); if (pendingNow.current?.type === "task" || pendingNow.current?.type === "about") return; /* typing answers these cards */ cancelPreview(); setPending(null); }}
               maxLength={300}
-              autoComplete="off"
+              autoComplete={isSecret(pending) ? "new-password" : "off"}
               spellCheck={false}
-              placeholder={w({ en: "e.g. Open Barta", bn: "যেমন: বার্তা খোলো" })}
+              placeholder={isSecret(pending) ? w({ en: "Password (hidden)", bn: "পাসওয়ার্ড (লুকানো)" }) : w({ en: "e.g. Open Barta", bn: "যেমন: বার্তা খোলো" })}
             />
             <div className="prohor-voice-row">
               <button type="submit" className="prohor-voice-btn primary" disabled={!heard.trim() || busy}>{fromSpeech ? w({ en: "Use these words", bn: "এই কথাগুলো চালান" }) : w({ en: "Run", bn: "চালান" })}</button>

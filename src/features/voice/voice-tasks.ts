@@ -3,12 +3,14 @@
 import { bondhonTermsVersion } from "../../lib/contracts/coordination";
 import { digits } from "../bondhon/bondhon-view";
 import type { VoiceAction } from "./voice-commands";
-import { parseSpokenNumber } from "./voice-numbers";
+import { asciiDigits, parseSpokenNumber } from "./voice-numbers";
 
 export type Words = { en: string; bn: string };
 export type Lang = "en" | "bn";
 export type TaskContext = {
   role: "mother" | "other";
+  /** Any signed-in account (sign-up is offered only when false). */
+  signedIn?: boolean;
   pregnancies: { id: string; label: string }[];
   providers: { userId: string; name: string }[];
   /** Her latest saved hemoglobin observation, if any. */
@@ -17,10 +19,11 @@ export type TaskContext = {
   requests: { id: string; status: string; recipientName: string; active: boolean }[];
 };
 export type ApiRequest = { method: "GET" | "POST"; url: string; body?: unknown; idempotencyKey?: string };
-type Slot = "pregnancy" | "provider" | "when" | "request" | "confirm";
+type Slot = "pregnancy" | "provider" | "when" | "request" | "name" | "email" | "password" | "password2" | "confirm";
 export type TaskState = { action: VoiceAction; slots: Partial<Record<Exclude<Slot, "confirm">, string>>; turns: number; awaiting?: Slot; requests?: ApiRequest[] };
 export type TaskStep =
-  | { kind: "ask"; state: TaskState; say: Words; choices: Words[] }
+  /** listen: the language to hear the answer in (an email is said in English); secret: never shown or read back. */
+  | { kind: "ask"; state: TaskState; say: Words; choices: Words[]; listen?: "en"; secret?: true }
   | { kind: "confirm"; state: TaskState; say: Words; requests: ApiRequest[] }
   /** `retry` is the read-back it came from: answering it "yes" again resends the same requests (same retry keys). */
   | { kind: "run"; requests: ApiRequest[]; say: Words; retry?: TaskState }
@@ -48,11 +51,16 @@ export function statusWords(status: string): Words {
 }
 
 const SIGN_IN = "/sign-in?next=%2Fapp%2Fbondhon";
-export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi" : "/app/bondhon";
+export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi"
+  : action.type === "create_account" ? "/sign-up" : "/app/bondhon";
 
 export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now: number, newKey: () => string): TaskStep {
   if (action.type === "ask_barta")
     return { kind: "run", say: w("Asking Barta…", "বার্তাকে জিজ্ঞেস করছি…"), requests: [{ method: "POST", url: "/api/ai/chat", body: { question: action.text, language: lang, retention: { mode: "ephemeral" } } }] };
+  if (action.type === "create_account") {
+    if (ctx.signedIn) return { kind: "say", say: w("You already have an account and are signed in.", "আপনার অ্যাকাউন্ট আগেই আছে, আপনি সাইন ইন করা আছেন।") };
+    return next({ action, slots: {}, turns: 0 }, ctx, lang, now, newKey);
+  }
   if (ctx.role !== "mother")
     return { kind: "form", href: SIGN_IN, say: w("This needs a mother's PROHOR sign-in. Opening sign-in.", "এর জন্য মায়ের প্রহর অ্যাকাউন্টে সাইন ইন দরকার। সাইন ইন খুলছি।") };
   return next({ action, slots: {}, turns: 0 }, ctx, lang, now, newKey);
@@ -63,8 +71,9 @@ export function answerTask(state: TaskState, reply: string, ctx: TaskContext, la
     // Only a clear yes counts. Anything else, including background words, cancels.
     return isYes(reply) && state.requests ? { kind: "run", requests: state.requests, say: w("Sending now…", "পাঠাচ্ছি…"), retry: state } : { kind: "cancelled", say: CANCELLED };
   }
-  if (isNo(reply)) return { kind: "cancelled", say: CANCELLED };
   const slot = state.awaiting;
+  // A password is hers, word for word: never matched against yes/no or cleaned.
+  if (slot !== "password" && slot !== "password2" && isNo(reply)) return { kind: "cancelled", say: CANCELLED };
   const value = slot ? fill(slot, reply, ctx) : null;
   if (!slot || value === null) {
     const turns = state.turns + 1;
@@ -76,9 +85,15 @@ export function answerTask(state: TaskState, reply: string, ctx: TaskContext, la
 
 /** Read her answer for one slot: a number, an ordinal or a name from the offered list; day/time words as said. */
 function fill(slot: Exclude<Slot, "confirm">, reply: string, ctx: TaskContext): string | null {
+  if (slot === "password" || slot === "password2") {
+    const password = reply.replace(/\s+/gu, " ").trim();
+    return password.length >= 12 && password.length <= 128 ? password : null;
+  }
   const said = clean(reply);
   if (!said || UNCLEAR.test(said)) return null;
   if (slot === "when") return reply.trim();
+  if (slot === "name") return reply.replace(/[।?!.,]+$/u, "").trim().slice(0, 120) || null;
+  if (slot === "email") return spokenEmail(reply);
   const options = slot === "pregnancy" ? ctx.pregnancies.map(p => ({ id: p.id, name: p.label }))
     : slot === "provider" ? ctx.providers.map(p => ({ id: p.userId, name: p.name }))
       : ctx.requests.filter(r => r.active).map(r => ({ id: r.id, name: r.recipientName }));
@@ -87,10 +102,21 @@ function fill(slot: Exclude<Slot, "confirm">, reply: string, ctx: TaskContext): 
   return options.find(o => said.includes(clean(o.name)) || clean(o.name).includes(said))?.id ?? null;
 }
 
+/** An email said aloud ("rina dot das at জিমেইল ডট কম") or typed; null unless it is clearly one address. */
+export function spokenEmail(reply: string): string | null {
+  const words: [RegExp, string][] = [[/(?:অ্যাট|এ্যাট|এট|অ্যাট দ্য রেট)/gu, " at "], [/ডট/gu, " dot "], [/জিমেইল/gu, "gmail"], [/ইয়াহু/gu, "yahoo"],
+    [/হটমেইল/gu, "hotmail"], [/আউটলুক/gu, "outlook"], [/কম/gu, "com"], [/আন্ডারস্কোর/gu, " underscore "], [/ড্যাশ|হাইফেন/gu, " dash "]];
+  let text = asciiDigits(reply.normalize("NFKC")).toLowerCase();
+  for (const [pattern, to] of words) text = text.replace(pattern, to);
+  text = text.replace(/\s+at the rate\s+|\s+at\s+/gu, "@").replace(/\s*\bdot\b\s*/gu, ".").replace(/\s*\bunderscore\b\s*/gu, "_")
+    .replace(/\s*\b(?:dash|hyphen)\b\s*/gu, "-").replace(/\s+/gu, "").replace(/[.।]+$/u, "");
+  return /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/u.test(text) && text.length <= 254 ? text : null;
+}
+
 const numbered = (names: string[]) => names.map((name, i) => w(`${i + 1}. ${name}`, `${digits(i + 1, "bn")}. ${name}`));
-function ask(state: TaskState, slot: Slot, question: Words, choices: string[], again: boolean): TaskStep {
+function ask(state: TaskState, slot: Slot, question: Words, choices: string[], again: boolean, extra: { listen?: "en"; secret?: true } = {}): TaskStep {
   const say = again ? w(`Sorry, I didn't catch that. ${question.en}`, `দুঃখিত, বুঝতে পারিনি। ${question.bn}`) : question;
-  return { kind: "ask", state: { ...state, awaiting: slot }, say, choices: numbered(choices) };
+  return { kind: "ask", state: { ...state, awaiting: slot }, say, choices: numbered(choices), ...extra };
 }
 const confirm = (state: TaskState, say: Words, requests: ApiRequest[]): TaskStep =>
   ({ kind: "confirm", state: { ...state, awaiting: "confirm", requests }, say, requests });
@@ -142,6 +168,26 @@ function next(state: TaskState, ctx: TaskContext, lang: Lang, now: number, newKe
       const name = active.find(r => r.id === id)?.recipientName ?? "";
       return confirm(state, w(`Stop sharing with ${name}? What they already saw cannot be taken back. Say yes or no.`, `${name}-এর সঙ্গে শেয়ার বন্ধ করব? আগে দেখা তথ্য ফেরত আসে না। হ্যাঁ বা না বলুন।`),
         [{ method: "POST", url: `/api/care-requests/${id}/revoke` }]);
+    }
+    case "create_account": {
+      if (!slots.name) return ask(state, "name", w("Let's make your PROHOR account. What is your name?", "চলুন আপনার প্রহর অ্যাকাউন্ট খুলি। আপনার নাম কী?"), [], again);
+      if (!slots.email) return ask(state, "email", w("Now say your email address in English, for example: rina at gmail dot com. You can also type it.",
+        "এখন আপনার ইমেইল ঠিকানা ইংরেজিতে বলুন, যেমন: rina at gmail dot com। চাইলে লিখেও দিতে পারেন।"), [], again, { listen: "en" });
+      if (slots.password2 && slots.password2 !== slots.password) {
+        const rest = { ...slots }; delete rest.password; delete rest.password2;
+        return ask({ ...state, slots: rest }, "password", w("The two passwords did not match. Say or type your password again.", "দুটি পাসওয়ার্ড মেলেনি। আবার পাসওয়ার্ড বলুন বা লিখুন।"), [], false, { listen: "en", secret: true });
+      }
+      if (!slots.password) return ask(state, "password", again
+        ? w("A password needs at least 12 characters, for example four words. Say or type it.", "পাসওয়ার্ডে অন্তত ১২টি অক্ষর লাগে, যেমন চারটি শব্দ। বলুন বা লিখুন।")
+        : w("Now your password: at least 12 characters, for example four words. If you say it aloud, people nearby may hear, and it goes to the speech service; you can type it instead. I will never read it back.",
+          "এখন পাসওয়ার্ড: অন্তত ১২টি অক্ষর, যেমন চারটি শব্দ। জোরে বললে আশেপাশের কেউ শুনতে পারে, আর কথাটি কথা চেনার সেবায় যায়; চাইলে লিখে দিন। আমি কখনো পাসওয়ার্ড পড়ে শোনাব না।"),
+        [], false, { listen: "en", secret: true });
+      if (!slots.password2) return ask(state, "password2", w("Say or type the same password once more.", "একই পাসওয়ার্ড আরেকবার বলুন বা লিখুন।"), [], again, { listen: "en", secret: true });
+      const body = { email: slots.email, password: slots.password, next: "/app", profile: { displayName: slots.name, purposes: ["mother"] } };
+      const length = slots.password.length;
+      return confirm(state, w(`Create a mother's account for ${slots.name}, email ${slots.email}, with your ${length}-character password? Say yes or no.`,
+        `${slots.name}-এর জন্য মা হিসেবে অ্যাকাউন্ট খুলব? ইমেইল ${slots.email}, পাসওয়ার্ড ${digits(length, "bn")} অক্ষরের। হ্যাঁ বা না বলুন।`),
+        [{ method: "POST", url: "/auth/sign-up", body }]);
     }
     case "request_status": {
       const latest = ctx.requests[0];

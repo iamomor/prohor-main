@@ -136,3 +136,11 @@ test("a question goes to Barta, but on private pages or about the diary it stays
   assert.deepEqual(questionAction("what should I write in my diary", "/app"), { type: "write", text: "what should I write in my diary", module: "barta" });
   assert.deepEqual(questionAction("ডায়েরিতে কী লিখব", "/app/shusthota/diary"), { type: "write", text: "ডায়েরিতে কী লিখব", module: "barta" });
 });
+
+test("asking for an account starts voice sign-up, in Bangla spellings and English", () => {
+  for (const said of ["আমার একটা একাউন্ট করো", "অ্যাকাউন্ট খোলো", "একাউন্ট খুলতে চাই", "আমার জন্য অ্যাকাউন্ট বানাও", "রেজিস্টার করো",
+    "create account", "create an account for me", "I want to sign up", "make me an account", "can I open an account?"])
+    assert.deepEqual(p(said), { type: "create_account" }, said);
+  for (const said of ["আমার অ্যাকাউন্টে কী আছে", "delete my account", "sign in", "account settings"])
+    assert.notDeepEqual(p(said), { type: "create_account" }, said);
+});

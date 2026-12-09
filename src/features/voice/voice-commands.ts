@@ -34,6 +34,8 @@ export type VoiceAction =
   | { type: "share_record"; record: "hemoglobin" | null }
   | { type: "request_status" }
   | { type: "stop_sharing" }
+  /** Voice sign-up: name, email, password (said or typed), read-back, her yes. */
+  | { type: "create_account" }
   | { type: "call_place"; index: number | null }
   | { type: "unknown"; text: string };
 
@@ -264,6 +266,8 @@ const WHEN = rx(String.raw`^(?:আজ\S*|কাল\S*|আগামী\S*|পর�
 
 function phase1Action(lower: string, text: string, said: string, asked: boolean): VoiceAction | null {
   if (refuses(lower)) return null;
+  // "Can I open an account?" counts too; signing in to an existing account does not.
+  if (((ACCOUNT.test(lower) && CREATE_ACCOUNT.test(lower)) || SIGN_UP.test(lower)) && !SIGN_IN.test(lower)) return { type: "create_account" };
   if (STATUS.test(lower) && !BOOK_ACTION.test(lower)) return { type: "request_status" };
   if (asked) return null;
   if (STOP_SHARING.test(lower)) return { type: "stop_sharing" };
@@ -275,6 +279,10 @@ function phase1Action(lower: string, text: string, said: string, asked: boolean)
   if (BOOK.test(lower)) return { type: "book_visit", when: whenWords(said) };
   return null;
 }
+const ACCOUNT = rx(String.raw`অ্যাকাউন্ট|একাউন্ট|এ্যাকাউন্ট|এক্যাউন্ট|account`);
+const CREATE_ACCOUNT = rx(String.raw`খোলো|খুলো|খুলুন|খুলে দাও|খুলতে|(?:^|\s)করো|করে দাও|বানাও|বানিয়ে|তৈরি কর|create|make|open|new`);
+const SIGN_UP = rx(String.raw`sign ?up|register|রেজিস্টার|রেজিস্ট্রেশন|নিবন্ধন`);
+const SIGN_IN = rx(String.raw`sign ?in|log ?in|লগ ?ইন|সাইন ?ইন|ঢুক`);
 // "book a visit and check status" is a booking, not a status question.
 const BOOK_ACTION = rx(String.raw`(?:বুক করো|book (?:me|a|an)|নাও|নিন|দিয়ে দাও|লাগবে)`);
 

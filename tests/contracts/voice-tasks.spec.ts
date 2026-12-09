@@ -132,3 +132,62 @@ test("yes after a read-back carries the same requests and state, so a failed sen
   expect(run.retry?.requests).toEqual(c.requests);
   expect(answerTask(run.retry!, "হ্যাঁ", mother, "bn", NOW, key)).toMatchObject({ kind: "run", requests: c.requests });
 });
+
+// Voice sign-up: name, email (said in English), password said or typed twice, read-back without the password, yes.
+import { signUpSchema } from "../../src/lib/auth/validation";
+const visitor: TaskContext = { role: "other", signedIn: false, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
+const account: VoiceAction = { type: "create_account" };
+
+test("create_account: a signed-in person is told they already have an account", () => {
+  const step = startTask(account, { ...mother, signedIn: true }, "bn", NOW, key);
+  expect(step.kind).toBe("say");
+  if (step.kind === "say") expect(step.say.bn).toContain("আগেই");
+});
+
+test("create_account walks name, email, password twice, then reads back everything but the password", () => {
+  let step = startTask(account, visitor, "bn", NOW, key);
+  expect(step.kind).toBe("ask");
+  if (step.kind !== "ask") return;
+  step = answerTask(step.state, "রিনা দাস", visitor, "bn", NOW, key);
+  expect(step).toMatchObject({ kind: "ask", listen: "en" });
+  if (step.kind !== "ask") return;
+  expect(step.secret).toBeFalsy();
+  step = answerTask(step.state, "Rina dot Das at জিমেইল ডট কম", visitor, "bn", NOW, key);
+  expect(step).toMatchObject({ kind: "ask", listen: "en", secret: true });
+  if (step.kind !== "ask") return;
+  expect(step.say.bn).toMatch(/শুনতে পারে/u); // warned before she says it
+  step = answerTask(step.state, "too short", visitor, "bn", NOW, key);
+  expect(step).toMatchObject({ kind: "ask", secret: true });
+  if (step.kind !== "ask") return;
+  expect(step.say.en).toMatch(/12/);
+  step = answerTask(step.state, "my garden blooms in june", visitor, "bn", NOW, key);
+  expect(step).toMatchObject({ kind: "ask", secret: true });
+  if (step.kind !== "ask") return;
+  const again = answerTask(step.state, "my garden blooms in july", visitor, "bn", NOW, key);
+  expect(again).toMatchObject({ kind: "ask", secret: true });
+  if (again.kind !== "ask") return;
+  expect(again.say.en).toMatch(/did not match/i);
+  step = answerTask(again.state, "my garden blooms in june", visitor, "bn", NOW, key);
+  expect(step).toMatchObject({ kind: "ask", secret: true });
+  if (step.kind !== "ask") return;
+  const c = answerTask(step.state, "my garden blooms in june", visitor, "bn", NOW, key);
+  expect(c.kind).toBe("confirm");
+  if (c.kind !== "confirm") return;
+  expect(c.say.bn).toContain("রিনা দাস"); expect(c.say.bn).toContain("rina.das@gmail.com");
+  expect(c.say.bn).not.toContain("garden"); expect(c.say.en).not.toContain("garden");
+  expect(c.requests[0]).toMatchObject({ method: "POST", url: "/auth/sign-up" });
+  const body = signUpSchema.parse(c.requests[0].body);
+  expect(body).toMatchObject({ email: "rina.das@gmail.com", password: "my garden blooms in june", next: "/app" });
+  expect(body.profile).toMatchObject({ displayName: "রিনা দাস", purposes: ["mother"] });
+  expect(answerTask(c.state, "হ্যাঁ", visitor, "bn", NOW, key).kind).toBe("run");
+});
+
+test("create_account: an email that cannot be understood is asked again, never guessed", () => {
+  const name = startTask(account, visitor, "en", NOW, key);
+  if (name.kind !== "ask") throw new Error("expected ask");
+  const email = answerTask(name.state, "Rina", visitor, "en", NOW, key);
+  if (email.kind !== "ask") throw new Error("expected ask");
+  const retry = answerTask(email.state, "রিনা এট জিমেইল", visitor, "en", NOW, key);
+  expect(retry).toMatchObject({ kind: "ask", listen: "en" });
+  if (retry.kind === "ask") { expect(retry.secret).toBeFalsy(); expect(retry.say.en).toMatch(/didn't catch/i); }
+});

@@ -81,3 +81,12 @@ test("context: a mother's pregnancies, providers, latest hemoglobin and requests
   expect(ctx.hemoglobin).toEqual({ id: "new" });
   expect(ctx.requests.map(r => [r.id, r.active, r.recipientName])).toEqual([["r-new", true, "Demo Provider"], ["r-old", false, "Demo Provider"]]);
 });
+
+test("a refused sign-up keeps the server's own code, so voice says the real reason", async () => {
+  const conflict = await runRequests([{ method: "POST", url: "/auth/sign-up", body: {} }],
+    (async () => Response.json({ code: "account-already-exists" }, { status: 409 })) as unknown as typeof fetch, null);
+  expect(conflict).toMatchObject({ outcome: "conflict", code: "account-already-exists" });
+  const bad = await runRequests([{ method: "POST", url: "/auth/sign-up", body: {} }],
+    (async () => Response.json({ code: "invalid-input" }, { status: 400 })) as unknown as typeof fetch, null);
+  expect(bad).toMatchObject({ outcome: "failed", code: "invalid-input" });
+});
