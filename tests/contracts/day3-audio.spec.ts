@@ -36,6 +36,9 @@ function fixture(options: { mode?: string; fish?: Uint8Array; bundled?: Uint8Arr
     "@/features/barta/bundled-speech": { bundledSpeechId: () => "synthetic-id", readBundledSpeech: async () => { calls.push("bundled"); return options.bundled; } },
     "@/lib/bounded-response": { boundedResponseBytes },
     "@/features/barta/chat-rate-limit": load("src/features/barta/chat-rate-limit.ts", { "node:crypto": { createHmac } }),
+    // Read-back requests are covered in voice-route-limits.spec.ts; these fixtures never send one.
+    "@/lib/auth/access": { readIdentity: async () => ({ status: 401 }) }, "@/lib/supabase/server": { createServerSupabase: async () => null },
+    "@/lib/same-origin": { isSameOriginRequest: () => true },
   });
   const post = route.POST as unknown as (request: Request) => Promise<Response>;
   return { calls, send: (body: unknown) => post(new Request("http://localhost/api/ai/barta-audio", { method: "POST", body: JSON.stringify(body) })) };

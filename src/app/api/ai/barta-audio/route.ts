@@ -8,6 +8,9 @@ import { fishAudioMode, getBartaFishSpeech, getBartaFishVoice } from "@/features
 import { bundledSpeechId, readBundledSpeech } from "@/features/barta/bundled-speech";
 import { boundedResponseBytes } from "@/lib/bounded-response";
 import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
+import { readIdentity } from "@/lib/auth/access";
+import { isSameOriginRequest } from "@/lib/same-origin";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -40,6 +43,14 @@ export async function POST(request: Request) {
     return jsonNoStore({ message: "This audio request is not authorized." }, 403);
   }
 
+  const readBack = "readBack" in parsed.data;
+  if (readBack) {
+    if (!isSameOriginRequest(request)) return jsonNoStore({ message: "Cross-site requests are refused." }, 403);
+    const identity = await readIdentity(await createServerSupabase());
+    if (identity.status !== 200) return jsonNoStore({ message: "Sign in to hear read-backs." }, identity.status === 401 ? 401 : 503);
+    if (identity.profile.role !== "mother") return jsonNoStore({ message: "Read-backs are for mothers' accounts." }, 403);
+  }
+
   const retryAfter = await getRetryAfter(request, rateBuckets.audio);
   if (retryAfter) {
     const response = jsonNoStore({ message: "Try audio again in a minute." }, 429);
@@ -50,11 +61,13 @@ export async function POST(request: Request) {
   const mp3 = (bytes: Uint8Array<ArrayBuffer>, source: string) => new Response(bytes, { headers: {
     "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Barta-Audio-Id": id, "X-Barta-Audio-Source": source,
   } });
+  // A read-back is live text: only the hosted voice can say it. Without Azure the words stay on screen.
+  if (readBack && config?.provider !== "azure") return jsonNoStore({ message: "No hosted voice is configured for read-backs." }, 503);
   if (!config) {
     const bytes = await readBundledSpeech(text, language);
     return bytes ? mp3(bytes, "bundled") : jsonNoStore({ message: "No recording is available for this guide." }, 503);
   }
-  const mode = fishAudioMode();
+  const mode = readBack ? undefined : fishAudioMode();
   const voice = mode ? getBartaFishVoice(language) : undefined;
   if (voice) {
     const bytes = await readBundledSpeech(text, language, voice);
@@ -64,7 +77,7 @@ export async function POST(request: Request) {
     const bytes = await getBartaFishSpeech(text, language);
     if (bytes) return mp3(bytes, "fish");
   }
-  const bundled = await readBundledSpeech(text, language);
+  const bundled = readBack ? undefined : await readBundledSpeech(text, language);
   if (bundled) return mp3(bundled, "bundled");
   if (mode === "fallback") {
     const bytes = await getBartaFishSpeech(text, language);

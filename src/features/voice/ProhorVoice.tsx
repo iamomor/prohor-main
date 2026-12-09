@@ -19,6 +19,7 @@ import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, typ
 import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff } from "./voice-handoff";
 import { answerTask, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
 import { loadTaskContext, runRequests } from "./voice-run";
+import { fetchReadBack } from "./voice-speak";
 import { toVoiceAction, type VoiceToolCall } from "./voice-intent";
 import { createWakeTurn, findWake, handsFreeStep, type Clock, type HandsFree, type WakeTurn } from "./voice-wake";
 import { installWakeLanguage, startWakeListener, wakeSupport, type WakeListener, type WakeSupport } from "./wake-listener";
@@ -234,8 +235,25 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const quiet = document.documentElement.dataset.quiet === "true";
     if (quiet || !settings.speak || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
     const voice = preferredVoice(window.speechSynthesis.getVoices(), lang);
-    if (!voice) return; // no voice for this language: words on screen only, never Bangla read by an English voice
     // Never listen to her own reply: hands-free waits until the reply has finished (it re-arms after).
+    if (!voice) {
+      // No device voice for this language (never Bangla read by an English voice): on a mother's pages the hosted voice
+      // reads it; otherwise, or if that fails, the words stay on screen.
+      if (!window.location.pathname.startsWith("/app")) return;
+      void fetchReadBack(text, lang).then((blob) => {
+        if (!blob || lastReply.current?.text !== text) return; // a newer reply replaced this one
+        if (wake.current && turn.current?.phase === "ready") stopWake();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        const id = speechOwner.current;
+        const done = () => { releaseAudioSession(id); URL.revokeObjectURL(url); };
+        claimAudioSession({ id, stop: () => { audio.pause(); done(); } });
+        audio.playbackRate = rate ?? (settings.slow ? 0.8 : 1);
+        audio.onended = done; audio.onerror = done;
+        void audio.play().catch(done);
+      });
+      return;
+    }
     if (wake.current && turn.current?.phase === "ready") stopWake();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
