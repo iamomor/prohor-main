@@ -17,7 +17,7 @@ import { isQuestion, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_W
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
 import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
-import { answerTask, isYes, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
+import { answerTask, isNo, isYes, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
 import { loadTaskContext, runRequests } from "./voice-run";
 import { aboutModule, aboutQuestion, aboutSummary, pickModule } from "./voice-about";
 import type { ModuleId as CatalogModule } from "@/features/product/feature-catalog";
@@ -819,8 +819,18 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // A spoken answer to a waiting card; anything else is a fresh request that replaces it.
     const waiting = pendingNow.current;
     const answer = (findWake(text)?.command ?? text).replace(/[।?!.,]+$/u, "").trim();
-    // While a task card waits, what she says or types is its answer (a detail, yes, or no).
-    if (waiting?.type === "task") { await continueTask(waiting, isSecret(waiting) ? raw : answer); dispatch({ e: "done", id }); afterTurn(); return; }
+    // While a task card waits, what she says or types is its answer (a detail, yes, or no), except:
+    // danger words always open help, and a clear new request replaces a waiting read-back.
+    // A password is never interpreted.
+    if (waiting?.type === "task") {
+      const fresh = isSecret(waiting) ? null : parseVoiceCommand(answer);
+      const danger = !isSecret(waiting) && (fresh?.type === "urgent" || isUrgent(answer));
+      // A name, an email or a day is not a command; a clear new request or a question about PROHOR is.
+      const replaces = fresh !== null && !isYes(answer) && !isNo(answer)
+        && ((fresh.type !== "unknown" && fresh.type !== "help") || aboutQuestion(answer) !== null);
+      if (!danger && !replaces) { await continueTask(waiting, isSecret(waiting) ? raw : answer); dispatch({ e: "done", id }); afterTurn(); return; }
+      setPending(null); // nothing was saved or sent; the new request or help runs below
+    }
     if (followUp && waiting && answers.current) {
       const a = answers.current;
       const reply = (waiting.type === "confirm" || waiting.type === "suggest" || waiting.type === "settings") ? (YES.test(answer) ? a.confirm : NO.test(answer) ? a.cancel : null)
@@ -1578,6 +1588,12 @@ const CLOUD_WAKE_NOTICE: Words = {
   en: "This device cannot listen for “Hey Prohor” on its own. If you agree, PROHOR uses Google's online speech service: while this page is open and in front, the sound of the room is sent to Google so it can hear “Hey Prohor”. PROHOR does not keep it. Nothing runs until you say the words.",
   bn: "এই ডিভাইস নিজে “হেই প্রহর” শুনতে পারে না। আপনি রাজি হলে প্রহর গুগলের অনলাইন কথা চেনার সেবা ব্যবহার করবে: এই পাতা খোলা ও সামনে থাকলে ঘরের শব্দ গুগলে পাঠানো হবে, যাতে “হেই প্রহর” শোনা যায়। প্রহর তা রাখে না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।",
 };
+
+/** Barta's reviewed danger rules (bleeding, fits, crisis): these always open help. */
+function isUrgent(text: string) {
+  const safety = getBartaSafetyResponse(text, /[ঀ-৿]/u.test(text) ? "bn" : "en");
+  return !!safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support");
+}
 
 /** What PROHOR says when she presses the start link: who it is, what to say, and how to call it next time. */
 function greetingWords(wakeOn: boolean): Words {

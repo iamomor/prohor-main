@@ -36,10 +36,18 @@ const PLATFORM = [
 ];
 const ABOUT_MODULE = [/^(?:\S+\s){0,1}(?:কি|কী)(?:\s*(?:করে|কাজ করে|দিয়ে কী হয়|জিনিস))?$/u, /^(?:what (?:is|does)|tell me about)\b/u];
 
+// By meaning: PROHOR or "you" + a question word + what it offers, in any order and phrasing.
+// The offer words are about the platform, so "what can I eat for iron" stays a health question for Barta.
+const SELF = /(?:^|\s)(?:প্রহর\S*|এই অ্যাপ\S*|অ্যাপ\S*|এই প্ল্যাটফর্ম\S*|প্ল্যাটফর্ম\S*|ওয়েবসাইট\S*|এখানে|তুমি|তোমরা|তোমার|আপনারা|prohor|this (?:app|website|site|platform)|app|website|you|ei app\S*|tumi|tomra)(?=\s|$)/u;
+const ASK = /(?:^|\s)(?:কি|কী|কিভাবে|কীভাবে|কেমন|কোন|what|how|which|tell me|ki|kivabe|kemon)(?=\s|$)/u;
+const OFFER = /সাহায্য|সেবা|সুবিধা|ফিচার|করা যায়|কী কী|কি কি|কাজ কর|help|offer|service|feature|do for|can (?:you|it|prohor) do|about|ki ki|(?:what|how) (?:is|'s)/u;
+const SHORT_ASK = /^(?:prohor|প্রহর)\s+(?:ki|কি|কী)$/u;
+
 /** A question about PROHOR itself, or about one module by name; null for anything else. */
 export function aboutQuestion(said: string): { module: ModuleId | null } | null {
   const text = nf(said).replace(/[?？।!.,]+/gu, " ").replace(/\s+/gu, " ").trim();
   if (PLATFORM.some((pattern) => pattern.test(text))) return { module: null };
+  if (SHORT_ASK.test(text) || (SELF.test(text) && ASK.test(text) && OFFER.test(text))) return { module: null };
   const found = ORDER.find((id) => named(text, NAMES[id]));
   if (!found) return null;
   const rest = NAMES[found].reduce((t, name) => t.replace(new RegExp(`${nf(name)}\\S{0,3}`, "u"), "").trim(), text);

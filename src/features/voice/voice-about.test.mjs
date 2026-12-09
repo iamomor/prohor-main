@@ -58,3 +58,12 @@ test("her choice picks a module by number, ordinal or name", () => {
   assert.equal(pickModule("রিপোর্ট", order), "bujhi");
   assert.equal(pickModule("টিভি চলছে", order), null);
 });
+
+test("questions about what PROHOR can do are understood in loose phrasing too", () => {
+  for (const said of ["তুমি কি আমাকে সাহায্য করতে পারো?", "প্রহর দিয়ে কী করা যায়", "এই অ্যাপে কি কি সুবিধা আছে", "তোমরা কী কী করো",
+    "এখানে কি কি পাওয়া যায়", "প্রহর কিভাবে আমাকে সাহায্য করবে", "what is this website", "how can prohor help me", "what can you do for me",
+    "tell me about this app", "prohor ki", "ei app e ki ki ache"])
+    assert.deepEqual(aboutQuestion(said), { module: null }, said);
+  for (const said of ["গর্ভাবস্থায় কি খাওয়া উচিত?", "কি করলে মাথা ব্যথা কমবে", "what can I eat for iron", "how can I sleep better"])
+    assert.equal(aboutQuestion(said), null, said);
+});

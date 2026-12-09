@@ -269,9 +269,12 @@ const CALL_TARGET = rx(String.raw`হাসপাতাল\S*|ক্লিনি
 const WHEN = rx(String.raw`^(?:আজ\S*|কাল\S*|আগামী\S*|পরশু|সকাল\S*|দুপুর\S*|বিকা?ে?ল\S*|সন্ধ্যা\S*|রাত\S*|(?:সোম|মঙ্গল|বুধ|বৃহস্পতি|শুক্র|শনি|রবি)বার\S*|today|tomorrow|morning|afternoon|evening|night|next|this|(?:mon|tues|wednes|thurs|fri|satur|sun)day|kal|sokale|bikale|\d+(?::\d+)?(?:am|pm)?|টায়)$`);
 
 function phase1Action(lower: string, text: string, said: string, asked: boolean): VoiceAction | null {
+  // Before the refusal check: "I don't have an account" is a request, not a refusal.
+  if (wantsAccount(lower)) return { type: "create_account" };
+  // Closest meaning: the account word alone ("একাউন্ট", "account please") most likely asks for one. Safe, because
+  // sign-up first asks her name and nothing is created before her final yes.
+  if (!asked && ACCOUNT.test(lower) && !NOT_SIGN_UP.test(lower) && !OWN_ACCOUNT.test(lower)) return { type: "create_account" };
   if (refuses(lower)) return null;
-  // "Can I open an account?" counts too; signing in to an existing account does not.
-  if (((ACCOUNT.test(lower) && CREATE_ACCOUNT.test(lower)) || SIGN_UP.test(lower)) && !SIGN_IN.test(lower)) return { type: "create_account" };
   if (STATUS.test(lower) && !BOOK_ACTION.test(lower)) return { type: "request_status" };
   if (asked) return null;
   if (STOP_SHARING.test(lower)) return { type: "stop_sharing" };
@@ -284,10 +287,18 @@ function phase1Action(lower: string, text: string, said: string, asked: boolean)
   return null;
 }
 const HANDS_FREE = /(?:(?:হেই|hey)\s*(?:প্রহর|prohor)|হ্যান্ডস\s?ফ্রি|hands[\s-]?free)\s*(?:চালু|on(?![a-z])|enable)|(?:turn on|enable|switch on)\s+(?:hey prohor|hands[\s-]?free)|সবসময় শুনে থাক|always listen/iu;
-const ACCOUNT = rx(String.raw`অ্যাকাউন্ট|একাউন্ট|এ্যাকাউন্ট|এক্যাউন্ট|account`);
-const CREATE_ACCOUNT = rx(String.raw`খোলো|খুলো|খুলুন|খুলে দাও|খুলতে|(?:^|\s)করো|করে দাও|বানাও|বানিয়ে|তৈরি কর|create|make|open|new`);
+// An account request by meaning, not by exact words: the account word plus any form of a "make / open / want /
+// need / new" verb (word roots, so every ending counts: কর, করো, করেন, করে দিন; Banglish too), or "I have no account".
+const ACCOUNT = rx(String.raw`অ্যাকাউন্ট|একাউন্ট|এ্যাকাউন্ট|এক্যাউন্ট|account|প্রোফাইল|profile`);
+const CREATE_ACCOUNT = rx(String.raw`(?:^|\s)(?:কর|বানা|বানি|খুল|খোল|তৈরি|চাই|নতুন|লাগ|দরকার|create|make|open|new|need|set ?up|banao|banai|khul|khol|kor|chai|lagbe|dorkar)`);
+const NO_ACCOUNT = rx(String.raw`(?:^|\s)(?:নেই|নাই|nei|nai)(?:\s|$)|don'?t have|do not have|haven'?t got|no account`);
 const SIGN_UP = rx(String.raw`sign ?up|register|রেজিস্টার|রেজিস্ট্রেশন|নিবন্ধন`);
-const SIGN_IN = rx(String.raw`sign ?in|log ?in|লগ ?ইন|সাইন ?ইন|ঢুক`);
+// Signing in or out, deleting or leaving an existing account is never sign-up.
+const NOT_SIGN_UP = rx(String.raw`sign ?in|log ?in|লগ ?ইন|সাইন ?ইন|ঢুক|sign ?out|log ?out|লগ ?আউট|বের কর|ডিলিট|মুছ|delete|remove|বন্ধ|close`);
+// Her existing account or its details: never read as "make me one".
+const OWN_ACCOUNT = rx(String.raw`(?:^|\s)(?:আমার|my|amar)\s+(?:অ্যাকাউন্ট|একাউন্ট|account|প্রোফাইল|profile)|সেটিং|setting|তথ্য|details|info|পাসওয়ার্ড|password|ইমেইল|email`);
+const wantsAccount = (lower: string) => !NOT_SIGN_UP.test(lower)
+  && (SIGN_UP.test(lower) || (ACCOUNT.test(lower) && (CREATE_ACCOUNT.test(lower) || NO_ACCOUNT.test(lower))));
 // "book a visit and check status" is a booking, not a status question.
 const BOOK_ACTION = rx(String.raw`(?:বুক করো|book (?:me|a|an)|নাও|নিন|দিয়ে দাও|লাগবে)`);
 
