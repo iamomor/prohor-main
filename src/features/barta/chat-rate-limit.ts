@@ -2,7 +2,15 @@ import "server-only";
 import { createHmac } from "node:crypto";
 
 const windowMs = 60_000;
-const maxQuestions = 20;
+export type RateBucket = { name: string; max: number };
+/** Per client, per minute. Sized so a room of judges sharing one Wi-Fi address can use voice. */
+export const rateBuckets = {
+  chat: { name: "chat", max: 20 },
+  audio: { name: "audio", max: 60 },
+  transcribe: { name: "transcribe", max: 120 },
+  voice: { name: "voice", max: 60 },
+  tts: { name: "tts", max: 30 },
+} as const satisfies Record<string, RateBucket>;
 const localHits = new Map<string, { expires: number; count: number }>();
 
 const countWithExpiry = [
@@ -13,11 +21,20 @@ const countWithExpiry = [
   "return {count, redis.call('PTTL', KEYS[1])}",
 ].join("\n");
 
-export async function getBartaChatRetryAfter(request: Request, now = Date.now()): Promise<number> {
-  const forwarded = process.env.VERCEL === "1"
-    ? request.headers.get("x-vercel-forwarded-for")
-    : request.headers.get("x-forwarded-for") ?? request.headers.get("x-real-ip");
-  const client = forwarded?.split(",")[0]?.trim() || "unknown";
+// shortcut: assumes one proxy in front; with no proxy (local dev) every caller is "unknown" and shares a bucket. Upgrade if staging sits behind two proxies.
+function clientAddress(request: Request): string {
+  if (process.env.VERCEL === "1") return request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  // The first X-Forwarded-For entry is whatever the caller sent; the last one was added by our proxy.
+  return request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+}
+
+export function getBartaChatRetryAfter(request: Request, now = Date.now()): Promise<number> {
+  return getRetryAfter(request, rateBuckets.chat, now);
+}
+
+export async function getRetryAfter(request: Request, bucket: RateBucket, now = Date.now()): Promise<number> {
+  const client = clientAddress(request);
+  const localKey = `${bucket.name}:${client}`;
   const endpoint = process.env.BARTA_RATE_LIMIT_REDIS_URL;
   const token = process.env.BARTA_RATE_LIMIT_REDIS_TOKEN;
   if (endpoint && token) {
@@ -25,7 +42,7 @@ export async function getBartaChatRetryAfter(request: Request, now = Date.now())
       const url = new URL(endpoint);
       if (url.protocol !== "https:" || url.username || url.password) throw new Error("Invalid rate limit endpoint");
       const digest = createHmac("sha256", token).update(client).digest("hex");
-      const key = ["barta", "chat", process.env.VERCEL_ENV ?? "local", digest].join(":");
+      const key = ["barta", bucket.name, process.env.VERCEL_ENV ?? "local", digest].join(":");
       const response = await fetch(url, {
         method: "POST",
         headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
@@ -39,7 +56,7 @@ export async function getBartaChatRetryAfter(request: Request, now = Date.now())
         if (Array.isArray(data.result) && data.result.length === 2) {
           const [count, remaining] = data.result;
           if (Number.isInteger(count) && count >= 1 && Number.isInteger(remaining) && remaining >= 0 && remaining <= windowMs) {
-            return count > maxQuestions ? Math.max(1, Math.ceil(remaining / 1000)) : 0;
+            return count > bucket.max ? Math.max(1, Math.ceil(remaining / 1000)) : 0;
           }
         }
       }
@@ -48,14 +65,14 @@ export async function getBartaChatRetryAfter(request: Request, now = Date.now())
     }
   }
 
-  if (localHits.size >= 5000 && !localHits.has(client)) {
+  if (localHits.size >= 5000 && !localHits.has(localKey)) {
     const oldest = localHits.keys().next().value;
     if (oldest !== undefined) localHits.delete(oldest);
   }
-  const hit = localHits.get(client);
+  const hit = localHits.get(localKey);
   if (!hit || hit.expires <= now) {
-    localHits.set(client, { expires: now + windowMs, count: 1 });
+    localHits.set(localKey, { expires: now + windowMs, count: 1 });
     return 0;
   }
-  return ++hit.count > maxQuestions ? Math.ceil((hit.expires - now) / 1000) : 0;
+  return ++hit.count > bucket.max ? Math.ceil((hit.expires - now) / 1000) : 0;
 }

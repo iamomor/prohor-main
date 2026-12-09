@@ -5,7 +5,7 @@ import test from "node:test";
 
 const path = new URL("../../src/features/barta/chat-rate-limit.ts", import.meta.url);
 const source = stripTypeScriptTypes(readFileSync(path, "utf8").replace('import "server-only";', ""));
-const { getBartaChatRetryAfter } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const { getBartaChatRetryAfter, getRetryAfter, rateBuckets } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 
 test("shared counters use an expiring atomic command and report the remaining wait", async (t) => {
   const env = { ...process.env };
@@ -43,4 +43,35 @@ test("local fallback stays bounded and resets when the window expires", async (t
   for (let index = 0; index < 20; index++) assert.equal(await getBartaChatRetryAfter(request, 0), 0);
   assert.equal(await getBartaChatRetryAfter(request, 15_000), 45);
   assert.equal(await getBartaChatRetryAfter(request, 60_000), 0);
+});
+
+test("forged forwarded-for prefix shares the real client's bucket", async (t) => {
+  const env = { ...process.env }; t.after(() => { process.env = env; });
+  delete process.env.VERCEL; delete process.env.BARTA_RATE_LIMIT_REDIS_URL; delete process.env.BARTA_RATE_LIMIT_REDIS_TOKEN;
+  const from = (forged) => new Request("https://barta.example.test", { headers: { "x-forwarded-for": `${forged}, 192.0.2.50` } });
+  for (let n = 0; n < 20; n++) assert.equal(await getRetryAfter(from(`203.0.113.${n}`), rateBuckets.chat, 0), 0);
+  assert.ok(await getRetryAfter(from("203.0.113.200"), rateBuckets.chat, 0) > 0);
+});
+
+test("buckets count separately for one client", async (t) => {
+  const env = { ...process.env }; t.after(() => { process.env = env; });
+  delete process.env.VERCEL; delete process.env.BARTA_RATE_LIMIT_REDIS_URL; delete process.env.BARTA_RATE_LIMIT_REDIS_TOKEN;
+  const request = new Request("https://barta.example.test", { headers: { "x-forwarded-for": "192.0.2.60" } });
+  for (let n = 0; n < 21; n++) await getRetryAfter(request, rateBuckets.chat, 0);
+  assert.ok(await getRetryAfter(request, rateBuckets.chat, 0) > 0);
+  assert.equal(await getRetryAfter(request, rateBuckets.audio, 0), 0);
+  assert.deepEqual(Object.fromEntries(Object.entries(rateBuckets).map(([k, b]) => [k, b.max])),
+    { chat: 20, audio: 60, transcribe: 120, voice: 60, tts: 30 });
+});
+
+test("shared counters key each bucket separately", async (t) => {
+  const env = { ...process.env }; t.after(() => { process.env = env; });
+  Object.assign(process.env, { BARTA_RATE_LIMIT_REDIS_URL: "https://redis.example.test",
+    BARTA_RATE_LIMIT_REDIS_TOKEN: "fake-private-token", VERCEL: "1", VERCEL_ENV: "preview" });
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    assert.match(JSON.parse(init.body)[3], /^barta:audio:preview:[a-f0-9]{64}$/u);
+    return Response.json({ result: [1, 60_000] });
+  });
+  const request = new Request("https://barta.example.test", { headers: { "x-vercel-forwarded-for": "192.0.2.70" } });
+  assert.equal(await getRetryAfter(request, rateBuckets.audio), 0);
 });
