@@ -27,7 +27,16 @@ export type VoiceAction =
   | { type: "quiet_mode"; on: boolean }
   | { type: "calm" }
   | { type: "family_plan" }
+  // Phase 1 tasks: each is read back and waits for her "yes" (voice-tasks.ts) before anything is saved or sent.
+  | { type: "save_measurement"; measurement: ParsedMeasurement }
+  | { type: "book_visit"; when: string | null }
+  | { type: "share_record"; record: "hemoglobin" | null }
+  | { type: "request_status" }
+  | { type: "stop_sharing" }
+  | { type: "call_place"; index: number | null }
   | { type: "unknown"; text: string };
+
+import { asciiDigits, parseMeasurement, type ParsedMeasurement } from "./voice-numbers";
 
 const nf = (s: string) => s.normalize("NFKC");
 
@@ -69,8 +78,7 @@ const GREETING = /^(?:hello|hi|hey|good (?:morning|afternoon|evening)|assalamu ?
 const has = (text: string, words: string[]) =>
   words.some((w) => new RegExp(`(?:^|\\s)${esc(nf(w))}(?=\\s|$)`, "iu").test(text));
 
-/** Bangla digits to ASCII, so "৯৯৯" and "999" are the same number to every rule below. */
-export const asciiDigits = (s: string) => s.replace(/[০-৯]/gu, (d) => String(d.charCodeAt(0) - 0x09e6));
+export { asciiDigits };
 
 // Urgent phrases. The emergency number in Bangladesh is 999; 911 and 112 are what people
 // remember from films and phones, so they mean "urgent" here too. Never dial from speech.
@@ -140,6 +148,11 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
     if (tail && target && target.rest === "") return { type: "write", text: stripQuotes(tail[1]), module: target.module };
     return { type: "write", text: stripQuotes(body) };
   }
+  // Phase 1 tasks come after explicit English dictation; Bangla dictation into a named module ("বার্তায় লেখো …") stays dictation.
+  // Question detection sees her own "?", which the command copy above drops.
+  const dictatesToModule = WRITE_BN.some((w) => lower.includes(nf(w))) && findModule(lower) !== undefined;
+  const phase1 = dictatesToModule ? null : phase1Action(lower, text, withoutWake, isQuestion(original.replace(WAKE, "").trim()));
+  if (phase1) return phase1;
   const bnVerb = WRITE_BN.find((w) => lower.includes(nf(w)));
   if (bnVerb) {
     const withoutVerb = withoutWake.replace(new RegExp(esc(nf(bnVerb)), "iu"), " ").replace(/\s+/g, " ").trim();
@@ -218,4 +231,51 @@ function removeAlias(text: string, module: ModuleId) {
     if (re.test(text)) return text.replace(re, " ").replace(/\s+/g, " ").trim();
   }
   return text;
+}
+
+// ---------- Phase 1 tasks (rules first; the model only sees what these leave unknown)
+const rx = (source: string) => new RegExp(nf(source), "iu");
+// "করো না" refuses; "চাই না" (I don't want) is a wish and may mean "stop sharing".
+const REFUSE = /(?:^|\s)(?:don'?t|do not|never)\s/iu;
+const refuses = (lower: string) => REFUSE.test(lower) || (/\sনা[হ]?$/u.test(lower) && !/(?:চাই|পারি|পারছি)\sনা$/u.test(lower));
+const REQUEST = String.raw`(?:অ্যাপয়েন্টমেন্ট\S*|এপয়েন্টমেন্ট\S*|appointment|সিরিয়াল\S*|serial|অনুরোধ\S*|request|ডাক্তার\S*|doctor|সেবাদাতা\S*|provider)`;
+const STATUS = rx(String.raw`(?=.*(?:^|\s)${REQUEST}(?:\s|$))(?=.*(?:কনফার্ম|confirm|নিশ্চিত|উত্তর|reply|অবস্থা|status|গ্রহণ|accepted|খবর|দেখেছেন|check))`);
+const STOP_SHARING = rx(String.raw`(?:শেয়ার|share|sharing|অনুমতি|permission|access|তথ্য দেখানো)\S*.*(?:বন্ধ|bondho|stop|revoke|ফিরিয়ে|take back|চাই না|বাতিল)|(?:stop|revoke|take back)\s.*(?:sharing|access|permission)|${REQUEST}.*(?:বাতিল|batil|cancel)|(?:cancel)\s.*${REQUEST}`);
+const SHARE_VERB = rx(String.raw`(?:^|\s)(?:share|শেয়ার|send|পাঠাও|pathao|পাঠান)`);
+const SHOW_TO = rx(String.raw`(?:দেখাও|দেখাতে চাই|জানাও|let .*see).*|.*(?:ডাক্তার\S*|doctor|provider|সেবাদাতা\S*).*(?:দেখাও|দেখাতে চাই|জানাও)`);
+const RECIPIENT = rx(String.raw`ডাক্তার\S*|doctor|provider|সেবাদাতা\S*`);
+const RECORD_WORD = rx(String.raw`হিমোগ্লোবিন\S*|hemoglobin|(?:^|\s)hb(?:\s|$)|রিপোর্ট\S*|report|তথ্য|records?|ফল|result|মান`);
+const HEMOGLOBIN = rx(String.raw`হিমোগ্লোবিন|hemoglobin|(?:^|\s)hb(?:\s|$)`);
+const BOOK = rx(String.raw`অ্যাপয়েন্টমেন্ট|এপয়েন্টমেন্ট|appointment|সিরিয়াল|serial|ভিজিট|(?:^|\s)visit|চেকআপ|checkup|ডাক্তার দেখা|see (?:the|a|my) doctor|(?:^|\s)বুক(?:\s|$)|বুকিং|(?:^|\s)book|schedule`);
+const CALL_VERB = rx(String.raw`(?:^|\s)(?:ফোন|কল|call|phone|ring)`);
+const CALL_TARGET = rx(String.raw`হাসপাতাল\S*|ক্লিনিক\S*|hospital|clinic|প্রথম\S*|দ্বিতীয়\S*|তৃতীয়\S*|first|second|third|prothom\S*|এখানে|ওখানে|(?:^|\s)(?:এই|this|them|one)(?:\s|$)|nearest|কাছের\S*`);
+const WHEN = rx(String.raw`^(?:আজ\S*|কাল\S*|আগামী\S*|পরশু|সকাল\S*|দুপুর\S*|বিকা?ে?ল\S*|সন্ধ্যা\S*|রাত\S*|(?:সোম|মঙ্গল|বুধ|বৃহস্পতি|শুক্র|শনি|রবি)বার\S*|today|tomorrow|morning|afternoon|evening|night|next|this|(?:mon|tues|wednes|thurs|fri|satur|sun)day|kal|sokale|bikale|\d+(?::\d+)?(?:am|pm)?|টায়)$`);
+
+function phase1Action(lower: string, text: string, said: string, asked: boolean): VoiceAction | null {
+  if (refuses(lower)) return null;
+  if (STATUS.test(lower) && !BOOK_ACTION.test(lower)) return { type: "request_status" };
+  if (asked) return null;
+  if (STOP_SHARING.test(lower)) return { type: "stop_sharing" };
+  const measurement = parseMeasurement(text);
+  if (measurement) return { type: "save_measurement", measurement };
+  if (CALL_VERB.test(lower) && CALL_TARGET.test(lower)) return { type: "call_place", index: callIndex(lower) };
+  if (RECORD_WORD.test(lower) && (SHARE_VERB.test(lower) || (RECIPIENT.test(lower) && SHOW_TO.test(lower))))
+    return { type: "share_record", record: HEMOGLOBIN.test(lower) ? "hemoglobin" : null };
+  if (BOOK.test(lower)) return { type: "book_visit", when: whenWords(said) };
+  return null;
+}
+// "book a visit and check status" is a booking, not a status question.
+const BOOK_ACTION = rx(String.raw`(?:বুক করো|book (?:me|a|an)|নাও|নিন|দিয়ে দাও|লাগবে)`);
+
+function callIndex(lower: string): number | null {
+  if (/(?:প্রথম|first|prothom|nearest|কাছের)/iu.test(lower)) return 1;
+  if (/(?:দ্বিতীয়|second)/iu.test(nf(lower))) return 2;
+  if (/(?:তৃতীয়|third)/iu.test(nf(lower))) return 3;
+  return null;
+}
+
+/** "আগামী মঙ্গলবার সকালে", "tomorrow morning": her own day and time words, in her order, or null. */
+function whenWords(said: string): string | null {
+  const words = nf(said).split(/\s+/u).filter((word) => WHEN.test(asciiDigits(word).toLowerCase()));
+  return words.length ? words.join(" ") : null;
 }
