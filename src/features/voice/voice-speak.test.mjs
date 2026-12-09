@@ -38,3 +38,22 @@ test("one very long sentence is split at a space, never mid-word", () => {
   assert.equal(pieces.join(" "), words);
   assert.deepEqual(speechChunks("  "), []);
 });
+
+test("the same read-back is fetched once per visit (fixed prompts play at once the second time)", async () => {
+  const f = fake(new Response(new Uint8Array(8), { headers: { "Content-Type": "audio/wav" } }));
+  const impl = async (url, init) => { await f.impl(url, init); return new Response(new Uint8Array(8), { headers: { "Content-Type": "audio/wav" } }); };
+  const a = await fetchReadBack("জি, বলুন।", "bn", impl);
+  const b = await fetchReadBack("জি, বলুন।", "bn", impl);
+  assert.ok(a && b);
+  assert.equal(f.calls.length, 1);
+  await fetchReadBack("জি, বলুন।", "en", impl);
+  assert.equal(f.calls.length, 2, "another language is another clip");
+});
+
+test("a failed read-back is not remembered, so the next try asks again", async () => {
+  let calls = 0;
+  const impl = async () => { calls += 1; return new Response("{}", { status: 502, headers: { "Content-Type": "application/json" } }); };
+  assert.equal(await fetchReadBack("আবার চেষ্টা", "bn", impl), null);
+  assert.equal(await fetchReadBack("আবার চেষ্টা", "bn", impl), null);
+  assert.equal(calls, 2);
+});

@@ -20,18 +20,18 @@
 .prohor-voice-fab {
   display: inline-grid;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 4rem;
+  height: 4rem;
   padding: 0;
   position: relative;
-  border: 2px solid var(--pro-primary);
+  border: 1px solid color-mix(in oklab, var(--pro-primary) 45%, transparent);
   border-radius: 999px;
-  background: var(--pro-elevated, var(--pro-bg));
-  color: var(--pro-text);
-  box-shadow: var(--pro-shadow-3, 0 10px 30px rgb(0 0 0 / .18));
+  background: var(--pro-primary);
+  color: var(--pro-primary);
+  box-shadow: 0 10px 28px color-mix(in oklab, var(--pro-primary) 30%, transparent), 0 2px 6px rgb(0 0 0 / .12);
   cursor: pointer;
-  overflow: hidden;
-  /* Generous touch target beyond the visible 56 px orb. */
+  isolation: isolate;
+  /* Generous touch target beyond the visible 64 px orb. */
   touch-action: manipulation;
 }
 .prohor-voice-fab::after { content: ""; position: absolute; inset: -.5rem; border-radius: inherit; }
@@ -40,37 +40,48 @@
   outline: 3px solid var(--pro-focus, currentColor);
   outline-offset: 3px;
 }
-/* The Prohor orb: original layered gradients from the site's own tokens (cream light, warm accent edge,
-   green depth). State is also given in words in the chip and panel, never by colour or motion alone. */
-.prohor-orb { position: absolute; inset: 0; border-radius: inherit; display: block; }
-.prohor-orb > span { position: absolute; border-radius: 999px; }
-.prohor-orb > span:nth-child(1) {
-  inset: 0;
+/* The PROHOR orb: a matte, grainy sphere in the theme's own colours (garden green, warm amber), in the spirit of
+   modern voice orbs but original. Motion says "listening" or "speaking"; the button name and the words in the chip and
+   panel say it too, so nothing depends on motion or colour alone. */
+.prohor-orb { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; display: block; }
+.prohor-orb-swirl {
+  position: absolute; inset: -30%;
   background:
-    radial-gradient(circle at 32% 28%, var(--pro-elevated, #fff) 0 18%, transparent 46%),
-    radial-gradient(circle at 70% 75%, color-mix(in oklab, var(--pro-accent) 85%, var(--pro-elevated, #fff)) 0 22%, transparent 60%),
-    radial-gradient(circle at 50% 50%, var(--pro-surface-2, var(--pro-surface)) 0 40%, color-mix(in oklab, var(--pro-primary) 70%, var(--pro-accent)) 100%);
+    radial-gradient(circle at 28% 30%, color-mix(in oklab, var(--pro-accent) 70%, white) 0 10%, transparent 30%),
+    radial-gradient(circle at 70% 30%, color-mix(in oklab, var(--pro-accent-strong, var(--pro-accent)) 75%, var(--pro-accent)) 0 12%, transparent 34%),
+    radial-gradient(circle at 66% 72%, color-mix(in oklab, var(--pro-primary) 80%, black) 0 16%, transparent 40%),
+    radial-gradient(circle at 30% 70%, color-mix(in oklab, var(--pro-primary) 60%, var(--pro-accent)) 0 14%, transparent 38%),
+    conic-gradient(from 200deg at 50% 50%, var(--pro-primary), color-mix(in oklab, var(--pro-primary) 50%, var(--pro-accent)),
+      var(--pro-accent), color-mix(in oklab, var(--pro-accent-strong, var(--pro-accent)) 55%, var(--pro-accent)), var(--pro-primary));
+  filter: blur(4px);
 }
-.prohor-orb > span:nth-child(2) {
-  inset: 18%;
-  background: radial-gradient(circle at 40% 35%, color-mix(in oklab, var(--pro-elevated, #fff) 85%, transparent) 0 30%, color-mix(in oklab, var(--pro-accent) 45%, transparent) 70%, transparent 100%);
-  filter: blur(2px);
+/* Soft inner shading gives the matte sphere its volume. */
+.prohor-orb::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset -7px -9px 16px rgb(0 0 0 / .28), inset 6px 7px 14px rgb(255 255 255 / .22);
 }
-.prohor-orb > span:nth-child(3) { inset: 3px; border: 1.5px solid color-mix(in oklab, var(--pro-primary) 55%, transparent); }
-.prohor-orb[data-state="listening"] > span:nth-child(3) { border-width: 3px; border-color: var(--pro-primary); }
-.prohor-orb[data-state="paused"] { filter: grayscale(.85); opacity: .75; }
-.prohor-orb-stop { position: relative; z-index: 1; color: var(--pro-primary); }
+/* Grain: an SVG noise texture over the colour, so the sphere reads matte rather than glossy. */
+.prohor-orb-grain {
+  position: absolute; inset: 0; opacity: .32; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Still at rest. While PROHOR speaks, script sets --level (0..1, the reply's loudness) and --turn every frame:
+   the sphere turns, swells and brightens with the voice. */
+.prohor-orb-swirl {
+  rotate: var(--turn, 0deg);
+  scale: calc(1 + var(--level, 0) * .32);
+}
+.prohor-orb { filter: saturate(calc(1 + var(--level, 0) * .5)) brightness(calc(1 + var(--level, 0) * .18)); }
+.prohor-orb[data-state="paused"] { filter: grayscale(.9); opacity: .7; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-motion="reduce"]) .prohor-orb > span:nth-child(2) { transition: transform 240ms var(--pro-ease, ease-out); }
-  html:not([data-motion="reduce"]) .prohor-orb[data-state="ready"] > span:nth-child(2) { animation: prohor-orb-drift 9s ease-in-out infinite; }
-  html:not([data-motion="reduce"]) .prohor-orb[data-state="listening"] > span:nth-child(2) { animation: prohor-orb-breathe 1.6s ease-in-out infinite; }
-  html:not([data-motion="reduce"]) .prohor-orb[data-state="working"] > span:nth-child(1) { animation: prohor-orb-turn 3.2s linear infinite; }
-  html:not([data-motion="reduce"]) .prohor-orb[data-state="settled"] > span:nth-child(2) { animation: prohor-orb-settle 420ms ease-out 1; }
+  /* Listening has no sound to follow: a slow breath says "the microphone is open". */
+  html:not([data-motion="reduce"]) .prohor-orb[data-state="listening"] .prohor-orb-swirl { animation: prohor-orb-breathe 1.8s ease-in-out infinite; }
+  html:not([data-motion="reduce"]) .prohor-orb[data-state="working"] .prohor-orb-swirl { animation: prohor-orb-turn 2.4s linear infinite; }
+  html:not([data-motion="reduce"]) .prohor-voice-fab { transition: transform 160ms var(--pro-ease, ease-out); }
+  html:not([data-motion="reduce"]) .prohor-voice-fab:active { transform: scale(.96); }
 }
-@keyframes prohor-orb-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(6%, -5%); } }
-@keyframes prohor-orb-breathe { 0%, 100% { transform: scale(.92); } 50% { transform: scale(1.12); } }
-@keyframes prohor-orb-turn { to { transform: rotate(1turn); } }
-@keyframes prohor-orb-settle { from { transform: scale(1.18); } to { transform: scale(1); } }
+@keyframes prohor-orb-turn { to { rotate: 1turn; } }
+@keyframes prohor-orb-breathe { 0%, 100% { scale: .96; } 50% { scale: 1.12; } }
 .prohor-voice-chip {
   margin: 0;
   display: inline-flex;
@@ -193,9 +204,18 @@ html[data-contrast="more"] .prohor-voice-panel, html[data-contrast="more"] .proh
 @media (forced-colors: active) {
   .prohor-voice-fab, .prohor-voice-btn, .prohor-voice-panel, .prohor-voice-chip { border: 2px solid CanvasText; }
   .prohor-orb { forced-color-adjust: none; background: Canvas; }
-  .prohor-orb > span:nth-child(1), .prohor-orb > span:nth-child(2) { background: ButtonFace; }
-  .prohor-orb > span:nth-child(3) { border-color: CanvasText; }
+  .prohor-orb-swirl, .prohor-orb-grain { display: none; }
 }
 @media print { .prohor-voice { display: none; } }
 /* Keyboard focus scrolls clear of the circle (WCAG 2.4.11 focus not obscured). */
 html:has(.prohor-voice-fab) { scroll-padding-bottom: 5.5rem; }
+
+/* First keyboard stop: hidden until focused, then a clear, large button at the top of the page. */
+.prohor-voice-skip {
+  position: fixed; top: .75rem; left: .75rem; z-index: 1000;
+  min-height: 48px; padding: .75rem 1.25rem; border-radius: 10px;
+  border: 2px solid var(--pro-primary); background: var(--pro-bg); color: var(--pro-text);
+  font: inherit; font-weight: 700; cursor: pointer;
+  transform: translateY(calc(-100% - 1.5rem));
+}
+.prohor-voice-skip:focus, .prohor-voice-skip:focus-visible { transform: none; outline: 3px solid var(--pro-focus); outline-offset: 2px; }

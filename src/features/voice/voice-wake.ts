@@ -33,7 +33,9 @@ const GREETING = "(?:hey|hay|hei|hi|hello|helo|hallo|ok|okay|হেই|হে|�
 const NAME = "(?:pro\\s?h[oa]r|pra\\s?h[oa]r|porhor|prohore|প্রহর|প্রোহর|প্রহোর|প্রোহোর)";
 const EDGE_BEFORE = "(?<![\\p{L}\\p{M}\\p{N}])";
 const EDGE_AFTER = "(?![\\p{L}\\p{M}\\p{N}])";
-const WAKE = new RegExp(`${EDGE_BEFORE}${GREETING}[\\s,]*${NAME}${EDGE_AFTER}`, "iu");
+// Or the name followed by a call word: "প্রহর কথা বলো", "প্রহর শোনো", "Prohor listen".
+const CALL = "(?:কথা বলো|কথা বলুন|কথা বল|শোনো|শুনছো|শুনছেন|শুনুন|শোন|listen|are you there|talk to me)";
+const WAKE = new RegExp(`${EDGE_BEFORE}(?:${GREETING}[\\s,]*${NAME}|${NAME}[\\s,]+${CALL})${EDGE_AFTER}`, "iu");
 const SEPARATORS = /^[\s,.!?।;:—–-]*/u;
 /** Words of a self-correction between two wake phrases: "Hey Prohor, sorry, hey Prohor, open Barta". */
 const CORRECTION = new RegExp(`^(?:(?:sorry|wait|um+|uh+|no|i mean|actually|দুঃখিত|সরি|না|মানে|উম+|আচ্ছা)[\\s,.!?।]*)*(?=${GREETING}[\\s,]*${NAME}${EDGE_AFTER})`, "iu");

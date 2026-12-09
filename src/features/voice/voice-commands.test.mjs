@@ -144,3 +144,14 @@ test("asking for an account starts voice sign-up, in Bangla spellings and Englis
   for (const said of ["আমার অ্যাকাউন্টে কী আছে", "delete my account", "sign in", "account settings"])
     assert.notDeepEqual(p(said), { type: "create_account" }, said);
 });
+
+test("a call by name before a command is not part of the command", () => {
+  assert.deepEqual(p("প্রহর শোনো, অ্যাকাউন্ট খোলো"), { type: "create_account" });
+  assert.deepEqual(p("প্রহর কথা বলো"), { type: "help" });
+});
+
+test("asking to keep listening for Hey Prohor is its own request (she still says yes before it starts)", () => {
+  for (const said of ["হেই প্রহর চালু করো", "হ্যান্ডস ফ্রি চালু করো", "সবসময় শুনে থাকো", "turn on hey prohor", "enable hands-free", "always listen for me"])
+    assert.deepEqual(p(said), { type: "hands_free" }, said);
+  assert.notDeepEqual(p("হেই প্রহর, বার্তা খোলো"), { type: "hands_free" });
+});

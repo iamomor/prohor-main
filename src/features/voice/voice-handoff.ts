@@ -55,3 +55,8 @@ export const VOICE_SAY_EVENT = "prohor-voice-say";
 export function sayAloud(text: string, lang: "en" | "bn") {
   window.dispatchEvent(new CustomEvent(VOICE_SAY_EVENT, { detail: { text, lang } }));
 }
+
+/** The first-tab-stop start link asks the voice panel to greet her and listen (a keypress the browser counts as consent to sound). */
+export const VOICE_START_EVENT = "prohor-voice-start";
+/** Focus reached the start link: fetch the greeting audio early so Enter plays it at once. */
+export const VOICE_WARM_EVENT = "prohor-voice-warm";

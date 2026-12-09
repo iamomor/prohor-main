@@ -227,3 +227,12 @@ test("a closing done-word ends the turn early and is not part of the command", (
   assert.deepEqual(saidDone("বার্তা খোলো"), { text: "বার্তা খোলো", done: false });
   assert.deepEqual(saidDone("শেষ হয়ে গেছে ওষুধ"), { text: "শেষ হয়ে গেছে ওষুধ", done: false }, "only a closing word counts");
 });
+
+test("calling PROHOR by name with a call word wakes it too: প্রহর কথা বলো, Prohor listen", () => {
+  assert.deepEqual(findWake("প্রহর কথা বলো"), { at: 0, commandStart: "প্রহর কথা বলো".length, command: "" });
+  assert.equal(findWake("প্রহর শোনো, অ্যাকাউন্ট খোলো")?.command, "অ্যাকাউন্ট খোলো");
+  assert.equal(findWake("prohor listen what can I get")?.command, "what can I get");
+  assert.equal(findWake("Hello Prohor")?.command, "");
+  assert.equal(findWake("আমি প্রহর অ্যাপে কথা বলি"), null, "the name in a sentence without a call word does not wake");
+  assert.equal(findWake("প্রহরের কথা বলো"), null, "প্রহরের (of PROHOR) is not a call");
+});

@@ -156,6 +156,23 @@ test("read-back audio without Azure uses Gemini's voice on the server key", asyn
   expect(url).toContain("tts:generateContent"); expect(sent).toContain("১২০ বাই ৮০"); expect(sent).toContain("AUDIO");
 });
 
+test("read-back audio: a used-up Gemini voice falls through to the next model, and raw PCM becomes a WAV file", async () => {
+  const urls: string[] = [];
+  const pcm = new Uint8Array([1, 0, 2, 0, 3, 0, 4, 0]);
+  const h = readBack({ config: undefined, env: { GEMINI_API_KEY: "synthetic-gemini" }, provider: (target) => {
+    urls.push(target);
+    if (urls.length < 3) return Response.json({ error: { code: 429 } }, { status: 429 });
+    return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/L16;codec=pcm;rate=24000", data: Buffer.from(pcm).toString("base64") } }] } }] });
+  } });
+  const response = await h.post(readBackBody());
+  expect(response.status).toBe(200); expect(response.headers.get("content-type")).toBe("audio/wav");
+  expect(new Set(urls).size).toBe(3);
+  const wav = new Uint8Array(await response.arrayBuffer());
+  expect(Buffer.from(wav.slice(0, 4)).toString("ascii")).toBe("RIFF"); expect(Buffer.from(wav.slice(8, 12)).toString("ascii")).toBe("WAVE");
+  expect(new DataView(wav.buffer).getUint32(24, true)).toBe(24000); // sample rate from the mime type
+  expect(wav.slice(44)).toEqual(pcm);
+});
+
 test("read-back audio: a Gemini answer without audio is a 502, the words stay on screen", async () => {
   const h = readBack({ config: undefined, env: { GEMINI_API_KEY: "synthetic-gemini" }, provider: () => Response.json({ promptFeedback: { blockReason: "OTHER" } }) });
   expect((await h.post(readBackBody())).status).toBe(502);

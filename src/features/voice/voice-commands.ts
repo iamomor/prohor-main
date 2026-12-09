@@ -36,6 +36,8 @@ export type VoiceAction =
   | { type: "stop_sharing" }
   /** Voice sign-up: name, email, password (said or typed), read-back, her yes. */
   | { type: "create_account" }
+  /** Keep listening for "Hey Prohor": the panel reads what that means and waits for her yes. */
+  | { type: "hands_free" }
   | { type: "call_place"; index: number | null }
   | { type: "unknown"; text: string };
 
@@ -75,7 +77,7 @@ const findModule = (text: string): { module: ModuleId; rest: string } | undefine
   return best && { module: best.module, rest: best.rest };
 };
 
-const WAKE = new RegExp(nf("^(?:(?:hey|hay|hi|hello|helo|ok|okay|হে|হেই|হাই|হ্যালো|হেলো|ওকে)[,\\s]*)?(?:pro\\s?h[oa]r|pra\\s?h[oa]r|proho|porhor|প্রহর|প্রোহর)[,!।.\\s]*"), "iu");
+const WAKE = new RegExp(nf("^(?:(?:hey|hay|hi|hello|helo|ok|okay|হে|হেই|হাই|হ্যালো|হেলো|ওকে)[,\\s]*)?(?:pro\\s?h[oa]r|pra\\s?h[oa]r|proho|porhor|প্রহর|প্রোহর)[,!।.\\s]*(?:(?:কথা বলো|কথা বলুন|শোনো|শুনছো|শুনছেন|শুনুন|listen)(?![\\p{L}\\p{M}])[,!।.\\s]*)?"), "iu");
 /** A plain greeting gets the page's help, never a clarification or a model call. */
 const GREETING = /^(?:hello|hi|hey|good (?:morning|afternoon|evening)|assalamu ?alaikum|salam|হ্যালো|হাই|নমস্কার|আসসালামু আলাইকুম|সালাম|শুভ সকাল)$/iu;
 const has = (text: string, words: string[]) =>
@@ -131,6 +133,8 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
 
   // Urgent wins over everything, including dictation and negation: this path never waits for AI.
   if (has(lower, URGENT) || EMERGENCY_NUMBER.test(lower)) return { type: "urgent" };
+  // Seen before the wake words are stripped: "হেই প্রহর চালু করো" names the feature itself.
+  if (HANDS_FREE.test(original)) return { type: "hands_free" };
 
   // "write in my diary I feel calm": the target comes first.
   const lead = withoutWake.match(/^(?:write|type|note)\s+(?:in|on|into|to)\s+(.+)$/iu);
@@ -279,6 +283,7 @@ function phase1Action(lower: string, text: string, said: string, asked: boolean)
   if (BOOK.test(lower)) return { type: "book_visit", when: whenWords(said) };
   return null;
 }
+const HANDS_FREE = /(?:(?:হেই|hey)\s*(?:প্রহর|prohor)|হ্যান্ডস\s?ফ্রি|hands[\s-]?free)\s*(?:চালু|on(?![a-z])|enable)|(?:turn on|enable|switch on)\s+(?:hey prohor|hands[\s-]?free)|সবসময় শুনে থাক|always listen/iu;
 const ACCOUNT = rx(String.raw`অ্যাকাউন্ট|একাউন্ট|এ্যাকাউন্ট|এক্যাউন্ট|account`);
 const CREATE_ACCOUNT = rx(String.raw`খোলো|খুলো|খুলুন|খুলে দাও|খুলতে|(?:^|\s)করো|করে দাও|বানাও|বানিয়ে|তৈরি কর|create|make|open|new`);
 const SIGN_UP = rx(String.raw`sign ?up|register|রেজিস্টার|রেজিস্ট্রেশন|নিবন্ধন`);
