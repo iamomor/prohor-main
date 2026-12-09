@@ -17,6 +17,9 @@ import { isQuestion, parseVoiceCommand, type ModuleId, type VoiceAction } from "
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
 import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff } from "./voice-handoff";
+import { answerTask, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
+import { loadTaskContext, runRequests } from "./voice-run";
+import { toVoiceAction, type VoiceToolCall } from "./voice-intent";
 import { createWakeTurn, findWake, handsFreeStep, type Clock, type HandsFree, type WakeTurn } from "./voice-wake";
 import { installWakeLanguage, startWakeListener, wakeSupport, type WakeListener, type WakeSupport } from "./wake-listener";
 import "./prohor-voice.css";
@@ -67,9 +70,14 @@ type Pending =
   | { type: "settings"; changes: AccessChange[]; chosen: string[]; say: Words }
   | { type: "help"; say: Words }
   | { type: "urgent"; say: Words }
-  | { type: "consent" };
+  | { type: "consent" }
+  /** Hey Prohor Phase 1 task: asking for a detail, or a read-back waiting for her yes. */
+  | { type: "task"; step: Extract<TaskStep, { kind: "ask" | "confirm" }>; say: Words; ctx: TaskCtx };
+type TaskCtx = TaskContext & { accountId: string | null };
+const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta"]);
+const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
 /** Cards that wait for her answer: in hands-free a short follow-up window listens for it. */
-const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings"].includes(p.type);
+const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task"].includes(p.type);
 
 function readSettings(): Settings {
   try {
@@ -550,6 +558,67 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     }
   }, [bn, cancelPreview, collapseSoon, go, pathname, router, say, setPending, speak, stopAll, w]);
 
+  const showTaskStep = useCallback(async (step: TaskStep, ctx: TaskCtx) => {
+    switch (step.kind) {
+      case "ask":
+      case "confirm":
+        setPending({ type: "task", step, say: step.say, ctx });
+        say(step.say);
+        return;
+      case "say":
+      case "cancelled":
+        setPending(null); say(step.say); setReply(w(step.say));
+        return;
+      case "form":
+        setPending(null); say(step.say); go(step.href, "heading");
+        return;
+      case "run": {
+        if (step.requests[0]?.url === "/api/ai/chat") {
+          // Barta answers in its own conversation, with its sources; an existing draft there is never overwritten.
+          const question = String((step.requests[0].body as { question?: unknown }).question ?? "");
+          const href = pathname.startsWith("/app") ? "/app/ask" : "/ask";
+          if (href === pathname && bartaComposer()?.value.trim()) { execute(planVoiceAction({ type: "write", text: question, module: "barta" }, { pathname })); return; }
+          setPending(null);
+          setVoiceHandoff({ type: "draft", module: "barta", text: question, mode: "replace", send: true }, href);
+          say(step.say); go(href, "draft");
+          return;
+        }
+        setPending(null); setBusy(true);
+        const result = await runRequests(step.requests, fetch, ctx.accountId);
+        setBusy(false);
+        // A request reached the list; acceptance is the provider's, and is never claimed here.
+        const words = result.outcome === "done" && step.requests[0]?.url === "/api/care-requests"
+          ? { en: `${result.say.en} Status: ${statusWords("delivered").en}.`, bn: `${result.say.bn} অবস্থা: ${statusWords("delivered").bn}।` } : result.say;
+        say(words); setReply(w(words));
+        if (result.outcome === "done") router.refresh();
+        if (result.outcome === "signin") go(`/sign-in?next=${encodeURIComponent(pathname)}`, "heading");
+        return;
+      }
+    }
+  }, [execute, go, pathname, router, say, setPending, w]);
+
+  const beginTask = useCallback(async (action: VoiceAction) => {
+    setBusy(true);
+    const ctx = action.type === "ask_barta" ? NO_CONTEXT : await loadTaskContext(fetch, Date.now());
+    setBusy(false);
+    await showTaskStep(startTask(action, ctx, bn ? "bn" : "en", Date.now(), () => crypto.randomUUID()), ctx);
+  }, [bn, showTaskStep]);
+
+  const continueTask = useCallback(async (waiting: Extract<Pending, { type: "task" }>, reply: string) => {
+    await showTaskStep(answerTask(waiting.step.state, reply, waiting.ctx, bn ? "bn" : "en", Date.now(), () => crypto.randomUUID()), waiting.ctx);
+  }, [bn, showTaskStep]);
+
+  /** "Call the first one": point her at that result's real call link; only her own tap dials. */
+  const callPlace = useCallback((index: number | null) => {
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('main a[href^="tel:"]')].filter((link) => !/tel:(?:999|911|112)$/u.test(link.getAttribute("href") ?? ""));
+    const link = links[(index ?? 1) - 1];
+    const words = link
+      ? { en: "Press the highlighted call button to call.", bn: "কল করতে চিহ্নিত বোতামটি চাপুন।" }
+      : { en: "Search for a place in Poth first, then say which one to call.", bn: "আগে পথে জায়গা খুঁজুন, তারপর বলুন কোনটায় ফোন করবেন।" };
+    if (link) { link.scrollIntoView({ block: "center" }); link.focus(); }
+    setPending(null); say(words); setReply(w(words));
+  }, [say, setPending, w]);
+
   const handle = useCallback(async (raw: string, id: number, followUp = false) => {
     const text = raw.trim().slice(0, 300);
     if (!text) { dispatch({ e: "done", id }); afterTurn(); return; }
@@ -557,6 +626,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // A spoken answer to a waiting card; anything else is a fresh request that replaces it.
     const waiting = pendingNow.current;
     const answer = (findWake(text)?.command ?? text).replace(/[।?!.,]+$/u, "").trim();
+    // While a task card waits, what she says or types is its answer (a detail, yes, or no).
+    if (waiting?.type === "task") { await continueTask(waiting, answer); dispatch({ e: "done", id }); afterTurn(); return; }
     if (followUp && waiting && answers.current) {
       const a = answers.current;
       const reply = (waiting.type === "confirm" || waiting.type === "suggest" || waiting.type === "settings") ? (YES.test(answer) ? a.confirm : NO.test(answer) ? a.cancel : null)
@@ -570,8 +641,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // Layer 0: Barta's reviewed danger rules run before anything else and open Shonket's help.
     const safety = getBartaSafetyResponse(text, /[ঀ-৿]/u.test(text) ? "bn" : "en");
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
-    // A question goes to Barta's reviewed, source-linked answers as a draft she sends herself.
-    if (action.type === "unknown" && isQuestion(answer)) action = { type: "write", text: answer, module: "barta" };
+    // A question goes to Barta, which answers from reviewed sources in its own conversation.
+    if (action.type === "unknown" && isQuestion(answer)) action = { type: "ask_barta", text: answer };
     // "গাজীপুরে মাতৃ সেবা কেন্দ্র": a place or a care type becomes Poth filters she can remove.
     if (action.type === "unknown") { const poth = parsePothIntent(answer).filters; if (poth.district || poth.kind) action = { type: "search_poth", text: answer }; }
     // "Make the text bigger and reduce motion": several settings at once, previewed, she chooses.
@@ -605,6 +676,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         else if (call?.name === "search_poth") action = { type: "search_poth", text: String(call.args.text ?? "") };
         else if (call?.name === "show_help") action = { type: "help" };
         else if (call?.name === "read_aloud") action = { type: "read_aloud" };
+        else if (call) action = toVoiceAction(call as VoiceToolCall) ?? action;
         fromModel = data?.source === "model" && action.type !== "unknown";
       } catch {
         if (session.current !== id) { afterTurn(); return; } // aborted by Stop or a route change
@@ -615,13 +687,20 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     }
     if (session.current !== id) { afterTurn(); return; }
     dispatch({ e: "act", id });
+    if (TASK_ACTIONS.has(action.type) || action.type === "call_place") {
+      if (action.type === "call_place") callPlace(action.index); else await beginTask(action);
+      dispatch({ e: "done", id });
+      if (spokenTurn.current) hfStep("respond");
+      afterTurn();
+      return;
+    }
     const plan = planVoiceAction(action, { pathname });
     // A model guess never writes a draft directly: she confirms it first.
     execute(fromModel && plan.kind === "handoff" ? { kind: "confirm", step: plan.step, say: plan.say } : plan, fromModel);
     dispatch({ e: "done", id });
     if (spokenTurn.current) hfStep("respond");
     afterTurn();
-  }, [afterTurn, execute, pathname, pauseWake, say, setPending, settings.ai]);
+  }, [afterTurn, beginTask, callPlace, continueTask, execute, pathname, pauseWake, say, setPending, settings.ai]);
 
   useEffect(() => {
     onTurnResultRef.current = (text, id, followUp) => { spokenTurn.current = true; dispatch({ e: "typed", id, text }); void handle(text, id, followUp); };
@@ -1027,7 +1106,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
               ref={input}
               id={inputId}
               value={heard}
-              onChange={(event) => { setHeard(event.currentTarget.value); cancelPreview(); setPending(null); }}
+              onChange={(event) => { setHeard(event.currentTarget.value); if (pendingNow.current?.type === "task") return; cancelPreview(); setPending(null); }}
               maxLength={300}
               autoComplete="off"
               spellCheck={false}
@@ -1087,6 +1166,19 @@ function VoiceCircle({ pathname }: { pathname: string }) {
                 <div className="prohor-voice-row">
                   <button type="button" className="prohor-voice-btn primary" onClick={confirm}>{w({ en: "Confirm", bn: "নিশ্চিত করুন" })}</button>
                   <button type="button" className="prohor-voice-btn" onClick={cancel}>{w({ en: "Cancel", bn: "বাতিল" })}</button>
+                </div>
+              )}
+              {pending.type === "task" && pending.step.kind === "confirm" && (
+                <div className="prohor-voice-row">
+                  {/* Focus lands on Yes so a keyboard or screen-reader user hears the read-back and answers here. */}
+                  <button type="button" className="prohor-voice-btn primary" autoFocus onClick={() => void continueTask(pending, "yes")}>{w({ en: "Yes", bn: "হ্যাঁ" })}</button>
+                  <button type="button" className="prohor-voice-btn" onClick={() => void continueTask(pending, "no")}>{w({ en: "No", bn: "না" })}</button>
+                  <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); go(taskFormHref(pending.step.state.action), "heading"); }}>{w({ en: "Edit", bn: "ঠিক করুন" })}</button>
+                </div>
+              )}
+              {pending.type === "task" && pending.step.kind === "ask" && pending.step.choices.length > 0 && (
+                <div className="prohor-voice-row">
+                  {pending.step.choices.map((choice, index) => <button key={choice.en} type="button" className="prohor-voice-btn" onClick={() => void continueTask(pending, String(index + 1))}>{w(choice)}</button>)}
                 </div>
               )}
               {pending.type === "draft_conflict" && (
@@ -1162,7 +1254,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
                 {(support === "available" || support === "downloadable") && <button type="button" className="prohor-voice-btn" onClick={() => void enableWake()}>{w({ en: "Enable “Hey Prohor”", bn: "“হেই প্রহর” চালু করুন" })}</button>}
               </div>}
           </details>
-          <p className="prohor-voice-note">{w({ en: "Voice never calls, sends, saves or shares for you. Your words are not kept after this visit.", bn: "ভয়েস আপনার হয়ে কল, পাঠানো, সংরক্ষণ বা শেয়ার করে না। এই ভিজিটের পর আপনার কথা রাখা হয় না।" })}</p>
+          <p className="prohor-voice-note">{w({ en: "Voice saves, sends or shares only after you say yes, and never makes a call for you. Your words are not kept after this visit.", bn: "ভয়েস শুধু আপনার “হ্যাঁ” শোনার পরই সংরক্ষণ, পাঠানো বা শেয়ার করে; আপনার হয়ে কখনো কল করে না। এই ভিজিটের পর আপনার কথা রাখা হয় না।" })}</p>
         </div>
       )}
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{status}</p>

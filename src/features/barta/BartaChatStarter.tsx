@@ -82,15 +82,28 @@ export function BartaChatStarter({
     const spoken = peekVoiceHandoff("draft", (handoff) => handoff.module === "barta")?.text;
     return (spoken ? (initialQuestion.trim() ? `${initialQuestion.trimEnd()} ${spoken}` : spoken) : initialQuestion).slice(0, 1200);
   });
+  // "Hey Prohor, ask Barta …": the question is sent through the same submit as her Send button.
+  const sendSpoken = useRef<(text: string) => void>(() => {});
+  useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
+  // Kept in a ref and sent on the next tick, so a remount (React Strict Mode) neither aborts nor repeats it.
+  const sendOnArrival = useRef<string | null>(null);
   useEffect(() => {
-    takeVoiceHandoff("draft", (item) => item.module === "barta"); // used by the initializer above
-    return subscribeVoiceHandoff(() => {
+    const first = takeVoiceHandoff("draft", (item) => item.module === "barta"); // used by the initializer above
+    if (first?.send) sendOnArrival.current = first.text;
+    const timer = window.setTimeout(() => {
+      const text = sendOnArrival.current;
+      sendOnArrival.current = null;
+      if (text) sendSpoken.current(text);
+    }, 0);
+    const unsubscribe = subscribeVoiceHandoff(() => {
       const handoff = takeVoiceHandoff("draft", (item) => item.module === "barta");
       if (!handoff) return;
       // Her existing draft is kept unless she chose Replace in Prohor Voice.
       setQuestion((current) => (handoff.mode !== "replace" && current.trim() ? `${current.trimEnd()} ${handoff.text}` : handoff.text).slice(0, 1200));
+      if (handoff.send) sendSpoken.current(handoff.text);
       questionInput.current?.focus();
     });
+    return () => { window.clearTimeout(timer); unsubscribe(); };
   }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pendingQuestion, setPendingQuestion] = useState<string>();
@@ -223,9 +236,9 @@ export function BartaChatStarter({
     questionInput.current?.focus();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>, spoken?: string) {
     event.preventDefault();
-    const text = question.trim();
+    const text = (spoken ?? question).trim();
     if (busy || pendingRequest.current || !text) return;
 
     const previousReply = turns.at(-1)?.result;

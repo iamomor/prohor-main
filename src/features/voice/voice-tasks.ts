@@ -47,7 +47,7 @@ export function statusWords(status: string): Words {
 }
 
 const SIGN_IN = "/sign-in?next=%2Fapp%2Fbondhon";
-const formFor = (action: VoiceAction) => action.type === "save_measurement" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi" : "/app/bondhon";
+export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi" : "/app/bondhon";
 
 export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now: number, newKey: () => string): TaskStep {
   if (action.type === "ask_barta")
@@ -67,7 +67,7 @@ export function answerTask(state: TaskState, reply: string, ctx: TaskContext, la
   const value = slot ? fill(slot, reply, ctx) : null;
   if (!slot || value === null) {
     const turns = state.turns + 1;
-    if (turns >= 3) return { kind: "form", href: formFor(state.action), say: w("Let's do this on the form; what I understood is kept on screen.", "চলুন ফর্মে করি; যা বুঝেছি তা স্ক্রিনে থাকছে।") };
+    if (turns >= 3) return { kind: "form", href: taskFormHref(state.action), say: w("Let's do this on the form; what I understood is kept on screen.", "চলুন ফর্মে করি; যা বুঝেছি তা স্ক্রিনে থাকছে।") };
     return next({ ...state, turns }, ctx, lang, now, newKey, true);
   }
   return next({ ...state, slots: { ...state.slots, [slot]: value } }, ctx, lang, now, newKey);
