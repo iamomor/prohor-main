@@ -7,8 +7,8 @@ import { careRecipientsSchema, createSupportRequestRequestSchema, supportRequest
 import { availableRecordSchema, bondhonTermsVersion, type Accommodation, type CoordinationApproval } from "@/lib/contracts/coordination";
 import { shareableRecordSchema } from "@/lib/contracts/sharing";
 import { careFetch, CareError } from "./client";
-import { DURATIONS, PACKS, countSelection, digits, expiryAt, formatWhen, packSelection, togglePack } from "./bondhon-view";
-import { accommodations, displayValue, fieldNames, recordNames, words } from "./bondhon-copy";
+import { DURATIONS, PACKS, countSelection, digits, displayField, expiryAt, formatWhen, packSelection, togglePack } from "./bondhon-view";
+import { accommodations, fieldNames, recordNames, words } from "./bondhon-copy";
 import { RecordPicker } from "./RecordPicker";
 import { composeIssue, reconcileSelection } from "./bondhon-journey";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
@@ -160,7 +160,7 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
   const summary = review ? [receiver?.displayName, review.body.purpose, review.body.message,
     t(words("Permission expires", "অনুমতির মেয়াদ শেষ")), formatWhen(review.body.coordination.expiresAt, language, clock),
     ...selected.flatMap(item => Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key))
-      .map(([key, value]) => `${t(fieldNames[key] ?? words(key, key))} ${displayValue(value)}`))].join(". ") : "";
+      .map(([key, value]) => `${t(fieldNames[key] ?? words(key, key))} ${displayField(key, value, language)}`))].join(". ") : "";
   const stepNames = [words("What you need", "কী সহায়তা চান"), words("Who", "কার কাছে"), words("Reply and access", "উত্তর ও সুবিধা"), words("Information and time", "তথ্য ও সময়"), words("Review and approve", "পর্যালোচনা ও অনুমতি")];
   const quickRequests = [
     words("I would like help preparing for a routine pregnancy visit.", "গর্ভকালীন সাধারণ সাক্ষাতের প্রস্তুতিতে সহায়তা চাই।"),
@@ -211,7 +211,7 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
       {Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key)).map(([key, value]) =>
         <div key={key}>
       <dt>{t(fieldNames[key] ?? words(key, key))}</dt>
-      <dd>{displayValue(value)}</dd>
+      <dd>{displayField(key, value, language)}</dd>
       </div>)}
     </dl>
       </div>)}

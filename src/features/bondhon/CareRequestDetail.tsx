@@ -10,8 +10,8 @@ import { SharingRing } from "./SharingRing";
 import { RevokeDialog } from "./RevokeDialog";
 import { BondhonRequestTracker } from "./BondhonRequestTracker";
 import { careFetch, CareError } from "./client";
-import { accommodations, displayValue, fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
-import { accessState as accessOf, accessWords, auditTimeline, digits, isOpenAccess, closestHours, formatLeft, formatWhen, fractionLeft, msLeft, nextStep, providerOpens, ringNodes, stopEvidence } from "./bondhon-view";
+import { accommodations, fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
+import { accessState as accessOf, accessWords, auditTimeline, digits, displayField, isOpenAccess, closestHours, formatLeft, formatWhen, fractionLeft, msLeft, nextStep, providerOpens, ringNodes, stopEvidence } from "./bondhon-view";
 import type { FormInitial } from "./CareRequestForm";
 import styles from "./bondhon.module.css";
 
@@ -250,7 +250,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       <h3>{t(recordNames[record.type])}</h3>
       <dl className={styles.values}>{Object.entries(record.fields).map(([field, value]) => <div key={field}>
       <dt>{t(fieldNames[field] ?? words(field, field))}</dt>
-      <dd>{displayValue(value)}</dd>
+      <dd>{displayField(field, value, language)}</dd>
       </div>)}</dl>
       </div>)}
         {provider && <div className={styles.privateBox}><p><strong>{t(words("Not shared with you", "আপনার সঙ্গে শেয়ার হয়নি"))}</strong><br />{t(words("Anything not listed above. To see more, the mother must send a new request.", "ওপরে যা নেই তা। আরও দেখতে হলে মাকে নতুন অনুরোধ পাঠাতে হবে।"))}</p></div>}
