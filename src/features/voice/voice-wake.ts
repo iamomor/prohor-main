@@ -17,6 +17,17 @@ export const WAKE_TIMING = {
   finalizeDeadlineMs: 2_000,
 } as const;
 
+/** Tap-to-talk: she may stop to think mid-sentence; only real silence (or her done-word) ends the turn. */
+export const TAP_TIMING = { silenceMs: 2_500, longPauseSilenceMs: 5_000, capMs: 30_000 } as const;
+export const tapSilenceMs = (longPause: boolean) => longPause ? TAP_TIMING.longPauseSilenceMs : TAP_TIMING.silenceMs;
+
+const DONE = /(?:^|[\s,.!?।;:—–-]+)(?:শেষ|ব্যাস|ব্যস|বাস|done|that'?s all|finished)[\s.!?।]*$/iu;
+/** A closing "শেষ" / "done" ends the turn now and is dropped from the command. */
+export function saidDone(text: string): { text: string; done: boolean } {
+  const match = DONE.exec(text);
+  return match ? { text: text.slice(0, match.index).trim(), done: true } : { text, done: false };
+}
+
 // A greeting plus the name is required: "prohor" alone in a sentence never wakes.
 const GREETING = "(?:hey|hay|hei|hi|hello|helo|hallo|ok|okay|হেই|হে|হাই|হ্যালো|হেলো|ওকে)";
 const NAME = "(?:pro\\s?h[oa]r|pra\\s?h[oa]r|porhor|prohore|প্রহর|প্রোহর|প্রহোর|প্রোহোর)";

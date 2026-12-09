@@ -113,7 +113,7 @@ test("a danger phrase still opens help when the voice limit is used up", async (
 // Read-back audio: live names and numbers for a signed-in mother, device voice first, Azure when the device has none.
 import { bartaAudioRequestSchema } from "../../src/lib/contracts/barta";
 type Identity = { status: number; profile?: { role: string } };
-function readBack(options: { identity?: Identity; retryAfter?: number; config?: Record<string, string> | undefined; provider?: Provider } = {}) {
+function readBack(options: { identity?: Identity; retryAfter?: number; config?: Record<string, string> | undefined; provider?: Provider; env?: Record<string, string> } = {}) {
   const config = "config" in options ? options.config : { provider: "azure", key: "synthetic-key", region: "synthetic" };
   return harness("src/app/api/ai/barta-audio/route.ts", {
     "@/features/barta/audio-ticket": { getSpeechConfig: () => config, verifyAudioTicket: () => false },
@@ -125,7 +125,7 @@ function readBack(options: { identity?: Identity; retryAfter?: number; config?: 
     "@/lib/bounded-response": { boundedResponseBytes },
     "@/lib/auth/access": { readIdentity: async () => options.identity ?? { status: 200, profile: { role: "mother" } } },
     "@/lib/supabase/server": { createServerSupabase: async () => ({}) },
-  }, {}, { retryAfter: options.retryAfter ?? 0, provider: options.provider ?? (() => new Response(new Uint8Array(256))) });
+  }, options.env ?? {}, { retryAfter: options.retryAfter ?? 0, provider: options.provider ?? (() => new Response(new Uint8Array(256))) });
 }
 const readBackBody = (text = "রক্তচাপ ১২০ বাই ৮০ mmHg রাখব?", origin = "http://localhost") => new Request("http://localhost/api/ai/barta-audio", {
   method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ text, language: "bn", readBack: true }) });
@@ -146,6 +146,24 @@ test("read-back audio is refused cross-site, signed out, for non-mothers, when t
   expect((await readBack().post(readBackBody("ক".repeat(301)))).status).toBe(400);
   const limited = await readBack({ retryAfter: 9 }).post(readBackBody());
   expect(limited.status).toBe(429); expect(limited.headers.get("retry-after")).toBe("9");
+});
+
+test("read-back audio without Azure uses Gemini's voice on the server key", async () => {
+  let url = ""; let sent = "";
+  const wav = new Uint8Array([82, 73, 70, 70, 1, 2, 3, 4]);
+  const h = readBack({ config: undefined, env: { GEMINI_API_KEY: "synthetic-gemini" }, provider: (target, init) => {
+    url = target; sent = String(init.body);
+    return Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/wav", data: Buffer.from(wav).toString("base64") } }] } }] });
+  } });
+  const response = await h.post(readBackBody());
+  expect(response.status).toBe(200); expect(response.headers.get("content-type")).toBe("audio/wav");
+  expect(new Uint8Array(await response.arrayBuffer())).toEqual(wav);
+  expect(url).toContain("tts:generateContent"); expect(sent).toContain("১২০ বাই ৮০"); expect(sent).toContain("AUDIO");
+});
+
+test("read-back audio: a Gemini answer without audio is a 502, the words stay on screen", async () => {
+  const h = readBack({ config: undefined, env: { GEMINI_API_KEY: "synthetic-gemini" }, provider: () => Response.json({ promptFeedback: { blockReason: "OTHER" } }) });
+  expect((await h.post(readBackBody())).status).toBe(502);
 });
 
 test("read-back audio without Azure is an honest 503 and never uses bundled or local speech", async () => {

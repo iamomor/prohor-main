@@ -1,6 +1,6 @@
-// Hands-free standby uses the browser's own recogniser only when it runs on this device
-// (processLocally). Standby audio is never sent anywhere; if on-device recognition is not
-// installed, hands-free stays off and tap-to-talk and typing keep working.
+// Hands-free standby uses the browser's own recogniser on this device (processLocally), so standby
+// audio is never sent anywhere. Where that is missing she may opt in to the browser's online
+// recogniser instead (local: false); without that opt-in hands-free stays off.
 import { claimAudioSession, releaseAudioSession } from "@/lib/audio-session";
 import { builtInSpeechIsBlocked } from "@/features/adapt/lib/recorded-dictation";
 
@@ -49,6 +49,8 @@ export async function installWakeLanguage(lang: "bn-BD" | "en-US") {
 export type WakeListener = { stop(): void; abort(): void };
 export type WakeListenerOptions = {
   lang: "bn-BD" | "en-US";
+  /** true: on-device only. false: her explicit opt-in to the browser's online (Google) recogniser. */
+  local: boolean;
   onStart(): void;
   /** Whole transcript of this recogniser session, and its final part. */
   onHeard(heard: string, settled: string): void;
@@ -59,13 +61,15 @@ export type WakeListenerOptions = {
   onPreempted(): void;
 };
 
-/** One continuous, on-device recogniser session. Returns null when it cannot run on this device. */
+/** One continuous recogniser session, on-device unless she opted in to online. Null when it cannot run. */
 export function startWakeListener(options: WakeListenerOptions): WakeListener | null {
   const Engine = engine();
   if (!Engine) return null;
   const rec = new Engine();
-  if (!("processLocally" in rec)) return null; // cannot promise on-device processing
-  rec.processLocally = true;
+  if (options.local) {
+    if (!("processLocally" in rec)) return null; // cannot promise on-device processing
+    rec.processLocally = true;
+  }
   rec.lang = options.lang;
   rec.continuous = true;
   rec.interimResults = true;

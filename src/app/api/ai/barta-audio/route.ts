@@ -25,6 +25,38 @@ function escapeXml(text: string) {
   return text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
 }
 
+// Measured Dec 2026: this model speaks Bangla in ~3 s; gemini-3.1-flash-tts-preview refused Bangla text.
+const geminiVoiceModel = "gemini-3.8-flash-lite-tts";
+
+async function geminiSpeech(key: string, text: string) {
+  const failed = () => jsonNoStore({ message: "The speech service could not load the audio." }, 502);
+  try {
+    const result = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${geminiVoiceModel}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text }] }],
+        generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } } },
+      }),
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!result.ok) return failed();
+    const data = JSON.parse(Buffer.from(await boundedResponseBytes(result, maxAudioBytes * 2)).toString("utf8")) as {
+      candidates?: { content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] } }[];
+    };
+    const audio = data.candidates?.[0]?.content?.parts?.find((part) => part.inlineData)?.inlineData;
+    const type = audio?.mimeType ?? "";
+    if (!audio?.data || !/^audio\/(?:wav|mpeg)$/u.test(type)) return failed(); // raw PCM would need a header; not sent today
+    const bytes = new Uint8Array(Buffer.from(audio.data, "base64"));
+    if (bytes.byteLength > maxAudioBytes) return failed();
+    return new Response(bytes, { headers: { "Content-Type": type, "Cache-Control": "no-store", "X-Barta-Audio-Source": "gemini" } });
+  } catch {
+    return failed();
+  }
+}
+
 export async function POST(request: Request) {
   const config = getSpeechConfig();
   let body: unknown;
@@ -61,8 +93,12 @@ export async function POST(request: Request) {
   const mp3 = (bytes: Uint8Array<ArrayBuffer>, source: string) => new Response(bytes, { headers: {
     "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Barta-Audio-Id": id, "X-Barta-Audio-Source": source,
   } });
-  // A read-back is live text: only the hosted voice can say it. Without Azure the words stay on screen.
-  if (readBack && config?.provider !== "azure") return jsonNoStore({ message: "No hosted voice is configured for read-backs." }, 503);
+  // A read-back is live text: only a hosted voice can say it (Azure, else Gemini). Without either the words stay on screen.
+  if (readBack && config?.provider !== "azure") {
+    const key = process.env.GEMINI_API_KEY?.trim();
+    if (!key) return jsonNoStore({ message: "No hosted voice is configured for read-backs." }, 503);
+    return geminiSpeech(key, text);
+  }
   if (!config) {
     const bytes = await readBundledSpeech(text, language);
     return bytes ? mp3(bytes, "bundled") : jsonNoStore({ message: "No recording is available for this guide." }, 503);
