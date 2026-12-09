@@ -1,20 +1,35 @@
-import { NextResponse } from "next/server";
+import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
+import { jsonNoStore } from "@/lib/api-response";
+import { boundedJson } from "@/lib/auth/validation";
+import { boundedResponseBytes } from "@/lib/bounded-response";
+import { isSameOriginRequest } from "@/lib/same-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// 2,500 Bangla characters are about 7.5 KB of UTF-8 JSON; ~3 minutes of 44.1 kHz 16-bit mono WAV is about 16 MB.
+const maxRequestBytes = 12_000;
+const maxAudioBytes = 20_000_000;
+
 export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) return jsonNoStore({ error: "forbidden" }, 403);
   const apiKey = process.env.CARTESIA_API_KEY;
-  if (!apiKey) return NextResponse.json({ error: "voice_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  if (!apiKey) return jsonNoStore({ error: "voice_unavailable" }, 503);
+  const retryAfter = await getRetryAfter(request, rateBuckets.tts);
+  if (retryAfter) {
+    const limited = jsonNoStore({ error: "rate_limited" }, 429);
+    limited.headers.set("Retry-After", String(retryAfter));
+    return limited;
+  }
   let payload: unknown;
-  try { payload = await request.json(); } catch { return NextResponse.json({ error: "invalid_request" }, { status: 400 }); }
-  const body = payload as { text?: unknown; language?: unknown };
-  if (typeof body.text !== "string" || !body.text.trim() || body.text.length > 2500 || (body.language !== "en" && body.language !== "bn")) {
-    return NextResponse.json({ error: "invalid_request" }, { status: 400, headers: { "Cache-Control": "no-store" } });
+  try { payload = await boundedJson(request, maxRequestBytes); } catch { return jsonNoStore({ error: "invalid_request" }, 400); }
+  const body = payload as { text?: unknown; language?: unknown } | null;
+  if (typeof body?.text !== "string" || !body.text.trim() || body.text.length > 2500 || (body.language !== "en" && body.language !== "bn")) {
+    return jsonNoStore({ error: "invalid_request" }, 400);
   }
   const language = body.language;
   const voiceId = language === "en" ? (process.env.CARTESIA_VOICE_ID_EN || "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4") : process.env.CARTESIA_VOICE_ID_BN;
-  if (!voiceId) return NextResponse.json({ error: "voice_unavailable" }, { status: 422, headers: { "Cache-Control": "no-store" } });
+  if (!voiceId) return jsonNoStore({ error: "voice_unavailable" }, 422);
   try {
     const response = await fetch("https://api.cartesia.ai/tts/bytes", {
       method: "POST",
@@ -23,9 +38,9 @@ export async function POST(request: Request) {
       body: JSON.stringify({ model_id: "sonic-3.6", transcript: body.text, voice: { mode: "id", id: voiceId }, output_format: { container: "wav", encoding: "pcm_s16le", sample_rate: 44100 } }),
       cache: "no-store",
     });
-    if (!response.ok) return NextResponse.json({ error: response.status === 401 || response.status === 403 ? "voice_unavailable" : "provider_failed" }, { status: 502, headers: { "Cache-Control": "no-store" } });
-    return new Response(await response.arrayBuffer(), { status: 200, headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" } });
+    if (!response.ok) return jsonNoStore({ error: response.status === 401 || response.status === 403 ? "voice_unavailable" : "provider_failed" }, 502);
+    return new Response(await boundedResponseBytes(response, maxAudioBytes), { status: 200, headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" } });
   } catch {
-    return NextResponse.json({ error: "provider_failed" }, { status: 502, headers: { "Cache-Control": "no-store" } });
+    return jsonNoStore({ error: "provider_failed" }, 502);
   }
 }
