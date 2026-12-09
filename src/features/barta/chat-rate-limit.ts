@@ -21,11 +21,12 @@ const countWithExpiry = [
   "return {count, redis.call('PTTL', KEYS[1])}",
 ].join("\n");
 
-// shortcut: assumes one proxy in front; with no proxy (local dev) every caller is "unknown" and shares a bucket. Upgrade if staging sits behind two proxies.
+// shortcut: off Vercel this trusts the last X-Forwarded-For entry, which only one proxy in front makes honest
+// (with no proxy, Next keeps a caller-sent header, so it can be forged). Deploy staging on Vercel or upgrade this.
 function clientAddress(request: Request): string {
   if (process.env.VERCEL === "1") return request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  // The first X-Forwarded-For entry is whatever the caller sent; the last one was added by our proxy.
-  return request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
+  // X-Real-IP is not set by every edge, so a caller could choose it; the last X-Forwarded-For entry was added by our proxy.
+  return request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "unknown";
 }
 
 export function getBartaChatRetryAfter(request: Request, now = Date.now()): Promise<number> {

@@ -26,13 +26,6 @@ const answer = (body: Answer, status = 200) => jsonNoStore(body, status);
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return jsonNoStore({ code: "forbidden" }, 403);
-  const retryAfter = await getRetryAfter(request, rateBuckets.voice);
-  if (retryAfter) {
-    const busy = answer({ call: clarifyCall, source: "fallback", reason: "busy" }, 429);
-    busy.headers.set("Retry-After", String(retryAfter));
-    return busy;
-  }
-
   const body = (await request.json().catch(() => null)) as { transcript?: unknown } | null;
   const transcript = typeof body?.transcript === "string" ? body.transcript.normalize("NFKC").trim().slice(0, 300) : "";
   if (!transcript) return answer({ call: clarifyCall, source: "fallback", reason: "empty" }, 400);
@@ -42,6 +35,14 @@ export async function POST(request: Request) {
   const rules = parseVoiceCommand(transcript);
   if (rules.type === "urgent" || (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support"))) {
     return answer({ call: { name: "show_help", args: {} }, source: "safety", reason: "urgent" });
+  }
+
+  // Safety and rules answer above without counting; only the model path is limited.
+  const retryAfter = await getRetryAfter(request, rateBuckets.voice);
+  if (retryAfter) {
+    const busy = answer({ call: clarifyCall, source: "fallback", reason: "busy" }, 429);
+    busy.headers.set("Retry-After", String(retryAfter));
+    return busy;
   }
 
   const key = process.env.GEMINI_API_KEY?.trim();

@@ -75,3 +75,11 @@ test("shared counters key each bucket separately", async (t) => {
   const request = new Request("https://barta.example.test", { headers: { "x-vercel-forwarded-for": "192.0.2.70" } });
   assert.equal(await getRetryAfter(request, rateBuckets.audio), 0);
 });
+
+test("forged x-real-ip does not give a fresh bucket off Vercel", async (t) => {
+  const env = { ...process.env }; t.after(() => { process.env = env; });
+  delete process.env.VERCEL; delete process.env.BARTA_RATE_LIMIT_REDIS_URL; delete process.env.BARTA_RATE_LIMIT_REDIS_TOKEN;
+  const from = (forged) => new Request("https://barta.example.test", { headers: { "x-real-ip": forged, "x-forwarded-for": "192.0.2.80" } });
+  for (let n = 0; n < 20; n++) assert.equal(await getRetryAfter(from(`203.0.113.${n}`), rateBuckets.chat, 0), 0);
+  assert.ok(await getRetryAfter(from("203.0.113.201"), rateBuckets.chat, 0) > 0);
+});

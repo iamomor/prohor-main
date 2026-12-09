@@ -95,3 +95,17 @@ test("oversized provider audio fails without emitting bytes", async () => {
   const response = await h.post(readAloud(JSON.stringify({ text: "hello", language: "en" })));
   expect(response.status).toBe(502);
 });
+
+test("a danger phrase still opens help when the voice limit is used up", async () => {
+  const h = harness("src/app/api/ai/voice-intent/route.ts", {
+    "@/features/barta/safety-gate": { getBartaSafetyResponse: () => ({ status: "abstained", reason: "urgent_care" }) },
+    "@/features/voice/voice-commands": { parseVoiceCommand: () => ({ type: "unknown" }) },
+    "@/features/voice/voice-intent": { VOICE_SYSTEM_INSTRUCTION: "", clarifyCall: { name: "clarify", args: {} },
+      validateVoiceToolCall: () => ({ name: "clarify", args: {} }), voiceTools: [{ functionDeclarations: [] }] },
+  }, {});
+  const response = await h.post(new Request("http://localhost/api/ai/voice-intent", { method: "POST",
+    headers: { origin: "http://localhost", "content-type": "application/json" }, body: JSON.stringify({ transcript: "heavy bleeding" }) }));
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.call.name).toBe("show_help"); expect(body.source).toBe("safety"); expect(h.seen).toEqual([]);
+});
