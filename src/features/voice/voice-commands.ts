@@ -28,6 +28,7 @@ export type VoiceAction =
   | { type: "calm" }
   | { type: "family_plan" }
   // Phase 1 tasks: each is read back and waits for her "yes" (voice-tasks.ts) before anything is saved or sent.
+  | { type: "ask_barta"; text: string } // from the model or an unknown question; the rules leave questions "unknown"
   | { type: "save_measurement"; measurement: ParsedMeasurement }
   | { type: "book_visit"; when: string | null }
   | { type: "share_record"; record: "hemoglobin" | null }
