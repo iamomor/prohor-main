@@ -223,11 +223,14 @@ test("direct tables and privileged internal helpers remain unavailable to client
 
 
 test("latest Bujhi reviewed hemoglobin can be shared with its exact selected provenance and value", async () => {
-  const observation = await rpc("mother", "bujhi_commit_reviewed_hemoglobin", {
-    p_report_id: randomUUID(), p_pregnancy_id: recordId, p_source_sha256: "a".repeat(64),
+  // Same two-step review gate the app uses (/api/reports/reviews, then /api/reports/commit).
+  const fieldId = randomUUID();
+  const reviewId = await rpc("mother", "bujhi_record_field_decision", {
+    p_report_id: randomUUID(), p_pregnancy_id: recordId, p_field_id: fieldId, p_source_sha256: "a".repeat(64),
     p_raw_label: "Hemoglobin", p_raw_value: "11.4", p_raw_unit: "g/dL",
-    p_reviewed_value: "11.4", p_reviewed_unit: "g/dL", p_observed_on: "2025-01-14",
+    p_reviewed_value: "11.4", p_reviewed_unit: "g/dL", p_observed_on: "2025-01-14", p_decision: "verified",
   });
+  const observation = await rpc("mother", "bujhi_commit_verified_field", { p_review_id: reviewId, p_field_id: fieldId });
   const request = await create(payload({ records: [{ type: "maternal_observation", id: observation, fields: ["measurement", "provenance"] }] }));
   const shown = (await detail("provider", request)).request.consentedRecords[0].fields;
   assert.deepEqual(shown.measurement, { kind: "hemoglobin", value: "11.4", unit: "g/dL" });
