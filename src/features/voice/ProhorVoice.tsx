@@ -360,10 +360,17 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           } else if (error === "audio-capture") {
             hfStep("pause");
             setStatus(w({ en: "No microphone found. Reconnect it, then press Resume.", bn: "মাইক পাওয়া যায়নি। আবার লাগিয়ে চালু করুন চাপুন।" }));
-          } else {
-            hfStep("unsupported");
+          } else if (supportNow.current === "available") {
+            // On-device listening failed after all: offer the online opt-in instead of a dead end.
+            hfStep("disable");
             setSupport("remote_only");
-            setStatus(w({ en: "On-device listening is not available here. Tap the orb to talk, or type.", bn: "এখানে ডিভাইসে শোনা যাচ্ছে না। অর্বে চাপুন বা লিখুন।" }));
+            const next = { ...settingsNow.current, wake: false, wakeOffer: true };
+            settingsNow.current = next; setSettings(next);
+            try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+            setStatus(w({ en: "On-device listening is not available here. You can turn on “Hey Prohor” online in the voice panel, or tap the orb to talk.", bn: "এখানে ডিভাইসে শোনা যাচ্ছে না। ভয়েস প্যানেলে অনলাইনে “হেই প্রহর” চালু করতে পারেন, বা অর্বে চাপুন।" }));
+          } else {
+            hfStep("pause"); // shows Resume
+            setStatus(w({ en: "Online listening stopped. Check the connection, then press Resume, or tap the orb to talk.", bn: "অনলাইনে শোনা বন্ধ হয়েছে। সংযোগ দেখে চালু করুন চাপুন, বা অর্বে চাপুন।" }));
           }
         },
         onPreempted: () => {
@@ -1093,8 +1100,10 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       setStatus(w({ en: "Downloading on-device speech…", bn: "ডিভাইসে কথা চেনার প্যাক নামানো হচ্ছে…" }));
       if (await installWakeLanguage(lang)) value = await wakeSupport(lang);
     }
+    // The pack could not be installed: on-device is out, so offer the online opt-in instead of a dead end.
+    if (value === "downloadable") value = "remote_only";
     setSupport(value);
-    if (value !== "available") { setStatus(w(supportWords(value))); return; }
+    if (value !== "available") { setStatus(w(value === "remote_only" ? CLOUD_WAKE_NOTICE : supportWords(value))); return; }
     userPaused.current = false;
     setSetting({ wake: true, wakeOffer: false });
     setStatus(w({ en: "Hands-free is on. Allow the microphone if the browser asks.", bn: "হাত ছাড়া শোনা চালু। ব্রাউজার জিজ্ঞেস করলে মাইকের অনুমতি দিন।" }));
