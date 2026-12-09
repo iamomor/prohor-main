@@ -105,7 +105,9 @@ test("ask_barta runs without a yes and sends her question once", () => {
 
 test("non-mother gets sign-in, no requests", () => {
   const other: TaskContext = { role: "other", pregnancies: [], providers: [], hemoglobin: null, requests: [] };
-  for (const action of [hemoglobin, { type: "book_visit", when: null }, { type: "stop_sharing" }] satisfies VoiceAction[])
+  // After signing in she lands where that task's own form is.
+  expect(startTask(hemoglobin, other, "bn", NOW, key)).toMatchObject({ kind: "form", href: "/sign-in?next=%2Fapp%2Fjibonrekha" });
+  for (const action of [{ type: "book_visit", when: null }, { type: "stop_sharing" }] satisfies VoiceAction[])
     expect(startTask(action, other, "bn", NOW, key)).toMatchObject({ kind: "form", href: "/sign-in?next=%2Fapp%2Fbondhon" });
 });
 

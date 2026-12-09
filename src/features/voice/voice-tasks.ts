@@ -50,7 +50,6 @@ export function statusWords(status: string): Words {
   }
 }
 
-const SIGN_IN = "/sign-in?next=%2Fapp%2Fbondhon";
 export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi"
   : action.type === "create_account" ? "/sign-up" : "/app/bondhon";
 
@@ -62,7 +61,7 @@ export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now
     return next({ action, slots: {}, turns: 0 }, ctx, lang, now, newKey);
   }
   if (ctx.role !== "mother")
-    return { kind: "form", href: SIGN_IN, say: w("This needs a mother's PROHOR sign-in. Opening sign-in.", "এর জন্য মায়ের প্রহর অ্যাকাউন্টে সাইন ইন দরকার। সাইন ইন খুলছি।") };
+    return { kind: "form", href: `/sign-in?next=${encodeURIComponent(taskFormHref(action))}`, say: w("This needs a mother's PROHOR sign-in. Opening sign-in.", "এর জন্য মায়ের প্রহর অ্যাকাউন্টে সাইন ইন দরকার। সাইন ইন খুলছি।") };
   return next({ action, slots: {}, turns: 0 }, ctx, lang, now, newKey);
 }
 

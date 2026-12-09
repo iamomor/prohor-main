@@ -79,7 +79,7 @@ export function parseSpokenNumber(text: string): string | null {
 
 const QUESTION = /[?？]|(?:^|\s)(?:কি|কী|কেমন|কত|কেন|কিভাবে|কীভাবে|what|how|why|should|normal)(?=\s|$)/iu;
 const KINDS: [MeasurementKind, RegExp, ParsedMeasurement["unit"], number][] = [
-  ["blood_pressure", /(?:^|\s)(?:bp|blood pressure|pressure|প্রেশার|প্রেসার|রক্তচাপ|ব্লাড প্রেশার)(?=\s|$)/iu, "mm[Hg]", 2],
+  ["blood_pressure", /(?:^|\s)(?:bp|b\.p\.?|blood pressure|pressure|প্রেশার|প্রেসার|রক্তচাপ|ব্লাড প্রেশার|ব্লাড প্রেসার|বিপি|বি পি)(?=\s|$)/iu, "mm[Hg]", 2],
   ["hemoglobin", /(?:^|\s)(?:hb|hemoglobin|haemoglobin|হিমোগ্লোবিন|হিমোগ্লোবিনের)(?=\s|$)/iu, "g/dL", 1],
   ["weight", /(?:^|\s)(?:weight|ojon|ওজন)(?=\s|$)/iu, "kg", 1],
 ];

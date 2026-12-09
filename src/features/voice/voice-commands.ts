@@ -42,6 +42,7 @@ export type VoiceAction =
   | { type: "unknown"; text: string };
 
 import { asciiDigits, parseMeasurement, type ParsedMeasurement } from "./voice-numbers";
+import { parsePothIntent } from "../poth/poth-intent";
 
 const nf = (s: string) => s.normalize("NFKC");
 
@@ -49,8 +50,8 @@ const nf = (s: string) => s.normalize("NFKC");
 const MODULE_ALIASES: Record<ModuleId, string[]> = {
   adapt: ["adapt", "settings", "accessibility", "অ্যাডাপ্ট", "এডাপ্ট", "সেটিংস"],
   barta: ["barta", "bartha", "barta te", "ask prohor", "বার্তা"],
-  shonket: ["shonket", "sanket", "shanket", "sonket", "songket", "warning signs", "danger signs", "সংকেত", "বিপদ চিহ্ন"],
-  jibonrekha: ["jibonrekha", "jibon rekha", "my records", "my pregnancy", "জীবনরেখা", "জীবন রেখা"],
+  shonket: ["shonket", "sanket", "shanket", "sonket", "songket", "warning signs", "danger signs", "danger sign", "সংকেত", "বিপদ চিহ্ন", "লক্ষণ", "বিপদের লক্ষণ"],
+  jibonrekha: ["jibonrekha", "jibon rekha", "my records", "my pregnancy", "pregnancy records", "জীবনরেখা", "জীবন রেখা", "রেকর্ড", "গর্ভাবস্থার রেকর্ড"],
   bujhi: ["bujhi", "buji", "report", "my report", "বুঝি", "রিপোর্ট"],
   shusthota: ["shusthota", "susthota", "sustota", "wellness", "wellbeing", "diary", "my diary", "check-in", "check in", "my check-in", "my check in", "সুস্থতা", "ডায়েরি", "আমার ডায়েরি", "চেক-ইন"],
   poth: ["poth", "path", "find care", "hospital", "clinic", "পথ", "হাসপাতাল", "ক্লিনিক"],
@@ -58,7 +59,7 @@ const MODULE_ALIASES: Record<ModuleId, string[]> = {
 };
 
 // Optional Bangla case endings after a module name: বার্তায়, পথে, সংকেতের ...
-const BN_SUFFIX = nf("(?:য়|এ|ে|তে|র|ের|টা|টি)?");
+const BN_SUFFIX = nf("(?:য়|এ|ে|তে|র|ের|টা|টি|কে|গুলো|গুলি|গুলোর|দের)?");
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const aliasPattern = (alias: string) =>
   new RegExp(`(?:^|\\s)${esc(nf(alias))}${BN_SUFFIX}(?=\\s|$)`, "iu");
@@ -109,7 +110,9 @@ const SMALLER = ["smaller text", "text smaller", "make the text smaller", "ল�
 const QUIET_ON = ["turn on quiet mode", "quiet mode on", "quiet mode", "চুপচাপ মোড চালু করো", "শান্ত মোড চালু করো"];
 const QUIET_OFF = ["turn off quiet mode", "quiet mode off", "চুপচাপ মোড বন্ধ করো", "শান্ত মোড বন্ধ করো"];
 const RECORD = new RegExp(nf("(?:^|\\s)(?:add|log|record|enter|save|লিখে রাখো|যোগ করো)\\s.*(?:blood pressure|bp|weight|sugar|glucose|রক্তচাপ|প্রেশার|ওজন|সুগার)|(?:blood pressure|bp|weight|রক্তচাপ|প্রেশার|ওজন).*(?:যোগ করো|লিখে রাখো|add)"), "iu");
-const OPEN = ["open", "go to", "show", "show me", "take me to", "খোলো", "খুলুন", "খোল", "যাও", "দেখাও", "kholo", "dekhao"];
+// "Open" by meaning: show, take me, upload, add, want or need, with a part's name ("রিপোর্ট আপলোড করতে চাই").
+const OPEN = ["open", "go to", "show", "show me", "take me to", "খোলো", "খুলুন", "খোল", "যাও", "দেখাও", "দেখান", "kholo", "dekhao",
+  "নিয়ে যাও", "আপলোড", "upload", "যুক্ত", "যোগ", "add", "চাই", "want", "need", "দরকার", "লাগবে", "chai", "lagbe"];
 const SEARCH = ["find", "search", "search for", "look for", "খুঁজুন", "খোঁজো", "খুঁজে দাও", "khujo"];
 const WRITE_BN = ["লিখে দাও", "লিখে দিন", "লেখো", "লিখো", "লিখুন", "টাইপ করো", "likhe dao", "lekho"];
 // "don't open Barta", "বার্তা খুলো না": a negated command is never acted on.
@@ -193,7 +196,8 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
   }
 
   const found = findModule(lower);
-  if (found?.module === "poth") {
+  // "What should I bring to the hospital?" is a question for Barta; "where is the hospital?" is a search.
+  if (found?.module === "poth" && (!isQuestion(withoutWake) || WHERE.test(lower))) {
     // Keep words like "hospital" or "clinic": Poth's own parser turns them into a type filter.
     const rest = cleanPlace(stripVerbs(removePothName(lower)));
     // "find care in Chattogram": the words go to Poth's own filter parser, which shows removable chips.
@@ -256,14 +260,24 @@ const rx = (source: string) => new RegExp(nf(source), "iu");
 const REFUSE = /(?:^|\s)(?:don'?t|do not|never)\s/iu;
 const refuses = (lower: string) => REFUSE.test(lower) || (/\sনা[হ]?$/u.test(lower) && !/(?:চাই|পারি|পারছি)\sনা$/u.test(lower));
 const REQUEST = String.raw`(?:অ্যাপয়েন্টমেন্ট\S*|এপয়েন্টমেন্ট\S*|appointment|সিরিয়াল\S*|serial|অনুরোধ\S*|request|ডাক্তার\S*|doctor|সেবাদাতা\S*|provider)`;
-const STATUS = rx(String.raw`(?=.*(?:^|\s)${REQUEST}(?:\s|$))(?=.*(?:কনফার্ম|confirm|নিশ্চিত|উত্তর|reply|অবস্থা|status|গ্রহণ|accepted|খবর|দেখেছেন|check))`);
-const STOP_SHARING = rx(String.raw`(?:শেয়ার|share|sharing|অনুমতি|permission|access|তথ্য দেখানো)\S*.*(?:বন্ধ|bondho|stop|revoke|ফিরিয়ে|take back|চাই না|বাতিল)|(?:stop|revoke|take back)\s.*(?:sharing|access|permission)|${REQUEST}.*(?:বাতিল|batil|cancel)|(?:cancel)\s.*${REQUEST}`);
+const STATUS = rx(String.raw`(?=.*(?:^|\s)${REQUEST}(?:\s|$))(?=.*(?:কনফার্ম|confirm|নিশ্চিত|উত্তর|reply|অবস্থা|status|গ্রহণ|accepted|খবর|দেখেছেন|check|news|update|আপডেট))`);
+const STOP_SHARING = rx(String.raw`(?:শেয়ার|share|sharing|অনুমতি|permission|access|তথ্য দেখানো)\S*.*(?:বন্ধ|bondho|stop|revoke|ফিরিয়ে|take back|চাই না|বাতিল)|(?:stop|revoke|take back)\s.*(?:sharing|access|permission)|${REQUEST}.*(?:বাতিল|batil|cancel)|(?:cancel)\s.*${REQUEST}`
+  // "ডাক্তার আর যেন আমার তথ্য না দেখে", "অনুমতি তুলে নাও": only with a record word, so a health question about the doctor stays a question.
+  + String.raw`|(?=.*(?:তথ্য|রিপোর্ট|রেকর্ড|record|report|info|data|result))(?:.*না দেখ|.*not see|.*don'?t let .*see|.*(?:অনুমতি|access|permission)\S*.*(?:তুলে|সরা|remove|withdraw))`);
 const SHARE_VERB = rx(String.raw`(?:^|\s)(?:share|শেয়ার|send|পাঠাও|pathao|পাঠান)`);
 const SHOW_TO = rx(String.raw`(?:দেখাও|দেখাতে চাই|জানাও|let .*see).*|.*(?:ডাক্তার\S*|doctor|provider|সেবাদাতা\S*).*(?:দেখাও|দেখাতে চাই|জানাও)`);
 const RECIPIENT = rx(String.raw`ডাক্তার\S*|doctor|provider|সেবাদাতা\S*`);
 const RECORD_WORD = rx(String.raw`হিমোগ্লোবিন\S*|hemoglobin|(?:^|\s)hb(?:\s|$)|রিপোর্ট\S*|report|তথ্য|records?|ফল|result|মান`);
 const HEMOGLOBIN = rx(String.raw`হিমোগ্লোবিন|hemoglobin|(?:^|\s)hb(?:\s|$)`);
 const BOOK = rx(String.raw`অ্যাপয়েন্টমেন্ট|এপয়েন্টমেন্ট|appointment|সিরিয়াল|serial|ভিজিট|(?:^|\s)visit|চেকআপ|checkup|ডাক্তার দেখা|see (?:the|a|my) doctor|(?:^|\s)বুক(?:\s|$)|বুকিং|(?:^|\s)book|schedule`);
+// A visit by meaning: the doctor plus any meet / see / visit / time verb ("ডাক্তারের সাথে দেখা করতে চাই", "doctor dekhate chai").
+const DOCTOR = rx(String.raw`ডাক্তার\S*|doctor|daktar|চিকিৎসক\S*|provider|সেবাদাতা\S*`);
+const MEET = rx(String.raw`দেখা কর|দেখাত|দেখাব|সময় নি|সময় দ|কাছে যে|যেতে চাই|(?:^|\s)যাব|(?:^|\s)meet|(?:^|\s)see|(?:^|\s)visit|dekha|consult`);
+const wantsVisit = (lower: string) => BOOK.test(lower) || (DOCTOR.test(lower) && MEET.test(lower));
+const CAN_I = rx(String.raw`(?:^|\s)(?:can|could|may) i(?:\s|$)|(?:^|\s)পারি(?:\s|$)|পারবো`);
+// "আমার রক্তের রিপোর্ট ডাক্তারকে দাও", "ডাক্তার যেন আমার রিপোর্ট দেখতে পারে": give it, or let them see it.
+const GIVE_TO = rx(String.raw`(?:^|\s)(?:দাও|দিন|দিয়ে দাও|give|dao|din)(?:\s|$)`);
+const LET_SEE = rx(String.raw`যেন.*দেখ|দেখতে পার|দেখুক|let .*see|can see`);
 const CALL_VERB = rx(String.raw`(?:^|\s)(?:ফোন|কল|call|phone|ring)`);
 const CALL_TARGET = rx(String.raw`হাসপাতাল\S*|ক্লিনিক\S*|hospital|clinic|প্রথম\S*|দ্বিতীয়\S*|তৃতীয়\S*|first|second|third|prothom\S*|এখানে|ওখানে|(?:^|\s)(?:এই|this|them|one)(?:\s|$)|nearest|কাছের\S*`);
 const WHEN = rx(String.raw`^(?:আজ\S*|কাল\S*|আগামী\S*|পরশু|সকাল\S*|দুপুর\S*|বিকা?ে?ল\S*|সন্ধ্যা\S*|রাত\S*|(?:সোম|মঙ্গল|বুধ|বৃহস্পতি|শুক্র|শনি|রবি)বার\S*|today|tomorrow|morning|afternoon|evening|night|next|this|(?:mon|tues|wednes|thurs|fri|satur|sun)day|kal|sokale|bikale|\d+(?::\d+)?(?:am|pm)?|টায়)$`);
@@ -274,16 +288,20 @@ function phase1Action(lower: string, text: string, said: string, asked: boolean)
   // Closest meaning: the account word alone ("একাউন্ট", "account please") most likely asks for one. Safe, because
   // sign-up first asks her name and nothing is created before her final yes.
   if (!asked && ACCOUNT.test(lower) && !NOT_SIGN_UP.test(lower) && !OWN_ACCOUNT.test(lower)) return { type: "create_account" };
+  // Before the refusal check: "don't let the doctor see my records" asks to stop sharing.
+  // "শেয়ার বন্ধ করো না" (don't stop sharing) is still a refusal.
+  if (STOP_SHARING.test(lower) && !asked && (!refuses(lower) || /don'?t let|do not let/iu.test(lower))) return { type: "stop_sharing" };
   if (refuses(lower)) return null;
   if (STATUS.test(lower) && !BOOK_ACTION.test(lower)) return { type: "request_status" };
+  // "Can I meet my doctor next week?" is a request; "how much does seeing a doctor cost?" stays a question.
+  if (asked && CAN_I.test(lower) && wantsVisit(lower)) return { type: "book_visit", when: whenWords(said) };
   if (asked) return null;
-  if (STOP_SHARING.test(lower)) return { type: "stop_sharing" };
   const measurement = parseMeasurement(text);
   if (measurement) return { type: "save_measurement", measurement };
   if (CALL_VERB.test(lower) && CALL_TARGET.test(lower)) return { type: "call_place", index: callIndex(lower) };
-  if (RECORD_WORD.test(lower) && (SHARE_VERB.test(lower) || (RECIPIENT.test(lower) && SHOW_TO.test(lower))))
+  if (RECORD_WORD.test(lower) && (SHARE_VERB.test(lower) || (RECIPIENT.test(lower) && (SHOW_TO.test(lower) || GIVE_TO.test(lower) || LET_SEE.test(lower)))))
     return { type: "share_record", record: HEMOGLOBIN.test(lower) ? "hemoglobin" : null };
-  if (BOOK.test(lower)) return { type: "book_visit", when: whenWords(said) };
+  if (wantsVisit(lower)) return { type: "book_visit", when: whenWords(said) };
   return null;
 }
 const HANDS_FREE = /(?:(?:হেই|hey)\s*(?:প্রহর|prohor)|হ্যান্ডস\s?ফ্রি|hands[\s-]?free)\s*(?:চালু|on(?![a-z])|enable)|(?:turn on|enable|switch on)\s+(?:hey prohor|hands[\s-]?free)|সবসময় শুনে থাক|always listen/iu;
@@ -313,4 +331,23 @@ function callIndex(lower: string): number | null {
 function whenWords(said: string): string | null {
   const words = nf(said).split(/\s+/u).filter((word) => WHEN.test(asciiDigits(word).toLowerCase()));
   return words.length ? words.join(" ") : null;
+}
+
+// Finding care by meaning: "where" plus a place or a care need goes to the care directory, not to Barta.
+const WHERE = /কোথায়|কোথা|কাছে|কাছাকাছি|নিকটে|where|near|nearby|nearest|kothay|kache/iu;
+const CARE_NEED = /ডেলিভারি|প্রসব|delivery|give birth|আল্ট্রাসাউন্ড|ultrasound|টিকা|vaccin|চেকআপ|checkup|scan|পরীক্ষা কর/iu;
+
+/**
+ * What she asked for, in the order the voice panel decides it: a command by meaning first; then a place or care
+ * need with "where" (or not asked as a question) opens the care directory; any other question goes to Barta.
+ */
+export function routeSpoken(said: string, pathname: string): VoiceAction {
+  const action = parseVoiceCommand(said);
+  if (action.type !== "unknown") return action;
+  const asked = isQuestion(said);
+  const place = parsePothIntent(said).filters;
+  if ((place.district || place.kind) && (!asked || WHERE.test(said))) return { type: "search_poth", text: said };
+  if (WHERE.test(said) && CARE_NEED.test(said)) return { type: "search_poth", text: said };
+  if (asked) return questionAction(said, pathname);
+  return action;
 }

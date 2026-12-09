@@ -12,8 +12,7 @@ import { preferredVoice } from "@/features/adapt/lib/speech-engine";
 import { builtInSpeechIsBlocked, canRecordAudio, startRecordedDictation } from "@/features/adapt/lib/recorded-dictation";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
-import { parsePothIntent } from "@/features/poth/poth-intent";
-import { isQuestion, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, type ModuleId, type VoiceAction } from "./voice-commands";
+import { parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
 import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
@@ -861,10 +860,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       const about = picked ? { module: picked } : aboutQuestion(answer);
       if (about) { await explain(about.module); dispatch({ e: "done", id }); afterTurn(); return; }
     }
-    // A question goes to Barta, which answers from reviewed sources in its own conversation.
-    if (action.type === "unknown" && isQuestion(answer)) action = questionAction(answer, pathname);
-    // "গাজীপুরে মাতৃ সেবা কেন্দ্র": a place or a care type becomes Poth filters she can remove.
-    if (action.type === "unknown") { const poth = parsePothIntent(answer).filters; if (poth.district || poth.kind) action = { type: "search_poth", text: answer }; }
+    // Unclear so far: a place or care need with "where" opens Poth's removable filters ("ঢাকায় মাতৃসেবা কেন্দ্র কোথায়");
+    // any other question goes to Barta, which answers from reviewed sources (routeSpoken, tested in voice-meaning).
+    if (action.type === "unknown") action = routeSpoken(answer, pathname);
     // "Make the text bigger and reduce motion": several settings at once, previewed, she chooses.
     if (action.type === "text_size" || action.type === "quiet_mode" || action.type === "unknown") {
       const changes = proposeAccessPatch(answer, readLocalPreferences());
