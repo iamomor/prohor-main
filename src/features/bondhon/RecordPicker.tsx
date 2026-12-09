@@ -3,8 +3,8 @@ import { useId, useState } from "react";
 import type { z } from "zod";
 import { useLanguage } from "@/i18n/use-language";
 import type { availableRecordSchema } from "@/lib/contracts/coordination";
-import { displayValue, fieldNames, recordNames, words } from "./bondhon-copy";
-import { digits, formatWhen } from "./bondhon-view";
+import { fieldNames, recordNames, words } from "./bondhon-copy";
+import { digits, displayField, formatWhen } from "./bondhon-view";
 import { recordDescription, type JourneySelection } from "./bondhon-journey";
 import styles from "./bondhon.module.css";
 type RecordOption = z.infer<typeof availableRecordSchema>;
@@ -15,7 +15,7 @@ export function RecordPicker({ records, selection, onChange }: {
   const id = useId();
   const [query, setQuery] = useState("");
   const needle = query.trim().normalize("NFKC").toLocaleLowerCase();
-  const visible = records.filter(({ record }) => [t(recordNames[record.type]), recordDescription(record, language) ?? "", displayValue(record.fields)]
+  const visible = records.filter(({ record }) => [t(recordNames[record.type]), recordDescription(record, language) ?? "", displayField("fields", record.fields, language)]
     .join(" ").normalize("NFKC").toLocaleLowerCase().includes(needle));
   function choose(key: string, fields: string[]) {
     const next = { ...selection };
@@ -46,7 +46,7 @@ export function RecordPicker({ records, selection, onChange }: {
         <details><summary>{t(words("Review values and choose individual fields", "মান দেখুন ও নির্দিষ্ট তথ্য বাছুন"))}</summary>
           {Object.entries(record.fields).map(([field, value]) => <label className={styles.check} key={field}>
             <input type="checkbox" checked={selected.includes(field)} onChange={event => choose(key, event.target.checked ? [...selected, field] : selected.filter(item => item !== field))} />
-            <span><strong>{t(fieldNames[field] ?? words(field, field))}</strong><br />{displayValue(value)}</span>
+            <span><strong>{t(fieldNames[field] ?? words(field, field))}</strong><br />{displayField(field, value, language)}</span>
           </label>)}
         </details>
       </article>;

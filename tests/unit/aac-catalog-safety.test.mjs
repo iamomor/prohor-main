@@ -20,13 +20,15 @@ const ORIGINAL_IDS = ["pain", "headache", "dizzy", "fever", "nausea", "bleed", "
   "anxious", "uncomfortable", "urgent"];
 const NEW_IDS = ["please_wait", "say_again", "speak_slowly", "write_it", "show_me", "explain", "not_understand",
   "understand", "pause_talk", "my_way", "privacy", "interpreter"];
+// Danger-sign symbols added to Symptoms after the Talking-with-me step.
+const DANGER_IDS = ["waters_broke", "fits_seizure", "cannot_breathe"];
 
-test("catalog grows by exactly 12 unique Talking-with-me items; the original 24 are untouched", async () => {
+test("catalog holds the original 24, 3 danger signs and 12 Talking-with-me items; originals untouched", async () => {
   const ids = aac.AAC_CATALOG.flatMap(category => category.items.map(item => item.id));
   assert.equal(new Set(ids).size, ids.length, "ids are unique");
-  assert.equal(ids.length, 36);
-  assert.deepEqual(ids, [...ORIGINAL_IDS, ...NEW_IDS], "existing order kept, new items appended");
-  assert.deepEqual(aac.AAC_CATALOG.map(c => `${c.id}:${c.items.length}`), ["symptoms:9", "body-areas:6", "requests:6", "feelings:3", "talking:12"]);
+  assert.equal(ids.length, 39);
+  assert.deepEqual(ids, [...ORIGINAL_IDS.slice(0, 9), ...DANGER_IDS, ...ORIGINAL_IDS.slice(9), ...NEW_IDS], "existing order kept");
+  assert.deepEqual(aac.AAC_CATALOG.map(c => `${c.id}:${c.items.length}`), ["symptoms:12", "body-areas:6", "requests:6", "feelings:3", "talking:12"]);
   // Field-for-field comparison against the committed HEAD catalog.
   const head = await load(execFileSync("git", ["show", "HEAD:src/features/adapt/lib/aac-phrases.ts"], { encoding: "utf8" }));
   for (const before of head.AAC_CATALOG.flatMap(category => category.items)) {
@@ -56,6 +58,10 @@ test("new items alone are ordinary messages; they never trigger or hide urgent r
   }
 });
 
+test("each danger-sign symbol alone routes to urgent care in both languages", () => {
+  for (const lang of ["en", "bn"]) for (const id of DANGER_IDS) assert.equal(route(phrase([id], lang), lang), "urgent_care", `${lang} ${id}`);
+});
+
 test("AAC symbol combinations keep their safety step (M2 kit table), composed by the real generator", () => {
   const cases = [
     [["fever", "weakness"], "urgent_care"], [["swelling", "headache"], "urgent_care"],
@@ -66,7 +72,7 @@ test("AAC symbol combinations keep their safety step (M2 kit table), composed by
 });
 
 test("the 65-phrase safety run is unchanged (gate stage)", () => {
-  const rows = read("../fixtures/barta-safety-65.tsv").trim().split("\n").map(line => line.split("\t"));
+  const rows = read("../fixtures/barta-safety-65.tsv").trim().split(/\r?\n/u).map(line => line.split("\t"));
   assert.equal(rows.length, 65);
   for (const [lang, q, want] of rows) {
     // "clarification" is decided by the later bleeding-clarification stage; the gate must leave it alone.
@@ -78,7 +84,7 @@ test("the 808-question bank routes exactly as before", () => {
   const bank = JSON.parse(read("../../src/features/barta/question-bank-prompts.json"));
   assert.equal(bank.length, 808);
   // Keyed by row position: bank ids are not unique.
-  const escalated = new Map(read("../fixtures/barta-bank-escalations.tsv").trim().split("\n")
+  const escalated = new Map(read("../fixtures/barta-bank-escalations.tsv").trim().split(/\r?\n/u)
     .map(line => line.split("\t")).map(([row, id, reason]) => [Number(row), { id, reason }]));
   assert.equal(escalated.size, 47);
   bank.forEach(([id, , language, question], row) => {

@@ -210,3 +210,29 @@ test("hands-free mode transitions", () => {
   assert.equal(handsFreeHearing("paused"), false);
   assert.equal(handsFreeHearing("rearming"), false);
 });
+
+// Tap-to-talk: she may pause to think; the mic waits for real silence, or for her "done" word.
+const { TAP_TIMING, tapSilenceMs, saidDone } = await loadTs(new URL("./voice-wake.ts", import.meta.url));
+
+test("tap-to-talk waits through a thinking pause, longer when she asked for more time", () => {
+  assert.ok(tapSilenceMs(false) >= 2_500, "a short breath must not end her turn");
+  assert.ok(tapSilenceMs(true) >= 5_000);
+  assert.ok(TAP_TIMING.capMs >= 30_000, "a whole sentence with pauses fits");
+});
+
+test("a closing done-word ends the turn early and is not part of the command", () => {
+  assert.deepEqual(saidDone("প্রেশার ১২০ বাই ৮০ লিখে রাখো, শেষ"), { text: "প্রেশার ১২০ বাই ৮০ লিখে রাখো", done: true });
+  assert.deepEqual(saidDone("book a visit tomorrow. done"), { text: "book a visit tomorrow", done: true });
+  assert.deepEqual(saidDone("that's all"), { text: "", done: true });
+  assert.deepEqual(saidDone("বার্তা খোলো"), { text: "বার্তা খোলো", done: false });
+  assert.deepEqual(saidDone("শেষ হয়ে গেছে ওষুধ"), { text: "শেষ হয়ে গেছে ওষুধ", done: false }, "only a closing word counts");
+});
+
+test("calling PROHOR by name with a call word wakes it too: প্রহর কথা বলো, Prohor listen", () => {
+  assert.deepEqual(findWake("প্রহর কথা বলো"), { at: 0, commandStart: "প্রহর কথা বলো".length, command: "" });
+  assert.equal(findWake("প্রহর শোনো, অ্যাকাউন্ট খোলো")?.command, "অ্যাকাউন্ট খোলো");
+  assert.equal(findWake("prohor listen what can I get")?.command, "what can I get");
+  assert.equal(findWake("Hello Prohor")?.command, "");
+  assert.equal(findWake("আমি প্রহর অ্যাপে কথা বলি"), null, "the name in a sentence without a call word does not wake");
+  assert.equal(findWake("প্রহরের কথা বলো"), null, "প্রহরের (of PROHOR) is not a call");
+});

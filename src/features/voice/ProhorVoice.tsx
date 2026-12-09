@@ -12,23 +12,26 @@ import { preferredVoice } from "@/features/adapt/lib/speech-engine";
 import { builtInSpeechIsBlocked, canRecordAudio, startRecordedDictation } from "@/features/adapt/lib/recorded-dictation";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
-import { parsePothIntent } from "@/features/poth/poth-intent";
-import { isQuestion, parseVoiceCommand, type ModuleId, type VoiceAction } from "./voice-commands";
+import { parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
-import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff } from "./voice-handoff";
-import { createWakeTurn, findWake, handsFreeStep, type Clock, type HandsFree, type WakeTurn } from "./voice-wake";
+import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
+import { answerTask, isNo, isYes, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
+import { loadTaskContext, runRequests } from "./voice-run";
+import { aboutModule, aboutQuestion, aboutSummary, pickModule } from "./voice-about";
+import type { ModuleId as CatalogModule } from "@/features/product/feature-catalog";
+import { fetchReadBack, speechChunks } from "./voice-speak";
+import { chime } from "./voice-chime";
+import { easeLevel, primeAudio, trackAudio } from "./voice-level";
+import { toVoiceAction, type VoiceToolCall } from "./voice-intent";
+import { createWakeTurn, findWake, handsFreeStep, saidDone, TAP_TIMING, tapSilenceMs, type Clock, type HandsFree, type WakeTurn } from "./voice-wake";
 import { installWakeLanguage, startWakeListener, wakeSupport, type WakeListener, type WakeSupport } from "./wake-listener";
 import "./prohor-voice.css";
 
 /** The quick-exit page must look like nothing, so the circle never renders there. */
 const hiddenPaths = ["/neutral"];
-/** Words spoken on these pages, or about the diary, never go to a model; hands-free does not listen here. */
-const privatePaths = /^\/app\/(?:wellbeing|shusthota)(?:\/|$)/u;
-const privateWords = /diary|ডায়েরি|journal/iu;
 const SETTINGS_KEY = "prohor-voice-settings-v1";
 const SERVER_CONSENT_KEY = "prohor-dictation-server-consent";
-const LISTEN_TIMEOUT_MS = 15_000;
 const COLLAPSE_AFTER_MS = 5_000;
 /** A hands-free result stays readable this long, across its own navigation, then the card folds away. */
 const HANDS_FREE_COLLAPSE_MS = 2_800;
@@ -49,7 +52,8 @@ const APPEND = /^(?:add|append|add (?:them|it)|যোগ করো|যোগ)$/i
 const REPLACE = /^(?:replace|replace it|বদলে দাও|বদলাও|নতুন)$/iu;
 const PAUSE_WAKE = /^(?:stop listening|pause|pause wake|pause listening|শোনা বন্ধ(?: করো)?|বিরতি)$/iu;
 
-type Settings = { speak: boolean; slow: boolean; ai: boolean; wake: boolean; longPause: boolean; wakeOffer: boolean };
+/** cloudWake: her explicit opt-in to online standby listening where on-device recognition is missing. */
+type Settings = { speak: boolean; slow: boolean; ai: boolean; wake: boolean; longPause: boolean; wakeOffer: boolean; cloudWake: boolean };
 type Recognition = {
   lang: string; interimResults: boolean; continuous: boolean; maxAlternatives: number;
   onstart: (() => void) | null; onend: (() => void) | null;
@@ -67,16 +71,29 @@ type Pending =
   | { type: "settings"; changes: AccessChange[]; chosen: string[]; say: Words }
   | { type: "help"; say: Words }
   | { type: "urgent"; say: Words }
-  | { type: "consent" };
+  | { type: "consent" }
+  /** Hey Prohor Phase 1 task: asking for a detail, or a read-back waiting for her yes. */
+  | { type: "task"; step: Extract<TaskStep, { kind: "ask" | "confirm" }>; say: Words; ctx: TaskCtx }
+  /** "What can I get here?": PROHOR's parts from the feature catalog; she picks one to hear more. */
+  | { type: "about"; say: Words; choices: Words[]; order: CatalogModule[] }
+  /** "Turn on Hey Prohor" by voice: what standby means was read to her; it starts only on her yes. */
+  | { type: "wake_consent"; say: Words; cloud: boolean };
+type TaskCtx = TaskContext & { accountId: string | null };
+const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta", "create_account"]);
+const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
 /** Cards that wait for her answer: in hands-free a short follow-up window listens for it. */
-const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings"].includes(p.type);
+/** A task step asking for her password: never shown, never read back. */
+const isSecret = (p: Pending | null) => p?.type === "task" && p.step.kind === "ask" && p.step.secret === true;
+/** A task step whose answer is said in English (an email or password), whatever the page language. */
+const listensInEnglish = (p: Pending | null) => p?.type === "task" && p.step.kind === "ask" && p.step.listen === "en";
+const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task", "about", "wake_consent"].includes(p.type);
 
 function readSettings(): Settings {
   try {
     const value = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null") as Partial<Settings> | null;
-    return { speak: value?.speak !== false, slow: value?.slow === true, ai: value?.ai === true, wake: value?.wake === true, longPause: value?.longPause === true, wakeOffer: value?.wakeOffer !== false };
+    return { speak: value?.speak !== false, slow: value?.slow === true, ai: value?.ai === true, wake: value?.wake === true, longPause: value?.longPause === true, wakeOffer: value?.wakeOffer !== false, cloudWake: value?.cloudWake === true };
   } catch {
-    return { speak: true, slow: false, ai: false, wake: false, longPause: false, wakeOffer: true };
+    return { speak: true, slow: false, ai: false, wake: false, longPause: false, wakeOffer: true, cloudWake: false };
   }
 }
 
@@ -131,7 +148,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const [placed, setPlaced] = useState(""); // the exact words just put in Barta, to check at a glance
   const [status, setStatus] = useState("");
   const [pending, setPendingState] = useState<Pending | null>(null);
-  const [settings, setSettings] = useState<Settings>({ speak: true, slow: false, ai: false, wake: false, longPause: false, wakeOffer: true });
+  const [settings, setSettings] = useState<Settings>({ speak: true, slow: false, ai: false, wake: false, longPause: false, wakeOffer: true, cloudWake: false });
   const [busy, setBusy] = useState(false);
   const panelId = useId();
   const inputId = useId();
@@ -179,11 +196,64 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     return () => window.clearTimeout(id);
   }, []);
 
+  // Voice-only use: after PROHOR asks her something out loud, the microphone reopens once it has finished speaking.
+  const spoken = useRef(0); // id of the last reply started
+  const speaking = useRef(0); // id of the reply still being said, 0 when quiet
+  const misses = useRef(0);
+  const [talking, setTalking] = useState(false); // the orb shows PROHOR speaking
+  const whenQuiet = useRef<(() => void) | null>(null);
+  const voiceTurn = useRef(false);
+  const listenRef = useRef<() => void>(() => {});
+
+  // The orb moves with PROHOR's voice while it replies and is still otherwise: no idle animation.
+  // Values go straight to CSS variables on the orb, so a frame never re-renders React.
+  const orbRef = useRef<HTMLSpanElement>(null);
+  const orbMotion = useRef({ turn: 0, level: 0, target: 0, frame: 0 });
+  const drawOrb = useCallback((level: number) => {
+    const orb = orbRef.current;
+    if (!orb) return;
+    const m = orbMotion.current;
+    m.turn = (m.turn + 0.3 + level * 4) % 360;
+    orb.style.setProperty("--level", level.toFixed(3));
+    orb.style.setProperty("--turn", `${m.turn.toFixed(1)}deg`);
+  }, []);
+  /** For a voice the page cannot measure (the device's own voice, or before sound analysis is allowed): a speech-like pulse. */
+  const pulseOrb = useCallback(() => {
+    const m = orbMotion.current;
+    if (m.frame || stillMotion()) return;
+    const tick = () => {
+      const base = 0.22 + 0.2 * Math.abs(Math.sin(performance.now() / 170));
+      m.level = easeLevel(m.level, Math.max(base, m.target));
+      m.target *= 0.9;
+      drawOrb(m.level);
+      m.frame = requestAnimationFrame(tick);
+    };
+    m.frame = requestAnimationFrame(tick);
+  }, [drawOrb]);
+  const stopOrb = useCallback(() => {
+    const m = orbMotion.current;
+    cancelAnimationFrame(m.frame);
+    m.frame = 0; m.level = 0; m.target = 0;
+    drawOrb(0);
+  }, [drawOrb]);
+
+  const quietNow = useCallback((n: number) => {
+    if (n !== speaking.current) return; // a newer reply is still speaking
+    speaking.current = 0;
+    setTalking(false);
+    stopOrb();
+    const next = whenQuiet.current; whenQuiet.current = null;
+    if (next) window.setTimeout(next, 300);
+  }, [stopOrb]);
   const stopSpeech = useCallback(() => {
+    whenQuiet.current = null;
+    speaking.current = 0;
+    setTalking(false);
+    stopOrb();
     if (typeof window === "undefined" || !window.speechSynthesis) return;
     releaseAudioSession(speechOwner.current);
     window.speechSynthesis.cancel();
-  }, []);
+  }, [stopOrb]);
 
   /** Close the tap-to-talk microphone: recogniser, recorder tracks, the timeout, any pending intent request. */
   const stopListening = useCallback(() => {
@@ -226,8 +296,44 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const quiet = document.documentElement.dataset.quiet === "true";
     if (quiet || !settings.speak || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
     const voice = preferredVoice(window.speechSynthesis.getVoices(), lang);
-    if (!voice) return; // no voice for this language: words on screen only, never Bangla read by an English voice
+    const n = ++spoken.current;
+    speaking.current = n; // until quietNow(n)
+    setTalking(true);
     // Never listen to her own reply: hands-free waits until the reply has finished (it re-arms after).
+    if (!voice) {
+      // No device voice for this language (never Bangla read by an English voice): the hosted voice reads it;
+      // if that fails, the words stay on screen.
+      // Long replies (a Barta answer) are read piece by piece, fetching the next piece while one plays.
+      const pieces = speechChunks(text);
+      const fetched: (Promise<Blob | null> | undefined)[] = [];
+      const piece = (i: number) => (fetched[i] ??= fetchReadBack(pieces[i], lang));
+      const id = speechOwner.current;
+      let stopped = false;
+      let playing: HTMLAudioElement | null = null;
+      const finish = () => { releaseAudioSession(id); quietNow(n); };
+      const play = async (i: number) => {
+        const blob = i < pieces.length ? await piece(i) : null;
+        // No voice, the end, stopped, or a newer reply replaced this one.
+        if (!blob || stopped || lastReply.current?.text !== text) { if (!stopped) finish(); return; }
+        if (i + 1 < pieces.length) void piece(i + 1);
+        if (i === 0) {
+          if (wake.current && turn.current?.phase === "ready") stopWake();
+          claimAudioSession({ id, stop: () => { stopped = true; playing?.pause(); finish(); } });
+        }
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        playing = audio;
+        audio.playbackRate = rate ?? (settings.slow ? 0.8 : 1);
+        // The orb follows this reply's real loudness; if the browser does not allow measuring it yet, it pulses.
+        const stopLevel = stillMotion() ? null : trackAudio(audio, drawOrb);
+        if (!stopLevel) pulseOrb();
+        const next = () => { stopLevel?.(); URL.revokeObjectURL(url); void play(i + 1); };
+        audio.onended = next; audio.onerror = next;
+        void audio.play().catch(next);
+      };
+      void play(0);
+      return;
+    }
     if (wake.current && turn.current?.phase === "ready") stopWake();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
@@ -236,13 +342,29 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const id = speechOwner.current;
     claimAudioSession({ id, stop: () => window.speechSynthesis.cancel() });
     claimTabs();
-    utterance.onend = () => releaseAudioSession(id);
-    utterance.onerror = () => releaseAudioSession(id);
+    utterance.onend = () => { releaseAudioSession(id); quietNow(n); };
+    utterance.onerror = () => { releaseAudioSession(id); quietNow(n); };
+    // The device voice cannot be measured: the orb pulses, with a lift on each spoken word.
+    utterance.onboundary = () => { orbMotion.current.target = 0.55 + Math.random() * 0.35; };
+    pulseOrb();
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
-  }, [claimTabs, settings, stopWake]);
+  }, [claimTabs, drawOrb, pulseOrb, quietNow, settings, stopWake]);
 
   const say = useCallback((words: Words) => speak(w(words), bn ? "bn" : "en"), [bn, speak, w]);
+  // A page asks the panel to read something she asked for by voice (Barta's answer and its source).
+  const speakRef = useRef(speak);
+  /** The hands-free switches, for a spoken yes (the functions are defined with the settings UI below). */
+  const wakeSwitch = useRef<{ local: () => Promise<void>; cloud: () => void }>({ local: async () => {}, cloud: () => {} });
+  useEffect(() => { speakRef.current = speak; }, [speak]);
+  useEffect(() => {
+    const onSay = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: unknown; lang?: unknown }>).detail;
+      if (typeof detail?.text === "string" && detail.text.trim()) speakRef.current(detail.text.trim(), detail.lang === "en" ? "en" : "bn");
+    };
+    window.addEventListener(VOICE_SAY_EVENT, onSay);
+    return () => window.removeEventListener(VOICE_SAY_EVENT, onSay);
+  }, []);
 
   const go = useCallback((href: string, focus: "heading" | "draft" | "emergency") => {
     const [path] = href.split("#");
@@ -270,8 +392,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     }, ms);
   }, []);
 
-  /** Hands-free may listen only with her opt-in, on-device recognition, this tab in front and a non-private page. */
-  const wakeAllowed = useCallback(() => settingsNow.current.wake && !userPaused.current && supportNow.current === "available"
+  /** Hands-free may listen only with her opt-in, on-device recognition (or her online opt-in), this tab in front and a non-private page. */
+  const wakeAllowed = useCallback(() => settingsNow.current.wake && !userPaused.current
+    && (supportNow.current === "available" || (supportNow.current === "remote_only" && settingsNow.current.cloudWake))
     && document.visibilityState === "visible" && !privatePaths.test(pathNow.current), []);
 
   // Declared before use through a ref so the listener callbacks always reach the newest version.
@@ -282,7 +405,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     window.clearTimeout(rearmTimer.current);
     if (!wakeAllowed()) return;
     // Wait for her reply, Barta playback, read-aloud or other dictation to finish before listening again.
-    if (window.speechSynthesis?.speaking || audioSessionBusy() || recognition.current || recorder.current) {
+    // speaking.current covers a hosted reply that is still being fetched, before its audio starts.
+    if (window.speechSynthesis?.speaking || speaking.current || audioSessionBusy() || recognition.current || recorder.current) {
       rearmTimer.current = window.setTimeout(() => armRef.current(followUp), 400);
       return;
     }
@@ -290,6 +414,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const listen = (t: WakeTurn) => {
       const listener = startWakeListener({
         lang: bn ? "bn-BD" : "en-US",
+        local: supportNow.current === "available",
         onStart: () => { if (turn.current === t) { hfStep("armed"); if (followUp) hfStep("wake"); } },
         onHeard: (all, settled) => { if (turn.current === t) t.heard(all, settled); },
         onSpeech: () => { if (turn.current !== t) return; t.activity(); if (t.phase === "listening") hfStep("speech"); },
@@ -319,10 +444,17 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           } else if (error === "audio-capture") {
             hfStep("pause");
             setStatus(w({ en: "No microphone found. Reconnect it, then press Resume.", bn: "মাইক পাওয়া যায়নি। আবার লাগিয়ে চালু করুন চাপুন।" }));
-          } else {
-            hfStep("unsupported");
+          } else if (supportNow.current === "available") {
+            // On-device listening failed after all: offer the online opt-in instead of a dead end.
+            hfStep("disable");
             setSupport("remote_only");
-            setStatus(w({ en: "On-device listening is not available here. Tap the orb to talk, or type.", bn: "এখানে ডিভাইসে শোনা যাচ্ছে না। অর্বে চাপুন বা লিখুন।" }));
+            const next = { ...settingsNow.current, wake: false, wakeOffer: true };
+            settingsNow.current = next; setSettings(next);
+            try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+            setStatus(w({ en: "On-device listening is not available here. You can turn on “Hey Prohor” online in the voice panel, or tap the orb to talk.", bn: "এখানে ডিভাইসে শোনা যাচ্ছে না। ভয়েস প্যানেলে অনলাইনে “হেই প্রহর” চালু করতে পারেন, বা অর্বে চাপুন।" }));
+          } else {
+            hfStep("pause"); // shows Resume
+            setStatus(w({ en: "Online listening stopped. Check the connection, then press Resume, or tap the orb to talk.", bn: "অনলাইনে শোনা বন্ধ হয়েছে। সংযোগ দেখে চালু করুন চাপুন, বা অর্বে চাপুন।" }));
           }
         },
         onPreempted: () => {
@@ -353,6 +485,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         setHeard(""); setCaption(""); setFromSpeech(true); setReply(""); setPlaced("");
         if (!followUp) setPending(null);
         hfStep("wake");
+        chime("wake");
         setStatus(w({ en: "Listening…", bn: "শুনছি…" }));
       },
       onCommand: (command) => { if (turn.current === t) { setCaption(command); hfStep("speech"); } },
@@ -363,17 +496,21 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         const listener = wake.current; wake.current = null; listener?.abort();
         setCaption("");
         if (result.kind === "wake_only") {
-          // Nothing to run: no blank query, no draft, no message. Say so briefly and listen again.
+          // She only called PROHOR: answer like a person would ("yes?") and listen for her request, once,
+          // without the wake words. Nothing runs from silence.
           if (!followUp) {
-            const here = { en: "I'm here. Say “Hey Prohor” when you're ready.", bn: "আমি আছি। প্রস্তুত হলে “হেই প্রহর” বলুন।" };
-            setReply(w(here)); setStatus(w(here));
-            collapseSoon(HANDS_FREE_COLLAPSE_MS);
+            const ask = { en: "Yes? Tell me what you need, for example “what can I get here” or “create account”.", bn: "জি, বলুন। যেমন: “প্রহরে কী আছে” বা “অ্যাকাউন্ট খোলো”।" };
+            setReply(w(ask));
+            say(ask);
+            hfStep("settle");
+            armRef.current(true); // waits until the prompt has been said
+            return;
           }
           hfStep("settle");
           armRef.current();
           return;
         }
-        setHeard(result.text); // exactly what the recogniser returned
+        setHeard(isSecret(pendingNow.current) ? "" : result.text); // exactly what the recogniser returned; a password is never shown
         setFromSpeech(true);
         if (result.partial) {
           // Cut at the 15 s cap: she checks the words before anything runs.
@@ -391,12 +528,24 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     turnIsFollowUp.current = followUp;
     if (!followUp) hfStep("settle");
     listen(t);
-  }, [bn, cancelPreview, claimTabs, collapseSoon, setPending, stopListening, stopSpeech, stopWake, w, wakeAllowed]);
+  }, [bn, cancelPreview, claimTabs, say, setPending, stopListening, stopSpeech, stopWake, w, wakeAllowed]);
   useEffect(() => { armRef.current = armWake; }, [armWake]);
 
   /** After any turn: hands-free listens again, for her answer if a card is waiting. */
   const afterTurn = useCallback(() => {
+    const spoke = voiceTurn.current || spokenTurn.current;
     spokenTurn.current = false;
+    voiceTurn.current = false;
+    // She spoke and PROHOR asked something back: listen for the answer once the question has been said.
+    // An email or password is heard by the tap microphone in English, even when hands-free is on.
+    const english = listensInEnglish(pendingNow.current);
+    // "I didn't understand" twice in a row: stop reopening, so background noise cannot keep the mic open.
+    misses.current = pendingNow.current?.type === "clarify" ? misses.current + 1 : 0;
+    if (spoke && asksForAnswer(pendingNow.current) && misses.current <= 1 && (!settingsNow.current.wake || english)) {
+      const listen = () => { if (asksForAnswer(pendingNow.current)) listenRef.current(); };
+      if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
+      if (english) return;
+    }
     if (!settingsNow.current.wake) return;
     hfStep("settle");
     armRef.current(asksForAnswer(pendingNow.current));
@@ -550,6 +699,118 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     }
   }, [bn, cancelPreview, collapseSoon, go, pathname, router, say, setPending, speak, stopAll, w]);
 
+  const showTaskStep = useCallback(async (step: TaskStep, ctx: TaskCtx) => {
+    switch (step.kind) {
+      case "ask":
+      case "confirm":
+        setPending({ type: "task", step, say: step.say, ctx });
+        say(step.say);
+        return;
+      case "say":
+      case "cancelled":
+        setPending(null); say(step.say); setReply(w(step.say));
+        return;
+      case "form":
+        setPending(null); say(step.say); go(step.href, "heading");
+        return;
+      case "run": {
+        if (step.requests[0]?.url === "/api/ai/chat") {
+          // Barta answers in its own conversation, with its sources; an existing draft there is never overwritten.
+          const question = String((step.requests[0].body as { question?: unknown }).question ?? "");
+          const href = pathname.startsWith("/app") ? "/app/ask" : "/ask";
+          if (href === pathname && bartaComposer()?.value.trim()) { execute(planVoiceAction({ type: "write", text: question, module: "barta" }, { pathname })); return; }
+          setPending(null);
+          setVoiceHandoff({ type: "draft", module: "barta", text: question, mode: "replace", send: true }, href);
+          say(step.say); go(href, "draft");
+          return;
+        }
+        setPending(null); setBusy(true);
+        const result = await runRequests(step.requests, fetch, ctx.accountId);
+        setBusy(false);
+        if (step.requests[0]?.url === "/auth/sign-up") {
+          // Only the server's answer counts: a new account is announced only when it says so.
+          const target = (result.data as { redirectTo?: unknown } | undefined)?.redirectTo;
+          const to = typeof target === "string" && target.startsWith("/") && !target.startsWith("//") ? target : null; // same site only
+          const words = result.outcome === "done" && to ? { en: "Your account is ready. Opening PROHOR.", bn: "আপনার অ্যাকাউন্ট তৈরি হয়েছে। প্রহর খুলছি।" }
+            : result.code === "account-already-exists" ? { en: "This email already has an account. Say “sign in” or open sign-in.", bn: "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। সাইন ইন করুন।" }
+              : result.code === "invalid-input" ? { en: "The email or password was not accepted. Say “create account” to try again.", bn: "ইমেইল বা পাসওয়ার্ড গ্রহণ হয়নি। আবার চেষ্টা করতে বলুন “অ্যাকাউন্ট খোলো”।" }
+                : result.code === "profile-pending" ? { en: "Your account was made, but setup did not finish. Open sign-up to finish it.", bn: "অ্যাকাউন্ট তৈরি হয়েছে, কিন্তু সেটআপ শেষ হয়নি। শেষ করতে সাইন-আপ পাতা খুলুন।" }
+                  : { en: "The account was not created. Please try again, or use the sign-up page.", bn: "অ্যাকাউন্ট তৈরি হয়নি। আবার চেষ্টা করুন, বা সাইন-আপ পাতা ব্যবহার করুন।" };
+          say(words); setReply(w(words));
+          if (result.outcome === "done" && to) window.setTimeout(() => window.location.assign(to), 2500);
+          return;
+        }
+        // A request reached the list; acceptance is the provider's, and is never claimed here.
+        const words = result.outcome === "done" && step.requests[0]?.url === "/api/care-requests"
+          ? { en: `${result.say.en} Status: ${statusWords("delivered").en}.`, bn: `${result.say.bn} অবস্থা: ${statusWords("delivered").bn}।` } : result.say;
+        // A failure keeps the same read-back, so "yes" again retries with the same retry keys (no duplicate if it had saved).
+        if (result.outcome === "failed" && step.retry?.requests) {
+          const again = { en: `${words.en} Say yes to try again, or no.`, bn: `${words.bn} আবার চেষ্টা করতে হ্যাঁ বলুন, নইলে না।` };
+          setPending({ type: "task", step: { kind: "confirm", state: step.retry, say: again, requests: step.retry.requests }, say: again, ctx });
+          say(again);
+          return;
+        }
+        say(words); setReply(w(words));
+        if (result.outcome === "done") router.refresh();
+        if (result.outcome === "signin") go(`/sign-in?next=${encodeURIComponent(pathname)}`, "heading");
+        return;
+      }
+    }
+  }, [execute, go, pathname, router, say, setPending, w]);
+
+  const beginTask = useCallback(async (action: VoiceAction) => {
+    setBusy(true);
+    const ctx = action.type === "ask_barta" ? NO_CONTEXT : await loadTaskContext(fetch, Date.now());
+    setBusy(false);
+    await showTaskStep(startTask(action, ctx, bn ? "bn" : "en", Date.now(), () => crypto.randomUUID()), ctx);
+  }, [bn, showTaskStep]);
+
+  const continueTask = useCallback(async (waiting: Extract<Pending, { type: "task" }>, reply: string) => {
+    await showTaskStep(answerTask(waiting.step.state, reply, waiting.ctx, bn ? "bn" : "en", Date.now(), () => crypto.randomUUID()), waiting.ctx);
+  }, [bn, showTaskStep]);
+
+  /** "Turn on Hey Prohor": read what standby means (on-device, or online to Google) and wait for her yes. */
+  const offerHandsFree = useCallback(async () => {
+    if (settingsNow.current.wake) {
+      const on = { en: "“Hey Prohor” is already on. Say it any time while PROHOR is open.", bn: "“হেই প্রহর” আগেই চালু। প্রহর খোলা থাকলে যেকোনো সময় বলুন।" };
+      say(on); setReply(w(on)); return;
+    }
+    const value = supportNow.current ?? await wakeSupport(bn ? "bn-BD" : "en-US");
+    setSupport(value);
+    if (value === "insecure" || value === "unsupported") { const words = supportWords(value); say(words); setReply(w(words)); return; }
+    const notice = value === "available" ? ON_DEVICE_WAKE_NOTICE : CLOUD_WAKE_NOTICE;
+    const ask = { en: `${notice.en} Turn it on? Say yes or no.`, bn: `${notice.bn} চালু করব? হ্যাঁ বা না বলুন।` };
+    setPending({ type: "wake_consent", say: ask, cloud: value !== "available" && value !== "downloadable" });
+    say(ask);
+  }, [bn, say, setPending, w]);
+
+  /** Answers about PROHOR itself come from the feature catalog and her own data, never from a model. */
+  const explain = useCallback(async (module: CatalogModule | null) => {
+    setBusy(true);
+    const ctx = await loadTaskContext(fetch, Date.now());
+    setBusy(false);
+    if (module) {
+      const words = aboutModule(module, ctx.signedIn);
+      setPending(null); say(words); setReply(w(words));
+      return;
+    }
+    const mine = ctx.role === "mother" ? { pregnancies: ctx.pregnancies.length, activeRequests: ctx.requests.filter((r) => r.active).length } : undefined;
+    const summary = aboutSummary({ signedIn: ctx.signedIn, mine });
+    setPending({ type: "about", say: summary.say, choices: summary.choices, order: summary.order });
+    say(summary.say);
+  }, [say, setPending, w]);
+
+  /** "Call the first one": point her at that result's real call link; only her own tap dials. */
+  const callPlace = useCallback((index: number | null) => {
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('main a[href^="tel:"]')].filter((link) => !/tel:(?:999|911|112)$/u.test(link.getAttribute("href") ?? ""));
+    const link = links[(index ?? 1) - 1];
+    const words = link
+      ? { en: "Press the highlighted call button to call.", bn: "কল করতে চিহ্নিত বোতামটি চাপুন।" }
+      : { en: "Search for a place in Poth first, then say which one to call.", bn: "আগে পথে জায়গা খুঁজুন, তারপর বলুন কোনটায় ফোন করবেন।" };
+    if (link) { link.scrollIntoView({ block: "center" }); link.focus(); }
+    setPending(null); say(words); setReply(w(words));
+  }, [say, setPending, w]);
+
   const handle = useCallback(async (raw: string, id: number, followUp = false) => {
     const text = raw.trim().slice(0, 300);
     if (!text) { dispatch({ e: "done", id }); afterTurn(); return; }
@@ -557,6 +818,18 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // A spoken answer to a waiting card; anything else is a fresh request that replaces it.
     const waiting = pendingNow.current;
     const answer = (findWake(text)?.command ?? text).replace(/[।?!.,]+$/u, "").trim();
+    // While a task card waits, what she says or types is its answer (a detail, yes, or no), except:
+    // danger words always open help, and a clear new request replaces a waiting read-back.
+    // A password is never interpreted.
+    if (waiting?.type === "task") {
+      const fresh = isSecret(waiting) ? null : parseVoiceCommand(answer);
+      const danger = !isSecret(waiting) && (fresh?.type === "urgent" || isUrgent(answer));
+      // A name, an email or a day is not a command; a clear new request or a question about PROHOR is.
+      const replaces = fresh !== null && !isYes(answer) && !isNo(answer)
+        && ((fresh.type !== "unknown" && fresh.type !== "help") || aboutQuestion(answer) !== null);
+      if (!danger && !replaces) { await continueTask(waiting, isSecret(waiting) ? raw : answer); dispatch({ e: "done", id }); afterTurn(); return; }
+      setPending(null); // nothing was saved or sent; the new request or help runs below
+    }
     if (followUp && waiting && answers.current) {
       const a = answers.current;
       const reply = (waiting.type === "confirm" || waiting.type === "suggest" || waiting.type === "settings") ? (YES.test(answer) ? a.confirm : NO.test(answer) ? a.cancel : null)
@@ -570,10 +843,26 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // Layer 0: Barta's reviewed danger rules run before anything else and open Shonket's help.
     const safety = getBartaSafetyResponse(text, /[ঀ-৿]/u.test(text) ? "bn" : "en");
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
-    // A question goes to Barta's reviewed, source-linked answers as a draft she sends herself.
-    if (action.type === "unknown" && isQuestion(answer)) action = { type: "write", text: answer, module: "barta" };
-    // "গাজীপুরে মাতৃ সেবা কেন্দ্র": a place or a care type becomes Poth filters she can remove.
-    if (action.type === "unknown") { const poth = parsePothIntent(answer).filters; if (poth.district || poth.kind) action = { type: "search_poth", text: answer }; }
+    // "What can I get here?" and her pick from that list: answered from the catalog, not by Barta.
+    if (action.type !== "urgent" && waiting?.type === "wake_consent") {
+      setPending(null);
+      if (isYes(answer)) {
+        if (waiting.cloud) wakeSwitch.current.cloud(); else await wakeSwitch.current.local();
+        const on = { en: "“Hey Prohor” is on. From now on, just call me while PROHOR is open.", bn: "“হেই প্রহর” চালু হয়েছে। এখন থেকে প্রহর খোলা থাকলে শুধু ডাকুন।" };
+        say(on); setReply(w(on));
+      }
+      else { const off = { en: "OK, “Hey Prohor” stays off.", bn: "ঠিক আছে, “হেই প্রহর” বন্ধ থাকছে।" }; say(off); setReply(w(off)); }
+      dispatch({ e: "done", id }); afterTurn(); return;
+    }
+    if (action.type === "hands_free") { await offerHandsFree(); dispatch({ e: "done", id }); afterTurn(); return; }
+    if (action.type !== "urgent") {
+      const picked = waiting?.type === "about" ? pickModule(answer, waiting.order) : null;
+      const about = picked ? { module: picked } : aboutQuestion(answer);
+      if (about) { await explain(about.module); dispatch({ e: "done", id }); afterTurn(); return; }
+    }
+    // Unclear so far: a place or care need with "where" opens Poth's removable filters ("ঢাকায় মাতৃসেবা কেন্দ্র কোথায়");
+    // any other question goes to Barta, which answers from reviewed sources (routeSpoken, tested in voice-meaning).
+    if (action.type === "unknown") action = routeSpoken(answer, pathname);
     // "Make the text bigger and reduce motion": several settings at once, previewed, she chooses.
     if (action.type === "text_size" || action.type === "quiet_mode" || action.type === "unknown") {
       const changes = proposeAccessPatch(answer, readLocalPreferences());
@@ -605,6 +894,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         else if (call?.name === "search_poth") action = { type: "search_poth", text: String(call.args.text ?? "") };
         else if (call?.name === "show_help") action = { type: "help" };
         else if (call?.name === "read_aloud") action = { type: "read_aloud" };
+        else if (call) action = toVoiceAction(call as VoiceToolCall) ?? action;
         fromModel = data?.source === "model" && action.type !== "unknown";
       } catch {
         if (session.current !== id) { afterTurn(); return; } // aborted by Stop or a route change
@@ -615,13 +905,20 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     }
     if (session.current !== id) { afterTurn(); return; }
     dispatch({ e: "act", id });
+    if (TASK_ACTIONS.has(action.type) || action.type === "call_place") {
+      if (action.type === "call_place") callPlace(action.index); else await beginTask(action);
+      dispatch({ e: "done", id });
+      if (spokenTurn.current) hfStep("respond");
+      afterTurn();
+      return;
+    }
     const plan = planVoiceAction(action, { pathname });
     // A model guess never writes a draft directly: she confirms it first.
     execute(fromModel && plan.kind === "handoff" ? { kind: "confirm", step: plan.step, say: plan.say } : plan, fromModel);
     dispatch({ e: "done", id });
     if (spokenTurn.current) hfStep("respond");
     afterTurn();
-  }, [afterTurn, execute, pathname, pauseWake, say, setPending, settings.ai]);
+  }, [afterTurn, beginTask, callPlace, continueTask, execute, explain, offerHandsFree, pathname, pauseWake, say, setPending, settings.ai, w]);
 
   useEffect(() => {
     onTurnResultRef.current = (text, id, followUp) => { spokenTurn.current = true; dispatch({ e: "typed", id, text }); void handle(text, id, followUp); };
@@ -653,17 +950,22 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     timer.current = window.setTimeout(() => {
       if (session.current !== id) return;
       stopListening();
-      fail({ en: "Stopped listening after 15 seconds. Try again, or type.", bn: "১৫ সেকেন্ড পর শোনা বন্ধ হয়েছে। আবার চেষ্টা করুন বা লিখুন।" });
-    }, LISTEN_TIMEOUT_MS);
+      fail({ en: "Stopped listening after 30 seconds. Try again, or type.", bn: "৩০ সেকেন্ড পর শোনা বন্ধ হয়েছে। আবার চেষ্টা করুন বা লিখুন।" });
+    }, TAP_TIMING.capMs);
     const Recognizer = builtInSpeechIsBlocked() ? null : recognitionClass();
     if (Recognizer) {
       const rec = new Recognizer();
       recognition.current = rec;
-      rec.lang = lang === "bn" ? "bn-BD" : "en-US";
+      rec.lang = lang === "bn" && !listensInEnglish(pendingNow.current) ? "bn-BD" : "en-US";
       rec.interimResults = true;
-      rec.continuous = false;
+      rec.continuous = true; // a thinking pause must not end her turn; our own silence timer does
       rec.maxAlternatives = 1;
       let finalText = "";
+      let quiet = 0;
+      const waitForSilence = () => {
+        window.clearTimeout(quiet);
+        quiet = window.setTimeout(() => { if (session.current === id) { try { rec.stop(); } catch { /* ended */ } } }, tapSilenceMs(settingsNow.current.longPause));
+      };
       rec.onstart = () => { if (session.current === id) { dispatch({ e: "granted", id }); setStatus(w({ en: "Listening", bn: "শুনছি" })); } };
       rec.onresult = (event) => {
         if (session.current !== id) return;
@@ -675,6 +977,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           else interim += result[0].transcript;
         }
         setCaption(`${finalText}${interim}`); // provisional, replaced in place; nothing runs from it
+        if (saidDone(`${finalText}${interim}`).done) { window.clearTimeout(quiet); try { rec.stop(); } catch { /* ended */ } } else waitForSilence();
       };
       rec.onerror = (event) => fail(event.error === "not-allowed" || event.error === "service-not-allowed"
         ? { en: "Microphone permission is off for this site. Turn it on in the browser's site settings, or type.", bn: "এই সাইটে মাইকের অনুমতি বন্ধ। ব্রাউজারের সাইট সেটিংসে চালু করুন, বা লিখে দিন।" }
@@ -682,16 +985,19 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           : event.error === "network" ? { en: "Speech recognition needs a connection on this browser. Type instead.", bn: "এই ব্রাউজারে কথা চেনার জন্য ইন্টারনেট লাগে। লিখে দিন।" }
             : { en: "I could not hear that. Try again or type.", bn: "শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" });
       rec.onend = () => {
+        window.clearTimeout(quiet);
         if (session.current !== id) return;
         window.clearTimeout(timer.current);
         recognition.current = null;
         setCaption("");
-        const words = finalText.trim();
+        const words = saidDone(finalText.trim()).text;
         if (!words) { fail({ en: "I did not hear anything. Try again or type.", bn: "কিছু শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" }); return; }
         dispatch({ e: "end_speech", id });
-        dispatch({ e: "transcript", id, text: words });
-        setHeard(words); // exactly what the recogniser returned
+        const hidden = isSecret(pendingNow.current);
+        dispatch({ e: "transcript", id, text: hidden ? "•••" : words });
+        setHeard(hidden ? "" : words); // exactly what the recogniser returned; a password is never shown
         setFromSpeech(true);
+        voiceTurn.current = true;
         void handle(words, id);
       };
       try { rec.start(); } catch { fail({ en: "The microphone could not start. You can type instead.", bn: "মাইক চালু হয়নি। চাইলে লিখে দিন।" }); }
@@ -713,7 +1019,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     let collected = "";
     try {
       recorder.current = await startRecordedDictation({
-        language: lang,
+        language: listensInEnglish(pendingNow.current) ? "en" : lang,
         onText: (piece: string) => { if (session.current === id) collected = `${collected} ${piece}`.trim(); },
         onError: (message: string) => { if (session.current === id) { dispatch({ e: "error", id }); setStatus(message); } },
         onTranscribing: () => { if (session.current === id) { dispatch({ e: "end_speech", id }); setStatus(w({ en: "Writing down what you said…", bn: "আপনার কথা লিখছি…" })); } },
@@ -722,9 +1028,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           window.clearTimeout(timer.current);
           recorder.current = null;
           if (!collected) { fail({ en: "I did not hear anything. Try again or type.", bn: "কিছু শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" }); return; }
-          dispatch({ e: "transcript", id, text: collected });
-          setHeard(collected);
+          const hidden = isSecret(pendingNow.current);
+          dispatch({ e: "transcript", id, text: hidden ? "•••" : collected });
+          setHeard(hidden ? "" : collected);
           setFromSpeech(true);
+          voiceTurn.current = true;
           void handle(collected, id);
         },
       });
@@ -734,6 +1042,36 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       fail({ en: "The microphone could not start. You can type instead.", bn: "মাইক চালু হয়নি। চাইলে লিখে দিন।" });
     }
   }, [afterTurn, bn, cancelPreview, claimTabs, handle, setPending, stopListening, stopSpeech, stopWake, w]);
+
+  useEffect(() => { listenRef.current = () => void startListening(); }, [startListening]);
+
+  // The start link: greet her out loud, then open the microphone once the greeting has been said.
+  const greetRef = useRef(() => {});
+  useEffect(() => {
+    greetRef.current = () => {
+      primeAudio(); // her Enter press is what lets the page measure sound for the orb
+      stopWake(); // the greeting owns this turn: standby must not catch room sound and cut it off
+      chime("wake"); // heard at once, while the greeting audio arrives
+      setOpen(true);
+      const hello = greetingWords(settingsNow.current.wake);
+      setReply(w(hello));
+      say(hello);
+      const listen = () => listenRef.current();
+      if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
+    };
+  }, [say, stopWake, w]);
+  useEffect(() => {
+    const onStart = () => greetRef.current();
+    // Focus on the start link: fetch the greeting now, so it plays as soon as she presses Enter.
+    const onWarm = () => {
+      const lang = bn ? "bn" : "en";
+      if (preferredVoice(window.speechSynthesis?.getVoices() ?? [], lang)) return; // the device voice needs no download
+      for (const piece of speechChunks(greetingWords(settingsNow.current.wake)[lang])) void fetchReadBack(piece, lang);
+    };
+    window.addEventListener(VOICE_START_EVENT, onStart);
+    window.addEventListener(VOICE_WARM_EVENT, onWarm);
+    return () => { window.removeEventListener(VOICE_START_EVENT, onStart); window.removeEventListener(VOICE_WARM_EVENT, onWarm); };
+  }, [bn]);
 
   /** Stop keeps the words already heard; Close throws them away. */
   const finishListening = useCallback(() => {
@@ -752,8 +1090,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     cancelPreview();
     const id = ++session.current;
     spokenTurn.current = false;
-    dispatch({ e: "typed", id, text });
-    void handle(text, id);
+    const hidden = isSecret(pendingNow.current);
+    // An answer to a question card leaves the box as soon as it is used (a typed password most of all).
+    if (pendingNow.current?.type === "task" || pendingNow.current?.type === "about") setHeard("");
+    dispatch({ e: "typed", id, text: hidden ? "•••" : text });
+    void handle(hidden ? heard : text, id);
   };
 
   const resolveDraft = (mode: "append" | "replace") => {
@@ -857,11 +1198,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   useEffect(() => {
     if (!settings.wake) { stopWake(); hfStep("disable"); return; }
     if (support === null) return;
-    if (support !== "available") { stopWake(); hfStep("unsupported"); return; }
+    if (support !== "available" && !(support === "remote_only" && settings.cloudWake)) { stopWake(); hfStep("unsupported"); return; }
     if (userPaused.current) return;
     hfStep("enable");
     armRef.current();
-  }, [settings.wake, support, stopWake]);
+  }, [settings.wake, settings.cloudWake, support, stopWake]);
 
   // A changed language means a different on-device recogniser.
   useEffect(() => {
@@ -957,13 +1298,22 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       setStatus(w({ en: "Downloading on-device speech…", bn: "ডিভাইসে কথা চেনার প্যাক নামানো হচ্ছে…" }));
       if (await installWakeLanguage(lang)) value = await wakeSupport(lang);
     }
+    // The pack could not be installed: on-device is out, so offer the online opt-in instead of a dead end.
+    if (value === "downloadable") value = "remote_only";
     setSupport(value);
-    if (value !== "available") { setStatus(w(supportWords(value))); return; }
+    if (value !== "available") { setStatus(w(value === "remote_only" ? CLOUD_WAKE_NOTICE : supportWords(value))); return; }
     userPaused.current = false;
     setSetting({ wake: true, wakeOffer: false });
     setStatus(w({ en: "Hands-free is on. Allow the microphone if the browser asks.", bn: "হাত ছাড়া শোনা চালু। ব্রাউজার জিজ্ঞেস করলে মাইকের অনুমতি দিন।" }));
   };
-  const turnOffWake = () => { userPaused.current = false; stopWake(); setSetting({ wake: false }); hfStep("disable"); };
+  /** Online standby: only from her tap on the card that says the room's sound goes to Google while PROHOR is open. */
+  const enableCloudWake = () => {
+    userPaused.current = false;
+    setSetting({ wake: true, cloudWake: true, wakeOffer: false });
+    setStatus(w({ en: "Hands-free is on, using Google's online speech. Allow the microphone if the browser asks.", bn: "হাত ছাড়া শোনা চালু, গুগলের অনলাইন কথা চেনা দিয়ে। ব্রাউজার জিজ্ঞেস করলে মাইকের অনুমতি দিন।" }));
+  };
+  useEffect(() => { wakeSwitch.current = { local: enableWake, cloud: enableCloudWake }; });
+  const turnOffWake = () => { userPaused.current = false; stopWake(); setSetting({ wake: false, cloudWake: false }); hfStep("disable"); };
 
   const label = w({ en: "Talk to PROHOR", bn: "প্রহরের সাথে কথা বলুন" });
   const hfWords: Partial<Record<HandsFree, Words>> = {
@@ -989,7 +1339,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
                 : { icon: <Keyboard size={15} aria-hidden="true" />, text: w({ en: "Ready: speak or type", bn: "প্রস্তুত: বলুন বা লিখুন" }), key: "idle" };
   const pendingDraft = pending?.type === "draft_conflict" ? pending.text
     : pending?.type === "confirm" && (pending.step.type === "write" || pending.step.type === "search_poth") ? pending.step.text : null;
-  const orbState = listening || handsFreeTurn ? "listening" : busy || hf === "executing" ? "working" : hf === "responding" ? "settled"
+  const orbState = listening || handsFreeTurn ? "listening" : talking ? "speaking" : busy || hf === "executing" ? "working" : hf === "responding" ? "settled"
     : hf === "ready" ? "ready" : settings.wake && (hf === "paused" || hf === "permission" || hf === "unavailable") ? "paused" : "idle";
   const showOffer = !settings.wake && settings.wakeOffer && support !== null && support !== "unsupported";
 
@@ -1008,7 +1358,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           {handsFreeTurn && (
             <div className="prohor-voice-caption heard">
               <p className="prohor-voice-card-label">{w({ en: "What I heard", bn: "আমি যা শুনেছি" })}</p>
-              <p className="prohor-voice-caption-text">{caption || "…"}</p>
+              <p className="prohor-voice-caption-text">{isSecret(pending) && caption ? "••••••" : caption || "…"}</p>
               <div className="prohor-voice-row">
                 <button type="button" className="prohor-voice-btn" onClick={cancelTurn}><X size={16} aria-hidden="true" />{w({ en: "Cancel", bn: "বাতিল" })}</button>
               </div>
@@ -1017,7 +1367,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
           {listening && !handsFreeTurn && (
             <div className="prohor-voice-caption">
               <p className="prohor-voice-card-label">{w({ en: "Hearing (not final)", bn: "শুনছি (চূড়ান্ত নয়)" })}</p>
-              <p className="prohor-voice-caption-text">{caption || "…"}</p>
+              <p className="prohor-voice-caption-text">{isSecret(pending) && caption ? "••••••" : caption || "…"}</p>
             </div>
           )}
 
@@ -1027,11 +1377,12 @@ function VoiceCircle({ pathname }: { pathname: string }) {
               ref={input}
               id={inputId}
               value={heard}
-              onChange={(event) => { setHeard(event.currentTarget.value); cancelPreview(); setPending(null); }}
+              type={isSecret(pending) ? "password" : "text"}
+              onChange={(event) => { setHeard(event.currentTarget.value); if (pendingNow.current?.type === "task" || pendingNow.current?.type === "about") return; /* typing answers these cards */ cancelPreview(); setPending(null); }}
               maxLength={300}
-              autoComplete="off"
+              autoComplete={isSecret(pending) ? "new-password" : "off"}
               spellCheck={false}
-              placeholder={w({ en: "e.g. Open Barta", bn: "যেমন: বার্তা খোলো" })}
+              placeholder={isSecret(pending) ? w({ en: "Password (hidden)", bn: "পাসওয়ার্ড (লুকানো)" }) : w({ en: "e.g. Open Barta", bn: "যেমন: বার্তা খোলো" })}
             />
             <div className="prohor-voice-row">
               <button type="submit" className="prohor-voice-btn primary" disabled={!heard.trim() || busy}>{fromSpeech ? w({ en: "Use these words", bn: "এই কথাগুলো চালান" }) : w({ en: "Run", bn: "চালান" })}</button>
@@ -1089,6 +1440,30 @@ function VoiceCircle({ pathname }: { pathname: string }) {
                   <button type="button" className="prohor-voice-btn" onClick={cancel}>{w({ en: "Cancel", bn: "বাতিল" })}</button>
                 </div>
               )}
+              {pending.type === "task" && pending.step.kind === "confirm" && (
+                <div className="prohor-voice-row">
+                  {/* Focus lands on Yes so a keyboard or screen-reader user hears the read-back and answers here. */}
+                  <button type="button" className="prohor-voice-btn primary" autoFocus onClick={() => void continueTask(pending, "yes")}>{w({ en: "Yes", bn: "হ্যাঁ" })}</button>
+                  <button type="button" className="prohor-voice-btn" onClick={() => void continueTask(pending, "no")}>{w({ en: "No", bn: "না" })}</button>
+                  <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); go(taskFormHref(pending.step.state.action), "heading"); }}>{w({ en: "Edit", bn: "ঠিক করুন" })}</button>
+                </div>
+              )}
+              {pending.type === "wake_consent" && (
+                <div className="prohor-voice-row">
+                  <button type="button" className="prohor-voice-btn primary" autoFocus onClick={() => { setPending(null); if (pending.cloud) enableCloudWake(); else void enableWake(); }}>{w({ en: "Yes, turn on “Hey Prohor”", bn: "হ্যাঁ, “হেই প্রহর” চালু করুন" })}</button>
+                  <button type="button" className="prohor-voice-btn" onClick={() => setPending(null)}>{w({ en: "No", bn: "না" })}</button>
+                </div>
+              )}
+              {pending.type === "about" && (
+                <div className="prohor-voice-row">
+                  {pending.choices.map((choice, index) => <button key={choice.en} type="button" className="prohor-voice-btn" onClick={() => void explain(pending.order[index])}>{w(choice)}</button>)}
+                </div>
+              )}
+              {pending.type === "task" && pending.step.kind === "ask" && pending.step.choices.length > 0 && (
+                <div className="prohor-voice-row">
+                  {pending.step.choices.map((choice, index) => <button key={choice.en} type="button" className="prohor-voice-btn" onClick={() => void continueTask(pending, String(index + 1))}>{w(choice)}</button>)}
+                </div>
+              )}
               {pending.type === "draft_conflict" && (
                 <div className="prohor-voice-row">
                   <button type="button" className="prohor-voice-btn primary" onClick={() => resolveDraft("append")}>{w({ en: "Add to my draft", bn: "খসড়ায় যোগ করুন" })}</button>
@@ -1136,6 +1511,13 @@ function VoiceCircle({ pathname }: { pathname: string }) {
                   <button type="button" className="prohor-voice-btn primary" onClick={() => void enableWake()}>{support === "downloadable" ? w({ en: "Download speech pack and enable “Hey Prohor”", bn: "প্যাক নামিয়ে “হেই প্রহর” চালু করুন" }) : w({ en: "Enable “Hey Prohor”", bn: "“হেই প্রহর” চালু করুন" })}</button>
                   <button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "Not now", bn: "এখন না" })}</button>
                 </div>
+              </> : support === "remote_only" ? <>
+                <p>{w(CLOUD_WAKE_NOTICE)}</p>
+                <p className="prohor-voice-meta">{w({ en: "It stops when you leave the page, switch tabs, lock the phone, or press Pause. You can turn it off any time in Voice settings.", bn: "পাতা ছাড়লে, ট্যাব বদলালে, ফোন লক করলে বা বিরতি চাপলে থেমে যায়। ভয়েস সেটিংসে যেকোনো সময় বন্ধ করতে পারেন।" })}</p>
+                <div className="prohor-voice-row">
+                  <button type="button" className="prohor-voice-btn primary" onClick={enableCloudWake}>{w({ en: "I agree: turn on “Hey Prohor” online", bn: "রাজি: অনলাইনে “হেই প্রহর” চালু করুন" })}</button>
+                  <button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "Not now", bn: "এখন না" })}</button>
+                </div>
               </> : <>
                 <p>{w(supportWords(support))}</p>
                 <div className="prohor-voice-row"><button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "OK", bn: "ঠিক আছে" })}</button></div>
@@ -1151,7 +1533,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
             <label><input type="checkbox" checked={settings.ai} onChange={(event) => setSetting({ ai: event.currentTarget.checked })} />{w({ en: "Let AI help with unclear commands. Your words go to Google Gemini; diary words never do.", bn: "অস্পষ্ট নির্দেশে এআই সাহায্য করুক। কথা গুগল জেমিনিতে যাবে; ডায়েরির কথা কখনো নয়।" })}</label>
             {settings.wake
               ? <div className="prohor-voice-row">
-                <p className="prohor-voice-meta">{w({ en: "Hands-free “Hey Prohor”: on", bn: "হাত ছাড়া “হেই প্রহর”: চালু" })}</p>
+                <p className="prohor-voice-meta">{settings.cloudWake && support !== "available"
+                  ? w({ en: "Hands-free “Hey Prohor”: on, online. While PROHOR is open, the room's sound goes to Google to listen for it.", bn: "হাত ছাড়া “হেই প্রহর”: চালু, অনলাইনে। প্রহর খোলা থাকলে ঘরের শব্দ শোনার জন্য গুগলে যায়।" })
+                  : w({ en: "Hands-free “Hey Prohor”: on", bn: "হাত ছাড়া “হেই প্রহর”: চালু" })}</p>
                 {hf === "paused" || hf === "permission"
                   ? <button type="button" className="prohor-voice-btn" onClick={resumeWake}><Play size={16} aria-hidden="true" />{w({ en: "Resume", bn: "চালু করুন" })}</button>
                   : <button type="button" className="prohor-voice-btn" onClick={pauseWake}><Pause size={16} aria-hidden="true" />{w({ en: "Pause and turn off microphone", bn: "বিরতি, মাইক বন্ধ" })}</button>}
@@ -1160,9 +1544,13 @@ function VoiceCircle({ pathname }: { pathname: string }) {
               : !showOffer && support !== null && <div className="prohor-voice-row">
                 <p className="prohor-voice-meta">{w({ en: "Hands-free “Hey Prohor”: off", bn: "হাত ছাড়া “হেই প্রহর”: বন্ধ" })}</p>
                 {(support === "available" || support === "downloadable") && <button type="button" className="prohor-voice-btn" onClick={() => void enableWake()}>{w({ en: "Enable “Hey Prohor”", bn: "“হেই প্রহর” চালু করুন" })}</button>}
+                {support === "remote_only" && <>
+                  <p className="prohor-voice-meta">{w(CLOUD_WAKE_NOTICE)}</p>
+                  <button type="button" className="prohor-voice-btn" onClick={enableCloudWake}>{w({ en: "I agree: turn on “Hey Prohor” online", bn: "রাজি: অনলাইনে “হেই প্রহর” চালু করুন" })}</button>
+                </>}
               </div>}
           </details>
-          <p className="prohor-voice-note">{w({ en: "Voice never calls, sends, saves or shares for you. Your words are not kept after this visit.", bn: "ভয়েস আপনার হয়ে কল, পাঠানো, সংরক্ষণ বা শেয়ার করে না। এই ভিজিটের পর আপনার কথা রাখা হয় না।" })}</p>
+          <p className="prohor-voice-note">{w({ en: "Voice saves, sends or shares only after you say yes, and never makes a call for you. Your words are not kept after this visit.", bn: "ভয়েস শুধু আপনার “হ্যাঁ” শোনার পরই সংরক্ষণ, পাঠানো বা শেয়ার করে; আপনার হয়ে কখনো কল করে না। এই ভিজিটের পর আপনার কথা রাখা হয় না।" })}</p>
         </div>
       )}
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{status}</p>
@@ -1181,13 +1569,43 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         data-listening={listening || handsFreeTurn ? "true" : undefined}
-        onClick={() => (handsFreeTurn ? cancelTurn() : listening ? finishListening() : void startListening())}
+        onClick={() => { primeAudio(); if (handsFreeTurn) cancelTurn(); else if (listening) finishListening(); else void startListening(); }}
       >
-        <span className="prohor-orb" data-state={orbState} aria-hidden="true"><span /><span /><span /></span>
-        {(listening || handsFreeTurn) && <Square className="prohor-orb-stop" size={16} aria-hidden="true" />}
+        {/* No icon: the orb itself is the voice. Its state is in the button's name and the chip's words. */}
+        <span ref={orbRef} className="prohor-orb" data-state={orbState} aria-hidden="true"><span className="prohor-orb-swirl" /><span className="prohor-orb-grain" /></span>
       </button>
     </div>
   );
+}
+
+const ON_DEVICE_WAKE_NOTICE: Words = {
+  en: "PROHOR can keep listening for “Hey Prohor” on this device while this page is open and in front. That sound is not sent anywhere or kept.",
+  bn: "এই পাতা খোলা ও সামনে থাকলে প্রহর এই ডিভাইসেই “হেই প্রহর” শোনার অপেক্ষা করতে পারে। সেই শব্দ কোথাও পাঠানো বা রাখা হয় না।",
+};
+const CLOUD_WAKE_NOTICE: Words = {
+  en: "This device cannot listen for “Hey Prohor” on its own. If you agree, PROHOR uses Google's online speech service: while this page is open and in front, the sound of the room is sent to Google so it can hear “Hey Prohor”. PROHOR does not keep it. Nothing runs until you say the words.",
+  bn: "এই ডিভাইস নিজে “হেই প্রহর” শুনতে পারে না। আপনি রাজি হলে প্রহর গুগলের অনলাইন কথা চেনার সেবা ব্যবহার করবে: এই পাতা খোলা ও সামনে থাকলে ঘরের শব্দ গুগলে পাঠানো হবে, যাতে “হেই প্রহর” শোনা যায়। প্রহর তা রাখে না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।",
+};
+
+/** Barta's reviewed danger rules (bleeding, fits, crisis): these always open help. */
+function isUrgent(text: string) {
+  const safety = getBartaSafetyResponse(text, /[ঀ-৿]/u.test(text) ? "bn" : "en");
+  return !!safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support");
+}
+
+/** What PROHOR says when she presses the start link: who it is, what to say, and how to call it next time. */
+function greetingWords(wakeOn: boolean): Words {
+  const hint = wakeOn ? { en: "", bn: "" }
+    : { en: " To call me next time without a button, say “turn on Hey Prohor”.", bn: " পরের বার বোতাম ছাড়া ডাকতে চাইলে বলুন “হেই প্রহর চালু করো”।" };
+  return {
+    en: `I'm PROHOR, here for mothers' care. Tell me what you need, for example “what can I get here” or “create account”.${hint.en}`,
+    bn: `আমি প্রহর, মায়েদের যত্নের সাথী। বলুন কী করতে চান, যেমন “প্রহরে কী আছে” বা “অ্যাকাউন্ট খোলো”।${hint.bn}`,
+  };
+}
+
+/** Reduced motion (system or PROHOR setting): the orb stays still and state is given in words. */
+function stillMotion() {
+  return typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduce");
 }
 
 function supportWords(support: WakeSupport | null): Words {

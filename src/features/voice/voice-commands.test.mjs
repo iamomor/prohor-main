@@ -40,7 +40,7 @@ const extendedCases = [
   ["ambulance!", { type: "urgent" }],
   ["রক্ত যাচ্ছে", { type: "urgent" }],
   ["don't open barta, it's an emergency", { type: "urgent" }],
-  ["add my blood pressure 112 by 70", { type: "open", module: "jibonrekha" }],
+  ["add my blood pressure 112 by 70", { type: "save_measurement", measurement: { kind: "blood_pressure", values: ["112", "70"], unit: "mm[Hg]" } }],
   ["cancel", { type: "stop" }],
   ["বাতিল", { type: "stop" }],
   ["আবার বলো", { type: "repeat" }],
@@ -69,8 +69,8 @@ const extendedCases = [
   ["write I slept badly in my diary", { type: "write", text: "I slept badly", module: "shusthota" }],
   ["ডায়েরিতে লেখো আজ ভালো লাগছে", { type: "write", text: "আজ ভালো লাগছে", module: "shusthota" }],
   ["open my check-in", { type: "open", module: "shusthota" }],
-  ["add my blood pressure 120 by 80", { type: "open", module: "jibonrekha" }],
-  ["রক্তচাপ ১২০/৮০ যোগ করো", { type: "open", module: "jibonrekha" }],
+  ["add my blood pressure 120 by 80", { type: "save_measurement", measurement: { kind: "blood_pressure", values: ["120", "80"], unit: "mm[Hg]" } }],
+  ["রক্তচাপ ১২০/৮০ যোগ করো", { type: "save_measurement", measurement: { kind: "blood_pressure", values: ["120", "80"], unit: "mm[Hg]" } }],
   ["read my report", { type: "open", module: "bujhi" }],
   ["prepare a message", { type: "open", module: "bondhon" }],
   ["read this", { type: "read_aloud" }],
@@ -127,4 +127,48 @@ test("module voice moments: a low day opens calm help, a family plan opens roles
   assert.equal(p("আমার জন্ম পরিকল্পনা দেখাও").type, "unknown");
   assert.equal(p("what is a birth plan").type, "unknown");
   assert.deepEqual(p("রক্ত যাচ্ছে, মন খারাপ"), { type: "urgent" });
+});
+
+test("a question goes to Barta, but on private pages or about the diary it stays a draft she sends herself", async () => {
+  const { questionAction } = await loadTs(new URL("./voice-commands.ts", import.meta.url));
+  assert.deepEqual(questionAction("আয়রন কেন দরকার", "/app"), { type: "ask_barta", text: "আয়রন কেন দরকার" });
+  assert.deepEqual(questionAction("আজ মন খারাপ কেন", "/app/wellbeing"), { type: "write", text: "আজ মন খারাপ কেন", module: "barta" });
+  assert.deepEqual(questionAction("what should I write in my diary", "/app"), { type: "write", text: "what should I write in my diary", module: "barta" });
+  assert.deepEqual(questionAction("ডায়েরিতে কী লিখব", "/app/shusthota/diary"), { type: "write", text: "ডায়েরিতে কী লিখব", module: "barta" });
+});
+
+test("asking for an account starts voice sign-up, in Bangla spellings and English", () => {
+  for (const said of ["আমার একটা একাউন্ট করো", "অ্যাকাউন্ট খোলো", "একাউন্ট খুলতে চাই", "আমার জন্য অ্যাকাউন্ট বানাও", "রেজিস্টার করো",
+    "create account", "create an account for me", "I want to sign up", "make me an account", "can I open an account?"])
+    assert.deepEqual(p(said), { type: "create_account" }, said);
+  for (const said of ["আমার অ্যাকাউন্টে কী আছে", "delete my account", "sign in", "account settings"])
+    assert.notDeepEqual(p(said), { type: "create_account" }, said);
+});
+
+test("a call by name before a command is not part of the command", () => {
+  assert.deepEqual(p("প্রহর শোনো, অ্যাকাউন্ট খোলো"), { type: "create_account" });
+  assert.deepEqual(p("প্রহর কথা বলো"), { type: "help" });
+});
+
+test("asking to keep listening for Hey Prohor is its own request (she still says yes before it starts)", () => {
+  for (const said of ["হেই প্রহর চালু করো", "হ্যান্ডস ফ্রি চালু করো", "সবসময় শুনে থাকো", "turn on hey prohor", "enable hands-free", "always listen for me"])
+    assert.deepEqual(p(said), { type: "hands_free" }, said);
+  assert.notDeepEqual(p("হেই প্রহর, বার্তা খোলো"), { type: "hands_free" });
+});
+
+test("account requests are understood however she says them (any verb ending, order, Banglish, or 'I have no account')", () => {
+  for (const said of ["আমার একটি অ্যাকাউন্ট কর", "একাউন্ট বানাও", "আমার একাউন্ট নেই, তাই নতুন একাউন্ট করো", "আমার একাউন্ট নেই",
+    "নতুন একাউন্ট চাই", "একটা একাউন্ট খুলে দিবা?", "আমি রেজিস্ট্রেশন করতে চাই", "একাউন্ট কিভাবে খুলবো", "অ্যাকাউন্ট করে দিন",
+    "একাউন্ট লাগবে", "আমাকে একটা প্রোফাইল বানিয়ে দাও", "account banao", "amar account nai", "account khulte chai",
+    "I don't have an account", "I need an account", "how do I register", "new account please", "make a profile for me"])
+    assert.deepEqual(p(said), { type: "create_account" }, said);
+  for (const said of ["আমার অ্যাকাউন্টে লগইন কর", "অ্যাকাউন্ট ডিলিট করো", "আমার অ্যাকাউন্টে কী আছে", "account settings", "sign in to my account", "অ্যাকাউন্ট থেকে বের করো"])
+    assert.notDeepEqual(p(said), { type: "create_account" }, said);
+});
+
+test("just the account word (no verb) starts sign-up; her own account, its settings or a question do not", () => {
+  for (const said of ["একাউন্ট", "account please", "একাউন্ট প্লিজ", "নতুন অ্যাকাউন্ট"])
+    assert.deepEqual(p(said), { type: "create_account" }, said);
+  for (const said of ["আমার একাউন্ট", "my account", "account password", "অ্যাকাউন্টের তথ্য", "অ্যাকাউন্ট কী?"])
+    assert.notDeepEqual(p(said), { type: "create_account" }, said);
 });

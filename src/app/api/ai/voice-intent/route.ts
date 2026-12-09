@@ -1,5 +1,6 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { isSameOriginRequest } from "@/lib/same-origin";
+import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { parseVoiceCommand } from "@/features/voice/voice-commands";
 import {
@@ -16,24 +17,15 @@ export const maxDuration = 10;
 /**
  * Prohor Voice fallback (PDF 09 §05). Called only when the rules parser returns "unknown".
  * Order: same-origin and size checks → safety gate (urgent never reaches a model) → kill switch →
- * one Gemini call restricted to six tools (mode ANY) with a 2.5 s timeout → Zod validation.
+ * one Gemini call restricted to the allowlisted tools (mode ANY) with a 6 s timeout → Zod validation.
  * Any failure answers "clarify". The transcript is not stored or logged; only metadata is logged in dev.
  * The client never sends text from Shusthota (diary) pages here.
  */
-const maxRequestsPerMinute = 60;
-let windowStart = 0;
-let requestCount = 0;
-
 type Answer = { call: VoiceToolCall; source: "safety" | "rules" | "model" | "fallback"; reason?: string };
 const answer = (body: Answer, status = 200) => jsonNoStore(body, status);
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return jsonNoStore({ code: "forbidden" }, 403);
-  const now = Date.now();
-  if (now - windowStart >= 60_000) { windowStart = now; requestCount = 0; }
-  if (requestCount >= maxRequestsPerMinute) return answer({ call: clarifyCall, source: "fallback", reason: "busy" }, 429);
-  requestCount += 1;
-
   const body = (await request.json().catch(() => null)) as { transcript?: unknown } | null;
   const transcript = typeof body?.transcript === "string" ? body.transcript.normalize("NFKC").trim().slice(0, 300) : "";
   if (!transcript) return answer({ call: clarifyCall, source: "fallback", reason: "empty" }, 400);
@@ -45,6 +37,14 @@ export async function POST(request: Request) {
     return answer({ call: { name: "show_help", args: {} }, source: "safety", reason: "urgent" });
   }
 
+  // Safety and rules answer above without counting; only the model path is limited.
+  const retryAfter = await getRetryAfter(request, rateBuckets.voice);
+  if (retryAfter) {
+    const busy = answer({ call: clarifyCall, source: "fallback", reason: "busy" }, 429);
+    busy.headers.set("Retry-After", String(retryAfter));
+    return busy;
+  }
+
   const key = process.env.GEMINI_API_KEY?.trim();
   if (process.env.PROHOR_AI_KILL_VOICE === "1" || !key) {
     return answer({ call: clarifyCall, source: "fallback", reason: "model-off" });
@@ -53,7 +53,8 @@ export async function POST(request: Request) {
   const model = configured && /^gemini-[a-z0-9.-]+$/u.test(configured) ? configured : "gemini-3.1-flash-lite";
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 2_500);
+  // Measured Dec 2026: Gemini often needs 2.5–4 s for a tool call; the panel shows "thinking" meanwhile.
+  const timeout = setTimeout(() => controller.abort(), 6_000);
   const started = Date.now();
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {

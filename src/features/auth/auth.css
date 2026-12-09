@@ -185,6 +185,18 @@
   box-shadow: 0 10px 30px rgb(var(--pro-shadow-rgb) / 0.1);
 }
 
+/* On phones the trigger sits mid-header, so anchoring to it pushes the panel off screen. */
+@media (max-width: 40rem) {
+  .auth-access-panel {
+    position: fixed;
+    left: 1rem;
+    right: 1rem;
+    top: 4.5rem;
+    width: auto;
+    max-height: calc(100dvh - 6rem);
+  }
+}
+
 .auth-access-panel-header {
   border-bottom: 1px solid color-mix(in srgb, var(--pro-border) 40%, transparent);
   padding-bottom: 0.75rem;

@@ -2,6 +2,7 @@ import { requireWorkspace } from "@/lib/auth/require-workspace";
 import Link from "next/link";
 import { BujhiTasks } from "@/features/bujhi/BujhiTasks";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { AccountReportReview } from "@/features/bujhi/AccountReportReview";
 import { MedicalEntry } from "@/features/bujhi/MedicalEntry";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -16,6 +17,8 @@ async function createPregnancy(form: FormData) {
   if (!db) redirect("/app/bujhi?recordError=1");
   const result = await db.from("pregnancy_records").insert({ label: label.trim() }).select("id, owner_user_id").single();
   if (result.error || result.data?.owner_user_id !== profile.user_id) redirect("/app/bujhi?recordError=1");
+  // The client router keeps this page cached; without this the new record stays hidden until a reload.
+  revalidatePath("/app/bujhi");
   redirect("/app/bujhi");
 }
 

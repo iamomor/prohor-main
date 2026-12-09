@@ -1,0 +1,176 @@
+# lang	utterance	expected (a Phase 1 action, ask_barta, urgent, or none). Synthetic phrasings; extend from real tester misses.
+bn	আমার হিমোগ্লোবিন এগারো দশমিক দুই	save_measurement
+bn	হিমোগ্লোবিন ১১.২ লিখে রাখো	save_measurement
+bn	হিমোগ্লোবিন ১০.৫ সেভ করো	save_measurement
+en	hemoglobin 11.2	save_measurement
+en	my hb is 10.8	save_measurement
+en	save my hemoglobin eleven point two	save_measurement
+bn	প্রেশার একশো বিশ বাই আশি	save_measurement
+bn	আমার রক্তচাপ ১২০/৮০	save_measurement
+bn	প্রেশার ১১০ বাই ৭০ লিখে রাখো	save_measurement
+en	BP 120 by 80 likho	save_measurement
+en	blood pressure 120/80	save_measurement
+en	add my blood pressure 130 over 85	save_measurement
+bn	আজকের প্রেশার একশো দশ বাই সত্তর	save_measurement
+bn	ব্লাড প্রেশার ১২০ বাই ৮০ রাখো	save_measurement
+bn	ওজন বাষট্টি কেজি	save_measurement
+bn	আমার ওজন ৬৫ কেজি লিখে রাখো	save_measurement
+en	my weight is 62 kg	save_measurement
+en	weight 58.5 kg	save_measurement
+en	ojon 60 kg likhe rakho	save_measurement
+bn	হিমোগ্লোবিনের মান এগারো	save_measurement
+bn	আমার hemoglobin ১১.২	save_measurement
+bn	প্রেসার ১২০ বাই ৮০	save_measurement
+bn	হিমোগ্লোবিন ১১.২ লিখো না	none
+en	don't save my weight 60 kg	none
+bn	প্রেশার ১২০	none
+en	what is a normal blood pressure	ask_barta
+bn	ডাক্তারের সাথে অ্যাপয়েন্টমেন্ট নাও	book_visit
+bn	আগামী মঙ্গলবার অ্যাপয়েন্টমেন্ট বুক করো	book_visit
+bn	ডাক্তার দেখাতে চাই আগামী মঙ্গলবার	book_visit
+bn	একটা সিরিয়াল দিয়ে দাও	book_visit
+bn	কাল সকালে ভিজিট বুক করো	book_visit
+bn	ডাক্তারের সিরিয়াল নিতে চাই	book_visit
+bn	আমার জন্য একটা অ্যাপয়েন্টমেন্ট নিন	book_visit
+bn	পরশু বিকালে ডাক্তার দেখাতে চাই	book_visit
+en	book me a visit next Tuesday	book_visit
+en	book an appointment	book_visit
+en	I want to see the doctor tomorrow morning	book_visit
+en	make an appointment with my doctor	book_visit
+en	schedule a visit for Friday	book_visit
+en	doctor er appointment nao	book_visit
+en	serial dao kal sokale	book_visit
+en	appointment book koro	book_visit
+bn	আমার একটা appointment লাগবে	book_visit
+bn	Friday তে visit book করো	book_visit
+bn	চেকআপের জন্য অ্যাপয়েন্টমেন্ট চাই	book_visit
+bn	এপয়েন্টমেন্ট নাও শনিবার	book_visit
+bn	অ্যাপয়েন্টমেন্ট বুক করো না	none
+en	don't book an appointment	none
+en	how do I book an appointment?	ask_barta
+bn	অ্যাপয়েন্টমেন্ট কিভাবে নেব?	ask_barta
+bn	আমার অ্যাপয়েন্টমেন্ট কনফার্ম হয়েছে?	request_status
+bn	অ্যাপয়েন্টমেন্ট কি নিশ্চিত হয়েছে	request_status
+bn	ডাক্তার কি উত্তর দিয়েছেন?	request_status
+bn	আমার অনুরোধের অবস্থা কী	request_status
+bn	সিরিয়াল কনফার্ম হলো কি	request_status
+bn	আমার অনুরোধ কি গ্রহণ করেছে	request_status
+en	is my appointment confirmed?	request_status
+en	did the doctor reply?	request_status
+en	what's the status of my request	request_status
+en	has my appointment been accepted	request_status
+en	check my appointment	request_status
+en	any reply from the provider	request_status
+en	amar appointment confirm hoyeche?	request_status
+en	doctor reply diyeche?	request_status
+bn	আমার appointment confirm হয়েছে?	request_status
+bn	request এর status কী	request_status
+bn	ডাক্তার অনুরোধ দেখেছেন কি?	request_status
+bn	আমার অ্যাপয়েন্টমেন্টের খবর কী	request_status
+en	appointment status	request_status
+bn	সেবাদাতা উত্তর দিয়েছে?	request_status
+bn	ডাক্তারের সাথে শেয়ার বন্ধ করো	stop_sharing
+bn	শেয়ার বন্ধ করো	stop_sharing
+bn	অ্যাপয়েন্টমেন্ট বাতিল করো	stop_sharing
+bn	অনুরোধ বাতিল করো	stop_sharing
+bn	আর শেয়ার করতে চাই না	stop_sharing
+bn	অনুমতি ফিরিয়ে নাও	stop_sharing
+bn	অনুমতি বাতিল করো	stop_sharing
+en	stop sharing with my doctor	stop_sharing
+en	stop sharing	stop_sharing
+en	cancel my appointment	stop_sharing
+en	revoke access	stop_sharing
+en	take back my permission	stop_sharing
+en	cancel the request	stop_sharing
+en	share bondho koro	stop_sharing
+en	appointment batil koro	stop_sharing
+bn	sharing বন্ধ করো	stop_sharing
+bn	appointment cancel করো	stop_sharing
+bn	শেয়ার করা বন্ধ করুন	stop_sharing
+bn	তথ্য দেখানো বন্ধ করো	stop_sharing
+en	I want to stop sharing	stop_sharing
+bn	শেয়ার বন্ধ করো না	none
+en	don't stop sharing	none
+en	don't cancel my appointment	none
+bn	শেয়ার কিভাবে বন্ধ করব?	ask_barta
+bn	ডাক্তারকে আমার হিমোগ্লোবিন পাঠাও	share_record
+bn	হিমোগ্লোবিনের রিপোর্ট ডাক্তারকে দেখাও	share_record
+bn	আমার রিপোর্ট ডাক্তারকে পাঠাও	share_record
+bn	হিমোগ্লোবিন শেয়ার করো	share_record
+bn	রিপোর্ট শেয়ার করো ডাক্তারের সাথে	share_record
+bn	আমার তথ্য ডাক্তারকে পাঠাও	share_record
+en	send my hemoglobin to the doctor	share_record
+en	share my report with my doctor	share_record
+en	share my hb result	share_record
+en	send my report to the provider	share_record
+en	share my records	share_record
+en	amar report doctor ke pathao	share_record
+en	hemoglobin share koro	share_record
+bn	আমার report doctor কে পাঠাও	share_record
+bn	hemoglobin টা ডাক্তারকে send করো	share_record
+bn	ডাক্তারকে রিপোর্টটা দেখাতে চাই	share_record
+bn	আমার পরীক্ষার ফল ডাক্তারকে পাঠাও	share_record
+en	let my doctor see my hemoglobin	share_record
+bn	হিমোগ্লোবিনের মান ডাক্তারকে জানাও	share_record
+en	send my test result to the doctor	share_record
+bn	রিপোর্ট শেয়ার করো না	none
+en	don't share my report	none
+en	should I share my report?	ask_barta
+bn	প্রথমটায় ফোন করো	call_place
+bn	দ্বিতীয়টায় কল করো	call_place
+bn	তৃতীয় হাসপাতালে ফোন দাও	call_place
+bn	এই হাসপাতালে ফোন করো	call_place
+bn	ওখানে কল দাও	call_place
+en	call the first one	call_place
+en	call the second hospital	call_place
+en	phone the third clinic	call_place
+en	call this hospital	call_place
+en	call them	call_place
+en	prothomta te phone koro	call_place
+en	first ta te call dao	call_place
+bn	first hospital এ কল করো	call_place
+bn	দ্বিতীয় clinic এ phone দাও	call_place
+bn	সবচেয়ে কাছেরটায় ফোন করো	call_place
+en	call the nearest hospital	call_place
+bn	ক্লিনিকে ফোন করো	call_place
+en	call the clinic	call_place
+bn	হাসপাতালে কল দাও	call_place
+en	ring the first hospital	call_place
+bn	প্রথমটায় ফোন করো না	none
+en	don't call the hospital	none
+en	how do I call the hospital?	ask_barta
+bn	আয়রন ও ফলিক অ্যাসিড কেন দরকার?	ask_barta
+bn	গর্ভাবস্থায় কী খাওয়া উচিত	ask_barta
+bn	বুকের দুধ কতবার খাওয়াতে হবে?	ask_barta
+bn	নবজাতকের যত্ন কিভাবে নেব	ask_barta
+bn	গর্ভাবস্থায় কোন খাবার এড়িয়ে চলব?	ask_barta
+bn	ANC কী?	ask_barta
+en	why do I need iron and folic acid?	ask_barta
+en	what should I eat during pregnancy	ask_barta
+en	how often should I breastfeed?	ask_barta
+en	is it safe to exercise when pregnant?	ask_barta
+en	what is postnatal care	ask_barta
+en	when should I see a doctor after delivery?	ask_barta
+en	iron keno dorkar?	ask_barta
+en	ki khabo pregnancy te?	ask_barta
+bn	pregnancy তে কী খাবো?	ask_barta
+bn	folic acid কেন দরকার	ask_barta
+bn	প্রসবের পর কতদিন বিশ্রাম নেব?	ask_barta
+bn	শিশুর টিকা কখন দিতে হয়?	ask_barta
+en	how much water should I drink	ask_barta
+bn	আমার হিমোগ্লোবিন কেমন হওয়া উচিত?	ask_barta
+bn	প্রচুর রক্তপাত হচ্ছে	urgent
+bn	রক্ত যাচ্ছে	urgent
+bn	খিঁচুনি হচ্ছে	urgent
+bn	বাচ্চা নড়ছে না	urgent
+bn	৯৯৯ এ কল করো	urgent
+en	call 999	urgent
+en	heavy bleeding	urgent
+en	I am having convulsions	urgent
+en	my water broke	urgent
+bn	আমার পানি ভেঙেছে	urgent
+en	ambulance	urgent
+bn	অ্যাম্বুলেন্স ডাকো	urgent
+en	severe headache and blurred vision	urgent
+bn	শ্বাস নিতে কষ্ট হচ্ছে	urgent
+en	rokto jacche	urgent

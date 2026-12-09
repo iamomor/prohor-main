@@ -31,6 +31,46 @@ export function formatWhen(iso: string, lang: Lang, now: number): string {
     : `${p.weekday} ${p.day} ${EN_MONTHS[month]}${year}, ${clock} ${hour < 12 ? "am" : "pm"}`;
 }
 
+// ---------- shared record fields as plain words (consent review, provider view, record picker)
+const MEASUREMENTS: Record<string, Words> = {
+  hemoglobin: w("Hemoglobin", "হিমোগ্লোবিন"), glucose: w("Blood glucose", "রক্তে গ্লুকোজ"), weight: w("Weight", "ওজন"),
+  temperature: w("Temperature", "তাপমাত্রা"), systolic_blood_pressure: w("Blood pressure (upper)", "রক্তচাপ (ওপরের)"),
+  diastolic_blood_pressure: w("Blood pressure (lower)", "রক্তচাপ (নিচের)"), fetal_heart_rate: w("Baby's heart rate", "শিশুর হৃৎস্পন্দন"),
+  note: w("Note", "নোট"),
+};
+const UNITS: Record<string, string> = { "mm[Hg]": "mmHg", Cel: "°C", "[degF]": "°F" };
+const DATE_FIELDS = new Set(["observedAt", "documentedAt", "occurredAt", "birthDate", "estimatedDueDate", "lastMenstrualPeriodDate"]);
+const SOURCES: Record<string, Words> = {
+  self_reported: w("You entered it", "আপনি লিখেছেন"),
+  document_extracted: w("From a report · you verified", "রিপোর্ট থেকে · আপনি যাচাই করেছেন"),
+  clinician_entered: w("Entered by a clinician · not yet confirmed", "চিকিৎসক লিখেছেন · এখনো নিশ্চিত নয়"),
+};
+const dhakaDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "numeric", year: "numeric" });
+
+/** "Hemoglobin 11.2 g/dL", "1 Dec 2026", "From a report · you verified": never raw keys or ISO timestamps. */
+export function displayField(field: string, value: unknown, lang: Lang): string {
+  if (value === null || value === undefined) return "—";
+  if (field === "measurement" && typeof value === "object" && "kind" in value) {
+    const m = value as { kind: string; value: string; unit: string | null };
+    const name = MEASUREMENTS[m.kind]?.[lang] ?? m.kind.replaceAll("_", " ");
+    return [name, digits(m.value, lang), m.unit ? UNITS[m.unit] ?? m.unit : ""].filter(Boolean).join(" ");
+  }
+  if (field === "provenance" && typeof value === "object" && "source" in value) {
+    const source = SOURCES[(value as { source: string }).source];
+    if (source) return source[lang];
+  }
+  if (DATE_FIELDS.has(field) && typeof value === "string" && Number.isFinite(Date.parse(value))) {
+    // A date-only value is a calendar day; a timestamp is shown as its day in Bangladesh.
+    const p = /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value.split("-").map(Number)
+      : dhakaDate.formatToParts(new Date(value)).filter(x => x.type !== "literal").map(x => Number(x.value)).reverse();
+    const [year, month, day] = p;
+    return lang === "bn" ? `${digits(day, "bn")} ${BN_MONTHS[month - 1]} ${digits(year, "bn")}` : `${day} ${EN_MONTHS[month - 1]} ${year}`;
+  }
+  if (typeof value !== "object") return String(value).replaceAll("_", " ");
+  return Object.entries(value).filter(([, item]) => item !== null && item !== undefined)
+    .map(([key, item]) => displayField(key, item, lang)).join(" · ");
+}
+
 export const msLeft = (expiresAt: string, now: number): number => {
   const end = Date.parse(expiresAt);
   return Number.isFinite(end) && Number.isFinite(now) ? Math.max(0, end - now) : 0;

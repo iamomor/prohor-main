@@ -55,13 +55,14 @@ async function run(page: Page, command: string) {
 
 test.beforeEach(async ({ page }) => { await setup(page); });
 
-test("the circle is a labelled 56 px button on public pages and absent from quick exit", async ({ page }) => {
+test("the circle is a labelled 64 px button on public pages and absent from quick exit; the start link is too", async ({ page }) => {
   await page.goto("/ask");
   await expect(fab(page)).toHaveAccessibleName("Talk to PROHOR");
   const box = await fab(page).boundingBox();
-  expect(Math.round(box!.width)).toBe(56);
+  expect(Math.round(box!.width)).toBe(64);
   await page.goto("/neutral");
   await expect(fab(page)).toHaveCount(0);
+  await expect(page.locator(".prohor-voice-skip")).toHaveCount(0);
 });
 
 test("speech: interim captions show but never act; the final words are kept exactly and Barta opens", async ({ page }) => {

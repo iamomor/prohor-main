@@ -110,4 +110,6 @@ export type Citation = z.infer<typeof citationSchema>;
 export const bartaAudioRequestSchema = z.union([
   z.strictObject({ text: z.string().min(1).max(4000), language: languageSchema, ticket: z.string().length(78) }),
   z.strictObject({ language: languageSchema, help: z.literal(true) }),
+  // Hey Prohor read-backs carry live names and numbers, so they cannot be pre-signed; the route requires a signed-in mother.
+  z.strictObject({ text: z.string().min(1).max(300), language: languageSchema, readBack: z.literal(true) }),
 ]);

@@ -28,12 +28,6 @@ export const statusNames = {
   acknowledged: words("Acknowledged by demo provider", "ডেমো সেবাদাতা গ্রহণ করেছেন"),
   responded: words("Demo response recorded", "ডেমো উত্তর লিপিবদ্ধ হয়েছে"), closed: words("Closed", "বন্ধ"),
 };
-export function displayValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  if (typeof value !== "object") return String(value).replaceAll("_", " ");
-  return Object.entries(value).filter(([, item]) => item !== null && item !== undefined)
-    .map(([key, item]) => `${key.replace(/([A-Z])/g, " $1")}: ${displayValue(item)}`).join(" · ");
-}
 export function permissionState(expiresAt: string, revokedAt: string | null, now = Date.now()) {
   if (revokedAt) return "revoked";
   return Date.parse(expiresAt) <= now ? "expired" : "active";

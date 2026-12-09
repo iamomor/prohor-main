@@ -213,3 +213,16 @@ test("unsupported expiry choices cannot create unbounded permission windows", ()
   for (const hours of [0, -1, 721, 999999, NaN, Infinity]) assert.throws(() => v.expiryAt(hours, NOW));
   assert.throws(() => v.expiryAt(24, NaN));
 });
+
+test("shared measurement, date and provenance read as words", () => {
+  assert.equal(v.displayField("measurement", { kind: "hemoglobin", value: "11.2", unit: "g/dL" }, "en"), "Hemoglobin 11.2 g/dL");
+  assert.equal(v.displayField("measurement", { kind: "hemoglobin", value: "11.2", unit: "g/dL" }, "bn"), "হিমোগ্লোবিন ১১.২ g/dL");
+  assert.equal(v.displayField("measurement", { kind: "systolic_blood_pressure", value: "120", unit: "mm[Hg]" }, "en"), "Blood pressure (upper) 120 mmHg");
+  const bnDate = v.displayField("observedAt", "2026-11-30T18:00:00+00:00", "bn");
+  assert.match(bnDate, /১/u); assert.match(bnDate, /২০২৬/u); assert.doesNotMatch(bnDate, /T|\+00/u);
+  assert.equal(v.displayField("observedAt", "2026-11-30T18:00:00+00:00", "en"), "1 Dec 2026"); // Dhaka date
+  assert.equal(v.displayField("provenance", { source: "document_extracted", verification: "user_verified", recordedAt: "2026-12-09T11:56:57Z" }, "bn"), "রিপোর্ট থেকে · আপনি যাচাই করেছেন");
+  assert.equal(v.displayField("provenance", { source: "self_reported", verification: "self_reported", recordedAt: "2026-12-09T11:56:57Z" }, "en"), "You entered it");
+  assert.equal(v.displayField("label", "Synthetic pregnancy (test)", "en"), "Synthetic pregnancy (test)");
+  assert.equal(v.displayField("estimatedDueDate", null, "en"), "—");
+});

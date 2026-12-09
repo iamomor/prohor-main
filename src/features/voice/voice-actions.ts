@@ -24,7 +24,7 @@ export type ConfirmStep =
 
 export type VoiceHandoff =
   /** `replace` only after she chose Replace; otherwise her existing draft is kept and the words are added. */
-  | { type: "draft"; module: "barta" | "shusthota"; text: string; mode?: "replace" }
+  | { type: "draft"; module: "barta" | "shusthota"; text: string; mode?: "replace"; /** Barta only: send it once it is in the box (Hey Prohor "ask Barta"). */ send?: true }
   | { type: "search_poth"; text: string }
   | { type: "focus_emergency" };
 
