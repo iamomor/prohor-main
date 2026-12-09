@@ -35,6 +35,7 @@ function fixture(options: { mode?: string; fish?: Uint8Array; bundled?: Uint8Arr
       getBartaFishSpeech: async () => { calls.push("fish"); return options.fish; } },
     "@/features/barta/bundled-speech": { bundledSpeechId: () => "synthetic-id", readBundledSpeech: async () => { calls.push("bundled"); return options.bundled; } },
     "@/lib/bounded-response": { boundedResponseBytes },
+    "@/features/barta/chat-rate-limit": load("src/features/barta/chat-rate-limit.ts", { "node:crypto": { createHmac } }),
   });
   const post = route.POST as unknown as (request: Request) => Promise<Response>;
   return { calls, send: (body: unknown) => post(new Request("http://localhost/api/ai/barta-audio", { method: "POST", body: JSON.stringify(body) })) };
@@ -61,11 +62,12 @@ test("Fish failure falls back to bundled recordings; missing recording is an hon
   expect(response.headers.get("x-barta-audio-source")).toBe("bundled");
   expect((await fixture().send({ help: true, language: "bn" })).status).toBe(404);
 });
-test("throttling includes bundled clips and returns Retry-After", async () => {
+test("throttling allows a room on one address, then returns Retry-After", async () => {
   const f = fixture({ bundled: new Uint8Array(512) });
-  for (let n = 0; n < 12; n++) expect((await f.send({ help: true, language: "en" })).status).toBe(200);
+  for (let n = 0; n < 60; n++) expect((await f.send({ help: true, language: "en" })).status).toBe(200);
   const limited = await f.send({ help: true, language: "en" });
-  expect(limited.status).toBe(429); expect(limited.headers.get("retry-after")).toBe("60"); expect(f.calls).toHaveLength(12);
+  expect(limited.status).toBe(429); expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
+  expect(f.calls).toHaveLength(60);
 });
 test("oversized local and Azure audio responses fail without emitting bytes", async () => {
   for (const f of [fixture({ provider: "local", local: new Uint8Array(4_000_001) }), fixture({ provider: "azure" })]) {

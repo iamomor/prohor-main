@@ -1,5 +1,6 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { isSameOriginRequest } from "@/lib/same-origin";
+import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -21,8 +22,6 @@ export const maxDuration = 60;
  * Same-origin and WAV-duration checks were added; audio and text are never stored or logged.
  */
 const maxAudioBytes = 3_000_000;
-// Speech is sent in short pieces at each pause, so allow several per sentence.
-const maxRequestsPerMinute = 90;
 const allowedTypes = ["audio/wav", "audio/x-wav", "audio/ogg", "audio/mpeg", "audio/mp3", "audio/flac", "audio/aac"];
 // The best model is tried twice because its 503s are usually momentary.
 const defaultModels = [
@@ -33,8 +32,6 @@ const defaultModels = [
 ] as const;
 /** Wait this long (ms) for an attempt before starting the next one in parallel. */
 const hedgeDelays = [0, 1_800, 2_500, 3_500, 4_000];
-let windowStart = 0;
-let requestCount = 0;
 
 const instruction = (hint: "bn" | "en" | "auto") =>
   [
@@ -77,17 +74,13 @@ export async function POST(request: Request) {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key) return failure("server-unconfigured", "Server transcription is not configured.", 503);
 
-  const now = Date.now();
-  if (now - windowStart >= 60_000) {
-    windowStart = now;
-    requestCount = 0;
-  }
-  if (requestCount >= maxRequestsPerMinute) {
+  // Speech is sent in short pieces at each pause, so the per-client cap allows several per sentence.
+  const retryAfter = await getRetryAfter(request, rateBuckets.transcribe);
+  if (retryAfter) {
     const response = failure("server-busy", "Try again in a minute.", 429);
-    response.headers.set("Retry-After", "60");
+    response.headers.set("Retry-After", String(retryAfter));
     return response;
   }
-  requestCount += 1;
 
   const mimeType = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (!allowedTypes.includes(mimeType)) return failure("server-failed", "Unsupported audio type.", 415);

@@ -1,5 +1,6 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { isSameOriginRequest } from "@/lib/same-origin";
+import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { parseVoiceCommand } from "@/features/voice/voice-commands";
 import {
@@ -20,19 +21,17 @@ export const maxDuration = 10;
  * Any failure answers "clarify". The transcript is not stored or logged; only metadata is logged in dev.
  * The client never sends text from Shusthota (diary) pages here.
  */
-const maxRequestsPerMinute = 60;
-let windowStart = 0;
-let requestCount = 0;
-
 type Answer = { call: VoiceToolCall; source: "safety" | "rules" | "model" | "fallback"; reason?: string };
 const answer = (body: Answer, status = 200) => jsonNoStore(body, status);
 
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return jsonNoStore({ code: "forbidden" }, 403);
-  const now = Date.now();
-  if (now - windowStart >= 60_000) { windowStart = now; requestCount = 0; }
-  if (requestCount >= maxRequestsPerMinute) return answer({ call: clarifyCall, source: "fallback", reason: "busy" }, 429);
-  requestCount += 1;
+  const retryAfter = await getRetryAfter(request, rateBuckets.voice);
+  if (retryAfter) {
+    const busy = answer({ call: clarifyCall, source: "fallback", reason: "busy" }, 429);
+    busy.headers.set("Retry-After", String(retryAfter));
+    return busy;
+  }
 
   const body = (await request.json().catch(() => null)) as { transcript?: unknown } | null;
   const transcript = typeof body?.transcript === "string" ? body.transcript.normalize("NFKC").trim().slice(0, 300) : "";

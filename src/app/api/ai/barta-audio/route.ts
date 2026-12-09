@@ -7,6 +7,7 @@ import { bartaAudioRequestSchema } from "@/lib/contracts/barta";
 import { fishAudioMode, getBartaFishSpeech, getBartaFishVoice } from "@/features/barta/fish-speech";
 import { bundledSpeechId, readBundledSpeech } from "@/features/barta/bundled-speech";
 import { boundedResponseBytes } from "@/lib/bounded-response";
+import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
 
 export const runtime = "nodejs";
 
@@ -15,10 +16,7 @@ const voices = {
   en: { locale: "en-GB", name: "en-GB-SoniaNeural" },
 };
 
-const maxRequestsPerMinute = 12;
 const maxAudioBytes = 4_000_000;
-let windowStart = 0;
-let requestCount = 0;
 
 function escapeXml(text: string) {
   return text.replace(/&/gu, "&amp;").replace(/</gu, "&lt;").replace(/>/gu, "&gt;");
@@ -42,16 +40,11 @@ export async function POST(request: Request) {
     return jsonNoStore({ message: "This audio request is not authorized." }, 403);
   }
 
-  const now = Date.now();
-  if (now - windowStart >= 60_000) {
-    windowStart = now;
-    requestCount = 0;
-  }
-  if (requestCount >= maxRequestsPerMinute) {
+  const retryAfter = await getRetryAfter(request, rateBuckets.audio);
+  if (retryAfter) {
     const response = jsonNoStore({ message: "Try audio again in a minute." }, 429);
-    response.headers.set("Retry-After", "60"); return response;
+    response.headers.set("Retry-After", String(retryAfter)); return response;
   }
-  requestCount++;
 
   const id = bundledSpeechId(text, language);
   const mp3 = (bytes: Uint8Array<ArrayBuffer>, source: string) => new Response(bytes, { headers: {
