@@ -22,7 +22,8 @@ export type TaskState = { action: VoiceAction; slots: Partial<Record<Exclude<Slo
 export type TaskStep =
   | { kind: "ask"; state: TaskState; say: Words; choices: Words[] }
   | { kind: "confirm"; state: TaskState; say: Words; requests: ApiRequest[] }
-  | { kind: "run"; requests: ApiRequest[]; say: Words }
+  /** `retry` is the read-back it came from: answering it "yes" again resends the same requests (same retry keys). */
+  | { kind: "run"; requests: ApiRequest[]; say: Words; retry?: TaskState }
   | { kind: "say"; say: Words }
   | { kind: "form"; href: string; say: Words }
   | { kind: "cancelled"; say: Words };
@@ -60,7 +61,7 @@ export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now
 export function answerTask(state: TaskState, reply: string, ctx: TaskContext, lang: Lang, now: number, newKey: () => string): TaskStep {
   if (state.awaiting === "confirm") {
     // Only a clear yes counts. Anything else, including background words, cancels.
-    return isYes(reply) && state.requests ? { kind: "run", requests: state.requests, say: w("Sending now…", "পাঠাচ্ছি…") } : { kind: "cancelled", say: CANCELLED };
+    return isYes(reply) && state.requests ? { kind: "run", requests: state.requests, say: w("Sending now…", "পাঠাচ্ছি…"), retry: state } : { kind: "cancelled", say: CANCELLED };
   }
   if (isNo(reply)) return { kind: "cancelled", say: CANCELLED };
   const slot = state.awaiting;

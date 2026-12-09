@@ -121,3 +121,14 @@ test("yes and no words in Bangla and English", () => {
   for (const word of ["না", "থাক", "বাতিল", "no", "cancel", "stop"]) expect(isNo(word), word).toBe(true);
   expect(isYes("হুম")).toBe(false); expect(isYes("না")).toBe(false);
 });
+
+test("yes after a read-back carries the same requests and state, so a failed send can be retried with the same keys", () => {
+  const c = startTask(hemoglobin, mother, "bn", NOW, key);
+  expect(c.kind).toBe("confirm");
+  if (c.kind !== "confirm") return;
+  const run = answerTask(c.state, "হ্যাঁ", mother, "bn", NOW, key);
+  expect(run.kind).toBe("run");
+  if (run.kind !== "run") return;
+  expect(run.retry?.requests).toEqual(c.requests);
+  expect(answerTask(run.retry!, "হ্যাঁ", mother, "bn", NOW, key)).toMatchObject({ kind: "run", requests: c.requests });
+});

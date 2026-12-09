@@ -206,6 +206,16 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
   return { type: "unknown", text };
 };
 
+/** Words spoken on these pages, or about the diary, never go to a model and are never sent for her. */
+export const PRIVATE_PATHS = /^\/app\/(?:wellbeing|shusthota)(?:\/|$)/u;
+export const PRIVATE_WORDS = /diary|ডায়েরি|journal/iu;
+
+/** A question is asked of Barta at once; on a private page, or about her diary, it stays a draft she sends herself. */
+export const questionAction = (question: string, pathname: string): VoiceAction =>
+  PRIVATE_PATHS.test(pathname) || PRIVATE_WORDS.test(question.normalize("NFKC"))
+    ? { type: "write", text: question, module: "barta" }
+    : { type: "ask_barta", text: question };
+
 /** A question goes to Barta's reviewed answers as a draft she sends herself, never to a model first. */
 export const isQuestion = (raw: string) => {
   const text = nf(raw).trim().toLowerCase();

@@ -128,3 +128,11 @@ test("module voice moments: a low day opens calm help, a family plan opens roles
   assert.equal(p("what is a birth plan").type, "unknown");
   assert.deepEqual(p("রক্ত যাচ্ছে, মন খারাপ"), { type: "urgent" });
 });
+
+test("a question goes to Barta, but on private pages or about the diary it stays a draft she sends herself", async () => {
+  const { questionAction } = await loadTs(new URL("./voice-commands.ts", import.meta.url));
+  assert.deepEqual(questionAction("আয়রন কেন দরকার", "/app"), { type: "ask_barta", text: "আয়রন কেন দরকার" });
+  assert.deepEqual(questionAction("আজ মন খারাপ কেন", "/app/wellbeing"), { type: "write", text: "আজ মন খারাপ কেন", module: "barta" });
+  assert.deepEqual(questionAction("what should I write in my diary", "/app"), { type: "write", text: "what should I write in my diary", module: "barta" });
+  assert.deepEqual(questionAction("ডায়েরিতে কী লিখব", "/app/shusthota/diary"), { type: "write", text: "ডায়েরিতে কী লিখব", module: "barta" });
+});

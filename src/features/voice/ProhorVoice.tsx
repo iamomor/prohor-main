@@ -13,7 +13,7 @@ import { builtInSpeechIsBlocked, canRecordAudio, startRecordedDictation } from "
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
 import { parsePothIntent } from "@/features/poth/poth-intent";
-import { isQuestion, parseVoiceCommand, type ModuleId, type VoiceAction } from "./voice-commands";
+import { isQuestion, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
 import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff } from "./voice-handoff";
@@ -27,9 +27,6 @@ import "./prohor-voice.css";
 
 /** The quick-exit page must look like nothing, so the circle never renders there. */
 const hiddenPaths = ["/neutral"];
-/** Words spoken on these pages, or about the diary, never go to a model; hands-free does not listen here. */
-const privatePaths = /^\/app\/(?:wellbeing|shusthota)(?:\/|$)/u;
-const privateWords = /diary|ডায়েরি|journal/iu;
 const SETTINGS_KEY = "prohor-voice-settings-v1";
 const SERVER_CONSENT_KEY = "prohor-dictation-server-consent";
 const LISTEN_TIMEOUT_MS = 15_000;
@@ -607,6 +604,13 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         // A request reached the list; acceptance is the provider's, and is never claimed here.
         const words = result.outcome === "done" && step.requests[0]?.url === "/api/care-requests"
           ? { en: `${result.say.en} Status: ${statusWords("delivered").en}.`, bn: `${result.say.bn} অবস্থা: ${statusWords("delivered").bn}।` } : result.say;
+        // A failure keeps the same read-back, so "yes" again retries with the same retry keys (no duplicate if it had saved).
+        if (result.outcome === "failed" && step.retry?.requests) {
+          const again = { en: `${words.en} Say yes to try again, or no.`, bn: `${words.bn} আবার চেষ্টা করতে হ্যাঁ বলুন, নইলে না।` };
+          setPending({ type: "task", step: { kind: "confirm", state: step.retry, say: again, requests: step.retry.requests }, say: again, ctx });
+          say(again);
+          return;
+        }
         say(words); setReply(w(words));
         if (result.outcome === "done") router.refresh();
         if (result.outcome === "signin") go(`/sign-in?next=${encodeURIComponent(pathname)}`, "heading");
@@ -660,7 +664,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const safety = getBartaSafetyResponse(text, /[ঀ-৿]/u.test(text) ? "bn" : "en");
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
     // A question goes to Barta, which answers from reviewed sources in its own conversation.
-    if (action.type === "unknown" && isQuestion(answer)) action = { type: "ask_barta", text: answer };
+    if (action.type === "unknown" && isQuestion(answer)) action = questionAction(answer, pathname);
     // "গাজীপুরে মাতৃ সেবা কেন্দ্র": a place or a care type becomes Poth filters she can remove.
     if (action.type === "unknown") { const poth = parsePothIntent(answer).filters; if (poth.district || poth.kind) action = { type: "search_poth", text: answer }; }
     // "Make the text bigger and reduce motion": several settings at once, previewed, she chooses.

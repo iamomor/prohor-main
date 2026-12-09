@@ -17,12 +17,14 @@ const lines = readFileSync(new URL("../tests/fixtures/voice-bn-corpus.tsv", impo
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const byAction = {};
 let right = 0;
+const reasons = {}; // fallbacks by cause: timeout means the model was too slow, not wrong
 for (const [, said, want] of lines) {
   const response = await fetch(`${base}/api/ai/voice-intent`, {
     method: "POST", headers: { "Content-Type": "application/json", Origin: base }, body: JSON.stringify({ transcript: said }),
   });
   const body = await response.json().catch(() => ({}));
   const tool = body?.call?.name ?? `http-${response.status}`;
+  if (body?.source === "fallback" && body?.reason) reasons[body.reason] = (reasons[body.reason] ?? 0) + 1;
   const ok = want === "none" ? !PHASE1.includes(tool)
     : (TOOL_FOR[want] ?? [want]).includes(tool);
   byAction[want] ??= { right: 0, total: 0 };
@@ -33,5 +35,6 @@ for (const [, said, want] of lines) {
 }
 for (const [action, { right: r, total }] of Object.entries(byAction)) console.log(`${action.padEnd(16)} ${r}/${total}`);
 const score = right / lines.length;
+console.log(`fallbacks ${JSON.stringify(reasons)}`);
 console.log(`overall ${(score * 100).toFixed(1)}% (${right}/${lines.length}); gate 95%`);
 process.exit(score >= 0.95 ? 0 : 1);
