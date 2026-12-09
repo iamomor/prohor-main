@@ -202,6 +202,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const spoken = useRef(0); // id of the last reply started
   const speaking = useRef(0); // id of the reply still being said, 0 when quiet
   const misses = useRef(0);
+  const stopReply = useRef<(() => void) | null>(null); // the hosted reply playing now; a newer reply or her click ends it
   const [talking, setTalking] = useState(false); // the orb shows PROHOR speaking
   const whenQuiet = useRef<((carry: string) => void) | null>(null);
   const voiceTurn = useRef(false);
@@ -268,6 +269,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     setTalking(false);
     stopBarge();
     stopOrb();
+    const playing = stopReply.current; stopReply.current = null; playing?.();
     if (typeof window === "undefined" || !window.speechSynthesis) return;
     releaseAudioSession(speechOwner.current);
     window.speechSynthesis.cancel();
@@ -349,6 +351,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const quiet = document.documentElement.dataset.quiet === "true";
     if (quiet || !settings.speak || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
     const voice = preferredVoice(window.speechSynthesis.getVoices(), lang);
+    // A newer reply replaces whatever PROHOR was still saying, at once (she picked something else).
+    { const playing = stopReply.current; stopReply.current = null; whenQuiet.current = null; speaking.current = 0; stopBarge(); playing?.(); }
     const n = ++spoken.current;
     speaking.current = n; // until quietNow(n)
     setTalking(true);
@@ -373,6 +377,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         if (i === 0) {
           if (wake.current && turn.current?.phase === "ready") stopWake();
           claimAudioSession({ id, stop: () => { stopped = true; playing?.pause(); finish(); } });
+          stopReply.current = () => { stopped = true; playing?.pause(); finish(); };
         }
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
@@ -389,6 +394,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       return;
     }
     if (wake.current && turn.current?.phase === "ready") stopWake();
+    stopReply.current = null;
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
     utterance.lang = voice.lang;
@@ -403,7 +409,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     pulseOrb();
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
-  }, [claimTabs, drawOrb, pulseOrb, quietNow, settings, startBarge, stopWake]);
+  }, [claimTabs, drawOrb, pulseOrb, quietNow, settings, startBarge, stopBarge, stopWake]);
 
   const say = useCallback((words: Words) => speak(w(words), bn ? "bn" : "en"), [bn, speak, w]);
   // A page asks the panel to read something she asked for by voice (Barta's answer and its source).
@@ -1301,6 +1307,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     afterNavigation.current = null;
     // A page she opened herself cancels cards waiting for an answer; a voice-opened page keeps its result.
     if (!focus && asksForAnswer(pendingNow.current)) { cancelPreview(); setPending(null); }
+    if (!focus) stopSpeech(); // she opened a page herself: the reply about the previous one is no longer what she wants
     if (takeVoiceHandoff("focus_emergency") || focus === "emergency") focusWhenReady(emergencyLink);
     else if (focus === "draft") focusWhenReady(draftField);
     else if (focus === "heading") focusWhenReady(pageHeading);
@@ -1309,7 +1316,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       if (privatePaths.test(pathname)) { stopWake(); hfStep("pause"); }
       else if (!userPaused.current && (!turn.current || turn.current.phase === "ready" || turnIsFollowUp.current)) { hfStep("enable"); armRef.current(); }
     }
-  }, [cancelPreview, pathname, setPending, stopListening, stopWake]);
+  }, [cancelPreview, pathname, setPending, stopListening, stopSpeech, stopWake]);
 
   // Hidden tab, page hide, back/forward cache or unmount: every microphone and utterance stops.
   useEffect(() => {
