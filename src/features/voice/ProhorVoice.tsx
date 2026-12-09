@@ -19,6 +19,8 @@ import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, typ
 import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff } from "./voice-handoff";
 import { answerTask, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
 import { loadTaskContext, runRequests } from "./voice-run";
+import { aboutModule, aboutQuestion, aboutSummary, pickModule } from "./voice-about";
+import type { ModuleId as CatalogModule } from "@/features/product/feature-catalog";
 import { fetchReadBack } from "./voice-speak";
 import { toVoiceAction, type VoiceToolCall } from "./voice-intent";
 import { createWakeTurn, findWake, handsFreeStep, saidDone, TAP_TIMING, tapSilenceMs, type Clock, type HandsFree, type WakeTurn } from "./voice-wake";
@@ -70,12 +72,14 @@ type Pending =
   | { type: "urgent"; say: Words }
   | { type: "consent" }
   /** Hey Prohor Phase 1 task: asking for a detail, or a read-back waiting for her yes. */
-  | { type: "task"; step: Extract<TaskStep, { kind: "ask" | "confirm" }>; say: Words; ctx: TaskCtx };
+  | { type: "task"; step: Extract<TaskStep, { kind: "ask" | "confirm" }>; say: Words; ctx: TaskCtx }
+  /** "What can I get here?": PROHOR's parts from the feature catalog; she picks one to hear more. */
+  | { type: "about"; say: Words; choices: Words[]; order: CatalogModule[] };
 type TaskCtx = TaskContext & { accountId: string | null };
 const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta"]);
 const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
 /** Cards that wait for her answer: in hands-free a short follow-up window listens for it. */
-const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task"].includes(p.type);
+const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task", "about"].includes(p.type);
 
 function readSettings(): Settings {
   try {
@@ -661,6 +665,22 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     await showTaskStep(answerTask(waiting.step.state, reply, waiting.ctx, bn ? "bn" : "en", Date.now(), () => crypto.randomUUID()), waiting.ctx);
   }, [bn, showTaskStep]);
 
+  /** Answers about PROHOR itself come from the feature catalog and her own data, never from a model. */
+  const explain = useCallback(async (module: CatalogModule | null) => {
+    setBusy(true);
+    const ctx = await loadTaskContext(fetch, Date.now());
+    setBusy(false);
+    if (module) {
+      const words = aboutModule(module, ctx.signedIn);
+      setPending(null); say(words); setReply(w(words));
+      return;
+    }
+    const mine = ctx.role === "mother" ? { pregnancies: ctx.pregnancies.length, activeRequests: ctx.requests.filter((r) => r.active).length } : undefined;
+    const summary = aboutSummary({ signedIn: ctx.signedIn, mine });
+    setPending({ type: "about", say: summary.say, choices: summary.choices, order: summary.order });
+    say(summary.say);
+  }, [say, setPending, w]);
+
   /** "Call the first one": point her at that result's real call link; only her own tap dials. */
   const callPlace = useCallback((index: number | null) => {
     const links = [...document.querySelectorAll<HTMLAnchorElement>('main a[href^="tel:"]')].filter((link) => !/tel:(?:999|911|112)$/u.test(link.getAttribute("href") ?? ""));
@@ -694,6 +714,12 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // Layer 0: Barta's reviewed danger rules run before anything else and open Shonket's help.
     const safety = getBartaSafetyResponse(text, /[ঀ-৿]/u.test(text) ? "bn" : "en");
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
+    // "What can I get here?" and her pick from that list: answered from the catalog, not by Barta.
+    if (action.type !== "urgent") {
+      const picked = waiting?.type === "about" ? pickModule(answer, waiting.order) : null;
+      const about = picked ? { module: picked } : aboutQuestion(answer);
+      if (about) { await explain(about.module); dispatch({ e: "done", id }); afterTurn(); return; }
+    }
     // A question goes to Barta, which answers from reviewed sources in its own conversation.
     if (action.type === "unknown" && isQuestion(answer)) action = questionAction(answer, pathname);
     // "গাজীপুরে মাতৃ সেবা কেন্দ্র": a place or a care type becomes Poth filters she can remove.
@@ -753,7 +779,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     dispatch({ e: "done", id });
     if (spokenTurn.current) hfStep("respond");
     afterTurn();
-  }, [afterTurn, beginTask, callPlace, continueTask, execute, pathname, pauseWake, say, setPending, settings.ai]);
+  }, [afterTurn, beginTask, callPlace, continueTask, execute, explain, pathname, pauseWake, say, setPending, settings.ai]);
 
   useEffect(() => {
     onTurnResultRef.current = (text, id, followUp) => { spokenTurn.current = true; dispatch({ e: "typed", id, text }); void handle(text, id, followUp); };
@@ -1178,7 +1204,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
               ref={input}
               id={inputId}
               value={heard}
-              onChange={(event) => { setHeard(event.currentTarget.value); if (pendingNow.current?.type === "task") return; cancelPreview(); setPending(null); }}
+              onChange={(event) => { setHeard(event.currentTarget.value); if (pendingNow.current?.type === "task" || pendingNow.current?.type === "about") return; /* typing answers these cards */ cancelPreview(); setPending(null); }}
               maxLength={300}
               autoComplete="off"
               spellCheck={false}
@@ -1246,6 +1272,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
                   <button type="button" className="prohor-voice-btn primary" autoFocus onClick={() => void continueTask(pending, "yes")}>{w({ en: "Yes", bn: "হ্যাঁ" })}</button>
                   <button type="button" className="prohor-voice-btn" onClick={() => void continueTask(pending, "no")}>{w({ en: "No", bn: "না" })}</button>
                   <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); go(taskFormHref(pending.step.state.action), "heading"); }}>{w({ en: "Edit", bn: "ঠিক করুন" })}</button>
+                </div>
+              )}
+              {pending.type === "about" && (
+                <div className="prohor-voice-row">
+                  {pending.choices.map((choice, index) => <button key={choice.en} type="button" className="prohor-voice-btn" onClick={() => void explain(pending.order[index])}>{w(choice)}</button>)}
                 </div>
               )}
               {pending.type === "task" && pending.step.kind === "ask" && pending.step.choices.length > 0 && (

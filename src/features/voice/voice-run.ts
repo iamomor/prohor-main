@@ -41,9 +41,9 @@ const field = (value: unknown, ...path: string[]): unknown => path.reduce<unknow
 const text = (value: unknown) => typeof value === "string" ? value : "";
 
 /** Everything a task may ask about, read fresh from her own APIs. A visitor or non-mother gets empty lists. */
-export async function loadTaskContext(fetchImpl: typeof fetch, now: number): Promise<TaskContext & { accountId: string | null }> {
-  const none = { role: "other" as const, accountId: null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
+export async function loadTaskContext(fetchImpl: typeof fetch, now: number): Promise<TaskContext & { accountId: string | null; signedIn: boolean }> {
   const me = await getJson(fetchImpl, "/api/me");
+  const none = { role: "other" as const, accountId: null, signedIn: me !== null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
   if (field(me, "data", "role") !== "mother") return none;
   const [records, recipients, shareable, requests] = await Promise.all(
     ["/api/jibonrekha", "/api/care-recipients", "/api/care-records", "/api/care-requests?limit=20"].map(url => getJson(fetchImpl, url)));
@@ -53,7 +53,7 @@ export async function loadTaskContext(fetchImpl: typeof fetch, now: number): Pro
     .filter(item => field(item, "record", "type") === "maternal_observation" && field(item, "record", "fields", "measurement", "kind") === "hemoglobin")
     .sort((a, b) => text(b.recordedAt).localeCompare(text(a.recordedAt)))[0];
   return {
-    role: "mother", accountId: text(field(me, "data", "id")) || null,
+    role: "mother", accountId: text(field(me, "data", "id")) || null, signedIn: true,
     pregnancies: list(field(records, "pregnancies")).map(p => ({ id: text(p.id), label: text(p.label) })).filter(p => p.id),
     providers,
     hemoglobin: hemoglobin ? { id: text(field(hemoglobin, "record", "id")) } : null,
