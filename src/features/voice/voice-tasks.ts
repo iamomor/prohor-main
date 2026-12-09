@@ -3,7 +3,8 @@
 import { bondhonTermsVersion } from "../../lib/contracts/coordination";
 import { digits } from "../bondhon/bondhon-view";
 import type { VoiceAction } from "./voice-commands";
-import { asciiDigits, parseSpokenNumber } from "./voice-numbers";
+import { parseSpokenNumber } from "./voice-numbers";
+import { spelled, spokenEmail } from "./voice-email";
 
 export type Words = { en: string; bn: string };
 export type Lang = "en" | "bn";
@@ -19,8 +20,9 @@ export type TaskContext = {
   requests: { id: string; status: string; recipientName: string; active: boolean }[];
 };
 export type ApiRequest = { method: "GET" | "POST"; url: string; body?: unknown; idempotencyKey?: string };
-type Slot = "pregnancy" | "provider" | "when" | "request" | "name" | "email" | "password" | "password2" | "confirm";
-export type TaskState = { action: VoiceAction; slots: Partial<Record<Exclude<Slot, "confirm">, string>>; turns: number; awaiting?: Slot; requests?: ApiRequest[] };
+type Slot = "pregnancy" | "provider" | "when" | "request" | "name" | "email" | "emailOk" | "password" | "password2" | "confirm";
+/** spell: she said the read-back email was wrong, so the next ask is for it spelled letter by letter. */
+export type TaskState = { action: VoiceAction; slots: Partial<Record<Exclude<Slot, "confirm">, string>>; turns: number; awaiting?: Slot; requests?: ApiRequest[]; spell?: boolean };
 export type TaskStep =
   /** listen: the language to hear the answer in (an email is said in English); secret: never shown or read back. */
   | { kind: "ask"; state: TaskState; say: Words; choices: Words[]; listen?: "en"; secret?: true }
@@ -71,6 +73,12 @@ export function answerTask(state: TaskState, reply: string, ctx: TaskContext, la
     return isYes(reply) && state.requests ? { kind: "run", requests: state.requests, say: w("Sending now…", "পাঠাচ্ছি…"), retry: state } : { kind: "cancelled", say: CANCELLED };
   }
   const slot = state.awaiting;
+  // The spelled-back email: yes moves on; anything else asks her to spell it (never cancels the whole sign-up).
+  if (slot === "emailOk") {
+    if (isYes(reply)) return next({ ...state, slots: { ...state.slots, emailOk: "yes" } }, ctx, lang, now, newKey);
+    const rest = { ...state.slots }; delete rest.email;
+    return next({ ...state, slots: rest, spell: true }, ctx, lang, now, newKey);
+  }
   // A password is hers, word for word: never matched against yes/no or cleaned.
   if (slot !== "password" && slot !== "password2" && isNo(reply)) return { kind: "cancelled", say: CANCELLED };
   const value = slot ? fill(slot, reply, ctx) : null;
@@ -99,17 +107,6 @@ function fill(slot: Exclude<Slot, "confirm">, reply: string, ctx: TaskContext): 
   const ordinal = /(?:প্রথম|first)/iu.test(said) ? 1 : /(?:দ্বিতীয়|second)/iu.test(said.normalize("NFKC")) ? 2 : /(?:তৃতীয়|third)/iu.test(said.normalize("NFKC")) ? 3 : Number(parseSpokenNumber(said));
   if (Number.isInteger(ordinal) && ordinal >= 1 && ordinal <= options.length) return options[ordinal - 1].id;
   return options.find(o => said.includes(clean(o.name)) || clean(o.name).includes(said))?.id ?? null;
-}
-
-/** An email said aloud ("rina dot das at জিমেইল ডট কম") or typed; null unless it is clearly one address. */
-export function spokenEmail(reply: string): string | null {
-  const words: [RegExp, string][] = [[/(?:অ্যাট|এ্যাট|এট|অ্যাট দ্য রেট)/gu, " at "], [/ডট/gu, " dot "], [/জিমেইল/gu, "gmail"], [/ইয়াহু/gu, "yahoo"],
-    [/হটমেইল/gu, "hotmail"], [/আউটলুক/gu, "outlook"], [/কম/gu, "com"], [/আন্ডারস্কোর/gu, " underscore "], [/ড্যাশ|হাইফেন/gu, " dash "]];
-  let text = asciiDigits(reply.normalize("NFKC")).toLowerCase();
-  for (const [pattern, to] of words) text = text.replace(pattern, to);
-  text = text.replace(/\s+at the rate\s+|\s+at\s+/gu, "@").replace(/\s*\bdot\b\s*/gu, ".").replace(/\s*\bunderscore\b\s*/gu, "_")
-    .replace(/\s*\b(?:dash|hyphen)\b\s*/gu, "-").replace(/\s+/gu, "").replace(/[.।]+$/u, "");
-  return /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/u.test(text) && text.length <= 254 ? text : null;
 }
 
 const numbered = (names: string[]) => names.map((name, i) => w(`${i + 1}. ${name}`, `${digits(i + 1, "bn")}. ${name}`));
@@ -170,8 +167,14 @@ function next(state: TaskState, ctx: TaskContext, lang: Lang, now: number, newKe
     }
     case "create_account": {
       if (!slots.name) return ask(state, "name", w("Let's make your PROHOR account. What is your name?", "চলুন আপনার প্রহর অ্যাকাউন্ট খুলি। আপনার নাম কী?"), [], again);
-      if (!slots.email) return ask(state, "email", w("Now say your email address in English, for example: rina at gmail dot com. You can also type it.",
-        "এখন আপনার ইমেইল ঠিকানা ইংরেজিতে বলুন, যেমন: rina at gmail dot com। চাইলে লিখেও দিতে পারেন।"), [], again, { listen: "en" });
+      if (!slots.email) return ask(state, "email", state.spell
+        ? w("Please spell your email letter by letter, for example: m, o, r, j, i, n, a, at gmail dot com. You can also type it.",
+          "ইমেইলটা অক্ষর ধরে বানান করে বলুন, যেমন: এম, ও, আর, জে, আই, এন, এ, এট জিমেইল ডট কম। চাইলে লিখেও দিতে পারেন।")
+        : w("Now say your email address, for example: rina at gmail dot com. You can also type it.",
+          "এখন আপনার ইমেইল ঠিকানা বলুন, যেমন: rina at gmail dot com। চাইলে লিখেও দিতে পারেন।"), [], again, { listen: "en" });
+      // A voice-heard address is often a best guess: spell it back and wait for her yes.
+      if (!slots.emailOk) return ask(state, "emailOk", w(`I heard ${spelled(slots.email)}. Is that right? Say yes or no.`,
+        `আমি শুনেছি: ${spelled(slots.email)}। ঠিক আছে? হ্যাঁ বা না বলুন।`), [], false);
       if (slots.password2 && slots.password2 !== slots.password) {
         const rest = { ...slots }; delete rest.password; delete rest.password2;
         return ask({ ...state, slots: rest }, "password", w("The two passwords did not match. Say or type your password again.", "দুটি পাসওয়ার্ড মেলেনি। আবার পাসওয়ার্ড বলুন বা লিখুন।"), [], false, { listen: "en", secret: true });

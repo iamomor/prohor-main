@@ -17,6 +17,19 @@ export const WAKE_TIMING = {
   finalizeDeadlineMs: 2_000,
 } as const;
 
+const words = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[।,.!?:;“”"()]+/gu, " ").split(/\s+/u).filter(Boolean);
+/**
+ * While PROHOR speaks, the microphone may pick up its own voice. Heard words that mostly repeat what it is saying
+ * are that echo; her own words (or "থামো") are an interruption. Empty is never an interruption.
+ */
+export function isEcho(heard: string, speaking: string): boolean {
+  const said = words(heard);
+  if (!said.length) return true;
+  const reply = words(speaking);
+  const shared = said.filter((word) => reply.some((r) => r === word || (word.length >= 3 && r.length >= 3 && (r.startsWith(word) || word.startsWith(r)))));
+  return shared.length / said.length >= 0.6;
+}
+
 /** Tap-to-talk: she may stop to think mid-sentence; only real silence (or her done-word) ends the turn. */
 export const TAP_TIMING = { silenceMs: 2_500, longPauseSilenceMs: 5_000, capMs: 30_000 } as const;
 export const tapSilenceMs = (longPause: boolean) => longPause ? TAP_TIMING.longPauseSilenceMs : TAP_TIMING.silenceMs;

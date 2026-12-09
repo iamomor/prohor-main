@@ -155,6 +155,10 @@ test("create_account walks name, email, password twice, then reads back everythi
   if (step.kind !== "ask") return;
   expect(step.secret).toBeFalsy();
   step = answerTask(step.state, "Rina dot Das at জিমেইল ডট কম", visitor, "bn", NOW, key);
+  expect(step).toMatchObject({ kind: "ask" }); // spelled back first
+  if (step.kind !== "ask") return;
+  expect(step.say.en).toContain("r i n a dot d a s, at gmail dot com");
+  step = answerTask(step.state, "হ্যাঁ", visitor, "bn", NOW, key);
   expect(step).toMatchObject({ kind: "ask", listen: "en", secret: true });
   if (step.kind !== "ask") return;
   expect(step.say.bn).toMatch(/শুনতে পারে/u); // warned before she says it
@@ -192,4 +196,24 @@ test("create_account: an email that cannot be understood is asked again, never g
   const retry = answerTask(email.state, "রিনা এট জিমেইল", visitor, "en", NOW, key);
   expect(retry).toMatchObject({ kind: "ask", listen: "en" });
   if (retry.kind === "ask") { expect(retry.secret).toBeFalsy(); expect(retry.say.en).toMatch(/didn't catch/i); }
+});
+
+test("create_account: a Bangla-heard email is spelled back; 'no' asks her to spell it, 'yes' moves on to the password", () => {
+  const name = startTask(account, visitor, "bn", NOW, key);
+  if (name.kind !== "ask") throw new Error("expected ask");
+  const email = answerTask(name.state, "মর্জিনা", visitor, "bn", NOW, key);
+  if (email.kind !== "ask") throw new Error("expected ask");
+  const check = answerTask(email.state, "মর্জিনা এক জিমেই ডট কম", visitor, "bn", NOW, key);
+  expect(check).toMatchObject({ kind: "ask" });
+  if (check.kind !== "ask") return;
+  expect(check.say.bn).toContain("m o r j i n a"); expect(check.listen).toBeUndefined(); // yes/no in her language
+  const again = answerTask(check.state, "না", visitor, "bn", NOW, key);
+  expect(again).toMatchObject({ kind: "ask", listen: "en" });
+  if (again.kind !== "ask") return;
+  expect(again.say.bn).toMatch(/বানান/u);
+  const check2 = answerTask(again.state, "এম এ আর জে আই এন এ এট জিমেইল ডট কম", visitor, "bn", NOW, key);
+  if (check2.kind !== "ask") throw new Error("expected ask");
+  expect(check2.say.en).toContain("m a r j i n a");
+  const password = answerTask(check2.state, "হ্যাঁ", visitor, "bn", NOW, key);
+  expect(password).toMatchObject({ kind: "ask", secret: true });
 });
