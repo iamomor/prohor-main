@@ -21,7 +21,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
-import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
+import { peekVoiceHandoff, sayAloud, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { BartaEducationChat } from "./BartaEducationChat";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
@@ -330,6 +330,12 @@ export function BartaChatStarter({
           result,
           language: demo ? getBartaDemoLanguage(replyText) : requestedLanguage,
         });
+        // Asked by voice: the answer is read aloud too, with the source it came from.
+        if (spoken !== undefined && replyText) {
+          const bnVoice = requestedLanguage !== "en";
+          const source = result.status === "grounded" ? `${bnVoice ? " সূত্র: " : " Source: "}${result.citations[0].title}.` : "";
+          sayAloud(`${replyText}${source}`, bnVoice ? "bn" : "en");
+        }
         return;
       }
 

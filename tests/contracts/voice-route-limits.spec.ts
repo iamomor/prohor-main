@@ -110,10 +110,9 @@ test("a danger phrase still opens help when the voice limit is used up", async (
   expect(body.call.name).toBe("show_help"); expect(body.source).toBe("safety"); expect(h.seen).toEqual([]);
 });
 
-// Read-back audio: live names and numbers for a signed-in mother, device voice first, Azure when the device has none.
+// Read-back audio: live text for anyone on the site, device voice first, then Azure, then Gemini.
 import { bartaAudioRequestSchema } from "../../src/lib/contracts/barta";
-type Identity = { status: number; profile?: { role: string } };
-function readBack(options: { identity?: Identity; retryAfter?: number; config?: Record<string, string> | undefined; provider?: Provider; env?: Record<string, string> } = {}) {
+function readBack(options: { retryAfter?: number; config?: Record<string, string> | undefined; provider?: Provider; env?: Record<string, string> } = {}) {
   const config = "config" in options ? options.config : { provider: "azure", key: "synthetic-key", region: "synthetic" };
   return harness("src/app/api/ai/barta-audio/route.ts", {
     "@/features/barta/audio-ticket": { getSpeechConfig: () => config, verifyAudioTicket: () => false },
@@ -123,14 +122,12 @@ function readBack(options: { identity?: Identity; retryAfter?: number; config?: 
     "@/features/barta/fish-speech": { fishAudioMode: () => undefined, getBartaFishVoice: () => undefined, getBartaFishSpeech: async () => undefined },
     "@/features/barta/bundled-speech": { bundledSpeechId: () => "synthetic-id", readBundledSpeech: async () => undefined },
     "@/lib/bounded-response": { boundedResponseBytes },
-    "@/lib/auth/access": { readIdentity: async () => options.identity ?? { status: 200, profile: { role: "mother" } } },
-    "@/lib/supabase/server": { createServerSupabase: async () => ({}) },
   }, options.env ?? {}, { retryAfter: options.retryAfter ?? 0, provider: options.provider ?? (() => new Response(new Uint8Array(256))) });
 }
 const readBackBody = (text = "রক্তচাপ ১২০ বাই ৮০ mmHg রাখব?", origin = "http://localhost") => new Request("http://localhost/api/ai/barta-audio", {
   method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ text, language: "bn", readBack: true }) });
 
-test("read-back audio: a signed-in mother gets Azure audio for live text", async () => {
+test("read-back audio: anyone on the site gets Azure audio for live text, no account needed", async () => {
   let ssml = "";
   const h = readBack({ provider: (_url, init) => { ssml = String(init.body); return new Response(new Uint8Array(256)); } });
   const response = await h.post(readBackBody());
@@ -139,10 +136,8 @@ test("read-back audio: a signed-in mother gets Azure audio for live text", async
   expect(h.seen).toEqual(["audio"]);
 });
 
-test("read-back audio is refused cross-site, signed out, for non-mothers, when too long or over the limit", async () => {
+test("read-back audio is refused cross-site, when too long or over the limit", async () => {
   expect((await readBack().post(readBackBody(undefined, "https://evil.example"))).status).toBe(403);
-  expect((await readBack({ identity: { status: 401 } }).post(readBackBody())).status).toBe(401);
-  expect((await readBack({ identity: { status: 200, profile: { role: "provider" } } }).post(readBackBody())).status).toBe(403);
   expect((await readBack().post(readBackBody("ক".repeat(301)))).status).toBe(400);
   const limited = await readBack({ retryAfter: 9 }).post(readBackBody());
   expect(limited.status).toBe(429); expect(limited.headers.get("retry-after")).toBe("9");

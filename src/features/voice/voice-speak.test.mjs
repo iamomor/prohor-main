@@ -20,3 +20,21 @@ test("no audio when signed out, unconfigured, offline, or the answer is not audi
   assert.equal(await fetchReadBack("x", "en", async () => { throw new Error("offline"); }), null);
   assert.equal(await fetchReadBack("   ", "en", fake(new Response(new Uint8Array(8))).impl), null);
 });
+
+const { speechChunks } = await loadTs(new URL("./voice-speak.ts", import.meta.url));
+
+test("a long answer is read in sentence pieces that each fit one read-back", () => {
+  const sentence = "গর্ভাবস্থায় আয়রনসমৃদ্ধ খাবার খাওয়া জরুরি। ";
+  const pieces = speechChunks(sentence.repeat(20));
+  assert.ok(pieces.length > 1);
+  for (const piece of pieces) { assert.ok(piece.length <= 300, String(piece.length)); assert.match(piece, /।$/u, "pieces end at a sentence"); }
+  assert.equal(pieces.join(" ").replace(/\s+/gu, " "), sentence.repeat(20).trim().replace(/\s+/gu, " "));
+});
+
+test("one very long sentence is split at a space, never mid-word", () => {
+  const words = Array.from({ length: 120 }, (_, i) => `word${i}`).join(" ");
+  const pieces = speechChunks(words);
+  for (const piece of pieces) { assert.ok(piece.length <= 300); assert.doesNotMatch(piece, /^\s|\s$/u); }
+  assert.equal(pieces.join(" "), words);
+  assert.deepEqual(speechChunks("  "), []);
+});

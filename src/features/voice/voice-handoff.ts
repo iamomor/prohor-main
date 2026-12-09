@@ -49,3 +49,9 @@ export function subscribeVoiceHandoff(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }
+
+/** A page asks the voice panel to read text she asked for by voice (e.g. Barta's answer after a spoken question). */
+export const VOICE_SAY_EVENT = "prohor-voice-say";
+export function sayAloud(text: string, lang: "en" | "bn") {
+  window.dispatchEvent(new CustomEvent(VOICE_SAY_EVENT, { detail: { text, lang } }));
+}

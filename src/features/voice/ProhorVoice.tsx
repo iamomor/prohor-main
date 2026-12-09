@@ -16,12 +16,12 @@ import { parsePothIntent } from "@/features/poth/poth-intent";
 import { isQuestion, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
-import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff } from "./voice-handoff";
+import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff, VOICE_SAY_EVENT } from "./voice-handoff";
 import { answerTask, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
 import { loadTaskContext, runRequests } from "./voice-run";
 import { aboutModule, aboutQuestion, aboutSummary, pickModule } from "./voice-about";
 import type { ModuleId as CatalogModule } from "@/features/product/feature-catalog";
-import { fetchReadBack } from "./voice-speak";
+import { fetchReadBack, speechChunks } from "./voice-speak";
 import { toVoiceAction, type VoiceToolCall } from "./voice-intent";
 import { createWakeTurn, findWake, handsFreeStep, saidDone, TAP_TIMING, tapSilenceMs, type Clock, type HandsFree, type WakeTurn } from "./voice-wake";
 import { installWakeLanguage, startWakeListener, wakeSupport, type WakeListener, type WakeSupport } from "./wake-listener";
@@ -254,21 +254,34 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     speaking.current = n; // until quietNow(n)
     // Never listen to her own reply: hands-free waits until the reply has finished (it re-arms after).
     if (!voice) {
-      // No device voice for this language (never Bangla read by an English voice): on a mother's pages the hosted voice
-      // reads it; otherwise, or if that fails, the words stay on screen.
-      if (!window.location.pathname.startsWith("/app")) { quietNow(n); return; }
-      void fetchReadBack(text, lang).then((blob) => {
-        if (!blob || lastReply.current?.text !== text) { quietNow(n); return; } // no voice, or a newer reply replaced this one
-        if (wake.current && turn.current?.phase === "ready") stopWake();
+      // No device voice for this language (never Bangla read by an English voice): the hosted voice reads it;
+      // if that fails, the words stay on screen.
+      // Long replies (a Barta answer) are read piece by piece, fetching the next piece while one plays.
+      const pieces = speechChunks(text);
+      const fetched: (Promise<Blob | null> | undefined)[] = [];
+      const piece = (i: number) => (fetched[i] ??= fetchReadBack(pieces[i], lang));
+      const id = speechOwner.current;
+      let stopped = false;
+      let playing: HTMLAudioElement | null = null;
+      const finish = () => { releaseAudioSession(id); quietNow(n); };
+      const play = async (i: number) => {
+        const blob = i < pieces.length ? await piece(i) : null;
+        // No voice, the end, stopped, or a newer reply replaced this one.
+        if (!blob || stopped || lastReply.current?.text !== text) { if (!stopped) finish(); return; }
+        if (i + 1 < pieces.length) void piece(i + 1);
+        if (i === 0) {
+          if (wake.current && turn.current?.phase === "ready") stopWake();
+          claimAudioSession({ id, stop: () => { stopped = true; playing?.pause(); finish(); } });
+        }
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
-        const id = speechOwner.current;
-        const done = () => { releaseAudioSession(id); URL.revokeObjectURL(url); quietNow(n); };
-        claimAudioSession({ id, stop: () => { audio.pause(); done(); } });
+        playing = audio;
         audio.playbackRate = rate ?? (settings.slow ? 0.8 : 1);
-        audio.onended = done; audio.onerror = done;
-        void audio.play().catch(done);
-      });
+        const next = () => { URL.revokeObjectURL(url); void play(i + 1); };
+        audio.onended = next; audio.onerror = next;
+        void audio.play().catch(next);
+      };
+      void play(0);
       return;
     }
     if (wake.current && turn.current?.phase === "ready") stopWake();
@@ -286,6 +299,17 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   }, [claimTabs, quietNow, settings, stopWake]);
 
   const say = useCallback((words: Words) => speak(w(words), bn ? "bn" : "en"), [bn, speak, w]);
+  // A page asks the panel to read something she asked for by voice (Barta's answer and its source).
+  const speakRef = useRef(speak);
+  useEffect(() => { speakRef.current = speak; }, [speak]);
+  useEffect(() => {
+    const onSay = (event: Event) => {
+      const detail = (event as CustomEvent<{ text?: unknown; lang?: unknown }>).detail;
+      if (typeof detail?.text === "string" && detail.text.trim()) speakRef.current(detail.text.trim(), detail.lang === "en" ? "en" : "bn");
+    };
+    window.addEventListener(VOICE_SAY_EVENT, onSay);
+    return () => window.removeEventListener(VOICE_SAY_EVENT, onSay);
+  }, []);
 
   const go = useCallback((href: string, focus: "heading" | "draft" | "emergency") => {
     const [path] = href.split("#");

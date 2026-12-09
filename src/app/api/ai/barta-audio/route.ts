@@ -8,9 +8,7 @@ import { fishAudioMode, getBartaFishSpeech, getBartaFishVoice } from "@/features
 import { bundledSpeechId, readBundledSpeech } from "@/features/barta/bundled-speech";
 import { boundedResponseBytes } from "@/lib/bounded-response";
 import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
-import { readIdentity } from "@/lib/auth/access";
 import { isSameOriginRequest } from "@/lib/same-origin";
-import { createServerSupabase } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -77,10 +75,8 @@ export async function POST(request: Request) {
 
   const readBack = "readBack" in parsed.data;
   if (readBack) {
+    // Open to visitors too (voice-only use needs no account): same-site, 300 characters, per-client audio limit below.
     if (!isSameOriginRequest(request)) return jsonNoStore({ message: "Cross-site requests are refused." }, 403);
-    const identity = await readIdentity(await createServerSupabase());
-    if (identity.status !== 200) return jsonNoStore({ message: "Sign in to hear read-backs." }, identity.status === 401 ? 401 : 503);
-    if (identity.profile.role !== "mother") return jsonNoStore({ message: "Read-backs are for mothers' accounts." }, 403);
   }
 
   const retryAfter = await getRetryAfter(request, rateBuckets.audio);
