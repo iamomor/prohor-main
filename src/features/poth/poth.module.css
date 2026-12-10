@@ -327,8 +327,11 @@
 /* mobile: main action on its own line, the two light actions share the next */
 @media (max-width: 29.99rem) {
   .rowActions > .primary { flex: 1 1 100%; }
-  .rowActions > .textButton { flex: 1 1 calc(50% - .5rem); }
+  .rowActions > .textButton { flex: 1 1 8rem; min-width: 0; }
   .summaryHint { display: none; }
+  .row { grid-template-columns: minmax(0, 1fr); padding-inline: .5rem; }
+  .rowIcon { width: 2.25rem; height: 2.25rem; }
+  .row + .row::before { inset-inline: .5rem; }
 }
 
 /* visit plan: softer, one step at a time */
