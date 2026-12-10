@@ -342,6 +342,13 @@ the current wire contract: `ApiOperations` gives `CurrentApiOperations` preceden
 for existing route keys. Use `current-api.ts` for runtime current request/response
 schemas. Removing the shadowed proposals requires a separate contract-owner change.
 
+#### Outdoor conditions deployment
+
+- The public endpoint uses a fixed lookup of 64 Bangladesh district centres. Open-Meteo receives the selected centre coordinates and forecast parameters. The Shusthota card stores the selection on the device and omits cookies from the API request.
+- Weather is returned in °C, air quality in US AQI, and PM2.5 in µg/m³. The card shows each provider's model time in Bangladesh time, labels estimates at least two hours old and hides the daily maximum after the Bangladesh date changes. If one provider is unavailable, the other can still be shown. If both are unavailable, the API responds with 503 and the card offers a retry.
+- The existing free endpoints require server-side HTTPS access to `api.open-meteo.com` and `air-quality-api.open-meteo.com`. They require no API key and are for non-commercial use within the provider's limits. Commercial deployment requires an Open-Meteo commercial subscription and the licensed customer endpoints with a server-side key. The current route uses the free endpoints. See [Open-Meteo terms](https://open-meteo.com/en/terms) and [pricing](https://open-meteo.com/en/pricing).
+- Keep the on-card attribution to Open-Meteo and CAMS (Copernicus Atmosphere Monitoring Service), the [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/) link, and the disclosure that displayed values are rounded. See the [Open-Meteo air-quality data terms](https://open-meteo.com/en/docs/air-quality-api).
+
 ### Poth proposals
 
 Status: Planned for the proposed paths below; existing `/api/poth/*` routes and
