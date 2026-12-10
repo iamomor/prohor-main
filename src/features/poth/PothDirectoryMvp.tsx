@@ -34,11 +34,11 @@ export function PothDirectoryMvp({ embedded = false }: { embedded?: boolean }) {
         </div>
       </header>}
       <header className={`${styles.panel} ${styles.hero} ${styles.stack}`}>
-        <p className={styles.eyebrow}><MapPin size={16} aria-hidden="true" />{t("Poth · Find and prepare for care", "পথ · সেবা খুঁজুন, প্রস্তুতি নিন")}</p>
+        <p className={styles.eyebrow}><span className={styles.pinPulse}><MapPin size={16} aria-hidden="true" /></span>{t("Poth · Find and prepare for care", "পথ · সেবা খুঁজুন, প্রস্তুতি নিন")}</p>
         <h1 id="poth-title">{t("Find care. Prepare with confidence.", "সেবা খুঁজুন। প্রস্তুতি নিন।")}</h1>
         <p className={styles.lead}>{t("Find a place, check the details and prepare your questions. You can use the directory without GPS.", "প্রতিষ্ঠান খুঁজুন, তথ্য দেখুন, প্রশ্ন গুছিয়ে নিন। GPS ছাড়াই তালিকা ব্যবহার করতে পারবেন।")}</p>
         <nav className={styles.journey} aria-label={t("Poth sections", "পথের অংশগুলো")}>
-          {journey.map(({ href, icon: Icon, main, title, text }) => <a key={href} href={href} className={`${styles.journeyCard} ${main ? styles.main : ""}`}>
+          {journey.map(({ href, icon: Icon, main, title, text }, index) => <a key={href} href={href} style={{ "--i": index } as React.CSSProperties} className={`${styles.journeyCard} ${main ? styles.main : ""}`}>
             <span className={styles.iconTile}><Icon size={22} aria-hidden="true" /></span>
             <span><strong>{title}</strong><span>{text}</span></span>
             <ArrowRight size={20} aria-hidden="true" />

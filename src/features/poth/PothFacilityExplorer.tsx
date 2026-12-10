@@ -166,13 +166,15 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
       {result.total === 0 && <p className={styles.notice}><Info size={18} aria-hidden="true" />{t("No matching record in this saved selection. This does not mean care is unavailable. Clear filters, try nearby search or consult the official registry.", "রাখা এই তালিকায় মিল নেই। এর অর্থ স্বাস্থ্যসেবা নেই নয়। ফিল্টার মুছে, কাছের সেবা বা সরকারি রেজিস্ট্রিতে খুঁজুন।")}</p>}
       {result.total > 0 && <p className={`${styles.meta} ${styles.small}`}>{t("Services and access are not independently verified. Confirm before travelling.", "সেবা ও প্রবেশের সুবিধা স্বাধীনভাবে যাচাই হয়নি। যাওয়ার আগে নিশ্চিত করুন।")}</p>}
 
-      <div id="poth-facility-cards" className={styles.cards}>{(expanded ? result.places : result.places.slice(0, 6)).map(p => <article key={p.id} className={styles.card}>
-        <div className={styles.cardTop}><span className={`${styles.badge} ${p.source === "registry" ? "" : styles.badgeWarn}`}>{p.source === "registry" ? <ShieldCheck size={15} aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}{p.source === "registry" ? t("DGHS profile", "DGHS প্রোফাইল") : t("Map listing · unverified", "মানচিত্রের তথ্য · যাচাই হয়নি")}</span><span className={`${styles.meta} ${styles.small}`}>{kindNames[p.kind]}</span></div>
+      <div id="poth-facility-cards" className={styles.list}>{(expanded ? result.places : result.places.slice(0, 6)).map((p, index) => <article key={p.id} className={styles.row} style={{ "--i": index % 6 } as React.CSSProperties}>
+        <span className={styles.rowIcon} aria-hidden="true">{p.source === "registry" ? <ShieldCheck size={20} /> : <MapPin size={20} />}</span>
+        <div className={styles.rowBody}>
         <h3 tabIndex={-1}>{bn ? p.nameBn ?? p.name : p.name}</h3>
-        <p className={styles.line}><MapPin size={17} aria-hidden="true" /><span>{p.area ?? t("Address not supplied", "ঠিকানা দেওয়া নেই")} · {p.district ? geoLabel(p.district, language) : t("District not recorded", "জেলা উল্লেখ নেই")}</span></p>
-        <div className={styles.cardActions}>
+        <p className={styles.rowMeta}><span>{kindNames[p.kind]}</span><span><MapPin size={15} aria-hidden="true" />{p.area ?? t("Address not supplied", "ঠিকানা দেওয়া নেই")} · {p.district ? geoLabel(p.district, language) : t("District not recorded", "জেলা উল্লেখ নেই")}</span></p>
+        <p><span className={`${styles.badge} ${p.source === "registry" ? "" : styles.badgeWarn}`}>{p.source === "registry" ? <ShieldCheck size={15} aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}{p.source === "registry" ? t("DGHS profile", "DGHS প্রোফাইল") : t("Map listing · unverified", "মানচিত্রের তথ্য · যাচাই হয়নি")}</span></p>
+        <div className={styles.rowActions}>
           {onPrepare && <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => onPrepare(p)}><ClipboardCheck size={18} aria-hidden="true" />{t("Prepare a visit", "সাক্ষাতের প্রস্তুতি")}</button>}
-          {p.phone && <a className={styles.button} href={`tel:${p.phone.replace(/[^+0-9]/g, "")}`}><Phone size={17} aria-hidden="true" />{t("Call", "কল করুন")}</a>}
+          {p.phone && <a className={styles.textButton} href={`tel:${p.phone.replace(/[^+0-9]/g, "")}`}><Phone size={17} aria-hidden="true" />{t("Call", "কল করুন")}</a>}
         </div>
         <details className={styles.details}><summary>{t("Details, access & source", "বিস্তারিত, সুবিধা ও উৎস")}</summary>        <p className={styles.meta}>{p.source === "registry" ? t("Registry area, not a verified entrance. Services, availability and accessibility are not independently confirmed.", "রেজিস্ট্রির এলাকা, যাচাইকৃত প্রবেশপথ নয়। সেবা, প্রাপ্যতা ও প্রবেশগম্যতা স্বাধীনভাবে নিশ্চিত নয়।") : t("Saved map data; its collection date is not recorded. Confirm this place still operates before travelling.", "রাখা মানচিত্রের তথ্য; সংগ্রহের তারিখ উল্লেখ নেই। যাওয়ার আগে প্রতিষ্ঠান চালু আছে কি না নিশ্চিত করুন।")}</p><a className={styles.textButton} href={p.sourceUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} aria-hidden="true" />{t("View source", "উৎস দেখুন")}</a><dl className={styles.facts}>
           <div><dt>{t("Phone · not call-verified", "ফোন · কল করে যাচাই হয়নি")}</dt><dd>{p.phone ?? t("Not supplied", "দেওয়া নেই")}</dd></div>
@@ -193,6 +195,7 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
 
         <PothBirthReady place={p} bn={bn} verified={k => Boolean(claims[`${p.id}|${k}`])} />
         <p>{t("Ask about step-free entry, toilet and examination access, transfer assistance and your preferred communication method before a routine visit.", "সাধারণ সাক্ষাতের আগে সিঁড়িবিহীন প্রবেশ, টয়লেট ও পরীক্ষার সুবিধা, স্থানান্তর সহায়তা এবং পছন্দের যোগাযোগ সম্পর্কে জেনে নিন।")}</p></details>
+        </div>
       </article>)}</div>
       {result.total > 6 && <button type="button" className={styles.button} aria-expanded={expanded} aria-controls="poth-facility-cards"
         onClick={toggleResults}>

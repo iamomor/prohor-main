@@ -248,6 +248,9 @@ export function PothNearbyMap({ onPrepare }: { onPrepare?: (place: VisitFacility
   }
   return <section id="poth-nearby-map" className={`${styles.panel} ${styles.stack}`} aria-labelledby="poth-nearby-heading">
     <div className={styles.sectionHead}><span className={styles.iconTile} aria-hidden="true"><Navigation size={22} /></span><div><span className={styles.step}>{t("Step 2", "ধাপ ২")}</span><h2 id="poth-nearby-heading" tabIndex={-1}>{t("Look nearby", "কাছের সেবা খুঁজুন")}</h2><p className={styles.meta}>{t("Choose an area or use your location. GPS is optional.", "এলাকা বাছুন বা নিজের অবস্থান ব্যবহার করুন। GPS ঐচ্ছিক।")}</p></div></div>
+    <div className={styles.nearbySplit}>
+    <div className={styles.stack}>
+    <div className={styles.nearbyControls}>
     <div className={styles.filters}>
       <div className={styles.field}><label id="poth-nearby-area-label" htmlFor="poth-nearby-area">{t("Area", "এলাকা")}</label><select id="poth-nearby-area" aria-labelledby="poth-nearby-area-label" value={cityChoice} onChange={e => selectCity(Number(e.target.value))}>
         <option value="" disabled>{t("GPS / custom point", "GPS / নিজের দেওয়া স্থান")}</option>
@@ -276,6 +279,7 @@ export function PothNearbyMap({ onPrepare }: { onPrepare?: (place: VisitFacility
         <button type="button" className={styles.button} disabled={!manualLat.trim() || !manualLon.trim()} onClick={applyManualPoint}>{t("Use this point", "এই স্থান ব্যবহার করুন")}</button>
       </details>
     </details>
+    </div>
     <p role="status" aria-live="polite" className={styles.statusLine}>{busy ? <Loader2 size={18} aria-hidden="true" /> : <Info size={18} aria-hidden="true" />}<span>{language === "bn" ? message.bn : message.en}</span></p>
     {dataMode && <div className={styles.chipRow} role="group" aria-label={t("Quick filters", "দ্রুত ফিল্টার")}>
       {(["all", "maternity", "hospital", "clinic"] as const).map(key => <button key={key} type="button" className={styles.chip} aria-pressed={filter === key}
@@ -283,8 +287,6 @@ export function PothNearbyMap({ onPrepare }: { onPrepare?: (place: VisitFacility
       <button type="button" className={styles.chip} aria-pressed={emergencyOnly} onClick={() => { setEmergencyOnly(v => !v); setShowCount(MAX_PAGE); }}><Siren size={16} aria-hidden="true" />{t("Emergency (map tag)", "জরুরি (মানচিত্রের ট্যাগ)")}</button>
       <button type="button" className={styles.chip} aria-pressed={verifiedOnly} onClick={() => { setVerifiedOnly(v => !v); setShowCount(MAX_PAGE); }}><Accessibility size={16} aria-hidden="true" />{t("Verified access only", "শুধু যাচাইকৃত প্রবেশ সুবিধা")}</button>
     </div>}
-    <div className={styles.nearbySplit}>
-    <div className={styles.stack}>
     {dataMode && <>
       <p className={styles.meta}>{dataMode === "saved-snapshot" ? t("Saved map data · not verified", "রাখা মানচিত্রের তথ্য · যাচাই হয়নি") : t("Live + saved map data · not verified", "সরাসরি ও রাখা তথ্য · যাচাই হয়নি")} · {t("Distances are straight-line, not travel time.", "দূরত্ব সরলরেখায়, যাতায়াতের সময় নয়।")}</p>
       <details className={styles.disclosure}>
@@ -297,25 +299,28 @@ export function PothNearbyMap({ onPrepare }: { onPrepare?: (place: VisitFacility
         <button type="button" className={styles.textButton} onClick={() => { setQuery(""); setFilter("all"); setSort("nearest"); setShowCount(MAX_PAGE); }}>{t("Clear result filters", "ফলাফলের ফিল্টার মুছুন")}</button>
       </details>
       {matched.length === 0 && <p className={styles.notice}><Info size={18} aria-hidden="true" />{t("No matching saved map record. This does not mean care is unavailable. Try another area or the directory above.", "রাখা মানচিত্রে মিল নেই। এর অর্থ সেবা নেই নয়। অন্য এলাকা বা ওপরের তালিকায় খুঁজুন।")}</p>}
-      <div className={styles.cards}>{shown.map((p, index) => <article key={p.id} className={styles.card} data-selected={selected?.id === p.id || undefined}>
-        <div className={styles.cardTop}><span className={styles.pinNumber} aria-hidden="true">{(index + 1).toLocaleString(language === "bn" ? "bn-BD" : "en")}</span><span className={styles.count}>{p.distanceKm.toLocaleString(language === "bn" ? "bn-BD" : "en", { maximumFractionDigits: 1 })} {t("km away", "কিমি দূরে")}</span></div>
-        <h3 id={`poth-near-${index}`} tabIndex={-1}><span className="sr-only">{index + 1}. </span>{p.name}</h3><p className={`${styles.meta} ${styles.small}`}>{kindNames[p.kind]}</p><p className={styles.line}><MapPin size={17} aria-hidden="true" /><span>{p.address ?? t("Address not supplied", "ঠিকানা দেওয়া নেই")}</span></p>
+      <div className={styles.list}>{shown.map((p, index) => <article key={p.id} className={styles.row} style={{ "--i": index } as React.CSSProperties} data-selected={selected?.id === p.id || undefined}>
+        <span className={styles.rowIcon} aria-hidden="true">{(index + 1).toLocaleString(language === "bn" ? "bn-BD" : "en")}</span>
+        <div className={styles.rowBody}>
+        <h3 id={`poth-near-${index}`} tabIndex={-1}><span className="sr-only">{index + 1}. </span>{p.name}</h3>
+        <p className={styles.rowMeta}><span className={styles.rowDistance}>{p.distanceKm.toLocaleString(language === "bn" ? "bn-BD" : "en", { maximumFractionDigits: 1 })} {t("km away", "কিমি দূরে")}</span><span>{kindNames[p.kind]}</span><span><MapPin size={15} aria-hidden="true" />{p.address ?? t("Address not supplied", "ঠিকানা দেওয়া নেই")}</span></p>
         <ul className={styles.factBadges} aria-label={t("What we know", "যা জানা আছে")}>
           {(verified[p.id] ?? []).map(key => <li key={key} className={styles.badge}><Accessibility size={14} aria-hidden="true" />{accessName(key)} · {t("verified", "যাচাইকৃত")}</li>)}
           {!verified[p.id]?.length && <li className={styles.badgeMuted}>{t("Access · not verified, call ahead", "প্রবেশ সুবিধা · যাচাই হয়নি, আগে ফোন করুন")}</li>}
           {p.emergencyTagged && <li className={`${styles.badge} ${styles.badgeWarn}`}><Siren size={14} aria-hidden="true" />{t("Emergency · map tag, not verified", "জরুরি সেবা · মানচিত্রের ট্যাগ, যাচাই হয়নি")}</li>}
           {p.hours && <li className={styles.badgeMuted}>{t("Hours listed · confirm by phone", "সময় দেওয়া আছে · ফোনে নিশ্চিত করুন")}</li>}
         </ul>
-        <div className={styles.cardActions}>
+        <div className={styles.rowActions}>
           {onPrepare && <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => onPrepare({ id: p.id, name: p.name, nameBn: /[\u0980-\u09ff]/u.test(p.name) ? p.name : null, area: p.address, phone: p.phone, sourceUrl: p.osmUrl })}><ClipboardCheck size={18} aria-hidden="true" />{t("Prepare a visit", "সাক্ষাতের প্রস্তুতি")}</button>}
-          {p.phone && <a className={styles.button} href={phoneLink(p.phone)}><Phone size={17} aria-hidden="true" />{t("Call", "কল করুন")}</a>}
-          <a className={styles.button} href={directions(p)} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true" />{t("Directions", "যাওয়ার পথ")}<ExternalLink size={14} aria-hidden="true" /></a>
+          {p.phone && <a className={styles.textButton} href={phoneLink(p.phone)}><Phone size={17} aria-hidden="true" />{t("Call", "কল করুন")}</a>}
+          <a className={styles.textButton} href={directions(p)} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true" />{t("Directions", "যাওয়ার পথ")}<ExternalLink size={14} aria-hidden="true" /></a>
         </div>
         <details className={styles.details}><summary>{t("Details & source", "বিস্তারিত ও উৎস")}</summary>
           <p>{t("Phone", "ফোন")}: {p.phone ?? t("Not supplied", "দেওয়া নেই")}</p><p>{t("Opening hours", "খোলার সময়")}: {p.hours ?? t("Unknown", "অজানা")}</p>
           <p>{t("Services and access are not independently verified. The map point may be a building centre, not an entrance.", "সেবা ও প্রবেশের সুবিধা স্বাধীনভাবে যাচাই হয়নি। মানচিত্রের স্থান ভবনের কেন্দ্র হতে পারে, দরজা নয়।")}</p>
           <div className={styles.actions}><button type="button" className={styles.textButton} aria-controls="poth-optional-map" onClick={() => pin(p)}><MapPin size={16} aria-hidden="true" />{t("Show on map", "মানচিত্রে দেখুন")}</button><a className={styles.textButton} href={p.osmUrl} target="_blank" rel="noopener noreferrer">{t("View source ↗", "উৎস দেখুন ↗")}</a>{p.website && <a className={styles.textButton} href={websiteLink(p.website)} target="_blank" rel="noopener noreferrer">{t("Website ↗", "ওয়েবসাইট ↗")}</a>}</div>
         </details>
+        </div>
       </article>)}</div>
       <div className={styles.actions}>
         {matched.length > shown.length && <button type="button" className={styles.button} onClick={() => { const firstNew = showCount; setShowCount(c => c + MAX_PAGE); window.requestAnimationFrame(() => document.querySelectorAll<HTMLElement>("#poth-nearby-map article h3")[firstNew]?.focus()); }}>{t("Show more", "আরও দেখুন")}</button>}
