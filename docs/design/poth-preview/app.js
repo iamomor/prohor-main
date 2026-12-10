@@ -39,7 +39,7 @@
 
   function fresh() {
     return {
-      tab: "directory", view: "home", dtab: "access", adj: false, q: "", ap: { dist: "", mat: false, text: "" }, careKind: "", intentQs: [], recog: "", list: false,
+      tab: "directory", view: "why", whyI: 0, stage: "", hasPlan: false, dtab: "access", adj: false, q: "", ap: { dist: "", mat: false, text: "" }, careKind: "", intentQs: [], recog: "", list: false,
       needs: [], needsAll: false, dict: "idle", voice: false, fx: "normal", evfx: "ok", storage: "ok", offline: false, clipfx: "ok", motion: true, simple: false,
       sel: null, pf: null, back: null, planned: null, notes: {}, edit: null, noteDraft: "", noteErr: false,
       checks: CHECKS.map(() => false), saved: null, bq: [{ lang: "bn", text: BARTA_Q.bn }, { lang: "en", text: BARTA_Q.en }], bqfx: "one",
@@ -117,10 +117,10 @@
 
     /* ---------- chrome ---------- */
     function topbar() {
-      const atHome = S.tab === "directory" && S.view === "home";
+      const atHome = S.tab === "directory" && (S.view === "home" || S.view === "why");
       const lead = atHome
         ? `<span class="brand"><span class="logo">${ic("leaf")}</span><span class="bt"><b>PROHOR</b><small>${T("Poth", "পথ")}</small></span></span>`
-        : `<button type="button" class="btn back" data-a="home" aria-label="${T("Back to Poth home", "পথ হোমে ফিরুন")}">${ic("home")}<span>${T("Poth home", "পথ হোম")}</span></button>`;
+        : `<button type="button" class="btn back" data-a="${S.tab === "directory" && S.view === "detail" && S.hasPlan ? "toplan" : "home"}" aria-label="${S.tab === "directory" && S.view === "detail" && S.hasPlan ? T("Back to your plan", "আপনার পরিকল্পনায় ফিরুন") : T("Back to Poth home", "পথ হোমে ফিরুন")}">${ic(S.tab === "directory" && S.view === "detail" && S.hasPlan ? "back" : "home")}<span>${S.tab === "directory" && S.view === "detail" && S.hasPlan ? T("Your plan", "আপনার পরিকল্পনা") : T("Poth home", "পথ হোম")}</span></button>`;
       const mods = S.shell === "app" ? `<span class="shellnote">${T("PROHOR app shell · module 7 of 8", "প্রহর অ্যাপ · ৮টির মধ্যে ৭ম মডিউল")}</span>` : "";
       return `<header class="top"><div class="top-row">${lead}<div class="top-r">${btn("langq", S.lang === "bn" ? "EN" : "বাং", { c: "icon", label: T("Switch to Bangla", "English-এ বদলান") })}${btn("adj", "", { c: "icon", i: "sliders", exp: S.adj, id: "adjbtn", label: T("Adjust how you use PROHOR", "আপনার মতো করে সাজান") })}
         <button type="button" class="btn sos" data-a="sos" id="${P_("sosbtn")}">${ic("phone")}<span>${T("Emergency", "জরুরি")}</span></button></div></div>${mods}${S.adj ? adjust() : ""}</header>`;
@@ -137,59 +137,86 @@
         <p class="muted sm-t">${T("Changing these never clears what you typed or your care rights.", "এগুলো বদলালে আপনার লেখা বা সেবার অধিকার মুছে যাবে না।")}</p></section>`;
     }
 
-    /* ---------- HOME: three doors ---------- */
-    function pathArt() {
-      return `<svg class="pathart" viewBox="0 0 320 120" aria-hidden="true" focusable="false"><path d="M-10 100C60 100 70 40 140 60s90 50 190-30" class="pa-bg"/><path d="M-10 100C60 100 70 40 140 60s90 50 190-30" class="pa-d"/><circle cx="40" cy="96" r="9" class="pa-n"/><circle cx="140" cy="60" r="9" class="pa-n"/><path d="M286 26c0-8 6-14 14-14s14 6 14 14c0 10-14 24-14 24s-14-14-14-24z" class="pa-pin"/><circle cx="300" cy="26" r="5" class="pa-pc"/></svg>`;
+    /* ---------- ART: original SVG mothers (stylised, no real faces) ---------- */
+    function mom(kind) {
+      const head = '<circle cx="60" cy="34" r="13" class="a-sk"/><path d="M46 36a14 14 0 0 1 28 0c1-12-7-19-14-19s-15 7-14 19z" class="a-hr"/>';
+      const dress = '<path d="M46 54q14-6 28 0l7 46H39z" class="a-dr"/><ellipse cx="62" cy="80" rx="13" ry="11" class="a-dr2"/>';
+      const legs = '<rect x="48" y="100" width="8" height="30" rx="4" class="a-sk"/><rect x="64" y="100" width="8" height="30" rx="4" class="a-sk"/>';
+      const arms = '<path d="M46 58q-8 12-4 24M74 58q8 12 4 24" class="a-ln"/>';
+      const parts = {
+        chair: `<circle cx="52" cy="108" r="22" class="a-wh"/><circle cx="52" cy="108" r="2.5" class="a-dr2"/><path d="M44 64v34h40" class="a-ln"/><rect x="80" y="96" width="8" height="26" rx="4" class="a-sk"/><path d="M82 124h14" class="a-cn"/><path d="M46 58q10-8 20 0l2 38H48z" class="a-dr"/><rect x="48" y="88" width="38" height="10" rx="5" class="a-dr"/><ellipse cx="70" cy="80" rx="9" ry="11" class="a-dr2"/><path d="M54 62q8 12 12 28" class="a-ln"/>${head}`,
+        cane: `${legs}${dress}${arms}${head}<path d="M84 84v46M84 84q0-8 7-6" class="a-cn"/>`,
+        deaf: `${legs}${dress}${head}<path d="M44 58q-6 4-2 14M76 58l8-10" class="a-ln"/><circle cx="86" cy="42" r="4" class="a-sk"/><path d="M92 38q4 4 0 8M96 35q7 7 0 14" class="a-ln"/><rect x="45" y="34" width="5" height="9" rx="2.5" class="a-ha"/>`,
+        plain: `${legs}${dress}${arms}${head}<path d="M80 86h12v14H80z" class="a-bg"/><path d="M82 86q4-8 8 0" class="a-ln"/>`,
+      };
+      return `<svg class="mom m-${kind}" viewBox="0 0 120 140" aria-hidden="true" focusable="false">${parts[kind]}</svg>`;
+    }
+    const strip = () => `<div class="momstrip" aria-hidden="true">${["chair", "plain", "deaf", "cane"].map(mom).join("")}</div>`;
+
+    /* ---------- LEGEND (one shared key) ---------- */
+    function legendRows() {
+      return [["ok", "check", T("Confirmed", "যাচাই করা"), T("A person or official source checked it. The date is shown.", "একজন ব্যক্তি বা সরকারি উৎস যাচাই করেছে। তারিখ দেখানো থাকে।")],
+        ["rep", "info", T("Reported", "উল্লেখ আছে"), T("Someone says so. Nobody has checked it yet.", "কেউ বলেছে। এখনো কেউ যাচাই করেনি।")],
+        ["unk", "help", T("Not known", "জানা নেই"), T("No information. Ask the place.", "কোনো তথ্য নেই। প্রতিষ্ঠানকে জিজ্ঞেস করুন।")]]
+        .map(([c, i, t, d]) => `<li><span class="lg lg-${c}">${ic(i)}</span><span><b>${t}</b><br>${d}</span></li>`).join("");
+    }
+    const legendInline = () => `<section class="legend" aria-label="${T("How to read what you see", "যা দেখছেন তা কীভাবে পড়বেন")}"><h2>${T("How to read what you see", "যা দেখছেন তা কীভাবে পড়বেন")}</h2><ul>${legendRows()}</ul></section>`;
+
+    /* ---------- WHY POTH (first run) ---------- */
+    function whyView() {
+      const cards = [
+        ["chair", T("Know before you go", "যাওয়ার আগে জেনে নিন"), T("Poth shows what is known about a place, like steps, toilets and hearing support, before you make the trip.", "যাওয়ার আগেই জানুন প্রতিষ্ঠান সম্পর্কে কী জানা আছে, যেমন ধাপ, টয়লেট ও শ্রবণ সহায়তা। পথ সেটাই দেখায়।")],
+        ["deaf", T("We say who told us, and when", "কে বলেছে আর কবে, আমরা জানাই"), T("Every fact is Confirmed, Reported or Not known. We never guess, and we never call a place accessible without a source.", "প্রতিটি তথ্য যাচাই করা, উল্লেখ আছে, বা জানা নেই। আমরা অনুমান করি না, সূত্র ছাড়া কোনো প্রতিষ্ঠানকে সুগম বলি না।")],
+        ["plain", T("You decide what to ask", "কী জিজ্ঞেস করবেন, আপনি ঠিক করুন"), T("Poth gives you the questions. Nothing is sent to any place, and your choices stay on your device.", "পথ আপনাকে প্রশ্ন দেয়। কোনো প্রতিষ্ঠানকে কিছু পাঠানো হয় না, আর আপনার বাছাই আপনার ডিভাইসেই থাকে।")],
+      ];
+      const i = S.whyI, c = cards[i];
+      return `<section class="why"><p class="eye">${T(`Why Poth · ${i + 1} of 3`, `কেন পথ · ${N(i + 1)} / ${N(3)}`)}</p><div class="whyart">${mom(c[0])}</div><h1 id="${P_("wh")}" tabindex="-1">${c[1]}</h1><p class="lead2">${c[2]}</p>
+        <div class="prog" aria-hidden="true">${cards.map((_, k) => `<span class="dot${k === i ? " cur" : k < i ? " done" : ""}"></span>`).join("")}</div>
+        <div class="qgo2">${btn("whynext", i < 2 ? T("Next", "পরের") : T("Start with my sentence", "আমার বাক্য দিয়ে শুরু করি"), { c: "pri xl", i: "right" })}${btn("whyskip", T("Skip", "এড়িয়ে যান"), { c: "link" })}</div></section>`;
+    }
+
+    /* ---------- HOME: her sentence ---------- */
+    const STAGES = () => [["early", T("in my first months", "প্রথম কয়েক মাসের গর্ভবতী")], ["mid", T("4 to 6 months pregnant", "৪–৬ মাসের গর্ভবতী")], ["late", T("7 to 9 months pregnant", "৭–৯ মাসের গর্ভবতী")], ["after", T("a new mum, baby is born", "সদ্য মা হয়েছি")], ["unsure", T("not sure yet", "এখনো নিশ্চিত নই")]];
+    function sentenceSel(id, label, opts, cur, ph) {
+      return `<span class="sel"><label class="vh" for="${P_(id)}">${label}</label><select id="${P_(id)}" data-c="${id}"><option value="">${ph}</option>${opts.map(([v, l]) => `<option value="${v}"${cur === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></span>`;
+    }
+    function needsLabel() {
+      if (!S.needs.length) return T("nothing in particular", "বিশেষ কিছু না");
+      const names = S.needs.slice(0, 2).map((id) => L(nd(id).s).toLowerCase());
+      return names.join(S.lang === "bn" ? "، " : ", ") + (S.needs.length > 2 ? T(` +${S.needs.length - 2} more`, ` +আরও ${N(S.needs.length - 2)}টি`) : "");
     }
     function homeView() {
       const dict = S.dict === "denied" ? notice("info", T("Microphone permission was declined. You can type instead.", "মাইক্রোফোনের অনুমতি দেওয়া হয়নি। আপনি লিখেও খুঁজতে পারেন।")) : "";
       const voice = S.voice ? `<div class="voice">${ic("mic")}<div><p><strong>${T("From Prohor Voice (you confirmed)", "প্রহর ভয়েস থেকে (আপনি নিশ্চিত করেছেন)")}</strong></p><p lang="bn" class="qv">গাজীপুরে মাতৃসেবা</p><p class="sm-t">${T("Held in memory for this one search only.", "শুধু এই একটি অনুসন্ধানের জন্য স্মৃতিতে আছে।")}</p>${btn("usevoice", T("Search with these words", "এই কথাগুলো দিয়ে খুঁজুন"), { c: "pri sm" })}</div></div>` : "";
-      return `<div class="home"><div class="greet">${pathArt()}<p class="eye">${T("Poth · care directory", "পথ · সেবার তালিকা")}</p><h1>${T("Where would you like to go today?", "আজ কোথায় যেতে চান?")}</h1><p class="sub">${T("Three ways in. All of them show what is known, and what to ask.", "ঢোকার তিনটি পথ। সবগুলোতেই দেখবেন কী জানা আছে আর কী জিজ্ঞেস করবেন।")}</p></div>
-        <ul class="doors">
-          <li><button type="button" class="door d1" data-a="startq"><span class="dn">${N(1)}</span><span class="dt"><b>${T("Guide me to a place", "আমাকে পথ দেখান")}</b><span>${T("Three quick questions. Skip any.", "তিনটি ছোট প্রশ্ন। যেকোনোটি এড়াতে পারেন।")}</span></span>${ic("right")}</button></li>
-          <li><button type="button" class="door d2" data-a="tab" data-v="nearby"><span class="dn">${N(2)}</span><span class="dt"><b>${T("What is around me", "আমার কাছে কী আছে")}</b><span>${T("Map first, then a list.", "আগে মানচিত্র, তারপর তালিকা।")}</span></span>${ic("right")}</button></li>
-          <li><button type="button" class="door d3" data-a="tab" data-v="plan"><span class="dn">${N(3)}</span><span class="dt"><b>${T("Get ready for a visit", "ভিজিটের জন্য প্রস্তুত হোন")}</b><span>${T("A checklist and questions to bring.", "একটি তালিকা আর সঙ্গে নেওয়ার প্রশ্ন।")}</span></span>${ic("right")}</button></li></ul>
-        <form class="sbox" data-form="search" role="search" aria-label="${T("Search the directory", "তালিকায় খুঁজুন")}"><label class="vh" for="${P_("q")}">${T("Search by name or area, or say what you need", "নাম বা এলাকা দিয়ে খুঁজুন, অথবা কী প্রয়োজন বলুন")}</label>${ic("search", "lead")}<input id="${P_("q")}" data-i="q" type="search" value="${esc(S.q)}" autocomplete="off" placeholder="${T("Or just type: name, area…", "অথবা লিখুন: নাম, এলাকা…")}">${btn("dictate", "", { c: "icon plain", i: "mic", label: T("Dictate", "বলে লিখুন") })}<button type="submit" class="btn pri go"><span>${T("Go", "যান")}</span></button></form>
-        <div class="exs">${["গাজীপুরে মাতৃসেবা", "গাজীপুরে রাতে প্রসব"].map((e) => `<button type="button" class="pillx" lang="bn" data-a="ex" data-v="${esc(e)}">${esc(e)}</button>`).join("")}</div><div id="${P_("dstat")}">${dict}</div>${voice}
-        <p class="muted sm-t trust">${ic("lock", "inl")}${T("No sign-in needed. Nothing here is sent to any place.", "সাইন-ইন লাগে না। এখানকার কিছুই কোনো প্রতিষ্ঠানে পাঠানো হয় না।")}</p></div>`;
+      const dists = Object.entries(DIST).slice(0, 4).map(([k, d]) => [k, L(d.n)]);
+      const nb = `<button type="button" class="sel needsbtn" data-a="needsdlg" id="${P_("nbtn")}">${esc(needsLabel())} ${ic("plus")}</button>`;
+      const sentence = S.lang === "bn"
+        ? `আমি ${sentenceSel("stage", "আপনি কোন সময়ে আছেন", STAGES(), S.stage, "বেছে নিন")}। আমি থাকি ${sentenceSel("sdist", "আপনি কোন জেলায় থাকেন", dists, S.ap.dist, "যেকোনো জেলা")} জেলায়, আর ${nb} হলে আমার সুবিধা হবে।`
+        : `I'm ${sentenceSel("stage", "Where you are in your pregnancy", STAGES(), S.stage, "choose")}. I live in ${sentenceSel("sdist", "Which district you live in", dists, S.ap.dist, "anywhere in Bangladesh")}, and it would help if there was ${nb}.`;
+      return `<div class="home"><div class="hh"><p class="eye">${T("Poth · care directory", "পথ · সেবার তালিকা")}</p><h1>${T("Know before you go.", "যাওয়ার আগে জেনে নিন।")}</h1><p class="lead2">${T("Tell us about you in one sentence. We show what is known about places near you, and what to ask.", "এক বাক্যে নিজের কথা বলুন। আপনার কাছের প্রতিষ্ঠান সম্পর্কে কী জানা আছে আর কী জিজ্ঞেস করবেন, আমরা দেখাব।")}</p></div>
+        ${strip()}
+        <form class="sentence" data-form="sentence" aria-label="${T("Tell us about you", "নিজের কথা বলুন")}"><p class="sent" lang="${S.lang}">${sentence}</p>
+          <button type="submit" class="btn pri xl">${T("Show my plan", "আমার পরিকল্পনা দেখান")}${ic("right")}</button>
+          <p class="muted sm-t">${ic("lock", "inl")}${T("Every part is optional. Your answers stay on your device and nothing is sent to any place.", "প্রতিটি অংশ ঐচ্ছিক। আপনার উত্তর আপনার ডিভাইসেই থাকে, কোনো প্রতিষ্ঠানে কিছু পাঠানো হয় না।")}</p></form>
+        <ul class="paths"><li>${btn("tab", T("What is around me", "আমার কাছে কী আছে"), { c: "pathb", i: "pin", d: { v: "nearby" } })}</li><li>${btn("tab", T("Get ready for a visit", "ভিজিটের জন্য প্রস্তুত হোন"), { c: "pathb", i: "clip", d: { v: "plan" } })}</li><li>${btn("legend", T("How to read this", "কীভাবে পড়বেন"), { c: "pathb", i: "info" })}</li><li>${btn("whyopen", T("Why Poth?", "কেন পথ?"), { c: "pathb", i: "heart" })}</li></ul>
+        <details class="typeit"><summary>${T("Prefer to type or say it your own way?", "নিজের মতো করে লিখতে বা বলতে চান?")}</summary>
+          <form class="sbox" data-form="search" role="search" aria-label="${T("Search the directory", "তালিকায় খুঁজুন")}"><label class="vh" for="${P_("q")}">${T("Search by name or area, or say what you need", "নাম বা এলাকা দিয়ে খুঁজুন, অথবা কী প্রয়োজন বলুন")}</label>${ic("search", "lead")}<input id="${P_("q")}" data-i="q" type="search" value="${esc(S.q)}" autocomplete="off" placeholder="${T("Name, area, or your words", "নাম, এলাকা বা আপনার কথা")}">${btn("dictate", "", { c: "icon plain", i: "mic", label: T("Dictate", "বলে লিখুন") })}<button type="submit" class="btn pri go"><span>${T("Go", "যান")}</span></button></form>
+          <div class="exs">${["গাজীপুরে মাতৃসেবা", "গাজীপুরে রাতে প্রসব"].map((e) => `<button type="button" class="pillx" lang="bn" data-a="ex" data-v="${esc(e)}">${esc(e)}</button>`).join("")}</div><div id="${P_("dstat")}">${dict}</div></details>${voice}</div>`;
     }
 
-    /* ---------- GUIDED QUESTIONS ---------- */
-    function prog(n) {
-      return `<div class="prog" role="group" aria-label="${T(`Question ${n} of 3`, `৩টির মধ্যে ${N(n)} নম্বর প্রশ্ন`)}">${[1, 2, 3].map((i) => `<span class="dot${i < n ? " done" : i === n ? " cur" : ""}"></span>`).join("")}<span class="pt">${T(`Question ${n} of 3`, `প্রশ্ন ${N(n)} / ${N(3)}`)}</span></div>`;
-    }
-    const qnav = (prev, skipTo) => `<div class="qnav">${btn("qgo", T("Back", "ফিরুন"), { c: "ghost", i: "back", d: { v: prev } })}${btn("qgo", T("Skip this", "এড়িয়ে যান"), { c: "link", d: { v: skipTo } })}</div>`;
-    function q1() {
-      const opts = Object.entries(DIST).slice(0, 4).map(([k, d]) => `<li><button type="button" class="big${S.ap.dist === k ? " on" : ""}" data-a="pickdist" data-v="${k}" aria-pressed="${S.ap.dist === k}"><span class="bi">${ic("pin")}</span><b>${esc(L(d.n))}</b></button></li>`).join("");
-      return `<section class="qscr q-a">${prog(1)}<h1 id="${P_("qh")}" tabindex="-1">${T("Which area suits you?", "কোন এলাকা আপনার জন্য সুবিধার?")}</h1><p class="sub">${T("Pick a district. Listings are matched to the district recorded for each place.", "একটি জেলা বাছুন। প্রতিটি প্রতিষ্ঠানের নথিভুক্ত জেলার সঙ্গে মেলানো হয়।")}</p>
-        <ul class="bigs">${opts}<li><button type="button" class="big${!S.ap.dist ? " on" : ""}" data-a="pickdist" data-v="" aria-pressed="${!S.ap.dist}"><span class="bi">${ic("compass")}</span><b>${T("Anywhere", "যেকোনো জায়গা")}</b></button></li></ul>${qnav("home", "q2")}</section>`;
-    }
-    function q2() {
-      const kinds = [["pre", "heart", T("Pregnancy care", "গর্ভকালীন সেবা"), T("Check-ups for you", "আপনার নিয়মিত পরীক্ষা")], ["birth", "bed", T("Giving birth", "প্রসব"), T("Where, when, who is there", "কোথায়, কখন, কারা থাকবেন")], ["nb", "baby", T("Newborn care", "নবজাতকের যত্ন"), T("For the first weeks", "প্রথম কয়েক সপ্তাহের জন্য")], ["any", "stetho", T("Any care", "যেকোনো সেবা"), T("Show me everything", "সব দেখান")]];
-      return `<section class="qscr q-b">${prog(2)}<h1 id="${P_("qh")}" tabindex="-1">${T("What kind of care?", "কেমন সেবা দরকার?")}</h1><p class="sub">${T("This only changes which questions we suggest you ask. It does not confirm any place offers it.", "এটি শুধু কোন প্রশ্নগুলো জিজ্ঞেস করতে বলা হবে তা ঠিক করে। কোনো প্রতিষ্ঠান এই সেবা দেয় তা নিশ্চিত করে না।")}</p>
-        <ul class="bigs one">${kinds.map(([k, i, t, s]) => `<li><button type="button" class="big wide${S.careKind === k ? " on" : ""}" data-a="pickcare" data-v="${k}" aria-pressed="${S.careKind === k}"><span class="bi">${ic(i)}</span><span class="bt2"><b>${t}</b><span>${s}</span></span></button></li>`).join("")}</ul>${qnav("q1", "q3")}</section>`;
-    }
-    function tile(n) {
-      const on = S.needs.includes(n.id);
-      return `<li><button type="button" class="tile${on ? " on" : ""}" data-a="need" data-id="${n.id}" aria-pressed="${on}"><span class="tic">${ic(n.i)}</span><span class="tl">${esc(L(n.s))}</span>${on ? ic("check", "tk") : ""}</button></li>`;
-    }
-    function q3() {
-      const body = S.needsAll ? FAMS.map((fm, fi) => `<h2 class="fam">${esc(L(fm))}</h2><ul class="tiles">${NEEDS.filter((n) => n.f === fi).map(tile).join("")}</ul>`).join("") : `<ul class="tiles">${NEEDS.slice(0, 6).map(tile).join("")}</ul>`;
-      return `<section class="qscr q-c">${prog(3)}<h1 id="${P_("qh")}" tabindex="-1">${T("What would help you at a visit?", "ভিজিটে আপনার কী সাহায্য করবে?")}</h1><p class="sub">${T("Pick any, or none. We show what is known about each. Never required, and it stays on your device.", "যা খুশি বাছুন, বা কিছুই না। প্রতিটি সম্পর্কে কী জানা আছে দেখানো হবে। বাধ্যতামূলক নয়, আর এটি আপনার ডিভাইসেই থাকে।")}</p>${body}
-        <div class="needs-f">${btn("needsall", S.needsAll ? T("Show fewer", "কম দেখান") : T(`Show all ${N(NEEDS.length)}`, `সব ${N(NEEDS.length)}টি দেখুন`), { c: "link", exp: S.needsAll })}${S.needs.length ? `<span class="sel-n" role="status">${T(`${N(S.needs.length)} chosen`, `${N(S.needs.length)}টি বাছা হয়েছে`)}</span>` : ""}</div>
-        <div class="qgo2">${btn("showres", T("Show my places", "আমার জন্য প্রতিষ্ঠান দেখান"), { c: "pri xl", i: "right" })}${btn("qgo", T("Back", "ফিরুন"), { c: "ghost", i: "back", d: { v: "q2" } })}</div></section>`;
-    }
-
-    /* ---------- RESULTS: best fit + carousel ---------- */
+    /* ---------- YOUR PLAN ---------- */
     function ribbon(f, ids) {
       return `<span class="rib" role="group">${ids.slice(0, 6).map((id) => { const n = nd(id), s = stateOf(f.acc[id]); return `<span class="seg-n sn-${cls(s)}">${ic(n.i)}<span class="vh">${esc(L(n.l))}: ${esc(stateText(f.acc[id], s))}</span>${ic(GL[s], "gl")}</span>`; }).join("")}</span>`;
     }
     function summ(f, ids) {
       const t = tally(f, ids);
-      return `<span class="sum"><b>${N(t.verified)}</b> ${T("verified", "যাচাই করা")} · <b>${N(t.reported)}</b> ${T("reported", "উল্লেখিত")} · <b>${N(t.unknown)}</b> ${T("to ask", "জিজ্ঞেস করুন")}</span>`;
+      return `<span class="sum"><b>${N(t.verified)}</b> ${T("confirmed", "যাচাই করা")} · <b>${N(t.reported)}</b> ${T("reported", "উল্লেখ আছে")} · <b>${N(t.unknown)}</b> ${T("not known", "জানা নেই")}</span>`;
+    }
+    function verdicts(f) {
+      return `<ul class="vl">${relevant().slice(0, 4).map((id) => { const n = nd(id), a = f.acc[id], s = stateOf(a); return `<li class="v-${cls(s)}">${ic(GL[s])}<span><b>${esc(L(n.s))}</b> ${esc(stateText(a, s))}</span></li>`; }).join("")}</ul>`;
     }
     function bestCard(f) {
-      return `<button type="button" class="best" data-a="sel" data-id="${f.id}"><span class="bl">${ic("star")}${T("Best fit for what you chose", "আপনার বাছাইয়ের সঙ্গে সবচেয়ে মানানসই")}</span><span class="bn">${esc(L(f.name))}</span><span class="bm">${esc(L(f.area))} · ${esc(L(TYPES[f.type]))}</span>${ribbon(f, relevant())}${summ(f, relevant())}<span class="bgo">${T("See what we know", "কী জানা আছে দেখুন")}${ic("right")}</span></button>`;
+      return `<button type="button" class="best" data-a="sel" data-id="${f.id}"><span class="bl">${ic("star")}${T("Closest fit for what you told us", "আপনার কথার সঙ্গে সবচেয়ে কাছাকাছি")}</span><span class="bn">${esc(L(f.name))}</span><span class="bm">${esc(L(f.area))} · ${esc(L(TYPES[f.type]))}</span>${verdicts(f)}<span class="bgo">${T("See everything we know", "সব তথ্য দেখুন")}${ic("right")}</span></button>`;
     }
     function miniCard(f) {
       return `<li><button type="button" class="mini" data-a="sel" data-id="${f.id}"><span class="mn">${esc(L(f.name))}</span><span class="mm">${esc(L(f.area))}</span>${ribbon(f, relevant())}${summ(f, relevant())}${srcBadge(f)}</button></li>`;
@@ -197,19 +224,37 @@
     function rowCard(f) {
       return `<li><button type="button" class="rowc" data-a="sel" data-id="${f.id}"><span class="rcl"><b>${esc(L(f.name))}</b><span class="mm">${esc(L(f.area))} · ${esc(L(TYPES[f.type]))}</span>${summ(f, relevant())}</span>${ic("right")}</button></li>`;
     }
-    function resultsView() {
-      if (S.fx === "loading") return `<section class="qscr"><div class="skel" role="status" aria-busy="true"><p>${T("Loading listings…", "তালিকা আনা হচ্ছে…")}</p>${"<i></i>".repeat(3)}</div></section>`;
-      if (S.fx === "error") return `<section class="qscr">${notice("err", T("Couldn't load listings. Your answers are kept.", "তালিকা আনা যায়নি। আপনার উত্তরগুলো রাখা আছে।"), btn("retry", T("Try again", "আবার চেষ্টা করুন"), { c: "pri sm" }))}</section>`;
+    function recap() {
+      const st = STAGES().find((x) => x[0] === S.stage);
+      const bits = [st ? st[1] : null, S.ap.dist ? L(DIST[S.ap.dist].n) : T("anywhere in Bangladesh", "বাংলাদেশের যেকোনো জায়গা"), S.ap.text ? `“${S.ap.text}”` : null, S.needs.length ? needsLabel() : null].filter(Boolean);
+      return `<p class="recap">${bits.map((b) => `<span>${esc(b)}</span>`).join("")} ${btn("editsent", T("Change", "বদলান"), { c: "link", i: "sliders" })}</p>`;
+    }
+    function planOut() {
+      if (S.fx === "loading") return `<section class="plan"><div class="skel" role="status" aria-busy="true"><p>${T("Loading listings…", "তালিকা আনা হচ্ছে…")}</p>${"<i></i>".repeat(3)}</div></section>`;
+      if (S.fx === "error") return `<section class="plan">${notice("err", T("Couldn't load listings. Your answers are kept.", "তালিকা আনা যায়নি। আপনার উত্তরগুলো রাখা আছে।"), btn("retry", T("Try again", "আবার চেষ্টা করুন"), { c: "pri sm" }))}</section>`;
       const r = results();
-      const sumry = [S.ap.dist ? L(DIST[S.ap.dist].n) : T("Anywhere", "যেকোনো জায়গা"), S.ap.mat ? T("Women's / maternity", "নারী / মাতৃসেবা") : null, S.ap.text ? `“${S.ap.text}”` : null].filter(Boolean);
-      const chips = `<div class="yours"><ul>${sumry.map((s) => `<li>${esc(s)}</li>`).join("")}${S.needs.map((id) => `<li class="nn">${ic(nd(id).i)}${esc(L(nd(id).s))}</li>`).join("")}</ul>${btn("startq", T("Change answers", "উত্তর বদলান"), { c: "link", i: "sliders" })}</div>`;
-      const intent = S.intentQs.length || S.recog ? `<div class="intent" role="status">${S.recog ? `<p>${esc(S.recog)}</p>` : ""}${S.intentQs.length ? `<p><strong>${T("Questions to ask when you call", "ফোন করলে যা জিজ্ঞেস করবেন")}</strong></p><ul class="qs">${S.intentQs.map((q) => `<li>${esc(qText(q))}</li>`).join("")}</ul><p class="sm-t">${T("These are questions, not claims. No place here is confirmed to offer any of them.", "এগুলো প্রশ্ন, দাবি নয়। এখানকার কোনো প্রতিষ্ঠান এসব দেয় বলে নিশ্চিত নয়।")}</p>` : ""}</div>` : "";
-      if (!r.length) return `<section class="qscr"><h1 id="${P_("rh")}" tabindex="-1">${T("No match in these listings", "এই তালিকাগুলোতে কোনো মিল নেই")}</h1>${chips}<p>${T("That does not mean there is no care nearby. Listings are incomplete.", "এর মানে এই নয় যে কাছে সেবা নেই। তালিকাগুলো অসম্পূর্ণ।")}</p><div class="acts">${btn("startq", T("Change answers", "উত্তর বদলান"), { c: "pri" })}${btn("tab", T("See the map instead", "বরং মানচিত্র দেখুন"), { d: { v: "nearby" } })}</div></section>`;
+      const askIds = S.intentQs.length ? S.intentQs : S.stage === "after" ? ["nb"] : S.stage === "late" ? ["del", "night", "cs", "blood"] : [];
+      const ask = askIds.length ? `<section class="blk"><h2>${T("Ask them", "তাদের জিজ্ঞেস করুন")}</h2><ul class="qs">${askIds.map((q) => `<li>${esc(qText(q))}</li>`).join("")}</ul><p class="sm-t muted">${T("These are questions, not claims. No place here is confirmed to offer any of them.", "এগুলো প্রশ্ন, দাবি নয়। এখানকার কোনো প্রতিষ্ঠান এসব দেয় বলে নিশ্চিত নয়।")}</p></section>` : "";
+      const bring = `<section class="blk"><h2>${T("Bring with you", "সঙ্গে নিন")}</h2><ul class="qs"><li>${T("Your phone and charger", "আপনার ফোন ও চার্জার")}</li><li>${T("Any reports or cards you already have", "আপনার কাছে থাকা রিপোর্ট বা কার্ড")}</li><li>${T("The name and number of someone who can come with you", "সঙ্গে আসতে পারেন এমন কারও নাম ও নম্বর")}</li><li>${T("This list of questions", "এই প্রশ্নের তালিকা")}</li></ul><div class="acts">${btn("prepn", T("Prepare a visit", "ভিজিটের প্রস্তুতি"), { c: "pri", i: "clip", d: { id: r[0] ? r[0].id : "" } })}</div></section>`;
+      if (!r.length) return `<section class="plan"><h1 id="${P_("rh")}" tabindex="-1">${T("No match in these listings", "এই তালিকাগুলোতে কোনো মিল নেই")}</h1>${recap()}<p>${T("That does not mean there is no care nearby. Listings are incomplete.", "এর মানে এই নয় যে কাছে সেবা নেই। তালিকাগুলো অসম্পূর্ণ।")}</p><div class="acts">${btn("editsent", T("Change my sentence", "আমার বাক্য বদলান"), { c: "pri" })}${btn("tab", T("See the map instead", "বরং মানচিত্র দেখুন"), { d: { v: "nearby" } })}</div>${ask}${bring}</section>`;
       const [first, ...rest] = r;
       const list = S.list ? `<ul class="rows">${r.map(rowCard).join("")}</ul>` : `${bestCard(first)}${rest.length ? `<h2 class="oth">${T("Other places", "অন্য প্রতিষ্ঠান")}</h2><ul class="snap" tabindex="0" aria-label="${T("Other places, scroll sideways", "অন্য প্রতিষ্ঠান, পাশে সরান")}">${rest.map(miniCard).join("")}</ul>` : ""}`;
-      return `<section class="qscr res"><h1 id="${P_("rh")}" tabindex="-1">${T(`${N(r.length)} places for you`, `আপনার জন্য ${N(r.length)}টি প্রতিষ্ঠান`)}</h1>${chips}${intent}
-        <p class="muted sm-t">${S.needs.length ? T("Ordered by how much is known about what you chose. Nothing is hidden.", "আপনার বাছাই সম্পর্কে কতটা জানা আছে সেই অনুযায়ী সাজানো। কিছুই লুকানো হয়নি।") : T("Showing the three basics. Pick what would help you to personalise this.", "তিনটি মৌলিক বিষয় দেখানো হচ্ছে। নিজের মতো করতে কী সাহায্য করবে বাছুন।")} ${T("A place may appear in more than one source.", "একই প্রতিষ্ঠান একাধিক উৎসে থাকতে পারে।")}</p>
-        <div class="segs two" role="group" aria-label="${T("Show as", "দেখুন")}">${["card", "list"].map((v) => `<button type="button" class="seg-b" data-a="listmode" data-v="${v}" aria-pressed="${(v === "list") === S.list}">${v === "card" ? T("Best fit", "সেরা মিল") : T("Plain list", "সাধারণ তালিকা")}</button>`).join("")}</div>${list}</section>`;
+      return `<section class="plan"><p class="eye">${T("Your plan", "আপনার পরিকল্পনা")}</p><h1 id="${P_("rh")}" tabindex="-1">${T(`${N(r.length)} places to look at`, `দেখার মতো ${N(r.length)}টি প্রতিষ্ঠান`)}</h1>${recap()}
+        ${S.recog ? `<div class="intent" role="status"><p>${esc(S.recog)}</p></div>` : ""}${legendInline()}
+        <p class="muted sm-t">${S.needs.length ? T("Ordered by how much is known about what you chose. Nothing is hidden.", "আপনার বাছাই সম্পর্কে কতটা জানা আছে সেই অনুযায়ী সাজানো। কিছুই লুকানো হয়নি।") : T("Showing the three basics. Choose what would help you to personalise this.", "তিনটি মৌলিক বিষয় দেখানো হচ্ছে। নিজের মতো করতে কী সাহায্য করবে বেছে নিন।")} ${T("A place may appear in more than one source.", "একই প্রতিষ্ঠান একাধিক উৎসে থাকতে পারে।")}</p>
+        <div class="segs two" role="group" aria-label="${T("Show as", "দেখুন")}">${["card", "list"].map((v) => `<button type="button" class="seg-b" data-a="listmode" data-v="${v}" aria-pressed="${(v === "list") === S.list}">${v === "card" ? T("Closest fit", "সবচেয়ে কাছের") : T("Plain list", "সাধারণ তালিকা")}</button>`).join("")}</div>${list}${ask}${bring}</section>`;
+    }
+    function tile(n) {
+      const on = S.needs.includes(n.id);
+      return `<li><button type="button" class="tile${on ? " on" : ""}" data-a="need" data-id="${n.id}" aria-pressed="${on}"><span class="tic">${ic(n.i)}</span><span class="tl">${esc(L(n.l))}</span>${on ? ic("check", "tk") : ""}</button></li>`;
+    }
+    function needsDlg() {
+      const body = FAMS.map((fm, fi) => `<h3 class="fam">${esc(L(fm))}</h3><ul class="tiles">${NEEDS.filter((n) => n.f === fi).map(tile).join("")}</ul>`).join("");
+      return `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="${P_("dh")}"><div class="dlg-in">${dlgHead(T("What would help you at a visit?", "ভিজিটে আপনার কী সাহায্য করবে?"))}<p class="sub">${T("Pick any, or none. We show what is known about each. You are never required to choose.", "যা খুশি বাছুন, বা কিছুই না। প্রতিটি সম্পর্কে কী জানা আছে দেখানো হবে। বাছাই করা বাধ্যতামূলক নয়।")}</p>${body}
+        <div class="qgo2">${btn("needsdone", S.needs.length ? T(`Done, ${S.needs.length} chosen`, `হয়েছে, ${N(S.needs.length)}টি বাছা`) : T("Done", "হয়েছে"), { c: "pri xl", i: "check" })}${S.needs.length ? btn("needsclear", T("Clear all", "সব মুছুন"), { c: "link" }) : ""}</div></div></div>`;
+    }
+    function legendDlg() {
+      return `<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="${P_("dh")}"><div class="dlg-in sm">${dlgHead(T("How to read what you see", "যা দেখছেন তা কীভাবে পড়বেন"))}<ul class="legend-l">${legendRows()}</ul><p class="muted sm-t">${T("A confirmed fact describes one feature on the date shown. It does not promise the exact entrance, current staffing or availability.", "যাচাই করা তথ্য নির্দিষ্ট তারিখে একটি সুবিধার কথা বলে। এটি সঠিক প্রবেশদ্বার, বর্তমান কর্মী বা প্রাপ্যতার নিশ্চয়তা দেয় না।")}</p><div class="acts">${btn("dlgx", T("Close", "বন্ধ করুন"), { c: "pri" })}</div></div></div>`;
     }
 
     /* ---------- PROFILE ---------- */
@@ -233,7 +278,7 @@
       const rest = NEEDS.filter((n) => !S.needs.includes(n.id));
       const groups = FAMS.map((fm, fi) => { const ns = rest.filter((n) => n.f === fi); return ns.length ? `<h3 class="fam">${esc(L(fm))}</h3><ul class="nrows">${ns.map((n) => needRow(n.id, f)).join("")}</ul>` : ""; }).join("");
       const retry = S.evfx === "unavail" ? `<div class="acts">${btn("evok", T("Try again", "আবার চেষ্টা করুন"), {})}</div>` : "";
-      return `${mine}${S.needs.length ? `<details class="allneeds"><summary>${T("All other access details", "অন্যান্য সব প্রবেশের তথ্য")}</summary>${groups}</details>` : groups}${retry}<p class="muted sm-t">${T("A verified fact describes one feature on the date shown. It does not promise the exact entrance, current staffing or availability.", "যাচাই করা তথ্য নির্দিষ্ট তারিখে একটি সুবিধার কথা বলে। এটি সঠিক প্রবেশদ্বার, বর্তমান কর্মী বা প্রাপ্যতার নিশ্চয়তা দেয় না।")}</p>`;
+      return `${mine}${S.needs.length ? `<details class="allneeds"><summary>${T("All other access details", "অন্যান্য সব প্রবেশের তথ্য")}</summary>${groups}</details>` : groups}${retry}<div class="acts">${btn("legend", T("How to read this", "কীভাবে পড়বেন"), { c: "sm", i: "info" })}</div><p class="muted sm-t">${T("A verified fact describes one feature on the date shown. It does not promise the exact entrance, current staffing or availability.", "যাচাই করা তথ্য নির্দিষ্ট তারিখে একটি সুবিধার কথা বলে। এটি সঠিক প্রবেশদ্বার, বর্তমান কর্মী বা প্রাপ্যতার নিশ্চয়তা দেয় না।")}</p>`;
     }
     function askPane(f) {
       const unknown = [];
@@ -366,10 +411,8 @@
     function currentView() {
       if (S.tab === "nearby") return nearbyView();
       if (S.tab === "plan") return planView();
-      if (S.view === "q1") return q1();
-      if (S.view === "q2") return q2();
-      if (S.view === "q3") return q3();
-      if (S.view === "results") return resultsView();
+      if (S.view === "why") return whyView();
+      if (S.view === "plan") return planOut();
       if (S.view === "detail" && fac(S.sel)) return profile();
       return homeView();
     }
@@ -379,7 +422,7 @@
       frame.dataset.theme = S.theme; frame.dataset.contrast = S.contrast ? "more" : ""; frame.dataset.motion = S.motion ? "" : "reduced"; frame.dataset.simple = S.simple ? "1" : ""; frame.dataset.view = S.tab === "directory" ? S.view : S.tab;
       frame.style.setProperty("--scale", S.scale);
       const off = S.offline ? notice("warn", T("You're offline. Searches that need the internet will wait; saved details on this device still work.", "আপনি অফলাইনে আছেন। ইন্টারনেট লাগে এমন অনুসন্ধান অপেক্ষা করবে; এই ডিভাইসে রাখা তথ্য কাজ করবে।")) : "";
-      const dlg = S.dlg === "sos" ? sosDlg() : S.dlg === "print" ? printDlg() : S.dlg === "dir" ? dirDlg() : "";
+      const dlg = S.dlg === "needs" ? needsDlg() : S.dlg === "legend" ? legendDlg() : S.dlg === "sos" ? sosDlg() : S.dlg === "print" ? printDlg() : S.dlg === "dir" ? dirDlg() : "";
       frame.innerHTML = `<div class="shell"${dlg ? " inert" : ""}><div class="app">${topbar()}<main class="main"><div class="demo">${T("Preview with synthetic demo data. Calls, messages and account saving are switched off.", "সিনথেটিক ডেমো তথ্য দিয়ে প্রিভিউ। ফোন, বার্তা ও অ্যাকাউন্টে সংরক্ষণ বন্ধ আছে।")}</div>${off}${currentView()}</main></div></div>${dlg}<div class="sr" aria-live="polite">${esc(S.announce)}</div>`;
       const na = frame.querySelector(".app");
       if (na) na.scrollTop = S.scrollTo != null ? S.scrollTo : sc;
@@ -397,24 +440,24 @@
       noop() {},
       adj() { S.adj = !S.adj; S.focus = `#${P_("adjbtn")}`; },
       langq() { S.lang = S.lang === "bn" ? "en" : "bn"; S.focus = `[data-a=langq]`; },
-      home() { S.tab = "directory"; S.view = "home"; S.scrollTo = 0; S.focus = `#${P_("q")}`; },
+      home() { S.tab = "directory"; S.view = "home"; S.scrollTo = 0; S.focus = `#${P_("stage")}`; },
       tab(d) { S.tab = d.v; S.scrollTo = 0; S.focus = d.v === "nearby" ? `#${P_("nb-area")}` : d.v === "plan" ? `#${P_("pf")}` : null; },
-      startq() { go("q1", "qh"); },
-      qgo(d) { go(d.v, d.v === "home" ? "q" : "qh"); },
-      pickdist(d) { S.ap.dist = d.v; go("q2", "qh"); },
-      pickcare(d) {
-        S.careKind = d.v; S.ap.mat = d.v === "pre" || d.v === "birth";
-        S.intentQs = d.v === "birth" ? ["del", "night", "cs", "blood"] : d.v === "nb" ? ["nb"] : [];
-        go("q3", "qh");
-      },
-      showres() { S.list = false; go("results", "rh"); live(T(`${results().length} places`, `${N(results().length)}টি প্রতিষ্ঠান`)); },
+      whynext() { if (S.whyI < 2) { S.whyI++; S.focus = `#${P_("wh")}`; } else go("home", null); S.scrollTo = 0; },
+      whyskip() { go("home", null); },
+      whyopen() { S.view = "why"; S.tab = "directory"; S.whyI = 0; S.scrollTo = 0; S.focus = `#${P_("wh")}`; },
+      needsdlg() { openDlg("needs", `#${P_("nbtn")}`); },
+      needsdone() { closeDlg(); },
+      needsclear() { S.needs = []; },
+      legend() { openDlg("legend", `[data-a=legend]`); },
+      showplan() { applySentence(); go("plan", "rh"); live(T(`${results().length} places`, `${N(results().length)}টি প্রতিষ্ঠান`)); },
+      editsent() { go("home", null); S.focus = `#${P_("stage")}`; },
+      toplan() { go("plan", "rh"); },
       listmode(d) { S.list = d.v === "list"; S.focus = `[data-a=listmode][data-v=${d.v}]`; },
       search() { runSearch(S.q); },
       ex(d) { S.q = d.v; runSearch(d.v); },
       usevoice() { S.q = "গাজীপুরে মাতৃসেবা"; S.voice = false; runSearch(S.q); },
       dictate() { S.dict = "denied"; S.focus = `#${P_("q")}`; live(T("Microphone declined. Type instead.", "মাইক্রোফোন বন্ধ। লিখে খুঁজুন।")); },
       need(d) { S.needs = S.needs.includes(d.id) ? S.needs.filter((x) => x !== d.id) : S.needs.concat(d.id); S.focus = `[data-a=need][data-id=${d.id}]`; live(T(`${S.needs.length} chosen`, `${N(S.needs.length)}টি বাছা হয়েছে`)); },
-      needsall() { S.needsAll = !S.needsAll; S.focus = `[data-a=needsall]`; },
       retry() { S.fx = "normal"; live(T("Listings loaded", "তালিকা এসেছে")); },
       evok() { S.evfx = "ok"; },
       sel(d) { S.tab = "directory"; S.view = "detail"; S.sel = d.id; S.dtab = "access"; S.scrollTo = 0; S.focus = `#${P_("dn")}`; },
@@ -432,7 +475,7 @@
       planned() { S.planned = S.planned === S.sel ? null : S.sel; S.focus = `[data-a=planned]`; live(S.planned ? T("Planned birth facility set on this device", "প্রসবের জন্য প্রতিষ্ঠান এই ডিভাইসে বেছে রাখা হয়েছে") : T("Planned birth facility removed", "প্রসবের জন্য বেছে রাখা প্রতিষ্ঠান সরানো হয়েছে")); },
       prep() { S.back = { fid: S.sel, dtab: S.dtab }; S.pf = S.sel; S.tab = "plan"; S.scrollTo = 0; S.focus = `#${P_("pf")}`; },
       prepn(d) { S.back = null; S.pf = d.id; S.tab = "plan"; S.scrollTo = 0; S.focus = `#${P_("pf")}`; },
-      backres() { const b = S.back; S.tab = "directory"; S.view = b ? "detail" : "results"; if (b) { S.sel = b.fid; S.dtab = b.dtab; } S.scrollTo = 0; S.focus = `#${P_(b ? "dn" : "rh")}`; S.back = null; },
+      backres() { const b = S.back; S.tab = "directory"; S.view = b ? "detail" : "plan"; if (b) { S.sel = b.fid; S.dtab = b.dtab; } S.scrollTo = 0; S.focus = `#${P_(b ? "dn" : "rh")}`; S.back = null; },
       rmplace() { S.pf = null; S.focus = `#${P_("pf")}`; },
       save() { S.saved = persist() ? "saved" : "failed"; S.focus = `#${P_("pst")}`; },
       clear() { S.checks = CHECKS.map(() => false); S.saved = "cleared"; S.focus = `#${P_("pst")}`; },
@@ -463,8 +506,13 @@
         const bits = [it.dist ? L(DIST[it.dist].n) : "", it.mat ? T("Women's / maternity", "নারী / মাতৃসেবা") : ""].filter(Boolean);
         S.recog = bits.length ? T(`We understood: ${bits.join(" + ")}. Change answers if that is not right.`, `আমরা বুঝেছি: ${bits.join(" + ")}। ঠিক না হলে উত্তর বদলান।`) : "";
       } else S.ap.text = raw;
-      go("results", "rh");
+      S.hasPlan = true; go("plan", "rh");
       live(T(`${results().length} places`, `${N(results().length)}টি প্রতিষ্ঠান`));
+    }
+    function applySentence() {
+      S.hasPlan = true; S.recog = ""; S.ap.text = ""; S.q = "";
+      S.ap.mat = S.stage === "early" || S.stage === "mid" || S.stage === "late";
+      S.intentQs = S.stage === "late" ? ["del", "night", "cs", "blood"] : S.stage === "after" ? ["nb"] : [];
     }
     function nbSearch() {
       const raw = S.nb.area.trim(), it = parseIntent(raw);
@@ -492,9 +540,10 @@
       if (!c) return;
       if (c === "lang") S.lang = el.value; else if (c === "theme") S.theme = el.value; else if (c === "scale") S.scale = Number(el.value);
       else if (c === "contrast") S.contrast = el.checked; else if (c === "motion") S.motion = !el.checked; else if (c === "simple") S.simple = el.checked;
+      else if (c === "stage") S.stage = el.value; else if (c === "sdist") S.ap.dist = el.value;
       else if (c === "pf") { S.pf = el.value || null; S.back = null; }
       else if (c === "chk") { S.checks[Number(el.dataset.i)] = el.checked; S.saved = null; S.focus = `[data-c=chk][data-i="${el.dataset.i}"]`; render(); return; }
-      if (c === "pf") S.focus = "#" + el.id;
+      if (c === "pf" || c === "stage" || c === "sdist") S.focus = "#" + el.id;
       if (["lang", "theme", "scale"].includes(c)) S.focus = `[data-c=${c}][value="${el.value}"]`;
       if (["contrast", "motion", "simple"].includes(c)) S.focus = `[data-c=${c}]`;
       render();
@@ -507,7 +556,7 @@
     frame.addEventListener("submit", (e) => {
       e.preventDefault();
       const k = e.target.dataset.form;
-      if (k === "search") runSearch(S.q); else if (k === "nb") nbSearch(); else if (k === "sos") sosSave();
+      if (k === "sentence") { acts.showplan(); } else if (k === "search") runSearch(S.q); else if (k === "nb") nbSearch(); else if (k === "sos") sosSave();
       render();
     });
     frame.addEventListener("keydown", (e) => {

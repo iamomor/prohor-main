@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PROHOR Poth / পথ — design preview (synthetic data)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Noto+Serif+Bengali:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
   <div id="protoBar">
     <div class="bar" role="group" aria-label="Walkthrough and viewport">
       <label for="journey">Walkthrough</label>
-      <select id="journey"><option value="">Free exploration</option><option value="A">A · Bangla search → prepare → print</option><option value="B">B · English Nearby, location denied → map</option><option value="C">C · Own words → call-ahead → note → emergency</option></select>
+      <select id="journey"><option value="">Free exploration</option><option value="A">A · Bangla sentence → plan → place</option><option value="B">B · English Nearby, location denied → map</option><option value="C">C · Why Poth → English plan → emergency</option></select>
       <span class="lbl">Width</span><div class="grpb" id="widths"></div>
       <span class="lbl">Shell</span><div class="grpb" id="shells"></div>
     </div>
@@ -69,9 +69,9 @@
     };
   }
   const J = {
-    A: [{ lang: "bn", tab: "directory" }, ["Bangla is on. Tap the example “গাজীপুরে মাতৃসেবা”: Gazipur + maternity chips appear.", "Open the first result. Compare the verified wheelchair fact, the unknown toilet, and the unconfirmed phone.", "Tap “এখানে ভিজিটের প্রস্তুতি নিন”. Tick some checks, then “এই ট্যাবে রাখুন”.", "See the saved Barta questions, each in its own language. Open “প্রিন্টের আগে দেখুন”.", "Use “ফলাফলে ফিরুন”: the list, filters and focused result come back."]],
-    B: [{ lang: "en", tab: "nearby" }, ["English Nearby. Tap “Use my location”: denied, with a manual fallback.", "Type Gazipur, search. Read the source label and the straight-line distances.", "Tap “Show map (optional)”. Use pins, pan, zoom, reset.", "Choose a place, tap Directions: the external-map confirmation opens (disabled here).", "Fixtures → Map tiles: Fail, then Live data: Live fails. The list stays useful."]],
-    C: [{ lang: "bn", tab: "directory" }, ["Try the second example “গাজীপুরে রাতে প্রসব”: location chip + questions to ask, not provider matches.", "Open a result. Under “যাওয়ার আগে জেনে নিন” add a phone note, then set the planned birth facility.", "Remove them to see clear controls. Edit with Fixtures → Storage: Blocked to see the failure.", "Open “জরুরি সহায়তা”: 999 is separate from the optional saved contact. Privacy notice comes before saving."]],
+    A: [{ lang: "bn", tab: "directory", view: "home" }, ["Bangla is on. Read the sentence. Pick a stage and a district from the underlined choices.", "Tap the third choice and pick “সিঁড়িবিহীন” and “শৌচাগার”. Then tap “আমার পরিকল্পনা দেখান”.", "Read the legend, then the closest-fit card: each choice says confirmed, reported or not known.", "Open the place. Use “আপনার পরিকল্পনা” to go back."]],
+    B: [{ lang: "en", tab: "nearby", view: "home" }, ["English Nearby. Tap “Use my location”: denied, with a manual fallback.", "Type Gazipur, search. Read the source label and the straight-line distances.", "Tap “Show map (optional)”. Use pins or the list instead."]],
+    C: [{ lang: "en", tab: "directory", view: "why" }, ["Read the 3 “Why Poth” cards, or Skip.", "Choose “7 to 9 months”, then “Show my plan”.", "Read “Ask them” and “Bring with you”. Tap “Prepare a visit”.", "Tap Emergency: the dialog traps focus and returns it."]],
   };
   $("journey").onchange = (e) => {
     const k = e.target.value, h = $("jhelp");

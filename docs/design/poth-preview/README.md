@@ -18,4 +18,6 @@ Open <http://localhost:8123/>.
 | `boards.js` | State board, proposed visit brief, inactive reviewer boards, inventory, rationale, test tracker |
 | `styles.css` | Quiet Garden / Original Rose / Morning Mist + higher contrast, using `--pro-*` token names |
 
+v4 "Her sentence" design: `docs/superpowers/specs/2026-12-10-poth-sentence-ui-design.md`. Preview fonts (Fraunces, Noto Serif Bengali, Plus Jakarta Sans, Hind Siliguri) load from Google Fonts for review only; production would self-host.
+
 Baseline audited: `prohor-finalist-build` @ `94e21eb` (main `cc9bc9e`). Status: prototype. Screen-reader, 400% zoom, forced-colors and user testing are untested. See the *Inventory & rationale* view.
