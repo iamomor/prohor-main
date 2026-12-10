@@ -9,12 +9,36 @@ type EmergencyContact = { name: string; phone: string; address: string };
 const storageKey = "prohor-poth-emergency-contact-v1";
 const addressKey = "prohor-poth-emergency-address-v1";
 const phonePattern = /^\+?[0-9][0-9\s()-]{5,19}$/;
+const emptyContact: EmergencyContact = { name: "", phone: "", address: "" };
+
+export function readPothEmergency() {
+  let address = "";
+  let contact = emptyContact;
+  try {
+    address = localStorage.getItem(addressKey)?.slice(0, 300) ?? "";
+    const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (parsed && typeof parsed === "object" && "name" in parsed && "phone" in parsed && "address" in parsed &&
+      typeof parsed.name === "string" && typeof parsed.phone === "string" && typeof parsed.address === "string") {
+      contact = { name: parsed.name.slice(0, 80), phone: parsed.phone.slice(0, 25), address: parsed.address.slice(0, 300) };
+    }
+  } catch { /* Optional device storage. */ }
+  return { contact, address };
+}
+
+export function pothEmergencyText(address: string, contact: EmergencyContact) {
+  return [
+    "URGENT HELP REQUEST / জরুরি সাহায্য প্রয়োজন",
+    address.trim() && `My location / আমার অবস্থান: ${address.trim()}`,
+    contact.name.trim() && `Trusted contact / বিশ্বস্ত যোগাযোগ: ${contact.name.trim()}`,
+    contact.phone.trim() && `Phone / ফোন: ${contact.phone.trim()}`,
+  ].filter(Boolean).join("\n");
+}
 
 function directionsToAddress(address: string): string {
   return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address);
 }
 
-export function PothEmergencySOS() {
+export function PothEmergencySOS({ setupOnly = false }: { setupOnly?: boolean } = {}) {
   const { language } = useLanguage();
   const t = (en: string, bn: string) => language === "bn" ? bn : en;
   const [contact, setContact] = useState<EmergencyContact>({ name: "", phone: "", address: "" });
@@ -25,21 +49,10 @@ export function PothEmergencySOS() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-    let hasSaved = false;
-    try {
-      const savedContact = window.localStorage.getItem(storageKey);
-      const savedAddress = window.localStorage.getItem(addressKey);
-      if (savedContact) {
-        const parsed: unknown = JSON.parse(savedContact);
-        if (parsed && typeof parsed === "object" && "name" in parsed && "phone" in parsed && "address" in parsed &&
-            typeof parsed.name === "string" && typeof parsed.phone === "string" && typeof parsed.address === "string") {
-          setContact({ name: parsed.name.slice(0, 80), phone: parsed.phone.slice(0, 25), address: parsed.address.slice(0, 300) });
-          hasSaved = !!(parsed.name || parsed.phone || parsed.address);
-        }
-      }
-      if (savedAddress) { setAddress(savedAddress.slice(0, 300)); hasSaved = true; }
-    } catch { /* local storage can be unavailable in private mode */ }
-    setEditing(!hasSaved);
+    const saved = readPothEmergency();
+    setContact(saved.contact);
+    setAddress(saved.address);
+    setEditing(!Boolean(saved.contact.name || saved.contact.phone || saved.contact.address || saved.address));
     setReady(true);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -47,7 +60,7 @@ export function PothEmergencySOS() {
 
   function save() {
     if (contact.phone && !phonePattern.test(contact.phone.trim())) {
-      setStatus("Enter a valid contact phone number or clear the field.");
+      setStatus(t("Enter a valid contact phone number or clear the field.", "সঠিক ফোন নম্বর লিখুন অথবা ঘরটি খালি রাখুন।"));
       return;
     }
     try {
@@ -57,8 +70,8 @@ export function PothEmergencySOS() {
       window.localStorage.setItem(addressKey, address.trim());
       setEditing(false);
       window.requestAnimationFrame(() => document.getElementById("poth-sos-heading")?.focus());
-      setStatus("Emergency information saved on this device only. No message was sent.");
-    } catch { setStatus("Could not save on this device. You can still use the national emergency number."); }
+      setStatus(t("Emergency information saved on this device. No message was sent.", "জরুরি তথ্য এই ডিভাইসে রাখা হয়েছে। কোনো বার্তা পাঠানো হয়নি।"));
+    } catch { setStatus(t("Could not save on this device. The national emergency number is still available.", "এই ডিভাইসে রাখা যায়নি। জাতীয় জরুরি নম্বর ব্যবহার করতে পারবেন।")); }
   }
 
   function clearSaved() {
@@ -70,13 +83,7 @@ export function PothEmergencySOS() {
   }
 
   async function copyMessage() {
-    const message = [
-      "URGENT HELP REQUEST / জরুরি সাহায্য প্রয়োজন",
-      "I need urgent assistance. Please contact me directly.",
-      address.trim() ? "My address or location: " + address.trim() : "My location: not provided; please ask me directly.",
-      contact.name.trim() ? "Trusted contact: " + contact.name.trim() : "",
-      contact.phone.trim() ? "Trusted contact phone: " + contact.phone.trim() : "",
-    ].filter(Boolean).join("\n");
+    const message = pothEmergencyText(address, contact);
     try {
       await navigator.clipboard.writeText(message);
       setStatus("SOS text copied. Paste it into a message and send it yourself. No alert has been dispatched.");
@@ -90,8 +97,9 @@ export function PothEmergencySOS() {
     <section id="poth-sos" aria-labelledby="poth-sos-heading" className={`${styles.panel} ${styles.sos} ${styles.stack}`}>
       <div className={styles.sectionHead}>
         <span className={styles.iconTile} aria-hidden="true"><AlertTriangle size={22} /></span>
-        <div><span className={styles.step}>{t("Emergency", "জরুরি")}</span><h2 id="poth-sos-heading" tabIndex={-1}>{t("Emergency help", "জরুরি সহায়তা")}</h2></div>
+        <div><h2 id="poth-sos-heading" tabIndex={-1}>{setupOnly ? t("Emergency information", "জরুরি তথ্য") : t("Emergency help", "জরুরি সহায়তা")}</h2></div>
       </div>
+      {!setupOnly && <>
       <p lang="bn">জীবনঝুঁকি বা জরুরি মাতৃস্বাস্থ্য সমস্যায় ৯৯৯ নম্বরে কল করুন বা নিকটস্থ জরুরি বিভাগে যান। এই অ্যাপ অ্যাম্বুলেন্স পাঠায় না।</p>
       <p className={styles.small}>For severe bleeding, seizures, breathing difficulty, unconsciousness, or other urgent symptoms, seek emergency medical care immediately. Do not rely on community map tags to confirm emergency obstetric capability.</p>
       <div className={styles.actions}>
@@ -103,6 +111,7 @@ export function PothEmergencySOS() {
         )}
       </div>
       <p className={`${styles.line} ${styles.small}`}><ShieldCheck size={17} aria-hidden="true" /><span>{t("999 is Bangladesh’s national emergency number. This app does not dispatch an ambulance or place calls automatically.", "৯৯৯ বাংলাদেশের জাতীয় জরুরি নম্বর। এই অ্যাপ অ্যাম্বুলেন্স পাঠায় না বা নিজে কল করে না।")}</span></p>
+      </>}
       <details className={styles.disclosure}>
         <summary>{t("Optional: my emergency contact & address", "ঐচ্ছিক: আমার জরুরি যোগাযোগ ও ঠিকানা")}</summary>
         <p className={`${styles.meta} ${styles.small}`}>{t("Saved only in this browser, not secure storage. Avoid medical history; a shared device may expose these details.", "শুধু এই ব্রাউজারে থাকে, নিরাপদ সংরক্ষণ নয়। চিকিৎসার ইতিহাস লিখবেন না; শেয়ার করা ডিভাইসে অন্য কেউ দেখতে পারেন।")}</p>

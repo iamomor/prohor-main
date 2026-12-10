@@ -63,7 +63,7 @@ function containsWord(text: string, word: string): RegExp | null {
   return re.test(text) ? re : null;
 }
 
-export function parsePothIntent(raw: string): PothIntent {
+export function parsePothIntent(raw: string, keepNameTerms = false): PothIntent {
   let text = ` ${nf(raw).replace(/[’']/g, "'").replace(/\s+/g, " ").trim()} `;
   const filters: PothIntentFilters = { q: "", division: "", district: "", kind: "", access: "" };
   const matched: string[] = [];
@@ -104,7 +104,7 @@ export function parsePothIntent(raw: string): PothIntent {
 
   const leftover = text.split(/[\s,.;!?।]+/u).filter((token) => token && !stopWords.has(token));
   // Words that are not a place, type or access feature may be a facility name: search by name only then.
-  if (leftover.length && !filters.district && !filters.kind) filters.q = leftover.join(" ").slice(0, 120);
+  if (leftover.length && (keepNameTerms || (!filters.district && !filters.kind))) filters.q = leftover.join(" ").slice(0, 120);
   return { filters, needs, matched };
 }
 

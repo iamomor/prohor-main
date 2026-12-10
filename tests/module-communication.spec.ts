@@ -4,6 +4,7 @@ test("public modules expose bilingual communication tools by keyboard", async ({
   for (const path of ["/accessibility", "/ask", "/safety", "/poth", "/bondhon", "/demo/bujhi", "/demo/jibonrekha"]) {
     await test.step(path, async () => {
       await page.goto(path);
+      if (path === "/poth") await page.getByRole("button", { name: /Communication support|যোগাযোগ সহায়তা/ }).press("Enter");
       const panel = page.getByRole("region", { name: /Communication and access|যোগাযোগ ও প্রবেশগম্যতা/ });
       const open = panel.getByRole("button", { name: /Open communication tools|যোগাযোগের সহায়ক টুল খুলুন/ });
       await expect(open).toBeEnabled();
@@ -22,6 +23,8 @@ test("communication tools dictate into a draft and read through an installed voi
   await page.addInitScript(() => {
     class Recognition {
       lang = "";
+      processLocally = false;
+      static available = async () => "available";
       onresult?: (event: unknown) => void;
       onend?: () => void;
       start() {
@@ -41,6 +44,7 @@ test("communication tools dictate into a draft and read through an installed voi
     } });
   });
   await page.goto("/poth");
+  await page.getByRole("button", { name: /Communication support|যোগাযোগ সহায়তা/ }).press("Enter");
   const panel = page.getByRole("region", { name: /Communication and access|যোগাযোগ ও প্রবেশগম্যতা/ });
   const open = panel.getByRole("button", { name: /Open communication tools|যোগাযোগের সহায়ক টুল খুলুন/ });
   await expect(open).toBeEnabled();
@@ -48,8 +52,8 @@ test("communication tools dictate into a draft and read through an installed voi
   await expect(open).toHaveAttribute("aria-expanded", "true");
   const language = panel.getByRole("combobox", { name: /Speech language|কথার ভাষা/ });
   await language.selectOption("bn");
-  await panel.getByRole("button", { name: /Start microphone|মাইক্রোফোন চালু করুন/ }).press("Enter");
-  await panel.getByRole("button", { name: /Stop microphone|মাইক্রোফোন বন্ধ করুন/ }).press("Enter");
+  await panel.getByRole("button", { name: /Speak instead of typing|লেখার বদলে বলুন/ }).press("Enter");
+  await panel.getByRole("button", { name: /^(Stop|থামান)$/ }).press("Enter");
   const draft = panel.getByRole("textbox", { name: /Editable text|সম্পাদনাযোগ্য লেখা/ });
   await expect(draft).toHaveValue("বাংলা খসড়া");
   expect(await page.evaluate(() => Reflect.get(window, "moduleMicLocale"))).toBe("bn-BD");
@@ -64,6 +68,7 @@ test("communication tools dictate into a draft and read through an installed voi
 test("Braille shortcut opens module phrases and builds a draft on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/poth");
+  await page.getByRole("button", { name: /Communication support|যোগাযোগ সহায়তা/ }).press("Enter");
   const tools = page.getByRole("region", { name: /Communication and access|যোগাযোগ ও প্রবেশগম্যতা/ });
   const shortcut = tools.getByRole("button", { name: /^(Braille input and reading|ব্রেইল লেখা ও পড়া)$/ });
   await expect(shortcut).toBeEnabled();

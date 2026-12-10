@@ -3,6 +3,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { canReviewPothAccess } from "@/features/poth/reviewer-access";
 
 const schema = z.strictObject({
   facilityId: z.string().regex(/^(dghs\/|(?:node|way|relation)\/)[A-Za-z0-9_-]{1,80}$/),
@@ -14,11 +15,7 @@ const schema = z.strictObject({
 
 // Reviewer membership is checked by the database (poth_access_reviewers); this route never trusts a client-sent role.
 export async function GET() {
-  const db = await createServerSupabase();
-  const identity = await readIdentity(db);
-  if (!db || identity.status !== 200) return jsonNoStore({ reviewer: false }, 200);
-  const row = await db.from("poth_access_reviewers").select("user_id").eq("user_id", identity.profile.user_id).maybeSingle();
-  return jsonNoStore({ reviewer: !row.error && row.data !== null }, 200);
+  return jsonNoStore({ reviewer: await canReviewPothAccess() }, 200);
 }
 
 export async function POST(request: Request) {

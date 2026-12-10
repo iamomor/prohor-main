@@ -1,6 +1,7 @@
 "use client";
 
 import { VoiceDictationButton } from "@/features/adapt/components/VoiceDictationButton";
+import { AACComposer, HeldAacText, mergeAacText } from "@/features/adapt";
 import { ACCESS_NEEDS } from "@/features/adapt/lib/access-card";
 import { educationCopy } from "@/features/barta/barta-education-copy";
 import { maxSpeechText } from "@/features/barta/barta-spoken-text";
@@ -125,10 +126,11 @@ const buttonClass =
 
 export function ModuleCommunication({
   placement = "site",
-}: { placement?: "site" | "barta" } = {}) {
+}: { placement?: "site" | "barta" | "poth" } = {}) {
   const pathname = usePathname() ?? "";
   const onBarta = pathname === "/ask" || pathname === "/app/ask";
-  if ((placement === "barta") !== onBarta) return null;
+  const onPoth = pathname === "/poth" || pathname === "/app/poth";
+  if (placement === "site" ? onBarta || onPoth : placement === "barta" ? !onBarta : !onPoth) return null;
   const segments = pathname.split("/").filter(Boolean);
   const modulePath =
     segments[0] === "demo" || (segments[0] === "app" && segments[1])
@@ -139,7 +141,7 @@ export function ModuleCommunication({
       key={pathname}
       modulePath={modulePath}
       authenticated={segments[0] === "app"}
-      inPage={placement === "barta"}
+      inPage={placement !== "site"}
     />
   );
 }
@@ -254,6 +256,7 @@ function CommunicationTools({
     "auto",
   );
   const [draft, setDraft] = useState("");
+  const [heldAac, setHeldAac] = useState("");
   const [status, setStatus] = useState("");
   const audio = useBartaAudio();
   const labels = copy[language];
@@ -445,6 +448,16 @@ function CommunicationTools({
             )}
           </p>
         )}
+        {modulePath === "/poth" && <>
+          <AACComposer initialLanguage={language} targetLabel={language === "bn" ? "যোগাযোগের খসড়ায় যোগ করুন" : "Add to communication draft"}
+            onInsert={phrase => {
+              const next = mergeAacText(draft, phrase);
+              if (next.length <= maxSpeechText) { setDraft(next); setHeldAac(""); }
+              else setHeldAac(phrase);
+            }} />
+          {heldAac && <HeldAacText text={heldAac} value={draft} maxLength={maxSpeechText} lang={language}
+            onDismiss={() => setHeldAac("")} onAdd={next => { setDraft(next); setHeldAac(""); }} />}
+        </>}
         {/* Same microphone as every other PROHOR field: works in browsers without a built-in speech service too. */}
         <VoiceDictationButton
           compact

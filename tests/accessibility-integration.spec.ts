@@ -158,9 +158,10 @@ test("Poth: searching announces the result count politely without moving focus",
   await open(page, "/poth");
   const search = page.locator('input[type="search"]');
   await search.fill("Dhaka");
+  await search.press("Enter");
   await expect(search).toBeFocused();
-  const status = page.locator('#poth-reviewed-directory [role="status"][aria-live="polite"]');
-  await expect(status).toContainText(/matching listings|মিল আছে/, { timeout: 15_000 });
+  const status = page.locator('#poth-directory-title[aria-live="polite"]');
+  await expect(status).toContainText(/places shown|টি জায়গা দেখানো হচ্ছে/, { timeout: 15_000 });
   await expect(search).toBeFocused();
 });
 
@@ -238,8 +239,8 @@ test("Poth call-ahead: AAC phrase stays editable and is not sent", async ({ page
   page.on("request", request => { if (["POST", "PUT", "PATCH"].includes(request.method()) && request.url().includes("/api/poth/")) submitted = true; });
   await open(page, "/poth");
   await expect(page.getByRole("heading", { name: "Synthetic Maternity Clinic" })).toBeVisible({ timeout: 15_000 });
-  await page.getByText("Details, access & source").click();
-  await page.getByText("Call-ahead script", { exact: true }).click();
+  await page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Synthetic Maternity Clinic" }) })
+    .getByRole("button", { name: "Details & preparation" }).click();
   const field = page.getByLabel("Editable call-ahead script");
   await expect(field).toBeVisible();
   await page.getByRole("tab", { name: /Talking with me/ }).click();

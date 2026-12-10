@@ -9,6 +9,7 @@ export type DirectoryPlace = {
   division: string | null; district: string | null; area: string | null;
   phone: string | null; email: string | null; website: string | null; hours: string | null;
   lat: number | null; lon: number | null;
+  emergencyTagged?: boolean;
   accessibility: Record<AccessFeature, ReportedAccess>;
 };
 export type RegistryEntry = {
@@ -68,6 +69,7 @@ export function buildDirectory(registry: readonly RegistryEntry[], entries: read
     const area = text(tags["addr:full"] || [tags["addr:housenumber"], tags["addr:street"], tags["addr:suburb"], tags["addr:city"]].filter(Boolean).join(", "));
     places.push({ id, name: text(tags["name:en"] || tags.name, 300) ?? "Unnamed community-mapped place", nameBn: text(tags["name:bn"], 300), kind, source: "community", sourceUrl: `https://www.openstreetmap.org/${id}`, reviewedOn: null,
       division: divisionFor(district), district, area, phone: safePhone(tags["contact:phone"] || tags.phone), email: null, website: safeWebsite(tags["contact:website"] || tags.website), hours: text(tags.opening_hours, 160), lat, lon,
+      ...(tags.emergency === "yes" || tags.emergency === "designated" ? { emergencyTagged: true } : {}),
       accessibility: { wheelchair: access(tags.wheelchair), accessibleToilet: access(tags["toilets:wheelchair"]), hearingLoop: access(tags.hearing_loop) } });
   }
   return places.sort((a, b) => (a.source === b.source ? 0 : a.source === "registry" ? -1 : 1) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
