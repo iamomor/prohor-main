@@ -368,3 +368,27 @@
 }
 @media (prefers-reduced-motion: reduce) { .typeCard:hover, .sosCall:hover, .ctaCard > svg:last-child { transform: none !important; } }
 .root .searchBox:has(> svg) input:not([type="checkbox"]):not([type="radio"]) { padding-inline-start: 2.9rem; }
+
+/* =====================================================================
+   Poth v5 (part 3) — saved questions, birth-ready notes, details panels
+   ===================================================================== */
+.savedQuestions h3 { font-size: 1rem; }
+.savedQuestions p { font-size: .9375rem; }
+.savedEmpty { background: transparent; border: 1.5px dashed var(--pro-control-border); padding: .75rem 1rem; gap: .35rem; }
+.savedEmpty h3 { color: var(--pro-muted); font-weight: 650; }
+.savedEmpty > p { color: var(--pro-muted); }
+
+.birthReady { padding: 1rem; margin-top: .75rem; border-radius: 1rem; background: var(--pro-surface); }
+.birthReady > p[data-unknown-count] { padding: .6rem .8rem; border-radius: .75rem; background: var(--pro-elevated); font-size: .9375rem; }
+.birthReady fieldset { border: 0; padding: 0; margin: 0; }
+.birthReady input { min-height: 2.75rem; border-radius: .75rem; background: var(--pro-elevated); }
+.birthReady label > span:first-child { font-weight: 600; }
+.birthReady [aria-pressed] { border-radius: 999px; }
+.birthReady [aria-pressed="true"] { background: var(--pro-primary); border-color: var(--pro-primary); color: var(--pro-on-primary); }
+
+.rowBody .details[open] { border-radius: 1rem; padding-bottom: .25rem; }
+.rowBody .details > :not(summary) { margin-inline: .75rem; }
+.facts { gap: .6rem; }
+.facts > div { padding: .55rem .75rem; border-radius: .75rem; background: var(--pro-surface); }
+.facts dt { font-size: .875rem; color: var(--pro-muted); font-weight: 600; }
+.facts dd { font-weight: 600; }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { EMPTY_WATCH, readWatch, saveWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import { needQuestions, type PothNeed } from "./poth-intent";
+import styles from "./poth.module.css";
 
 // Poth final edition: what we don't know yet (V4), ask before the night comes (V1), and
 // "where I'll give birth" (M-W) shared with Shonket's First 24 Hours plan. All on this device.
@@ -52,7 +53,7 @@ export function PothBirthReady({ place, bn, verified }: { place: Place; bn: bool
     try { localStorage.setItem(NOTES_KEY, JSON.stringify(next)); } catch { setStatus(t("Could not save on this device.", "এই ডিভাইসে রাখা গেল না।")); }
   };
   return (
-    <div className="grid gap-3" data-birth-ready>
+    <div className={`grid gap-3 ${styles.birthReady}`} data-birth-ready>
       <p data-unknown-count={unknown.length}>
         {unknown.length
           ? t(`We don't know ${unknown.length} things about this place yet: ${unknown.map((f) => f.en).join(", ")}. Call to ask.`, `এই কেন্দ্রের ${unknown.length.toLocaleString("bn-BD")}টি তথ্য আমরা এখনো জানি না: ${unknown.map((f) => f.bn).join(", ")}। ফোন করে জেনে নিন।`)

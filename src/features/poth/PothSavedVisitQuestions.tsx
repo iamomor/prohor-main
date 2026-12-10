@@ -19,7 +19,7 @@ export function PothSavedVisitQuestions() {
   const [removal, setRemoval] = useState<"removed" | "failed">();
 
   return (
-    <section aria-labelledby="poth-visit-questions" className={styles.savedQuestions} lang="en">
+    <section aria-labelledby="poth-visit-questions" className={`${styles.savedQuestions} ${questions.length === 0 ? styles.savedEmpty : ""}`} lang="en">
       <h3 id="poth-visit-questions" ref={heading} tabIndex={-1} className={styles.line}>
         <MessageCircleQuestion size={20} aria-hidden="true" />
         <span>Questions saved from Barta · <span lang="bn">বার্তা থেকে রাখা প্রশ্ন</span></span>
