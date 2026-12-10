@@ -8,16 +8,18 @@ function worker(fetchImpl = async () => new Response("Synthetic public asset")) 
   const listeners = {};
   const writes = [], deletes = [], fetches = [];
   const records = new Map();
+  const notifications = [], opened = [];
   const cache = { match: async request => records.get(typeof request === "string" ? request : new URL(request.url).pathname), put: async (request, response) => { writes.push({ request, response }); records.set(typeof request === "string" ? request : request, response); } };
   const self = { location: { origin: "https://prohor.example.invalid" }, addEventListener: (name, callback) => { listeners[name] = callback; },
-    skipWaiting: async () => {}, clients: { claim: async () => {} } };
+    skipWaiting: async () => {}, registration: { showNotification: async (...args) => { notifications.push(args); } },
+    clients: { claim: async () => {}, openWindow: async url => { opened.push(url); } } };
   runInNewContext(source, { self, URL, Response, caches: {
     open: async () => cache, keys: async () => ["prohor-public-shell-v1", "prohor-public-shell-v2", "unrelated-user-cache"],
     delete: async key => { deletes.push(key); return true; }, match: async () => new Response("Synthetic public offline shell"),
   }, fetch: async (request, init) => { fetches.push({ request, init }); return fetchImpl(request, init); } });
-  return { writes, deletes, fetches, records, async lifecycle(name) {
+  return { writes, deletes, fetches, records, notifications, opened, async lifecycle(name, event = {}) {
     let pending;
-    listeners[name]({ waitUntil(value) { pending = value; } });
+    listeners[name]({ ...event, waitUntil(value) { pending = value; } });
     await pending;
   }, async request(path, { method = "GET", mode = "cors", origin = self.location.origin } = {}) {
     let pending;
@@ -25,6 +27,33 @@ function worker(fetchImpl = async () => new Response("Synthetic public asset")) 
     return pending === undefined ? { intercepted: false } : { intercepted: true, response: await pending };
   } };
 }
+
+test("push accepts only the versioned reminder marker and uses fixed text", async () => {
+  const state = worker();
+  for (const payload of [undefined, null, {"kind":"other","v":1}, {"kind":"reminder","v":1,"url":"https://external.invalid"}]) {
+    await state.lifecycle("push", { data: { json: () => payload } });
+  }
+  await state.lifecycle("push", { data: { json() { throw new SyntaxError(); } } });
+  await state.lifecycle("push");
+  assert.equal(state.notifications.length, 0);
+  await state.lifecycle("push", { data: { json: () => ({ v: 1, kind: "reminder" }) } });
+  assert.equal(state.notifications.length, 1);
+  assert.equal(state.notifications[0][0], "PROHOR");
+  assert.equal(state.notifications[0][1].body, "You have a new personal reminder. Open PROHOR to view it.");
+  assert.equal(state.writes.length, 0);
+});
+
+test("notification click opens only the fixed account route", async () => {
+  const state = worker();
+  let closed = false;
+  await state.lifecycle("notificationclick", { notification: { tag: "other", close() { closed = true; } } });
+  assert.equal(closed, false);
+  await state.lifecycle("notificationclick", { notification: {
+    tag: "prohor-personal-reminder", data: { url: "https://external.invalid" }, close() { closed = true; },
+  } });
+  assert.equal(closed, true);
+  assert.deepEqual(state.opened, ["https://prohor.example.invalid/app/account"]);
+});
 
 test("service worker never intercepts private/API/auth/report/provider requests, including navigation", async () => {
   const state = worker();
