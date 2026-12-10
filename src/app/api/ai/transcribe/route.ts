@@ -6,11 +6,12 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 /**
- * Speech-to-text for the shared microphone button when the browser's own
- * speech service is missing (Firefox) or blocked (Brave). The mother starts it
- * herself after a consent notice. The recording (16 kHz mono WAV from the
- * client) is sent once to Google Gemini and is never stored by PROHOR; the text
- * only fills the editable box. Prototype: needs privacy review before real use.
+ * Speech-to-text for recorded speech: the shared microphone button when the browser's own speech service is
+ * missing (Firefox) or blocked (Brave), and, when OPENAI_API_KEY is set, the final text of each Hey Prohor turn
+ * (the browser still listens live; this writes the finished clip more accurately). The mother agrees first, in a
+ * notice that names the service. OpenAI Whisper is tried first when its key is set; Google Gemini is the fallback.
+ * The recording (16 kHz mono WAV from the client) is sent once and never stored by PROHOR. Prototype: needs
+ * privacy review before real use.
  *
  * Models were compared on Bangla and English Barta clips (Nov 2026):
  * gemini-3.1-flash-lite was the most accurate for Bangla (~2 s). Google often
@@ -65,6 +66,37 @@ function wavSeconds(audio: Uint8Array): number | null {
   return (audio.byteLength - 44) / bytesPerSecond;
 }
 
+/** Whisper reads the format from the file name. */
+const extensions: Record<string, string> = { "audio/wav": "wav", "audio/x-wav": "wav", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/flac": "flac", "audio/aac": "aac" };
+
+/** OpenAI Whisper: one call; "busy" lets Gemini take over, null means it could not write this clip. */
+async function whisper(key: string, audio: Uint8Array<ArrayBuffer>, mimeType: string, hint: "bn" | "en" | "auto") {
+  const configured = process.env.PROHOR_WHISPER_MODEL?.trim();
+  const model = configured && /^[a-z0-9.-]+$/u.test(configured) ? configured : "whisper-1";
+  const form = new FormData();
+  form.append("file", new Blob([audio], { type: mimeType }), `speech.${extensions[mimeType] ?? "wav"}`);
+  form.append("model", model);
+  if (hint !== "auto") form.append("language", hint); // auto: Whisper detects Bangla, English or a mix
+  form.append("response_format", "json");
+  form.append("temperature", "0");
+  try {
+    const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+      method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form,
+      redirect: "error", cache: "no-store", signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) return response.status === 429 || response.status >= 500 ? "busy" as const : null;
+    const data = (await response.json().catch(() => null)) as { text?: unknown } | null;
+    return { text: (typeof data?.text === "string" ? data.text : "").trim().slice(0, 2000), model };
+  } catch {
+    return "busy" as const; // timeout or network: the fallback may answer
+  }
+}
+
+/** Whether Whisper is configured, so the page records her turns for it. Never reveals the key. */
+export function GET() {
+  return jsonNoStore({ whisper: Boolean(process.env.OPENAI_API_KEY?.trim()) }, 200);
+}
+
 function failure(code: string, message: string, status: number) {
   return jsonNoStore({ code, message }, status);
 }
@@ -72,7 +104,8 @@ function failure(code: string, message: string, status: number) {
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return failure("forbidden", "Cross-site requests are refused.", 403);
   const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key) return failure("server-unconfigured", "Server transcription is not configured.", 503);
+  const openai = process.env.OPENAI_API_KEY?.trim();
+  if (!key && !openai) return failure("server-unconfigured", "Server transcription is not configured.", 503);
 
   // Speech is sent in short pieces at each pause, so the per-client cap allows several per sentence.
   const retryAfter = await getRetryAfter(request, rateBuckets.transcribe);
@@ -98,16 +131,29 @@ export async function POST(request: Request) {
 
   const requested = new URL(request.url).searchParams.get("lang");
   const hint = requested === "en" ? "en" : requested === "auto" ? "auto" : "bn";
+  const dev = process.env.NODE_ENV === "development";
+  let busy = false;
+  if (openai) {
+    const result = await whisper(openai, audio, mimeType, hint);
+    if (result && result !== "busy") {
+      if (dev) console.info(`[transcribe] model=${result.model} bytes=${audio.byteLength} chars=${result.text.length}`); // metadata only
+      return jsonNoStore(result, 200);
+    }
+    busy = result === "busy";
+  }
+  if (!key) {
+    return busy
+      ? failure("server-busy", "The transcription service is busy. Try again.", 503)
+      : failure("server-failed", "The transcription service could not complete.", 502);
+  }
   const override = process.env.PROHOR_TRANSCRIBE_MODEL?.trim();
   const models =
     override && /^gemini-[a-z0-9.-]+$/u.test(override)
       ? [{ name: override, thinking: "low" }, ...defaultModels]
       : defaultModels;
   const data = Buffer.from(audio).toString("base64");
-  const dev = process.env.NODE_ENV === "development";
   const started = Date.now();
   const controllers: AbortController[] = [];
-  let busy = false;
 
   type Attempt = { text: string; model: string } | null;
   async function attempt(model: { name: string; thinking: string }): Promise<Attempt> {

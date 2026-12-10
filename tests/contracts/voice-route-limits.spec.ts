@@ -14,7 +14,7 @@ function load(file: string, imports: Record<string, unknown>, env: Record<string
     if (name === "server-only") return {};
     if (!(name in imports)) throw new Error(`Unexpected dependency ${name}`);
     return imports[name];
-  }, process: { env }, Buffer, Response, Request, URL, AbortSignal, AbortController, Date, Uint8Array, DataView,
+  }, process: { env }, Buffer, Response, Request, URL, AbortSignal, AbortController, Date, Uint8Array, DataView, FormData, Blob,
   setTimeout, clearTimeout, console, fetch: async () => new Response("{}"), ...sandbox });
   return exports;
 }
@@ -39,6 +39,59 @@ test("transcribe answers 429 with Retry-After before any model call", async () =
     headers: { origin: "http://localhost", "content-type": "audio/wav" }, body: new Uint8Array(100) }));
   expect(response.status).toBe(429); expect(response.headers.get("retry-after")).toBe("7");
   expect((await response.json()).code).toBe("server-busy"); expect(h.seen).toEqual(["transcribe"]); expect(h.fetchCalls()).toBe(0);
+});
+
+// Whisper: OpenAI's speech-to-text writes her finished turn; Gemini stays the fallback.
+function wavClip(seconds = 1) {
+  const rate = 16_000, n = rate * seconds, bytes = new Uint8Array(44 + n * 2), view = new DataView(bytes.buffer);
+  const tag = (at: number, text: string) => [...text].forEach((c, i) => { bytes[at + i] = c.charCodeAt(0); });
+  tag(0, "RIFF"); view.setUint32(4, 36 + n * 2, true); tag(8, "WAVE"); tag(12, "fmt "); view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); view.setUint16(22, 1, true); view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); tag(36, "data"); view.setUint32(40, n * 2, true);
+  return bytes;
+}
+const clipRequest = (lang = "bn") => new Request(`http://localhost/api/ai/transcribe?lang=${lang}`, { method: "POST",
+  headers: { origin: "http://localhost", "content-type": "audio/wav" }, body: wavClip() });
+const transcribeWith = (env: Record<string, string>, provider: Provider) => harness("src/app/api/ai/transcribe/route.ts", {}, env, { retryAfter: 0, provider });
+
+test("with an OpenAI key, Whisper writes the clip first, in the language she speaks", async () => {
+  const seen: { url: string; model?: string; language?: string; file?: boolean; auth?: string | null }[] = [];
+  const h = transcribeWith({ OPENAI_API_KEY: "synthetic-openai", GEMINI_API_KEY: "synthetic-gemini" }, (url, init) => {
+    const form = init.body as FormData;
+    seen.push({ url, model: String(form.get("model")), language: String(form.get("language")), file: form.get("file") instanceof Blob, auth: new Headers(init.headers).get("authorization") });
+    return Response.json({ text: "আমি নতুন একাউন্ট খুলব" });
+  });
+  const response = await h.post(clipRequest("bn"));
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ text: "আমি নতুন একাউন্ট খুলব", model: "whisper-1" });
+  expect(seen).toEqual([{ url: "https://api.openai.com/v1/audio/transcriptions", model: "whisper-1", language: "bn", file: true, auth: "Bearer synthetic-openai" }]);
+});
+
+test("Whisper busy or failing falls back to Gemini; no keys at all is an honest 503", async () => {
+  const urls: string[] = [];
+  const h = transcribeWith({ OPENAI_API_KEY: "synthetic-openai", GEMINI_API_KEY: "synthetic-gemini" }, (url) => {
+    urls.push(url);
+    return url.includes("openai") ? Response.json({ error: {} }, { status: 429 })
+      : Response.json({ candidates: [{ content: { parts: [{ text: "বার্তা খোলো" }] } }] });
+  });
+  const response = await h.post(clipRequest("bn"));
+  expect(await response.json()).toMatchObject({ text: "বার্তা খোলো" });
+  expect(urls[0]).toContain("api.openai.com"); expect(urls[1]).toContain("generativelanguage.googleapis.com");
+  const none = transcribeWith({}, () => new Response("{}"));
+  expect((await none.post(clipRequest())).status).toBe(503);
+});
+
+test("auto language lets Whisper detect it; the page can ask whether Whisper is on", async () => {
+  let language: unknown = "unset";
+  const h = transcribeWith({ OPENAI_API_KEY: "synthetic-openai" }, (_url, init) => { language = (init.body as FormData).get("language"); return Response.json({ text: "ok" }); });
+  await h.post(clipRequest("auto"));
+  expect(language).toBeNull();
+  const route = load("src/app/api/ai/transcribe/route.ts", { "@/lib/api-response": { jsonNoStore }, "@/lib/same-origin": { isSameOriginRequest },
+    "@/features/barta/chat-rate-limit": { rateBuckets, getRetryAfter: async () => 0 } }, { OPENAI_API_KEY: "synthetic-openai" });
+  expect(await (await (route.GET as unknown as () => Promise<Response>)()).json()).toEqual({ whisper: true });
+  const off = load("src/app/api/ai/transcribe/route.ts", { "@/lib/api-response": { jsonNoStore }, "@/lib/same-origin": { isSameOriginRequest },
+    "@/features/barta/chat-rate-limit": { rateBuckets, getRetryAfter: async () => 0 } }, { GEMINI_API_KEY: "synthetic-gemini" });
+  expect(await (await (off.GET as unknown as () => Promise<Response>)()).json()).toEqual({ whisper: false });
 });
 
 test("voice-intent answers 429 with clarify before any model call", async () => {
