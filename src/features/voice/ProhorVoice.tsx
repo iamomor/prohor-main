@@ -9,7 +9,8 @@ import { applyPreferences, readLocalPreferences, saveLocalPreferences, type Proh
 import { audioSessionBusy, claimAudioSession, releaseAudioSession } from "@/lib/audio-session";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { preferredVoice } from "@/features/adapt/lib/speech-engine";
-import { builtInSpeechIsBlocked, canRecordAudio, startRecordedDictation } from "@/features/adapt/lib/recorded-dictation";
+import { builtInSpeechIsBlocked, canRecordAudio, recordTurn, startRecordedDictation } from "@/features/adapt/lib/recorded-dictation";
+import { transcribeTurn, turnText, whisperOn } from "./voice-whisper";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
 import { parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
@@ -73,7 +74,8 @@ type Pending =
   | { type: "settings"; changes: AccessChange[]; chosen: string[]; say: Words }
   | { type: "help"; say: Words }
   | { type: "urgent"; say: Words }
-  | { type: "consent" }
+  /** whisper: the notice for sending her finished turns to OpenAI Whisper (answerable by voice: the browser still listens). */
+  | { type: "consent"; whisper?: boolean }
   /** Hey Prohor Phase 1 task: asking for a detail, or a read-back waiting for her yes. */
   | { type: "task"; step: Extract<TaskStep, { kind: "ask" | "confirm" }>; say: Words; ctx: TaskCtx }
   /** "What can I get here?": PROHOR's parts from the feature catalog; she picks one to hear more. */
@@ -88,7 +90,7 @@ const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], p
 const isSecret = (p: Pending | null) => p?.type === "task" && p.step.kind === "ask" && p.step.secret === true;
 /** A task step whose answer is said in English (an email or password), whatever the page language. */
 const listensInEnglish = (p: Pending | null) => p?.type === "task" && p.step.kind === "ask" && p.step.listen === "en";
-const asksForAnswer = (p: Pending | null) => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task", "about", "wake_consent"].includes(p.type);
+const asksForAnswer = (p: Pending | null): boolean => (p?.type === "consent" && p.whisper === true) || p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task", "about", "wake_consent"].includes(p.type);
 
 function readSettings(): Settings {
   try {
@@ -159,6 +161,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const panel = useRef<HTMLDivElement>(null);
   const session = useRef(0);
   const recognition = useRef<Recognition | null>(null);
+  // OpenAI Whisper writes her finished turn when the server has it and she agreed; the browser still listens live.
+  const whisper = useRef(false);
+  const [whisperShown, setWhisperShown] = useState(false); // the same flag, for what the panel says
+  const turnRecording = useRef<ReturnType<typeof recordTurn> | null>(null);
+  useEffect(() => { void whisperOn().then((on) => { whisper.current = on; setWhisperShown(on); }); }, []);
   const recorder = useRef<{ stop(): void; cancel(): void } | null>(null);
   const intentRequest = useRef<AbortController | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -321,6 +328,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const rc = recorder.current;
     recorder.current = null;
     if (rc) { try { rc.cancel(); } catch { /* already stopped */ } }
+    const turn = turnRecording.current;
+    turnRecording.current = null;
+    void turn?.then((clip) => clip?.cancel());
     setCaption("");
   }, []);
 
@@ -599,7 +609,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     voiceTurn.current = false;
     // She spoke and PROHOR asked something back: listen for the answer once the question has been said.
     // An email or password is heard by the tap microphone in English, even when hands-free is on.
-    const english = listensInEnglish(pendingNow.current);
+    // An email or password is heard in English, and with Whisper every answer is recorded: both use the tap listener.
+    const english = listensInEnglish(pendingNow.current)
+      || (whisper.current && sessionStorage.getItem(SERVER_CONSENT_KEY) === "yes");
     // "I didn't understand" twice in a row: stop reopening, so background noise cannot keep the mic open.
     misses.current = pendingNow.current?.type === "clarify" ? misses.current + 1 : 0;
     if (spoke && asksForAnswer(pendingNow.current) && misses.current <= 1 && (!settingsNow.current.wake || english)) {
@@ -905,6 +917,21 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const safety = getBartaSafetyResponse(text, /[ঀ-৿]/u.test(text) ? "bn" : "en");
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
     // "What can I get here?" and her pick from that list: answered from the catalog, not by Barta.
+    if (action.type !== "urgent" && waiting?.type === "consent" && waiting.whisper && !isYes(answer) && !isNo(answer)) {
+      // She went straight to her request: no Whisper this visit, and her request runs now (never lost).
+      sessionStorage.setItem(SERVER_CONSENT_KEY, "no");
+      setPending(null);
+    } else if (action.type !== "urgent" && waiting?.type === "consent" && waiting.whisper) {
+      const agreed = isYes(answer);
+      sessionStorage.setItem(SERVER_CONSENT_KEY, agreed ? "yes" : "no"); // asked once per visit
+      setPending(null);
+      const next = agreed ? { en: "Thank you. Go ahead, I'm listening.", bn: "ধন্যবাদ। বলুন, শুনছি।" }
+        : { en: "OK, I'll use this browser's own listening. Go ahead.", bn: "ঠিক আছে, ব্রাউজারের নিজের শোনা দিয়েই চলবে। বলুন।" };
+      say(next); setReply(w(next));
+      const listen = () => listenRef.current();
+      if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
+      dispatch({ e: "done", id }); return;
+    }
     if (action.type !== "urgent" && waiting?.type === "wake_consent") {
       setPending(null);
       if (isYes(answer)) {
@@ -1005,6 +1032,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       if (session.current !== id) return;
       window.clearTimeout(timer.current);
       recognition.current = null;
+      const turn = turnRecording.current;
+      turnRecording.current = null;
+      void turn?.then((clip) => clip?.cancel());
       setCaption("");
       dispatch({ e: "error", id });
       setStatus(w(message));
@@ -1016,6 +1046,19 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       fail({ en: "Stopped listening after 30 seconds. Try again, or type.", bn: "৩০ সেকেন্ড পর শোনা বন্ধ হয়েছে। আবার চেষ্টা করুন বা লিখুন।" });
     }, TAP_TIMING.capMs);
     const Recognizer = builtInSpeechIsBlocked() ? null : recognitionClass();
+    // Whisper is on but she has not been asked: ask first (she answers by voice or button; a password is never recorded).
+    if (Recognizer && whisper.current && sessionStorage.getItem(SERVER_CONSENT_KEY) === null && pendingNow.current?.type !== "consent" && !isSecret(pendingNow.current)) {
+      window.clearTimeout(timer.current);
+      dispatch({ e: "done", id });
+      setPending({ type: "consent", whisper: true });
+      say(WHISPER_CONSENT);
+      voiceTurn.current = true; // she pressed to talk: listen for her yes or no
+      afterTurn();
+      return;
+    }
+    const recording = Recognizer && whisper.current && sessionStorage.getItem(SERVER_CONSENT_KEY) === "yes" && !isSecret(pendingNow.current)
+      ? recordTurn().catch(() => null) : null;
+    turnRecording.current = recording;
     if (Recognizer) {
       const rec = new Recognizer();
       recognition.current = rec;
@@ -1047,13 +1090,22 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         : event.error === "no-speech" ? { en: "I did not hear anything. Try again or type.", bn: "কিছু শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" }
           : event.error === "network" ? { en: "Speech recognition needs a connection on this browser. Type instead.", bn: "এই ব্রাউজারে কথা চেনার জন্য ইন্টারনেট লাগে। লিখে দিন।" }
             : { en: "I could not hear that. Try again or type.", bn: "শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" });
-      rec.onend = () => {
+      rec.onend = async () => {
         window.clearTimeout(quiet);
-        if (session.current !== id) return;
+        if (session.current !== id) { void recording?.then((clip) => clip?.cancel()); return; }
         window.clearTimeout(timer.current);
         recognition.current = null;
         setCaption("");
-        const words = saidDone(finalText.trim()).text;
+        let words = saidDone(finalText.trim()).text;
+        // Whisper writes the finished turn; the live words are kept if it is off, busy or heard nothing.
+        const clip = words && recording ? (await recording)?.stop() ?? null : null;
+        if (turnRecording.current === recording) turnRecording.current = null;
+        if (clip) {
+          setStatus(w({ en: "Writing down what you said…", bn: "আপনার কথা লিখছি…" }));
+          const written = await transcribeTurn(clip, listensInEnglish(pendingNow.current) || !bn ? "en" : "bn");
+          if (session.current !== id) return;
+          words = saidDone(turnText({ whisper: written, browser: words, carry })).text;
+        }
         if (!words) { fail({ en: "I did not hear anything. Try again or type.", bn: "কিছু শুনতে পাইনি। আবার চেষ্টা করুন বা লিখুন।" }); return; }
         dispatch({ e: "end_speech", id });
         const hidden = isSecret(pendingNow.current);
@@ -1107,7 +1159,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     } catch {
       fail({ en: "The microphone could not start. You can type instead.", bn: "মাইক চালু হয়নি। চাইলে লিখে দিন।" });
     }
-  }, [afterTurn, bn, cancelPreview, claimTabs, handle, setPending, stopListening, stopSpeech, stopWake, w]);
+  }, [afterTurn, bn, cancelPreview, claimTabs, handle, say, setPending, stopListening, stopSpeech, stopWake, w]);
 
   useEffect(() => { listenRef.current = (carry?: string) => void startListening(carry); }, [startListening]);
 
@@ -1466,10 +1518,14 @@ function VoiceCircle({ pathname }: { pathname: string }) {
 
           {pending?.type === "consent" && (
             <div className="prohor-voice-card">
-              <p>{w({ en: "This browser cannot turn speech into text by itself. If you agree, PROHOR sends the recording once to Google Gemini to write it down. PROHOR does not store it. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। আপনি রাজি হলে প্রহর রেকর্ডিংটি একবার গুগল জেমিনিতে পাঠাবে লেখার জন্য। প্রহর তা রাখে না। চাইলে লিখে দিতে পারেন।" })}</p>
+              <p>{pending.whisper ? w(WHISPER_CONSENT) : whisperShown
+                ? w({ en: "This browser cannot turn speech into text by itself. If you agree, PROHOR sends the recording once to OpenAI's Whisper service (or Google Gemini if it is busy) to write it down. PROHOR does not store it. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। আপনি রাজি হলে প্রহর রেকর্ডিংটি একবার OpenAI-এর Whisper সেবায় (ব্যস্ত থাকলে গুগল জেমিনিতে) পাঠাবে লেখার জন্য। প্রহর তা রাখে না। চাইলে লিখে দিতে পারেন।" })
+                : w({ en: "This browser cannot turn speech into text by itself. If you agree, PROHOR sends the recording once to Google Gemini to write it down. PROHOR does not store it. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। আপনি রাজি হলে প্রহর রেকর্ডিংটি একবার গুগল জেমিনিতে পাঠাবে লেখার জন্য। প্রহর তা রাখে না। চাইলে লিখে দিতে পারেন।" })}</p>
               <div className="prohor-voice-row">
-                <button type="button" className="prohor-voice-btn primary" onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
-                <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); input.current?.focus(); }}>{w({ en: "Type instead", bn: "লিখে দেব" })}</button>
+                <button type="button" className="prohor-voice-btn primary" autoFocus={pending.whisper} onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
+                {pending.whisper
+                  ? <button type="button" className="prohor-voice-btn" onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "no"); setPending(null); void startListening(); }}>{w({ en: "No, use this browser", bn: "না, ব্রাউজারেরটা" })}</button>
+                  : <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); input.current?.focus(); }}>{w({ en: "Type instead", bn: "লিখে দেব" })}</button>}
               </div>
             </div>
           )}
@@ -1650,6 +1706,10 @@ function VoiceCircle({ pathname }: { pathname: string }) {
 const ON_DEVICE_WAKE_NOTICE: Words = {
   en: "PROHOR can keep listening for “Hey Prohor” on this device while this page is open and in front. That sound is not sent anywhere or kept.",
   bn: "এই পাতা খোলা ও সামনে থাকলে প্রহর এই ডিভাইসেই “হেই প্রহর” শোনার অপেক্ষা করতে পারে। সেই শব্দ কোথাও পাঠানো বা রাখা হয় না।",
+};
+const WHISPER_CONSENT: Words = {
+  en: "To understand you more accurately, PROHOR can send the recording of what you say to OpenAI's Whisper service to write it down. PROHOR does not store it. Say yes to agree, or no to use this browser's own listening.",
+  bn: "আরও নির্ভুলভাবে বুঝতে প্রহর আপনার কথার রেকর্ডিং লেখার জন্য OpenAI-এর Whisper সেবায় পাঠাতে পারে। প্রহর তা রাখে না। রাজি থাকলে হ্যাঁ বলুন, না বললে এই ব্রাউজারের নিজের শোনা দিয়েই চলবে।",
 };
 const CLOUD_WAKE_NOTICE: Words = {
   en: "This device cannot listen for “Hey Prohor” on its own. If you agree, PROHOR uses Google's online speech service: while this page is open and in front, the sound of the room is sent to Google so it can hear “Hey Prohor”. PROHOR does not keep it. Nothing runs until you say the words.",

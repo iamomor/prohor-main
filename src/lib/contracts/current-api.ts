@@ -244,6 +244,12 @@ export const currentApiContracts = {
     request: bartaAudioRequestSchema,
     responses: { 200: z.instanceof(Uint8Array), 400: bartaErrorSchema, 403: bartaErrorSchema, 404: bartaErrorSchema, 429: bartaErrorSchema, 502: bartaErrorSchema, 503: bartaErrorSchema },
   },
+  "GET /api/ai/transcribe": {
+    source: "src/app/api/ai/transcribe/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",
+    // Only whether Whisper is configured, so the page records her turns for it; never the key.
+    request: z.undefined(),
+    responses: { 200: z.strictObject({ whisper: z.boolean() }) },
+  },
   "POST /api/ai/transcribe": {
     source: "src/app/api/ai/transcribe/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",
     request: z.instanceof(Uint8Array).refine(audio => audio.byteLength > 0 && audio.byteLength <= 3_000_000),

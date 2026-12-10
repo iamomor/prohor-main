@@ -127,6 +127,61 @@ function encodeWav(samples: Float32Array) {
   return new Blob([buffer], { type: "audio/wav" });
 }
 
+/**
+ * One spoken turn as a single 16 kHz WAV, recorded alongside the browser's live recogniser so Whisper can write
+ * the finished turn. It does not take the audio session (the recogniser owns this turn) and keeps at most 29 s
+ * (the server takes 30). Null when the microphone cannot be opened: the browser's own words are used instead.
+ */
+export async function recordTurn(): Promise<{ stop(): Blob | null; cancel(): void } | null> {
+  const Context = audioContextClass();
+  if (!Context || !navigator.mediaDevices?.getUserMedia) return null;
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+  } catch {
+    return null;
+  }
+  const context = new Context();
+  await context.resume().catch(() => undefined);
+  const source = context.createMediaStreamSource(stream);
+  const processor = context.createScriptProcessor(4096, 1, 1);
+  const rate = context.sampleRate;
+  const maxSamples = rate * 29;
+  const chunks: Float32Array[] = [];
+  let length = 0;
+  processor.onaudioprocess = (event) => {
+    if (length >= maxSamples) return;
+    const channel = new Float32Array(event.inputBuffer.getChannelData(0));
+    chunks.push(channel);
+    length += channel.length;
+  };
+  source.connect(processor);
+  processor.connect(context.destination); // required for onaudioprocess in Chromium; the output stays silent
+  let done = false;
+  const release = () => {
+    processor.onaudioprocess = null;
+    source.disconnect();
+    processor.disconnect();
+    stream.getTracks().forEach((track) => track.stop());
+    void context.close().catch(() => undefined);
+  };
+  return {
+    stop() {
+      if (done) return null;
+      done = true;
+      release();
+      const merged = new Float32Array(length);
+      let offset = 0;
+      for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.length; }
+      const speech = prepareSpeech(downsample(merged, rate));
+      return speech.speechSeconds < 0.25 ? null : encodeWav(speech.samples);
+    },
+    cancel() { if (!done) { done = true; release(); } },
+  };
+}
+
 export async function startRecordedDictation(options: RecordedDictation) {
   const Context = audioContextClass();
   if (!Context || !navigator.mediaDevices?.getUserMedia) {
