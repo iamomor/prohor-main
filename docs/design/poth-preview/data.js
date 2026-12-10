@@ -66,6 +66,29 @@ window.POTH = (function () {
       phone: { s: "listed", v: "01700-000108" }, hours: { s: "none" }, addr: { s: "none" },
       acc: acc(unk, rep(), unk), km: { gazipur: 7.9, dhaka: 20 }, pos: [275, 125] },
   ];
+  /* Access needs: chosen by the mother, never inferred. Grouped by what helps, not by who she is. */
+  const FAMS = [L("Getting around", "চলাফেরা"), L("Seeing", "দেখা"), L("Hearing and talking", "শোনা ও কথা বলা"), L("Understanding and feeling at ease", "বোঝা ও স্বস্তি"), L("Other", "অন্যান্য")];
+  const N = (id, f, i, s, l) => ({ id, f, i, s, l });
+  const NEEDS = [
+    N("step", 0, "wheel", L("Step-free", "সিঁড়িবিহীন"), L("Step-free entrance", "সিঁড়িবিহীন প্রবেশপথ")),
+    N("wc", 0, "toilet", L("Toilet", "শৌচাগার"), L("Accessible toilet", "প্রবেশযোগ্য শৌচাগার")),
+    N("loop", 2, "ear", L("Hearing loop", "শ্রবণ লুপ"), L("Hearing loop", "শ্রবণ লুপ")),
+    N("sign", 2, "hands", L("Sign language", "ইশারা ভাষা"), L("Sign-language interpreter", "ইশারা ভাষার দোভাষী")),
+    N("quiet", 3, "moon", L("Quiet space", "শান্ত জায়গা"), L("Quiet, low-sensory waiting space", "শান্ত, কম আওয়াজ-আলোর অপেক্ষার জায়গা")),
+    N("support", 3, "userplus", L("Support person", "সহায়ক সঙ্গী"), L("A support person can stay with me", "সহায়ক সঙ্গী আমার সঙ্গে থাকতে পারবেন")),
+    N("lift", 0, "lift", L("Lift or ramp", "লিফট বা র‍্যাম্প"), L("Lift or ramp inside", "ভেতরে লিফট বা র‍্যাম্প")),
+    N("table", 0, "bed", L("Exam table", "পরীক্ষার টেবিল"), L("Adjustable exam table or transfer help", "সমন্বয়যোগ্য পরীক্ষার টেবিল বা উঠানামায় সাহায্য")),
+    N("park", 0, "car", L("Drop-off", "নামার জায়গা"), L("Accessible drop-off or parking", "সহজে নামার জায়গা বা পার্কিং")),
+    N("guide", 1, "eye", L("Guide on arrival", "পথ দেখানো"), L("Someone to guide me on arrival", "পৌঁছালে পথ দেখানোর কেউ")),
+    N("alt", 1, "doc", L("Large print / braille", "বড় অক্ষর / ব্রেইল"), L("Forms in large print, braille or screen-reader format", "বড় অক্ষর, ব্রেইল বা স্ক্রিন-রিডারে ফর্ম")),
+    N("written", 2, "chat", L("Text or writing", "লিখে যোগাযোগ"), L("Written or text communication", "লিখিত বা টেক্সটে যোগাযোগ")),
+    N("plain", 3, "book", L("Plain words", "সহজ ভাষা"), L("Plain-language explanation and extra time", "সহজ ভাষায় ব্যাখ্যা ও বাড়তি সময়")),
+    N("animal", 4, "paw", L("Service animal", "সহায়ক প্রাণী"), L("Service animal welcome", "সহায়ক প্রাণী নিয়ে যাওয়া যায়")),
+    N("rest", 4, "seat", L("Rest spots", "বিশ্রামের জায়গা"), L("Seating, rest spots and flexible waiting", "বসা-বিশ্রামের জায়গা ও নমনীয় অপেক্ষা")),
+  ];
+  const XTRA = { f1: { support: rep() }, f2: { lift: rep(), quiet: rep() }, f4: { lift: rep(), quiet: rep(), written: rep(), support: rep() }, f8: { support: rep() }, f6: { park: rep() } };
+  const MAPK = { wheelchair: "step", toilet: "wc", loop: "loop" };
+  FAC.forEach((f) => { const a = {}; Object.keys(f.acc).forEach((k) => { a[MAPK[k]] = f.acc[k]; }); f.acc = Object.assign(a, XTRA[f.id] || {}); });
   const ATTRS = {
     wheelchair: { l: L("Wheelchair access", "হুইলচেয়ারে প্রবেশ"), q: L("Is there a step-free way in, and which entrance should I use?", "ভেতরে ঢোকার সিঁড়িবিহীন পথ আছে কি? কোন প্রবেশদ্বার ব্যবহার করব?") },
     toilet: { l: L("Accessible toilet", "প্রবেশযোগ্য শৌচাগার"), q: L("Is there a toilet a wheelchair user can use, on the same floor?", "হুইলচেয়ার ব্যবহারকারী ব্যবহার করতে পারেন এমন শৌচাগার আছে কি? একই তলায়?") },
@@ -89,5 +112,5 @@ window.POTH = (function () {
   ];
   const GROUPS = [L("Before you set out", "রওনা দেওয়ার আগে"), L("At the place", "প্রতিষ্ঠানে পৌঁছে"), L("Bring and plan", "সঙ্গে নিন ও পরিকল্পনা")];
   const BARTA_Q = L("What should I ask about the newborn unit before I choose a place for the birth?", "প্রসবের জন্য প্রতিষ্ঠান বেছে নেওয়ার আগে নবজাতক ইউনিট নিয়ে কী জিজ্ঞেস করা উচিত?");
-  return { L, SRC, TYPES, DIV, DIST, FAC, ATTRS, BIRTH_Q, CHECKS, GROUPS, BARTA_Q };
+  return { L, SRC, TYPES, DIV, DIST, FAC, ATTRS, NEEDS, FAMS, BIRTH_Q, CHECKS, GROUPS, BARTA_Q };
 })();
