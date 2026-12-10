@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Check, ClipboardCheck, ExternalLink, Info, Loader2, MapPin, Phone, Search, ShieldCheck, X } from "lucide-react";
+import { Check, ClipboardCheck, ExternalLink, Info, Loader2, MapPin, Phone, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { discoveryResponseSchema } from "@/lib/contracts/poth-discovery";
 import { bdDistricts, divisionNames, type Division } from "./bdDistricts";
@@ -121,11 +121,10 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
     <label className={styles.field}>{t("Facility name, area or district", "প্রতিষ্ঠানের নাম, এলাকা বা জেলা")}
       <span className={styles.searchBox}><Search size={20} aria-hidden="true" /><input type="search" value={filters.q} maxLength={120} onChange={event => update("q", event.target.value)} placeholder={t("Try a name in English or Bangla", "বাংলা বা ইংরেজিতে নাম লিখুন")} /></span>
     </label>
-    <form className={styles.field} onSubmit={searchWords} aria-labelledby="poth-words-label">
-      <span id="poth-words-label">{t("Or search in your own words", "অথবা নিজের কথায় খুঁজুন")}</span>
-      <span className={styles.searchBox}><input type="text" value={words} maxLength={160} onChange={event => setWords(event.target.value)} placeholder={t("e.g. maternity care in Gazipur", "যেমন: গাজীপুরে মাতৃসেবা")} /><button type="submit" className={styles.button}>{t("Show filters", "ফিল্টার দেখান")}</button></span>
-      <span className={`${styles.meta} ${styles.small}`}>{t("Your words become filters you can remove. Nothing is sent to AI.", "আপনার কথা সরানো যায় এমন ফিল্টার হবে। কিছুই এআই-তে যায় না।")}</span>
-    </form>
+    <div className={styles.chipRow}>
+      <button type="button" className={styles.chip} aria-pressed={filters.kind === "maternity"} onClick={() => update("kind", filters.kind === "maternity" ? "" : "maternity")}>{filters.kind === "maternity" && <Check size={17} aria-hidden="true" />}{t("Women’s / maternity care", "নারী ও মাতৃসেবা")}</button>
+      {(filters.district || filters.kind || filters.source || filters.access || filters.division || filters.q) && <button className={styles.textButton} type="button" onClick={() => { setFilters(empty); setExpandedKey(null); setRetry(v => v + 1); }}><X size={16} aria-hidden="true" />{t("Clear filters", "ফিল্টার মুছুন")}</button>}
+    </div>
     {(filters.district || filters.kind || filters.access || filters.q) && <ul className={styles.chipRow} aria-label={t("Active filters", "চালু ফিল্টার")}>
       {filters.district && <li><button type="button" className={styles.chip} onClick={() => update("district", "")}>{geoLabel(filters.district, language)} <X size={15} aria-hidden="true" /><span className="sr-only">{t("remove", "সরান")}</span></button></li>}
       {filters.kind && <li><button type="button" className={styles.chip} onClick={() => update("kind", "")}>{kindNames[filters.kind as keyof typeof kindNames] ?? filters.kind} <X size={15} aria-hidden="true" /><span className="sr-only">{t("remove", "সরান")}</span></button></li>}
@@ -136,17 +135,18 @@ export function PothFacilityExplorer({ onPrepare }: { onPrepare?: (place: Direct
       <p><Info size={18} aria-hidden="true" /> {t("The directory cannot confirm these. Ask when you call ahead:", "তালিকা এগুলো নিশ্চিত করতে পারে না। ফোন করে জিজ্ঞেস করুন:")}</p>
       <ul>{needs.map(need => <li key={need}>{t(needQuestions[need].en, needQuestions[need].bn)}</li>)}</ul>
     </div>}
+    <details className={`${styles.disclosure} ${styles.filterMenu}`}>
+      <summary><span className={styles.summaryLabel}><SlidersHorizontal size={18} aria-hidden="true" />{t("Filters", "ফিল্টার")}{(filters.division || filters.district || filters.kind || filters.source || filters.access) ? t(" · active", " · চালু") : ""}</span><span className={styles.summaryHint}>{t("District, type, your own words", "জেলা, ধরন, নিজের কথা")}</span></summary>
+    <form className={styles.field} onSubmit={searchWords} aria-labelledby="poth-words-label">
+      <span id="poth-words-label">{t("Or search in your own words", "অথবা নিজের কথায় খুঁজুন")}</span>
+      <span className={styles.searchBox}><input type="text" value={words} maxLength={160} onChange={event => setWords(event.target.value)} placeholder={t("e.g. maternity care in Gazipur", "যেমন: গাজীপুরে মাতৃসেবা")} /><button type="submit" className={styles.button}>{t("Show filters", "ফিল্টার দেখান")}</button></span>
+      <span className={`${styles.meta} ${styles.small}`}>{t("Your words become filters you can remove. Nothing is sent to AI.", "আপনার কথা সরানো যায় এমন ফিল্টার হবে। কিছুই এআই-তে যায় না।")}</span>
+    </form>
     <VoiceDictationButton language={bn ? "bn" : "en"} value={filters.q} maxLength={120} onChange={next => update("q", next)} />
     <div className={styles.filters}>
       <label className={styles.field}>{t("Division", "বিভাগ")}<select value={filters.division} onChange={e => update("division", e.target.value)}><option value="">{t("All divisions", "সব বিভাগ")}</option>{divisionNames.map(d => <option key={d} value={d}>{geoLabel(d, language)}</option>)}</select></label>
       <label className={styles.field}>{t("District", "জেলা")}<select value={filters.district} onChange={e => update("district", e.target.value)}><option value="">{t("All districts", "সব জেলা")}</option>{districts.map(d => <option key={d} value={d}>{geoLabel(d, language)}</option>)}</select></label>
     </div>
-    <div className={styles.chipRow}>
-      <button type="button" className={styles.chip} aria-pressed={filters.kind === "maternity"} onClick={() => update("kind", filters.kind === "maternity" ? "" : "maternity")}>{filters.kind === "maternity" && <Check size={17} aria-hidden="true" />}{t("Women’s / maternity care", "নারী ও মাতৃসেবা")}</button>
-      <button className={styles.textButton} type="button" onClick={() => { setFilters(empty); setExpandedKey(null); setRetry(v => v + 1); }}><X size={16} aria-hidden="true" />{t("Clear filters", "ফিল্টার মুছুন")}</button>
-    </div>
-    <details className={styles.disclosure}>
-      <summary>{t("More filters", "আরও ফিল্টার")}{(filters.kind || filters.source || filters.access) ? t(" · active", " · চালু") : ""}</summary>
       <div className={styles.filters}>
       <label className={styles.field}>{t("Facility type", "প্রতিষ্ঠানের ধরন")}<select value={filters.kind} onChange={e => update("kind", e.target.value)}><option value="">{t("All types", "সব ধরন")}</option>{directoryKinds.map(k => <option key={k} value={k}>{kindNames[k]}</option>)}</select></label>
       <label className={styles.field}>{t("Information source", "তথ্যের উৎস")}<select value={filters.source} onChange={e => update("source", e.target.value)}><option value="">{t("All sources", "সব উৎস")}</option><option value="registry">{t("DGHS registry profiles", "DGHS রেজিস্ট্রি প্রোফাইল")}</option><option value="community">{t("Community map · unverified", "কমিউনিটি মানচিত্র · যাচাই হয়নি")}</option></select></label>

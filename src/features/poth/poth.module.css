@@ -310,3 +310,58 @@
 @media (prefers-reduced-motion: reduce) {
   .row:hover, .journeyCard:hover { transform: none; }
 }
+
+/* =====================================================================
+   Poth v5 (part 2) — filters menu, visit plan, types, emergency, footer
+   ===================================================================== */
+
+/* filters live behind one button */
+.filterMenu { background: var(--pro-surface); border-color: transparent; }
+.filterMenu > summary { flex-wrap: wrap; row-gap: .1rem; }
+.filterMenu > summary:hover { background: var(--pro-surface-2); }
+.filterMenu > :not(summary) { margin-top: .9rem; }
+.summaryLabel { display: inline-flex; align-items: center; gap: .55rem; }
+.summaryHint { margin-inline-start: auto; margin-inline-end: .5rem; color: var(--pro-muted); font-size: .875rem; font-weight: 500; }
+.filterMenu .disclosure { background: var(--pro-elevated); }
+
+/* mobile: main action on its own line, the two light actions share the next */
+@media (max-width: 29.99rem) {
+  .rowActions > .primary { flex: 1 1 100%; }
+  .rowActions > .textButton { flex: 1 1 calc(50% - .5rem); }
+  .summaryHint { display: none; }
+}
+
+/* visit plan: softer, one step at a time */
+.chosenPlace { border-width: 1.5px; background: var(--pro-surface); border-radius: 1.1rem; }
+.emptyPlace { border-radius: 1.1rem; background: var(--pro-surface); border: 0; }
+.planGroup legend { font-size: 1rem; color: var(--pro-primary); }
+.check { border-color: transparent; background: var(--pro-surface); border-radius: 1rem; }
+.check:hover { background: var(--pro-surface-2); border-color: transparent; }
+.check:has(input:checked) { background: var(--pro-success-soft); border-color: transparent; }
+.progress progress { height: .6rem; }
+.actionBar { padding: 0; background: transparent; }
+.actionBar .button, .actionBar .textButton { border-radius: 999px; }
+.savedQuestions { background: var(--pro-surface); }
+.savedQuestions li { border-color: transparent; }
+
+/* facility types */
+.typeCard { border-color: transparent; background: var(--pro-surface); border-radius: 1.1rem; transition: transform 200ms ease, box-shadow 200ms ease; }
+.typeCard:hover { box-shadow: 0 10px 24px -14px rgb(var(--pro-shadow-rgb) / .3); }
+@media (min-width: 64rem) { .typeGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* emergency: calm but unmistakable */
+.sos { border: 1.5px solid var(--pro-danger); border-radius: 1.5rem; }
+.sosCall { border-radius: 999px; box-shadow: 0 8px 20px -10px var(--pro-danger); transition: transform 200ms ease, filter 160ms ease; }
+.sos .actions .button { border-radius: 999px; }
+
+/* help cards */
+.ctaCard { border-color: transparent; box-shadow: 0 1px 2px rgb(var(--pro-shadow-rgb) / .08), 0 8px 24px -14px rgb(var(--pro-shadow-rgb) / .22); background: var(--pro-elevated); }
+.ctaCard:hover { box-shadow: 0 12px 28px -14px rgb(var(--pro-shadow-rgb) / .3); }
+.ctaCard > svg:last-child { transition: transform 200ms ease; }
+.ctaCard:hover > svg:last-child { transform: translateX(4px); }
+@media (prefers-reduced-motion: no-preference) {
+  .typeCard:hover, .sosCall:hover { transform: translateY(-2px); }
+  .check:has(input:checked) { animation: pothRise 240ms ease both; }
+}
+@media (prefers-reduced-motion: reduce) { .typeCard:hover, .sosCall:hover, .ctaCard > svg:last-child { transform: none !important; } }
+.root .searchBox:has(> svg) input:not([type="checkbox"]):not([type="radio"]) { padding-inline-start: 2.9rem; }
