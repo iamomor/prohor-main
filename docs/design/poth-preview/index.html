@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROHOR Poth / পথ — design preview (synthetic data)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Noto+Serif+Bengali:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="rv">
+  <h1>PROHOR · Module 07 · Poth / পথ — clickable design preview</h1>
+  <p class="muted" style="margin:.2rem 0">Design proposal for owner approval. All facilities, phones and notes are synthetic. Nothing is dialled, sent or saved to any account. The bar below is reviewer tooling, not part of the product.</p>
+
+  <div class="bar" role="group" aria-label="Reviewer view">
+    <span class="lbl">View</span>
+    <div class="grpb" id="views"></div>
+  </div>
+  <div id="protoBar">
+    <div class="bar" role="group" aria-label="Walkthrough and viewport">
+      <label for="journey">Walkthrough</label>
+      <select id="journey"><option value="">Free exploration</option><option value="A">A · Bangla sentence → plan → place</option><option value="B">B · English Nearby, location denied → map</option><option value="C">C · Why Poth → English plan → emergency</option></select>
+      <span class="lbl">Width</span><div class="grpb" id="widths"></div>
+      <span class="lbl">Shell</span><div class="grpb" id="shells"></div>
+    </div>
+    <div id="jhelp" class="jhelp" hidden></div>
+    <details class="bar" style="display:block"><summary style="cursor:pointer;font-weight:700;min-height:40px">Fixtures: force a state</summary>
+      <div class="bar" id="fx" style="border:0;margin:0;padding:6px 0 0"></div></details>
+  </div>
+  <div id="stage" class="stage"><div class="vp" id="vp"><div class="frame" id="main"></div></div></div>
+  <div id="boards" hidden></div>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="boards.js"></script>
+<script>
+(function () {
+  const app = window.PothCreate(document.getElementById("main"), {});
+  window.__app = app;
+  const $ = (id) => document.getElementById(id);
+  let view = "proto", width = 390;
+  const VIEWS = [["proto", "Prototype"], ["pair", "Side by side 390px"], ["states", "State board"], ["proposed", "Proposed + inactive"], ["inventory", "Inventory & rationale"]];
+  const WIDTHS = [320, 360, 390, 430, 768, 1200];
+  const FX = [
+    ["Directory", "fx", [["normal", "Normal"], ["loading", "Loading"], ["error", "Load failed"], ["sparse", "Sparse"], ["nomatch", "No match"]]],
+    ["Evidence", "evfx", [["ok", "Normal"], ["fetching", "Fetching"], ["unavail", "Verification unavailable"]]],
+    ["Storage", "storage", [["ok", "Works"], ["blocked", "Blocked"]]],
+    ["Offline", "offline", [["false", "Online"], ["true", "Offline"]]],
+    ["Voice handoff", "voice", [["false", "None"], ["true", "Confirmed handoff"]]],
+    ["Barta questions", "bqfx", [["one", "Two saved"], ["empty", "None"]]],
+    ["Clipboard", "clipfx", [["ok", "Works"], ["fail", "Fails"]]],
+    ["GPS outcome", "nb.gpsFx", [["denied", "Denied"], ["timeout", "Timeout"], ["unavailable", "Unavailable"], ["ok", "Granted"]]],
+    ["Map tiles", "nb.tiles", [["ok", "Load"], ["fail", "Fail"]]],
+    ["Live data", "nb.live", [["ok", "Live + snapshot"], ["fail", "Live fails"]]],
+  ];
+  function btns(el, items, cur, fn, label) {
+    el.innerHTML = items.map(([v, l]) => `<button type="button" aria-pressed="${String(cur) === String(v)}" data-v="${v}">${l}</button>`).join("");
+    el.onclick = (e) => { const b = e.target.closest("button"); if (b) { fn(b.dataset.v); } };
+  }
+  function drawViews() { btns($("views"), VIEWS, view, (v) => { view = v; show(); }); }
+  function drawWidths() { btns($("widths"), WIDTHS.map((w) => [w, w === 1200 ? "Desktop" : w === 768 ? "Tablet 768" : String(w)]), width, (v) => { width = Number(v); $("vp").style.setProperty("--w", width + "px"); drawWidths(); }); }
+  function drawShells() { btns($("shells"), [["public", "Public /poth"], ["app", "Signed-in /app/poth"]], app.S.shell, (v) => { app.set({ shell: v }); drawShells(); }); }
+  function drawFx() {
+    $("fx").innerHTML = FX.map(([l, k, o]) => `<label>${l} <select data-k="${k}">${o.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`).join("");
+    $("fx").onchange = (e) => {
+      const k = e.target.dataset.k, v = e.target.value, val = v === "true" ? true : v === "false" ? false : v;
+      if (k.startsWith("nb.")) { app.S.nb[k.slice(3)] = val; app.render(); } else app.set({ [k]: val });
+    };
+  }
+  const J = {
+    A: [{ lang: "bn", tab: "directory", view: "home" }, ["Bangla is on. Read the sentence. Pick a stage and a district from the underlined choices.", "Tap the third choice and pick “সিঁড়িবিহীন” and “শৌচাগার”. Then tap “আমার পরিকল্পনা দেখান”.", "Read the legend, then the closest-fit card: each choice says confirmed, reported or not known.", "Open the place. Use “আপনার পরিকল্পনা” to go back."]],
+    B: [{ lang: "en", tab: "nearby", view: "home" }, ["English Nearby. Tap “Use my location”: denied, with a manual fallback.", "Type Gazipur, search. Read the source label and the straight-line distances.", "Tap “Show map (optional)”. Use pins or the list instead."]],
+    C: [{ lang: "en", tab: "directory", view: "why" }, ["Read the 3 “Why Poth” cards, or Skip.", "Choose “7 to 9 months”, then “Show my plan”.", "Read “Ask them” and “Bring with you”. Tap “Prepare a visit”.", "Tap Emergency: the dialog traps focus and returns it."]],
+  };
+  $("journey").onchange = (e) => {
+    const k = e.target.value, h = $("jhelp");
+    if (!k) { h.hidden = true; return; }
+    app.reset(J[k][0]); drawShells();
+    h.hidden = false; h.innerHTML = `<b>Try it:</b><ol>${J[k][1].map((s) => `<li>${s}</li>`).join("")}</ol>`;
+    $("fx").querySelectorAll("select").forEach((s) => (s.selectedIndex = 0));
+  };
+  function pair() {
+    const st = $("stage"); st.innerHTML = `<div class="pair"><div class="vp"><h2>English</h2><div class="frame" id="pe"></div></div><div class="vp"><h2>বাংলা</h2><div class="frame" id="pb"></div></div></div>`;
+    window.PothCreate($("pe"), { lang: "en" }); window.PothCreate($("pb"), { lang: "bn" });
+  }
+  function show() {
+    drawViews();
+    const proto = view === "proto" || view === "pair";
+    $("protoBar").hidden = view !== "proto";
+    const st = $("stage"), bd = $("boards");
+    if (view === "proto") { st.hidden = false; st.innerHTML = '<div class="vp" id="vp" style="--w:' + width + 'px"><div class="frame" id="main"></div></div>'; window.__app = null; const a = window.PothCreate($("main"), app.S); Object.assign(app, a); bd.hidden = true; }
+    else if (view === "pair") { st.hidden = false; bd.hidden = true; pair(); }
+    else { st.hidden = true; bd.hidden = false; bd.innerHTML = view === "states" ? PothBoards.states() : view === "proposed" ? PothBoards.proposed() : PothBoards.inventory(); }
+  }
+  drawViews(); drawWidths(); drawShells(); drawFx();
+  $("vp").style.setProperty("--w", width + "px");
+})();
+</script>
+</body>
+</html>
