@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, Plus } from "lucide-react";
+import { CalendarDays, ChevronRight, Plus } from "lucide-react";
+import { fieldState, fieldsFor, stageOn, type FieldPlace, type StageRecords } from "./life-stage";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
 import {
@@ -41,10 +42,21 @@ const shiftDate = (date: string, days: number) => new Date(Date.parse(date) + da
  * Jibonrekha's daily tracker: the mother's own entries and Google Health imports for one
  * day, each labelled with its source. Personal tracking only, not a clinical check-up.
  */
-export function DailyTracker({ weights, googleConfigured, onAddWeight }: {
+const skipKey = (date: string) => `prohor:jibonrekha:skipped:${date}`;
+function readSkipped(date: string): string[] {
+    if (typeof window === "undefined") return [];
+    try { const value = JSON.parse(window.localStorage.getItem(skipKey(date)) ?? "[]"); return Array.isArray(value) ? value.filter(item => typeof item === "string") : []; }
+    catch { return []; }
+}
+
+export function DailyTracker({ weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen }: {
     weights: ManualWeight[];
     googleConfigured: boolean;
     onAddWeight: () => void;
+    /** The mother's own pregnancy and baby records: the only source of the day's stage. */
+    records: StageRecords;
+    selectedPregnancyId?: string | null;
+    onOpen: (place: Exclude<FieldPlace, { type: "daily" }>) => void;
 }) {
     const t = useL();
     const id = useId();
@@ -91,11 +103,39 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight }: {
         return () => controller.abort();
     }, [googleConfigured, today]);
 
-    const rows = visibleRows(buildDailyView({
+    const stage = stageOn(date, records, selectedPregnancyId);
+    const stageFieldList = fieldsFor(stage);
+    const dailyActive = new Set(stageFieldList.flatMap(field => field.place.type === "daily" ? [field.place.metric] : []));
+    const [skipped, setSkipped] = useState<Record<string, string[]>>(() => ({ [today]: readSkipped(today) }));
+    const skippedToday = skipped[date] ?? readSkipped(date);
+    function toggleSkip(fieldId: string) {
+        const next = skippedToday.includes(fieldId) ? skippedToday.filter(item => item !== fieldId) : [...skippedToday, fieldId];
+        try { window.localStorage.setItem(skipKey(date), JSON.stringify(next)); } catch { /* still shown for this visit */ }
+        setSkipped(state => ({ ...state, [date]: next }));
+    }
+    const allRows = visibleRows(buildDailyView({
         date, manual: manual ?? [], weights, imported: importedFor(date, wellbeing),
         connection: connection.state, grantedScopes: connection.scopes, lastSyncAt: connection.lastSyncAt, now,
     }));
 
+    const deviceOnly = (key: DailyRow["key"]) => key === "resting_heart" || key === "heart_average";
+    const rows = allRows.filter(row => deviceOnly(row.key) || (row.manualMetric ? dailyActive.has(row.manualMetric) : stageFieldList.some(field => field.id === row.key)));
+    const otherFields = stageFieldList.filter(field => field.place.type !== "daily" && field.id !== "weight");
+    const cadenceText: Record<string, [string, string]> = {
+        any_day: ["Any day you like", "যেকোনো দিন, ইচ্ছে হলে"], when_measured: ["Only when you actually measured it", "শুধু যখন সত্যিই মেপেছেন"],
+        as_directed: ["Only if your clinician asked you to", "শুধু চিকিৎসক বললে"], when_it_happens: ["When it happens", "যখন ঘটে"],
+    };
+    const placeText: Record<string, [string, string]> = {
+        measurement: ["Add measurement", "মাপ যোগ করুন"], note: ["Write a note", "নোট লিখুন"], visit: ["Record a visit", "ভিজিট লিখুন"],
+        records: ["Open records", "নথি খুলুন"], baby: ["Open baby record", "শিশুর নথি খুলুন"], wellbeing: ["Open Shusthota", "সুস্থতা খুলুন"],
+    };
+    const stageText = stage.stage === "pregnancy"
+        ? stage.dueDatePassedWithoutBirthRecord
+            ? t("Stage: pregnancy record (the entered due date has passed; if your baby has been born, add the baby's record to update this)", "পর্যায়: গর্ভকালের নথি (লেখা সম্ভাব্য তারিখ পেরিয়েছে; শিশুর জন্ম হয়ে থাকলে শিশুর নথি যোগ করে এটি হালনাগাদ করুন)")
+            : t(`Stage: pregnancy, week ${stage.week} (from your own dates)`, `পর্যায়: গর্ভকাল, ${number.format(stage.week ?? 0)} সপ্তাহ (আপনার দেওয়া তারিখ থেকে)`)
+        : stage.stage === "after_birth"
+            ? t(`Stage: after birth, ${stage.weeksSinceBirth} weeks (from the baby record)`, `পর্যায়: জন্মের পরে, ${number.format(stage.weeksSinceBirth ?? 0)} সপ্তাহ (শিশুর নথি থেকে)`)
+            : t("Stage: no pregnancy recorded for this day", "পর্যায়: এই দিনের জন্য কোনো গর্ভকাল লেখা নেই");
     const stored = (metric: ManualMetric) => manual?.find(entry => entry.local_date === date && entry.metric === metric);
     const display = (metric: ManualMetric, value: number) => metric === "sleep_minutes"
         ? `${number.format(Math.floor(value / 60))}:${String(Math.round(value % 60)).padStart(2, "0")}` : String(value);
@@ -186,6 +226,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight }: {
             {loadFailed && <p role="alert" className="rounded-field border border-pro-danger bg-pro-danger-soft p-3">{t("Your entries could not be loaded. Saving is paused until they load.", "আপনার লেখা আনা যায়নি। আনা না হওয়া পর্যন্ত সংরক্ষণ বন্ধ।")}
                 <button type="button" className={`${ui.link} ml-2`} onClick={() => void loadManual().catch(() => setLoadFailed(true))}>{t("Try again", "আবার চেষ্টা করুন")}</button></p>}
 
+            <p className="text-sm font-semibold">{stageText}</p>
             <ul className="grid gap-3">
                 {rows.map(row => {
                     const field = row.manualMetric ? fields[row.manualMetric] : undefined;
@@ -229,6 +270,30 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight }: {
                     </li>;
                 })}
             </ul>
+            {otherFields.length > 0 && <section aria-labelledby={`${id}-stage`} className="grid gap-2">
+                <h3 id={`${id}-stage`} className="font-semibold">{t("Other things you can record at this stage", "এই সময়ে আর যা লিখে রাখতে পারেন")}</h3>
+                <p className="text-sm text-pro-muted">{t("All optional. Record only what applies to you, or skip it for this day.", "সবই ঐচ্ছিক। যা আপনার ক্ষেত্রে প্রযোজ্য শুধু তা লিখুন, অথবা এই দিনের জন্য বাদ দিন।")}</p>
+                <ul className="grid gap-2">
+                    {otherFields.map(field => {
+                        const state = fieldState(field, stage, false, skippedToday.includes(field.id));
+                        return <li key={field.id} className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-pro-border p-3">
+                            <div className="grid gap-0.5">
+                                <span className="font-semibold">{t(...field.label)}</span>
+                                <span className="text-sm text-pro-muted">{t(...cadenceText[field.cadence])}{state === "skipped" && <> · {t("Skipped for this day", "এই দিনের জন্য বাদ")}</>}</span>
+                                {field.warningSignsLink && <a href="/app/safety" className={`${ui.link} w-fit text-sm`}>{t("Warning signs and urgent help (Shonket)", "বিপদচিহ্ন ও জরুরি সাহায্য (সংকেত)")}</a>}
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {field.place.type === "wellbeing"
+                                    ? <a href="/app/shusthota" className={`${ui.secondary} ${ui.small}`}>{t("Open Shusthota", "সুস্থতা খুলুন")}<ChevronRight className="size-4" aria-hidden="true" /></a>
+                                    : <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => onOpen(field.place as Exclude<FieldPlace, { type: "daily" }>)}>{t(...placeText[field.place.type])}<ChevronRight className="size-4" aria-hidden="true" /></button>}
+                                {field.cadence !== "as_directed" && <button type="button" aria-pressed={state === "skipped"} className={`${ui.secondary} ${ui.small}`} onClick={() => toggleSkip(field.id)}>
+                                    {state === "skipped" ? t("Undo skip", "বাদ দেওয়া ফেরান") : t("Skip for this day", "এই দিনের জন্য বাদ দিন")}</button>}
+                            </div>
+                        </li>;
+                    })}
+                </ul>
+                <p className="text-sm text-pro-muted">{t("Skips are remembered on this device only. These suggestions are general information, not a diagnosis.", "বাদ দেওয়ার তথ্য শুধু এই ডিভাইসে থাকে। এই পরামর্শগুলো সাধারণ তথ্য, রোগনির্ণয় নয়।")}</p>
+            </section>}
             <p className="text-sm text-pro-muted">{t("A value from Google Health never replaces one you wrote; both are kept. A blank field means not recorded, not normal.",
                 "Google Health-এর মান কখনো আপনার লেখা মান বদলায় না; দুটোই থাকে। ফাঁকা ঘর মানে লেখা হয়নি, স্বাভাবিক নয়।")}</p>
         </section>

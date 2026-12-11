@@ -483,6 +483,8 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
               </div>
 
               <DailyTracker googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addForMother}
+                records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
+                onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openTask("note") : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                 weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
               {connectedWellbeing}
 
