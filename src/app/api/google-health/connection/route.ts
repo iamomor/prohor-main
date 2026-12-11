@@ -34,6 +34,16 @@ export async function POST(request: Request) {
     try { body = await boundedJson(request, 512); } catch { return jsonNoStore({ code: "invalid-input" }, 400); }
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) return jsonNoStore({ code: "invalid-input" }, 400);
+    // Remove this mother's expired attempts (a claimed one may still be finishing), and cap the rest, so repeated
+    // clicks cannot pile up rows. Abandoned attempts expire after 10 minutes anyway.
+    const nowIso = new Date().toISOString();
+    const cleanup = await config.db.from("jibonrekha_google_health_oauth_transactions").delete()
+        .eq("owner_id", session.ownerId).lte("expires_at", nowIso);
+    if (cleanup.error) return jsonNoStore({ code: "unavailable" }, 503);
+    const open = await config.db.from("jibonrekha_google_health_oauth_transactions")
+        .select("state_hash", { count: "exact", head: true }).eq("owner_id", session.ownerId);
+    if (open.error) return jsonNoStore({ code: "unavailable" }, 503);
+    if ((open.count ?? 0) >= 5) return jsonNoStore({ code: "too-many-attempts" }, 429);
     const transaction = createTransaction();
     const { error } = await config.db.from("jibonrekha_google_health_oauth_transactions").insert({
         owner_id: session.ownerId,
