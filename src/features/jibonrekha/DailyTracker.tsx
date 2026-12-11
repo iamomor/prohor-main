@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, ChevronRight, Pencil, Plus } from "lucide-react";
+import { Activity, CalendarDays, ChevronRight, Footprints, Gauge, HeartPulse, Moon, Pencil, Plus, Scale } from "lucide-react";
 import { fieldState, fieldsFor, stageOn, type FieldPlace, type StageRecords } from "./life-stage";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
@@ -50,7 +50,7 @@ function readSkipped(date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen }: {
+export function DailyTracker({ weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = null, onAddReading }: {
     weights: ManualWeight[];
     googleConfigured: boolean;
     onAddWeight: () => void;
@@ -58,6 +58,12 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
     records: StageRecords;
     selectedPregnancyId?: string | null;
     onOpen: (place: Exclude<FieldPlace, { type: "daily" }>) => void;
+    /** Today summary: at most six tiles, no stage extras, a link to the full Wellbeing area. */
+    compact?: boolean;
+    /** Latest blood pressure the mother entered (Today tile only). */
+    bloodPressure?: { value: string; at: string } | null;
+    onAddReading?: () => void;
+    onMore?: () => void;
 }) {
     const t = useL();
     const id = useId();
@@ -130,6 +136,12 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
 
     const deviceOnly = (key: DailyRow["key"]) => key === "resting_heart" || key === "heart_average";
     const rows = allRows.filter(row => deviceOnly(row.key) || (row.manualMetric ? dailyActive.has(row.manualMetric) : stageFieldList.some(field => field.id === row.key)));
+    // Today shows the four most useful tiles: sleep, heart, steps, then blood pressure (or active minutes).
+    const heartRow = ["heart_average", "resting_heart", "pulse"].map(key => rows.find(row => row.key === key)).find(row => row?.observations.length)
+        ?? rows.find(row => row.key === "pulse" || row.key === "heart_average" || row.key === "resting_heart");
+    const compactRows = [rows.find(row => row.key === "sleep"), heartRow, rows.find(row => row.key === "steps"), bloodPressure !== null || onAddReading ? undefined : rows.find(row => row.key === "active_minutes")]
+        .filter((row): row is DailyRow => Boolean(row));
+    const icon: Record<DailyRow["key"], typeof Moon> = { sleep: Moon, steps: Footprints, active_minutes: Activity, weight: Scale, pulse: HeartPulse, resting_heart: HeartPulse, heart_average: HeartPulse };
     const otherFields = stageFieldList.filter(field => field.place.type !== "daily" && field.id !== "weight");
     const cadenceText: Record<string, [string, string]> = {
         any_day: ["Any day you like", "যেকোনো দিন, ইচ্ছে হলে"], when_measured: ["Only when you actually measured it", "শুধু যখন সত্যিই মেপেছেন"],
@@ -253,10 +265,12 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
         <section aria-labelledby={id} className={`${ui.card} grid min-w-0 gap-4`}>
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="grid min-w-0 gap-0.5">
-                    <h2 id={id} className="flex items-center gap-2 text-xl font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />{t("Today at a glance", "আজকের এক নজর")}</h2>
+                    <h2 id={id} className="flex items-center gap-2 text-xl font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />{compact ? t("Today's wellbeing", "আজকের সুস্থতা") : t("Today at a glance", "আজকের এক নজর")}</h2>
                     <p className="text-sm text-pro-muted">{stageText}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                    {compact && connection.state !== "not-configured" && <a href="#google-health" className={`${connection.state === "connected" ? ui.tag : ui.limitedTag} no-underline`}>
+                        {connection.state === "connected" ? t("Google Health connected", "Google Health সংযুক্ত") : connection.state === "reconnect" ? t("Google Health: reconnect", "Google Health: আবার সংযোগ") : t("Google Health not connected", "Google Health সংযুক্ত নয়")}</a>}
                     <span role="status" className={status.status === "no_measurements" ? ui.limitedTag : ui.tag}>{t(...statusText[status.status])} · {number.format(filled)}/{number.format(rows.length)}</span>
                     <label className="flex items-center gap-2 text-sm font-semibold"><span className="sr-only">{t("Day", "দিন")}</span>
                         <select className={`${ui.input} min-h-11 w-auto`} value={date} onChange={event => changeDate(event.target.value)}>
@@ -278,8 +292,8 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                     : <span className="font-semibold">{t("Correcting this day", "এই দিন সংশোধন করা হচ্ছে")}</span>}
             </div>}
 
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5">
-                {rows.map(row => {
+            <ul className={compact ? "grid grid-cols-2 gap-2.5 lg:grid-cols-4" : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5"}>
+                {(compact ? compactRows : rows).map(row => {
                     const field = row.manualMetric ? fields[row.manualMetric] : undefined;
                     const own = row.manualMetric ? stored(row.manualMetric) : undefined;
                     const inputId = `${id}-${row.key}`;
@@ -288,7 +302,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                     const delta = change(row);
                     const editing = Boolean(row.manualMetric && manual && !locked && (open[row.key] || (field && field.status !== "idle")));
                     return <li key={row.key} className={`grid min-w-0 content-start gap-1.5 rounded-card border p-3 transition-colors duration-150 motion-reduce:transition-none ${main ? "border-pro-border bg-pro-surface" : "border-dashed border-pro-border bg-pro-elevated"}`}>
-                        <p className="flex items-center justify-between gap-2 text-sm font-semibold text-pro-muted"><span className="min-w-0 [overflow-wrap:anywhere]">{t(...label[row.key])}</span>
+                        <p className="flex items-center justify-between gap-2 text-sm font-semibold text-pro-muted"><span className="flex min-w-0 items-center gap-1.5 [overflow-wrap:anywhere]">{(() => { const Icon = icon[row.key]; return <Icon className="size-4 shrink-0 text-pro-primary" aria-hidden="true" />; })()}{t(...label[row.key])}</span>
                             {main && <span className="shrink-0 text-xs font-normal">{main.source === "google" ? "Google Health" : t("You", "আপনি")}</span>}</p>
                         {main ? <p className="text-2xl font-semibold leading-tight [overflow-wrap:anywhere]">{amount(row.key, main.value, main.unit)}
                             {main.label && <span className="ml-1 text-sm font-normal text-pro-muted">({main.label})</span>}</p>
@@ -322,13 +336,21 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                         {row.manualWeight && <button type="button" onClick={onAddWeight} className={`${ui.link} mt-auto w-fit text-sm`}><Plus className="size-4" aria-hidden="true" />{t("Add weight", "ওজন যোগ করুন")}</button>}
                     </li>;
                 })}
+                {compact && (bloodPressure !== null || onAddReading) && <li className={`grid min-w-0 content-start gap-1.5 rounded-card border p-3 ${bloodPressure ? "border-pro-border bg-pro-surface" : "border-dashed border-pro-border bg-pro-elevated"}`}>
+                    <p className="flex items-center gap-1.5 text-sm font-semibold text-pro-muted"><Gauge className="size-4 shrink-0 text-pro-primary" aria-hidden="true" />{t("Blood pressure", "রক্তচাপ")}</p>
+                    {bloodPressure ? <><p className="text-2xl font-semibold leading-tight">{bloodPressure.value} <span className="text-sm font-normal text-pro-muted">mmHg</span></p>
+                        <p className="text-xs text-pro-muted">{t("You entered", "আপনার লেখা")} · {time.format(new Date(bloodPressure.at))}</p></>
+                        : <p className="text-pro-muted">{t("Not recorded", "লেখা নেই")}</p>}
+                    {onAddReading && <button type="button" onClick={onAddReading} className={`${ui.link} mt-auto w-fit text-sm`}><Plus className="size-4" aria-hidden="true" />{t("Add a reading", "মাপ লিখুন")}</button>}
+                </li>}
             </ul>
 
             {connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}
                 <a href="#google-health" className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</a>{" "}
                 {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}
 
-            {otherFields.length > 0 && <details className="group rounded-field border border-pro-border">
+            {compact && onMore && <button type="button" onClick={onMore} className={`${ui.link} w-fit`}>{t("All measurements, trends and Google Health", "সব মাপ, প্রবণতা ও Google Health")}<ChevronRight className="size-4" aria-hidden="true" /></button>}
+            {!compact && otherFields.length > 0 && <details className="group rounded-field border border-pro-border">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                     <span>{t("More you can record at this stage", "এই সময়ে আর যা লিখতে পারেন")} ({number.format(otherFields.length)})</span>
                     <ChevronRight className="size-5 shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />

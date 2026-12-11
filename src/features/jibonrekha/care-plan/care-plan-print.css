@@ -1,0 +1,7 @@
+/* Print only the summary the mother is looking at, never the rest of her records page. */
+@media print {
+  body.prohor-print-only * { visibility: hidden !important; }
+  body.prohor-print-only .prohor-print-target, body.prohor-print-only .prohor-print-target * { visibility: visible !important; }
+  body.prohor-print-only .prohor-print-target { position: absolute; inset: 0 auto auto 0; width: 100%; background: #fff; color: #000; }
+  body.prohor-print-only .prohor-print-target button { display: none !important; }
+}
