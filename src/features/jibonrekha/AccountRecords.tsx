@@ -4,6 +4,7 @@ import { ReadAloudButton } from "@/features/adapt";
 import Link from "next/link";
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Baby, CalendarDays, CalendarPlus, ChevronRight, FileSearch, History, Info, PenLine, Plus, Printer, ShieldCheck } from "lucide-react";
 
 import { LifelineArc } from "./LifelineArc";
@@ -162,7 +163,10 @@ function provenanceClass(item: Observation) {
   return ui.tag;
 }
 
-export function AccountRecords() {
+export function AccountRecords({ connectedWellbeing, showConnectedWellbeing }: {
+  connectedWellbeing?: ReactNode;
+  showConnectedWellbeing?: boolean;
+} = {}) {
   const L = useL();
   const labels: Record<string, string> = Object.fromEntries([
     "weight", "temperature", "systolic_blood_pressure", "diastolic_blood_pressure", "hemoglobin", "glucose", "fetal_heart_rate", "note", "blood_pressure", "movement_note", "visit", "medicine", "ultrasound",
@@ -184,7 +188,7 @@ export function AccountRecords() {
   const [historyLimit, setHistoryLimit] = useState(pageSize);
   const [recordsTab, setRecordsTab] = useState<RecordsTab>("measures");
   const [noteKind, setNoteKind] = useState<"symptom" | "condition">("symptom");
-  const [task, setTask] = useState<Task>("home");
+  const [task, setTask] = useState<Task>(showConnectedWellbeing ? "records" : "home");
   const taskHeading = useRef<HTMLHeadingElement>(null);
   const homeHeading = useRef<HTMLHeadingElement>(null);
   const statusFocus = useRef<HTMLParagraphElement>(null);
@@ -695,6 +699,7 @@ export function AccountRecords() {
             </form>}
 
             {task === "records" && <div className="grid gap-5">
+              {recordsTab === "measures" && historySubject !== "baby" && connectedWellbeing}
               <ViewSwitch label="ইতিহাসের কোন অংশ দেখবেন" value={recordsTab} onChange={setRecordsTab} options={[
                 { value: "measures", label: `মাপ (${bengaliNumber(activeObservations.length)})` },
                 { value: "notes", label: `নোট (${bengaliNumber(notesCount)})` },
