@@ -21,7 +21,7 @@ import { stageOn } from "./life-stage";
 import { careForWeek } from "./care-guide-data";
 
 import { PregnancyHero } from "./PregnancyHero";
-import { GoogleHealthDrawer } from "./google-health/GoogleHealthDrawer";
+import { GoogleHealthDrawer, GoogleHealthNotSetUp } from "./google-health/GoogleHealthDrawer";
 import { RecentMeasures, series } from "./RecentMeasures";
 import { DailyTracker } from "./DailyTracker";
 import { CareGuide } from "./CareGuide";
@@ -553,7 +553,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                 onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                 weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
                   <RecentMeasures readings={records.observations.filter((item) => item.subject === "mother" && (!selectedPregnancy || !item.pregnancy_id || item.pregnancy_id === selectedPregnancy.id))} onAdd={addForMother} />
-              {connectedWellbeing && <GoogleHealthDrawer defaultOpen>{connectedWellbeing}</GoogleHealthDrawer>}
+              <GoogleHealthDrawer defaultOpen>{connectedWellbeing ?? <GoogleHealthNotSetUp />}</GoogleHealthDrawer>
               </div>}
               {area === "history" && <div className="grid gap-8 sm:gap-10">
               <section className="grid gap-4" aria-labelledby="lanes-title">
