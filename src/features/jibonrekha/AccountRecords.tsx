@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Baby, CalendarDays, CalendarPlus, ChevronRight, FileSearch, HeartHandshake, History, Info, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck, Smile } from "lucide-react";
+import { Baby, CalendarDays, CalendarPlus, ChevronRight, FileSearch, HeartHandshake, History, Info, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck } from "lucide-react";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
 import { BabyStudio } from "./studio/BabyStudio";
 import { JourneyTimeline } from "./studio/JourneyTimeline";
@@ -485,37 +485,39 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                 records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
                 onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openTask("note") : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                 weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
-                <nav aria-labelledby="checkin-title" className="grid gap-3">
-                  <h2 id="checkin-title" className="text-2xl font-semibold">{L("Quick check-in", "দ্রুত লিখে রাখুন")}</h2>
-                  <p className="text-sm text-pro-muted">{L("Everything is optional. Write only what you want; each part saves on its own.", "সবই ঐচ্ছিক। যা চান শুধু তা-ই লিখুন; প্রতিটি অংশ আলাদাভাবে সংরক্ষিত হয়।")}</p>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <ActionTile onClick={addForMother} icon={<Plus className="size-5" />} title={L("A reading", "একটি মাপ")} hint={L("Blood pressure, weight, glucose…", "রক্তচাপ, ওজন, গ্লুকোজ…")} />
-                    <ActionTile onClick={() => openTask("note")} icon={<PenLine className="size-5" />} title={L("Symptoms or a note", "উপসর্গ বা নোট")} hint={L("What you noticed today", "আজ যা লক্ষ্য করলেন")} />
-                    <ActionTile href="/app/shusthota" external icon={<Smile className="size-5" />} title={L("Mood and diary", "মন ও ডায়েরি")} hint={L("Private, in Shusthota", "ব্যক্তিগত, সুস্থতায়")} />
-                    <ActionTile onClick={() => openTask("visit")} icon={<CalendarPlus className="size-5" />} title={L("A visit", "একটি ভিজিট")} hint={L("One that already happened", "যা হয়ে গেছে")} />
+                <section aria-labelledby="mood-title" className="grid gap-3 rounded-hero bg-pro-surface p-5 sm:p-6">
+                  <div className="grid gap-0.5">
+                    <h2 id="mood-title" className="text-xl font-semibold">{L("How are you feeling?", "আজ মন কেমন?")}</h2>
+                    <p className="text-sm text-pro-muted">{L("A quiet moment for yourself. Your mood is kept privately in Shusthota.", "নিজের জন্য একটু সময়। মনের কথা ব্যক্তিগতভাবে সুস্থতায় থাকে।")}</p>
                   </div>
-                </nav>
-                {journey && <div className="grid gap-3">
-                  <button type="button" onClick={() => changeArea("journey")} className="group col-span-full flex min-h-[4.75rem] w-full items-center gap-3.5 rounded-card border-[1.5px] border-pro-primary bg-pro-surface p-3.5 text-left transition-colors duration-150 hover:bg-pro-surface-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
-                    <span className="grid size-11 shrink-0 place-items-center rounded-field bg-pro-accent text-base font-semibold text-pro-on-accent" aria-hidden="true">{journey ? bengaliNumber(journey.weeks) : "১–৪১"}</span>
-                    <span className="grid min-w-0 flex-1"><span className="text-lg font-semibold leading-snug">এই সপ্তাহের যত্ন</span><span className="text-sm text-pro-muted">পরীক্ষা, প্রশ্ন ও দৈনিক নোট · উৎসসহ</span></span>
-                    <ChevronRight className="size-5 shrink-0 text-pro-primary transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-                  </button>
-                </div>}
-                <div className="grid gap-3">
-                  <h2 className="text-2xl font-semibold">{L("Upcoming care", "সামনের যত্ন")}</h2>
-                  <section className={`${ui.card} flex flex-wrap items-center justify-between gap-3`} aria-labelledby="recent-visit-title">
-                    <div className="grid min-w-0 gap-0.5">
-                      <h2 id="recent-visit-title" className="flex items-center gap-2 font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />সাম্প্রতিক ভিজিট</h2>
-                      <p className="text-sm text-pro-muted">{recentVisit ? <>{formatBnDate(recentVisit.occurred_at)} · {recentVisit.place_note || "স্থান লেখা নেই"} · আপনার লেখা, বুকিং নয়</> : "এখনও কোনো ভিজিট লেখা নেই"}</p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                      <button type="button" onClick={() => openTask("visit")} className={`${ui.secondary} ${ui.small}`}><CalendarPlus className="size-4" aria-hidden="true" />ভিজিট লিখুন</button>
-                      {recentVisit && <button type="button" onClick={() => openTask("records", "visits")} className={ui.link}>সব ভিজিট</button>}
-                    </div>
-                  </section>
-                </div>
-                  <p className="flex gap-2.5 rounded-field bg-pro-info-soft p-4 text-pro-info"><ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।</p>
+                  <ul className="grid grid-cols-5 gap-1.5">
+                    {([["😊", "Good", "ভালো"], ["😌", "Calm", "শান্ত"], ["😴", "Tired", "ক্লান্ত"], ["😟", "Worried", "চিন্তিত"], ["😔", "Low", "মন খারাপ"]] as const).map(([face, en, bn]) => <li key={en}>
+                      <Link href="/app/shusthota" className="grid min-h-16 justify-items-center gap-1 rounded-field px-1 py-2 text-center text-xs font-semibold transition-colors duration-150 hover:bg-pro-elevated focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none">
+                        <span aria-hidden="true" className="text-2xl leading-none">{face}</span>{L(en, bn)}</Link>
+                    </li>)}
+                  </ul>
+                  <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-pro-border pt-3 text-sm">
+                    <button type="button" onClick={addForMother} className={ui.link}><Plus className="size-4" aria-hidden="true" />{L("Add a reading", "মাপ লিখুন")}</button>
+                    <button type="button" onClick={() => openTask("note")} className={ui.link}><PenLine className="size-4" aria-hidden="true" />{L("Symptoms or a note", "উপসর্গ বা নোট")}</button>
+                  </div>
+                </section>
+                <section aria-labelledby="together-title" className="grid gap-3">
+                  <h2 id="together-title" className="text-xl font-semibold">{L("This week, together", "এই সপ্তাহে, একসাথে")}</h2>
+                  <div className="grid overflow-hidden rounded-hero border border-pro-border bg-pro-elevated">
+                    {journey && <button type="button" onClick={() => changeArea("journey")} className="group flex min-h-20 items-center gap-4 p-3 text-left hover:bg-pro-surface focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-pro-focus">
+                      <span className="grid size-16 shrink-0 place-items-center rounded-field bg-pro-accent text-xl font-semibold text-pro-on-accent" aria-hidden="true">{bengaliNumber(journey.weeks)}</span>
+                      <span className="grid min-w-0 flex-1"><span className="font-semibold">{L("This week's care and development", "এই সপ্তাহের যত্ন ও বিকাশ")}</span><span className="text-sm text-pro-muted">{L("Checks usually discussed · with sources", "সাধারণত যা নিয়ে কথা হয় · উৎসসহ")}</span></span>
+                      <ChevronRight className="size-5 shrink-0 text-pro-primary" aria-hidden="true" />
+                    </button>}
+                    <button type="button" onClick={() => changeArea("care")} className={`group flex min-h-20 items-center gap-4 p-3 text-left hover:bg-pro-surface focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-pro-focus ${journey ? "border-t border-pro-border" : ""}`}>
+                      <span className="grid size-16 shrink-0 place-items-center rounded-field bg-pro-surface text-pro-primary" aria-hidden="true"><CalendarDays className="size-6" /></span>
+                      <span className="grid min-w-0 flex-1"><span className="font-semibold">{L("Upcoming care", "সামনের যত্ন")}</span>
+                        <span className="text-sm text-pro-muted [overflow-wrap:anywhere]">{recentVisit ? L(`Last visit you recorded: ${formatBnDate(recentVisit.occurred_at)}`, `আপনার লেখা শেষ ভিজিট: ${formatBnDate(recentVisit.occurred_at)}`) : L("Visits, visit packet and help", "ভিজিট, ভিজিটের প্যাকেট ও সাহায্য")}</span></span>
+                      <ChevronRight className="size-5 shrink-0 text-pro-primary" aria-hidden="true" />
+                    </button>
+                  </div>
+                </section>
+                <p className="flex gap-2 text-sm text-pro-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("This information is only in your account. Nothing has been sent to anyone.", "এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।")}</p>
               </div>}
               {area === "journey" && <div className="grid gap-8 sm:gap-10">
                 {records.pregnancies.length ? <BabyStudio currentWeek={journey?.weeks ?? null} explored={guideSelection?.week ?? null}

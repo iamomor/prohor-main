@@ -256,7 +256,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
         <section aria-labelledby={id} className={`${ui.card} grid min-w-0 gap-4`}>
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="grid min-w-0 gap-0.5">
-                    <h2 id={id} className="flex items-center gap-2 text-xl font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />{t("Today at a glance", "আজকের এক নজর")}</h2>
+                    <h2 id={id} className="flex items-center gap-2 text-xl font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />{compact ? t("Today's wellbeing", "আজকের সুস্থতা") : t("Today at a glance", "আজকের এক নজর")}</h2>
                     <p className="text-sm text-pro-muted">{stageText}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -281,8 +281,8 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                     : <span className="font-semibold">{t("Correcting this day", "এই দিন সংশোধন করা হচ্ছে")}</span>}
             </div>}
 
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5">
-                {(compact ? rows.slice(0, 6) : rows).map(row => {
+            <ul className={compact ? "grid grid-cols-2 gap-2.5 lg:grid-cols-4" : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5"}>
+                {(compact ? rows.slice(0, 4) : rows).map(row => {
                     const field = row.manualMetric ? fields[row.manualMetric] : undefined;
                     const own = row.manualMetric ? stored(row.manualMetric) : undefined;
                     const inputId = `${id}-${row.key}`;
