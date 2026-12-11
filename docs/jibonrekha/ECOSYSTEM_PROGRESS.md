@@ -432,6 +432,41 @@ The integration was already built. This package audited it against the brief, cl
 - No answer-length switch was added; the existing "Show the full answer" control remains.
 - Screen-reader testing (NVDA/TalkBack) and real mobile keyboard behaviour were not tested on a device.
 
+## Package 7: Adapt and accessibility across modules (2026-12-12)
+
+### Ownership
+- `src/features/voice/*` (PROHOR Voice, wake phrase, Whisper, commands) is mainly a teammate's work (`programmerbanna`). It was audited and tested, **not modified**. No device-state, microphone or audio-session code was changed.
+- Changed: `AdaptSettingsPanel.tsx` (Adapt screen layout) and one new test. Nothing else.
+
+### Audit: what already works (verified, kept)
+- **Preferences** (one store, `prohor-access-preferences-v1`, applied as `html[data-*]`): theme, high contrast (independent of theme, follows the OS unless she chooses), text size (default / large / extra-large), layout spacing, typeface, reduced motion (a global rule stops animations and transitions), focused view, Easy Read (only where reviewed text exists), read-aloud (never autoplays), quiet mode, language, communication style, presets, cloud sync.
+- **PROHOR Voice:** rules-first parser for all eight modules, urgent help and reading; "Hey Prohor" only after she turns it on, only while the page is open and in front; on-device standby where the browser has it, otherwise an explicit online opt-in that names Google; stops on tab switch, lock or Pause; saves and sends are read back and wait for "yes"; urgent opens Shonket and never dials. Unit coverage includes the 15 s cap, pauses, echo vs interruption, duplicate finals, repeated wake phrase, "stop always wins", permission denied, typed-command review.
+- **Dictation fallbacks** (checked in a headless browser): microphone denied and recognition unsupported both show plain-language options (type, or record once and send to a named speech-to-text service; audio not stored).
+- **Honest claims:** Braille text says a display may work through a screen reader and is not certified; voice copy says it is not phone-wide.
+- **Decorative art** is hidden from screen readers; the pregnancy illustration has a description that says it is not her baby or a scan; record and care tables have captions.
+
+### Problems found
+- The Adapt screen was one long list: about 20 top-level sections and 89 controls (about 21,000 px at 320 px with extra-large text). A feature-overview heading came before the page title. One section was titled with a vendor name ("Cloud voice (Cartesia)").
+- No place explained keyboard use or voice navigation in plain words.
+
+### Changed
+- **Adapt grouped into four** closable sections, every existing control kept with its storage: **Reading and visibility** (open by default: text size, contrast, colours, typeface, layout, Easy Read, focused view), **Listening and voice** (read aloud, natural online voice, language, communication), **Navigation** (new: keyboard keys and skip link, voice commands with examples, screen readers and Braille), **Motion and interaction** (motion). Section titles became `h3` under the group `h2`; the page title is now the first heading.
+- "Cloud voice (Cartesia)" renamed "Natural online voice / স্বাভাবিক অনলাইন কণ্ঠ".
+- The voice examples shown are tested: each parses to the promised action in English and Bangla, and "Hey Prohor" / "হে প্রহর" leaves the command after it.
+
+### Verified
+- axe-core (WCAG 2.0/2.1/2.2 A and AA rules), headless Chromium, public pages `/`, `/accessibility`, `/ask`, `/safety`, `/poth`, `/bondhon`, at 390 and 1280 px, default settings and again with extra-large text + high contrast + spacious + reduced motion + Bangla at 320, 390 and 1280 px: **0 violations** except Poth's map markers (44 px each, but several overlap; the same places are listed beside the map). No page scrolls sideways; wide tab rows scroll inside their own box.
+- Keyboard-only sweep (80 Tab presses per page): every focus stop on those pages shows a visible outline (the only miss is the Next.js development overlay, absent in production); Shonket focuses its title so the first Tab reaches "Call 999".
+- Adapt in the browser at 390 px: groups open by keyboard; page title first.
+- Full regression 598/0; voice, adapt, barta, shonket, shusthota, RLS, PWA privacy and Jibonrekha suites pass; tsc, lint and production build pass; trial merge with `main` has 0 conflicts.
+
+### Not verified / limits
+- **No real-device or screen-reader testing was done** (no NVDA, TalkBack, VoiceOver or Braille display).
+- Signed-in pages (Jibonrekha, Bujhi, Shusthota, Bondhon workspace, `/app/*`) were not scanned in a browser: the pane is signed out, and the local demo sign-in needs a separate Docker database.
+- Microphone granted + live recognition could not run in headless Chromium (the speech engine crashed the test browser); covered only by unit tests.
+- Poth map marker overlap is left to Poth's owner.
+- `PregnancyHero` is Bangla-only, including its illustration description.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.
