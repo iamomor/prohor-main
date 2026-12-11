@@ -18,14 +18,14 @@ test("Barta saves a cited question for Poth only in the same tab", async ({ page
   await review.press("Enter");
   await expect(page).toHaveURL(/\/poth#poth-visit-questions$/, { timeout: 30_000 });
 
-  const saved = page.getByRole("region", { name: /Questions saved from Barta/ });
+  const saved = page.getByRole("region", { name: /Saved visit questions/ });
   await expect(saved.getByText(question, { exact: true })).toHaveCount(1);
   expect(await saved.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   await page.reload();
   await expect(saved.getByText(question, { exact: true })).toBeVisible();
 
   const separateTab = await context.newPage();
-  await separateTab.goto("/poth");
+  await separateTab.goto("/poth?tab=plan");
   await expect(separateTab.getByText(/No questions saved yet/)).toBeVisible();
   await separateTab.close();
 

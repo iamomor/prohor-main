@@ -10,12 +10,36 @@ const source = stripTypeScriptTypes(readFileSync(new URL('directoryCore.ts', bas
   .replace('"./nearbyCore"', JSON.stringify(url(coreSource))).replace('"./bdDistricts"', JSON.stringify(url(districtSource)));
 const { buildDirectory, parseDirectoryQuery, searchDirectory, safePhone, safeWebsite, normalizeSearch, PAGE_SIZE } = await import(url(source));
 const { normalizeOsm, distanceInKm } = await import(url(coreSource));
+const discoverySchema = stripTypeScriptTypes(readFileSync(new URL('../../src/lib/contracts/poth-discovery.ts', import.meta.url), 'utf8'))
+  .replace('"zod"', JSON.stringify(import.meta.resolve('zod')));
+const planSource = stripTypeScriptTypes(readFileSync(new URL('poth-plan.ts', base), 'utf8'))
+  .replace('"zod"', JSON.stringify(import.meta.resolve('zod')))
+  .replace('"@/lib/contracts/poth-discovery"', JSON.stringify(url(discoverySchema)))
+  .replace('"./nearbyCore"', JSON.stringify(url(coreSource)));
+const { mergePlaces, setPlanRole, parsePlan, emptyPlan } = await import(url(planSource));
 const registry = JSON.parse(readFileSync(new URL('registry-records.json', base), 'utf8'));
 const snapshot = JSON.parse(readFileSync(new URL('community-facilities.json', base), 'utf8'));
 const entries = buildDirectory(registry, snapshot);
 const query = value => parseDirectoryQuery(new URLSearchParams(value));
 const point = { lat: 23.8103, lon: 90.4125 };
 const osm = (id, tags, extra = {}) => ({ type: 'node', id, ...point, tags: { amenity: 'hospital', name: 'Example', ...tags }, ...extra });
+
+test('a facility present in both sources keeps its evidence and one result identity', () => {
+ const [listed] = buildDirectory([], [osm(1, { wheelchair: 'yes' })]);
+ const nearby = normalizeOsm([osm(1, { emergency: 'yes' })], point, 1000);
+ const merged = mergePlaces([listed], nearby, point);
+ assert.equal(merged.length, 1);
+ assert.equal(merged[0].accessibility.wheelchair, 'reported_available');
+ assert.equal(merged[0].emergencyTagged, true);
+});
+
+test('moving a saved facility to another role clears its old role', () => {
+ const [place] = mergePlaces(buildDirectory([], [osm(1, {})]), [], null);
+ const next = setPlanRole(setPlanRole(emptyPlan, 'visit', place), 'birth', place);
+ assert.deepEqual(next.roles, { visit: '', birth: 'node/1', backup: '' });
+ assert.deepEqual(parsePlan(JSON.stringify(next)), next);
+ assert.equal(parsePlan(JSON.stringify({ ...next, roles: { ...next.roles, visit: 'node/1' } })), emptyPlan);
+});
 
 test('source profiles cover all eight divisions without inventing access, entrances or phone verification', () => {
  assert.equal(new Set(registry.map(p => p.division)).size, 8);

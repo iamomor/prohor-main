@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="bhor" data-text-scale="default" data-layout="comfortable">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>পথ · ভোর থিম · ডেমো v2</title>
+<!-- Preview fonts load from Google Fonts. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiro+Bangla&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">মূল অংশে যান</a>
+<p class="demo-note" role="note">ডেমো v2 · “ভোর” থিম · সব প্রতিষ্ঠান ও তথ্য <b>নমুনা</b> · কল, <span id="demoMapLabel">মানচিত্র</span> ও AI উত্তর বানানো</p>
+
+<!-- ================= TOP BAR ================= -->
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#find" aria-label="প্রহর · পথ, শুরুতে যান">
+      <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M4 28h32" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 28a10 10 0 0 1 20 0" fill="var(--c-dawn)"/><path d="M20 8v4M8.5 13l2.8 2.8M31.5 13l-2.8 2.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span class="logo-txt"><b>প্রহর</b><span>পথ</span></span>
+    </a>
+    <nav class="steps" aria-label="পথের ধাপ">
+      <a href="#find" data-route="find" aria-current="step"><i>১</i>খুঁজুন</a>
+      <a href="#find" data-route="find" data-step2 aria-disabled="true"><i>২</i>বেছে নিন</a>
+      <a href="#plan" data-route="plan"><i>৩</i>প্রস্তুতি <span class="count-pill" id="planPill">০/৮</span></a>
+    </nav>
+    <div class="top-tools">
+      <button type="button" class="tool" id="commBtn" aria-haspopup="dialog"><span class="ico" aria-hidden="true">✋</span><span class="tool-txt">যোগাযোগ সহায়তা</span></button>
+      <button type="button" class="tool" id="adaptBtn" aria-haspopup="dialog"><span class="ico" aria-hidden="true">Aa</span><span class="tool-txt">ব্যবহারের ধরন</span></button>
+      <button type="button" class="sos-btn" id="sosBtn" aria-haspopup="dialog"><span aria-hidden="true">✚</span> জরুরি</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<!-- ================= FIND ================= -->
+<section id="view-find" class="view" aria-labelledby="findH">
+  <div class="masthead">
+    <div class="mast-in">
+      <p class="kicker">পথ · সেবা খোঁজা ও প্রস্তুতি</p>
+      <h1 id="findH" class="display">কোথায় যাবেন, <span>আমরা খুঁজে দিই।</span></h1>
+      <p class="lede" data-simple="নাম লিখুন বা মুখে বলুন। কাছের জায়গা দেখাবো।">নিজের কথায় লিখুন বা বলুন। অবস্থান ছাড়াও পুরো তালিকা দেখা যায়, আর প্রতিটি তথ্যের উৎস পাশে লেখা থাকে।</p>
+
+      <!-- Ask bar: one input; AI-assisted understanding, always editable -->
+      <form class="ask" id="askForm" role="search">
+        <label for="q" class="sr-only">নাম, এলাকা বা নিজের কথায় খুঁজুন</label>
+        <span class="ask-spark" aria-hidden="true">✦</span>
+        <input id="q" type="search" autocomplete="off" placeholder="যেমন: “মিরপুরে রাতে প্রসব করায় এমন হাসপাতাল”">
+        <button type="button" class="mic" id="micBtn" aria-pressed="false"><span aria-hidden="true">🎙</span><span class="sr-only">লেখার বদলে বলুন</span></button>
+        <button type="submit" class="btn primary">খুঁজুন</button>
+      </form>
+      <div class="understood" id="understood" hidden>
+        <p class="ai-tag"><span aria-hidden="true">✦</span> AI যা বুঝেছে — ভুল হলে সরান</p>
+        <div class="u-chips" id="uChips"></div>
+      </div>
+      <p class="mic-state" id="micState" role="status" hidden></p>
+
+      <div class="where">
+        <label class="field-inline"><span>এলাকা</span>
+          <select id="area"><option value="">সব এলাকা</option></select>
+        </label>
+        <label class="field-inline"><span>বিভাগ</span>
+          <select id="division"><option value="">সব বিভাগ</option></select>
+        </label>
+        <button type="button" class="btn line" id="gpsBtn" aria-pressed="false"><span aria-hidden="true">◎</span> আমার অবস্থান</button>
+        <details class="privacy">
+          <summary>অবস্থান ও গোপনীয়তা</summary>
+          <p>অবস্থান শুধু এই পাতায় দূরত্ব হিসাবের জন্য। কোথাও পাঠানো বা রাখা হয় না। চাইলে <button type="button" class="link" id="coordBtn">অক্ষাংশ–দ্রাঘিমাংশ লিখুন</button>।</p>
+          <div class="coords" id="coords" hidden>
+            <label>অক্ষাংশ<input inputmode="decimal" placeholder="23.80"></label>
+            <label>দ্রাঘিমাংশ<input inputmode="decimal" placeholder="90.36"></label>
+            <button type="button" class="btn line sm" data-demo="এই স্থান ব্যবহার">এই স্থান ব্যবহার করুন</button>
+          </div>
+        </details>
+      </div>
+
+      <fieldset class="needs">
+        <legend>কিসের জন্য? <button type="button" class="link" id="typesBtn" aria-haspopup="dialog">ধরনগুলোর পার্থক্য</button></legend>
+        <div class="need-row" id="needRow"></div>
+      </fieldset>
+    </div>
+    <svg class="horizon" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M0 96 H1200" stroke="var(--c-line)" stroke-width="1"/>
+      <path d="M900 96a80 80 0 0 1 160 0" fill="var(--c-dawn-soft)"/>
+      <path d="M940 96a40 40 0 0 1 80 0" fill="var(--c-dawn)"/>
+    </svg>
+  </div>
+
+  <div class="workspace" id="workspace" data-mode="list">
+    <!-- Filter rail (desktop) / sheet (mobile) -->
+    <aside class="rail" id="rail" aria-labelledby="railH">
+      <div class="rail-head"><h2 id="railH">ফিল্টার</h2><button type="button" class="link" id="clearAll">সব মুছুন</button><button type="button" class="x rail-close" id="railClose" aria-label="ফিল্টার বন্ধ করুন">✕</button></div>
+      <fieldset><legend>আমার প্রবেশ ও যোগাযোগের প্রয়োজন</legend>
+        <p class="note">শুধু ফলাফলে মিল দেখাতে। কাউকে পাঠানো হয় না।</p>
+        <div id="needAccess"></div>
+        <label class="check"><input type="checkbox" id="verifiedOnly"> শুধু যাচাইকৃত প্রবেশ সুবিধা</label>
+      </fieldset>
+      <fieldset><legend>প্রতিষ্ঠানের ধরন</legend><div id="kindList"></div></fieldset>
+      <fieldset><legend>আর যা দেখবেন</legend>
+        <label class="check"><input type="checkbox" id="h24"> ২৪ ঘণ্টা খোলা বলে উল্লেখ</label>
+        <label class="check"><input type="checkbox" id="emerg"> জরুরি (মানচিত্রের ট্যাগ)</label>
+        <label class="field">ব্যাসার্ধ
+          <select id="radius"><option>১ কিমি</option><option>২ কিমি</option><option selected>৫ কিমি</option><option>১০ কিমি</option><option>২০ কিমি</option></select></label>
+      </fieldset>
+      <fieldset><legend>তথ্যের উৎস</legend>
+        <label class="check"><input type="radio" name="src" value="" checked> সব উৎস</label>
+        <label class="check"><input type="radio" name="src" value="registry"> DGHS রেজিস্ট্রি</label>
+        <label class="check"><input type="radio" name="src" value="community"> কমিউনিটি মানচিত্র · যাচাই হয়নি</label>
+      </fieldset>
+      <button type="button" class="btn primary block rail-apply" id="railApply">ফলাফল দেখুন</button>
+    </aside>
+
+    <section class="results-col" aria-labelledby="resH">
+      <div class="res-head">
+        <h2 id="resH" class="sr-only">ফলাফল</h2>
+        <p class="res-count" id="resCount" aria-live="polite"></p>
+        <div class="res-tools">
+          <button type="button" class="btn line sm only-mobile" id="railOpen" aria-haspopup="dialog">ফিল্টার <span class="count-pill" id="fCount" hidden></span></button>
+          <label class="sr-only" for="sort">সাজান</label>
+          <select id="sort" class="sel-sm"><option value="near">কাছের আগে</option><option value="name">নাম অনুযায়ী</option></select>
+          <div class="seg" role="group" aria-label="দেখার ধরন">
+            <button type="button" id="listBtn" aria-pressed="true">তালিকা</button>
+            <button type="button" id="mapBtn" aria-pressed="false">মানচিত্র</button>
+          </div>
+        </div>
+      </div>
+      <div class="applied" id="applied" aria-label="চালু ফিল্টার"></div>
+      <ol class="rows" id="rows"></ol>
+      <button type="button" class="btn line block more" id="moreBtn" data-demo="আরও প্রতিষ্ঠান লোড">আরও প্রতিষ্ঠান দেখুন</button>
+      <details class="source-note"><summary>উৎস ও তথ্যের পরিসর</summary>
+        <p>বাস্তবে তালিকা আসে DGHS রেজিস্ট্রি ও OpenStreetMap থেকে। প্রবেশ-সুবিধা “উল্লেখ” মানে যাচাই নয়। সেবার বিস্তারিত (সিজারিয়ান, NICU, রক্ত) আমাদের তথ্যে নেই — তাই সেগুলো “ফোনে জেনে নিন” প্রশ্ন হিসেবে আসে।</p></details>
+    </section>
+
+    <section class="map-col" aria-labelledby="mapH">
+      <h2 id="mapH" class="sr-only">মানচিত্র</h2>
+      <div class="map" id="map">
+        <div class="map-art" id="liveMap" role="region" aria-label="ঢাকার MapTiler মানচিত্র"></div>
+        <svg class="map-art" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <rect width="400" height="400" fill="var(--map-land)"/>
+          <path d="M-10 270 C80 240 140 320 220 290 S340 220 410 250 V410 H-10Z" fill="var(--map-water)"/>
+          <g stroke="var(--map-road)" fill="none"><path d="M60 -10 L130 410" stroke-width="9"/><path d="M-10 130 L410 100" stroke-width="9"/><path d="M270 -10 L300 410" stroke-width="7"/><path d="M-10 200 L410 186" stroke-width="4"/></g>
+        </svg>
+        <div class="pins" id="pins"></div>
+        <span class="me" id="me" hidden aria-hidden="true"></span>
+        <div class="map-ctrl" role="group" aria-label="মানচিত্রের নিয়ন্ত্রণ">
+          <button type="button" data-demo="জুম বাড়ান" data-map-action="in" aria-label="জুম বাড়ান">+</button>
+          <button type="button" data-demo="জুম কমান" data-map-action="out" aria-label="জুম কমান">−</button>
+          <button type="button" data-demo="মানচিত্র সরান" data-map-action="north" aria-label="উত্তরে সরান">↑</button>
+          <button type="button" data-demo="মানচিত্র সরান" data-map-action="south" aria-label="দক্ষিণে সরান">↓</button>
+          <button type="button" data-demo="রিসেট" data-map-action="reset" aria-label="মানচিত্র কেন্দ্রে আনুন">◎</button>
+        </div>
+        <p class="map-tag">নমুনা মানচিত্র</p>
+      </div>
+      <p class="note" id="mapNote" role="status">প্রতিটি পিনের জন্য তালিকায় একই নম্বরের সারি আছে।</p>
+    </section>
+  </div>
+</section>
+
+<!-- ================= PLAN ================= -->
+<section id="view-plan" class="view" aria-labelledby="planH" hidden>
+  <div class="masthead slim">
+    <div class="mast-in">
+      <p class="kicker">পথ · ধাপ ৩</p>
+      <h1 id="planH" class="display">আমার প্রস্তুতি</h1>
+      <p class="lede" data-simple="এই তথ্য শুধু আপনার ফোনে থাকে।">এই পাতার সব তথ্য শুধু এই ডিভাইসে থাকে। আপনি নিজে না চাইলে কিছুই কোথাও যায় না।</p>
+      <p class="save-state" id="saveState" aria-live="polite">খসড়া · এখনো রাখা হয়নি</p>
+    </div>
+  </div>
+
+  <div class="plan">
+    <nav class="toc" aria-label="প্রস্তুতির অংশ">
+      <ol id="toc">
+        <li><a href="#s1">কোথায় যাচ্ছেন <em id="t1">—</em></a></li>
+        <li><a href="#s2">কেন যাচ্ছেন <em id="t2">—</em></a></li>
+        <li><a href="#s3">যা জিজ্ঞেস করবেন <em id="t3">২</em></a></li>
+        <li><a href="#s4">যা সাথে নেবেন <em id="t4">০/৮</em></a></li>
+        <li><a href="#s5">প্রসবের রাতের পরিকল্পনা <em id="t5">ঐচ্ছিক</em></a></li>
+        <li><a href="#s6">জরুরি তথ্য <em id="t6">ঐচ্ছিক</em></a></li>
+      </ol>
+    </nav>
+
+    <div class="plan-body">
+      <section id="s1" class="psec" aria-labelledby="s1h">
+        <h2 id="s1h"><span class="n">০১</span>কোথায় যাচ্ছেন?</h2>
+        <div class="slots" id="slots"></div>
+      </section>
+
+      <section id="s2" class="psec" aria-labelledby="s2h">
+        <h2 id="s2h"><span class="n">০২</span>কেন যাচ্ছেন?</h2>
+        <fieldset class="need-row" id="purposeRow"><legend class="sr-only">সাক্ষাতের কারণ</legend></fieldset>
+        <p class="note">কারণ অনুযায়ী প্রশ্ন ও তালিকা বদলায়।</p>
+      </section>
+
+      <section id="s3" class="psec" aria-labelledby="s3h">
+        <h2 id="s3h"><span class="n">০৩</span>যা জিজ্ঞেস করবেন</h2>
+        <ul class="qs" id="qs"></ul>
+        <form class="addq" id="addQ"><label for="newQ">নিজের প্রশ্ন যোগ করুন</label>
+          <div class="row"><input id="newQ" type="text" placeholder="যেমন: আল্ট্রাসাউন্ড কবে লাগবে?"><button class="btn line" type="submit">যোগ করুন</button></div></form>
+        <div class="ai-card">
+          <p class="ai-tag"><span aria-hidden="true">✦</span> AI সহায়তা · খসড়া</p>
+          <p>আপনার প্রশ্নগুলো ডাক্তারকে দেখানোর মতো এক পাতার নোট বানাই? চাইলে ইংরেজিতেও।</p>
+          <div class="row"><button type="button" class="btn ai" id="briefBtn">নোট বানান</button><button type="button" class="btn line" id="briefEnBtn">ইংরেজিতে বানান</button></div>
+          <div class="ai-out" id="briefOut" hidden></div>
+        </div>
+      </section>
+
+      <section id="s4" class="psec" aria-labelledby="s4h">
+        <h2 id="s4h"><span class="n">০৪</span>যা সাথে নেবেন</h2>
+        <div class="meter" aria-hidden="true"><span id="meter"></span></div>
+        <div id="ck"></div>
+        <div class="row"><button type="button" class="btn line sm" id="saveTab">এই ট্যাবে রাখুন</button><button type="button" class="btn line sm" data-demo="প্রিন্ট">তালিকা প্রিন্ট করুন</button><button type="button" class="btn line sm" id="clearCk">মুছুন</button></div>
+        <details class="source-note"><summary>কী রাখা হয়?</summary><p>শুধু ৮টি টিক চিহ্ন, এই ব্রাউজার ট্যাবে। কোনো জায়গা, অবস্থান, প্রশ্ন বা স্বাস্থ্যের লেখা রাখা হয় না।</p></details>
+      </section>
+
+      <section id="s5" class="psec" aria-labelledby="s5h">
+        <h2 id="s5h"><span class="n">০৫</span>প্রসবের রাতের পরিকল্পনা</h2>
+        <p class="note">“রাতের আগেই জেনে নিন” — প্রসবের স্থান বাছলে এখানে কাজে লাগবে।</p>
+        <div id="bag"></div>
+        <h3 class="h3">ফোনে তাঁরা যা বললেন</h3>
+        <div class="ai-card">
+          <p class="ai-tag"><span aria-hidden="true">✦</span> AI সহায়তা · আপনি যাচাই করবেন</p>
+          <label for="told">নিজের কথায় লিখুন বা বলুন</label>
+          <textarea id="told" rows="3" placeholder="যেমন: রাতে প্রসব হয়, সিজার হয়, রক্ত বাইরে থেকে আনতে হবে"></textarea>
+          <div class="row"><button type="button" class="btn ai" id="toldBtn">গুছিয়ে দিন</button></div>
+          <div class="ai-out" id="toldOut" hidden></div>
+        </div>
+        <div class="grid2">
+          <label class="field">যাতায়াতের ব্যবস্থা<input id="transport" placeholder="যেমন: ভাইয়ের সিএনজি, ০১…"></label>
+          <label class="field">রক্তদাতা (নাম ও ফোন)<input placeholder="ঐচ্ছিক"></label>
+        </div>
+      </section>
+
+      <section id="s6" class="psec" aria-labelledby="s6h">
+        <h2 id="s6h"><span class="n">০৬</span>জরুরি তথ্য</h2>
+        <p class="note">জরুরি বোতামে এগুলো দেখাবে। শুধু এই ডিভাইসে।</p>
+        <div class="grid2">
+          <label class="field span2">আমার জরুরি ঠিকানা / পরিচিত স্থান<input id="addr" placeholder="যেমন: মিরপুর ১০, মসজিদের পাশে"></label>
+          <label class="field">বিশ্বস্ত যোগাযোগের নাম<input id="cName" placeholder="যেমন: রিনা"></label>
+          <label class="field">বিশ্বস্ত যোগাযোগের ফোন<input id="cPhone" type="tel" inputmode="tel" placeholder="০১…"></label>
+          <label class="field span2">বিশ্বস্ত যোগাযোগের ঠিকানা (ঐচ্ছিক)<input></label>
+        </div>
+        <div class="row"><button type="button" class="btn line sm" id="sosSave">এই ডিভাইসে রাখুন</button><button type="button" class="btn line sm" id="sosClear">রাখা তথ্য মুছুন</button></div>
+      </section>
+    </div>
+
+    <aside class="brief" aria-labelledby="briefH">
+      <h2 id="briefH">এক নজরে</h2>
+      <dl id="briefDl"></dl>
+      <button type="button" class="btn primary block" id="saveAll">এই ডিভাইসে রাখুন</button>
+      <button type="button" class="btn line block" data-demo="টেক্সট কপি">টেক্সট কপি করুন</button>
+      <button type="button" class="btn line block" data-demo="বন্ধনে সম্মতি পাতা">সহায়তাকারীকে দেখান · বন্ধন</button>
+      <p class="honest"><span aria-hidden="true">✓</span> কিছুই পাঠানো হয়নি। বন্ধনে আপনি দেখে সম্মতি দিলে তবেই শেয়ার হবে।</p>
+      <a href="#" class="link" data-demo="বার্তা">এই সাক্ষাৎ নিয়ে বার্তাকে জিজ্ঞেস করুন →</a>
+    </aside>
+  </div>
+</section>
+</main>
+
+<!-- Sticky plan bar (find view) -->
+<a class="planbar" id="planbar" href="#plan" data-route="plan">
+  <span class="pb-dot" aria-hidden="true"></span>
+  <span class="pb-txt"><b>আমার প্রস্তুতি</b><span id="pbSub">কোনো জায়গা বাছা হয়নি · ০/৮</span></span>
+  <span class="pb-go">খুলুন →</span>
+</a>
+
+<nav class="tabbar" aria-label="পথের অংশ (মোবাইল)">
+  <a href="#find" data-route="find" aria-current="page"><span aria-hidden="true">⌕</span>খুঁজুন</a>
+  <a href="#plan" data-route="plan"><span aria-hidden="true">☰</span>প্রস্তুতি</a>
+  <button type="button" id="sosBtn2" class="tab-sos"><span aria-hidden="true">✚</span>জরুরি</button>
+</nav>
+
+<!-- ================= DIALOGS ================= -->
+<dialog class="panel right" id="detail" aria-labelledby="dName"><div class="panel-in" id="detailIn"></div></dialog>
+
+<dialog class="panel sheet" id="sos" aria-labelledby="sosH">
+  <div class="panel-in">
+    <div class="p-head"><h2 id="sosH">জরুরি সহায়তা</h2><button type="button" class="x" data-close aria-label="বন্ধ করুন">✕</button></div>
+    <a href="#" class="call999" data-demo="৯৯৯ কল" autofocus><span>📞</span><span><b>৯৯৯</b>জাতীয় জরুরি সেবা</span></a>
+    <div id="sosSaved"></div>
+    <button type="button" class="btn line block" data-demo="জরুরি বার্তা কপি">জরুরি বার্তা কপি করুন</button>
+    <button type="button" class="btn line block" id="sosEdit">জরুরি তথ্য বদলান</button>
+    <a href="#" class="link" data-demo="শংকেত">রক্তপাত, খিঁচুনি, তীব্র মাথাব্যথা — বিপদের লক্ষণ দেখুন →</a>
+    <p class="note">এখানে কোনো AI নেই। এই অ্যাপ অ্যাম্বুলেন্স বা ডাক্তার পাঠায় না। নম্বরের উৎস: জাতীয় জরুরি সেবা (ডেমোতে যাচাই হয়নি)।</p>
+  </div>
+</dialog>
+
+<dialog class="panel sheet" id="types" aria-labelledby="typesH">
+  <div class="panel-in">
+    <div class="p-head"><h2 id="typesH">প্রতিষ্ঠানের ধরন জানুন</h2><button type="button" class="x" data-close aria-label="বন্ধ করুন">✕</button></div>
+    <dl class="types">
+      <div><dt>হাসপাতাল</dt><dd>ভর্তি ও প্রসবের ব্যবস্থা থাকতে পারে। জরুরি সেবা আছে কি না ফোনে জেনে নিন।</dd></div>
+      <div><dt>ক্লিনিক</dt><dd>চেকআপ ও পরীক্ষার জন্য। সব ক্লিনিকে প্রসব হয় না।</dd></div>
+      <div><dt>নারী ও মাতৃসেবা</dt><dd>মানচিত্রে মা ও শিশুর সেবা হিসেবে ট্যাগ করা। ট্যাগ যাচাই নয়।</dd></div>
+      <div><dt>ধাত্রী</dt><dd>প্রশিক্ষিত ধাত্রীর সেবা। ঝুঁকি থাকলে হাসপাতালের পরিকল্পনাও রাখুন।</dd></div>
+      <div><dt>চিকিৎসক</dt><dd>ব্যক্তিগত চেম্বার। সময় ও ফি আগে জেনে নিন।</dd></div>
+      <div><dt>ফার্মেসি</dt><dd>ওষুধ কেনার জায়গা। চিকিৎসার পরামর্শের বিকল্প নয়।</dd></div>
+    </dl>
+    <p class="note">নমুনা লেখা · চিকিৎসকের পর্যালোচনা বাকি।</p>
+  </div>
+</dialog>
+
+<dialog class="panel sheet" id="comm" aria-labelledby="commH">
+  <div class="panel-in">
+    <div class="p-head"><h2 id="commH">যোগাযোগ সহায়তা</h2><button type="button" class="x" data-close aria-label="বন্ধ করুন">✕</button></div>
+    <p class="note">কাউন্টারে বা ফোনে কথা বলতে কষ্ট হলে এগুলো ব্যবহার করুন।</p>
+    <button type="button" class="opt" data-demo="ছবি-ও-লেখা বোর্ড"><span>🖼</span><span><b>ছবি ও লেখা (AAC)</b>ছবি চেপে বাক্য বানান, দেখিয়ে বা শুনিয়ে দিন</span></button>
+    <button type="button" class="opt" data-demo="ইশারা ও লিখিত সহায়তা"><span>✍</span><span><b>ইশারা ও লিখিত সহায়তা</b>বড় অক্ষরে লেখা কার্ড দেখান</span></button>
+    <button type="button" class="opt" data-demo="ব্রেইল"><span>⠿</span><span><b>ব্রেইল লেখা ও পড়া</b>অনুশীলন ও রূপান্তর</span></button>
+    <button type="button" class="opt" data-demo="প্রহর ভয়েস সহায়ক"><span>🎙</span><span><b>প্রহরের সাথে কথা বলুন</b>কিবোর্ডে Enter চাপলেও চালু হয়</span></button>
+  </div>
+</dialog>
+
+<dialog class="panel right" id="adapt" aria-labelledby="adaptH">
+  <div class="panel-in">
+    <div class="p-head"><h2 id="adaptH">PROHOR কীভাবে ব্যবহার করবেন</h2><button type="button" class="x" data-close aria-label="বন্ধ করুন">✕</button></div>
+    <p class="note">যেকোনো সময় বদলান। আপনার লেখা ও টিক চিহ্ন হারাবে না।</p>
+    <fieldset><legend>রং</legend><div class="swatches" id="themes"></div></fieldset>
+    <fieldset><legend>কনট্রাস্ট</legend><div class="seg wide" id="contrastSeg"></div></fieldset>
+    <fieldset><legend>লেখার আকার</legend><div class="seg wide" id="sizeSeg"></div><p class="preview-txt">নমুনা: আজ আপনার কী দরকার?</p></fieldset>
+    <fieldset><legend>জায়গা</legend><div class="seg wide" id="layoutSeg"></div></fieldset>
+    <fieldset><legend>পড়া ও চলাচল</legend>
+      <label class="switch"><input type="checkbox" id="motion"> অ্যানিমেশন কমান</label>
+      <label class="switch"><input type="checkbox" id="simple"> সহজ ভাষা (পর্যালোচিত লেখা)</label>
+      <label class="switch"><input type="checkbox" id="focusV"> মনোযোগ মোড — সাজসজ্জা লুকান</label>
+      <label class="switch"><input type="checkbox" id="listen"> “শুনুন” বোতাম দেখান (চাপলেই বাজবে)</label>
+      <label class="switch"><input type="checkbox" id="quiet"> শান্ত মোড — কোনো শব্দ নিজে থেকে নয়</label>
+    </fieldset>
+    <fieldset><legend>যোগাযোগ</legend><div class="seg wide" id="commSeg"></div></fieldset>
+    <fieldset><legend>ভাষা</legend><div class="seg wide" id="langSeg"></div></fieldset>
+    <button type="button" class="btn line block" id="resetPrefs">আগের মতো করুন</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="map.js" defer></script>
+</body>
+</html>

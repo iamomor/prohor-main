@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Building2, ClipboardCheck, ExternalLink, Info, Phone, Printer, RotateCcw, Save, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useLanguage } from "@/i18n/use-language";
 import { PothSavedVisitQuestions } from "./PothSavedVisitQuestions";
 import type { DirectoryPlace } from "./directoryCore";
@@ -22,7 +23,9 @@ const groups = [
   { en: "Access & communication", bn: "প্রবেশ ও যোগাযোগ", indices: [2, 3, 4] },
   { en: "Bring & plan", bn: "গুছিয়ে নিন", indices: [5, 6, 7] },
 ];
-export function PothVisitPreparation({ facility, onClearFacility }: { facility?: VisitFacility | null; onClearFacility?: () => void } = {}) {
+export function PothVisitPreparation({ facility, onClearFacility, inPlan = false, onProgress }: {
+  facility?: VisitFacility | null; onClearFacility?: () => void; inPlan?: boolean; onProgress?: (count: number) => void;
+} = {}) {
   const { language } = useLanguage();
   const t = (en: string, bn: string) => language === "bn" ? bn : en;
   const [checked, setChecked] = useState<boolean[]>(() => steps.map(() => false));
@@ -32,6 +35,7 @@ export function PothVisitPreparation({ facility, onClearFacility }: { facility?:
   const heading = useRef<HTMLHeadingElement>(null);
   const content = useRef<HTMLElement>(null);
   const printCleanup = useRef<(() => void) | null>(null);
+  useEffect(() => { onProgress?.(checked.filter(Boolean).length); }, [checked, onProgress]);
   useEffect(() => { const current = printCleanup; return () => current.current?.(); }, []);
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -65,27 +69,28 @@ export function PothVisitPreparation({ facility, onClearFacility }: { facility?:
     printCleanup.current?.();
     const root = document.createElement("div"); root.className = styles.printVisitRoot; root.lang = language;
     const clone = content.current.cloneNode(true) as HTMLElement;
-    clone.querySelectorAll("button").forEach(button => button.remove());
-    clone.querySelectorAll('input[type="checkbox"]').forEach(input => {
-      const mark = document.createElement("span"); mark.textContent = (input as HTMLInputElement).checked ? "☑ " : "☐ "; input.replaceWith(mark);
+    // Checkboxes are Radix buttons: turn them into marks before other buttons are stripped.
+    clone.querySelectorAll("[role=checkbox]").forEach(box => {
+      const mark = document.createElement("span"); mark.textContent = box.getAttribute("aria-checked") === "true" ? "☑ " : "☐ "; box.replaceWith(mark);
     });
+    clone.querySelectorAll("button").forEach(button => button.remove());
     root.appendChild(clone); document.body.appendChild(root);
     const cleanup = () => { root.remove(); window.removeEventListener("afterprint", cleanup); printCleanup.current = null; };
     printCleanup.current = cleanup; window.addEventListener("afterprint", cleanup, { once: true });
     try { window.print(); } catch { cleanup(); setStatus({ en: "Print unavailable. Your checklist is still here.", bn: "প্রিন্ট করা যাচ্ছে না। তালিকা এখানেই আছে।" }); }
   }
   return <section ref={content} id="poth-visit-preparation" className={`${styles.panel} ${styles.stack}`} aria-labelledby="poth-preparation-title">
-    <div className={styles.sectionHead}><span className={styles.iconTile} aria-hidden="true"><ClipboardCheck size={22} /></span><div><span className={styles.step}>{t("Step 3", "ধাপ ৩")}</span><h2 id="poth-preparation-title" ref={heading} tabIndex={-1}>{t("Prepare a visit", "সাক্ষাতের প্রস্তুতি")}</h2><p className={styles.meta}>{t("A personal checklist, not a booking or shared care record.", "নিজের প্রস্তুতির তালিকা; বুকিং বা শেয়ার করা রেকর্ড নয়।")}</p></div></div>
-    {facility ? <div className={styles.chosenPlace}>
+    <div className={styles.sectionHead}><span className={styles.iconTile} aria-hidden="true"><ClipboardCheck size={22} /></span><div><h2 id="poth-preparation-title" ref={heading} tabIndex={-1}>{inPlan ? t("What to bring", "যা সাথে নেবেন") : t("Prepare a visit", "সাক্ষাতের প্রস্তুতি")}</h2></div></div>
+    {!inPlan && (facility ? <div className={styles.chosenPlace}>
       <p className={styles.meta}>{t("Your chosen place · confirm before travelling", "আপনার বাছাই করা স্থান · যাওয়ার আগে নিশ্চিত করুন")}</p>
       <h3>{language === "bn" ? facility.nameBn ?? facility.name : facility.name}</h3>
       {facility.area && <p>{facility.area}</p>}
       <div className={styles.actions}>{facility.phone && <a className={styles.button} href={`tel:${facility.phone.replace(/[^+0-9]/g, "")}`}><Phone size={17} aria-hidden="true" />{t("Call", "কল করুন")}</a>}<a className={styles.textButton} href={facility.sourceUrl} target="_blank" rel="noopener noreferrer">{t("Source", "উৎস")}<ExternalLink size={14} aria-hidden="true" /></a>{onClearFacility && <button type="button" className={styles.textButton} onClick={() => { onClearFacility?.(); window.requestAnimationFrame(() => heading.current?.focus()); }}><X size={16} aria-hidden="true" />{t("Remove place", "স্থান সরান")}</button>}</div>
-    </div> : <div className={styles.emptyPlace}><Building2 size={22} aria-hidden="true" /><p className={styles.meta}>{t("No place chosen yet. Press “Prepare a visit” on any listing above, or use this checklist on its own.", "এখনো স্থান বাছা হয়নি। ওপরের কোনো তালিকায় ‘সাক্ষাতের প্রস্তুতি’ চাপুন, বা শুধু এই তালিকা ব্যবহার করুন।")}</p></div>}
-    <PothSavedVisitQuestions />
+    </div> : <div className={styles.emptyPlace}><Building2 size={22} aria-hidden="true" /><p className={styles.meta}>{t("No place chosen yet.", "এখনো স্থান বাছা হয়নি।")}</p></div>)}
+    {!inPlan && <PothSavedVisitQuestions />}
     <div className={styles.planGroups}>{groups.map(group => <fieldset className={styles.planGroup} key={group.en}><legend>{t(group.en, group.bn)}</legend>
-      {group.indices.map(index => <label key={index} className={styles.check}>
-        <input type="checkbox" checked={checked[index]} onChange={event => { edited.current = true; const next = event.target.checked; setChecked(previous => previous.map((value, i) => i === index ? next : value)); setSaved(false); setStatus(null); }} />
+      {group.indices.map(index => <label key={index} className={styles.checkRow} data-on={checked[index]}>
+        <Checkbox checked={checked[index]} onCheckedChange={value => { edited.current = true; const next = value === true; setChecked(previous => previous.map((item, i) => i === index ? next : item)); setSaved(false); setStatus(null); }} />
         <span>{t(steps[index][0], steps[index][1])}</span>
       </label>)}
     </fieldset>)}</div>

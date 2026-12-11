@@ -22,13 +22,13 @@ export function PothSavedVisitQuestions() {
     <section aria-labelledby="poth-visit-questions" className={styles.savedQuestions} lang="en">
       <h3 id="poth-visit-questions" ref={heading} tabIndex={-1} className={styles.line}>
         <MessageCircleQuestion size={20} aria-hidden="true" />
-        <span>Questions saved from Barta · <span lang="bn">বার্তা থেকে রাখা প্রশ্ন</span></span>
+        <span>Saved visit questions · <span lang="bn">সাক্ষাতের রাখা প্রশ্ন</span></span>
       </h3>
       {snapshot === null ? (
         <p>Saved questions are unavailable in this browser. · <span lang="bn">এই ব্রাউজারে রাখা প্রশ্ন দেখা যাচ্ছে না।</span></p>
       ) : (
         <>
-          <p className={styles.meta}>Saved questions stay in this tab. · <span lang="bn">রাখা প্রশ্নগুলো শুধু এই ট্যাবেই থাকবে।</span></p>
+          <p className={styles.meta}>Questions saved from Barta or Bujhi stay in this tab. · <span lang="bn">বার্তা বা বুঝি থেকে রাখা প্রশ্ন এই ট্যাবে থাকবে।</span></p>
           {questions.length === 0 ? (
             <p>No questions saved yet. Ask Barta, then save a question to bring it to your visit. · <span lang="bn">এখনো কোনো প্রশ্ন রাখা হয়নি।</span></p>
           ) : (

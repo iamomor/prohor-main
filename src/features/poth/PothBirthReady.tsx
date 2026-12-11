@@ -2,7 +2,7 @@
 
 import { Home, Moon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import { EMPTY_WATCH, readWatch, saveWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import { needQuestions, type PothNeed } from "./poth-intent";
 
@@ -35,13 +35,14 @@ function readNotes(): Notes {
   try { const v: unknown = JSON.parse(localStorage.getItem(NOTES_KEY) ?? "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v as Notes : {}; } catch { return {}; }
 }
 
-export function PothBirthReady({ place, bn, verified }: { place: Place; bn: boolean; verified: (key: string) => boolean }) {
+export function PothBirthReady({ place, bn, verified, showBirthChoice = true }: {
+  place: Place; bn: boolean; verified: (key: string) => boolean; showBirthChoice?: boolean;
+}) {
   const t = (en: string, bangla: string) => (bn ? bangla : en);
   const id = useId();
   const watch = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
-  const [notes, setNotes] = useState<Notes>({});
+  const [notes, setNotes] = useState(readNotes);
   const [status, setStatus] = useState("");
-  useEffect(() => { void Promise.resolve().then(() => setNotes(readNotes())); }, []);
   const unknown = unknownFacts(place, verified);
   const mine = notes[place.id] ?? {};
   const chosen = watch.facilityName === place.name;
@@ -63,16 +64,16 @@ export function PothBirthReady({ place, bn, verified }: { place: Place; bn: bool
         {asked.map((need) => (
           <label key={need} className="grid gap-1">
             <span>{t(needQuestions[need].en, needQuestions[need].bn)}</span>
-            <input className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" id={`${id}-${need}`} maxLength={200} defaultValue={mine[need]?.answer ?? ""} key={`${place.id}-${need}-${mine[need]?.on ?? ""}`} onBlur={(e) => note(need, e.target.value)} placeholder={t("What they told you", "তাঁরা যা বললেন")} />
+            <input className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" id={`${id}-${need}`} maxLength={200} value={mine[need]?.answer ?? ""} onChange={(event) => note(need, event.target.value)} placeholder={t("What they told you", "তাঁরা যা বললেন")} />
             {mine[need] && <span className="text-sm text-pro-muted" data-told-on>{t(`Told by phone on ${mine[need]!.on}`, `ফোনে জানা, ${mine[need]!.on}`)}</span>}
           </label>
         ))}
       </fieldset>
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-pressed={chosen} className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary"
+        {showBirthChoice && <button type="button" aria-pressed={chosen} className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary"
           onClick={() => { saveWatch({ ...watch, facilityName: chosen ? undefined : place.name }); setStatus(chosen ? t("Removed as your birth place.", "প্রসবের জায়গা থেকে সরানো হয়েছে।") : t("Saved as where you'll give birth. It shows on the First 24 Hours screen.", "প্রসবের জায়গা হিসেবে রাখা হলো। প্রথম ২৪ ঘণ্টার পাতায় দেখা যাবে।")); }}>
           <Home size={16} aria-hidden="true" />{chosen ? t("Where I'll give birth ✓", "এখানেই প্রসব ✓") : t("Where I'll give birth", "এখানেই প্রসব")}
-        </button>
+        </button>}
         <Link href="/safety/first-24-hours" className="inline-flex min-h-11 items-center font-semibold text-pro-primary underline">{t("Transport and blood donors", "যাতায়াত ও রক্তদাতা")}</Link>
       </div>
       <p role="status" className="text-sm">{status}</p>

@@ -8,5 +8,6 @@ export const metadata: Metadata = {
 
 /** Poth inside the signed-in shell. The public /poth page stays available without sign-in. */
 export default function AppPothPage() {
-  return <PothDirectoryMvp embedded />;
+  // MAP_API_KEY is a public MapTiler browser key; restrict its allowed origins in the MapTiler dashboard.
+  return <PothDirectoryMvp embedded mapKey={process.env.MAP_API_KEY?.trim() ?? ""} />;
 }

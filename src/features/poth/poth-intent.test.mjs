@@ -31,6 +31,10 @@ test("access words", () => {
 test("a facility name is searched by name only", () => {
   assert.deepEqual(p("Square").filters, { q: "square", division: "", district: "", kind: "", access: "" });
 });
+test("single-input typed search keeps the distinctive part of a hospital name", () => {
+  assert.equal(p("Sir Salimullah Medical College Hospital", true).filters.q, "sir salimullah medical college");
+  assert.equal(p("find a hospital in Gazipur", true).filters.q, "");
+});
 test("nothing recognised gives no filters", () => {
   assert.deepEqual(p("find care").filters, { q: "", division: "", district: "", kind: "", access: "" });
 });

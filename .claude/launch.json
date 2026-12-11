@@ -7,6 +7,30 @@
       "port": 3107
     },
     {
+      "name": "poth-redesign-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/omorf/AppData/Local/Temp/claude/s/946295365343/scratchpad/serve-demo.js", "docs/design/poth-redesign/demo", "8124"],
+      "port": 8124
+    },
+    {
+      "name": "poth-redesign-demo-v2",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/omorf/AppData/Local/Temp/claude/s/946295365343/scratchpad/serve-demo.js", "docs/design/poth-redesign/demo-v2", "8125"],
+      "port": 8125
+    },
+    {
+      "name": "poth-redesign-demo-v3",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/omorf/AppData/Local/Temp/claude/s/946295365343/scratchpad/serve-demo.js", "docs/design/poth-redesign/demo-v3", "8126"],
+      "port": 8126
+    },
+    {
+      "name": "poth-v4-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "-p", "3140"],
+      "port": 3140
+    },
+    {
       "name": "prohor-landing",
       "url": "http://localhost:3000",
       "port": 3000
