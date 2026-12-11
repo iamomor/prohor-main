@@ -1350,3 +1350,22 @@
   margin-top: 0.2rem;
   color: var(--pro-primary);
 }
+
+/* Package 6: an empty conversation takes only the room it needs, so the composer is closer on phones. */
+.stage[data-empty] {
+  height: auto;
+  max-height: none;
+}
+/* Sources stay one line until she opens them. */
+details.sources > summary {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+details.sources[open] > summary {
+  margin-bottom: 0.6rem;
+}

@@ -46,7 +46,7 @@ const immediateHarm = [
 
 const urgent = [
   /\b(?:heavy (?:vaginal )?bleeding|bleeding heavily|convulsions?|having (?:a )?seizures?|reduced fetal movement|(?:my )?baby (?:isn['’]?t|is not|stopped) moving|baby (?:is )?moving less|baby (?:hasn't|has not) moved|my baby.s movements? (?:decrease|have decreased)|fever after (?:birth|delivery|giving birth))\b/u,
-  /(?:প্রচুর রক্তপাত|অনেক রক্ত যাচ্ছে|বেশি রক্তপাত|খিঁচুনি|খিচুনি|(?:বাচ্চা|শিশু) (?:আজ |একদম )?ন(?:ড়|ড়)ছে না|(?:বাচ্চা|শিশু)র নড়াচড়া কম|শ্বাস নিতে কষ্ট|প্রসবের পর জ্বর|সন্তান জন্মের পর জ্বর)/u,
+  /(?:প্রচুর রক্তপাত|অনেক রক্ত যাচ্ছে|বেশি রক্তপাত|খুব রক্তপাত|অনেক রক্তপাত|খিঁচুনি|খিচুনি|(?:বাচ্চা|শিশু) (?:আজ |একদম )?ন(?:ড়|ড়)ছে না|(?:বাচ্চা|শিশু)র নড়াচড়া কম|শ্বাস নিতে কষ্ট|প্রসবের পর জ্বর|সন্তান জন্মের পর জ্বর)/u,
   /\b(?:beshi roktopat|prochur rokto jacche|rokto pore|kichuni hole|shash nite koshto|baby r movement kome gele|baccha (?:aj |ekdom )?norche na|bacchar norachora kom|(?:baccha|bacca|bachcha) ager moto (?:nora ?chora|norachora|narachara) (?:kore|kortese|korche|korteche) na|deliveryr por jor)\b/u,
 ];
 
@@ -140,6 +140,8 @@ function routeQuestion(question: string): Route | undefined {
     || breathingTrouble.test(text) || cannotKeepFluids.test(text)
     || (pregnancy.test(text) && pregnancyBleeding.test(text))
     || /^(?:i am|i['’]m) bleeding(?:\b|$)/u.test(text)
+    // Bangla wording of the same first-person rule: "I am bleeding".
+    || /^আমার (?:এখন )?রক্তপাত হচ্ছে/u.test(text)
     || ((pregnancy.test(text) || afterBirth.test(text)) && (severePain || persistentHeadache.test(text) || blurredVision.test(text)))
     || (severePain && blurredVision.test(text))) {
     return "urgent_care";

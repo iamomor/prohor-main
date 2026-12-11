@@ -42,13 +42,16 @@ export default async function AskBartaPage({ searchParams }: { searchParams: Pro
           </nav>
         </div>
       </header>
-      <main id="barta-main" tabIndex={-1} className="pro-shell py-10 sm:py-16">
+      <main id="barta-main" tabIndex={-1} className="pro-shell py-6 sm:py-16">
         <PageHeading
           eyebrow="PROHOR"
           title="Ask Barta"
           description="Ask about pregnancy, birth, or newborn care and see the sources behind each answer."
         />
-        <div className="pro-note mb-6 max-w-prose space-y-2">
+        <details className="pro-note mb-6 max-w-prose space-y-2">
+          <summary className="min-h-11 cursor-pointer font-semibold">
+            Education only, not a diagnosis · <span lang="bn">শুধু শিক্ষামূলক, রোগ নির্ণয় নয়</span>
+          </summary>
           <p>
             <strong>Educational prototype · No sign-in needed.</strong> Sources
             have project reference checks; clinical review is pending. Barta
@@ -59,7 +62,7 @@ export default async function AskBartaPage({ searchParams }: { searchParams: Pro
             থেকে যাচাই করা হয়েছে; চিকিৎসাবিষয়ক পর্যালোচনা বাকি আছে। বার্তা রোগ
             নির্ণয়, ওষুধ দেওয়া বা চিকিৎসকের সঙ্গে যোগাযোগ করে না।
           </p>
-        </div>
+        </details>
         <ModuleCommunication placement="barta" />
         <BartaChatStarter mode="education" initialQuestion={query} />
         <section
