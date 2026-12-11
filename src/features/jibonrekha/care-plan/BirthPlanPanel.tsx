@@ -6,7 +6,7 @@ import { ArrowUpRight, Check, ChevronRight, Printer } from "lucide-react";
 import { EMPTY_WATCH, readWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import { ui } from "../jibonrekha-ui";
 import { useL } from "../use-l";
-import { bagItems, planItems, progress, readPlan, statuses, writePlan, type BirthPlan, type PlanItemId, type PlanStatus } from "./birth-plan";
+import { bagItems, cleanAmount, planItems, progress, readPlan, statuses, writePlan, type BirthPlan, type PlanItemId, type PlanStatus } from "./birth-plan";
 
 const itemCopy: Record<PlanItemId, { en: string; bn: string; hintEn: string; hintBn: string; link?: { href: string; en: string; bn: string } }> = {
   alt_facility: { en: "Alternative facility", bn: "বিকল্প সেবাকেন্দ্র", hintEn: "Where you would go if the first place is not possible", hintBn: "প্রথম জায়গায় যাওয়া না গেলে কোথায় যাবেন", link: { href: "/app/poth", en: "Find in Poth", bn: "পথে খুঁজুন" } },
@@ -39,12 +39,18 @@ export function BirthPlanPanel() {
   const [preview, setPreview] = useState(false);
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
 
-  function update(next: BirthPlan) {
+  // Each change applies to the newest saved plan, so quick edits to different items never overwrite each other.
+  function update(change: (current: BirthPlan) => BirthPlan) {
+    const next = change(readPlan());
     setPlan(next);
     try { writePlan(next); setSaveError(false); } catch { setSaveError(true); }
   }
-  function setItem(id: PlanItemId, change: Partial<BirthPlan["items"][PlanItemId]>) {
-    update({ ...plan, items: { ...plan.items, [id]: { ...plan.items[id], ...change, updatedAt: new Date().toISOString() } } });
+  function setItem(id: PlanItemId, change: (item: BirthPlan["items"][PlanItemId]) => Partial<BirthPlan["items"][PlanItemId]>) {
+    update(current => {
+      const changed = change(current.items[id]);
+      if (Object.keys(changed).length === 0) return current; // leaving a box without editing changes nothing
+      return { ...current, items: { ...current.items, [id]: { ...current.items[id], ...changed, updatedAt: new Date().toISOString() } } };
+    });
   }
   const facilityDone = Boolean(watch.facilityName);
   const transportDone = Boolean(watch.transport?.name);
@@ -82,19 +88,23 @@ export function BirthPlanPanel() {
             <button type="button" aria-expanded={open === id} aria-controls={panelId} onClick={() => setOpen(open === id ? null : id)}
               className="flex min-h-11 w-full items-center justify-between gap-3 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
               <span className="grid min-w-0"><span className="font-semibold">{t(copy.en, copy.bn)}</span>
-                <span className="text-sm text-pro-muted [overflow-wrap:anywhere]">{item.text ? item.text.slice(0, 80) : t(copy.hintEn, copy.hintBn)}</span></span>
+                <span className="text-sm text-pro-muted [overflow-wrap:anywhere]">{id === "money" && item.amount !== null ? `৳${number.format(item.amount)}${item.text ? ` · ${item.text.slice(0, 60)}` : ""}` : item.text ? item.text.slice(0, 80) : t(copy.hintEn, copy.hintBn)}</span></span>
               <span className="flex shrink-0 items-center gap-2"><span className={item.status === "needs_review" ? ui.limitedTag : ui.tag}>{t(...statusCopy[item.status])}</span>
                 <ChevronRight className={`size-5 transition-transform duration-150 motion-reduce:transition-none ${open === id ? "rotate-90" : ""}`} aria-hidden="true" /></span>
             </button>
             {open === id && <div id={panelId} className="grid gap-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
               <label className={ui.field}>{t("Status", "অবস্থা")}
-                <select className={ui.input} value={item.status} onChange={event => setItem(id, { status: event.target.value as PlanStatus })}>
+                <select className={ui.input} value={item.status} onChange={event => { const status = event.target.value as PlanStatus; setItem(id, () => ({ status })); }}>
                   {statuses.map(status => <option key={status} value={status}>{t(...statusCopy[status])}</option>)}
                 </select></label>
               <label className={ui.field}>{t("Details", "বিস্তারিত")}
                 <textarea className={`${ui.input} min-h-24`} maxLength={600} defaultValue={item.text}
-                  onBlur={event => { if (event.target.value !== item.text) setItem(id, { text: event.target.value, status: item.status === "not_prepared" && event.target.value.trim() ? "planned" : item.status }); }} />
+                  onBlur={event => { const text = event.target.value; setItem(id, saved => text === saved.text ? {} : { text, status: saved.status === "not_prepared" && text.trim() ? "planned" : saved.status }); }} />
                 <span className={ui.hint}>{t("Saves when you leave the box.", "বক্সের বাইরে গেলে সংরক্ষিত হয়।")}</span></label>
+              {id === "money" && <label className={`${ui.field} sm:col-start-2`}>{t("Amount (taka)", "পরিমাণ (টাকা)")}
+                <input className={ui.input} type="number" inputMode="numeric" min={0} max={10000000} step={1} defaultValue={item.amount ?? ""}
+                  onBlur={event => { const amount = cleanAmount(event.target.value); setItem(id, saved => amount === saved.amount ? {} : { amount, status: saved.status === "not_prepared" && amount !== null ? "planned" : saved.status }); }} />
+                <span className={ui.hint}>{t("Leave empty if you have not decided. Whole taka only.", "ঠিক না করলে খালি রাখুন। শুধু পূর্ণ টাকা।")}</span></label>}
               {copy.link && <Link href={copy.link.href} className={`${ui.link} w-fit text-sm sm:col-span-2`}>{t(copy.link.en, copy.link.bn)}<ArrowUpRight className="size-4" aria-hidden="true" /></Link>}
             </div>}
           </li>;
@@ -106,7 +116,7 @@ export function BirthPlanPanel() {
         <div className="grid gap-1 sm:grid-cols-2">
           {bagItems.map(id => <label key={id} className="flex min-h-11 items-center gap-3 rounded-field px-2 hover:bg-pro-surface">
             <input type="checkbox" className="size-5 accent-[var(--pro-primary)]" checked={Boolean(plan.bag[id])}
-              onChange={event => update({ ...plan, bag: { ...plan.bag, [id]: event.target.checked } })} />{t(...bagCopy[id])}</label>)}
+              onChange={event => { const checked = event.target.checked; update(current => ({ ...current, bag: { ...current.bag, [id]: checked } })); }} />{t(...bagCopy[id])}</label>)}
         </div>
       </fieldset>
 
@@ -118,8 +128,8 @@ export function BirthPlanPanel() {
         <p className="font-semibold">{t("My birth preparation (my own notes, not a medical document)", "আমার প্রসবের প্রস্তুতি (নিজের নোট, চিকিৎসা নথি নয়)")}</p>
         <p>{t("Preferred facility", "পছন্দের সেবাকেন্দ্র")}: {watch.facilityName ?? "—"}</p>
         <p>{t("Transport", "যানবাহন")}: {watch.transport?.name ?? "—"}{watch.transport?.phone ? ` · ${watch.transport.phone}` : ""}</p>
-        {planItems.filter(id => plan.items[id].text || plan.items[id].status !== "not_prepared").map(id => <p key={id} className="[overflow-wrap:anywhere]">
-          {t(itemCopy[id].en, itemCopy[id].bn)} ({t(...statusCopy[plan.items[id].status])}): {plan.items[id].text || "—"}</p>)}
+        {planItems.filter(id => plan.items[id].text || plan.items[id].amount !== null || plan.items[id].status !== "not_prepared").map(id => <p key={id} className="[overflow-wrap:anywhere]">
+          {t(itemCopy[id].en, itemCopy[id].bn)} ({t(...statusCopy[plan.items[id].status])}): {plan.items[id].amount !== null ? `৳${number.format(plan.items[id].amount!)} ` : ""}{plan.items[id].text || (plan.items[id].amount === null ? "—" : "")}</p>)}
         <p>{t("Bag", "ব্যাগ")}: {bagItems.filter(id => plan.bag[id]).map(id => t(...bagCopy[id])).join(", ") || "—"}</p>
         <button type="button" className={`${ui.secondary} ${ui.small} mt-2 w-fit`} onClick={() => window.print()}><Printer className="size-4" aria-hidden="true" />{t("Print", "প্রিন্ট করুন")}</button>
       </section>}

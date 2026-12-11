@@ -7,15 +7,22 @@ export type PlanStatus = (typeof statuses)[number];
 
 export const planItems = ["alt_facility", "alt_transport", "companion", "contacts", "money", "documents", "questions", "notes"] as const;
 export type PlanItemId = (typeof planItems)[number];
-export type PlanItem = { status: PlanStatus; text: string; updatedAt: string | null };
+/** amount: whole taka the mother sets aside (money item only); null means not entered, never zero. */
+export type PlanItem = { status: PlanStatus; text: string; updatedAt: string | null; amount: number | null };
 
 export const bagItems = ["id_card", "health_card", "reports", "mother_clothes", "baby_clothes", "cloths_pads", "money", "phone_charger", "food_water"] as const;
 export type BagItemId = (typeof bagItems)[number];
 
 export type BirthPlan = { items: Record<PlanItemId, PlanItem>; bag: Partial<Record<BagItemId, boolean>> };
 
-const blank = (): PlanItem => ({ status: "not_prepared", text: "", updatedAt: null });
+const blank = (): PlanItem => ({ status: "not_prepared", text: "", updatedAt: null, amount: null });
 export const emptyPlan = (): BirthPlan => ({ items: Object.fromEntries(planItems.map(id => [id, blank()])) as Record<PlanItemId, PlanItem>, bag: {} });
+
+/** Whole taka from 0 to 10,000,000; anything else is "not entered". */
+export function cleanAmount(v: unknown): number | null {
+  const n = typeof v === "string" && v.trim() ? Number(v) : v;
+  return typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 10_000_000 ? n : null;
+}
 
 /** Accepts only known keys, known statuses and bounded text, so stored data cannot break the page. */
 export function sanitizePlan(raw: unknown): BirthPlan {
@@ -29,6 +36,7 @@ export function sanitizePlan(raw: unknown): BirthPlan {
       status: statuses.includes(item.status as PlanStatus) ? item.status as PlanStatus : "not_prepared",
       text: typeof item.text === "string" ? item.text.slice(0, 600) : "",
       updatedAt: typeof item.updatedAt === "string" && !Number.isNaN(Date.parse(item.updatedAt)) ? item.updatedAt : null,
+      amount: id === "money" ? cleanAmount(item.amount) : null,
     };
   }
   for (const id of bagItems) if (r.bag?.[id] === true) plan.bag[id] = true;

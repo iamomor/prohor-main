@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyPlan, progress, sanitizePlan } from "../../src/features/jibonrekha/care-plan/birth-plan.ts";
+import { cleanAmount, emptyPlan, progress, sanitizePlan } from "../../src/features/jibonrekha/care-plan/birth-plan.ts";
 
 test("unknown keys, statuses and oversized text are dropped", () => {
   const plan = sanitizePlan({ items: { companion: { status: "completed", text: "x".repeat(900), updatedAt: "2026-12-11T10:00:00Z" }, money: { status: "hacked" }, evil: { status: "completed" } }, bag: { id_card: true, bomb: true, money: "yes" } });
@@ -23,4 +23,15 @@ test("progress counts completed and not-applicable only", () => {
   plan.items.notes.status = "planned";
   plan.items.questions.status = "needs_review";
   assert.deepEqual(progress(plan, 1, 2), { settled: 3, total: 10 });
+});
+
+test("money amount is whole taka or not entered, never zero by default", () => {
+  assert.equal(emptyPlan().items.money.amount, null);
+  assert.equal(cleanAmount("5000"), 5000);
+  assert.equal(cleanAmount(""), null);
+  assert.equal(cleanAmount(-1), null);
+  assert.equal(cleanAmount(12.5), null);
+  assert.equal(cleanAmount("abc"), null);
+  assert.equal(sanitizePlan({ items: { money: { status: "planned", amount: 8000 }, notes: { amount: 99 } } }).items.money.amount, 8000);
+  assert.equal(sanitizePlan({ items: { notes: { amount: 99 } } }).items.notes.amount, null);
 });
