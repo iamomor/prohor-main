@@ -18,6 +18,8 @@ test-results/
 /tmp/hero-verification/
 .vercel
 .env*
+client_secret*.json
+credentials.json
 
 # Copied from node_modules by scripts/copy-ocr-assets.mjs
 /public/ocr/worker.min.js

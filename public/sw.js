@@ -94,3 +94,24 @@ self.addEventListener("fetch", event => {
     }),
   );
 });
+
+self.addEventListener("push", event => {
+  let payload;
+  try {
+    payload = event.data?.json();
+  } catch {
+    return;
+  }
+  if (!payload || Object.keys(payload).length !== 2 || payload.v !== 1 || payload.kind !== "reminder") return;
+
+  event.waitUntil(self.registration.showNotification("PROHOR", {
+    body: "You have a new personal reminder. Open PROHOR to view it.",
+    tag: "prohor-personal-reminder",
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  if (event.notification.tag !== "prohor-personal-reminder") return;
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(new URL("/app/account", self.location.origin).href));
+});

@@ -4,13 +4,16 @@ import { ReadAloudButton } from "@/features/adapt";
 import Link from "next/link";
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Baby, CalendarDays, CalendarPlus, ChevronRight, FileSearch, History, Info, PenLine, Plus, Printer, ShieldCheck } from "lucide-react";
 
-import { LifelineArc } from "./LifelineArc";
+import { PregnancyHero } from "./PregnancyHero";
+import { GoogleHealthDrawer } from "./google-health/GoogleHealthDrawer";
+import { RecentMeasures } from "./RecentMeasures";
+import { DailyTracker } from "./DailyTracker";
 import { CareGuide } from "./CareGuide";
 import { AccountVisitPack } from "./AccountVisitPack";
 import { FamilyProfiles, GettingStarted } from "./FamilyProfiles";
-import { useCountUp } from "./use-count-up";
 import { accountJourney } from "./account-journey";
 import { filterAccountHistory } from "./account-history";
 import type { GuideSelection } from "./account-records-model";
@@ -162,7 +165,7 @@ function provenanceClass(item: Observation) {
   return ui.tag;
 }
 
-export function AccountRecords() {
+export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: ReactNode } = {}) {
   const L = useL();
   const labels: Record<string, string> = Object.fromEntries([
     "weight", "temperature", "systolic_blood_pressure", "diastolic_blood_pressure", "hemoglobin", "glucose", "fetal_heart_rate", "note", "blood_pressure", "movement_note", "visit", "medicine", "ultrasound",
@@ -353,14 +356,12 @@ export function AccountRecords() {
 
   const guideKey = selectedPregnancy?.id ?? "none";
   const guideSelection = guideSelections[guideKey] ?? null;
-  const shownJourney = journey && guideSelection ? { ...journey, weeks: guideSelection.week, days: guideSelection.day } : journey;
   const previewing = Boolean(journey && guideSelection && (guideSelection.week !== journey.weeks || guideSelection.day !== journey.days));
 
 
   const recent = [...activeObservations].sort((a, b) => b.observed_at.localeCompare(a.observed_at));
   const currentBabyIds = new Set(records?.babies.filter((item) => !selectedPregnancy || item.pregnancy_id === selectedPregnancy.id).map((item) => item.id) ?? []);
 
-  const shownWeeks = useCountUp(shownJourney?.weeks ?? 0);
   function addForMother() { selectSubject("mother"); openTask("observation"); }
   function editRecord(next: "pregnancy" | "baby", id: string) { openTask(next); setEditingId(id); }
   const editingPregnancy = records?.pregnancies.find((item) => item.id === editingId);
@@ -430,55 +431,39 @@ export function AccountRecords() {
           <>
             {task === "home" && <>
               <GettingStarted hasDates={records.pregnancies.some((item) => item.estimated_due_date || item.last_menstrual_period_date)} hasEntries={records.observations.length > 0} hasBaby={records.babies.length > 0} onAddPregnancy={() => openTask("pregnancy")} onAddEntry={addForMother} onAddBaby={() => openTask("baby")} />
-              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(17rem,1fr)]">
-                <section className="grid min-w-0 content-start gap-4 rounded-hero bg-pro-primary p-5 text-pro-on-primary sm:p-6" aria-label="গর্ভকালের রেখা">
-                  <div className="flex flex-wrap items-end justify-between gap-3">
-                    {records.pregnancies.length > 1
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(19rem,1fr)]">
+                <PregnancyHero pregnancy={selectedPregnancy ?? null} preview={previewing && guideSelection ? { week: guideSelection.week, day: guideSelection.day } : null} onAddDates={() => openTask("pregnancy")}
+                  selector={records.pregnancies.length > 1
                       ? <label className="grid min-w-0 gap-1 text-sm font-semibold text-pro-on-primary-muted">কোন গর্ভকাল দেখছেন
                         <select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className="min-h-11 w-full min-w-0 max-w-full rounded-field border-0 bg-pro-elevated px-3 text-base font-semibold text-pro-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-on-primary">{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
                       </label>
-                      : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy?.label ?? "আমার গর্ভকাল"}</p>}
-                    <p className="text-sm text-pro-on-primary-muted">আজ {formatBnDate(today())}</p>
-                  </div>
-                  {journey ? <>
-                    <div className="relative mx-auto w-full max-w-xs pb-8 max-[360px]:pb-10">
-                      <LifelineArc weeks={shownJourney!.weeks} days={shownJourney!.days} />
-                      <div className="pointer-events-none absolute inset-x-0 top-[4.5rem] text-center min-[360px]:top-[6.75rem]" aria-hidden="true">
-                        <p className="text-[clamp(1.125rem,5vw,1.5rem)] font-semibold leading-tight">{bengaliNumber(shownWeeks)} সপ্তাহ {bengaliNumber(shownJourney!.days)} দিন</p>
-                        <p className="mt-1 text-sm leading-tight text-pro-on-primary-muted">{["প্রথম", "দ্বিতীয়", "তৃতীয়"][shownJourney!.weeks < 14 ? 0 : shownJourney!.weeks < 28 ? 1 : 2]} ত্রৈমাসিক</p>
-                      </div>
-                    </div>
-                    <ol className="grid grid-cols-3 gap-1.5 text-center text-sm font-semibold" aria-label="ত্রৈমাসিক">
-                      {["১ম", "২য়", "৩য়"].map((name, index) => {
-                        const current = index === (shownJourney!.weeks < 14 ? 0 : shownJourney!.weeks < 28 ? 1 : 2);
-                        const done = index < (shownJourney!.weeks < 14 ? 0 : shownJourney!.weeks < 28 ? 1 : 2);
-                        return <li key={name} className={`border-t-[3px] pt-1 ${done || current ? "border-pro-accent" : "border-dashed border-pro-on-primary-muted"}`} aria-current={current ? "step" : undefined}>{name} ত্রৈমাসিক{current ? " · এখন" : ""}</li>;
-                      })}
-                    </ol>
-                    {previewing && <p className="text-sm font-semibold text-pro-on-primary">গাইডে বাছা সপ্তাহের প্রিভিউ · নথির তারিখ বদলায়নি</p>}
-                    <div className="border-t border-pro-on-primary-muted/50 pt-4"><p className="text-lg font-semibold">প্রসবের আনুমানিক তারিখ: {formatBnDate(journey.dueDate)}</p><p className="mt-1 text-sm text-pro-on-primary-muted">সূত্র: {journey.source} · হিসাবটি চিকিৎসকের নিশ্চিতকরণ নয়</p></div>
-                  </> : <div className="grid gap-3 py-6"><p className="text-xl font-semibold">গর্ভকালের তারিখ এখনও দেখানো যাচ্ছে না</p><p className="text-pro-on-primary-muted">তারিখ না থাকলে বা সম্ভাব্য তারিখ পেরিয়ে গেলে সপ্তাহ অনুমান করে দেখানো হয় না।</p><button type="button" onClick={() => openTask("pregnancy")} className="inline-flex min-h-12 w-fit items-center gap-2 rounded-pill bg-pro-elevated px-5 font-semibold text-pro-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-on-primary"><Plus className="size-5" aria-hidden="true" />গর্ভকালের তারিখ যোগ করুন</button></div>}
-                </section>
-                <div className="grid min-w-0 content-start gap-4">
-                  <button type="button" onClick={() => openTask("guide")} className="group flex min-h-[4.75rem] w-full items-center gap-3.5 rounded-card border-[1.5px] border-pro-primary bg-pro-surface p-3.5 text-left transition-colors duration-150 hover:bg-pro-surface-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
+                      : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy?.label ?? "আমার গর্ভকাল"}</p>} />
+                <div className="grid min-w-0 content-start gap-4 md:grid-cols-2 xl:grid-cols-1">
+                  <button type="button" onClick={() => openTask("guide")} className="group col-span-full flex min-h-[4.75rem] w-full items-center gap-3.5 rounded-card border-[1.5px] border-pro-primary bg-pro-surface p-3.5 text-left transition-colors duration-150 hover:bg-pro-surface-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                     <span className="grid size-11 shrink-0 place-items-center rounded-field bg-pro-accent text-base font-semibold text-pro-on-accent" aria-hidden="true">{journey ? bengaliNumber(journey.weeks) : "১–৪১"}</span>
                     <span className="grid min-w-0 flex-1"><span className="text-lg font-semibold leading-snug">এই সপ্তাহের যত্ন</span><span className="text-sm text-pro-muted">পরীক্ষা, প্রশ্ন ও দৈনিক নোট · উৎসসহ</span></span>
                     <ChevronRight className="size-5 shrink-0 text-pro-primary transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                   </button>
-                  <section className={`${ui.card} grid gap-3`} aria-labelledby="recent-visit-title">
-                    <h2 id="recent-visit-title" className="flex items-center gap-2 text-xl font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />সাম্প্রতিক ভিজিট</h2>
-                    {recentVisit ? <>
-                      <p>{formatBnDate(recentVisit.occurred_at)} · {recentVisit.place_note || "স্থান লেখা নেই"}</p>
-                      <span className={ui.tag}>আপনার লেখা · বুকিং নয়</span>
-                    </> : <p className="text-pro-muted">এই অ্যাকাউন্টে এখনও কোনো ভিজিট লেখা নেই।</p>}
+                  <RecentMeasures readings={records.observations.filter((item) => item.subject === "mother" && (!selectedPregnancy || !item.pregnancy_id || item.pregnancy_id === selectedPregnancy.id))} onAdd={addForMother} />
+                  <section className={`${ui.card} flex flex-wrap items-center justify-between gap-3`} aria-labelledby="recent-visit-title">
+                    <div className="grid min-w-0 gap-0.5">
+                      <h2 id="recent-visit-title" className="flex items-center gap-2 font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />সাম্প্রতিক ভিজিট</h2>
+                      <p className="text-sm text-pro-muted">{recentVisit ? <>{formatBnDate(recentVisit.occurred_at)} · {recentVisit.place_note || "স্থান লেখা নেই"} · আপনার লেখা, বুকিং নয়</> : "এখনও কোনো ভিজিট লেখা নেই"}</p>
+                    </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                       <button type="button" onClick={() => openTask("visit")} className={`${ui.secondary} ${ui.small}`}><CalendarPlus className="size-4" aria-hidden="true" />ভিজিট লিখুন</button>
                       {recentVisit && <button type="button" onClick={() => openTask("records", "visits")} className={ui.link}>সব ভিজিট</button>}
                     </div>
                   </section>
-                  <p className="flex gap-2.5 rounded-field bg-pro-info-soft p-4 text-pro-info"><ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।</p>
+                  <p className="col-span-full flex gap-2.5 rounded-field bg-pro-info-soft p-4 text-pro-info"><ShieldCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।</p>
                 </div>
               </div>
+
+              <DailyTracker googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addForMother}
+                records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
+                onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openTask("note") : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
+                weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
+              {connectedWellbeing && <GoogleHealthDrawer>{connectedWellbeing}</GoogleHealthDrawer>}
 
               <FamilyProfiles headingRef={profilesHeading} pregnancyId={selectedPregnancy?.id ?? null} pregnancyLabel={selectedPregnancy?.label ?? null} weekText={journey ? L(`Week ${journey.weeks}, day ${journey.days}`, `${bengaliNumber(journey.weeks)} সপ্তাহ ${bengaliNumber(journey.days)} দিন`) : null} dueDate={journey?.dueDate ?? null} babies={records.babies} onAddForMother={addForMother} onEditPregnancy={(id) => editRecord("pregnancy", id)} onNewPregnancy={() => openTask("pregnancy")} onAddForBaby={addForBaby} onEditBaby={(id) => editRecord("baby", id)} onAddBaby={() => openTask("baby")} />
 

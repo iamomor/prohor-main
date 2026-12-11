@@ -15,6 +15,7 @@ import { RemindersGuide } from "./RemindersGuide";
 import { ShusthotaHistory } from "./ShusthotaHistory";
 import styles from "./ShusthotaOverview.module.css";
 import { Wellbeing } from "./Wellbeing";
+import { OutdoorConditions } from "./weather/OutdoorConditions";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 import { WellnessTrendSummary } from "./WellnessTrendSummary";
 
@@ -147,6 +148,8 @@ export function ShusthotaOverview() {
             </section>
 
             <ShusthotaHistory refreshVersion={historyRevision} />
+
+            <OutdoorConditions />
 
             <HydrationHabits onSaved={() => setHistoryRevision(value => value + 1)} />
 

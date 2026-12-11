@@ -22,6 +22,7 @@ import {
   combinedHabitEventsResponseSchema, habitEventRequestSchema, habitEventsResponseSchema, habitsResponseSchema,
   hydrationGetQuerySchema, hydrationRequestSchema, hydrationResponseSchema,
 } from "./shusthota-p1";
+import { outdoorQuerySchema, outdoorResponseSchema } from "./outdoor";
 
 // Derived from the existing feature schemas; no second domain validation system.
 export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: true });
@@ -347,6 +348,10 @@ export const currentApiContracts = {
   "POST /api/care-requests/:id/close": {
     source: "src/app/api/care-requests/[id]/close/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "request-participant",
     request: closeSupportRequestRequestSchema, responses: { 200: apiSuccessSchema(z.union([supportRequestSchema, providerRequestSchema])), ...careErrorResponses },
+  },
+  "GET /api/outdoor-conditions": {
+    source: "src/app/api/outdoor-conditions/route.ts", status: "Limited", owners: ["Omor"], auth: "public",
+    request: outdoorQuerySchema, responses: { 200: outdoorResponseSchema, 400: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
 } as const satisfies Record<string, CurrentRoute>;
 
