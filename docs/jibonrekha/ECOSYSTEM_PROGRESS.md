@@ -136,6 +136,38 @@ Rejected as duplicates:
   - Empty records in English at 1440 px: shows "No pregnancy dates recorded", "Nothing recorded yet" and "No visits recorded". No overflow.
 - **Not verified:** the real print dialog output, and the panel inside the signed-in page.
 
+## Package 2: Bondhon trusted care circle (2026-12-12)
+- **Where things live:**
+  - The mother's workflow is in Bondhon (`/app/bondhon#practical-help`).
+  - The supporter's workflow is in Account → Supporters.
+  - The mother's Account tab links to Bondhon, and Bondhon links back to Account for inviting, reviewing and revoking supporters (the existing revoke).
+  - Jibonrekha shows only a compact line in the birth plan ("N not yet seen · N seen · N marked done", counts only, no task text) with a link to Bondhon.
+- **New in this package:**
+  - **Note visibility:** when "Show my note to the supporter" is unticked, the database never returns the note to the supporter.
+  - **Reassign:** moves an open task to another of her active care-coordination supporters. The task starts again as "asked, not yet seen" and the previous supporter loses it.
+  - **Status labels:** status labels report only what the database records: asked, seen, marked done by the supporter, cancelled by you. Saving says "no message was sent", and when a supporter's access has ended the task shows "supporter no longer has access".
+- **Migration:** `supabase/migrations/20261212090000_bondhon_support_task_visibility.sql`. It is additive: a `note_visible` column with default true, a 4-argument `prohor_assign_support_task` overload (the 3-argument version still works), the list function replaced with the same signature, and a new `prohor_reassign_support_task`.
+  - **Not applied to prahor-mvp:** applying it was blocked pending explicit approval from the user.
+  - Until it is applied, these actions answer "this part isn't switched on yet; nothing was changed" (503): choosing note visibility, reassigning, and the new list fields.
+  - Assigning without a visibility choice, acknowledging, completing and cancelling keep working.
+- **Dry run on prahor-mvp (rolled back, synthetic users, nothing left; checked afterwards: 0 users, no column, no function):** 18 checks. They covered:
+  - invitations: assigning before acceptance is refused (42501), a wrong person cannot accept (P0002), the right person can;
+  - assigning: the 3-argument version still works, and a null visibility is refused (22023);
+  - the hidden note: the mother sees it, the supporter does not, and a shown note is visible;
+  - reassigning: a supporter cannot reassign (P0002), the same supporter is refused (22023), a valid reassign resets the task to asked, clears "seen" and moves it to the new supporter (confirmed in a separate run), the old supporter loses the task and cannot complete it (P0002), and a revoked supporter is refused (42501);
+  - concurrent changes: reassigning or cancelling after the supporter completed returns 409 (PT409);
+  - revocation: a revoked supporter sees 0;
+  - anonymous callers are refused (42501).
+- **Tests:** `tests/unit/bondhon-support-tasks.test.mjs` now has 5 tests, covering the reassign and visibility shapes and the migration guards.
+- **Browser (isolated harness, stubbed API, Bangla, 390 px):**
+  - Saving sent `noteVisible:false` and the success message said no message was sent.
+  - Reassigning sent the right IDs and the message explained the "not yet seen" reset.
+  - A 409 showed "already changed, list refreshed" and a 503 showed "not switched on yet".
+  - A hidden note was marked "only you see this note", a revoked supporter's task was marked "no longer has access", and a completed task showed its time.
+  - No overflow.
+- **Passport and visit summary:** neither is shared through Bondhon. `passportShareDraft()` is the integration point, and sharing must use the existing care-request consent with a named recipient and an expiry. Nothing is disclosed automatically.
+- **Not verified:** the two-account live flow, because the pane has no session.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.

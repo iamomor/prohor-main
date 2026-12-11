@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { supportTaskListSchema } from "@/lib/contracts/support-tasks";
 import { ArrowUpRight, Check, ChevronRight, Printer } from "lucide-react";
 import { EMPTY_WATCH, readWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import { ui } from "../jibonrekha-ui";
@@ -13,7 +14,7 @@ import { bagItems, cleanAmount, planItems, progress, readPlan, statuses, writePl
 export const itemCopy: Record<PlanItemId, { en: string; bn: string; hintEn: string; hintBn: string; link?: { href: string; en: string; bn: string } }> = {
   alt_facility: { en: "Alternative facility", bn: "বিকল্প সেবাকেন্দ্র", hintEn: "Where you would go if the first place is not possible", hintBn: "প্রথম জায়গায় যাওয়া না গেলে কোথায় যাবেন", link: { href: "/app/poth", en: "Find in Poth", bn: "পথে খুঁজুন" } },
   alt_transport: { en: "Backup transport", bn: "বিকল্প যানবাহন", hintEn: "Another vehicle or driver, with a phone number", hintBn: "আরেকটি গাড়ি বা চালক, ফোন নম্বরসহ" },
-  companion: { en: "Birth companion", bn: "প্রসবের সময়ের সঙ্গী", hintEn: "Who will be with you", hintBn: "কে আপনার সঙ্গে থাকবেন", link: { href: "/app/account#supporters", en: "Supporters and practical help", bn: "সহায়ক ও ব্যবহারিক সাহায্য" } },
+  companion: { en: "Birth companion", bn: "প্রসবের সময়ের সঙ্গী", hintEn: "Who will be with you", hintBn: "কে আপনার সঙ্গে থাকবেন", link: { href: "/app/bondhon#practical-help", en: "Ask a supporter for help (Bondhon)", bn: "সহায়কের সাহায্য চান (বন্ধন)" } },
   contacts: { en: "People to call", bn: "যাদের ফোন করবেন", hintEn: "Family or neighbours who can help at any hour", hintBn: "যেকোনো সময় সাহায্য করতে পারেন এমন পরিবার বা প্রতিবেশী" },
   money: { en: "Money set aside", bn: "আলাদা করে রাখা টাকা", hintEn: "Your own amount for travel and costs", hintBn: "যাতায়াত ও খরচের জন্য আপনার নিজের হিসাব" },
   documents: { en: "Documents to carry", bn: "সঙ্গে নেওয়ার কাগজ", hintEn: "Card, reports and test results", hintBn: "কার্ড, রিপোর্ট ও পরীক্ষার ফল", link: { href: "/app/bujhi", en: "Your reports in Bujhi", bn: "বুঝিতে আপনার রিপোর্ট" } },
@@ -39,6 +40,18 @@ export function BirthPlanPanel() {
   const [open, setOpen] = useState<PlanItemId | null>(null);
   const [saveError, setSaveError] = useState(false);
   const [preview, setPreview] = useState(false);
+  // Compact summary of her Bondhon tasks; counts only, no task text. Silent when the service is unavailable.
+  const [help, setHelp] = useState<{ open: number; seen: number; done: number } | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/support-tasks", { cache: "no-store", credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then((body: { tasks?: unknown } | null) => {
+      const parsed = supportTaskListSchema.safeParse(body?.tasks);
+      if (!live || !parsed.success) return;
+      const mine = parsed.data.filter(task => task.mine);
+      setHelp({ open: mine.filter(x => x.status === "assigned").length, seen: mine.filter(x => x.status === "acknowledged").length, done: mine.filter(x => x.status === "completed").length });
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
 
   // Each change applies to the newest saved plan, so quick edits to different items never overwrite each other.
@@ -112,6 +125,11 @@ export function BirthPlanPanel() {
           </li>;
         })}
       </ul>
+
+      {help && help.open + help.seen + help.done > 0 && <p className="flex flex-wrap items-center justify-between gap-2 rounded-field bg-pro-surface p-3 text-sm">
+        <span>{t(`Help from supporters: ${help.open} not yet seen · ${help.seen} seen · ${help.done} marked done`,
+          `সহায়কদের সাহায্য: ${number.format(help.open)}টি এখনও দেখেননি · ${number.format(help.seen)}টি দেখেছেন · ${number.format(help.done)}টি সম্পন্ন বলেছেন`)}</span>
+        <Link href="/app/bondhon#practical-help" className={`${ui.link} text-sm`}>{t("Open in Bondhon", "বন্ধনে খুলুন")}<ArrowUpRight className="size-4" aria-hidden="true" /></Link></p>}
 
       <fieldset className="grid gap-2">
         <legend className="mb-2 font-semibold">{t("Bag for the facility", "সেবাকেন্দ্রের ব্যাগ")}</legend>

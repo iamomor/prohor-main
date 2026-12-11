@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BondhonGuide } from "./BondhonGuide";
+import { SupportTasksPanel } from "./SupportTasksPanel";
 import { useBondhonPageGuard } from "./use-bondhon-page-guard";
 import { Clock, MessageSquare, PersonStanding, TriangleAlert } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
@@ -138,6 +139,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
     </header>}
 
     {view === "list" && !provider && <BondhonGuide />}
+    {view === "list" && !provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" /></div>}
     <aside className={styles.simulationNote}>
       <p>{t(words("Demo data (synthetic) · care coordination with synthetic information only. This is not a staffed medical or emergency service.", "ডেমো সেবা সমন্বয় · শুধু নমুনা তথ্য। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়।"))}</p>
       <Link className="underline inline-flex min-h-12 items-center" href={provider ? "/poth#poth-sos" : "/app/poth#poth-sos"} target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>

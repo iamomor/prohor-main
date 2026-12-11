@@ -6,7 +6,7 @@ export const supportTaskStatuses = ["assigned", "acknowledged", "completed", "ca
 
 const timestamp = z.string().refine(v => !Number.isNaN(Date.parse(v)));
 export const supportTaskSchema = z.object({
-  id: z.uuid(), connectionId: z.uuid(), kind: z.enum(supportTaskKinds), note: z.string().max(300).nullable(),
+  id: z.uuid(), connectionId: z.uuid(), kind: z.enum(supportTaskKinds), note: z.string().max(300).nullable(), noteVisible: z.boolean().optional(),
   status: z.enum(supportTaskStatuses), createdAt: timestamp, acknowledgedAt: timestamp.nullable(),
   completedAt: timestamp.nullable(), cancelledAt: timestamp.nullable(), mine: z.boolean(), connectionActive: z.boolean(),
 }).strict();
@@ -14,7 +14,8 @@ export const supportTaskListSchema = z.array(supportTaskSchema).max(500);
 export type SupportTask = z.infer<typeof supportTaskSchema>;
 
 export const supportTaskActionSchema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("assign"), connectionId: z.uuid(), kind: z.enum(supportTaskKinds), note: z.string().trim().max(300).optional() }).strict(),
+  z.object({ action: z.literal("assign"), connectionId: z.uuid(), kind: z.enum(supportTaskKinds), note: z.string().trim().max(300).optional(), noteVisible: z.boolean().optional() }).strict(),
+  z.object({ action: z.literal("reassign"), taskId: z.uuid(), connectionId: z.uuid() }).strict(),
   z.object({ action: z.enum(["acknowledge", "complete", "cancel"]), taskId: z.uuid() }).strict(),
 ]);
 export type SupportTaskAction = z.infer<typeof supportTaskActionSchema>;
