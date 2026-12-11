@@ -166,6 +166,34 @@ Rejected as duplicates:
 - **Passport and visit summary:** neither is shared through Bondhon. `passportShareDraft()` is the integration point, and sharing must use the existing care-request consent with a named recipient and an expiry. Nothing is disclosed automatically.
 - **Not verified:** the two-account live flow, because the pane has no session.
 
+## Package 3: Google Health and unified tracking audit (2026-12-12)
+The integration was already built. This package audited it against the brief, closed one honest-labelling gap and verified it live where possible.
+
+**Audit results:**
+
+| Area | Status | Evidence |
+|---|---|---|
+| OAuth with PKCE, state, single-use transaction, session binding | COMPLETE | `jibonrekha-google-health.test.mjs` 12/0. Live: a forged callback (`code=x&state=y`) redirects to `?googleHealth=session-expired` and never succeeds. |
+| Encrypted token storage, refresh, rotation | COMPLETE | Unit tests. Live database: the refresh token is stored as ciphertext only. |
+| Granular permissions (sleep / activity / measurements) | COMPLETE | The live connection holds 2 of the 3 permission groups (the partly-authorized case). `daily-view` mode C test. |
+| Initial import, Sync now, scheduled sync, backoff, lease | COMPLETE | Live connection: identity verified, last successful sync 2026-12-11 13:51 UTC, 0 failures. A live scheduler run (`POST` with the server secret) answered `due:0`, which is correct because the last sync was 5 h earlier, under the 6 h threshold. Database tests `google-health-scheduler` 4/0 and `google-health-import` 3/0. |
+| Scheduler query (open risk #5: chained `.or()`) | **RESOLVED** | Live PostgREST check: two contradictory `.or()` filters return 0 of 1 rows, so they are ANDed as intended. |
+| Reconnect, disconnect, imported-data deletion | COMPLETE | Unit and database tests (stale writes refused after delete or disconnect; manual rows kept). Not exercised live, to avoid deleting the real connection. |
+| Measurements | COMPLETE | Sleep (with stages), steps, active minutes, heart rate daily average and range, resting heart rate, latest heart rate, HRV, exercise duration, active energy and weight. Blood pressure stays manual only, because Google Health v4 has no data type for it. There is no stress score and no fetal heart rate. |
+| Manual and imported coexisting; missing is never zero | COMPLETE | `daily-view` tests 9/0 (modes A–D, stale import, a pulse never merged with wearable heart rate, manual and Google weights coexisting). A code search found no missing-to-zero fallbacks. Manual entries live in `jibonrekha_daily_entries` and are never overwritten by imports. |
+| Daily archival, Asia/Dhaka, late data, catch-up | COMPLETE | `day-boundary` tests 8/0. A clinical check-up is never marked complete. |
+| Signed-out access | COMPLETE | Live: connection and wellbeing return 401; scheduler `GET` and `POST` without the secret return 403. |
+| 30-day history | **FIXED (label)** | Each sync imports 7 days, so the 30-day view fills in over time. The view now says so in English and Bangla. A backfill was not built: it would loosen the 7-day limit in six provider readers and could not be checked against live data. |
+
+**Live provider status:**
+- OAuth consent, the token exchange and identity verification have worked for one real account (connected and verified).
+- That account returned **no measurements** from Google, so 0 imported days are stored. A live import of real values is therefore **not yet proven**: it needs a Google account whose devices have recorded data, plus Sync now while signed in.
+- `CRON_SECRET` is not in `.env.local`. It is needed only on Vercel for the daily cron; the external scheduler secret is present.
+
+**Not verified:**
+- The Wellbeing area in a signed-in browser session (the pane is signed out).
+- Disconnect and deletion run live.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.
