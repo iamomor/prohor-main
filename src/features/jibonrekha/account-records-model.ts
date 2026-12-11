@@ -15,8 +15,10 @@ export const accountRecordsSchema = z.object({
 export type AccountRecordsData = z.infer<typeof accountRecordsSchema>;
 export type AccountPregnancy = AccountRecordsData["pregnancies"][number];
 export type GuideSelection = { week: number; day: number };
-export function selectAccountPregnancy(pregnancies: AccountPregnancy[], selectedId: string) {
+/** Her own pick first; otherwise the pregnancy that covers today (the same one the stage line uses), then any with dates. */
+export function selectAccountPregnancy(pregnancies: AccountPregnancy[], selectedId: string, currentId?: string | null) {
   return pregnancies.find((item) => item.id === selectedId)
+    ?? (currentId ? pregnancies.find((item) => item.id === currentId) : undefined)
     ?? pregnancies.find((item) => item.estimated_due_date || item.last_menstrual_period_date)
     ?? pregnancies[0];
 }

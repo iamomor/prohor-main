@@ -21,14 +21,14 @@ import { featureCatalog as modules, type ModuleId } from "@/features/product/fea
 const moduleIcons: Record<ModuleId, typeof Accessibility> = { adapt: Accessibility, barta: BookOpen, shonket: ShieldCheck, jibonrekha: Activity, bujhi: FileSearch, shusthota: HeartHandshake, poth: MapPin, bondhon: UsersRound };
 const statusCopy = {
   en: {
-    available: "Available",
-    coming: "Coming Soon",
-    limited: "Limited Availability",
+    available: "Works now",
+    coming: "Planned",
+    limited: "Works with limits",
   },
   bn: {
-    available: "বর্তমানে চালু",
-    coming: "শীঘ্রই আসছে",
-    limited: "সীমিত সুবিধা",
+    available: "এখন চালু",
+    coming: "পরিকল্পনায়",
+    limited: "সীমিতভাবে চালু",
   },
 };
 const StatusIcon = {
@@ -44,7 +44,7 @@ const statusTone = {
 const chip =
   "inline-flex min-h-8 items-center gap-1.5 rounded-pill px-3 text-xs font-bold";
 const countCopy = {
-  en: { available: "Available", coming: "Coming Soon", limited: "Limited" },
+  en: { available: "work now", coming: "planned", limited: "with limits" },
   bn: statusCopy.bn,
 };
 
@@ -81,18 +81,12 @@ export function ModuleFeatureOverview({
             className="min-w-0 flex-1 basis-56 font-bold text-pro-text"
           >
             {language === "bn"
-              ? `${item.name} · সুবিধা ও অবস্থা`
-              : `${item.name} · Features and status`}
+              ? "এই অংশে কী কী করা যায়"
+              : "What you can do here"}
           </h2>
-          {counts.map(({ key, n }) => {
-            const Icon = StatusIcon[key];
-            return (
-              <span key={key} className={`${chip} ${statusTone[key]}`}>
-                <Icon className="size-3.5" aria-hidden="true" />
-                {n} {countCopy[language][key]}
-              </span>
-            );
-          })}
+          <span className="text-sm text-pro-muted">
+            {counts.map(({ key, n }) => `${language === "bn" ? n.toLocaleString("bn-BD") : n} ${countCopy[language][key]}`).join(" · ")}
+          </span>
           <ChevronDown
             className="size-5 shrink-0 text-pro-primary transition-transform duration-[var(--pro-duration-fast)] group-open:rotate-180 motion-reduce:transition-none"
             aria-hidden="true"
@@ -117,13 +111,6 @@ export function ModuleFeatureOverview({
                   <Icon className="size-3.5" aria-hidden="true" />
                   {status[feature.status]}
                 </span>
-                {feature.status === "coming" && (
-                  <p className="basis-full text-xs text-pro-muted">
-                    {language === "bn"
-                      ? "এই সুবিধাটি ভবিষ্যতের আপডেটে যুক্ত হবে।"
-                      : "This feature is planned for a future update."}
-                  </p>
-                )}
               </li>
             );
           })}

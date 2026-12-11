@@ -27,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { stageOn } from "@/features/jibonrekha/life-stage";
 import {
   useCallback,
   useEffect,
@@ -59,7 +60,7 @@ type Visit = {
 };
 type Records = {
   pregnancies: Pregnancy[];
-  babies: { id: string }[];
+  babies: { id: string; pregnancy_id?: string | null; birth_date?: string | null }[];
   observations: Observation[];
   corrections: { old_observation_id: string }[];
   visits?: Visit[];
@@ -75,8 +76,6 @@ const DAY = 86_400_000;
 const TERM_DAYS = 280;
 const card =
   "rounded-card border border-pro-border bg-pro-elevated shadow-pro-1";
-const eyebrow =
-  "text-xs font-semibold text-pro-primary [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.16em]";
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { cache: "no-store" });
@@ -255,8 +254,8 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
     });
   }, [loadRecords, loadRest]);
 
-  const pregnancy =
-    records.state === "ready" ? records.data.pregnancies[0] : undefined;
+  // The pregnancy that covers today (same rule as Jibonrekha), then any with dates, then the first.
+  const pregnancy = records.state === "ready" ? currentPregnancy(records.data, today) : undefined;
   const dating =
     records.state === "ready" && today !== null
       ? datePregnancy(pregnancy, today)
@@ -305,7 +304,7 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
           <div className="grid min-w-0 flex-1 gap-0.5">
             <p className="text-sm text-pro-muted">{t(greeting)},</p>
             <h1 className="[font-family:var(--font-roboto-slab),var(--font-noto-serif-bn),serif] text-2xl font-normal leading-tight text-pro-text sm:text-3xl">
-              {name ? `${name}.` : t({ en: "Welcome.", bn: "স্বাগতম।" })}
+              {name ? name : t({ en: "Welcome", bn: "স্বাগতম" })}
             </h1>
             <p className="text-sm text-pro-muted">
               {t({
@@ -390,26 +389,6 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
 
       {/* ════ Side column ════ */}
       <div className="grid min-w-0 gap-5">
-        <section aria-labelledby="dash-wellbeing" className={`${card} overflow-hidden`}>
-          <WellbeingArt />
-          <div className="grid gap-3 p-5">
-            <p className={eyebrow}>{t({ en: "Your wellbeing", bn: "আপনার সুস্থতা" })}</p>
-            <h2 id="dash-wellbeing" className="[font-family:var(--font-roboto-slab),var(--font-noto-serif-bn),serif] text-xl font-normal leading-tight text-pro-text">
-              {t({ en: "Time for a gentle pause.", bn: "একটু থামার সময়।" })}
-            </h2>
-            <p className="text-sm text-pro-muted">
-              {t({ en: "Optional check-ins and a private diary. Skip any day.", bn: "ঐচ্ছিক চেক-ইন ও ব্যক্তিগত ডায়েরি। যেকোনো দিন বাদ দিন।" })}
-            </p>
-            <Link
-              href="/app/wellbeing"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-field border border-pro-border bg-pro-elevated font-semibold text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
-            >
-              {t({ en: "Explore wellbeing", bn: "সুস্থতা দেখুন" })}
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
-
         <section aria-labelledby="dash-shusthota" className={`${card} px-5 pb-2 pt-4`}>
           <div className="flex items-center justify-between gap-2">
             <h2 id="dash-shusthota" className="font-semibold text-pro-text">
@@ -532,10 +511,6 @@ function JourneyCard({
       </div>
     );
   } else if (dating.kind === "dated") {
-    const weeks = Array.from(
-      { length: 7 },
-      (_, index) => dating.weeks - 6 + index,
-    ).filter((week) => week >= 1);
     body = (
       <div className="grid gap-5">
         <div className="flex flex-wrap items-end justify-between gap-5">
@@ -562,20 +537,6 @@ function JourneyCard({
                 })}
               </span>
             </span>
-          </div>
-          {/* Decorative recent-weeks bars; the text above carries the meaning. */}
-          <div aria-hidden="true" className="flex items-end gap-1.5">
-            {weeks.map((week, index) => (
-              <span key={week} className="grid justify-items-center gap-1">
-                <span
-                  className={`w-5 rounded-t-[6px] ${week === dating.weeks ? "bg-pro-primary" : "bg-pro-primary/30"}`}
-                  style={{ height: `${18 + (index + 7 - weeks.length) * 7}px` }}
-                />
-                <span className="text-[0.7rem] text-pro-muted">
-                  {num(week)}
-                </span>
-              </span>
-            ))}
           </div>
         </div>
         <div className="grid gap-1.5">
@@ -968,44 +929,6 @@ function DateChip({ value, locale }: { value: string; locale: string }) {
   );
 }
 
-/** Original decorative illustration (theme tokens only): hills, sun and two sprouts. */
-function WellbeingArt() {
-  return (
-    <svg
-      viewBox="0 0 320 120"
-      aria-hidden="true"
-      className="h-auto w-full overflow-hidden rounded-field"
-    >
-      <rect width="320" height="120" fill="var(--pro-surface)" />
-      <circle cx="262" cy="22" r="34" fill="var(--pro-accent)" opacity="0.28" />
-      <path
-        d="M0 92 C70 62 130 70 190 86 S290 98 320 80 V120 H0 Z"
-        fill="var(--pro-primary)"
-        opacity="0.16"
-      />
-      <path
-        d="M0 104 C80 86 170 92 240 104 S300 110 320 104 V120 H0 Z"
-        fill="var(--pro-primary)"
-        opacity="0.24"
-      />
-      <g
-        fill="none"
-        stroke="var(--pro-primary)"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M70 100 C70 82 66 70 58 58" />
-        <path d="M66 74 C54 66 46 54 50 42 C62 46 68 58 66 74 Z" />
-        <path d="M68 66 C78 54 92 50 100 54 C96 66 82 70 68 66 Z" />
-        <path d="M266 104 C266 90 270 80 276 72" />
-        <path d="M268 88 C256 84 248 74 250 64 C262 66 268 76 268 88 Z" />
-        <path d="M272 78 C280 66 292 62 300 64 C298 76 286 82 272 78 Z" />
-      </g>
-    </svg>
-  );
-}
-
 /** Original decorative arcs behind the journey card (theme tokens only; carries no meaning). */
 function JourneyArt() {
   return (
@@ -1015,4 +938,16 @@ function JourneyArt() {
       <circle cx="130" cy="70" r="84" fill="none" stroke="var(--pro-primary)" strokeWidth="1.5" opacity="0.15" />
     </svg>
   );
+}
+
+function currentPregnancy(data: Records, today: number | null): Pregnancy | undefined {
+  const list = data.pregnancies;
+  const pick = (id: string | null) => (id ? list.find((item) => item.id === id) : undefined);
+  const covering = today
+    ? stageOn(new Date(today).toISOString().slice(0, 10), {
+        pregnancies: list.map((item) => ({ id: item.id, estimated_due_date: item.estimated_due_date ?? null, last_menstrual_period_date: item.last_menstrual_period_date ?? null })),
+        babies: data.babies.map((baby) => ({ id: baby.id, pregnancy_id: baby.pregnancy_id ?? null, birth_date: baby.birth_date ?? null })),
+      }).pregnancyId
+    : null;
+  return pick(covering) ?? list.find((item) => item.estimated_due_date || item.last_menstrual_period_date) ?? list[0];
 }

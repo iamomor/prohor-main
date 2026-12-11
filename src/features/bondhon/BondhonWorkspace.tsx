@@ -139,7 +139,6 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
     </header>}
 
     {view === "list" && !provider && <BondhonGuide />}
-    {view === "list" && !provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" /></div>}
     <aside className={styles.simulationNote}>
       <p>{t(words("Demo data (synthetic) · care coordination with synthetic information only. This is not a staffed medical or emergency service.", "ডেমো সেবা সমন্বয় · শুধু নমুনা তথ্য। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়।"))}</p>
       <Link className="underline inline-flex min-h-12 items-center" href={provider ? "/poth#poth-sos" : "/app/poth#poth-sos"} target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>
@@ -157,6 +156,8 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
       {failed && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
       {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} ready={checked && !busy} complete={cursor === null} onOpen={open}
         onNew={() => { setInitial(undefined); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
+      {/* Her sharing circle first; practical help from a supporter comes next. */}
+      {view === "list" && !provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" /></div>}
       {!provider && <NotificationPreferences />}
       {!provider && <button className="pro-btn pro-btn-secondary justify-self-start" disabled={busy} onClick={() => void load()}>{t(words("Refresh", "আবার দেখুন"))}</button>}
       {!provider && earlier.length > 0 && <details className={styles.panel}>

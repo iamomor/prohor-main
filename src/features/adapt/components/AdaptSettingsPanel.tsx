@@ -189,7 +189,6 @@ export function AdaptSettingsPanel() {
           {t(translations.adapt.translationStatus)}
         </p>
       </div>
-      <ModuleFeatureOverview module="adapt" />
 
       <InlineLiveRegion message={announcement} />
 
@@ -742,6 +741,8 @@ export function AdaptSettingsPanel() {
       </div>
 
       <p className="text-xs text-pro-muted" lang={language}>{t(translations.adapt.storageNote)}</p>
+
+      <ModuleFeatureOverview module="adapt" />
     </div>
   );
 }
