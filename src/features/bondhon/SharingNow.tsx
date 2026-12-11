@@ -66,7 +66,7 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
   for (const item of active) peopleRequests.set(item.recipientUserId, [...(peopleRequests.get(item.recipientUserId) ?? []), item]);
   const { people, unchecked } = sharingOverview(items, now, ready, complete);
   const heading = !ready ? t(words("Checking your sharing…", "আপনার শেয়ার যাচাই হচ্ছে…"))
-    : !count && (!complete || unchecked) ? t(words("More sharing needs review", "আরও শেয়ার পর্যালোচনা দরকার"))
+    : !count && (!complete || unchecked) ? t(words("Some earlier permissions need a look", "আগের কিছু অনুমতি একবার দেখে নিন"))
     : count === 0 ? t(words("Nothing is shared through these requests right now.", "এই অনুরোধগুলোতে এখন কিছুই শেয়ার করা নেই।"))
     : t(words(`Sharing with ${!complete ? "at least " : ""}${people} ${people === 1 ? "person" : "people"}.`, `${!complete ? "অন্তত " : ""}${digits(people, "bn")} জনের সঙ্গে শেয়ার চলছে।`));
   async function stop(ids: string[]) {
@@ -93,7 +93,7 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
       <p className={styles.eyebrow}>{t(words("Your sharing circle", "আপনার শেয়ারের বৃত্ত"))}</p>
       <SharingRing nodes={ready ? nodes : []} label={heading} />
       <h2 id={`${id}-now`} tabIndex={-1}>{heading}</h2>
-      <p>{t(words("You choose the person, information and time. A ring shows that person’s next ending permission. These controls cover the listed requests.", "প্রাপক, তথ্য ও সময় আপনিই বাছবেন। বৃত্ত একজনের পরবর্তী শেষ হওয়া অনুমতি দেখায়। এই নিয়ন্ত্রণ দেখানো অনুরোধগুলোর জন্য।"))}</p>
+      <p>{t(words("You choose who, what they see and for how long. Each ring shows when that person’s access ends next.", "কে, কী দেখবেন আর কতক্ষণ, সব আপনিই বাছেন। প্রতিটি বৃত্ত দেখায় সেই মানুষের অনুমতি পরের বার কবে শেষ হবে।"))}</p>
       {ready && !complete && <p className={styles.notice}>{t(words("More requests remain to load. This is not your complete sharing history.", "আরও অনুরোধ আনা বাকি। এটি আপনার সম্পূর্ণ শেয়ারের ইতিহাস নয়।"))}</p>}
       {ready && unchecked && <p className={styles.notice}>{t(words("Older or unconfirmed permissions need review under Earlier requests. Do not assume that access has ended.", "আগের বা অনিশ্চিত অনুমতি ‘আগের অনুরোধ’ অংশে পর্যালোচনা করুন। প্রবেশ বন্ধ হয়েছে ধরে নেবেন না।"))}</p>}
       {ready && people > 3 && <p>{t(words(`The diagram shows 3 of ${people} people. All loaded requests are listed below.`, `চিত্রে ${digits(people, "bn")} জনের মধ্যে ৩ জন আছেন। আনা সব অনুরোধ নিচে আছে।`))}</p>}
