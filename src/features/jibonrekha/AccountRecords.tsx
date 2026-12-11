@@ -14,6 +14,9 @@ import { BirthPlanPanel } from "./care-plan/BirthPlanPanel";
 import { VisitPrepPanel } from "./care-plan/VisitPrepPanel";
 import { CarePassportPanel } from "./care-plan/CarePassportPanel";
 import { PostpartumHero, PreparationHero } from "./studio/StageHeroes";
+import { RecoveryPanel } from "./RecoveryPanel";
+import { BabyPanel } from "./BabyPanel";
+import { recoveryNoteStart, type RecoveryTopicId } from "./postpartum";
 import { stageOn } from "./life-stage";
 import { careForWeek } from "./care-guide-data";
 
@@ -221,6 +224,8 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
   const [historyLimit, setHistoryLimit] = useState(pageSize);
   const [recordsTab, setRecordsTab] = useState<RecordsTab>("measures");
   const [noteKind, setNoteKind] = useState<"symptom" | "condition">("symptom");
+  const [noteStart, setNoteStart] = useState("");
+  const [afterBirthView, setAfterBirthView] = useState<"recovery" | "baby">("recovery");
   const [task, setTask] = useState<Task>("home");
   const taskHeading = useRef<HTMLHeadingElement>(null);
   const homeHeading = useRef<HTMLHeadingElement>(null);
@@ -397,6 +402,9 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
   const currentBabyIds = new Set(records?.babies.filter((item) => !selectedPregnancy || item.pregnancy_id === selectedPregnancy.id).map((item) => item.id) ?? []);
 
   function addForMother() { selectSubject("mother"); openTask("observation"); }
+  function writeRecoveryNote(topic: RecoveryTopicId) { setNoteKind("symptom"); setNoteStart(recoveryNoteStart(topic, L.bn)); openTask("note"); }
+  function openNote() { setNoteStart(""); openTask("note"); }
+  function addMedicine() { selectSubject("mother"); setKind("medicine"); openTask("observation"); }
   function editRecord(next: "pregnancy" | "baby", id: string) { openTask(next); setEditingId(id); }
   const editingPregnancy = records?.pregnancies.find((item) => item.id === editingId);
   const editingBaby = records?.babies.find((item) => item.id === editingId);
@@ -416,6 +424,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
   const bpPoint = records ? series(records.observations.filter((item) => item.subject === "mother"), "bp")[0] : undefined;
   const latestBp = bpPoint ? { value: bpPoint.values.join("/"), at: bpPoint.at } : null;
   const stageNow = records ? stageOn(today(), { pregnancies: records.pregnancies, babies: records.babies }, selectedPregnancy?.id ?? null) : null;
+  const afterBirth = stageNow?.stage === "after_birth";
   const latestBaby = records ? [...records.babies].filter((item) => item.birth_date).sort((a, b) => (b.birth_date ?? "").localeCompare(a.birth_date ?? ""))[0] ?? null : null;
   const heroWeeksLabel = journey && stageNow?.stage === "pregnancy" ? L(`Pregnancy week ${journey.weeks} + ${journey.days} days`, `গর্ভকাল ${new Intl.NumberFormat("bn-BD").format(journey.weeks)} সপ্তাহ ${new Intl.NumberFormat("bn-BD").format(journey.days)} দিন`) : null;
   const heroCare = journey && journey.weeks >= 1 ? careForWeek(Math.min(journey.weeks, 41))[0] : undefined;
@@ -475,6 +484,8 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
               {area === "today" && <div className="grid gap-8 sm:gap-10">
                 <p className="text-lg text-pro-muted">{L("Hello. Here is your day at a glance.", "শুভেচ্ছা। আজকের দিনটি এক নজরে।")}</p>
               <GettingStarted hasDates={records.pregnancies.some((item) => item.estimated_due_date || item.last_menstrual_period_date)} hasEntries={records.observations.length > 0} hasBaby={records.babies.length > 0} onAddPregnancy={() => openTask("pregnancy")} onAddEntry={addForMother} onAddBaby={() => openTask("baby")} />
+                {afterBirth && <Segmented legend={L("Whose day", "কার দিন")} name="after-birth-view" value={afterBirthView} options={[{ value: "recovery", label: L("My recovery", "আমার সেরে ওঠা") }, { value: "baby", label: L("My baby", "আমার শিশু") }]} onChange={setAfterBirthView} />}
+                {afterBirth && afterBirthView === "baby" ? <BabyPanel babies={records.babies} observations={records.observations} visits={records.visits} now={Date.now()} onSaved={() => void load()} onRecordVisit={() => { selectSubject("baby"); openTask("visit"); }} /> : <>
                 {stageNow?.stage === "after_birth" && latestBaby
                   ? <PostpartumHero babyLabel={latestBaby.label} birthDate={latestBaby.birth_date} weeksSinceBirth={stageNow.weeksSinceBirth ?? null} now={Date.parse(`${today()}T12:00:00+06:00`)} onOpenCare={() => changeArea("care")} />
                   : !records.pregnancies.length
@@ -489,8 +500,9 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                     </>}
               <DailyTracker compact onMore={() => changeArea("wellbeing")} bloodPressure={latestBp} onAddReading={addForMother} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addForMother}
                 records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
-                onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openTask("note") : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
+                onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                 weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
+                {afterBirth && <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")} />}
                 <section aria-labelledby="mood-title" className="grid gap-3 rounded-hero bg-pro-surface p-5 sm:p-6">
                   <div className="grid gap-0.5">
                     <h2 id="mood-title" className="text-xl font-semibold">{L("How are you feeling?", "আজ মন কেমন?")}</h2>
@@ -504,13 +516,13 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                   </ul>
                   <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-pro-border pt-3 text-sm">
                     <button type="button" onClick={addForMother} className={ui.link}><Plus className="size-4" aria-hidden="true" />{L("Add a reading", "মাপ লিখুন")}</button>
-                    <button type="button" onClick={() => openTask("note")} className={ui.link}><PenLine className="size-4" aria-hidden="true" />{L("Symptoms or a note", "উপসর্গ বা নোট")}</button>
+                    <button type="button" onClick={() => openNote()} className={ui.link}><PenLine className="size-4" aria-hidden="true" />{L("Symptoms or a note", "উপসর্গ বা নোট")}</button>
                   </div>
                 </section>
                 <section aria-labelledby="together-title" className="grid gap-3">
                   <h2 id="together-title" className="text-xl font-semibold">{L("This week, together", "এই সপ্তাহে, একসাথে")}</h2>
                   <div className="grid overflow-hidden rounded-hero border border-pro-border bg-pro-elevated">
-                    {journey && <button type="button" onClick={() => changeArea("journey")} className="group flex min-h-20 items-center gap-4 p-3 text-left hover:bg-pro-surface focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-pro-focus">
+                    {journey && !afterBirth && <button type="button" onClick={() => changeArea("journey")} className="group flex min-h-20 items-center gap-4 p-3 text-left hover:bg-pro-surface focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-pro-focus">
                       <span className="grid size-16 shrink-0 place-items-center rounded-field bg-pro-accent text-xl font-semibold text-pro-on-accent" aria-hidden="true">{bengaliNumber(journey.weeks)}</span>
                       <span className="grid min-w-0 flex-1"><span className="font-semibold">{L("This week's care and development", "এই সপ্তাহের যত্ন ও বিকাশ")}</span><span className="text-sm text-pro-muted">{L("Checks usually discussed · with sources", "সাধারণত যা নিয়ে কথা হয় · উৎসসহ")}</span></span>
                       <ChevronRight className="size-5 shrink-0 text-pro-primary" aria-hidden="true" />
@@ -523,9 +535,12 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                     </button>
                   </div>
                 </section>
+                </>}
                 <p className="flex gap-2 text-sm text-pro-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("This information is only in your account. Nothing has been sent to anyone.", "এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।")}</p>
               </div>}
               {area === "journey" && <div className="grid gap-8 sm:gap-10">
+                {afterBirth && <p className="rounded-field border border-pro-border bg-pro-surface p-4">{L("Your pregnancy journey is kept here as history, exactly as you recorded it. Your recovery is on Today; your baby has a separate record.",
+                  "আপনার গর্ভকালের যাত্রা এখানে ইতিহাস হিসেবে রাখা আছে, ঠিক যেমন আপনি লিখেছিলেন। সেরে ওঠার কথা ‘আজ’-এ; শিশুর আলাদা নথি আছে।")}</p>}
                 {records.pregnancies.length ? <BabyStudio currentWeek={journey?.weeks ?? null} explored={guideSelection?.week ?? null}
                   onExplore={(week) => setGuideSelections((previous) => ({ ...previous, [guideKey]: week === null ? null : { week, day: 0 } }))} onOpenGuide={() => openTask("guide")} />
                   : <PreparationHero onAddDates={() => openTask("pregnancy")} onOpenWellbeing={() => changeArea("wellbeing")} />}
@@ -535,7 +550,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
               {area === "wellbeing" && <div className="grid gap-8 sm:gap-10">
               <DailyTracker googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addForMother}
                 records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
-                onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openTask("note") : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
+                onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                 weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
                   <RecentMeasures readings={records.observations.filter((item) => item.subject === "mother" && (!selectedPregnancy || !item.pregnancy_id || item.pregnancy_id === selectedPregnancy.id))} onAdd={addForMother} />
               {connectedWellbeing && <GoogleHealthDrawer defaultOpen>{connectedWellbeing}</GoogleHealthDrawer>}
@@ -568,7 +583,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <ActionTile onClick={() => openTask("records", "measures")} icon={<History className="size-5" />} title="ইতিহাস" hint="সব মাপ, নোট ও সংশোধন" />
                   <ActionTile onClick={() => openTask("visit")} icon={<CalendarPlus className="size-5" />} title="ভিজিট লিখুন" hint="যে ভিজিট হয়ে গেছে" />
-                  <ActionTile onClick={() => openTask("note")} icon={<PenLine className="size-5" />} title="স্বাস্থ্য নোট" hint="উপসর্গ বা নিজের লক্ষ্য করা অবস্থা" />
+                  <ActionTile onClick={() => openNote()} icon={<PenLine className="size-5" />} title="স্বাস্থ্য নোট" hint="উপসর্গ বা নিজের লক্ষ্য করা অবস্থা" />
                   <ActionTile onClick={() => openTask("share")} icon={<Printer className="size-5" />} title="ভিজিটের প্যাকেট" hint="বেছে নিয়ে প্রিন্ট বা PDF" />
                   <ActionTile href="/app/bujhi" external icon={<FileSearch className="size-5" />} title="রিপোর্ট বুঝি" hint="বুঝি মডিউল খুলবে" />
                   <ActionTile onClick={() => openTask("records", "profiles")} icon={<Baby className="size-5" />} title="গর্ভকাল ও শিশুর নথি" hint="দেখুন বা নতুন নথি খুলুন" />
@@ -594,13 +609,13 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                   </section>
                   <ActionTile onClick={() => openTask("share")} icon={<Printer className="size-5" />} title={L("Visit packet", "ভিজিটের প্যাকেট")} hint={L("Choose records, then print or save as PDF", "বেছে নিয়ে প্রিন্ট বা PDF")} />
                 </div>
-                {journey && <button type="button" onClick={() => openTask("guide")} className={`${ui.secondary} w-fit`}>{L("Weekly care guide: checks usually discussed", "সপ্তাহভিত্তিক যত্নের পথ: সাধারণত যা নিয়ে কথা হয়")}</button>}
+                {journey && !afterBirth && <button type="button" onClick={() => openTask("guide")} className={`${ui.secondary} w-fit`}>{L("Weekly care guide: checks usually discussed", "সপ্তাহভিত্তিক যত্নের পথ: সাধারণত যা নিয়ে কথা হয়")}</button>}
               <section className="grid gap-3 rounded-card bg-pro-surface p-5 sm:p-6" aria-labelledby="after-birth-title">
                 <div className="flex flex-wrap items-center gap-2"><h2 id="after-birth-title" className="text-xl font-semibold">সন্তান হওয়ার পর</h2><span className={ui.limitedTag}>সীমিত</span></div>
                 <p>শিশুর আলাদা নথি ও মায়ের নিজের নোট রাখতে পারেন। পূর্ণ প্রসবোত্তর, টিকা ও শিশুর বৃদ্ধির নথি এখনও তৈরি হয়নি।</p>
                 <div className="flex flex-wrap gap-3">
                   <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small}`}>শিশুর নথি খুলুন</button>
-                  <button type="button" onClick={() => openTask("note")} className={`${ui.secondary} ${ui.small}`}>মায়ের নোট লিখুন</button>
+                  <button type="button" onClick={() => openNote()} className={`${ui.secondary} ${ui.small}`}>মায়ের নোট লিখুন</button>
                   <Link href="/app/shusthota" className={`${ui.secondary} ${ui.small}`}>সুস্থতা খুলুন</Link>
                 </div>
               </section>
@@ -617,7 +632,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
             </>}
 
 
-            {task === "guide" && <CareGuide currentWeek={journey?.weeks ?? null} currentDay={journey?.days ?? 0} selection={guideSelection} onSelectionChange={(next) => setGuideSelections((previous) => ({ ...previous, [guideKey]: next }))} headingRef={taskHeading} onBack={() => openTask("home")} onAddNote={() => openTask("note")} bujhiHref="/app/bujhi" />}
+            {task === "guide" && <CareGuide currentWeek={journey?.weeks ?? null} currentDay={journey?.days ?? 0} selection={guideSelection} onSelectionChange={(next) => setGuideSelections((previous) => ({ ...previous, [guideKey]: next }))} headingRef={taskHeading} onBack={() => openTask("home")} onAddNote={() => openNote()} bujhiHref="/app/bujhi" />}
             {task === "share" && <AccountVisitPack headingRef={taskHeading} rows={recent.map((item) => ({ id: item.id, subject: item.subject, label: labels[item.kind] ?? item.kind, value: item.value, unit: item.unit, observedAt: formatBnDate(item.observed_at), source: accountSourceLabel(item) }))} onBack={() => openTask("home")} />}
 
 
@@ -732,7 +747,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                 }}
               >
                 <label className={ui.field}>আপনার নোট<span className={ui.hint}>চিকিৎসকের সঙ্গে পরের আলাপের জন্য নিজের ভাষায় লিখুন</span>
-                  <textarea name="note" maxLength={2000} required className={`${ui.input} min-h-32`} />
+                  <textarea key={noteStart} name="note" maxLength={2000} required defaultValue={noteStart} className={`${ui.input} min-h-32`} />
                 </label>
                 <div className="grid gap-5 sm:grid-cols-2">
                   {dateField("তারিখ")}
@@ -863,7 +878,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
               </section>}
 
               {recordsTab === "notes" && <section className="grid gap-5" aria-label="নোটের ইতিহাস">
-                <div className="flex flex-wrap gap-3"><button type="button" onClick={() => openTask("note")} className={`${ui.secondary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button></div>
+                <div className="flex flex-wrap gap-3"><button type="button" onClick={() => openNote()} className={`${ui.secondary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button></div>
                 <div className="grid gap-5 lg:grid-cols-2">
                   <section className="grid content-start gap-2" aria-labelledby="symptom-list-title">
                     <h2 id="symptom-list-title" className="text-lg font-semibold">উপসর্গের নোট</h2>
