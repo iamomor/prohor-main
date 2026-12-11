@@ -16,7 +16,7 @@ import { careForWeek } from "./care-guide-data";
 
 import { PregnancyHero } from "./PregnancyHero";
 import { GoogleHealthDrawer } from "./google-health/GoogleHealthDrawer";
-import { RecentMeasures } from "./RecentMeasures";
+import { RecentMeasures, series } from "./RecentMeasures";
 import { DailyTracker } from "./DailyTracker";
 import { CareGuide } from "./CareGuide";
 import { AccountVisitPack } from "./AccountVisitPack";
@@ -410,6 +410,8 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
   }
   const sortedVisits = [...(records?.visits ?? [])].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
   const recentVisit = sortedVisits[0] ?? null;
+  const bpPoint = records ? series(records.observations.filter((item) => item.subject === "mother"), "bp")[0] : undefined;
+  const latestBp = bpPoint ? { value: bpPoint.values.join("/"), at: bpPoint.at } : null;
   const stageNow = records ? stageOn(today(), { pregnancies: records.pregnancies, babies: records.babies }, selectedPregnancy?.id ?? null) : null;
   const latestBaby = records ? [...records.babies].filter((item) => item.birth_date).sort((a, b) => (b.birth_date ?? "").localeCompare(a.birth_date ?? ""))[0] ?? null : null;
   const heroCare = journey && journey.weeks >= 1 ? careForWeek(Math.min(journey.weeks, 41))[0] : undefined;
@@ -481,7 +483,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                       </label>
                       : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy?.label ?? "আমার গর্ভকাল"}</p>} />
                     </>}
-              <DailyTracker compact onMore={() => changeArea("wellbeing")} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addForMother}
+              <DailyTracker compact onMore={() => changeArea("wellbeing")} bloodPressure={latestBp} onAddReading={addForMother} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addForMother}
                 records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
                 onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openTask("note") : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                 weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
@@ -532,7 +534,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                 onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openTask("note") : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                 weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
                   <RecentMeasures readings={records.observations.filter((item) => item.subject === "mother" && (!selectedPregnancy || !item.pregnancy_id || item.pregnancy_id === selectedPregnancy.id))} onAdd={addForMother} />
-              {connectedWellbeing && <GoogleHealthDrawer>{connectedWellbeing}</GoogleHealthDrawer>}
+              {connectedWellbeing && <GoogleHealthDrawer defaultOpen>{connectedWellbeing}</GoogleHealthDrawer>}
               </div>}
               {area === "history" && <div className="grid gap-8 sm:gap-10">
               <section className="grid gap-4" aria-labelledby="lanes-title">

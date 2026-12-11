@@ -5,8 +5,8 @@ import { ChevronRight, Watch } from "lucide-react";
 
 /** Keeps the optional Google Health card folded so the daily view stays short.
  * Opens by itself for links to #google-health and for the return from Google's sign-in. */
-export function GoogleHealthDrawer({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function GoogleHealthDrawer({ children, defaultOpen = false }: { children: ReactNode; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   useEffect(() => {
     const reveal = () => {
       setOpen(true);
