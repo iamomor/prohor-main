@@ -18,6 +18,7 @@ import { getBartaDemoLanguage } from "@/features/barta/demo-questions";
 import { getSyntheticBartaAnswer } from "@/features/barta/synthetic-demo";
 import { expandCareGraph } from "@/features/barta/care-graph";
 import { pickWarmOpener } from "@/features/barta/warm-opener";
+import { matchBartaActions } from "@/features/barta/barta-actions";
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { bartaAnswerSchema, bartaRequestSchema, type BartaAnswer, type BartaRequest } from "@/lib/contracts/barta";
@@ -52,7 +53,10 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
   const opener = plain ? undefined : pickWarmOpener(question, language);
   const careLinks = plain ? undefined : expandCareGraph(question, language);
   const audio = { audioText, audioTicket, audioClipUrl };
-  const extras = { ...(opener && { opener }), ...(careLinks && { careLinks }) };
+  // Fixed-rule links to her own PROHOR pages. Urgent and crisis replies keep only their emergency steps.
+  const urgentReply = answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support");
+  const actions = question && !urgentReply ? matchBartaActions(question) : [];
+  const extras = { ...(opener && { opener }), ...(careLinks && { careLinks }), ...(actions.length > 0 && { actions }) };
   if (answer.status === "grounded") {
     return jsonNoStore(bartaAnswerSchema.parse({
       ...answer,
@@ -84,7 +88,7 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
       action_level: "info", abstained: true, confidence: "low",
     }), status);
   }
-  return jsonNoStore({ ...answer, ...audio }, status);
+  return jsonNoStore({ ...answer, ...audio, ...(answer.status === "conversation" && actions.length > 0 && { actions }) }, status);
 }
 
 function stripBartaCourtesy(question: string) {

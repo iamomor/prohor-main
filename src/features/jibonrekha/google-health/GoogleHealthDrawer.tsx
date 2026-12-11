@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, Watch } from "lucide-react";
+import { useL } from "../use-l";
 
 /** Keeps the optional Google Health card folded so the daily view stays short.
  * Opens by itself for links to #google-health and for the return from Google's sign-in. */
@@ -31,4 +32,14 @@ export function GoogleHealthDrawer({ children, defaultOpen = false }: { children
       <div className="p-2 pt-0 sm:p-3 sm:pt-0">{children}</div>
     </details>
   );
+}
+
+/** Shown when this server has no Google Health set-up, so the option is still findable and says why it can't connect. */
+export function GoogleHealthNotSetUp() {
+  const t = useL();
+  return <div id="google-health" className="grid gap-2 rounded-field bg-pro-surface p-4">
+    <p className="font-semibold">{t("Not switched on for this site yet", "এই সাইটে এখনও চালু করা হয়নি")}</p>
+    <p className="text-sm text-pro-muted">{t("Connecting Google Health needs set-up by the people who run this PROHOR site. Nothing is connected and no data is read. Everything you write by hand above keeps working.",
+      "Google Health যুক্ত করতে এই প্রহর সাইটের পরিচালকদের কিছু সেটআপ করতে হবে। কিছু যুক্ত নেই, কোনো তথ্য পড়া হচ্ছে না। ওপরে নিজে হাতে লেখা সব কিছু আগের মতোই কাজ করবে।")}</p>
+  </div>;
 }

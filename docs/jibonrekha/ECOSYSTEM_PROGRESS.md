@@ -367,6 +367,71 @@ The integration was already built. This package audited it against the brief, cl
   - Each must enter Barta's approved corpus with a source and review status. It then appears automatically.
 - **Signed-in check:** not done; the browser pane is signed out.
 
+## Package 5B: Shonket emergency actions (2026-12-12)
+
+### Audit
+- **Working and honest already:** 999 and 16263 call links (numbers checked against the government directory and the DGHS page on 18 November 2026); care requests say "not sent until you press Send" and never claim a clinician received one; offline copy says no request was sent; voice "urgent" only opens Shonket and shows a real `tel:999` link she taps (never dials).
+- **Problems found:**
+  - The page's first button was "Ask for human help" (a sign-in care request), and 999 sat below the hero and the feature overview.
+  - Her saved emergency contact (account profile `emergencyName/Relation/Phone`) was not reachable from Shonket.
+  - Poth has a separate emergency panel that stores a contact in browser storage only; left unchanged.
+
+### Changed
+- **New first block, "Need help now?"** (`EmergencyActions.tsx`), right under the page title on `/safety` and `/app/safety`:
+  1. **Call 999** (large, the only red element) and Call 16263. Text explains: it opens the phone's dialer, she presses call, PROHOR does not place calls and cannot see if one connected; on a computer, dial from any phone.
+  2. **Her emergency contact**, read from her own account (`/auth/account`, owner-only, no-store); no new storage. Call, Text, and optional "Add my location to the text".
+     - Text opens her messaging app with "Please call me as soon as you can." No health information; she sends it herself; delivery is never claimed.
+     - Location is asked only when she taps; denied or unsupported says so and the text still works without it.
+     - States: checking, signed out (sign-in link), none saved (link to add it), could not load / offline (use the phone's own contacts).
+  3. **Find nearby care in Poth**, with "the directory does not confirm a place can handle an emergency".
+- Nothing above 999 waits for sign-in, location, map or network. The hero's sign-in "Ask for human help" button was removed from the top; the same action stays in the section below. Hero minimum height reduced.
+- No numbers were added or changed. No AI, triage or clinical thresholds added.
+
+### Verified
+- Unit `shonket-emergency-actions` 4/0: contact parsing, digit-only `tel:`/`sms:` links, no health words in the text, 999 before contact states, location never asked on load, voice never dials.
+- Real `/safety` page, signed out, Bangla 390 px: 999 visible in the first screen without scrolling, 56 px tall, white on #a33138 (about 6.4:1); signed-out state; no overflow. Desktop checked.
+- Isolated test page (synthetic contact): saved contact call/text links; location granted adds a map link; location denied explains and keeps keyboard focus; offline and no-contact states.
+- Full regression 590/0, RLS, PWA privacy, Jibonrekha suites pass; tsc and lint clean.
+
+### Not done / limits
+- PROHOR cannot confirm a call connected or a text was delivered; no SMS gateway or push alert to supporters exists.
+- A signed-in check on the real page was not possible (browser pane is signed out).
+- Poth's separate browser-only emergency contact still exists; merging it with the account contact needs a product decision.
+- Screen-reader testing with NVDA/TalkBack was not run; structure (headings, live region, labelled links) was checked in code and the DOM.
+
+## Package 6: Barta companion (2026-12-12)
+
+### Audit
+- **Kept as is:** one AI path only. `/api/ai/chat` answers only from the reviewed corpus; the OpenRouter model only picks an approved passage and never writes medical text. The safety gate runs before any model call. PubMed / Europe PMC candidates stay in the reviewer workflow (no change). Only the current question, one public passage id and a fixed follow-up code are sent; earlier messages stay in the browser tab. Voice uses the existing `VoiceDictationButton` and Barta audio; no new microphone listener was added.
+- **Problems found:**
+  - On a 390 px phone the message box started about 1,800 px down the page, under about 90 buttons.
+  - Every answer listed its sources in full.
+  - A failed send showed an error with no retry.
+  - Suggested questions ignored the stage she shared.
+  - Barta could not point to her own PROHOR pages.
+  - **Safety gap:** Bangla "আমার খুব রক্তপাত হচ্ছে আর মাথা ঘুরছে" (I am bleeding a lot and feel dizzy) got a generic "I can only answer…" reply, while the English equivalent got the urgent-care reply.
+
+### Changed
+- **Action registry** (`barta-actions.ts`): nine fixed destinations (pregnancy journey, visit prep, care plan, record history, Bujhi reports, Poth, Shonket, Bondhon care request, Shusthota). Matching is fixed rules on her words, never model output. Replies carry ids only (`actions`, a zod enum in the contract); the screen builds links from the registry, and anything else is dropped. At most two, never on urgent or crisis replies. Links only open pages, so there is no confirm step; nothing saves, sends or calls.
+- **Context with consent:** suggested questions follow the life stage only when she turned on sharing in Adapt's Context Wallet (off by default; device-only; nothing fetched or sent). A line says so and links to change it. Works without Google Health and for manual-only Jibonrekha users.
+- **Layout:** the empty conversation no longer reserves half the screen; the feature overview moved below the chat; the `/ask` notice folds into one line (full text kept inside); a phone-only "Write my own question" link jumps to the box and focuses it. The message box moved from 1,794 px to 1,438 px at night (the night note, about 240 px, shows only at night).
+- **Sources** fold into "Reviewed sources (n)"; each citation and its details are unchanged.
+- **Retry:** the error now has a "Try again" button that resends the kept question.
+- **Safety parity:** Bangla wordings of the existing English urgent rules ("খুব/অনেক রক্তপাত", "আমার রক্তপাত হচ্ছে") now reach the same reviewed urgent reply. No new thresholds; a question about normal period bleeding is still not urgent. The 808-question bank already labelled BQ-0073 ("অনেক রক্তপাত হচ্ছে।") URGENT like its English twin BQ-0074; it now routes that way, and the routing snapshot was updated from 47 to 48 escalations.
+
+### Verified
+- Full regression 595/0 after the snapshot update; `test:barta`, `test:voice`, RLS, PWA privacy and Jibonrekha suites pass; tsc, lint and production build pass; trial merge with `main` has 0 conflicts.
+- Unit: `barta-actions` 4/0 (brief examples in English and Bangla, fixed paths only, invalid ids such as `/admin`, `javascript:`, `__proto__` dropped, contract enum equals the registry); `barta-danger-signs` 7/0 including the new Bangla parity case.
+- Live API (dev server): navigation phrasing returns `visitPrep`, `poth`, `reports`; "What does ANC mean?" is grounded with one source and no links; Bangla and English bleeding questions return `urgent_care` with no links; invalid input returns 400.
+- Browser, `/ask`, 390 px and desktop: suggestions change only while sharing is on; jump link focuses the box; action link shows; sources folded; urgent reply shows 999 and no extra links; a forced network failure shows the error and "Try again" sends the kept question successfully.
+
+### Limits
+- Not checked signed in (`/app/ask`): the pane is signed out. `/app/*` links send signed-out visitors to sign-in.
+- Poth district is not passed through; she chooses it in Poth.
+- Bujhi report text is never sent to Barta; there is no report-selection flow in Barta yet.
+- No answer-length switch was added; the existing "Show the full answer" control remains.
+- Screen-reader testing (NVDA/TalkBack) and real mobile keyboard behaviour were not tested on a device.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.

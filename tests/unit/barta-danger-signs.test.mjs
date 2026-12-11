@@ -55,3 +55,8 @@ test("reported temperatures respect the threshold; ordinary questions about fit 
   assert.equal(route("I am pregnant and have a fever of 38 C"), "urgent_care");
   assert.equal(route("I am fitting a car seat"), "answer");
 });
+
+test("Bangla first-person and heavy bleeding wordings reach the same urgent path as English", () => {
+  for (const q of ["আমার খুব রক্তপাত হচ্ছে আর মাথা ঘুরছে", "প্রসবের পর অনেক রক্তপাত হচ্ছে", "আমার রক্তপাত হচ্ছে"]) assert.equal(route(q, "bn"), "urgent_care", q);
+  assert.notEqual(route("মাসিকের সময় কতটা রক্তপাত স্বাভাবিক?", "bn"), "urgent_care");
+});

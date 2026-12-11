@@ -38,6 +38,7 @@ import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
 import { BartaAudioFile } from "./BartaAudioFile";
 import { BartaLearningResources } from "./BartaLearningResources";
 import { UrgentHelpers } from "@/features/shonket/FirstDayWatch";
+import { BartaActionLinks } from "./BartaActionLinks";
 import { BartaCareSteps, BartaNightNote, useBartaNight } from "./BartaCareSteps";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
@@ -67,6 +68,13 @@ const starterTopics = [
   "breastfeeding",
   "newborn",
 ] as const satisfies readonly EducationTopic[];
+
+/** Suggestions for the stage she shared; with nothing shared, the general three. */
+const stageStarters: Partial<Record<string, readonly EducationTopic[]>> = {
+  pregnant: ["anc", "balancedMeals", "warningSigns"],
+  after_birth: ["postnatal", "breastfeeding", "newborn"],
+  baby_in_hospital: ["newborn", "breastfeeding", "mentalWellbeing"],
+};
 
 const additionalTopics = [
   "pregnancyBasics",
@@ -317,10 +325,10 @@ const Answer = memo(function Answer({
                 : `Safety check passed → ${n(result.citations.length)} ${result.citations.length === 1 ? "source" : "sources"} → ${n(result.claims.length)} ${result.claims.length === 1 ? "sentence" : "sentences"}, each matched to a source${result.careLinks?.links ? ` → ${n(result.careLinks.links)} linked ${result.careLinks.links === 1 ? "step" : "steps"}` : ""}`}
             </p>
           )}
-          <section className={styles.sources} aria-label={copy.sources}>
-            <h3>
-              <BookOpen size={16} aria-hidden="true" /> {copy.sources}
-            </h3>
+          <details className={styles.sources}>
+            <summary>
+              <BookOpen size={16} aria-hidden="true" /> {copy.sources} ({n(result.citations.length)})
+            </summary>
             <ul>
               {result.citations.map((citation, index) => (
                 <li key={citation.chunkId} id={`${turnId}-source-${index + 1}`}>
@@ -356,7 +364,7 @@ const Answer = memo(function Answer({
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
           <BartaLearningResources
             citations={result.citations}
             locale={locale}
@@ -379,6 +387,7 @@ const Answer = memo(function Answer({
         </p>
       )}
       {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
+      {!urgent && result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} />}
       {careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
           {urgent && (
@@ -476,11 +485,13 @@ export function BartaEducationChat({
   const ready = useHydrated();
   const copy = educationCopy[formLanguage];
   // Adapt life-stage mode: topics that would hurt are hidden, never asked about.
-  const { lifeStage } = useWallet();
+  const { lifeStage, enabled } = useWallet();
+  // Only a stage she chose to share in Adapt's Context Wallet shapes the suggestions; nothing is fetched or sent.
+  const sharedStage = enabled.life_stage ? lifeStage : null;
   const hiddenTopics = hiddenTopicsFor(lifeStage);
   const shownStarters = lifeStage === "after_loss"
     ? (["postnatal", "mentalWellbeing", "warningSigns"] as const)
-    : starterTopics.filter((topic) => !hiddenTopics.has(topic));
+    : (stageStarters[sharedStage ?? "none"] ?? starterTopics).filter((topic) => !hiddenTopics.has(topic));
   const shownGroups = topicGroups
     .map((group) => ({ ...group, topics: group.topics.filter((topic) => !hiddenTopics.has(topic)) }))
     .filter((group) => group.topics.length > 0);
@@ -634,10 +645,6 @@ export function BartaEducationChat({
         pauseAudio(event.target);
       }}
     >
-      <ModuleFeatureOverview
-        module="barta"
-        language={formLanguage}
-      />
       <section
         className={styles.chat}
         aria-label={
@@ -676,6 +683,7 @@ export function BartaEducationChat({
         <div
           ref={stage}
           className={styles.stage}
+          data-empty={hasThread ? undefined : ""}
           tabIndex={0}
           role="region"
           aria-label={
@@ -794,6 +802,9 @@ export function BartaEducationChat({
                   >
                     {error.message}
                   </p>
+                  <button type="submit" form="barta-form" className={styles.read} disabled={busy || !question.trim()}>
+                    {error.language === "bn" ? "আবার পাঠান" : "Try again"}
+                  </button>
                 </div>
               )}
             </div>
@@ -816,6 +827,17 @@ export function BartaEducationChat({
                   </p>
                 </div>
               </div>
+              <a
+                href="#barta-question"
+                className="inline-flex min-h-11 items-center gap-1.5 self-start font-semibold text-pro-primary underline sm:hidden"
+                onClick={(event) => {
+                  event.preventDefault();
+                  questionInput.current?.focus();
+                  questionInput.current?.scrollIntoView({ block: "center" });
+                }}
+              >
+                {formLanguage === "bn" ? "নিজের প্রশ্ন লিখুন ↓" : "Write my own question ↓"}
+              </a>
               <div
                 className={styles.starters}
                 role="group"
@@ -844,6 +866,12 @@ export function BartaEducationChat({
                     </li>
                   ))}
                 </ul>
+                <p className="text-sm font-normal">
+                  {sharedStage
+                    ? (formLanguage === "bn" ? "আপনি Adapt-এ যে পর্যায় শেয়ার করেছেন, সেই অনুযায়ী প্রশ্ন দেখানো হচ্ছে। " : "Suggestions follow the stage you shared in Adapt. ")
+                    : (formLanguage === "bn" ? "চাইলে Adapt-এ নিজের পর্যায় শেয়ার করে মানানসই প্রশ্ন দেখতে পারেন। " : "You can share your stage in Adapt for suggestions that fit. ")}
+                  <a href="/accessibility#context-wallet" className="font-semibold text-pro-primary underline">{formLanguage === "bn" ? "পরিবর্তন করুন" : "Change"}</a>
+                </p>
               </div>
             </div>
           )}
@@ -867,6 +895,7 @@ export function BartaEducationChat({
 
         <div className={styles.composerCard}>
           <form
+            id="barta-form"
             className={styles.form}
             lang={formLanguage}
             onSubmit={(event) => {
@@ -1186,6 +1215,10 @@ export function BartaEducationChat({
           </p>
         </div>
       </aside>
+      <ModuleFeatureOverview
+        module="barta"
+        language={formLanguage}
+      />
     </div>
   );
 }

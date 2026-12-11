@@ -37,7 +37,11 @@ const audioTicket = z.string().regex(/^\d{13}\.[a-f0-9]{64}$/u).optional();
 const audioText = nonEmptyText(4000).optional();
 const audioClipUrl = z.string().regex(/^\/barta-voice\/[a-f0-9]{64}\.mp3$/u).optional();
 
+/** Ids from Barta's action registry (src/features/barta/barta-actions.ts). Never a route or URL. */
+export const bartaActionIdSchema = z.enum(["journey", "visitPrep", "carePlan", "records", "reports", "poth", "safety", "careRequest", "wellbeing"]);
+
 const decisionFields = {
+  actions: z.array(bartaActionIdSchema).max(2).optional(),
   audioText,
   audioTicket,
   audioClipUrl,
@@ -90,6 +94,7 @@ export const bartaAnswerSchema = z.discriminatedUnion("status", [
     followUpContext: bartaFollowUpSchema.optional(),
   }),
   z.strictObject({
+    actions: z.array(bartaActionIdSchema).max(2).optional(),
     status: z.literal("conversation"),
     audioTicket,
     audioText,
