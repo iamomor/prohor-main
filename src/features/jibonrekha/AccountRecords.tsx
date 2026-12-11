@@ -10,6 +10,7 @@ import { AreaNav, areas, type Area } from "./studio/AreaNav";
 import { BabyStudio } from "./studio/BabyStudio";
 import { JourneyTimeline } from "./studio/JourneyTimeline";
 import { MemoriesPanel } from "./studio/MemoriesPanel";
+import { BirthPlanPanel } from "./care-plan/BirthPlanPanel";
 import { PostpartumHero, PreparationHero } from "./studio/StageHeroes";
 import { stageOn } from "./life-stage";
 import { careForWeek } from "./care-guide-data";
@@ -573,6 +574,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
               <FamilyProfiles headingRef={profilesHeading} pregnancyId={selectedPregnancy?.id ?? null} pregnancyLabel={selectedPregnancy?.label ?? null} weekText={journey ? L(`Week ${journey.weeks}, day ${journey.days}`, `${bengaliNumber(journey.weeks)} সপ্তাহ ${bengaliNumber(journey.days)} দিন`) : null} dueDate={journey?.dueDate ?? null} babies={records.babies} onAddForMother={addForMother} onEditPregnancy={(id) => editRecord("pregnancy", id)} onNewPregnancy={() => openTask("pregnancy")} onAddForBaby={addForBaby} onEditBaby={(id) => editRecord("baby", id)} onAddBaby={() => openTask("baby")} />
               </div>}
               {area === "care" && <div className="grid gap-8 sm:gap-10">
+                {records.pregnancies.length > 0 && stageNow?.stage !== "after_birth" && <BirthPlanPanel />}
                 <div className="grid gap-3">
                   <h2 className="text-2xl font-semibold">{L("Visits and appointments", "ভিজিট ও সাক্ষাৎ")}</h2>
                   <section className={`${ui.card} flex flex-wrap items-center justify-between gap-3`} aria-labelledby="care-visit-title">
