@@ -13,7 +13,7 @@ import { bagItems, cleanAmount, planItems, progress, readPlan, statuses, writePl
 const itemCopy: Record<PlanItemId, { en: string; bn: string; hintEn: string; hintBn: string; link?: { href: string; en: string; bn: string } }> = {
   alt_facility: { en: "Alternative facility", bn: "বিকল্প সেবাকেন্দ্র", hintEn: "Where you would go if the first place is not possible", hintBn: "প্রথম জায়গায় যাওয়া না গেলে কোথায় যাবেন", link: { href: "/app/poth", en: "Find in Poth", bn: "পথে খুঁজুন" } },
   alt_transport: { en: "Backup transport", bn: "বিকল্প যানবাহন", hintEn: "Another vehicle or driver, with a phone number", hintBn: "আরেকটি গাড়ি বা চালক, ফোন নম্বরসহ" },
-  companion: { en: "Birth companion", bn: "প্রসবের সময়ের সঙ্গী", hintEn: "Who will be with you", hintBn: "কে আপনার সঙ্গে থাকবেন", link: { href: "/app/bondhon", en: "Supporters in Bondhon", bn: "বন্ধনে সহায়ক" } },
+  companion: { en: "Birth companion", bn: "প্রসবের সময়ের সঙ্গী", hintEn: "Who will be with you", hintBn: "কে আপনার সঙ্গে থাকবেন", link: { href: "/app/account#supporters", en: "Supporters and practical help", bn: "সহায়ক ও ব্যবহারিক সাহায্য" } },
   contacts: { en: "People to call", bn: "যাদের ফোন করবেন", hintEn: "Family or neighbours who can help at any hour", hintBn: "যেকোনো সময় সাহায্য করতে পারেন এমন পরিবার বা প্রতিবেশী" },
   money: { en: "Money set aside", bn: "আলাদা করে রাখা টাকা", hintEn: "Your own amount for travel and costs", hintBn: "যাতায়াত ও খরচের জন্য আপনার নিজের হিসাব" },
   documents: { en: "Documents to carry", bn: "সঙ্গে নেওয়ার কাগজ", hintEn: "Card, reports and test results", hintBn: "কার্ড, রিপোর্ট ও পরীক্ষার ফল", link: { href: "/app/bujhi", en: "Your reports in Bujhi", bn: "বুঝিতে আপনার রিপোর্ট" } },

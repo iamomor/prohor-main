@@ -1,0 +1,20 @@
+import { z } from "zod";
+
+/** Bondhon support tasks: practical help only. The note is free text the mother writes; no health data is pulled in. */
+export const supportTaskKinds = ["transport", "hospital_bag", "appointment_logistics", "daily_help", "review_plan_item"] as const;
+export const supportTaskStatuses = ["assigned", "acknowledged", "completed", "cancelled"] as const;
+
+const timestamp = z.string().refine(v => !Number.isNaN(Date.parse(v)));
+export const supportTaskSchema = z.object({
+  id: z.uuid(), connectionId: z.uuid(), kind: z.enum(supportTaskKinds), note: z.string().max(300).nullable(),
+  status: z.enum(supportTaskStatuses), createdAt: timestamp, acknowledgedAt: timestamp.nullable(),
+  completedAt: timestamp.nullable(), cancelledAt: timestamp.nullable(), mine: z.boolean(), connectionActive: z.boolean(),
+}).strict();
+export const supportTaskListSchema = z.array(supportTaskSchema).max(500);
+export type SupportTask = z.infer<typeof supportTaskSchema>;
+
+export const supportTaskActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("assign"), connectionId: z.uuid(), kind: z.enum(supportTaskKinds), note: z.string().trim().max(300).optional() }).strict(),
+  z.object({ action: z.enum(["acknowledge", "complete", "cancel"]), taskId: z.uuid() }).strict(),
+]);
+export type SupportTaskAction = z.infer<typeof supportTaskActionSchema>;

@@ -1,4 +1,5 @@
 "use client";
+import { SupportTasksPanel } from "@/features/bondhon/SupportTasksPanel";
 import { useLanguage } from "@/i18n/use-language";
 import {
   accountAccessSchema,
@@ -224,6 +225,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
           <div role="tabpanel" id={`acct-panel-${shown}`} aria-labelledby={`acct-tab-${shown}`} className="acct-panel">
             {shown === "profile" && <ProfilePanel account={account} act={act} busy={busy} editing={editingProfile} setEditing={setEditingProfile} />}
             {shown === "supporters" && <SupportersPanel account={account} connections={connections} act={act} busy={busy} />}
+            {shown === "supporters" && (isMother || isSupporter) && <div className="mt-6"><SupportTasksPanel role={isMother ? "mother" : "supporter"} connections={connections} /></div>}
             {shown === "security" && <SecurityPanel account={account} email={email} pendingEmail={pendingEmail} act={act} busy={busy} />}
           </div>
         </>

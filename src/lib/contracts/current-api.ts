@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { voiceToolCallSchema } from "../../features/voice/voice-intent";
 import { apiErrorSchema, nonEmptyText } from "./common";
+import { supportTaskActionSchema, supportTaskListSchema, supportTaskStatuses } from "./support-tasks";
 import { currentUserSchema } from "./platform";
 import { bartaRequestSchema, bartaAnswerSchema, bartaAudioRequestSchema } from "./barta";
 import {
@@ -352,6 +353,18 @@ export const currentApiContracts = {
   "GET /api/outdoor-conditions": {
     source: "src/app/api/outdoor-conditions/route.ts", status: "Limited", owners: ["Omor"], auth: "public",
     request: outdoorQuerySchema, responses: { 200: outdoorResponseSchema, 400: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/support-tasks": {
+    source: "src/app/api/support-tasks/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "confirmed-user",
+    // Mother sees her tasks; a supporter sees tasks only while the connection is active (checked in the database).
+    request: z.strictObject({}), responses: { 200: z.strictObject({ tasks: supportTaskListSchema }), 401: z.strictObject({ code: z.literal("session-required") }), 503: z.strictObject({ code: z.string() }) },
+  },
+  "POST /api/support-tasks": {
+    source: "src/app/api/support-tasks/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "confirmed-user",
+    request: supportTaskActionSchema,
+    responses: { 200: z.union([z.strictObject({ id: z.uuid(), status: z.literal("assigned") }), z.strictObject({ status: z.enum(supportTaskStatuses) })]),
+      400: z.strictObject({ code: z.literal("invalid-input") }), 401: z.strictObject({ code: z.literal("session-required") }), 403: z.strictObject({ code: z.literal("access-denied") }),
+      404: z.strictObject({ code: z.literal("not-found") }), 409: z.strictObject({ code: z.literal("already-done") }), 503: z.strictObject({ code: z.string() }) },
   },
 } as const satisfies Record<string, CurrentRoute>;
 

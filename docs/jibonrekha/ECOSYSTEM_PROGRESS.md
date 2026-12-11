@@ -10,7 +10,8 @@ This document lets another agent resume the work. Branch: `feature/jibonrekha-pr
 | Birth preparation | Jibonrekha (Care plan) | PARTIAL → **implemented on device** | `care-plan/BirthPlanPanel.tsx`, `birth-plan.ts` | Account storage needs a migration (not authorized) |
 | Preferred facility and transport | Shonket / Poth | COMPLETE (on device) | `shonket/first-24h.ts` (`facilityName`, `transport`), set from Poth's birth-ready panel | Account sync |
 | Visit preparation and care passport | Jibonrekha | PARTIAL | `AccountVisitPack` (choose records, print/PDF) | Questions, symptoms and medication steps; Bujhi verified-report picker |
-| Trusted supporters, scopes, expiry, revocation | Bondhon | COMPLETE (server) | `prohor_invite_supporter`, `prohor_revoke_supporter`, `supporter_connections` (RLS, 20-supporter cap, hashed token) | Support tasks: needs a schema decision |
+| Trusted supporters, scopes, expiry, revocation | Bondhon | COMPLETE (server) | `prohor_invite_supporter`, `prohor_revoke_supporter`, `supporter_connections` (RLS, 20-supporter cap, hashed token) | — |
+| Support tasks | Bondhon | **COMPLETE (applied to prahor-mvp 2026-12-11)** | `supporter_tasks` + 3 functions, `/api/support-tasks`, `SupportTasksPanel` in Account → Supporters | Browser test with two signed-in accounts |
 | Report verification | Bujhi | COMPLETE | Bujhi review flow | Verified-report references inside visit preparation |
 | District heat and air quality | Shusthota | COMPLETE | `shusthota/weather/*` (Open-Meteo) | — |
 | Mood and private diary | Shusthota | COMPLETE | Shusthota diary | — |
@@ -69,7 +70,39 @@ Rejected as duplicates:
   - There is no medication record in the schema, so medicines are her own confirmed text.
   - There is no report-document list API, so reports appear as their committed values, not as whole documents.
 
+## Bondhon support tasks (done 2026-12-11, authorized by the user)
+- **Migration:** `supabase/migrations/20261211172145_bondhon_support_tasks.sql`. It is additive and creates:
+  - table `supporter_tasks`, with forced RLS and closed to every client role;
+  - `prohor_assign_support_task`, `prohor_support_tasks`, `prohor_update_support_task` (security definer, executable by `authenticated` only);
+  - an internal helper, `prohor_support_connection_active`, that no client can call.
+- **Recorded version:** Supabase recorded it as `20261211172145`, and the file was renamed to match.
+- **Rollback:** `drop function public.prohor_update_support_task(uuid,text), public.prohor_support_tasks(), public.prohor_assign_support_task(uuid,text,text), public.prohor_support_connection_active(public.supporter_connections); drop table public.supporter_tasks;`
+- **Rules, checked on every call in the database:**
+  - Only the mother assigns or cancels.
+  - Only the connected supporter acknowledges or completes.
+  - The connection must be accepted, unrevoked and unexpired, have the `care_coordination` scope, and both roles must be approved.
+  - Revocation or expiry hides tasks from the supporter immediately; the mother still sees her history.
+  - At most 30 open tasks per connection. Notes are 300 characters or fewer and are trimmed.
+  - Kinds: transport, hospital bag, visit logistics, daily help, review a birth-plan item.
+  - No health data is joined in and no notification is sent. The UI says "no message was sent".
+- **Dry run before applying:** 18 behaviour checks ran inside a transaction forced to roll back on prahor-mvp, using synthetic users. All behaved as intended, and nothing was left afterwards (0 users, no table). The checks covered:
+  - assigning;
+  - visit-only scope rejected, unknown kind rejected, over-long note rejected;
+  - a supporter sees the task and cannot assign;
+  - acknowledge and complete, with a second complete returning 409;
+  - a supporter cannot cancel;
+  - a different user sees 0 tasks and cannot update;
+  - after revocation the supporter sees 0 and cannot act, while the mother still sees 2 and cannot assign;
+  - the mother can cancel;
+  - an expired connection is rejected;
+  - the note is trimmed;
+  - a direct table read is refused (42501) and the helper cannot be called.
+- **After applying:** RLS is forced. `authenticated` and `anon` have no table privileges, `anon` cannot call the functions, and the helper is not executable.
+- **API:** `/api/support-tasks`. Unauthenticated GET returns 401 and a cross-origin POST returns 403 (checked live on localhost). The route is registered in `current-api.ts` and `docs/architecture/api-contracts.md`.
+- **Tests:** `tests/unit/bondhon-support-tasks.test.mjs` (3) covers the contract and the migration guard. Full unit sweep: 562 pass, 0 fail. `eslint .` exits 0.
+- **UI:** `SupportTasksPanel` sits in Account → Supporters, below the existing supporter controls. The mother can ask for help and cancel; the supporter can mark a task seen or done. The birth plan's companion item links there.
+- **Not verified:** the two-account browser flow, because the pane has no session.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
-2. Bondhon support tasks. Needs a table (migration) plus server checks; requires authorization for `prahor-mvp`.
 3. Adapt guided tasks.

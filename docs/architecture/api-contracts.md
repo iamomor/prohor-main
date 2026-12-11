@@ -519,6 +519,7 @@ Origin on POST, use public-key SSR cookies and never accept a provider role.
 | `POST /auth/email-link` | Strict `email,next?`; no implicit account creation; 200 generic `check-email`, 400/403/503 failures | Omor + Apurbo; Auth email delivery/PKCE |
 | `POST /auth/sign-out` | Current cookie session; successful Auth termination -> fixed 303 sign-in redirect; 403/503 on failure | Omor; no GET mutation; current-device scope |
 | `GET /auth/callback` | PKCE code or supported token-hash type; verifies through Auth before safe role-aware 307 destination; invalid link -> sign-in recovery; bad config -> 503 | Omor; confirmation, SSR cookies, safe path + trusted role |
+| `GET/POST /api/support-tasks` | Limited; Bondhon practical help (Omor + Samin) | Signed-in, same-origin POST; JSON `{action:"assign",connectionId,kind,note?}` or `{action:"acknowledge"\|"complete"\|"cancel",taskId}` | 200 `{tasks}` / `{id,status}`; 400 invalid-input, 401, 403 access-denied, 404, 409 already-done, 503 | Database functions re-check owner, supporter, accepted+unrevoked+unexpired connection with `care_coordination` scope on every call; table closed to clients; no health data, no notifications sent |
 
 Auth POST success/error codes are the existing hyphenated `{code}` / `redirectTo`
 shapes, not forced onto v1 here. Email <=254; strings are normalized/validated by
