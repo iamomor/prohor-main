@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { CalendarDays, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, ChevronRight, Pencil, Plus } from "lucide-react";
 import { fieldState, fieldsFor, stageOn, type FieldPlace, type StageRecords } from "./life-stage";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
@@ -76,6 +76,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
     const [loadFailed, setLoadFailed] = useState(false);
     const [wellbeing, setWellbeing] = useState<Wellbeing | null>(null);
     const [connection, setConnection] = useState<{ state: Connection; scopes: string[]; lastSyncAt: string | null }>({ state: googleConfigured ? "never" : "not-configured", scopes: [], lastSyncAt: null });
+    const [open, setOpen] = useState<Partial<Record<DailyRow["key"], boolean>>>({});
     const [fields, setFields] = useState<Partial<Record<ManualMetric, SaveState>>>({});
     const timers = useRef<Partial<Record<ManualMetric, ReturnType<typeof setTimeout>>>>({});
     const locale = t.bn ? "bn-BD" : "en-BD";
@@ -208,6 +209,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
         // Save anything still waiting before switching days, so no typed value is lost.
         for (const metric of Object.keys(fields) as ManualMetric[]) flush(metric);
         setFields({});
+        setOpen({});
         setDate(next);
     }
 
@@ -230,108 +232,133 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
         : state.status === "invalid" ? t("Check this value.", "মানটি আবার দেখুন।") : state.status === "conflict" ? t("This was changed somewhere else.", "এটি অন্য কোথাও বদলানো হয়েছে।")
         : state.status === "closed" ? t("This day has closed. Your text is kept; choose “Correct this day” to save it as a correction.", "এই দিনটি বন্ধ হয়ে গেছে। আপনার লেখা রাখা আছে; সংশোধন হিসেবে রাখতে “এই দিন সংশোধন করুন” বেছে নিন।") : "";
 
+    const yesterday = shiftDate(date, -1);
+    const yesterdayRows = visibleRows(buildDailyView({
+        date: yesterday, manual: manual ?? [], weights, imported: importedFor(yesterday, wellbeing),
+        connection: connection.state, grantedScopes: connection.scopes, lastSyncAt: connection.lastSyncAt, now,
+    }));
+    const amount = (key: DailyRow["key"], value: number, unitName: string) => minutesRow(key) ? `${number.format(value)} ${t("min", "মিনিট")}` : unit(value, unitName);
+    function change(row: DailyRow) {
+        const current = row.observations[0];
+        const before = yesterdayRows.find(item => item.key === row.key)?.observations.find(item => item.unit === current?.unit);
+        if (!current || !before) return null;
+        const diff = current.value - before.value;
+        if (diff === 0) return t("Same as yesterday", "গতকালের মতোই");
+        const size = amount(row.key, Math.abs(diff), current.unit);
+        return diff > 0 ? t(`${size} more than yesterday`, `গতকালের চেয়ে ${size} বেশি`) : t(`${size} less than yesterday`, `গতকালের চেয়ে ${size} কম`);
+    }
+    const filled = rows.filter(row => row.observations.length).length;
+
     return (
         <section aria-labelledby={id} className={`${ui.card} grid min-w-0 gap-4`}>
-            <header className="flex flex-wrap items-end justify-between gap-3">
-                <div className="grid gap-1">
-                    <h2 id={id} className="flex items-center gap-2 text-xl font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />{t("Daily tracker", "দৈনিক হিসাব")}</h2>
-                    <p className="text-sm text-pro-muted">{t("Your own tracking for the day. Fill in only what you want; each field saves by itself. This is not a clinical check-up.",
-                        "দিনের নিজের হিসাব। যা চান শুধু তা-ই লিখুন; প্রতিটি ঘর আলাদাভাবে সংরক্ষিত হয়। এটি চিকিৎসকের চেকআপ নয়।")}</p>
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <div className="grid min-w-0 gap-0.5">
+                    <h2 id={id} className="flex items-center gap-2 text-xl font-semibold"><CalendarDays className="size-5 text-pro-primary" aria-hidden="true" />{t("Today at a glance", "আজকের এক নজর")}</h2>
+                    <p className="text-sm text-pro-muted">{stageText}</p>
                 </div>
-                <label className="flex items-center gap-2 text-sm font-semibold">{t("Day", "দিন")}
-                    <select className={`${ui.input} min-h-11 w-auto`} value={date} onChange={event => changeDate(event.target.value)}>
-                        {Array.from({ length: 7 }, (_, index) => shiftDate(today, -index)).map(day => <option key={day} value={day}>
-                            {day === today ? t("Today", "আজ") : dayName.format(new Date(day))}
-                        </option>)}
-                    </select>
-                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                    <span role="status" className={status.status === "no_measurements" ? ui.limitedTag : ui.tag}>{t(...statusText[status.status])} · {number.format(filled)}/{number.format(rows.length)}</span>
+                    <label className="flex items-center gap-2 text-sm font-semibold"><span className="sr-only">{t("Day", "দিন")}</span>
+                        <select className={`${ui.input} min-h-11 w-auto`} value={date} onChange={event => changeDate(event.target.value)}>
+                            {Array.from({ length: 7 }, (_, index) => shiftDate(today, -index)).map(day => <option key={day} value={day}>
+                                {day === today ? t("Today", "আজ") : dayName.format(new Date(day))}
+                            </option>)}
+                        </select>
+                    </label>
+                </div>
             </header>
 
             {connection.state === "reconnect" && <p className="flex flex-wrap items-center gap-2"><span className={ui.limitedTag}>{t("Reconnect required: Google Health values below may be out of date.", "আবার সংযোগ প্রয়োজন: নিচের Google Health মান পুরোনো হতে পারে।")}</span>
                 <a href="#google-health" className={`${ui.link} text-sm`}>{t("Reconnect Google Health", "Google Health আবার সংযুক্ত করুন")}</a></p>}
-            {connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}
-                <a href="#google-health" className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</a>{" "}
-                {t("to fill sleep, steps and some measurements from your devices. You can always write them yourself instead.", "যাতে ডিভাইস থেকে ঘুম, পদক্ষেপ ও কিছু মাপ নিজে থেকে আসে। চাইলে সবসময় নিজেও লিখতে পারেন।")}</p>}
             {loadFailed && <p role="alert" className="rounded-field border border-pro-danger bg-pro-danger-soft p-3">{t("Your entries could not be loaded. Saving is paused until they load.", "আপনার লেখা আনা যায়নি। আনা না হওয়া পর্যন্ত সংরক্ষণ বন্ধ।")}
                 <button type="button" className={`${ui.link} ml-2`} onClick={() => void loadManual().catch(() => setLoadFailed(true))}>{t("Try again", "আবার চেষ্টা করুন")}</button></p>}
+            {status.closed && <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-pro-muted">{t("Closed for the day. Missing fields stay “Not recorded”.", "দিনটি বন্ধ। যা লেখা হয়নি তা “লেখা নেই” থাকে।")}</span>
+                {locked ? <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => setCorrecting(state => ({ ...state, [date]: true }))}>{t("Correct this day", "এই দিন সংশোধন করুন")}</button>
+                    : <span className="font-semibold">{t("Correcting this day", "এই দিন সংশোধন করা হচ্ছে")}</span>}
+            </div>}
 
-            <p className="text-sm font-semibold">{stageText}</p>
-            <div className="flex flex-wrap items-center gap-2" role="status">
-                <span className={status.status === "in_progress" ? ui.tag : status.status === "no_measurements" ? ui.limitedTag : ui.tag}>{t(...statusText[status.status])}</span>
-                {status.closed && <span className="text-sm text-pro-muted">{t("Closed for the day. Missing fields stay “Not recorded”. This is not a clinical check-up.", "দিনটি বন্ধ। যা লেখা হয়নি তা “লেখা নেই” থাকে। এটি চিকিৎসকের চেকআপ নয়।")}</span>}
-                {status.closed && !locked && <span className="text-sm font-semibold">{t("Correcting this day", "এই দিন সংশোধন করা হচ্ছে")}</span>}
-                {locked && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => setCorrecting(state => ({ ...state, [date]: true }))}>{t("Correct this day", "এই দিন সংশোধন করুন")}</button>}
-            </div>
-            <ul className="grid gap-3">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5">
                 {rows.map(row => {
                     const field = row.manualMetric ? fields[row.manualMetric] : undefined;
                     const own = row.manualMetric ? stored(row.manualMetric) : undefined;
                     const inputId = `${id}-${row.key}`;
-                    return <li key={row.key} className="grid gap-2 rounded-field border border-pro-border p-3 sm:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)] sm:items-start">
-                        <p className="font-semibold">{t(...label[row.key])}</p>
-                        <div className="grid min-w-0 gap-2">
-                            {row.observations.length ? <ul className="grid gap-1">
-                                {row.observations.map((observation, index) => <li key={index} className="flex flex-wrap items-center gap-2">
-                                    <span className="text-lg font-semibold">{minutesRow(row.key) ? `${number.format(observation.value)} ${t("min", "মিনিট")}` : unit(observation.value, observation.unit)}</span>
-                                    {observation.label && <span className="text-sm text-pro-muted">({observation.label})</span>}
-                                    <span className={observation.source === "google" ? ui.tag : ui.tag}>{observation.source === "google" ? "Google Health" : t("Manual entry", "আপনি লিখেছেন")}</span>
-                                    {observation.source === "google" && observation.stale && <span className={ui.limitedTag}>{t("May be out of date", "পুরোনো হতে পারে")}</span>}
-                                    <span className="text-sm text-pro-muted">{t("Last updated", "সর্বশেষ হালনাগাদ")} {time.format(new Date(observation.source === "google"
-                                        ? observation.measuredAt ?? connection.lastSyncAt ?? now : observation.updatedAt))}</span>
-                                </li>)}
-                            </ul> : <p className="text-pro-muted">{t("Not recorded", "লেখা নেই")}</p>}
+                    const main = row.observations[0];
+                    const others = row.observations.slice(1);
+                    const delta = change(row);
+                    const editing = Boolean(row.manualMetric && manual && !locked && (open[row.key] || (field && field.status !== "idle")));
+                    return <li key={row.key} className={`grid min-w-0 content-start gap-1.5 rounded-card border p-3 transition-colors duration-150 motion-reduce:transition-none ${main ? "border-pro-border bg-pro-surface" : "border-dashed border-pro-border bg-pro-elevated"}`}>
+                        <p className="flex items-center justify-between gap-2 text-sm font-semibold text-pro-muted"><span className="min-w-0 [overflow-wrap:anywhere]">{t(...label[row.key])}</span>
+                            {main && <span className="shrink-0 text-xs font-normal">{main.source === "google" ? "Google Health" : t("You", "আপনি")}</span>}</p>
+                        {main ? <p className="text-2xl font-semibold leading-tight [overflow-wrap:anywhere]">{amount(row.key, main.value, main.unit)}
+                            {main.label && <span className="ml-1 text-sm font-normal text-pro-muted">({main.label})</span>}</p>
+                            : <p className="text-pro-muted">{t("Not recorded", "লেখা নেই")}</p>}
+                        {delta && <p className="text-sm">{delta}</p>}
+                        {main?.source === "google" && main.stale && <span className={`${ui.limitedTag} w-fit`}>{t("May be out of date", "পুরোনো হতে পারে")}</span>}
+                        {others.map((observation, index) => <p key={index} className="text-sm text-pro-muted">
+                            {observation.source === "google" ? "Google Health" : t("You", "আপনি")}: {amount(row.key, observation.value, observation.unit)}</p>)}
+                        {main && <p className="text-xs text-pro-muted">{t("Updated", "হালনাগাদ")} {time.format(new Date(main.source === "google" ? main.measuredAt ?? connection.lastSyncAt ?? now : main.updatedAt))}</p>}
 
-                            {row.manualMetric && manual && <div className="grid gap-1">
-                                <label htmlFor={inputId} className="text-sm font-semibold">{own ? t("Your value", "আপনার মান") : t("Add your own", "নিজে লিখুন")}
-                                    <span className={`${ui.hint} ml-2`}>{t(...hint[row.manualMetric]!)}</span></label>
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <input id={inputId} inputMode="decimal" autoComplete="off" className={`${ui.input} w-40`}
-                                        value={field?.text ?? (own ? display(row.manualMetric, own.value) : "")}
-                                        aria-invalid={field?.status === "invalid"} aria-describedby={`${inputId}-state`}
-                                        readOnly={locked}
-                                        onChange={event => edit(row.manualMetric!, event.target.value)}
-                                        onBlur={() => flush(row.manualMetric!)} />
-                                    {field?.status === "conflict" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>
-                                        {t("Keep mine", "আমারটি রাখুন")}</button>}
-                                    {(field?.status === "failed") && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>
-                                        {t("Try again", "আবার চেষ্টা করুন")}</button>}
-                                </div>
-                                <p id={`${inputId}-state`} role="status" className={`text-sm ${field?.status === "failed" || field?.status === "invalid" || field?.status === "conflict" ? "text-pro-danger" : "text-pro-muted"}`}>
-                                    {stateText(field)}{field?.status === "conflict" && field.stored !== undefined && <> {field.stored === null ? t("It was cleared.", "এটি মুছে ফেলা হয়েছে।")
-                                        : t(`Saved value: ${display(row.manualMetric, field.stored)}.`, `সংরক্ষিত মান: ${display(row.manualMetric, field.stored)}।`)}</>}
-                                </p>
-                            </div>}
-                            {row.manualWeight && <button type="button" onClick={onAddWeight} className={`${ui.link} w-fit text-sm`}><Plus className="size-4" aria-hidden="true" />{t("Add weight", "ওজন যোগ করুন")}</button>}
-                        </div>
+                        {row.manualMetric && manual && !locked && !editing && <button type="button" aria-expanded={false} aria-controls={inputId}
+                            className={`${ui.link} mt-auto w-fit text-sm`} onClick={() => setOpen(state => ({ ...state, [row.key]: true }))}>
+                            {own ? <><Pencil className="size-4" aria-hidden="true" />{t("Change", "বদলান")}</> : <><Plus className="size-4" aria-hidden="true" />{t("Write it", "নিজে লিখুন")}</>}
+                            <span className="sr-only"> {t(...label[row.key])}</span></button>}
+                        {editing && row.manualMetric && <div className="grid gap-1">
+                            <label htmlFor={inputId} className="text-sm font-semibold">{t("Your value", "আপনার মান")}<span className={`${ui.hint} block font-normal`}>{t(...hint[row.manualMetric]!)}</span></label>
+                            <input id={inputId} inputMode="decimal" autoComplete="off" autoFocus={open[row.key] === true && !field} className={`${ui.input} w-full`}
+                                value={field?.text ?? (own ? display(row.manualMetric, own.value) : "")}
+                                aria-invalid={field?.status === "invalid"} aria-describedby={`${inputId}-state`}
+                                onChange={event => edit(row.manualMetric!, event.target.value)}
+                                onBlur={() => flush(row.manualMetric!)} />
+                            <div className="flex flex-wrap gap-2">
+                                {field?.status === "conflict" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>{t("Keep mine", "আমারটি রাখুন")}</button>}
+                                {field?.status === "failed" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>{t("Try again", "আবার চেষ্টা করুন")}</button>}
+                            </div>
+                            <p id={`${inputId}-state`} role="status" className={`text-sm ${field?.status === "failed" || field?.status === "invalid" || field?.status === "conflict" ? "text-pro-danger" : "text-pro-muted"}`}>
+                                {stateText(field)}{field?.status === "conflict" && field.stored !== undefined && <> {field.stored === null ? t("It was cleared.", "এটি মুছে ফেলা হয়েছে।")
+                                    : t(`Saved value: ${display(row.manualMetric, field.stored)}.`, `সংরক্ষিত মান: ${display(row.manualMetric, field.stored)}।`)}</>}
+                            </p>
+                        </div>}
+                        {row.manualWeight && <button type="button" onClick={onAddWeight} className={`${ui.link} mt-auto w-fit text-sm`}><Plus className="size-4" aria-hidden="true" />{t("Add weight", "ওজন যোগ করুন")}</button>}
                     </li>;
                 })}
             </ul>
-            {otherFields.length > 0 && <section aria-labelledby={`${id}-stage`} className="grid gap-2">
-                <h3 id={`${id}-stage`} className="font-semibold">{t("Other things you can record at this stage", "এই সময়ে আর যা লিখে রাখতে পারেন")}</h3>
-                <p className="text-sm text-pro-muted">{t("All optional. Record only what applies to you, or skip it for this day.", "সবই ঐচ্ছিক। যা আপনার ক্ষেত্রে প্রযোজ্য শুধু তা লিখুন, অথবা এই দিনের জন্য বাদ দিন।")}</p>
-                <ul className="grid gap-2">
-                    {otherFields.map(field => {
-                        const state = fieldState(field, stage, false, skippedToday.includes(field.id));
-                        return <li key={field.id} className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-pro-border p-3">
-                            <div className="grid gap-0.5">
-                                <span className="font-semibold">{t(...field.label)}</span>
-                                <span className="text-sm text-pro-muted">{t(...cadenceText[field.cadence])}{state === "skipped" && <> · {t("Skipped for this day", "এই দিনের জন্য বাদ")}</>}</span>
-                                {field.warningSignsLink && <a href="/app/safety" className={`${ui.link} w-fit text-sm`}>{t("Warning signs and urgent help (Shonket)", "বিপদচিহ্ন ও জরুরি সাহায্য (সংকেত)")}</a>}
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                {field.place.type === "wellbeing"
-                                    ? <a href="/app/shusthota" className={`${ui.secondary} ${ui.small}`}>{t("Open Shusthota", "সুস্থতা খুলুন")}<ChevronRight className="size-4" aria-hidden="true" /></a>
-                                    : <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => onOpen(field.place as Exclude<FieldPlace, { type: "daily" }>)}>{t(...placeText[field.place.type])}<ChevronRight className="size-4" aria-hidden="true" /></button>}
-                                {field.cadence !== "as_directed" && <button type="button" aria-pressed={state === "skipped"} className={`${ui.secondary} ${ui.small}`} onClick={() => toggleSkip(field.id)}>
-                                    {state === "skipped" ? t("Undo skip", "বাদ দেওয়া ফেরান") : t("Skip for this day", "এই দিনের জন্য বাদ দিন")}</button>}
-                            </div>
-                        </li>;
-                    })}
-                </ul>
-                <p className="text-sm text-pro-muted">{t("Skips are remembered on this device only. These suggestions are general information, not a diagnosis.", "বাদ দেওয়ার তথ্য শুধু এই ডিভাইসে থাকে। এই পরামর্শগুলো সাধারণ তথ্য, রোগনির্ণয় নয়।")}</p>
-            </section>}
-            <p className="text-sm text-pro-muted">{t("A value from Google Health never replaces one you wrote; both are kept. A blank field means not recorded, not normal.",
-                "Google Health-এর মান কখনো আপনার লেখা মান বদলায় না; দুটোই থাকে। ফাঁকা ঘর মানে লেখা হয়নি, স্বাভাবিক নয়।")}</p>
+
+            {connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}
+                <a href="#google-health" className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</a>{" "}
+                {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}
+
+            {otherFields.length > 0 && <details className="group rounded-field border border-pro-border">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
+                    <span>{t("More you can record at this stage", "এই সময়ে আর যা লিখতে পারেন")} ({number.format(otherFields.length)})</span>
+                    <ChevronRight className="size-5 shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <div className="grid gap-2 border-t border-pro-border p-3">
+                    <p className="text-sm text-pro-muted">{t("All optional. Record only what applies to you, or skip it for this day.", "সবই ঐচ্ছিক। যা আপনার ক্ষেত্রে প্রযোজ্য শুধু তা লিখুন, অথবা এই দিনের জন্য বাদ দিন।")}</p>
+                    <ul className="grid gap-2">
+                        {otherFields.map(field => {
+                            const state = fieldState(field, stage, false, skippedToday.includes(field.id));
+                            return <li key={field.id} className="flex flex-wrap items-center justify-between gap-2 rounded-field bg-pro-surface p-3">
+                                <div className="grid gap-0.5">
+                                    <span className="font-semibold">{t(...field.label)}</span>
+                                    <span className="text-sm text-pro-muted">{t(...cadenceText[field.cadence])}{state === "skipped" && <> · {t("Skipped for this day", "এই দিনের জন্য বাদ")}</>}</span>
+                                    {field.warningSignsLink && <a href="/app/safety" className={`${ui.link} w-fit text-sm`}>{t("Warning signs and urgent help (Shonket)", "বিপদচিহ্ন ও জরুরি সাহায্য (সংকেত)")}</a>}
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    {field.place.type === "wellbeing"
+                                        ? <a href="/app/shusthota" className={`${ui.secondary} ${ui.small}`}>{t("Open Shusthota", "সুস্থতা খুলুন")}<ChevronRight className="size-4" aria-hidden="true" /></a>
+                                        : <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => onOpen(field.place as Exclude<FieldPlace, { type: "daily" }>)}>{t(...placeText[field.place.type])}<ChevronRight className="size-4" aria-hidden="true" /></button>}
+                                    {field.cadence !== "as_directed" && <button type="button" aria-pressed={state === "skipped"} className={`${ui.secondary} ${ui.small}`} onClick={() => toggleSkip(field.id)}>
+                                        {state === "skipped" ? t("Undo skip", "বাদ দেওয়া ফেরান") : t("Skip for this day", "এই দিনের জন্য বাদ দিন")}</button>}
+                                </div>
+                            </li>;
+                        })}
+                    </ul>
+                    <p className="text-sm text-pro-muted">{t("Skips are remembered on this device only. These suggestions are general information, not a diagnosis.", "বাদ দেওয়ার তথ্য শুধু এই ডিভাইসে থাকে। এই পরামর্শগুলো সাধারণ তথ্য, রোগনির্ণয় নয়।")}</p>
+                </div>
+            </details>}
+            <p className="text-xs text-pro-muted">{t("Your own tracking, not a clinical check-up. A Google Health value never replaces one you wrote; both are kept. Blank means not recorded, not normal.",
+                "এটি নিজের হিসাব, চিকিৎসকের চেকআপ নয়। Google Health-এর মান আপনার লেখা মান বদলায় না; দুটোই থাকে। ফাঁকা মানে লেখা হয়নি, স্বাভাবিক নয়।")}</p>
         </section>
     );
 }
