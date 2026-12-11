@@ -39,8 +39,10 @@ export function PostpartumHero({ babyLabel, birthDate, weeksSinceBirth, now, onO
     {forty && <ol className="grid gap-1.5 sm:grid-cols-4" aria-label={t("Postnatal contacts (WHO model)", "প্রসবোত্তর যোগাযোগ (ডব্লিউএইচও মডেল)")}>
       {forty.contacts.map(contact => <li key={contact.id} aria-current={contact.state === "now" ? "step" : undefined}
         className={`rounded-field p-2.5 text-sm ${contact.state === "now" ? "bg-pro-accent font-semibold text-pro-on-accent" : "bg-pro-on-primary/10"}`}>
-        {contact.label}{contact.state === "past" ? " · ✓ সময় পেরিয়েছে" : contact.state === "now" ? " · এখন" : ""}</li>)}
+        {t(contact.labelEn, contact.label)}{contact.state === "past" ? t(" · time window passed", " · সময়সীমা পেরিয়েছে") : contact.state === "now" ? t(" · now", " · এখন") : ""}</li>)}
     </ol>}
+    {forty && <p className="text-sm text-pro-on-primary-muted">{t("These are the WHO's suggested times for postnatal contacts. PROHOR does not know whether a visit happened; record your visits yourself.",
+      "এগুলো প্রসবোত্তর যোগাযোগের জন্য ডব্লিউএইচও-র প্রস্তাবিত সময়। ভিজিট হয়েছে কি না প্রহর জানে না; নিজের ভিজিট নিজেই লিখে রাখুন।")}</p>}
     <button type="button" onClick={onOpenCare} className={light}>{t("See my care plan", "যত্নের পরিকল্পনা দেখুন")}</button>
   </section>;
 }

@@ -30,10 +30,10 @@ export function weeklyLetter({ week, nextVisit, savedQuestion, asOf, hideSize }:
 
 // WHO (2022) postnatal care: at least four contacts in the first six weeks.
 export const postnatalContacts = [
-  { id: "first-24h", fromHour: 0, toHour: 24, label: "প্রথম ২৪ ঘণ্টা" },
-  { id: "day-3", fromHour: 48, toHour: 72, label: "৪৮–৭২ ঘণ্টা (তৃতীয় দিন)" },
-  { id: "day-7-14", fromHour: 6 * 24, toHour: 14 * 24, label: "৭–১৪ দিন" },
-  { id: "week-6", fromHour: 35 * 24, toHour: 42 * 24, label: "ষষ্ঠ সপ্তাহ" },
+  { id: "first-24h", fromHour: 0, toHour: 24, label: "প্রথম ২৪ ঘণ্টা", labelEn: "First 24 hours" },
+  { id: "day-3", fromHour: 48, toHour: 72, label: "৪৮–৭২ ঘণ্টা (তৃতীয় দিন)", labelEn: "48–72 hours (day 3)" },
+  { id: "day-7-14", fromHour: 6 * 24, toHour: 14 * 24, label: "৭–১৪ দিন", labelEn: "Days 7–14" },
+  { id: "week-6", fromHour: 35 * 24, toHour: 42 * 24, label: "ষষ্ঠ সপ্তাহ", labelEn: "Week 6" },
 ] as const;
 
 export function fortyDays(birthAt: string | null, now: Date) {
