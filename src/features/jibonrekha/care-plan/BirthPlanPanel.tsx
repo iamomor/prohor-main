@@ -6,6 +6,8 @@ import { ArrowUpRight, Check, ChevronRight, Printer } from "lucide-react";
 import { EMPTY_WATCH, readWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import { ui } from "../jibonrekha-ui";
 import { useL } from "../use-l";
+import { printOnly } from "./print-only";
+import "./care-plan-print.css";
 import { bagItems, cleanAmount, planItems, progress, readPlan, statuses, writePlan, type BirthPlan, type PlanItemId, type PlanStatus } from "./birth-plan";
 
 const itemCopy: Record<PlanItemId, { en: string; bn: string; hintEn: string; hintBn: string; link?: { href: string; en: string; bn: string } }> = {
@@ -131,7 +133,7 @@ export function BirthPlanPanel() {
         {planItems.filter(id => plan.items[id].text || plan.items[id].amount !== null || plan.items[id].status !== "not_prepared").map(id => <p key={id} className="[overflow-wrap:anywhere]">
           {t(itemCopy[id].en, itemCopy[id].bn)} ({t(...statusCopy[plan.items[id].status])}): {plan.items[id].amount !== null ? `৳${number.format(plan.items[id].amount!)} ` : ""}{plan.items[id].text || (plan.items[id].amount === null ? "—" : "")}</p>)}
         <p>{t("Bag", "ব্যাগ")}: {bagItems.filter(id => plan.bag[id]).map(id => t(...bagCopy[id])).join(", ") || "—"}</p>
-        <button type="button" className={`${ui.secondary} ${ui.small} mt-2 w-fit`} onClick={() => window.print()}><Printer className="size-4" aria-hidden="true" />{t("Print", "প্রিন্ট করুন")}</button>
+        <button type="button" className={`${ui.secondary} ${ui.small} mt-2 w-fit`} onClick={event => printOnly(event.currentTarget.closest<HTMLElement>(".birth-plan-print"))}><Printer className="size-4" aria-hidden="true" />{t("Print", "প্রিন্ট করুন")}</button>
       </section>}
     </section>
   );

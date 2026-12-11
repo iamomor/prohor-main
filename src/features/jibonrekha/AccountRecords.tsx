@@ -11,6 +11,7 @@ import { BabyStudio } from "./studio/BabyStudio";
 import { JourneyTimeline } from "./studio/JourneyTimeline";
 import { MemoriesPanel } from "./studio/MemoriesPanel";
 import { BirthPlanPanel } from "./care-plan/BirthPlanPanel";
+import { VisitPrepPanel } from "./care-plan/VisitPrepPanel";
 import { PostpartumHero, PreparationHero } from "./studio/StageHeroes";
 import { stageOn } from "./life-stage";
 import { careForWeek } from "./care-guide-data";
@@ -415,6 +416,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
   const latestBp = bpPoint ? { value: bpPoint.values.join("/"), at: bpPoint.at } : null;
   const stageNow = records ? stageOn(today(), { pregnancies: records.pregnancies, babies: records.babies }, selectedPregnancy?.id ?? null) : null;
   const latestBaby = records ? [...records.babies].filter((item) => item.birth_date).sort((a, b) => (b.birth_date ?? "").localeCompare(a.birth_date ?? ""))[0] ?? null : null;
+  const heroWeeksLabel = journey && stageNow?.stage === "pregnancy" ? L(`Pregnancy week ${journey.weeks} + ${journey.days} days`, `গর্ভকাল ${new Intl.NumberFormat("bn-BD").format(journey.weeks)} সপ্তাহ ${new Intl.NumberFormat("bn-BD").format(journey.days)} দিন`) : null;
   const heroCare = journey && journey.weeks >= 1 ? careForWeek(Math.min(journey.weeks, 41))[0] : undefined;
   const heroMessage = heroCare ? L(`Around this week people often discuss: ${heroCare.title}`, `এই সময়ে সাধারণত যা নিয়ে কথা হয়: ${heroCare.title}`) : L("Take each day gently. Write down any questions for your next visit.", "প্রতিটি দিন ধীরে নিন। পরের ভিজিটের প্রশ্নগুলো লিখে রাখুন।");
   const notesCount = (records?.conditions.length ?? 0) + (records?.symptomNotes.length ?? 0);
@@ -575,6 +577,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
               </div>}
               {area === "care" && <div className="grid gap-8 sm:gap-10">
                 {records.pregnancies.length > 0 && stageNow?.stage !== "after_birth" && <BirthPlanPanel />}
+                <VisitPrepPanel records={records} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} />
                 <div className="grid gap-3">
                   <h2 className="text-2xl font-semibold">{L("Visits and appointments", "ভিজিট ও সাক্ষাৎ")}</h2>
                   <section className={`${ui.card} flex flex-wrap items-center justify-between gap-3`} aria-labelledby="care-visit-title">

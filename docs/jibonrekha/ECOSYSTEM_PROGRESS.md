@@ -42,6 +42,33 @@ Rejected as duplicates:
 - **Storage:** `localStorage` key `prohor-birth-plan-v1`. The stored data is sanitized when read. Tests: `tests/unit/jibonrekha-birth-plan.test.mjs`.
 - **Limitation:** printing prints the whole page, not only the summary.
 
+## Visit preparation (done 2026-12-11)
+- **Where:** Care plan, `care-plan/VisitPrepPanel.tsx`; logic in `care-plan/visit-prep.ts`. No new API, table or upload path.
+- **Data:** it reads the owner-scoped records the page already loads (`/api/care-records`, session- and RLS-protected). Bujhi report values are the observations Bujhi already committed (`document_extracted`).
+- **Four steps, one open at a time:**
+  1. Visit date, with her recorded visits listed and her pregnancy stage optional.
+  2. Her measurements and report values, each with a tick box.
+  3. Symptoms and medicines. Medicines are included only after she ticks "I checked this list"; editing the list clears the tick.
+  4. Questions, added with Enter or the Add button and removable. A link opens Barta; no records are passed to it.
+- **Provenance:** kept separate as self-reported, from report not yet checked (highlighted), from report checked by her, clinician confirmed, and clinician entered.
+- **Summary:** values, units and dates are copied verbatim, never recalculated. Google Health and other device rows are never listed or printed, and baby rows are left out.
+- **Print:** prints only the summary (`print-only.ts` with `care-plan-print.css`). The birth plan print now uses the same helper.
+- **Tests:** `tests/unit/jibonrekha-visit-prep.test.mjs` has 5 tests covering provenance mapping, empty and partial choices, deselection, a missing id, device and baby exclusion, verbatim values, the medicines confirmation gate and blank questions. All Jibonrekha unit tests: 64 pass, 0 fail.
+- **Browser (isolated harness, synthetic records, 390 px Bangla):**
+  - Four records were listed with the correct source labels and the Google steps row was absent.
+  - Ticking all and then unticking one left that one out of the summary.
+  - The unverified glucose value was labelled as not checked.
+  - Medicines were hidden until confirmed.
+  - A question typed and added with Enter appeared in the summary.
+  - No horizontal overflow.
+  - A defect was fixed: step counts showed Latin digits in Bangla.
+- **Not verified:**
+  - The print dialog output.
+  - The panel inside the signed-in page.
+  - Owner isolation in a live session. It relies on the existing `/api/care-records` checks; `npm run test:rls:guards` passed 5/0 earlier today.
+  - There is no medication record in the schema, so medicines are her own confirmed text.
+  - There is no report-document list API, so reports appear as their committed values, not as whole documents.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 2. Bondhon support tasks. Needs a table (migration) plus server checks; requires authorization for `prahor-mvp`.
