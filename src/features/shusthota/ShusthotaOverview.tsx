@@ -2,7 +2,8 @@
 
 import { FiveMinutes, TalkToSomeone } from "./FiveMinutes";
 import { useLanguage } from "@/i18n/use-language";
-import { ArrowUpRight, BookHeart, CircleAlert, Leaf, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookHeart, ChevronDown, CircleAlert, Leaf, Sparkles } from "lucide-react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useId, useState, useSyncExternalStore } from "react";
 import { ActivityPlans } from "./ActivityPlans";
@@ -21,7 +22,7 @@ import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOvervie
 import { WellnessTrendSummary } from "./WellnessTrendSummary";
 
 const copy = {
-    eyebrow: { en: "MODULE 06 · SHUSTHOTA", bn: "মডিউল ০৬ · সুস্থতা" },
+    eyebrow: { en: "Shusthota · optional, at your pace", bn: "Shusthota · ঐচ্ছিক, নিজের গতিতে" },
     title: { en: "A little care for yourself", bn: "নিজের জন্য একটু যত্ন" },
     intro: {
         en: "A quiet place to notice how today feels. Take what is useful, leave the rest. There is no pressure to check in.",
@@ -106,7 +107,7 @@ export function ShusthotaOverview() {
                 </div>
                 <div
                     aria-hidden="true"
-                    className={`${styles.botanical} pointer-events-none absolute -end-8 -top-8 grid size-48 place-items-center rounded-full border border-pro-border text-pro-primary sm:size-56 lg:static lg:ms-auto`}
+                    className={`${styles.botanical} pointer-events-none absolute -end-8 -top-8 max-sm:hidden grid size-48 place-items-center rounded-full border border-pro-border text-pro-primary sm:size-56 lg:static lg:ms-auto`}
                 >
                     <span className="absolute inset-4 rounded-full border border-pro-border/70" />
                     <Leaf className={`${styles.botanicalLeaf} size-24 stroke-[1.1] sm:size-28`} />
@@ -128,7 +129,6 @@ export function ShusthotaOverview() {
                 </div>
             </aside>
 
-            <ModuleFeatureOverview module="shusthota" />
             <div className="grid gap-4 lg:grid-cols-2">
                 <FiveMinutes />
                 <TalkToSomeone />
@@ -148,48 +148,60 @@ export function ShusthotaOverview() {
                 <Wellbeing onSaved={() => setHistoryRevision(value => value + 1)} />
             </section>
 
-            <ShusthotaHistory refreshVersion={historyRevision} />
-
             <OutdoorConditions />
 
             <HydrationHabits onSaved={() => setHistoryRevision(value => value + 1)} />
 
             <FoodForYourStage />
 
-            <ActivityPreferences onSaved={() => setHistoryRevision(value => value + 1)} />
-
-            <section
-                aria-labelledby={`${id}-diary-title`}
-                className={`${styles.enter} grid gap-5 border-t border-pro-border pt-7 sm:pt-9`}
+            <p className="pro-eyebrow tracking-normal border-t border-pro-border pt-6">
+                {t({ en: "When you want more", bn: "যখন আরও চান" })}
+            </p>
+            <div className="grid gap-3">
+            <FoldedGroup
+                title={t({ en: "Your past entries", bn: "আগের লেখা" })}
+                hint={t({ en: "Check-ins, water and activity by day", bn: "দিন অনুযায়ী খোঁজখবর, পানি ও কাজকর্ম" })}
             >
-                <header className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,24rem)] sm:items-end sm:gap-8">
-                    <div className="flex items-start gap-3">
-                        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-pro-surface text-pro-primary">
-                            <BookHeart size={20} aria-hidden="true" />
-                        </span>
-                        <div className="grid gap-1">
-                            <p className="pro-eyebrow tracking-normal">
-                                {t({ en: "A quieter corner", bn: "নিজের জন্য নিরিবিলি এক কোণ" })}
-                            </p>
-                            <h2 id={`${id}-diary-title`} className="pro-display text-2xl sm:text-3xl">
-                                {t({ en: "Private diary", bn: "ব্যক্তিগত ডায়েরি" })}
-                            </h2>
-                        </div>
-                    </div>
-                    <p className="pro-muted leading-relaxed">{t(copy.diaryPrivacy)}</p>
-                </header>
+                <ShusthotaHistory refreshVersion={historyRevision} />
+            </FoldedGroup>
+
+            <FoldedGroup
+                title={t({ en: "Movement you enjoy", bn: "যে কাজকর্ম ভালো লাগে" })}
+                hint={t({ en: "Your activity choices and any clinician-approved plan", bn: "আপনার পছন্দ ও চিকিৎসক-অনুমোদিত পরিকল্পনা (থাকলে)" })}
+            >
+                <ActivityPreferences onSaved={() => setHistoryRevision(value => value + 1)} />
+                <ActivityPlans />
+            </FoldedGroup>
+
+            <FoldedGroup
+                title={t({ en: "Private diary", bn: "ব্যক্তিগত ডায়েরি" })}
+                hint={t({ en: "Only you can read it; never shared", bn: "শুধু আপনি পড়তে পারেন; কখনও শেয়ার হয় না" })}
+            >
+            <section aria-label={t({ en: "Private diary", bn: "ব্যক্তিগত ডায়েরি" })} className="grid gap-5">
+                <p className="pro-muted flex items-start gap-3 leading-relaxed">
+                    <BookHeart size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-pro-primary" />
+                    {t(copy.diaryPrivacy)}
+                </p>
                 <PrivateDiary />
             </section>
+            </FoldedGroup>
 
-            <RelaxationResources />
+            <FoldedGroup
+                title={t({ en: "Calm and rest", bn: "প্রশান্তি ও বিশ্রাম" })}
+                hint={t({ en: "Reviewed breathing and relaxation guides", bn: "পর্যালোচিত শ্বাস ও প্রশান্তির নির্দেশিকা" })}
+            >
+                <RelaxationResources />
+            </FoldedGroup>
 
-            <ActivityPlans />
-
-            <ProviderWellnessSharing />
-
-            <WellnessTrendSummary />
-
-            <RemindersGuide />
+            <FoldedGroup
+                title={t({ en: "Sharing, summaries and reminders", bn: "শেয়ার, সারাংশ ও রিমাইন্ডার" })}
+                hint={t({ en: "Nothing is shared or summarised unless you choose", bn: "আপনি না বাছলে কিছু শেয়ার বা সারাংশ হয় না" })}
+            >
+                <ProviderWellnessSharing />
+                <WellnessTrendSummary />
+                <RemindersGuide />
+            </FoldedGroup>
+            </div>
 
             <aside
                 className={`${styles.enter} grid gap-3 border-t border-pro-border pt-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-8`}
@@ -206,6 +218,24 @@ export function ShusthotaOverview() {
                     <ArrowUpRight size={17} aria-hidden="true" />
                 </Link>
             </aside>
+
+            <ModuleFeatureOverview module="shusthota" />
         </div>
+    );
+}
+
+/** A closed-by-default group: content stays mounted (drafts survive), the summary is a real heading. */
+function FoldedGroup({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+    return (
+        <details className="group rounded-card border border-pro-border bg-pro-elevated">
+            <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-card px-4 py-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus sm:px-5 [&::-webkit-details-marker]:hidden">
+                <span className="grid min-w-0 flex-1 gap-0.5">
+                    <h2 className="text-lg font-semibold leading-snug">{title}</h2>
+                    <span className="pro-muted text-sm leading-relaxed">{hint}</span>
+                </span>
+                <ChevronDown size={20} aria-hidden="true" className="shrink-0 text-pro-primary transition-transform duration-[var(--pro-duration-fast)] group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="grid gap-8 border-t border-pro-border px-4 py-5 sm:px-5">{children}</div>
+        </details>
     );
 }

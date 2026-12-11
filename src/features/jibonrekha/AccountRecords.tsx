@@ -390,7 +390,9 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
     }
     return history;
   }
-  const selectedPregnancy = records ? selectAccountPregnancyFn(records.pregnancies, pregnancyId) : undefined;
+  // With nothing picked, open on the pregnancy that covers today, so the hero and the stage line agree.
+  const currentPregnancyId = records && !pregnancyId ? stageOn(today(), { pregnancies: records.pregnancies, babies: records.babies }).pregnancyId : null;
+  const selectedPregnancy = records ? selectAccountPregnancyFn(records.pregnancies, pregnancyId, currentPregnancyId) : undefined;
   const journey = selectedPregnancy ? accountJourney(selectedPregnancy, today()) : null;
 
   const guideKey = selectedPregnancy?.id ?? "none";
@@ -493,7 +495,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                     : <>
                 <PregnancyHero pregnancy={selectedPregnancy ?? null} preview={previewing && guideSelection ? { week: guideSelection.week, day: guideSelection.day } : null} onAddDates={() => openTask("pregnancy")} onExplore={() => changeArea("journey")} message={heroMessage}
                   selector={records.pregnancies.length > 1
-                      ? <label className="grid min-w-0 gap-1 text-sm font-semibold text-pro-on-primary-muted">কোন গর্ভকাল দেখছেন
+                      ? <label className="grid min-w-0 gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন
                         <select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className="min-h-11 w-full min-w-0 max-w-full rounded-field border-0 bg-pro-elevated px-3 text-base font-semibold text-pro-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-on-primary">{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
                       </label>
                       : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy?.label ?? "আমার গর্ভকাল"}</p>} />

@@ -467,6 +467,41 @@ The integration was already built. This package audited it against the brief, cl
 - Poth map marker overlap is left to Poth's owner.
 - `PregnancyHero` is Bangla-only, including its illustration description.
 
+## Package 8A: ecosystem design refinement (2026-12-12)
+
+Targeted fixes after a signed-in walk through all eight modules (a test account with synthetic data, in the in-app browser). No new features; no database, auth or voice code changed.
+
+### Before (390 px, default settings, signed in)
+| Module | Height | Finding |
+|---|---|---|
+| Jibonrekha | ~3,000 px per tab, 5 tabs | Today opened on a pregnancy with no dates ("dates can't be shown yet") while the wellbeing line below said "24 weeks" for another pregnancy. Picker label was faint on the green card. |
+| Shusthota | **21,591 px**, 26 sections, 165 controls | Everything open at once: history, activity, diary, calm, clinician plan, provider sharing, AI summary, reminders. Feature list before the content. "MODULE 06" jargon. At 360 px with extra-large text the decorative leaf crossed the title. |
+| Bondhon | 3,092 px | Opened on "Practical help" (an empty state) before her own sharing circle. |
+| Shonket | — | With extra-large text at 360 px, the decorative intro pushed "Call 999" under the bottom bar. |
+| Adapt (signed in) | 15,482 px (360 px, extra-large) | Feature list was still the first section after the title. |
+| Bujhi | 3,556 px | Clear; the three steps appear twice (chooser card and step tracker). |
+| Barta | 5,526 px (360 px, extra-large) | Topics before the composer; the Package 6 "Write my own question" jump covers it. |
+| Poth | 18,719 px (360 px, extra-large) | Long list by nature; no overflow. |
+
+### Changed
+- **Jibonrekha:** with nothing picked, Today opens on the pregnancy that covers today (the same rule as the stage line), then any with dates. Her own pick still wins. Picker label uses the card's full-contrast text.
+- **Shusthota:** daily pieces stay open (five minutes, talk to someone, check-in, outdoors, water, food). Everything else moved into five closed groups under "When you want more": Your past entries · Movement you enjoy (with any clinician-approved plan) · Private diary · Calm and rest · Sharing, summaries and reminders. Groups use native `<details>` with an `h2` summary, a visible focus outline and a reduced-motion chevron; content stays mounted, so drafts survive. Feature list moved to the end; eyebrow now "Shusthota · optional, at your pace"; hero art hidden below 640 px. **21,591 → 9,668 px.**
+- **Bondhon:** her sharing circle and requests first, practical help second, notifications after.
+- **Shonket:** title, then emergency actions; the explanation and "your decision" note follow them. Nothing was removed. At 360 px with extra-large text "Call 999" ends at 627 px (bottom bar starts at 714 px); the first Tab from the title is "Call 999".
+- **Consistency:** the module feature list sits at the end of the page in Barta, Shusthota, Shonket and Adapt.
+
+### Verified
+- 360 px with extra-large text + high contrast + reduced motion, signed in: no sideways scroll and no element past the edge on Jibonrekha, Bujhi, Bondhon, Shusthota, Poth, Shonket, Barta, Adapt.
+- Keyboard: Shusthota folds open with Space/Enter and show a 2.7 px outline; Shonket first Tab after the title is "Call 999" with a visible outline.
+- Desktop 1280 px: Shonket and Shusthota layouts checked.
+- Full regression 598/0; voice, adapt, barta, shonket, shusthota, RLS, PWA privacy and Jibonrekha suites pass; tsc, lint and production build pass; trial merge with `main` has 0 conflicts.
+
+### Not done / limits
+- `notification_opt_ins` is missing from the connected database, so Bondhon's notification settings show "could not be loaded" (an honest error). Fixing it needs a migration, which needs explicit approval.
+- Bujhi's repeated step outline and the Shusthota/Shonket floating voice orb overlapping text at 360 px were left to their owners.
+- No real device, screen reader or tablet hardware; tablet widths were not checked separately. Postpartum and pre-pregnancy views were not exercised (the test account is mid-pregnancy).
+- Screenshots were taken in the in-app browser during the session and are not stored in the repository.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.

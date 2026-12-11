@@ -1684,3 +1684,22 @@
 
 .detailArticle ul { margin: 0.5rem 0 0.75rem; padding-inline-start: 1.5rem; list-style: disc; display: grid; gap: 0.5rem; line-height: var(--pro-leading-body); }
 .detailArticle section { margin-block: 1.25rem; }
+
+/* Package 8A: the explanation sits under the emergency actions, so nothing decorative comes before "Call 999". */
+.heroAfter {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.heroAfter .lead {
+  margin: 0;
+}
+
+.heroNote {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--pro-text);
+  font-weight: 600;
+}
