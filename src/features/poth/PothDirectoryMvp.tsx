@@ -1,16 +1,15 @@
 ﻿"use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { AlertTriangle, ClipboardCheck, Heart, MessageCircle, Phone, Search } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AlertTriangle, Check, ClipboardCheck, Heart, Phone, Search } from "lucide-react";
 import { AccessPreferencesControl } from "@/components/accessibility/AccessPreferencesControl";
-import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { useLanguage } from "@/i18n/use-language";
 import { directoryPlaceSchema } from "@/lib/contracts/poth-discovery";
 import { readWatch, saveWatch } from "@/features/shonket/first-24h";
-import { VOICE_START_EVENT } from "@/features/voice/voice-handoff";
 import { PothFind, readNeeds, type UpdatePothUrl } from "./PothFind";
 import { CallScript, ComparePlaces, phoneHref, PlaceDetail, placeName, PlaceRow, RoleActions, usePothEvidence } from "./PothPlace";
 import { PothPlan } from "./PothPlan";
@@ -24,6 +23,11 @@ const tabs = [
   ["choose", "Choose", "বেছে নিন", Heart],
   ["plan", "Prepare", "প্রস্তুতি", ClipboardCheck],
 ] as const;
+const tabHints = {
+  find: ["Search nearby care and save places with ♡", "কাছের সেবা খুঁজুন, পছন্দের জায়গা ♡ দিয়ে রাখুন"],
+  choose: ["Compare saved places and pick one for each need", "রাখা জায়গা মিলিয়ে দেখুন, কোনটা কিসের জন্য ঠিক করুন"],
+  plan: ["Get questions, papers and travel ready", "যাওয়ার আগে প্রশ্ন, কাগজ ও যাতায়াত গুছিয়ে নিন"],
+} as const;
 type Tab = (typeof tabs)[number][0];
 
 function urlFor(path: string, params: URLSearchParams, changes: Record<string, string>, hash = "") {
@@ -35,11 +39,11 @@ function urlFor(path: string, params: URLSearchParams, changes: Record<string, s
   return path + (next.size ? "?" + next : "") + hash;
 }
 
-export function PothDirectoryMvp({ embedded = false }: { embedded?: boolean }) {
-  return <Suspense fallback={<p role="status">পথ লোড হচ্ছে… · Loading Poth…</p>}><PothModule embedded={embedded} /></Suspense>;
+export function PothDirectoryMvp({ embedded = false, mapKey = "" }: { embedded?: boolean; mapKey?: string }) {
+  return <Suspense fallback={<p role="status">পথ লোড হচ্ছে… · Loading Poth…</p>}><PothModule embedded={embedded} mapKey={mapKey} /></Suspense>;
 }
 
-function PothModule({ embedded }: { embedded: boolean }) {
+function PothModule({ embedded, mapKey }: { embedded: boolean; mapKey: string }) {
   const path = usePathname();
   const params = useSearchParams();
   const { language, setLanguage } = useLanguage();
@@ -57,7 +61,7 @@ function PothModule({ embedded }: { embedded: boolean }) {
   const [placeCache, setPlaceCache] = useState<ResultPlace | null>(null);
   const [request, setRequest] = useState<{ id: string; place: ResultPlace | null }>({ id: "", place: null });
   const [voiceNeeds, setVoiceNeeds] = useState<PothNeed[]>([]);
-  const [overlay, setOverlay] = useState<"emergency" | "communication" | null>(null);
+  const [overlay, setOverlay] = useState<"emergency" | null>(null);
   const [sos, setSos] = useState<ReturnType<typeof readPothEmergency> | null>(null);
   const [sosStatus, setSosStatus] = useState("");
   const [opener, setOpener] = useState<HTMLElement | null>(null);
@@ -68,10 +72,10 @@ function PothModule({ embedded }: { embedded: boolean }) {
   const legacyPlan = hash.startsWith("#poth-visit-") || hash.startsWith("#poth-plan-");
   const tab = tabs.find(([id]) => id === params.get("tab"))?.[0] ?? (legacyPlan ? "plan" : "find");
   const legacyEmergency = hash === "#poth-sos" && tab !== "plan" || hash === "#emergency";
-  const emergencyOpen = overlay === "emergency" || (legacyEmergency && overlay !== "communication");
+  const emergencyOpen = overlay === "emergency" || legacyEmergency;
   const place = placeCache?.id === currentId ? placeCache
     : plan.places.find(item => item.id === currentId) ?? (request.id === currentId ? request.place : null);
-  const detailOpen = Boolean(currentId) && !emergencyOpen && overlay !== "communication";
+  const detailOpen = Boolean(currentId) && !emergencyOpen;
   const chosen = plan.places.filter(item => choice.includes(item.id));
   const evidence = usePothEvidence([...plan.places.map(item => item.id), ...(place ? [place.id] : [])]);
   const birth = plan.places.find(item => item.id === plan.roles.birth);
@@ -259,6 +263,21 @@ function PothModule({ embedded }: { embedded: boolean }) {
   const birthPhone = phoneHref(birth?.phone ?? null);
   const tabHref = (id: Tab) => urlFor(path, params, { tab: id === "find" ? "" : id, place: "" });
 
+  const openPlan = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    tabAnchor.current = "plan";
+    update({ tab: "plan", place: "" });
+  };
+  const planDock = <div className={styles.planDockInner} role="region" aria-label={t("Your visit preparation", "আপনার সাক্ষাতের প্রস্তুতি")}>
+    <span className={styles.planDockDot} aria-hidden="true" />
+    <p className={styles.planDockText}>
+      <strong>{t("My preparation", "আমার প্রস্তুতি")}</strong>
+      <span>{birth ? placeName(birth, language) : t("No place chosen yet", "কোনো জায়গা বাছা হয়নি")} · {count.toLocaleString(language)}/{(8).toLocaleString(language)}</span>
+    </p>
+    <Link className={styles.planDockButton} href={tabHref("plan")} scroll={false} onClick={openPlan}>{t("Open", "খুলুন")} <span aria-hidden="true">→</span></Link>
+  </div>;
+
   return <div lang={language} className={`${styles.root} ${embedded ? "" : styles.public}`}>
     <div className={`${styles.container} ${styles.stack}`}>
       <div className={styles.moduleHeader}>
@@ -274,38 +293,53 @@ function PothModule({ embedded }: { embedded: boolean }) {
           </div>
         </div>}
         <div className={styles.resultBar}>
-          <nav className={styles.moduleTabs} aria-label={t("Poth sections", "পথের অংশ")}>
-            {tabs.map(([id, en, bn, Icon]) => <Link key={id} aria-current={tab === id ? "page" : undefined} href={tabHref(id)} scroll={false} onClick={event => {
+          <nav className={styles.stepNav} aria-label={t("Poth sections", "পথের অংশ")}>
+            {tabs.map(([id, en, bn, Icon], index) => <Link key={id} className={styles.step} aria-current={tab === id ? "page" : undefined} href={tabHref(id)} scroll={false} onClick={event => {
               if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
               event.preventDefault();
               tabAnchor.current = id;
               update({ tab: id === "find" ? "" : id, place: "" });
-            }}><Icon size={17} aria-hidden="true" />{t(en, bn)}
-              {id === "choose" && ` (${plan.places.length.toLocaleString(language)})`}
-              {id === "plan" && ` (${count.toLocaleString(language)}/${(8).toLocaleString(language)})`}
+            }} aria-describedby={`poth-step-hint-${id}`}><span className={styles.stepNo} aria-hidden="true">{(index + 1).toLocaleString(language)}</span>
+              <span className={styles.stepBody}>
+                <span className={styles.stepTitle}>
+                  <Icon size={16} aria-hidden="true" className={styles.stepIcon} /><span className={styles.stepLabel}>{t(en, bn)}</span>
+                  {id !== "find" && <>
+                    <span className="sr-only"> ({id === "choose" ? plan.places.length.toLocaleString(language) : `${count.toLocaleString(language)}/${(8).toLocaleString(language)}`})</span>
+                    <span className={styles.stepCount} aria-hidden="true">{id === "choose" ? plan.places.length.toLocaleString(language) : `${count.toLocaleString(language)}/${(8).toLocaleString(language)}`}</span>
+                  </>}
+                </span>
+                <span className={styles.stepHint} id={`poth-step-hint-${id}`}>{t(tabHints[id][0], tabHints[id][1])}</span>
+              </span>
             </Link>)}
           </nav>
-          <button type="button" className={styles.textButton} aria-haspopup="dialog" onClick={() => setOverlay("communication")}><MessageCircle size={17} aria-hidden="true" />{t("Communication support", "যোগাযোগ সহায়তা")}</button>
         </div>
       </div>
       {!online && <p role="status" className={styles.notice}>{t("Offline. Saved places and your plan are available on this device.", "অফলাইন। রাখা জায়গা ও পরিকল্পনা এই ডিভাইসে দেখা যাবে।")}</p>}
-      <p className={status ? styles.statusLine : styles.srStatus} role="status">{status && t(status.en, status.bn)}</p>
-      <PothFind params={params} update={update} t={t} language={language} visible={tab === "find"} saved={plan.places} onSave={savePlace} onOpen={openPlace} onVoiceNeeds={voice} />
+      <p className={status ? styles.statusNote : styles.srStatus} role="status">{status && <><Check size={15} aria-hidden="true" />{t(status.en, status.bn)}</>}</p>
+      <PothFind params={params} update={update} t={t} language={language} visible={tab === "find"} saved={plan.places} onSave={savePlace} onOpen={openPlace} onVoiceNeeds={voice} mapKey={mapKey} />
       {tab === "find" && <p className={styles.meta}><a className={styles.attribution} href="tel:999">{t("Call 999 in an emergency", "এখনই বিপদ হলে ৯৯৯-এ কল করুন")}</a> · {t("Confirm service details directly with the facility.", "সেবার তথ্য সরাসরি প্রতিষ্ঠানে নিশ্চিত করুন।")}</p>}
 
       <div hidden={tab !== "choose"} className={styles.stack}>
-        <header className={`${styles.panel} ${styles.hero} ${styles.stack}`}>
+        <header className={styles.chooseHead}>
           <h1 id="poth-choose-heading" tabIndex={-1}>{t("Choose a place", "জায়গা বেছে নিন")}</h1>
-          <p>{t("Compare up to three saved places and choose where you want to go.", "রাখা তিনটি পর্যন্ত জায়গা তুলনা করুন, তারপর কোথায় যাবেন বেছে নিন।")}</p>
+          <p>{t("These are the places you saved with ♡. For each one, decide what you would use it for. You can also tick up to three to compare them side by side.",
+            "♡ দিয়ে রাখা জায়গাগুলো এখানে। প্রতিটি জায়গা আপনার কোন কাজে লাগবে তা ঠিক করুন। চাইলে তিনটি পর্যন্ত টিক দিয়ে পাশাপাশি মিলিয়ে দেখুন।")}</p>
         </header>
-        {plan.places.length === 0 && <div className={`${styles.panel} ${styles.stack}`}><p>{t("No saved places yet. Save a place from Find to see it here.", "এখনো কোনো জায়গা রাখেননি। খোঁজার সময় জায়গা রাখলে এখানে দেখা যাবে।")}</p>
-          <Link href={tabHref("find")} className={styles.button}>{t("Find care", "খুঁজতে যান")}</Link></div>}
-        <ul className={styles.shortlist}>
-          {plan.places.map(item => <li className={styles.stack} key={item.id}>
+        {plan.places.length === 0 && <div className={styles.chooseEmpty}>
+          <Heart size={28} aria-hidden="true" />
+          <p><strong>{t("Nothing saved yet", "এখনো কিছু রাখা হয়নি")}</strong><br />{t("In Find, tap ♡ on a place to keep it here.", "খুঁজুন-এ কোনো জায়গার ♡ চাপলে সেটা এখানে চলে আসবে।")}</p>
+          <Link href={tabHref("find")} className={`${styles.button} ${styles.primary}`}>{t("Find care", "খুঁজতে যান")}</Link>
+        </div>}
+        <ul className={styles.chooseList}>
+          {plan.places.map(item => <li className={styles.chooseItem} key={item.id}>
             <PlaceRow place={item} t={t} language={language} needs={[]} evidence={evidence[item.id]} saved onSave={() => savePlace(item)} onOpen={trigger => openPlace(item, trigger)} />
+            <p className={styles.chooseAsk}>{t("What is this place for?", "এই জায়গাটা কিসের জন্য?")}</p>
             <RoleActions place={item} plan={plan} t={t} onSetRole={role => chooseRole(role, plan.roles[role] === item.id ? null : item)} />
-            <label className={styles.check}><input type="checkbox" checked={choice.includes(item.id)} disabled={choice.length >= 3 && !choice.includes(item.id)}
-              onChange={event => { const checked = event.target.checked; setChoice(previous => checked ? [...previous, item.id] : previous.filter(id => id !== item.id)); }} />{t("Include in comparison", "তুলনায় রাখুন")}<span className="sr-only"> {placeName(item, language)}</span></label>
+            <label className={styles.checkChip} data-on={choice.includes(item.id)}>
+              <Checkbox checked={choice.includes(item.id)} disabled={choice.length >= 3 && !choice.includes(item.id)}
+                onCheckedChange={value => setChoice(previous => value === true ? [...previous, item.id] : previous.filter(id => id !== item.id))} />
+              {t("Include in comparison", "তুলনায় রাখুন")}<span className="sr-only"> {placeName(item, language)}</span>
+            </label>
           </li>)}
         </ul>
         {!!plan.places.length && <div className={styles.actions}>
@@ -322,6 +356,8 @@ function PothModule({ embedded }: { embedded: boolean }) {
 
       <PothPlan visible={tab === "plan"} plan={plan} t={t} language={language} embedded={embedded} saved={saved} count={count} onProgress={setCount}
         onChange={changePlan} onSave={() => save(plan)} onRole={chooseRole} onQuestion={addQuestion} chooseHref={tabHref("choose")} />
+
+      {tab !== "plan" && <div className={styles.planDock}>{planDock}</div>}
 
       <AppDialog open={detailOpen} onClose={() => update({ place: "" }, true)} labelledBy="poth-place-title" className={styles.sheet} returnFocusTo={opener} bare>
         <button type="button" className={`${styles.button} ${styles.sheetClose}`} onClick={() => update({ place: "" }, true)}>{t("Close details", "বিবরণ বন্ধ করুন")}</button>
@@ -354,15 +390,6 @@ function PothModule({ embedded }: { embedded: boolean }) {
         <button type="button" className={styles.button} onClick={closeEmergency}>{t("Close", "বন্ধ করুন")}</button>
       </AppDialog>
 
-      <AppDialog open={overlay === "communication"} onClose={() => setOverlay(null)} labelledBy="poth-communication-title" className={styles.sheet} bare>
-        <h2 id="poth-communication-title">{t("Communication support", "যোগাযোগ সহায়তা")}</h2>
-        {overlay === "communication" && <ModuleCommunication placement="poth" />}
-        <button type="button" className={styles.textButton} onClick={() => {
-          setOverlay(null);
-          window.dispatchEvent(new Event(VOICE_START_EVENT));
-        }}>{t("Talk to PROHOR", "প্রহরের সাথে কথা বলুন")}</button>
-        <button type="button" className={styles.button} onClick={() => setOverlay(null)}>{t("Close", "বন্ধ করুন")}</button>
-      </AppDialog>
     </div>
   </div>;
 }

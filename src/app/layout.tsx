@@ -5,6 +5,10 @@ import { homepagePreferenceBootstrap } from "@/components/marketing/preference-b
 import { PreferenceRuntime } from "@/features/adapt/components/PreferenceRuntime";
 import { ProhorVoice } from "@/features/voice/ProhorVoice";
 import { VoiceStartLink } from "@/features/voice/VoiceStartLink";
+import { Geist } from "next/font/google";
+import { cn } from "@/lib/utils";
+
+const geist = Geist({subsets:['latin'],variable:'--font-sans'});
 
 export const metadata: Metadata = {
   title: { default: "PROHOR | Your care, your way", template: "%s | PROHOR" },
@@ -34,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-theme="quiet-garden" suppressHydrationWarning>
+    <html lang="en" data-theme="quiet-garden" suppressHydrationWarning className={cn("font-sans", geist.variable)}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

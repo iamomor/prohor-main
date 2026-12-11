@@ -43,7 +43,7 @@ test("keyboard search, shortlist, role, preparation, emergency, and reload", asy
   await detailTrigger.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Synthetic Hospital 1" });
   await expect(dialog.getByRole("heading", { name: "Synthetic Hospital 1" })).toBeFocused();
-  await expect(dialog.getByRole("cell", { name: "? Unknown", exact: true })).toHaveCount(3);
+  await expect(dialog.getByText(/Unknown|জানা নেই/)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(detailTrigger).toBeFocused();
   await page.getByRole("button", { name: "Next visit", exact: true }).press("Enter");

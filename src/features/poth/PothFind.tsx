@@ -1,10 +1,9 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Accessibility, MapPin, Search, SlidersHorizontal } from "lucide-react";
+import { Accessibility, BadgeCheck, Bath, Clock3, Ear, Info, List, LocateFixed, Map as MapIcon, MapPin, Search, Siren, SlidersHorizontal } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
-import { VoiceDictationButton } from "@/features/adapt";
-import { useAdaptPreferences } from "@/features/adapt/hooks/useAdaptPreferences";
+import { Checkbox } from "@/components/ui/checkbox";
 import { discoveryResponseSchema } from "@/lib/contracts/poth-discovery";
 import { nearbyResponseSchema } from "@/lib/contracts/poth-current";
 import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
@@ -14,6 +13,9 @@ import { geoLabel } from "./geoLabels";
 import { ALLOWED_RADII, insideBangladesh, type CarePlace, type GeoPoint } from "./nearbyCore";
 import { needQuestions, parsePothIntent, type PothNeed } from "./poth-intent";
 import { TileMap, pothMapCities } from "./PothNearbyMap";
+import { centreFor } from "./districtCentres";
+import { PothMapLibre, type MapProvider } from "./PothMapLibre";
+import { PothMicButton } from "./PothMicButton";
 import { PothCareCoverage } from "./PothCareCoverage";
 import { accessNames, kindNames, PlaceRow, usePothEvidence, type PothCopy } from "./PothPlace";
 import { mergePlaces, type ResultPlace } from "./poth-plan";
@@ -55,15 +57,13 @@ function usePothSource<T>(url: string, parse: (data: unknown) => T, retry: numbe
   return { data: url && ready ? state.data : undefined, busy: Boolean(url && !ready), error: Boolean(url && ready && !state.data) };
 }
 
-export function PothFind({ params, update, t, language, visible, saved, onSave, onOpen, onVoiceNeeds }: {
-  params: URLSearchParams; update: UpdatePothUrl; t: PothCopy; language: "bn" | "en"; visible: boolean;
+export function PothFind({ params, update, t, language, visible, saved, onSave, onOpen, onVoiceNeeds, mapKey }: {
+  params: URLSearchParams; update: UpdatePothUrl; t: PothCopy; language: "bn" | "en"; visible: boolean; mapKey: string;
   saved: readonly ResultPlace[]; onSave: (place: ResultPlace) => void;
   onOpen: (place: ResultPlace, trigger: HTMLElement) => void;
   onVoiceNeeds: (needs: PothNeed[], reveal?: boolean) => void;
 }) {
-  const { prefs } = useAdaptPreferences();
   const [draft, setDraft] = useState<string | null>(null);
-  const [speech, setSpeech] = useState(false);
   const [privateFilters, setPrivateFilters] = useState<Record<string, string> | null>(null);
   const [position, setPosition] = useState<GeoPoint | null>(null);
   const [livePoint, setLivePoint] = useState("");
@@ -71,6 +71,8 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const [overlay, setOverlay] = useState<"area" | "filters" | "types" | null>(null);
   const [locationStatus, setLocationStatus] = useState<"waiting" | "denied" | "invalid" | null>(null);
   const [tilesFailed, setTilesFailed] = useState(false);
+  // Map fallback chain: MapTiler (needs a valid key), then free OpenFreeMap tiles, then simple raster tiles.
+  const [failedProviders, setFailedProviders] = useState<MapProvider[]>([]);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [nearbyWindow, setNearbyWindow] = useState<{ key: string; limit: number }>({ key: "", limit: 10 });
   const locationRevision = useRef(0);
@@ -91,7 +93,8 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const page = /^[1-9]\d{0,4}$/.test(get("page")) ? get("page") : "1";
   const needs = readNeeds(get("need"));
   const verified = get("verified") === "1";
-  const city = pothMapCities.find(item => item.name === (area || division));
+  // Every district (and each division, via its namesake district town) has a map centre.
+  const city = area || division ? centreFor(area || division) : null;
   const centre = position ?? city ?? (area || division ? null : defaultCentre);
   const directory = usePothSource<DirectoryResult>(
     "/api/poth/facilities?" + new URLSearchParams({ view: "discovery", q, division, district: area, kind, source: src, page,
@@ -211,107 +214,147 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const busy = directory.busy || nearby.busy;
   const savedIds = new Set(saved.map(place => place.id));
 
-  return <div className={styles.stack} hidden={!visible}>
-    <header className={`${styles.panel} ${styles.hero} ${styles.stack}`}>
+  const toggles = [
+    ["verified", BadgeCheck, "Verified access only", "শুধু যাচাইকৃত"],
+    ["h24", Clock3, "Open 24 hours (tag)", "২৪ ঘণ্টা"],
+    ["emerg", Siren, "Emergency tag", "জরুরি ট্যাগ"],
+  ] as const;
+  const accessIcons = { wheelchair: Accessibility, accessibleToilet: Bath, hearingLoop: Ear } as const;
+  const provider: MapProvider | null = mapKey && !failedProviders.includes("maptiler") ? "maptiler" : !failedProviders.includes("free") ? "free" : null;
+  const showMap = provider !== null;
+
+  const setKind = (value: string) => { setPrivateFilters(null); update({ kinds: value === "all" ? "" : value, intent: "", page: "" }); };
+  const filterChips = [
+    ...accessKeys.map(key => ({ key: key as string, Icon: accessIcons[key], label: accessNames[key][language], on: access.includes(key),
+      toggle: () => field("access", (access.includes(key) ? access.filter(item => item !== key) : [...access, key]).join(",")) })),
+    ...toggles.map(([key, Icon, en, bn]) => ({ key: key as string, Icon, label: t(en, bn), on: get(key) === "1", toggle: () => field(key, get(key) === "1" ? "" : "1") })),
+  ];
+
+  return <div className={styles.findPage} hidden={!visible}>
+    <header className={styles.findHero}>
       <h1 id="poth-find-heading" tabIndex={-1}>{t("Where do you need to go?", "কোথায় যাবেন?")}</h1>
-      <p>{t("Search by name or in your own words. Location is optional.", "নাম লিখে বা নিজের কথায় খুঁজুন। অবস্থান না দিলেও চলবে।")}</p>
-      <form className={styles.command} onSubmit={submit}>
-        <label className={styles.field}><span>{t("Search for care", "সেবা খুঁজুন")}</span>
-          <input ref={searchField} type="search" value={draft ?? q} maxLength={120} onChange={event => setDraft(event.currentTarget.value)}
-            placeholder={t("e.g. a maternity centre in Gazipur", "যেমন গাজীপুরে প্রসবের স্থান")} />
-        </label>
-        <div className={styles.commandActions}>
-          <button type="submit" className={`${styles.button} ${styles.primary}`}><Search size={18} aria-hidden="true" />{t("Search", "খুঁজুন")}</button>
-          <button type="button" className={styles.textButton} aria-expanded={speech} onClick={() => setSpeech(!speech)}>{t("Use voice input", "কণ্ঠে লিখুন")}</button>
+      <p className={styles.lead}>{t("Search by name or in your own words. Location is optional, and every fact shows its source.", "নাম লিখে বা নিজের কথায় খুঁজুন। অবস্থান না দিলেও চলবে, আর প্রতিটি তথ্যের উৎস পাশে লেখা থাকে।")}</p>
+      <form className={styles.searchBar} onSubmit={submit} role="search">
+        <div className={styles.searchField}>
+          <Search size={20} aria-hidden="true" className={styles.searchIcon} />
+          <label className="sr-only" htmlFor="poth-search">{t("Search for care", "সেবা খুঁজুন")}</label>
+          <input id="poth-search" ref={searchField} type="search" value={draft ?? q} maxLength={120} onChange={event => setDraft(event.currentTarget.value)}
+            placeholder={t("e.g. a maternity centre in Gazipur", "যেমন: গাজীপুরে প্রসবের জায়গা")} />
+          <PothMicButton language={language} value={draft ?? q} onChange={setDraft} t={t}
+            onFinish={text => { setDraft(text); window.requestAnimationFrame(() => searchField.current?.form?.requestSubmit()); }} />
         </div>
+        <button type="button" ref={areaButton} className={styles.areaButton} aria-haspopup="dialog" onClick={() => setOverlay("area")}>
+          <MapPin size={17} aria-hidden="true" /><span>{area || division ? geoLabel(area || division, language) : t("Choose area", "এলাকা বাছুন")}</span></button>
+        <button type="submit" className={styles.searchSubmit}>{t("Search", "খুঁজুন")}</button>
       </form>
-      {speech && visible && <VoiceDictationButton language={language} value={draft ?? q} maxLength={120} onChange={setDraft} focusTargetRef={searchField} />}
-      <div className={styles.actions}>
-        <button type="button" ref={areaButton} className={styles.button} aria-haspopup="dialog" onClick={() => setOverlay("area")}><MapPin size={18} aria-hidden="true" />{area || division ? geoLabel(area || division, language) : t("Choose area", "এলাকা বাছুন")}</button>
-        <button type="button" className={styles.textButton} onClick={locate}>{t("Use my location", "আমার অবস্থান")}</button>
-        {position && <button type="button" className={styles.textButton} onClick={() => { locationRevision.current++; setPosition(null); }}>{t("Clear precise location", "সঠিক অবস্থান মুছুন")}</button>}
+      <div className={styles.heroLinks}>
+        <button type="button" className={styles.linkButton} onClick={locate}><LocateFixed size={16} aria-hidden="true" />{t("Use my location", "আমার অবস্থান ব্যবহার করুন")}</button>
+        {position && <button type="button" className={styles.linkButton} onClick={() => { locationRevision.current++; setPosition(null); }}>{t("Clear precise location", "সঠিক অবস্থান মুছুন")}</button>}
+        <button className={styles.linkButton} type="button" aria-haspopup="dialog" onClick={() => setOverlay("types")}><Info size={16} aria-hidden="true" />{t("Hospital, clinic or midwife?", "হাসপাতাল, ক্লিনিক না ধাত্রী?")}</button>
       </div>
-      {locationStatus && <p role="status">{locationStatus === "waiting" ? t("Waiting for location permission…", "অবস্থানের অনুমতির জন্য অপেক্ষা হচ্ছে…")
+      {locationStatus && <p role="status" className={styles.meta}>{locationStatus === "waiting" ? t("Waiting for location permission…", "অবস্থানের অনুমতির জন্য অপেক্ষা হচ্ছে…")
         : locationStatus === "invalid" ? t("Enter valid coordinates in Bangladesh.", "বাংলাদেশের সঠিক অক্ষাংশ ও দ্রাঘিমাংশ লিখুন।")
         : t("Location is unavailable. Choose an area or search without location.", "অবস্থান পাওয়া যায়নি। এলাকা বেছে নিন বা অবস্থান ছাড়াই খুঁজুন।")}</p>}
-      <div className={styles.chipRow} role="group" aria-label={t("What do you need?", "কী দরকার?")}>
-        <button type="button" className={styles.chip} aria-pressed={!get("intent")} onClick={() => { setPrivateFilters(null); update({ intent: "", kinds: "", need: "", page: "" }); }}>{t("All", "সব")}</button>
-        {intentChips.map(([id, en, bn, category, need, picture]) => <button key={id} type="button" className={styles.chip} aria-pressed={get("intent") === id} onClick={() => {
-          setPrivateFilters(null); update({ intent: id, kinds: category, need, page: "" });
-        }}>{prefs.communication === "aac" && <span aria-hidden="true">{picture}</span>}{t(en, bn)}</button>)}
-        <button className={styles.textButton} type="button" aria-haspopup="dialog" onClick={() => setOverlay("types")}>{t("Understand facility types", "ধরনগুলোর পার্থক্য")}</button>
+    </header>
+
+    <div className={styles.refine}>
+      <div className={styles.refineRow}>
+        <span className={styles.refineLabel} id="poth-intent-label">{t("I need", "কী দরকার")}</span>
+        <div className={styles.intentRow} role="group" aria-labelledby="poth-intent-label">
+          <button type="button" className={styles.intent} aria-pressed={!get("intent")} onClick={() => { setPrivateFilters(null); update({ intent: "", kinds: "", need: "", page: "" }); }}>
+            {t("Everything", "সব")}</button>
+          {intentChips.map(([id, en, bn, category, need, picture]) => <button key={id} type="button" className={styles.intent} aria-pressed={get("intent") === id} onClick={() => {
+            setPrivateFilters(null); update({ intent: id, kinds: category, need, page: "" });
+          }}><span aria-hidden="true">{picture}</span>{t(en, bn)}</button>)}
+        </div>
       </div>
-      {!!needs.length && <div className={styles.chipRow} aria-label={t("Call-ahead questions understood", "ফোনের জন্য বোঝা প্রশ্ন")}>
-        <span>{t("Questions to ask", "ফোনে জিজ্ঞেস করবেন")}</span>
-        {needs.map(need => <button key={need} type="button" className={styles.chip} onClick={() => remove("need", needs.filter(item => item !== need).join(","))}>
+      <div className={styles.refineRow}>
+        <span className={styles.refineLabel} id="poth-needs-label">{t("Must have", "আমার প্রয়োজন")}</span>
+        <div className={styles.filterBar} role="group" aria-labelledby="poth-needs-label">
+          {filterChips.map(({ key, Icon, label, on, toggle }) => <label key={key} htmlFor={`poth-filter-${key}`} className={styles.checkChip} data-on={on || undefined}>
+            <Checkbox id={`poth-filter-${key}`} checked={on} onCheckedChange={toggle} />
+            <Icon size={16} aria-hidden="true" />{label}</label>)}
+          <select className={styles.kindTrigger} aria-label={t("Facility type", "প্রতিষ্ঠানের ধরন")} value={kind || "all"} onChange={event => setKind(event.target.value)}>
+            <option value="all">{t("All types", "সব ধরন")}</option>
+            {directoryKinds.map(key => <option key={key} value={key}>{kindNames[key][language]}</option>)}
+          </select>
+          <button type="button" className={styles.filterMore} aria-haspopup="dialog" onClick={() => setOverlay("filters")}>
+            <SlidersHorizontal size={16} aria-hidden="true" />{t("More filters", "আরও ফিল্টার")}{active ? <span className={styles.countBadge}>{active.toLocaleString(language)}</span> : null}</button>
+        </div>
+      </div>
+      {!!needs.length && <div className={styles.understood} aria-label={t("Call-ahead questions understood", "ফোনের জন্য বোঝা প্রশ্ন")}>
+        <span className={styles.aiTag}>{t("Understood from your words", "আপনার কথা থেকে বোঝা")}</span>
+        {needs.map(need => <button key={need} type="button" className={styles.softChip} onClick={() => remove("need", needs.filter(item => item !== need).join(","))}>
           {needQuestions[need][language]} <span aria-hidden="true">×</span><span className="sr-only"> {t("Remove", "সরান")}</span>
         </button>)}
       </div>}
-    </header>
+    </div>
 
-    <section className={styles.stack} aria-labelledby="poth-directory-title">
-      <div className={styles.resultBar}>
+    <section className={styles.findSplit} data-view={view} aria-labelledby="poth-directory-title">
+      <div className={styles.listColumn}>
+      <div className={styles.listHead}>
         <h2 ref={heading} id="poth-directory-title" tabIndex={-1} aria-live="polite" className={styles.sectionTitle}>{busy ? t("Searching…", "খোঁজা হচ্ছে…")
           : t(`${results.length} places shown`, `${results.length.toLocaleString("bn-BD")}টি জায়গা দেখানো হচ্ছে`)}</h2>
-        <div className={styles.actions}>
-          <button type="button" className={styles.button} aria-haspopup="dialog" onClick={() => setOverlay("filters")}><SlidersHorizontal size={17} aria-hidden="true" />{t("Filters", "ফিল্টার")}{active ? ` (${active.toLocaleString(language)})` : ""}</button>
-          <label className={styles.field}>{t("Sort", "সাজান")}<select value={order} onChange={event => field("sort", event.target.value)}>
-            <option value="">{t("Directory order", "তালিকার ক্রম")}</option><option value="near" disabled={!centre}>{t("Nearest shown first", "দেখানো কাছের স্থান আগে")}</option>
-            <option value="name">{t("Name", "নাম")}</option>
-          </select></label>
-          <div className={styles.chipRow} role="group" aria-label={t("Results view", "ফলাফল দেখার ধরন")}>
-            <button type="button" className={styles.chip} aria-pressed={view === "list" || tilesFailed} onClick={() => field("view", "list")}>{t("List", "তালিকা")}</button>
-            <button type="button" className={styles.chip} aria-pressed={view === "map" && !tilesFailed} onClick={() => { setTilesFailed(false); field("view", "map"); }}>{t("Map", "মানচিত্র")}</button>
-          </div>
-        </div>
+        <select className={styles.sortTrigger} aria-label={t("Sort", "সাজান")} value={order || "directory"} onChange={event => field("sort", event.target.value === "directory" ? "" : event.target.value)}>
+          <option value="directory">{t("Directory order", "তালিকার ক্রম")}</option>
+          <option value="near" disabled={!centre}>{t("Nearest first", "কাছেরটা আগে")}</option>
+          <option value="name">{t("Name (A–Z)", "নাম অনুযায়ী")}</option>
+        </select>
       </div>
-      {(area || q || kind || src || access.length > 0 || verified || get("h24") === "1" || get("emerg") === "1") && <div className={styles.chipRow} role="list" aria-label={t("Active filters", "সক্রিয় ফিল্টার")}>
+      {(area || q || src) && <div className={styles.activeRow} role="list" aria-label={t("Active search", "সক্রিয় খোঁজ")}>
         {[
-          ["q", q], ["area", area && geoLabel(area, language)], ["kinds", kind && kindNames[kind][language]],
+          ["q", q && `“${q}”`], ["area", area && geoLabel(area, language)],
           ["src", src === "registry" ? "DGHS" : src && "OpenStreetMap"],
-          ["verified", verified ? t("Verified access", "যাচাইকৃত প্রবেশ") : ""],
-          ["h24", get("h24") === "1" ? t("Tagged 24 hours", "২৪ ঘণ্টা ট্যাগ") : ""],
-          ["emerg", get("emerg") === "1" ? t("Emergency tag", "জরুরি ট্যাগ") : ""],
-        ].filter(([, value]) => value).map(([key, value]) => <span role="listitem" key={key}><button type="button" className={styles.chip} onClick={() => remove(key)}>{value} ×<span className="sr-only"> {t("Remove", "সরান")}</span></button></span>)}
-        {access.map(key => <span role="listitem" key={key}><button type="button" className={styles.chip} onClick={() => remove("access", access.filter(item => item !== key).join(","))}><Accessibility size={16} aria-hidden="true" />{accessNames[key][language]} ×<span className="sr-only"> {t("Remove", "সরান")}</span></button></span>)}
+        ].filter(([, value]) => value).map(([key, value]) => <span role="listitem" key={key}><button type="button" className={styles.softChip} onClick={() => remove(key)}>{value} <span aria-hidden="true">×</span><span className="sr-only"> {t("Remove", "সরান")}</span></button></span>)}
+        <button type="button" className={styles.linkButton} onClick={() => clear(true)}>{t("Clear all", "সব মুছুন")}</button>
       </div>}
-      {centre && !position && !area && !division && <p className={styles.meta}>{t("The directory covers Bangladesh. Nearby map records start around Dhaka.", "তালিকায় সারা বাংলাদেশের তথ্য আছে। কাছের মানচিত্রের তথ্য ঢাকার আশপাশ দিয়ে শুরু হয়।")}</p>}
+      {centre && !position && !area && !division && <p className={styles.meta}>{t("The list covers Bangladesh. Nearby map records start around Dhaka.", "তালিকায় সারা বাংলাদেশের তথ্য আছে। কাছের মানচিত্রের তথ্য ঢাকার আশপাশ দিয়ে শুরু হয়।")}</p>}
       {(directory.error || nearby.error) && <div role="status" className={styles.error}><span>{directory.error ? t("The directory could not load.", "তালিকা আনা যায়নি।") : t("Nearby map records could not load. You can still use the directory.", "কাছের মানচিত্রের তথ্য আনা যায়নি। তালিকা ব্যবহার করতে পারবেন।")}</span>
-        <button type="button" className={styles.button} onClick={() => setRetry(value => value + 1)}>{t("Retry", "আবার চেষ্টা করুন")}</button></div>}
-      {tilesFailed && <p role="status">{t("The map could not load. The list is available below.", "মানচিত্র লোড হয়নি। নিচে তালিকা আছে।")}</p>}
-      {busy && !results.length && <div aria-hidden="true" className={styles.resultSkeleton} />}
-      {!busy && !results.length && !directory.error && <div className={`${styles.panel} ${styles.stack}`}>
-        <p>{nearbyPlaces.length > nearbyLimit
-          ? t("No matches among the places loaded so far. You can load more nearby places.", "এখন পর্যন্ত আনা জায়গাগুলোতে মিল নেই। আরও কাছের জায়গা দেখতে পারেন।")
+        <button type="button" className={styles.linkButton} onClick={() => setRetry(value => value + 1)}>{t("Retry", "আবার চেষ্টা করুন")}</button></div>}
+      {tilesFailed && <p role="status" className={styles.meta}>{t("The map could not load. The list has every place.", "মানচিত্র লোড হয়নি। তালিকায় সব জায়গা আছে।")}</p>}
+      {busy && !results.length && <div aria-hidden="true" className={styles.skeletonList}><span /><span /><span /></div>}
+      {!busy && !results.length && !directory.error && <div className={styles.emptyState}>
+        <p className={styles.emptyTitle}>{nearbyPlaces.length > nearbyLimit
+          ? t("No matches among the places loaded so far.", "এখন পর্যন্ত আনা জায়গাগুলোতে মিল নেই।")
           : t("No places match this search.", "এই খোঁজে কিছু পাওয়া যায়নি।")}</p>
-        <div className={styles.actions}><button type="button" className={styles.button} onClick={() => clear(false)}>{t("Reduce filters", "ফিল্টার কমান")}</button>
-          <button type="button" className={styles.button} onClick={() => clear(true)}>{t("Search all areas", "সব এলাকায় দেখুন")}</button></div>
+        <div className={styles.actions}><button type="button" className={styles.pillSoft} onClick={() => clear(false)}>{t("Reduce filters", "ফিল্টার কমান")}</button>
+          <button type="button" className={styles.pillSoft} onClick={() => clear(true)}>{t("Search all areas", "সব এলাকায় দেখুন")}</button></div>
       </div>}
-      <div className={view === "map" && !tilesFailed ? styles.mapLayout : undefined}>
-        <ol id="poth-facility-cards" className={styles.resultList} aria-label={t("Places (accessible alternative to the map)", "জায়গার তালিকা (মানচিত্রের বিকল্প)")}>
-          {results.map((place, index) => <li key={place.id} onPointerEnter={() => setHighlighted(place.id)} onPointerLeave={() => setHighlighted(null)}
-            onFocus={() => setHighlighted(place.id)} onBlur={() => setHighlighted(null)}><PlaceRow place={place} number={index + 1} t={t} language={language}
-            evidence={claims[place.id]} needs={access} saved={savedIds.has(place.id)} onSave={() => onSave(place)}
-            onOpen={trigger => onOpen(place, trigger)} /></li>)}
-        </ol>
-        {view === "map" && !tilesFailed && <div className={styles.mapAside}>{mapCentre && pins.length
-          ? <TileMap key={`${mapCentre.lat},${mapCentre.lon},${radius}`} center={mapCentre} radius={radius} places={pins} selected={pins.find(pin => pin.id === highlighted) ?? null}
-            onSelect={(pin, trigger) => onOpen(pin.place, trigger)}
-            onTileError={() => setTilesFailed(true)} />
-          : <p className={styles.notice}>{t("These results have no map positions. Use the list.", "এই ফলাফলের মানচিত্র অবস্থান নেই। তালিকা ব্যবহার করুন।")}</p>}</div>}
-      </div>
-      {directory.data && directory.data.pages > 1 && <div className={styles.actions}>
-        <button type="button" className={styles.button} disabled={directory.data.page <= 1} onClick={() => update({ page: String(directory.data!.page - 1) })}>{t("Previous directory page", "তালিকার আগের পাতা")}</button>
+      <ol id="poth-facility-cards" className={styles.resultList} aria-label={t("Places (accessible alternative to the map)", "জায়গার তালিকা (মানচিত্রের বিকল্প)")}>
+        {results.map((place, index) => <li key={place.id} data-active={highlighted === place.id ? "true" : undefined}
+          onPointerEnter={() => setHighlighted(place.id)} onPointerLeave={() => setHighlighted(null)}
+          onFocus={() => setHighlighted(place.id)} onBlur={() => setHighlighted(null)}><PlaceRow place={place} number={index + 1} t={t} language={language}
+          evidence={claims[place.id]} needs={access} saved={savedIds.has(place.id)} onSave={() => onSave(place)}
+          onOpen={trigger => onOpen(place, trigger)} /></li>)}
+      </ol>
+      {directory.data && directory.data.pages > 1 && <nav className={styles.pager} aria-label={t("Directory pages", "তালিকার পাতা")}>
+        <button type="button" className={styles.pillSoft} disabled={directory.data.page <= 1} onClick={() => update({ page: String(directory.data!.page - 1) })}>← {t("Previous", "আগের পাতা")}</button>
         <span>{directory.data.page.toLocaleString(language)} / {directory.data.pages.toLocaleString(language)}</span>
-        <button type="button" className={styles.button} disabled={directory.data.page >= directory.data.pages} onClick={() => update({ page: String(directory.data!.page + 1) })}>{t("Next directory page", "তালিকার পরের পাতা")}</button>
-      </div>}
-      {nearbyUrl && <div className={styles.actions}><button type="button" className={styles.textButton} onClick={() => { setLivePoint(pointKey); setRetry(value => value + 1); }}>
+        <button type="button" className={styles.pillSoft} disabled={directory.data.page >= directory.data.pages} onClick={() => update({ page: String(directory.data!.page + 1) })}>{t("Next", "পরের পাতা")} →</button>
+      </nav>}
+      {nearbyUrl && <div className={styles.heroLinks}><button type="button" className={styles.linkButton} onClick={() => { setLivePoint(pointKey); setRetry(value => value + 1); }}>
         {t("Refresh nearby map records", "কাছের মানচিত্রের তথ্য আবার দেখুন")}</button>
-        {nearbyPlaces.length > nearbyLimit && <button type="button" className={styles.button} onClick={() =>
+        {nearbyPlaces.length > nearbyLimit && <button type="button" className={styles.pillSoft} onClick={() =>
           setNearbyWindow({ key: nearbyWindowKey, limit: nearbyLimit + 10 })}>{t("Show more nearby places", "আরও কাছের জায়গা দেখুন")}</button>}
       {nearby.data && <span className={styles.meta}>{nearby.data.dataMode === "live-plus-snapshot" ? t("Live and saved map records", "সরাসরি ও রাখা মানচিত্রের তথ্য") : t("Saved map snapshot", "রাখা মানচিত্রের তথ্য")}
         {nearby.data.truncated && t(" · some records may be omitted", " · কিছু তথ্য বাদ পড়তে পারে")}</span>}
       </div>}
+      </div>
+
+      <aside className={styles.mapColumn} aria-label={t("Map", "মানচিত্র")}>
+        {mapCentre && pins.length
+          ? showMap
+            ? <PothMapLibre key={provider} provider={provider} apiKey={mapKey} center={mapCentre} places={pins} selectedId={highlighted} language={language}
+              onSelect={(pin, trigger) => onOpen(pin.place, trigger)} onHover={setHighlighted} onError={() => setFailedProviders(list => provider && !list.includes(provider) ? [...list, provider] : list)} />
+            : !tilesFailed && <TileMap key={`${mapCentre.lat},${mapCentre.lon},${radius}`} center={mapCentre} radius={radius} places={pins} selected={pins.find(pin => pin.id === highlighted) ?? null}
+              onSelect={(pin, trigger) => onOpen(pin.place, trigger)} onTileError={() => setTilesFailed(true)} />
+          : <div className={styles.mapEmpty}><MapPin size={28} aria-hidden="true" /><p>{busy ? t("Finding places…", "জায়গা খোঁজা হচ্ছে…") : t("These results have no map positions. The list has every place.", "এই ফলাফলের মানচিত্র-অবস্থান নেই। তালিকায় সব জায়গা আছে।")}</p></div>}
+        {showMap && pins.length > 0 && <p className={styles.mapNote}>{t("Numbers match the list. Pins are map positions, not checked entrances.", "নম্বরগুলো তালিকার সঙ্গে মেলে। পিন মানচিত্রের অবস্থান, যাচাই করা প্রবেশপথ নয়।")}</p>}
+      </aside>
+
+      <button type="button" className={styles.viewSwitch} onClick={() => field("view", view === "map" ? "list" : "map")}>
+        {view === "map" ? <><List size={18} aria-hidden="true" />{t("Show list", "তালিকা দেখুন")}</> : <><MapIcon size={18} aria-hidden="true" />{t("Show map", "মানচিত্র দেখুন")}</>}
+      </button>
     </section>
 
     <AppDialog open={overlay === "area"} onClose={() => setOverlay(null)} labelledBy="poth-area-title" className={styles.sheet} bare>

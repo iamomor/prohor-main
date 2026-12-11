@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
-import { ExternalLink, Heart, Phone } from "lucide-react";
+import { BadgeCheck, Check, ChevronRight, Clock3, ExternalLink, Heart, MapPin, Phone, PhoneOff, Users } from "lucide-react";
 import { z } from "zod";
 import { AACComposer, HeldAacText, ReadAloudButton, VoiceDictationButton, mergeAacText, useAdaptPreferences } from "@/features/adapt";
 import { accessKeys, type AccessFeature } from "./directoryCore";
@@ -78,12 +78,6 @@ function sourceName(place: ResultPlace, t: PothCopy) {
   return place.source === "registry" ? t("DGHS registry", "DGHS রেজিস্ট্রি") : t("OpenStreetMap · community", "OpenStreetMap · কমিউনিটি");
 }
 
-function CallLink({ place, t }: { place: ResultPlace; t: PothCopy }) {
-  const href = phoneHref(place.phone);
-  return href ? <a className={styles.textButton} href={href}><Phone size={17} aria-hidden="true" />{t("Call", "কল করুন")}</a>
-    : <span className={styles.meta}>{t("Phone number unavailable", "ফোন নম্বর নেই")}</span>;
-}
-
 export function PlaceRow({ place, number, t, language, evidence, needs, saved, onSave, onOpen }: Labels & {
   place: ResultPlace; number?: number; evidence?: PlaceEvidence; needs: AccessFeature[]; saved: boolean;
   onSave: () => void; onOpen: (trigger: HTMLElement) => void;
@@ -92,28 +86,47 @@ export function PlaceRow({ place, number, t, language, evidence, needs, saved, o
   const name = placeName(place, language);
   const distance = place.distanceKm === null ? "" : `${place.distanceKm.toLocaleString(language, { maximumFractionDigits: 1 })} ${t("km", "কিমি")}`;
   const area = place.area ?? (place.district && geoLabel(place.district, language));
+  const phone = phoneHref(place.phone);
   return <article className={styles.placeRow}>
-    <div className={styles.placeIdentity}>
-      {number !== undefined && <span aria-hidden="true" className={styles.pinNumber}>{number.toLocaleString(language)}</span>}
-      <div>
-        <p className={styles.meta}>{[kindNames[place.kind][language], distance].filter(Boolean).join(" · ")}</p>
-        <h3 dir="auto">{name}</h3>
-        {area && <p dir="auto">{area}</p>}
-      </div>
+    {number !== undefined && <span aria-hidden="true" className={styles.pinNumber}>{number.toLocaleString(language)}</span>}
+    <div className={styles.placeBody}>
+      <p className={styles.placeMeta}>{[kindNames[place.kind][language], distance, area].filter(Boolean).join(" · ")}</p>
+      <h3 dir="auto"><button type="button" className={styles.placeName} aria-haspopup="dialog" onClick={event => onOpen(event.currentTarget)}>{name}</button></h3>
+      <p className={styles.placeFacts}>
+        <span className={place.source === "registry" ? styles.factOk : styles.factSoft}>{place.source === "registry" ? <BadgeCheck size={15} aria-hidden="true" /> : <Users size={15} aria-hidden="true" />}{sourceName(place, t)}</span>
+        {place.emergencyTagged && <span className={styles.factWarn}>{t("Emergency tag · confirm", "জরুরি ট্যাগ · নিশ্চিত করুন")}</span>}
+        {place.hours === "24/7" && <span className={styles.factWarn}>{t("24-hour tag · confirm", "২৪ ঘণ্টা ট্যাগ · নিশ্চিত করুন")}</span>}
+      </p>
+      {needs.length > 0 && <ul className={styles.accessMatches}>{needs.map(key => <li key={key}>{accessNames[key][language]} · {accessText(place, key, t, evidence?.[key])}</li>)}</ul>}
+      {prefs.readAloud && <ReadAloudButton language={language} text={[name, kindNames[place.kind][language], distance, area, sourceName(place, t)].filter(Boolean).join(". ")} />}
     </div>
-    <div className={styles.chipRow}>
-      <span className={`${styles.badge} ${place.source === "community" ? styles.badgeWarn : ""}`}>{sourceName(place, t)}</span>
-      {place.emergencyTagged && <span className={`${styles.badge} ${styles.badgeWarn}`}>{t("Emergency tag · confirm", "জরুরি ট্যাগ · নিশ্চিত করুন")}</span>}
-      {place.hours === "24/7" && <span className={`${styles.badge} ${styles.badgeWarn}`}>{t("24-hour tag · confirm", "২৪ ঘণ্টা ট্যাগ · নিশ্চিত করুন")}</span>}
+    <div className={styles.placeActions}>
+      <button type="button" className={styles.iconButton} aria-pressed={saved} onClick={onSave}>
+        <Heart size={19} aria-hidden="true" fill={saved ? "currentColor" : "none"} /><span className="sr-only">{saved ? t("✓ Saved", "✓ রাখা হয়েছে") : t("Save place", "জায়গা রাখুন")} · {name}</span></button>
+      {phone ? <a className={styles.iconButton} href={phone}><Phone size={18} aria-hidden="true" /><span className="sr-only">{t(`Call ${name}`, `${name}-এ কল করুন`)}</span></a>
+        : <span className={styles.iconMuted} title={t("Phone number unavailable", "ফোন নম্বর নেই")}><PhoneOff size={18} aria-hidden="true" /><span className="sr-only">{t("Phone number unavailable", "ফোন নম্বর নেই")}</span></span>}
+      <button type="button" className={styles.detailsLink} aria-haspopup="dialog" onClick={event => onOpen(event.currentTarget)}>{t("Details & preparation", "বিস্তারিত ও প্রস্তুতি")}<ChevronRight size={17} aria-hidden="true" /></button>
     </div>
-    {needs.length > 0 && <ul className={styles.accessMatches}>{needs.map(key => <li key={key}>{accessNames[key][language]} · {accessText(place, key, t, evidence?.[key])}</li>)}</ul>}
-    <div className={styles.cardActions}>
-      <CallLink place={place} t={t} />
-      <button type="button" className={styles.chip} aria-pressed={saved} onClick={onSave}><Heart size={17} aria-hidden="true" />{saved ? t("✓ Saved", "✓ রাখা হয়েছে") : t("Save place", "জায়গা রাখুন")}</button>
-      <button type="button" className={styles.button} aria-haspopup="dialog" onClick={event => onOpen(event.currentTarget)}>{t("Details & preparation", "বিস্তারিত ও প্রস্তুতি")}</button>
-    </div>
-    {prefs.readAloud && <ReadAloudButton language={language} text={[name, kindNames[place.kind][language], distance, area, sourceName(place, t)].filter(Boolean).join(". ")} />}
   </article>;
+}
+
+/** Approximate street address for places whose source has none (facility coordinates only). */
+function useLookedUpAddress(place: ResultPlace, language: "en" | "bn"): string | null {
+  const [found, setFound] = useState<{ id: string; address: string | null } | null>(null);
+  const needed = !place.area && place.lat !== null && place.lon !== null;
+  useEffect(() => {
+    if (!needed) return;
+    const controller = new AbortController();
+    fetch("/api/poth/address?" + new URLSearchParams({ lat: String(place.lat), lon: String(place.lon), lang: language }), { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then((body: unknown) => {
+        const parsed = z.object({ address: z.string().nullable() }).safeParse(body);
+        setFound({ id: place.id, address: parsed.success ? parsed.data.address : null });
+      })
+      .catch(() => { if (!controller.signal.aborted) setFound({ id: place.id, address: null }); });
+    return () => controller.abort();
+  }, [needed, place.id, place.lat, place.lon, language]);
+  return needed && found?.id === place.id ? found.address : null;
 }
 
 export function PlaceDetail({ place, t, language, evidence, needs, plan, onSetRole, onSave, onQuestion }: Labels & {
@@ -124,45 +137,71 @@ export function PlaceDetail({ place, t, language, evidence, needs, plan, onSetRo
   const name = placeName(place, language);
   const directions = place.lat !== null && place.lon !== null
     ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(`${place.lat},${place.lon}`) : "";
-  const facts = [
-    [t("Address", "ঠিকানা"), [place.area, place.district && geoLabel(place.district, language)].filter(Boolean).join(" · ")],
-    [t("Phone", "ফোন"), place.phone],
-    [t("Reported opening hours", "উৎসে উল্লেখিত সময়"), place.hours],
-  ];
+  const lookup = useLookedUpAddress(place, language);
+  const sourceArea = [place.area, place.district && geoLabel(place.district, language)].filter(Boolean).join(", ");
+  const facts: { key: string; Icon: typeof MapPin; label: string; value: string; source: string }[] = [
+    sourceArea ? { key: "address", Icon: MapPin, label: t("Address", "ঠিকানা"), value: sourceArea, source: sourceName(place, t) }
+      : lookup ? { key: "address", Icon: MapPin, label: t("Address (approximate, from the map)", "ঠিকানা (মানচিত্র থেকে, আনুমানিক)"), value: lookup, source: "OpenStreetMap Nominatim" } : null,
+    place.phone ? { key: "phone", Icon: Phone, label: t("Phone", "ফোন"), value: place.phone, source: sourceName(place, t) } : null,
+    place.hours ? { key: "hours", Icon: Clock3, label: t("Opening hours (as reported)", "খোলার সময় (উৎসে যেমন)"), value: place.hours === "24/7" ? t("Open 24 hours", "২৪ ঘণ্টা খোলা") : place.hours, source: sourceName(place, t) } : null,
+  ].filter((fact): fact is NonNullable<typeof fact> => fact !== null);
+  const knownAccess = accessKeys.filter(key => (evidence?.[key]?.value ?? place.accessibility[key]) !== "unknown");
+  const saved = plan.places.some(item => item.id === place.id);
   return <>
-    <p className={styles.meta}>{kindNames[place.kind][language]}</p>
-    <h2 id="poth-place-title" tabIndex={-1} dir="auto">{name}</h2>
-    <p><a className={styles.attribution} href={place.sourceUrl} target="_blank" rel="noreferrer">{sourceName(place, t)} · {t("opens in a new tab", "নতুন ট্যাবে খুলবে")}</a>{place.reviewedOn && ` · ${place.reviewedOn}`}</p>
-    <div className={styles.actions}>
-      <CallLink place={place} t={t} />
-      {directions && <a href={directions} target="_blank" rel="noreferrer" className={styles.button}><ExternalLink size={17} aria-hidden="true" />{t("Directions (new tab)", "পথ দেখুন (নতুন ট্যাব)")}</a>}
-      <button type="button" className={styles.chip} aria-pressed={plan.places.some(item => item.id === place.id)} onClick={onSave}>{plan.places.some(item => item.id === place.id) ? t("✓ Saved", "✓ রাখা হয়েছে") : t("Save place", "জায়গা রাখুন")}</button>
+    <p className={styles.detailKind}>{kindNames[place.kind][language]}</p>
+    <h2 id="poth-place-title" tabIndex={-1} dir="auto" className={styles.detailTitle}>{name}</h2>
+    <p className={styles.detailSource}>{place.source === "registry" ? <BadgeCheck size={15} aria-hidden="true" /> : <Users size={15} aria-hidden="true" />}
+      <a className={styles.attribution} href={place.sourceUrl} target="_blank" rel="noreferrer">{sourceName(place, t)}<span className="sr-only"> · {t("opens in a new tab", "নতুন ট্যাবে খুলবে")}</span></a>{place.reviewedOn && <span> · {place.reviewedOn}</span>}</p>
+    <div className={styles.detailActions}>
+      {phoneHref(place.phone) && <a className={styles.detailPrimary} href={phoneHref(place.phone)}><Phone size={17} aria-hidden="true" />{t("Call", "কল করুন")}</a>}
+      {directions && <a href={directions} target="_blank" rel="noreferrer" className={styles.detailSecondary}><ExternalLink size={17} aria-hidden="true" />{t("Directions (new tab)", "পথ দেখুন (নতুন ট্যাব)")}</a>}
+      <button type="button" className={styles.detailSecondary} aria-pressed={saved} onClick={onSave}><Heart size={17} aria-hidden="true" fill={saved ? "currentColor" : "none"} />{saved ? t("✓ Saved", "✓ রাখা হয়েছে") : t("Save place", "জায়গা রাখুন")}</button>
     </div>
-    {prefs.readAloud && <ReadAloudButton language={language} text={[name, ...facts.flat().filter(Boolean)].join(". ")} />}
+    {prefs.readAloud && <ReadAloudButton language={language} text={[name, ...facts.map(fact => `${fact.label}: ${fact.value}`)].join(". ")} />}
+    {facts.length > 0 && <section className={styles.detailBlock} aria-labelledby="poth-facts-title">
+      <h3 id="poth-facts-title" className={styles.detailHeading}>{t("Contact and location", "যোগাযোগ ও অবস্থান")}</h3>
+      <dl className={styles.factList}>{facts.map(fact => <div key={fact.key} className={styles.factItem}>
+        <fact.Icon size={18} aria-hidden="true" />
+        <dt>{fact.label}</dt><dd dir="auto">{fact.value}<span className={styles.factSource}>{t("Source", "উৎস")}: {fact.source}</span></dd>
+      </div>)}</dl>
+    </section>}
+    {knownAccess.length > 0 && <section className={styles.detailBlock} aria-labelledby="poth-access-title">
+      <h3 id="poth-access-title" className={styles.detailHeading}>{t("Access and communication", "প্রবেশ ও যোগাযোগ")}</h3>
+      <dl className={styles.factList}>{knownAccess.map(key => <div key={key} className={styles.factItem}>
+        <BadgeCheck size={18} aria-hidden="true" />
+        <dt>{accessNames[key][language]}</dt><dd>{accessText(place, key, t, evidence?.[key])}<span className={styles.factSource}>{t("Source", "উৎস")}: {evidence?.[key]
+          ? [evidence[key]?.verification_source ?? t("Verified evidence", "যাচাইকৃত তথ্য"), evidence[key]?.verified_on].filter(Boolean).join(" · ")
+          : sourceName(place, t)}</span></dd>
+      </div>)}</dl>
+    </section>}
+    <p className={styles.detailNote}>{t("Only what the source lists is shown. Confirm services and the entrance by phone before you travel.", "উৎসে যা আছে শুধু তা-ই দেখানো হলো। যাওয়ার আগে সেবা ও প্রবেশপথ ফোনে নিশ্চিত করুন।")}</p>
     <RoleActions place={place} plan={plan} t={t} onSetRole={role => onSetRole(role)} />
-    <table className={styles.factTable}>
-      <caption>{t("What is known", "যা জানা আছে")}</caption>
-      <thead><tr><th scope="col">{t("Information", "তথ্য")}</th><th scope="col">{t("Details", "বিবরণ")}</th><th scope="col">{t("Source", "উৎস")}</th></tr></thead>
-      <tbody>{facts.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value || t("Unknown", "জানা নেই")}</td><td>{value ? sourceName(place, t) : "—"}</td></tr>)}</tbody>
-    </table>
-    <table className={styles.factTable}>
-      <caption>{t("Access and communication", "প্রবেশ ও যোগাযোগ")}</caption>
-      <thead><tr><th scope="col">{t("Feature", "সুবিধা")}</th><th scope="col">{t("Status", "অবস্থা")}</th><th scope="col">{t("Source", "উৎস")}</th></tr></thead>
-      <tbody>{accessKeys.map(key => <tr key={key}><th scope="row">{accessNames[key][language]}</th><td>{accessText(place, key, t, evidence?.[key])}</td><td>{evidence?.[key]
-        ? [evidence[key]?.verification_source ?? t("Verified evidence", "যাচাইকৃত তথ্য"), evidence[key]?.verified_on].filter(Boolean).join(" · ")
-        : place.accessibility[key] === "unknown" ? "—" : sourceName(place, t)}</td></tr>)}</tbody>
-    </table>
-    <p className={styles.meta}>{t("Call to confirm unknown details, services and the entrance before you travel.", "যাওয়ার আগে অজানা তথ্য, সেবা ও প্রবেশপথ ফোনে জেনে নিন।")}</p>
     <CallScript places={[place]} t={t} language={language} evidence={{ [place.id]: evidence ?? {} }} needs={needs} onQuestion={onQuestion} />
   </>;
 }
 
+/** What each role means, in the mother's words. One place per role; a place may hold several roles. */
+const roleHints: Record<PlanRole, readonly [string, string]> = {
+  visit: ["Where your next check-up or test happens", "পরের চেকআপ বা পরীক্ষা যেখানে করাবেন"],
+  birth: ["Where you plan to give birth", "যেখানে প্রসব করাতে চান"],
+  backup: ["Where to go if the first place cannot help", "প্রথম জায়গায় না হলে যেখানে যাবেন"],
+};
+
 export function RoleActions({ place, plan, t, onSetRole }: {
   place: ResultPlace; plan: PothPlanData; t: PothCopy; onSetRole: (role: PlanRole) => void;
 }) {
-  return <div className={styles.chipRow} role="group" aria-label={t("Choose this place for", "এই জায়গা বেছে নিন")}>
-    {roles.map(role => <button type="button" key={role} className={styles.chip} aria-pressed={plan.roles[role] === place.id} onClick={() => onSetRole(role)}>
-      {plan.roles[role] === place.id && "✓ "}{t(roleNames[role][0], roleNames[role][1])}</button>)}
+  return <div className={styles.roleGrid} role="group" aria-label={t("Use this place for", "এই জায়গা কিসের জন্য")}>
+    {roles.map(role => {
+      const chosen = plan.roles[role] === place.id;
+      const holder = !chosen && plan.roles[role] ? plan.places.find(item => item.id === plan.roles[role]) : undefined;
+      const hintId = `poth-role-${place.id}-${role}`;
+      return <button type="button" key={role} className={styles.roleTile} aria-pressed={chosen} aria-describedby={hintId} onClick={() => onSetRole(role)}>
+        <span className={styles.roleTitle}>{t(roleNames[role][0], roleNames[role][1])}<Check size={16} aria-hidden="true" className={styles.roleCheck} /></span>
+        <span className={styles.roleHint} id={hintId} aria-hidden="true">{holder
+          ? t(`Now: ${holder.name} · tap to switch`, `এখন: ${holder.nameBn ?? holder.name} · বদলাতে চাপুন`)
+          : t(roleHints[role][0], roleHints[role][1])}</span>
+      </button>;
+    })}
   </div>;
 }
 

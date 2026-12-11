@@ -9,6 +9,6 @@ export const metadata: Metadata = {
 export default function PothPage() {
   return <>
     <a className="sr-only focus:not-sr-only focus:inline-flex focus:min-h-11 focus:items-center focus:p-3" href="#poth-main">Skip to Poth · মূল অংশে যান</a>
-    <main id="poth-main" tabIndex={-1}><PothDirectoryMvp /></main>
+    <main id="poth-main" tabIndex={-1}><PothDirectoryMvp mapKey={process.env.MAP_API_KEY?.trim() ?? ""} /></main>
   </>;
 }

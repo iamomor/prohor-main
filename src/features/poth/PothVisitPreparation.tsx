@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Building2, ClipboardCheck, ExternalLink, Info, Phone, Printer, RotateCcw, Save, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useLanguage } from "@/i18n/use-language";
 import { PothSavedVisitQuestions } from "./PothSavedVisitQuestions";
 import type { DirectoryPlace } from "./directoryCore";
@@ -68,10 +69,11 @@ export function PothVisitPreparation({ facility, onClearFacility, inPlan = false
     printCleanup.current?.();
     const root = document.createElement("div"); root.className = styles.printVisitRoot; root.lang = language;
     const clone = content.current.cloneNode(true) as HTMLElement;
-    clone.querySelectorAll("button").forEach(button => button.remove());
-    clone.querySelectorAll('input[type="checkbox"]').forEach(input => {
-      const mark = document.createElement("span"); mark.textContent = (input as HTMLInputElement).checked ? "☑ " : "☐ "; input.replaceWith(mark);
+    // Checkboxes are Radix buttons: turn them into marks before other buttons are stripped.
+    clone.querySelectorAll("[role=checkbox]").forEach(box => {
+      const mark = document.createElement("span"); mark.textContent = box.getAttribute("aria-checked") === "true" ? "☑ " : "☐ "; box.replaceWith(mark);
     });
+    clone.querySelectorAll("button").forEach(button => button.remove());
     root.appendChild(clone); document.body.appendChild(root);
     const cleanup = () => { root.remove(); window.removeEventListener("afterprint", cleanup); printCleanup.current = null; };
     printCleanup.current = cleanup; window.addEventListener("afterprint", cleanup, { once: true });
@@ -87,8 +89,8 @@ export function PothVisitPreparation({ facility, onClearFacility, inPlan = false
     </div> : <div className={styles.emptyPlace}><Building2 size={22} aria-hidden="true" /><p className={styles.meta}>{t("No place chosen yet.", "এখনো স্থান বাছা হয়নি।")}</p></div>)}
     {!inPlan && <PothSavedVisitQuestions />}
     <div className={styles.planGroups}>{groups.map(group => <fieldset className={styles.planGroup} key={group.en}><legend>{t(group.en, group.bn)}</legend>
-      {group.indices.map(index => <label key={index} className={styles.check}>
-        <input type="checkbox" checked={checked[index]} onChange={event => { edited.current = true; const next = event.target.checked; setChecked(previous => previous.map((value, i) => i === index ? next : value)); setSaved(false); setStatus(null); }} />
+      {group.indices.map(index => <label key={index} className={styles.checkRow} data-on={checked[index]}>
+        <Checkbox checked={checked[index]} onCheckedChange={value => { edited.current = true; const next = value === true; setChecked(previous => previous.map((item, i) => i === index ? next : item)); setSaved(false); setStatus(null); }} />
         <span>{t(steps[index][0], steps[index][1])}</span>
       </label>)}
     </fieldset>)}</div>
