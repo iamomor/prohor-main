@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
 
 const scopePrefix = "https://www.googleapis.com/auth/googlehealth.";
@@ -108,4 +108,9 @@ export function decryptToken(encrypted: string, key: Buffer, ownerId: string) {
     cipher.setAAD(Buffer.from(`google-health:v1:${ownerId}`));
     cipher.setAuthTag(Buffer.from(tag, "base64url"));
     return Buffer.concat([cipher.update(Buffer.from(ciphertext, "base64url")), cipher.final()]).toString("utf8");
+}
+
+/** Keyed hash of the Google Health user id, so the raw provider id is never stored. */
+export function identityHash(healthUserId: string, key: Buffer) {
+    return createHmac("sha256", key).update(`google-health-user:v1:${healthUserId}`).digest("base64url");
 }

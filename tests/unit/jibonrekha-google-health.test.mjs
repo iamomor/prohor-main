@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { authorizationUrl, createTransaction, decryptToken, encryptToken, exchangeCode, hashState, scopes } from "../../src/features/jibonrekha/google-health/oauth.ts";
-import { dailyActiveMinutes, dailyHeartRate, dailySteps, listGoogleHealthPage, verifyGoogleHealthIdentity } from "../../src/features/jibonrekha/google-health/provider.ts";
+import { authorizationUrl, createTransaction, decryptToken, encryptToken, exchangeCode, hashState, identityHash, scopes } from "../../src/features/jibonrekha/google-health/oauth.ts";
+import { dailyActiveMinutes, dailyHeartRate, dailySteps, dailyWeight, listGoogleHealthPage, readGoogleHealthIdentity, verifyGoogleHealthIdentity } from "../../src/features/jibonrekha/google-health/provider.ts";
 import { sleepDays } from "../../src/features/jibonrekha/google-health/sleep.ts";
 
 const config = {
@@ -137,4 +137,33 @@ test("provider uses a fixed host, rejects redirects and preserves missing observ
         async () => new Response(null, { status: 429 })), /429/u);
     await assert.rejects(listGoogleHealthPage("synthetic-token", { ...input, dataType: "../profile" },
         async () => assert.fail("Unexpected outbound request")));
+});
+
+test("weight keeps the latest reading of each local day in kilograms and requests a bounded civil range", async () => {
+    let requested;
+    const point = (time, offset, grams) => ({ weight: { sampleTime: { physicalTime: time, utcOffset: offset }, weightGrams: grams } });
+    const result = await dailyWeight("token", "2026-12-04", "2026-12-11", async url => {
+        requested = new URL(url);
+        return Response.json({ dataPoints: [
+            point("2026-12-09T02:00:00Z", "21600s", 61250),
+            point("2026-12-09T14:00:00Z", "21600s", 61840),
+            point("2026-12-10T19:00:00Z", "21600s", 62000), // 01:00 on 11 Dec in Dhaka: outside the range
+            { weight: { weightGrams: "bad" } },
+        ] });
+    });
+    assert.equal(requested.pathname, "/v4/users/me/dataTypes/weight/dataPoints");
+    assert.equal(requested.searchParams.get("filter"), 'weight.sample_time.civil_time >= "2026-12-04" AND weight.sample_time.civil_time < "2026-12-11"');
+    assert.deepEqual(result, [{ date: "2026-12-09", kilograms: 61.8, measuredAt: "2026-12-09T14:00:00.000Z" }]);
+});
+
+test("identity returns the Health user id and is stored only as a keyed hash", async () => {
+    const identity = await readGoogleHealthIdentity("synthetic", async () => Response.json({ healthUserId: "1234567890" }));
+    assert.deepEqual(identity, { status: "verified", healthUserId: "1234567890" });
+    const key = randomBytes(32);
+    const hash = identityHash("1234567890", key);
+    assert.match(hash, /^[\w-]{43}$/u);
+    assert.ok(!hash.includes("1234567890"));
+    assert.equal(identityHash("1234567890", key), hash);
+    assert.notEqual(identityHash("1234567891", key), hash);
+    assert.notEqual(identityHash("1234567890", randomBytes(32)), hash);
 });

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { Activity, ArrowUpRight, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch } from "lucide-react";
 import { useL } from "../use-l";
+import { ui } from "../jibonrekha-ui";
 import type { SleepDay } from "./sleep";
 
 type Connection = { granted_scopes: string[]; last_sync_at: string | null };
@@ -11,6 +13,15 @@ async function api(path: string, init?: RequestInit) {
     if (!response.ok) throw new Error("Google Health request failed");
     return response.json();
 }
+
+type Extra = {
+    resting: { date: string; bpm: number }[];
+    hrv: { date: string; averageMs?: number; deepSleepRmssdMs?: number }[];
+    exercise: { date: string; minutes: number; sessions: { type: string; minutes: number; start: string; end: string }[] }[];
+    energy: { date: string; activeKcal: number }[];
+    latestHeart: { date: string; bpm: number; measuredAt: string } | null;
+};
+const emptyExtra: Extra = { resting: [], hrv: [], exercise: [], energy: [], latestHeart: null };
 
 const outcomes: Record<string, [string, string]> = {
     connected: ["Google Health was verified and the initial import finished.", "Google Health যাচাই হয়েছে এবং প্রথম আমদানি শেষ হয়েছে।"],
@@ -36,13 +47,16 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
     const [connection, setConnection] = useState<Connection | null>();
     const [consent, setConsent] = useState(false);
     const [allowSleep, setAllowSleep] = useState(true);
-    const [allowSteps, setAllowSteps] = useState(false);
+    const [allowSteps, setAllowSteps] = useState(true);
     const [allowHeart, setAllowHeart] = useState(false);
     const [manage, setManage] = useState(false);
+    const [reconnect, setReconnect] = useState(false);
     const [range, setRange] = useState("7");
     const [days, setDays] = useState<SleepDay[] | null>(null);
     const [stepDays, setStepDays] = useState<{ date: string; steps?: number; activeMinutes?: number }[]>([]);
     const [heartDays, setHeartDays] = useState<{ date: string; average: number; min?: number; max?: number }[]>([]);
+    const [weightDays, setWeightDays] = useState<{ date: string; kilograms: number; measuredAt: string }[]>([]);
+    const [extra, setExtra] = useState<Extra>(emptyExtra);
     const [revision, refresh] = useState(0);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(initialResult && Object.hasOwn(outcomes, initialResult) ? initialResult : "");
@@ -53,10 +67,14 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
 
     useEffect(() => {
         const controller = new AbortController();
-        void api("connection", { signal: controller.signal }).then(result => setConnection(result.connection ?? null))
+        void api("connection", { signal: controller.signal }).then(result => { setConnection(result.connection ?? null); setReconnect(result.reconnect === true); })
             .catch(() => { if (!controller.signal.aborted) setMessage("error"); });
         return () => controller.abort();
     }, [revision]);
+
+    useEffect(() => {
+        if (initialResult) document.getElementById("google-health")?.scrollIntoView({ block: "start" });
+    }, [initialResult]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -64,6 +82,8 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
             setDays(result.days);
             setStepDays(result.steps);
             setHeartDays(result.heart);
+            setWeightDays(result.weight ?? []);
+            setExtra({ resting: result.resting ?? [], hrv: result.hrv ?? [], exercise: result.exercise ?? [], energy: result.energy ?? [], latestHeart: result.latestHeart ?? null });
         })
             .catch(() => { if (!controller.signal.aborted) setMessage("error"); });
         return () => controller.abort();
@@ -74,6 +94,8 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
         setMessage("");
         try {
             if (action === "connect") {
+                if (!allowSleep && !allowSteps && !allowHeart) { setMessage("choose"); return; }
+                if (!consent) { setMessage("consent"); return; }
                 if (window.self !== window.top) {
                     setMessage("browser");
                     return;
@@ -106,110 +128,169 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
     }
 
     const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
-    const buttonClass = "min-h-11 rounded-field border border-pro-border px-4 py-2 text-left focus-visible:outline-2 focus-visible:outline-pro-focus disabled:opacity-60";
+    const dayLabel = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(date));
     const showOutcome = Object.hasOwn(outcomes, message) && (!message.startsWith("connected") ||
         (Boolean(connection) && (message.endsWith("pending") || Boolean(connection?.last_sync_at))));
+    const problem = message === "error" || message === "consent" || message === "choose" ||
+        (showOutcome && !message.startsWith("connected"));
+    const hasImported = Boolean(days?.length || stepDays.length || heartDays.length || weightDays.length || extra.resting.length || extra.hrv.length || extra.exercise.length || extra.energy.length || extra.latestHeart);
+    const latestWeight = [...weightDays].sort((a, b) => b.measuredAt.localeCompare(a.measuredAt))[0];
+    const average = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+    const sleepAverage = average(days?.map(day => day.minutes) ?? []);
+    const stepsAverage = average(stepDays.flatMap(day => day.steps === undefined ? [] : [day.steps]));
+    const heartAverage = average(heartDays.map(day => day.average));
+    const statusText = showOutcome ? t(...outcomes[message])
+        : message === "consent" ? t("Tick the consent box to continue.", "এগিয়ে যেতে সম্মতির ঘরে টিক দিন।")
+        : message === "choose" ? t("Choose at least one measurement.", "অন্তত একটি তথ্য বেছে নিন।")
+        : message === "error" ? t("Google Health could not complete the request. Try again.", "Google Health অনুরোধটি সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন।")
+        : message === "revoke-failed" ? t("Disconnected here. Remove access in your Google Account to finish revocation.", "এখানে সংযোগ বিচ্ছিন্ন হয়েছে। অনুমতি প্রত্যাহার সম্পন্ন করতে আপনার Google অ্যাকাউন্ট থেকে অ্যাক্সেস সরান।")
+        : message === "partial" ? t("Some records synced. Unavailable categories kept their previous records.", "কিছু রেকর্ড সিঙ্ক হয়েছে। অনুপলব্ধ বিভাগের আগের রেকর্ড রাখা হয়েছে।")
+        : message === "sync" ? t("Sync finished.", "সিঙ্ক শেষ হয়েছে।")
+        : message === "disconnect" ? t("Google Health is disconnected.", "Google Health বিচ্ছিন্ন হয়েছে।")
+        : message === "delete" ? t("Imported records were deleted.", "আমদানি করা রেকর্ড মুছে ফেলা হয়েছে।")
+        : "";
+    const choices = [
+        { key: "sleep", checked: allowSleep, set: setAllowSleep, label: t("Sleep", "ঘুম"), hint: t("Recorded nights and sleep stages", "রেকর্ড করা রাত ও ঘুমের পর্যায়") },
+        { key: "steps", checked: allowSteps, set: setAllowSteps, label: t("Activity", "চলাফেরা"), hint: t("Steps, active minutes, workouts, active energy", "পদক্ষেপ, সক্রিয় মিনিট, ব্যায়াম, সক্রিয় শক্তি") },
+        { key: "heart", checked: allowHeart, set: setAllowHeart, label: t("Heart rate and weight", "হৃদ্‌স্পন্দন ও ওজন"), hint: t("Heart rate, resting heart rate, HRV, weight", "হৃদ্‌স্পন্দন, বিশ্রামকালীন হৃদ্‌স্পন্দন, HRV, ওজন") },
+    ];
 
     return (
-        <section aria-labelledby={id} aria-busy={busy} className="grid min-w-0 gap-4 rounded-card border border-pro-border bg-pro-surface p-4 sm:p-6">
-            <h2 id={id} className="text-xl font-semibold">{t("Connected wellbeing", "সংযুক্ত সুস্থতা")}</h2>
-            <p>{t("Google Health can add recorded sleep, daily steps and active minutes to this private history. Disconnecting and deleting imported records are separate actions.",
-                "Google Health এই ব্যক্তিগত ইতিহাসে ঘুমের রেকর্ড, দৈনিক পদক্ষেপ ও সক্রিয় মিনিট যোগ করতে পারে। সংযোগ বিচ্ছিন্ন করা এবং আমদানি করা রেকর্ড মুছে ফেলা আলাদা কাজ।")}</p>
-            <p role="status">
-                {showOutcome ? t(...outcomes[message])
-                    : message === "error" ? t("Google Health could not complete the request.", "Google Health অনুরোধটি সম্পন্ন করতে পারেনি।")
-                    : message === "revoke-failed" ? t("Disconnected here. Remove access in your Google Account to finish revocation.", "এখানে সংযোগ বিচ্ছিন্ন হয়েছে। অনুমতি প্রত্যাহার সম্পন্ন করতে আপনার Google অ্যাকাউন্ট থেকে অ্যাক্সেস সরান।")
-                    : message === "partial" ? t("Some records synced. Unavailable categories kept their previous records.", "কিছু রেকর্ড সিঙ্ক হয়েছে। অনুপলব্ধ বিভাগের আগের রেকর্ড রাখা হয়েছে।")
-                    : message && !message.startsWith("connected") ? t("Request completed.", "অনুরোধ সম্পন্ন হয়েছে।")
-                    : connection === undefined ? t("Checking connection…", "সংযোগ পরীক্ষা হচ্ছে…")
-                    : connection ? t("Connected to Google Health", "Google Health-এর সঙ্গে সংযুক্ত")
-                    : t("Not connected", "সংযোগ নেই")}
-            </p>
-            {message === "profile-required" && <a className="underline" href="https://fitbit.google.com/auth/signup">
+        <section id="google-health" aria-labelledby={id} aria-busy={busy} className={`${ui.card} grid min-w-0 scroll-mt-6 gap-5`}>
+            <header className="flex flex-wrap items-start justify-between gap-3">
+                <div className="grid min-w-0 gap-1">
+                    <h2 id={id} className="flex items-center gap-2 text-xl font-semibold"><Watch className="size-5 text-pro-primary" aria-hidden="true" />{t("Google Health", "Google Health")}</h2>
+                    <p className="text-pro-muted">{t("Bring sleep, steps, heart rate and weight from your watch, scale or phone into Jibonrekha, next to the records you write yourself.",
+                        "ঘড়ি, ওজন মাপার যন্ত্র বা ফোনের ঘুম, পদক্ষেপ, হৃদ্‌স্পন্দন ও ওজন জীবনরেখায় আনুন, আপনার নিজের লেখা রেকর্ডের পাশে।")}</p>
+                </div>
+                <span className={connection ? ui.tag : ui.limitedTag}>{connection === undefined ? t("Checking…", "পরীক্ষা হচ্ছে…")
+                    : connection ? t("Connected", "সংযুক্ত") : t("Not connected", "সংযুক্ত নয়")}</span>
+            </header>
+
+            <p role={problem ? "alert" : "status"} className={statusText ? `rounded-field border p-3 ${problem ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}` : "sr-only"}>{statusText}</p>
+            {message === "profile-required" && <a className={ui.link} href="https://fitbit.google.com/auth/signup">
                 {t("Set up a Google Health profile", "Google Health প্রোফাইল সেট আপ করুন")}
             </a>}
-            {connection && <p>{connection.last_sync_at
-                ? t(`Last successful sync: ${dateTime.format(new Date(connection.last_sync_at))}`, `সর্বশেষ সফল সিঙ্ক: ${dateTime.format(new Date(connection.last_sync_at))}`)
-                : t("No successful sync yet.", "এখনও কোনো সফল সিঙ্ক হয়নি।")}</p>}
-            <p>{automatic ? t("A background sync is scheduled about once a day. The time above shows when a sync last succeeded. Use Sync now for the latest records.",
-                "দিনে প্রায় একবার ব্যাকগ্রাউন্ড সিঙ্ক নির্ধারিত আছে। ওপরের সময়টি শেষ সফল সিঙ্কের সময়। সর্বশেষ রেকর্ডের জন্য এখন সিঙ্ক করুন ব্যবহার করুন।")
-                : t("Background sync is not set up here. Records update only when you use Sync now.",
-                "এখানে ব্যাকগ্রাউন্ড সিঙ্ক চালু নেই। এখন সিঙ্ক করুন ব্যবহার করলেই কেবল রেকর্ড হালনাগাদ হয়।")}</p>
-            {(connection === null || manage) && <>
-                <fieldset className="grid gap-2">
-                    <legend>{t("Measurements to request", "যেসব তথ্যের অনুমতি চাইবেন")}</legend>
-                    <label className="flex items-center gap-2"><input type="checkbox" checked={allowSleep} onChange={event => setAllowSleep(event.target.checked)} />{t("Recorded sleep", "ঘুমের রেকর্ড")}</label>
-                    <label className="flex items-center gap-2"><input type="checkbox" checked={allowSteps} onChange={event => setAllowSteps(event.target.checked)} />{t("Steps and active minutes", "পদক্ষেপ ও সক্রিয় মিনিট")}</label>
-                    <label className="flex items-center gap-2"><input type="checkbox" checked={allowHeart} onChange={event => setAllowHeart(event.target.checked)} />{t("Daily heart rate averages and ranges", "দৈনিক হৃদ্‌স্পন্দনের গড় ও পরিসর")}</label>
-                </fieldset>
-                <label className="flex items-start gap-2">
-                    <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
-                    {t("I agree to import the selected measurements from Google Health.", "আমি Google Health থেকে নির্বাচিত তথ্য আমদানিতে সম্মত।")}
-                </label>
-                <div><button type="button" className={buttonClass} disabled={!consent || busy || (!allowSleep && !allowSteps && !allowHeart)} onClick={() => void submit("connect")}>{t("Continue to Google Health", "Google Health-এ এগিয়ে যান")}</button></div>
-            </>}
-            <div className="flex flex-wrap gap-2">
-                {connection && <>
-                    <button type="button" className={buttonClass} disabled={busy} onClick={() => {
+
+            {connection && <div className="grid gap-3">
+                <p className="text-sm text-pro-muted">{connection.last_sync_at
+                    ? t(`Last synced ${dateTime.format(new Date(connection.last_sync_at))}`, `সর্বশেষ সিঙ্ক ${dateTime.format(new Date(connection.last_sync_at))}`)
+                    : t("Not synced yet.", "এখনও সিঙ্ক হয়নি।")}{" · "}{automatic ? t("Also syncs once a day.", "দিনে একবার নিজে থেকেও সিঙ্ক হয়।")
+                    : t("Use Sync now to update.", "হালনাগাদ করতে এখন সিঙ্ক করুন চাপুন।")}</p>
+                <div className="flex flex-wrap gap-2">
+                    <button type="button" className={ui.primary} disabled={busy} onClick={() => void submit("sync")}><RefreshCw className={`size-4 ${busy ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />{busy ? t("Syncing…", "সিঙ্ক হচ্ছে…") : t("Sync now", "এখন সিঙ্ক করুন")}</button>
+                    <button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy} aria-expanded={manage} onClick={() => {
                         setConsent(false);
                         setAllowSleep(connection.granted_scopes.some(scope => scope.endsWith(".sleep.readonly")));
                         setAllowSteps(connection.granted_scopes.some(scope => scope.endsWith(".activity_and_fitness.readonly")));
                         setAllowHeart(connection.granted_scopes.some(scope => scope.endsWith(".health_metrics_and_measurements.readonly")));
                         setManage(value => !value);
-                    }} aria-expanded={manage}>{t("Manage permissions", "অনুমতি পরিচালনা করুন")}</button>
-                    <button type="button" className={buttonClass} disabled={busy} onClick={() => void submit("sync")}>{t("Sync now", "এখন সিঙ্ক করুন")}</button>
-                    <button type="button" className={buttonClass} disabled={busy} onClick={() => setConfirm("disconnect")}>{t("Disconnect", "সংযোগ বিচ্ছিন্ন করুন")}</button>
-                </>}
-                {connection !== undefined && <button type="button" className={buttonClass} disabled={busy} onClick={() => setConfirm("delete")}>{t("Delete imported records", "আমদানি করা রেকর্ড মুছুন")}</button>}
-            </div>
-            {confirm && <div className="grid gap-2">
-                <p>{confirm === "delete"
-                    ? t("Delete imported records? A later sync can import them again while connected.", "আমদানি করা রেকর্ড মুছবেন? সংযোগ চালু থাকলে পরের সিঙ্কে সেগুলো আবার আসতে পারে।")
-                    : t("Disconnect Google Health and stop future imports?", "Google Health বিচ্ছিন্ন করে ভবিষ্যৎ আমদানি বন্ধ করবেন?")}</p>
-                <div className="flex flex-wrap gap-2">
-                    <button type="button" className={buttonClass} disabled={busy} onClick={() => void submit(confirm)}>{t("Confirm", "নিশ্চিত করুন")}</button>
-                    <button type="button" className={buttonClass} disabled={busy} onClick={() => setConfirm(null)}>{t("Cancel", "বাতিল করুন")}</button>
+                    }}>{t("Change what is shared", "কী শেয়ার হবে বদলান")}</button>
+                    <button type="button" className={`${ui.danger} ${ui.small}`} disabled={busy} onClick={() => setConfirm("disconnect")}>{t("Disconnect", "সংযোগ বিচ্ছিন্ন করুন")}</button>
                 </div>
             </div>}
-            <label className="flex flex-wrap items-center gap-2">
-                {t("Wellbeing history", "সুস্থতার ইতিহাস")}
-                <select className={buttonClass} value={range} onChange={event => { setDays(null); setStepDays([]); setHeartDays([]); setRange(event.target.value); }}>
-                    <option value="1">{t("Today", "আজ")}</option>
-                    <option value="7">{t("Last 7 days", "গত ৭ দিন")}</option>
-                    <option value="30">{t("Last 30 days", "গত ৩০ দিন")}</option>
-                </select>
-            </label>
-            {days?.length ? <>
-                <p>{t("Average recorded sleep", "রেকর্ড করা গড় ঘুম")} {minutes(days.reduce((sum, day) => sum + day.minutes, 0) / days.length)} · {number.format(days.length)} {t("recorded nights", "রাতের রেকর্ড")}</p>
-                <ul className="grid gap-2">
-                    {days.map(day => <li key={day.date} className="border-t border-pro-border pt-2">
-                        <p><time dateTime={day.date}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day.date))}</time> · {minutes(day.minutes)} · Google Health</p>
-                        <p><time dateTime={day.start}>{dateTime.format(new Date(day.start))}</time> – <time dateTime={day.end}>{dateTime.format(new Date(day.end))}</time></p>
-                        {day.stages && <details>
-                            <summary>{t("Recorded sleep stages", "রেকর্ড করা ঘুমের পর্যায়")}</summary>
-                            <ul>{Object.entries(day.stages).map(([label, value]) => <li key={label}>{label} · {minutes(value)}</li>)}</ul>
-                        </details>}
-                    </li>)}
-                </ul>
-            </> : <p>{days ? t("No recorded sleep in this period.", "এই সময়ে ঘুমের রেকর্ড নেই।")
-                : message === "error" ? t("Sleep history is unavailable.", "ঘুমের ইতিহাস পাওয়া যাচ্ছে না।")
-                : t("Loading sleep history…", "ঘুমের ইতিহাস লোড হচ্ছে…")}</p>}
-            {days && <div className="grid gap-2">
-                <h3 className="font-semibold">{t("Daily movement", "দৈনিক চলাফেরা")}</h3>
-                {stepDays.length ? <ul>{stepDays.map(day => <li key={day.date}>
-                    <time dateTime={day.date}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day.date))}</time>
-                    {day.steps !== undefined && <>{" · "}{number.format(day.steps)} {t("steps", "পদক্ষেপ")}</>}
-                    {day.activeMinutes !== undefined && <>{" · "}{minutes(day.activeMinutes)} {t("active", "সক্রিয়")}</>} · Google Health
-                </li>)}</ul> : <p>{t("No recorded movement in this period.", "এই সময়ে চলাফেরার রেকর্ড নেই।")}</p>}
+
+            {reconnect && connection === null && !statusText && <p role="status" className="rounded-field border border-pro-warning bg-pro-warning-soft p-3">{t("Google stopped sharing with PROHOR (access was removed or expired). Your imported records are kept. Connect again to resume.",
+                "Google প্রহরের সঙ্গে তথ্য শেয়ার বন্ধ করেছে (অনুমতি সরানো হয়েছে বা মেয়াদ শেষ)। আমদানি করা রেকর্ড রাখা আছে। আবার চালু করতে আবার সংযুক্ত করুন।")}</p>}
+            {(connection === null || manage) && <form className="grid gap-4" noValidate onSubmit={event => { event.preventDefault(); void submit("connect"); }}>
+                <fieldset className="grid gap-2">
+                    <legend className="mb-1 font-semibold">{t("What should PROHOR read?", "প্রহর কোন তথ্য পড়বে?")}</legend>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                        {choices.map(choice => <label key={choice.key} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-field border-[1.5px] border-pro-control-border bg-pro-elevated p-3 has-[:checked]:border-pro-primary has-[:checked]:bg-pro-surface">
+                            <input type="checkbox" className="mt-1 size-5 shrink-0" checked={choice.checked} onChange={event => choice.set(event.target.checked)} />
+                            <span className="grid"><span className="font-semibold">{choice.label}</span><span className={ui.hint}>{choice.hint}</span></span>
+                        </label>)}
+                    </div>
+                </fieldset>
+                <label className="flex items-start gap-3">
+                    <input type="checkbox" className="mt-1 size-5 shrink-0" checked={consent} aria-invalid={message === "consent"} onChange={event => setConsent(event.target.checked)} />
+                    <span>{t("I agree that PROHOR reads the measurements I chose from Google Health and keeps them private and encrypted. I can disconnect or delete them at any time.",
+                        "আমি সম্মত যে প্রহর Google Health থেকে আমার বাছাই করা তথ্য পড়বে এবং তা গোপন ও এনক্রিপ্ট করে রাখবে। আমি যেকোনো সময় সংযোগ বিচ্ছিন্ন বা মুছে ফেলতে পারব।")}</span>
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                    <button type="submit" className={`${ui.primary} w-fit`} disabled={busy}>{busy ? t("Opening Google…", "Google খোলা হচ্ছে…") : reconnect ? t("Reconnect Google Health", "Google Health আবার সংযুক্ত করুন") : t("Connect Google Health", "Google Health সংযুক্ত করুন")}<ArrowUpRight className="size-4" aria-hidden="true" /></button>
+                    <span className={ui.hint}>{t("You will sign in on Google's own page.", "আপনি Google-এর নিজস্ব পাতায় সাইন ইন করবেন।")}</span>
+                </div>
+            </form>}
+
+            {confirm && <div className="grid gap-3 rounded-field border border-pro-border bg-pro-surface p-4">
+                <p className="font-semibold">{confirm === "delete"
+                    ? t("Delete imported records? A later sync can import them again while connected.", "আমদানি করা রেকর্ড মুছবেন? সংযোগ চালু থাকলে পরের সিঙ্কে সেগুলো আবার আসতে পারে।")
+                    : t("Disconnect Google Health and stop future imports? Records already imported stay until you delete them.", "Google Health বিচ্ছিন্ন করে ভবিষ্যৎ আমদানি বন্ধ করবেন? ইতিমধ্যে আসা রেকর্ড আপনি না মোছা পর্যন্ত থাকবে।")}</p>
+                <div className="flex flex-wrap gap-2">
+                    <button type="button" className={`${ui.danger} ${ui.small}`} disabled={busy} onClick={() => void submit(confirm)}>{t("Confirm", "নিশ্চিত করুন")}</button>
+                    <button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy} onClick={() => setConfirm(null)}>{t("Cancel", "বাতিল করুন")}</button>
+                </div>
             </div>}
-            {days && <div className="grid gap-2">
-                <h3 className="font-semibold">{t("Daily average heart rate", "দৈনিক গড় হৃদ্‌স্পন্দন")}</h3>
-                {heartDays.length ? <ul>{heartDays.map(day => <li key={day.date}>
-                    <time dateTime={day.date}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(day.date))}</time>
-                    {" · "}{number.format(day.average)} BPM
-                    {day.min !== undefined && day.max !== undefined && <>{" · "}{t("Range", "পরিসর")} {number.format(day.min)}–{number.format(day.max)} BPM</>}
-                    {" · Google Health"}
-                </li>)}</ul> : <p>{t("No daily heart rate averages in this period.", "এই সময়ে দৈনিক গড় হৃদ্‌স্পন্দনের রেকর্ড নেই।")}</p>}
+
+            {(connection || hasImported) && <div className="grid gap-4 border-t border-pro-border pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 className="text-lg font-semibold">{t("From your devices", "আপনার ডিভাইস থেকে")}</h3>
+                    <label className="flex items-center gap-2 text-sm font-semibold">{t("Show", "দেখুন")}
+                        <select className={`${ui.input} min-h-11 w-auto`} value={range} onChange={event => { setDays(null); setStepDays([]); setHeartDays([]); setWeightDays([]); setExtra(emptyExtra); setRange(event.target.value); }}>
+                            <option value="1">{t("Today", "আজ")}</option>
+                            <option value="7">{t("Last 7 days", "গত ৭ দিন")}</option>
+                            <option value="30">{t("Last 30 days", "গত ৩০ দিন")}</option>
+                        </select>
+                    </label>
+                </div>
+                {days === null && message !== "error" ? <p role="status" className="text-pro-muted">{t("Loading…", "লোড হচ্ছে…")}</p> : <>
+                    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {[
+                            { icon: Moon, label: t("Average sleep", "গড় ঘুম"), value: sleepAverage === null ? null : minutes(sleepAverage), note: days?.length ? t(`${number.format(days.length)} nights`, `${number.format(days.length)} রাত`) : "" },
+                            { icon: Footprints, label: t("Average steps", "গড় পদক্ষেপ"), value: stepsAverage === null ? null : number.format(Math.round(stepsAverage)), note: stepDays.length ? t(`${number.format(stepDays.length)} days`, `${number.format(stepDays.length)} দিন`) : "" },
+                            { icon: HeartPulse, label: t("Average heart rate", "গড় হৃদ্‌স্পন্দন"), value: heartAverage === null ? null : `${number.format(Math.round(heartAverage))} BPM`, note: heartDays.length ? t(`${number.format(heartDays.length)} days`, `${number.format(heartDays.length)} দিন`) : "" },
+                            { icon: HeartPulse, label: t("Latest heart rate", "সর্বশেষ হৃদ্‌স্পন্দন"), value: extra.latestHeart ? `${number.format(extra.latestHeart.bpm)} BPM` : null, note: extra.latestHeart ? dateTime.format(new Date(extra.latestHeart.measuredAt)) : "" },
+                            { icon: HeartPulse, label: t("Average resting heart rate", "গড় বিশ্রামকালীন হৃদ্‌স্পন্দন"), value: average(extra.resting.map(day => day.bpm)) === null ? null : `${number.format(Math.round(average(extra.resting.map(day => day.bpm))!))} BPM`, note: extra.resting.length ? t(`${number.format(extra.resting.length)} days`, `${number.format(extra.resting.length)} দিন`) : "" },
+                            { icon: Activity, label: t("Average heart rate variability", "গড় হৃদ্‌স্পন্দনের ভিন্নতা (HRV)"), value: average(extra.hrv.flatMap(day => day.averageMs === undefined ? [] : [day.averageMs])) === null ? null : `${number.format(Math.round(average(extra.hrv.flatMap(day => day.averageMs === undefined ? [] : [day.averageMs]))!))} ms`, note: extra.hrv.length ? t(`${number.format(extra.hrv.length)} days`, `${number.format(extra.hrv.length)} দিন`) : "" },
+                            { icon: Dumbbell, label: t("Recorded exercise", "রেকর্ড করা ব্যায়াম"), value: extra.exercise.length ? minutes(extra.exercise.reduce((sum, day) => sum + day.minutes, 0)) : null, note: extra.exercise.length ? t(`${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))} sessions`, `${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))}টি সেশন`) : "" },
+                            { icon: Flame, label: t("Active energy (information only)", "সক্রিয় শক্তি (শুধু তথ্য)"), value: average(extra.energy.map(day => day.activeKcal)) === null ? null : `${number.format(Math.round(average(extra.energy.map(day => day.activeKcal))!))} kcal`, note: extra.energy.length ? t("daily average", "দৈনিক গড়") : "" },
+                            { icon: Scale, label: t("Latest weight", "সর্বশেষ ওজন"), value: latestWeight ? `${number.format(latestWeight.kilograms)} ${t("kg", "কেজি")}` : null, note: latestWeight ? dateTime.format(new Date(latestWeight.measuredAt)) : "" },
+                        ].map(item => <div key={item.label} className="grid gap-1 rounded-field bg-pro-surface p-3">
+                            <dt className="flex items-center gap-2 text-sm font-semibold text-pro-muted"><item.icon className="size-4" aria-hidden="true" />{item.label}</dt>
+                            <dd className="text-xl font-semibold">{item.value ?? <span className="text-base font-normal text-pro-muted">{t("No records", "রেকর্ড নেই")}</span>}</dd>
+                            {item.note && <dd className="text-sm text-pro-muted">{item.note}</dd>}
+                        </div>)}
+                    </dl>
+                    {hasImported && <details className="rounded-field border border-pro-border p-3">
+                        <summary className="cursor-pointer font-semibold">{t("Day by day", "দিন অনুযায়ী")}</summary>
+                        <ul className="mt-3 grid gap-2">
+                            {[...new Set([...(days ?? []).map(day => day.date), ...stepDays.map(day => day.date), ...heartDays.map(day => day.date), ...weightDays.map(day => day.date), ...extra.resting.map(day => day.date), ...extra.hrv.map(day => day.date), ...extra.exercise.map(day => day.date), ...extra.energy.map(day => day.date)])].sort().reverse().map(date => {
+                                const sleep = days?.find(day => day.date === date);
+                                const move = stepDays.find(day => day.date === date);
+                                const heart = heartDays.find(day => day.date === date);
+                                const weighed = weightDays.find(day => day.date === date);
+                                const resting = extra.resting.find(day => day.date === date);
+                                const hrv = extra.hrv.find(day => day.date === date);
+                                const workout = extra.exercise.find(day => day.date === date);
+                                const energy = extra.energy.find(day => day.date === date);
+                                const more = [
+                                    resting && t(`Resting ${number.format(resting.bpm)} BPM`, `বিশ্রামে ${number.format(resting.bpm)} BPM`),
+                                    hrv?.averageMs !== undefined && `HRV ${number.format(hrv.averageMs)} ms`,
+                                    workout && t(`Exercise ${minutes(workout.minutes)}`, `ব্যায়াম ${minutes(workout.minutes)}`),
+                                    energy && t(`Active energy ${number.format(energy.activeKcal)} kcal`, `সক্রিয় শক্তি ${number.format(energy.activeKcal)} kcal`),
+                                ].filter(Boolean).join(" · ");
+                                return <li key={date} className="grid gap-1 border-t border-pro-border pt-2 first:border-t-0 first:pt-0">
+                                    <p className="font-semibold"><time dateTime={date}>{dayLabel(date)}</time></p>
+                                    <p className="text-sm">
+                                        {sleep && <>{t("Sleep", "ঘুম")} {minutes(sleep.minutes)} ({dateTime.format(new Date(sleep.start))} – {dateTime.format(new Date(sleep.end))})</>}
+                                        {sleep && (move || heart) && " · "}
+                                        {move?.steps !== undefined && <>{number.format(move.steps)} {t("steps", "পদক্ষেপ")}</>}
+                                        {move?.activeMinutes !== undefined && <>{" · "}{minutes(move.activeMinutes)} {t("active", "সক্রিয়")}</>}
+                                        {move && heart && " · "}
+                                        {heart && <>{number.format(heart.average)} BPM{heart.min !== undefined && heart.max !== undefined && <> ({number.format(heart.min)}–{number.format(heart.max)})</>}</>}
+                                        {(sleep || move || heart) && weighed && " · "}
+                                        {weighed && <>{t("Weight", "ওজন")} {number.format(weighed.kilograms)} {t("kg", "কেজি")}</>}
+                                    </p>
+                                    {more && <p className="text-sm">{more}</p>}
+                                    {sleep?.stages && <p className="text-sm text-pro-muted">{Object.entries(sleep.stages).map(([label, value]) => `${label} ${minutes(value)}`).join(" · ")}</p>}
+                                </li>;
+                            })}
+                        </ul>
+                    </details>}
+                    <p className="text-sm text-pro-muted">{t("Source: Google Health. These are device readings, not a clinical assessment, and they do not estimate your baby's heart rate.", "উৎস: Google Health। এগুলো ডিভাইসের রিডিং, চিকিৎসকের মূল্যায়ন নয়, এবং এগুলো শিশুর হৃদ্‌স্পন্দন বোঝায় না।")}</p>
+                    {hasImported && <button type="button" className={`${ui.link} w-fit text-sm`} disabled={busy} onClick={() => setConfirm("delete")}>{t("Delete imported records", "আমদানি করা রেকর্ড মুছুন")}</button>}
+                </>}
             </div>}
         </section>
     );

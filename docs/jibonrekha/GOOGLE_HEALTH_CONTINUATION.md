@@ -33,3 +33,9 @@ Baseline taken 2026-12-11 on `feature/api-integrations`. The work is local and u
 3. Browser QA of the panel (keyboard, reflow, every state).
 4. Optional 30-day backfill.
 5. Commit to `feature/api-integrations` and open a PR into `develop`.
+
+## Database target (checked 2026-12-11)
+- `.env.local` points at Supabase project `prahor-mvp` (`xwpd…`). It is the only project on the account and has no branches. It holds 17 existing user profiles and no Google Health tables.
+- Nothing shows a separate test database. Treat this project as shared with production until someone confirms otherwise.
+- The Google Health migrations have **not** been applied there. Seven earlier local migrations (`20261120210000` to `20261121010000`) are also missing from that project.
+- The privileged key is a legacy `service_role` JWT for the same project. A `sb_secret_` key also works: the client is created server-side only and the key format is not checked. No code change is needed.

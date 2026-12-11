@@ -16,10 +16,12 @@ export async function GET() {
     const config = googleHealthConfig();
     if (!config) return jsonNoStore({ configured: false }, 200);
     const { data, error } = await config.db.from("jibonrekha_google_health_connections")
-        .select("granted_scopes,connected_at,last_sync_at").eq("owner_id", session.ownerId)
-        .not("identity_verified_at", "is", null).maybeSingle();
+        .select("granted_scopes,connected_at,last_sync_at,identity_verified_at").eq("owner_id", session.ownerId).maybeSingle();
     if (error) return jsonNoStore({ code: "unavailable" }, 503);
-    return jsonNoStore({ configured: true, connection: data }, 200);
+    // Google withdrew access (revoked, or a 7-day Testing-mode token expired): keep the row, ask to reconnect.
+    if (data && !data.identity_verified_at) return jsonNoStore({ configured: true, connection: null, reconnect: true }, 200);
+    const connection = data && { granted_scopes: data.granted_scopes, connected_at: data.connected_at, last_sync_at: data.last_sync_at };
+    return jsonNoStore({ configured: true, connection }, 200);
 }
 
 export async function POST(request: Request) {

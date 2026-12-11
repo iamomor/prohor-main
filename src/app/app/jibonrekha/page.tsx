@@ -9,7 +9,7 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   const { googleHealth } = await searchParams;
   const result = typeof googleHealth === "string" ? googleHealth : undefined;
   const configured = Boolean(googleHealthConfig());
-  return <AccountRecords showConnectedWellbeing={configured && Boolean(result)} connectedWellbeing={configured
+  return <AccountRecords connectedWellbeing={configured
     ? <ConnectedWellbeing initialResult={result} automatic={backgroundSyncConfigured(process.env)} />
     : undefined} />;
 }

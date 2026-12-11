@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonNoStore } from "@/lib/api-response";
-import { decryptToken, encryptToken, exchangeCode, GoogleHealthOAuthError, hashState, scopes } from "@/features/jibonrekha/google-health/oauth";
-import { verifyGoogleHealthIdentity } from "@/features/jibonrekha/google-health/provider";
+import { decryptToken, encryptToken, exchangeCode, GoogleHealthOAuthError, hashState, identityHash, scopes } from "@/features/jibonrekha/google-health/oauth";
+import { readGoogleHealthIdentity } from "@/features/jibonrekha/google-health/provider";
 import { googleHealthConfig, googleHealthSession } from "@/features/jibonrekha/google-health/server";
 import { syncGoogleHealthSleep } from "@/features/jibonrekha/google-health/sync";
 
@@ -14,6 +14,7 @@ export async function GET(request: Request) {
     const redirect = (status: string) => {
         const target = new URL("/app/jibonrekha", config.origin);
         target.searchParams.set("googleHealth", status);
+        target.hash = "google-health";
         return NextResponse.redirect(target, { headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
     };
     const session = await googleHealthSession();
@@ -41,12 +42,14 @@ export async function GET(request: Request) {
         const granted = Object.values(scopes).filter(scope =>
             data.requested_scopes.includes(scope) && token.scope?.split(/\s+/u).includes(scope));
         if (!granted.length) return redirect("permission-required");
-        const identity = await verifyGoogleHealthIdentity(token.access_token);
-        if (identity !== "verified") return redirect(identity);
+        const identity = await readGoogleHealthIdentity(token.access_token);
+        if (identity.status !== "verified") return redirect(identity.status);
         if (!token.refresh_token) return redirect("refresh-required");
-        const result = await config.db.rpc("jibonrekha_finish_verified_google_health_oauth", {
+        // Binds the connection to this Google Health user; a different account clears the old imports.
+        const result = await config.db.rpc("jibonrekha_finish_bound_google_health_oauth", {
             p_state: stateHash, p_owner: session.ownerId, p_session: session.sessionId,
             p_ciphertext: encryptToken(token.refresh_token, config.key, session.ownerId), p_scopes: granted,
+            p_identity: identityHash(identity.healthUserId, config.key),
         });
         if (!result.error && result.data === true) {
             const status = await syncGoogleHealthSleep(config, session.ownerId);

@@ -59,3 +59,29 @@ Prefix scope suffixes with `https://www.googleapis.com/auth/googlehealth.`. Comp
 - Publish no connection control until OAuth, disconnect, deletion, and permission handling work together. Google requires in-context affirmative consent, clear data use disclosures, and separate written approval for HIPAA-defined PHI use. Eligibility for an intended rollout requires review of the actual use and deployment context.
 
 [Google Health Developer and User Data Policy](https://developers.google.com/health/policies/health-api-developer-user-data-policy)
+
+## Implementation status (normalization v1, 2026-12-12)
+
+Checked against the Google Health v4 REST/RPC reference and the filters page. All imports are read-only, encrypted per owner and day, written only under the sync lease, and kept separate from manual Jibonrekha records. Each metric fails on its own: a failed metric keeps its stored history and the sync reports `partial`. A missing value is never stored as zero.
+
+| Measurement | Data type · read method | Scope | Stored per day | Notes |
+| --- | --- | --- | --- | --- |
+| Sleep duration | `sleep` · list, `sleep.interval.civil_end_time` | sleep | minutes asleep, start, end | Assigned to the local wake date. Overlapping sessions: longest wins. |
+| Sleep stages | from `sleep.stages[]` | sleep | minutes per stage | Shown only when every stage interval is valid and non-overlapping. |
+| Steps | `steps` · dailyRollUp `countSum` | activity | count | A recorded zero is kept; an absent day is omitted. |
+| Active minutes | `active-minutes` · dailyRollUp `activeMinutesRollupByActivityLevel` | activity | minutes | Sum of LIGHT/MODERATE/VIGOROUS. `ACTIVITY_LEVEL_UNSPECIFIED` is now tolerated (it previously failed the day). |
+| Daily heart rate | `heart-rate` · dailyRollUp avg/min/max | measurements | average and range | Inner field names come from the RPC reference summary. |
+| Latest heart rate | `heart-rate` · list samples, 1 h → 6 h → 24 h window | measurements | bpm and measurement time | None within 24 h is shown as missing. Older values are kept with their timestamps. |
+| Resting heart rate | `daily-resting-heart-rate` · list, `.date` filter | measurements | bpm | A provider correction for a day replaces the stored value. |
+| HRV | `daily-heart-rate-variability` · list, `.date` filter | measurements | average ms, deep-sleep RMSSD ms | Device reading only. No stress score or clinical interpretation. |
+| Recorded exercise | `exercise` · list, `exercise.interval.civil_start_time` | activity | sessions (type, active minutes) | Dedup by provider `name`, then by type and interval. Overlapping sessions from two devices counted once. Assigned to the local start date. |
+| Active energy | `active-energy-burned` · dailyRollUp `kcalSum` | activity | kcal | Shown as information only. No targets, weight-loss advice or activity pressure. |
+| Weight | `weight` · list samples | measurements | latest kg of the day | |
+
+**Not implemented**
+- **Total calories** (`total-calories`): the inner field of its rollup value is documented only in summary text, which was not verified verbatim.
+- **Blood pressure:** no Google Health v4 data type exists. Manual entry stays the only source.
+- **Stress score:** no documented type. Nothing is derived from HRV.
+- **Fetal heart rate:** never estimated from maternal wearables.
+
+**Rate limits:** a 429 or 5xx response fails that metric only; the next scheduled or manual sync retries it. Lists that do not finish within the page bound also fail the metric rather than storing a partial result.

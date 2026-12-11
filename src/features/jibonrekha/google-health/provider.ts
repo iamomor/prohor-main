@@ -1,11 +1,16 @@
 import { z } from "zod";
 
-export async function verifyGoogleHealthIdentity(accessToken: string, request = fetch) {
+type IdentityResult =
+    | { status: "verified"; healthUserId: string }
+    | { status: "authorization-required" | "profile-required" | "unavailable" };
+
+/** Reads the Google Health user behind an access token (users/me/identity). */
+export async function readGoogleHealthIdentity(accessToken: string, request = fetch): Promise<IdentityResult> {
     const response = await request("https://health.googleapis.com/v4/users/me/identity", {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
     });
-    if (response.status === 401) return "authorization-required";
+    if (response.status === 401) return { status: "authorization-required" };
     if (response.status === 400) {
         const result = z.object({ error: z.object({
             status: z.literal("FAILED_PRECONDITION"),
@@ -13,19 +18,23 @@ export async function verifyGoogleHealthIdentity(accessToken: string, request = 
         }) }).safeParse(await response.json());
         if (result.success && result.data.error.details.some(detail =>
             detail.domain === "health.googleapis.com" && detail.reason === "ACCOUNT_NOT_LINKED"))
-            return "profile-required";
+            return { status: "profile-required" };
     }
-    if (!response.ok) return "unavailable";
+    if (!response.ok) return { status: "unavailable" };
     const identity = z.object({
         healthUserId: z.string().regex(/^[A-Za-z0-9-]{1,63}$/u),
     }).safeParse(await response.json());
-    return identity.success ? "verified" : "unavailable";
+    return identity.success ? { status: "verified", healthUserId: identity.data.healthUserId } : { status: "unavailable" };
+}
+
+export async function verifyGoogleHealthIdentity(accessToken: string, request = fetch) {
+    return (await readGoogleHealthIdentity(accessToken, request)).status;
 }
 
 const dataTypeSchema = z.enum([
     "sleep", "steps", "active-minutes", "exercise", "heart-rate",
     "daily-resting-heart-rate", "daily-heart-rate-variability",
-    "active-energy-burned", "total-calories",
+    "active-energy-burned", "total-calories", "weight",
 ]);
 
 const pageSchema = z.object({
@@ -43,9 +52,9 @@ const stepRollupSchema = z.object({
         steps: z.object({ countSum: z.string().regex(/^\d{1,10}$/u) }).optional(),
         activeMinutes: z.object({
             activeMinutesRollupByActivityLevel: z.array(z.object({
-                activityLevel: z.enum(["LIGHT", "MODERATE", "VIGOROUS"]),
+                activityLevel: z.enum(["ACTIVITY_LEVEL_UNSPECIFIED", "LIGHT", "MODERATE", "VIGOROUS"]),
                 activeMinutesSum: z.string().regex(/^\d{1,4}$/u),
-            })).max(3),
+            })).max(4),
         }).optional(),
     })).max(7).default([]),
     nextPageToken: z.string().max(8192).optional(),
@@ -127,7 +136,9 @@ async function dailyRollup(type: "steps" | "active-minutes", accessToken: string
                 const levels = row.activeMinutes.activeMinutesRollupByActivityLevel;
                 if (new Set(levels.map(level => level.activityLevel)).size !== levels.length)
                     throw new Error("Duplicate activity level");
-                if (levels.length) values.set(date, levels.reduce((total, level) => total + Number(level.activeMinutesSum), 0));
+                // Google documents ACTIVITY_LEVEL_UNSPECIFIED; count only the three named levels.
+                const known = levels.filter(level => level.activityLevel !== "ACTIVITY_LEVEL_UNSPECIFIED");
+                if (known.length) values.set(date, known.reduce((total, level) => total + Number(level.activeMinutesSum), 0));
             }
         }
         pageToken = result.nextPageToken;
@@ -164,4 +175,41 @@ export async function listGoogleHealthPage(
     });
     if (!response.ok) throw new Error(`Google Health data request failed (${response.status})`);
     return pageSchema.parse(await response.json());
+}
+
+const weightPointSchema = z.object({
+    weight: z.object({
+        sampleTime: z.object({
+            physicalTime: z.iso.datetime({ offset: true }),
+            utcOffset: z.string().regex(/^-?\d{1,5}(\.\d{1,9})?s$/u),
+        }),
+        weightGrams: z.number().positive().max(1000000),
+    }),
+});
+
+/** The latest weight reading of each local day in [from, until), in kilograms. */
+export async function dailyWeight(accessToken: string, from: string, until: string, request = fetch) {
+    const filter = `weight.sample_time.civil_time >= "${z.iso.date().parse(from)}" AND weight.sample_time.civil_time < "${z.iso.date().parse(until)}"`;
+    const latest = new Map<string, { date: string; kilograms: number; measuredAt: string }>();
+    let pageToken: string | undefined;
+    for (let page = 0; page < 5; page++) {
+        const result = await listGoogleHealthPage(accessToken, { dataType: "weight", filter, pageToken }, request);
+        for (const point of result.dataPoints) {
+            const parsed = weightPointSchema.safeParse(point);
+            if (!parsed.success) continue;
+            const { sampleTime, weightGrams } = parsed.data.weight;
+            const offset = Number(sampleTime.utcOffset.slice(0, -1));
+            if (Math.abs(offset) > 50400) continue;
+            const instant = Date.parse(sampleTime.physicalTime);
+            const date = new Date(instant + offset * 1000).toISOString().slice(0, 10);
+            if (date < from || date >= until) continue;
+            const measuredAt = new Date(instant).toISOString();
+            const previous = latest.get(date);
+            if (!previous || previous.measuredAt < measuredAt)
+                latest.set(date, { date, kilograms: Math.round(weightGrams / 100) / 10, measuredAt });
+        }
+        pageToken = result.nextPageToken;
+        if (!pageToken) return [...latest.values()];
+    }
+    throw new Error("Incomplete Google Health weight result");
 }

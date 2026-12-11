@@ -163,10 +163,7 @@ function provenanceClass(item: Observation) {
   return ui.tag;
 }
 
-export function AccountRecords({ connectedWellbeing, showConnectedWellbeing }: {
-  connectedWellbeing?: ReactNode;
-  showConnectedWellbeing?: boolean;
-} = {}) {
+export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: ReactNode } = {}) {
   const L = useL();
   const labels: Record<string, string> = Object.fromEntries([
     "weight", "temperature", "systolic_blood_pressure", "diastolic_blood_pressure", "hemoglobin", "glucose", "fetal_heart_rate", "note", "blood_pressure", "movement_note", "visit", "medicine", "ultrasound",
@@ -188,7 +185,7 @@ export function AccountRecords({ connectedWellbeing, showConnectedWellbeing }: {
   const [historyLimit, setHistoryLimit] = useState(pageSize);
   const [recordsTab, setRecordsTab] = useState<RecordsTab>("measures");
   const [noteKind, setNoteKind] = useState<"symptom" | "condition">("symptom");
-  const [task, setTask] = useState<Task>(showConnectedWellbeing ? "records" : "home");
+  const [task, setTask] = useState<Task>("home");
   const taskHeading = useRef<HTMLHeadingElement>(null);
   const homeHeading = useRef<HTMLHeadingElement>(null);
   const statusFocus = useRef<HTMLParagraphElement>(null);
@@ -484,6 +481,8 @@ export function AccountRecords({ connectedWellbeing, showConnectedWellbeing }: {
                 </div>
               </div>
 
+              {connectedWellbeing}
+
               <FamilyProfiles headingRef={profilesHeading} pregnancyId={selectedPregnancy?.id ?? null} pregnancyLabel={selectedPregnancy?.label ?? null} weekText={journey ? L(`Week ${journey.weeks}, day ${journey.days}`, `${bengaliNumber(journey.weeks)} সপ্তাহ ${bengaliNumber(journey.days)} দিন`) : null} dueDate={journey?.dueDate ?? null} babies={records.babies} onAddForMother={addForMother} onEditPregnancy={(id) => editRecord("pregnancy", id)} onNewPregnancy={() => openTask("pregnancy")} onAddForBaby={addForBaby} onEditBaby={(id) => editRecord("baby", id)} onAddBaby={() => openTask("baby")} />
 
               <nav aria-labelledby="todo-title" className="grid gap-3">
@@ -699,7 +698,6 @@ export function AccountRecords({ connectedWellbeing, showConnectedWellbeing }: {
             </form>}
 
             {task === "records" && <div className="grid gap-5">
-              {recordsTab === "measures" && historySubject !== "baby" && connectedWellbeing}
               <ViewSwitch label="ইতিহাসের কোন অংশ দেখবেন" value={recordsTab} onChange={setRecordsTab} options={[
                 { value: "measures", label: `মাপ (${bengaliNumber(activeObservations.length)})` },
                 { value: "notes", label: `নোট (${bengaliNumber(notesCount)})` },

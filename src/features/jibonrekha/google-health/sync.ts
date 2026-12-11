@@ -1,8 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { decryptToken, encryptToken, GoogleHealthOAuthError, refreshToken, scopes } from "./oauth";
-import { dailyActiveMinutes, dailyHeartRate, dailySteps, listGoogleHealthPage } from "./provider";
+import { dailyActiveMinutes, dailyHeartRate, dailySteps, dailyWeight, listGoogleHealthPage } from "./provider";
 import { sleepDays } from "./sleep";
+import { dailyActiveEnergy, dailyExercise, dailyHeartRateVariability, dailyRestingHeartRate, latestHeartRate } from "./metrics";
 import { googleHealthConfig } from "./server";
 
 export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeof googleHealthConfig>>, ownerId: string) {
@@ -60,32 +61,45 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
             for (const day of minutes) byDate.set(day.date, { ...byDate.get(day.date), activeMinutes: day.minutes });
             return [...byDate];
         }
-        const [sleep, steps, heart] = await Promise.allSettled([
-            sleepAllowed ? gatherSleep() : Promise.resolve(null),
-            stepsAllowed ? gatherActivity() : Promise.resolve(null),
-            heartAllowed ? dailyHeartRate(token.access_token, from, until) : Promise.resolve(null),
-        ]);
-        const days = sleep.status === "fulfilled" ? sleep.value : null;
-        const movement = steps.status === "fulfilled" ? steps.value : null;
-        const heartDays = heart.status === "fulfilled" ? heart.value : null;
-        if (!days && !movement && !heartDays) return "unavailable";
-        const result = await config.db.rpc("jibonrekha_commit_google_health_metrics", {
-            p_owner: ownerId, p_sync: syncId, p_from: from, p_through: through,
-            p_sleep: days?.map(day => ({
-                local_date: day.date,
-                ciphertext: encryptToken(JSON.stringify(day), config.key, `${ownerId}:sleep:${day.date}`),
-            })) ?? null,
-            p_steps: movement?.map(([date, values]) => ({
+        const activity = stepsAllowed;
+        const measurements = heartAllowed;
+        // Every metric runs independently: one failure keeps that metric's stored history
+        // and does not block the others.
+        const tasks = {
+            sleep: sleepAllowed ? gatherSleep() : null,
+            steps: activity ? gatherActivity() : null,
+            heart: measurements ? dailyHeartRate(token.access_token, from, until) : null,
+            weight: measurements ? dailyWeight(token.access_token, from, until) : null,
+            resting: measurements ? dailyRestingHeartRate(token.access_token, from, until) : null,
+            hrv: measurements ? dailyHeartRateVariability(token.access_token, from, until) : null,
+            latest_heart: measurements ? latestHeartRate(token.access_token, now).then(latest => latest ? [latest] : []) : null,
+            exercise: activity ? dailyExercise(token.access_token, from, until) : null,
+            energy: activity ? dailyActiveEnergy(token.access_token, from, until) : null,
+        } as const;
+        const keys = Object.keys(tasks) as (keyof typeof tasks)[];
+        const settled = await Promise.allSettled(keys.map(key => tasks[key] ?? Promise.resolve(null)));
+        const metrics: Record<string, { local_date: string; ciphertext: string }[]> = {};
+        let failed = false;
+        settled.forEach((outcome, index) => {
+            const key = keys[index];
+            if (outcome.status === "rejected") { failed = true; return; }
+            if (outcome.value === null) return;
+            const rows: [string, unknown][] = key === "steps"
+                ? (outcome.value as [string, unknown][])
+                : (outcome.value as { date: string }[]).map(row => [row.date, row]);
+            // Existing columns keep their original associated-data labels so stored rows still decrypt.
+            const label = key === "latest_heart" ? "latest-heart" : key;
+            metrics[key] = rows.map(([date, value]) => ({
                 local_date: date,
-                ciphertext: encryptToken(JSON.stringify(values), config.key, `${ownerId}:steps:${date}`),
-            })) ?? null,
-            p_heart: heartDays?.map(day => ({
-                local_date: day.date,
-                ciphertext: encryptToken(JSON.stringify(day), config.key, `${ownerId}:heart:${day.date}`),
-            })) ?? null,
+                ciphertext: encryptToken(JSON.stringify(value), config.key, `${ownerId}:${label}:${date}`),
+            }));
+        });
+        if (!Object.keys(metrics).length) return "unavailable";
+        const result = await config.db.rpc("jibonrekha_commit_google_health_v2", {
+            p_owner: ownerId, p_sync: syncId, p_from: from, p_through: through, p_metrics: metrics,
         });
         if (result.error || result.data !== true) return "unavailable";
-        return [sleep, steps, heart].some(result => result.status === "rejected") ? "partial" : "synced";
+        return failed ? "partial" : "synced";
     } catch (error) {
         if (error instanceof GoogleHealthOAuthError && error.reason === "invalid_grant") {
             const result = await config.db.from("jibonrekha_google_health_connections")
