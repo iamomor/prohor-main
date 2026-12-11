@@ -247,7 +247,11 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                 </label>
             </header>
 
-            {connection.state === "reconnect" && <p className={ui.limitedTag}>{t("Reconnect required: Google Health values below may be out of date.", "আবার সংযোগ প্রয়োজন: নিচের Google Health মান পুরোনো হতে পারে।")}</p>}
+            {connection.state === "reconnect" && <p className="flex flex-wrap items-center gap-2"><span className={ui.limitedTag}>{t("Reconnect required: Google Health values below may be out of date.", "আবার সংযোগ প্রয়োজন: নিচের Google Health মান পুরোনো হতে পারে।")}</span>
+                <a href="#google-health" className={`${ui.link} text-sm`}>{t("Reconnect Google Health", "Google Health আবার সংযুক্ত করুন")}</a></p>}
+            {connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}
+                <a href="#google-health" className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</a>{" "}
+                {t("to fill sleep, steps and some measurements from your devices. You can always write them yourself instead.", "যাতে ডিভাইস থেকে ঘুম, পদক্ষেপ ও কিছু মাপ নিজে থেকে আসে। চাইলে সবসময় নিজেও লিখতে পারেন।")}</p>}
             {loadFailed && <p role="alert" className="rounded-field border border-pro-danger bg-pro-danger-soft p-3">{t("Your entries could not be loaded. Saving is paused until they load.", "আপনার লেখা আনা যায়নি। আনা না হওয়া পর্যন্ত সংরক্ষণ বন্ধ।")}
                 <button type="button" className={`${ui.link} ml-2`} onClick={() => void loadManual().catch(() => setLoadFailed(true))}>{t("Try again", "আবার চেষ্টা করুন")}</button></p>}
 

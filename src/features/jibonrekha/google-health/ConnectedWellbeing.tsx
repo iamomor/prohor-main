@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Activity, ArrowUpRight, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch } from "lucide-react";
 import { useL } from "../use-l";
 import { ui } from "../jibonrekha-ui";
 import type { SleepDay } from "./sleep";
+import { TrendBars } from "./TrendBars";
+import { localDateIn } from "../day-status";
 
 type Connection = { granted_scopes: string[]; last_sync_at: string | null };
 
@@ -62,6 +64,16 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(initialResult && Object.hasOwn(outcomes, initialResult) ? initialResult : "");
     const [confirm, setConfirm] = useState<"disconnect" | "delete" | null>(null);
+    const [openedAt] = useState(() => Date.now());
+    const [working, setWorking] = useState<"connect" | "sync" | "disconnect" | "delete" | null>(null);
+    const confirmRef = useRef<HTMLDivElement>(null);
+    const confirmOpener = useRef<HTMLElement | null>(null);
+    // The confirmation takes focus when it opens and gives it back when it closes.
+    useEffect(() => {
+        if (confirm) confirmRef.current?.focus();
+        else if (confirmOpener.current) { confirmOpener.current.focus(); confirmOpener.current = null; }
+    }, [confirm]);
+    function openConfirm(kind: "disconnect" | "delete", opener: HTMLElement) { confirmOpener.current = opener; setConfirm(kind); }
     const locale = t.bn ? "bn-BD" : "en-BD";
     const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const minutes = (value: number) => t(`${number.format(value)} min`, `${number.format(value)} মিনিট`);
@@ -92,6 +104,7 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
 
     async function submit(action: "connect" | "sync" | "disconnect" | "delete") {
         setBusy(true);
+        setWorking(action);
         setMessage("");
         try {
             if (action === "connect") {
@@ -125,6 +138,7 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
         } finally {
             setConfirm(null);
             setBusy(false);
+            setWorking(null);
         }
     }
 
@@ -140,7 +154,10 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
     const sleepAverage = average(days?.map(day => day.minutes) ?? []);
     const stepsAverage = average(stepDays.flatMap(day => day.steps === undefined ? [] : [day.steps]));
     const heartAverage = average(heartDays.map(day => day.average));
-    const statusText = showOutcome ? t(...outcomes[message])
+    const statusText = working === "sync" ? t("Syncing with Google Health…", "Google Health-এর সঙ্গে সিঙ্ক হচ্ছে…")
+        : working === "disconnect" ? t("Disconnecting…", "সংযোগ বিচ্ছিন্ন হচ্ছে…")
+        : working === "delete" ? t("Deleting imported records…", "আমদানি করা রেকর্ড মোছা হচ্ছে…")
+        : showOutcome ? t(...outcomes[message])
         : message === "consent" ? t("Tick the consent box to continue.", "এগিয়ে যেতে সম্মতির ঘরে টিক দিন।")
         : message === "choose" ? t("Choose at least one measurement.", "অন্তত একটি তথ্য বেছে নিন।")
         : message === "error" ? t("Google Health could not complete the request. Try again.", "Google Health অনুরোধটি সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন।")
@@ -150,6 +167,8 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
         : message === "disconnect" ? t("Google Health is disconnected.", "Google Health বিচ্ছিন্ন হয়েছে।")
         : message === "delete" ? t("Imported records were deleted.", "আমদানি করা রেকর্ড মুছে ফেলা হয়েছে।")
         : "";
+    const today = localDateIn(openedAt);
+    const rangeDates = Array.from({ length: Number(range) }, (_, index) => new Date(Date.parse(today) - (Number(range) - 1 - index) * 86400000).toISOString().slice(0, 10));
     const choices = [
         { key: "sleep", checked: allowSleep, set: setAllowSleep, label: t("Sleep", "ঘুম"), hint: t("Recorded nights and sleep stages", "রেকর্ড করা রাত ও ঘুমের পর্যায়") },
         { key: "steps", checked: allowSteps, set: setAllowSteps, label: t("Activity", "চলাফেরা"), hint: t("Steps, active minutes, workouts, active energy", "পদক্ষেপ, সক্রিয় মিনিট, ব্যায়াম, সক্রিয় শক্তি") },
@@ -168,7 +187,7 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                     : connection ? t("Connected", "সংযুক্ত") : t("Not connected", "সংযুক্ত নয়")}</span>
             </header>
 
-            <p role={problem ? "alert" : "status"} className={statusText ? `rounded-field border p-3 ${problem ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}` : "sr-only"}>{statusText}</p>
+            <p role={problem && !working ? "alert" : "status"} className={statusText ? `rounded-field border p-3 ${working ? "border-pro-border bg-pro-surface" : problem ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}` : "sr-only"}>{statusText}</p>
             {message === "profile-required" && <a className={ui.link} href="https://fitbit.google.com/auth/signup">
                 {t("Set up a Google Health profile", "Google Health প্রোফাইল সেট আপ করুন")}
             </a>}
@@ -187,7 +206,7 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                         setAllowHeart(connection.granted_scopes.some(scope => scope.endsWith(".health_metrics_and_measurements.readonly")));
                         setManage(value => !value);
                     }}>{t("Change what is shared", "কী শেয়ার হবে বদলান")}</button>
-                    <button type="button" className={`${ui.danger} ${ui.small}`} disabled={busy} onClick={() => setConfirm("disconnect")}>{t("Disconnect", "সংযোগ বিচ্ছিন্ন করুন")}</button>
+                    <button type="button" className={`${ui.danger} ${ui.small}`} disabled={busy} onClick={event => openConfirm("disconnect", event.currentTarget)}>{t("Disconnect", "সংযোগ বিচ্ছিন্ন করুন")}</button>
                 </div>
             </div>}
 
@@ -203,6 +222,11 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                         </label>)}
                     </div>
                 </fieldset>
+                <ul className="grid list-disc gap-1 pl-5 text-sm text-pro-muted">
+                    <li>{t("Optional. Everything in Jibonrekha works without it, and you can keep writing values yourself.", "ঐচ্ছিক। এটি ছাড়াও জীবনরেখার সবকিছু চলে, এবং আপনি নিজে মান লিখতে পারেন।")}</li>
+                    <li>{t("PROHOR reads only the groups you tick, for the last 7 days and then about once a day. Nothing is sent to Google.", "প্রহর শুধু আপনার বাছাই করা বিভাগগুলো পড়ে: গত ৭ দিনের, তারপর মোটামুটি দিনে একবার। Google-এ কিছু পাঠানো হয় না।")}</li>
+                    <li>{t("Readings are kept separate from what you write, and are not a clinical assessment.", "রিডিংগুলো আপনার লেখা থেকে আলাদা রাখা হয়, এবং এগুলো চিকিৎসকের মূল্যায়ন নয়।")}</li>
+                </ul>
                 <label className="flex items-start gap-3">
                     <input type="checkbox" className="mt-1 size-5 shrink-0" checked={consent} aria-invalid={message === "consent"} onChange={event => setConsent(event.target.checked)} />
                     <span>{t("I agree that PROHOR reads the measurements I chose from Google Health and keeps them private and encrypted. I can disconnect or delete them at any time.",
@@ -214,8 +238,10 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                 </div>
             </form>}
 
-            {confirm && <div className="grid gap-3 rounded-field border border-pro-border bg-pro-surface p-4">
-                <p className="font-semibold">{confirm === "delete"
+            {confirm && <div ref={confirmRef} role="alertdialog" aria-modal="false" aria-labelledby={`${id}-confirm`} tabIndex={-1}
+                onKeyDown={event => { if (event.key === "Escape" && !busy) setConfirm(null); }}
+                className="grid gap-3 rounded-field border-[1.5px] border-pro-danger bg-pro-surface p-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
+                <p id={`${id}-confirm`} className="font-semibold">{confirm === "delete"
                     ? t("Delete imported records? A later sync can import them again while connected.", "আমদানি করা রেকর্ড মুছবেন? সংযোগ চালু থাকলে পরের সিঙ্কে সেগুলো আবার আসতে পারে।")
                     : t("Disconnect Google Health and stop future imports? Records already imported stay until you delete them.", "Google Health বিচ্ছিন্ন করে ভবিষ্যৎ আমদানি বন্ধ করবেন? ইতিমধ্যে আসা রেকর্ড আপনি না মোছা পর্যন্ত থাকবে।")}</p>
                 <div className="flex flex-wrap gap-2">
@@ -236,6 +262,12 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                     </label>
                 </div>
                 {days === null && message !== "error" ? <p role="status" className="text-pro-muted">{t("Loading…", "লোড হচ্ছে…")}</p> : <>
+                    {connection && !hasImported && <p role="status" className="rounded-field border border-pro-border bg-pro-surface p-3">{t("Connected, but Google Health has no readings for this period yet. That is fine; you can keep writing your own entries in the daily tracker.",
+                        "সংযুক্ত আছে, তবে এই সময়ের কোনো রিডিং Google Health-এ এখনও নেই। এতে সমস্যা নেই; দৈনিক হিসাবে নিজে লিখতে পারেন।")}</p>}
+                    {range !== "1" && hasImported && <div className="grid gap-4 sm:grid-cols-2">
+                        <TrendBars title={t("Sleep per night", "প্রতি রাতের ঘুম")} dates={rangeDates} values={new Map((days ?? []).map(day => [day.date, day.minutes]))} format={minutes} />
+                        <TrendBars title={t("Steps per day", "প্রতিদিনের পদক্ষেপ")} dates={rangeDates} values={new Map(stepDays.flatMap(day => day.steps === undefined ? [] : [[day.date, day.steps] as [string, number]]))} format={value => `${number.format(value)} ${t("steps", "পদক্ষেপ")}`} />
+                    </div>}
                     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                         {[
                             { icon: Moon, label: t("Average sleep", "গড় ঘুম"), value: sleepAverage === null ? null : minutes(sleepAverage), note: days?.length ? t(`${number.format(days.length)} nights`, `${number.format(days.length)} রাত`) : "" },
@@ -249,7 +281,7 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                             { icon: Scale, label: t("Latest weight", "সর্বশেষ ওজন"), value: latestWeight ? `${number.format(latestWeight.kilograms)} ${t("kg", "কেজি")}` : null, note: latestWeight ? dateTime.format(new Date(latestWeight.measuredAt)) : "" },
                         ].map(item => <div key={item.label} className="grid gap-1 rounded-field bg-pro-surface p-3">
                             <dt className="flex items-center gap-2 text-sm font-semibold text-pro-muted"><item.icon className="size-4" aria-hidden="true" />{item.label}</dt>
-                            <dd className="text-xl font-semibold">{item.value ?? <span className="text-base font-normal text-pro-muted">{t("No records", "রেকর্ড নেই")}</span>}</dd>
+                            <dd className="text-xl font-semibold">{item.value ?? <span className="text-base font-normal text-pro-muted">{t("Not recorded", "রেকর্ড নেই")}</span>}</dd>
                             {item.note && <dd className="text-sm text-pro-muted">{item.note}</dd>}
                         </div>)}
                     </dl>
@@ -290,7 +322,7 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                         </ul>
                     </details>}
                     <p className="text-sm text-pro-muted">{t("Source: Google Health. These are device readings, not a clinical assessment, and they do not estimate your baby's heart rate.", "উৎস: Google Health। এগুলো ডিভাইসের রিডিং, চিকিৎসকের মূল্যায়ন নয়, এবং এগুলো শিশুর হৃদ্‌স্পন্দন বোঝায় না।")}</p>
-                    {hasImported && <button type="button" className={`${ui.link} w-fit text-sm`} disabled={busy} onClick={() => setConfirm("delete")}>{t("Delete imported records", "আমদানি করা রেকর্ড মুছুন")}</button>}
+                    {hasImported && <button type="button" className={`${ui.link} w-fit text-sm`} disabled={busy} onClick={event => openConfirm("delete", event.currentTarget)}>{t("Delete imported records", "আমদানি করা রেকর্ড মুছুন")}</button>}
                 </>}
             </div>}
         </section>
