@@ -20,7 +20,7 @@ const measurements = {
   note: z.strictObject({ kind: z.literal("note"), value: nonEmptyText(2000), unit: z.null() }),
 };
 
-/** Baby-only kinds (migration 20261212140000). Positive numbers only; no clinical range is implied. */
+/** Baby-only kinds (migration 20261211195242). Positive numbers only; no clinical range is implied. */
 const positiveDecimal = decimalSchema.refine(value => !value.startsWith("-") && !/^0+(\.0+)?$/.test(value));
 const positiveCount = z.string().regex(/^\d{1,9}$/).refine(value => !/^0+$/.test(value));
 const babyText = <T extends string>(kind: T) => z.strictObject({ kind: z.literal(kind), value: nonEmptyText(200), unit: z.null() });

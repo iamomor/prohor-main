@@ -252,7 +252,7 @@ The integration was already built. This package audited it against the brief, cl
 - **Display limit:** the records list showed only the latest 100 baby observations, so daily logs would have pushed growth and vaccine history out of view.
 
 ### Added
-- **Migration `20261212140000_jibonrekha_newborn_kinds.sql`** (drafted; **NOT applied**, waiting for the user's authorization).
+- **Migration `20261211195242_jibonrekha_newborn_kinds.sql`** (**applied to prahor-mvp on 2026-12-12** with the user's approval, recorded as version `20261211195242`; file renamed to match. Checked after applying: baby `feeding` accepted, mother `feeding` refused, mother `weight` still accepted, `anon` cannot execute, 0 existing baby or mother rows invalid).
   - It replaces only `mvp_draft_valid_measurement`.
   - New **baby-only** kinds:
     - growth from a clinic: `length` and `head_circumference` (cm);
@@ -312,7 +312,7 @@ The integration was already built. This package audited it against the brief, cl
   - No overflow.
 
 ### Dependencies
-1. **Authorization** to apply `20261212140000_jibonrekha_newborn_kinds.sql` to prahor-mvp.
+1. ~~Authorization for the newborn migration.~~ Applied 2026-12-12.
 2. **The official Bangladesh EPI schedule**, plus clinical review, before any due dates are shown.
 3. **Owner-only private photo storage**, for photo memories (future).
 4. **A signed-in check** with a real two-baby account (the browser pane is signed out).

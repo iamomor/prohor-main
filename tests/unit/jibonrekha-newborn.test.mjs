@@ -82,7 +82,7 @@ test("contract: newborn kinds only for a baby; positive values; diaper counts wh
 });
 
 test("migration guard: additive validator; new kinds baby-only; no schedule; rollback written", () => {
-  const sql = readFileSync("supabase/migrations/20261212140000_jibonrekha_newborn_kinds.sql", "utf8");
+  const sql = readFileSync("supabase/migrations/20261211195242_jibonrekha_newborn_kinds.sql", "utf8");
   for (const kind of newbornKinds) assert.match(sql, new RegExp(`'${kind}'[^\\n]*subject = 'baby'`), kind);
   for (const old of ["'weight'", "'temperature'", "'hemoglobin'", "'glucose'", "'fetal_heart_rate'", "'systolic_blood_pressure'"]) assert.ok(sql.includes(old), old);
   assert.match(sql, /Rollback:/);
