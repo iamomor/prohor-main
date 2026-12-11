@@ -10,7 +10,7 @@ import { printOnly } from "./print-only";
 import "./care-plan-print.css";
 import { buildSummary, emptyChoice, provenanceOf, selectable, type Provenance, type VisitChoice } from "./visit-prep";
 
-const provenanceCopy: Record<Provenance, [string, string]> = {
+export const provenanceCopy: Record<Provenance, [string, string]> = {
   self_reported: ["You entered", "আপনার লেখা"],
   extracted_unverified: ["From report · not yet checked", "রিপোর্ট থেকে · এখনও যাচাই হয়নি"],
   extracted_verified: ["From report · checked by you", "রিপোর্ট থেকে · আপনি যাচাই করেছেন"],

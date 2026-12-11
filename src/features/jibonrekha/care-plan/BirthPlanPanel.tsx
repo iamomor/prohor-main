@@ -10,7 +10,7 @@ import { printOnly } from "./print-only";
 import "./care-plan-print.css";
 import { bagItems, cleanAmount, planItems, progress, readPlan, statuses, writePlan, type BirthPlan, type PlanItemId, type PlanStatus } from "./birth-plan";
 
-const itemCopy: Record<PlanItemId, { en: string; bn: string; hintEn: string; hintBn: string; link?: { href: string; en: string; bn: string } }> = {
+export const itemCopy: Record<PlanItemId, { en: string; bn: string; hintEn: string; hintBn: string; link?: { href: string; en: string; bn: string } }> = {
   alt_facility: { en: "Alternative facility", bn: "বিকল্প সেবাকেন্দ্র", hintEn: "Where you would go if the first place is not possible", hintBn: "প্রথম জায়গায় যাওয়া না গেলে কোথায় যাবেন", link: { href: "/app/poth", en: "Find in Poth", bn: "পথে খুঁজুন" } },
   alt_transport: { en: "Backup transport", bn: "বিকল্প যানবাহন", hintEn: "Another vehicle or driver, with a phone number", hintBn: "আরেকটি গাড়ি বা চালক, ফোন নম্বরসহ" },
   companion: { en: "Birth companion", bn: "প্রসবের সময়ের সঙ্গী", hintEn: "Who will be with you", hintBn: "কে আপনার সঙ্গে থাকবেন", link: { href: "/app/account#supporters", en: "Supporters and practical help", bn: "সহায়ক ও ব্যবহারিক সাহায্য" } },
@@ -20,7 +20,7 @@ const itemCopy: Record<PlanItemId, { en: string; bn: string; hintEn: string; hin
   questions: { en: "Questions to ask", bn: "যা জিজ্ঞেস করবেন", hintEn: "For your next visit or the facility", hintBn: "পরের ভিজিট বা সেবাকেন্দ্রের জন্য", link: { href: "/app/ask", en: "Ask Barta for help", bn: "বার্তার সাহায্য নিন" } },
   notes: { en: "My notes", bn: "আমার নোট", hintEn: "Anything else for the day", hintBn: "সেদিনের জন্য আর যা কিছু" },
 };
-const statusCopy: Record<PlanStatus, [string, string]> = {
+export const statusCopy: Record<PlanStatus, [string, string]> = {
   not_prepared: ["Not prepared", "এখনও হয়নি"], planned: ["Planned", "পরিকল্পনা আছে"], completed: ["Done", "সম্পন্ন"],
   needs_review: ["Needs review", "আবার দেখতে হবে"], not_applicable: ["Not for me", "প্রযোজ্য নয়"],
 };

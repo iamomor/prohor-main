@@ -103,6 +103,39 @@ Rejected as duplicates:
 - **UI:** `SupportTasksPanel` sits in Account → Supporters, below the existing supporter controls. The mother can ask for help and cancel; the supporter can mark a task seen or done. The birth plan's companion item links there.
 - **Not verified:** the two-account browser flow, because the pane has no session.
 
+## Maternal Care Passport (done 2026-12-11)
+- **Files:** `care-plan/passport.ts` (read model) and `care-plan/CarePassportPanel.tsx` (Care plan, below visit preparation).
+- **Storage:** none. No route, no URL and no database table. The document is assembled in the browser at review time from data the page already holds:
+  - the records from `/api/care-records` (owner-only, returns 401 when signed out, checked live);
+  - the birth plan and the Shonket/Poth facility and transport, both on this device.
+- **Sections:** nine, all opt-in, chosen in two places. A section must be switched on, and rows inside it (measurements, report values, visits) must also be ticked one by one. The sections are:
+  - name, typed by her;
+  - pregnancy stage and dates;
+  - measurements;
+  - report values, with verified and unverified labels;
+  - visits (date and place only; visit notes are never copied);
+  - medicines and allergies, her own text, included only after she confirms it;
+  - birth preparation;
+  - people to call;
+  - questions.
+- **Exclusions:** Google Health and device rows and baby rows are never offered or printed.
+- **Review step:** shows exactly what will print, with the generation time, each observation's date, units and source label, and the statement that it is "not an official, government-issued or clinician-certified document". Print is disabled while the passport is empty, and printing prints only the passport.
+- **Sharing hook:** `passportShareDraft()` returns `{kind:"care-passport", version:1, document, requiresConsent:true}`. It is not wired to any sender; future Bondhon sharing must go through consent with a named recipient and an expiry.
+- **Tests:** `tests/unit/jibonrekha-passport.test.mjs` has 5 tests covering:
+  - an empty passport;
+  - section-off cases that exclude ticked rows;
+  - verbatim values;
+  - device and baby rows excluded;
+  - visit notes never copied;
+  - the medicines confirmation;
+  - the share draft requiring consent;
+  - a missing pregnancy.
+- **Browser checks (isolated harness, synthetic data):**
+  - Bangla at 390 px: the empty review shows a message and Print is disabled. With selections, the passport showed BP (you entered), glucose ("not yet checked"), the visit with its place, and the stage, due date and last period. The unticked haemoglobin, the Google steps and the private visit note were all absent. No overflow.
+  - Print isolation: exactly one target is marked and cleaned up after printing.
+  - Empty records in English at 1440 px: shows "No pregnancy dates recorded", "Nothing recorded yet" and "No visits recorded". No overflow.
+- **Not verified:** the real print dialog output, and the panel inside the signed-in page.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.

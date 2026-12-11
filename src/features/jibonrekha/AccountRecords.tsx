@@ -12,6 +12,7 @@ import { JourneyTimeline } from "./studio/JourneyTimeline";
 import { MemoriesPanel } from "./studio/MemoriesPanel";
 import { BirthPlanPanel } from "./care-plan/BirthPlanPanel";
 import { VisitPrepPanel } from "./care-plan/VisitPrepPanel";
+import { CarePassportPanel } from "./care-plan/CarePassportPanel";
 import { PostpartumHero, PreparationHero } from "./studio/StageHeroes";
 import { stageOn } from "./life-stage";
 import { careForWeek } from "./care-guide-data";
@@ -578,6 +579,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
               {area === "care" && <div className="grid gap-8 sm:gap-10">
                 {records.pregnancies.length > 0 && stageNow?.stage !== "after_birth" && <BirthPlanPanel />}
                 <VisitPrepPanel records={records} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} />
+                <CarePassportPanel records={records} pregnancyId={selectedPregnancy?.id ?? null} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} />
                 <div className="grid gap-3">
                   <h2 className="text-2xl font-semibold">{L("Visits and appointments", "ভিজিট ও সাক্ষাৎ")}</h2>
                   <section className={`${ui.card} flex flex-wrap items-center justify-between gap-3`} aria-labelledby="care-visit-title">
