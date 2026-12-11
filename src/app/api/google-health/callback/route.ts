@@ -52,7 +52,7 @@ export async function GET(request: Request) {
             p_identity: identityHash(identity.healthUserId, config.key),
         });
         if (!result.error && result.data === true) {
-            const status = await syncGoogleHealthSleep(config, session.ownerId);
+            const status = await syncGoogleHealthSleep(config, session.ownerId, "initial");
             if (status === "authorization-required") return redirect(status);
             if (status === "partial") return redirect("connected-import-partial");
             const partialConsent = granted.length < data.requested_scopes.length;

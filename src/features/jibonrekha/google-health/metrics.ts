@@ -38,7 +38,7 @@ async function listAll(accessToken: string, dataType: ListedType, filter: string
             cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
         });
         // 429 and 5xx fail this metric only; the next sync retries it.
-        if (!response.ok) throw new Error(`Google Health ${dataType} request failed (${response.status})`);
+        if (!response.ok) throw Object.assign(new Error(`Google Health ${dataType} request failed (${response.status})`), { status: response.status });
         const result = pageSchema.parse(await response.json());
         points.push(...result.dataPoints);
         pageToken = result.nextPageToken;
@@ -207,7 +207,7 @@ export async function dailyActiveEnergy(accessToken: string, from: string, until
             body: JSON.stringify({ range: { start: midnight(from), end: midnight(until) }, windowSizeDays: 1, pageSize: 7, pageToken }),
             cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
         });
-        if (!response.ok) throw new Error(`Google Health energy rollup failed (${response.status})`);
+        if (!response.ok) throw Object.assign(new Error(`Google Health energy rollup failed (${response.status})`), { status: response.status });
         const result = energyRollups.parse(await response.json());
         for (const row of result.rollupDataPoints) {
             const date = row.civilStartTime.date;

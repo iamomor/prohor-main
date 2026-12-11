@@ -3,6 +3,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { DEFAULT_TIME_ZONE, localDateIn, saveAllowed } from "@/features/jibonrekha/day-status";
 
 const metric = z.enum(["sleep_minutes", "steps", "active_minutes", "pulse_bpm"]);
 const saveSchema = z.strictObject({
@@ -10,6 +11,8 @@ const saveSchema = z.strictObject({
     metric,
     value: z.number().finite().nonnegative().max(200000).nullable(),
     revision: z.number().int().min(1).nullable(),
+    /** The mother explicitly chose to correct a day that has already closed. */
+    correction: z.boolean().optional(),
 });
 const entrySchema = z.object({
     local_date: z.iso.date(), metric, value: z.coerce.number(), revision: z.number().int(), updated_at: z.string(),
@@ -46,7 +49,12 @@ export async function PUT(request: Request) {
     try { body = await boundedJson(request, 512); } catch { return jsonNoStore({ code: "invalid-input" }, 400); }
     const parsed = saveSchema.safeParse(body);
     if (!parsed.success) return jsonNoStore({ code: "invalid-input" }, 400);
-    const { date, metric: field, value, revision } = parsed.data;
+    const { date, metric: field, value, revision, correction } = parsed.data;
+    // The day boundary is checked here, not only in the browser. No timezone setting exists
+    // yet, so every mother uses Asia/Dhaka (see day-status.ts).
+    const allowed = saveAllowed(date, localDateIn(Date.now(), DEFAULT_TIME_ZONE), correction === true);
+    if (allowed === "day-closed") return jsonNoStore({ code: "day-closed" }, 409);
+    if (allowed !== "ok") return jsonNoStore({ code: "invalid-input" }, 400);
     const { data, error } = await auth.db.rpc("jibonrekha_save_daily_entry", {
         p_date: date, p_metric: field, p_value: value, p_revision: revision,
     });

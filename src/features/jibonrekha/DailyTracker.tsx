@@ -6,11 +6,12 @@ import { fieldState, fieldsFor, stageOn, type FieldPlace, type StageRecords } fr
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
 import {
-    buildDailyView, localDate, parseManualValue, visibleRows,
+    buildDailyView, parseManualValue, visibleRows,
     type Connection, type DailyRow, type ImportedDay, type ManualEntry, type ManualMetric, type ManualWeight,
 } from "./daily-view";
+import { DEFAULT_TIME_ZONE, dayStatus, localDateIn, nextLocalMidnight } from "./day-status";
 
-type SaveState = { status: "idle" | "pending" | "saving" | "saved" | "failed" | "invalid" | "conflict"; text: string; stored?: number | null };
+type SaveState = { status: "idle" | "pending" | "saving" | "saved" | "failed" | "invalid" | "conflict" | "closed"; text: string; stored?: number | null };
 type Wellbeing = {
     days?: { date: string; minutes: number; start: string; end: string }[];
     steps?: { date: string; steps?: number; activeMinutes?: number }[];
@@ -60,8 +61,16 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
 }) {
     const t = useL();
     const id = useId();
-    const [now] = useState(() => Date.now());
-    const today = localDate(now);
+    const [now, setNow] = useState(() => Date.now());
+    // Asia/Dhaka until PROHOR has a timezone setting (see day-status.ts).
+    const today = localDateIn(now, DEFAULT_TIME_ZONE);
+    // Days the mother explicitly chose to correct after they closed.
+    const [correcting, setCorrecting] = useState<Record<string, boolean>>({});
+    // At local midnight the previous day closes and a new day opens, even if the page stays open.
+    useEffect(() => {
+        const timer = setTimeout(() => setNow(Date.now()), Math.max(1000, nextLocalMidnight(now, DEFAULT_TIME_ZONE) - Date.now() + 1000));
+        return () => clearTimeout(timer);
+    }, [now]);
     const [date, setDate] = useState(today);
     const [manual, setManual] = useState<ManualEntry[] | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
@@ -136,6 +145,16 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
         : stage.stage === "after_birth"
             ? t(`Stage: after birth, ${stage.weeksSinceBirth} weeks (from the baby record)`, `পর্যায়: জন্মের পরে, ${number.format(stage.weeksSinceBirth ?? 0)} সপ্তাহ (শিশুর নথি থেকে)`)
             : t("Stage: no pregnancy recorded for this day", "পর্যায়: এই দিনের জন্য কোনো গর্ভকাল লেখা নেই");
+    const recordedKeys = new Set(rows.filter(row => row.observations.length).map(row => row.key as string));
+    const status = dayStatus({
+        date, today, expected: ["sleep", "steps", "active_minutes"].filter(key => rows.some(row => row.key === key)),
+        recorded: recordedKeys, anythingElse: rows.some(row => row.observations.length && !["sleep", "steps", "active_minutes"].includes(row.key)),
+    });
+    const locked = status.closed && !correcting[date];
+    const statusText: Record<string, [string, string]> = {
+        in_progress: ["In progress", "চলছে"], saved: ["Saved · closed for the day", "সংরক্ষিত · দিন বন্ধ"],
+        partial: ["Partial · closed for the day", "আংশিক · দিন বন্ধ"], no_measurements: ["No measurements recorded", "কোনো মাপ লেখা হয়নি"],
+    };
     const stored = (metric: ManualMetric) => manual?.find(entry => entry.local_date === date && entry.metric === metric);
     const display = (metric: ManualMetric, value: number) => metric === "sleep_minutes"
         ? `${number.format(Math.floor(value / 60))}:${String(Math.round(value % 60)).padStart(2, "0")}` : String(value);
@@ -149,9 +168,14 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
         try {
             const response = await fetch("/api/jibonrekha/daily", {
                 method: "PUT", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ date, metric, value: parsed.value, revision: current?.revision ?? null }),
+                body: JSON.stringify({ date, metric, value: parsed.value, revision: current?.revision ?? null, ...(date !== today && correcting[date] ? { correction: true } : {}) }),
             });
             const result = await response.json();
+            if (response.status === 409 && result.code === "day-closed") {
+                // The day closed (for example at midnight) before this save arrived. Keep the text.
+                setFields(state => ({ ...state, [metric]: { status: "closed", text } }));
+                return;
+            }
             if (response.status === 409) {
                 // Someone else (another tab or device) saved first. Keep the typed text and show theirs.
                 const theirs = result.entry as ManualEntry | null;
@@ -203,7 +227,8 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
     const stateText = (state?: SaveState) => !state ? "" : state.status === "pending" ? t("Not saved yet…", "এখনও সংরক্ষণ হয়নি…")
         : state.status === "saving" ? t("Saving…", "সংরক্ষণ হচ্ছে…") : state.status === "saved" ? t("Saved", "সংরক্ষিত")
         : state.status === "failed" ? t("Could not save. Your entry is kept here; try again.", "সংরক্ষণ হয়নি। আপনার লেখা এখানে রাখা আছে; আবার চেষ্টা করুন।")
-        : state.status === "invalid" ? t("Check this value.", "মানটি আবার দেখুন।") : state.status === "conflict" ? t("This was changed somewhere else.", "এটি অন্য কোথাও বদলানো হয়েছে।") : "";
+        : state.status === "invalid" ? t("Check this value.", "মানটি আবার দেখুন।") : state.status === "conflict" ? t("This was changed somewhere else.", "এটি অন্য কোথাও বদলানো হয়েছে।")
+        : state.status === "closed" ? t("This day has closed. Your text is kept; choose “Correct this day” to save it as a correction.", "এই দিনটি বন্ধ হয়ে গেছে। আপনার লেখা রাখা আছে; সংশোধন হিসেবে রাখতে “এই দিন সংশোধন করুন” বেছে নিন।") : "";
 
     return (
         <section aria-labelledby={id} className={`${ui.card} grid min-w-0 gap-4`}>
@@ -227,6 +252,12 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                 <button type="button" className={`${ui.link} ml-2`} onClick={() => void loadManual().catch(() => setLoadFailed(true))}>{t("Try again", "আবার চেষ্টা করুন")}</button></p>}
 
             <p className="text-sm font-semibold">{stageText}</p>
+            <div className="flex flex-wrap items-center gap-2" role="status">
+                <span className={status.status === "in_progress" ? ui.tag : status.status === "no_measurements" ? ui.limitedTag : ui.tag}>{t(...statusText[status.status])}</span>
+                {status.closed && <span className="text-sm text-pro-muted">{t("Closed for the day. Missing fields stay “Not recorded”. This is not a clinical check-up.", "দিনটি বন্ধ। যা লেখা হয়নি তা “লেখা নেই” থাকে। এটি চিকিৎসকের চেকআপ নয়।")}</span>}
+                {status.closed && !locked && <span className="text-sm font-semibold">{t("Correcting this day", "এই দিন সংশোধন করা হচ্ছে")}</span>}
+                {locked && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => setCorrecting(state => ({ ...state, [date]: true }))}>{t("Correct this day", "এই দিন সংশোধন করুন")}</button>}
+            </div>
             <ul className="grid gap-3">
                 {rows.map(row => {
                     const field = row.manualMetric ? fields[row.manualMetric] : undefined;
@@ -253,6 +284,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                                     <input id={inputId} inputMode="decimal" autoComplete="off" className={`${ui.input} w-40`}
                                         value={field?.text ?? (own ? display(row.manualMetric, own.value) : "")}
                                         aria-invalid={field?.status === "invalid"} aria-describedby={`${inputId}-state`}
+                                        readOnly={locked}
                                         onChange={event => edit(row.manualMetric!, event.target.value)}
                                         onBlur={() => flush(row.manualMetric!)} />
                                     {field?.status === "conflict" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>

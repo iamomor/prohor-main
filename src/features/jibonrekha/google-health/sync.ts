@@ -5,8 +5,12 @@ import { dailyActiveMinutes, dailyHeartRate, dailySteps, dailyWeight, listGoogle
 import { sleepDays } from "./sleep";
 import { dailyActiveEnergy, dailyExercise, dailyHeartRateVariability, dailyRestingHeartRate, latestHeartRate } from "./metrics";
 import { googleHealthConfig } from "./server";
+import { failureReason, manualSyncAllowed, nextAttemptAt, type FailureReason } from "./sync-policy";
 
-export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeof googleHealthConfig>>, ownerId: string) {
+/** Who started the run. Only "manual" is limited by a provider rate limit; see sync-policy. */
+export type SyncTrigger = "initial" | "manual" | "scheduled";
+
+export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeof googleHealthConfig>>, ownerId: string, trigger: SyncTrigger = "manual") {
     const syncId = randomUUID();
     const now = new Date();
     const staleLease = new Date(now.getTime() - 120000).toISOString();
@@ -15,9 +19,24 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
         .eq("owner_id", ownerId).overlaps("granted_scopes", [scopes.sleep, scopes.activity, scopes.measurements])
         .not("identity_verified_at", "is", null)
         .or(`sync_started_at.is.null,sync_started_at.lt.${staleLease}`)
-        .select("refresh_token_ciphertext,granted_scopes").maybeSingle();
+        .select("refresh_token_ciphertext,granted_scopes,failure_count,retry_not_before,last_failure_reason").maybeSingle();
     if (error) return "unavailable";
     if (!data) return "not-ready";
+
+    // Records the outcome for the scheduler's backoff. Matched on the owner only, because a
+    // successful commit has already released the lease; a deleted (disconnected) row is a no-op.
+    // Only counts and times are stored: never provider responses or health values.
+    async function recordOutcome(errors: unknown[] | null) {
+        const update = errors === null
+            ? { failure_count: 0, retry_not_before: null, last_failure_reason: null }
+            : (() => {
+                const failures = (data!.failure_count ?? 0) + 1;
+                const reason: FailureReason = failureReason(errors);
+                return { failure_count: failures, retry_not_before: nextAttemptAt(Date.now(), failures).toISOString(), last_failure_reason: reason };
+            })();
+        await config.db.from("jibonrekha_google_health_connections").update(update).eq("owner_id", ownerId);
+    }
+    if (trigger === "manual" && !manualSyncAllowed(data.retry_not_before, data.last_failure_reason, now.getTime())) return "rate-limited";
 
     try {
         const token = await refreshToken(config, decryptToken(data.refresh_token_ciphertext, config.key, ownerId));
@@ -79,10 +98,10 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
         const keys = Object.keys(tasks) as (keyof typeof tasks)[];
         const settled = await Promise.allSettled(keys.map(key => tasks[key] ?? Promise.resolve(null)));
         const metrics: Record<string, { local_date: string; ciphertext: string }[]> = {};
-        let failed = false;
+        const errors: unknown[] = [];
         settled.forEach((outcome, index) => {
             const key = keys[index];
-            if (outcome.status === "rejected") { failed = true; return; }
+            if (outcome.status === "rejected") { errors.push(outcome.reason); return; }
             if (outcome.value === null) return;
             const rows: [string, unknown][] = key === "steps"
                 ? (outcome.value as [string, unknown][])
@@ -94,18 +113,21 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
                 ciphertext: encryptToken(JSON.stringify(value), config.key, `${ownerId}:${label}:${date}`),
             }));
         });
-        if (!Object.keys(metrics).length) return "unavailable";
+        if (!Object.keys(metrics).length) { await recordOutcome(errors); return errors.length && failureReason(errors) === "rate_limited" ? "rate-limited" : "unavailable"; }
         const result = await config.db.rpc("jibonrekha_commit_google_health_v2", {
             p_owner: ownerId, p_sync: syncId, p_from: from, p_through: through, p_metrics: metrics,
         });
+        // A lost lease (disconnected, deleted or taken over) is not a provider failure.
         if (result.error || result.data !== true) return "unavailable";
-        return failed ? "partial" : "synced";
+        await recordOutcome(errors.length ? errors : null);
+        return errors.length ? "partial" : "synced";
     } catch (error) {
         if (error instanceof GoogleHealthOAuthError && error.reason === "invalid_grant") {
             const result = await config.db.from("jibonrekha_google_health_connections")
                 .update({ identity_verified_at: null }).eq("owner_id", ownerId).eq("sync_id", syncId);
             return result.error ? "unavailable" : "authorization-required";
         }
+        await recordOutcome([error]);
         return "unavailable";
     } finally {
         // Keep the start timestamp for the cooldown, and release only our own lease.

@@ -31,7 +31,51 @@ Apply the sleep storage migration and then `20261211193000_jibonrekha_google_hea
 
 Apply the migrations in filename order. The callback attempts the initial import before returning. Sync Now uses the same bounded seven-calendar-day rolling refresh. Recorded sleep is assigned to the provider's local wake date. History range selection uses Bangladesh time, and the list provides timestamps in Bangladesh time. Daily aggregates are AES-GCM encrypted with owner- and date-specific associated data. The commit function checks the current job identifier under a database row lock before replacing imported days. Disconnect cancels jobs attached to the connection. Deleting imported sleep cancels the active write and deletes only imported rows. While connected, a later sync can import them again.
 
-For scheduled sync there are two callers. **Vercel Cron (default):** `vercel.json` calls `GET /api/google-health/scheduler` once a day at 21:00 UTC (03:00 Bangladesh time). Vercel Hobby allows only daily jobs and may run them at any point in that hour. Set `CRON_SECRET` (32+ random characters) in the Vercel project; Vercel sends it as `Authorization: Bearer <CRON_SECRET>`. **External caller (optional):** POST to the same path with `Authorization: Bearer <GOOGLE_HEALTH_SCHEDULER_SECRET>` and set `GOOGLE_HEALTH_EXTERNAL_SCHEDULER=true`. Each run picks up to 25 connections that have not synced successfully for six hours and were not attempted in the last 30 minutes, and stops starting new syncs after two minutes. Connected Wellbeing says background sync is scheduled only when one of these callers is configured, and always shows the last successful sync time, because configuration alone does not prove a run happened. Webhook delivery is pending.
+For scheduled sync there are two callers. Both call the same endpoint and the same sync pipeline.
+
+- **Vercel Cron (default):**
+  - `vercel.json` calls `GET /api/google-health/scheduler` once a day at 21:00 UTC (03:00 Bangladesh time).
+  - Vercel Hobby allows only daily jobs and may run them at any point in that hour (±59 min).
+  - The hosting plan could not be checked from this repository (it has no linked Vercel project), so nothing more frequent is configured in `vercel.json`.
+  - Set `CRON_SECRET` (32+ random characters) in the Vercel project.
+- **External caller (optional):**
+  - `.github/workflows/google-health-sync.yml` calls `POST` every 3 hours with `Authorization: Bearer <GOOGLE_HEALTH_SCHEDULER_SECRET>`.
+  - It needs the repository secrets `GOOGLE_HEALTH_SCHEDULER_URL` and `GOOGLE_HEALTH_SCHEDULER_SECRET`, and `GOOGLE_HEALTH_EXTERNAL_SCHEDULER=true` on the deployment.
+  - It skips itself when the secrets are missing, and GitHub runs it only from the default branch.
+
+### How a scheduler run works
+- **Time limits:** `maxDuration` is 300 s, the documented maximum on every plan with fluid compute. A run stops starting new syncs after 240 s.
+- **Batches:** connections are picked in batches of 25, never-synced and oldest-synced first, so a run cut short continues next time. There is a ceiling of 1,000 per run.
+- **Which connections are picked:** only verified connections not synced for 6 hours, not attempted in 30 minutes and not in backoff.
+- **Overlapping or repeated runs:** each connection has its own lease, and commits are checked against it. Overlapping, repeated or replayed calls are therefore harmless and create no duplicate days.
+- **Logs and responses:** counts only.
+
+### Rate limits and failures
+- A failure sets `retry_not_before` with exponential backoff and jitter: 15 min doubling to a 24 h cap.
+- 429, 503 and 504 are recorded as `rate_limited`, and a mother's own "Sync now" also waits for those. Google documents no `Retry-After` header.
+- `invalid_grant` clears `identity_verified_at`, so the connection shows "reconnect required" and is no longer scheduled.
+- A failed metric keeps its earlier stored days.
+- Disconnecting deletes the connection, so later commits from an in-flight sync are refused.
+
+### Late data
+Each sync re-reads the last 7 local days and replaces them by observation date, so late or corrected Google data lands on its real date.
+
+Connected Wellbeing says background sync is scheduled only when one of these callers is configured. It always shows the last successful sync time, because configuration alone does not prove a run happened.
+
+### Webhooks: not implemented
+Google documents them: auto-subscribing HTTPS webhooks with a shared-secret `Authorization` header plus an ECDSA P-256 `GOOGLE-HEALTH-API-SIGNATURE`, and `UPSERT`/`DELETE` events for listed data types. Delivery is best-effort, so scheduled reconciliation stays necessary. They would be an optional addition only after deployed scheduled sync is confirmed working.
+
+### Day boundary and archival
+See `src/features/jibonrekha/day-status.ts`.
+- A day closes at local midnight in Asia/Dhaka. No per-mother timezone setting exists yet; the code takes an IANA zone so one can be passed in later.
+- Closing is derived from the date, so late, missed or repeated runs cannot double-close or skip a day, and no empty record is ever written.
+- Statuses are:
+  - In progress (today);
+  - Saved · closed for the day;
+  - Partial · closed for the day;
+  - No measurements recorded.
+- A closed day refuses ordinary saves on the server (409 `day-closed`). It accepts them only as an explicit correction, up to 30 days back.
+- A clinical check-up is never marked complete by any of this.
 
 Disable new connection and sync traffic by clearing `GOOGLE_HEALTH_ENABLED` and stopping the scheduled caller. Before disabling a configured deployment permanently, provide a path for owners to disconnect and request deletion. Restrict Google Cloud callback URLs to the exact deployed origin. Launch requires confirmation of required Google approval, an authorized account, a deployment key-management and retention policy, and actual verification of OAuth, imports and revocation.
 

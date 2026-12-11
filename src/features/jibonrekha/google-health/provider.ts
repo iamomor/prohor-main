@@ -92,7 +92,7 @@ export async function dailyHeartRate(accessToken: string, from: string, until: s
             body: JSON.stringify({ range, windowSizeDays: 1, pageSize: 7, pageToken }),
             cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
         });
-        if (!response.ok) throw new Error(`Google Health heart rate rollup failed (${response.status})`);
+        if (!response.ok) throw Object.assign(new Error(`Google Health heart rate rollup failed (${response.status})`), { status: response.status });
         const result = heartRollups.parse(await response.json());
         for (const row of result.rollupDataPoints) {
             const { year, month, day } = row.civilStartTime.date;
@@ -124,7 +124,7 @@ async function dailyRollup(type: "steps" | "active-minutes", accessToken: string
             body: JSON.stringify({ range: { start: civilMidnight(from), end: civilMidnight(until) }, windowSizeDays: 1, pageSize: 7, pageToken }),
             cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
         });
-        if (!response.ok) throw new Error(`Google Health step rollup failed (${response.status})`);
+        if (!response.ok) throw Object.assign(new Error(`Google Health step rollup failed (${response.status})`), { status: response.status });
         const result = stepRollupSchema.parse(await response.json());
         for (const row of result.rollupDataPoints) {
             const { year, month, day } = row.civilStartTime.date;
@@ -173,7 +173,7 @@ export async function listGoogleHealthPage(
         redirect: "error",
         signal: AbortSignal.timeout(10000),
     });
-    if (!response.ok) throw new Error(`Google Health data request failed (${response.status})`);
+    if (!response.ok) throw Object.assign(new Error(`Google Health data request failed (${response.status})`), { status: response.status });
     return pageSchema.parse(await response.json());
 }
 

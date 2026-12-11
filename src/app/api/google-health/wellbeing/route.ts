@@ -78,7 +78,7 @@ export async function POST(request: Request) {
     const ctx = await context(request);
     if (ctx.response) return ctx.response;
     const status = await syncGoogleHealthSleep(ctx.config, ctx.session.ownerId);
-    return jsonNoStore({ status }, status === "synced" || status === "partial" || status === "authorization-required" ? 200 : status === "not-ready" ? 409 : 503);
+    return jsonNoStore({ status }, status === "synced" || status === "partial" || status === "authorization-required" ? 200 : status === "not-ready" ? 409 : status === "rate-limited" ? 429 : 503);
 }
 
 export async function DELETE(request: Request) {

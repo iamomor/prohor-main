@@ -10,7 +10,7 @@ type Connection = { granted_scopes: string[]; last_sync_at: string | null };
 
 async function api(path: string, init?: RequestInit) {
     const response = await fetch(`/api/google-health/${path}`, { cache: "no-store", ...init });
-    if (!response.ok) throw new Error("Google Health request failed");
+    if (!response.ok) throw Object.assign(new Error("Google Health request failed"), { status: response.status });
     return response.json();
 }
 
@@ -38,6 +38,7 @@ const outcomes: Record<string, [string, string]> = {
     cancelled: ["Google authorization was cancelled.", "Google-এর অনুমতি বাতিল হয়েছে।"],
     configuration: ["Google rejected the app configuration. Contact PROHOR support.", "Google অ্যাপের কনফিগারেশন প্রত্যাখ্যান করেছে। প্রহরের সহায়তা দলের সঙ্গে যোগাযোগ করুন।"],
     unavailable: ["Google Health could not complete the connection. Try again.", "Google Health সংযোগ সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন।"],
+    "rate-limited": ["Google Health asked PROHOR to slow down. Your earlier imports are kept; try Sync now again later.", "Google Health প্রহরকে একটু থামতে বলেছে। আগের আমদানি রাখা আছে; কিছুক্ষণ পরে আবার সিঙ্ক করুন।"],
     browser: ["Open PROHOR in your regular browser and try connecting again.", "প্রহর আপনার নিয়মিত ব্রাউজারে খুলে আবার সংযোগ করার চেষ্টা করুন।"],
 };
 
@@ -119,8 +120,8 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
             setMessage(action === "disconnect" && result.providerRevoked === false ? "revoke-failed"
                 : result.status === "partial" || result.status === "authorization-required" ? result.status : action);
             refresh(value => value + 1);
-        } catch {
-            setMessage("error");
+        } catch (error) {
+            setMessage((error as { status?: number }).status === 429 ? "rate-limited" : "error");
         } finally {
             setConfirm(null);
             setBusy(false);
