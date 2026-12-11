@@ -367,6 +367,38 @@ The integration was already built. This package audited it against the brief, cl
   - Each must enter Barta's approved corpus with a source and review status. It then appears automatically.
 - **Signed-in check:** not done; the browser pane is signed out.
 
+## Package 5B: Shonket emergency actions (2026-12-12)
+
+### Audit
+- **Working and honest already:** 999 and 16263 call links (numbers checked against the government directory and the DGHS page on 18 November 2026); care requests say "not sent until you press Send" and never claim a clinician received one; offline copy says no request was sent; voice "urgent" only opens Shonket and shows a real `tel:999` link she taps (never dials).
+- **Problems found:**
+  - The page's first button was "Ask for human help" (a sign-in care request), and 999 sat below the hero and the feature overview.
+  - Her saved emergency contact (account profile `emergencyName/Relation/Phone`) was not reachable from Shonket.
+  - Poth has a separate emergency panel that stores a contact in browser storage only; left unchanged.
+
+### Changed
+- **New first block, "Need help now?"** (`EmergencyActions.tsx`), right under the page title on `/safety` and `/app/safety`:
+  1. **Call 999** (large, the only red element) and Call 16263. Text explains: it opens the phone's dialer, she presses call, PROHOR does not place calls and cannot see if one connected; on a computer, dial from any phone.
+  2. **Her emergency contact**, read from her own account (`/auth/account`, owner-only, no-store); no new storage. Call, Text, and optional "Add my location to the text".
+     - Text opens her messaging app with "Please call me as soon as you can." No health information; she sends it herself; delivery is never claimed.
+     - Location is asked only when she taps; denied or unsupported says so and the text still works without it.
+     - States: checking, signed out (sign-in link), none saved (link to add it), could not load / offline (use the phone's own contacts).
+  3. **Find nearby care in Poth**, with "the directory does not confirm a place can handle an emergency".
+- Nothing above 999 waits for sign-in, location, map or network. The hero's sign-in "Ask for human help" button was removed from the top; the same action stays in the section below. Hero minimum height reduced.
+- No numbers were added or changed. No AI, triage or clinical thresholds added.
+
+### Verified
+- Unit `shonket-emergency-actions` 4/0: contact parsing, digit-only `tel:`/`sms:` links, no health words in the text, 999 before contact states, location never asked on load, voice never dials.
+- Real `/safety` page, signed out, Bangla 390 px: 999 visible in the first screen without scrolling, 56 px tall, white on #a33138 (about 6.4:1); signed-out state; no overflow. Desktop checked.
+- Isolated test page (synthetic contact): saved contact call/text links; location granted adds a map link; location denied explains and keeps keyboard focus; offline and no-contact states.
+- Full regression 590/0, RLS, PWA privacy, Jibonrekha suites pass; tsc and lint clean.
+
+### Not done / limits
+- PROHOR cannot confirm a call connected or a text was delivered; no SMS gateway or push alert to supporters exists.
+- A signed-in check on the real page was not possible (browser pane is signed out).
+- Poth's separate browser-only emergency contact still exists; merging it with the account contact needs a product decision.
+- Screen-reader testing with NVDA/TalkBack was not run; structure (headings, live region, labelled links) was checked in code and the DOM.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.

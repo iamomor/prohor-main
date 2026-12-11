@@ -89,7 +89,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.58fr);
   align-items: center;
   gap: clamp(1rem, 4vw, 3rem);
-  min-height: 21rem;
+  min-height: 12rem;
   padding: clamp(1.5rem, 5vw, 3.25rem);
   overflow: hidden;
   border: 1px solid var(--pro-border);
