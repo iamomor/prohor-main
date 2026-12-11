@@ -1,0 +1,56 @@
+import { z } from "zod";
+import { sleepDaySchema } from "../../features/jibonrekha/google-health/sleep";
+
+const dailyMetric = z.enum(["sleep_minutes", "steps", "active_minutes", "pulse_bpm"]);
+
+export const dailyRangeSchema = z.object({ from: z.iso.date(), to: z.iso.date() }).refine(
+  ({ from, to }) => from <= to && Date.parse(to) - Date.parse(from) <= 62 * 86400000,
+);
+export const dailySaveSchema = z.strictObject({
+  date: z.iso.date(),
+  metric: dailyMetric,
+  value: z.number().finite().nonnegative().max(200000).nullable(),
+  revision: z.number().int().min(1).nullable(),
+  correction: z.boolean().optional(),
+});
+export const dailyEntrySchema = z.object({
+  local_date: z.iso.date(),
+  metric: dailyMetric,
+  value: z.number(),
+  revision: z.number().int(),
+  updated_at: z.string(),
+});
+
+export const googleHealthConsentSchema = z.strictObject({
+  consent: z.literal(true),
+  categories: z.array(z.enum(["sleep", "activity", "measurements"])).min(1).max(3),
+});
+export const googleHealthDaysSchema = z.enum(["1", "7", "30"]);
+export const googleHealthActivitySchema = z.object({
+  steps: z.number().int().nonnegative().optional(),
+  activeMinutes: z.number().int().nonnegative().optional(),
+});
+
+const date = z.iso.date();
+const minutes = z.number().int().nonnegative();
+const pulse = z.number().min(1).max(300);
+const instant = z.iso.datetime();
+
+export const googleHealthWellbeingSchema = z.strictObject({
+  days: z.array(sleepDaySchema).max(30),
+  steps: z.array(googleHealthActivitySchema.extend({ date })).max(30),
+  heart: z.array(z.object({ date, average: pulse, min: pulse.optional(), max: pulse.optional() })).max(30),
+  resting: z.array(z.object({ date, bpm: z.number().min(20).max(250) })).max(30),
+  hrv: z.array(z.object({
+    date,
+    averageMs: z.number().positive().optional(),
+    deepSleepRmssdMs: z.number().positive().optional(),
+  })).max(30),
+  exercise: z.array(z.object({
+    date, minutes,
+    sessions: z.array(z.object({ type: z.string(), minutes, start: instant, end: instant })).max(20),
+  })).max(30),
+  energy: z.array(z.object({ date, activeKcal: z.number().nonnegative() })).max(30),
+  latestHeart: z.object({ date, bpm: pulse, measuredAt: instant }).nullable(),
+  weight: z.array(z.object({ date, kilograms: z.number().positive().max(1000), measuredAt: instant })).max(30),
+});

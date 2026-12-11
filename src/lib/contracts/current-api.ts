@@ -24,6 +24,10 @@ import {
   hydrationGetQuerySchema, hydrationRequestSchema, hydrationResponseSchema,
 } from "./shusthota-p1";
 import { outdoorQuerySchema, outdoorResponseSchema } from "./outdoor";
+import {
+  dailyEntrySchema, dailyRangeSchema, dailySaveSchema,
+  googleHealthConsentSchema, googleHealthDaysSchema, googleHealthWellbeingSchema,
+} from "./jibonrekha-current";
 
 // Derived from the existing feature schemas; no second domain validation system.
 export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: true });
@@ -53,7 +57,7 @@ type CurrentRoute = {
   source: string;
   status: "Implemented" | "Limited" | "Mock";
   owners: readonly string[];
-  auth: "confirmed-user" | "mother" | "request-participant" | "provider" | "session-only-stub" | "public-stub" | "public";
+  auth: "confirmed-user" | "mother" | "request-participant" | "provider" | "scheduler-secret" | "session-only-stub" | "public-stub" | "public";
   request: z.ZodType;
   responses: Readonly<Record<number, z.ZodType>>;
 };
@@ -62,6 +66,28 @@ const careErrorResponses = {
   400: apiErrorSchema, 401: apiErrorSchema, 403: apiErrorSchema,
   404: apiErrorSchema, 409: apiErrorSchema, 503: apiErrorSchema,
 } as const;
+
+const sessionRequired = z.strictObject({ code: z.literal("session-required") });
+const requestDenied = z.strictObject({ code: z.literal("request-denied") });
+const unavailable = z.strictObject({ code: z.literal("unavailable") });
+const invalidInput = z.strictObject({ code: z.literal("invalid-input") });
+const invalidRange = z.strictObject({ code: z.literal("invalid-range") });
+const googleHealthReadErrors = { 401: sessionRequired, 503: unavailable };
+const googleHealthWriteErrors = { ...googleHealthReadErrors, 403: requestDenied };
+const googleHealthConnection = z.strictObject({
+  granted_scopes: z.array(z.string()),
+  connected_at: z.iso.datetime({ offset: true }),
+  last_sync_at: z.iso.datetime({ offset: true }).nullable(),
+});
+const count = z.number().int().nonnegative();
+const googleHealthSchedulerResponses = {
+  200: z.strictObject({
+    due: count, attempted: count, synced: count, partial: count,
+    rateLimited: count, reconnectRequired: count, failed: count,
+  }),
+  403: requestDenied,
+  503: unavailable.extend({ attempted: count.optional() }),
+};
 
 /** Actual exported /api route methods; care uses a simulated queue with separate UI acceptance. */
 export const currentApiContracts = {
@@ -117,6 +143,91 @@ export const currentApiContracts = {
       z.strictObject({ type: z.literal("correction"), record: z.strictObject({ subject: z.enum(["mother", "baby"]), observationId: z.uuid(), value: z.string().trim().min(1).max(2000), unit: z.string().trim().max(20).nullable(), reason: z.string().trim().min(1).max(500) }) }),
     ]),
     responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/jibonrekha/daily": {
+    source: "src/app/api/jibonrekha/daily/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: dailyRangeSchema,
+    responses: {
+      200: z.strictObject({ entries: z.array(dailyEntrySchema).max(500) }),
+      400: invalidRange, 401: sessionRequired, 403: sessionRequired,
+      503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
+    },
+  },
+  "PUT /api/jibonrekha/daily": {
+    source: "src/app/api/jibonrekha/daily/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: dailySaveSchema,
+    responses: {
+      200: z.strictObject({ entry: dailyEntrySchema.nullable() }),
+      400: invalidInput, 401: sessionRequired, 403: z.union([sessionRequired, requestDenied]),
+      409: z.union([
+        z.strictObject({ code: z.literal("day-closed") }),
+        z.strictObject({ code: z.literal("conflict"), entry: dailyEntrySchema.nullable() }),
+      ]),
+      503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
+    },
+  },
+  "GET /api/google-health/connection": {
+    source: "src/app/api/google-health/connection/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.undefined(),
+    responses: {
+      200: z.union([
+        z.strictObject({ configured: z.literal(false) }),
+        z.strictObject({ configured: z.literal(true), connection: googleHealthConnection.nullable() }),
+        z.strictObject({ configured: z.literal(true), connection: z.null(), reconnect: z.literal(true) }),
+      ]),
+      ...googleHealthReadErrors,
+    },
+  },
+  "POST /api/google-health/connection": {
+    source: "src/app/api/google-health/connection/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: googleHealthConsentSchema,
+    responses: {
+      200: z.strictObject({ authorize: z.url() }),
+      400: invalidInput, 429: z.strictObject({ code: z.literal("too-many-attempts") }),
+      ...googleHealthWriteErrors,
+    },
+  },
+  "DELETE /api/google-health/connection": {
+    source: "src/app/api/google-health/connection/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.undefined(),
+    responses: {
+      200: z.strictObject({ disconnected: z.literal(true), providerRevoked: z.boolean().nullable() }),
+      ...googleHealthWriteErrors,
+    },
+  },
+  "GET /api/google-health/callback": {
+    source: "src/app/api/google-health/callback/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.object({ state: z.string().optional(), code: z.string().optional(), error: z.string().optional() }),
+    // The callback reports its outcome in the Location header and returns an empty body.
+    responses: { 307: z.null(), 503: unavailable },
+  },
+  "GET /api/google-health/scheduler": {
+    source: "src/app/api/google-health/scheduler/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "scheduler-secret",
+    request: z.undefined(), responses: googleHealthSchedulerResponses,
+  },
+  "POST /api/google-health/scheduler": {
+    source: "src/app/api/google-health/scheduler/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "scheduler-secret",
+    request: z.undefined(), responses: googleHealthSchedulerResponses,
+  },
+  "GET /api/google-health/wellbeing": {
+    source: "src/app/api/google-health/wellbeing/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.strictObject({ days: googleHealthDaysSchema.default("7") }),
+    responses: { 200: googleHealthWellbeingSchema, 400: invalidRange, ...googleHealthReadErrors },
+  },
+  "POST /api/google-health/wellbeing": {
+    source: "src/app/api/google-health/wellbeing/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.undefined(),
+    responses: {
+      ...googleHealthWriteErrors,
+      200: z.strictObject({ status: z.enum(["synced", "partial", "authorization-required"]) }),
+      409: z.strictObject({ status: z.literal("not-ready") }),
+      429: z.strictObject({ status: z.literal("rate-limited") }),
+      503: z.union([unavailable, z.strictObject({ status: z.enum(["permission-required", "unavailable"]) })]),
+    },
+  },
+  "DELETE /api/google-health/wellbeing": {
+    source: "src/app/api/google-health/wellbeing/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.undefined(), responses: { 200: z.strictObject({ deleted: z.literal(true) }), ...googleHealthWriteErrors },
   },
   "POST /api/reports/commit": {
     source: "src/app/api/reports/commit/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",

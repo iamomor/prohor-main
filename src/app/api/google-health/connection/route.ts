@@ -1,14 +1,10 @@
-import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson, sameOriginRequest } from "@/lib/auth/validation";
+import { googleHealthConsentSchema } from "@/lib/contracts/jibonrekha-current";
 import { authorizationUrl, createTransaction, decryptToken, encryptToken, hashState, revokeToken, scopes } from "@/features/jibonrekha/google-health/oauth";
 import { googleHealthConfig, googleHealthSession } from "@/features/jibonrekha/google-health/server";
 
 export const runtime = "nodejs";
-const requestSchema = z.strictObject({
-    consent: z.literal(true),
-    categories: z.array(z.enum(["sleep", "activity", "measurements"])).min(1).max(3),
-});
 
 export async function GET() {
     const session = await googleHealthSession();
@@ -32,7 +28,7 @@ export async function POST(request: Request) {
     if (!sameOriginRequest(request, config.origin)) return jsonNoStore({ code: "request-denied" }, 403);
     let body: unknown;
     try { body = await boundedJson(request, 512); } catch { return jsonNoStore({ code: "invalid-input" }, 400); }
-    const parsed = requestSchema.safeParse(body);
+    const parsed = googleHealthConsentSchema.safeParse(body);
     if (!parsed.success) return jsonNoStore({ code: "invalid-input" }, 400);
     // Remove this mother's expired attempts (a claimed one may still be finishing), and cap the rest, so repeated
     // clicks cannot pile up rows. Abandoned attempts expire after 10 minutes anyway.
