@@ -1,25 +1,13 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { z } from "zod";
 import { sameOriginRequest } from "@/lib/auth/validation";
+import { googleHealthActivitySchema, googleHealthDaysSchema, googleHealthWellbeingSchema } from "@/lib/contracts/jibonrekha-current";
 import { decryptToken } from "@/features/jibonrekha/google-health/oauth";
 import { googleHealthConfig, googleHealthSession } from "@/features/jibonrekha/google-health/server";
-import { sleepDaySchema } from "@/features/jibonrekha/google-health/sleep";
 import { syncGoogleHealthSleep } from "@/features/jibonrekha/google-health/sync";
 
 export const runtime = "nodejs";
-const activitySchema = z.object({
-    steps: z.number().int().nonnegative().optional(),
-    activeMinutes: z.number().int().nonnegative().optional(),
-});
-const heartSchema = z.object({ date: z.iso.date(), average: z.number().min(1).max(300),
-    min: z.number().min(1).max(300).optional(), max: z.number().min(1).max(300).optional() });
-const restingSchema = z.object({ date: z.iso.date(), bpm: z.number().min(20).max(250) });
-const hrvSchema = z.object({ date: z.iso.date(), averageMs: z.number().positive().optional(), deepSleepRmssdMs: z.number().positive().optional() });
-const exerciseSchema = z.object({ date: z.iso.date(), minutes: z.number().int().nonnegative(),
-    sessions: z.array(z.object({ type: z.string(), minutes: z.number().int().nonnegative(), start: z.iso.datetime(), end: z.iso.datetime() })).max(20) });
-const energySchema = z.object({ date: z.iso.date(), activeKcal: z.number().nonnegative() });
-const latestHeartSchema = z.object({ date: z.iso.date(), bpm: z.number().min(1).max(300), measuredAt: z.iso.datetime() });
-const weightSchema = z.object({ date: z.iso.date(), kilograms: z.number().positive().max(1000), measuredAt: z.iso.datetime() });
+const wellbeingFields = googleHealthWellbeingSchema.shape;
 
 async function context(request?: Request) {
     const session = await googleHealthSession();
@@ -35,7 +23,7 @@ export async function GET(request: Request) {
     const ctx = await context();
     if (ctx.response) return ctx.response;
     const range = new URL(request.url).searchParams.get("days") ?? "7";
-    if (!["1", "7", "30"].includes(range)) return jsonNoStore({ code: "invalid-range" }, 400);
+    if (!googleHealthDaysSchema.safeParse(range).success) return jsonNoStore({ code: "invalid-range" }, 400);
     const today = new Date(Date.now() + 21600000).toISOString().slice(0, 10);
     const from = new Date(Date.parse(today) - (Number(range) - 1) * 86400000).toISOString().slice(0, 10);
     const { data, error } = await ctx.config.db.from("jibonrekha_google_health_sleep_days")
@@ -43,30 +31,30 @@ export async function GET(request: Request) {
         .order("local_date", { ascending: false }).limit(30);
     if (error) return jsonNoStore({ code: "unavailable" }, 503);
     try {
-        const days = data.filter(row => row.ciphertext !== null).map(row => sleepDaySchema.parse(JSON.parse(decryptToken(
+        const days = data.filter(row => row.ciphertext !== null).map(row => wellbeingFields.days.element.parse(JSON.parse(decryptToken(
             row.ciphertext, ctx.config.key, `${ctx.session.ownerId}:sleep:${row.local_date}`,
         ))));
         const steps = data.filter(row => row.steps_ciphertext !== null).map(row => {
             const payload: unknown = JSON.parse(decryptToken(row.steps_ciphertext, ctx.config.key, `${ctx.session.ownerId}:steps:${row.local_date}`));
-            return { date: row.local_date, ...activitySchema.parse(typeof payload === "number" ? { steps: payload } : payload) };
+            return { date: row.local_date, ...googleHealthActivitySchema.parse(typeof payload === "number" ? { steps: payload } : payload) };
         });
-        const heart = data.filter(row => row.heart_ciphertext !== null).map(row => heartSchema.parse(JSON.parse(
+        const heart = data.filter(row => row.heart_ciphertext !== null).map(row => wellbeingFields.heart.element.parse(JSON.parse(
             decryptToken(row.heart_ciphertext, ctx.config.key, `${ctx.session.ownerId}:heart:${row.local_date}`),
         )));
-        const weight = data.filter(row => row.weight_ciphertext !== null).map(row => weightSchema.parse(JSON.parse(
+        const weight = data.filter(row => row.weight_ciphertext !== null).map(row => wellbeingFields.weight.element.parse(JSON.parse(
             decryptToken(row.weight_ciphertext, ctx.config.key, `${ctx.session.ownerId}:weight:${row.local_date}`),
         )));
         const read = <T,>(column: "resting_ciphertext" | "hrv_ciphertext" | "exercise_ciphertext" | "energy_ciphertext" | "latest_heart_ciphertext",
             label: string, schema: z.ZodType<T>) => data.flatMap(row => row[column] === null ? [] : [schema.parse(JSON.parse(
                 decryptToken(row[column], ctx.config.key, `${ctx.session.ownerId}:${label}:${row.local_date}`)))]);
-        const latestHeart = read("latest_heart_ciphertext", "latest-heart", latestHeartSchema)
+        const latestHeart = read("latest_heart_ciphertext", "latest-heart", wellbeingFields.latestHeart.unwrap())
             .sort((a, b) => b.measuredAt.localeCompare(a.measuredAt))[0] ?? null;
         return jsonNoStore({
             days, steps, heart, weight,
-            resting: read("resting_ciphertext", "resting", restingSchema),
-            hrv: read("hrv_ciphertext", "hrv", hrvSchema),
-            exercise: read("exercise_ciphertext", "exercise", exerciseSchema),
-            energy: read("energy_ciphertext", "energy", energySchema),
+            resting: read("resting_ciphertext", "resting", wellbeingFields.resting.element),
+            hrv: read("hrv_ciphertext", "hrv", wellbeingFields.hrv.element),
+            exercise: read("exercise_ciphertext", "exercise", wellbeingFields.exercise.element),
+            energy: read("energy_ciphertext", "energy", wellbeingFields.energy.element),
             latestHeart,
         }, 200);
     } catch {

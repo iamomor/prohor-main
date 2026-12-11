@@ -2,21 +2,11 @@ import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
+import { dailyEntrySchema, dailyRangeSchema, dailySaveSchema } from "@/lib/contracts/jibonrekha-current";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { DEFAULT_TIME_ZONE, localDateIn, saveAllowed } from "@/features/jibonrekha/day-status";
 
-const metric = z.enum(["sleep_minutes", "steps", "active_minutes", "pulse_bpm"]);
-const saveSchema = z.strictObject({
-    date: z.iso.date(),
-    metric,
-    value: z.number().finite().nonnegative().max(200000).nullable(),
-    revision: z.number().int().min(1).nullable(),
-    /** The mother explicitly chose to correct a day that has already closed. */
-    correction: z.boolean().optional(),
-});
-const entrySchema = z.object({
-    local_date: z.iso.date(), metric, value: z.coerce.number(), revision: z.number().int(), updated_at: z.string(),
-});
+const entrySchema = dailyEntrySchema.extend({ value: z.coerce.number() });
 
 async function motherDb() {
     const db = await createServerSupabase();
@@ -31,9 +21,8 @@ export async function GET(request: Request) {
     const auth = await motherDb();
     if (!auth.db) return jsonNoStore({ code: "session-required" }, auth.status);
     const params = new URL(request.url).searchParams;
-    const range = z.object({ from: z.iso.date(), to: z.iso.date() }).safeParse({ from: params.get("from"), to: params.get("to") });
-    if (!range.success || range.data.from > range.data.to ||
-        Date.parse(range.data.to) - Date.parse(range.data.from) > 62 * 86400000) return jsonNoStore({ code: "invalid-range" }, 400);
+    const range = dailyRangeSchema.safeParse({ from: params.get("from"), to: params.get("to") });
+    if (!range.success) return jsonNoStore({ code: "invalid-range" }, 400);
     const { data, error } = await auth.db.from("jibonrekha_daily_entries").select("local_date,metric,value,revision,updated_at")
         .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(500);
     if (error) return jsonNoStore({ code: "unavailable" }, 503);
@@ -47,7 +36,7 @@ export async function PUT(request: Request) {
     if (!auth.db) return jsonNoStore({ code: "session-required" }, auth.status);
     let body: unknown;
     try { body = await boundedJson(request, 512); } catch { return jsonNoStore({ code: "invalid-input" }, 400); }
-    const parsed = saveSchema.safeParse(body);
+    const parsed = dailySaveSchema.safeParse(body);
     if (!parsed.success) return jsonNoStore({ code: "invalid-input" }, 400);
     const { date, metric: field, value, revision, correction } = parsed.data;
     // The day boundary is checked here, not only in the browser. No timezone setting exists
