@@ -263,6 +263,8 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                         </select>
                     </label>
                 </div>
+                {range === "30" && connection && <p className="text-sm text-pro-muted">{t("Each sync brings in the last 7 days, so the 30-day view fills in as you stay connected. Earlier days are not imported.",
+                    "প্রতিবার সিঙ্কে শেষ ৭ দিনের তথ্য আসে, তাই সংযুক্ত থাকলে ৩০ দিনের দৃশ্য ধীরে ধীরে পূর্ণ হয়। আগের দিনের তথ্য আনা হয় না।")}</p>}
                 {days === null && message !== "error" ? <p role="status" className="text-pro-muted">{t("Loading…", "লোড হচ্ছে…")}</p> : <>
                     {connection && !hasImported && <p role="status" className="rounded-field border border-pro-border bg-pro-surface p-3">{t("Connected, but Google Health has no readings for this period yet. That is fine; you can keep writing your own entries in the daily tracker.",
                         "সংযুক্ত আছে, তবে এই সময়ের কোনো রিডিং Google Health-এ এখনও নেই। এতে সমস্যা নেই; দৈনিক হিসাবে নিজে লিখতে পারেন।")}</p>}

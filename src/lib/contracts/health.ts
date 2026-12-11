@@ -20,6 +20,24 @@ const measurements = {
   note: z.strictObject({ kind: z.literal("note"), value: nonEmptyText(2000), unit: z.null() }),
 };
 
+/** Baby-only kinds (migration 20261211195242). Positive numbers only; no clinical range is implied. */
+const positiveDecimal = decimalSchema.refine(value => !value.startsWith("-") && !/^0+(\.0+)?$/.test(value));
+const positiveCount = z.string().regex(/^\d{1,9}$/).refine(value => !/^0+$/.test(value));
+const babyText = <T extends string>(kind: T) => z.strictObject({ kind: z.literal(kind), value: nonEmptyText(200), unit: z.null() });
+const newborn = {
+  length: z.strictObject({ kind: z.literal("length"), value: positiveDecimal, unit: z.literal("cm") }),
+  headCircumference: z.strictObject({ kind: z.literal("head_circumference"), value: positiveDecimal, unit: z.literal("cm") }),
+  feeding: z.strictObject({ kind: z.literal("feeding"), value: positiveDecimal, unit: z.enum(["min", "mL"]) }),
+  sleep: z.strictObject({ kind: z.literal("sleep"), value: positiveDecimal, unit: z.literal("min") }),
+  diaperWet: z.strictObject({ kind: z.literal("diaper_wet"), value: positiveCount, unit: z.literal("{count}") }),
+  diaperDirty: z.strictObject({ kind: z.literal("diaper_dirty"), value: positiveCount, unit: z.literal("{count}") }),
+  vaccineDose: babyText("vaccine_dose"),
+  vaccineMissed: babyText("vaccine_missed"),
+  milestone: babyText("milestone"),
+};
+/** Kinds that only a baby record accepts. */
+export const newbornKinds = ["length", "head_circumference", "feeding", "sleep", "diaper_wet", "diaper_dirty", "vaccine_dose", "vaccine_missed", "milestone"] as const;
+
 /** Explicit unions keep runtime rules and inferred TypeScript types consistent. */
 export const maternalMeasurementSchema = z.discriminatedUnion("kind", [
   measurements.weight, measurements.temperature, measurements.systolic, measurements.diastolic,
@@ -27,9 +45,10 @@ export const maternalMeasurementSchema = z.discriminatedUnion("kind", [
 ]);
 export const babyMeasurementSchema = z.discriminatedUnion("kind", [
   measurements.weight, measurements.temperature, measurements.fetalHeartRate, measurements.note,
+  ...Object.values(newborn),
 ]);
 export const measurementSchema = z.discriminatedUnion("kind", [
-  ...maternalMeasurementSchema.options, measurements.fetalHeartRate,
+  ...maternalMeasurementSchema.options, measurements.fetalHeartRate, ...Object.values(newborn),
 ]);
 export type Measurement = z.infer<typeof measurementSchema>;
 

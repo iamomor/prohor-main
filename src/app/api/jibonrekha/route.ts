@@ -3,7 +3,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema, measurementFitsDestination } from "@/lib/contracts/health";
+import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema, measurementFitsDestination, newbornKinds } from "@/lib/contracts/health";
 
 const saveSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("pregnancy"), record: createPregnancyRequestSchema }),
@@ -25,23 +25,28 @@ async function motherDb() {
   return { status: 200, db };
 }
 
+const durableBabyKinds = ["weight", "length", "head_circumference", "vaccine_dose", "vaccine_missed", "milestone"];
+const newbornKind = new Set<string>(newbornKinds);
+
 export async function GET() {
   const auth = await motherDb();
   if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to view account records." }, auth.status);
-  const [pregnancies, babies, maternal, baby, conditions, symptomNotes, visits, corrections] = await Promise.all([
+  const [pregnancies, babies, maternal, baby, babyHistory, conditions, symptomNotes, visits, corrections] = await Promise.all([
     auth.db.from("pregnancy_records").select("id,label,estimated_due_date,last_menstrual_period_date,created_at").order("created_at", { ascending: false }).limit(50),
     auth.db.from("baby_records").select("id,pregnancy_id,label,birth_date,created_at").order("created_at", { ascending: false }).limit(100),
     auth.db.from("health_observations").select("id,pregnancy_id,kind,value,unit,observed_at,source,verification,source_note").order("observed_at", { ascending: false }).limit(100),
     auth.db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").order("observed_at", { ascending: false }).limit(100),
+    // Growth, vaccines and milestones are kept in view even when daily feeding and diaper logs fill the recent list.
+    auth.db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").in("kind", durableBabyKinds).order("observed_at", { ascending: false }).limit(300),
     auth.db.from("maternal_conditions").select("id,pregnancy_id,label,documented_at,source_note").order("documented_at", { ascending: false }).limit(100),
     auth.db.from("maternal_symptom_notes").select("id,pregnancy_id,note,occurred_at").order("occurred_at", { ascending: false }).limit(100),
     auth.db.from("jr_visits").select("id,subject,pregnancy_id,baby_id,occurred_at,place_note,note").order("occurred_at", { ascending: false }).limit(100),
     auth.db.from("jr_observation_corrections").select("id,subject,old_observation_id,new_observation_id,reason,corrected_at").order("corrected_at", { ascending: false }).limit(100),
   ]);
-  if (pregnancies.error || babies.error || maternal.error || baby.error || conditions.error || symptomNotes.error || visits.error || corrections.error) return jsonNoStore({ message: "Account records are unavailable. Try again." }, 503);
+  if (pregnancies.error || babies.error || maternal.error || baby.error || babyHistory.error || conditions.error || symptomNotes.error || visits.error || corrections.error) return jsonNoStore({ message: "Account records are unavailable. Try again." }, 503);
   return jsonNoStore({ pregnancies: pregnancies.data, babies: babies.data, observations: [
     ...maternal.data.map(row => ({ ...row, subject: "mother" as const })),
-    ...baby.data.map(row => ({ ...row, subject: "baby" as const })),
+    ...[...new Map([...baby.data, ...babyHistory.data].map(row => [row.id, row])).values()].map(row => ({ ...row, subject: "baby" as const })),
   ].sort((a, b) => b.observed_at.localeCompare(a.observed_at)), conditions: conditions.data, symptomNotes: symptomNotes.data,
   visits: visits.data, corrections: corrections.data }, 200);
 }
@@ -58,6 +63,8 @@ export async function POST(request: Request) {
   if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to save account records." }, auth.status);
   const { type, record } = parsed.data;
   if (type === "observation" && !measurementFitsDestination(record.destination, record.measurement)) return jsonNoStore({ message: "That measurement is not supported for this record." }, 400);
+  const newborn = type === "observation" && newbornKind.has(record.measurement.kind);
+  if (newborn && Date.parse(record.observedAt) > Date.now()) return jsonNoStore({ message: "Check the date, value, unit and destination." }, 400);
   const data = type === "pregnancy" || type === "edit_pregnancy" ? { label: record.label, due: record.estimatedDueDate, period: record.lastMenstrualPeriodDate }
     : type === "baby" || type === "edit_baby" ? { label: record.label, pregnancyId: record.pregnancyId, birthDate: record.birthDate }
     : type === "observation" ? { subject: record.destination.subject,
@@ -69,6 +76,9 @@ export async function POST(request: Request) {
   const result = type === "edit_pregnancy" || type === "edit_baby"
     ? await auth.db.rpc("jr_edit_profile", { p_subject: type === "edit_pregnancy" ? "pregnancy" : "baby", p_id: record.id, p_data: data })
     : await auth.db.rpc("jr_save", { p_action: type, p_data: data, p_key: key });
+  // The request already passed the same format rules the database uses, so a refusal of a newborn kind means
+  // the newborn migration is not applied yet: say so instead of blaming her input.
+  if (result.error && newborn && result.error.code === "22023") return jsonNoStore({ code: "not-enabled", message: "Baby logs aren't switched on yet. Nothing was saved." }, 503);
   if (result.error) {
     const status = ["PT409", "40001", "23505"].includes(result.error.code) ? 409 :
       ["42501", "P0002"].includes(result.error.code) ? 403 : ["22023", "22007", "22008", "22P02", "23514"].includes(result.error.code) ? 400 : 503;

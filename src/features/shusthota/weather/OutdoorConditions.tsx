@@ -55,6 +55,12 @@ const copy = {
   stale: { en: "Older estimate (2 hours or more)", bn: "পুরোনো অনুমান (২ ঘণ্টা বা তার বেশি)" },
   weatherSource: { en: "Weather and air quality data by Open-Meteo", bn: "আবহাওয়া ও বাতাসের তথ্য ওপেন-মেটিও থেকে" },
   airSource: { en: "Air quality model by CAMS, Copernicus", bn: "বাতাসের মানের মডেল ক্যামস, কোপার্নিকাস থেকে" },
+  context: {
+    en: "These are model estimates for the district centre, not a reading of your home or your health. PROHOR has no reviewed heat or air-quality advice yet, so it gives none here.",
+    bn: "এগুলো জেলার কেন্দ্রের মডেলভিত্তিক অনুমান, আপনার বাড়ি বা স্বাস্থ্যের পরিমাপ নয়। গরম বা বাতাসের মান নিয়ে প্রহরের কাছে এখনও যাচাই করা পরামর্শ নেই, তাই এখানে কোনো পরামর্শ দেওয়া হচ্ছে না।",
+  },
+  hydration: { en: "Your water habit tracker", bn: "আপনার পানি পানের অভ্যাস" },
+  safety: { en: "Warning signs and help (Shonket)", bn: "সতর্ক লক্ষণ ও সাহায্য (সংকেত)" },
   formatted: { en: "Values rounded for display.", bn: "দেখানোর জন্য মানগুলো পূর্ণ সংখ্যায় প্রকাশ করা হয়েছে।" },
 } as const;
 
@@ -206,6 +212,14 @@ export function OutdoorConditions() {
           </div>
         </div>
       )}
+
+      {data && <div className="grid gap-2 text-sm">
+        <p className="pro-muted max-w-prose">{t(copy.context)}</p>
+        <p className="flex flex-wrap gap-x-5 gap-y-1">
+          <a className="font-semibold text-pro-primary underline" href="#hydration-habits">{t(copy.hydration)}</a>
+          <a className="font-semibold text-pro-primary underline" href="/safety">{t(copy.safety)}</a>
+        </p>
+      </div>}
 
       <div>
         <AppButton variant="secondary" aria-disabled={loading} onClick={() => {

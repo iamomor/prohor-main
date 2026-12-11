@@ -204,7 +204,7 @@ export function HydrationHabits({ onSaved }: { onSaved?: () => void } = {}) {
         }
     }
     return (
-        <section lang={language} className="grid gap-8 border-t border-pro-border pt-8 sm:pt-10">
+        <section id="hydration-habits" lang={language} className="grid scroll-mt-24 gap-8 border-t border-pro-border pt-8 sm:pt-10">
             <div className="flex items-start gap-3 rounded-control border border-pro-warning bg-pro-warning-soft p-4">
                 <CircleHelp size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-pro-warning" />
                 <div>

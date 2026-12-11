@@ -166,6 +166,207 @@ Rejected as duplicates:
 - **Passport and visit summary:** neither is shared through Bondhon. `passportShareDraft()` is the integration point, and sharing must use the existing care-request consent with a named recipient and an expiry. Nothing is disclosed automatically.
 - **Not verified:** the two-account live flow, because the pane has no session.
 
+## Package 3: Google Health and unified tracking audit (2026-12-12)
+The integration was already built. This package audited it against the brief, closed one honest-labelling gap and verified it live where possible.
+
+**Audit results:**
+
+| Area | Status | Evidence |
+|---|---|---|
+| OAuth with PKCE, state, single-use transaction, session binding | COMPLETE | `jibonrekha-google-health.test.mjs` 12/0. Live: a forged callback (`code=x&state=y`) redirects to `?googleHealth=session-expired` and never succeeds. |
+| Encrypted token storage, refresh, rotation | COMPLETE | Unit tests. Live database: the refresh token is stored as ciphertext only. |
+| Granular permissions (sleep / activity / measurements) | COMPLETE | The live connection holds 2 of the 3 permission groups (the partly-authorized case). `daily-view` mode C test. |
+| Initial import, Sync now, scheduled sync, backoff, lease | COMPLETE | Live connection: identity verified, last successful sync 2026-12-11 13:51 UTC, 0 failures. A live scheduler run (`POST` with the server secret) answered `due:0`, which is correct because the last sync was 5 h earlier, under the 6 h threshold. Database tests `google-health-scheduler` 4/0 and `google-health-import` 3/0. |
+| Scheduler query (open risk #5: chained `.or()`) | **RESOLVED** | Live PostgREST check: two contradictory `.or()` filters return 0 of 1 rows, so they are ANDed as intended. |
+| Reconnect, disconnect, imported-data deletion | COMPLETE | Unit and database tests (stale writes refused after delete or disconnect; manual rows kept). Not exercised live, to avoid deleting the real connection. |
+| Measurements | COMPLETE | Sleep (with stages), steps, active minutes, heart rate daily average and range, resting heart rate, latest heart rate, HRV, exercise duration, active energy and weight. Blood pressure stays manual only, because Google Health v4 has no data type for it. There is no stress score and no fetal heart rate. |
+| Manual and imported coexisting; missing is never zero | COMPLETE | `daily-view` tests 9/0 (modes A–D, stale import, a pulse never merged with wearable heart rate, manual and Google weights coexisting). A code search found no missing-to-zero fallbacks. Manual entries live in `jibonrekha_daily_entries` and are never overwritten by imports. |
+| Daily archival, Asia/Dhaka, late data, catch-up | COMPLETE | `day-boundary` tests 8/0. A clinical check-up is never marked complete. |
+| Signed-out access | COMPLETE | Live: connection and wellbeing return 401; scheduler `GET` and `POST` without the secret return 403. |
+| 30-day history | **FIXED (label)** | Each sync imports 7 days, so the 30-day view fills in over time. The view now says so in English and Bangla. A backfill was not built: it would loosen the 7-day limit in six provider readers and could not be checked against live data. |
+
+**Live provider status:**
+- OAuth consent, the token exchange and identity verification have worked for one real account (connected and verified).
+- That account returned **no measurements** from Google, so 0 imported days are stored. A live import of real values is therefore **not yet proven**: it needs a Google account whose devices have recorded data, plus Sync now while signed in.
+- `CRON_SECRET` is not in `.env.local`. It is needed only on Vercel for the daily cron; the external scheduler secret is present.
+
+**Not verified:**
+- The Wellbeing area in a signed-in browser session (the pane is signed out).
+- Disconnect and deletion run live.
+
+## Package 3B: postpartum maternal recovery (2026-12-12)
+
+### Already existed (audited, kept)
+- **When "after birth" starts:** only from a birth date the mother recorded in her baby's record (`life-stage.ts`). A passed due date never changes the stage, and neither does wearable data.
+- **History:** every day keeps the stage it had when it was recorded.
+- **Today screen:** the recovery hero (`PostpartumHero`) shows the day count within the first 42 days and the WHO postnatal contact times. The Birth Plan is hidden after birth.
+- **Kept working:** Visit preparation, the Care Passport, Bondhon support tasks, the daily tracker and Google Health all continue after birth.
+
+### Added
+- **Recovery panel** (`RecoveryPanel.tsx`, `postpartum.ts`). It appears on Today only after birth, below the daily overview.
+  - Six topics: recovery, pain, bleeding, feelings, sleep and rest, feeding. They open one at a time, so each opens only when she chooses it.
+  - Each topic can:
+    - open her existing symptom note, prefilled with the topic name, which she can edit;
+    - open an existing reviewed Barta question (`/app/ask?q=`), sending no records;
+    - for recovery, pain, bleeding and feelings, open Shonket's public WHO-sourced warning-sign page, which works without signing in;
+    - for feelings and sleep, open Shusthota.
+  - A topic shows only "N notes in the last 7 days" or "not written in the last 7 days". A missing note is never read as normal recovery.
+  - There are no scales, scores, thresholds or new clinical text.
+  - Footer links: record a medicine (the existing measurement form with kind `medicine`), follow-up visits and preparation (the Care Plan area), and Shonket.
+- **After birth, pregnancy-week content is hidden:** the "This week's care and development" tile and the weekly care-guide button no longer show.
+  - Journey stays available and is labelled as kept history.
+- **Hero contacts:** these now have English labels. A passed contact window says "time window passed" (previously "✓"), and a note says PROHOR does not know whether a visit happened. No check-up is ever marked done.
+
+### Verified
+- `tests/unit/jibonrekha-postpartum.test.mjs` 6/0. It covers:
+  - the stage changes only from a recorded birth date (a passed due date or a missing birth date keeps "pregnancy");
+  - earlier days keep their pregnancy stage;
+  - every linked Barta question and Shonket page exists;
+  - note counting, where an unwritten topic is absent;
+  - contacts are only time windows, never marked complete;
+  - no threshold or reassurance wording.
+- Still passing: `life-stage` 10/0, `daily-view` 9/0, `day-boundary` 8/0, Google Health 22/0, birth plan 4/0, visit prep 5/0, passport 5/0, support tasks 5/0.
+- **Browser** (isolated test page with synthetic data):
+  - Bangla at 390 px: topics, counts, the WHO contact windows and the hero note all display correctly; the pain note opened prefilled; no overflow.
+  - English at desktop width: labels and every link are correct, the keyboard Enter key opens a topic (`aria-expanded`), and there is no overflow.
+  - Route checks: the public `/safety/information/postpartum` and `/safety/information/perinatal-mental-health` pages return 200. The `/app/*` pages redirect to sign-in when signed out, as intended.
+
+### Blocker: recording a pregnancy outcome other than a birth
+- Account records have **no field** for an ended pregnancy without a birth, such as a loss.
+  - The stage therefore stays "pregnancy", which is correct because nothing is inferred.
+  - The cost is that a mother in that situation keeps seeing pregnancy-week content.
+- Fixing this needs a schema change: an outcome the mother confirms, plus an end date on the pregnancy. It would also need sensitive, clinically reviewed copy, and it needs authorization before any shared-database change.
+- Until then, nothing celebratory is shown after birth either way, and no loss is ever inferred from dates or wearable data.
+
+### Not verified
+- Signed-in pages with a real after-birth account (the browser pane is signed out).
+
+## Package 3C: newborn care (2026-12-12)
+
+### Audit (what existed)
+- **Separate baby identity:** each baby has its own `baby_records` row, owned by the mother through `owner_user_id`. Optionally it links to one pregnancy.
+- **Separate tables:** baby observations live in their own table, `baby_observations`, with foreign key `(baby_id, owner_user_id)`. Baby visits are `jr_visits` rows with `subject='baby'`.
+- **All saves are checked for ownership:** every save goes through `jr_save`, which returns 42501 for another owner's baby.
+- **Kinds a baby could store:** before this package, only weight, temperature, note and fetal heart rate. There was no structured place for feeding, sleep, diapers, length, head circumference, vaccines or milestones.
+- **Google Health:** it writes only to `jibonrekha_google_health_sleep_days` (the mother) and never to a baby table.
+- **Display limit:** the records list showed only the latest 100 baby observations, so daily logs would have pushed growth and vaccine history out of view.
+
+### Added
+- **Migration `20261211195242_jibonrekha_newborn_kinds.sql`** (**applied to prahor-mvp on 2026-12-12** with the user's approval, recorded as version `20261211195242`; file renamed to match. Checked after applying: baby `feeding` accepted, mother `feeding` refused, mother `weight` still accepted, `anon` cannot execute, 0 existing baby or mother rows invalid).
+  - It replaces only `mvp_draft_valid_measurement`.
+  - New **baby-only** kinds:
+    - growth from a clinic: `length` and `head_circumference` (cm);
+    - daily logs: `feeding` (min or mL), `sleep` (min), `diaper_wet` and `diaper_dirty` (whole counts);
+    - text entries: `vaccine_dose`, `vaccine_missed` and `milestone` (up to 200 characters).
+  - Values must be positive. There are no clinical ranges. Every earlier rule is unchanged.
+  - **Dry run on prahor-mvp** (in a transaction that was undone, with two synthetic mothers and two babies; afterwards 0 synthetic users or babies remained and the validator was unchanged):
+    - all 9 new kinds saved for baby A1, and baby A2 has 0 rows;
+    - the mother using `feeding` or `vaccine_dose` is refused (22023);
+    - a zero diaper, a decimal diaper, a wrong unit, a negative feed and a future-dated dose are each refused (22023);
+    - the old kinds still work, and a baby still cannot have haemoglobin;
+    - another mother writing to A1 is refused (42501);
+    - all existing live baby and mother rows still pass the new validator (0 invalid).
+- **Contract (`health.ts`):** the same kinds are allowed only in `babyMeasurementSchema`, and `newbornKinds` is exported.
+- **Route (`/api/jibonrekha`):**
+  - An extra query keeps growth, vaccines and milestones visible (up to 300), however many daily logs exist.
+  - A future-dated newborn save is refused before it reaches the database.
+  - Until the migration is applied, a newborn save returns 503 `not-enabled` ("Baby logs aren't switched on yet. Nothing was saved.") rather than blaming her input.
+- **`newborn.ts` (pure):**
+  - `rowsFor` reads only `subject='baby'` rows with that `baby_id`.
+  - `babyDay` gives one day's summary by the Asia/Dhaka date. A measure that was not logged is null, never zero.
+  - Also: growth and milestone lists, `vaccineRecords`, and the reviewed Barta newborn questions.
+- **"My recovery" and "My baby":** a two-way switch on Today, shown only after birth. No new module was added.
+  - **My recovery** is the existing postpartum view.
+  - **My baby** (`BabyPanel.tsx`):
+    - A baby picker appears only if she has more than one baby record.
+    - The daily summary (feeds, sleep, wet and dirty diapers) shows "not logged" where she logged nothing, and logging opens on request.
+    - Secondary views that open on request: growth from clinic visits, vaccinations, milestones she noticed, the baby's visits, and reviewed questions in Barta.
+    - A link to the private diary for written memories. Photo memories are not available because owner-only photo storage doesn't exist yet.
+
+### Vaccination: source and review status
+- An official DGHS/EPI document **could not be verified**. The web search returned only clinic and blog pages, and they disagreed on fIPV timing and the second MR dose.
+- So `EPI_SCHEDULE = { status: "pending_verification", source: null }`:
+  - **no due dates are calculated**;
+  - nothing is ever marked "scheduled" by PROHOR;
+  - the panel tells her to follow the vaccination card and her health worker.
+- Vaccine states:
+  - **recorded:** she entered a dose from the card;
+  - **missed:** she noted it as missed and no later dose is recorded;
+  - **unknown:** everything else.
+- PROHOR never marks a dose given. Enabling a schedule needs the official DGHS EPI document and clinical review.
+
+### Verified
+- `tests/unit/jibonrekha-newborn.test.mjs` 7/0. It covers:
+  - isolation between mother and child and between two children (a mother's sleep row is never counted for the baby);
+  - partial and empty days are null, with the Dhaka day boundary;
+  - the recorded, missed and unknown vaccine states, with no schedule written in the code;
+  - the contract (newborn kinds accepted for a baby, refused for the mother);
+  - a migration guard (additive, baby-only, with rollback steps);
+  - route guards;
+  - the Barta links.
+- **Browser** (isolated test page with synthetic data and simulated server replies; Bangla, 390 px):
+  - Baby One showed "1 time · 15 min", sleep not logged, wet 2, dirty not logged. The mother's 400-minute sleep was not shown.
+  - Switching to Baby Two showed only "1 time · 90 mL".
+  - Growth and vaccine states were listed correctly.
+  - A save sent `destination {subject:"baby", babyId:"a1"}`, and the 503 showed "not switched on yet. Nothing was saved."
+  - No overflow.
+
+### Dependencies
+1. ~~Authorization for the newborn migration.~~ Applied 2026-12-12.
+2. **The official Bangladesh EPI schedule**, plus clinical review, before any due dates are shown.
+3. **Owner-only private photo storage**, for photo memories (future).
+4. **A signed-in check** with a real two-baby account (the browser pane is signed out).
+
+## Package 4: Shusthota, Bangladesh wellbeing (2026-12-12)
+
+### Audit (already working, kept)
+- **District weather and air quality** (`/api/outdoor-conditions`, `weather/`):
+  - all 64 district centres, chosen on her device only and never saved to her account;
+  - Open-Meteo for current temperature, feels-like temperature and today's highest feels-like temperature;
+  - Open-Meteo air quality (CAMS) for US AQI and PM2.5;
+  - attribution with CC BY 4.0, model time in Bangladesh time, and an "older estimate" mark after 2 hours;
+  - states: unavailable for each provider separately, 503 when both fail, and a retry;
+  - zero values are kept as zero.
+- **Existing features:** private hydration habits, check-ins, the private diary, calm resources and the weekly recap.
+- **No duplicate storage:** Shusthota keeps no copy of sleep, activity, heart rate or blood pressure. Those stay in Jibonrekha and Google Health.
+- **Gap:** there was no reviewed nutrition content in Shusthota and no context beside the weather.
+
+### Added
+- **"Food for your stage"** (`FoodForYourStage.tsx`, `nutrition.ts`):
+  - It reads **only** Barta's approved corpus passages and sources; no new nutrition text was written.
+  - **During pregnancy**, three passages:
+    - DGHS Bangladesh balanced meals: rice or roti, lentils (dal), vegetables, fruit, fish or eggs, safe water;
+    - WHO on iron and folic acid;
+    - WHO on food safety.
+  - **After birth:** WHO breastfeeding only, with a note that reviewed content on her own meals is not available yet.
+  - **Before pregnancy:** nothing is shown, with the honest message "no reviewed food information for this stage yet".
+  - Each passage shows its publisher, title, page, review due date and a Barta follow-up link.
+  - **Stage:** taken from her own Jibonrekha dates (`stageOn` over `/api/jibonrekha`) when she is signed in. She can change it, and that choice is not saved.
+  - There are no calories, diet plans, weight targets or restrictions, and no meal tracking.
+- **Outdoor card context:**
+  - It states these are district-centre model estimates, not a reading of her home or her health.
+  - It states that PROHOR has no reviewed heat or air-quality advice yet, so it gives none.
+  - It links to her existing water-habit tracker (`#hydration-habits`) and to Shonket.
+
+### Verified
+- **Tests:** `shusthota-nutrition` 4/0 (DGHS foods in English and Bangla, approved sources only, empty stages stay empty, no weight-loss or calorie wording, outdoor wording guards). `shusthota-outdoor` 4/0 and `weekly-recap` 2/0 still pass.
+- **Live Open-Meteo** through `/api/outdoor-conditions`:
+  - Dhaka, Sylhet and Cox's Bazar returned real temperature, feels-like temperature, AQI and PM2.5, with model times;
+  - an unknown district returned 400.
+- **Browser** (isolated test page; Bangla, 390 px; simulated provider replies):
+  - success state, plus the context line;
+  - partial state ("air quality unavailable", temperature still shown);
+  - stale state (both cards marked as older estimates);
+  - failure state ("could not be loaded", a retry button, no numbers, no advice, attribution still shown);
+  - changing the district fetched Sylhet and stored it on the device only;
+  - changing the stage to before pregnancy showed the empty message, and to after birth showed only breastfeeding;
+  - the Bangla page number shows Bangla digits; no overflow.
+
+### Dependencies
+- **Reviewed content still needed:** heat and hydration guidance, air-quality guidance, food before pregnancy, and the mother's own meals after birth, including the brief's seasonal vegetables, legumes and local fruits.
+  - Each must enter Barta's approved corpus with a source and review status. It then appears automatically.
+- **Signed-in check:** not done; the browser pane is signed out.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.
