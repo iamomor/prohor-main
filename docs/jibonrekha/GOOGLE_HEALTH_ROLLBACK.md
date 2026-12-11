@@ -47,3 +47,9 @@ Additive: five encrypted columns (`resting_ciphertext`, `hrv_ciphertext`, `exerc
 
 ## Daily tracker migration (20261212120000)
 Additive: a new owner-only table `jibonrekha_daily_entries` (the mother's own sleep, steps, active minutes and spot pulse) and the function `jibonrekha_save_daily_entry`. It does not touch `health_observations` or any other existing table. To undo, which deletes those manual daily entries: `drop function public.jibonrekha_save_daily_entry(date, text, numeric, integer); drop table public.jibonrekha_daily_entries;`, then redeploy code from before the tracker.
+
+## Sync backoff migration (20261212130000)
+Additive: three retry columns and one index on `jibonrekha_google_health_connections`. No measurements are stored there. Code from before this migration does not read the columns, so redeploying that code first is enough. To remove them: `drop index public.jibonrekha_google_health_connections_due_idx; alter table public.jibonrekha_google_health_connections drop column failure_count, drop column retry_not_before, drop column last_failure_reason;`.
+
+## Fastest rollback (no database change)
+Set `GOOGLE_HEALTH_ENABLED=false` and redeploy. The Google Health card, the connect link and all Google Health routes switch off (routes answer 503 and the connection check says "not configured"). Imported data stays encrypted and unreadable until the feature is turned back on or deleted. The daily tracker and manual records keep working.
