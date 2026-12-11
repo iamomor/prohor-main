@@ -317,6 +317,56 @@ The integration was already built. This package audited it against the brief, cl
 3. **Owner-only private photo storage**, for photo memories (future).
 4. **A signed-in check** with a real two-baby account (the browser pane is signed out).
 
+## Package 4: Shusthota, Bangladesh wellbeing (2026-12-12)
+
+### Audit (already working, kept)
+- **District weather and air quality** (`/api/outdoor-conditions`, `weather/`):
+  - all 64 district centres, chosen on her device only and never saved to her account;
+  - Open-Meteo for current temperature, feels-like temperature and today's highest feels-like temperature;
+  - Open-Meteo air quality (CAMS) for US AQI and PM2.5;
+  - attribution with CC BY 4.0, model time in Bangladesh time, and an "older estimate" mark after 2 hours;
+  - states: unavailable for each provider separately, 503 when both fail, and a retry;
+  - zero values are kept as zero.
+- **Existing features:** private hydration habits, check-ins, the private diary, calm resources and the weekly recap.
+- **No duplicate storage:** Shusthota keeps no copy of sleep, activity, heart rate or blood pressure. Those stay in Jibonrekha and Google Health.
+- **Gap:** there was no reviewed nutrition content in Shusthota and no context beside the weather.
+
+### Added
+- **"Food for your stage"** (`FoodForYourStage.tsx`, `nutrition.ts`):
+  - It reads **only** Barta's approved corpus passages and sources; no new nutrition text was written.
+  - **During pregnancy**, three passages:
+    - DGHS Bangladesh balanced meals: rice or roti, lentils (dal), vegetables, fruit, fish or eggs, safe water;
+    - WHO on iron and folic acid;
+    - WHO on food safety.
+  - **After birth:** WHO breastfeeding only, with a note that reviewed content on her own meals is not available yet.
+  - **Before pregnancy:** nothing is shown, with the honest message "no reviewed food information for this stage yet".
+  - Each passage shows its publisher, title, page, review due date and a Barta follow-up link.
+  - **Stage:** taken from her own Jibonrekha dates (`stageOn` over `/api/jibonrekha`) when she is signed in. She can change it, and that choice is not saved.
+  - There are no calories, diet plans, weight targets or restrictions, and no meal tracking.
+- **Outdoor card context:**
+  - It states these are district-centre model estimates, not a reading of her home or her health.
+  - It states that PROHOR has no reviewed heat or air-quality advice yet, so it gives none.
+  - It links to her existing water-habit tracker (`#hydration-habits`) and to Shonket.
+
+### Verified
+- **Tests:** `shusthota-nutrition` 4/0 (DGHS foods in English and Bangla, approved sources only, empty stages stay empty, no weight-loss or calorie wording, outdoor wording guards). `shusthota-outdoor` 4/0 and `weekly-recap` 2/0 still pass.
+- **Live Open-Meteo** through `/api/outdoor-conditions`:
+  - Dhaka, Sylhet and Cox's Bazar returned real temperature, feels-like temperature, AQI and PM2.5, with model times;
+  - an unknown district returned 400.
+- **Browser** (isolated test page; Bangla, 390 px; simulated provider replies):
+  - success state, plus the context line;
+  - partial state ("air quality unavailable", temperature still shown);
+  - stale state (both cards marked as older estimates);
+  - failure state ("could not be loaded", a retry button, no numbers, no advice, attribution still shown);
+  - changing the district fetched Sylhet and stored it on the device only;
+  - changing the stage to before pregnancy showed the empty message, and to after birth showed only breastfeeding;
+  - the Bangla page number shows Bangla digits; no overflow.
+
+### Dependencies
+- **Reviewed content still needed:** heat and hydration guidance, air-quality guidance, food before pregnancy, and the mother's own meals after birth, including the brief's seasonal vegetables, legumes and local fruits.
+  - Each must enter Barta's approved corpus with a source and review status. It then appears automatically.
+- **Signed-in check:** not done; the browser pane is signed out.
+
 ## Next phases (not started)
 1. Visit preparation: extend `AccountVisitPack` with symptoms, a medication confirmation and questions. Add verified Bujhi reports, which needs Bujhi's read contract.
 3. Adapt guided tasks.
