@@ -6,7 +6,8 @@ export function BabyGrowthVisual({ week, label }: { week: number; label: string 
   const id = useId().replace(/:/g, "");
   const w = Math.max(4, Math.min(41, week));
   // Grows from a small curled shape to filling the sac, without any number attached.
-  const scale = 0.34 + 0.66 * Math.min(1, (w - 4) / 34);
+  const scale = week < 5 ? 1 : 0.34 + 0.66 * Math.min(1, (w - 4) / 34);
+  const earliest = week < 5;
   const embryo = w < 10;
   const late = w >= 28;
   const skin = "color-mix(in oklab, var(--pro-accent) 58%, var(--pro-on-primary))";
@@ -14,12 +15,6 @@ export function BabyGrowthVisual({ week, label }: { week: number; label: string 
   return (
     <svg viewBox="0 0 200 200" role="img" aria-label={label} className="block size-full">
       <style>{`
-        .jr-baby-float-${id} { animation: jr-baby-float-${id} 6s ease-in-out infinite; transform-origin: 100px 100px; }
-        .jr-baby-glow-${id} { animation: jr-baby-glow-${id} 6s ease-in-out infinite; }
-        @keyframes jr-baby-float-${id} { 0%,100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-3px) rotate(-1.5deg); } }
-        @keyframes jr-baby-glow-${id} { 0%,100% { opacity: .55; } 50% { opacity: .8; } }
-        @media (prefers-reduced-motion: reduce) { .jr-baby-float-${id}, .jr-baby-glow-${id} { animation: none; } }
-        :root[data-motion="reduce"] .jr-baby-float-${id}, :root[data-motion="reduce"] .jr-baby-glow-${id} { animation: none; }
         @media (forced-colors: active) { .jr-baby-fill-${id} { fill: CanvasText; } }
       `}</style>
       <defs>
@@ -44,7 +39,11 @@ export function BabyGrowthVisual({ week, label }: { week: number; label: string 
       <ellipse cx="74" cy="62" rx="22" ry="11" transform="rotate(-30 74 62)" fill="var(--pro-on-primary)" fillOpacity="0.22" />
       <g className={`jr-baby-float-${id}`}>
         <g transform={`translate(100 104) scale(${scale.toFixed(3)}) translate(-100 -104)`}>
-          {embryo ? (
+          {earliest ? (
+            <g className={`jr-baby-fill-${id}`} fill={`url(#skin-${id})`}>
+              <circle cx="100" cy="104" r="9" opacity="0.9" />
+            </g>
+          ) : embryo ? (
             <g className={`jr-baby-fill-${id}`} fill={`url(#skin-${id})`}>
               <path d="M88 62c22-10 46 6 44 32-2 22-18 38-30 52-6 7-14 6-14-2 0-8 8-14 10-24 2-8-8-10-16-16-14-10-12-34 6-42z" />
               <circle cx="96" cy="78" r="3" fill={skinDeep} />

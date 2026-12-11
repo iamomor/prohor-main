@@ -12,12 +12,16 @@ const trimesterNames = ["প্রথম", "দ্বিতীয়", "তৃ�
 
 /** The pregnancy at a glance: today's week, the days left to the entered due date and an illustration.
  * Recomputes at local midnight so the week and countdown stay current while the page is open. */
-export function PregnancyHero({ pregnancy, preview, selector, onAddDates }: {
+export function PregnancyHero({ pregnancy, preview, selector, onAddDates, onExplore, message }: {
   pregnancy: PregnancyDateRecord | null;
   /** A week chosen in the weekly guide, shown instead of today's week without changing the record. */
   preview?: { week: number; day: number } | null;
   selector: ReactNode;
   onAddDates: () => void;
+  /** Opens the baby development explorer. */
+  onExplore?: () => void;
+  /** A short sourced line for this week, e.g. what is usually discussed. */
+  message?: string | null;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -48,7 +52,7 @@ export function PregnancyHero({ pregnancy, preview, selector, onAddDates }: {
           </figure>
           <div className="grid min-w-0 gap-3">
             <div>
-              <p className="text-[clamp(1.75rem,8cqi,2.75rem)] font-semibold leading-tight whitespace-nowrap">{bn(weeks)} সপ্তাহ <span className="text-[0.6em]">{bn(days)} দিন</span></p>
+              <p className="text-[clamp(2.5rem,10cqi,4rem)] font-semibold leading-none whitespace-nowrap">{bn(weeks)} সপ্তাহ <span className="text-[0.6em]">{bn(days)} দিন</span></p>
               <p className="text-pro-on-primary-muted">{trimesterNames[trimester]} ত্রৈমাসিক{preview ? " · গাইডে বাছা সপ্তাহের প্রিভিউ" : ""}</p>
             </div>
             <div className="grid gap-1.5">
@@ -67,6 +71,10 @@ export function PregnancyHero({ pregnancy, preview, selector, onAddDates }: {
             </div>
           </div>
         </div>
+        {(message || onExplore) && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-pro-on-primary/25 pt-4">
+          {message && <p className="max-w-[50ch] text-pro-on-primary">{message}</p>}
+          {onExplore && <button type="button" onClick={onExplore} className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-pro-elevated px-5 font-semibold text-pro-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-on-primary">আমার শিশুকে দেখুন<span aria-hidden="true">→</span></button>}
+        </div>}
         <p className="text-xs text-pro-on-primary-muted">সূত্র: {journey.source} · হিসাবটি চিকিৎসকের নিশ্চিতকরণ নয়। প্রতিদিন মধ্যরাতে নিজে থেকে হালনাগাদ হয়।</p>
       </> : <div className="grid gap-3 py-6">
         <p className="text-xl font-semibold">গর্ভকালের তারিখ এখনও দেখানো যাচ্ছে না</p>

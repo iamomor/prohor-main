@@ -50,7 +50,7 @@ function readSkipped(date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen }: {
+export function DailyTracker({ weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore }: {
     weights: ManualWeight[];
     googleConfigured: boolean;
     onAddWeight: () => void;
@@ -58,6 +58,9 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
     records: StageRecords;
     selectedPregnancyId?: string | null;
     onOpen: (place: Exclude<FieldPlace, { type: "daily" }>) => void;
+    /** Today summary: at most six tiles, no stage extras, a link to the full Wellbeing area. */
+    compact?: boolean;
+    onMore?: () => void;
 }) {
     const t = useL();
     const id = useId();
@@ -279,7 +282,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
             </div>}
 
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5">
-                {rows.map(row => {
+                {(compact ? rows.slice(0, 6) : rows).map(row => {
                     const field = row.manualMetric ? fields[row.manualMetric] : undefined;
                     const own = row.manualMetric ? stored(row.manualMetric) : undefined;
                     const inputId = `${id}-${row.key}`;
@@ -328,7 +331,8 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                 <a href="#google-health" className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</a>{" "}
                 {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}
 
-            {otherFields.length > 0 && <details className="group rounded-field border border-pro-border">
+            {compact && onMore && <button type="button" onClick={onMore} className={`${ui.link} w-fit`}>{t("All measurements, trends and Google Health", "সব মাপ, প্রবণতা ও Google Health")}<ChevronRight className="size-4" aria-hidden="true" /></button>}
+            {!compact && otherFields.length > 0 && <details className="group rounded-field border border-pro-border">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                     <span>{t("More you can record at this stage", "এই সময়ে আর যা লিখতে পারেন")} ({number.format(otherFields.length)})</span>
                     <ChevronRight className="size-5 shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
