@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { Baby, CalendarDays, CalendarPlus, ChevronRight, FileSearch, History, Info, PenLine, Plus, Printer, ShieldCheck } from "lucide-react";
 
 import { LifelineArc } from "./LifelineArc";
+import { DailyTracker } from "./DailyTracker";
 import { CareGuide } from "./CareGuide";
 import { AccountVisitPack } from "./AccountVisitPack";
 import { FamilyProfiles, GettingStarted } from "./FamilyProfiles";
@@ -481,6 +482,8 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                 </div>
               </div>
 
+              <DailyTracker googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addForMother}
+                weights={records.observations.filter((item) => item.kind === "weight").map((item) => ({ value: item.value, unit: item.unit, observed_at: item.observed_at }))} />
               {connectedWellbeing}
 
               <FamilyProfiles headingRef={profilesHeading} pregnancyId={selectedPregnancy?.id ?? null} pregnancyLabel={selectedPregnancy?.label ?? null} weekText={journey ? L(`Week ${journey.weeks}, day ${journey.days}`, `${bengaliNumber(journey.weeks)} সপ্তাহ ${bengaliNumber(journey.days)} দিন`) : null} dueDate={journey?.dueDate ?? null} babies={records.babies} onAddForMother={addForMother} onEditPregnancy={(id) => editRecord("pregnancy", id)} onNewPregnancy={() => openTask("pregnancy")} onAddForBaby={addForBaby} onEditBaby={(id) => editRecord("baby", id)} onAddBaby={() => openTask("baby")} />

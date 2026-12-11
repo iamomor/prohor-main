@@ -44,3 +44,6 @@ Additive: adds `health_user_hash` to the connection table and the function `jibo
 
 ## More-measurements migration (20261212110000)
 Additive: five encrypted columns (`resting_ciphertext`, `hrv_ciphertext`, `exercise_ciphertext`, `energy_ciphertext`, `latest_heart_ciphertext`) and the function `jibonrekha_commit_google_health_v2`. To undo only this step: `drop function public.jibonrekha_commit_google_health_v2(uuid, uuid, date, date, jsonb);` and drop those five columns, then redeploy code from before the v2 commit.
+
+## Daily tracker migration (20261212120000)
+Additive: a new owner-only table `jibonrekha_daily_entries` (the mother's own sleep, steps, active minutes and spot pulse) and the function `jibonrekha_save_daily_entry`. It does not touch `health_observations` or any other existing table. To undo, which deletes those manual daily entries: `drop function public.jibonrekha_save_daily_entry(date, text, numeric, integer); drop table public.jibonrekha_daily_entries;`, then redeploy code from before the tracker.
