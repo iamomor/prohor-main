@@ -146,10 +146,8 @@ Rejected as duplicates:
   - **Note visibility:** when "Show my note to the supporter" is unticked, the database never returns the note to the supporter.
   - **Reassign:** moves an open task to another of her active care-coordination supporters. The task starts again as "asked, not yet seen" and the previous supporter loses it.
   - **Status labels:** status labels report only what the database records: asked, seen, marked done by the supporter, cancelled by you. Saving says "no message was sent", and when a supporter's access has ended the task shows "supporter no longer has access".
-- **Migration:** `supabase/migrations/20261212090000_bondhon_support_task_visibility.sql`. It is additive: a `note_visible` column with default true, a 4-argument `prohor_assign_support_task` overload (the 3-argument version still works), the list function replaced with the same signature, and a new `prohor_reassign_support_task`.
-  - **Not applied to prahor-mvp:** applying it was blocked pending explicit approval from the user.
-  - Until it is applied, these actions answer "this part isn't switched on yet; nothing was changed" (503): choosing note visibility, reassigning, and the new list fields.
-  - Assigning without a visibility choice, acknowledging, completing and cancelling keep working.
+- **Migration:** `supabase/migrations/20261211183350_bondhon_support_task_visibility.sql`. It is additive: a `note_visible` column with default true, a 4-argument `prohor_assign_support_task` overload (the 3-argument version still works), the list function replaced with the same signature, and a new `prohor_reassign_support_task`.
+  - **Applied to prahor-mvp on 2026-12-12** with the user's approval, recorded as version `20261211183350` (file renamed to match). Checked after applying: the column exists; `authenticated` can call reassign and both assign versions; `anon` cannot; the table stays closed to clients.
 - **Dry run on prahor-mvp (rolled back, synthetic users, nothing left; checked afterwards: 0 users, no column, no function):** 18 checks. They covered:
   - invitations: assigning before acceptance is refused (42501), a wrong person cannot accept (P0002), the right person can;
   - assigning: the 3-argument version still works, and a null visibility is refused (22023);

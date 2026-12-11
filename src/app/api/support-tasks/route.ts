@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     const identity = await readIdentity(client);
     if (!client || identity.status !== 200) return respond({ code: "session-required" }, identity.status === 401 ? 401 : 503);
     const action = parsed.data;
-    // Note visibility and reassignment need migration 20261212090000; without it the database answers PGRST202 (503).
+    // Note visibility and reassignment need migration 20261211183350; without it the database answers PGRST202 (503).
     const { data, error } = action.action === "assign"
       ? action.noteVisible === undefined
         ? await client.rpc("prohor_assign_support_task", { p_connection: action.connectionId, p_kind: action.kind, p_note: action.note || null })

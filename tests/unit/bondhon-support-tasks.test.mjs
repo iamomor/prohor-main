@@ -34,7 +34,7 @@ test("reassign and note visibility shapes", () => {
   assert.equal(supportTaskActionSchema.safeParse({ action: "assign", connectionId: id, kind: "daily_help", noteVisible: "no" }).success, false);
 });
 test("visibility migration hides the note from supporters and keeps the table closed", () => {
-  const sql = readFileSync("supabase/migrations/20261212090000_bondhon_support_task_visibility.sql", "utf8");
+  const sql = readFileSync("supabase/migrations/20261211183350_bondhon_support_task_visibility.sql", "utf8");
   assert.match(sql, /case when t\.mother_id = actor or t\.note_visible then t\.note end/);
   assert.match(sql, /where id = p_id and mother_id = actor for update/, "only the mother can reassign");
   assert.match(sql, /prohor_support_connection_active\(c\)/);
