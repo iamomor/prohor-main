@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ReadAloudButton } from "@/features/adapt";
+import { SpeakButton } from "./voice/SpeakButton";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { useLanguage } from "@/i18n/use-language";
 import { logAiDemo, setAiFeature, useAiDemo } from "./ai-demo-store";
@@ -44,11 +44,28 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   const [browseOpen, setBrowseOpen] = useState(false);
   const [category, setCategory] = useState<ResourceCategory | "all">("all");
   useEffect(() => { void Promise.resolve().then(() => setCount(calmSessionsThisWeek())); }, []);
+  // Breathing rhythm shown in words too (5 s in, 5 s out, matching the circle), so it works with reduced motion.
+  const [inhale, setInhale] = useState(true);
+  useEffect(() => {
+    if (step < 0) return;
+    let on = true;
+    let timer = 0;
+    const tick = (phaseIn: boolean) => { if (!on) return; setInhale(phaseIn); timer = window.setTimeout(() => tick(!phaseIn), 5000); };
+    tick(true);
+    return () => { on = false; window.clearTimeout(timer); };
+  }, [step]);
   const guide = choices[gi];
   const published = getPublishedReviewedResources(language === "bn" ? "bn" : "en");
   const shownPublished = category === "all" ? published : published.filter(item => item.category === category);
   const shownSamples = category === "all" ? samples : samples.filter(item => item.category === category);
 
+  function startGuide(guideId: string) {
+    const index = choices.findIndex(entry => entry.id === guideId);
+    if (index < 0) return;
+    setGi(index);
+    setStep(0);
+    document.getElementById("calm")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   function next() {
     if (step < guide.steps.length - 1) { setStep(step + 1); return; }
     noteCalmSession();
@@ -74,13 +91,13 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
       <div className="sh"><div><h2>{t({ en: "Five minutes for me", bn: "পাঁচ মিনিট নিজের জন্য" })}</h2><p>{t({ en: "Stop any time. Nothing to count or hold.", bn: "যেকোনো সময় থামুন। গোনার বা ধরে রাখার কিছু নেই।" })}</p></div>
         <span className="src" aria-live="polite">{count} {count === 1 ? t({ en: "time", bn: "বার" }) : t({ en: "times", bn: "বার" })} {t({ en: "this week", bn: "এই সপ্তাহে" })}</span></div>
       <div className="player">
-        <div className={`breath${step >= 0 ? " go" : ""}`} aria-hidden="true">{t({ en: "breathe", bn: "শ্বাস" })}</div>
+        <div className={`breath${step >= 0 ? " go" : ""}`} aria-hidden="true">{step < 0 ? t({ en: "breathe", bn: "শ্বাস" }) : inhale ? t({ en: "breathe in", bn: "শ্বাস নিন" }) : t({ en: "breathe out", bn: "শ্বাস ছাড়ুন" })}</div>
         <div>
           <p className="mu sm">{w(guide.label)}{step >= 0 && ` · ${t({ en: "step", bn: "ধাপ" })} ${step + 1}/${guide.steps.length}`}</p>
           <p className="stepline" aria-live="polite">{step < 0 ? t({ en: "When you are ready, press Begin.", bn: "প্রস্তুত হলে ‘শুরু করুন’ চাপুন।" }) : w(guide.steps[step])}</p>
           <div className="row">
             <button type="button" className="btn p" onClick={next}>{step < 0 ? t({ en: "Begin", bn: "শুরু করুন" }) : step === guide.steps.length - 1 ? t({ en: "Finish", bn: "শেষ করুন" }) : t({ en: "Next", bn: "পরের ধাপ" })}</button>
-            <ReadAloudButton text={guide.steps.map(w).join(" ")} language={language} label={t({ en: "Read it to me slowly", bn: "ধীরে পড়ে শোনান" })} />
+            <SpeakButton text={guide.steps.map(w).join(" ")} label={t({ en: "Read it to me slowly", bn: "ধীরে পড়ে শোনান" })} showRate />
           </div>
         </div>
       </div>
@@ -115,7 +132,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
               const source = choices.find(entry => entry.id === item.guide);
               return <div className="res" key={item.id}>
                 <span><b>{w(item.title)}</b> <StatusLabel kind="future">{t({ en: "Sample", bn: "নমুনা" })}</StatusLabel><br /><span className="xs mu">{item.kind === "Audio" ? t({ en: "Audio", bn: "অডিও" }) : t({ en: "Read", bn: "পড়া" })} · {item.minutes} {t({ en: "min", bn: "মি." })} · {t({ en: "not reviewed yet", bn: "এখনও যাচাই হয়নি" })}</span></span>
-                <button type="button" className="btn" onClick={() => setOpenCaption(openCaption === item.id ? null : item.id)}>{openCaption === item.id ? t({ en: "Close", bn: "বন্ধ করুন" }) : item.kind === "Audio" ? t({ en: "Listen", bn: "শুনুন" }) : t({ en: "Read", bn: "পড়ুন" })}</button>
+                <span className="row" style={{ gap: 6 }}><button type="button" className="btn p" onClick={() => startGuide(item.guide)}>{t({ en: "Start", bn: "শুরু করুন" })}</button><button type="button" className="btn" onClick={() => setOpenCaption(openCaption === item.id ? null : item.id)}>{openCaption === item.id ? t({ en: "Close", bn: "বন্ধ করুন" }) : t({ en: "Read", bn: "পড়ুন" })}</button></span>
                 {openCaption === item.id && source && <p className="cap xs">{source.steps.map(w).join(" ")}</p>}
               </div>;
             })}
@@ -138,7 +155,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
             {shownSamples.map(item => <div className="tick" key={item.id} style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
               <span><b>{w(item.title)}</b><br /><span className="xs mu">{t({ en: "Sample guide · draft wording", bn: "নমুনা গাইড · খসড়া লেখা" })}</span>
                 <details className="more"><summary>{t({ en: "Who reviewed this", bn: "কারা যাচাই করেছেন" })}</summary><div>{t({ en: "No one yet. A real guide shows the reviewer's name, role, ID, approval date and source here. Never written by AI.", bn: "এখনও কেউ নন। প্রকৃত গাইডে এখানে যাচাইকারীর নাম, ভূমিকা, আইডি, অনুমোদনের তারিখ ও উৎস দেখানো হবে। কখনো এআই লেখে না।" })}</div></details></span>
-              <span className="tag w">{t({ en: "Sample · awaiting review", bn: "নমুনা · যাচাই বাকি" })}</span></div>)}
+              <span className="row" style={{ gap: 8, justifyContent: "flex-end" }}><span className="tag w">{t({ en: "Sample · awaiting review", bn: "নমুনা · যাচাই বাকি" })}</span><button type="button" className="btn" onClick={() => startGuide(item.guide)}>{t({ en: "Start", bn: "শুরু করুন" })}</button></span></div>)}
             {shownPublished.length === 0 && shownSamples.length === 0 && <p className="sm mu" style={{ marginTop: 8 }}>{t({ en: "No reviewed guides in this category yet.", bn: "এই বিভাগে এখনও যাচাই করা গাইড নেই।" })}</p>}
           </div>
           <p className="src" style={{ marginTop: 8 }}>{t({ en: "A guide is shown as advice only after a named, qualified reviewer approves it. Educational only.", bn: "নামধারী, যোগ্য যাচাইকারী অনুমোদন দিলেই কেবল গাইড পরামর্শ হিসেবে দেখানো হয়। শুধু শিক্ষামূলক।" })}</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { CalmSupport } from "./CalmSupport";
 import { CheckIn } from "./CheckIn";
@@ -10,10 +10,11 @@ import { FoodMovement } from "./FoodMovement";
 import { LookingBack } from "./LookingBack";
 import { ShareSupport } from "./ShareSupport";
 import { ShusthotaRail } from "./ShusthotaRail";
-import { GroupHeading, StatusLabel } from "./V6Ui";
+import { GroupHeading } from "./V6Ui";
 import { WaterHabits } from "./WaterHabits";
 import { OutsideToday, type OutsideSummary } from "./weather/OutsideToday";
 import { useLifeStage } from "./useLifeStage";
+import { DemoDataBar } from "./demo/DemoDataBar";
 import "./shusthota-v6.css";
 
 /** Shusthota page (v6 design): check-in, water, outside, diary, looking back, calm, food and movement, sharing. Manual paths always work; AI parts are labelled demos. */
@@ -27,6 +28,18 @@ const moodWords: Record<string, { en: string; bn: string }> = {
   difficult: { en: "Difficult", bn: "কঠিন" }, prefer_not_to_say: { en: "Prefer not to say", bn: "বলতে চাই না" },
 };
 
+const greeting = () => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date())); return h < 12 ? { en: "Good morning", bn: "সুপ্রভাত" } : h < 17 ? { en: "Good afternoon", bn: "শুভ অপরাহ্ন" } : { en: "Good evening", bn: "শুভ সন্ধ্যা" }; };
+function useFirstName() {
+  const [name, setName] = useState("");
+  useEffect(() => {
+    void fetch("/api/me", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then((body: { data?: { displayName?: string; display_name?: string } } | null) => {
+      const full = body?.data?.displayName ?? body?.data?.display_name ?? "";
+      setName(full.trim().split(/\s+/)[0] ?? "");
+    }).catch(() => { /* greeting without a name */ });
+  }, []);
+  return name;
+}
+
 export function ShusthotaOverview() {
   const { language, t } = useLanguage();
   const stage = useLifeStage();
@@ -36,24 +49,23 @@ export function ShusthotaOverview() {
   const [outside, setOutside] = useState<OutsideSummary | null>(null);
   const [shares, setShares] = useState(0);
   const bump = useCallback(() => setRevision(value => value + 1), []);
+  const name = useFirstName();
   const moodText = mood && moodWords[mood] ? t(moodWords[mood]) : null;
 
   return (
     <div className="sv6" lang={language}>
-      <header className="hello">
-        <div>
-          <p className="src">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি · Shusthota" })}</p>
-          <h1>{t({ en: "A little care for yourself", bn: "নিজের জন্য একটু যত্ন" })}</h1>
-          <p className="mu">{t({ en: "A quiet place to notice how today feels. Take what is useful, leave the rest.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। যেটুকু কাজের, নিন; বাকিটা থাক।" })}</p>
-        </div>
-      </header>
-      <p className="ctx" aria-label={t({ en: "Context", bn: "প্রেক্ষাপট" })}>
-        <Link href="/app/jibonrekha"><span>{t({ en: "Stage ", bn: "ধাপ " })}</span><b>{t(stageLabel[stage.stage])}{stage.week ? ` · ${t({ en: "week", bn: "সপ্তাহ" })} ${stage.week}` : ""}</b></Link>
-        {outside && outside.feels !== null && <a href="#outside"><span>{outside.district} </span><b>{outside.feels}°{outside.aqi !== null ? ` · ${t({ en: "air index", bn: "বায়ুমান" })} ${outside.aqi}` : ""}</b></a>}
-        <span><StatusLabel kind="limited">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</StatusLabel></span>
-      </p>
+      <div className="page">
+      <div className="ph">
+        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি · Shusthota" })}</p><h1>{t(greeting())}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
+      </div>
+      <nav className="ctx" aria-label={t({ en: "Connected facts", bn: "যুক্ত তথ্য" })}>
+        <Link href="/app/jibonrekha"><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week} · ` : ""}{t(stageLabel[stage.stage])}</b> <span>· Jibonrekha</span></Link>
+        {outside && outside.feels !== null && <a href="#outside"><b>{outside.district} {outside.feels}°{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
+        <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>
+      </nav>
+      <DemoDataBar onSeeded={bump} />
       <div className="body">
-        <main>
+        <div>
           <GroupHeading title={t({ en: "Today", bn: "আজ" })} hint={t({ en: "check in, water, outside, a page for yourself", bn: "খোঁজখবর, পানি, বাইরের অবস্থা, নিজের জন্য একটি পাতা" })} />
           <CheckIn stage={stage.stage} onSaved={bump} onMood={next => setMood(next)} />
           <WaterHabits onSaved={bump} onToday={setWater}><OutsideToday onSummary={setOutside} /></WaterHabits>
@@ -66,8 +78,9 @@ export function ShusthotaOverview() {
           <GroupHeading title={t({ en: "Preferences and privacy", bn: "পছন্দ ও গোপনীয়তা" })} hint={t({ en: "sharing and reminders", bn: "শেয়ার ও রিমাইন্ডার" })} />
           <ShareSupport onShares={setShares} />
           <p className="xs mu" style={{ marginTop: 28 }}>{t({ en: "Your diary is never sent to AI, Barta or providers. Control every AI feature in ", bn: "আপনার ডায়েরি কখনো এআই, বার্তা বা সেবাদাতার কাছে যায় না। সব এআই সুবিধা নিয়ন্ত্রণ করুন " })}<Link href="/app/account#ai">{t({ en: "Settings › AI and privacy", bn: "সেটিংস › এআই ও গোপনীয়তা" })}</Link>.</p>
-        </main>
+        </div>
         <ShusthotaRail today={{ mood: moodText, ml: water.ml, done: water.done, total: water.total, shares, week: stage.week }} hot={mood === "difficult"} />
+      </div>
       </div>
     </div>
   );

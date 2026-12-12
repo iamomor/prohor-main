@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { AACComposer, HeldAacText, mergeAacText, VoiceDictationButton } from "@/features/adapt";
+import { AACComposer, HeldAacText, mergeAacText } from "@/features/adapt";
+import { MicButton } from "./voice/MicButton";
 import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { useLanguage } from "@/i18n/use-language";
 import { loadDiaryEntries, saveDiaryEntry, shusthotaErrorCopy, type DiaryHistoryEntry } from "./api";
@@ -23,6 +24,7 @@ export function DiaryPage() {
   const submitting = useRef(false);
   const request = useRef<AbortController | null>(null);
   // A confirmed Prohor Voice diary draft arrives in memory only; it is never sent to a model or saved until she saves.
+  const [showAll, setShowAll] = useState(false);
   const [text, setText] = useState(() => peekVoiceHandoff("draft", handoff => handoff.module === "shusthota")?.text ?? "");
   const [held, setHeld] = useState("");
   const [entries, setEntries] = useState<DiaryHistoryEntry[] | null>(null);
@@ -95,7 +97,7 @@ export function DiaryPage() {
             <div className="foot">
               <span>🔒 {t({ en: "Only you · never sent to AI · pages can't be edited later", bn: "শুধু আপনি · এআই-তে পাঠানো হয় না · পাতা পরে বদলানো যায় না" })} · {text.length.toLocaleString(locale)}/{MAX.toLocaleString(locale)}</span>
               <span className="row" style={{ gap: 6 }}>
-                <VoiceDictationButton language={language === "en" ? "en" : "bn"} value={text} maxLength={MAX} onChange={setText} />
+                <MicButton onText={words => setText(current => (current ? current + " " + words : words).slice(0, MAX))} label={t({ en: "Speak instead of typing", bn: "লেখার বদলে বলুন" })} />
                 <button type="button" className="btn p" disabled={!text.trim() || saving} onClick={() => void save()}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Keep this page", bn: "পাতাটি রাখুন" })}</button>
               </span>
             </div>
@@ -127,13 +129,13 @@ export function DiaryPage() {
             {loading && <p className="sm mu" role="status">{t({ en: "Loading your private pages…", bn: "আপনার ব্যক্তিগত পাতা আনা হচ্ছে…" })}</p>}
             {!loading && loadError && <p className="note w" role="alert">{loadError} <button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
             {!loading && !loadError && entries?.length === 0 && <p className="sm mu">{t({ en: "Your diary is ready when you are.", bn: "আপনি প্রস্তুত হলে ডায়েরি অপেক্ষায় আছে।" })}</p>}
-            {entries?.map(entry => {
+            {entries?.slice(0, showAll ? 100 : 4).map(entry => {
               const open = openId === entry.id;
               const body = entry.text ?? "";
               return <button key={entry.id} type="button" className="pg" aria-expanded={open} onClick={() => setOpenId(open ? null : entry.id)}><b>{stamp(entry.occurred_at)}</b>{open || body.length <= 70 ? body : `${body.slice(0, 70)}…`}</button>;
             })}
           </div>
-          <p className="xs mu" style={{ marginTop: 8 }}>{t({ en: "Latest 100 pages at most.", bn: "সর্বোচ্চ সর্বশেষ ১০০টি পাতা।" })}</p>
+          {(entries?.length ?? 0) > 4 && <button type="button" className="link plain sm" onClick={() => setShowAll(value => !value)}>{showAll ? t({ en: "Show fewer pages", bn: "কম পাতা দেখান" }) : t({ en: `Show all ${entries?.length} pages`, bn: `সব ${entries?.length}টি পাতা দেখুন` })}</button>}
         </div>
       </div>
     </section>

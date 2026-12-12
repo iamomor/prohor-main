@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import {
@@ -177,10 +178,10 @@ export function WaterHabits({ onSaved, onToday, children }: { onSaved?: () => vo
           <div style={{ marginTop: 6 }}>
             {habits.length === 0 ? <p className="sm mu">{loading ? t({ en: "Loading…", bn: "আনা হচ্ছে…" }) : t({ en: "No habits yet. Add one only if it helps.", bn: "এখনও কোনো অভ্যাস নেই। কাজে লাগলে তবেই যোগ করুন।" })}</p>
               : habits.map(habit => (
-                <div className="tick" key={habit.id}>
+                <div className={`habit${habit.done ? " done" : ""}`} key={habit.id}>
                   <button type="button" className="ck" aria-pressed={habit.done} disabled={habit.busy || busy}
-                    aria-label={`${habit.label}, ${t({ en: "done today", bn: "আজ করা হয়েছে" })}`} onClick={() => void habitAction(habit, habit.done ? "completion_undone" : "completed")} />
-                  <span>{markFor(habit.icon)} {habit.label}<br />
+                    aria-label={`${habit.label}, ${t({ en: "done today", bn: "আজ করা হয়েছে" })}`} onClick={() => void habitAction(habit, habit.done ? "completion_undone" : "completed")}><Check size={16} strokeWidth={3} aria-hidden="true" /></button>
+                  <span className="hmark" aria-hidden="true">{markFor(habit.icon)}</span><span><b className="hl">{habit.label}</b><br />
                     <span className="xs mu">{habit.done ? t({ en: "Done today", bn: "আজ করা হয়েছে" }) : t({ en: "Not yet today", bn: "আজ এখনও নয়" })}
                       {habit.events.length > 0 && <> · <details className="more" style={{ display: "inline" }}><summary>{t({ en: "history", bn: "ইতিহাস" })}</summary>
                         <div>{habit.events.map(event => `${eventWord(event.event_type)} ${new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(event.occurred_at))}`).join(" · ")} ({t({ en: "newest 100 kept", bn: "সর্বশেষ ১০০টি রাখা হয়" })})</div></details></>}
@@ -189,12 +190,12 @@ export function WaterHabits({ onSaved, onToday, children }: { onSaved?: () => vo
                 </div>
               ))}
           </div>
-          <div className="symr" role="group" aria-label={t({ en: "Habit symbol", bn: "অভ্যাসের প্রতীক" })} style={{ marginTop: 10 }}>
+          <form className="hadd" onSubmit={event => { event.preventDefault(); void addHabit(); }}>
+          <div className="symr" role="group" aria-label={t({ en: "Habit symbol", bn: "অভ্যাসের প্রতীক" })}>
             {symbols.map(item => <button key={item.icon} type="button" aria-label={item.label} aria-pressed={symbol === item.icon} onClick={() => setSymbol(item.icon)}>{item.mark}</button>)}
           </div>
-          <form className="row" style={{ marginTop: 6 }} onSubmit={event => { event.preventDefault(); void addHabit(); }}>
-            <input value={name} maxLength={60} aria-label={t({ en: "New habit", bn: "নতুন অভ্যাস" })} placeholder={t({ en: "Add a habit, e.g. feet up after lunch", bn: "একটি অভ্যাস যোগ করুন, যেমন দুপুরের পর পা উঁচু করা" })} style={{ flex: 1 }} onChange={event => setName(event.target.value)} />
-            <button type="submit" className="btn" disabled={!name.trim() || busy || habits.length >= 100}>{t({ en: "Add", bn: "যোগ" })}</button>
+                      <input value={name} maxLength={60} aria-label={t({ en: "New habit", bn: "নতুন অভ্যাস" })} placeholder={t({ en: "Add a habit, e.g. feet up after lunch", bn: "একটি অভ্যাস যোগ করুন, যেমন দুপুরের পর পা উঁচু করা" })} onChange={event => setName(event.target.value)} />
+            <button type="submit" className="btn p" aria-label={t({ en: "Add habit", bn: "অভ্যাস যোগ করুন" })} disabled={!name.trim() || busy || habits.length >= 100}><Plus size={16} aria-hidden="true" /> {t({ en: "Add", bn: "যোগ" })}</button>
           </form>
           <p className="xs mu" style={{ marginTop: 8 }}>{t({ en: "Not medical advice. Want a nudge? ", bn: "চিকিৎসা-পরামর্শ নয়। মনে করিয়ে দিতে চান? " })}<a href="#share">{t({ en: "Reminders", bn: "রিমাইন্ডার" })}</a></p>
         </div>

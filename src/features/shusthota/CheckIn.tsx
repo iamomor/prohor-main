@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { VoiceDictationButton } from "@/features/adapt";
+import { MicButton } from "./voice/MicButton";
 import { useLanguage } from "@/i18n/use-language";
 import type { FoodStage } from "./nutrition";
 import { saveWellnessEntry, shusthotaErrorCopy } from "./api";
@@ -139,17 +139,16 @@ export function CheckIn({ stage, onSaved, onMood }: { stage: FoodStage; onSaved?
             <div className="batt" role="group" aria-label={t({ en: "Energy", bn: "শক্তি" })}>
               {energyBars.map((bar, index) => {
                 const reached = energy !== null && energy !== "prefer_not_to_say" && energyBars.findIndex(item => item.value === energy) >= index;
-                return <button key={bar.value} type="button" className={reached ? "on" : ""} disabled={saved} aria-label={`${t({ en: "Energy", bn: "শক্তি" })} ${w(bar.label)}`} aria-pressed={energy === bar.value}
-                  style={{ height: 18 + index * 12 }} onClick={() => setEnergy(energy === bar.value ? null : bar.value)} />;
+                return <button key={bar.value} type="button" className={`lvl${reached ? " on" : ""}`} disabled={saved} aria-pressed={energy === bar.value}
+                  onClick={() => setEnergy(energy === bar.value ? null : bar.value)}><i style={{ height: 16 + index * 12 }} aria-hidden="true" /><span>{w(bar.label)}</span></button>;
               })}
             </div>
-            <p className="sm" style={{ marginTop: 6 }}>{energy === "prefer_not_to_say" ? t({ en: "Prefer not to say", bn: "বলতে চাই না" }) : energyLabel ? w(energyLabel) : t({ en: "Not said", bn: "বলা হয়নি" })}</p>
-            <button type="button" className="link plain sm" disabled={saved} onClick={() => setEnergy("prefer_not_to_say")}>{t({ en: "Prefer not to say", bn: "বলতে চাই না" })}</button>
+                        <button type="button" className="link plain sm" aria-pressed={energy === "prefer_not_to_say"} disabled={saved} onClick={() => setEnergy(energy === "prefer_not_to_say" ? null : "prefer_not_to_say")}>{t({ en: "Prefer not to say", bn: "বলতে চাই না" })}</button>
           </div>
           <div>
             <h3>{t({ en: "Activity today", bn: "আজকের কাজকর্ম" })}</h3>
-            <div className="vlist" role="group" aria-label={t({ en: "Activity today", bn: "আজকের কাজকর্ম" })}>
-              {activities.map(item => <button key={item.value} type="button" className="opt" disabled={saved} aria-pressed={activity === item.value} onClick={() => setActivity(activity === item.value ? null : item.value)}>{w(item.label)}</button>)}
+            <div className="chips" role="group" aria-label={t({ en: "Activity today", bn: "আজকের কাজকর্ম" })}>
+              {activities.map(item => <button key={item.value} type="button" className="chip" disabled={saved} aria-pressed={activity === item.value} onClick={() => setActivity(activity === item.value ? null : item.value)}>{w(item.label)}</button>)}
             </div>
           </div>
           <div>
@@ -159,7 +158,7 @@ export function CheckIn({ stage, onSaved, onMood }: { stage: FoodStage; onSaved?
             <textarea className="restnote" value={rest} maxLength={1000} rows={2} disabled={saved} onChange={event => setRest(event.target.value)}
               aria-label={t({ en: "A note about rest", bn: "বিশ্রাম নিয়ে একটি নোট" })} placeholder={t({ en: "A note about rest, in your words", bn: "নিজের কথায় বিশ্রাম নিয়ে একটি নোট" })} data-voice-target="shusthota" />
             <p className="xs mu">{rest.length.toLocaleString(language === "bn" ? "bn-BD" : "en")} / {(1000).toLocaleString(language === "bn" ? "bn-BD" : "en")} · {t({ en: "a note, not sleep tracking", bn: "এটি নোট, ঘুমের ট্র্যাকিং নয়" })}</p>
-            {!saved && <VoiceDictationButton language={language === "en" ? "en" : "bn"} value={rest} maxLength={1000} onChange={setRest} />}
+            {!saved && <MicButton onText={words => setRest(current => (current ? current + " " + words : words).slice(0, 1000))} />}
           </div>
         </div>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ReadAloudButton } from "@/features/adapt";
+import { SpeakButton } from "./voice/SpeakButton";
 import { useLanguage } from "@/i18n/use-language";
 import { getActivityPreferences, saveActivityPreferences, ShusthotaApiError } from "./api";
 import { foodFor, type FoodStage } from "./nutrition";
@@ -82,7 +82,7 @@ export function FoodMovement({ stage, fromRecords, onSaved }: { stage: FoodStage
   return (
     <section className="sec" id="food" lang={language}>
       <div className="sh"><div><h2>{t({ en: "Food and movement", bn: "খাবার ও নড়াচড়া" })}</h2><p>{t({ en: "Reviewed information with its source. Not a plan made for you.", bn: "উৎসসহ যাচাই করা তথ্য। আপনার জন্য বানানো পরিকল্পনা নয়।" })}</p></div>
-        {listen && <ReadAloudButton text={listen} language={language} label={t({ en: "Listen", bn: "শুনুন" })} />}</div>
+        {listen && <SpeakButton text={listen} label={t({ en: "Listen to all", bn: "সব শুনুন" })} />}</div>
       <div className="two">
         <div>
           <p className="sm"><b>{t(stageLabel[current])}</b> <span className="mu">{chosen === null && fromRecords ? t({ en: "· from your Jibonrekha profile ·", bn: "· আপনার জীবনরেখা থেকে ·" }) : t({ en: "· chosen by you ·", bn: "· আপনার বাছাই ·" })}</span> <button type="button" className="link plain sm" style={{ minHeight: 32 }} aria-expanded={changing} onClick={() => setChanging(value => !value)}>{t({ en: "change", bn: "বদলান" })}</button></p>
@@ -92,11 +92,12 @@ export function FoodMovement({ stage, fromRecords, onSaved }: { stage: FoodStage
           <div style={{ marginTop: 6 }}>
             {items.length === 0 ? <p className="note" style={{ marginTop: 8 }}>{t({ en: "PROHOR has no reviewed food information for this stage yet, so none is shown. A health worker can advise you.", bn: "এই সময়ের জন্য প্রহরে এখনও যাচাই করা খাবারের তথ্য নেই, তাই কিছু দেখানো হচ্ছে না। একজন স্বাস্থ্যকর্মী পরামর্শ দিতে পারবেন।" })}</p>
               : items.map(item => (
-                <div className="tick" key={item.topic} style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
-                  <span><b>{item.question}</b><br /><span className="sm mu">{item.text}</span><br />
-                    <span className="xs mu">{t({ en: "Reviewed", bn: "যাচাই করা" })}{item.reviewDue && <> · {t({ en: "next review", bn: "পরবর্তী পর্যালোচনা" })} <time dateTime={item.reviewDue}>{item.reviewDue}</time></>}</span></span>
-                  <a className="link plain xs" href={item.url}>{t({ en: "Source", bn: "উৎস" })}</a>
-                </div>
+                <details className="faq" key={item.topic}>
+                  <summary>{item.question}</summary>
+                  <div><p className="sm">{item.text}</p>
+                    <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Reviewed", bn: "যাচাই করা" })}{item.reviewDue && <> · {t({ en: "next review", bn: "পরবর্তী পর্যালোচনা" })} <time dateTime={item.reviewDue}>{item.reviewDue}</time></>} · <a href={item.url}>{t({ en: "Source", bn: "উৎস" })}</a></p>
+                    <SpeakButton text={`${item.question}. ${item.text}`} /></div>
+                </details>
               ))}
             {current === "after_birth" && <p className="xs mu">{t({ en: "Reviewed information about your own meals after birth is not available yet; only breastfeeding information is shown.", bn: "জন্মের পরে আপনার নিজের খাবার নিয়ে যাচাই করা তথ্য এখনও নেই; শুধু বুকের দুধ খাওয়ানোর তথ্য দেখানো হচ্ছে।" })}</p>}
           </div>
