@@ -6,14 +6,17 @@ import { loadTs } from "./load-ts.mjs";
 
 const { whisperOn, transcribeTurn, turnText } = await loadTs(new URL("./voice-whisper.ts", import.meta.url));
 
-test("asks the server once whether Whisper is on; any failure means off", async () => {
+test("asks the server once which service writes her words (OpenAI or OpenRouter); any failure means off", async () => {
   let calls = 0;
-  const on = async () => { calls += 1; return Response.json({ whisper: true }); };
-  assert.equal(await whisperOn(on), true);
-  assert.equal(await whisperOn(on), true);
+  const on = async () => { calls += 1; return Response.json({ whisper: true, via: "openrouter" }); };
+  assert.equal(await whisperOn(on), "openrouter");
+  assert.equal(await whisperOn(on), "openrouter");
   assert.equal(calls, 1, "asked once per page");
-  assert.equal(await whisperOn(async () => new Response("x", { status: 500 }), true), false);
-  assert.equal(await whisperOn(async () => { throw new Error("offline"); }, true), false);
+  assert.equal(await whisperOn(async () => Response.json({ whisper: true, via: "openai" }), true), "openai");
+  assert.equal(await whisperOn(async () => Response.json({ whisper: false, via: null }), true), null);
+  assert.equal(await whisperOn(async () => Response.json({ whisper: true, via: "elsewhere" }), true), null, "an unknown service is never named in consent");
+  assert.equal(await whisperOn(async () => new Response("x", { status: 500 }), true), null);
+  assert.equal(await whisperOn(async () => { throw new Error("offline"); }, true), null);
 });
 
 test("sends the clip as WAV in her language and returns the trimmed text", async () => {

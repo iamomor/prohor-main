@@ -10,7 +10,7 @@ import { audioSessionBusy, claimAudioSession, releaseAudioSession } from "@/lib/
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { preferredVoice } from "@/features/adapt/lib/speech-engine";
 import { builtInSpeechIsBlocked, canRecordAudio, recordTurn, startRecordedDictation } from "@/features/adapt/lib/recorded-dictation";
-import { transcribeTurn, turnText, whisperOn } from "./voice-whisper";
+import { transcribeTurn, turnText, whisperOn, type WhisperVia } from "./voice-whisper";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
 import { parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
@@ -162,8 +162,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const session = useRef(0);
   const recognition = useRef<Recognition | null>(null);
   // OpenAI Whisper writes her finished turn when the server has it and she agreed; the browser still listens live.
-  const whisper = useRef(false);
-  const [whisperShown, setWhisperShown] = useState(false); // the same flag, for what the panel says
+  const whisper = useRef<WhisperVia | null>(null); // which service writes her turns; null when Whisper is off
+  const [whisperShown, setWhisperShown] = useState<WhisperVia | null>(null); // the same, for what the panel says
   const turnRecording = useRef<ReturnType<typeof recordTurn> | null>(null);
   const recorder = useRef<{ stop(): void; cancel(): void } | null>(null);
   const intentRequest = useRef<AbortController | null>(null);
@@ -1054,7 +1054,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       window.clearTimeout(timer.current);
       dispatch({ e: "done", id });
       setPending({ type: "consent", whisper: true });
-      say(WHISPER_CONSENT);
+      say(whisperConsent(whisper.current));
       voiceTurn.current = true; // she pressed to talk: listen for her yes or no
       afterTurn();
       return;
@@ -1521,8 +1521,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
 
           {pending?.type === "consent" && (
             <div className="prohor-voice-card">
-              <p>{pending.whisper ? w(WHISPER_CONSENT) : whisperShown
-                ? w({ en: "This browser cannot turn speech into text by itself. If you agree, PROHOR sends the recording once to OpenAI's Whisper service (or Google Gemini if it is busy) to write it down. PROHOR does not store it. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। আপনি রাজি হলে প্রহর রেকর্ডিংটি একবার OpenAI-এর Whisper সেবায় (ব্যস্ত থাকলে গুগল জেমিনিতে) পাঠাবে লেখার জন্য। প্রহর তা রাখে না। চাইলে লিখে দিতে পারেন।" })
+              <p>{pending.whisper ? w(whisperConsent(whisperShown)) : whisperShown
+                ? w({ en: `This browser cannot turn speech into text by itself. If you agree, PROHOR sends the recording once to ${whisperTo(whisperShown).en} (or Google Gemini if it is busy) to write it down. PROHOR does not store it. You can type instead.`, bn: `এই ব্রাউজার নিজে কথা লিখতে পারে না। আপনি রাজি হলে প্রহর রেকর্ডিংটি একবার ${whisperTo(whisperShown).bn} (ব্যস্ত থাকলে গুগল জেমিনিতে) পাঠাবে লেখার জন্য। প্রহর তা রাখে না। চাইলে লিখে দিতে পারেন।` })
                 : w({ en: "This browser cannot turn speech into text by itself. If you agree, PROHOR sends the recording once to Google Gemini to write it down. PROHOR does not store it. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। আপনি রাজি হলে প্রহর রেকর্ডিংটি একবার গুগল জেমিনিতে পাঠাবে লেখার জন্য। প্রহর তা রাখে না। চাইলে লিখে দিতে পারেন।" })}</p>
               <div className="prohor-voice-row">
                 <button type="button" className="prohor-voice-btn primary" autoFocus={pending.whisper} onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
@@ -1710,10 +1710,17 @@ const ON_DEVICE_WAKE_NOTICE: Words = {
   en: "PROHOR can keep listening for “Hey Prohor” on this device while this page is open and in front. That sound is not sent anywhere or kept.",
   bn: "এই পাতা খোলা ও সামনে থাকলে প্রহর এই ডিভাইসেই “হেই প্রহর” শোনার অপেক্ষা করতে পারে। সেই শব্দ কোথাও পাঠানো বা রাখা হয় না।",
 };
-const WHISPER_CONSENT: Words = {
-  en: "To understand you more accurately, PROHOR can send the recording of what you say to OpenAI's Whisper service to write it down. PROHOR does not store it. Say yes to agree, or no to use this browser's own listening.",
-  bn: "আরও নির্ভুলভাবে বুঝতে প্রহর আপনার কথার রেকর্ডিং লেখার জন্য OpenAI-এর Whisper সেবায় পাঠাতে পারে। প্রহর তা রাখে না। রাজি থাকলে হ্যাঁ বলুন, না বললে এই ব্রাউজারের নিজের শোনা দিয়েই চলবে।",
-};
+/** The consent names the service that will receive her recording: OpenAI directly, or through OpenRouter. */
+const whisperTo = (via: WhisperVia | null): Words => via === "openrouter"
+  ? { en: "OpenAI's Whisper service through OpenRouter", bn: "OpenRouter-এর মাধ্যমে OpenAI-এর Whisper সেবায়" }
+  : { en: "OpenAI's Whisper service", bn: "OpenAI-এর Whisper সেবায়" };
+function whisperConsent(via: WhisperVia | null): Words {
+  const to = whisperTo(via);
+  return {
+    en: `To understand you more accurately, PROHOR can send the recording of what you say to ${to.en} to write it down. PROHOR does not store it. Say yes to agree, or no to use this browser's own listening.`,
+    bn: `আরও নির্ভুলভাবে বুঝতে প্রহর আপনার কথার রেকর্ডিং লেখার জন্য ${to.bn} পাঠাতে পারে। প্রহর তা রাখে না। রাজি থাকলে হ্যাঁ বলুন, না বললে এই ব্রাউজারের নিজের শোনা দিয়েই চলবে।`,
+  };
+}
 const CLOUD_WAKE_NOTICE: Words = {
   en: "This device cannot listen for “Hey Prohor” on its own. If you agree, PROHOR uses Google's online speech service: while this page is open and in front, the sound of the room is sent to Google so it can hear “Hey Prohor”. PROHOR does not keep it. Nothing runs until you say the words.",
   bn: "এই ডিভাইস নিজে “হেই প্রহর” শুনতে পারে না। আপনি রাজি হলে প্রহর গুগলের অনলাইন কথা চেনার সেবা ব্যবহার করবে: এই পাতা খোলা ও সামনে থাকলে ঘরের শব্দ গুগলে পাঠানো হবে, যাতে “হেই প্রহর” শোনা যায়। প্রহর তা রাখে না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।",
