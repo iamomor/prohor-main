@@ -1,0 +1,123 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ReadAloudButton } from "@/features/adapt";
+import { useLanguage } from "@/i18n/use-language";
+import { getActivityPreferences, saveActivityPreferences, ShusthotaApiError } from "./api";
+import { foodFor, type FoodStage } from "./nutrition";
+import { getPublishedActivityPlans } from "./reviewed-content";
+import { AiBadge } from "./V6Ui";
+
+/** v6 "Food and movement": reviewed food rows for her stage, Google Health steps, and the movement she enjoys (same saved preferences as before). */
+type Words = { en: string; bn: string };
+const stageLabel: Record<FoodStage, Words> = {
+  before_pregnancy: { en: "Before pregnancy", bn: "গর্ভধারণের আগে" }, pregnancy: { en: "During pregnancy", bn: "গর্ভকালে" }, after_birth: { en: "After birth", bn: "সন্তান জন্মের পরে" },
+};
+type Pref = "walking" | "gentle_movement" | "seated" | "assisted" | "resting" | "none";
+const prefs: { value: Pref; label: Words }[] = [
+  { value: "walking", label: { en: "Walking", bn: "হাঁটা" } }, { value: "gentle_movement", label: { en: "Gentle movement", bn: "হালকা নড়াচড়া" } },
+  { value: "seated", label: { en: "Seated or wheelchair", bn: "বসে বা হুইলচেয়ারে" } }, { value: "assisted", label: { en: "Assisted activity", bn: "সহায়তায় কাজকর্ম" } },
+  { value: "resting", label: { en: "Resting", bn: "বিশ্রাম" } }, { value: "none", label: { en: "No preference", bn: "কোনো পছন্দ নেই" } },
+];
+
+export function FoodMovement({ stage, fromRecords, onSaved }: { stage: FoodStage; fromRecords: boolean; onSaved?: () => void }) {
+  const { language, t } = useLanguage();
+  const [chosen, setChosen] = useState<FoodStage | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [steps, setSteps] = useState<{ steps?: number; activeMinutes?: number } | null>(null);
+  const submitting = useRef(false);
+  const current = chosen ?? stage;
+  const locale = language === "bn" ? "bn-BD" : "en";
+  const items = foodFor(current, language === "bn" ? "bn" : "en");
+  const plans = getPublishedActivityPlans(language === "bn" ? "bn" : "en");
+
+  const load = useCallback(async () => {
+    try {
+      const entries = await getActivityPreferences();
+      setSelected(entries[0]?.preferences ?? []);
+      setLoaded(true);
+    } catch {
+      setLoaded(false);
+      setMessage({ kind: "error", text: t({ en: "Movement choices are unavailable right now.", bn: "নড়াচড়ার পছন্দ এখন পাওয়া যাচ্ছে না।" }) });
+    }
+  }, [t]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/api/google-health/wellbeing?days=1", { cache: "no-store", signal: controller.signal })
+      .then(response => (response.ok ? response.json() : null))
+      .then((body: { steps?: { date: string; steps?: number; activeMinutes?: number }[] } | null) => { if (body?.steps?.[0]) setSteps(body.steps[0]); })
+      .catch(() => { /* not connected: the line does not show */ });
+    return () => controller.abort();
+  }, []);
+
+  function toggle(value: Pref) {
+    setSelected(list => (value === "none" ? (list.includes("none") ? [] : ["none"]) : list.includes(value) ? list.filter(item => item !== value) : [...list.filter(item => item !== "none"), value]));
+    setMessage(null);
+  }
+  async function save() {
+    if (busy || !loaded || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setMessage(null);
+    try {
+      await saveActivityPreferences(selected as Parameters<typeof saveActivityPreferences>[0]);
+      setMessage({ kind: "ok", text: t({ en: "Saved. It shows in Looking back.", bn: "সংরক্ষিত। এটি ‘পেছনে ফিরে দেখা’ অংশে দেখা যাবে।" }) });
+      onSaved?.();
+    } catch (cause) {
+      setMessage({ kind: "error", text: t(cause instanceof ShusthotaApiError && cause.status === 403
+        ? { en: "This feature is available to confirmed mother accounts.", bn: "এই সুবিধাটি যাচাইকৃত মায়ের অ্যাকাউন্টের জন্য।" }
+        : { en: "The server did not confirm this change. Try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। আবার চেষ্টা করুন।" }) });
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+  const listen = items.map(item => `${item.question}. ${item.text}`).join(" ");
+
+  return (
+    <section className="sec" id="food" lang={language}>
+      <div className="sh"><div><h2>{t({ en: "Food and movement", bn: "খাবার ও নড়াচড়া" })}</h2><p>{t({ en: "Reviewed information with its source. Not a plan made for you.", bn: "উৎসসহ যাচাই করা তথ্য। আপনার জন্য বানানো পরিকল্পনা নয়।" })}</p></div>
+        {listen && <ReadAloudButton text={listen} language={language} label={t({ en: "Listen", bn: "শুনুন" })} />}</div>
+      <div className="two">
+        <div>
+          <p className="sm"><b>{t(stageLabel[current])}</b> <span className="mu">{chosen === null && fromRecords ? t({ en: "· from your Jibonrekha profile ·", bn: "· আপনার জীবনরেখা থেকে ·" }) : t({ en: "· chosen by you ·", bn: "· আপনার বাছাই ·" })}</span> <button type="button" className="link plain sm" style={{ minHeight: 32 }} aria-expanded={changing} onClick={() => setChanging(value => !value)}>{t({ en: "change", bn: "বদলান" })}</button></p>
+          {changing && <div className="opts" role="group" aria-label={t({ en: "Life stage", bn: "জীবনের ধাপ" })}>
+            {(Object.keys(stageLabel) as FoodStage[]).map(key => <button key={key} type="button" className="opt" aria-pressed={current === key} onClick={() => setChosen(key)}>{t(stageLabel[key])}</button>)}
+          </div>}
+          <div style={{ marginTop: 6 }}>
+            {items.length === 0 ? <p className="note" style={{ marginTop: 8 }}>{t({ en: "PROHOR has no reviewed food information for this stage yet, so none is shown. A health worker can advise you.", bn: "এই সময়ের জন্য প্রহরে এখনও যাচাই করা খাবারের তথ্য নেই, তাই কিছু দেখানো হচ্ছে না। একজন স্বাস্থ্যকর্মী পরামর্শ দিতে পারবেন।" })}</p>
+              : items.map(item => (
+                <div className="tick" key={item.topic} style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
+                  <span><b>{item.question}</b><br /><span className="sm mu">{item.text}</span><br />
+                    <span className="xs mu">{t({ en: "Reviewed", bn: "যাচাই করা" })}{item.reviewDue && <> · {t({ en: "next review", bn: "পরবর্তী পর্যালোচনা" })} <time dateTime={item.reviewDue}>{item.reviewDue}</time></>}</span></span>
+                  <a className="link plain xs" href={item.url}>{t({ en: "Source", bn: "উৎস" })}</a>
+                </div>
+              ))}
+            {current === "after_birth" && <p className="xs mu">{t({ en: "Reviewed information about your own meals after birth is not available yet; only breastfeeding information is shown.", bn: "জন্মের পরে আপনার নিজের খাবার নিয়ে যাচাই করা তথ্য এখনও নেই; শুধু বুকের দুধ খাওয়ানোর তথ্য দেখানো হচ্ছে।" })}</p>}
+          </div>
+          <p style={{ marginTop: 6 }}><a className="link sm" href="/app/ask">{t({ en: "Ask a follow-up in Barta", bn: "বার্তায় আরও জিজ্ঞাসা করুন" })}</a> <AiBadge>{t({ en: "AI · reviewed sources only", bn: "এআই · শুধু যাচাই করা উৎস" })}</AiBadge></p>
+        </div>
+        <div>
+          {steps && <p className="device" style={{ background: "var(--sf)", margin: 0 }}><span className="src"><b>Google Health</b> · via Jibonrekha</span><br />{t({ en: "Today ", bn: "আজ " })}{steps.steps !== undefined && <b>{steps.steps.toLocaleString(locale)} {t({ en: "steps", bn: "ধাপ" })}</b>}{steps.steps !== undefined && steps.activeMinutes !== undefined && " · "}{steps.activeMinutes !== undefined && <b>{steps.activeMinutes.toLocaleString(locale)} {t({ en: "active minutes", bn: "সক্রিয় মিনিট" })}</b>} <span className="mu xs">{t({ en: "(information only)", bn: "(শুধু তথ্য)" })}</span></p>}
+          <h3 style={{ marginTop: 16 }}>{t({ en: "Movement you enjoy", bn: "যে নড়াচড়া আপনার ভালো লাগে" })}</h3>
+          <div className="vlist" role="group" aria-label={t({ en: "Movement you enjoy", bn: "যে নড়াচড়া আপনার ভালো লাগে" })} style={{ marginTop: 4 }}>
+            {prefs.map(item => <button key={item.value} type="button" className="opt" aria-pressed={selected.includes(item.value)} onClick={() => toggle(item.value)}>{t(item.label)}</button>)}
+          </div>
+          <button type="button" className="link plain sm" disabled={busy || !loaded} onClick={() => void save()}>{busy ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Save what I enjoy", bn: "যা ভালো লাগে তা সংরক্ষণ করুন" })}</button>
+          <span className="sm" role={message?.kind === "error" ? "alert" : "status"} style={{ color: message?.kind === "error" ? "var(--warn)" : undefined }}> {message?.text}</span>
+          <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "These choices do not indicate ability or disability and do not affect care access. No exercise instructions are given here.", bn: "এই পছন্দ সক্ষমতা বা প্রতিবন্ধিতা বোঝায় না এবং সেবা পাওয়াকে প্রভাবিত করে না। এখানে কোনো ব্যায়ামের নির্দেশনা নেই।" })}</p>
+          {plans.length === 0
+            ? <p className="note" style={{ marginTop: 12 }}>{t({ en: "Clinician-approved plans: none published yet. One appears only with a named clinician, source and version. ", bn: "চিকিৎসক-অনুমোদিত পরিকল্পনা: এখনও কিছু প্রকাশিত হয়নি। নামধারী চিকিৎসক, উৎস ও সংস্করণ থাকলেই কেবল একটি দেখানো হবে। " })}<a href="/app/bondhon">{t({ en: "Add your clinician in Bondhon", bn: "বন্ধনে আপনার চিকিৎসককে যোগ করুন" })}</a></p>
+            : plans.map(plan => <div key={plan.id} className="rcard" style={{ marginTop: 12 }}><b>{plan.title}</b><p className="sm">{plan.instructions}</p><p className="xs mu">{plan.review.qualification} · {plan.sourceReference} · v{plan.version}</p></div>)}
+          <details className="more"><summary>{t({ en: "What a plan will show", bn: "একটি পরিকল্পনায় কী দেখানো হবে" })}</summary><div>{t({ en: "Clinician name and qualification (e.g. FCPS Ob/Gyn), clinical source and protocol version, approval date, publication status. Never written by AI.", bn: "চিকিৎসকের নাম ও যোগ্যতা (যেমন FCPS Ob/Gyn), ক্লিনিক্যাল উৎস ও প্রোটোকলের সংস্করণ, অনুমোদনের তারিখ, প্রকাশের অবস্থা। কখনো এআই লেখে না।" })}</div></details>
+          <p style={{ marginTop: 6 }}><AiBadge>{t({ en: "AI · later", bn: "এআই · পরে" })}</AiBadge> <span className="xs mu">{t({ en: "Seated movement ideas drafted for your clinician to approve, never shown to you until approved.", bn: "বসে করার নড়াচড়ার ধারণা, আপনার চিকিৎসক অনুমোদন না দেওয়া পর্যন্ত আপনাকে দেখানো হবে না।" })}</span></p>
+        </div>
+      </div>
+    </section>
+  );
+}
