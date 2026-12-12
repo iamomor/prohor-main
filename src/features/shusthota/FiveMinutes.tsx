@@ -9,7 +9,7 @@ import { noteCalmSession } from "./weekly-recap";
 
 type Words = { en: string; bn: string };
 // Draft calm scripts: general relaxation only, no health claims. Need native-speaker review.
-const choices: { id: string; label: Words; steps: Words[] }[] = [
+export const choices: { id: string; label: Words; steps: Words[] }[] = [
   { id: "breathing", label: { en: "Slow breathing", bn: "ধীরে শ্বাস" }, steps: [
     { en: "Close your eyes if you like.", bn: "চোখ বন্ধ করুন, যদি চান।" },
     { en: "Breathe in slowly… and breathe out slowly.", bn: "ধীরে শ্বাস নিন… আর ধীরে ছাড়ুন।" },

@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLanguage } from "@/i18n/use-language";
+import { outdoorResponseSchema, type OutdoorResponse } from "@/lib/contracts/outdoor";
+import { createHabit } from "../api";
+import { logAiDemo, setAiFeature, useAiDemo } from "../ai-demo-store";
+import { AiBadge, StatusLabel } from "../V6Ui";
+import { HABITS_CHANGED } from "../WaterHabits";
+import { districtCentres, districtNames, isDistrictName, type DistrictName } from "./districts";
+import { readDistrict, saveDistrict, subscribeDistrict } from "./OutdoorConditions";
+import { DISTRICT_TIME_ZONE, isStale, isTodayInDhaka } from "./outdoor";
+
+/** v6 "Outside today": real model numbers + a demo AI explanation that only restates those numbers. */
+export type OutsideSummary = { district: DistrictName; feels: number | null; aqi: number | null };
+
+// Sample ideas only. They are not reviewed advice, so they are labelled Future and are never shown as health guidance.
+const templates = [
+  { en: "A glass of water before going out", bn: "বাইরে যাওয়ার আগে এক গ্লাস পানি", habit: "Water before going out" },
+  { en: "Rest indoors in the hottest hours", bn: "সবচেয়ে গরম সময়ে ঘরে বিশ্রাম", habit: "Rest indoors in the hottest hours" },
+  { en: "Keep a damp cloth for your neck", bn: "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা", habit: "Damp cloth ready" },
+] as const;
+
+// US EPA AQI bands: a public scale, not advice.
+function aqiBand(aqi: number): { en: string; bn: string } {
+  if (aqi <= 50) return { en: "Good", bn: "ভালো" };
+  if (aqi <= 100) return { en: "Moderate", bn: "মাঝারি" };
+  if (aqi <= 150) return { en: "Unhealthy for sensitive groups", bn: "সংবেদনশীলদের জন্য অস্বাস্থ্যকর" };
+  if (aqi <= 200) return { en: "Unhealthy", bn: "অস্বাস্থ্যকর" };
+  if (aqi <= 300) return { en: "Very unhealthy", bn: "অত্যন্ত অস্বাস্থ্যকর" };
+  return { en: "Hazardous", bn: "বিপজ্জনক" };
+}
+
+export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSummary | null) => void }) {
+  const { language, t } = useLanguage();
+  const ai = useAiDemo();
+  const district = useSyncExternalStore(subscribeDistrict, readDistrict, () => null);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ key: string; data: OutdoorResponse | null } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const [added, setAdded] = useState<string[]>([]);
+  const [addError, setAddError] = useState(false);
+  const logged = useRef("");
+  const key = `${district}:${attempt}`;
+  const loading = !district || result?.key !== key;
+  const data = loading ? null : result.data;
+  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const number = (value: number) => Math.round(value).toLocaleString(locale);
+
+  useEffect(() => {
+    if (!district) return;
+    const controller = new AbortController();
+    let active = true;
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    void fetch(`/api/outdoor-conditions?district=${encodeURIComponent(district)}`, { signal: controller.signal, credentials: "omit" })
+      .then(async response => {
+        if (!response.ok) return null;
+        const next = outdoorResponseSchema.parse(await response.json());
+        return next.district === district ? next : null;
+      })
+      .catch(() => null)
+      .then(next => {
+        window.clearTimeout(timeout);
+        if (!active) return;
+        setNow(Date.now());
+        setResult({ key: `${district}:${attempt}`, data: next });
+      });
+    return () => { active = false; window.clearTimeout(timeout); controller.abort(); };
+  }, [district, attempt]);
+  useEffect(() => {
+    if (!data) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, [data]);
+  useEffect(() => {
+    onSummary?.(district && data ? { district, feels: data.weather ? Math.round(data.weather.feelsLikeC) : null, aqi: data.air ? Math.round(data.air.usAqi) : null } : null);
+  }, [district, data, onSummary]);
+  // Demo only: record what the explanation "received" (public numbers, no health data) once per set of numbers.
+  useEffect(() => {
+    if (!ai.enabled.outdoor || !district || !data?.weather || !data.air) return;
+    const stamp = `${district}:${Math.round(data.weather.feelsLikeC)}:${Math.round(data.air.usAqi)}`;
+    if (logged.current === stamp) return;
+    logged.current = stamp;
+    logAiDemo("Outdoor", `${district} · ${Math.round(data.weather.feelsLikeC)}° · AQI ${Math.round(data.air.usAqi)} · demo, no AI called`);
+  }, [ai.enabled.outdoor, district, data]);
+
+  const names = [...districtNames].sort((a, b) => (language === "bn" ? districtCentres[a].bn.localeCompare(districtCentres[b].bn, "bn") : a.localeCompare(b)));
+  const aqi = data?.air?.usAqi ?? null;
+  const warnAir = aqi !== null && aqi > 100;
+
+  async function addTemplate(habit: string) {
+    setAddError(false);
+    try {
+      await createHabit(habit, "custom");
+      setAdded(list => [...list, habit]);
+      window.dispatchEvent(new Event(HABITS_CHANGED));
+    } catch {
+      setAddError(true);
+    }
+  }
+
+  return (
+    <div id="outside" style={{ marginTop: 30 }} lang={language}>
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <h3>{t({ en: "Outside today", bn: "আজ বাইরে" })}</h3>
+        <label className="row sm mu">{t({ en: "District", bn: "জেলা" })}
+          <select aria-label={t({ en: "District", bn: "জেলা" })} value={district ?? "Dhaka"} onChange={event => {
+            const next = event.target.value;
+            if (!isDistrictName(next)) return;
+            saveDistrict(next);
+            setAttempt(value => value + 1);
+          }}>
+            {names.map(name => <option key={name} value={name}>{language === "bn" ? districtCentres[name].bn : name}</option>)}
+          </select>
+        </label>
+      </div>
+      <p role="status" className={loading ? "sm mu" : data ? "sr" : "note w"} style={{ marginTop: 10 }}>
+        {loading ? t({ en: "Checking conditions…", bn: "অবস্থা দেখা হচ্ছে…" }) : !data ? t({ en: "Outdoor conditions could not be loaded.", bn: "বাইরের অবস্থা আনা যায়নি।" }) : t({ en: "Outdoor conditions loaded.", bn: "বাইরের অবস্থা দেখানো হয়েছে।" })}
+      </p>
+      {data && (
+        <>
+          <div className="wx" style={{ marginTop: 10 }}>
+            <div><span className="xs mu">{t({ en: "Feels like", bn: "অনুভূত" })}</span><b>{data.weather ? `${number(data.weather.feelsLikeC)}°` : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Air", bn: "বাতাস" })}</span><b>{data.weather ? `${number(data.weather.temperatureC)}°` : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Hottest today", bn: "আজ সর্বোচ্চ" })}</span><b>{data.weather && isTodayInDhaka(data.weather.observedAt, now) ? `${number(data.weather.maxFeelsLikeC)}°` : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Air quality", bn: "বাতাসের মান" })}</span><b style={warnAir ? { color: "var(--warn)" } : undefined}>{data.air ? number(data.air.usAqi) : "—"}</b>{data.air && <span className="xs" style={warnAir ? { color: "var(--warn)" } : undefined}>{t(aqiBand(data.air.usAqi))}</span>}</div>
+          </div>
+          <p className="note" style={{ marginTop: 12 }}>
+            {t({ en: "These are model estimates for the district centre, not a reading of your home or your health. PROHOR has no reviewed heat or air-quality advice yet, so it gives none here. ", bn: "এগুলো জেলার কেন্দ্রের মডেলভিত্তিক অনুমান, আপনার বাড়ি বা স্বাস্থ্যের পরিমাপ নয়। গরম বা বাতাসের মান নিয়ে প্রহরের কাছে এখনও যাচাই করা পরামর্শ নেই, তাই এখানে কোনো পরামর্শ দেওয়া হচ্ছে না। " })}
+            <a href="/safety">{t({ en: "Warning signs", bn: "সতর্ক লক্ষণ" })}</a>
+          </p>
+        </>
+      )}
+      <div className="explain">
+        <div className="row sb"><b>{t({ en: "What this means today", bn: "আজ এর মানে কী" })}</b><span><AiBadge>{t({ en: "AI · explains sourced numbers", bn: "এআই · উৎসসহ সংখ্যা ব্যাখ্যা" })}</AiBadge> <StatusLabel kind="prototype" /></span></div>
+        <div aria-live="polite">
+          {!ai.enabled.outdoor ? (
+            <><p className="sm mu">{t({ en: "Explanation is turned off. The numbers above are still correct and sourced.", bn: "ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
+              <button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn explanation on", bn: "ব্যাখ্যা চালু করুন" })}</button></>
+          ) : !data?.weather || !data.air ? (
+            <p className="sm mu">{t({ en: "The explanation needs both the temperature and the air quality, and one of them is not available right now.", bn: "ব্যাখ্যার জন্য তাপমাত্রা ও বাতাসের মান দুটোই লাগে, এখন একটি পাওয়া যাচ্ছে না।" })}</p>
+          ) : (
+            <>
+              <p className="sm" style={{ marginTop: 6 }}>
+                {t({ en: "It feels like ", bn: "অনুভূত তাপমাত্রা " })}<a href="#outside" className="cite">{number(data.weather.feelsLikeC)}°</a>{t({ en: ", compared with an air temperature of ", bn: ", বাতাসের তাপমাত্রা " })}{number(data.weather.temperatureC)}°.{" "}
+                {t({ en: "The US air quality index is ", bn: "বাতাসের মান (US AQI) " })}<a href="#outside" className="cite">{number(data.air.usAqi)}</a>{t({ en: ", in the “", bn: ", যা “" })}{t(aqiBand(data.air.usAqi))}{t({ en: "” band.", bn: "” ধাপে।" })}
+              </p>
+              <p className="xs mu">{t({ en: "Demo: this sentence is built from the numbers above, and no AI was called. A live AI would only explain these sourced numbers. It does not judge what is safe for you. ", bn: "ডেমো: এই বাক্য ওপরের সংখ্যা থেকে তৈরি, কোনো এআই ডাকা হয়নি। প্রকৃত এআই শুধু এই উৎসসহ সংখ্যাগুলো ব্যাখ্যা করবে। আপনার জন্য কী নিরাপদ তা সে বিচার করে না। " })}
+                <button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", false)}>{t({ en: "Turn explanation off", bn: "ব্যাখ্যা বন্ধ করুন" })}</button></p>
+            </>
+          )}
+        </div>
+        <p className="sm" style={{ marginTop: 12 }}><b>{t({ en: "Ideas for hot days", bn: "গরমের দিনের কিছু ধারণা" })}</b> <StatusLabel kind="future">{t({ en: "Future · needs approval", bn: "ভবিষ্যৎ · অনুমোদন লাগবে" })}</StatusLabel></p>
+        <div>
+          {templates.map((item, index) => (
+            <div key={item.habit} className="tick" style={{ gridTemplateColumns: "minmax(0,1fr) auto", border: index === templates.length - 1 ? 0 : undefined }}>
+              <span className="sm">{t(item)}</span>
+              <button type="button" className="link plain sm" disabled={added.includes(item.habit)} onClick={() => void addTemplate(item.habit)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
+            </div>
+          ))}
+        </div>
+        {addError && <p className="xs" role="alert" style={{ color: "var(--warn)" }}>{t({ en: "The habit could not be added. Try again.", bn: "অভ্যাসটি যোগ করা যায়নি। আবার চেষ্টা করুন।" })}</p>}
+        <p className="xs mu">{t({ en: "Sample ideas, not reviewed advice. They would appear only after a midwife approves them, and AI would only pick which one fits the numbers.", bn: "নমুনা ধারণা, যাচাই করা পরামর্শ নয়। মিডওয়াইফ অনুমোদন দিলেই কেবল এগুলো দেখানো হবে, আর এআই শুধু বেছে নেবে সংখ্যার সাথে কোনটি মানায়।" })}</p>
+      </div>
+      <p className="src" style={{ marginTop: 6 }}>
+        {data?.weather && <>{t({ en: "Modelled for the district centre, ", bn: "জেলার কেন্দ্রের জন্য মডেল, " })}<time dateTime={data.weather.observedAt}>{new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: DISTRICT_TIME_ZONE }).format(new Date(data.weather.observedAt))}</time> {t({ en: "Bangladesh time", bn: "বাংলাদেশ সময়" })}
+          {isStale(data.weather.observedAt, now) && <strong> · {t({ en: "Older estimate (2 hours or more)", bn: "পুরোনো অনুমান (২ ঘণ্টা বা তার বেশি)" })}</strong>} · </>}
+        <b><a href="https://open-meteo.com/">Open-Meteo</a></b> (CC BY 4.0), <a href="https://ads.atmosphere.copernicus.eu/datasets/cams-global-atmospheric-composition-forecasts?tab=overview">CAMS Copernicus</a> · <button type="button" className="link plain xs" style={{ minHeight: 24 }} aria-disabled={loading} onClick={() => { if (!loading) setAttempt(value => value + 1); }}>{!loading && !data ? t({ en: "Try again", bn: "আবার চেষ্টা করুন" }) : t({ en: "Refresh", bn: "আবার দেখুন" })}</button>
+      </p>
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ const KEY = "prohor.shusthota.district";
 const CHANGED = "prohor-district-change";
 let chosen: DistrictName | null = null; // keeps the choice working when storage is blocked
 
-function readDistrict(): DistrictName {
+export function readDistrict(): DistrictName {
   if (chosen) return chosen;
   try {
     const stored = window.localStorage.getItem(KEY);
@@ -22,12 +22,12 @@ function readDistrict(): DistrictName {
   } catch { /* storage unavailable */ }
   return "Dhaka";
 }
-function saveDistrict(next: DistrictName) {
+export function saveDistrict(next: DistrictName) {
   chosen = next;
   try { window.localStorage.setItem(KEY, next); } catch { /* storage unavailable */ }
   window.dispatchEvent(new Event(CHANGED));
 }
-function subscribe(callback: () => void) {
+export function subscribeDistrict(callback: () => void) {
   window.addEventListener(CHANGED, callback);
   return () => window.removeEventListener(CHANGED, callback);
 }
@@ -83,7 +83,7 @@ type State = { key: string; data: OutdoorResponse | null };
 export function OutdoorConditions() {
   const { language, t } = useLanguage();
   const id = useId();
-  const district = useSyncExternalStore(subscribe, readDistrict, () => null);
+  const district = useSyncExternalStore(subscribeDistrict, readDistrict, () => null);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<State | null>(null);
   const [now, setNow] = useState(() => Date.now());
