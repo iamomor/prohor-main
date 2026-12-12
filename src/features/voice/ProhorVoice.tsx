@@ -165,7 +165,6 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const whisper = useRef(false);
   const [whisperShown, setWhisperShown] = useState(false); // the same flag, for what the panel says
   const turnRecording = useRef<ReturnType<typeof recordTurn> | null>(null);
-  useEffect(() => { void whisperOn().then((on) => { whisper.current = on; setWhisperShown(on); }); }, []);
   const recorder = useRef<{ stop(): void; cancel(): void } | null>(null);
   const intentRequest = useRef<AbortController | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -1045,6 +1044,10 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       stopListening();
       fail({ en: "Stopped listening after 30 seconds. Try again, or type.", bn: "৩০ সেকেন্ড পর শোনা বন্ধ হয়েছে। আবার চেষ্টা করুন বা লিখুন।" });
     }, TAP_TIMING.capMs);
+    // Asked on her first press, never at page load: standby and an unused page send nothing (cached after).
+    whisper.current = await whisperOn();
+    setWhisperShown(whisper.current);
+    if (session.current !== id) return; // she pressed again or closed the panel meanwhile
     const Recognizer = builtInSpeechIsBlocked() ? null : recognitionClass();
     // Whisper is on but she has not been asked: ask first (she answers by voice or button; a password is never recorded).
     if (Recognizer && whisper.current && sessionStorage.getItem(SERVER_CONSENT_KEY) === null && pendingNow.current?.type !== "consent" && !isSecret(pendingNow.current)) {

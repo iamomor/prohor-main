@@ -168,20 +168,21 @@ test("a draft from another page arrives in the composer and the composer is focu
   await expect(page.locator("#barta-question")).toBeFocused();
 });
 
-test("find care in Chattogram shows removable chips in Poth; need-words become call-ahead questions", async ({ page }) => {
+// Poth v5 shows a spoken place as a removable filter button and the type in its own select (the chip list is gone).
+const removable = (page: Page, name: RegExp) => page.locator("main").getByRole("button", { name });
+test("find care in Chattogram becomes a removable Poth filter; need-words become call-ahead questions", async ({ page }) => {
   await page.goto("/");
   await openTyped(page);
   await run(page, "find care in Chattogram");
   await expect(page).toHaveURL(/\/poth$/);
-  const chips = page.getByRole("list", { name: "Active filters" });
-  await expect(chips.getByRole("button", { name: /Chattogram/ })).toBeVisible();
+  await expect(removable(page, /Chattogram.*Remove/)).toBeVisible();
   await page.goto("/");
   await openTyped(page);
   await run(page, "find a hospital in Gazipur for delivery at night");
-  await expect(chips.getByRole("button", { name: /Hospital/ })).toBeVisible();
-  await expect(page.getByText("Is delivery possible at night?")).toBeVisible();
-  await chips.getByRole("button", { name: /Hospital/ }).click();
-  await expect(chips.getByRole("button", { name: /Hospital/ })).toHaveCount(0);
+  await expect(page.locator("main").getByLabel("Facility type", { exact: true }).first()).toHaveValue("hospital");
+  await expect(removable(page, /Is delivery possible at night\?.*Remove/)).toBeVisible();
+  await removable(page, /Gazipur.*Remove/).click();
+  await expect(removable(page, /Gazipur.*Remove/)).toHaveCount(0);
 });
 
 test("repeat says the last reply again; Repeat more slowly is offered", async ({ page }) => {
@@ -303,7 +304,7 @@ test("module voice moments: a low day opens calm help, a place becomes Poth filt
   await openTyped(page);
   await run(page, "গাজীপুরে মাতৃ সেবা কেন্দ্র");
   await expect(page).toHaveURL(/\/poth/);
-  await expect(page.getByRole("list", { name: "Active filters" })).toBeVisible();
+  await expect(page.locator("main").getByRole("button", { name: /(?:Gazipur|গাজীপুর).*(?:Remove|সরান)/ })).toBeVisible();
   await openTyped(page);
   await run(page, "show my husband my plan");
   await expect(page).toHaveURL(/\/bondhon#bondhon-roles$/);
