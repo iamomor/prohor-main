@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { localDateIn } from "@/features/jibonrekha/day-status";
+import { loadWellnessEntries } from "./api";
+import { districtCentres } from "./weather/districts";
 import { useLanguage } from "@/i18n/use-language";
 import { CalmSupport } from "./CalmSupport";
 import { CheckIn } from "./CheckIn";
@@ -28,7 +31,7 @@ const moodWords: Record<string, { en: string; bn: string }> = {
   difficult: { en: "Difficult", bn: "কঠিন" }, prefer_not_to_say: { en: "Prefer not to say", bn: "বলতে চাই না" },
 };
 
-const greeting = () => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dhaka" }).format(new Date())); return h < 12 ? { en: "Good morning", bn: "সুপ্রভাত" } : h < 17 ? { en: "Good afternoon", bn: "শুভ অপরাহ্ন" } : { en: "Good evening", bn: "শুভ সন্ধ্যা" }; };
+const greeting = (now: number) => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dhaka" }).format(now)); return h < 12 ? { en: "Good morning", bn: "সুপ্রভাত" } : h < 17 ? { en: "Good afternoon", bn: "শুভ অপরাহ্ন" } : { en: "Good evening", bn: "শুভ সন্ধ্যা" }; };
 function useFirstName() {
   const [name, setName] = useState("");
   useEffect(() => {
@@ -40,41 +43,52 @@ function useFirstName() {
   return name;
 }
 
-export function ShusthotaOverview() {
+export function ShusthotaOverview({ demoAccount, renderedAt }: { demoAccount: boolean; renderedAt: number }) {
   const { language, t } = useLanguage();
-  const stage = useLifeStage();
+  const [seedRevision, setSeedRevision] = useState(0);
+  const stage = useLifeStage(seedRevision);
   const [revision, setRevision] = useState(0);
   const [mood, setMood] = useState<string | null>(null);
-  const [water, setWater] = useState({ ml: 0, done: 0, total: 0 });
+  const [water, setWater] = useState<{ ml: number | null; done: number | null; total: number }>({ ml: null, done: null, total: 0 });
   const [outside, setOutside] = useState<OutsideSummary | null>(null);
   const [shares, setShares] = useState(0);
   const bump = useCallback(() => setRevision(value => value + 1), []);
   const name = useFirstName();
+  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  useEffect(() => {
+    const request = new AbortController();
+    void loadWellnessEntries(request.signal).then(entries => {
+      if (request.signal.aborted) return;
+      const today = localDateIn(Date.now());
+      setMood(entries.find(entry => entry.mood !== null && localDateIn(new Date(entry.occurred_at)) === today)?.mood ?? null);
+    }).catch(() => { if (!request.signal.aborted) setMood(null); });
+    return () => request.abort();
+  }, [revision]);
   const moodText = mood && moodWords[mood] ? t(moodWords[mood]) : null;
 
   return (
     <div className="sv6" lang={language}>
       <div className="page">
       <div className="ph">
-        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি · Shusthota" })}</p><h1>{t(greeting())}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
+        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি · Shusthota" })}</p><h1>{t(greeting(renderedAt))}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
       </div>
       <nav className="ctx" aria-label={t({ en: "Connected facts", bn: "যুক্ত তথ্য" })}>
         <Link href="/app/jibonrekha"><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week} · ` : ""}{t(stageLabel[stage.stage])}</b> <span>· Jibonrekha</span></Link>
-        {outside && outside.feels !== null && <a href="#outside"><b>{outside.district} {outside.feels}°{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
+        {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? " " + outside.feels.toLocaleString(locale) + "°" : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
         <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>
       </nav>
-      <DemoDataBar onSeeded={bump} />
+      {demoAccount && <DemoDataBar onSeeded={() => { bump(); setSeedRevision(value => value + 1); }} />}
       <div className="body">
         <div>
           <GroupHeading title={t({ en: "Today", bn: "আজ" })} hint={t({ en: "check in, water, outside, a page for yourself", bn: "খোঁজখবর, পানি, বাইরের অবস্থা, নিজের জন্য একটি পাতা" })} />
-          <CheckIn stage={stage.stage} onSaved={bump} onMood={next => setMood(next)} />
-          <WaterHabits onSaved={bump} onToday={setWater}><OutsideToday onSummary={setOutside} /></WaterHabits>
-          <DiaryPage />
+          <CheckIn stage={stage.stage} onSaved={bump} recordedMood={moodText} />
+          <WaterHabits refreshVersion={seedRevision} onSaved={bump} onToday={setWater}><OutsideToday onSummary={setOutside} /></WaterHabits>
+          <DiaryPage refreshVersion={seedRevision} renderedAt={renderedAt} />
           <GroupHeading title={t({ en: "My reflections", bn: "আমার প্রতিফলন" })} hint={t({ en: "your history and an optional reflection", bn: "আপনার ইতিহাস ও ঐচ্ছিক প্রতিফলন" })} />
-          <LookingBack refreshVersion={revision} />
+          <LookingBack refreshVersion={revision} renderedAt={renderedAt} />
           <GroupHeading title={t({ en: "Calm and support", bn: "শান্ত থাকা ও সহায়তা" })} hint={t({ en: "quiet guides and reviewed information", bn: "শান্ত গাইড ও যাচাই করা তথ্য" })} />
           <CalmSupport onCount={bump} />
-          <FoodMovement stage={stage.stage} fromRecords={stage.fromRecords} onSaved={bump} />
+          <FoodMovement stage={stage.stage} fromRecords={stage.fromRecords} refreshVersion={seedRevision} onSaved={bump} />
           <GroupHeading title={t({ en: "Preferences and privacy", bn: "পছন্দ ও গোপনীয়তা" })} hint={t({ en: "sharing and reminders", bn: "শেয়ার ও রিমাইন্ডার" })} />
           <ShareSupport onShares={setShares} />
           <p className="xs mu" style={{ marginTop: 28 }}>{t({ en: "Your diary is never sent to AI, Barta or providers. Control every AI feature in ", bn: "আপনার ডায়েরি কখনো এআই, বার্তা বা সেবাদাতার কাছে যায় না। সব এআই সুবিধা নিয়ন্ত্রণ করুন " })}<Link href="/app/account#ai">{t({ en: "Settings › AI and privacy", bn: "সেটিংস › এআই ও গোপনীয়তা" })}</Link>.</p>

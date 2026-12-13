@@ -6,7 +6,7 @@ import { useLanguage } from "@/i18n/use-language";
 import { getActivityPreferences, saveActivityPreferences, ShusthotaApiError } from "./api";
 import { foodFor, type FoodStage } from "./nutrition";
 import { getPublishedActivityPlans } from "./reviewed-content";
-import { AiBadge } from "./V6Ui";
+import { PublicEducationPick } from "./PublicEducationPick";
 
 /** v6 "Food and movement": reviewed food rows for her stage, Google Health steps, and the movement she enjoys (same saved preferences as before). */
 type Words = { en: string; bn: string };
@@ -20,7 +20,9 @@ const prefs: { value: Pref; label: Words }[] = [
   { value: "resting", label: { en: "Resting", bn: "বিশ্রাম" } }, { value: "none", label: { en: "No preference", bn: "কোনো পছন্দ নেই" } },
 ];
 
-export function FoodMovement({ stage, fromRecords, onSaved }: { stage: FoodStage; fromRecords: boolean; onSaved?: () => void }) {
+export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }: {
+  stage: FoodStage; fromRecords: boolean; refreshVersion?: number; onSaved?: () => void;
+}) {
   const { language, t } = useLanguage();
   const [chosen, setChosen] = useState<FoodStage | null>(null);
   const [changing, setChanging] = useState(false);
@@ -45,7 +47,7 @@ export function FoodMovement({ stage, fromRecords, onSaved }: { stage: FoodStage
       setMessage({ kind: "error", text: t({ en: "Movement choices are unavailable right now.", bn: "নড়াচড়ার পছন্দ এখন পাওয়া যাচ্ছে না।" }) });
     }
   }, [t]);
-  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load, refreshVersion]);
   useEffect(() => {
     const controller = new AbortController();
     void fetch("/api/google-health/wellbeing?days=1", { cache: "no-store", signal: controller.signal })
@@ -82,7 +84,7 @@ export function FoodMovement({ stage, fromRecords, onSaved }: { stage: FoodStage
   return (
     <section className="sec" id="food" lang={language}>
       <div className="sh"><div><h2>{t({ en: "Food and movement", bn: "খাবার ও নড়াচড়া" })}</h2><p>{t({ en: "Reviewed information with its source. Not a plan made for you.", bn: "উৎসসহ যাচাই করা তথ্য। আপনার জন্য বানানো পরিকল্পনা নয়।" })}</p></div>
-        {listen && <SpeakButton text={listen} label={t({ en: "Listen to all", bn: "সব শুনুন" })} />}</div>
+        {listen && <SpeakButton allowHosted text={listen} label={t({ en: "Listen to all", bn: "সব শুনুন" })} />}</div>
       <div className="two">
         <div>
           <p className="sm"><b>{t(stageLabel[current])}</b> <span className="mu">{chosen === null && fromRecords ? t({ en: "· from your Jibonrekha profile ·", bn: "· আপনার জীবনরেখা থেকে ·" }) : t({ en: "· chosen by you ·", bn: "· আপনার বাছাই ·" })}</span> <button type="button" className="link plain sm" style={{ minHeight: 32 }} aria-expanded={changing} onClick={() => setChanging(value => !value)}>{t({ en: "change", bn: "বদলান" })}</button></p>
@@ -96,12 +98,13 @@ export function FoodMovement({ stage, fromRecords, onSaved }: { stage: FoodStage
                   <summary>{item.question}</summary>
                   <div><p className="sm">{item.text}</p>
                     <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Reviewed", bn: "যাচাই করা" })}{item.reviewDue && <> · {t({ en: "next review", bn: "পরবর্তী পর্যালোচনা" })} <time dateTime={item.reviewDue}>{item.reviewDue}</time></>} · <a href={item.url}>{t({ en: "Source", bn: "উৎস" })}</a></p>
-                    <SpeakButton text={`${item.question}. ${item.text}`} /></div>
+                    <SpeakButton allowHosted text={`${item.question}. ${item.text}`} /></div>
                 </details>
               ))}
             {current === "after_birth" && <p className="xs mu">{t({ en: "Reviewed information about your own meals after birth is not available yet; only breastfeeding information is shown.", bn: "জন্মের পরে আপনার নিজের খাবার নিয়ে যাচাই করা তথ্য এখনও নেই; শুধু বুকের দুধ খাওয়ানোর তথ্য দেখানো হচ্ছে।" })}</p>}
           </div>
-          <p style={{ marginTop: 6 }}><a className="link sm" href="/app/ask">{t({ en: "Ask a follow-up in Barta", bn: "বার্তায় আরও জিজ্ঞাসা করুন" })}</a> <AiBadge>{t({ en: "AI · reviewed sources only", bn: "এআই · শুধু যাচাই করা উৎস" })}</AiBadge></p>
+          <p style={{ marginTop: 6 }}><a className="link sm" href="/app/ask">{t({ en: "Ask a follow-up in Barta", bn: "বার্তায় আরও জিজ্ঞাসা করুন" })}</a></p>
+          <PublicEducationPick focus="food" />
         </div>
         <div>
           {steps && <p className="device" style={{ background: "var(--sf)", margin: 0 }}><span className="src"><b>Google Health</b> · via Jibonrekha</span><br />{t({ en: "Today ", bn: "আজ " })}{steps.steps !== undefined && <b>{steps.steps.toLocaleString(locale)} {t({ en: "steps", bn: "ধাপ" })}</b>}{steps.steps !== undefined && steps.activeMinutes !== undefined && " · "}{steps.activeMinutes !== undefined && <b>{steps.activeMinutes.toLocaleString(locale)} {t({ en: "active minutes", bn: "সক্রিয় মিনিট" })}</b>} <span className="mu xs">{t({ en: "(information only)", bn: "(শুধু তথ্য)" })}</span></p>}
@@ -116,7 +119,7 @@ export function FoodMovement({ stage, fromRecords, onSaved }: { stage: FoodStage
             ? <p className="note" style={{ marginTop: 12 }}>{t({ en: "Clinician-approved plans: none published yet. One appears only with a named clinician, source and version. ", bn: "চিকিৎসক-অনুমোদিত পরিকল্পনা: এখনও কিছু প্রকাশিত হয়নি। নামধারী চিকিৎসক, উৎস ও সংস্করণ থাকলেই কেবল একটি দেখানো হবে। " })}<a href="/app/bondhon">{t({ en: "Add your clinician in Bondhon", bn: "বন্ধনে আপনার চিকিৎসককে যোগ করুন" })}</a></p>
             : plans.map(plan => <div key={plan.id} className="rcard" style={{ marginTop: 12 }}><b>{plan.title}</b><p className="sm">{plan.instructions}</p><p className="xs mu">{plan.review.qualification} · {plan.sourceReference} · v{plan.version}</p></div>)}
           <details className="more"><summary>{t({ en: "What a plan will show", bn: "একটি পরিকল্পনায় কী দেখানো হবে" })}</summary><div>{t({ en: "Clinician name and qualification (e.g. FCPS Ob/Gyn), clinical source and protocol version, approval date, publication status. Never written by AI.", bn: "চিকিৎসকের নাম ও যোগ্যতা (যেমন FCPS Ob/Gyn), ক্লিনিক্যাল উৎস ও প্রোটোকলের সংস্করণ, অনুমোদনের তারিখ, প্রকাশের অবস্থা। কখনো এআই লেখে না।" })}</div></details>
-          <p style={{ marginTop: 6 }}><AiBadge>{t({ en: "AI · later", bn: "এআই · পরে" })}</AiBadge> <span className="xs mu">{t({ en: "Seated movement ideas drafted for your clinician to approve, never shown to you until approved.", bn: "বসে করার নড়াচড়ার ধারণা, আপনার চিকিৎসক অনুমোদন না দেওয়া পর্যন্ত আপনাকে দেখানো হবে না।" })}</span></p>
+          <PublicEducationPick focus="movement" />
         </div>
       </div>
     </section>

@@ -7,52 +7,78 @@ import { fetchReadBack, speechChunks } from "@/features/voice/voice-speak";
 import { useLanguage } from "@/i18n/use-language";
 
 /**
- * Reads text aloud. Uses PROHOR's hosted voice (the same route Barta's read-back uses), so Bangla works on
- * devices with no Bangla voice; falls back to the device voice. Only reviewed or her own on-screen text is read.
+ * Draft scripts use a device-local voice. Published public content may opt into hosted voice.
  */
-export function SpeakButton({ text, label, showRate = false }: { text: string; label?: string; showRate?: boolean }) {
+export function SpeakButton({ text, label, showRate = false, allowHosted = false }: {
+  text: string; label?: string; showRate?: boolean; allowHosted?: boolean;
+}) {
   const { language, t } = useLanguage();
   const lang = language === "bn" ? "bn" : "en";
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
-  const stopRef = useRef(false);
-  const audio = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => () => { stopRef.current = true; audio.current?.pause(); window.speechSynthesis?.cancel(); }, []);
+  const [unavailable, setUnavailable] = useState(false);
+  const playback = useRef<AbortController | null>(null);
+  useEffect(() => () => playback.current?.abort(), [text, lang]);
 
-  function deviceSpeak(piece: string) {
-    return new Promise<void>(resolve => {
-      if (!("speechSynthesis" in window)) { resolve(); return; }
+  function deviceSpeak(piece: string, signal: AbortSignal) {
+    return new Promise<boolean>(resolve => {
+      const synth = window.speechSynthesis;
+      const voice = synth?.getVoices().find(item => item.localService && item.lang.toLowerCase().split("-")[0] === lang);
+      if (!voice || signal.aborted) { resolve(false); return; }
       const utterance = new SpeechSynthesisUtterance(piece);
-      utterance.lang = lang === "bn" ? "bn-BD" : "en-US";
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
       utterance.rate = rate;
-      utterance.onend = () => resolve();
-      utterance.onerror = () => resolve();
-      window.speechSynthesis.speak(utterance);
+      function finish(ok: boolean) { signal.removeEventListener("abort", abort); resolve(ok); }
+      function abort() { synth.cancel(); finish(false); }
+      utterance.onend = () => finish(true);
+      utterance.onerror = () => finish(false);
+      signal.addEventListener("abort", abort, { once: true });
+      synth.speak(utterance);
     });
   }
   async function play() {
-    stopRef.current = false;
+    playback.current?.abort();
+    const controller = new AbortController();
+    const { signal } = controller;
+    playback.current = controller;
+    setUnavailable(false);
     setPlaying(true);
-    for (const piece of speechChunks(text)) {
-      if (stopRef.current) break;
-      const clip = await fetchReadBack(piece, lang);
-      if (stopRef.current) break;
-      if (!clip) { await deviceSpeak(piece); continue; }
-      await new Promise<void>(resolve => {
-        const element = new Audio(URL.createObjectURL(clip));
-        element.playbackRate = rate;
-        element.onended = () => resolve();
-        element.onerror = () => resolve();
-        audio.current = element;
-        void element.play().catch(() => resolve());
-      });
+    try {
+      for (const piece of speechChunks(text)) {
+        if (signal.aborted) break;
+        const clip = allowHosted ? await fetchReadBack(piece, lang, (input, init) => fetch(input, { ...init, signal })) : null;
+        if (signal.aborted) break;
+        if (!clip) {
+          if (!await deviceSpeak(piece, signal)) {
+            if (!signal.aborted) setUnavailable(true);
+            break;
+          }
+          continue;
+        }
+        const url = URL.createObjectURL(clip);
+        try {
+          await new Promise<void>((resolve, reject) => {
+            const element = new Audio(url);
+            element.playbackRate = rate;
+            function abort() { element.pause(); resolve(); }
+            signal.addEventListener("abort", abort, { once: true });
+            element.onended = () => { signal.removeEventListener("abort", abort); resolve(); };
+            element.onerror = () => { signal.removeEventListener("abort", abort); reject(new Error("Audio unavailable")); };
+            void element.play().catch(error => { signal.removeEventListener("abort", abort); reject(error); });
+          });
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+    } catch {
+      if (!signal.aborted) setUnavailable(true);
+    } finally {
+      if (playback.current === controller && !signal.aborted) setPlaying(false);
     }
-    setPlaying(false);
   }
   function stop() {
-    stopRef.current = true;
-    audio.current?.pause();
-    window.speechSynthesis?.cancel();
+    playback.current?.abort();
     setPlaying(false);
   }
   return (
@@ -68,6 +94,7 @@ export function SpeakButton({ text, label, showRate = false }: { text: string; l
           <span className="xs mu" style={{ minWidth: "2.5em" }}>{rate.toFixed(1)}×</span>
         </span>
       )}
+      {unavailable && <span role="status" className="xs mu">{t({ en: "Read-aloud is unavailable. You can read the text on screen.", bn: "পড়ে শোনানোর সুবিধা পাওয়া যাচ্ছে না। পর্দায় লেখা পড়তে পারেন।" })}</span>}
     </span>
   );
 }

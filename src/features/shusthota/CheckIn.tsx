@@ -46,7 +46,7 @@ const storedActivity: Record<Activity, string> = {
 
 type Sleep = { minutes: number; date: string } | null;
 
-export function CheckIn({ stage, onSaved, onMood }: { stage: FoodStage; onSaved?: () => void; onMood?: (mood: Mood | null) => void }) {
+export function CheckIn({ stage, onSaved, onMood, recordedMood }: { stage: FoodStage; onSaved?: () => void; onMood?: (mood: Mood | null) => void; recordedMood?: string | null }) {
   const { language, t } = useLanguage();
   const id = useId();
   const submitting = useRef(false);
@@ -110,7 +110,7 @@ export function CheckIn({ stage, onSaved, onMood }: { stage: FoodStage; onSaved?
           <h2 id={`${id}-t`}>{t({ en: "How are you feeling today?", bn: "আজ আপনার কেমন লাগছে?" })}</h2>
           <p className="sm mu" style={{ marginTop: 4 }}>{t({ en: "Tap one. There is no right answer, and that is enough for today.", bn: "একটি বেছে নিন। সঠিক বা ভুল উত্তর নেই, আজকের জন্য এটুকুই যথেষ্ট।" })}</p>
         </div>
-        <span className="tag" aria-live="polite">{saved ? t({ en: "Saved", bn: "সংরক্ষিত" }) : t({ en: "Not saved yet", bn: "এখনও সংরক্ষিত হয়নি" })}</span>
+        <span className="tag" aria-live="polite">{saved ? t({ en: "Saved", bn: "সংরক্ষিত" }) : recordedMood && mood === null ? t({ en: "Check-in recorded today", bn: "আজকের অনুভূতি রাখা আছে" }) : t({ en: "Not saved yet", bn: "এখনও সংরক্ষিত হয়নি" })}</span>
       </div>
       <div className="faces" role="group" aria-label={t({ en: "How you feel", bn: "আপনার অনুভূতি" })}>
         {faces.map(item => (

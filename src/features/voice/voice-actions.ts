@@ -63,7 +63,6 @@ export function routeFor(module: ModuleId, role: VoiceRole): string {
 }
 
 /** Which modules accept a spoken draft. Diary drafts stay on her device and never reach a model. */
-const draftModules = new Set<ModuleId>(["barta", "shusthota"]);
 
 export function planVoiceAction(action: VoiceAction, ctx: { pathname: string }): VoicePlan {
   const role = roleForPath(ctx.pathname);
@@ -87,13 +86,13 @@ export function planVoiceAction(action: VoiceAction, ctx: { pathname: string }):
     case "write": {
       if (action.module === "shusthota" && role !== "mother") {
         // Private diary words are not carried through sign-in; nothing is kept.
-        return { kind: "clarify", options: ["shusthota", "barta"], say: { en: "Your diary is private. Sign in first, then say it again. I did not keep your words.", bn: "ডায়েরি ব্যক্তিগত। আগে সাইন ইন করে আবার বলুন। আপনার কথা রাখা হয়নি।" } };
+        return { kind: "clarify", options: ["shusthota", "barta"], say: { en: "Sign in to open your private diary.", bn: "ব্যক্তিগত ডায়েরি খুলতে সাইন ইন করুন।" } };
       }
-      const target = action.module && draftModules.has(action.module) ? action.module : "barta";
-      const name = moduleNames[target];
-      if (target === "barta") return { kind: "handoff", step: { type: "write", text: action.text, module: "barta" }, say: { en: "Draft ready in Barta. Check it and send it yourself.", bn: "বার্তায় খসড়া তৈরি হয়েছে। দেখে নিজে পাঠান।" } };
-      // The private diary keeps its review step.
-      return { kind: "confirm", step: { type: "write", text: action.text, module: target }, say: { en: `Put these words in ${name.en} as a draft? Nothing is sent.`, bn: `এই কথাগুলো ${name.bn}-এ খসড়া হিসেবে রাখব? কিছু পাঠানো হবে না।` } };
+      if (action.module === "shusthota") return {
+        kind: "navigate", href: "/app/shusthota#diary", module: "shusthota",
+        say: { en: "Opening your diary. Use the page to write privately.", bn: "আপনার ডায়েরি খুলছি। ব্যক্তিগতভাবে লিখতে পাতাটি ব্যবহার করুন।" },
+      };
+      return { kind: "handoff", step: { type: "write", text: action.text, module: "barta" }, say: { en: "Draft ready in Barta. Check it and send it yourself.", bn: "বার্তায় খসড়া তৈরি হয়েছে। দেখে নিজে পাঠান।" } };
     }
     case "search_poth":
       return { kind: "handoff", step: { type: "search_poth", text: action.text }, say: { en: "Showing filters you can remove.", bn: "সরানো যায় এমন ফিল্টার দেখানো হচ্ছে।" } };
@@ -137,7 +136,6 @@ export function commandsForPath(pathname: string): Words[] {
   const here: Words[] = [];
   if (/\/ask$/u.test(pathname)) here.push({ en: "“Write I feel tired on Barta”: a draft you send yourself", bn: "“বার্তায় লেখো আমি ক্লান্ত”: খসড়া, পাঠাবেন আপনি" });
   if (/poth|find-care/u.test(pathname)) here.push({ en: "“Find care in Gazipur”: filters you can remove", bn: "“গাজীপুরে হাসপাতাল খুঁজুন”: সরানো যায় এমন ফিল্টার" });
-  if (/wellbeing|shusthota/u.test(pathname)) here.push({ en: "“Write in my diary …”: stays private, never sent to AI", bn: "“ডায়েরিতে লেখো …”: ব্যক্তিগত, এআই-তে যায় না" });
   if (/safety/u.test(pathname)) here.push({ en: "“Read aloud” reads the warning signs", bn: "“পড়ে শোনাও” বললে সতর্ক লক্ষণ পড়ে শোনায়" });
   return [...here, ...common];
 }

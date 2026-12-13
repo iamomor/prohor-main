@@ -5,6 +5,15 @@ import { z } from "zod";
 export const resourceCategories = ["breathing", "gentle_rest", "mindful_calm", "body_awareness"] as const;
 export type ResourceCategory = (typeof resourceCategories)[number];
 
+const approvedFormats = {
+    shortForm: z.boolean().optional(),
+    audio: z.strictObject({
+        src: z.string().regex(/^\/calm-audio\/[a-z0-9-]+\.(mp3|ogg|wav)$/u),
+        durationSeconds: z.number().int().positive().max(3600),
+        transcript: z.string().trim().min(1).max(12000),
+    }).optional(),
+};
+
 /** Content cannot be published unless its review provenance is complete and approved. */
 export const reviewedResourceSchema = z.strictObject({
     id: idSchema,
@@ -12,6 +21,7 @@ export const reviewedResourceSchema = z.strictObject({
     category: z.enum(resourceCategories),
     title: z.string().trim().min(1).max(160),
     body: z.string().trim().min(1).max(12000),
+    ...approvedFormats,
     sourceReference: z.string().trim().min(1).max(1000),
     contentVersion: z.string().trim().min(1).max(40),
     review: z.strictObject({
@@ -33,6 +43,7 @@ export const candidateResourceSchema = z.strictObject({
     category: z.enum(resourceCategories),
     title: z.string().trim().min(1).max(160),
     body: z.string().trim().min(1).max(12000),
+    ...approvedFormats,
     sourceReference: z.string().trim().min(1).max(1000),
     contentVersion: z.string().trim().min(1).max(40),
     review: z.strictObject({

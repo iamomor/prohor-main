@@ -67,11 +67,12 @@ test("unknown words ask her to choose rather than guess", () => {
   assert.equal(plan("banana purple").kind, "clarify");
 });
 
-test("a diary draft outside her signed-in space is not kept or carried", () => {
+test("diary commands open the private page without carrying the spoken text", () => {
   const result = plan("write in my diary I feel low", "/");
   assert.equal(result.kind, "clarify");
   assert.doesNotMatch(JSON.stringify(result), /I feel low/);
   const mine = plan("write in my diary I feel low", "/app");
-  assert.equal(mine.kind, "confirm");
-  assert.equal(mine.step.module, "shusthota");
+  assert.equal(mine.kind, "navigate");
+  assert.equal(mine.href, "/app/shusthota#diary");
+  assert.doesNotMatch(JSON.stringify(mine), /I feel low/);
 });

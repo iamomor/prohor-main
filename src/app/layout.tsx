@@ -47,7 +47,7 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      <body><script dangerouslySetInnerHTML={{ __html: homepagePreferenceBootstrap }} /><PreferenceRuntime /><VoiceStartLink />{children}<ModuleCommunication /><ProhorVoice /></body>
+      <body suppressHydrationWarning><script dangerouslySetInnerHTML={{ __html: homepagePreferenceBootstrap }} /><PreferenceRuntime /><VoiceStartLink />{children}<ModuleCommunication /><ProhorVoice /></body>
     </html>
   );
 }

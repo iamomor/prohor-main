@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AACComposer, HeldAacText, mergeAacText } from "@/features/adapt";
-import { MicButton } from "./voice/MicButton";
-import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { useLanguage } from "@/i18n/use-language";
 import { loadDiaryEntries, saveDiaryEntry, shusthotaErrorCopy, type DiaryHistoryEntry } from "./api";
 import { StatusLabel } from "./V6Ui";
@@ -18,14 +16,13 @@ const phrases = [
   { en: "I slept badly.", bn: "ভালো ঘুম হয়নি।" }, { en: "Someone helped me.", bn: "কেউ আমাকে সাহায্য করেছে।" },
 ];
 
-export function DiaryPage() {
+export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?: number; renderedAt: number }) {
   const { language, t } = useLanguage();
   const id = useId();
   const submitting = useRef(false);
   const request = useRef<AbortController | null>(null);
-  // A confirmed Prohor Voice diary draft arrives in memory only; it is never sent to a model or saved until she saves.
   const [showAll, setShowAll] = useState(false);
-  const [text, setText] = useState(() => peekVoiceHandoff("draft", handoff => handoff.module === "shusthota")?.text ?? "");
+  const [text, setText] = useState("");
   const [held, setHeld] = useState("");
   const [entries, setEntries] = useState<DiaryHistoryEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,16 +31,7 @@ export function DiaryPage() {
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const locale = language === "bn" ? "bn-BD" : "en-GB";
-  const today = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(new Date());
-
-  useEffect(() => {
-    takeVoiceHandoff("draft", item => item.module === "shusthota"); // used by the initializer above
-    return subscribeVoiceHandoff(() => {
-      const handoff = takeVoiceHandoff("draft", item => item.module === "shusthota");
-      if (!handoff) return;
-      setText(current => (current.trim() ? `${current.trimEnd()}\n${handoff.text}` : handoff.text)); // never overwrite her draft
-    });
-  }, []);
+  const today = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(renderedAt);
 
   const load = useCallback(async () => {
     request.current?.abort();
@@ -63,7 +51,7 @@ export function DiaryPage() {
   useEffect(() => {
     void Promise.resolve().then(load);
     return () => request.current?.abort();
-  }, [load]);
+  }, [load, refreshVersion]);
 
   async function save() {
     const value = text.trim();
@@ -97,7 +85,6 @@ export function DiaryPage() {
             <div className="foot">
               <span>🔒 {t({ en: "Only you · never sent to AI · pages can't be edited later", bn: "শুধু আপনি · এআই-তে পাঠানো হয় না · পাতা পরে বদলানো যায় না" })} · {text.length.toLocaleString(locale)}/{MAX.toLocaleString(locale)}</span>
               <span className="row" style={{ gap: 6 }}>
-                <MicButton onText={words => setText(current => (current ? current + " " + words : words).slice(0, MAX))} label={t({ en: "Speak instead of typing", bn: "লেখার বদলে বলুন" })} />
                 <button type="button" className="btn p" disabled={!text.trim() || saving} onClick={() => void save()}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Keep this page", bn: "পাতাটি রাখুন" })}</button>
               </span>
             </div>

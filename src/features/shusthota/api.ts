@@ -145,8 +145,8 @@ export async function saveDiaryEntry(text: string, occurredAt = new Date().toISO
 }
 
 /** P1 Shusthota requests share the same authenticated, no-store client behavior as Wellness and Diary. */
-export async function getHydration(scope: "today" | "history" = "today"): Promise<HydrationRecord[]> {
-  return (await requestJson(`/api/hydration?scope=${scope}`, hydrationHistorySchema, { method: "GET" })).entries;
+export async function getHydration(scope: "today" | "history" = "today", signal?: AbortSignal): Promise<HydrationRecord[]> {
+  return (await requestJson(`/api/hydration?scope=${scope}`, hydrationHistorySchema, { method: "GET", signal })).entries;
 }
 export function addHydration(amountMl: number): Promise<z.infer<typeof hydrationSavedSchema>> {
   return requestJson("/api/hydration", hydrationSavedSchema, {

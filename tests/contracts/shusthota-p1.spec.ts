@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { prepareDemoSeed } from "../../src/features/shusthota/demo/seed-demo";
+import { parseCalmSelection } from "../../src/lib/contracts/shusthota-calm";
+import { outdoorExplanationRequest } from "../../src/lib/contracts/shusthota-outdoor";
+import { reflectionArrangement, reflectionDemoRequest } from "../../src/lib/contracts/shusthota-reflection";
+import { createObservationRequestSchema } from "../../src/lib/contracts/health";
 import {
   activityPreferencesRequestSchema, createHabitRequestSchema, habitEventRequestSchema,
   hydrationGetQuerySchema, hydrationRequestSchema,
@@ -14,6 +19,86 @@ import {
 const id = "a6000000-0000-4000-8000-000000000011";
 const reviewerId = "a6000000-0000-4000-8000-000000000022";
 const timestamp = "2026-11-20T08:30:00.000Z";
+
+test("demo seeding uses the Dhaka day and resumes the failed write with its original retry key", async () => {
+  const originalFetch = globalThis.fetch;
+  const now = Date.parse("2026-12-13T18:03:00Z");
+  const track: { path: string; key: string | null }[] = [];
+  let pause = true;
+  const savedWellness: unknown[] = [];
+  try {
+    globalThis.fetch = async (input, init) => {
+      const path = String(input);
+      if (init?.method !== "POST") return Response.json(path === "/api/jibonrekha"
+        ? { pregnancies: [], babies: [], observations: [], conditions: [], symptomNotes: [], visits: [], corrections: [] }
+        : { [path === "/api/wellness-habits" ? "habits" : "entries"]: path === "/api/wellness" ? savedWellness : [] });
+      const body = JSON.parse(String(init.body));
+      if (body.occurredAt) expect(Date.parse(body.occurredAt)).toBeLessThanOrEqual(now);
+      if (path === "/api/wellness" && !track.length) {
+        expect(body.occurredAt >= "2026-12-13T18:00:00.000Z").toBe(true);
+      }
+      if (body.type === "observation") expect(createObservationRequestSchema.safeParse(body.record).success).toBe(true);
+      if (body.type === "visit") expect(body.record).toMatchObject({ subject: "mother", parentId: id });
+      track.push({ path, key: new Headers(init.headers).get("Idempotency-Key") });
+      if (path === "/api/wellness" && !savedWellness.length) {
+        savedWellness.push({ id, occurred_at: body.occurredAt, mood: body.mood, energy: body.energy,
+          activity_note: body.activityNote, rest_note: body.restNote, created_at: body.occurredAt });
+        throw new TypeError("response lost after save");
+      }
+      if (body.type === "condition" && pause) { pause = false; return new Response(null, { status: 503 }); }
+      return Response.json({ saved: true, id });
+    };
+    const seed = await prepareDemoSeed(now);
+    await expect(seed()).rejects.toThrow("response lost after save");
+    await expect(seed()).rejects.toThrow("/api/jibonrekha 503");
+    const attempted = track.length;
+    await expect(seed()).resolves.toBeGreaterThan(attempted);
+    expect(track[attempted]).toEqual(track[attempted - 1]);
+    expect(track.filter(item => item.path === "/api/wellness")).toHaveLength(10);
+    expect(track.filter(item => item.path === "/api/hydration")).toHaveLength(10);
+    expect(track.filter(item => item.path.endsWith("/events"))).toHaveLength(11);
+    expect(track.filter(item => item.path === "/api/jibonrekha")).toHaveLength(13);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("an account with older wellness entries still gets today's mood and water without replacing its pregnancy", async () => {
+  const originalFetch = globalThis.fetch;
+  const now = Date.parse("2026-12-13T18:03:00Z");
+  const previousDay = "2026-12-13T07:00:00.000Z";
+  const saved: string[] = [];
+  try {
+    globalThis.fetch = async (input, init) => {
+      const path = String(input);
+      if (init?.method === "POST") {
+        const body = JSON.parse(String(init.body));
+        if (body.occurredAt >= "2026-12-13T18:00:00.000Z" || path === "/api/jibonrekha") saved.push(path);
+        return Response.json({ saved: true, id });
+      }
+      if (path === "/api/jibonrekha") return Response.json({
+        pregnancies: [{ id, label: "Existing pregnancy", estimated_due_date: null, last_menstrual_period_date: null }],
+        babies: [], observations: [], conditions: [], symptomNotes: [], visits: [], corrections: [],
+      });
+      if (path === "/api/wellness") return Response.json({ entries: [{ id, mood: "mixed", energy: null, occurred_at: previousDay, created_at: previousDay, activity_note: null, rest_note: null }] });
+      if (path === "/api/wellness-habits") return Response.json({ habits: [] });
+      return Response.json({ entries: [] });
+    };
+    await (await prepareDemoSeed(now))();
+    expect(saved.filter(path => path === "/api/wellness")).toHaveLength(1);
+    expect(saved.filter(path => path === "/api/hydration")).toHaveLength(2);
+    expect(saved).not.toContain("/api/jibonrekha");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("AI demo contracts reject private context and invented model selections", () => {
+  expect(reflectionDemoRequest.safeParse({ diary: "private" }).success).toBe(false);
+  expect(outdoorExplanationRequest.safeParse({ language: "en", facts: ["us_aqi"], district: "Dhaka" }).success).toBe(false);
+  expect(parseCalmSelection(JSON.stringify({ resourceId: id }), [reviewerId])).toEqual({ mode: "unavailable" });
+  expect(reflectionArrangement.safeParse({ items: [{ factId: "7-water-total", templateId: "days_with_answer" }] }).success).toBe(false);
+});
 
 test("hydration schema bounds amounts, rejects owner injection and limits query keys", () => {
   expect(hydrationRequestSchema.safeParse({ amountMl: 250, occurredAt: timestamp, retryKey: id }).success).toBe(true);

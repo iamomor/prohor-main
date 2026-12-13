@@ -24,6 +24,10 @@ import {
   hydrationGetQuerySchema, hydrationRequestSchema, hydrationResponseSchema,
 } from "./shusthota-p1";
 import { outdoorQuerySchema, outdoorResponseSchema } from "./outdoor";
+import { calmSearchRequest, calmSearchResponse } from "./shusthota-calm";
+import { reflectionDemoRequest, reflectionDemoResponse } from "./shusthota-reflection";
+import { outdoorExplanationRequest, outdoorExplanationResponse } from "./shusthota-outdoor";
+import { shusthotaEducationRequest, shusthotaEducationResponse } from "./shusthota-education";
 import {
   dailyEntrySchema, dailyRangeSchema, dailySaveSchema,
   googleHealthConsentSchema, googleHealthDaysSchema, googleHealthWellbeingSchema,
@@ -377,6 +381,26 @@ export const currentApiContracts = {
     // The transcript is read once for one tool choice and never stored or logged.
     request: z.strictObject({ transcript: z.string().trim().min(1).max(300) }),
     responses: { 200: voiceIntentResponseSchema, 400: voiceIntentResponseSchema, 403: z.strictObject({ code: z.literal("forbidden") }), 429: voiceIntentResponseSchema },
+  },
+  "POST /api/ai/shusthota-calm": {
+    source: "src/app/api/ai/shusthota-calm/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
+    request: calmSearchRequest,
+    responses: { 200: calmSearchResponse, 400: calmSearchResponse, 403: calmSearchResponse, 429: calmSearchResponse },
+  },
+  "POST /api/ai/shusthota-reflection-demo": {
+    source: "src/app/api/ai/shusthota-reflection-demo/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
+    request: reflectionDemoRequest,
+    responses: { 200: reflectionDemoResponse, 400: reflectionDemoResponse, 403: reflectionDemoResponse, 429: reflectionDemoResponse },
+  },
+  "POST /api/ai/shusthota-outdoor": {
+    source: "src/app/api/ai/shusthota-outdoor/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
+    request: outdoorExplanationRequest,
+    responses: { 200: outdoorExplanationResponse, 400: outdoorExplanationResponse, 403: outdoorExplanationResponse, 429: outdoorExplanationResponse },
+  },
+  "POST /api/ai/shusthota-education": {
+    source: "src/app/api/ai/shusthota-education/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
+    request: shusthotaEducationRequest,
+    responses: { 200: shusthotaEducationResponse, 400: shusthotaEducationResponse, 403: shusthotaEducationResponse, 429: shusthotaEducationResponse },
   },
   "POST /api/tts/cartesia": {
     source: "src/app/api/tts/cartesia/route.ts", status: "Limited", owners: ["Iftee"], auth: "public",
