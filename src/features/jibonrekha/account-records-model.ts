@@ -6,7 +6,7 @@ const timestamp = z.iso.datetime({ offset: true });
 export const accountRecordsSchema = z.object({
   pregnancies: z.array(z.object({ id, label: z.string(), estimated_due_date: date.nullable(), last_menstrual_period_date: date.nullable() })),
   babies: z.array(z.object({ id, pregnancy_id: id.nullable(), label: z.string(), birth_date: date.nullable() })),
-  observations: z.array(z.object({ id, subject: z.enum(["mother", "baby"]), pregnancy_id: id.nullable().optional(), baby_id: id.optional(), kind: z.string(), value: z.string(), unit: z.string().nullable(), observed_at: timestamp, source: z.string(), verification: z.string() })),
+  observations: z.array(z.object({ id, subject: z.enum(["mother", "baby"]), pregnancy_id: id.nullable().optional(), baby_id: id.optional(), kind: z.string(), value: z.string(), unit: z.string().nullable(), observed_at: timestamp, source: z.string(), verification: z.string(), source_note: z.string().nullable().optional() })),
   conditions: z.array(z.object({ id, pregnancy_id: id.nullable(), label: z.string(), documented_at: timestamp, source_note: z.string().nullable() })),
   symptomNotes: z.array(z.object({ id, pregnancy_id: id.nullable(), note: z.string(), occurred_at: timestamp })),
   visits: z.array(z.object({ id, subject: z.enum(["mother", "baby"]), pregnancy_id: id.nullable(), baby_id: id.nullable(), occurred_at: timestamp, place_note: z.string().nullable(), note: z.string().nullable() })),

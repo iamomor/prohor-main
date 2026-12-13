@@ -11,7 +11,7 @@ test("Shusthota is canonical and wellbeing redirects only to it", async () => {
     readFile("src/app/app/shusthota/page.tsx", "utf8"),
     readFile("src/app/app/wellbeing/page.tsx", "utf8"),
   ]);
-  expect(canonicalPage).toContain("<ShusthotaOverview />");
+  expect(canonicalPage).toContain("<ShusthotaOverview demoAccount={demoAccount}");
   expect(compatibilityPage).toContain('redirect("/app/shusthota")');
   expect(compatibilityPage).not.toContain('redirect("/app/wellbeing")');
 });

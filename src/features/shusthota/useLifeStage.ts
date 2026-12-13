@@ -11,7 +11,7 @@ export type StageInfo = { stage: FoodStage; fromRecords: boolean; week: number |
  * Her life stage from her own Jibonrekha dates, read once. Signed out or unavailable: she picks it herself, and "during pregnancy" is the page default.
  * Week is counted only from a last-menstrual-period date she entered; it is never estimated here.
  */
-export function useLifeStage(): StageInfo {
+export function useLifeStage(refreshVersion = 0): StageInfo {
   const [info, setInfo] = useState<StageInfo>({ stage: "pregnancy", fromRecords: false, week: null });
   useEffect(() => {
     let active = true;
@@ -27,6 +27,6 @@ export function useLifeStage(): StageInfo {
       })
       .catch(() => { /* signed out or unavailable: she chooses */ });
     return () => { active = false; };
-  }, []);
+  }, [refreshVersion]);
   return info;
 }

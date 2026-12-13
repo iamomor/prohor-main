@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/i18n/use-language";
+import { reflectionDemoResponse } from "@/lib/contracts/shusthota-reflection";
+import { reflectionMetrics, syntheticReflectionFacts, type ReflectionFact } from "./wellness-reflection";
+
+const reflectionMetricLabels = {
+  mood: { en: "Mood", bn: "মন" },
+  energy: { en: "Energy", bn: "শক্তি" },
+  water: { en: "Recorded water", bn: "নথিভুক্ত পানি" },
+};
+const reflectionAnswers: Record<string, { en: string; bn: string }> = {
+  comfortable: { en: "Comfortable", bn: "স্বস্তিতে" }, mixed: { en: "Mixed", bn: "মিশ্র" },
+  difficult: { en: "Difficult", bn: "কঠিন" }, prefer_not_to_say: { en: "Prefer not to say", bn: "বলতে চাই না" },
+  low: { en: "Low", bn: "কম" }, medium: { en: "Medium", bn: "মাঝারি" }, high: { en: "High", bn: "বেশি" },
+};
+
+const example = reflectionMetrics.flatMap(metric => syntheticReflectionFacts.filter(fact => fact.metric === metric).slice(0, 1));
+
+export function ReflectionDemo() {
+  const { language, t } = useLanguage();
+  const locale = language === "bn" ? "bn-BD" : "en-GB";
+  const [status, setStatus] = useState<"idle" | "loading" | "cancelled" | "off" | "unavailable" | "demo">("idle");
+  const [selected, setSelected] = useState<ReflectionFact[]>([]);
+  const pending = useRef<AbortController | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
+  function cancel() {
+    if (!pending.current) return;
+    pending.current.abort();
+    pending.current = null;
+    setStatus("cancelled");
+  }
+
+  async function run() {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setSelected([]);
+    setStatus("loading");
+    try {
+      const response = await fetch("/api/ai/shusthota-reflection-demo", {
+        method: "POST", credentials: "omit", cache: "no-store",
+        headers: { "Content-Type": "application/json" }, body: "{}",
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
+      });
+      const result = reflectionDemoResponse.parse(await response.json());
+      if (controller.signal.aborted) return;
+      if (response.ok && result.mode === "demo") {
+        const facts = result.items.flatMap(({ factId, templateId }) =>
+          syntheticReflectionFacts.filter(fact => fact.id === factId && fact.templateId === templateId));
+        setSelected(facts);
+        setStatus("demo");
+      } else setStatus(result.mode === "off" ? "off" : "unavailable");
+    } catch {
+      if (!controller.signal.aborted) setStatus("unavailable");
+    } finally {
+      if (pending.current === controller) {
+        pending.current = null;
+        if (document.activeElement === cancelButton.current) trigger.current?.focus();
+      }
+    }
+  }
+
+  return (
+    <div className="reflection-demo">
+      <div data-reflection-mode={status === "demo" ? "demo" : status === "off" ? "off" : "sample"}>
+        <p>{t({ en: "The demo sends fixed synthetic facts to Gemini, which can choose and order up to three. None of your entries are sent.", bn: "ডেমো নির্ধারিত কৃত্রিম তথ্য Gemini-তে পাঠায়। সেখান থেকে সর্বোচ্চ তিনটি তথ্য বেছে সাজানো যায়। আপনার কোনো এন্ট্রি পাঠানো হয় না।" })}</p>
+        <div className="row">
+          <button type="button" ref={trigger} className="btn" aria-disabled={status === "loading"} onClick={() => void run()}>
+            {t({ en: "Arrange sample with Gemini", bn: "Gemini দিয়ে নমুনা সাজান" })}
+          </button>
+          {status === "loading" && <button type="button" ref={cancelButton} className="btn" onClick={() => { cancel(); trigger.current?.focus(); }}>
+            {t({ en: "Cancel demo", bn: "ডেমো বাতিল করুন" })}
+          </button>}
+        </div>
+        <div role="status" className="sm mu">
+          {status === "loading" && t({ en: "Arranging the synthetic example…", bn: "কৃত্রিম উদাহরণ সাজানো হচ্ছে…" })}
+          {status === "off" && t({ en: "AI demo is off. The fixed example is below.", bn: "এআই ডেমো বন্ধ। নিচে নির্ধারিত উদাহরণ দেখুন।" })}
+          {status === "unavailable" && t({ en: "AI demo is unavailable right now. The fixed example is below.", bn: "এআই ডেমো এখন পাওয়া যাচ্ছে না। নিচে নির্ধারিত উদাহরণ দেখুন।" })}
+          {status === "cancelled" && t({ en: "Demo cancelled.", bn: "ডেমো বাতিল হয়েছে।" })}
+          {status === "demo" && t({ en: "The AI demo is ready.", bn: "এআই ডেমো প্রস্তুত।" })}
+        </div>
+        <h4>{status === "demo" ? t({ en: "Arranged by Gemini · sample data", bn: "Gemini সাজিয়েছে · নমুনা তথ্য" }) : t({ en: "Fixed example · synthetic data", bn: "নির্ধারিত উদাহরণ · কৃত্রিম তথ্য" })}</h4>
+        <ul>{(status === "demo" ? selected : example).map(fact => {
+          const numerator = fact.numerator.toLocaleString(locale);
+          const denominator = fact.denominator.toLocaleString(locale);
+          const answer = fact.unit === "days" ? t(reflectionAnswers[fact.id.split("-")[2]]) : "";
+          return <li key={fact.id}>
+            <b>{t(reflectionMetricLabels[fact.metric])}</b>{" "}
+            {fact.unit === "mL" ? t({ en: `${numerator} mL across ${denominator} days with an entry`, bn: `${denominator} দিনে ${numerator} মি.লি. এন্ট্রি` }) :
+              t({ en: `${answer} on ${numerator} of ${denominator} days`, bn: `${denominator} দিনের মধ্যে ${numerator} দিন ${answer}` })}
+          </li>;
+        })}</ul>
+      </div>
+    </div>
+  );
+}

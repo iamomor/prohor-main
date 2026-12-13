@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import {
   getActivityPreferences, getCombinedHabitEvents, getHydration, loadWellnessEntries, shusthotaErrorCopy,
   type WellnessHistoryEntry,
 } from "./api";
-import { logAiDemo, setAiFeature, useAiDemo } from "./ai-demo-store";
+import { setAiFeature, useAiDemo } from "./ai-demo-store";
+import { ReflectionDemo } from "./ReflectionDemo";
+import { projectWellnessReflection, reflectionFacts, reflectionMetrics, type WellnessReflection } from "./wellness-reflection";
 import { AiBadge, StatusLabel } from "./V6Ui";
 import { calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
 
@@ -46,11 +48,11 @@ function fromWellness(entries: WellnessHistoryEntry[]): Item[] {
   ]);
 }
 
-export function LookingBack({ refreshVersion = 0 }: { refreshVersion?: number }) {
+export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion?: number; renderedAt: number }) {
   const { language, t } = useLanguage();
   const id = useId();
   const ai = useAiDemo();
-  const today = dayKey(new Date().toISOString());
+  const today = dayKey(new Date(renderedAt).toISOString());
   const locale = language === "bn" ? "bn-BD" : "en-GB";
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,16 +65,21 @@ export function LookingBack({ refreshVersion = 0 }: { refreshVersion?: number })
   const [to, setTo] = useState("");
   const [cat, setCat] = useState<Cat | "all">("all");
   const [span, setSpan] = useState<7 | 30>(7);
-  const [picked, setPicked] = useState<string[] | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const [reflection, setReflection] = useState<WellnessReflection | null>(null);
   const [calm, setCalm] = useState(0);
   useEffect(() => { void Promise.resolve().then(() => setCalm(calmSessionsThisWeek())); }, [refreshVersion]);
 
   const word = (value: string) => (valueWords[value] ? t(valueWords[value]) : value);
-  async function load() {
+  const load = useCallback(async () => {
     const label = (value: string) => (valueWords[value] ? t(valueWords[value]) : value);
-    setLoading(true); setError(""); setPartial(false);
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true); setError(""); setPartial(false); setReflection(null);
     try {
-      const [wellness, water, habits, prefs] = await Promise.allSettled([loadWellnessEntries(), getHydration("history"), getCombinedHabitEvents(), getActivityPreferences()]);
+      const [wellness, water, habits, prefs] = await Promise.allSettled([loadWellnessEntries(controller.signal), getHydration("history", controller.signal), getCombinedHabitEvents(), getActivityPreferences()]);
+      if (controller.signal.aborted) return;
       if (wellness.status === "rejected") throw wellness.reason;
       const next: Item[] = [...fromWellness(wellness.value)];
       if (water.status === "fulfilled") next.push(...water.value.map(e => ({ id: e.id, cat: "hydration" as const, at: e.occurred_at, value: `${e.amount_ml.toLocaleString(locale)} ml` })));
@@ -80,15 +87,22 @@ export function LookingBack({ refreshVersion = 0 }: { refreshVersion?: number })
       if (prefs.status === "fulfilled") next.push(...prefs.value.map(e => ({ id: e.id, cat: "preference" as const, at: e.occurred_at, value: e.preferences.length ? e.preferences.map(label).join(", ") : label("none") })));
       setPartial(water.status === "rejected" || habits.status === "rejected" || prefs.status === "rejected");
       setItems(next.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)));
+      setReflection(projectWellnessReflection(
+        wellness.value.map(({ id, occurred_at, mood, energy }) => ({ id, occurred_at, mood, energy })),
+        water.status === "fulfilled" ? water.value : null, today, 7,
+      ).summary);
     } catch (cause) {
-      setError(t(shusthotaErrorCopy(cause, "load")));
+      if (!controller.signal.aborted) setError(t(shusthotaErrorCopy(cause, "load")));
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }
+  }, [locale, t, today, setLoading, setError, setPartial, setItems, setReflection]);
   // Reload when a save elsewhere on the page bumps refreshVersion, or the language changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void Promise.resolve().then(load); }, [refreshVersion, language]);
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(() => { if (active) void load(); });
+    return () => { active = false; request.current?.abort(); };
+  }, [refreshVersion, load]);
 
   const filtered = useMemo(() => items.filter(item => {
     const day = dayKey(item.at);
@@ -105,21 +119,9 @@ export function LookingBack({ refreshVersion = 0 }: { refreshVersion?: number })
   const weekStart = shift(today, -6);
   const week = items.filter(item => dayKey(item.at) >= weekStart && dayKey(item.at) <= today);
   const checkDays = new Set(week.filter(item => ["mood", "energy", "activity", "rest"].includes(item.cat)).map(item => dayKey(item.at))).size;
-  const moodCounts = new Map<string, Set<string>>();
-  for (const item of week.filter(entry => entry.cat === "mood")) moodCounts.set(item.value, (moodCounts.get(item.value) ?? new Set()).add(dayKey(item.at)));
-  const topMood = [...moodCounts.entries()].sort((a, b) => b[1].size - a[1].size)[0];
-  const waterDays = new Set(week.filter(item => item.cat === "hydration").map(item => dayKey(item.at))).size;
   const restNotes = week.filter(item => item.cat === "rest").length;
-  const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
-  const facts: { id: string; text: string }[] = [
-    { id: "F1", text: t({ en: `You checked in on ${checkDays} of the last 7 days.`, bn: `গত ৭ দিনের মধ্যে ${checkDays} দিন আপনি খোঁজখবর দিয়েছেন।` }) },
-    ...(topMood ? [{ id: "F2", text: t({ en: `${word(topMood[0])} was the feeling you chose most, on ${topMood[1].size} ${plural(topMood[1].size, "day", "days")}.`, bn: `আপনি সবচেয়ে বেশি বেছেছেন “${word(topMood[0])}”, ${topMood[1].size} দিন।` }) }] : []),
-    { id: "F3", text: t({ en: `You noted water on ${waterDays} ${plural(waterDays, "day", "days")}.`, bn: `আপনি ${waterDays} দিন পানির নোট রেখেছেন।` }) },
-    { id: "F4", text: t({ en: `You took calm time ${calm} ${plural(calm, "time", "times")}.`, bn: `আপনি ${calm} বার শান্ত সময় নিয়েছেন।` }) },
-    { id: "F5", text: t({ en: `You wrote about rest ${restNotes} ${plural(restNotes, "time", "times")}.`, bn: `আপনি ${restNotes} বার বিশ্রামের কথা লিখেছেন।` }) },
-  ];
   const recap = weeklyRecap({ days: checkDays, rest: restNotes, calm }, language === "bn" ? "bn" : "en");
-  const thin = checkDays < 3;
+  const facts = reflection ? reflectionFacts(reflection, reflectionMetrics) : [];
   const stats = (kind: "mood" | "energy") => {
     const start = shift(today, -(span - 1));
     const counts = new Map<string, Set<string>>();
@@ -127,12 +129,6 @@ export function LookingBack({ refreshVersion = 0 }: { refreshVersion?: number })
     return [...counts.entries()].map(([value, days]) => [word(value), days.size] as const).sort((a, b) => b[1] - a[1]);
   };
 
-  function arrange() {
-    // Demo: a live AI would return fact IDs. Here the first non-empty facts are chosen, and nothing is sent anywhere.
-    const chosen = facts.filter(fact => !/ 0 /.test(fact.text) && !fact.text.includes("0 of")).slice(0, 3).map(fact => fact.id);
-    setPicked(chosen.length ? chosen : facts.slice(0, 1).map(fact => fact.id));
-    logAiDemo("Weekly reflection", `${facts.length} fact IDs · demo, no AI called`);
-  }
   const firstDow = fromKey(`${month}-01`).getUTCDay();
   const gridStart = shift(`${month}-01`, -firstDow);
   const cells = Array.from({ length: 42 }, (_, index) => shift(gridStart, index));
@@ -210,21 +206,28 @@ export function LookingBack({ refreshVersion = 0 }: { refreshVersion?: number })
         </div>
       )}
       <div className="aicard" id="refl" style={{ marginTop: 20 }}>
-        <div className="row sb"><b>{t({ en: "Your week, arranged for you", bn: "আপনার সপ্তাহ, আপনার জন্য সাজানো" })}</b><span><AiBadge>{t({ en: "AI · opt-in", bn: "এআই · ঐচ্ছিক" })}</AiBadge> <StatusLabel kind="prototype" /></span></div>
-        <p className="sm mu">{t({ en: "PROHOR counts your entries first. AI may only choose which facts to show and in what order. It cannot add facts, diagnose or predict.", bn: "প্রহর আগে আপনার এন্ট্রি গোনে। এআই শুধু বেছে নিতে পারে কোন তথ্য, কোন ক্রমে দেখানো হবে। সে নতুন তথ্য যোগ, রোগ নির্ণয় বা ভবিষ্যদ্বাণী করতে পারে না।" })}</p>
+        <div className="row sb"><b>{t({ en: "Your week, arranged for you", bn: "আপনার সপ্তাহ, আপনার জন্য সাজানো" })}</b><span><AiBadge>{t({ en: "Gemini · sample only", bn: "Gemini · শুধু নমুনা" })}</AiBadge> <StatusLabel kind="limited">{t({ en: "Personal counts on device", bn: "ব্যক্তিগত হিসাব ডিভাইসে" })}</StatusLabel></span></div>
+        <p className="sm mu">{t({ en: "Your logged patterns are calculated on this device. Personal AI is unavailable. The optional AI demo uses synthetic facts.", bn: "আপনার নথিভুক্ত তথ্য এই ডিভাইসেই গোনা হয়। ব্যক্তিগত এআই এখন নেই। ঐচ্ছিক এআই ডেমোতে কৃত্রিম তথ্য ব্যবহৃত হয়।" })}</p>
+        <p className="xs mu">{fmt(weekStart, { day: "numeric", month: "short" })} – {fmt(today, { day: "numeric", month: "short", year: "numeric" })} · {t({ en: "Bangladesh time", bn: "বাংলাদেশ সময়" })}</p>
         <div className="two">
-          <div><p className="xs mu" style={{ fontWeight: 600 }}>{t({ en: "Facts PROHOR counted", bn: "প্রহর যা গুনেছে" })}</p>
-            <ol className="facts">{thin ? <li className="mu">{t({ en: `Only ${checkDays} ${plural(checkDays, "day", "days")} of check-ins so far.`, bn: `এ পর্যন্ত মাত্র ${checkDays} দিনের খোঁজখবর।` })}</li> : facts.map(fact => <li key={fact.id}><b>{fact.id}</b>{fact.text}</li>)}</ol></div>
+          <div><p className="xs mu" style={{ fontWeight: 600 }}>{t({ en: "Facts PROHOR counted", bn: "আপনার হিসাব" })}</p>
+            {reflection?.wellbeing && <p className="sm">{t({ en: "Days with check-ins", bn: "যেদিন খোঁজখবর লিখেছেন" })} · {reflection.wellbeing.days.toLocaleString(locale)} / {(7).toLocaleString(locale)}</p>}
+            {reflection?.hydration && reflection.hydration.entries > 0 && <p className="sm">{t({ en: "Days with water entries", bn: "যেদিন পানির হিসাব রেখেছেন" })} · {reflection.hydration.days.toLocaleString(locale)} / {(7).toLocaleString(locale)}</p>}
+            {reflection && !reflection.hydration && <p className="xs mu">{t({ en: "Water history is unavailable.", bn: "পানির ইতিহাস পাওয়া যায়নি।" })}</p>}
+          </div>
           <div aria-live="polite">
-            {thin ? <p className="sm">{t({ en: "A reflection needs at least 3 days of check-ins. Your entries are safe in the calendar above.", bn: "প্রতিফলনের জন্য অন্তত ৩ দিনের খোঁজখবর লাগে। আপনার এন্ট্রি ওপরের ক্যালেন্ডারে নিরাপদ আছে।" })}</p>
-              : !ai.enabled.reflection ? <><p className="sm">{t({ en: "Off. Turn it on to let AI choose which of your facts to show each week.", bn: "বন্ধ আছে। চালু করলে এআই প্রতি সপ্তাহে বেছে দেবে কোন তথ্য দেখানো হবে।" })}</p><button type="button" className="btn" onClick={() => setAiFeature("reflection", true)}>{t({ en: "Turn on reflection", bn: "প্রতিফলন চালু করুন" })}</button><p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "You can turn it off here at any time.", bn: "যেকোনো সময় এখানে বন্ধ করতে পারবেন।" })}</p></>
-              : !picked ? <><button type="button" className="btn p" onClick={arrange}>{t({ en: "Arrange my week", bn: "আমার সপ্তাহ সাজান" })}</button><p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "AI may only pick and order fact IDs. ", bn: "এআই শুধু তথ্যের আইডি বেছে ক্রম ঠিক করতে পারে। " })}<button type="button" className="link plain xs" onClick={() => { setAiFeature("reflection", false); setPicked(null); }}>{t({ en: "Turn reflection off", bn: "প্রতিফলন বন্ধ করুন" })}</button></p></>
-              : <div className="rcard">{picked.map(pid => <p key={pid}>{facts.find(fact => fact.id === pid)?.text}</p>)}
-                <p className="xs mu">{t({ en: "Demo: chosen by a sample rule, no AI was called. A live AI would choose from ", bn: "ডেমো: একটি নমুনা নিয়মে বাছা, কোনো এআই ডাকা হয়নি। প্রকৃত এআই বাছবে এগুলো থেকে " })}{picked.join(", ")}. {t({ en: "Every sentence is PROHOR's own wording. Not medical advice.", bn: "প্রতিটি বাক্য প্রহরের নিজের ভাষা। চিকিৎসা-পরামর্শ নয়।" })}</p>
-                <div className="row"><button type="button" className="link plain sm" onClick={arrange}>{t({ en: "Arrange again", bn: "আবার সাজান" })}</button><button type="button" className="link plain sm" onClick={() => setPicked(null)}>{t({ en: "Not helpful, hide", bn: "কাজে লাগেনি, লুকান" })}</button><button type="button" className="link plain sm" onClick={() => { setAiFeature("reflection", false); setPicked(null); }}>{t({ en: "Turn reflection off", bn: "প্রতিফলন বন্ধ করুন" })}</button></div></div>}
+            {loading ? <p className="sm">{t({ en: "Counting entries…", bn: "এন্ট্রি গোনা হচ্ছে…" })}</p>
+              : !reflection ? <p className="sm">{t({ en: "The reflection is unavailable.", bn: "প্রতিফলন পাওয়া যায়নি।" })}</p>
+              : facts.length === 0 ? <p className="sm">{t({ en: "Not enough entries for a pattern. Your history is in the calendar above.", bn: "ধরন বোঝার মতো যথেষ্ট এন্ট্রি নেই। ওপরের ক্যালেন্ডারে আপনার ইতিহাস আছে।" })}</p>
+              : <ol className="facts">{facts.map(fact => <li key={fact.id}>{fact.unit === "mL"
+                ? <>{language === "bn" ? <>পানির হিসাব · {fact.denominator.toLocaleString(locale)} দিনে মোট {fact.numerator.toLocaleString(locale)} মি.লি.</> : <>Recorded water · {fact.numerator.toLocaleString(locale)} mL over {fact.denominator.toLocaleString(locale)} logged days</>}</>
+                : <>{t(catMeta[fact.metric === "mood" ? "mood" : "energy"].label)} · {word(fact.id.split("-")[2])} · {language === "bn" ? <>{fact.denominator.toLocaleString(locale)} দিনের মধ্যে {fact.numerator.toLocaleString(locale)} দিন</> : <>{fact.numerator.toLocaleString(locale)} of {fact.denominator.toLocaleString(locale)} days</>}</>}
+              </li>)}</ol>}
           </div>
         </div>
-        <details className="more"><summary>{t({ en: "Exactly what the AI receives", bn: "এআই ঠিক কী পায়" })}</summary><div><code>{`{"facts":[${facts.map(fact => `"${fact.id}"`).join(",")}],"language":"${language === "bn" ? "bn" : "en"}"}`}</code><br />{t({ en: "Fact IDs only. No notes, no diary, no water amounts, no names, no dates.", bn: "শুধু তথ্যের আইডি। কোনো নোট, ডায়েরি, পানির পরিমাণ, নাম বা তারিখ নয়।" })}</div></details>
+        <details className="more"><summary>{t({ en: "Exactly what the AI receives", bn: "এআই ঠিক কী পায়" })}</summary><div>{t({ en: "Only fixed example facts in the demo. Your entries, notes, diary and account details stay out of the request. Counts here use the latest answered mood and energy per day.", bn: "ডেমোতে শুধু নির্ধারিত উদাহরণ যায়। আপনার এন্ট্রি, নোট, ডায়েরি বা অ্যাকাউন্টের তথ্য পাঠানো হয় না। এখানে প্রতিদিনের মন ও শক্তির শেষ দেওয়া উত্তর গোনা হয়।" })}</div></details>
+        {ai.enabled.reflection ? <><ReflectionDemo /><button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", false)}>{t({ en: "Turn AI demo off", bn: "এআই ডেমো বন্ধ করুন" })}</button></> :
+          <button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", true)}>{t({ en: "Open Gemini sample", bn: "Gemini-এর নমুনা খুলুন" })}</button>}
       </div>
     </section>
   );

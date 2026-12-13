@@ -7,7 +7,7 @@ import { useLanguage } from "@/i18n/use-language";
 import { bdDigits } from "./V6Ui";
 
 /** v6 right rail: today so far, what this page connects to, and someone to talk to (highlighted on a difficult day). No AI here. */
-export type RailToday = { mood: string | null; ml: number; done: number; total: number; shares: number; week: number | null };
+export type RailToday = { mood: string | null; ml: number | null; done: number | null; total: number; shares: number; week: number | null };
 
 export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }) {
   const { language, t } = useLanguage();
@@ -29,11 +29,11 @@ export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }
 
   return (
     <aside className="rail" aria-label={t({ en: "Today and help", bn: "আজ ও সাহায্য" })}>
-      <div className="glance"><h3>{t({ en: "TODAY SO FAR", bn: "আজ এ পর্যন্ত" })}</h3>
+      <div className="glance"><h3>{t({ en: "TODAY SO FAR", bn: "আজ এখন পর্যন্ত" })}</h3>
         <div className="gl">
-          <div><span className="mu">{t({ en: "Feeling", bn: "অনুভূতি" })}</span><b>{today.mood ?? t({ en: "Not said", bn: "বলা হয়নি" })}</b></div>
-          <div><span className="mu">{t({ en: "Water", bn: "পানি" })}</span><b>{today.ml.toLocaleString(locale)} ml</b></div>
-          <div><span className="mu">{t({ en: "Habits", bn: "অভ্যাস" })}</span><b>{today.total === 0 ? t({ en: "None yet", bn: "এখনও নেই" }) : `${bdDigits(today.done, language)} ${t({ en: "of", bn: "/" })} ${bdDigits(today.total, language)}`}</b></div>
+          <div><span className="mu">{t({ en: "Feeling", bn: "অনুভূতি" })}</span><b>{today.mood ?? t({ en: "Not said", bn: "লেখা হয়নি" })}</b></div>
+          <div><span className="mu">{t({ en: "Water", bn: "পানি" })}</span><b>{today.ml === null ? "—" : today.ml.toLocaleString(locale) + " " + t({ en: "mL", bn: "মি.লি." })}</b></div>
+          <div><span className="mu">{t({ en: "Habits", bn: "অভ্যাস" })}</span><b>{today.done === null ? "—" : today.total === 0 ? t({ en: "None yet", bn: "এখনও নেই" }) : `${bdDigits(today.done, language)} ${t({ en: "of", bn: "/" })} ${bdDigits(today.total, language)}`}</b></div>
           {sleep !== null && <div><span className="mu">{t({ en: "Sleep (device)", bn: "ঘুম (ডিভাইস)" })}</span><b>{bdDigits(Math.floor(sleep / 60), language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep % 60, language)} {t({ en: "m", bn: "মি" })}</b></div>}
         </div></div>
       <div className="conn"><h3>{t({ en: "CONNECTED IN PROHOR", bn: "প্রহরে যুক্ত" })}</h3>

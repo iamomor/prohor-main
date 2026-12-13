@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/i18n/use-language";
+import type { OutdoorResponse } from "@/lib/contracts/outdoor";
+import { outdoorExplanationResponse, publishedOutdoorTemplates, type OutdoorFact } from "@/lib/contracts/shusthota-outdoor";
+import { isStale, isTodayInDhaka } from "./outdoor";
+import { AiBadge } from "../V6Ui";
+
+const definitions = {
+  current_temperature: {
+    en: "Air temperature and feels-like temperature are two different readings. Feels-like is the provider's estimate of how outdoor conditions feel.",
+    bn: "বাতাসের তাপমাত্রা আর অনুভূত তাপমাত্রা আলাদা। অনুভূত তাপমাত্রা হলো বাইরের অবস্থা কেমন লাগতে পারে তার একটি মডেলভিত্তিক অনুমান।",
+  },
+  today_peak: {
+    en: "Today’s highest feels-like temperature is the provider's modeled maximum for this day in Bangladesh time.",
+    bn: "আজকের সর্বোচ্চ অনুভূত তাপমাত্রা হলো বাংলাদেশ সময়ে এই দিনের জন্য মডেলের সর্বোচ্চ অনুমান।",
+  },
+  us_aqi: {
+    en: "US AQI is an index for reporting air quality.",
+    bn: "US AQI বাতাসের মান জানানোর একটি সূচক।",
+  },
+  pm25: {
+    en: "PM2.5 describes fine particles in air. This reading is a concentration in micrograms per cubic metre.",
+    bn: "PM2.5 বাতাসের সূক্ষ্ম কণা বোঝায়। এর ঘনত্ব প্রতি ঘনমিটারে মাইক্রোগ্রাম এককে দেওয়া হয়।",
+  },
+} as const;
+
+export function OutdoorExplanation({ data, now }: { data: OutdoorResponse | null; now: number }) {
+  const { language } = useLanguage();
+  const facts: OutdoorFact[] = [];
+  if (data?.weather && !isStale(data.weather.observedAt, now)) {
+    facts.push("current_temperature");
+    if (isTodayInDhaka(data.weather.observedAt, now)) facts.push("today_peak");
+  }
+  if (data?.air && !isStale(data.air.observedAt, now)) facts.push("us_aqi", "pm25");
+  const demo = publishedOutdoorTemplates({ language, facts }).length === 0;
+  return <ExplanationControl key={`${language}:${data?.district}:${data?.weather?.observedAt}:${data?.air?.observedAt}:${facts.join(",")}`}
+    facts={demo ? ["current_temperature", "us_aqi", "pm25"] : facts} demo={demo} />;
+}
+
+function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boolean }) {
+  const { language, t } = useLanguage();
+  const [status, setStatus] = useState<"idle" | "loading" | "unavailable">("idle");
+  const [templateId, setTemplateId] = useState("");
+  const [highlight, setHighlight] = useState<OutdoorFact | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  const template = publishedOutdoorTemplates({ language, facts }).find(option => option.id === templateId);
+  useEffect(() => () => controller.current?.abort(), []);
+
+  async function explain() {
+    controller.current?.abort();
+    const next = new AbortController();
+    controller.current = next;
+    setStatus("loading");
+    setTemplateId("");
+    setHighlight(null);
+    try {
+      const response = await fetch("/api/ai/shusthota-outdoor", {
+        method: "POST", credentials: "omit", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language, facts, ...(demo ? { demo: true } : {}) }),
+        signal: AbortSignal.any([next.signal, AbortSignal.timeout(6000)]),
+      });
+      const result = outdoorExplanationResponse.parse(await response.json());
+      if (next.signal.aborted) return;
+      if (response.ok && !demo && result.mode === "selected" &&
+          publishedOutdoorTemplates({ language, facts }).some(option => option.id === result.templateId)) {
+        setTemplateId(result.templateId);
+        setStatus("idle");
+      } else if (response.ok && demo && result.mode === "highlight" && facts.includes(result.fact)) {
+        setHighlight(result.fact);
+        setStatus("idle");
+      } else setStatus("unavailable");
+    } catch {
+      if (!next.signal.aborted) { setTemplateId(""); setStatus("unavailable"); }
+    }
+  }
+
+  return <div className="sm">
+    <button type="button" className="btn" disabled={status === "loading"}
+      onClick={() => void explain()}>{demo
+        ? t({ en: "Try Gemini with sample measurement types", bn: "নমুনা পরিমাপের ধরন দিয়ে Gemini দেখুন" })
+        : t({ en: "Explain a reading with Gemini", bn: "Gemini দিয়ে একটি পরিমাপ বুঝুন" })}</button>
+    <div role="status" style={{ marginTop: 6 }}>
+      {status === "loading" && t({ en: "Looking for an explanation…", bn: "ব্যাখ্যা খোঁজা হচ্ছে…" })}
+      {status === "unavailable" && t({ en: "No explanation is available right now.", bn: "এখন কোনো ব্যাখ্যা পাওয়া যাচ্ছে না।" })}
+      {(highlight || template) && <><AiBadge>{demo
+        ? t({ en: "Gemini · synthetic example", bn: "Gemini · কৃত্রিম উদাহরণ" })
+        : t({ en: "Selected by Gemini", bn: "Gemini বেছে দিয়েছে" })}</AiBadge>
+        <p>{template?.text ?? (highlight ? t(definitions[highlight]) : "")}</p>
+        {template && <p className="xs mu">{template.sourceReference}</p>}</>}
+    </div>
+  </div>;
+}

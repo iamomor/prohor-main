@@ -1,0 +1,48 @@
+import { jsonNoStore } from "@/lib/api-response";
+import { boundedJson } from "@/lib/auth/validation";
+import { educationSelection, shusthotaEducationRequest } from "@/lib/contracts/shusthota-education";
+import { isSameOriginRequest } from "@/lib/same-origin";
+import { getRetryAfter } from "@/features/barta/chat-rate-limit";
+import { getGeminiJson } from "@/features/shusthota/gemini-json";
+import { publicEducationOptions } from "@/features/shusthota/public-education";
+
+export const runtime = "nodejs";
+export const maxDuration = 5;
+
+export async function POST(request: Request) {
+  if (!isSameOriginRequest(request)) return jsonNoStore({ mode: "forbidden" }, 403);
+  const input = shusthotaEducationRequest.safeParse(await boundedJson(request, 256).catch(() => null));
+  if (!input.success) return jsonNoStore({ mode: "invalid" }, 400);
+  const { focus, language } = input.data;
+  const options = publicEducationOptions(focus, language).map(({ topic, question }) => ({ topic, question }));
+  if (!options.length) return jsonNoStore({ mode: "no_match" }, 200);
+  const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL);
+  if (!generate) return jsonNoStore({ mode: "off" }, 200);
+  const retry = await getRetryAfter(request, { name: "shusthota-education", max: 8 })
+    || await getRetryAfter(request, { name: "shusthota-education-total", max: 30, shared: true });
+  if (retry) {
+    const response = jsonNoStore({ mode: "busy" }, 429);
+    response.headers.set("Retry-After", String(retry));
+    return response;
+  }
+  const text = await generate(
+    "Select one public educational topic that directly fits the named category, or no_match. These are educational links, not personal recommendations, guided routines, or care instructions. Return only the topic ID.",
+    { focus, options },
+    { type: "object", additionalProperties: false, required: ["topic"],
+      properties: { topic: { type: "string", enum: ["no_match", ...options.map(option => option.topic)] } } },
+    request.signal,
+  );
+  if (text && !request.signal.aborted) {
+    try {
+      const selection = educationSelection.safeParse(JSON.parse(text));
+      if (selection.success) {
+        const { topic } = selection.data;
+        if (topic === "no_match") return jsonNoStore({ mode: "no_match" }, 200);
+        if (publicEducationOptions(focus, language).some(option => option.topic === topic)) {
+          return jsonNoStore({ mode: "model", topic }, 200);
+        }
+      }
+    } catch { /* The published material stays accessible without AI. */ }
+  }
+  return jsonNoStore({ mode: "unavailable" }, 200);
+}

@@ -1018,6 +1018,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     stopSpeech();
     cancelPreview();
     stopListening();
+    if (privatePaths.test(pathNow.current)) {
+      setOpen(true);
+      setStatus(w({ en: "Type a command here, or use the diary’s text box or phrase board to write privately.", bn: "এখানে নির্দেশ লিখুন, অথবা ব্যক্তিগতভাবে লিখতে ডায়েরির লেখার ঘর বা বাক্যের বোর্ড ব্যবহার করুন।" }));
+      return;
+    }
     window.clearTimeout(collapseTimer.current);
     const id = ++session.current;
     // A card waiting for her answer stays: this microphone is how she answers it (name, email, yes, a choice).
@@ -1100,7 +1105,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         // Whisper writes the finished turn; the live words are kept if it is off, busy or heard nothing.
         const clip = words && recording ? (await recording)?.stop() ?? null : null;
         if (turnRecording.current === recording) turnRecording.current = null;
-        if (clip) {
+        if (clip && !privateWords.test(words) && !privatePaths.test(pathNow.current)) {
           setStatus(w({ en: "Writing down what you said…", bn: "আপনার কথা লিখছি…" }));
           const written = await transcribeTurn(clip, listensInEnglish(pendingNow.current) || !bn ? "en" : "bn");
           if (session.current !== id) return;

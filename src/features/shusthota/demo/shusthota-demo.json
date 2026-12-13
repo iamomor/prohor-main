@@ -1,6 +1,11 @@
 {
   "_about": "Demo records for testing and the hackathon showcase. Fictional. Dates are days before today, so the demo always looks current. Loaded only on request into the signed-in test account, through the normal APIs.",
   "jibonrekha": {
+    "baby": {
+      "label": "Baby record (demo)",
+      "birthDaysAgo": 570,
+      "weightKg": "9.4"
+    },
     "pregnancy": {
       "label": "Current pregnancy (demo)",
       "lmpWeeksAgo": 26
@@ -10,6 +15,16 @@
       "daysAgo": 14,
       "sourceNote": "Demo record for testing"
     },
+    "visit": {
+      "daysAgo": 14,
+      "placeNote": "Fictional antenatal visit (demo)",
+      "note": "Sample visit for the Jibonrekha timeline and Poth visit preparation."
+    },
+    "measurements": [
+      { "daysAgo": 14, "hour": 9, "kind": "systolic_blood_pressure", "value": "112", "unit": "mm[Hg]" },
+      { "daysAgo": 14, "hour": 9, "kind": "diastolic_blood_pressure", "value": "72", "unit": "mm[Hg]" },
+      { "daysAgo": 14, "hour": 10, "kind": "hemoglobin", "value": "10.8", "unit": "g/dL" }
+    ],
     "symptomNotes": [
       {
         "daysAgo": 1,

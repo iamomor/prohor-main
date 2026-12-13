@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { outdoorResponseSchema, type OutdoorResponse } from "@/lib/contracts/outdoor";
 import { createHabit } from "../api";
-import { logAiDemo, setAiFeature, useAiDemo } from "../ai-demo-store";
-import { AiBadge, StatusLabel } from "../V6Ui";
+import { setAiFeature, useAiDemo } from "../ai-demo-store";
+import { StatusLabel } from "../V6Ui";
 import { HABITS_CHANGED } from "../WaterHabits";
 import { districtCentres, districtNames, isDistrictName, type DistrictName } from "./districts";
 import { readDistrict, saveDistrict, subscribeDistrict } from "./OutdoorConditions";
+import { OutdoorExplanation } from "./OutdoorExplanation";
 import { DISTRICT_TIME_ZONE, isStale, isTodayInDhaka } from "./outdoor";
 
-/** v6 "Outside today": real model numbers + a demo AI explanation that only restates those numbers. */
+/** v6 "Outside today": Sourced readings and an optional AI explanation. */
 export type OutsideSummary = { district: DistrictName; feels: number | null; aqi: number | null };
 
 // Sample ideas only. They are not reviewed advice, so they are labelled Future and are never shown as health guidance.
@@ -40,7 +41,6 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
   const [now, setNow] = useState(() => Date.now());
   const [added, setAdded] = useState<string[]>([]);
   const [addError, setAddError] = useState(false);
-  const logged = useRef("");
   const key = `${district}:${attempt}`;
   const loading = !district || result?.key !== key;
   const data = loading ? null : result.data;
@@ -75,15 +75,6 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
   useEffect(() => {
     onSummary?.(district && data ? { district, feels: data.weather ? Math.round(data.weather.feelsLikeC) : null, aqi: data.air ? Math.round(data.air.usAqi) : null } : null);
   }, [district, data, onSummary]);
-  // Demo only: record what the explanation "received" (public numbers, no health data) once per set of numbers.
-  useEffect(() => {
-    if (!ai.enabled.outdoor || !district || !data?.weather || !data.air) return;
-    const stamp = `${district}:${Math.round(data.weather.feelsLikeC)}:${Math.round(data.air.usAqi)}`;
-    if (logged.current === stamp) return;
-    logged.current = stamp;
-    logAiDemo("Outdoor", `${district} · ${Math.round(data.weather.feelsLikeC)}° · AQI ${Math.round(data.air.usAqi)} · demo, no AI called`);
-  }, [ai.enabled.outdoor, district, data]);
-
   const names = [...districtNames].sort((a, b) => (language === "bn" ? districtCentres[a].bn.localeCompare(districtCentres[b].bn, "bn") : a.localeCompare(b)));
   const aqi = data?.air?.usAqi ?? null;
   const warnAir = aqi !== null && aqi > 100;
@@ -132,7 +123,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
         </>
       )}
       <div className="explain">
-        <div className="row sb"><b>{t({ en: "What this means today", bn: "আজ এর মানে কী" })}</b><span><AiBadge>{t({ en: "AI · explains sourced numbers", bn: "এআই · উৎসসহ সংখ্যা ব্যাখ্যা" })}</AiBadge> <StatusLabel kind="prototype" /></span></div>
+        <div className="row sb"><b>{t({ en: "What this means today", bn: "আজ এর মানে কী" })}</b></div>
         <div aria-live="polite">
           {!ai.enabled.outdoor ? (
             <><p className="sm mu">{t({ en: "Explanation is turned off. The numbers above are still correct and sourced.", bn: "ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
@@ -145,10 +136,12 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
                 {t({ en: "It feels like ", bn: "অনুভূত তাপমাত্রা " })}<a href="#outside" className="cite">{number(data.weather.feelsLikeC)}°</a>{t({ en: ", compared with an air temperature of ", bn: ", বাতাসের তাপমাত্রা " })}{number(data.weather.temperatureC)}°.{" "}
                 {t({ en: "The US air quality index is ", bn: "বাতাসের মান (US AQI) " })}<a href="#outside" className="cite">{number(data.air.usAqi)}</a>{t({ en: ", in the “", bn: ", যা “" })}{t(aqiBand(data.air.usAqi))}{t({ en: "” band.", bn: "” ধাপে।" })}
               </p>
-              <p className="xs mu">{t({ en: "Demo: this sentence is built from the numbers above, and no AI was called. A live AI would only explain these sourced numbers. It does not judge what is safe for you. ", bn: "ডেমো: এই বাক্য ওপরের সংখ্যা থেকে তৈরি, কোনো এআই ডাকা হয়নি। প্রকৃত এআই শুধু এই উৎসসহ সংখ্যাগুলো ব্যাখ্যা করবে। আপনার জন্য কী নিরাপদ তা সে বিচার করে না। " })}
-                <button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", false)}>{t({ en: "Turn explanation off", bn: "ব্যাখ্যা বন্ধ করুন" })}</button></p>
             </>
           )}
+          {ai.enabled.outdoor && <>
+            <OutdoorExplanation data={data} now={now} />
+            <p className="xs mu"><button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", false)}>{t({ en: "Turn explanation off", bn: "ব্যাখ্যা বন্ধ করুন" })}</button></p>
+          </>}
         </div>
         <p className="sm" style={{ marginTop: 12 }}><b>{t({ en: "Ideas for hot days", bn: "গরমের দিনের কিছু ধারণা" })}</b> <StatusLabel kind="future">{t({ en: "Future · needs approval", bn: "ভবিষ্যৎ · অনুমোদন লাগবে" })}</StatusLabel></p>
         <div>

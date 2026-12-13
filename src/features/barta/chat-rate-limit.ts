@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac } from "node:crypto";
 
 const windowMs = 60_000;
-export type RateBucket = { name: string; max: number };
+export type RateBucket = { name: string; max: number; shared?: true };
 /** Per client, per minute. Sized so a room of judges sharing one Wi-Fi address can use voice. */
 export const rateBuckets = {
   chat: { name: "chat", max: 20 },
@@ -34,7 +34,7 @@ export function getBartaChatRetryAfter(request: Request, now = Date.now()): Prom
 }
 
 export async function getRetryAfter(request: Request, bucket: RateBucket, now = Date.now()): Promise<number> {
-  const client = clientAddress(request);
+  const client = bucket.shared ? "all" : clientAddress(request);
   const localKey = `${bucket.name}:${client}`;
   const endpoint = process.env.BARTA_RATE_LIMIT_REDIS_URL;
   const token = process.env.BARTA_RATE_LIMIT_REDIS_TOKEN;

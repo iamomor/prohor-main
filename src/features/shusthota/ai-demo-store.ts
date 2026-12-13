@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Demo AI switches and the "what AI received" list.
- * There is no AI behind these yet. They only drive the demo cards so the UI can be reviewed,
- * and they are kept on this device (not health data, never sent anywhere).
+ * Device-local preferences for optional AI controls. Server flags and content gates
+ * independently determine whether a model request is available.
  */
 export type AiFeature = "reflection" | "finder" | "outdoor" | "stage" | "voice";
 export type AiLogEntry = { at: number; area: string; text: string };
@@ -12,7 +11,7 @@ export type AiDemoState = { enabled: Record<AiFeature, boolean>; log: readonly A
 const KEY = "prohor.shusthota.ai-demo";
 const MAX_LOG = 30;
 const defaults: AiDemoState = {
-  enabled: { reflection: false, finder: true, outdoor: true, stage: false, voice: true },
+  enabled: { reflection: false, finder: false, outdoor: false, stage: false, voice: true },
   log: [],
 };
 
@@ -29,8 +28,10 @@ function load() {
     const parsed = JSON.parse(raw) as Partial<AiDemoState>;
     state = {
       enabled: { ...defaults.enabled, ...(parsed.enabled ?? {}) },
-      log: Array.isArray(parsed.log) ? parsed.log.slice(0, MAX_LOG) : [],
+      log: [],
     };
+    // Older builds saved text excerpts. Remove them when loading the preference.
+    if (Array.isArray(parsed.log) && parsed.log.length) window.localStorage.setItem(KEY, JSON.stringify({ enabled: state.enabled }));
   } catch {
     /* storage unavailable or malformed: keep defaults */
   }
@@ -39,7 +40,7 @@ function load() {
 function commit(next: AiDemoState) {
   state = next;
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(next));
+    window.localStorage.setItem(KEY, JSON.stringify({ enabled: next.enabled }));
   } catch {
     /* storage unavailable: the choice still works for this visit */
   }
