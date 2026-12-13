@@ -1,0 +1,190 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useModalFocus } from "@/components/accessibility/useModalFocus";
+import { useLanguage } from "@/i18n/use-language";
+import { consentGrantSchema, revokeConsentResponseSchema } from "@/lib/contracts/bondhon";
+import { apiSuccessSchema } from "@/lib/contracts/transport";
+import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
+import { AiBadge, Toggle } from "./V6Ui";
+
+/** v6 "Share and get support". Sharing uses the same consent API as before: explicit consent, chosen fields, revocable. The diary is never included. */
+type Field = "mood" | "energy" | "activityNote" | "restNote" | "occurredAt";
+type Provider = { userId: string; role: "provider" | "supporter"; displayName: string; relationshipStatus: "active" | "pending" | "revoked" };
+type Grant = { id: string; who: string; what: string };
+type Words = { en: string; bn: string };
+const fieldLabels: Record<Field, Words> = {
+  mood: { en: "Mood", bn: "মন" }, energy: { en: "Energy", bn: "শক্তি" }, activityNote: { en: "Activity", bn: "কাজকর্ম" },
+  restNote: { en: "Rest note", bn: "বিশ্রামের নোট" }, occurredAt: { en: "Time", bn: "সময়" },
+};
+const REMINDER_KEY = "prohor.shusthota.browser-reminders";
+const REMINDER_EVERY_MS = 3 * 60 * 60 * 1000;
+
+function icsFile() {
+  const now = new Date();
+  const start = new Date(now.getTime() + 86400000);
+  start.setHours(10, 0, 0, 0);
+  const end = new Date(start.getTime() + 15 * 60000);
+  const stamp = (date: Date) => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PROHOR//Maternal Wellness//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    `UID:prohor-wellness-${Date.now()}@prohor.care`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+    "SUMMARY:PROHOR · Quiet Self-Care Moment", "DESCRIPTION:A gentle reminder to pause, notice how you feel, and drink water. Take what is useful, leave the rest.",
+    "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const url = URL.createObjectURL(new Blob([lines], { type: "text/calendar;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "prohor-wellness-moment.ics";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function ShareSupport({ onShares }: { onShares?: (count: number) => void }) {
+  const { language, t } = useLanguage();
+  const id = useId();
+  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const [records, setRecords] = useState<WellnessHistoryEntry[]>([]);
+  const [providers, setProviders] = useState<Provider[]>([]);
+  const [open, setOpen] = useState(false);
+  const [recordId, setRecordId] = useState("");
+  const [providerId, setProviderId] = useState("");
+  const [fields, setFields] = useState<Field[]>(["mood", "energy", "occurredAt"]);
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [grants, setGrants] = useState<Grant[]>([]);
+  const [icsDone, setIcsDone] = useState(false);
+  const [browserOn, setBrowserOn] = useState(false);
+  const [browserNote, setBrowserNote] = useState("");
+  const retryKey = useRef<string | null>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => { setOpen(false); opener.current?.focus(); }, []);
+  const dialog = useModalFocus<HTMLDivElement>(open, close);
+
+  const load = useCallback(async () => {
+    const [wellness, care] = await Promise.all([
+      loadWellnessEntries().catch(() => [] as WellnessHistoryEntry[]),
+      fetch("/api/care-recipients", { credentials: "same-origin", cache: "no-store" }).then(response => (response.ok ? response.json() : { data: [] })).catch(() => ({ data: [] })),
+    ]);
+    setRecords(wellness);
+    setRecordId(current => current || wellness[0]?.id || "");
+    const list = ((care.data ?? care) as Provider[]).filter(item => item.role === "provider" && item.relationshipStatus === "active");
+    setProviders(list);
+    setProviderId(current => current || list[0]?.userId || "");
+  }, []);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+  useEffect(() => { onShares?.(grants.length); }, [grants.length, onShares]);
+
+  // Browser reminders run only while this tab is open, and only after she grants the browser's permission.
+  useEffect(() => { void Promise.resolve().then(() => { try { setBrowserOn(window.localStorage.getItem(REMINDER_KEY) === "on" && Notification.permission === "granted"); } catch { /* unsupported */ } }); }, []);
+  useEffect(() => {
+    if (!browserOn) return;
+    const timer = window.setInterval(() => {
+      try { new Notification("PROHOR", { body: language === "bn" ? "একটু থামুন, কেমন লাগছে খেয়াল করুন, আর একটু পানি খান।" : "A gentle moment to pause, notice how you feel, and drink some water." }); } catch { /* ignore */ }
+    }, REMINDER_EVERY_MS);
+    return () => window.clearInterval(timer);
+  }, [browserOn, language]);
+  async function setBrowserReminders(next: boolean) {
+    setBrowserNote("");
+    if (!next) { setBrowserOn(false); try { window.localStorage.setItem(REMINDER_KEY, "off"); } catch { /* ignore */ } return; }
+    if (typeof Notification === "undefined") { setBrowserNote(t({ en: "This browser does not support notifications.", bn: "এই ব্রাউজার নোটিফিকেশন সমর্থন করে না।" })); return; }
+    const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (permission !== "granted") { setBrowserNote(t({ en: "The browser did not give permission, so reminders stay off.", bn: "ব্রাউজার অনুমতি দেয়নি, তাই রিমাইন্ডার বন্ধ থাকছে।" })); return; }
+    setBrowserOn(true);
+    try { window.localStorage.setItem(REMINDER_KEY, "on"); } catch { /* ignore */ }
+    setBrowserNote(t({ en: "On. A quiet reminder about every 3 hours while this tab is open.", bn: "চালু। এই ট্যাব খোলা থাকলে প্রায় প্রতি ৩ ঘণ্টায় একটি শান্ত রিমাইন্ডার।" }));
+  }
+
+  const record = records.find(item => item.id === recordId);
+  const provider = providers.find(item => item.userId === providerId);
+  const stamp = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(value));
+  const shown = record ? fields.filter(field => field === "occurredAt" || (field === "mood" && record.mood) || (field === "energy" && record.energy) || (field === "activityNote" && record.activity_note) || (field === "restNote" && record.rest_note)) : [];
+
+  async function share() {
+    if (!record || !providerId || !agreed || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const now = new Date();
+      const response = await fetch("/api/consents", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json", "Idempotency-Key": retryKey.current ?? (retryKey.current = crypto.randomUUID()) },
+        body: JSON.stringify({ granteeUserId: providerId, record: { type: "wellness_entry", id: record.id, fields }, purpose: "Maternal wellness review and care coordination", startsAt: now.toISOString(), expiresAt: new Date(now.getTime() + 14 * 86_400_000).toISOString(), reviewConfirmed: true }),
+      });
+      if (!response.ok) throw new Error(((await response.json().catch(() => ({}))) as { message?: string }).message || "Consent creation failed");
+      const parsed = apiSuccessSchema(consentGrantSchema).safeParse(await response.json());
+      if (!parsed.success) throw new Error("The server response did not confirm the consent grant.");
+      retryKey.current = null;
+      setGrants(list => [{ id: parsed.data.data.id, who: provider?.displayName ?? "", what: `${stamp(record.occurred_at)} · ${fields.map(field => t(fieldLabels[field])).join(", ")}` }, ...list]);
+      setAgreed(false);
+      close();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t({ en: "Sharing failed. Check the connection.", bn: "শেয়ার করা যায়নি। সংযোগ দেখুন।" }));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function stop(grant: Grant) {
+    try {
+      const response = await fetch(`/api/consents/${encodeURIComponent(grant.id)}/revoke`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" } });
+      if (!response.ok) throw new Error("Revocation failed");
+      const parsed = apiSuccessSchema(revokeConsentResponseSchema).safeParse(await response.json());
+      if (!parsed.success || parsed.data.data.id !== grant.id) throw new Error("not confirmed");
+      setGrants(list => list.filter(item => item.id !== grant.id));
+    } catch {
+      setError(t({ en: "Sharing could not be stopped. Try again, or stop it in Bondhon.", bn: "শেয়ার বন্ধ করা যায়নি। আবার চেষ্টা করুন, অথবা বন্ধনে বন্ধ করুন।" }));
+    }
+  }
+  const icon = (path: React.ReactNode) => <span className="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{path}</svg></span>;
+
+  return (
+    <section className="sec" id="share" lang={language}>
+      <div className="sh"><div><h2>{t({ en: "Share and get support", bn: "শেয়ার করুন ও সহায়তা নিন" })}</h2><p>{t({ en: "Nothing leaves this page unless you choose. You can stop sharing any time.", bn: "আপনি না চাইলে কিছুই এই পাতা ছাড়ে না। যেকোনো সময় শেয়ার বন্ধ করতে পারবেন।" })}</p></div></div>
+      <div className="who">
+        <div>{icon(<path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z" />)}<b>{t({ en: "Your doctor or midwife", bn: "আপনার ডাক্তার বা মিডওয়াইফ" })}</b><p className="sm mu">{t({ en: "Share one check-in. You see exactly what they will see.", bn: "একটি খোঁজখবর শেয়ার করুন। তাঁরা ঠিক কী দেখবেন তা আপনি আগেই দেখতে পাবেন।" })}</p>
+          <button type="button" className="link" ref={opener} aria-haspopup="dialog" onClick={() => { setError(""); setOpen(true); }}>{t({ en: "Choose what to share", bn: "কী শেয়ার করবেন বেছে নিন" })}</button></div>
+        <div>{icon(<><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 20c0-2 1-3.8 3-4.6" /></>)}<b>{t({ en: "Someone close to you", bn: "আপনার কাছের কেউ" })}</b><p className="sm mu">{t({ en: "Ask a supporter to help, like reminding you to drink water.", bn: "একজন সহায়ককে বলুন সাহায্য করতে, যেমন পানি খেতে মনে করিয়ে দেওয়া।" })}</p><Link className="link" href="/app/bondhon">{t({ en: "Ask in Bondhon", bn: "বন্ধনে বলুন" })}</Link></div>
+        <div>{icon(<><rect x="4" y="4" width="16" height="17" rx="2" /><path d="M8 2v4M16 2v4M4 10h16" /></>)}<b>{t({ en: "Your next visit", bn: "আপনার পরের ভিজিট" })}</b><p className="sm mu">{t({ en: "Add a short wellbeing summary to your visit preparation.", bn: "ভিজিটের প্রস্তুতিতে একটি সংক্ষিপ্ত সুস্থতার সারাংশ যোগ করুন।" })}</p><Link className="link" href="/app/care">{t({ en: "Open visit preparation", bn: "ভিজিটের প্রস্তুতি খুলুন" })}</Link><span className="xs mu"><AiBadge>{t({ en: "AI · later", bn: "এআই · পরে" })}</AiBadge> {t({ en: "a draft summary you read and edit before it is added", bn: "যোগ করার আগে আপনি পড়ে সম্পাদনা করবেন এমন একটি খসড়া সারাংশ" })}</span></div>
+      </div>
+      <div className="active">
+        <h3>{t({ en: "Sharing now", bn: "এখন শেয়ার হচ্ছে" })}</h3>
+        <div aria-live="polite">{grants.length === 0 ? <p className="sm mu" style={{ padding: "10px 0" }}>{t({ en: "You are not sharing anything from this visit.", bn: "এই ভিজিটে আপনি কিছু শেয়ার করছেন না।" })}</p>
+          : grants.map(grant => <div className="sw" key={grant.id}><span><b>{grant.who}</b><br /><span className="sm mu">{grant.what}</span></span><button type="button" className="btn" onClick={() => void stop(grant)}>{t({ en: "Stop sharing", bn: "শেয়ার বন্ধ করুন" })}</button></div>)}</div>
+        {error && !open && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{error}</p>}
+        <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Every share and stop is recorded on the server. Shown here: what you shared in this visit. See and manage all sharing in ", bn: "প্রতিটি শেয়ার ও বন্ধ করা সার্ভারে নথিভুক্ত হয়। এখানে দেখানো হয়েছে এই ভিজিটে যা শেয়ার করেছেন। সব শেয়ার দেখুন ও পরিচালনা করুন " })}<Link href="/app/bondhon">{t({ en: "Bondhon", bn: "বন্ধনে" })}</Link>.</p>
+      </div>
+      <div className="active">
+        <h3>{t({ en: "Reminders", bn: "রিমাইন্ডার" })}</h3>
+        <div className="sw"><span><b>{t({ en: "Phone calendar", bn: "ফোনের ক্যালেন্ডার" })}</b><br /><span className="sm mu">{t({ en: "A .ics file you add yourself", bn: "একটি .ics ফাইল, যা আপনি নিজে যোগ করবেন" })}</span></span><button type="button" className="btn" onClick={() => { icsFile(); setIcsDone(true); }}>{icsDone ? t({ en: "File ready", bn: "ফাইল প্রস্তুত" }) : t({ en: "Get file", bn: "ফাইল নিন" })}</button></div>
+        <div className="sw"><span><b>{t({ en: "Reminders in this browser", bn: "এই ব্রাউজারে রিমাইন্ডার" })}</b><br /><span className="sm mu">{t({ en: "Only while this tab is open", bn: "শুধু এই ট্যাব খোলা থাকলে" })}</span>{browserNote && <><br /><span className="xs" role="status">{browserNote}</span></>}</span><Toggle on={browserOn} label={t({ en: "Browser reminders", bn: "ব্রাউজারে রিমাইন্ডার" })} onChange={next => void setBrowserReminders(next)} /></div>
+        <div className="sw"><span><b>{t({ en: "Phone notifications", bn: "ফোনের নোটিফিকেশন" })}</b><br /><span className="sm mu">{t({ en: "Not available yet", bn: "এখনও পাওয়া যায় না" })}</span></span><Toggle on={false} disabled label={t({ en: "Phone notifications", bn: "ফোনের নোটিফিকেশন" })} onChange={() => undefined} /></div>
+      </div>
+      {open && (
+        <>
+          <div className="scrim" onClick={close} aria-hidden="true" />
+          <div className="drawer sheet" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={`${id}-sh`} tabIndex={-1}>
+            <div className="row" style={{ justifyContent: "space-between" }}><h2 id={`${id}-sh`}>{t({ en: "Share a check-in", bn: "একটি খোঁজখবর শেয়ার করুন" })}</h2><button type="button" className="btn" onClick={close}>{t({ en: "Close", bn: "বন্ধ করুন" })}</button></div>
+            {records.length === 0 ? <p className="note">{t({ en: "No check-ins saved yet. Save one first, then you can share it.", bn: "এখনও কোনো খোঁজখবর সংরক্ষিত নেই। আগে একটি সংরক্ষণ করুন, তারপর শেয়ার করতে পারবেন।" })}</p> : providers.length === 0 ? <p className="note">{t({ en: "No verified provider is connected. Sharing stays off until an approved provider relationship exists in Bondhon.", bn: "কোনো যাচাইকৃত সেবাদাতা সংযুক্ত নেই। বন্ধনে অনুমোদিত সম্পর্ক না হওয়া পর্যন্ত শেয়ার বন্ধ থাকবে।" })} <Link href="/app/bondhon">{t({ en: "Manage providers in Bondhon", bn: "বন্ধনে সেবাদাতা পরিচালনা করুন" })}</Link></p> : (
+              <>
+                <label className="f">{t({ en: "Which check-in", bn: "কোন খোঁজখবর" })}
+                  <select value={recordId} onChange={event => setRecordId(event.target.value)}>{records.map(item => <option key={item.id} value={item.id}>{stamp(item.occurred_at)}</option>)}</select></label>
+                <div><h3>{t({ en: "What they can see", bn: "তাঁরা কী দেখতে পাবেন" })}</h3>
+                  {(Object.keys(fieldLabels) as Field[]).map(field => <label className="fieldck" key={field}><input type="checkbox" checked={fields.includes(field)} disabled={field === "occurredAt"} onChange={() => setFields(list => (list.includes(field) ? list.filter(item => item !== field) : [...list, field]))} /> {t(fieldLabels[field])}</label>)}
+                  <p className="xs mu">{t({ en: "Your diary, water and habits are never included. The time is always included.", bn: "আপনার ডায়েরি, পানি ও অভ্যাস কখনো অন্তর্ভুক্ত হয় না। সময় সবসময় থাকে।" })}</p></div>
+                <label className="f">{t({ en: "With", bn: "কার সাথে" })}
+                  <select value={providerId} onChange={event => setProviderId(event.target.value)}>{providers.map(item => <option key={item.userId} value={item.userId}>{item.displayName} · {t({ en: "verified", bn: "যাচাইকৃত" })}</option>)}</select></label>
+                <div className="preview"><b>{provider?.displayName}</b> {t({ en: "will see: ", bn: "দেখবেন: " })}{shown.map(field => t(fieldLabels[field])).join(", ") || t({ en: "nothing yet", bn: "এখনও কিছু নয়" })}.
+                  {record && <ul className="facts" style={{ marginTop: 6 }}>{shown.map(field => <li key={field}><b>{t(fieldLabels[field])}</b> {field === "occurredAt" ? stamp(record.occurred_at) : field === "mood" ? record.mood : field === "energy" ? record.energy : field === "activityNote" ? record.activity_note : record.rest_note}</li>)}</ul>}</div>
+                <label className="fieldck"><input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} /> <span className="sm">{t({ en: "I allow this provider to see only what is shown above, for 14 days. I can stop it any time.", bn: "আমি এই সেবাদাতাকে ১৪ দিনের জন্য শুধু ওপরে দেখানো তথ্য দেখার অনুমতি দিচ্ছি। যেকোনো সময় বন্ধ করতে পারব।" })}</span></label>
+                {error && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{error}</p>}
+                <button type="button" className="btn p" disabled={!agreed || busy || shown.length === 0} onClick={() => void share()}>{busy ? t({ en: "Sharing…", bn: "শেয়ার হচ্ছে…" }) : t({ en: "Share now", bn: "এখনই শেয়ার করুন" })}</button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

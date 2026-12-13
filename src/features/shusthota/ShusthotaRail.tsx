@@ -1,0 +1,57 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { contactState, dialable, type ContactState } from "@/features/shonket/emergency-contact";
+import { useLanguage } from "@/i18n/use-language";
+import { bdDigits } from "./V6Ui";
+
+/** v6 right rail: today so far, what this page connects to, and someone to talk to (highlighted on a difficult day). No AI here. */
+export type RailToday = { mood: string | null; ml: number; done: number; total: number; shares: number; week: number | null };
+
+export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }) {
+  const { language, t } = useLanguage();
+  const [contact, setContact] = useState<ContactState>({ kind: "loading" });
+  const [sleep, setSleep] = useState<number | null>(null);
+  const locale = language === "bn" ? "bn-BD" : "en";
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal: controller.signal })
+      .then(async response => setContact(contactState(response.status, await response.json().catch(() => null))))
+      .catch(() => setContact({ kind: "failed" }));
+    void fetch("/api/google-health/wellbeing?days=7", { cache: "no-store", signal: controller.signal })
+      .then(response => (response.ok ? response.json() : null))
+      .then((body: { days?: { minutes: number }[] } | null) => { if (body?.days?.[0]) setSleep(body.days[0].minutes); })
+      .catch(() => { /* not connected */ });
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <aside className="rail" aria-label={t({ en: "Today and help", bn: "আজ ও সাহায্য" })}>
+      <div className="glance"><h3>{t({ en: "TODAY SO FAR", bn: "আজ এ পর্যন্ত" })}</h3>
+        <div className="gl">
+          <div><span className="mu">{t({ en: "Feeling", bn: "অনুভূতি" })}</span><b>{today.mood ?? t({ en: "Not said", bn: "বলা হয়নি" })}</b></div>
+          <div><span className="mu">{t({ en: "Water", bn: "পানি" })}</span><b>{today.ml.toLocaleString(locale)} ml</b></div>
+          <div><span className="mu">{t({ en: "Habits", bn: "অভ্যাস" })}</span><b>{today.total === 0 ? t({ en: "None yet", bn: "এখনও নেই" }) : `${bdDigits(today.done, language)} ${t({ en: "of", bn: "/" })} ${bdDigits(today.total, language)}`}</b></div>
+          {sleep !== null && <div><span className="mu">{t({ en: "Sleep (device)", bn: "ঘুম (ডিভাইস)" })}</span><b>{bdDigits(Math.floor(sleep / 60), language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep % 60, language)} {t({ en: "m", bn: "মি" })}</b></div>}
+        </div></div>
+      <div className="conn"><h3>{t({ en: "CONNECTED IN PROHOR", bn: "প্রহরে যুক্ত" })}</h3>
+        <div className="cn">
+          <Link href="/app/jibonrekha"><b>{today.week ? t({ en: `Week ${today.week} timeline`, bn: `সপ্তাহ ${bdDigits(today.week, language)}-এর সময়রেখা` }) : t({ en: "Your timeline", bn: "আপনার সময়রেখা" })}</b><small>Jibonrekha</small></Link>
+          <Link href="/app/bondhon"><b>{t({ en: "Who can see your check-ins", bn: "কারা আপনার খোঁজখবর দেখতে পারেন" })}</b><small>Bondhon · {bdDigits(today.shares, language)} {t({ en: "shared in this visit", bn: "এই ভিজিটে শেয়ার" })}</small></Link>
+          <Link href="/app/ask"><b>{t({ en: "Ask about how you feel", bn: "কেমন লাগছে তা নিয়ে জিজ্ঞাসা করুন" })}</b><small>Barta</small></Link>
+        </div></div>
+      <div className={`help${hot ? " hot" : ""}`} id="help"><h3 style={{ margin: 0 }}>{t({ en: "SOMEONE TO TALK TO", bn: "কারো সাথে কথা বলুন" })}</h3>
+        <p className="sm">{hot ? t({ en: "It sounds like a hard day. You are not alone.", bn: "কঠিন দিন যাচ্ছে, বুঝতে পারছি। আপনি একা নন।" }) : t({ en: "If today is hard, you are not alone.", bn: "আজ কঠিন লাগলে আপনি একা নন।" })}</p>
+        <Link className="btn" href="/safety/information/perinatal-mental-health">{t({ en: "Read what can help now", bn: "এখন কী সাহায্য করতে পারে, পড়ুন" })}</Link>
+        <Link className="btn" href="/app/care/new">{t({ en: "Ask a person to contact me", bn: "কেউ আমার সাথে যোগাযোগ করুক" })}</Link>
+        {contact.kind === "ready"
+          ? <a className="btn" href={`tel:${dialable(contact.phone)}`}>{t({ en: "Call ", bn: "ফোন করুন " })}{contact.name || contact.relation} · {t({ en: "your saved contact", bn: "আপনার সংরক্ষিত পরিচিত" })}</a>
+          : contact.kind === "none" ? <Link className="btn" href="/app/account">{t({ en: "Save an emergency contact", bn: "জরুরি যোগাযোগ সংরক্ষণ করুন" })}</Link> : null}
+        <div className="row"><a className="btn" href="tel:16263">16263</a><a className="btn p" href="tel:999">{t({ en: "Emergency 999", bn: "জরুরি ৯৯৯" })}</a></div>
+        <Link className="sm" href="/safety">{t({ en: "Body warning signs (Shonket) →", bn: "শরীরের সতর্ক লক্ষণ (সংকেত) →" })}</Link>
+        <p className="xs mu">{t({ en: "No AI here. A request is sent only if you send it.", bn: "এখানে কোনো এআই নেই। আপনি নিজে না পাঠালে কোনো অনুরোধ যায় না।" })}</p></div>
+    </aside>
+  );
+}

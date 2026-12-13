@@ -18,6 +18,7 @@ import { SecurityPanel } from "./account/SecurityPanel";
 import { SupportersPanel } from "./account/SupportersPanel";
 import type { Act } from "./account/types";
 import { emptyRoleProfile, RoleProfileFields } from "./RoleProfileFields";
+import { AiSettings } from "@/features/shusthota/AiSettings";
 import "./account.css";
 
 // Not strict: the API may add fields (e.g. `activity`); a strict parse rejected every load.
@@ -27,7 +28,7 @@ const snapshotSchema = z.object({
   pendingEmail: z.string().nullable().default(null),
   connections: z.array(supporterConnectionSchema),
 });
-type Tab = "profile" | "supporters" | "security";
+type Tab = "profile" | "supporters" | "security" | "ai";
 
 export function AccountWorkspace({ supporter = false }: { supporter?: boolean }) {
   const { t } = useLanguage();
@@ -44,7 +45,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
   const [tab, setTab] = useState<Tab>(supporter ? "supporters" : "profile");
   const [editingProfile, setEditingProfile] = useState(false);
   const accountId = useRef<string | null>(null);
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ profile: null, supporters: null, security: null });
+  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ profile: null, supporters: null, security: null, ai: null });
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal });
@@ -79,7 +80,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
       .then(() => {
         // Deep links: /app/account#supporters or #security open that tab.
         const fromHash = window.location.hash.slice(1);
-        if (fromHash === "profile" || fromHash === "supporters" || fromHash === "security") setTab(fromHash);
+        if (fromHash === "profile" || fromHash === "supporters" || fromHash === "security" || fromHash === "ai") setTab(fromHash);
       })
       .catch((error) => { if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "unconfirmed"); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -116,6 +117,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
     { id: "profile", label: t({ en: "Profile", bn: "প্রোফাইল" }) },
     ...(isMother || isSupporter ? [{ id: "supporters" as const, label: isMother ? t({ en: "Supporters", bn: "সহায়তাকারী" }) : t({ en: "Mothers you support", bn: "যে মায়েদের সহায়তা করছেন" }) }] : []),
     { id: "security", label: t({ en: "Security", bn: "নিরাপত্তা" }) },
+    { id: "ai", label: t({ en: "AI and privacy", bn: "এআই ও গোপনীয়তা" }) },
   ] : [];
   const shown = tabs.some((item) => item.id === tab) ? tab : "profile";
   function choose(next: Tab, focus = false) {
@@ -227,6 +229,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
             {shown === "supporters" && <SupportersPanel account={account} connections={connections} act={act} busy={busy} />}
             {shown === "supporters" && isSupporter && <div className="mt-6"><SupportTasksPanel role="supporter" connections={connections} /></div>}
             {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">Practical help tasks are in Bondhon · ব্যবহারিক সাহায্যের কাজ বন্ধনে</a></p>}
+            {shown === "ai" && <AiSettings embedded />}
             {shown === "security" && <SecurityPanel account={account} email={email} pendingEmail={pendingEmail} act={act} busy={busy} />}
           </div>
         </>
