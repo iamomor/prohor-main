@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef } from "react";
+import { Ban, FileX, PencilOff } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { words } from "./bondhon-copy";
 import styles from "./bondhon.module.css";
@@ -35,6 +36,7 @@ export function RevokeDialog({ action, busy, onConfirm, onCancel }: {
   }, []);
   return <dialog ref={dialog} className={styles.confirmDialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-consequence`}
     onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
+    <span aria-hidden="true" className={`${styles.dialogIcon} ${action === "close" ? "" : styles.dialogIconDanger}`}>{action === "close" ? <FileX size={22} /> : action === "discard" ? <PencilOff size={22} /> : <Ban size={22} />}</span>
     <h3 id={`${id}-title`}>{t(c.title)}</h3>
     <p id={`${id}-consequence`}>{t(c.body)}</p>
     <div className={styles.actions}>

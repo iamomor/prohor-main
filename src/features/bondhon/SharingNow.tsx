@@ -9,6 +9,7 @@ import { fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
 import { accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
 import { RevokeDialog } from "./RevokeDialog";
 import { SharingRing } from "./SharingRing";
+import { BondhonGuide } from "./BondhonGuide";
 import styles from "./bondhon.module.css";
 
 function SeeList({ account, id, now }: { account: string; id: string; now: number }) {
@@ -88,7 +89,7 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
     } finally { running.current = false; setBusy(false); }
   }
   const summary = summariseStop(outcome ?? []);
-  return <section className={`${styles.workspace} ${styles.sharingHome}`} aria-labelledby={`${id}-now`}>
+  return <section id="bondhon-circle" className={`${styles.workspace} ${styles.sharingHome} scroll-mt-24`} aria-labelledby={`${id}-now`}>
     <div className={styles.hero}>
       <p className={styles.eyebrow}>{t(words("Your sharing circle", "আপনার শেয়ারের বৃত্ত"))}</p>
       <SharingRing nodes={ready ? nodes : []} label={heading} />
@@ -101,9 +102,10 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
     <div className={styles.sharingContent}>
     <button type="button" className={`pro-btn pro-btn-primary ${styles.startRequest}`} disabled={busy} onClick={onNew}><Plus size={18} aria-hidden="true" /> {t(words("Ask for help or prepare a visit", "সহায়তা চান বা সাক্ষাতের প্রস্তুতি নিন"))}</button>
     {ready && count === 0 && complete && !unchecked && <div className={styles.emptyState}>
-      <h3>{t(words("Start with what you need", "আপনার প্রয়োজন দিয়ে শুরু করুন"))}</h3>
-      <p>{t(words("Prepare for a visit, explain the support you want, or ask a routine question. You can send a message without adding health records.", "সাক্ষাতের প্রস্তুতি নিন, চাওয়া সহায়তা জানান বা সাধারণ প্রশ্ন করুন। স্বাস্থ্য রেকর্ড না দিয়েও বার্তা পাঠাতে পারেন।"))}</p>
-      <p className={styles.meta}>{t(words("Nothing is sent until you review and approve it.", "আপনি পর্যালোচনা করে অনুমতি না দেওয়া পর্যন্ত কিছুই পাঠানো হয় না।"))}</p>
+      <p className={styles.privatePill}><Lock size={18} aria-hidden="true" /><span><strong>{t(words("Private.", "ব্যক্তিগত।"))}</strong> {t(words("No one can see your records until you choose.", "আপনি না বাছা পর্যন্ত কেউ আপনার রেকর্ড দেখতে পারেন না।"))}</span></p>
+      <h3>{t(words("Your sharing circle is empty", "আপনার শেয়ারের বৃত্ত খালি"))}</h3>
+      <BondhonGuide />
+      <p className={styles.meta}>{t(words("Nothing is sent until you review and approve it. You can send a message without adding health records.", "আপনি পর্যালোচনা করে অনুমতি না দেওয়া পর্যন্ত কিছুই পাঠানো হয় না। স্বাস্থ্য রেকর্ড না দিয়েও বার্তা পাঠাতে পারেন।"))}</p>
     </div>}
     {ready && [...peopleRequests.entries()].map(([personId, requests]) => {
       const person = who(requests[0]);
@@ -149,7 +151,6 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
       <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => setOutcome(null)}>{t(words("Dismiss result", "ফলাফল বন্ধ করুন"))}</button>
     </div>}
     </div>
-    <div className={styles.privateBox}><Lock size={22} aria-hidden="true" /><p><strong>{t(words("Never shareable here", "এখানে কখনও শেয়ার হয় না"))}</strong><br />{t(words("Diary · AI conversations · Raw files", "ডায়েরি · এআই কথোপকথন · মূল ফাইল"))}</p></div>
     {dialog && <RevokeDialog action={dialog.ids.length > 1 ? "revoke_all" : "revoke"} busy={busy} onConfirm={() => void stop(dialog.ids)} onCancel={() => setDialog(null)} />}
   </section>;
 }

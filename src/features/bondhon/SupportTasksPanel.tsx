@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import Link from "next/link";
+import styles from "./bondhon.module.css";
 import { supporterConnectionSchema, type SupporterConnection } from "@/lib/contracts/account";
 import { supportTaskKinds, supportTaskListSchema, type SupportTask } from "@/lib/contracts/support-tasks";
 
@@ -14,6 +15,7 @@ const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
   daily_help: { en: "Help with everyday work", bn: "দৈনন্দিন কাজে সাহায্য" },
   review_plan_item: { en: "Look at one part of my birth plan with me", bn: "আমার প্রসব-পরিকল্পনার একটি অংশ একসাথে দেখা" },
 };
+const stepIndex: Record<SupportTask["status"], number> = { assigned: 0, acknowledged: 1, completed: 2, cancelled: -1 };
 const statusWords: Record<SupportTask["status"], Words> = {
   assigned: { en: "Asked · not yet seen", bn: "বলা হয়েছে · এখনও দেখেননি" },
   acknowledged: { en: "Seen by supporter", bn: "সহায়ক দেখেছেন" },
@@ -84,6 +86,7 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
   const visible = (tasks ?? []).filter(task => role === "mother" ? task.mine : !task.mine);
   return (
     <section aria-labelledby={`${id}-title`} className="grid gap-4 rounded-card border border-pro-border bg-pro-elevated p-4 sm:p-6">
+      {role === "supporter" && tasks !== null && <HelperHero tasks={visible} />}
       <header className="grid gap-1">
         <h2 id={`${id}-title`} className="text-xl font-semibold">{t({ en: "Practical help", bn: "ব্যবহারিক সাহায্য" })}</h2>
         <p className="text-sm text-pro-muted">{t(role === "mother"
@@ -111,8 +114,13 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
       {tasks === null && !loadFailed && <p className="text-sm text-pro-muted">{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
       {loadFailed && <p className="text-sm text-pro-danger">{t({ en: "Tasks could not be loaded. Nothing was changed.", bn: "কাজগুলো আনা গেল না। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
       {tasks !== null && visible.length === 0 && <p className="text-sm text-pro-muted">{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
-      {visible.length > 0 && <ul className="grid divide-y divide-pro-border rounded-field border border-pro-border">
-        {visible.map(task => <li key={task.id} className="grid gap-2 p-3">
+      {visible.length > 0 && role === "mother" && <div aria-hidden="true" className={styles.laneHeads}><span>{t({ en: "Asked", bn: "বলা হয়েছে" })}</span><span>{t({ en: "Seen", bn: "দেখেছেন" })}</span><span>{t({ en: "Done", bn: "সম্পন্ন" })}</span></div>}
+      {visible.length > 0 && <ul className={`${styles.taskList} ${role === "mother" ? styles.taskLanes : ""}`}>
+        {visible.map(task => <li key={task.id} className={styles.taskCard} data-state={task.status}>
+          <ol className={styles.miniSteps} aria-label={t(statusWords[task.status])}>
+            {[{ en: "Asked", bn: "বলা হয়েছে" }, { en: "Seen", bn: "দেখেছেন" }, { en: "Done", bn: "সম্পন্ন" }].map((label, index) =>
+              <li key={label.en} data-done={task.status !== "cancelled" && index <= stepIndex[task.status] ? "true" : undefined}>{t(label)}</li>)}
+          </ol>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="font-semibold">{t(kindWords[task.kind])}</p>
             <p className="text-sm">{t(statusWords[task.status])}{task.status === "completed" && task.completedAt ? ` · ${when.format(new Date(task.completedAt))}` : ""}</p>
@@ -135,4 +143,34 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
       </ul>}
     </section>
   );
+}
+
+const RING_RADIUS = 32;
+/** Helper hero: how many of the mother's open tasks are not seen, seen or done. */
+function HelperHero({ tasks }: { tasks: SupportTask[] }) {
+  const { t } = useLanguage();
+  const live = tasks.filter(task => task.status !== "cancelled");
+  const count = (status: SupportTask["status"]) => live.filter(task => task.status === status).length;
+  const done = count("completed"), circumference = 2 * Math.PI * RING_RADIUS;
+  const open = live.length - done;
+  return <div className={styles.helperHero}>
+    <div>
+      <p className={styles.eyebrow}>{t({ en: "Bondhon · You are a helper", bn: "বন্ধন · আপনি সহায়ক" })}</p>
+      <h2 className={styles.helperTitle}>{t(open ? { en: "You were asked for help", bn: "আপনার কাছে সাহায্য চাওয়া হয়েছে" } : { en: "All done. Thank you!", bn: "সব সম্পন্ন। ধন্যবাদ!" })}</h2>
+      <p className={styles.meta}>{t({ en: "You only see the task and her note, never her health.", bn: "আপনি শুধু কাজ আর তাঁর নোট দেখেন, তাঁর স্বাস্থ্যের তথ্য নয়।" })}</p>
+      <p className={styles.chips}>
+        <span className={styles.chip}>{count("assigned")} {t({ en: "not seen", bn: "দেখা হয়নি" })}</span>
+        <span className={styles.chip}>{count("acknowledged")} {t({ en: "seen", bn: "দেখা হয়েছে" })}</span>
+        <span className={styles.chip}>{done} {t({ en: "done", bn: "সম্পন্ন" })}</span>
+      </p>
+    </div>
+    <div className={styles.helperRing}>
+      <svg viewBox="0 0 80 80" width="96" height="96" aria-hidden="true">
+        <circle cx="40" cy="40" r={RING_RADIUS} fill="none" stroke="var(--pro-surface-2)" strokeWidth="8" />
+        <circle cx="40" cy="40" r={RING_RADIUS} fill="none" stroke="var(--pro-primary)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${live.length ? circumference * done / live.length : 0} ${circumference}`} transform="rotate(-90 40 40)" />
+        <text x="40" y="46" textAnchor="middle" fontSize="18" fontWeight="600" fill="var(--pro-text)">{done}/{live.length}</text>
+      </svg>
+      <span className={styles.meta}>{t({ en: "tasks done", bn: "কাজ সম্পন্ন" })}</span>
+    </div>
+  </div>;
 }
