@@ -22,7 +22,7 @@ function recordId(body: unknown): string {
   return id;
 }
 
-export async function prepareDemoSeed(now = Date.now()) {
+export async function prepareDemoSeed(now = Date.now(), showcaseAccount = false) {
   const [existing, water, habits, preferences, diary, history] = await Promise.all([
     loadWellnessEntries(), getHydration("history"), getHabits(), getActivityPreferences(), loadDiaryEntries(),
     fetch("/api/jibonrekha", { cache: "no-store" }).then(async response => {
@@ -71,7 +71,7 @@ export async function prepareDemoSeed(now = Date.now()) {
   }
 
   const pregnancy = history.pregnancies.find(item => item.label === demo.jibonrekha.pregnancy.label);
-  const sampleAccount = Boolean(pregnancy) || (!history.pregnancies.length && !history.babies.length);
+  const sampleAccount = showcaseAccount || Boolean(pregnancy) || (!history.pregnancies.length && !history.babies.length);
   let pregnancyId = pregnancy?.id;
   if (sampleAccount && !pregnancyId) {
     const lmp = midnight - demo.jibonrekha.pregnancy.lmpWeeksAgo * 7 * dayMs;
@@ -106,7 +106,8 @@ export async function prepareDemoSeed(now = Date.now()) {
     }
     const baby = demo.jibonrekha.baby;
     let babyId = history.babies.find(item => item.label === baby.label)?.id;
-    if (!babyId && !history.babies.length) {
+    const addSampleBaby = !babyId && (showcaseAccount || !history.babies.length);
+    if (addSampleBaby) {
       const key = crypto.randomUUID();
       steps.push(async () => {
         babyId = recordId(await post("/api/jibonrekha", { type: "baby", record: {
@@ -114,7 +115,7 @@ export async function prepareDemoSeed(now = Date.now()) {
         } }, key));
       });
     }
-    if ((babyId || !history.babies.length) &&
+    if ((babyId || addSampleBaby) &&
       !history.observations.some(item => item.baby_id === babyId && item.kind === "weight" && item.source_note === condition.sourceNote)) {
       postAccount("observation", () => ({
         destination: { subject: "baby", babyId }, measurement: { kind: "weight", value: baby.weightKg, unit: "kg" },

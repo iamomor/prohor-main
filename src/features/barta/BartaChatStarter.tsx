@@ -27,6 +27,7 @@ import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
 import { detectBartaLanguage } from "./chat-language";
 import { bartaDemoQuestions, getBartaDemoLanguage } from "./demo-questions";
+import { bartaHistoryResponseSchema, type SavedBartaTurn } from "./saved-history";
 
 type ChatState =
   | { status: "idle" | "checking" }
@@ -58,9 +59,11 @@ function readErrorMessage(body: unknown): string {
 export function BartaChatStarter({
   mode = "demo",
   initialQuestion = "",
+  account,
 }: {
   mode?: "demo" | "education";
   initialQuestion?: string;
+  account?: string;
 }) {
   const demo = mode === "demo";
   useAdaptPreferences();
@@ -106,6 +109,27 @@ export function BartaChatStarter({
     return () => { window.clearTimeout(timer); unsubscribe(); };
   }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [saveHistory, setSaveHistory] = useState(false);
+  const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[]>([]);
+  const [historyNotice, setHistoryNotice] = useState("");
+  const conversation = useRef<string | null>(null);
+  const savedRequest = useRef<{ key: string; text: string; language: string } | null>(null);
+  const loadHistory = useCallback(async (signal?: AbortSignal) => {
+    if (!account) return;
+    try {
+      const response = await fetch("/api/barta/history", { credentials: "same-origin", cache: "no-store", signal });
+      const parsed = bartaHistoryResponseSchema.safeParse(await response.json());
+      if (!response.ok || !parsed.success || parsed.data.userId !== account) throw new Error("History unavailable");
+      if (!signal?.aborted) { setSavedTurns(parsed.data.turns); setHistoryNotice(""); }
+    } catch {
+      if (!signal?.aborted) setHistoryNotice(siteLanguage === "bn" ? "ইতিহাস আনা যায়নি। আবার চেষ্টা করুন।" : "History could not be loaded. Try again.");
+    }
+  }, [account, siteLanguage]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => { if (account && !demo) void loadHistory(controller.signal); }, 0);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [account, demo, loadHistory]);
   const [pendingQuestion, setPendingQuestion] = useState<string>();
   const formLanguage =
     answerLanguage === "auto"
@@ -233,6 +257,8 @@ export function BartaChatStarter({
     setState({ status: "idle" });
     setTurns([]);
     setPreviousChunkId(undefined);
+    conversation.current = null;
+    savedRequest.current = null;
     questionInput.current?.focus();
   }
 
@@ -254,18 +280,26 @@ export function BartaChatStarter({
     const controller = new AbortController();
     pendingRequest.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 60_000);
+    const retaining = !demo && saveHistory && Boolean(account);
+    if (retaining) {
+      conversation.current ??= crypto.randomUUID();
+      if (savedRequest.current?.text !== text || savedRequest.current?.language !== requestedLanguage) {
+        savedRequest.current = { key: crypto.randomUUID(), text, language: requestedLanguage };
+      }
+    }
     try {
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json",
+          ...(retaining && savedRequest.current && account ? { "Idempotency-Key": savedRequest.current.key, "X-Prohor-Account": account } : {}) },
         body: JSON.stringify(
           demo
             ? { question: text }
             : {
                 question: text,
                 language: requestedLanguage,
-                retention: { mode: "ephemeral" },
+                retention: retaining ? { mode: "saved", confirmed: true, conversationId: conversation.current } : { mode: "ephemeral" },
                 ...(previousChunkId && { previousChunkId }),
                 ...(followUpContext && { followUpContext }),
               },
@@ -294,6 +328,11 @@ export function BartaChatStarter({
         return;
       }
       if (parsed.success && response.ok) {
+        if (retaining) {
+          savedRequest.current = null;
+          if (response.headers.get("X-Prohor-History-Saved") === "no") setHistoryNotice(siteLanguage === "bn" ? "উত্তরটি দেখানো হয়েছে। ইতিহাসে সংরক্ষণ হয়নি।" : "The answer is shown. It was not saved to history.");
+          else void loadHistory();
+        }
         const result = parsed.data;
         const replyText =
           result.status === "grounded" ? result.answer : result.message;
@@ -369,6 +408,30 @@ export function BartaChatStarter({
     return (
       <div className={styles.workspace}>
         <NetworkStatus message={educationCopy[formLanguage].offline} />
+        {account && <section className="grid gap-3 rounded-card border border-pro-border p-4" aria-label={siteLanguage === "bn" ? "ব্যক্তিগত কথোপকথনের ইতিহাস" : "Private conversation history"}>
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => setSaveHistory(event.target.checked)} />
+            {siteLanguage === "bn" ? "এখন থেকে আমার প্রশ্ন ও উত্তর এই অ্যাকাউন্টের ইতিহাসে রাখুন" : "Save my next questions and answers in this account's history"}
+          </label>
+          <label className="grid gap-1">
+            <span>{siteLanguage === "bn" ? "সেভ করা কথোপকথন · সর্বশেষ ১০০ বার্তা" : "Saved conversations · latest 100 messages"}</span>
+            <select className="pro-input" disabled={busy} value={conversation.current ?? ""} onChange={event => {
+              const id = event.target.value;
+              conversation.current = id || null;
+              savedRequest.current = null;
+              const selected = savedTurns.filter(turn => turn.conversation_id === id);
+              setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
+              setState({ status: "idle" });
+              const last = selected.at(-1)?.result;
+              setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
+            }}>
+              <option value="">{siteLanguage === "bn" ? "নতুন কথোপকথন" : "New conversation"}</option>
+              {[...new Map(savedTurns.map(turn => [turn.conversation_id, turn])).values()].reverse().map(turn =>
+                <option key={turn.conversation_id} value={turn.conversation_id}>{turn.question.slice(0, 80)}</option>)}
+            </select>
+          </label>
+          {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
+        </section>}
         <BartaEducationChat
           symbolPanel={aacSection}
           languageChoice={answerLanguage}

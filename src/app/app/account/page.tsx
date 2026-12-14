@@ -1,2 +1,3 @@
 import { AccountWorkspace } from "@/features/auth/AccountWorkspace";
-export default function MotherAccountPage() { return <AccountWorkspace />; }
+import { ShowcaseAccount } from "@/features/shusthota/demo/ShowcaseAccount";
+export default function MotherAccountPage() { return <><ShowcaseAccount /><AccountWorkspace /></>; }

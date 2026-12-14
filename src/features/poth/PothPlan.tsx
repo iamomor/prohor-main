@@ -37,10 +37,14 @@ function PlanSection({ id, number, title, hint, children }: { id?: string; numbe
   </section>;
 }
 
-export function PothPlan({ plan, t, language, visible, embedded, count, saved, onProgress, onChange, onSave, onRole, onQuestion, chooseHref }: {
+export type PothPreviousVisit = { occurredAt: string; place: string | null };
+
+export function PothPlan({ plan, t, language, visible, embedded, count, saved, onProgress, onChange, onSave, onRole, onQuestion, chooseHref, previousVisit, accountSaved = false }: {
   plan: PothPlanData; t: PothCopy; language: "en" | "bn"; visible: boolean; embedded: boolean; count: number;
   saved: boolean; onProgress: (count: number) => void; onChange: (plan: PothPlanData) => void; onSave: () => void;
   onRole: (role: PlanRole, place: ResultPlace | null) => void; onQuestion: (text: string) => boolean; chooseHref: string;
+  previousVisit?: PothPreviousVisit | null;
+  accountSaved?: boolean;
 }) {
   const [question, setQuestion] = useState("");
   const [copyStatus, setCopyStatus] = useState("");
@@ -103,10 +107,15 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   return <div hidden={!visible} className={styles.planPage}>
     <header className={styles.chooseHead}>
       <h1 id="poth-plan-heading" tabIndex={-1}>{t("Prepare your visit", "সাক্ষাতের প্রস্তুতি নিন")}</h1>
-      <p>{t("Go through these six parts at your own pace. Everything stays in this browser; on a shared device, others may see it.",
-        "নিজের সময়মতো এই ছয়টি অংশ দেখে নিন। সবকিছু এই ব্রাউজারেই থাকে; শেয়ার করা ডিভাইসে অন্য কেউ দেখতে পারেন।")}</p>
-      <p role="status" className={styles.statusNote}>{saved ? <><Check size={15} aria-hidden="true" />{t("Saved on this device", "এই ডিভাইসে রাখা হয়েছে")}</> : t("Draft · not saved yet", "খসড়া · এখনো রাখা হয়নি")}</p>
+      <p>{accountSaved ? t("Your saved visit plan belongs to your signed-in account.", "সংরক্ষিত সাক্ষাতের পরিকল্পনা আপনার সাইন-ইন করা অ্যাকাউন্টে থাকে।") : t("Your preparation stays in this browser.", "প্রস্তুতি এই ব্রাউজারে থাকে।")}</p>
+      <p role="status" className={styles.statusNote}>{saved ? <><Check size={15} aria-hidden="true" />{accountSaved ? t("Saved to your account", "অ্যাকাউন্টে সংরক্ষিত") : t("Saved on this device", "এই ডিভাইসে রাখা হয়েছে")}</> : t("Draft · not saved yet", "খসড়া · এখনো রাখা হয়নি")}</p>
     </header>
+    {previousVisit && <section className={styles.panel} aria-labelledby="poth-previous-visit">
+      <h2 id="poth-previous-visit">{t("Last visit saved in Jibonrekha", "জীবনরেখায় রাখা সর্বশেষ ভিজিট")}</h2>
+      <p><time dateTime={previousVisit.occurredAt}>{new Date(previousVisit.occurredAt).toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB",
+        { dateStyle: "long", timeZone: "Asia/Dhaka" })}</time>{previousVisit.place ? ` · ${previousVisit.place}` : ""}</p>
+      <Link className={styles.textButton} href="/app/jibonrekha">{t("Open Jibonrekha", "জীবনরেখা খুলুন")}</Link>
+    </section>}
     <nav className={styles.planIndex} aria-label={t("Preparation sections", "প্রস্তুতির অংশ")}>
       {[
         ["poth-plan-places", t("Where", "কোথায়")], ["poth-plan-purpose", t("Why", "কেন")],
@@ -172,7 +181,9 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
           </div>}
         </PlanSection>
 
-        <div className={styles.planEmbedded}><PothVisitPreparation inPlan onProgress={onProgress} /></div>
+        <div className={styles.planEmbedded}><PothVisitPreparation inPlan onProgress={onProgress}
+          accountSaved={accountSaved} accountChecklist={plan.checklist} accountSaveConfirmed={saved}
+          onChecklistChange={checked => onChange({ ...plan, checklist: checked })} onAccountSave={onSave} /></div>
 
         <PlanSection id="poth-plan-night" number={num(5)} title={t("Birth night plan (optional)", "প্রসবের রাতের পরিকল্পনা (ঐচ্ছিক)")}
           hint={t("Who takes you, how, and who can give blood if needed.", "কে নিয়ে যাবে, কীভাবে যাবেন, আর দরকারে কে রক্ত দিতে পারবেন।")}>
@@ -215,7 +226,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
         <p className={styles.summaryText}>{summary}</p>
         <p className={styles.muted}>{t("Nothing was sent.", "কিছুই পাঠানো হয়নি।")}</p>
         <div className={styles.summaryActions}>
-          <button type="button" className={`${styles.button} ${styles.primary}`} onClick={onSave}>{t("Save on this device", "এই ডিভাইসে রাখুন")}</button>
+          <button type="button" className={`${styles.button} ${styles.primary}`} onClick={onSave}>{accountSaved ? t("Save to my account", "অ্যাকাউন্টে সংরক্ষণ করুন") : t("Save on this device", "এই ডিভাইসে রাখুন")}</button>
           <button type="button" className={styles.button} onClick={print}>{t("Print or PDF", "প্রিন্ট বা PDF")}</button>
           <button type="button" className={styles.button} onClick={() => void copy(summary)}>{t("Copy plan summary", "পরিকল্পনার সারাংশ কপি করুন")}</button>
           <label className={styles.checkChip} data-on={includeEmergency}><Checkbox checked={includeEmergency} onCheckedChange={value => setIncludeEmergency(value === true)} />{t("Include saved emergency contact in print", "প্রিন্টে রাখা জরুরি যোগাযোগ যোগ করুন")}</label>

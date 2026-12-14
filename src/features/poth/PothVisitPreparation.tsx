@@ -23,12 +23,17 @@ const groups = [
   { en: "Access & communication", bn: "প্রবেশ ও যোগাযোগ", indices: [2, 3, 4] },
   { en: "Bring & plan", bn: "গুছিয়ে নিন", indices: [5, 6, 7] },
 ];
-export function PothVisitPreparation({ facility, onClearFacility, inPlan = false, onProgress }: {
+export function PothVisitPreparation({ facility, onClearFacility, inPlan = false, onProgress,
+  accountSaved = false, accountChecklist, accountSaveConfirmed = false, onChecklistChange, onAccountSave }: {
   facility?: VisitFacility | null; onClearFacility?: () => void; inPlan?: boolean; onProgress?: (count: number) => void;
+  accountSaved?: boolean; accountChecklist?: boolean[]; accountSaveConfirmed?: boolean;
+  onChecklistChange?: (checked: boolean[]) => void; onAccountSave?: () => void;
 } = {}) {
   const { language } = useLanguage();
   const t = (en: string, bn: string) => language === "bn" ? bn : en;
-  const [checked, setChecked] = useState<boolean[]>(() => steps.map(() => false));
+  const [localChecked, setLocalChecked] = useState<boolean[]>(() => steps.map(() => false));
+  const checked = accountSaved ? accountChecklist ?? localChecked : localChecked;
+  const setChecked = (values: boolean[]) => accountSaved ? onChecklistChange?.(values) : setLocalChecked(values);
   const [status, setStatus] = useState<{ en: string; bn: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const edited = useRef(false);
@@ -38,15 +43,16 @@ export function PothVisitPreparation({ facility, onClearFacility, inPlan = false
   useEffect(() => { onProgress?.(checked.filter(Boolean).length); }, [checked, onProgress]);
   useEffect(() => { const current = printCleanup; return () => current.current?.(); }, []);
   useEffect(() => {
+    if (accountSaved) return;
     const timer = window.setTimeout(() => {
       if (edited.current) return;
       try {
         const value = parseVisitChecklist(window.sessionStorage.getItem(visitChecklistKey));
-        if (value) { setChecked(value); setSaved(true); }
+        if (value) { setLocalChecked(value); setSaved(true); }
       } catch { /* Optional storage never blocks the checklist. */ }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [accountSaved]);
   useEffect(() => {
     if (!facility) return;
     const timer = window.setTimeout(() => { heading.current?.focus(); heading.current?.scrollIntoView({ block: "start" }); }, 0);
@@ -54,6 +60,7 @@ export function PothVisitPreparation({ facility, onClearFacility, inPlan = false
   }, [facility]);
   function save() {
     edited.current = true;
+    if (accountSaved) { onAccountSave?.(); return; }
     try {
       window.sessionStorage.setItem(visitChecklistKey, serializeVisitChecklist(checked));
       setSaved(true); setStatus({ en: "Check marks saved in this tab. No request was sent.", bn: "টিক চিহ্ন এই ট্যাবে রাখা হয়েছে। কোনো অনুরোধ পাঠানো হয়নি।" });
@@ -61,6 +68,7 @@ export function PothVisitPreparation({ facility, onClearFacility, inPlan = false
   }
   function clear() {
     edited.current = true; setChecked(steps.map(() => false)); setSaved(false);
+    if (accountSaved) { setStatus({ en: "Check marks cleared in this draft. Save to update your account.", bn: "খসড়ার টিক চিহ্ন সরেছে। অ্যাকাউন্টে রাখতে সংরক্ষণ করুন।" }); return; }
     try { window.sessionStorage.removeItem(visitChecklistKey); setStatus({ en: "Check marks cleared.", bn: "টিক চিহ্ন মুছে গেছে।" }); }
     catch { setStatus({ en: "Cleared on this page; the saved copy could not be removed.", bn: "এই পাতার চিহ্ন মুছেছে; রাখা কপি সরানো যায়নি।" }); }
   }
@@ -90,16 +98,16 @@ export function PothVisitPreparation({ facility, onClearFacility, inPlan = false
     {!inPlan && <PothSavedVisitQuestions />}
     <div className={styles.planGroups}>{groups.map(group => <fieldset className={styles.planGroup} key={group.en}><legend>{t(group.en, group.bn)}</legend>
       {group.indices.map(index => <label key={index} className={styles.checkRow} data-on={checked[index]}>
-        <Checkbox checked={checked[index]} onCheckedChange={value => { edited.current = true; const next = value === true; setChecked(previous => previous.map((item, i) => i === index ? next : item)); setSaved(false); setStatus(null); }} />
+        <Checkbox checked={checked[index]} onCheckedChange={value => { edited.current = true; const next = value === true; setChecked(checked.map((item, i) => i === index ? next : item)); setSaved(false); setStatus(null); }} />
         <span>{t(steps[index][0], steps[index][1])}</span>
       </label>)}
     </fieldset>)}</div>
     <div className={styles.progress}>
-      <div className={styles.resultBar}><p className={styles.count}>{t(`${checked.filter(Boolean).length} of ${steps.length} checked`, `${checked.filter(Boolean).length.toLocaleString("bn-BD")}/${steps.length.toLocaleString("bn-BD")}টি চিহ্নিত`)}</p><p className={`${styles.meta} ${styles.small}`}>{saved ? t("Saved in this tab", "এই ট্যাবে রাখা আছে") : t("Not saved yet — save to keep check marks after reload", "এখনো রাখা হয়নি — রিলোডের পর রাখতে সংরক্ষণ করুন")}</p></div>
+      <div className={styles.resultBar}><p className={styles.count}>{t(`${checked.filter(Boolean).length} of ${steps.length} checked`, `${checked.filter(Boolean).length.toLocaleString("bn-BD")}/${steps.length.toLocaleString("bn-BD")}টি চিহ্নিত`)}</p><p className={`${styles.meta} ${styles.small}`}>{(accountSaved ? accountSaveConfirmed : saved) ? accountSaved ? t("Saved to your account", "অ্যাকাউন্টে সংরক্ষিত") : t("Saved in this tab", "এই ট্যাবে রাখা আছে") : t("Not saved yet — save to keep check marks after reload", "এখনো রাখা হয়নি — রিলোডের পর রাখতে সংরক্ষণ করুন")}</p></div>
       <progress value={checked.filter(Boolean).length} max={steps.length} aria-label={t("Checklist progress", "চেকলিস্টের অগ্রগতি")} />
     </div>
-    <div className={styles.actionBar}><button type="button" className={`${styles.button} ${styles.primary}`} onClick={save}><Save size={18} aria-hidden="true" />{t("Save in this tab", "এই ট্যাবে রাখুন")}</button><button type="button" className={styles.button} onClick={print}><Printer size={18} aria-hidden="true" />{t("Print checklist", "তালিকা প্রিন্ট করুন")}</button><button type="button" className={styles.textButton} onClick={clear}><RotateCcw size={16} aria-hidden="true" />{t("Clear", "মুছুন")}</button></div>
+    <div className={styles.actionBar}><button type="button" className={`${styles.button} ${styles.primary}`} onClick={save}><Save size={18} aria-hidden="true" />{accountSaved ? t("Save to my account", "অ্যাকাউন্টে সংরক্ষণ করুন") : t("Save in this tab", "এই ট্যাবে রাখুন")}</button><button type="button" className={styles.button} onClick={print}><Printer size={18} aria-hidden="true" />{t("Print checklist", "তালিকা প্রিন্ট করুন")}</button><button type="button" className={styles.textButton} onClick={clear}><RotateCcw size={16} aria-hidden="true" />{t("Clear", "মুছুন")}</button></div>
     {status && <p role="status" className={styles.statusLine}><Info size={18} aria-hidden="true" /><span>{language === "bn" ? status.bn : status.en}</span></p>}
-    <details className={styles.disclosure}><summary>{t("What is saved?", "কী রাখা হয়?")}</summary><p>{t("Only these check marks are saved in this tab until it closes. Facility selection is not saved; Barta questions use their existing tab storage. Nothing is sent to a care provider.", "ট্যাব বন্ধ হওয়া পর্যন্ত শুধু এই টিক চিহ্ন রাখা হয়। প্রতিষ্ঠান বাছাই রাখা হয় না; বার্তার প্রশ্ন আগের মতো ট্যাবে থাকে। সেবাদাতাকে কিছু পাঠানো হয় না।")}</p></details>
+    <details className={styles.disclosure}><summary>{t("What is saved?", "কী রাখা হয়?")}</summary><p>{accountSaved ? t("These eight check marks are saved to your account when you press Save.", "সংরক্ষণ চাপলে আটটি টিক চিহ্ন আপনার অ্যাকাউন্টে রাখা হয়।") : t("Only these check marks are saved in this tab until it closes. Facility selection is not saved; Barta questions use their existing tab storage. Nothing is sent to a care provider.", "ট্যাব বন্ধ হওয়া পর্যন্ত শুধু এই টিক চিহ্ন রাখা হয়। প্রতিষ্ঠান বাছাই রাখা হয় না; বার্তার প্রশ্ন আগের মতো ট্যাবে থাকে। সেবাদাতাকে কিছু পাঠানো হয় না।")}</p></details>
   </section>;
 }

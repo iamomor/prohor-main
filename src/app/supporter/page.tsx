@@ -1,2 +1,3 @@
 import { AccountWorkspace } from "@/features/auth/AccountWorkspace";
-export default function SupporterPage() { return <AccountWorkspace supporter />; }
+import { ShowcaseAccount } from "@/features/shusthota/demo/ShowcaseAccount";
+export default function SupporterPage() { return <><ShowcaseAccount /><AccountWorkspace supporter /></>; }

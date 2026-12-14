@@ -66,8 +66,10 @@ function Part({ letter, title, hint }: { letter: string; title: string; hint: st
 
 export function AccountReportReview({
   pregnancies,
+  sampleDraft,
 }: {
   pregnancies: Pregnancy[];
+  sampleDraft?: { label: string; value: string; unit: string; observedOn: string };
 }) {
   const { language, t } = useLanguage();
   const [draft, setDraft] = useState<Draft>();
@@ -92,6 +94,22 @@ export function AccountReportReview({
   const uploadFocus = useRef<HTMLHeadingElement>(null);
 
   const feedbackFocus = useRef<HTMLParagraphElement>(null);
+  async function openSavedSample() {
+    if (!sampleDraft) return;
+    try {
+      const response = await fetch("/bujhi/synthetic-supported.png");
+      if (!response.ok) throw new Error("Sample unavailable");
+      const file = new File([await response.blob()], "synthetic-supported.png", { type: "image/png" });
+      const sourceFileId = await fileSha256(file);
+      openReview({ id: sourceFileId, name: sampleDraft.label, status: "needs_review", observedAt: sampleDraft.observedOn,
+        source: "self_reported", inputMethod: "manual", sourceFileId,
+        fields: [{ id: "sample-hb", label: "Hemoglobin", value: sampleDraft.value, rawValue: "",
+          unit: sampleDraft.unit, destination: "mother", reviewStatus: "pending" }] }, file);
+      setValue(sampleDraft.value); setUnit(sampleDraft.unit); setDate(sampleDraft.observedOn);
+    } catch {
+      setFeedback(t({ en: "The sample could not be opened. Try again.", bn: "নমুনাটি খোলা যায়নি। আবার চেষ্টা করুন।" }));
+    }
+  }
 
   // OCR failed or found nothing: the mother types the printed value from the same image. rawValue stays empty, so it is never recorded as an OCR read.
   async function openManual(file: File) {
@@ -282,6 +300,8 @@ export function AccountReportReview({
           {t({ en: "hemoglobin (g/dL) from a blood test. Other parts of a report are explained in simple words, but not saved.", bn: "রক্তপরীক্ষার হিমোগ্লোবিন (g/dL)। রিপোর্টের অন্য অংশ সহজ ভাষায় বোঝানো হয়, তবে সংরক্ষণ হয় না।" })}
         </p>
       </header>
+      {!draft && sampleDraft && <button className="pro-btn pro-btn-secondary" onClick={() => void openSavedSample()}>{t({ en: "Review my saved fictional sample", bn: "অ্যাকাউন্টে রাখা কৃত্রিম নমুনা যাচাই করুন" })}</button>}
+      {!draft && feedback && <p role="alert">{feedback}</p>}
       {!draft && <ImageMedicalEntry onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={(stage) => setSummaryStage(stage === "read" ? "read" : "none")} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} />}
       {draft && (
         <section
@@ -302,7 +322,7 @@ export function AccountReportReview({
           </p>}
           </div>
           <div className="grid min-w-0 gap-4 lg:sticky lg:top-24">
-          {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "The value could not be read from this photo, so you type it in. Look at the photo or your paper report.", bn: "এই ছবি থেকে মানটি পড়া যায়নি, তাই আপনি নিজে লিখবেন। ছবি বা কাগজের রিপোর্ট দেখে নিন।" })}</p>}
+          {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "This value was entered manually. Compare it with the source image before confirming.", bn: "মানটি হাতে দেওয়া হয়েছে। নিশ্চিত করার আগে মূল ছবির সঙ্গে মিলিয়ে নিন।" })}</p>}
           <SourcePreview source={draft.source} expanded />
           {(draft.report.rawText ||
             draft.report.fields.some(

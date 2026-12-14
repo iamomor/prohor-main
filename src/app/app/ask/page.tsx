@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { requireWorkspace } from "@/lib/auth/require-workspace";
+import { loadModuleDraft } from "@/lib/module-drafts";
 
 export const metadata: Metadata = {
   title: "Ask PROHOR | Barta",
@@ -26,7 +28,9 @@ export default async function AppAskPage({
   searchParams: Promise<{ q?: string | string[] }>;
 }) {
   const { q } = await searchParams;
-  const initialQuestion = typeof q === "string" ? q.slice(0, 1200) : "";
+  const profile = await requireWorkspace("mother");
+  const stored = await loadModuleDraft(profile.user_id, "barta");
+  const initialQuestion = typeof q === "string" ? q.slice(0, 1200) : stored?.module === "barta" ? stored.payload.question : "";
   return (
     <div className="grid min-w-0 max-w-[71rem] grid-cols-[minmax(0,1fr)] gap-5">
       <header className="grid min-w-0 gap-2.5">
@@ -73,7 +77,7 @@ export default async function AppAskPage({
         </section>
         <ModuleCommunication placement="barta" />
       </header>
-      <BartaChatStarter mode="education" initialQuestion={initialQuestion} />
+      <BartaChatStarter key={profile.user_id} mode="education" initialQuestion={initialQuestion} account={profile.user_id} />
       <section
         id="ask-help"
         tabIndex={-1}

@@ -12,7 +12,7 @@ import { directoryPlaceSchema } from "@/lib/contracts/poth-discovery";
 import { readWatch, saveWatch } from "@/features/shonket/first-24h";
 import { PothFind, readNeeds, type UpdatePothUrl } from "./PothFind";
 import { CallScript, ComparePlaces, phoneHref, PlaceDetail, placeName, PlaceRow, RoleActions, usePothEvidence } from "./PothPlace";
-import { PothPlan } from "./PothPlan";
+import { PothPlan, type PothPreviousVisit } from "./PothPlan";
 import { pothEmergencyText, readPothEmergency } from "./PothEmergencySOS";
 import { emptyPlan, maxSavedPlaces, mergePlaces, parsePlan, parseRecentPlace, planKey, recentPlaceKey, removePlanPlace, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import type { PothNeed } from "./poth-intent";
@@ -39,18 +39,24 @@ function urlFor(path: string, params: URLSearchParams, changes: Record<string, s
   return path + (next.size ? "?" + next : "") + hash;
 }
 
-export function PothDirectoryMvp({ embedded = false, mapKey = "" }: { embedded?: boolean; mapKey?: string }) {
-  return <Suspense fallback={<p role="status">পথ লোড হচ্ছে… · Loading Poth…</p>}><PothModule embedded={embedded} mapKey={mapKey} /></Suspense>;
+export function PothDirectoryMvp({ embedded = false, mapKey = "", previousVisit = null, account, initialPlan = null }: {
+  embedded?: boolean; mapKey?: string; previousVisit?: PothPreviousVisit | null; account?: string; initialPlan?: PothPlanData | null;
+}) {
+  return <Suspense fallback={<p role="status">পথ লোড হচ্ছে… · Loading Poth…</p>}><PothModule key={account ?? "public"} embedded={embedded} mapKey={mapKey} previousVisit={previousVisit} account={account} initialPlan={initialPlan} /></Suspense>;
 }
 
-function PothModule({ embedded, mapKey }: { embedded: boolean; mapKey: string }) {
+function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
+  embedded: boolean; mapKey: string; previousVisit: PothPreviousVisit | null; account?: string; initialPlan: PothPlanData | null;
+}) {
   const path = usePathname();
   const params = useSearchParams();
   const { language, setLanguage } = useLanguage();
   const t = (en: string, bn: string) => language === "bn" ? bn : en;
   const [hash, setHash] = useState("");
-  const [plan, setPlan] = useState(emptyPlan);
-  const [saved, setSaved] = useState(false);
+  const [plan, setPlan] = useState(initialPlan ?? emptyPlan);
+  const [saved, setSaved] = useState(Boolean(initialPlan));
+  const pendingSave = useRef(Promise.resolve());
+  const saveRevision = useRef(0);
   const [status, setStatus] = useState<{ en: string; bn: string } | null>(null);
   const [count, setCount] = useState(0);
   const [choice, setChoice] = useState<string[]>([]);
@@ -85,6 +91,7 @@ function PothModule({ embedded, mapKey }: { embedded: boolean; mapKey: string })
     const syncHash = () => setHash(window.location.hash);
     const syncOnline = () => setOnline(navigator.onLine);
     const syncPlan = (event: StorageEvent) => {
+      if (account) return;
       if (event.key !== planKey) return;
       const next = parsePlan(event.newValue);
       setPlan(next);
@@ -93,10 +100,12 @@ function PothModule({ embedded, mapKey }: { embedded: boolean; mapKey: string })
     const timer = window.setTimeout(() => {
       syncHash(); syncOnline();
       try {
-        const raw = localStorage.getItem(planKey);
+        const raw = account ? null : localStorage.getItem(planKey);
         const stored = parsePlan(raw);
-        setPlan(stored);
-        setSaved(Boolean(raw && stored !== emptyPlan));
+        if (!account) {
+          setPlan(stored);
+          setSaved(Boolean(raw && stored !== emptyPlan));
+        }
         if (window.location.hash === "#poth-sos" || window.location.hash === "#emergency") setSos(readPothEmergency());
       } catch { /* Device storage is optional. */ }
     }, 0);
@@ -113,7 +122,7 @@ function PothModule({ embedded, mapKey }: { embedded: boolean; mapKey: string })
       window.removeEventListener("offline", syncOnline);
       window.removeEventListener("storage", syncPlan);
     };
-  }, []);
+  }, [account]);
 
   useEffect(() => {
     if (!embedded) return;
@@ -179,6 +188,27 @@ function PothModule({ embedded, mapKey }: { embedded: boolean; mapKey: string })
 
   function save(next: PothPlanData) {
     setPlan(next);
+    if (account) {
+      const revision = ++saveRevision.current;
+      setSaved(false);
+      setStatus({ en: "Saving your preparation…", bn: "আপনার প্রস্তুতি সংরক্ষণ হচ্ছে…" });
+      pendingSave.current = pendingSave.current.then(async () => {
+        try {
+          const response = await fetch("/api/module-drafts", { method: "PUT", credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "X-Prohor-Account": account },
+            body: JSON.stringify({ module: "poth", payload: next }) });
+          if (!response.ok) throw new Error("Save not confirmed");
+          if (revision !== saveRevision.current) return;
+          setSaved(true);
+          setStatus({ en: "Preparation saved to your account.", bn: "প্রস্তুতি আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে।" });
+        } catch {
+          if (revision !== saveRevision.current) return;
+          setSaved(false);
+          setStatus({ en: "Save could not be confirmed. Keep this draft open and try saving again.", bn: "সংরক্ষণ নিশ্চিত হয়নি। খসড়া খোলা রেখে আবার সংরক্ষণ করুন।" });
+        }
+      });
+      return;
+    }
     try {
       localStorage.setItem(planKey, JSON.stringify(next));
       setSaved(true);
@@ -190,7 +220,8 @@ function PothModule({ embedded, mapKey }: { embedded: boolean; mapKey: string })
   }
 
   function changePlan(next: PothPlanData) {
-    save(next);
+    if (account) { saveRevision.current++; setPlan(next); setSaved(false); }
+    else save(next);
     if (next.roles.birth !== plan.roles.birth) {
       const watch = readWatch();
       const facility = next.places.find(item => item.id === next.roles.birth);
@@ -354,7 +385,7 @@ function PothModule({ embedded, mapKey }: { embedded: boolean; mapKey: string })
         </div>}
       </div>
 
-      <PothPlan visible={tab === "plan"} plan={plan} t={t} language={language} embedded={embedded} saved={saved} count={count} onProgress={setCount}
+      <PothPlan visible={tab === "plan"} plan={plan} t={t} language={language} embedded={embedded} saved={saved} count={count} onProgress={setCount} previousVisit={previousVisit} accountSaved={Boolean(account)}
         onChange={changePlan} onSave={() => save(plan)} onRole={chooseRole} onQuestion={addQuestion} chooseHref={tabHref("choose")} />
 
       {tab !== "plan" && <div className={styles.planDock}>{planDock}</div>}

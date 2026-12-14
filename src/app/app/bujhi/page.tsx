@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { AccountReportReview } from "@/features/bujhi/AccountReportReview";
 import { MedicalEntry } from "@/features/bujhi/MedicalEntry";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { loadModuleDraft } from "@/lib/module-drafts";
+import { isDemoAccount } from "@/lib/demo-accounts";
 
 
 async function createPregnancy(form: FormData) {
@@ -26,6 +28,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const profile = await requireWorkspace("mother");
   const db = await createServerSupabase();
   const availability = db ? await db.from("bujhi_document_reviews").select("id").limit(1) : null;
+  const draft = isDemoAccount(profile.user_id) ? await loadModuleDraft(profile.user_id, "bujhi") : null;
   if (!availability || availability.error) return <>
     <BujhiTasks />
 
@@ -39,7 +42,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
     .eq("owner_user_id", profile.user_id).order("created_at") : null;
 
   if (result?.error || !result) return <><BujhiTasks /><div id="report-review" tabIndex={-1} className="mx-auto max-w-6xl p-6"><h2 className="text-2xl">রিপোর্ট যাচাই</h2><p role="alert">Pregnancy records could not be loaded. Reload to try again.</p></div></>;
-  if (result.data.length) return <><BujhiTasks /><div id="report-review" tabIndex={-1}><AccountReportReview pregnancies={result.data.map((item) => ({ id: item.id, label: item.label }))} /></div></>;
+  if (result.data.length) return <><BujhiTasks /><div id="report-review" tabIndex={-1}><AccountReportReview sampleDraft={draft?.module === "bujhi" ? draft.payload : undefined} pregnancies={result.data.map((item) => ({ id: item.id, label: item.label }))} /></div></>;
   const { recordError } = await searchParams;
   return <><BujhiTasks /><div id="report-review" tabIndex={-1} className="mx-auto grid max-w-6xl gap-4 p-6 text-pro-text">
 
