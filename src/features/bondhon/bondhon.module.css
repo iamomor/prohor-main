@@ -684,3 +684,36 @@
 .wzFoot { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--pro-border) 60%, transparent); }
 .wzFoot > :only-child { margin-inline-start: auto; }
 @media (max-width: 30rem) { .ways .composerTabs small { display: none; } }
+
+/* ===== Prototype request detail (mother) ===== */
+.dt { gap: 1rem; }
+.dtHeadActions { display: inline-flex; gap: .75rem; align-items: center; }
+.dtGrid { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 56rem) { .dtGrid { grid-template-columns: minmax(0, 1fr) 18rem; } .dtAside { position: sticky; top: 1rem; } }
+.dtMain { display: grid; gap: 1rem; min-width: 0; }
+.dtStatus { color: var(--pro-muted); margin: 0; }
+.dtStatus strong { color: var(--pro-text); }
+/* Vertical 5-dot track */
+.dtTrack .tracker { grid-template-columns: minmax(0, 1fr) !important; gap: 0; position: relative; }
+.dtTrack .trackerStage { position: relative; background: none; border: 0; border-radius: 0; padding: 0 0 1.1rem 2.5rem; min-height: 2.25rem; }
+.dtTrack .trackerStage::before { content: ""; position: absolute; left: 13px; top: 28px; bottom: 0; width: 3px; background: var(--pro-surface-2); }
+.dtTrack .trackerStage:last-child::before { display: none; }
+.dtTrack .trackerStage > :first-child { position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; background: var(--pro-surface-2); color: var(--pro-muted); }
+.dtTrack .trackerStage[data-recorded="true"] > :first-child, .dtTrack .trackerStage[aria-current="step"] > :first-child { background: var(--pro-primary); color: var(--pro-on-primary); }
+.dtTrack .trackerStage[aria-current="step"] > :first-child { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pro-accent) 45%, transparent); }
+.dt .receipt { border: 2px dashed var(--pro-control-border); background: transparent; border-radius: 1.25rem; padding: 1.25rem; }
+.dt .receipt dl > div { border-top: 0; padding: .3rem 0; }
+.dt .receipt dt { color: var(--pro-muted); }
+.dt .receipt dd { margin: 0; font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+.dangerBtn { background: var(--pro-danger); border-color: var(--pro-danger); color: #fff; }
+.dt .wzFoot { justify-content: flex-start; flex-wrap: wrap; }
+.dtAside { display: grid; gap: .75rem; padding: 1.25rem; border-radius: 1.25rem; background: var(--pro-surface); }
+.dtAside h3 { font: 600 1.1rem var(--font-display); margin: 0; }
+.dtAside dl { display: grid; gap: .6rem; margin: 0; }
+.dtAside dt { font-size: .8rem; color: var(--pro-muted); }
+.dtAside dd { margin: .1rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.dtAsideNote { font-size: .85rem; color: var(--pro-muted); margin: 0; }
+.dtTrack section > h3, .dtTrack section > p:first-of-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.dtTrack .trackerStage p { margin: 0; font-size: .85rem; color: var(--pro-muted); }
+.dtTrack .trackerStage time { font-size: .8rem; color: var(--pro-muted); }
+.dt .receipt dt { flex: none; min-width: 6rem; }
