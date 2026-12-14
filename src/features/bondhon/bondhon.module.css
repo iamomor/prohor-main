@@ -563,3 +563,88 @@
 .railStop { display: grid; gap: .5rem; margin-top: .75rem; }
 .railStop :global(.pro-btn) { width: 100%; justify-content: center; }
 .railStop p { font-size: .85rem; margin: 0; }
+
+/* ===== Prototype home (Bondhon redesign prototype.html), mother view ===== */
+.lede { font-size: 1.1rem; color: var(--pro-muted); max-width: 62ch; }
+.bondhonPage .pageHeader { max-width: none; }
+.bondhonPage .eyebrow { font-size: .85rem; font-weight: 600; }
+.homeStrip { align-items: center; gap: .5rem 1.5rem; margin-top: 1.25rem; padding: .875rem 0; }
+.homeStrip .chip { font-size: .8rem; font-weight: 600; min-height: 0; padding: .2rem .65rem; border: 0; }
+.homeStrip .textLink { min-height: 2.75rem; font-size: .9rem; }
+.privateLine { display: inline-flex; gap: .5rem; align-items: center; }
+.privateLine svg { color: var(--pro-primary); flex: none; }
+.chipAccent { border-color: transparent; }
+.chipBad { border-color: transparent; color: var(--pro-danger) !important; }
+.textLink:disabled { opacity: .6; cursor: progress; }
+.sectionHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .75rem; }
+@media (min-width: 69rem) { .homeCols { gap: 2.75rem; grid-template-columns: minmax(0, 1fr) 18.125rem; } }
+
+/* 44px initial avatar (prototype .av) */
+.av { width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; flex: none; font: 600 1.05rem var(--font-display); background: var(--pro-surface); color: var(--pro-primary); border: 2px solid var(--pro-primary); }
+.avSoon { border-color: var(--pro-warning); color: var(--pro-warning); background: color-mix(in srgb, var(--pro-accent) 35%, var(--pro-elevated, var(--pro-bg))); }
+.bar { height: 6px; border-radius: 9px; background: var(--pro-surface-2); margin-top: .375rem; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--pro-primary); border-radius: 9px; }
+.barSoon > span { background: var(--pro-warning); }
+
+/* Circle list rows: avatar | name, sees, bar, time | Manage */
+.personRow { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .75rem 0; border-bottom: 1px dashed color-mix(in srgb, var(--pro-border) 70%, transparent); }
+.personRow:first-of-type { padding-top: .75rem; }
+.personMain { gap: 0; }
+.personTop { margin: 0; }
+.personSees { font-size: .875rem; }
+.personLeft { margin-top: .25rem; font-size: .875rem; }
+.managePanel { grid-column: 1 / -1; display: grid; gap: .75rem; padding: .75rem; border-radius: 1rem; background: color-mix(in srgb, var(--pro-surface) 50%, var(--pro-bg)); }
+
+/* Request cards: avatar | body | chip */
+.requestCard { grid-template-columns: 2.75rem minmax(0, 1fr) auto; gap: .875rem; align-items: start; padding: 1.125rem; border: 0; border-radius: 1.25rem; background: var(--pro-elevated, var(--pro-bg)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pro-border) 55%, transparent); }
+.requestCard:hover { box-shadow: 0 0 0 2px var(--pro-primary); }
+.requestCard > .chip { font-size: .8rem; font-weight: 600; min-height: 0; padding: .2rem .65rem; border: 0; white-space: nowrap; }
+.requestBody { display: grid; gap: .15rem; min-width: 0; }
+.requestBody > .meta { font-size: .875rem; }
+.requestBody .dotSteps { margin-top: .875rem; max-width: 28.75rem; }
+.requestBody .dotSteps li::before { width: 17px; height: 17px; border-width: 3px; }
+.requestBody .dotSteps li::after { top: 7px; height: 3px; }
+.requestBody .dotSteps li[data-state="now"]::before { background: var(--pro-accent); border-color: var(--pro-warning); box-shadow: 0 0 0 4px color-mix(in srgb, var(--pro-accent) 45%, transparent); }
+.requestBody .nextLine { margin-top: .75rem; font-size: .88rem; color: var(--pro-text); }
+.requestBody .nextLine strong { color: var(--pro-primary); }
+@media (max-width: 37.5rem) {
+  .requestCard { grid-template-columns: 2.5rem minmax(0, 1fr); }
+  .requestCard > .av { grid-row: 1 / 3; }
+  .requestCard > .chip { grid-column: 2; grid-row: 1; justify-self: start; }
+  .requestCard > .requestBody { grid-column: 2; grid-row: 2; }
+  .requestBody .dotSteps span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
+/* Family lanes */
+.lane h3 { margin-bottom: .5rem; padding-bottom: .375rem; }
+.laneTask { display: block; padding: .625rem 0; }
+.laneTask small { display: block; }
+.laneMore > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-size: .85rem; font-weight: 600; color: var(--pro-primary); text-decoration: underline; text-underline-offset: .2em; }
+.laneMore[open] { display: grid; gap: .5rem; }
+
+/* Rail */
+@media (min-width: 69rem) { .rail { align-content: start; } }
+.railCard { margin: 0; }
+.clockList { gap: 0; }
+.clockList li { display: flex; gap: .875rem; align-items: center; padding: .45rem 0; }
+.clockTime { font: 400 1.4rem var(--font-display); color: var(--pro-primary); min-width: 4.625rem; line-height: 1.2; }
+.clockTimeSoon { color: var(--pro-warning); }
+.clockList .meta { font-size: .875rem; }
+.railStop { margin-top: .875rem; }
+.railStop :global(.pro-btn) { background: var(--pro-danger); border-color: var(--pro-danger); color: #fff; }
+.railText { font-size: .875rem; margin: 0; }
+.railDetails { margin-top: .5rem; font-size: .875rem; }
+.railDetails > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--pro-primary); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.settingsBanner { margin-top: 1.5rem; }
+/* Orbit colours as in the prototype: primary, accent-strong when soon. */
+.ringLine, .ringArc { stroke: var(--pro-primary); }
+.ringNode { stroke: var(--pro-primary); }
+.ringLineSoon { stroke-dasharray: 5 5; }
+.ringName { fill: var(--pro-muted); font-size: 12px; stroke: none; }
+.ringMotherText { font: 400 20px var(--font-display); }
+.ringInitial { font: 600 20px var(--font-display); }
+.ringLockLine { stroke: var(--pro-muted); stroke-dasharray: 3 5; }
+.ringLock { fill: var(--pro-elevated, var(--pro-bg)); stroke: var(--pro-muted); stroke-dasharray: 4 4; stroke-width: 1.5; }
+.ringLockText { font-size: 12px; }
+.connectedRing { width: min(100%, 20.625rem); }
+@media (min-width: 45rem) { .connectedBody { grid-template-columns: minmax(13.75rem, 20.625rem) minmax(0, 1fr); gap: 1.75rem; align-items: center; } }

@@ -33,6 +33,12 @@ const errorWords: Record<string, Words> = {
   "invalid-input": { en: "Check the task type and keep the note under 300 characters.", bn: "কাজের ধরন দেখুন এবং নোট ৩০০ অক্ষরের মধ্যে রাখুন।" },
   "session-required": { en: "Please sign in again.", bn: "আবার সাইন ইন করুন।" },
 };
+/** Short lane line (prototype "Rina · not seen yet"). */
+const laneWords: Record<SupportTask["status"], Words> = {
+  assigned: { en: "not seen yet ·", bn: "এখনও দেখেননি ·" }, acknowledged: { en: "seen ·", bn: "দেখেছেন ·" },
+  completed: { en: "done ·", bn: "সম্পন্ন ·" }, cancelled: { en: "cancelled ·", bn: "বাতিল ·" },
+};
+const LANE_COUNT = 2;
 const fallbackError: Words = { en: "Could not reach PROHOR. Nothing was changed.", bn: "প্রহরে পৌঁছানো গেল না। কিছু বদলায়নি।" };
 
 /** Practical support tasks. Mother asks and cancels; supporter marks seen and done. The server enforces all of it. */
@@ -61,6 +67,8 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
   const [note, setNote] = useState("");
   const [noteVisible, setNoteVisible] = useState(true);
   const [moving, setMoving] = useState<Record<string, string>>({});
+  const [allTasks, setAllTasks] = useState(false);
+  const firstName = (name: string) => name.replace(/\s*\(.*\)\s*$/, "");
   const chosenConnection = connectionId || eligible[0]?.id || "";
   const when = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" });
   const nameOf = (connection: string) => { const c = connections.find(item => item.id === connection); return c ? (role === "mother" ? c.supporterName : c.motherName) : ""; };
@@ -149,14 +157,20 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
 
       {role === "mother" && visible.length > 0 && <div className={styles.lanes}>{lanes.map(([label, states, tone]) => <div key={label.en} className={`${styles.lane} ${tone}`}>
         <h3>{t(label)}</h3>
-        {visible.filter(task => states.includes(task.status)).map(task => <div key={task.id} className={styles.laneTask} data-state={task.status}>
-          <p>{t(kindWords[task.kind])}</p>
-          <small>{nameOf(task.connectionId)}{nameOf(task.connectionId) ? " · " : ""}{t(statusWords[task.status])}{task.status === "completed" && task.completedAt ? ` · ${when.format(new Date(task.completedAt))}` : ` · ${when.format(new Date(task.createdAt))}`}
+        {visible.filter(task => states.includes(task.status)).slice(0, allTasks ? undefined : LANE_COUNT).map(task => <div key={task.id} className={styles.laneTask} data-state={task.status}>
+          {t(kindWords[task.kind])}
+          <small>{firstName(nameOf(task.connectionId))}{nameOf(task.connectionId) ? " · " : ""}{t(laneWords[task.status])} {when.format(new Date(task.status === "completed" && task.completedAt ? task.completedAt : task.createdAt))}
             {!task.connectionActive && ` · ${t({ en: "supporter no longer has access", bn: "সহায়কের আর অনুমতি নেই" })}`}</small>
-          {task.note && <p className={styles.laneNote}>{task.note}{task.noteVisible === false && <span className={styles.meta}> · {t({ en: "only you see this note", bn: "এই নোট শুধু আপনি দেখেন" })}</span>}</p>}
-          {motherActions(task)}
+          {(task.note || ["assigned", "acknowledged"].includes(task.status)) && <details className={styles.laneMore}>
+            <summary>{t(task.note ? { en: "Note and changes", bn: "নোট ও পরিবর্তন" } : { en: "Change", bn: "বদলান" })}</summary>
+            {task.note && <p className={styles.laneNote}>{task.note}{task.noteVisible === false && <span className={styles.meta}> · {t({ en: "only you see this note", bn: "এই নোট শুধু আপনি দেখেন" })}</span>}</p>}
+            {motherActions(task)}
+          </details>}
         </div>)}
       </div>)}</div>}
+      {role === "mother" && lanes.some(([, states]) => visible.filter(task => states.includes(task.status)).length > LANE_COUNT) &&
+        <button type="button" className={styles.textLink} aria-expanded={allTasks} onClick={() => setAllTasks(value => !value)}>
+          {t(allTasks ? { en: "Show fewer tasks", bn: "কম কাজ দেখান" } : { en: `Show all tasks (${visible.length})`, bn: `সব কাজ দেখান (${visible.length.toLocaleString("bn-BD")})` })}</button>}
       {role === "mother" && <Link href="/app/account#supporters" className={styles.textLink}>{t({ en: "Invite or remove a helper", bn: "সহায়ক যোগ করুন বা সরান" })}</Link>}
 
       {role === "supporter" && visible.length > 0 && <ul className={styles.helperTasks}>

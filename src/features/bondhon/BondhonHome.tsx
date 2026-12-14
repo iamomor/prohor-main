@@ -1,16 +1,19 @@
 "use client";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, Clock, CalendarDays, ChevronRight, Eye, Hand, Lock, MessageSquare, Package, Route } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronRight, Eye, Hand, Lock, MessageSquare, Package, Route } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
-import type { SupportRequest } from "@/lib/contracts/bondhon";
-import { statusNames, words } from "./bondhon-copy";
+import { careRecipientsSchema, type SupportRequest } from "@/lib/contracts/bondhon";
+import { careFetch } from "./client";
+import { words } from "./bondhon-copy";
 import { ORDER } from "./bondhon-status";
-import { STOP_ALL_SLOT, accessState, accessWords, digits, formatLeft, formatWhen, msLeft, nextStep, splitSharing } from "./bondhon-view";
+import { STOP_ALL_SLOT, accessState, accessWords, digits, formatWhen, isOpenAccess, shortLeft, msLeft, nextStep, splitSharing } from "./bondhon-view";
 import styles from "./bondhon.module.css";
 
 const MESSAGE_LIMIT = 1000;
 const RECENT_COUNT = 3;
+/** Purposes written by automated checks, not by the mother. */
+export const QA_PURPOSE = /^(synthetic\b|showcase v\d|qa\b|test\b)/i;
 
 /** "What do you need today?": one place to start a care request, plus three shortcuts that each lead somewhere different. */
 export function NeedComposer({ empty, onStart, onVisit }: {
@@ -80,68 +83,131 @@ export function BondhonRail({ children }: { children?: ReactNode }) {
 }
 
 const STEP_LABELS = [words("Sent", "পাঠানো"), words("Delivered", "পৌঁছেছে"), words("Opened", "খোলা হয়েছে"), words("Replied", "উত্তর"), words("Closed", "বন্ধ")];
+const DEMO_RECIPIENT = words("Your chosen demo recipient", "আপনার বাছাই করা ডেমো প্রাপক");
 
-/** Context strip under the page title: how many people can see something, what ends soon, what has a reply. */
-export function HomeStrip({ items, now }: { items: readonly SupportRequest[]; now: number }) {
+/** Display names of the approved demo recipients, read once for the whole page. */
+export function useRecipientNames(account: string): Record<string, string> {
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const controller = new AbortController();
+    void careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
+      .then(list => { if (!controller.signal.aborted) setNames(Object.fromEntries(list.map(person => [person.id, person.displayName]))); }, () => {});
+    return () => controller.abort();
+  }, [account]);
+  return names;
+}
+
+export const initialOf = (name: string) => [...name][0]?.toUpperCase() ?? "?";
+const soonestFirst = (a: SupportRequest, b: SupportRequest) => Date.parse(a.coordination?.expiresAt ?? "") - Date.parse(b.coordination?.expiresAt ?? "");
+
+/** Context strip under the page title (prototype): who can see something, what ends soonest, replies to read, and the demo chip. */
+export function HomeStrip({ items, now, ready }: { items: readonly SupportRequest[]; now: number; ready: boolean }) {
   const { language, t } = useLanguage();
   const { active } = splitSharing(items, now);
   const people = new Set(active.map(item => item.recipientUserId)).size;
-  const soon = active.filter(item => accessState(item, now) === "ending_soon").length;
+  const soonest = [...active].sort(soonestFirst)[0];
   const replies = active.filter(item => item.status === "responded").length;
-  if (!active.length) return null;
-  return <p className={styles.homeStrip}>
-    <span><strong>{digits(people, language)}</strong> {t(words(people === 1 ? "person can see something" : "people can see something", "জন কিছু দেখতে পারছেন"))}</span>
-    {soon > 0 && <span><strong>{digits(soon, language)}</strong> {t(words("ending soon", "শিগগির শেষ হবে"))}</span>}
+  const demo = <span className={`${styles.chip} ${styles.chipSoon}`}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span>;
+  const urgent = <Link className={styles.textLink} href="/app/poth#poth-sos" target="_blank" rel="noopener noreferrer">{t(words("Emergency and care information (new tab)", "জরুরি ও সেবার তথ্য (নতুন ট্যাব)"))}</Link>;
+  if (ready && !active.length) return <div className={styles.homeStrip}>
+    <span className={styles.privateLine}><Lock size={18} aria-hidden="true" /><span><strong>{t(words("Private.", "ব্যক্তিগত।"))}</strong> {t(words("No one can see your records until you choose.", "আপনি না বাছা পর্যন্ত কেউ আপনার রেকর্ড দেখতে পারেন না।"))}</span></span>
+    {demo}{urgent}
+  </div>;
+  return <div className={styles.homeStrip}>
+    {active.length > 0 && <span><strong>{t(words(`${people} ${people === 1 ? "person" : "people"}`, `${digits(people, "bn")} জন`))}</strong> {t(words("can see something", "কিছু দেখতে পারছেন"))}</span>}
+    {soonest?.coordination && <span><strong>{digits(1, language)}</strong> {t(words("ends in", "শেষ হবে"))} {shortLeft(msLeft(soonest.coordination.expiresAt, now), language)}</span>}
     {replies > 0 && <span><strong>{digits(replies, language)}</strong> {t(words(replies === 1 ? "reply to read" : "replies to read", "টি উত্তর পড়ার বাকি"))}</span>}
-  </p>;
+    {demo}{urgent}
+  </div>;
 }
 
-/** "Your requests": every loaded request with a Sent → Closed line and what happens next. Opens the existing detail view. */
-export function RequestList({ items, now, onOpen }: { items: readonly SupportRequest[]; now: number; onOpen: (id: string) => void }) {
+/** Chip on the right of a request card (prototype wording). */
+function requestChip(item: SupportRequest, now: number): { label: { en: string; bn: string }; tone: string } {
+  const access = accessState(item, now);
+  if (access === "revoked") return { label: words("Sharing stopped", "শেয়ার বন্ধ"), tone: styles.chipBad };
+  if (item.status === "closed" || access === "closed") return { label: words("Closed", "বন্ধ"), tone: "" };
+  if (access === "expired") return { label: accessWords.expired, tone: "" };
+  if (item.status === "responded") return { label: words("Replied", "উত্তর এসেছে"), tone: styles.chipAccent };
+  if (item.status === "acknowledged") return { label: words("Opened", "খোলা হয়েছে"), tone: "" };
+  return { label: words("Waiting for reply", "উত্তরের অপেক্ষা"), tone: "" };
+}
+
+/** "Your requests" (prototype): avatar | title, who · when, Sent → Closed stepper, Next line | status chip. Newest three first. */
+export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, onMore }: {
+  items: readonly SupportRequest[]; now: number; names: Record<string, string>; busy: boolean; more: boolean;
+  onOpen: (id: string) => void; onRefresh: () => void; onMore: () => void;
+}) {
   const { language, t } = useLanguage();
   const id = useId();
   const [showAll, setShowAll] = useState(false);
   if (!items.length) return null;
-  // Prototype: the newest three, older ones behind one link. Automated QA rows ("Synthetic …") always go to the older list.
-  const isQa = (item: SupportRequest) => /^synthetic\b/i.test(item.purpose);
+  // Automated QA rows ("Synthetic …", "SHOWCASE V2 …", "QA …", "Test …") always go behind "Show older requests".
+  const isQa = (item: SupportRequest) => QA_PURPOSE.test(item.purpose);
   const byDate = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const ordered = [...byDate.filter(item => !isQa(item)), ...byDate.filter(isQa)];
-  const sorted = showAll ? ordered : ordered.slice(0, RECENT_COUNT);
+  const shown = showAll ? ordered : ordered.slice(0, RECENT_COUNT);
   const older = ordered.length - RECENT_COUNT;
   return <section aria-labelledby={`${id}-req`} className={styles.requestSection}>
-    <h2 id={`${id}-req`}>{t(words("Your requests", "আপনার অনুরোধ"))}</h2>
-    <ul className={styles.requestCards}>{sorted.map(item => {
+    <div className={styles.sectionHead}>
+      <h2 id={`${id}-req`}>{t(words("Your requests", "আপনার অনুরোধ"))}</h2>
+      <button type="button" className={styles.textLink} disabled={busy} onClick={onRefresh}>{t(busy ? words("Checking…", "যাচাই হচ্ছে…") : words("Check for replies", "উত্তর আছে কি না দেখুন"))}</button>
+    </div>
+    <ul className={styles.requestCards}>{shown.map(item => {
       const access = accessState(item, now);
       const stopped = access === "revoked" || access === "expired";
       const reached = ORDER.indexOf(item.status);
       const { next } = nextStep(item.status, access);
+      const who = names[item.recipientUserId] ?? t(DEMO_RECIPIENT);
+      const chip = requestChip(item, now);
       return <li key={item.id}><button type="button" className={styles.requestCard} onClick={() => onOpen(item.id)}>
-        <span className={styles.requestTop}><strong>{item.purpose}</strong><span className={`${styles.chip} ${item.status === "responded" ? styles.chipOk : ""}`}>{t(stopped ? accessWords[access] : statusNames[item.status])}</span></span>
-        <span className={styles.meta}>{formatWhen(item.createdAt, language, now)}</span>
-        <ol className={styles.dotSteps} aria-label={t(statusNames[item.status])}>{STEP_LABELS.map((label, index) =>
-          <li key={label.en} data-state={stopped ? undefined : index < reached ? "done" : index === reached ? "now" : undefined}><span>{t(label)}</span></li>)}</ol>
-        <span className={styles.nextLine}><strong>{t(words("Next:", "এরপর:"))}</strong> {t(next)}</span>
+        <span aria-hidden="true" className={styles.av}>{initialOf(who)}</span>
+        <span className={styles.requestBody}>
+          <strong>{item.purpose}</strong>
+          <span className={styles.meta}>{who} · {formatWhen(item.createdAt, language, now)}</span>
+          <ol className={styles.dotSteps} aria-label={t(chip.label)}>{STEP_LABELS.map((label, index) =>
+            <li key={label.en} data-state={stopped ? undefined : index < reached ? "done" : index === reached ? "now" : undefined}><span>{t(label)}</span></li>)}</ol>
+          <span className={styles.nextLine}><strong>{t(words("Next:", "এরপর:"))}</strong> {t(next)}</span>
+        </span>
+        <span className={`${styles.chip} ${chip.tone}`}>{t(chip.label)}</span>
       </button></li>;
     })}</ul>
     {older > 0 && <button type="button" className={styles.textLink} aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>
       {showAll ? t(words("Show fewer requests", "কম অনুরোধ দেখান")) : t(words(`Show older requests (${older})`, `আগের অনুরোধ দেখান (${digits(older, "bn")})`))}
     </button>}
+    {showAll && more && <button type="button" className={styles.textLink} disabled={busy} onClick={onMore}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
   </section>;
 }
 
-/** Rail card: active shares, soonest ending first. */
-export function EndingSoonest({ items, now }: { items: readonly SupportRequest[]; now: number }) {
+/** Rail card "Ending soonest" (prototype): big time, then the person and what they see. */
+export function EndingSoonest({ items, now, names }: { items: readonly SupportRequest[]; now: number; names: Record<string, string> }) {
   const { language, t } = useLanguage();
   const { active } = splitSharing(items, now);
   if (!active.length) return null;
-  const sorted = [...active].sort((a, b) => Date.parse(a.coordination?.expiresAt ?? "") - Date.parse(b.coordination?.expiresAt ?? ""));
+  const sorted = [...active].sort(soonestFirst);
   return <section className={styles.railCard}>
     <h3>{t(words("Ending soonest", "আগে শেষ হবে"))}</h3>
     <ul className={styles.clockList}>{sorted.slice(0, RECENT_COUNT).map(item => {
       const soon = accessState(item, now) === "ending_soon";
-      return <li key={item.id}><span className={`${styles.clockBadge} ${soon ? styles.clockSoon : ""}`}><Clock size={14} aria-hidden="true" /> {item.coordination ? formatLeft(msLeft(item.coordination.expiresAt, now), language) : "—"}</span><span>{item.purpose}</span></li>;
+      return <li key={item.id}>
+        <span className={`${styles.clockTime} ${soon ? styles.clockTimeSoon : ""}`}>{item.coordination ? shortLeft(msLeft(item.coordination.expiresAt, now), language) : "—"}</span>
+        <span><strong>{names[item.recipientUserId] ?? t(DEMO_RECIPIENT)}</strong><br /><span className={styles.meta}>{item.purpose}</span></span>
+      </li>;
     })}</ul>
-    {/* SharingNow portals "Stop all sharing" in here; with one share, the Manage link in the circle is enough. */}
+    {/* SharingNow portals "Stop all sharing" in here; with one share, Manage in the circle is enough. */}
     <div id={STOP_ALL_SLOT} />
+  </section>;
+}
+
+/** Rail card "Notifications" (prototype): new replies first. Channel opt-in stays one click away. */
+export function RailNotifications({ items, now, names, children }: { items: readonly SupportRequest[]; now: number; names: Record<string, string>; children?: ReactNode }) {
+  const { language, t } = useLanguage();
+  const replied = items.filter(item => item.status === "responded" && isOpenAccess(accessState(item, now)))
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const latest = replied[0];
+  return <section className={styles.railCard}>
+    <h3>{t(words("Notifications", "বিজ্ঞপ্তি"))}</h3>
+    {latest ? <p className={styles.railText}><strong>{t(words(`${replied.length} new ${replied.length === 1 ? "reply" : "replies"}`, `${digits(replied.length, "bn")}টি নতুন উত্তর`))}</strong> {t(words("from", "পাঠিয়েছেন"))} {names[latest.recipientUserId] ?? t(DEMO_RECIPIENT)} · {formatWhen(latest.updatedAt, language, now)}</p>
+      : <p className={`${styles.railText} ${styles.meta}`}>{t(words("Nothing yet. Replies and helper updates show here.", "এখনও কিছু নেই। উত্তর ও সহায়কের খবর এখানে দেখাবে।"))}</p>}
+    {children && <details className={styles.railDetails}><summary>{t(words("Text or phone alerts", "এসএমএস বা ফোন বিজ্ঞপ্তি"))}</summary>{children}</details>}
   </section>;
 }

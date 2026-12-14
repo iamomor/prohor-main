@@ -5,7 +5,8 @@ import { useLanguage } from "@/i18n/use-language";
 type Channel = { channel: "sms" | "push"; optedIn: boolean };
 
 // Opt-in is stored, but no SMS/push provider exists: nothing is ever sent or "delivered". In-app messages stay the source of truth.
-export function NotificationPreferences() {
+/** `embedded`: inside the Bondhon rail card, which already has the heading and frame. */
+export function NotificationPreferences({ embedded = false }: { embedded?: boolean } = {}) {
   const { language } = useLanguage();
   const t = (en: string, bn: string) => (language === "bn" ? bn : en);
   const [channels, setChannels] = useState<Channel[] | null>(null);
@@ -40,8 +41,8 @@ export function NotificationPreferences() {
 
   const names = { sms: t("Text message (SMS)", "টেক্সট বার্তা (এসএমএস)"), push: t("Phone notification (push)", "ফোন বিজ্ঞপ্তি (পুশ)") };
   return (
-    <section aria-labelledby="notify-title" className="pro-card grid gap-3">
-      <h2 id="notify-title" className="text-xl font-semibold">{t("Notifications", "বিজ্ঞপ্তি")}</h2>
+    <section aria-labelledby={embedded ? undefined : "notify-title"} aria-label={embedded ? t("Notification choices", "বিজ্ঞপ্তির পছন্দ") : undefined} className={embedded ? "grid gap-2 text-sm" : "pro-card grid gap-3"}>
+      {!embedded && <h2 id="notify-title" className="text-xl font-semibold">{t("Notifications", "বিজ্ঞপ্তি")}</h2>}
       <p>{t("Everything important stays in Bondhon messages inside PROHOR. Notifications are off unless you turn them on, and could only ever say “You have a new message in PROHOR” — never health details.", "গুরুত্বপূর্ণ সবকিছু প্রহরের ভেতরে বন্ধন বার্তায় থাকে। আপনি চালু না করলে বিজ্ঞপ্তি বন্ধ থাকে, এবং তাতে শুধু “প্রহরে আপনার একটি নতুন বার্তা আছে” লেখা থাকতে পারবে — স্বাস্থ্যের কোনো তথ্য নয়।")}</p>
       <p className="font-semibold">{t("Status: no SMS or push service is connected. Turning a channel on records your choice only; nothing is sent and nothing can be marked delivered.", "অবস্থা: কোনো এসএমএস বা পুশ সেবা যুক্ত নেই। চালু করলে শুধু আপনার পছন্দ রাখা হয়; কিছু পাঠানো হয় না এবং “পৌঁছেছে” দেখানো যায় না।")}</p>
       {state === "loading" && <p role="status">{t("Loading…", "লোড হচ্ছে…")}</p>}

@@ -3,11 +3,11 @@ import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 import { Ban, Check, Clock, Eye, Lock, Pause, Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { bondhonDetailSchema, type BondhonDetail } from "@/lib/contracts/bondhon-detail";
-import { careRecipientsSchema, type SupportRequest } from "@/lib/contracts/bondhon";
+import type { SupportRequest } from "@/lib/contracts/bondhon";
 import { careFetch } from "./client";
 import { fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
 import { createPortal } from "react-dom";
-import { STOP_ALL_SLOT, accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
+import { STOP_ALL_SLOT, accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, shortLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
 import { RevokeDialog } from "./RevokeDialog";
 import { SharingRing } from "./SharingRing";
 import { BondhonGuide } from "./BondhonGuide";
@@ -41,25 +41,19 @@ function SeeList({ account, id, now }: { account: string; id: string; now: numbe
   </details>;
 }
 
-export function SharingNow({ account, items, now, ready, complete, onOpen, onNew, onChanged }: {
-  account: string; items: readonly SupportRequest[]; now: number; ready: boolean; complete: boolean;
+export function SharingNow({ account, items, now, names, ready, complete, onOpen, onNew, onChanged }: {
+  account: string; items: readonly SupportRequest[]; now: number; names: Record<string, string>; ready: boolean; complete: boolean;
   onOpen: (id: string) => void; onNew: () => void; onChanged: () => void;
 }) {
   const { language, t } = useLanguage();
   const id = useId();
-  const [names, setNames] = useState<Record<string, string>>({});
+  const [managing, setManaging] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ ids: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<StopResult[] | null>(null);
   const [outcomeNames, setOutcomeNames] = useState<Record<string, string>>({});
   const keys = useRef<Record<string, string>>({});
   const running = useRef(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    void careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
-      .then(list => { if (!controller.signal.aborted) setNames(Object.fromEntries(list.map(person => [person.id, person.displayName]))); }, () => {});
-    return () => controller.abort();
-  }, [account]);
   const [stopSlot, setStopSlot] = useState<HTMLElement | null>(null);
   useEffect(() => { setStopSlot(document.getElementById(STOP_ALL_SLOT)); }, [ready, items.length]);
   const { active } = splitSharing(items, now);
@@ -116,17 +110,18 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
       const first = [...requests].sort((a, b) => Date.parse(a.coordination?.expiresAt ?? "") - Date.parse(b.coordination?.expiresAt ?? ""))[0];
       const fc = first.coordination;
       const firstSoon = accessState(first, now) === "ending_soon";
+      const open = managing === personId;
+      const left = fc ? shortLeft(msLeft(fc.expiresAt, now), language) : "";
       return <article key={personId} className={styles.personRow} aria-label={person}>
-        <span aria-hidden="true" className={`${styles.avatar} ${firstSoon ? styles.avatarSoon : ""}`}>{[...person][0]?.toUpperCase()}</span>
+        <span aria-hidden="true" className={`${styles.av} ${firstSoon ? styles.avSoon : ""}`}>{[...person][0]?.toUpperCase()}</span>
         <div className={styles.personMain}>
-          <div className={styles.personTop}>
-            <p><strong>{person}</strong> <span className={styles.meta}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span></p>
-          </div>
+          <p className={styles.personTop}><strong>{person}</strong> <span className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</span></p>
           <p className={styles.personSees}>{t(words("Sees:", "দেখেন:"))} {first.purpose}{requests.length > 1 && <span className={styles.meta}> {t(words(`+ ${requests.length - 1} more`, `+ আরও ${digits(requests.length - 1, "bn")}টি`))}</span>}</p>
-          {fc && <div aria-hidden="true" className={`${styles.meter} ${firstSoon ? styles.meterSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(fc, now) * 100)}%` }} /></div>}
-          {fc && <p className={`${styles.personLeft} ${firstSoon ? styles.personLeftSoon : ""}`}>{firstSoon ? t(words("Ends soon · ", "শিগগির শেষ · ")) : ""}{formatLeft(msLeft(fc.expiresAt, now), language)}</p>}
-          <details className={styles.manage}>
-            <summary>{t(words("Manage", "ঠিক করুন"))}</summary>
+          {fc && <div aria-hidden="true" className={`${styles.bar} ${firstSoon ? styles.barSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(fc, now) * 100)}%` }} /></div>}
+          {fc && <p className={`${styles.personLeft} ${firstSoon ? styles.personLeftSoon : ""}`}>{firstSoon ? t(words("Ends soon · ", "শিগগির শেষ · ")) : ""}{t(words(`${left} left`, `আর ${left}`))}</p>}
+        </div>
+        <button type="button" className={styles.textLink} aria-expanded={open} aria-controls={`${id}-manage-${personId}`} onClick={() => setManaging(open ? null : personId)}>{t(open ? words("Done", "ঠিক আছে") : words("Manage", "ঠিক করুন"))}</button>
+        {open && <div id={`${id}-manage-${personId}`} className={styles.managePanel}>
         {requests.map(item => {
           const c = item.coordination;
           if (!c) return null;
@@ -145,8 +140,7 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
           </section>;
         })}
         {requests.length > 1 && <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: requests.map(item => item.id) })}>{t(words("Stop this person’s listed sharing", "এই ব্যক্তির দেখানো শেয়ার বন্ধ করুন"))}</button>}
-          </details>
-        </div>
+        </div>}
       </article>;
     })}
     {/* Prototype: "Stop all sharing" sits in the rail's Ending soonest card; the stop logic stays here. */}

@@ -26,8 +26,11 @@ const purposeChoices = [{ ...words("Prepare for a visit", "সাক্ষাত
 const replyMethods = [{ key: "text", icon: MessageSquareText, label: words("Text / SMS", "লেখা / এসএমএস") },
   { key: "aac", icon: Images, label: words("Pictures and text", "ছবি ও লেখা") },
   { key: "call", icon: Phone, label: words("Phone call (this demo places no calls)", "ফোন কল (এই ডেমো কল করে না)") }] as const;
-export function CareRequestForm({ account, onCreated, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange }: {
+const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
+  words("What can they see, and for how long?", "তাঁরা কী দেখবেন, আর কতক্ষণ?"), words("Check it, then approve", "দেখে নিন, তারপর অনুমতি দিন")];
+export function CareRequestForm({ account, onCreated, onClose, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange }: {
   account: string; onCreated: (request: SupportRequest) => void; initial?: FormInitial;
+  /** Bondhon sheet: shows the prototype header with "Save draft and close". Shonket leaves it out. */ onClose?: () => void; closeDisabled?: boolean;
   initialMessage?: string; initialMethod?: "text" | "aac" | "call";
   onSubmissionStateChange?: (state: "idle" | "sending" | "unconfirmed") => void;
   onDraftChange?: (draft: { message: string; method: "text" | "aac" | "call" }) => void;
