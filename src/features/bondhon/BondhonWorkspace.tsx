@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BondhonGuide } from "./BondhonGuide";
 import { SupportTasksPanel } from "./SupportTasksPanel";
 import { useBondhonPageGuard } from "./use-bondhon-page-guard";
 import { Clock, MessageSquare, PersonStanding, TriangleAlert } from "lucide-react";
@@ -16,9 +15,10 @@ import { RevokeDialog } from "./RevokeDialog";
 import { SharingNow } from "./SharingNow";
 import { careFetch } from "./client";
 import { accommodations, statusNames, words } from "./bondhon-copy";
-import { accessState, accessWords, digits, formatLeft, formatWhen, msLeft, queueView, splitSharing, type QueueFilter } from "./bondhon-view";
+import { accessState, digits, formatLeft, fractionLeft, msLeft, queueView, type QueueFilter } from "./bondhon-view";
 import styles from "./bondhon.module.css";
 import { NotificationPreferences } from "./NotificationPreferences";
+import { BondhonRail, EndingSoonest, HomeStrip, NeedComposer, RequestList } from "./BondhonHome";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 
 const filterNames: Record<QueueFilter, { en: string; bn: string }> = {
@@ -46,6 +46,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
   const [refresh, setRefresh] = useState(0);
   const [filter, setFilter] = useState<QueueFilter>("new");
   const [initial, setInitial] = useState<FormInitial | undefined>();
+  const [draftMessage, setDraftMessage] = useState("");
   const [submissionState, setSubmissionState] = useState<"idle" | "sending" | "unconfirmed">("idle");
   const [leaving, setLeaving] = useState(false);
   const sequence = useRef(0);
@@ -124,7 +125,6 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
   function created(request: SupportRequest) { setInitial(undefined); setSelected(request.id); setView("detail"); }
   function open(id: string) { setSelected(id); setView("detail"); }
   const queue = provider ? queueView(items, now, filter) : null;
-  const earlier = provider ? [] : splitSharing(items as SupportRequest[], now).earlier;
   return <div ref={privateRoot} className={`${styles.workspace} ${styles.bondhonPage}`} lang={language}>
     {/* Mothers already have the app sidebar; only the provider shell needs these links. */}
     {!embedded && provider && <nav className={styles.actions} aria-label={t(words("Care navigation", "সেবার পথ"))}>
@@ -134,11 +134,11 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
     </nav>}
     {!embedded && <header className={styles.pageHeader}>
       <p className={styles.eyebrow}>{t(words("PROHOR / Bondhon", "প্রহর / বন্ধন"))}</p>
-      <h1 ref={heading} tabIndex={-1} className={styles.heading}>{t(provider ? words("Bondhon · Demo provider queue", "বন্ধন · ডেমো সেবাদাতার তালিকা") : words("Bondhon · Your sharing decisions", "বন্ধন · শেয়ারের সিদ্ধান্ত আপনার"))}</h1>
-      <p>{t(words("A little support, on your terms. Choose what to share and keep every request in one place.", "আপনার সিদ্ধান্তে একটু সহায়তা। কী শেয়ার করবেন বাছুন, প্রতিটি অনুরোধ এক জায়গায় রাখুন।"))}</p>
+      <h1 ref={heading} tabIndex={-1} className={styles.heading}>{t(provider ? words("Bondhon · Demo provider queue", "বন্ধন · ডেমো সেবাদাতার তালিকা") : words("The people who help you", "যাঁরা আপনাকে সাহায্য করেন"))}</h1>
+      <p>{t(words("Ask a doctor, a health worker or your family for help. You decide who sees what, and for how long. You can stop any time.", "ডাক্তার, স্বাস্থ্যকর্মী বা পরিবারের কাছে সাহায্য চান। কে কী দেখবেন আর কতক্ষণ, তা আপনি ঠিক করেন। যেকোনো সময় বন্ধ করতে পারেন।"))}</p>
+      {!provider && view === "list" && <HomeStrip items={items as SupportRequest[]} now={now} />}
     </header>}
 
-    {view === "list" && !provider && <BondhonGuide />}
     <aside className={styles.simulationNote}>
       <p>{t(words("Demo data (synthetic) · care coordination with synthetic information only. This is not a staffed medical or emergency service.", "ডেমো সেবা সমন্বয় · শুধু নমুনা তথ্য। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়।"))}</p>
       <Link className="underline inline-flex min-h-12 items-center" href={provider ? "/poth#poth-sos" : "/app/poth#poth-sos"} target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>
@@ -146,31 +146,23 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
     </aside>
     {view === "new" && !provider && <>
       <button className="pro-btn pro-btn-secondary justify-self-start" disabled={submissionState !== "idle"} onClick={() => { setLeavePath(null); setLeaving(true); }}>{t(words("Return to requests", "অনুরোধে ফিরুন"))}</button>
-      <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} initial={initial} onSubmissionStateChange={setSubmissionState} />
+      <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} initial={initial} initialMessage={draftMessage} onSubmissionStateChange={setSubmissionState} />
       {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
       {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { setLeaving(false); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
     </>}
     <div className={provider && view === "detail" ? styles.providerSplit : styles.workspace}>
-    {(view === "list" || provider) && <div className={styles.queuePane}>
+    {(view === "list" || provider) && <div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
       {busy && !items.length && <p role="status">{t(words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…"))}</p>}
       {failed && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
       {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} ready={checked && !busy} complete={cursor === null} onOpen={open}
-        onNew={() => { setInitial(undefined); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
+        onNew={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
       {/* Her sharing circle first; practical help from a supporter comes next. */}
+      {view === "list" && !provider && !failed && <NeedComposer empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
+      {view === "list" && !provider && !failed && <RequestList items={items as SupportRequest[]} now={now} onOpen={open} />}
       {view === "list" && !provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" /></div>}
-      {!provider && <NotificationPreferences />}
+
       {!provider && <button className="pro-btn pro-btn-secondary justify-self-start" disabled={busy} onClick={() => void load()}>{t(words("Refresh", "আবার দেখুন"))}</button>}
-      {!provider && earlier.length > 0 && <details className={styles.panel}>
-        <summary className="pro-btn pro-btn-secondary">{t(words(`Earlier requests (${earlier.length})`, `আগের অনুরোধ (${digits(earlier.length, "bn")})`))}</summary>
-        <ul className={styles.list}>{earlier.map(item => {
-          const access = accessState(item, now);
-          return <li key={item.id}><button className={`${styles.record} pro-btn-secondary`} onClick={() => open(item.id)}>
-            <strong>{item.purpose}</strong><br />
-            <span>{t(statusNames[item.status])} · {t(accessWords[access])}</span><br />
-            <span>{formatWhen(item.createdAt, language, now)}</span>
-          </button></li>;
-        })}</ul>
-      </details>}
+      
       {provider && <section className={styles.panel} aria-labelledby="queue-title">
         <div className={styles.actions}>
           <h2 id="queue-title" ref={embedded ? heading : undefined} tabIndex={-1}>{t(words("Your authorized queue", "আপনার অনুমোদিত তালিকা"))}</h2>
@@ -188,6 +180,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
         <ul className={styles.list}>{queue?.rows.map(item => {
           const c = item.coordination, soon = accessState(item, now) === "ending_soon";
           return <li key={item.id}><button className={styles.queueRow} aria-current={view === "detail" && selected === item.id ? "true" : undefined} onClick={() => open(item.id)}>
+            {c && <svg className={styles.queueRing} viewBox="0 0 52 52" width="44" height="44" aria-hidden="true"><circle cx="26" cy="26" r="21" fill="none" stroke="var(--pro-surface-2)" strokeWidth="5" /><circle cx="26" cy="26" r="21" fill="none" stroke={soon ? "var(--pro-warning)" : "var(--pro-primary)"} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 21 * fractionLeft(c, now)} ${2 * Math.PI * 21}`} transform="rotate(-90 26 26)" /></svg>}
             {!!c?.accommodations.length && <span className={styles.chips}>{c.accommodations.map(key => <span key={key} className={styles.chip}><PersonStanding size={14} aria-hidden="true" /> {t(accommodations[key])}</span>)}</span>}
             {item.purpose && <span className={styles.meta}>{item.purpose}</span>}
             <strong>{item.message}</strong>
@@ -201,7 +194,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
         {cursor && <p>{t(words("Counts and sorting cover loaded requests. Load more to include earlier requests.", "সংখ্যা ও সাজানো আনা অনুরোধগুলোর জন্য। আগের অনুরোধ যোগ করতে আরও আনুন।"))}</p>}
       </section>}
       {cursor && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load(cursor)}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
-    </div>}
+    </div>{!provider && <BondhonRail><EndingSoonest items={items as SupportRequest[]} now={now} /><NotificationPreferences /></BondhonRail>}</div>}
     {view === "detail" && <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={provider}
       onShareAgain={next => { setInitial(next); setView("new"); }} onBack={() => { setView("list"); setRefresh(value => value + 1); }} />}
     </div>

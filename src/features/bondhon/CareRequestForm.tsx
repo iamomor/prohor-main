@@ -230,10 +230,22 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
     </div>
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
   </section>;
-  return <form onSubmit={preview} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
+  const chosenTo = recipients.find(item => item.id === recipient)?.displayName;
+  const chosenMethod = replyMethods.find(item => item.key === method);
+  const live: Array<[{ en: string; bn: string }, string]> = [
+    [words("To", "প্রাপক"), chosenTo ?? t(words("Not chosen", "বাছা হয়নি"))],
+    [words("About", "বিষয়"), purpose || t(words("Not chosen", "বাছা হয়নি"))],
+    [words("Message", "বার্তা"), message.trim() || t(words("Empty", "খালি"))],
+    [words("Answer by", "উত্তরের উপায়"), chosenMethod ? t(chosenMethod.label) : ""],
+    [words("Asks for", "চাওয়া সুবিধা"), needs.length ? needs.map(item => t(accommodations[item])).join(" · ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
+    [words("Records", "রেকর্ড"), shown.fields ? t(words(`${shown.fields} items from ${shown.records} records`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য`)) : t(words("None", "কিছু নয়"))],
+    [words("Until", "যতক্ষণ"), Number.isFinite(clock) ? formatWhen(expiryAt(Number(hours), clock), language, clock) : ""],
+    [words("They can", "তিনি পারবেন"), t(allowReplies ? words("View and reply", "দেখা ও উত্তর দেওয়া") : words("View only", "শুধু দেখা"))],
+  ];
+  return <div className={styles.wizard}><form onSubmit={preview} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
     <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1}>{t(words("New routine care request", "নতুন সাধারণ সেবার অনুরোধ"))}</h2>
     <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(step + 1, language)}/{digits(5, language)} · {t(stepNames[step])}</p>
-    <ol className={styles.formSteps} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} aria-current={index === step ? "step" : undefined}>{digits(index + 1, language)}. {t(name)}</li>)}</ol>
+    <ol className={styles.progress} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} data-done={index <= step ? "true" : undefined} aria-current={index === step ? "step" : undefined}><span className="sr-only">{digits(index + 1, language)}. {t(name)}</span></li>)}</ol>
     <p className={styles.meta}>{t(words("Demo: use sample information only. Nothing is sent until you review and approve.", "ডেমো: শুধু নমুনা তথ্য ব্যবহার করুন। পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না।"))}</p>
     {loading && <p role="status">{t(words("Loading approved demo recipients…", "অনুমোদিত ডেমো প্রাপক আসছে…"))}</p>}
     {failed && <div className={styles.notice}>
@@ -275,8 +287,8 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
           <p className={styles.meta}>{t(words("You can still send this routine request, but nobody will answer it as an emergency.", "চাইলে সাধারণ অনুরোধটি পাঠাতে পারেন, তবে কেউ এটিকে জরুরি হিসেবে উত্তর দেবেন না।"))}</p></div>
       </div>}
       <div className={styles.composerTabs} role="group" aria-label={t(words("Ways to fill your message", "বার্তা লেখার উপায়"))}>
-        {([["phrases", MessageSquareText, words("Starter sentences", "শুরুর বাক্য")], ["pictures", Images, words("Say it with pictures", "ছবি দিয়ে বলুন")], ["voice", Mic, words("Speak", "বলে লিখুন")]] as const).map(([key, Icon, label]) =>
-          <button key={key} type="button" aria-pressed={helper === key} onClick={() => setHelper(helper === key ? null : key)}><Icon size={18} aria-hidden="true" />{t(label)}</button>)}
+        {([["phrases", MessageSquareText, words("Sentences", "শুরুর বাক্য"), words("Tap to add", "চাপলে যোগ হয়")], ["pictures", Images, words("Symbols", "ছবি দিয়ে বলুন"), words("Build with pictures", "ছবির চিহ্নে বাক্য")], ["voice", Mic, words("Speak", "বলে লিখুন"), words("Voice to text", "কণ্ঠ থেকে লেখা")]] as const).map(([key, Icon, label, hint]) =>
+          <button key={key} type="button" aria-pressed={helper === key} onClick={() => setHelper(helper === key ? null : key)}><Icon size={20} aria-hidden="true" /><span>{t(label)}</span><small>{t(hint)}</small></button>)}
       </div>
       {helper === "phrases" && <div className={styles.quickChoices}>{quickRequests.map(phrase => <button key={phrase.en} type="button" className="pro-btn pro-btn-secondary" onClick={() => {
         const incomingText = t(phrase);
@@ -356,5 +368,11 @@ export function CareRequestForm({ account, onCreated, initial, initialMessage = 
       <button className="pro-btn pro-btn-primary" disabled={step > 0 && (loading || failed || !recipients.length)}>{t(step < 3 ? words("Continue", "পরের ধাপ") : words("Review information and permissions", "তথ্য ও অনুমতি পর্যালোচনা করুন"))}</button>
     </div>
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
-  </form>;
+  </form>
+  <aside className={styles.livePreview} aria-label={t(words("What they will get", "তিনি যা পাবেন"))}>
+    <h3>{t(words("What they will get", "তিনি যা পাবেন"))}</h3>
+    <p>{t(words("Fills in as you answer", "উত্তর দিতে দিতে ভরে ওঠে"))}</p>
+    <dl>{live.map(([label, value]) => <div key={label.en}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    <p className={styles.liveNever}><Lock size={16} aria-hidden="true" /> {t(words("Never included: diary, AI conversations, original files.", "কখনও যায় না: ডায়েরি, এআই কথোপকথন, মূল ফাইল।"))}</p>
+  </aside></div>;
 }
