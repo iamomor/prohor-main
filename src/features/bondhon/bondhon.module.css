@@ -436,3 +436,39 @@
 .dialogIcon { width: 3rem; height: 3rem; border-radius: 1rem; display: grid; place-items: center; background: var(--pro-surface); color: var(--pro-primary); margin-bottom: .75rem; }
 .dialogIconDanger { background: var(--pro-danger-soft); color: var(--pro-danger); }
 .queueRow { position: relative; } .queueRing { position: absolute; top: .9rem; inset-inline-end: .9rem; } .queueRow > :not(.queueRing) { padding-inline-end: 3.25rem; }
+
+/* "Who you are connected to" (prototype): ring on the left, one row per person on the right. */
+.connected { display: grid; gap: 1rem; min-width: 0; }
+.connectedHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+.connectedHead h2 { font-family: var(--font-display); font-size: clamp(1.3rem, 2.5vw, 1.6rem); font-weight: 600; }
+.connectedHead .meta { font-size: .875rem; }
+.connectedBody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; min-width: 0; }
+.connectedRing { justify-self: center; width: min(100%, 18rem); }
+.connectedRing .ring { width: 100%; }
+.connectedList { display: grid; gap: 0; min-width: 0; align-content: start; }
+@media (min-width: 40rem) { .connectedBody { grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); } }
+.personRow { display: flex; gap: 1rem; align-items: flex-start; padding-block: 1rem; border-bottom: 1px dashed var(--pro-border); min-width: 0; }
+.personRow:first-of-type { padding-top: .25rem; }
+.personRow .avatar { width: 2.5rem; height: 2.5rem; font-size: 1.05rem; color: var(--pro-primary); border-color: var(--pro-primary); background: var(--pro-surface); }
+.avatarSoon { border-color: var(--pro-warning) !important; color: var(--pro-warning) !important; }
+.personMain { display: grid; gap: .35rem; flex: 1; min-width: 0; }
+.personTop p { margin: 0; line-height: 1.4; }
+.personTop strong { font-weight: 700; }
+.personTop .meta { font-size: .8125rem; }
+.personSees { margin: 0; font-size: .9375rem; }
+.personMain .meter { height: .3rem; border-radius: 999px; }
+.personLeft { margin: 0; font-size: .8125rem; color: var(--pro-muted); }
+.personLeftSoon { color: var(--pro-warning); font-weight: 650; }
+.manage > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 650; color: var(--pro-primary); text-decoration: underline; text-underline-offset: .25em; list-style: none; }
+.manage > summary::-webkit-details-marker { display: none; }
+.manage[open] { display: grid; gap: .5rem; padding-bottom: .5rem; }
+.connected .dangerPanel { margin-top: 1rem; }
+
+/* Compact demo/safety note under the title. */
+.bondhonPage > .simulationNote { padding: .6rem 1rem; font-size: .875rem; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+.bondhonPage > .simulationNote p { margin: 0; }
+.bondhonPage > .simulationNote a { min-height: 2.75rem; }
+
+/* Rail: notifications as a small card like the prototype. */
+.rail :global(.pro-card) { padding: 1.1rem; border-radius: 1.25rem; font-size: .875rem; gap: .5rem; }
+.rail :global(.pro-card) h2 { font-size: .8rem !important; font-weight: 600; color: var(--pro-muted); letter-spacing: .02em; }

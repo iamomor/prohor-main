@@ -89,43 +89,50 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
     } finally { running.current = false; setBusy(false); }
   }
   const summary = summariseStop(outcome ?? []);
-  return <section id="bondhon-circle" className={`${styles.workspace} ${styles.sharingHome} scroll-mt-24`} aria-labelledby={`${id}-now`}>
-    <div className={styles.hero}>
-      <p className={styles.eyebrow}>{t(words("Your sharing circle", "আপনার শেয়ারের বৃত্ত"))}</p>
-      <SharingRing nodes={ready ? nodes : []} label={heading} />
-      <h2 id={`${id}-now`} tabIndex={-1}>{heading}</h2>
-      <p>{t(words("You choose who, what they see and for how long. Each ring shows when that person’s access ends next.", "কে, কী দেখবেন আর কতক্ষণ, সব আপনিই বাছেন। প্রতিটি বৃত্ত দেখায় সেই মানুষের অনুমতি পরের বার কবে শেষ হবে।"))}</p>
+  return <section id="bondhon-circle" className={`${styles.connected} scroll-mt-24`} aria-labelledby={`${id}-now`}>
+    <div className={styles.connectedHead}>
+      <h2 id={`${id}-now`} tabIndex={-1}>{t(words("Who you are connected to", "আপনি কার সঙ্গে যুক্ত"))}</h2>
+      <p className={styles.meta}>{t(words("Rings shrink as time runs out", "সময় ফুরালে বৃত্ত ছোট হয়"))}</p>
+    </div>
+    <div className={styles.connectedBody}>
+    <div className={styles.connectedRing}><SharingRing nodes={ready ? nodes : []} label={heading} /></div>
+    <div className={styles.connectedList}>
+      <p className={ready && count > 0 ? "sr-only" : styles.meta} role="status">{heading}</p>
       {ready && !complete && <p className={styles.notice}>{t(words("More requests remain to load. This is not your complete sharing history.", "আরও অনুরোধ আনা বাকি। এটি আপনার সম্পূর্ণ শেয়ারের ইতিহাস নয়।"))}</p>}
       {ready && unchecked && <p className={styles.notice}>{t(words("Older or unconfirmed permissions need review under Earlier requests. Do not assume that access has ended.", "আগের বা অনিশ্চিত অনুমতি ‘আগের অনুরোধ’ অংশে পর্যালোচনা করুন। প্রবেশ বন্ধ হয়েছে ধরে নেবেন না।"))}</p>}
       {ready && people > 3 && <p>{t(words(`The diagram shows 3 of ${people} people. All loaded requests are listed below.`, `চিত্রে ${digits(people, "bn")} জনের মধ্যে ৩ জন আছেন। আনা সব অনুরোধ নিচে আছে।`))}</p>}
-    </div>
-    <div className={styles.sharingContent}>
-    <button type="button" className={`pro-btn pro-btn-primary ${styles.startRequest}`} disabled={busy} onClick={onNew}><Plus size={18} aria-hidden="true" /> {t(words("Ask for help or prepare a visit", "সহায়তা চান বা সাক্ষাতের প্রস্তুতি নিন"))}</button>
     {ready && count === 0 && complete && !unchecked && <div className={styles.emptyState}>
       <p className={styles.privatePill}><Lock size={18} aria-hidden="true" /><span><strong>{t(words("Private.", "ব্যক্তিগত।"))}</strong> {t(words("No one can see your records until you choose.", "আপনি না বাছা পর্যন্ত কেউ আপনার রেকর্ড দেখতে পারেন না।"))}</span></p>
       <h3>{t(words("Your sharing circle is empty", "আপনার শেয়ারের বৃত্ত খালি"))}</h3>
       <BondhonGuide />
       <p className={styles.meta}>{t(words("Nothing is sent until you review and approve it. You can send a message without adding health records.", "আপনি পর্যালোচনা করে অনুমতি না দেওয়া পর্যন্ত কিছুই পাঠানো হয় না। স্বাস্থ্য রেকর্ড না দিয়েও বার্তা পাঠাতে পারেন।"))}</p>
+      <button type="button" className="pro-btn pro-btn-primary justify-self-start" onClick={onNew}><Plus size={18} aria-hidden="true" /> {t(words("Ask for help or prepare a visit", "সহায়তা চান বা সাক্ষাতের প্রস্তুতি নিন"))}</button>
     </div>}
     {ready && [...peopleRequests.entries()].map(([personId, requests]) => {
       const person = who(requests[0]);
-      return <article key={personId} className={styles.shareCard} aria-label={person}>
-        <div className={styles.cardHead}>
-          <span aria-hidden="true" className={styles.avatar}>{[...person][0]?.toUpperCase()}</span>
-          <div><h3>{person}</h3><p className={styles.meta}>{t(words(`${requests.length} ${requests.length === 1 ? "active request" : "active requests"}`, `${digits(requests.length, "bn")}টি কার্যকর অনুরোধ`))}</p></div>
-          <span className={`${styles.chip} ${styles.chipSim}`}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span>
-        </div>
+      const first = [...requests].sort((a, b) => Date.parse(a.coordination?.expiresAt ?? "") - Date.parse(b.coordination?.expiresAt ?? ""))[0];
+      const fc = first.coordination;
+      const firstSoon = accessState(first, now) === "ending_soon";
+      return <article key={personId} className={styles.personRow} aria-label={person}>
+        <span aria-hidden="true" className={`${styles.avatar} ${firstSoon ? styles.avatarSoon : ""}`}>{[...person][0]?.toUpperCase()}</span>
+        <div className={styles.personMain}>
+          <div className={styles.personTop}>
+            <p><strong>{person}</strong> <span className={styles.meta}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span></p>
+          </div>
+          <p className={styles.personSees}>{t(words("Sees:", "দেখেন:"))} {requests.map(item => item.purpose).join(" · ")}</p>
+          {fc && <div aria-hidden="true" className={`${styles.meter} ${firstSoon ? styles.meterSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(fc, now) * 100)}%` }} /></div>}
+          {fc && <p className={`${styles.personLeft} ${firstSoon ? styles.personLeftSoon : ""}`}>{firstSoon ? t(words("Ends soon · ", "শিগগির শেষ · ")) : ""}{formatLeft(msLeft(fc.expiresAt, now), language)}</p>}
+          <details className={styles.manage}>
+            <summary>{t(words("Manage", "ঠিক করুন"))}</summary>
         {requests.map(item => {
           const c = item.coordination;
           if (!c) return null;
-          const soon = accessState(item, now) === "ending_soon";
           return <section key={item.id} className={styles.requestInset} aria-label={item.purpose}>
             <h4>{item.purpose}</h4>
             <div className={styles.chips}>
               <span className={`${styles.chip} ${styles.chipOk}`}><Check size={14} aria-hidden="true" /> {t(statusNames[item.status])}</span>
-              <span className={`${styles.chip} ${soon ? styles.chipSoon : ""}`}><Clock size={14} aria-hidden="true" /> {formatLeft(msLeft(c.expiresAt, now), language)}</span>
+              <span className={styles.chip}><Clock size={14} aria-hidden="true" /> {formatLeft(msLeft(c.expiresAt, now), language)}</span>
             </div>
-            <div aria-hidden="true" className={`${styles.meter} ${soon ? styles.meterSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(c, now) * 100)}%` }} /></div>
             <p className={styles.meta}>{t(words("Ends", "শেষ হবে"))} {formatWhen(c.expiresAt, language, now)} · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</p>
             <SeeList account={account} id={item.id} now={now} />
             <div className={styles.rowActions}>
@@ -135,6 +142,8 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
           </section>;
         })}
         {requests.length > 1 && <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: requests.map(item => item.id) })}>{t(words("Stop this person’s listed sharing", "এই ব্যক্তির দেখানো শেয়ার বন্ধ করুন"))}</button>}
+          </details>
+        </div>
       </article>;
     })}
     {ready && count > 1 && <div className={styles.dangerPanel}>
@@ -150,6 +159,7 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
       </li>)}</ul>
       <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => setOutcome(null)}>{t(words("Dismiss result", "ফলাফল বন্ধ করুন"))}</button>
     </div>}
+    </div>
     </div>
     {dialog && <RevokeDialog action={dialog.ids.length > 1 ? "revoke_all" : "revoke"} busy={busy} onConfirm={() => void stop(dialog.ids)} onCancel={() => setDialog(null)} />}
   </section>;
