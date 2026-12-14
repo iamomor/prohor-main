@@ -7,7 +7,7 @@ import type { SupportRequest } from "@/lib/contracts/bondhon";
 import { careFetch } from "./client";
 import { fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
 import { createPortal } from "react-dom";
-import { STOP_ALL_SLOT, accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, shortLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
+import { accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, shortLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
 import { RevokeDialog } from "./RevokeDialog";
 import { SharingRing } from "./SharingRing";
 import { BondhonGuide } from "./BondhonGuide";
@@ -41,8 +41,8 @@ function SeeList({ account, id, now }: { account: string; id: string; now: numbe
   </details>;
 }
 
-export function SharingNow({ account, items, now, names, ready, complete, onOpen, onNew, onChanged }: {
-  account: string; items: readonly SupportRequest[]; now: number; names: Record<string, string>; ready: boolean; complete: boolean;
+export function SharingNow({ account, items, now, names, ready, complete, stopSlot, onOpen, onNew, onChanged }: {
+  account: string; items: readonly SupportRequest[]; now: number; names: Record<string, string>; ready: boolean; complete: boolean; stopSlot: HTMLDivElement | null;
   onOpen: (id: string) => void; onNew: () => void; onChanged: () => void;
 }) {
   const { language, t } = useLanguage();
@@ -54,8 +54,6 @@ export function SharingNow({ account, items, now, names, ready, complete, onOpen
   const [outcomeNames, setOutcomeNames] = useState<Record<string, string>>({});
   const keys = useRef<Record<string, string>>({});
   const running = useRef(false);
-  const [stopSlot, setStopSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setStopSlot(document.getElementById(STOP_ALL_SLOT)); }, [ready, items.length]);
   const { active } = splitSharing(items, now);
   const nodes = ringNodes(active, names, now);
   const who = (item: SupportRequest) => names[item.recipientUserId] ?? t(words("Your chosen demo recipient", "আপনার বাছাই করা ডেমো প্রাপক"));

@@ -7,7 +7,7 @@ import { careRecipientsSchema, type SupportRequest } from "@/lib/contracts/bondh
 import { careFetch } from "./client";
 import { words } from "./bondhon-copy";
 import { ORDER } from "./bondhon-status";
-import { STOP_ALL_SLOT, accessState, accessWords, digits, formatWhen, isOpenAccess, shortLeft, msLeft, nextStep, splitSharing } from "./bondhon-view";
+import { accessState, accessWords, digits, formatWhen, isOpenAccess, shortLeft, msLeft, nextStep, splitSharing } from "./bondhon-view";
 import styles from "./bondhon.module.css";
 
 const MESSAGE_LIMIT = 1000;
@@ -179,7 +179,7 @@ export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, 
 }
 
 /** Rail card "Ending soonest" (prototype): big time, then the person and what they see. */
-export function EndingSoonest({ items, now, names }: { items: readonly SupportRequest[]; now: number; names: Record<string, string> }) {
+export function EndingSoonest({ items, now, names, onStopSlot }: { items: readonly SupportRequest[]; now: number; names: Record<string, string>; onStopSlot: (slot: HTMLDivElement | null) => void }) {
   const { language, t } = useLanguage();
   const { active } = splitSharing(items, now);
   if (!active.length) return null;
@@ -194,7 +194,7 @@ export function EndingSoonest({ items, now, names }: { items: readonly SupportRe
       </li>;
     })}</ul>
     {/* SharingNow portals "Stop all sharing" in here; with one share, Manage in the circle is enough. */}
-    <div id={STOP_ALL_SLOT} />
+    <div ref={onStopSlot} />
   </section>;
 }
 

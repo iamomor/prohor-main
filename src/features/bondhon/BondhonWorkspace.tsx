@@ -19,7 +19,6 @@ import { accessState, digits, formatLeft, fractionLeft, msLeft, queueView, type 
 import styles from "./bondhon.module.css";
 import { NotificationPreferences } from "./NotificationPreferences";
 import { BondhonRail, EndingSoonest, HomeStrip, NeedComposer, RailNotifications, RequestList, useRecipientNames } from "./BondhonHome";
-import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 
 const filterNames: Record<QueueFilter, { en: string; bn: string }> = {
   new: words("New", "নতুন"), progress: words("In progress", "চলছে"), replied: words("Replied", "উত্তর দেওয়া"), all: words("All open", "সব খোলা"),
@@ -54,6 +53,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
   const controller = useRef<AbortController | null>(null);
   const loadedPages = useRef(1);
   const [checked, setChecked] = useState(false);
+  const [stopSlot, setStopSlot] = useState<HTMLDivElement | null>(null);
   const names = useRecipientNames(profile.user_id);
   const load = useCallback(async (after?: string) => {
     if (loading.current) return;
@@ -160,7 +160,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
     {<div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
       {busy && !items.length && <p role="status">{t(words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…"))}</p>}
       {failed && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
-      {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} names={names} ready={checked && !busy} complete={cursor === null} onOpen={open}
+      {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} names={names} ready={checked && !busy} complete={cursor === null} stopSlot={stopSlot} onOpen={open}
         onNew={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
       {/* Her sharing circle first; practical help from a supporter comes next. */}
       {!provider && !failed && <NeedComposer empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
@@ -202,7 +202,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
       </section>}
       {provider && cursor && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load(cursor)}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
     </div>{!provider && <BondhonRail>
-      <EndingSoonest items={items as SupportRequest[]} now={now} names={names} />
+      <EndingSoonest items={items as SupportRequest[]} now={now} names={names} onStopSlot={setStopSlot} />
       <RailNotifications items={items as SupportRequest[]} now={now} names={names}><NotificationPreferences embedded /></RailNotifications>
     </BondhonRail>}</div>}
     {view !== "detail" && provider && <article className={styles.providerEmpty}><h2>{t(words("Choose a request", "একটি অনুরোধ বাছুন"))}</h2><p className={styles.meta}>{t(words("Mothers chose exactly what you can see and for how long. Opening a request is recorded in her history as opened.", "মায়েরা ঠিক করেছেন আপনি কী আর কতক্ষণ দেখবেন। অনুরোধ খুললে তাঁর ইতিহাসে খোলা হয়েছে বলে লেখা থাকে।"))}</p></article>}
