@@ -3,10 +3,11 @@ import { useEffect, useId, useRef, useState, type SyntheticEvent } from "react";
 import { Ban, Check, Clock, Eye, Lock, Pause, Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { bondhonDetailSchema, type BondhonDetail } from "@/lib/contracts/bondhon-detail";
-import { careRecipientsSchema, type SupportRequest } from "@/lib/contracts/bondhon";
+import type { SupportRequest } from "@/lib/contracts/bondhon";
 import { careFetch } from "./client";
 import { fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
-import { accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
+import { createPortal } from "react-dom";
+import { STOP_ALL_SLOT, accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, shortLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
 import { RevokeDialog } from "./RevokeDialog";
 import { SharingRing } from "./SharingRing";
 import { BondhonGuide } from "./BondhonGuide";
@@ -40,25 +41,21 @@ function SeeList({ account, id, now }: { account: string; id: string; now: numbe
   </details>;
 }
 
-export function SharingNow({ account, items, now, ready, complete, onOpen, onNew, onChanged }: {
-  account: string; items: readonly SupportRequest[]; now: number; ready: boolean; complete: boolean;
+export function SharingNow({ account, items, now, names, ready, complete, onOpen, onNew, onChanged }: {
+  account: string; items: readonly SupportRequest[]; now: number; names: Record<string, string>; ready: boolean; complete: boolean;
   onOpen: (id: string) => void; onNew: () => void; onChanged: () => void;
 }) {
   const { language, t } = useLanguage();
   const id = useId();
-  const [names, setNames] = useState<Record<string, string>>({});
+  const [managing, setManaging] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ ids: string[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<StopResult[] | null>(null);
   const [outcomeNames, setOutcomeNames] = useState<Record<string, string>>({});
   const keys = useRef<Record<string, string>>({});
   const running = useRef(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    void careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
-      .then(list => { if (!controller.signal.aborted) setNames(Object.fromEntries(list.map(person => [person.id, person.displayName]))); }, () => {});
-    return () => controller.abort();
-  }, [account]);
+  const [stopSlot, setStopSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setStopSlot(document.getElementById(STOP_ALL_SLOT)); }, [ready, items.length]);
   const { active } = splitSharing(items, now);
   const nodes = ringNodes(active, names, now);
   const who = (item: SupportRequest) => names[item.recipientUserId] ?? t(words("Your chosen demo recipient", "আপনার বাছাই করা ডেমো প্রাপক"));
@@ -89,43 +86,52 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
     } finally { running.current = false; setBusy(false); }
   }
   const summary = summariseStop(outcome ?? []);
-  return <section id="bondhon-circle" className={`${styles.workspace} ${styles.sharingHome} scroll-mt-24`} aria-labelledby={`${id}-now`}>
-    <div className={styles.hero}>
-      <p className={styles.eyebrow}>{t(words("Your sharing circle", "আপনার শেয়ারের বৃত্ত"))}</p>
-      <SharingRing nodes={ready ? nodes : []} label={heading} />
-      <h2 id={`${id}-now`} tabIndex={-1}>{heading}</h2>
-      <p>{t(words("You choose who, what they see and for how long. Each ring shows when that person’s access ends next.", "কে, কী দেখবেন আর কতক্ষণ, সব আপনিই বাছেন। প্রতিটি বৃত্ত দেখায় সেই মানুষের অনুমতি পরের বার কবে শেষ হবে।"))}</p>
+  if (ready && count === 0 && complete && !unchecked && !outcome) return <EmptyCircle onNew={onNew} />;
+  return <section id="bondhon-circle" className={`${styles.connected} scroll-mt-24`} aria-labelledby={`${id}-now`}>
+    <div className={styles.connectedHead}>
+      <h2 id={`${id}-now`} tabIndex={-1}>{t(words("Who you are connected to", "আপনি কার সঙ্গে যুক্ত"))}</h2>
+      <p className={styles.meta}>{t(words("Rings shrink as time runs out", "সময় ফুরালে বৃত্ত ছোট হয়"))}</p>
+    </div>
+    <div className={styles.connectedBody}>
+    <div className={styles.connectedRing}><SharingRing nodes={ready ? nodes : []} label={heading} /></div>
+    <div className={styles.connectedList}>
+      <p className={ready && count > 0 ? "sr-only" : styles.meta} role="status">{heading}</p>
       {ready && !complete && <p className={styles.notice}>{t(words("More requests remain to load. This is not your complete sharing history.", "আরও অনুরোধ আনা বাকি। এটি আপনার সম্পূর্ণ শেয়ারের ইতিহাস নয়।"))}</p>}
       {ready && unchecked && <p className={styles.notice}>{t(words("Older or unconfirmed permissions need review under Earlier requests. Do not assume that access has ended.", "আগের বা অনিশ্চিত অনুমতি ‘আগের অনুরোধ’ অংশে পর্যালোচনা করুন। প্রবেশ বন্ধ হয়েছে ধরে নেবেন না।"))}</p>}
       {ready && people > 3 && <p>{t(words(`The diagram shows 3 of ${people} people. All loaded requests are listed below.`, `চিত্রে ${digits(people, "bn")} জনের মধ্যে ৩ জন আছেন। আনা সব অনুরোধ নিচে আছে।`))}</p>}
-    </div>
-    <div className={styles.sharingContent}>
-    <button type="button" className={`pro-btn pro-btn-primary ${styles.startRequest}`} disabled={busy} onClick={onNew}><Plus size={18} aria-hidden="true" /> {t(words("Ask for help or prepare a visit", "সহায়তা চান বা সাক্ষাতের প্রস্তুতি নিন"))}</button>
     {ready && count === 0 && complete && !unchecked && <div className={styles.emptyState}>
       <p className={styles.privatePill}><Lock size={18} aria-hidden="true" /><span><strong>{t(words("Private.", "ব্যক্তিগত।"))}</strong> {t(words("No one can see your records until you choose.", "আপনি না বাছা পর্যন্ত কেউ আপনার রেকর্ড দেখতে পারেন না।"))}</span></p>
       <h3>{t(words("Your sharing circle is empty", "আপনার শেয়ারের বৃত্ত খালি"))}</h3>
       <BondhonGuide />
       <p className={styles.meta}>{t(words("Nothing is sent until you review and approve it. You can send a message without adding health records.", "আপনি পর্যালোচনা করে অনুমতি না দেওয়া পর্যন্ত কিছুই পাঠানো হয় না। স্বাস্থ্য রেকর্ড না দিয়েও বার্তা পাঠাতে পারেন।"))}</p>
+      <button type="button" className="pro-btn pro-btn-primary justify-self-start" onClick={onNew}><Plus size={18} aria-hidden="true" /> {t(words("Ask for help or prepare a visit", "সহায়তা চান বা সাক্ষাতের প্রস্তুতি নিন"))}</button>
     </div>}
     {ready && [...peopleRequests.entries()].map(([personId, requests]) => {
       const person = who(requests[0]);
-      return <article key={personId} className={styles.shareCard} aria-label={person}>
-        <div className={styles.cardHead}>
-          <span aria-hidden="true" className={styles.avatar}>{[...person][0]?.toUpperCase()}</span>
-          <div><h3>{person}</h3><p className={styles.meta}>{t(words(`${requests.length} ${requests.length === 1 ? "active request" : "active requests"}`, `${digits(requests.length, "bn")}টি কার্যকর অনুরোধ`))}</p></div>
-          <span className={`${styles.chip} ${styles.chipSim}`}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span>
+      const first = [...requests].sort((a, b) => Date.parse(a.coordination?.expiresAt ?? "") - Date.parse(b.coordination?.expiresAt ?? ""))[0];
+      const fc = first.coordination;
+      const firstSoon = accessState(first, now) === "ending_soon";
+      const open = managing === personId;
+      const left = fc ? shortLeft(msLeft(fc.expiresAt, now), language) : "";
+      return <article key={personId} className={styles.personRow} aria-label={person}>
+        <span aria-hidden="true" className={`${styles.av} ${firstSoon ? styles.avSoon : ""}`}>{[...person][0]?.toUpperCase()}</span>
+        <div className={styles.personMain}>
+          <p className={styles.personTop}><strong>{person}</strong> <span className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</span></p>
+          <p className={styles.personSees}>{t(words("Sees:", "দেখেন:"))} {first.purpose}{requests.length > 1 && <span className={styles.meta}> {t(words(`+ ${requests.length - 1} more`, `+ আরও ${digits(requests.length - 1, "bn")}টি`))}</span>}</p>
+          {fc && <div aria-hidden="true" className={`${styles.bar} ${firstSoon ? styles.barSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(fc, now) * 100)}%` }} /></div>}
+          {fc && <p className={`${styles.personLeft} ${firstSoon ? styles.personLeftSoon : ""}`}>{firstSoon ? t(words("Ends soon · ", "শিগগির শেষ · ")) : ""}{t(words(`${left} left`, `আর ${left}`))}</p>}
         </div>
+        <button type="button" className={styles.textLink} aria-expanded={open} aria-controls={`${id}-manage-${personId}`} onClick={() => setManaging(open ? null : personId)}>{t(open ? words("Done", "ঠিক আছে") : words("Manage", "ঠিক করুন"))}</button>
+        {open && <div id={`${id}-manage-${personId}`} className={styles.managePanel}>
         {requests.map(item => {
           const c = item.coordination;
           if (!c) return null;
-          const soon = accessState(item, now) === "ending_soon";
           return <section key={item.id} className={styles.requestInset} aria-label={item.purpose}>
             <h4>{item.purpose}</h4>
             <div className={styles.chips}>
               <span className={`${styles.chip} ${styles.chipOk}`}><Check size={14} aria-hidden="true" /> {t(statusNames[item.status])}</span>
-              <span className={`${styles.chip} ${soon ? styles.chipSoon : ""}`}><Clock size={14} aria-hidden="true" /> {formatLeft(msLeft(c.expiresAt, now), language)}</span>
+              <span className={styles.chip}><Clock size={14} aria-hidden="true" /> {formatLeft(msLeft(c.expiresAt, now), language)}</span>
             </div>
-            <div aria-hidden="true" className={`${styles.meter} ${soon ? styles.meterSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(c, now) * 100)}%` }} /></div>
             <p className={styles.meta}>{t(words("Ends", "শেষ হবে"))} {formatWhen(c.expiresAt, language, now)} · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</p>
             <SeeList account={account} id={item.id} now={now} />
             <div className={styles.rowActions}>
@@ -135,12 +141,14 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
           </section>;
         })}
         {requests.length > 1 && <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: requests.map(item => item.id) })}>{t(words("Stop this person’s listed sharing", "এই ব্যক্তির দেখানো শেয়ার বন্ধ করুন"))}</button>}
+        </div>}
       </article>;
     })}
-    {ready && count > 1 && <div className={styles.dangerPanel}>
-      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: active.map(item => item.id) })}><Pause size={18} aria-hidden="true" /> {t(words(`Stop sharing for listed requests (${count})`, `দেখানো অনুরোধের শেয়ার বন্ধ করুন (${digits(count, "bn")})`))}</button>
-      <p>{t(words("Other requests or record grants are not changed. Previously seen information cannot be recalled.", "অন্য অনুরোধ বা রেকর্ডের অনুমতি বদলাবে না। আগে দেখা তথ্য ফিরিয়ে নেওয়া যায় না।"))}</p>
-    </div>}
+    {/* Prototype: "Stop all sharing" sits in the rail's Ending soonest card; the stop logic stays here. */}
+    {ready && count > 1 && stopSlot && createPortal(<div className={styles.railStop}>
+      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: active.map(item => item.id) })}><Pause size={18} aria-hidden="true" /> {t(words(`Stop all sharing (${count})`, `সব শেয়ার বন্ধ করুন (${digits(count, "bn")})`))}</button>
+      <p className={styles.meta}>{t(words("What was already seen cannot be taken back.", "যা আগে দেখা হয়েছে তা ফিরিয়ে নেওয়া যায় না।"))}</p>
+    </div>, stopSlot)}
     {outcome && <div role="status" className={styles.shareCard}>
       <h3>{t(words(`Access ended for ${summary.stopped + summary.ended} of ${summary.total} requests`, `${digits(summary.total, "bn")}টি অনুরোধের মধ্যে ${digits(summary.stopped + summary.ended, "bn")}টির প্রবেশ বন্ধ নিশ্চিত`))}</h3>
       <ul className={styles.outcome}>{outcome.map(result => <li key={result.id}>
@@ -151,6 +159,31 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
       <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => setOutcome(null)}>{t(words("Dismiss result", "ফলাফল বন্ধ করুন"))}</button>
     </div>}
     </div>
+    </div>
     {dialog && <RevokeDialog action={dialog.ids.length > 1 ? "revoke_all" : "revoke"} busy={busy} onConfirm={() => void stop(dialog.ids)} onCancel={() => setDialog(null)} />}
+  </section>;
+}
+
+/** Prototype empty view: dashed empty orbit beside three steps and one action. */
+function EmptyCircle({ onNew }: { onNew: () => void }) {
+  const { t } = useLanguage();
+  const label = t(words("No one is connected yet. Nothing is shared.", "এখনও কেউ যুক্ত নেই। কিছুই শেয়ার হয়নি।"));
+  const steps = [
+    [words("Choose", "বাছুন"), words("One person, and only what they need.", "একজন মানুষ, আর শুধু যতটুকু দরকার।")],
+    [words("Check", "দেখে নিন"), words("See exactly what they will get before you send.", "পাঠানোর আগে দেখুন তিনি ঠিক কী পাবেন।")],
+    [words("Stay in control", "নিয়ন্ত্রণ আপনার"), words("Every share ends on its own. Stop it sooner any time.", "প্রতিটি শেয়ার নিজে থেকেই শেষ হয়। চাইলে আগেই বন্ধ করুন।")],
+  ] as const;
+  return <section id="bondhon-circle" className={`${styles.emptyCircle} scroll-mt-24`} aria-labelledby="bondhon-empty-title">
+    <svg viewBox="0 0 280 280" role="img" aria-label={label} className={styles.emptyOrbit}>
+      {[120, 88, 56].map(r => <circle key={r} cx="140" cy="140" r={r} className={styles.emptyRing} />)}
+      <circle cx="140" cy="140" r="40" className={styles.ringMother} />
+      <text x="140" y="147" textAnchor="middle" className={styles.ringMotherText}>{t(words("You", "আপনি"))}</text>
+      <g className={styles.ringLockIcon} transform="translate(128 206)"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></g>
+    </svg>
+    <div>
+      <h2 id="bondhon-empty-title" tabIndex={-1}>{t(words("Your sharing circle is empty", "আপনার শেয়ারের বৃত্ত খালি"))}</h2>
+      <ol className={styles.steps3}>{steps.map(([title, hint], index) => <li key={title.en}><span aria-hidden="true">{index + 1}</span><span><strong>{t(title)}</strong><small className={styles.meta}>{t(hint)}</small></span></li>)}</ol>
+      <button type="button" className="pro-btn pro-btn-primary" onClick={onNew}>{t(words("Ask for help", "সাহায্য চান"))}</button>
+    </div>
   </section>;
 }

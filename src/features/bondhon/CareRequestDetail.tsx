@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Clock, Printer, RefreshCw, TriangleAlert } from "lucide-react";
+import { Clock, MessageSquare, Printer, RefreshCw, TriangleAlert } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { ReadAloudButton } from "@/features/adapt";
 import { bondhonDetailSchema, type BondhonDetail } from "@/lib/contracts/bondhon-detail";
@@ -176,12 +176,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       allowReplies: policy.allowReplies, needs: [...policy.accommodations] });
   }
   const canWrite = active && policy?.allowReplies && (!provider || r?.status === "acknowledged" || r?.status === "responded");
-  return <section className={`${styles.workspace} ${styles.detailPane}`} aria-labelledby={`${id}-title`}>
-    <div className={styles.actions}>
-      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={onBack}>{t(words("Back to requests", "অনুরোধের তালিকায় ফিরুন"))}</button>
-      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load()}>{t(words("Refresh current access", "বর্তমান অনুমতি আবার দেখুন"))}</button>
-      </div>
-    <h2 ref={detailHeading} tabIndex={-1} id={`${id}-title`} className="text-2xl font-semibold">{t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
+  const feedback = <>
     {loading && <p role="status">{t(words("Checking current access…", "বর্তমান অনুমতি যাচাই হচ্ছে…"))}</p>}
     {!provider && r && <p className={styles.meta}><strong>{t(words("Request ID", "অনুরোধের পরিচয়"))}</strong>: <span className={styles.requestId}>{r.id}</span></p>}
     {notice && <p id={`${id}-feedback`} tabIndex={-1} role="status" className={styles.notice}>{notice}</p>}
@@ -192,6 +187,128 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
     </div>}
     {pending && !busy && <button type="button" className="pro-btn pro-btn-primary" onClick={() => void perform(pending)}>{t(words("Retry the same action", "একই কাজ আবার চেষ্টা করুন"))}</button>}
     {provider && r && !active && <p role="status" className={styles.notice}>{t(words("Access ended or is not confirmed. Request text and shared fields are hidden. Refresh to verify access.", "বর্তমান অনুমতি আর কার্যকর নেই। অনুরোধের লেখা ও শেয়ার করা তথ্য লুকানো হয়েছে। প্রবেশাধিকার যাচাই করতে রিফ্রেশ করুন।"))}</p>}
+  </>;
+  const messagesSection = r && detail ? <section id={`${id}-messages`} className={`${styles.panel} ${styles.anchor}`} aria-labelledby={`${id}-messages-title`}>
+        <h3 id={`${id}-messages-title`}>{t(words("Messages about this request", "এই অনুরোধের বার্তা"))}</h3>
+        <p>{t(words("All provider messages are demo data (synthetic). A new purpose, recipient or record category needs a new reviewed request.", "সেবাদাতার সব বার্তা ডেমো। নতুন উদ্দেশ্য, প্রাপক বা ধরনের তথ্যের জন্য নতুন পর্যালোচিত অনুরোধ দরকার।"))}</p>
+        {!detail.messages.length && <p>{t(words("No replies recorded.", "কোনো উত্তর লিপিবদ্ধ হয়নি।"))}</p>}
+        <ol className={styles.list}>{detail.messages.map(item => <li className={styles.message} key={item.id}>
+      <strong>{t(item.sender === "mother" ? words("Mother", "মা") : words("Demo provider", "ডেমো সেবাদাতা"))}</strong>
+      <p className={styles.meta}>{formatWhen(item.sentAt, language, now)}</p>
+      <p>{item.message}</p>
+      </li>)}</ol>
+        {!canWrite && <p className={styles.notice}>{t(!active ? words("Messages are unavailable because current access is not active.", "বর্তমান প্রবেশ চালু না থাকায় বার্তা পাঠানো যাবে না।") : !policy?.allowReplies ? words("Replies were not authorized for this request. A new reviewed request is needed to allow messages.", "এই অনুরোধে উত্তরের অনুমতি দেওয়া হয়নি। বার্তার জন্য নতুন পর্যালোচিত অনুরোধ দরকার।") : words("Acknowledge the demo request before replying.", "উত্তরের আগে ডেমো অনুরোধ গ্রহণ করুন।"))}</p>}
+        {canWrite && <form onSubmit={send} className={styles.choices}>
+          <label className={styles.field}>
+      <span>{t(words("Follow-up message", "পরবর্তী বার্তা"))}</span>
+      <textarea className="pro-input" rows={3} value={text} required maxLength={2000} disabled={busy || !!pending || loading} onChange={event => { setText(event.target.value); setApproved(false); }} />
+      </label>
+          <label className={styles.check}>
+      <input type="checkbox" checked={approved} disabled={busy || !!pending || loading} onChange={event => setApproved(event.target.checked)} />
+      <span>{t(words("I reviewed this message. It stays within the approved purpose and information scope.", "এই বার্তা পর্যালোচনা করেছি। এটি অনুমোদিত উদ্দেশ্য ও তথ্যের সীমার মধ্যে আছে।"))}</span>
+      </label>
+          <button className="pro-btn pro-btn-primary" disabled={busy || !!pending || loading || !approved}>{t(words("Send reviewed message", "পর্যালোচিত বার্তা পাঠান"))}</button>
+        </form>}
+      </section> : null;
+  const historySection = r && detail ? <section id={`${id}-history`} className={`${styles.panel} ${styles.anchor}`} aria-labelledby={`${id}-history-title`}>
+        <h3 id={`${id}-history-title`}>{t(words("History", "ইতিহাস"))}</h3>
+        {opens.count > 0 && <p><strong>{t(words(`A provider account opened this request ${opens.atLeast ? "at least " : ""}${opens.count} ${opens.count === 1 ? "time" : "times"}.`, `একটি সেবাদাতা অ্যাকাউন্ট অনুরোধটি ${opens.atLeast ? "অন্তত " : ""}${digits(opens.count, "bn")} বার খুলেছে।`))}</strong> {opens.lastAt && <>{t(words("Last:", "শেষবার:"))} {formatWhen(opens.lastAt, language, now)}</>}</p>}
+        {detail.audit.length >= 100 && <p className={styles.notice}>{t(words("Only the latest 100 recorded actions were returned. Older actions may be missing from this view.", "শুধু সর্বশেষ ১০০টি কাজ পাওয়া গেছে। আরও আগের কাজ এই অংশে নাও থাকতে পারে।"))}</p>}
+        <ol className={styles.timeline}>{timeline.map(entry => <li key={entry.key}>
+          <span aria-hidden="true" className={styles.dot}>{entry.who === "you" ? "•" : entry.who === "provider" ? "◦" : "·"}</span>
+          <span><strong>{t(entry.text)}</strong><br /><time className={styles.meta} dateTime={entry.at}>{formatWhen(entry.at, language, now)}</time></span>
+        </li>)}</ol>
+        <p className={styles.meta}>{t(words("Recorded by the server. “Opened” means a provider account fetched the request, not that a person read it. Automatic provider refreshes may also be counted. Your own page refreshes are not listed. Latest 100 events.", "সার্ভার লিপিবদ্ধ করেছে। “খুলেছে” মানে একটি সেবাদাতা অ্যাকাউন্ট অনুরোধটি এনেছে, কেউ পড়েছেন তা নয়। আপনার নিজের পাতা নতুন করে আনা দেখানো হয় না। সর্বশেষ ১০০টি ঘটনা।"))}</p>
+      </section> : null;
+  const receiptSection = r && detail && policy ? <section ref={receipt} className={`${styles.receipt}`} aria-labelledby={`${id}-receipt`}>
+        <h3 id={`${id}-receipt`}>{t(words("Sharing receipt", "শেয়ারের রসিদ"))}</h3>
+        <dl>
+          <div><dt>{t(words("Shared with", "যাঁর সঙ্গে"))}</dt><dd>{person} · {t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</dd></div>
+          <div><dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt><dd>{"purpose" in r ? r.purpose : ""}</dd></div>
+          {"recipientUserId" in r && <div><dt>{t(words("Recipient account", "প্রাপকের অ্যাকাউন্ট"))}</dt><dd>{r.recipientUserId}</dd></div>}
+          <div><dt>{t(words("Items", "তথ্য"))}</dt><dd>{detail.grants.length ? detail.grants.map(g => `${t(recordNames[g.record.type])}: ${g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}`).join("; ") : t(words("Message, purpose, communication preference and selected access requests", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ"))}</dd></div>
+          <div><dt>{t(words("They can", "তিনি পারবেন"))}</dt><dd>{t(policy.allowReplies ? words("View · reply about this request", "দেখা · এই অনুরোধ নিয়ে উত্তর") : words("View only", "শুধু দেখা"))}</dd></div>
+          <div><dt>{t(words("Approved", "অনুমোদন"))}</dt><dd>{formatWhen(policy.approvedAt, language, now)}</dd></div>
+          <div><dt>{t(policy.revokedAt ? words("Stopped", "বন্ধ করা হয়েছে") : words("Ends", "শেষ"))}</dt><dd>{formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)}</dd></div>
+          <div><dt>{t(words("Receipt version", "রসিদের সংস্করণ"))}</dt><dd>{digits(policy.version, language)}</dd></div>
+        </dl>
+        <p>{t(words("Request ID", "অনুরোধের পরিচয়"))}: {r.id}</p>
+        <p className={styles.meta}>{t(words("Demo record. This is not a legal consent form.", "ডেমো রেকর্ড। এটি আইনি সম্মতিপত্র নয়।"))}</p>
+        <div className={styles.rowActions}>
+          <ReadAloudButton text={[t(words("Sharing receipt. Demo record.", "শেয়ারের রসিদ। ডেমো রেকর্ড।")), person, "purpose" in r ? r.purpose : "", r.message,
+            ...detail.grants.map(grant => `${t(recordNames[grant.record.type])}: ${grant.record.fields.map(field => t(fieldNames[field] ?? words(field, field))).join(", ")}`),
+            t(policy.allowReplies ? words("Replies allowed for this request", "এই অনুরোধে উত্তরের অনুমতি আছে") : words("View only", "শুধু দেখা")),
+            t(words("Approved", "অনুমোদন")), formatWhen(policy.approvedAt, language, now), t(policy.revokedAt ? words("Stopped", "বন্ধ") : words("Ends", "শেষ")), formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)].join(". ")} language={policy.language} label={t(words("Read it aloud", "পড়ে শোনান"))} />
+        </div>
+      </section> : null;
+  // Mother view: prototype "Request · who" sheet. Main column (title, status, track, reply, receipt, actions) beside "Who can see what".
+  const lastReply = detail ? [...detail.messages].reverse().find(item => item.sender === "provider") : undefined;
+  const stopped = !!r && (r.status === "closed" || state === "revoked" || !isOpenAccess(access));
+  const recordsText = detail ? (detail.grants.length
+    ? t(words(`${detail.grants.reduce((sum, grant) => sum + grant.record.fields.length, 0)} items from ${detail.grants.length} records`, `${digits(detail.grants.length, "bn")}টি রেকর্ড থেকে ${digits(detail.grants.reduce((sum, grant) => sum + grant.record.fields.length, 0), "bn")}টি তথ্য`))
+    : t(words("Message only", "শুধু বার্তা"))) : "";
+  const motherView = <section className={`${styles.workspace} ${styles.detailPane} ${styles.dt}`} aria-labelledby={`${id}-title`}>
+    <div className={styles.wzHead}>
+      <span className={styles.meta}>{t(words("Request", "অনুরোধ"))} · {person}</span>
+      <span className={styles.dtHeadActions}>
+        <button type="button" className={styles.textLink} disabled={busy || loading} onClick={() => void load()}><RefreshCw size={16} aria-hidden="true" /> {t(words("Refresh", "আবার দেখুন"))}</button>
+        <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={onBack}>{t(words("Close", "বন্ধ করুন"))}</button>
+      </span>
+    </div>
+    {feedback}
+    <div className={styles.dtGrid}>
+      <div className={styles.dtMain}>
+        <h2 ref={detailHeading} tabIndex={-1} id={`${id}-title`} className={styles.q1}>{r && "purpose" in r ? r.purpose : t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
+        {r && <p className={styles.dtStatus}>{t(step.meaning)} <strong>{t(words("Next:", "এরপর:"))}</strong> {t(step.next)}</p>}
+        {r && detail && <>
+          <div id={`${id}-progress`} className={`${styles.anchor} ${styles.dtTrack}`}><BondhonRequestTracker request={r} now={now} events={events} historyUnavailable={historyUnavailable} /></div>
+          {lastReply && <div className={styles.noteBox}><MessageSquare size={22} aria-hidden="true" /><span><strong>{t(words(`Reply from ${person}`, `${person}-এর উত্তর`))}</strong> · <span className={styles.meta}>{formatWhen(lastReply.sentAt, language, now)}</span><br />{lastReply.message}</span></div>}
+          <details className={styles.softDetails}>
+            <summary>{t(words("Your message", "আপনার বার্তা"))}</summary>
+            <p className="whitespace-pre-wrap">{r.message}</p>
+            <ReadAloudButton text={r.message} language={policy?.language ?? language} label={t(words("Read request aloud", "অনুরোধ পড়ে শোনান"))} />
+          </details>
+          {receiptSection}
+          <div className={styles.wzFoot}>
+            {!stopped && <button type="button" className={`pro-btn ${styles.dangerBtn}`} disabled={busy || !!pending} onClick={() => setConfirmation("revoke")}>{t(words("Stop sharing", "শেয়ার বন্ধ করুন"))}</button>}
+            {r.status !== "closed" && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={() => setConfirmation("close")}>{t(words("Close request", "অনুরোধ বন্ধ করুন"))}</button>}
+            {stopped && policy && onShareAgain && !pending && !busy && <button type="button" className="pro-btn pro-btn-primary" onClick={shareAgain}><RefreshCw size={18} aria-hidden="true" /> {t(words("Share again", "আবার শেয়ার করুন"))}</button>}
+            {policy && <button type="button" className="pro-btn pro-btn-secondary" onClick={printReceipt}><Printer size={18} aria-hidden="true" /> {t(words("Print receipt", "রসিদ প্রিন্ট করুন"))}</button>}
+          </div>
+          {confirmation && <RevokeDialog action={confirmation} busy={busy} onConfirm={() => mutate(confirmation)} onCancel={() => setConfirmation(null)} />}
+          {messagesSection}
+          {detail.grants.length > 0 && <details className={styles.softDetails}>
+            <summary>{t(words("Exact record permissions", "রেকর্ডের নির্দিষ্ট অনুমতি"))}</summary>
+            <ul className={styles.list}>{detail.grants.map(grant => <li className={styles.record} key={grant.id}>{t(recordNames[grant.record.type])} · {grant.record.fields.map(field => t(fieldNames[field] ?? words(field, field))).join(" · ")}
+              <p>{t(words("Starts", "শুরু"))} <time dateTime={grant.startsAt}>{formatWhen(grant.startsAt, language, now)}</time> · {t(words("Ends", "শেষ"))} <time dateTime={grant.expiresAt}>{formatWhen(grant.expiresAt, language, now)}</time></p>
+              <p>{t(grant.revokedAt ? words("Revoked", "প্রত্যাহার হয়েছে") : Date.parse(grant.expiresAt) <= now ? words("Expired", "মেয়াদ শেষ") : Date.parse(grant.startsAt) > now ? words("Not started", "এখনো শুরু হয়নি") : active ? words("Active for this request", "এই অনুরোধে কার্যকর") : words("No current request access", "এই অনুরোধে বর্তমান প্রবেশাধিকার নেই"))}</p>
+            </li>)}</ul>
+          </details>}
+          {historySection}
+        </>}
+      </div>
+      {r && detail && <aside id={`${id}-sharing`} className={`${styles.dtAside} ${styles.anchor}`} aria-labelledby={`${id}-who`}>
+        <h3 id={`${id}-who`}>{t(words("Who can see what", "কে কী দেখতে পারেন"))}</h3>
+        <dl>
+          <div><dt>{t(words("Person", "ব্যক্তি"))}</dt><dd>{person}</dd></div>
+          <div><dt>{t(words("Records", "রেকর্ড"))}</dt><dd>{recordsText}</dd></div>
+          <div><dt>{t(words("Time left", "বাকি সময়"))}</dt><dd>{policy && (access === "active" || soon) ? formatLeft(left, language) : t(accessWords[access])}</dd></div>
+          <div><dt>{t(words("Status", "অবস্থা"))}</dt><dd>{t(isOpenAccess(access) ? statusNames[r.status] : accessWords[access])}</dd></div>
+        </dl>
+        {policy && (access === "active" || soon) && <div aria-hidden="true" className={`${styles.bar} ${soon ? styles.barSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(policy, now) * 100)}%` }} /></div>}
+        {policy && <p className={styles.dtAsideNote}>{t(words("Ends", "শেষ"))} {formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)} · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</p>}
+        <p className={styles.dtAsideNote}>{t(words("History keeps the last 100 events.", "ইতিহাসে শেষ ১০০টি ঘটনা থাকে।"))}</p>
+      </aside>}
+    </div>
+  </section>;
+  if (!provider) return motherView;
+  return <section className={`${styles.workspace} ${styles.detailPane}`} aria-labelledby={`${id}-title`}>
+    <div className={styles.actions}>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={onBack}>{t(words("Back to requests", "অনুরোধের তালিকায় ফিরুন"))}</button>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load()}>{t(words("Refresh current access", "বর্তমান অনুমতি আবার দেখুন"))}</button>
+      </div>
+    <h2 ref={detailHeading} tabIndex={-1} id={`${id}-title`} className="text-2xl font-semibold">{t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
+    {feedback}
     {r && detail && (!provider || active) && <>
       {!provider && policy && <section className={styles.summary} aria-labelledby={`${id}-summary`}>
         <h3 id={`${id}-summary`} className={styles.statusWord}>{t(isOpenAccess(access) ? statusNames[r.status] : accessWords[access])}</h3>
@@ -261,60 +378,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         </div>
         {confirmation && <RevokeDialog action={confirmation} busy={busy} onConfirm={() => mutate(confirmation)} onCancel={() => setConfirmation(null)} />}
       </div>
-      <section id={`${id}-messages`} className={`${styles.panel} ${styles.anchor}`} aria-labelledby={`${id}-messages-title`}>
-        <h3 id={`${id}-messages-title`}>{t(words("Messages about this request", "এই অনুরোধের বার্তা"))}</h3>
-        <p>{t(words("All provider messages are demo data (synthetic). A new purpose, recipient or record category needs a new reviewed request.", "সেবাদাতার সব বার্তা ডেমো। নতুন উদ্দেশ্য, প্রাপক বা ধরনের তথ্যের জন্য নতুন পর্যালোচিত অনুরোধ দরকার।"))}</p>
-        {!detail.messages.length && <p>{t(words("No replies recorded.", "কোনো উত্তর লিপিবদ্ধ হয়নি।"))}</p>}
-        <ol className={styles.list}>{detail.messages.map(item => <li className={styles.message} key={item.id}>
-      <strong>{t(item.sender === "mother" ? words("Mother", "মা") : words("Demo provider", "ডেমো সেবাদাতা"))}</strong>
-      <p className={styles.meta}>{formatWhen(item.sentAt, language, now)}</p>
-      <p>{item.message}</p>
-      </li>)}</ol>
-        {!canWrite && <p className={styles.notice}>{t(!active ? words("Messages are unavailable because current access is not active.", "বর্তমান প্রবেশ চালু না থাকায় বার্তা পাঠানো যাবে না।") : !policy?.allowReplies ? words("Replies were not authorized for this request. A new reviewed request is needed to allow messages.", "এই অনুরোধে উত্তরের অনুমতি দেওয়া হয়নি। বার্তার জন্য নতুন পর্যালোচিত অনুরোধ দরকার।") : words("Acknowledge the demo request before replying.", "উত্তরের আগে ডেমো অনুরোধ গ্রহণ করুন।"))}</p>}
-        {canWrite && <form onSubmit={send} className={styles.choices}>
-          <label className={styles.field}>
-      <span>{t(words("Follow-up message", "পরবর্তী বার্তা"))}</span>
-      <textarea className="pro-input" rows={3} value={text} required maxLength={2000} disabled={busy || !!pending || loading} onChange={event => { setText(event.target.value); setApproved(false); }} />
-      </label>
-          <label className={styles.check}>
-      <input type="checkbox" checked={approved} disabled={busy || !!pending || loading} onChange={event => setApproved(event.target.checked)} />
-      <span>{t(words("I reviewed this message. It stays within the approved purpose and information scope.", "এই বার্তা পর্যালোচনা করেছি। এটি অনুমোদিত উদ্দেশ্য ও তথ্যের সীমার মধ্যে আছে।"))}</span>
-      </label>
-          <button className="pro-btn pro-btn-primary" disabled={busy || !!pending || loading || !approved}>{t(words("Send reviewed message", "পর্যালোচিত বার্তা পাঠান"))}</button>
-        </form>}
-      </section>
-      {!provider && <section id={`${id}-history`} className={`${styles.panel} ${styles.anchor}`} aria-labelledby={`${id}-history-title`}>
-        <h3 id={`${id}-history-title`}>{t(words("History", "ইতিহাস"))}</h3>
-        {opens.count > 0 && <p><strong>{t(words(`A provider account opened this request ${opens.atLeast ? "at least " : ""}${opens.count} ${opens.count === 1 ? "time" : "times"}.`, `একটি সেবাদাতা অ্যাকাউন্ট অনুরোধটি ${opens.atLeast ? "অন্তত " : ""}${digits(opens.count, "bn")} বার খুলেছে।`))}</strong> {opens.lastAt && <>{t(words("Last:", "শেষবার:"))} {formatWhen(opens.lastAt, language, now)}</>}</p>}
-        {detail.audit.length >= 100 && <p className={styles.notice}>{t(words("Only the latest 100 recorded actions were returned. Older actions may be missing from this view.", "শুধু সর্বশেষ ১০০টি কাজ পাওয়া গেছে। আরও আগের কাজ এই অংশে নাও থাকতে পারে।"))}</p>}
-        <ol className={styles.timeline}>{timeline.map(entry => <li key={entry.key}>
-          <span aria-hidden="true" className={styles.dot}>{entry.who === "you" ? "•" : entry.who === "provider" ? "◦" : "·"}</span>
-          <span><strong>{t(entry.text)}</strong><br /><time className={styles.meta} dateTime={entry.at}>{formatWhen(entry.at, language, now)}</time></span>
-        </li>)}</ol>
-        <p className={styles.meta}>{t(words("Recorded by the server. “Opened” means a provider account fetched the request, not that a person read it. Automatic provider refreshes may also be counted. Your own page refreshes are not listed. Latest 100 events.", "সার্ভার লিপিবদ্ধ করেছে। “খুলেছে” মানে একটি সেবাদাতা অ্যাকাউন্ট অনুরোধটি এনেছে, কেউ পড়েছেন তা নয়। আপনার নিজের পাতা নতুন করে আনা দেখানো হয় না। সর্বশেষ ১০০টি ঘটনা।"))}</p>
-      </section>}
-      {!provider && policy && <section ref={receipt} className={`${styles.receipt}`} aria-labelledby={`${id}-receipt`}>
-        <h3 id={`${id}-receipt`}>{t(words("Sharing receipt", "শেয়ারের রসিদ"))}</h3>
-        <dl>
-          <div><dt>{t(words("Shared with", "যাঁর সঙ্গে"))}</dt><dd>{person} · {t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</dd></div>
-          <div><dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt><dd>{"purpose" in r ? r.purpose : ""}</dd></div>
-          {"recipientUserId" in r && <div><dt>{t(words("Recipient account", "প্রাপকের অ্যাকাউন্ট"))}</dt><dd>{r.recipientUserId}</dd></div>}
-          <div><dt>{t(words("Items", "তথ্য"))}</dt><dd>{detail.grants.length ? detail.grants.map(g => `${t(recordNames[g.record.type])}: ${g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}`).join("; ") : t(words("Message, purpose, communication preference and selected access requests", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ"))}</dd></div>
-          <div><dt>{t(words("They can", "তিনি পারবেন"))}</dt><dd>{t(policy.allowReplies ? words("View · reply about this request", "দেখা · এই অনুরোধ নিয়ে উত্তর") : words("View only", "শুধু দেখা"))}</dd></div>
-          <div><dt>{t(words("Approved", "অনুমোদন"))}</dt><dd>{formatWhen(policy.approvedAt, language, now)}</dd></div>
-          <div><dt>{t(policy.revokedAt ? words("Stopped", "বন্ধ করা হয়েছে") : words("Ends", "শেষ"))}</dt><dd>{formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)}</dd></div>
-          <div><dt>{t(words("Receipt version", "রসিদের সংস্করণ"))}</dt><dd>{digits(policy.version, language)}</dd></div>
-        </dl>
-        <p>{t(words("Request ID", "অনুরোধের পরিচয়"))}: {r.id}</p>
-        <p className={styles.meta}>{t(words("Demo record. This is not a legal consent form.", "ডেমো রেকর্ড। এটি আইনি সম্মতিপত্র নয়।"))}</p>
-        <div className={styles.rowActions}>
-          <button type="button" className="pro-btn pro-btn-secondary" onClick={printReceipt}><Printer size={18} aria-hidden="true" /> {t(words("Print or save as PDF", "প্রিন্ট বা পিডিএফ করুন"))}</button>
-          <ReadAloudButton text={[t(words("Sharing receipt. Demo record.", "শেয়ারের রসিদ। ডেমো রেকর্ড।")), person, "purpose" in r ? r.purpose : "", r.message,
-            ...detail.grants.map(grant => `${t(recordNames[grant.record.type])}: ${grant.record.fields.map(field => t(fieldNames[field] ?? words(field, field))).join(", ")}`),
-            t(policy.allowReplies ? words("Replies allowed for this request", "এই অনুরোধে উত্তরের অনুমতি আছে") : words("View only", "শুধু দেখা")),
-            t(words("Approved", "অনুমোদন")), formatWhen(policy.approvedAt, language, now), t(policy.revokedAt ? words("Stopped", "বন্ধ") : words("Ends", "শেষ")), formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)].join(". ")} language={policy.language} label={t(words("Read it aloud", "পড়ে শোনান"))} />
-        </div>
-      </section>}
+      {messagesSection}
       {!provider && policy && onShareAgain && !pending && !busy && <section className={styles.shareCard}>
         <h3>{t(words("Need the same help again?", "আবার একই সহায়তা লাগবে?"))}</h3>
         <p>{t(words("Start a new request with the same person and purpose. You choose the message and information again.", "একই ব্যক্তি ও উদ্দেশ্যে নতুন অনুরোধ শুরু করুন। বার্তা ও তথ্য আবার আপনি বাছবেন।"))}</p>

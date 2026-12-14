@@ -5,6 +5,8 @@ export type Words = { en: string; bn: string };
 export type Lang = "en" | "bn";
 const w = (en: string, bn: string): Words => ({ en, bn });
 const MINUTE = 60_000, HOUR = 3_600_000;
+/** DOM id of the rail spot where the circle renders its "Stop all sharing" button. */
+export const STOP_ALL_SLOT = "bondhon-stop-all";
 
 // ---------- numbers, dates, time left (Bangladesh time, Bangla digits)
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
@@ -86,6 +88,16 @@ export function formatLeft(ms: number, lang: Lang): string {
   }
   const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60);
   return lang === "bn" ? `${n(d)} দিন${h ? ` ${n(h)} ঘণ্টা` : ""} বাকি` : `${d} ${d === 1 ? "day" : "days"}${h ? ` ${h} h` : ""} left`;
+}
+
+/** Prototype short form for the home: "40 min", "23 h", "6 days" (no "left"). */
+export function shortLeft(ms: number, lang: Lang): string {
+  if (!Number.isFinite(ms) || !(ms > 0)) return lang === "bn" ? "শেষ" : "ended";
+  const mins = Math.ceil(ms / MINUTE), n = (v: number) => digits(v, lang);
+  if (mins < 60) return lang === "bn" ? `${n(mins)} মিনিট` : `${mins} min`;
+  if (mins < 2880) { const h = Math.floor(mins / 60); return lang === "bn" ? `${n(h)} ঘণ্টা` : `${h} h`; }
+  const d = Math.floor(mins / 1440);
+  return lang === "bn" ? `${n(d)} দিন` : `${d} days`;
 }
 
 // ---------- access state: one word for "can the provider see this right now?"
@@ -285,7 +297,7 @@ export function summariseStop(results: readonly StopResult[]) {
 }
 
 // ---------- mother's home: who can see what right now
-export type RingNode = { id: string; initial: string; name: string; frac: number; soon: boolean };
+export type RingNode = { id: string; initial: string; name: string; frac: number; soon: boolean; msLeft: number };
 type ListRequest = { id: string; status: SupportRequestStatus; recipientUserId: string; createdAt: string; coordination?: Receipt };
 export function splitSharing<T extends ListRequest>(items: readonly T[], now: number): { active: T[]; earlier: T[] } {
   const active = items.filter(item => isOpenAccess(accessState(item, now)))
@@ -306,7 +318,8 @@ export function ringNodes(active: readonly ListRequest[], names: Readonly<Record
     const name = (names[personId] ?? "").trim() || "?";
     return { id: personId, name, initial: [...name][0]?.toUpperCase() ?? "?",
       frac: Math.min(...requests.map(item => item.coordination ? fractionLeft(item.coordination, now) : 0)),
-      soon: requests.some(item => accessState(item, now) === "ending_soon") };
+      soon: requests.some(item => accessState(item, now) === "ending_soon"),
+      msLeft: Math.min(...requests.map(item => item.coordination ? msLeft(item.coordination.expiresAt, now) : 0)) };
   });
 }
 
