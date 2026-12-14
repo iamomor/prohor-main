@@ -63,3 +63,8 @@ test("signing in opens sign-in and Bangla sign-up words open sign-up; neither go
     assert.deepEqual(route(said, "/"), { type: "sign_in" }, said);
   for (const said of ["সাইন আপ করো", "সাইন আপ", "sign up"]) assert.deepEqual(route(said, "/"), { type: "create_account" }, said);
 });
+
+test("an account request that already says her name and email carries them", () => {
+  assert.deepEqual(route("নতুন অ্যাকাউন্ট খুলতে চাই, আমার নাম মর্জিনা, আমার mordina@gmail.com", "/"), { type: "create_account", name: "মর্জিনা", email: "mordina@gmail.com" });
+  assert.deepEqual(route("create account", "/"), { type: "create_account" });
+});

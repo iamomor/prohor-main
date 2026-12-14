@@ -35,7 +35,7 @@ export type VoiceAction =
   | { type: "request_status" }
   | { type: "stop_sharing" }
   /** Voice sign-up: name, email, password (said or typed), read-back, her yes. */
-  | { type: "create_account" }
+  | { type: "create_account"; name?: string; email?: string }
   /** "লগইন করো": opens the sign-in page; her password is never heard or typed by voice. */
   | { type: "sign_in" }
   /** "আমার ওজন কত": her latest saved value, read from Jibonrekha. */
@@ -48,6 +48,7 @@ export type VoiceAction =
 import { asciiDigits, parseMeasurement, type ParsedMeasurement } from "./voice-numbers";
 import { parsePothIntent } from "../poth/poth-intent";
 import { inScope } from "./voice-scope";
+import { introduce } from "./voice-email";
 
 const nf = (s: string) => s.normalize("NFKC");
 
@@ -293,7 +294,7 @@ const WHEN = rx(String.raw`^(?:আজ\S*|কাল\S*|আগামী\S*|পর�
 function phase1Action(lower: string, text: string, said: string, asked: boolean): VoiceAction | null {
   if (SIGN_IN.test(lower) && !SIGN_OUT.test(lower)) return { type: "sign_in" };
   // Before the refusal check: "I don't have an account" is a request, not a refusal.
-  if (wantsAccount(lower)) return { type: "create_account" };
+  if (wantsAccount(lower)) return { type: "create_account", ...introduce(said) };
   // Closest meaning: the account word alone ("একাউন্ট", "account please") most likely asks for one. Safe, because
   // sign-up first asks her name and nothing is created before her final yes.
   if (!asked && ACCOUNT.test(lower) && !NOT_SIGN_UP.test(lower) && !OWN_ACCOUNT.test(lower)) return { type: "create_account" };

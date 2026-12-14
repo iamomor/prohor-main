@@ -9,6 +9,8 @@ import { expect, test, type Page } from "@playwright/test";
 type Script = { interim?: string[]; final?: string; error?: string; delay?: number; late?: boolean };
 
 async function setup(page: Page) {
+  // The server's Whisper is off here: these tests are about turns, not transcription (the Whisper tests turn it on).
+  await page.route("**/api/ai/transcribe", (route) => route.request().method() === "GET" ? route.fulfill({ json: { whisper: false, via: null } }) : route.fallback());
   await page.addInitScript(() => {
     if (!sessionStorage.getItem("voice-test-init")) {
       localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 4 }));
@@ -65,6 +67,8 @@ async function openTyped(page: Page) {
   await expect(panel(page).getByText(/Didn't work|Ready/)).toBeVisible();
 }
 async function run(page: Page, command: string) {
+  // The text box shows only when she chooses to type (or speech failed): the panel is the orb first.
+  if (!(await panel(page).getByRole("textbox").isVisible())) await panel(page).getByRole("button", { name: "Type instead" }).click();
   await panel(page).getByRole("textbox").fill(command);
   await panel(page).getByRole("button", { name: /^(Run|Use these words)$/ }).click();
 }
@@ -85,11 +89,12 @@ test("speech: interim captions show but never act; the final words are kept exac
   await page.goto("/safety");
   await script(page, { interim: ["Hey pro", "Hey Prohor, open Bar"], final: "Hey Prohor, open Bartha.", delay: 400 });
   await fab(page).click();
-  await expect(panel(page).getByText("Hearing (not final)")).toBeVisible();
-  await expect(panel(page).getByText("Hey Prohor, open Bar", { exact: true })).toBeVisible();
+  await expect(panel(page).getByRole("group", { name: "Hearing (not final)" })).toBeVisible();
+  // The caption lives 0.4 s: checked every frame, so the check cannot skip past it.
+  await page.waitForFunction(() => [...document.querySelectorAll('[aria-label="Hearing (not final)"]')].some((el) => el.textContent === "Hey Prohor, open Bar"), null, { polling: "raf" });
   await expect(page).toHaveURL(/\/safety$/); // nothing ran from interim text
   await expect(page).toHaveURL(/\/ask$/);
-  await expect(panel(page).getByLabel("What I heard (you can edit)")).toHaveValue("Hey Prohor, open Bartha.");
+  await expect(panel(page).getByText("Hey Prohor, open Bartha.", { exact: true })).toBeVisible(); // her words, under the orb
   await expect(panel(page).getByText("Barta is open.")).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("H1");
 });
@@ -98,7 +103,7 @@ test("speech: Bangla words and Bangla digits are preserved in the draft preview"
   await page.goto("/");
   await script(page, { final: "বার্তায় লেখো আমার ওজন ৬০ কেজি" });
   await fab(page).click();
-  await expect(panel(page).getByLabel("What I heard (you can edit)")).toHaveValue("বার্তায় লেখো আমার ওজন ৬০ কেজি");
+  await expect(panel(page).getByText("বার্তায় লেখো আমার ওজন ৬০ কেজি", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/ask$/);
   await expect(page.locator("#barta-question")).toHaveValue("আমার ওজন ৬০ কেজি");
   await expect(panel(page).locator("blockquote")).toHaveText("আমার ওজন ৬০ কেজি");
@@ -121,8 +126,8 @@ test("Stop drops a late result: no navigation happens after Stop", async ({ page
   await page.goto("/safety");
   await script(page, { interim: ["open"], final: "open barta", delay: 700 });
   await fab(page).click();
-  await expect(panel(page).getByText("Hearing (not final)")).toBeVisible();
-  await panel(page).getByRole("button", { name: "Use text" }).click();
+  await expect(panel(page).getByRole("group", { name: "Hearing (not final)" })).toBeVisible();
+  await panel(page).getByRole("button", { name: "Type instead" }).click();
   await page.waitForTimeout(2500);
   await expect(page).toHaveURL(/\/safety$/);
   await expect(panel(page).getByRole("textbox")).toBeFocused();
@@ -206,6 +211,7 @@ test("repeat says the last reply again; Repeat more slowly is offered", async ({
   await expect(panel(page).getByText("Here is what you can say on this page.")).toBeVisible();
   await run(page, "repeat");
   await expect(panel(page).locator(".prohor-voice-reply")).toHaveText("Here is what you can say on this page.");
+  await panel(page).getByRole("button", { name: "Voice settings" }).click(); // the extra buttons live in settings; the panel stays minimal
   await expect(panel(page).getByRole("button", { name: "Repeat more slowly" })).toBeEnabled();
 });
 
@@ -282,7 +288,6 @@ test("a request addressed to a module runs its feature; a question to it is aske
 test("PROHOR hearing the end of its own reply sends nothing to Barta and keeps listening for her", async ({ page }) => {
   const asked = bartaQuestions(page);
   const starts = () => page.evaluate(() => (window as unknown as { __voiceStarts: number }).__voiceStarts);
-  await page.addInitScript(() => localStorage.setItem("prohor-voice-whisper-consent", "no")); // the one-time Whisper question is tested on its own
   await page.goto("/safety");
   await script(page, { final: "What does ANC mean?", late: true });
   await fab(page).click();
@@ -353,7 +358,6 @@ test("with AI help on, the model finding no command means Barta gets her words",
 test("a spoken question: Barta answers, PROHOR listens once more; a follow-up goes to Barta, no ends it", async ({ page }) => {
   const asked = bartaQuestions(page);
   const starts = () => page.evaluate(() => (window as unknown as { __voiceStarts: number }).__voiceStarts);
-  await page.addInitScript(() => localStorage.setItem("prohor-voice-whisper-consent", "no")); // the one-time Whisper question is tested on its own
   await page.goto("/safety");
   await script(page, { final: "What does ANC mean?", late: true });
   await fab(page).click();
@@ -369,43 +373,64 @@ test("a spoken question: Barta answers, PROHOR listens once more; a follow-up go
   expect(asked).toHaveLength(2); // "no" is not sent to Barta
 });
 
-// Whisper on (as with PROHOR_STT_PROVIDER set); nothing is ever recorded in these tests because no turn follows her answer.
-const whisperOnServer = (page: Page) => page.route("**/api/ai/transcribe", (route) => route.request().method() === "GET"
-  ? route.fulfill({ json: { whisper: true, via: "openrouter" } }) : route.abort());
-const whisperAnswer = (page: Page) => page.evaluate(() => localStorage.getItem("prohor-voice-whisper-consent"));
-const whisperCard = (page: Page) => panel(page).locator(".prohor-voice-card").filter({ hasText: "Send your spoken words online" });
+// Whisper on (as with PROHOR_STT_PROVIDER set). The panel records a real WAV clip of a test tone;
+// the clip goes to a stubbed transcribe route, so no audio leaves the test.
+const whisperOnServer = (page: Page, text: string | null) => {
+  const posts: string[] = [];
+  void page.route("**/api/ai/transcribe**", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { whisper: true, via: "openrouter" } });
+    posts.push(route.request().headers()["content-type"] ?? "");
+    return text === null ? route.fulfill({ status: 503, json: { code: "server-busy" } }) : route.fulfill({ json: { text, model: "openai/whisper-large-v3" } });
+  });
+  return posts;
+};
 
-test("Whisper is asked once, after her first request, in plain words; No is remembered on this device", async ({ page }) => {
-  await whisperOnServer(page);
-  await page.goto("/safety");
-  await script(page, { final: "open Barta" });
-  await fab(page).click();
-  await expect(page).toHaveURL(/\/ask$/u); // her first request ran: nothing was asked before it
-  await expect(whisperCard(page)).toBeVisible();
-  await expect(whisperCard(page)).not.toContainText(/OpenRouter|OpenAI|Whisper|recording/u);
-  await whisperCard(page).getByRole("button", { name: "No" }).click();
-  await expect(whisperCard(page)).toHaveCount(0);
-  expect(await whisperAnswer(page)).toBe("no");
-  await page.reload();
-  await script(page, { final: "open Poth" });
-  await fab(page).click();
-  await expect(page).toHaveURL(/\/poth$/u);
-  await expect(panel(page).getByText(/Poth is open|Showing/u).first()).toBeVisible();
-  await expect(whisperCard(page)).toHaveCount(0); // never asked again
-});
+test.describe("Whisper writes every spoken turn, without a question", () => {
+  // Tone bursts stand in for her voice, so the panel records a real WAV clip without a microphone.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const context = new AudioContext();
+        const tone = context.createOscillator();
+        const level = context.createGain(); // bursts of sound and silence, like words: the recorder's speech check needs both
+        for (let at = 0; at < 30; at += 0.6) { level.gain.setValueAtTime(0, context.currentTime + at); level.gain.setValueAtTime(0.5, context.currentTime + at + 0.3); }
+        const out = context.createMediaStreamDestination();
+        tone.connect(level).connect(out); tone.start();
+        await context.resume();
+        return out.stream;
+      };
+    });
+  });
 
-test("Whisper: Yes is remembered and Voice settings can turn it off again", async ({ page }) => {
-  await whisperOnServer(page);
-  await page.goto("/safety");
-  await script(page, { final: "open Barta" });
-  await fab(page).click();
-  await whisperCard(page).getByRole("button", { name: "Yes" }).click();
-  expect(await whisperAnswer(page)).toBe("yes");
-  await panel(page).locator("summary", { hasText: "Voice settings" }).click();
-  const online = panel(page).getByRole("checkbox", { name: /understand me better/u });
-  await expect(online).toBeChecked();
-  await online.uncheck();
-  expect(await whisperAnswer(page)).toBe("no");
+  test("Whisper's words replace the browser's; nothing asks about sending words online", async ({ page }) => {
+    const posts = whisperOnServer(page, "open Bujhi");
+    await page.goto("/ask");
+    await script(page, { final: "open bush", delay: 1500 }); // she talks for a moment, so audio is recorded
+    await fab(page).click();
+    await expect.poll(() => posts.length, { timeout: 20_000 }).toBe(1);
+    expect(posts[0]).toBe("audio/wav");
+    await expect(page).toHaveURL(/bujhi/u);
+    await expect(panel(page).getByText(/Send your spoken words online/u)).toHaveCount(0);
+  });
+
+  test("when Whisper fails, the browser's own words are used", async ({ page }) => {
+    const posts = whisperOnServer(page, null);
+    await page.goto("/ask");
+    await script(page, { final: "open Poth", delay: 1500 });
+    await fab(page).click();
+    await expect.poll(() => posts.length, { timeout: 20_000 }).toBe(1);
+    await expect(page).toHaveURL(/poth/u);
+  });
+
+  test("the Voice settings switch turns Whisper off on this device: nothing is sent", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("prohor-voice-whisper-off", "1"));
+    const posts = whisperOnServer(page, "open Bujhi");
+    await page.goto("/ask");
+    await script(page, { final: "open Poth" });
+    await fab(page).click();
+    await expect(page).toHaveURL(/poth/u);
+    expect(posts).toEqual([]);
+  });
 });
 
 test("two tabs: starting voice in one tab stops listening in the other", async ({ context }) => {
@@ -414,10 +439,10 @@ test("two tabs: starting voice in one tab stops listening in the other", async (
   for (const page of [one, two]) { await setup(page); await page.goto("/ask"); }
   await script(one, { interim: ["open"], final: "open poth", delay: 1500 });
   await fab(one).click();
-  await expect(panel(one).getByText("Hearing (not final)")).toBeVisible();
+  await expect(panel(one).getByRole("group", { name: "Hearing (not final)" })).toBeVisible();
   await script(two, { error: "no-speech", delay: 50 });
   await fab(two).click();
-  await expect(panel(one).getByText("Hearing (not final)")).toHaveCount(0);
+  await expect(panel(one).getByRole("group", { name: "Hearing (not final)" })).toHaveCount(0);
   await one.waitForTimeout(3500);
   await expect(one).toHaveURL(/\/ask$/);
 });
@@ -426,6 +451,7 @@ test("phone: bottom sheet fits 320 px, help works, axe passes in both contrast m
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/poth");
   await openTyped(page);
+  await panel(page).getByRole("button", { name: "Voice settings" }).click();
   await panel(page).getByRole("button", { name: "What can I say here?" }).click();
   await expect(panel(page).getByText(/Find care in Gazipur/)).toBeVisible();
   const box = await panel(page).boundingBox();

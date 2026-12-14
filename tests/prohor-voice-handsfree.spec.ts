@@ -7,6 +7,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 type Fake = { say(text: string): void; speech(): void };
 async function setup(page: Page, opts: { availability?: string; deny?: boolean; wake?: boolean } = {}) {
+  // The server's Whisper is off here: these tests are about turns, not transcription (the Whisper tests turn it on).
+  await page.route("**/api/ai/transcribe", (route) => route.request().method() === "GET" ? route.fulfill({ json: { whisper: false, via: null } }) : route.fallback());
   await page.addInitScript((o) => {
     if (!sessionStorage.getItem("hf-init")) {
       localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 4 }));
@@ -65,6 +67,7 @@ test("first visit: the orb renders, explains hands-free, and only then starts on
   await page.reload();
   await fab.click(); // tap-to-talk still works and opens the card
   await page.evaluate(() => (window as unknown as { __active: { finish(): void } }).__active?.finish());
+  await panel(page).getByRole("button", { name: "Voice settings" }).click(); // the hands-free offer lives in settings
   const offer = panel(page).getByRole("region", { name: "Hands-free" });
   await expect(offer).toContainText("listens for “Hey Prohor” on this device");
   const requests: string[] = [];
@@ -89,8 +92,8 @@ test("two hands-free turns: open Barta, then dictate আমাকে pregnant in
 
   // Turn 1: one breath. Interim words show; nothing runs until speech ends.
   await speak(page, "hey prohor", "hey prohor open", "hey prohor open barta");
-  await expect(panel(page).getByText("What I heard", { exact: true })).toBeVisible();
-  await expect(panel(page).locator(".prohor-voice-caption.heard .prohor-voice-caption-text")).toHaveText("open barta");
+  await expect(panel(page).getByRole("group", { name: "What I heard" })).toBeVisible();
+  await expect(panel(page).getByRole("group", { name: "What I heard" })).toHaveText("open barta");
   await expect(page).toHaveURL(/\/$/);
   await expect(page).toHaveURL(/\/ask$/, { timeout: 5_000 });
   expect(await page.evaluate(() => history.length)).toBe(historyStart + 1); // exactly one navigation
@@ -115,9 +118,9 @@ test("wake only: after eight seconds of silence it answers “yes?”, runs noth
   await setup(page, { wake: true });
   await page.goto("/ask");
   await speak(page, "hey prohor");
-  await expect(panel(page).getByText("What I heard", { exact: true })).toBeVisible();
+  await expect(panel(page).getByRole("group", { name: "What I heard" })).toBeVisible();
   await page.waitForTimeout(7_000);
-  await expect(panel(page).getByText("What I heard", { exact: true })).toBeVisible(); // still waiting inside the window
+  await expect(panel(page).getByRole("group", { name: "What I heard" })).toBeVisible(); // still waiting inside the window
   await expect(panel(page).getByText(/^Yes\? Tell me what you need/u)).toBeVisible({ timeout: 3_000 });
   await expect(page).toHaveURL(/\/ask$/);
   await expect(page.locator("#barta-question")).toHaveValue("");
@@ -188,7 +191,7 @@ test("Pause releases the microphone and stops re-arming until Resume", async ({ 
   await active(page);
   await page.locator(".prohor-voice-fab").click(); // tap-to-talk takes the microphone from standby
   await page.evaluate(() => (window as unknown as { __active: { finish(): void } }).__active?.finish());
-  await panel(page).getByText("Voice settings").click();
+  await panel(page).getByRole("button", { name: "Voice settings" }).click();
   await panel(page).getByRole("button", { name: "Pause and turn off microphone" }).click();
   await page.waitForTimeout(1_000);
   expect(await page.evaluate(() => (window as unknown as { __active: unknown }).__active)).toBeNull();
@@ -226,8 +229,9 @@ test("a browser that recognises speech only on its servers offers online hands-f
   await setup(page, { availability: "unavailable" });
   await page.goto("/");
   await page.locator(".prohor-voice-fab").click();
+  await panel(page).getByRole("button", { name: "Voice settings" }).click();
   const card = panel(page).getByRole("region", { name: "Hands-free" });
-  await expect(card).toContainText("sound of the room is sent to Google");
+  await expect(card).toContainText("sound of the room is sent online");
   await expect(panel(page).getByRole("button", { name: "Enable “Hey Prohor”" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: /I agree/u })).toBeVisible();
   await expect(ready(page)).toHaveCount(0); // nothing listens until she agrees

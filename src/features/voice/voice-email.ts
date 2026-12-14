@@ -74,3 +74,32 @@ export function transliterate(word: string): string {
   });
   return out;
 }
+
+// Words that end her name or start the next part of the sentence.
+const BREAK = /(?:^|\s)(?:আমার|ইমেইল|ইমেল|ই-মেইল|জিমেইল|email|e-mail|gmail|and|আর|এবং|my|amar|is|হলো|হল|হচ্ছে)(?=\s|$)/iu;
+const NAME_LEAD = /(?:^|\s)(?:আমার নাম|নাম|my name is|my name's|i am|i'm|amar nam|nam)\s+/iu;
+const EMAIL_LIKE = /\S+@\S+|(?:^|\s)(?:at|@|অ্যাট|এট)\s+\S*(?:gmail|yahoo|outlook|hotmail|জিমেইল|\.)/iu;
+
+/** "আমার নাম মর্জিনা, আমার mordina@gmail.com": her name and email from one sentence; either may be missing. */
+export function introduce(said: string): { name?: string; email?: string } {
+  const text = said.normalize("NFKC").replace(/\s+/gu, " ").trim();
+  const out: { name?: string; email?: string } = {};
+  for (const part of text.split(/[,،;।]|\s(?=(?:আমার|ইমেইল|ইমেল|email|my|and|আর|এবং)\s)/iu)) {
+    if (out.email) break;
+    const words = part.trim().split(" ");
+    // The email is the longest tail of a part that reads as one ("আমার ইমেইল rina at gmail dot com" → its tail).
+    for (let i = 0; i < words.length && !out.email; i += 1) {
+      if (BREAK.test(` ${words[i]} `)) continue; // "ইমেইল", "my", "is" are not part of the address
+      const tail = words.slice(i).join(" ");
+      if (EMAIL_LIKE.test(tail)) out.email = spokenEmail(tail) ?? undefined;
+    }
+  }
+  const lead = text.match(NAME_LEAD);
+  if (lead && lead.index !== undefined) {
+    const after = text.slice(lead.index + lead[0].length).split(/[,،;।]/u)[0];
+    const stop = after.search(BREAK);
+    const name = (stop >= 0 ? after.slice(0, stop) : after).replace(/\S+@\S+/u, "").trim().split(" ").slice(0, 4).join(" ").replace(/[.?!]+$/u, "");
+    if (name && !EMAIL_LIKE.test(name)) out.name = name;
+  }
+  return out;
+}

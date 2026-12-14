@@ -1,7 +1,7 @@
 "use client";
 
 import { UrgentHelpers } from "@/features/shonket/FirstDayWatch";
-import { AlertCircle, Keyboard, Loader2, Mic, Pause, PhoneCall, Play, Repeat2, Square, Volume2, X } from "lucide-react";
+import { AlertCircle, Keyboard, Loader2, Mic, Pause, PhoneCall, Play, Repeat2, SendHorizontal, Settings2, Volume2, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useReducer, useRef, useState, type FormEvent } from "react";
 import { useLanguage } from "@/i18n/use-language";
@@ -34,8 +34,10 @@ const hiddenPaths = ["/neutral"];
 const SETTINGS_KEY = "prohor-voice-settings-v1";
 const SERVER_CONSENT_KEY = "prohor-dictation-server-consent";
 /** Her answer about Whisper, kept on this device ("yes"/"no"). sessionStorage marks that this visit already asked. */
-const WHISPER_CONSENT_KEY = "prohor-voice-whisper-consent";
-const whisperAnswer = () => { try { return localStorage.getItem(WHISPER_CONSENT_KEY); } catch { return null; } };
+// Whisper writes every spoken turn when the server has it; the browser's own listening is the fallback. Never asked:
+// only the Voice settings switch turns it off on this device.
+const WHISPER_OFF_KEY = "prohor-voice-whisper-off";
+const whisperUsed = () => { try { return localStorage.getItem(WHISPER_OFF_KEY) !== "1"; } catch { return true; } };
 const COLLAPSE_AFTER_MS = 5_000;
 /** A hands-free result stays readable this long, across its own navigation, then the card folds away. */
 const HANDS_FREE_COLLAPSE_MS = 2_800;
@@ -78,7 +80,7 @@ type Pending =
   | { type: "help"; say: Words }
   | { type: "urgent"; say: Words }
   /** whisper: the notice for sending her finished turns to OpenAI Whisper (answerable by voice: the browser still listens). */
-  | { type: "consent"; whisper?: boolean }
+  | { type: "consent" }
   /** Hey Prohor Phase 1 task: asking for a detail, or a read-back waiting for her yes. */
   | { type: "task"; step: Extract<TaskStep, { kind: "ask" | "confirm" }>; say: Words; ctx: TaskCtx }
   /** "What can I get here?": PROHOR's parts from the feature catalog; she picks one to hear more. */
@@ -93,7 +95,7 @@ const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], p
 const isSecret = (p: Pending | null) => p?.type === "task" && p.step.kind === "ask" && p.step.secret === true;
 /** A task step whose answer is said in English (an email or password), whatever the page language. */
 const listensInEnglish = (p: Pending | null) => p?.type === "task" && p.step.kind === "ask" && p.step.listen === "en";
-const asksForAnswer = (p: Pending | null): boolean => (p?.type === "consent" && p.whisper === true) || p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task", "about", "wake_consent"].includes(p.type);
+const asksForAnswer = (p: Pending | null): boolean => p !== null && ["confirm", "leave", "suggest", "clarify", "draft_conflict", "settings", "task", "about", "wake_consent"].includes(p.type);
 
 function readSettings(): Settings {
   try {
@@ -148,6 +150,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const [support, setSupport] = useState<WakeSupport | null>(null);
   const [micBlocked, setMicBlocked] = useState(false);
   const [open, setOpen] = useState(false);
+  const [typing, setTyping] = useState(false); // she asked to type: the text box stays open
+  const [showSettings, setShowSettings] = useState(false);
   const [heard, setHeard] = useState(""); // her final words, editable; never stored
   const [caption, setCaption] = useState(""); // provisional words while she speaks
   const [fromSpeech, setFromSpeech] = useState(false);
@@ -167,10 +171,10 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   // OpenAI Whisper writes her finished turn when the server has it and she agreed; the browser still listens live.
   const whisper = useRef<WhisperVia | null>(null); // which service writes her turns; null when Whisper is off
   const [whisperShown, setWhisperShown] = useState<WhisperVia | null>(null); // the same, for what the panel says
-  const [whisperYes, setWhisperYes] = useState(false); // the Voice settings switch
-  const answerWhisper = useCallback((yes: boolean) => {
-    try { localStorage.setItem(WHISPER_CONSENT_KEY, yes ? "yes" : "no"); } catch { /* private mode: asked again next visit */ }
-    setWhisperYes(yes);
+  const [whisperYes, setWhisperYes] = useState(true); // the Voice settings switch
+  const setWhisper = useCallback((on: boolean) => {
+    try { if (on) localStorage.removeItem(WHISPER_OFF_KEY); else localStorage.setItem(WHISPER_OFF_KEY, "1"); } catch { /* private mode: on again next visit */ }
+    setWhisperYes(on);
   }, []);
   const turnRecording = useRef<ReturnType<typeof recordTurn> | null>(null);
   const recorder = useRef<{ stop(): void; cancel(): void } | null>(null);
@@ -227,14 +231,15 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   // The orb moves with PROHOR's voice while it replies and is still otherwise: no idle animation.
   // Values go straight to CSS variables on the orb, so a frame never re-renders React.
   const orbRef = useRef<HTMLSpanElement>(null);
+  const panelOrbRef = useRef<HTMLSpanElement>(null); // the same orb, large, inside the open panel
   const orbMotion = useRef({ turn: 0, level: 0, target: 0, frame: 0 });
   const drawOrb = useCallback((level: number) => {
-    const orb = orbRef.current;
-    if (!orb) return;
     const m = orbMotion.current;
     m.turn = (m.turn + 0.3 + level * 4) % 360;
-    orb.style.setProperty("--level", level.toFixed(3));
-    orb.style.setProperty("--turn", `${m.turn.toFixed(1)}deg`);
+    for (const orb of [orbRef.current, panelOrbRef.current]) {
+      orb?.style.setProperty("--level", level.toFixed(3));
+      orb?.style.setProperty("--turn", `${m.turn.toFixed(1)}deg`);
+    }
   }, []);
   /** For a voice the page cannot measure (the device's own voice, or before sound analysis is allowed): a speech-like pulse. */
   const pulseOrb = useCallback(() => {
@@ -431,8 +436,6 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   }, [claimTabs, drawOrb, pulseOrb, quietNow, settings, startBarge, stopBarge, stopWake]);
 
   const say = useCallback((words: Words) => speak(w(words), bn ? "bn" : "en"), [bn, speak, w]);
-  const sayRef = useRef(say); // for afterTurn, which keeps no other references
-  useEffect(() => { sayRef.current = say; }, [say]);
   // A page asks the panel to read something she asked for by voice (Barta's answer and its source).
   const speakRef = useRef(speak);
   /** The hands-free switches, for a spoken yes (the functions are defined with the settings UI below). */
@@ -629,7 +632,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // An email or password is heard by the tap microphone in English, even when hands-free is on.
     // An email or password is heard in English, and with Whisper every answer is recorded: both use the tap listener.
     const english = listensInEnglish(pendingNow.current)
-      || (whisper.current && whisperAnswer() === "yes");
+      || (whisper.current !== null && whisperUsed());
     // "I didn't understand" twice in a row: stop reopening, so background noise cannot keep the mic open.
     misses.current = pendingNow.current?.type === "clarify" ? misses.current + 1 : 0;
     if (spoke && asksForAnswer(pendingNow.current) && misses.current <= 1 && (!settingsNow.current.wake || english)) {
@@ -637,23 +640,10 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
       if (english) return;
     }
-    // Her first spoken request has had its answer: now ask, once on this device, about sending her words online.
-    // Asked once her answer has been said and only if no card of its own followed (a draft, a read-back).
-    const free = () => whisper.current && whisperAnswer() === null && sessionStorage.getItem(WHISPER_CONSENT_KEY) === null && pendingNow.current === null
-      && !bartaTalk.current && !bartaMore.current;
-    if (spoke && free()) {
-      const ask = () => {
-        if (!free()) return;
-        sessionStorage.setItem(WHISPER_CONSENT_KEY, "asked");
-        setPending({ type: "consent", whisper: true });
-        sayRef.current(WHISPER_ASK);
-      };
-      if (speaking.current) whenQuiet.current = ask; else window.setTimeout(ask, 800);
-    }
     if (!settingsNow.current.wake) return;
     hfStep("settle");
     armRef.current(asksForAnswer(pendingNow.current));
-  }, [setPending]);
+  }, []);
 
   /** Cancel this one turn (not hands-free): nothing pending runs, drafts on the page stay. */
   const cancelTurn = useCallback(() => {
@@ -971,17 +961,6 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     const safety = getBartaSafetyResponse(text, /[ঀ-৿]/u.test(text) ? "bn" : "en");
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
     // "What can I get here?" and her pick from that list: answered from the catalog, not by Barta.
-    if (action.type !== "urgent" && waiting?.type === "consent" && waiting.whisper && !isYes(answer) && !isNo(answer)) {
-      // She went on to another request: it runs now (never lost), and she is not asked again this visit.
-      setPending(null);
-    } else if (action.type !== "urgent" && waiting?.type === "consent" && waiting.whisper) {
-      const agreed = isYes(answer);
-      answerWhisper(agreed);
-      setPending(null);
-      const next = agreed ? WHISPER_THANKS : WHISPER_NO_THANKS;
-      say(next); setReply(w(next));
-      dispatch({ e: "done", id }); return;
-    }
     if (action.type !== "urgent" && waiting?.type === "wake_consent") {
       setPending(null);
       if (isYes(answer)) {
@@ -1063,7 +1042,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     dispatch({ e: "done", id });
     if (spokenTurn.current) hfStep("respond");
     afterTurn();
-  }, [afterTurn, answerWhisper, beginTask, callPlace, continueTask, execute, explain, offerHandsFree, pathname, pauseWake, say, setPending, settings.ai, w]);
+  }, [afterTurn, beginTask, callPlace, continueTask, execute, explain, offerHandsFree, pathname, pauseWake, say, setPending, settings.ai, w]);
 
   useEffect(() => {
     onTurnResultRef.current = (text, id, followUp) => { spokenTurn.current = true; dispatch({ e: "typed", id, text }); void handle(text, id, followUp); };
@@ -1107,14 +1086,14 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       stopListening();
       fail({ en: "Stopped listening after 30 seconds. Try again, or type.", bn: "৩০ সেকেন্ড পর শোনা বন্ধ হয়েছে। আবার চেষ্টা করুন বা লিখুন।" });
     }, TAP_TIMING.capMs);
-    // Asked on her first press, never at page load: standby and an unused page send nothing (cached after).
-    whisper.current = await whisperOn();
+    // Asked on each press, never at page load: standby and an unused page send nothing.
+    whisper.current = await whisperOn(fetch, true); // every press: a server switched on later is used without a reload
     setWhisperShown(whisper.current);
-    setWhisperYes(whisperAnswer() === "yes");
+    setWhisperYes(whisperUsed());
     if (session.current !== id) return; // she pressed again or closed the panel meanwhile
     const Recognizer = builtInSpeechIsBlocked() ? null : recognitionClass();
     // Whisper is asked about after her first request (afterTurn), never before it; a password is never recorded.
-    const recording = Recognizer && whisper.current && whisperAnswer() === "yes" && !isSecret(pendingNow.current)
+    const recording = Recognizer && whisper.current && whisperUsed() && !isSecret(pendingNow.current)
       ? recordTurn().catch(() => null) : null;
     turnRecording.current = recording;
     if (Recognizer) {
@@ -1185,7 +1164,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       input.current?.focus();
       return;
     }
-    if (sessionStorage.getItem(SERVER_CONSENT_KEY) !== "yes") {
+    // No built-in listening (Firefox): Whisper on the server writes her words without a question; without Whisper the old card stays.
+    if (!(whisper.current && whisperUsed()) && sessionStorage.getItem(SERVER_CONSENT_KEY) !== "yes") {
       window.clearTimeout(timer.current);
       dispatch({ e: "denied", id });
       setPending({ type: "consent" });
@@ -1257,12 +1237,13 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     stopAll();
   }, [stopAll]);
 
-  const useText = () => { stopAll(); setFromSpeech(false); afterTurn(); window.setTimeout(() => input.current?.focus(), 0); };
+  const typeInstead = () => { stopAll(); setFromSpeech(false); setTyping(true); afterTurn(); window.setTimeout(() => input.current?.focus(), 0); };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const text = heard.trim();
     if (!text) return;
+    setTyping(true); // she is typing: the box stays for her next words
     stopListening();
     cancelPreview();
     const id = ++session.current;
@@ -1356,6 +1337,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
 
   const close = useCallback(() => {
     cancelPreview();
+    setTyping(false); setShowSettings(false); // the next open starts with the orb alone
     if (turn.current && turn.current.phase !== "ready") cancelTurn(); // Escape cancels this turn; hands-free stays on
     else stopAll();
     const current = pendingNow.current;
@@ -1489,7 +1471,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const enableCloudWake = () => {
     userPaused.current = false;
     setSetting({ wake: true, cloudWake: true, wakeOffer: false });
-    setStatus(w({ en: "Hands-free is on, using Google's online speech. Allow the microphone if the browser asks.", bn: "হাত ছাড়া শোনা চালু, গুগলের অনলাইন কথা চেনা দিয়ে। ব্রাউজার জিজ্ঞেস করলে মাইকের অনুমতি দিন।" }));
+    setStatus(w({ en: "Hands-free is on, listening online. Allow the microphone if the browser asks.", bn: "হাত ছাড়া শোনা চালু, অনলাইনে শোনা হচ্ছে। ব্রাউজার জিজ্ঞেস করলে মাইকের অনুমতি দিন।" }));
   };
   useEffect(() => { wakeSwitch.current = { local: enableWake, cloud: enableCloudWake }; });
   const turnOffWake = () => { userPaused.current = false; stopWake(); setSetting({ wake: false, cloudWake: false }); hfStep("disable"); };
@@ -1521,72 +1503,36 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const orbState = listening || handsFreeTurn ? "listening" : talking ? "speaking" : busy || hf === "executing" ? "working" : hf === "responding" ? "settled"
     : hf === "ready" ? "ready" : settings.wake && (hf === "paused" || hf === "permission" || hf === "unavailable") ? "paused" : "idle";
   const showOffer = !settings.wake && settings.wakeOffer && support !== null && support !== "unsupported";
+  // The text box shows when she asks for it, when speech failed, or when a card asks something best typed (email, password).
+  const showForm = typing || state.s === "error" || isSecret(pending) || listensInEnglish(pending) || pending?.type === "task";
 
   return (
     <div className="prohor-voice" lang={language} data-open={open ? "true" : undefined}>
       {open && (
         <div ref={panel} id={panelId} className="prohor-voice-panel" role="region" aria-label={label}>
-          <div className="prohor-voice-head">
-            <p className="prohor-voice-title">
-              <strong>{w({ en: "Prohor Voice", bn: "প্রহর ভয়েস" })}</strong>
-              <span className="prohor-voice-state" data-state={stateView.key}>{stateView.icon}{stateView.text}</span>
-            </p>
-            <button type="button" className="prohor-voice-icon" onClick={close} aria-label={w({ en: "Close Prohor Voice", bn: "প্রহর ভয়েস বন্ধ করুন" })}><X size={20} aria-hidden="true" /></button>
+          <div className="prohor-voice-top">
+            <button type="button" className="prohor-voice-icon ghost" onClick={close} aria-label={w({ en: "Close Prohor Voice", bn: "প্রহর ভয়েস বন্ধ করুন" })}><X size={20} aria-hidden="true" /></button>
           </div>
+          {/* The orb is the microphone: tap to speak, tap again to stop. It moves with listening and with PROHOR's voice. */}
+          <button type="button" className="prohor-voice-hero" disabled={busy && !listening}
+            onClick={() => { primeAudio(); if (handsFreeTurn) cancelTurn(); else if (listening) finishListening(); else void startListening(); }}
+            aria-label={handsFreeTurn ? w({ en: "Cancel", bn: "বাতিল" }) : listening ? w({ en: "Stop", bn: "থামুন" }) : state.s === "error" ? w({ en: "Try again", bn: "আবার চেষ্টা করুন" }) : w({ en: "Speak", bn: "বলুন" })}>
+            <span ref={panelOrbRef} className="prohor-orb" data-state={orbState} aria-hidden="true"><span className="prohor-orb-swirl" /><span className="prohor-orb-grain" /></span>
+          </button>
+          <p className="prohor-voice-state" data-state={stateView.key}>{stateView.icon}{stateView.text}</p>
 
-          {handsFreeTurn && (
-            <div className="prohor-voice-caption heard">
-              <p className="prohor-voice-card-label">{w({ en: "What I heard", bn: "আমি যা শুনেছি" })}</p>
-              <p className="prohor-voice-caption-text">{isSecret(pending) && caption ? "••••••" : caption || "…"}</p>
-              <div className="prohor-voice-row">
-                <button type="button" className="prohor-voice-btn" onClick={cancelTurn}><X size={16} aria-hidden="true" />{w({ en: "Cancel", bn: "বাতিল" })}</button>
-              </div>
-            </div>
+          {(listening || handsFreeTurn) && (
+            <p className="prohor-voice-said live" role="group" aria-label={handsFreeTurn ? w({ en: "What I heard", bn: "আমি যা শুনেছি" }) : w({ en: "Hearing (not final)", bn: "শুনছি (চূড়ান্ত নয়)" })}>{isSecret(pending) && caption ? "••••••" : caption || "…"}</p>
           )}
-          {listening && !handsFreeTurn && (
-            <div className="prohor-voice-caption">
-              <p className="prohor-voice-card-label">{w({ en: "Hearing (not final)", bn: "শুনছি (চূড়ান্ত নয়)" })}</p>
-              <p className="prohor-voice-caption-text">{isSecret(pending) && caption ? "••••••" : caption || "…"}</p>
-            </div>
-          )}
-
-          <form className="prohor-voice-form" onSubmit={submit}>
-            <label htmlFor={inputId}>{fromSpeech ? w({ en: "What I heard (you can edit)", bn: "যা শুনেছি (বদলাতে পারেন)" }) : w({ en: "Type a command", bn: "নির্দেশ লিখুন" })}</label>
-            <input
-              ref={input}
-              id={inputId}
-              value={heard}
-              type={isSecret(pending) ? "password" : "text"}
-              onChange={(event) => { setHeard(event.currentTarget.value); if (pendingNow.current?.type === "task" || pendingNow.current?.type === "about") return; /* typing answers these cards */ cancelPreview(); setPending(null); }}
-              maxLength={300}
-              autoComplete={isSecret(pending) ? "new-password" : "off"}
-              spellCheck={false}
-              placeholder={isSecret(pending) ? w({ en: "Password (hidden)", bn: "পাসওয়ার্ড (লুকানো)" }) : w({ en: "e.g. Open Barta", bn: "যেমন: বার্তা খোলো" })}
-            />
-            <div className="prohor-voice-row">
-              <button type="submit" className="prohor-voice-btn primary" disabled={!heard.trim() || busy}>{fromSpeech ? w({ en: "Use these words", bn: "এই কথাগুলো চালান" }) : w({ en: "Run", bn: "চালান" })}</button>
-              {listening
-                ? <>
-                  <button type="button" className="prohor-voice-btn" onClick={finishListening}><Square size={16} aria-hidden="true" />{w({ en: "Stop", bn: "থামুন" })}</button>
-                  <button type="button" className="prohor-voice-btn" onClick={useText}><Keyboard size={16} aria-hidden="true" />{w({ en: "Use text", bn: "লিখে দেব" })}</button>
-                </>
-                : !handsFreeTurn && <button type="button" className="prohor-voice-btn" onClick={() => void startListening()}><Mic size={17} aria-hidden="true" />{state.s === "error" ? w({ en: "Try again", bn: "আবার চেষ্টা করুন" }) : w({ en: "Speak", bn: "বলুন" })}</button>}
-            </div>
-          </form>
+          {!listening && !handsFreeTurn && !showForm && heard.trim() && !isSecret(pending) && <p className="prohor-voice-said">{heard}</p>}
 
           {pending?.type === "consent" && (
             <div className="prohor-voice-card">
-              <p>{pending.whisper ? w(WHISPER_ASK)
-                : w({ en: "This browser cannot write down speech by itself. Send your spoken words online to write them down? Nothing is kept. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। লেখার জন্য আপনার কথা অনলাইনে পাঠাব? কিছু রাখা হয় না। চাইলে লিখে দিতে পারেন।" })}</p>
-              {pending.whisper
-                ? <div className="prohor-voice-row">
-                  <button type="button" className="prohor-voice-btn primary" onClick={() => { answerWhisper(true); setPending(null); setReply(w(WHISPER_THANKS)); say(WHISPER_THANKS); }}>{w({ en: "Yes", bn: "হ্যাঁ" })}</button>
-                  <button type="button" className="prohor-voice-btn" onClick={() => { answerWhisper(false); setPending(null); setReply(w(WHISPER_NO_THANKS)); say(WHISPER_NO_THANKS); }}>{w({ en: "No", bn: "না" })}</button>
-                </div>
-                : <div className="prohor-voice-row">
-                  <button type="button" className="prohor-voice-btn primary" onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
-                  <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); input.current?.focus(); }}>{w({ en: "Type instead", bn: "লিখে দেব" })}</button>
-                </div>}
+              <p>{w({ en: "This browser cannot write down speech by itself. Send your spoken words online to write them down? Nothing is kept. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। লেখার জন্য আপনার কথা অনলাইনে পাঠাব? কিছু রাখা হয় না। চাইলে লিখে দিতে পারেন।" })}</p>
+              <div className="prohor-voice-row">
+                <button type="button" className="prohor-voice-btn primary" onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
+                <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); input.current?.focus(); }}>{w({ en: "Type instead", bn: "লিখে দেব" })}</button>
+              </div>
             </div>
           )}
 
@@ -1672,55 +1618,75 @@ function VoiceCircle({ pathname }: { pathname: string }) {
             </section>
           )}
 
-          {reply && (!pending || (pending.type === "consent" && pending.whisper)) && <p className="prohor-voice-reply">{reply}</p>}
+          {reply && !pending && <p className="prohor-voice-reply">{reply}</p>}
           {placed && !pending && (
             <div className="prohor-voice-card">
               <p className="prohor-voice-card-label">{w({ en: "Draft in Barta", bn: "বার্তায় খসড়া" })}</p>
               <blockquote>{placed}</blockquote>
             </div>
           )}
-          <div className="prohor-voice-row">
-            <button type="button" className="prohor-voice-btn" disabled={!reply} onClick={() => execute(planVoiceAction({ type: "repeat" }, { pathname }))}><Repeat2 size={16} aria-hidden="true" />{w({ en: "Repeat", bn: "আবার শোনান" })}</button>
-            <button type="button" className="prohor-voice-btn" disabled={!reply} onClick={() => execute(planVoiceAction({ type: "slower" }, { pathname }))}>{w({ en: "Repeat more slowly", bn: "আস্তে শোনান" })}</button>
-            {heard.trim() && <button type="button" className="prohor-voice-btn" onClick={() => speak(heard.trim(), /[ঀ-৿]/u.test(heard) ? "bn" : "en")}><Volume2 size={16} aria-hidden="true" />{w({ en: "Read back what I said", bn: "আমার কথা পড়ে শোনান" })}</button>}
-            <button type="button" className="prohor-voice-btn" onClick={() => execute(planVoiceAction({ type: "help" }, { pathname }))}>{w({ en: "What can I say here?", bn: "এখানে কী বলতে পারি?" })}</button>
+
+          {showForm && <form className="prohor-voice-form" onSubmit={submit}>
+            <label htmlFor={inputId} className="sr-only">{fromSpeech ? w({ en: "What I heard (you can edit)", bn: "যা শুনেছি (বদলাতে পারেন)" }) : w({ en: "Type a command", bn: "নির্দেশ লিখুন" })}</label>
+            <input
+              ref={input}
+              id={inputId}
+              value={heard}
+              type={isSecret(pending) ? "password" : "text"}
+              onChange={(event) => { setHeard(event.currentTarget.value); if (pendingNow.current?.type === "task" || pendingNow.current?.type === "about") return; /* typing answers these cards */ cancelPreview(); setPending(null); }}
+              maxLength={300}
+              autoComplete={isSecret(pending) ? "new-password" : "off"}
+              spellCheck={false}
+              placeholder={isSecret(pending) ? w({ en: "Password (hidden)", bn: "পাসওয়ার্ড (লুকানো)" }) : w({ en: "Type here", bn: "এখানে লিখুন" })}
+              onFocus={() => { if (listening) typeInstead(); }}
+            />
+            {heard.trim() && <button type="submit" className="prohor-voice-icon primary" disabled={busy} aria-label={fromSpeech ? w({ en: "Use these words", bn: "এই কথাগুলো চালান" }) : w({ en: "Run", bn: "চালান" })}><SendHorizontal size={18} aria-hidden="true" /></button>}
+          </form>}
+          <div className="prohor-voice-tools">
+            <button type="button" className="prohor-voice-icon ghost" aria-pressed={typing} onClick={() => { if (typing) setTyping(false); else typeInstead(); }} aria-label={w({ en: "Type instead", bn: "লিখে দেব" })}><Keyboard size={20} aria-hidden="true" /></button>
+            <button type="button" className="prohor-voice-icon ghost" aria-expanded={showSettings} aria-controls={`${panelId}-settings`} onClick={() => setShowSettings((on) => !on)} aria-label={w({ en: "Voice settings", bn: "ভয়েস সেটিংস" })}><Settings2 size={20} aria-hidden="true" /></button>
           </div>
 
+          {showSettings && <div id={`${panelId}-settings`} className="prohor-voice-settings" role="group" aria-label={w({ en: "Voice settings", bn: "ভয়েস সেটিংস" })}>
+            <div className="prohor-voice-row">
+              <button type="button" className="prohor-voice-btn" disabled={!reply} onClick={() => execute(planVoiceAction({ type: "repeat" }, { pathname }))}><Repeat2 size={16} aria-hidden="true" />{w({ en: "Repeat", bn: "আবার শোনান" })}</button>
+              <button type="button" className="prohor-voice-btn" disabled={!reply} onClick={() => execute(planVoiceAction({ type: "slower" }, { pathname }))}>{w({ en: "Repeat more slowly", bn: "আস্তে শোনান" })}</button>
+              {heard.trim() && <button type="button" className="prohor-voice-btn" onClick={() => speak(heard.trim(), /[ঀ-৿]/u.test(heard) ? "bn" : "en")}><Volume2 size={16} aria-hidden="true" />{w({ en: "Read back what I said", bn: "আমার কথা পড়ে শোনান" })}</button>}
+              <button type="button" className="prohor-voice-btn" onClick={() => execute(planVoiceAction({ type: "help" }, { pathname }))}>{w({ en: "What can I say here?", bn: "এখানে কী বলতে পারি?" })}</button>
+            </div>
           {showOffer && (
-            <section className="prohor-voice-card offer" aria-label={w({ en: "Hands-free", bn: "হাত ছাড়া" })}>
-              <p className="prohor-voice-card-label">{w({ en: "Hands-free", bn: "হাত ছাড়া" })}</p>
-              {support === "available" || support === "downloadable" ? <>
-                <p>{w({ en: "Say “Hey Prohor, open Barta” without touching the phone. While this page is open and in front, PROHOR listens for “Hey Prohor” on this device. Standby sound is not sent anywhere or kept. Nothing runs until you say the words.", bn: "ফোন না ছুঁয়ে বলুন “হেই প্রহর, বার্তা খোলো”। এই পাতা খোলা ও সামনে থাকলে প্রহর এই ডিভাইসেই “হেই প্রহর” শোনার অপেক্ষা করে। অপেক্ষার সময়ের শব্দ কোথাও পাঠানো বা রাখা হয় না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।" })}</p>
-                <p className="prohor-voice-meta">{w({ en: "It stops when you leave the page, switch tabs, lock the phone, or press Pause. The browser will ask for the microphone.", bn: "পাতা ছাড়লে, ট্যাব বদলালে, ফোন লক করলে বা বিরতি চাপলে থেমে যায়। ব্রাউজার মাইকের অনুমতি চাইবে।" })}</p>
-                <div className="prohor-voice-row">
-                  <button type="button" className="prohor-voice-btn primary" onClick={() => void enableWake()}>{support === "downloadable" ? w({ en: "Download speech pack and enable “Hey Prohor”", bn: "প্যাক নামিয়ে “হেই প্রহর” চালু করুন" }) : w({ en: "Enable “Hey Prohor”", bn: "“হেই প্রহর” চালু করুন" })}</button>
-                  <button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "Not now", bn: "এখন না" })}</button>
-                </div>
-              </> : support === "remote_only" ? <>
-                <p>{w(CLOUD_WAKE_NOTICE)}</p>
-                <p className="prohor-voice-meta">{w({ en: "It stops when you leave the page, switch tabs, lock the phone, or press Pause. You can turn it off any time in Voice settings.", bn: "পাতা ছাড়লে, ট্যাব বদলালে, ফোন লক করলে বা বিরতি চাপলে থেমে যায়। ভয়েস সেটিংসে যেকোনো সময় বন্ধ করতে পারেন।" })}</p>
-                <div className="prohor-voice-row">
-                  <button type="button" className="prohor-voice-btn primary" onClick={enableCloudWake}>{w({ en: "I agree: turn on “Hey Prohor” online", bn: "রাজি: অনলাইনে “হেই প্রহর” চালু করুন" })}</button>
-                  <button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "Not now", bn: "এখন না" })}</button>
-                </div>
-              </> : <>
-                <p>{w(supportWords(support))}</p>
-                <div className="prohor-voice-row"><button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "OK", bn: "ঠিক আছে" })}</button></div>
-              </>}
-            </section>
-          )}
+              <section className="prohor-voice-card offer" aria-label={w({ en: "Hands-free", bn: "হাত ছাড়া" })}>
+                <p className="prohor-voice-card-label">{w({ en: "Hands-free", bn: "হাত ছাড়া" })}</p>
+                {support === "available" || support === "downloadable" ? <>
+                  <p>{w({ en: "Say “Hey Prohor, open Barta” without touching the phone. While this page is open and in front, PROHOR listens for “Hey Prohor” on this device. Standby sound is not sent anywhere or kept. Nothing runs until you say the words.", bn: "ফোন না ছুঁয়ে বলুন “হেই প্রহর, বার্তা খোলো”। এই পাতা খোলা ও সামনে থাকলে প্রহর এই ডিভাইসেই “হেই প্রহর” শোনার অপেক্ষা করে। অপেক্ষার সময়ের শব্দ কোথাও পাঠানো বা রাখা হয় না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।" })}</p>
+                  <p className="prohor-voice-meta">{w({ en: "It stops when you leave the page, switch tabs, lock the phone, or press Pause. The browser will ask for the microphone.", bn: "পাতা ছাড়লে, ট্যাব বদলালে, ফোন লক করলে বা বিরতি চাপলে থেমে যায়। ব্রাউজার মাইকের অনুমতি চাইবে।" })}</p>
+                  <div className="prohor-voice-row">
+                    <button type="button" className="prohor-voice-btn primary" onClick={() => void enableWake()}>{support === "downloadable" ? w({ en: "Download speech pack and enable “Hey Prohor”", bn: "প্যাক নামিয়ে “হেই প্রহর” চালু করুন" }) : w({ en: "Enable “Hey Prohor”", bn: "“হেই প্রহর” চালু করুন" })}</button>
+                    <button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "Not now", bn: "এখন না" })}</button>
+                  </div>
+                </> : support === "remote_only" ? <>
+                  <p>{w(CLOUD_WAKE_NOTICE)}</p>
+                  <p className="prohor-voice-meta">{w({ en: "It stops when you leave the page, switch tabs, lock the phone, or press Pause. You can turn it off any time in Voice settings.", bn: "পাতা ছাড়লে, ট্যাব বদলালে, ফোন লক করলে বা বিরতি চাপলে থেমে যায়। ভয়েস সেটিংসে যেকোনো সময় বন্ধ করতে পারেন।" })}</p>
+                  <div className="prohor-voice-row">
+                    <button type="button" className="prohor-voice-btn primary" onClick={enableCloudWake}>{w({ en: "I agree: turn on “Hey Prohor” online", bn: "রাজি: অনলাইনে “হেই প্রহর” চালু করুন" })}</button>
+                    <button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "Not now", bn: "এখন না" })}</button>
+                  </div>
+                </> : <>
+                  <p>{w(supportWords(support))}</p>
+                  <div className="prohor-voice-row"><button type="button" className="prohor-voice-btn" onClick={() => setSetting({ wakeOffer: false })}>{w({ en: "OK", bn: "ঠিক আছে" })}</button></div>
+                </>}
+              </section>
+            )}
 
-          <details className="prohor-voice-settings">
-            <summary>{w({ en: "Voice settings", bn: "ভয়েস সেটিংস" })}</summary>
             <label><input type="checkbox" checked={settings.speak} onChange={(event) => setSetting({ speak: event.currentTarget.checked })} />{w({ en: "Speak short replies (never in quiet mode)", bn: "ছোট উত্তর শুনিয়ে বলুন (শান্ত মোডে নয়)" })}</label>
             <label><input type="checkbox" checked={settings.slow} onChange={(event) => setSetting({ slow: event.currentTarget.checked })} />{w({ en: "Slow voice", bn: "ধীর কণ্ঠ" })}</label>
             <label><input type="checkbox" checked={settings.longPause} onChange={(event) => setSetting({ longPause: event.currentTarget.checked })} />{w({ en: "Give me more time to finish speaking", bn: "কথা শেষ করতে আমাকে আরও সময় দিন" })}</label>
-            <label><input type="checkbox" checked={settings.ai} onChange={(event) => setSetting({ ai: event.currentTarget.checked })} />{w({ en: "Let AI help with unclear commands. Your words go to Google Gemini; diary words never do.", bn: "অস্পষ্ট নির্দেশে এআই সাহায্য করুক। কথা গুগল জেমিনিতে যাবে; ডায়েরির কথা কখনো নয়।" })}</label>
-            {whisperShown && <label><input type="checkbox" checked={whisperYes} onChange={(event) => answerWhisper(event.currentTarget.checked)} />{w(whisperSetting(whisperShown))}</label>}
+            <label><input type="checkbox" checked={settings.ai} onChange={(event) => setSetting({ ai: event.currentTarget.checked })} />{w({ en: "Help me with unclear requests (your words go online; diary words never do)", bn: "অস্পষ্ট কথা বুঝতে সাহায্য করো (কথা অনলাইনে যায়; ডায়েরির কথা কখনো নয়)" })}</label>
+            {whisperShown && <label><input type="checkbox" checked={whisperYes} onChange={(event) => setWhisper(event.currentTarget.checked)} />{w(WHISPER_SETTING)}</label>}
             {settings.wake
               ? <div className="prohor-voice-row">
                 <p className="prohor-voice-meta">{settings.cloudWake && support !== "available"
-                  ? w({ en: "Hands-free “Hey Prohor”: on, online. While PROHOR is open, the room's sound goes to Google to listen for it.", bn: "হাত ছাড়া “হেই প্রহর”: চালু, অনলাইনে। প্রহর খোলা থাকলে ঘরের শব্দ শোনার জন্য গুগলে যায়।" })
+                  ? w({ en: "Hands-free “Hey Prohor”: on, online. While PROHOR is open, the room's sound goes online to listen for it.", bn: "হাত ছাড়া “হেই প্রহর”: চালু, অনলাইনে। প্রহর খোলা থাকলে ঘরের শব্দ শোনার জন্য অনলাইনে যায়।" })
                   : w({ en: "Hands-free “Hey Prohor”: on", bn: "হাত ছাড়া “হেই প্রহর”: চালু" })}</p>
                 {hf === "paused" || hf === "permission"
                   ? <button type="button" className="prohor-voice-btn" onClick={resumeWake}><Play size={16} aria-hidden="true" />{w({ en: "Resume", bn: "চালু করুন" })}</button>
@@ -1735,8 +1701,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
                   <button type="button" className="prohor-voice-btn" onClick={enableCloudWake}>{w({ en: "I agree: turn on “Hey Prohor” online", bn: "রাজি: অনলাইনে “হেই প্রহর” চালু করুন" })}</button>
                 </>}
               </div>}
-          </details>
-          <p className="prohor-voice-note">{w({ en: "Voice saves, sends or shares only after you say yes, and never makes a call for you. Your words are not kept after this visit.", bn: "ভয়েস শুধু আপনার “হ্যাঁ” শোনার পরই সংরক্ষণ, পাঠানো বা শেয়ার করে; আপনার হয়ে কখনো কল করে না। এই ভিজিটের পর আপনার কথা রাখা হয় না।" })}</p>
+            <p className="prohor-voice-note">{w({ en: "Voice saves, sends or shares only after you say yes, and never makes a call for you. Your words are not kept after this visit.", bn: "ভয়েস শুধু আপনার “হ্যাঁ” শোনার পরই সংরক্ষণ, পাঠানো বা শেয়ার করে; আপনার হয়ে কখনো কল করে না। এই ভিজিটের পর আপনার কথা রাখা হয় না।" })}</p>
+          </div>}
         </div>
       )}
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{status}</p>
@@ -1769,20 +1735,14 @@ const ON_DEVICE_WAKE_NOTICE: Words = {
   bn: "এই পাতা খোলা ও সামনে থাকলে প্রহর এই ডিভাইসেই “হেই প্রহর” শোনার অপেক্ষা করতে পারে। সেই শব্দ কোথাও পাঠানো বা রাখা হয় না।",
 };
 /** Asked once on this device, after her first spoken request: plain words, no company names (those are in Voice settings). */
-const WHISPER_ASK: Words = {
-  en: "Send your spoken words online, so PROHOR understands you better? Nothing is kept.",
-  bn: "আপনার কথা আরও ঠিকভাবে বুঝতে অনলাইনে পাঠাব? কিছু রাখা হয় না।",
+/** The settings switch, in plain words: no company or model names are shown (the service is a server setting). */
+const WHISPER_SETTING: Words = {
+  en: "Understand my words more accurately (sent online, nothing kept; passwords never sent)",
+  bn: "আমার কথা আরও নির্ভুলভাবে বোঝো (অনলাইনে যায়, কিছু রাখা হয় না; পাসওয়ার্ড কখনো নয়)",
 };
-const WHISPER_THANKS: Words = { en: "Thank you. PROHOR will understand you better from now on.", bn: "ধন্যবাদ। এখন থেকে প্রহর আপনার কথা আরও ভালো বুঝবে।" };
-const WHISPER_NO_THANKS: Words = { en: "OK. PROHOR will keep using this browser's own listening.", bn: "ঠিক আছে। ব্রাউজারের নিজের শোনা দিয়েই চলবে।" };
-/** The settings switch names where her words go: OpenAI's speech service, directly or through OpenRouter. */
-const whisperSetting = (via: WhisperVia): Words => ({
-  en: `Send my spoken words online to understand me better (OpenAI's Whisper${via === "openrouter" ? ", through OpenRouter" : ""}). Nothing is kept; passwords are never sent.`,
-  bn: `আমার কথা আরও ভালো বুঝতে অনলাইনে পাঠাও (OpenAI-এর Whisper${via === "openrouter" ? ", OpenRouter-এর মাধ্যমে" : ""})। কিছু রাখা হয় না; পাসওয়ার্ড কখনো যায় না।`,
-});
 const CLOUD_WAKE_NOTICE: Words = {
-  en: "This device cannot listen for “Hey Prohor” on its own. If you agree, PROHOR uses Google's online speech service: while this page is open and in front, the sound of the room is sent to Google so it can hear “Hey Prohor”. PROHOR does not keep it. Nothing runs until you say the words.",
-  bn: "এই ডিভাইস নিজে “হেই প্রহর” শুনতে পারে না। আপনি রাজি হলে প্রহর গুগলের অনলাইন কথা চেনার সেবা ব্যবহার করবে: এই পাতা খোলা ও সামনে থাকলে ঘরের শব্দ গুগলে পাঠানো হবে, যাতে “হেই প্রহর” শোনা যায়। প্রহর তা রাখে না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।",
+  en: "This device cannot listen for “Hey Prohor” on its own. If you agree, PROHOR listens online: while this page is open and in front, the sound of the room is sent online so it can hear “Hey Prohor”. PROHOR does not keep it. Nothing runs until you say the words.",
+  bn: "এই ডিভাইস নিজে “হেই প্রহর” শুনতে পারে না। আপনি রাজি হলে প্রহর অনলাইনে শুনবে: এই পাতা খোলা ও সামনে থাকলে ঘরের শব্দ অনলাইনে পাঠানো হবে, যাতে “হেই প্রহর” শোনা যায়। প্রহর তা রাখে না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।",
 };
 
 /** Barta's reviewed danger rules (bleeding, fits, crisis): these always open help. */
