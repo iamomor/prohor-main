@@ -154,6 +154,7 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
       {tasks === null && !loadFailed && <p className={styles.meta}>{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
       {loadFailed && <p className={styles.error}>{t({ en: "Tasks could not be loaded. Nothing was changed.", bn: "কাজগুলো আনা গেল না। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
       {tasks !== null && visible.length === 0 && eligible.length > 0 && <p className={styles.meta}>{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
+      {role === "mother" && tasks !== null && visible.length === 0 && eligible.length === 0 && <p className={styles.meta}>{t({ en: "Add your husband, mother or sister as a helper. They can take tasks like a ride or the hospital bag. They never see health records.", bn: "স্বামী, মা বা বোনকে সহায়ক হিসেবে যোগ করুন। তাঁরা যাতায়াত বা হাসপাতালের ব্যাগের মতো কাজ নিতে পারেন। তাঁরা কখনও স্বাস্থ্য রেকর্ড দেখেন না।" })}</p>}
 
       {role === "mother" && visible.length > 0 && <div className={styles.lanes}>{lanes.map(([label, states, tone]) => <div key={label.en} className={`${styles.lane} ${tone}`}>
         <h3>{t(label)}</h3>
@@ -171,7 +172,7 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
       {role === "mother" && lanes.some(([, states]) => visible.filter(task => states.includes(task.status)).length > LANE_COUNT) &&
         <button type="button" className={styles.textLink} aria-expanded={allTasks} onClick={() => setAllTasks(value => !value)}>
           {t(allTasks ? { en: "Show fewer tasks", bn: "কম কাজ দেখান" } : { en: `Show all tasks (${visible.length})`, bn: `সব কাজ দেখান (${visible.length.toLocaleString("bn-BD")})` })}</button>}
-      {role === "mother" && <Link href="/app/account#supporters" className={styles.textLink}>{t({ en: "Invite or remove a helper", bn: "সহায়ক যোগ করুন বা সরান" })}</Link>}
+      {role === "mother" && <Link href="/app/account#supporters" className={styles.textLink}>{t(visible.length === 0 && eligible.length === 0 ? { en: "Invite a helper", bn: "সহায়ক আমন্ত্রণ করুন" } : { en: "Invite or remove a helper", bn: "সহায়ক যোগ করুন বা সরান" })}</Link>}
 
       {role === "supporter" && visible.length > 0 && <ul className={styles.helperTasks}>
         {visible.map(task => { const Icon = task.status === "completed" ? Check : kindIcons[task.kind]; return <li key={task.id} className={styles.helperTask} data-state={task.status}>

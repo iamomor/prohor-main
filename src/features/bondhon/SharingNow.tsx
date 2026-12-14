@@ -86,6 +86,7 @@ export function SharingNow({ account, items, now, names, ready, complete, onOpen
     } finally { running.current = false; setBusy(false); }
   }
   const summary = summariseStop(outcome ?? []);
+  if (ready && count === 0 && complete && !unchecked && !outcome) return <EmptyCircle onNew={onNew} />;
   return <section id="bondhon-circle" className={`${styles.connected} scroll-mt-24`} aria-labelledby={`${id}-now`}>
     <div className={styles.connectedHead}>
       <h2 id={`${id}-now`} tabIndex={-1}>{t(words("Who you are connected to", "আপনি কার সঙ্গে যুক্ত"))}</h2>
@@ -160,5 +161,29 @@ export function SharingNow({ account, items, now, names, ready, complete, onOpen
     </div>
     </div>
     {dialog && <RevokeDialog action={dialog.ids.length > 1 ? "revoke_all" : "revoke"} busy={busy} onConfirm={() => void stop(dialog.ids)} onCancel={() => setDialog(null)} />}
+  </section>;
+}
+
+/** Prototype empty view: dashed empty orbit beside three steps and one action. */
+function EmptyCircle({ onNew }: { onNew: () => void }) {
+  const { t } = useLanguage();
+  const label = t(words("No one is connected yet. Nothing is shared.", "এখনও কেউ যুক্ত নেই। কিছুই শেয়ার হয়নি।"));
+  const steps = [
+    [words("Choose", "বাছুন"), words("One person, and only what they need.", "একজন মানুষ, আর শুধু যতটুকু দরকার।")],
+    [words("Check", "দেখে নিন"), words("See exactly what they will get before you send.", "পাঠানোর আগে দেখুন তিনি ঠিক কী পাবেন।")],
+    [words("Stay in control", "নিয়ন্ত্রণ আপনার"), words("Every share ends on its own. Stop it sooner any time.", "প্রতিটি শেয়ার নিজে থেকেই শেষ হয়। চাইলে আগেই বন্ধ করুন।")],
+  ] as const;
+  return <section id="bondhon-circle" className={`${styles.emptyCircle} scroll-mt-24`} aria-labelledby="bondhon-empty-title">
+    <svg viewBox="0 0 280 280" role="img" aria-label={label} className={styles.emptyOrbit}>
+      {[120, 88, 56].map(r => <circle key={r} cx="140" cy="140" r={r} className={styles.emptyRing} />)}
+      <circle cx="140" cy="140" r="40" className={styles.ringMother} />
+      <text x="140" y="147" textAnchor="middle" className={styles.ringMotherText}>{t(words("You", "আপনি"))}</text>
+      <g className={styles.ringLockIcon} transform="translate(128 206)"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></g>
+    </svg>
+    <div>
+      <h2 id="bondhon-empty-title" tabIndex={-1}>{t(words("Your sharing circle is empty", "আপনার শেয়ারের বৃত্ত খালি"))}</h2>
+      <ol className={styles.steps3}>{steps.map(([title, hint], index) => <li key={title.en}><span aria-hidden="true">{index + 1}</span><span><strong>{t(title)}</strong><small className={styles.meta}>{t(hint)}</small></span></li>)}</ol>
+      <button type="button" className="pro-btn pro-btn-primary" onClick={onNew}>{t(words("Ask for help", "সাহায্য চান"))}</button>
+    </div>
   </section>;
 }
