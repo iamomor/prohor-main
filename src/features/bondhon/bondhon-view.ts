@@ -5,6 +5,8 @@ export type Words = { en: string; bn: string };
 export type Lang = "en" | "bn";
 const w = (en: string, bn: string): Words => ({ en, bn });
 const MINUTE = 60_000, HOUR = 3_600_000;
+/** DOM id of the rail spot where the circle renders its "Stop all sharing" button. */
+export const STOP_ALL_SLOT = "bondhon-stop-all";
 
 // ---------- numbers, dates, time left (Bangladesh time, Bangla digits)
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";

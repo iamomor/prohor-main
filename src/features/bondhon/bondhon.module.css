@@ -558,3 +558,8 @@
 .providerEmpty { display: grid; gap: .5rem; align-content: start; padding: clamp(1.25rem, 3vw, 2rem); border-radius: 1.75rem; background: var(--pro-elevated, var(--pro-bg)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pro-border) 50%, transparent); }
 .providerEmpty h2 { font-family: var(--font-display); font-size: 1.4rem; font-weight: 600; }
 .providerSplit > .detailPane { padding: clamp(1.25rem, 3vw, 2rem); border-radius: 1.75rem; background: var(--pro-elevated, var(--pro-bg)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--pro-border) 50%, transparent); }
+
+/* Rail "Stop all sharing" (prototype): full-width danger button, one line of warning under it. */
+.railStop { display: grid; gap: .5rem; margin-top: .75rem; }
+.railStop :global(.pro-btn) { width: 100%; justify-content: center; }
+.railStop p { font-size: .85rem; margin: 0; }

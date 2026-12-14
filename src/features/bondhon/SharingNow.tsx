@@ -6,7 +6,8 @@ import { bondhonDetailSchema, type BondhonDetail } from "@/lib/contracts/bondhon
 import { careRecipientsSchema, type SupportRequest } from "@/lib/contracts/bondhon";
 import { careFetch } from "./client";
 import { fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
-import { accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
+import { createPortal } from "react-dom";
+import { STOP_ALL_SLOT, accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
 import { RevokeDialog } from "./RevokeDialog";
 import { SharingRing } from "./SharingRing";
 import { BondhonGuide } from "./BondhonGuide";
@@ -59,6 +60,8 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
       .then(list => { if (!controller.signal.aborted) setNames(Object.fromEntries(list.map(person => [person.id, person.displayName]))); }, () => {});
     return () => controller.abort();
   }, [account]);
+  const [stopSlot, setStopSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setStopSlot(document.getElementById(STOP_ALL_SLOT)); }, [ready, items.length]);
   const { active } = splitSharing(items, now);
   const nodes = ringNodes(active, names, now);
   const who = (item: SupportRequest) => names[item.recipientUserId] ?? t(words("Your chosen demo recipient", "আপনার বাছাই করা ডেমো প্রাপক"));
@@ -119,7 +122,7 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
           <div className={styles.personTop}>
             <p><strong>{person}</strong> <span className={styles.meta}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span></p>
           </div>
-          <p className={styles.personSees}>{t(words("Sees:", "দেখেন:"))} {requests.map(item => item.purpose).join(" · ")}</p>
+          <p className={styles.personSees}>{t(words("Sees:", "দেখেন:"))} {first.purpose}{requests.length > 1 && <span className={styles.meta}> {t(words(`+ ${requests.length - 1} more`, `+ আরও ${digits(requests.length - 1, "bn")}টি`))}</span>}</p>
           {fc && <div aria-hidden="true" className={`${styles.meter} ${firstSoon ? styles.meterSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(fc, now) * 100)}%` }} /></div>}
           {fc && <p className={`${styles.personLeft} ${firstSoon ? styles.personLeftSoon : ""}`}>{firstSoon ? t(words("Ends soon · ", "শিগগির শেষ · ")) : ""}{formatLeft(msLeft(fc.expiresAt, now), language)}</p>}
           <details className={styles.manage}>
@@ -146,10 +149,11 @@ export function SharingNow({ account, items, now, ready, complete, onOpen, onNew
         </div>
       </article>;
     })}
-    {ready && count > 1 && <div className={styles.dangerPanel}>
-      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: active.map(item => item.id) })}><Pause size={18} aria-hidden="true" /> {t(words(`Stop sharing for listed requests (${count})`, `দেখানো অনুরোধের শেয়ার বন্ধ করুন (${digits(count, "bn")})`))}</button>
-      <p>{t(words("Other requests or record grants are not changed. Previously seen information cannot be recalled.", "অন্য অনুরোধ বা রেকর্ডের অনুমতি বদলাবে না। আগে দেখা তথ্য ফিরিয়ে নেওয়া যায় না।"))}</p>
-    </div>}
+    {/* Prototype: "Stop all sharing" sits in the rail's Ending soonest card; the stop logic stays here. */}
+    {ready && count > 1 && stopSlot && createPortal(<div className={styles.railStop}>
+      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: active.map(item => item.id) })}><Pause size={18} aria-hidden="true" /> {t(words(`Stop all sharing (${count})`, `সব শেয়ার বন্ধ করুন (${digits(count, "bn")})`))}</button>
+      <p className={styles.meta}>{t(words("What was already seen cannot be taken back.", "যা আগে দেখা হয়েছে তা ফিরিয়ে নেওয়া যায় না।"))}</p>
+    </div>, stopSlot)}
     {outcome && <div role="status" className={styles.shareCard}>
       <h3>{t(words(`Access ended for ${summary.stopped + summary.ended} of ${summary.total} requests`, `${digits(summary.total, "bn")}টি অনুরোধের মধ্যে ${digits(summary.stopped + summary.ended, "bn")}টির প্রবেশ বন্ধ নিশ্চিত`))}</h3>
       <ul className={styles.outcome}>{outcome.map(result => <li key={result.id}>

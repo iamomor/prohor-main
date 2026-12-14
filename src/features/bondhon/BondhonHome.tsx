@@ -6,7 +6,7 @@ import { useLanguage } from "@/i18n/use-language";
 import type { SupportRequest } from "@/lib/contracts/bondhon";
 import { statusNames, words } from "./bondhon-copy";
 import { ORDER } from "./bondhon-status";
-import { accessState, accessWords, digits, formatLeft, formatWhen, msLeft, nextStep, splitSharing } from "./bondhon-view";
+import { STOP_ALL_SLOT, accessState, accessWords, digits, formatLeft, formatWhen, msLeft, nextStep, splitSharing } from "./bondhon-view";
 import styles from "./bondhon.module.css";
 
 const MESSAGE_LIMIT = 1000;
@@ -141,6 +141,7 @@ export function EndingSoonest({ items, now }: { items: readonly SupportRequest[]
       const soon = accessState(item, now) === "ending_soon";
       return <li key={item.id}><span className={`${styles.clockBadge} ${soon ? styles.clockSoon : ""}`}><Clock size={14} aria-hidden="true" /> {item.coordination ? formatLeft(msLeft(item.coordination.expiresAt, now), language) : "—"}</span><span>{item.purpose}</span></li>;
     })}</ul>
-    <p className={styles.meta}><a className="underline" href="#bondhon-circle">{t(words("Stop sharing in your circle", "বৃত্ত থেকে শেয়ার বন্ধ করুন"))}</a></p>
+    {/* SharingNow portals "Stop all sharing" in here; with one share, the Manage link in the circle is enough. */}
+    <div id={STOP_ALL_SLOT} />
   </section>;
 }
