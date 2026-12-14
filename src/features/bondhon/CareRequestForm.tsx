@@ -13,7 +13,7 @@ import { RecordPicker } from "./RecordPicker";
 import { composeIssue, reconcileSelection } from "./bondhon-journey";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import Link from "next/link";
-import { Accessibility, Baby, ClipboardList, Images, Lock, MessageSquareText, Mic, Milk, PenLine, Phone, Plus, Siren, TriangleAlert } from "lucide-react";
+import { Accessibility, Baby, ClipboardList, Images, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
 import styles from "./bondhon.module.css";
 
 type RecordOption = z.infer<typeof availableRecordSchema>;
@@ -23,9 +23,9 @@ type PendingSubmission = { key: string; body: CreateSupportRequestRequest & { co
 export type FormInitial = { recipient: string; purpose: string; method: "text" | "aac" | "call"; hours: number; allowReplies: boolean; needs: Accommodation[] };
 const purposeChoices = [{ ...words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি"), icon: ClipboardList }, { ...words("After the birth", "প্রসবের পরের সেবা"), icon: Baby },
   { ...words("Feeding my baby", "শিশুকে খাওয়ানো"), icon: Milk }, { ...words("Access needs", "প্রবেশ ও সুবিধার চাহিদা"), icon: Accessibility }];
-const replyMethods = [{ key: "text", icon: MessageSquareText, label: words("Text / SMS", "লেখা / এসএমএস") },
-  { key: "aac", icon: Images, label: words("Pictures and text", "ছবি ও লেখা") },
-  { key: "call", icon: Phone, label: words("Phone call (this demo places no calls)", "ফোন কল (এই ডেমো কল করে না)") }] as const;
+const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text / SMS", "লেখা / এসএমএস"), note: undefined },
+  { key: "aac", icon: Images, short: words("Pictures and text", "ছবি ও লেখা"), note: undefined },
+  { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("This demo places no calls", "এই ডেমো কল করে না") }] as const;
 const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
   words("What can they see, and for how long?", "তাঁরা কী দেখবেন, আর কতক্ষণ?"), words("Check it, then approve", "দেখে নিন, তারপর অনুমতি দিন")];
 export function CareRequestForm({ account, onCreated, onClose, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange }: {
@@ -173,97 +173,74 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     words("Please explain things in plain language and give me time to respond.", "সহজ ভাষায় ব্যাখ্যা করুন এবং উত্তর দেওয়ার সময় দিন।"),
     words("I would like to discuss access arrangements before my visit.", "সাক্ষাতের আগে প্রবেশ ও ব্যবহারের সুবিধা নিয়ে আলোচনা করতে চাই।"),
   ];
-  if (review) return <section className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-review`}>
-    <p>{t(words("Step 5 of 5 · Review and approve", "ধাপ ৫/৫ · পর্যালোচনা ও অনুমতি"))}</p>
-    <h2 id={`${id}-review`} ref={heading} tabIndex={-1}>{t(words("Review your sharing decision", "তথ্য শেয়ারের সিদ্ধান্ত পর্যালোচনা করুন"))}</h2>
-    <p>{t(words("Only the information below will be sent to this named demo recipient.", "শুধু নিচের তথ্য এই নামের ডেমো প্রাপকের কাছে যাবে।"))}</p>
-    <dl className={styles.values}>
-      <div>
-      <dt>{t(words("Recipient", "প্রাপক"))}</dt>
-      <dd>{receiver?.displayName} · {t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</dd>
-      </div>
-      <div>
-      <dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt>
-      <dd>{review.body.purpose}</dd>
-      </div>
-      <div>
-      <dt>{t(words("Message", "বার্তা"))}</dt>
-      <dd>{review.body.message}</dd>
-      </div>
-      <div>
-      <dt>{t(words("Communication", "যোগাযোগ"))}</dt>
-      <dd>{t(method === "aac" ? words("Picture-and-text / AAC", "ছবি ও লেখা / এএসি") : method === "call" ? words("Call preference only; this demo places no calls", "কলে কথা বলার পছন্দ; এই ডেমো কল করে না") : words("Text", "লেখা"))}</dd>
-      </div>
-      <div>
-      <dt>{t(words("Permission ends", "অনুমতির শেষ সময়"))}</dt>
-      <dd>{formatWhen(review.body.coordination.expiresAt, language, clock)} · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</dd>
-      </div>
-      <div>
-      <dt>{t(words("Allowed actions", "অনুমোদিত কাজ"))}</dt>
-      <dd>{t(allowReplies ? words("View selected information and exchange messages within this purpose", "বাছাই করা তথ্য দেখা ও এই উদ্দেশ্যে বার্তা বিনিময়") : words("View selected information only", "শুধু বাছাই করা তথ্য দেখা"))}</dd>
-      </div>
-      <div>
-      <dt>{t(words("Requested accommodations", "ব্যবহারের সুবিধার অনুরোধ"))}</dt>
-      <dd>{needs.length ? needs.map(item => t(accommodations[item])).join(" · ") : t(words("None selected", "কিছু বাছা হয়নি"))}</dd>
-      </div>
-    </dl>
-    {selected.length > 0 && <h3>{t(words(`What ${receiver?.displayName ?? "they"} will see from your records`, `আপনার রেকর্ড থেকে ${receiver?.displayName ?? "তিনি"} যা দেখবেন`))}</h3>}
-    {selected.map(item => <div className={styles.record} key={item.record.id}>
-      <h3>{t(recordNames[item.record.type])}</h3>
-      <dl className={styles.values}>
-      {Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key)).map(([key, value]) =>
-        <div key={key}>
-      <dt>{t(fieldNames[key] ?? words(key, key))}</dt>
-      <dd>{displayField(key, value, language)}</dd>
-      </div>)}
-    </dl>
-      </div>)}
-    {!selected.length && <p>{t(words("No health-record fields selected. Only this message, purpose, communication preference and selected accommodations are shared.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি। শুধু এই বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ শেয়ার হবে।"))}</p>}
-    <div className={styles.privateBox}><p><strong>{t(words("Not shared", "শেয়ার হবে না"))}</strong><br />{t(words("Everything else: diary, AI conversations, files, other records, and any note you did not tick.", "বাকি সব: ডায়েরি, এআই কথোপকথন, ফাইল, অন্য রেকর্ড এবং আপনার না-বাছা যেকোনো নোট।"))}</p></div>
-    <p className={styles.notice}>{t(words("You can stop future access. Information already seen, copied or downloaded cannot be recalled. This prototype keeps consent receipts and history; withdrawal does not erase them. Diary entries, AI conversations and raw files are excluded from this sharing tool.", "ভবিষ্যতের প্রবেশাধিকার বন্ধ করতে পারবেন। আগে দেখা, কপি বা ডাউনলোড করা তথ্য ফিরিয়ে নেওয়া যায় না। এই প্রোটোটাইপে সম্মতির রসিদ ও ইতিহাস থাকে; প্রত্যাহারে তা মুছে যায় না। ডায়েরি, এআই কথোপকথন ও মূল ফাইল এই শেয়ার ব্যবস্থার বাইরে।"))}</p>
-    {reviewExpired && <p role="alert" className={styles.error}>{t(words("The reviewed permission time has ended. Return to edit and review a new end time before sending. If submission was unconfirmed, retry the same request to reconcile its saved result.", "পর্যালোচিত অনুমতির সময় শেষ হয়েছে। সম্পাদনায় ফিরে নতুন শেষ সময় পর্যালোচনা করুন। জমা নিশ্চিত না হলে একই অনুরোধ আবার চেষ্টা করে সংরক্ষিত ফল যাচাই করুন।"))}</p>}
-    <ReadAloudButton text={summary} language={language} label={t(words("Read my sharing summary", "শেয়ারের সারাংশ পড়ে শোনান"))} />
-    <label className={styles.check}>
-      <input type="checkbox" checked={confirmed} disabled={busy || uncertain} onChange={event => setConfirmed(event.target.checked)} />
-      <span>{t(words("I approve sharing exactly this information with this demo recipient until the stated time.", "উল্লিখিত সময় পর্যন্ত এই ডেমো প্রাপকের সঙ্গে ঠিক এই তথ্য শেয়ারে আমি সম্মত।"))}</span>
-      </label>
-    <div className={styles.actions}>
-      <button type="button" className="pro-btn pro-btn-primary" disabled={!confirmed || busy || (reviewExpired && !uncertain)} onClick={() => void send()}>{t(busy ? words("Confirming submission…", "জমা নিশ্চিত হচ্ছে…") : uncertain ? words("Retry the same request", "একই অনুরোধ আবার পাঠান") : words("Approve and send to demo queue", "অনুমতি দিয়ে ডেমো তালিকায় পাঠান"))}</button>
-      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || uncertain} onClick={() => { setReview(null); setConfirmed(false); setStep(0); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back to edit", "সম্পাদনায় ফিরুন"))}</button>
-    </div>
-    {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
-  </section>;
+  const sheet = !!onClose;
+  const shownStep = review ? 4 : step;
   const chosenTo = recipients.find(item => item.id === recipient)?.displayName;
   const chosenMethod = replyMethods.find(item => item.key === method);
+  const until = review ? formatWhen(review.body.coordination.expiresAt, language, clock) : Number.isFinite(clock) ? formatWhen(expiryAt(Number(hours), clock), language, clock) : "";
   const live: Array<[{ en: string; bn: string }, string]> = [
     [words("To", "প্রাপক"), chosenTo ?? t(words("Not chosen", "বাছা হয়নি"))],
     [words("About", "বিষয়"), purpose || t(words("Not chosen", "বাছা হয়নি"))],
     [words("Message", "বার্তা"), message.trim() || t(words("Empty", "খালি"))],
-    [words("Answer by", "উত্তরের উপায়"), chosenMethod ? t(chosenMethod.label) : ""],
-    [words("Asks for", "চাওয়া সুবিধা"), needs.length ? needs.map(item => t(accommodations[item])).join(" · ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
+    [words("Answer by", "উত্তরের উপায়"), chosenMethod ? t(chosenMethod.short) : ""],
+    [words("Asks for", "চাওয়া সুবিধা"), needs.length ? needs.map(item => t(accommodations[item])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
     [words("Records", "রেকর্ড"), shown.fields ? t(words(`${shown.fields} items from ${shown.records} records`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য`)) : t(words("None", "কিছু নয়"))],
-    [words("Until", "যতক্ষণ"), Number.isFinite(clock) ? formatWhen(expiryAt(Number(hours), clock), language, clock) : ""],
+    [words("Until", "যতক্ষণ"), until ? `${until} · ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}` : ""],
     [words("They can", "তিনি পারবেন"), t(allowReplies ? words("View and reply", "দেখা ও উত্তর দেওয়া") : words("View only", "শুধু দেখা"))],
   ];
+  const head = <>
+    {sheet ? <div className={styles.wzHead}>
+      <span className={styles.meta} role="status">{t(words(`New request · step ${shownStep + 1} of 5`, `নতুন অনুরোধ · ধাপ ${digits(shownStep + 1, "bn")} / ৫`))}</span>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={closeDisabled || busy} onClick={onClose}>{t(words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
+    </div> : <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(shownStep + 1, language)}/{digits(5, language)} · {t(stepNames[shownStep])}</p>}
+    <ol className={styles.progress} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} data-done={index <= shownStep ? "true" : undefined} aria-current={index === shownStep ? "step" : undefined}><span className="sr-only">{digits(index + 1, language)}. {t(name)}</span></li>)}</ol>
+  </>;
+  const aside = <aside className={styles.livePreview} aria-label={t(words("What they will get", "তিনি যা পাবেন"))}>
+    <h3>{t(words("What they will get", "তিনি যা পাবেন"))}</h3>
+    <p>{t(words("Fills in as you answer", "উত্তর দিতে দিতে ভরে ওঠে"))}</p>
+    <dl>{live.map(([label, value]) => <div key={label.en}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    <p className={styles.liveNever}><Lock size={16} aria-hidden="true" /> {t(words("Never included: diary, AI conversations, raw files.", "কখনও যায় না: ডায়েরি, এআই কথোপকথন, মূল ফাইল।"))}</p>
+  </aside>;
+  if (review) return <div className={styles.wizard}><section className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-review`}>
+    {head}
+    <h2 id={`${id}-review`} ref={heading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[4])}</h2>
+    <p className={styles.meta}>{t(words(`The panel beside this is exactly what ${receiver?.displayName ?? "they"} will get.`, `পাশের অংশে ঠিক যা আছে, ${receiver?.displayName ?? "তিনি"} সেটুকুই পাবেন।`))}</p>
+    {selected.length > 0 ? <details className={styles.softDetails} open>
+      <summary>{t(words("Exact values from your records", "আপনার রেকর্ড থেকে ঠিক যে মান যাবে"))}</summary>
+      {selected.map(item => <div className={styles.record} key={item.record.id}>
+        <h3>{t(recordNames[item.record.type])}</h3>
+        <dl className={styles.values}>{Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key)).map(([key, value]) =>
+          <div key={key}><dt>{t(fieldNames[key] ?? words(key, key))}</dt><dd>{displayField(key, value, language)}</dd></div>)}</dl>
+      </div>)}
+    </details> : <p className={styles.meta}>{t(words("No health-record fields selected. Only your message, purpose, how to answer and the help you asked for are shared.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি। শুধু বার্তা, উদ্দেশ্য, উত্তরের উপায় ও চাওয়া সুবিধা শেয়ার হবে।"))}</p>}
+    <div className={styles.readRow}><ReadAloudButton text={summary} language={language} label={t(words("Read it to me", "আমাকে পড়ে শোনান"))} /></div>
+    <div className={styles.noteBox}><ShieldCheck size={22} aria-hidden="true" /><span>{t(words("You can stop sharing later. What was already seen or copied cannot be taken back. Your diary, AI chats and files are never included. The receipt and history stay after you stop.", "পরে শেয়ার বন্ধ করতে পারবেন। যা আগে দেখা বা কপি হয়েছে তা ফেরানো যায় না। ডায়েরি, এআই কথোপকথন ও ফাইল কখনও যায় না। বন্ধ করার পরও রসিদ ও ইতিহাস থাকে।"))}</span></div>
+    {reviewExpired && <p role="alert" className={styles.error}>{t(words("The reviewed permission time has ended. Return to edit and review a new end time before sending. If submission was unconfirmed, retry the same request to reconcile its saved result.", "পর্যালোচিত অনুমতির সময় শেষ হয়েছে। সম্পাদনায় ফিরে নতুন শেষ সময় পর্যালোচনা করুন। জমা নিশ্চিত না হলে একই অনুরোধ আবার চেষ্টা করে সংরক্ষিত ফল যাচাই করুন।"))}</p>}
+    <label className={`${styles.check} ${styles.approve}`}>
+      <input type="checkbox" checked={confirmed} disabled={busy || uncertain} onChange={event => setConfirmed(event.target.checked)} />
+      <span>{t(words("I approve sharing exactly this until the time shown.", "দেখানো সময় পর্যন্ত ঠিক এটুকু শেয়ারে আমি অনুমতি দিচ্ছি।"))}</span>
+    </label>
+    <div className={styles.wzFoot}>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || uncertain} onClick={() => { setReview(null); setConfirmed(false); setStep(0); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back to edit", "সম্পাদনায় ফিরুন"))}</button>
+      <button type="button" className="pro-btn pro-btn-primary" disabled={!confirmed || busy || (reviewExpired && !uncertain)} onClick={() => void send()}>{t(busy ? words("Confirming submission…", "জমা নিশ্চিত হচ্ছে…") : uncertain ? words("Retry the same request", "একই অনুরোধ আবার পাঠান") : words("Approve and send", "অনুমতি দিয়ে পাঠান"))}</button>
+    </div>
+    {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
+  </section>{aside}</div>;
+  const retry = () => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); };
   return <div className={styles.wizard}><form onSubmit={preview} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
-    <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1}>{t(words("New routine care request", "নতুন সাধারণ সেবার অনুরোধ"))}</h2>
-    <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(step + 1, language)}/{digits(5, language)} · {t(stepNames[step])}</p>
-    <ol className={styles.progress} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} data-done={index <= step ? "true" : undefined} aria-current={index === step ? "step" : undefined}><span className="sr-only">{digits(index + 1, language)}. {t(name)}</span></li>)}</ol>
-    <p className={styles.meta}>{t(words("Demo: use sample information only. Nothing is sent until you review and approve.", "ডেমো: শুধু নমুনা তথ্য ব্যবহার করুন। পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না।"))}</p>
-    {loading && <p role="status">{t(words("Loading approved demo recipients…", "অনুমোদিত ডেমো প্রাপক আসছে…"))}</p>}
+    {head}
+    <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[step])}</h2>
+    {!sheet && <p className={styles.meta}>{t(words("Demo: use sample information only. Nothing is sent until you review and approve.", "ডেমো: শুধু নমুনা তথ্য ব্যবহার করুন। পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না।"))}</p>}
+    {loading && <p role="status" className={styles.meta}>{t(words("Loading approved demo recipients…", "অনুমোদিত ডেমো প্রাপক আসছে…"))}</p>}
     {failed && <div className={styles.notice}>
       <p role="alert">{t(words("The recipient directory is unavailable. Check your connection and account configuration.", "প্রাপকের তালিকা পাওয়া যাচ্ছে না। সংযোগ ও অ্যাকাউন্টের সেটিং দেখুন।"))}</p>
-      <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); }}>{t(words("Retry loading", "আবার আনুন"))}</button>
-      </div>}
+      <button type="button" className="pro-btn pro-btn-secondary" onClick={retry}>{t(words("Retry loading", "আবার আনুন"))}</button>
+    </div>}
     {!loading && !failed && !recipients.length && <p className={styles.notice}>{t(words("No approved demo provider is available. An administrator must approve a demo provider account before you can send.", "অনুমোদিত ডেমো সেবাদাতা নেই। পাঠানোর আগে প্রশাসককে একটি ডেমো সেবাদাতার অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
     {step === 0 && <>
-    <div className={styles.urgentStrip}>
-      <Siren size={20} aria-hidden="true" />
-      <p><strong>{t(words("Something wrong right now?", "এখনই সমস্যা হচ্ছে?"))}</strong> {t(words("Bleeding, severe pain, fits or less baby movement: don't wait for a reply here.", "রক্তপাত, তীব্র ব্যথা, খিঁচুনি বা শিশুর নড়াচড়া কম হলে এখানে উত্তরের অপেক্ষা করবেন না।"))}</p>
-      <span className={styles.actions}><a className="pro-btn pro-btn-primary" href="tel:999"><Phone size={16} aria-hidden="true" />{t(words("Call 999", "৯৯৯-এ কল করুন"))}</a><Link className="pro-btn pro-btn-secondary" href="/app/safety">{t(words("Warning signs", "সতর্কতার লক্ষণ"))}</Link></span>
-    </div>
+    <div className={`${styles.noteBox} ${styles.noteDanger}`}><Siren size={22} aria-hidden="true" /><span><strong>{t(words("Something wrong right now?", "এখনই সমস্যা হচ্ছে?"))}</strong> {t(words("Bleeding, severe pain, fits or less baby movement: use Urgent help at the top.", "রক্তপাত, তীব্র ব্যথা, খিঁচুনি বা শিশুর নড়াচড়া কম: ওপরের জরুরি সাহায্য ব্যবহার করুন।"))}</span></div>
     <fieldset className={styles.choices}>
-      <legend className={styles.legend}>{t(words("1. What do you need help with?", "১. কী নিয়ে সাহায্য চান?"))}</legend>
+      <legend className="sr-only">{t(QUESTIONS[0])}</legend>
       <div className={styles.purposeGrid}>{purposeChoices.map(({ icon: Icon, ...choice }) => <label key={choice.en} className={styles.purposeCard}>
         <input type="radio" name="purpose-choice" checked={purpose === t(choice)} onChange={() => { setPurpose(t(choice)); setOwnPurpose(false); }} />
         <Icon size={22} aria-hidden="true" /><span>{t(choice)}</span>
@@ -275,75 +252,77 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       </div>
     </fieldset>
     {ownPurpose && <label className={styles.field}>
-      <span>{t(words("In a few words, what is it about?", "কয়েক শব্দে, বিষয়টি কী?"))}</span>
-      <input ref={purposeInput} className="pro-input" required maxLength={300} value={purpose} onChange={event => setPurpose(event.target.value)} placeholder={t(words("e.g. questions about my blood test", "যেমন রক্ত পরীক্ষা নিয়ে প্রশ্ন"))} />
+      <span className={styles.fieldLabel}>{t(words("What is it about?", "বিষয়টি কী?"))}</span>
+      <input ref={purposeInput} className="pro-input" required maxLength={300} value={purpose} onChange={event => setPurpose(event.target.value)} placeholder={t(words("In a few words", "কয়েক শব্দে"))} />
     </label>}
-    <div className={styles.composer}>
-      <label className={styles.field} htmlFor={`${id}-message`}><span className={styles.legend}>{t(words("2. Your message", "২. আপনার বার্তা"))}</span></label>
+    <div className={styles.messageBlock}>
+      <div className={styles.labelRow}><label className={styles.fieldLabel} htmlFor={`${id}-message`}>{t(words("Your message", "আপনার বার্তা"))}</label><span className={styles.meta}>{digits(message.length, language)}/{digits(1000, language)}</span></div>
       <textarea id={`${id}-message`} ref={messageInput} required rows={4} className="pro-input" maxLength={1000} value={message} onChange={event => setMessage(event.target.value)} aria-describedby={`${id}-privacy`}
-        placeholder={t(words("Write in your own words, or use a starter, pictures or your voice below.", "নিজের ভাষায় লিখুন, অথবা নিচের বাক্য, ছবি বা কণ্ঠ ব্যবহার করুন।"))} />
-      <p className={styles.meta}>{digits(message.length, language)}/{digits(1000, language)}</p>
+        placeholder={t(words("Write in your own words.", "নিজের ভাষায় লিখুন।"))} />
       {safety && <div role="alert" className={styles.urgentAlert}>
         <TriangleAlert size={20} aria-hidden="true" />
         <div><p><strong>{t(words("This may need care now", "এর জন্য এখনই চিকিৎসা লাগতে পারে"))}</strong></p><p>{safety.message}</p>
           <span className={styles.actions}><a className="pro-btn pro-btn-primary" href="tel:999"><Phone size={16} aria-hidden="true" />{t(words("Call 999", "৯৯৯-এ কল করুন"))}</a><Link className="pro-btn pro-btn-secondary" href="/app/safety">{t(words("Open warning signs", "সতর্কতার লক্ষণ দেখুন"))}</Link></span>
           <p className={styles.meta}>{t(words("You can still send this routine request, but nobody will answer it as an emergency.", "চাইলে সাধারণ অনুরোধটি পাঠাতে পারেন, তবে কেউ এটিকে জরুরি হিসেবে উত্তর দেবেন না।"))}</p></div>
       </div>}
-      <div className={styles.composerTabs} role="group" aria-label={t(words("Ways to fill your message", "বার্তা লেখার উপায়"))}>
-        {([["phrases", MessageSquareText, words("Sentences", "শুরুর বাক্য"), words("Tap to add", "চাপলে যোগ হয়")], ["pictures", Images, words("Symbols", "ছবি দিয়ে বলুন"), words("Build with pictures", "ছবির চিহ্নে বাক্য")], ["voice", Mic, words("Speak", "বলে লিখুন"), words("Voice to text", "কণ্ঠ থেকে লেখা")]] as const).map(([key, Icon, label, hint]) =>
-          <button key={key} type="button" aria-pressed={helper === key} onClick={() => setHelper(helper === key ? null : key)}><Icon size={20} aria-hidden="true" /><span>{t(label)}</span><small>{t(hint)}</small></button>)}
+      <div className={styles.ways}>
+        <div className={styles.composerTabs} role="group" aria-label={t(words("Other ways to write", "লেখার অন্য উপায়"))}>
+          {([["phrases", MessageSquareText, words("Sentences", "শুরুর বাক্য"), words("Tap to add", "চাপলে যোগ হয়")], ["pictures", Images, words("Symbols", "ছবি দিয়ে বলুন"), words("Build with pictures", "ছবির চিহ্নে বাক্য")], ["voice", Mic, words("Speak", "বলে লিখুন"), words("Voice to text", "কণ্ঠ থেকে লেখা")]] as const).map(([key, Icon, label, hint]) =>
+            <button key={key} type="button" aria-pressed={helper === key} onClick={() => setHelper(helper === key ? null : key)}><Icon size={20} aria-hidden="true" /><span>{t(label)}</span><small>{t(hint)}</small></button>)}
+        </div>
+        {helper && <div className={styles.tray}>
+          {helper === "phrases" && <><div className={styles.quickChoices}>{quickRequests.map(phrase => <button key={phrase.en} type="button" className="pro-btn pro-btn-secondary" onClick={() => {
+            const incomingText = t(phrase);
+            const next = message ? `${message}\n${incomingText}` : incomingText;
+            if (next.length <= 1000) { setMessage(next); setIncoming(""); messageInput.current?.focus(); }
+            else setIncoming(incomingText);
+          }}><MessageSquareText size={16} aria-hidden="true" />{t(phrase)}</button>)}</div>
+            <p className={styles.meta}>{t(words("Added to your message. You can edit it.", "আপনার বার্তায় যোগ হয়। পরে বদলাতে পারবেন।"))}</p></>}
+          {helper === "pictures" && <AACComposer onInsert={text => { const next = mergeAacText(message, text); if (next.length > 1000) setIncoming(text); else { setMessage(next); setIncoming(""); messageInput.current?.focus(); } }} targetLabel={t(words("Add to my message", "আমার বার্তায় যোগ করুন"))} />}
+          {helper === "voice" && <VoiceDictationButton language={language === "en" ? "en" : "bn"} value={message} maxLength={1000} onChange={setMessage} />}
+        </div>}
       </div>
-      {helper === "phrases" && <div className={styles.quickChoices}>{quickRequests.map(phrase => <button key={phrase.en} type="button" className="pro-btn pro-btn-secondary" onClick={() => {
-        const incomingText = t(phrase);
-        const next = message ? `${message}\n${incomingText}` : incomingText;
-        if (next.length <= 1000) { setMessage(next); setIncoming(""); messageInput.current?.focus(); }
-        else setIncoming(incomingText);
-      }}><Plus size={16} aria-hidden="true" />{t(phrase)}</button>)}</div>}
-      {helper === "pictures" && <AACComposer onInsert={text => { const next = mergeAacText(message, text); if (next.length > 1000) setIncoming(text); else { setMessage(next); setIncoming(""); messageInput.current?.focus(); } }} targetLabel={t(words("Add to my message", "আমার বার্তায় যোগ করুন"))} />}
-      {helper === "voice" && <VoiceDictationButton language={language === "en" ? "en" : "bn"} value={message} maxLength={1000} onChange={setMessage} />}
       {incoming && <HeldAacText text={incoming} value={message} maxLength={1000} lang={language === "bn" ? "bn" : "en"} onDismiss={() => setIncoming("")} onAdd={next => { setMessage(next); setIncoming(""); messageInput.current?.focus(); }} />}
+      <p className={styles.warnLine}><Bell size={16} aria-hidden="true" /> <Link href="/app/safety">{t(words("Warning signs", "সতর্কতার লক্ষণ"))}</Link> · {t(words("Emergency?", "জরুরি?"))} <a href="tel:999">{t(words("Call 999", "৯৯৯-এ কল করুন"))}</a></p>
       <p id={`${id}-privacy`} className={styles.meta}><Lock size={14} aria-hidden="true" /> {t(words("Only you see this until you review and approve. Write only what is needed for this purpose.", "পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত এটি শুধু আপনি দেখেন। এই উদ্দেশ্যে যা দরকার, শুধু সেটুকু লিখুন।"))}</p>
     </div>
-</>}
+    </>}
     {step === 1 && <>
     <fieldset className={styles.choices}>
-      <legend className={styles.legend}>{t(words("Who should receive it?", "কে এটি পাবেন?"))}</legend>
+      <legend className="sr-only">{t(QUESTIONS[1])}</legend>
       {recipients.map(item => <label key={item.id} className={styles.personCard}>
         <input type="radio" name="recipient" required value={item.id} checked={recipient === item.id} onChange={() => setRecipient(item.id)} disabled={loading || failed} />
-        <span aria-hidden="true" className={styles.avatar}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
-        <span><strong>{item.displayName}</strong><br /><span className={`${styles.chip} ${styles.chipSim}`}>{t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</span></span>
+        <span aria-hidden="true" className={styles.av}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
+        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</small></span>
       </label>)}
     </fieldset>
-    <p className={styles.meta}>{t(words("Only approved demo accounts are listed. These are demo provider accounts operated for the demo. Approved users can access only what you authorize.", "শুধু অনুমোদিত ডেমো অ্যাকাউন্ট দেখানো হয়। এগুলো ডেমোর ডেমো সেবাদাতা অ্যাকাউন্ট। অনুমোদিত ব্যবহারকারী শুধু আপনার অনুমতি দেওয়া তথ্য দেখতে পারেন।"))}</p>
-</>}
+    <p className={styles.meta}>{t(words("Only approved demo accounts are listed. They see only what you choose next.", "শুধু অনুমোদিত ডেমো অ্যাকাউন্ট দেখানো হয়। পরের ধাপে আপনি যা বাছবেন, তাঁরা শুধু সেটুকু দেখবেন।"))}</p>
+    </>}
     {step === 2 && <>
     <fieldset className={styles.choices}>
-      <legend className={styles.legend}>{t(words("How would you like them to reply?", "উত্তর কীভাবে পেতে চান?"))}</legend>
-      <div className={styles.purposeGrid}>{replyMethods.map(({ key, icon: Icon, label }) => <label key={key} className={styles.purposeCard}>
+      <legend className="sr-only">{t(QUESTIONS[2])}</legend>
+      <div className={styles.purposeGrid}>{replyMethods.map(({ key, icon: Icon, short, note }) => <label key={key} className={styles.purposeCard}>
         <input type="radio" name="reply-method" checked={method === key} onChange={() => setMethod(key)} />
-        <Icon size={22} aria-hidden="true" /><span>{t(label)}</span>
+        <Icon size={22} aria-hidden="true" /><span>{t(short)}{note && <small className={styles.meta}><br />{t(note)}</small>}</span>
       </label>)}</div>
     </fieldset>
     <fieldset className={styles.choices}>
-      <legend className={styles.legend}>{t(words("Optional accommodations", "ব্যবহারের সুবিধার ঐচ্ছিক অনুরোধ"))}</legend>
-      <p>{t(words("Requests describe assistance you want. Availability must be confirmed separately.", "এখানে আপনার চাওয়া সহায়তা বাছুন। সুবিধা পাওয়া যাবে কি না আলাদাভাবে নিশ্চিত করতে হবে।"))}</p>
-      {Object.entries(accommodations).map(([key, label]) => <label key={key} className={styles.check}>
-      <input type="checkbox" checked={needs.includes(key as Accommodation)} onChange={event => setNeeds(previous => event.target.checked ? [...previous, key as Accommodation] : previous.filter(item => item !== key))} />
-      <span>{t(label)}</span>
-      </label>)}
+      <legend className={styles.subQ}>{t(words("Anything that would make it easier?", "কিছু হলে সহজ হবে?"))} <span className={styles.meta}>{t(words("Optional", "ঐচ্ছিক"))}</span></legend>
+      <div className={styles.pillRow}>{Object.entries(accommodations).map(([key, label]) => {
+        const on = needs.includes(key as Accommodation);
+        return <button key={key} type="button" className={styles.togglePill} aria-pressed={on} onClick={() => setNeeds(previous => on ? previous.filter(item => item !== key) : [...previous, key as Accommodation])}>{on ? "✓ " : ""}{t(label)}</button>;
+      })}</div>
     </fieldset>
-    <p className={styles.meta}>{t(words("Choosing support-person assistance does not give anyone access to your account.", "সহায়ক সঙ্গে নেওয়ার পছন্দ কাউকে আপনার অ্যাকাউন্টে প্রবেশের অনুমতি দেয় না।"))}</p>
-</>}
+    <p className={styles.meta}>{t(words("These are requests. The clinic must confirm them. Bringing someone does not give them your account.", "এগুলো অনুরোধ। ক্লিনিককে নিশ্চিত করতে হবে। কাউকে সঙ্গে আনলে তিনি আপনার অ্যাকাউন্ট পান না।"))}</p>
+    </>}
     {step === 3 && <>
-    <p role="status" className={styles.notice}>{shown.fields
-      ? t(words(`${shown.fields} items chosen from ${shown.records} records.`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য বাছা হয়েছে।`))
-      : t(words("Nothing chosen yet. Your message, purpose, communication preference and selected access requests will be shared. Add records only if useful.", "এখনও কিছু বাছা হয়নি। বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছা সুবিধার অনুরোধ শেয়ার হবে। দরকার হলে রেকর্ড যোগ করুন।"))}</p>
-    {recordError && <div className={styles.notice}><p role="status">{t(words("Records could not be loaded. You can send a message-only request, or retry without losing your text.", "রেকর্ড আনা যায়নি। শুধু বার্তার অনুরোধ পাঠাতে পারেন, অথবা লেখা না হারিয়ে আবার চেষ্টা করুন।"))}</p><button type="button" className="pro-btn pro-btn-secondary" disabled={loading} onClick={() => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); }}>{t(words("Retry records", "রেকর্ড আবার আনুন"))}</button></div>}
+    <p className={styles.meta}>{t(words("Nothing is ticked for you. Pick only what helps, or send just your message.", "আপনার হয়ে কিছু টিক দেওয়া নেই। যা কাজে লাগে শুধু সেটুকু বাছুন, অথবা শুধু বার্তা পাঠান।"))}</p>
+    <p role="status" className={styles.meta}>{shown.fields ? t(words(`${shown.fields} items chosen from ${shown.records} records.`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য বাছা হয়েছে।`)) : ""}</p>
+    {recordError && <div className={styles.notice}><p role="status">{t(words("Records could not be loaded. You can send a message-only request, or retry without losing your text.", "রেকর্ড আনা যায়নি। শুধু বার্তার অনুরোধ পাঠাতে পারেন, অথবা লেখা না হারিয়ে আবার চেষ্টা করুন।"))}</p><button type="button" className="pro-btn pro-btn-secondary" disabled={loading} onClick={retry}>{t(words("Retry records", "রেকর্ড আবার আনুন"))}</button></div>}
     <RecordPicker records={records} selection={selection} onChange={setSelection} />
-    <p className={styles.meta}>{t(words("Up to 100 available synthetic records are listed. Selected fields from at most 20 records can be included in one request. Wellbeing entries and notes may be sensitive.", "উপলব্ধ সর্বোচ্চ ১০০টি নমুনা রেকর্ড দেখানো হয়। এক অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের বাছা তথ্য যোগ করা যায়। ভালো থাকার তথ্য ও নোট সংবেদনশীল হতে পারে।"))}</p>
     <details className={styles.softDetails}>
       <summary>{t(words("Optional record shortcuts", "রেকর্ড বাছার ঐচ্ছিক শর্টকাট"))}</summary>
-      <p>{t(words("Each button adds only what it says. Symptom notes, recorded conditions and wellbeing entries are never added by a quick button; pick those yourself below.", "প্রতিটি বোতাম শুধু যা লেখা আছে তাই যোগ করে। উপসর্গের নোট, লিপিবদ্ধ অবস্থা ও ভালো থাকার নোট কখনও দ্রুত বোতামে যোগ হয় না; চাইলে নিচে নিজে বাছুন।"))}</p>
+      <p>{t(words("Each button adds only what it says. Symptom notes, recorded conditions and wellbeing entries are never added by a quick button; pick those yourself above.", "প্রতিটি বোতাম শুধু যা লেখা আছে তাই যোগ করে। উপসর্গের নোট, লিপিবদ্ধ অবস্থা ও ভালো থাকার নোট কখনও দ্রুত বোতামে যোগ হয় না; চাইলে ওপরে নিজে বাছুন।"))}</p>
       {PACKS.map(pack => {
         const add = packSelection(pack, records), count = Object.values(add).reduce((sum, fields) => sum + fields.length, 0);
         const on = count > 0 && Object.entries(add).every(([key, fields]) => fields.every(field => selection[key]?.includes(field)));
@@ -354,28 +333,24 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
         </div>;
       })}
     </details>
+    <p className={styles.meta}>{t(words("Up to 100 available synthetic records are listed. Selected fields from at most 20 records can be included in one request.", "উপলব্ধ সর্বোচ্চ ১০০টি নমুনা রেকর্ড দেখানো হয়। এক অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের বাছা তথ্য যোগ করা যায়।"))}</p>
     <fieldset className={styles.choices}>
-      <legend className={styles.legend}>{t(words("For how long?", "কতক্ষণের জন্য?"))}</legend>
+      <legend className={styles.subQ}>{t(words("For how long?", "কতক্ষণের জন্য?"))}</legend>
       <div className={styles.pillRow}>{DURATIONS.map(option => <label key={option.hours} className={styles.pill}>
         <input type="radio" name="duration" checked={hours === String(option.hours)} onChange={() => setHours(String(option.hours))} />{t(option.label)}
       </label>)}</div>
-      {Number.isFinite(clock) && <p>{t(words("Ends", "শেষ হবে"))} <strong>{formatWhen(expiryAt(Number(hours), clock), language, clock)}</strong> · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</p>}
+      {Number.isFinite(clock) && <p className={styles.meta}>{t(words("Ends", "শেষ হবে"))} <strong>{formatWhen(expiryAt(Number(hours), clock), language, clock)}</strong> · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</p>}
     </fieldset>
     <label className={styles.check}>
       <input type="checkbox" checked={allowReplies} onChange={event => setAllowReplies(event.target.checked)} />
-      <span>{t(words("Allow the demo provider to reply and allow follow-up messages about this same purpose. This gives no access to additional fields. Share additional information only through a new reviewed request.", "ডেমো সেবাদাতার উত্তর ও এই একই উদ্দেশ্যে পরবর্তী বার্তার অনুমতি দিন। এতে বাড়তি তথ্য দেখার অনুমতি হয় না। আরও তথ্য শেয়ার করতে নতুন অনুরোধ পর্যালোচনা করুন।"))}</span>
+      <span>{t(words("Let them reply and send follow-ups about this same thing", "এই একই বিষয়ে তাঁদের উত্তর ও পরের বার্তা পাঠাতে দিন"))}<br /><small className={styles.meta}>{t(words("This gives no access to more records. To share more, make a new request.", "এতে বাড়তি রেকর্ড দেখার অনুমতি হয় না। আরও শেয়ার করতে নতুন অনুরোধ করুন।"))}</small></span>
     </label>
-</>}
-    <div className={styles.actions}>
-      {step > 0 && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setStep(value => value - 1); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Previous step", "আগের ধাপ"))}</button>}
-      <button className="pro-btn pro-btn-primary" disabled={step > 0 && (loading || failed || !recipients.length)}>{t(step < 3 ? words("Continue", "পরের ধাপ") : words("Review information and permissions", "তথ্য ও অনুমতি পর্যালোচনা করুন"))}</button>
+    </>}
+    <div className={styles.wzFoot}>
+      {step > 0 && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setStep(value => value - 1); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back", "ফিরে যান"))}</button>}
+      <button className="pro-btn pro-btn-primary" disabled={step > 0 && (loading || failed || !recipients.length)}>{t(words("Continue", "এগিয়ে যান"))}</button>
     </div>
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
   </form>
-  <aside className={styles.livePreview} aria-label={t(words("What they will get", "তিনি যা পাবেন"))}>
-    <h3>{t(words("What they will get", "তিনি যা পাবেন"))}</h3>
-    <p>{t(words("Fills in as you answer", "উত্তর দিতে দিতে ভরে ওঠে"))}</p>
-    <dl>{live.map(([label, value]) => <div key={label.en}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
-    <p className={styles.liveNever}><Lock size={16} aria-hidden="true" /> {t(words("Never included: diary, AI conversations, original files.", "কখনও যায় না: ডায়েরি, এআই কথোপকথন, মূল ফাইল।"))}</p>
-  </aside></div>;
+  {aside}</div>;
 }

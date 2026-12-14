@@ -648,3 +648,39 @@
 .ringLockText { font-size: 12px; }
 .connectedRing { width: min(100%, 20.625rem); }
 @media (min-width: 45rem) { .connectedBody { grid-template-columns: minmax(13.75rem, 20.625rem) minmax(0, 1fr); gap: 1.75rem; align-items: center; } }
+
+/* ===== Prototype wizard (.wz) ===== */
+@media (min-width: 56rem) {
+  .pane .wizard { margin-top: 0; }
+  .pane .wizard > .formPanel { padding-top: clamp(1.25rem, 3vw, 2rem); }
+}
+.wzHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; }
+.wzHead .meta { font-size: .9rem; font-weight: 600; }
+.formPanel .progress { margin: .5rem 0 0; }
+.q1 { font: 400 clamp(1.5rem, 1.2rem + 1.2vw, 2rem)/1.2 var(--font-display); margin: 1rem 0 .25rem; color: var(--pro-text); }
+.q1:focus { outline: none; }
+.q1:focus-visible { outline: 3px solid var(--pro-primary); outline-offset: 4px; border-radius: .25rem; }
+.subQ { font: 600 1.05rem var(--font-display); margin: .5rem 0; display: flex; gap: .5rem; align-items: baseline; }
+.noteBox { display: flex; gap: .75rem; align-items: flex-start; padding: .875rem 1rem; border-radius: 1rem; background: var(--pro-surface); font-size: .925rem; }
+.noteBox svg { flex: none; color: var(--pro-primary); margin-top: .1rem; }
+.noteDanger { background: color-mix(in srgb, var(--pro-danger) 10%, var(--pro-elevated, var(--pro-bg))); }
+.noteDanger svg { color: var(--pro-danger); }
+.messageBlock { display: grid; gap: .5rem; }
+.labelRow { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+.fieldLabel { font-weight: 650; }
+.ways { display: grid; gap: .75rem; }
+.ways .composerTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.ways .composerTabs button { display: grid; justify-items: start; gap: .15rem; min-height: 3.5rem; padding: .625rem .75rem; border-radius: .875rem; border: 1.5px solid var(--pro-border); background: var(--pro-elevated, var(--pro-bg)); text-align: start; cursor: pointer; }
+.ways .composerTabs button[aria-pressed="true"] { border-color: var(--pro-primary); background: var(--pro-surface); }
+.ways .composerTabs small { font-size: .78rem; color: var(--pro-muted); }
+.tray { display: grid; gap: .5rem; padding: .875rem; border-radius: 1rem; background: color-mix(in srgb, var(--pro-surface) 60%, var(--pro-bg)); }
+.warnLine { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; font-size: .9rem; margin: 0; }
+.warnLine a { color: var(--pro-primary); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.togglePill { min-height: 2.75rem; padding: .4rem 1rem; border-radius: 999px; border: 1.5px solid var(--pro-border); background: var(--pro-elevated, var(--pro-bg)); font-weight: 600; cursor: pointer; }
+.togglePill[aria-pressed="true"] { border-color: var(--pro-primary); background: var(--pro-primary); color: var(--pro-on-primary); }
+.personCard .av { width: 2.75rem; height: 2.75rem; }
+.readRow { display: flex; }
+.approve { padding: .875rem 1rem; border-radius: 1rem; border: 1.5px solid var(--pro-border); }
+.wzFoot { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--pro-border) 60%, transparent); }
+.wzFoot > :only-child { margin-inline-start: auto; }
+@media (max-width: 30rem) { .ways .composerTabs small { display: none; } }
