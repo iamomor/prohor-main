@@ -217,3 +217,25 @@ test("create_account: a Bangla-heard email is spelled back; 'no' asks her to spe
   const password = answerTask(check2.state, "হ্যাঁ", visitor, "bn", NOW, key);
   expect(password).toMatchObject({ kind: "ask", secret: true });
 });
+
+test("read_record says her latest saved value from Jibonrekha, without a yes, and opens it", () => {
+  const ctx = { ...mother, readings: [
+    { kind: "weight", value: "61.5", unit: "kg", observedAt: "2026-12-09T04:00:00Z" },
+    { kind: "systolic_blood_pressure", value: "118", unit: "mm[Hg]", observedAt: "2026-12-08T04:00:00Z" },
+    { kind: "diastolic_blood_pressure", value: "76", unit: "mm[Hg]", observedAt: "2026-12-08T04:00:00Z" },
+    { kind: "weight", value: "60", unit: "kg", observedAt: "2026-11-01T04:00:00Z" },
+  ] };
+  const weight = startTask({ type: "read_record", kind: "weight" }, ctx, "bn", NOW, key);
+  expect(weight).toMatchObject({ kind: "form", href: "/app/jibonrekha" });
+  if (weight.kind === "form") { expect(weight.say.bn).toContain("৬১.৫ কেজি"); expect(weight.say.en).toContain("61.5 kg"); }
+  const bp = startTask({ type: "read_record", kind: "blood_pressure" }, ctx, "en", NOW, key);
+  if (bp.kind === "form") expect(bp.say.en).toContain("118 by 76 mmHg");
+  const none = startTask({ type: "read_record", kind: "hemoglobin" }, ctx, "en", NOW, key);
+  if (none.kind === "form") expect(none.say.en).toMatch(/No hemoglobin is saved/u);
+  expect(startTask({ type: "read_record", kind: "weight" }, { ...mother, role: "other" }, "en", NOW, key)).toMatchObject({ kind: "form", href: "/sign-in?next=%2Fapp%2Fjibonrekha" });
+});
+
+test("sign_in opens sign-in, or says she is already signed in; it never asks for a password", () => {
+  expect(startTask({ type: "sign_in" }, { ...mother, role: "other", signedIn: false }, "en", NOW, key)).toMatchObject({ kind: "form", href: "/sign-in" });
+  expect(startTask({ type: "sign_in" }, { ...mother, signedIn: true }, "en", NOW, key)).toMatchObject({ kind: "say" });
+});

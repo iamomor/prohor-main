@@ -52,11 +52,28 @@ export function subscribeVoiceHandoff(listener: () => void) {
 
 /** A page asks the voice panel to read text she asked for by voice (e.g. Barta's answer after a spoken question). */
 export const VOICE_SAY_EVENT = "prohor-voice-say";
-export function sayAloud(text: string, lang: "en" | "bn") {
-  window.dispatchEvent(new CustomEvent(VOICE_SAY_EVENT, { detail: { text, lang } }));
+/** `more`: after reading, the panel listens once for a follow-up (Barta's "anything else?"). */
+export function sayAloud(text: string, lang: "en" | "bn", more = false) {
+  window.dispatchEvent(new CustomEvent(VOICE_SAY_EVENT, { detail: { text, lang, more } }));
+}
+
+/** Barta's answer, said as Barta's (PROHOR Voice only carries it), with its source, then "anything else?". */
+export function bartaRelay(reply: string, source: string, lang: "en" | "bn") {
+  // The on-screen prompt for topic buttons ("…start with one of these:") means nothing when heard.
+  const said = reply.trim().replace(/\s*[^.!?।]*:$/u, "").trim();
+  return lang === "bn"
+    ? `বার্তা বলেছে: ${said}${source ? ` সূত্র: ${source}।` : ""} আর কিছু জানতে চান?`
+    : `Barta says: ${said}${source ? ` Source: ${source}.` : ""} Do you want to know anything else?`;
 }
 
 /** The first-tab-stop start link asks the voice panel to greet her and listen (a keypress the browser counts as consent to sound). */
 export const VOICE_START_EVENT = "prohor-voice-start";
 /** Focus reached the start link: fetch the greeting audio early so Enter plays it at once. */
 export const VOICE_WARM_EVENT = "prohor-voice-warm";
+
+const plain = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+/** The microphone caught the end of PROHOR's own reply ("কাছাকাছি যা"): not her words. A short yes or no always counts. */
+export function heardItself(heard: string, spoken: string) {
+  const said = plain(heard);
+  return (said.includes(" ") || said.length >= 6) && plain(spoken).includes(said);
+}

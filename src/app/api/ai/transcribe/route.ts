@@ -7,9 +7,10 @@ export const maxDuration = 60;
 
 /**
  * Speech-to-text for recorded speech: the shared microphone button when the browser's own speech service is
- * missing (Firefox) or blocked (Brave), and, when OPENAI_API_KEY is set, the final text of each Hey Prohor turn
+ * missing (Firefox) or blocked (Brave), and, when a Whisper service is set up, the final text of each Hey Prohor turn
  * (the browser still listens live; this writes the finished clip more accurately). The mother agrees first, in a
- * notice that names the service. OpenAI Whisper is tried first when its key is set; Google Gemini is the fallback.
+ * notice that names the service. Whisper runs through OpenAI and/or OpenRouter (PROHOR_STT_PROVIDER picks the
+ * first); Google Gemini is the last fallback.
  * The recording (16 kHz mono WAV from the client) is sent once and never stored by PROHOR. Prototype: needs
  * privacy review before real use.
  *
@@ -69,32 +70,55 @@ function wavSeconds(audio: Uint8Array): number | null {
 /** Whisper reads the format from the file name. */
 const extensions: Record<string, string> = { "audio/wav": "wav", "audio/x-wav": "wav", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/flac": "flac", "audio/aac": "aac" };
 
-/** OpenAI Whisper: one call; "busy" lets Gemini take over, null means it could not write this clip. */
-async function whisper(key: string, audio: Uint8Array<ArrayBuffer>, mimeType: string, hint: "bn" | "en" | "auto") {
-  const configured = process.env.PROHOR_WHISPER_MODEL?.trim();
-  const model = configured && /^[a-z0-9.-]+$/u.test(configured) ? configured : "whisper-1";
+type WhisperService = { via: "openai" | "openrouter"; url: string; key: string; model: string };
+
+/**
+ * Whisper services that may write her turn, in order: OpenAI directly and/or through OpenRouter (same upload shape).
+ * PROHOR_STT_PROVIDER lists them in order ("openai,openrouter", "openrouter", ...); unset means OpenAI only, so
+ * Barta's OpenRouter key never turns on voice recording by itself. A service is used only when its key is set.
+ * shortcut: the order is a server setting today; the admin panel will set the same list once it exists.
+ */
+function whisperServices(): WhisperService[] {
+  const env = process.env;
+  const model = (name: string, fallback: string) => {
+    const value = env[name]?.trim();
+    return value && /^[a-z0-9./-]+$/u.test(value) ? value : fallback;
+  };
+  const known = {
+    openai: { url: "https://api.openai.com/v1/audio/transcriptions", key: env.OPENAI_API_KEY?.trim(), model: model("PROHOR_WHISPER_MODEL", "whisper-1") },
+    openrouter: { url: "https://openrouter.ai/api/v1/audio/transcriptions", key: env.OPENROUTER_API_KEY?.trim(), model: model("PROHOR_OPENROUTER_STT_MODEL", "openai/whisper-large-v3") },
+  };
+  const listed = (env.PROHOR_STT_PROVIDER ?? "").toLowerCase().split(",").map((name) => name.trim())
+    .filter((name): name is keyof typeof known => Object.hasOwn(known, name));
+  const order = listed.length ? [...new Set(listed)] : ["openai" as const];
+  return order.flatMap((via) => known[via].key ? [{ via, ...known[via], key: known[via].key! }] : []);
+}
+
+/** One Whisper call; "busy" or null lets the next service (and finally Gemini) take over. */
+async function whisper(service: WhisperService, audio: Uint8Array<ArrayBuffer>, mimeType: string, hint: "bn" | "en" | "auto") {
   const form = new FormData();
   form.append("file", new Blob([audio], { type: mimeType }), `speech.${extensions[mimeType] ?? "wav"}`);
-  form.append("model", model);
+  form.append("model", service.model);
   if (hint !== "auto") form.append("language", hint); // auto: Whisper detects Bangla, English or a mix
   form.append("response_format", "json");
   form.append("temperature", "0");
   try {
-    const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
-      method: "POST", headers: { Authorization: `Bearer ${key}` }, body: form,
+    const response = await fetch(service.url, {
+      method: "POST", headers: { Authorization: `Bearer ${service.key}` }, body: form,
       redirect: "error", cache: "no-store", signal: AbortSignal.timeout(20_000),
     });
     if (!response.ok) return response.status === 429 || response.status >= 500 ? "busy" as const : null;
     const data = (await response.json().catch(() => null)) as { text?: unknown } | null;
-    return { text: (typeof data?.text === "string" ? data.text : "").trim().slice(0, 2000), model };
+    return { text: (typeof data?.text === "string" ? data.text : "").trim().slice(0, 2000), model: service.model };
   } catch {
-    return "busy" as const; // timeout or network: the fallback may answer
+    return "busy" as const; // timeout or network: the next service may answer
   }
 }
 
-/** Whether Whisper is configured, so the page records her turns for it. Never reveals the key. */
+/** Whether Whisper writes her turns, and through which service (the consent names it). Never reveals a key. */
 export function GET() {
-  return jsonNoStore({ whisper: Boolean(process.env.OPENAI_API_KEY?.trim()) }, 200);
+  const first = whisperServices()[0];
+  return jsonNoStore({ whisper: Boolean(first), via: first?.via ?? null }, 200);
 }
 
 function failure(code: string, message: string, status: number) {
@@ -104,8 +128,8 @@ function failure(code: string, message: string, status: number) {
 export async function POST(request: Request) {
   if (!isSameOriginRequest(request)) return failure("forbidden", "Cross-site requests are refused.", 403);
   const key = process.env.GEMINI_API_KEY?.trim();
-  const openai = process.env.OPENAI_API_KEY?.trim();
-  if (!key && !openai) return failure("server-unconfigured", "Server transcription is not configured.", 503);
+  const services = whisperServices();
+  if (!key && !services.length) return failure("server-unconfigured", "Server transcription is not configured.", 503);
 
   // Speech is sent in short pieces at each pause, so the per-client cap allows several per sentence.
   const retryAfter = await getRetryAfter(request, rateBuckets.transcribe);
@@ -133,13 +157,13 @@ export async function POST(request: Request) {
   const hint = requested === "en" ? "en" : requested === "auto" ? "auto" : "bn";
   const dev = process.env.NODE_ENV === "development";
   let busy = false;
-  if (openai) {
-    const result = await whisper(openai, audio, mimeType, hint);
+  for (const service of services) {
+    const result = await whisper(service, audio, mimeType, hint);
     if (result && result !== "busy") {
-      if (dev) console.info(`[transcribe] model=${result.model} bytes=${audio.byteLength} chars=${result.text.length}`); // metadata only
+      if (dev) console.info(`[transcribe] via=${service.via} model=${result.model} bytes=${audio.byteLength} chars=${result.text.length}`); // metadata only
       return jsonNoStore(result, 200);
     }
-    busy = result === "busy";
+    busy ||= result === "busy";
   }
   if (!key) {
     return busy

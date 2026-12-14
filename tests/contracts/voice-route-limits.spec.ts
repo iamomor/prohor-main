@@ -88,10 +88,61 @@ test("auto language lets Whisper detect it; the page can ask whether Whisper is 
   expect(language).toBeNull();
   const route = load("src/app/api/ai/transcribe/route.ts", { "@/lib/api-response": { jsonNoStore }, "@/lib/same-origin": { isSameOriginRequest },
     "@/features/barta/chat-rate-limit": { rateBuckets, getRetryAfter: async () => 0 } }, { OPENAI_API_KEY: "synthetic-openai" });
-  expect(await (await (route.GET as unknown as () => Promise<Response>)()).json()).toEqual({ whisper: true });
+  expect(await (await (route.GET as unknown as () => Promise<Response>)()).json()).toEqual({ whisper: true, via: "openai" });
   const off = load("src/app/api/ai/transcribe/route.ts", { "@/lib/api-response": { jsonNoStore }, "@/lib/same-origin": { isSameOriginRequest },
     "@/features/barta/chat-rate-limit": { rateBuckets, getRetryAfter: async () => 0 } }, { GEMINI_API_KEY: "synthetic-gemini" });
-  expect(await (await (off.GET as unknown as () => Promise<Response>)()).json()).toEqual({ whisper: false });
+  expect(await (await (off.GET as unknown as () => Promise<Response>)()).json()).toEqual({ whisper: false, via: null });
+});
+
+// Whisper through OpenRouter (same upload shape as OpenAI), and which service goes first.
+const both = { OPENAI_API_KEY: "synthetic-openai", OPENROUTER_API_KEY: "synthetic-openrouter", GEMINI_API_KEY: "synthetic-gemini" };
+const whisperReply = (text: string) => Response.json({ text });
+
+test("OpenRouter chosen: Whisper large v3 through OpenRouter, with its key and her language", async () => {
+  const seen: { url: string; model: unknown; language: unknown; auth: string | null }[] = [];
+  const h = transcribeWith({ OPENROUTER_API_KEY: "synthetic-openrouter", PROHOR_STT_PROVIDER: "openrouter" }, (url, init) => {
+    const form = init.body as FormData;
+    seen.push({ url, model: form.get("model"), language: form.get("language"), auth: new Headers(init.headers).get("authorization") });
+    return whisperReply("বার্তা খোলো");
+  });
+  const response = await h.post(clipRequest("bn"));
+  expect(await response.json()).toMatchObject({ text: "বার্তা খোলো", model: "openai/whisper-large-v3" });
+  expect(seen).toEqual([{ url: "https://openrouter.ai/api/v1/audio/transcriptions", model: "openai/whisper-large-v3", language: "bn", auth: "Bearer synthetic-openrouter" }]);
+});
+
+test("the provider setting lists the services in order; each busy one passes to the next, ending with Gemini", async () => {
+  const order = async (env: Record<string, string>, busy: string[] = []) => {
+    const urls: string[] = [];
+    const h = transcribeWith(env, (url) => {
+      urls.push(new URL(url).host);
+      if (busy.some((host) => url.includes(host))) return Response.json({ error: {} }, { status: 503 });
+      return url.includes("googleapis") ? Response.json({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }) : whisperReply("ok");
+    });
+    expect((await h.post(clipRequest())).status).toBe(200);
+    return urls;
+  };
+  // Unset: OpenAI only. Barta's OpenRouter key alone never sends her voice to OpenRouter.
+  expect(await order(both)).toEqual(["api.openai.com"]);
+  expect(await order(both, ["api.openai.com"])).toEqual(["api.openai.com", "generativelanguage.googleapis.com"]);
+  expect(await order({ ...both, PROHOR_STT_PROVIDER: "openrouter,openai" })).toEqual(["openrouter.ai"]);
+  expect(await order({ ...both, PROHOR_STT_PROVIDER: "openrouter,openai" }, ["openrouter.ai"])).toEqual(["openrouter.ai", "api.openai.com"]);
+  expect(await order({ ...both, PROHOR_STT_PROVIDER: "openai,openrouter" }, ["api.openai.com", "openrouter.ai"]))
+    .toEqual(["api.openai.com", "openrouter.ai", "generativelanguage.googleapis.com"]);
+  expect(await order({ ...both, PROHOR_STT_PROVIDER: " OpenRouter , something-else " })).toEqual(["openrouter.ai"]); // case and spaces ignored, unknown names skipped
+  expect(await order({ ...both, PROHOR_STT_PROVIDER: "something-else" })).toEqual(["api.openai.com"]); // nothing valid: the default
+});
+
+test("the page learns which service writes her words, so the consent names it", async () => {
+  const status = async (env: Record<string, string>) => {
+    const route = load("src/app/api/ai/transcribe/route.ts", { "@/lib/api-response": { jsonNoStore }, "@/lib/same-origin": { isSameOriginRequest },
+      "@/features/barta/chat-rate-limit": { rateBuckets, getRetryAfter: async () => 0 } }, env);
+    return (await (route.GET as unknown as () => Promise<Response>)()).json();
+  };
+  expect(await status(both)).toEqual({ whisper: true, via: "openai" });
+  expect(await status({ ...both, PROHOR_STT_PROVIDER: "openrouter,openai" })).toEqual({ whisper: true, via: "openrouter" });
+  expect(await status({ OPENROUTER_API_KEY: "synthetic-openrouter" })).toEqual({ whisper: false, via: null }); // not chosen: off
+  expect(await status({ OPENROUTER_API_KEY: "synthetic-openrouter", PROHOR_STT_PROVIDER: "openrouter" })).toEqual({ whisper: true, via: "openrouter" });
+  expect(await status({ GEMINI_API_KEY: "synthetic-gemini" })).toEqual({ whisper: false, via: null });
 });
 
 test("voice-intent answers 429 with clarify before any model call", async () => {

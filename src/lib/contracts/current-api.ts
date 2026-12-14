@@ -381,9 +381,9 @@ export const currentApiContracts = {
   },
   "GET /api/ai/transcribe": {
     source: "src/app/api/ai/transcribe/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",
-    // Only whether Whisper is configured, so the page records her turns for it; never the key.
+    // Only whether Whisper is on and through which service (consent names it); never a key.
     request: z.undefined(),
-    responses: { 200: z.strictObject({ whisper: z.boolean() }) },
+    responses: { 200: z.strictObject({ whisper: z.boolean(), via: z.enum(["openai", "openrouter"]).nullable() }) },
   },
   "POST /api/ai/transcribe": {
     source: "src/app/api/ai/transcribe/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",

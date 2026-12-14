@@ -16,6 +16,8 @@ export type TaskContext = {
   providers: { userId: string; name: string }[];
   /** Her latest saved hemoglobin observation, if any. */
   hemoglobin: { id: string } | null;
+  /** Her own saved maternal values, newest first (kind as stored: weight, hemoglobin, systolic_blood_pressure …). */
+  readings?: { kind: string; value: string; unit: string; observedAt: string }[];
   /** Newest first. */
   requests: { id: string; status: string; recipientName: string; active: boolean }[];
 };
@@ -52,7 +54,7 @@ export function statusWords(status: string): Words {
   }
 }
 
-export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi"
+export const taskFormHref = (action: VoiceAction) => action.type === "save_measurement" || action.type === "read_record" ? "/app/jibonrekha" : action.type === "share_record" ? "/app/bujhi"
   : action.type === "create_account" ? "/sign-up" : "/app/bondhon";
 
 export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now: number, newKey: () => string): TaskStep {
@@ -62,6 +64,9 @@ export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now
     if (ctx.signedIn) return { kind: "say", say: w("You already have an account and are signed in.", "আপনার অ্যাকাউন্ট আগেই আছে, আপনি সাইন ইন করা আছেন।") };
     return next({ action, slots: {}, turns: 0 }, ctx, lang, now, newKey);
   }
+  if (action.type === "sign_in") return ctx.signedIn
+    ? { kind: "say", say: w("You are already signed in.", "আপনি আগেই সাইন ইন করা আছেন।") }
+    : { kind: "form", href: "/sign-in", say: w("Opening sign-in. Type your password yourself; I never hear or fill it.", "সাইন ইন খুলছি। পাসওয়ার্ড নিজে লিখুন; আমি তা শুনি না, বসাইও না।") };
   if (ctx.role !== "mother")
     return { kind: "form", href: `/sign-in?next=${encodeURIComponent(taskFormHref(action))}`, say: w("This needs a mother's PROHOR sign-in. Opening sign-in.", "এর জন্য মায়ের প্রহর অ্যাকাউন্টে সাইন ইন দরকার। সাইন ইন খুলছি।") };
   return next({ action, slots: {}, turns: 0 }, ctx, lang, now, newKey);
@@ -190,6 +195,16 @@ function next(state: TaskState, ctx: TaskContext, lang: Lang, now: number, newKe
       return confirm(state, w(`Create a mother's account for ${slots.name}, email ${slots.email}, with your ${length}-character password? Say yes or no.`,
         `${slots.name}-এর জন্য মা হিসেবে অ্যাকাউন্ট খুলব? ইমেইল ${slots.email}, পাসওয়ার্ড ${digits(length, "bn")} অক্ষরের। হ্যাঁ বা না বলুন।`),
         [{ method: "POST", url: "/auth/sign-up", body }]);
+    }
+    case "read_record": {
+      const names = { weight: w("weight", "ওজন"), hemoglobin: w("hemoglobin", "হিমোগ্লোবিন"), blood_pressure: w("blood pressure", "রক্তচাপ") }[action.kind];
+      const find = (kind: string) => (ctx.readings ?? []).find((r) => r.kind === kind);
+      const top = action.kind === "blood_pressure" ? find("systolic_blood_pressure") : find(action.kind);
+      const low = action.kind === "blood_pressure" ? find("diastolic_blood_pressure") : undefined;
+      if (!top) return { kind: "form", href: "/app/jibonrekha", say: w(`No ${names.en} is saved in Jibonrekha yet. Opening it.`, `জীবনরেখায় এখনো কোনো ${names.bn} সংরক্ষিত নেই। খুলছি।`) };
+      const day = (lang: Lang) => new Date(top.observedAt).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+      const value = (l: Lang) => `${digits(top.value, l)}${low ? (l === "bn" ? " বাই " : " by ") + digits(low.value, l) : ""} ${top.unit === "mm[Hg]" ? "mmHg" : top.unit === "kg" && l === "bn" ? "কেজি" : top.unit}`;
+      return { kind: "form", href: "/app/jibonrekha", say: w(`Your latest saved ${names.en} is ${value("en")}, from ${day("en")}.`, `আপনার সর্বশেষ সংরক্ষিত ${names.bn} ${value("bn")}, ${day("bn")} তারিখের।`) };
     }
     case "request_status": {
       const latest = ctx.requests[0];

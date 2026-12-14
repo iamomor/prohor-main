@@ -2,14 +2,21 @@
 // (standby, captions, pauses, interruptions); only the final text comes from Whisper, through PROHOR's own
 // /api/ai/transcribe route, which holds the key. Off until the server has OPENAI_API_KEY.
 
-let known: Promise<boolean> | null = null;
+export type WhisperVia = "openai" | "openrouter";
+let known: Promise<WhisperVia | null> | null = null;
 
-/** Whether the server has Whisper. Asked once per page; any failure means off (the browser's text is used). */
-export function whisperOn(fetchImpl: typeof fetch = fetch, fresh = false): Promise<boolean> {
+/**
+ * Which service writes her turns (OpenAI directly or through OpenRouter), or null when Whisper is off. Asked once
+ * per page; any failure, or a service PROHOR cannot name in its consent, means off (the browser's text is used).
+ */
+export function whisperOn(fetchImpl: typeof fetch = fetch, fresh = false): Promise<WhisperVia | null> {
   if (known && !fresh) return known;
   known = fetchImpl("/api/ai/transcribe", { cache: "no-store" })
-    .then(async (response) => response.ok && (await response.json().catch(() => null))?.whisper === true)
-    .catch(() => false);
+    .then(async (response) => {
+      const data = response.ok ? await response.json().catch(() => null) : null;
+      return data?.whisper === true && (data.via === "openai" || data.via === "openrouter") ? data.via as WhisperVia : null;
+    })
+    .catch(() => null);
   return known;
 }
 

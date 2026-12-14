@@ -10,13 +10,13 @@ import { audioSessionBusy, claimAudioSession, releaseAudioSession } from "@/lib/
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { preferredVoice } from "@/features/adapt/lib/speech-engine";
 import { builtInSpeechIsBlocked, canRecordAudio, recordTurn, startRecordedDictation } from "@/features/adapt/lib/recorded-dictation";
-import { transcribeTurn, turnText, whisperOn } from "./voice-whisper";
+import { transcribeTurn, turnText, whisperOn, type WhisperVia } from "./voice-whisper";
 import { proposeAccessPatch, type AccessChange } from "@/features/adapt/lib/access-proposal";
 import { previewAccessChanges, restoreSavedAccess, saveAccessChanges } from "@/features/adapt/lib/apply-access-changes";
-import { parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
+import { moduleRequest, parseVoiceCommand, PRIVATE_PATHS as privatePaths, PRIVATE_WORDS as privateWords, questionAction, routeSpoken, type ModuleId, type VoiceAction } from "./voice-commands";
 import { idleVoice, micMayBeOpen, voiceReducer } from "./voice-machine";
 import { commandsForPath, confirmedNavigation, moduleNames, planVoiceAction, type ConfirmStep, type VoiceHandoff, type VoicePlan, type Words } from "./voice-actions";
-import { clearVoiceHandoffUnlessFor, setVoiceHandoff, takeVoiceHandoff, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
+import { clearVoiceHandoffUnlessFor, heardItself, setVoiceHandoff, takeVoiceHandoff, VOICE_SAY_EVENT, VOICE_START_EVENT, VOICE_WARM_EVENT } from "./voice-handoff";
 import { answerTask, isNo, isYes, startTask, statusWords, taskFormHref, type TaskContext, type TaskStep } from "./voice-tasks";
 import { loadTaskContext, runRequests } from "./voice-run";
 import { aboutModule, aboutQuestion, aboutSummary, pickModule } from "./voice-about";
@@ -33,6 +33,9 @@ import "./prohor-voice.css";
 const hiddenPaths = ["/neutral"];
 const SETTINGS_KEY = "prohor-voice-settings-v1";
 const SERVER_CONSENT_KEY = "prohor-dictation-server-consent";
+/** Her answer about Whisper, kept on this device ("yes"/"no"). sessionStorage marks that this visit already asked. */
+const WHISPER_CONSENT_KEY = "prohor-voice-whisper-consent";
+const whisperAnswer = () => { try { return localStorage.getItem(WHISPER_CONSENT_KEY); } catch { return null; } };
 const COLLAPSE_AFTER_MS = 5_000;
 /** A hands-free result stays readable this long, across its own navigation, then the card folds away. */
 const HANDS_FREE_COLLAPSE_MS = 2_800;
@@ -83,7 +86,7 @@ type Pending =
   /** "Turn on Hey Prohor" by voice: what standby means was read to her; it starts only on her yes. */
   | { type: "wake_consent"; say: Words; cloud: boolean };
 type TaskCtx = TaskContext & { accountId: string | null };
-const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta", "create_account"]);
+const TASK_ACTIONS = new Set<VoiceAction["type"]>(["save_measurement", "book_visit", "share_record", "request_status", "stop_sharing", "ask_barta", "create_account", "sign_in", "read_record"]);
 const NO_CONTEXT: TaskCtx = { role: "other", accountId: null, pregnancies: [], providers: [], hemoglobin: null, requests: [] };
 /** Cards that wait for her answer: in hands-free a short follow-up window listens for it. */
 /** A task step asking for her password: never shown, never read back. */
@@ -162,10 +165,14 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const session = useRef(0);
   const recognition = useRef<Recognition | null>(null);
   // OpenAI Whisper writes her finished turn when the server has it and she agreed; the browser still listens live.
-  const whisper = useRef(false);
-  const [whisperShown, setWhisperShown] = useState(false); // the same flag, for what the panel says
+  const whisper = useRef<WhisperVia | null>(null); // which service writes her turns; null when Whisper is off
+  const [whisperShown, setWhisperShown] = useState<WhisperVia | null>(null); // the same, for what the panel says
+  const [whisperYes, setWhisperYes] = useState(false); // the Voice settings switch
+  const answerWhisper = useCallback((yes: boolean) => {
+    try { localStorage.setItem(WHISPER_CONSENT_KEY, yes ? "yes" : "no"); } catch { /* private mode: asked again next visit */ }
+    setWhisperYes(yes);
+  }, []);
   const turnRecording = useRef<ReturnType<typeof recordTurn> | null>(null);
-  useEffect(() => { void whisperOn().then((on) => { whisper.current = on; setWhisperShown(on); }); }, []);
   const recorder = useRef<{ stop(): void; cancel(): void } | null>(null);
   const intentRequest = useRef<AbortController | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -214,6 +221,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const whenQuiet = useRef<((carry: string) => void) | null>(null);
   const voiceTurn = useRef(false);
   const listenRef = useRef<(carry?: string) => void>(() => {});
+  const bartaMore = useRef(false); // Barta's answer just asked "anything else?"
+  const bartaTalk = useRef(false); // she is in a spoken exchange with Barta: nothing else interrupts it
 
   // The orb moves with PROHOR's voice while it replies and is still otherwise: no idle animation.
   // Values go straight to CSS variables on the orb, so a frame never re-renders React.
@@ -422,6 +431,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   }, [claimTabs, drawOrb, pulseOrb, quietNow, settings, startBarge, stopBarge, stopWake]);
 
   const say = useCallback((words: Words) => speak(w(words), bn ? "bn" : "en"), [bn, speak, w]);
+  const sayRef = useRef(say); // for afterTurn, which keeps no other references
+  useEffect(() => { sayRef.current = say; }, [say]);
   // A page asks the panel to read something she asked for by voice (Barta's answer and its source).
   const speakRef = useRef(speak);
   /** The hands-free switches, for a spoken yes (the functions are defined with the settings UI below). */
@@ -429,8 +440,15 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   useEffect(() => { speakRef.current = speak; }, [speak]);
   useEffect(() => {
     const onSay = (event: Event) => {
-      const detail = (event as CustomEvent<{ text?: unknown; lang?: unknown }>).detail;
-      if (typeof detail?.text === "string" && detail.text.trim()) speakRef.current(detail.text.trim(), detail.lang === "en" ? "en" : "bn");
+      const detail = (event as CustomEvent<{ text?: unknown; lang?: unknown; more?: unknown }>).detail;
+      if (typeof detail?.text !== "string" || !detail.text.trim()) return;
+      speakRef.current(detail.text.trim(), detail.lang === "en" ? "en" : "bn");
+      // Barta asked "anything else?": listen once when it has been said (she answers, asks again, or says no).
+      if (detail.more === true) {
+        bartaMore.current = true;
+        const listen = () => listenRef.current();
+        if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
+      }
     };
     window.addEventListener(VOICE_SAY_EVENT, onSay);
     return () => window.removeEventListener(VOICE_SAY_EVENT, onSay);
@@ -611,7 +629,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // An email or password is heard by the tap microphone in English, even when hands-free is on.
     // An email or password is heard in English, and with Whisper every answer is recorded: both use the tap listener.
     const english = listensInEnglish(pendingNow.current)
-      || (whisper.current && sessionStorage.getItem(SERVER_CONSENT_KEY) === "yes");
+      || (whisper.current && whisperAnswer() === "yes");
     // "I didn't understand" twice in a row: stop reopening, so background noise cannot keep the mic open.
     misses.current = pendingNow.current?.type === "clarify" ? misses.current + 1 : 0;
     if (spoke && asksForAnswer(pendingNow.current) && misses.current <= 1 && (!settingsNow.current.wake || english)) {
@@ -619,10 +637,23 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
       if (english) return;
     }
+    // Her first spoken request has had its answer: now ask, once on this device, about sending her words online.
+    // Asked once her answer has been said and only if no card of its own followed (a draft, a read-back).
+    const free = () => whisper.current && whisperAnswer() === null && sessionStorage.getItem(WHISPER_CONSENT_KEY) === null && pendingNow.current === null
+      && !bartaTalk.current && !bartaMore.current;
+    if (spoke && free()) {
+      const ask = () => {
+        if (!free()) return;
+        sessionStorage.setItem(WHISPER_CONSENT_KEY, "asked");
+        setPending({ type: "consent", whisper: true });
+        sayRef.current(WHISPER_ASK);
+      };
+      if (speaking.current) whenQuiet.current = ask; else window.setTimeout(ask, 800);
+    }
     if (!settingsNow.current.wake) return;
     hfStep("settle");
     armRef.current(asksForAnswer(pendingNow.current));
-  }, []);
+  }, [setPending]);
 
   /** Cancel this one turn (not hands-free): nothing pending runs, drafts on the page stay. */
   const cancelTurn = useCallback(() => {
@@ -891,6 +922,29 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     // A spoken answer to a waiting card; anything else is a fresh request that replaces it.
     const waiting = pendingNow.current;
     const answer = (findWake(text)?.command ?? text).replace(/[।?!.,]+$/u, "").trim();
+    // The microphone caught the end of PROHOR's own reply ("কাছাকাছি যা"), not her: nothing runs; a follow-up listen reopens for her.
+    if ((spokenTurn.current || byVoice.current) && lastReply.current && heardItself(answer, lastReply.current.text)) {
+      dispatch({ e: "done", id });
+      if (bartaMore.current) { const listen = () => listenRef.current(); if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300); }
+      else afterTurn();
+      return;
+    }
+    // Just after Barta's "anything else?": no ends it, yes asks what; anything else is her next question.
+    const more = bartaMore.current;
+    bartaMore.current = false;
+    if (more && !waiting && isNo(answer)) {
+      bartaTalk.current = false;
+      const bye = { en: "OK.", bn: "ঠিক আছে।" };
+      say(bye); setReply(w(bye)); dispatch({ e: "done", id }); afterTurn(); return;
+    }
+    if (more && !waiting && isYes(answer)) {
+      const go = { en: "Go ahead, what would you like to know?", bn: "বলুন, কী জানতে চান?" };
+      say(go); setReply(w(go)); dispatch({ e: "done", id });
+      bartaMore.current = true;
+      const listen = () => listenRef.current();
+      if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
+      return;
+    }
     // While a task card waits, what she says or types is its answer (a detail, yes, or no), except:
     // danger words always open help, and a clear new request replaces a waiting read-back.
     // A password is never interpreted.
@@ -918,18 +972,14 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     if (safety && "reason" in safety && (safety.reason === "urgent_care" || safety.reason === "crisis_support")) action = { type: "urgent" };
     // "What can I get here?" and her pick from that list: answered from the catalog, not by Barta.
     if (action.type !== "urgent" && waiting?.type === "consent" && waiting.whisper && !isYes(answer) && !isNo(answer)) {
-      // She went straight to her request: no Whisper this visit, and her request runs now (never lost).
-      sessionStorage.setItem(SERVER_CONSENT_KEY, "no");
+      // She went on to another request: it runs now (never lost), and she is not asked again this visit.
       setPending(null);
     } else if (action.type !== "urgent" && waiting?.type === "consent" && waiting.whisper) {
       const agreed = isYes(answer);
-      sessionStorage.setItem(SERVER_CONSENT_KEY, agreed ? "yes" : "no"); // asked once per visit
+      answerWhisper(agreed);
       setPending(null);
-      const next = agreed ? { en: "Thank you. Go ahead, I'm listening.", bn: "ধন্যবাদ। বলুন, শুনছি।" }
-        : { en: "OK, I'll use this browser's own listening. Go ahead.", bn: "ঠিক আছে, ব্রাউজারের নিজের শোনা দিয়েই চলবে। বলুন।" };
+      const next = agreed ? WHISPER_THANKS : WHISPER_NO_THANKS;
       say(next); setReply(w(next));
-      const listen = () => listenRef.current();
-      if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);
       dispatch({ e: "done", id }); return;
     }
     if (action.type !== "urgent" && waiting?.type === "wake_consent") {
@@ -950,6 +1000,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     }
     // Unclear so far: a place or care need with "where" opens Poth's removable filters ("ঢাকায় মাতৃসেবা কেন্দ্র কোথায়");
     // any other question goes to Barta, which answers from reviewed sources (routeSpoken, tested in voice-meaning).
+    // "সুস্থতাকে বলো …", "go to Bujhi and …": the named module's feature runs, or Barta gets her question (not just an open).
+    if (action.type === "open" || action.type === "unknown" || action.type === "help") action = moduleRequest(answer) ?? action;
     if (action.type === "unknown") action = routeSpoken(answer, pathname);
     // "Make the text bigger and reduce motion": several settings at once, previewed, she chooses.
     if (action.type === "text_size" || action.type === "quiet_mode" || action.type === "unknown") {
@@ -983,6 +1035,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         else if (call?.name === "show_help") action = { type: "help" };
         else if (call?.name === "read_aloud") action = { type: "read_aloud" };
         else if (call) action = toVoiceAction(call as VoiceToolCall) ?? action;
+        // "What can I say" is caught by the rules; the model's help is its "no command here", so Barta gets the words.
+        if (action.type === "help") action = { type: "unknown", text };
         fromModel = data?.source === "model" && action.type !== "unknown";
       } catch {
         if (session.current !== id) { afterTurn(); return; } // aborted by Stop or a route change
@@ -992,6 +1046,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       }
     }
     if (session.current !== id) { afterTurn(); return; }
+    // Still no command: Barta gets her words and answers from reviewed sources, or says it cannot. PROHOR Voice never answers.
+    if (action.type === "unknown") action = questionAction(answer, pathname);
+    bartaTalk.current = action.type === "ask_barta";
     dispatch({ e: "act", id });
     if (TASK_ACTIONS.has(action.type) || action.type === "call_place") {
       if (action.type === "call_place") callPlace(action.index); else await beginTask(action);
@@ -1006,7 +1063,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     dispatch({ e: "done", id });
     if (spokenTurn.current) hfStep("respond");
     afterTurn();
-  }, [afterTurn, beginTask, callPlace, continueTask, execute, explain, offerHandsFree, pathname, pauseWake, say, setPending, settings.ai, w]);
+  }, [afterTurn, answerWhisper, beginTask, callPlace, continueTask, execute, explain, offerHandsFree, pathname, pauseWake, say, setPending, settings.ai, w]);
 
   useEffect(() => {
     onTurnResultRef.current = (text, id, followUp) => { spokenTurn.current = true; dispatch({ e: "typed", id, text }); void handle(text, id, followUp); };
@@ -1050,18 +1107,14 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       stopListening();
       fail({ en: "Stopped listening after 30 seconds. Try again, or type.", bn: "৩০ সেকেন্ড পর শোনা বন্ধ হয়েছে। আবার চেষ্টা করুন বা লিখুন।" });
     }, TAP_TIMING.capMs);
+    // Asked on her first press, never at page load: standby and an unused page send nothing (cached after).
+    whisper.current = await whisperOn();
+    setWhisperShown(whisper.current);
+    setWhisperYes(whisperAnswer() === "yes");
+    if (session.current !== id) return; // she pressed again or closed the panel meanwhile
     const Recognizer = builtInSpeechIsBlocked() ? null : recognitionClass();
-    // Whisper is on but she has not been asked: ask first (she answers by voice or button; a password is never recorded).
-    if (Recognizer && whisper.current && sessionStorage.getItem(SERVER_CONSENT_KEY) === null && pendingNow.current?.type !== "consent" && !isSecret(pendingNow.current)) {
-      window.clearTimeout(timer.current);
-      dispatch({ e: "done", id });
-      setPending({ type: "consent", whisper: true });
-      say(WHISPER_CONSENT);
-      voiceTurn.current = true; // she pressed to talk: listen for her yes or no
-      afterTurn();
-      return;
-    }
-    const recording = Recognizer && whisper.current && sessionStorage.getItem(SERVER_CONSENT_KEY) === "yes" && !isSecret(pendingNow.current)
+    // Whisper is asked about after her first request (afterTurn), never before it; a password is never recorded.
+    const recording = Recognizer && whisper.current && whisperAnswer() === "yes" && !isSecret(pendingNow.current)
       ? recordTurn().catch(() => null) : null;
     turnRecording.current = recording;
     if (Recognizer) {
@@ -1164,7 +1217,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
     } catch {
       fail({ en: "The microphone could not start. You can type instead.", bn: "মাইক চালু হয়নি। চাইলে লিখে দিন।" });
     }
-  }, [afterTurn, bn, cancelPreview, claimTabs, handle, say, setPending, stopListening, stopSpeech, stopWake, w]);
+  }, [afterTurn, bn, cancelPreview, claimTabs, handle, setPending, stopListening, stopSpeech, stopWake, w]);
 
   useEffect(() => { listenRef.current = (carry?: string) => void startListening(carry); }, [startListening]);
 
@@ -1523,15 +1576,17 @@ function VoiceCircle({ pathname }: { pathname: string }) {
 
           {pending?.type === "consent" && (
             <div className="prohor-voice-card">
-              <p>{pending.whisper ? w(WHISPER_CONSENT) : whisperShown
-                ? w({ en: "This browser cannot turn speech into text by itself. If you agree, PROHOR sends the recording once to OpenAI's Whisper service (or Google Gemini if it is busy) to write it down. PROHOR does not store it. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। আপনি রাজি হলে প্রহর রেকর্ডিংটি একবার OpenAI-এর Whisper সেবায় (ব্যস্ত থাকলে গুগল জেমিনিতে) পাঠাবে লেখার জন্য। প্রহর তা রাখে না। চাইলে লিখে দিতে পারেন।" })
-                : w({ en: "This browser cannot turn speech into text by itself. If you agree, PROHOR sends the recording once to Google Gemini to write it down. PROHOR does not store it. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। আপনি রাজি হলে প্রহর রেকর্ডিংটি একবার গুগল জেমিনিতে পাঠাবে লেখার জন্য। প্রহর তা রাখে না। চাইলে লিখে দিতে পারেন।" })}</p>
-              <div className="prohor-voice-row">
-                <button type="button" className="prohor-voice-btn primary" autoFocus={pending.whisper} onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
-                {pending.whisper
-                  ? <button type="button" className="prohor-voice-btn" onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "no"); setPending(null); void startListening(); }}>{w({ en: "No, use this browser", bn: "না, ব্রাউজারেরটা" })}</button>
-                  : <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); input.current?.focus(); }}>{w({ en: "Type instead", bn: "লিখে দেব" })}</button>}
-              </div>
+              <p>{pending.whisper ? w(WHISPER_ASK)
+                : w({ en: "This browser cannot write down speech by itself. Send your spoken words online to write them down? Nothing is kept. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। লেখার জন্য আপনার কথা অনলাইনে পাঠাব? কিছু রাখা হয় না। চাইলে লিখে দিতে পারেন।" })}</p>
+              {pending.whisper
+                ? <div className="prohor-voice-row">
+                  <button type="button" className="prohor-voice-btn primary" onClick={() => { answerWhisper(true); setPending(null); setReply(w(WHISPER_THANKS)); say(WHISPER_THANKS); }}>{w({ en: "Yes", bn: "হ্যাঁ" })}</button>
+                  <button type="button" className="prohor-voice-btn" onClick={() => { answerWhisper(false); setPending(null); setReply(w(WHISPER_NO_THANKS)); say(WHISPER_NO_THANKS); }}>{w({ en: "No", bn: "না" })}</button>
+                </div>
+                : <div className="prohor-voice-row">
+                  <button type="button" className="prohor-voice-btn primary" onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
+                  <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); input.current?.focus(); }}>{w({ en: "Type instead", bn: "লিখে দেব" })}</button>
+                </div>}
             </div>
           )}
 
@@ -1617,7 +1672,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
             </section>
           )}
 
-          {reply && !pending && <p className="prohor-voice-reply">{reply}</p>}
+          {reply && (!pending || (pending.type === "consent" && pending.whisper)) && <p className="prohor-voice-reply">{reply}</p>}
           {placed && !pending && (
             <div className="prohor-voice-card">
               <p className="prohor-voice-card-label">{w({ en: "Draft in Barta", bn: "বার্তায় খসড়া" })}</p>
@@ -1661,6 +1716,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
             <label><input type="checkbox" checked={settings.slow} onChange={(event) => setSetting({ slow: event.currentTarget.checked })} />{w({ en: "Slow voice", bn: "ধীর কণ্ঠ" })}</label>
             <label><input type="checkbox" checked={settings.longPause} onChange={(event) => setSetting({ longPause: event.currentTarget.checked })} />{w({ en: "Give me more time to finish speaking", bn: "কথা শেষ করতে আমাকে আরও সময় দিন" })}</label>
             <label><input type="checkbox" checked={settings.ai} onChange={(event) => setSetting({ ai: event.currentTarget.checked })} />{w({ en: "Let AI help with unclear commands. Your words go to Google Gemini; diary words never do.", bn: "অস্পষ্ট নির্দেশে এআই সাহায্য করুক। কথা গুগল জেমিনিতে যাবে; ডায়েরির কথা কখনো নয়।" })}</label>
+            {whisperShown && <label><input type="checkbox" checked={whisperYes} onChange={(event) => answerWhisper(event.currentTarget.checked)} />{w(whisperSetting(whisperShown))}</label>}
             {settings.wake
               ? <div className="prohor-voice-row">
                 <p className="prohor-voice-meta">{settings.cloudWake && support !== "available"
@@ -1712,10 +1768,18 @@ const ON_DEVICE_WAKE_NOTICE: Words = {
   en: "PROHOR can keep listening for “Hey Prohor” on this device while this page is open and in front. That sound is not sent anywhere or kept.",
   bn: "এই পাতা খোলা ও সামনে থাকলে প্রহর এই ডিভাইসেই “হেই প্রহর” শোনার অপেক্ষা করতে পারে। সেই শব্দ কোথাও পাঠানো বা রাখা হয় না।",
 };
-const WHISPER_CONSENT: Words = {
-  en: "To understand you more accurately, PROHOR can send the recording of what you say to OpenAI's Whisper service to write it down. PROHOR does not store it. Say yes to agree, or no to use this browser's own listening.",
-  bn: "আরও নির্ভুলভাবে বুঝতে প্রহর আপনার কথার রেকর্ডিং লেখার জন্য OpenAI-এর Whisper সেবায় পাঠাতে পারে। প্রহর তা রাখে না। রাজি থাকলে হ্যাঁ বলুন, না বললে এই ব্রাউজারের নিজের শোনা দিয়েই চলবে।",
+/** Asked once on this device, after her first spoken request: plain words, no company names (those are in Voice settings). */
+const WHISPER_ASK: Words = {
+  en: "Send your spoken words online, so PROHOR understands you better? Nothing is kept.",
+  bn: "আপনার কথা আরও ঠিকভাবে বুঝতে অনলাইনে পাঠাব? কিছু রাখা হয় না।",
 };
+const WHISPER_THANKS: Words = { en: "Thank you. PROHOR will understand you better from now on.", bn: "ধন্যবাদ। এখন থেকে প্রহর আপনার কথা আরও ভালো বুঝবে।" };
+const WHISPER_NO_THANKS: Words = { en: "OK. PROHOR will keep using this browser's own listening.", bn: "ঠিক আছে। ব্রাউজারের নিজের শোনা দিয়েই চলবে।" };
+/** The settings switch names where her words go: OpenAI's speech service, directly or through OpenRouter. */
+const whisperSetting = (via: WhisperVia): Words => ({
+  en: `Send my spoken words online to understand me better (OpenAI's Whisper${via === "openrouter" ? ", through OpenRouter" : ""}). Nothing is kept; passwords are never sent.`,
+  bn: `আমার কথা আরও ভালো বুঝতে অনলাইনে পাঠাও (OpenAI-এর Whisper${via === "openrouter" ? ", OpenRouter-এর মাধ্যমে" : ""})। কিছু রাখা হয় না; পাসওয়ার্ড কখনো যায় না।`,
+});
 const CLOUD_WAKE_NOTICE: Words = {
   en: "This device cannot listen for “Hey Prohor” on its own. If you agree, PROHOR uses Google's online speech service: while this page is open and in front, the sound of the room is sent to Google so it can hear “Hey Prohor”. PROHOR does not keep it. Nothing runs until you say the words.",
   bn: "এই ডিভাইস নিজে “হেই প্রহর” শুনতে পারে না। আপনি রাজি হলে প্রহর গুগলের অনলাইন কথা চেনার সেবা ব্যবহার করবে: এই পাতা খোলা ও সামনে থাকলে ঘরের শব্দ গুগলে পাঠানো হবে, যাতে “হেই প্রহর” শোনা যায়। প্রহর তা রাখে না। কথাগুলো না বলা পর্যন্ত কিছু চলে না।",

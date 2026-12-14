@@ -5,7 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 // SpeechRecognition (interim then final results), so the real parser, planner, handoffs and UI run.
 // Not covered here: real microphones, recognition accuracy, TalkBack/VoiceOver, phones.
 
-type Script = { interim?: string[]; final?: string; error?: string; delay?: number };
+/** late: a silent recogniser waits up to 8 s for words the test scripts after it opened (she answers a moment later). */
+type Script = { interim?: string[]; final?: string; error?: string; delay?: number; late?: boolean };
 
 async function setup(page: Page) {
   await page.addInitScript(() => {
@@ -25,8 +26,21 @@ async function setup(page: Page) {
         w.__voiceStarts = (w.__voiceStarts ?? 0) + 1;
         const script = w.__voice ?? {};
         // She says it once: a later recogniser (PROHOR listening while it replies) hears silence, as a real mic would.
-        if (script.final !== undefined || script.interim) w.__voice = { delay: script.delay };
+        if (script.final !== undefined || script.interim) w.__voice = { delay: script.delay, late: script.late };
         const step = script.delay ?? 120;
+        if (script.late && script.final === undefined && !script.interim && !script.error) {
+          this.timers.push(window.setTimeout(() => this.onstart?.(), 10));
+          const opened = Date.now();
+          const poll = window.setInterval(() => {
+            const said = w.__voice ?? {};
+            if (said.final === undefined && Date.now() - opened < 8000) return;
+            clearInterval(poll);
+            if (said.final !== undefined) { w.__voice = { delay: said.delay, late: true }; this.onresult?.({ results: [Object.assign([{ transcript: said.final }], { isFinal: true })] }); }
+            this.timers.push(window.setTimeout(() => this.onend?.(), step));
+          }, 50);
+          this.timers.push(poll);
+          return;
+        }
         this.timers.push(window.setTimeout(() => this.onstart?.(), 10));
         if (script.error) { this.timers.push(window.setTimeout(() => this.onerror?.({ error: script.error }), step)); return; }
         (script.interim ?? []).forEach((text, i) => this.timers.push(window.setTimeout(() => this.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal: false })] }), step * (i + 1))));
@@ -168,20 +182,21 @@ test("a draft from another page arrives in the composer and the composer is focu
   await expect(page.locator("#barta-question")).toBeFocused();
 });
 
-test("find care in Chattogram shows removable chips in Poth; need-words become call-ahead questions", async ({ page }) => {
+// Poth v5 shows a spoken place as a removable filter button and the type in its own select (the chip list is gone).
+const removable = (page: Page, name: RegExp) => page.locator("main").getByRole("button", { name });
+test("find care in Chattogram becomes a removable Poth filter; need-words become call-ahead questions", async ({ page }) => {
   await page.goto("/");
   await openTyped(page);
   await run(page, "find care in Chattogram");
   await expect(page).toHaveURL(/\/poth$/);
-  const chips = page.getByRole("list", { name: "Active filters" });
-  await expect(chips.getByRole("button", { name: /Chattogram/ })).toBeVisible();
+  await expect(removable(page, /Chattogram.*Remove/)).toBeVisible();
   await page.goto("/");
   await openTyped(page);
   await run(page, "find a hospital in Gazipur for delivery at night");
-  await expect(chips.getByRole("button", { name: /Hospital/ })).toBeVisible();
-  await expect(page.getByText("Is delivery possible at night?")).toBeVisible();
-  await chips.getByRole("button", { name: /Hospital/ }).click();
-  await expect(chips.getByRole("button", { name: /Hospital/ })).toHaveCount(0);
+  await expect(page.locator("main").getByLabel("Facility type", { exact: true }).first()).toHaveValue("hospital");
+  await expect(removable(page, /Is delivery possible at night\?.*Remove/)).toBeVisible();
+  await removable(page, /Gazipur.*Remove/).click();
+  await expect(removable(page, /Gazipur.*Remove/)).toHaveCount(0);
 });
 
 test("repeat says the last reply again; Repeat more slowly is offered", async ({ page }) => {
@@ -215,17 +230,182 @@ test("a diary draft is refused before sign-in and the words are not kept", async
   await expect(panel(page).locator("blockquote")).toHaveCount(0);
 });
 
-test("unknown words offer a choice with the model off; Escape closes and returns focus", async ({ page }) => {
+// PROHOR Voice is her hands, not a second chatbot: words that are not a command go to Barta, which answers or says it cannot.
+const bartaQuestions = (page: Page) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/ai/chat") && request.method() === "POST") asked.push(String((request.postDataJSON() as { question?: unknown }).question));
+  });
+  return asked;
+};
+
+test("unclear words go to Barta with the model off; Escape closes and returns focus", async ({ page }) => {
   const intent: string[] = [];
   page.on("request", (request) => { if (request.url().includes("/api/ai/voice-intent")) intent.push(request.url()); });
+  const asked = bartaQuestions(page);
   await page.goto("/ask");
   await openTyped(page);
   await run(page, "banana purple");
-  await expect(panel(page).getByRole("button", { name: "Barta" })).toBeVisible();
+  await expect.poll(() => asked).toEqual(["banana purple"]);
   expect(intent).toEqual([]); // AI help is off unless she turns it on
+  await fab(page).click();
+  await expect(panel(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
   await expect(fab(page)).toBeFocused();
+});
+
+test("any question, even one PROHOR cannot help with, is carried to Barta; a non-care search never becomes a Poth search", async ({ page }) => {
+  const asked = bartaQuestions(page);
+  await page.goto("/poth");
+  await openTyped(page);
+  await run(page, "find a good restaurant in Dhaka");
+  await expect(page).toHaveURL(/\/ask$/u);
+  await expect.poll(() => asked).toEqual(["find a good restaurant in Dhaka"]);
+  await fab(page).click();
+  await run(page, "Who won the cricket match yesterday?");
+  await expect.poll(() => asked).toEqual(["find a good restaurant in Dhaka", "Who won the cricket match yesterday"]);
+});
+
+test("a request addressed to a module runs its feature; a question to it is asked of Barta without the routing words", async ({ page }) => {
+  const asked = bartaQuestions(page);
+  await page.goto("/safety");
+  await openTyped(page);
+  await run(page, "সুস্থতাকে বলো আমি হাঁটতে পারবো কিনা");
+  await expect(page).toHaveURL(/\/ask$/u);
+  await expect.poll(() => asked).toEqual(["আমি হাঁটতে পারবো কিনা"]);
+  await fab(page).click();
+  await run(page, "পথে যাও ঢাকায় হাসপাতাল খোঁজো");
+  await expect(page).toHaveURL(/\/poth/u);
+});
+
+test("PROHOR hearing the end of its own reply sends nothing to Barta and keeps listening for her", async ({ page }) => {
+  const asked = bartaQuestions(page);
+  const starts = () => page.evaluate(() => (window as unknown as { __voiceStarts: number }).__voiceStarts);
+  await page.addInitScript(() => localStorage.setItem("prohor-voice-whisper-consent", "no")); // the one-time Whisper question is tested on its own
+  await page.goto("/safety");
+  await script(page, { final: "What does ANC mean?", late: true });
+  await fab(page).click();
+  await expect(page).toHaveURL(/\/ask$/u, { timeout: 20_000 });
+  await expect.poll(() => asked).toEqual(["What does ANC mean"]);
+  // The mic hears PROHOR's reply only once it is being said.
+  await expect(panel(page).getByText(/Do you want to know anything else\?/u)).toBeVisible({ timeout: 20_000 });
+  await script(page, { final: "know anything else", delay: 400, late: true });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __voice: { final?: string } }).__voice.final), { timeout: 20_000 }).toBeUndefined();
+  await expect.poll(starts, { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+  await script(page, { final: "no", delay: 400, late: true });
+  await expect(panel(page).getByText("OK.", { exact: true })).toBeVisible({ timeout: 20_000 });
+  expect(asked).toEqual(["What does ANC mean"]);
+});
+
+test("login words open sign-in, and her own weight is never asked of Barta", async ({ page }) => {
+  const asked = bartaQuestions(page);
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "লগইন করো");
+  await expect(page).toHaveURL(/\/sign-in$/u);
+  await fab(page).click();
+  await run(page, "জীবন রেখায় যাও এবং দেখো আমার ওজন কত");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fapp%2Fjibonrekha/u);
+  expect(asked).toEqual([]);
+});
+
+// Simulated sign-in: the server's replies for a signed-in mother are stubbed (no real account or password is used).
+async function asMother(page: Page) {
+  await page.route("**/api/me", (route) => route.fulfill({ json: { data: { id: "77777777-7777-4777-8777-777777777777", role: "mother" } } }));
+  await page.route("**/api/jibonrekha", (route) => route.fulfill({ json: { pregnancies: [{ id: "11111111-1111-4111-8111-111111111111", label: "Pregnancy" }], observations: [
+    { subject: "mother", kind: "weight", value: "61.5", unit: "kg", observed_at: "2026-12-09T04:00:00Z" },
+    { subject: "mother", kind: "systolic_blood_pressure", value: "118", unit: "mm[Hg]", observed_at: "2026-12-08T04:00:00Z" },
+    { subject: "mother", kind: "diastolic_blood_pressure", value: "76", unit: "mm[Hg]", observed_at: "2026-12-08T04:00:00Z" },
+  ] } }));
+  for (const url of ["**/api/care-recipients", "**/api/care-records"]) await page.route(url, (route) => route.fulfill({ json: { data: [] } }));
+  await page.route("**/api/care-requests?*", (route) => route.fulfill({ json: { data: { items: [] } } }));
+}
+
+test("signed in as a mother: her weight and blood pressure are read from Jibonrekha; login says she is signed in", async ({ page }) => {
+  await asMother(page);
+  const asked = bartaQuestions(page);
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "জীবন রেখায় যাও এবং দেখো আমার ওজন কত");
+  await expect(panel(page).getByText(/Your latest saved weight is 61\.5 kg, from 9 December 2026\./u)).toBeVisible();
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "what is my blood pressure");
+  await expect(panel(page).getByText(/Your latest saved blood pressure is 118 by 76 mmHg/u)).toBeVisible();
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "লগইন করো");
+  await expect(panel(page).getByText("You are already signed in.")).toBeVisible();
+  expect(asked).toEqual([]);
+});
+
+test("with AI help on, the model finding no command means Barta gets her words", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("prohor-voice-settings-v1", JSON.stringify({ speak: false, slow: false, ai: true })));
+  await page.route("**/api/ai/voice-intent", (route) => route.fulfill({ json: { call: { name: "show_help", args: {} }, source: "model" } }));
+  const asked = bartaQuestions(page);
+  await page.goto("/ask");
+  await openTyped(page);
+  await run(page, "tell me a joke");
+  await expect.poll(() => asked).toEqual(["tell me a joke"]);
+});
+
+test("a spoken question: Barta answers, PROHOR listens once more; a follow-up goes to Barta, no ends it", async ({ page }) => {
+  const asked = bartaQuestions(page);
+  const starts = () => page.evaluate(() => (window as unknown as { __voiceStarts: number }).__voiceStarts);
+  await page.addInitScript(() => localStorage.setItem("prohor-voice-whisper-consent", "no")); // the one-time Whisper question is tested on its own
+  await page.goto("/safety");
+  await script(page, { final: "What does ANC mean?", late: true });
+  await fab(page).click();
+  await expect(page).toHaveURL(/\/ask$/u, { timeout: 20_000 });
+  await expect.poll(() => asked).toEqual(["What does ANC mean"]);
+  // Barta's answer came back: the panel opens the microphone once for "anything else?".
+  await script(page, { final: "What happens at ANC visits?", delay: 400, late: true });
+  await expect.poll(starts, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => asked, { timeout: 20_000 }).toEqual(["What does ANC mean", "What happens at ANC visits"]);
+  await script(page, { final: "no", delay: 400, late: true });
+  await expect.poll(starts, { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
+  await expect(panel(page).getByText("OK.", { exact: true })).toBeVisible();
+  expect(asked).toHaveLength(2); // "no" is not sent to Barta
+});
+
+// Whisper on (as with PROHOR_STT_PROVIDER set); nothing is ever recorded in these tests because no turn follows her answer.
+const whisperOnServer = (page: Page) => page.route("**/api/ai/transcribe", (route) => route.request().method() === "GET"
+  ? route.fulfill({ json: { whisper: true, via: "openrouter" } }) : route.abort());
+const whisperAnswer = (page: Page) => page.evaluate(() => localStorage.getItem("prohor-voice-whisper-consent"));
+const whisperCard = (page: Page) => panel(page).locator(".prohor-voice-card").filter({ hasText: "Send your spoken words online" });
+
+test("Whisper is asked once, after her first request, in plain words; No is remembered on this device", async ({ page }) => {
+  await whisperOnServer(page);
+  await page.goto("/safety");
+  await script(page, { final: "open Barta" });
+  await fab(page).click();
+  await expect(page).toHaveURL(/\/ask$/u); // her first request ran: nothing was asked before it
+  await expect(whisperCard(page)).toBeVisible();
+  await expect(whisperCard(page)).not.toContainText(/OpenRouter|OpenAI|Whisper|recording/u);
+  await whisperCard(page).getByRole("button", { name: "No" }).click();
+  await expect(whisperCard(page)).toHaveCount(0);
+  expect(await whisperAnswer(page)).toBe("no");
+  await page.reload();
+  await script(page, { final: "open Poth" });
+  await fab(page).click();
+  await expect(page).toHaveURL(/\/poth$/u);
+  await expect(panel(page).getByText(/Poth is open|Showing/u).first()).toBeVisible();
+  await expect(whisperCard(page)).toHaveCount(0); // never asked again
+});
+
+test("Whisper: Yes is remembered and Voice settings can turn it off again", async ({ page }) => {
+  await whisperOnServer(page);
+  await page.goto("/safety");
+  await script(page, { final: "open Barta" });
+  await fab(page).click();
+  await whisperCard(page).getByRole("button", { name: "Yes" }).click();
+  expect(await whisperAnswer(page)).toBe("yes");
+  await panel(page).locator("summary", { hasText: "Voice settings" }).click();
+  const online = panel(page).getByRole("checkbox", { name: /understand me better/u });
+  await expect(online).toBeChecked();
+  await online.uncheck();
+  expect(await whisperAnswer(page)).toBe("no");
 });
 
 test("two tabs: starting voice in one tab stops listening in the other", async ({ context }) => {
@@ -303,7 +483,7 @@ test("module voice moments: a low day opens calm help, a place becomes Poth filt
   await openTyped(page);
   await run(page, "গাজীপুরে মাতৃ সেবা কেন্দ্র");
   await expect(page).toHaveURL(/\/poth/);
-  await expect(page.getByRole("list", { name: "Active filters" })).toBeVisible();
+  await expect(page.locator("main").getByRole("button", { name: /(?:Gazipur|গাজীপুর).*(?:Remove|সরান)/ })).toBeVisible();
   await openTyped(page);
   await run(page, "show my husband my plan");
   await expect(page).toHaveURL(/\/bondhon#bondhon-roles$/);
