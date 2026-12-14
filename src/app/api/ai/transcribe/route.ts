@@ -107,10 +107,14 @@ async function whisper(service: WhisperService, audio: Uint8Array<ArrayBuffer>, 
       method: "POST", headers: { Authorization: `Bearer ${service.key}` }, body: form,
       redirect: "error", cache: "no-store", signal: AbortSignal.timeout(20_000),
     });
-    if (!response.ok) return response.status === 429 || response.status >= 500 ? "busy" as const : null;
+    if (!response.ok) {
+      if (process.env.NODE_ENV === "development") console.info(`[transcribe] via=${service.via} status=${response.status} ${(await response.text().catch(() => "")).slice(0, 200)}`); // never the audio or the key
+      return response.status === 429 || response.status >= 500 ? "busy" as const : null;
+    }
     const data = (await response.json().catch(() => null)) as { text?: unknown } | null;
     return { text: (typeof data?.text === "string" ? data.text : "").trim().slice(0, 2000), model: service.model };
-  } catch {
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") console.info(`[transcribe] via=${service.via} failed: ${error instanceof Error ? error.name + " " + error.message : "unknown"}`);
     return "busy" as const; // timeout or network: the next service may answer
   }
 }

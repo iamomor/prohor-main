@@ -4,7 +4,7 @@ import { bondhonTermsVersion } from "../../lib/contracts/coordination";
 import { digits } from "../bondhon/bondhon-view";
 import type { VoiceAction } from "./voice-commands";
 import { parseSpokenNumber } from "./voice-numbers";
-import { spelled, spokenEmail } from "./voice-email";
+import { introduce, spelled, spokenEmail } from "./voice-email";
 
 export type Words = { en: string; bn: string };
 export type Lang = "en" | "bn";
@@ -62,7 +62,11 @@ export function startTask(action: VoiceAction, ctx: TaskContext, lang: Lang, now
     return { kind: "run", say: w("Asking Barta…", "বার্তাকে জিজ্ঞেস করছি…"), requests: [{ method: "POST", url: "/api/ai/chat", body: { question: action.text, language: lang, retention: { mode: "ephemeral" } } }] };
   if (action.type === "create_account") {
     if (ctx.signedIn) return { kind: "say", say: w("You already have an account and are signed in.", "আপনার অ্যাকাউন্ট আগেই আছে, আপনি সাইন ইন করা আছেন।") };
-    return next({ action, slots: {}, turns: 0 }, ctx, lang, now, newKey);
+    // "নতুন অ্যাকাউন্ট খুলব, আমার নাম মর্জিনা …": what she already said is used, not asked again.
+    const slots: TaskState["slots"] = {};
+    if (action.name) slots.name = action.name;
+    if (action.email) slots.email = action.email;
+    return next({ action, slots, turns: 0 }, ctx, lang, now, newKey);
   }
   if (action.type === "sign_in") return ctx.signedIn
     ? { kind: "say", say: w("You are already signed in.", "আপনি আগেই সাইন ইন করা আছেন।") }
@@ -86,6 +90,14 @@ export function answerTask(state: TaskState, reply: string, ctx: TaskContext, la
   }
   // A password is hers, word for word: never matched against yes/no or cleaned.
   if (slot !== "password" && slot !== "password2" && isNo(reply)) return { kind: "cancelled", say: CANCELLED };
+  // Sign-up: her name and email in one sentence fill both ("আমার নাম মর্জিনা, আমার mordina@gmail.com").
+  if (state.action.type === "create_account" && (slot === "name" || (slot === "email" && spokenEmail(reply) === null))) {
+    const said = introduce(reply);
+    const slots = { ...state.slots };
+    if (said.name && !slots.name) slots.name = said.name;
+    if (said.email && !slots.email) slots.email = said.email;
+    if (slots.name !== state.slots.name || slots.email !== state.slots.email) return next({ ...state, slots }, ctx, lang, now, newKey);
+  }
   const value = slot ? fill(slot, reply, ctx) : null;
   if (!slot || value === null) {
     const turns = state.turns + 1;

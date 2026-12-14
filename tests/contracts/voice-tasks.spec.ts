@@ -239,3 +239,25 @@ test("sign_in opens sign-in, or says she is already signed in; it never asks for
   expect(startTask({ type: "sign_in" }, { ...mother, role: "other", signedIn: false }, "en", NOW, key)).toMatchObject({ kind: "form", href: "/sign-in" });
   expect(startTask({ type: "sign_in" }, { ...mother, signedIn: true }, "en", NOW, key)).toMatchObject({ kind: "say" });
 });
+
+test("create_account: name and email said in one sentence are both used, never asked again", () => {
+  for (const said of ["আমার নাম মর্জিনা, আমার mordina@gmail.com", "আমার নাম মর্জিনা আমার ইমেইল mordina at gmail dot com", "my name is Morjina and my email is mordina@gmail.com"]) {
+    const nameAsk = startTask(account, visitor, "bn", NOW, key);
+    if (nameAsk.kind !== "ask") throw new Error("expected ask");
+    const step = answerTask(nameAsk.state, said, visitor, "bn", NOW, key);
+    expect(step, said).toMatchObject({ kind: "ask", state: { awaiting: "emailOk", slots: { email: "mordina@gmail.com" } } });
+    if (step.kind === "ask") expect(step.state.slots.name, said).toMatch(/^(?:মর্জিনা|Morjina)$/u);
+  }
+});
+
+test("create_account: the sentence that asks for the account can already carry her name and email", () => {
+  const step = startTask({ type: "create_account", name: "মর্জিনা", email: "mordina@gmail.com" }, visitor, "bn", NOW, key);
+  expect(step).toMatchObject({ kind: "ask", state: { awaiting: "emailOk", slots: { name: "মর্জিনা", email: "mordina@gmail.com" } } });
+});
+
+test("create_account: 'আমার নাম রিনা' gives the name Rina, not the whole sentence", () => {
+  const nameAsk = startTask(account, visitor, "bn", NOW, key);
+  if (nameAsk.kind !== "ask") throw new Error("expected ask");
+  const step = answerTask(nameAsk.state, "আমার নাম রিনা", visitor, "bn", NOW, key);
+  expect(step).toMatchObject({ kind: "ask", state: { awaiting: "email", slots: { name: "রিনা" } } });
+});
