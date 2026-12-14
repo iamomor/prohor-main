@@ -156,7 +156,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
       </div>
       {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { setLeaving(false); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
     </div>}
-    <div className={provider && view === "detail" ? styles.providerSplit : styles.workspace}>
+    <div className={provider ? styles.providerSplit : styles.workspace}>
     {<div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
       {busy && !items.length && <p role="status">{t(words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…"))}</p>}
       {failed && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
@@ -202,6 +202,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
       </section>}
       {cursor && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load(cursor)}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
     </div>{!provider && <BondhonRail><EndingSoonest items={items as SupportRequest[]} now={now} /><NotificationPreferences /></BondhonRail>}</div>}
+    {view !== "detail" && provider && <article className={styles.providerEmpty}><h2>{t(words("Choose a request", "একটি অনুরোধ বাছুন"))}</h2><p className={styles.meta}>{t(words("Mothers chose exactly what you can see and for how long. Opening a request is recorded in her history as opened.", "মায়েরা ঠিক করেছেন আপনি কী আর কতক্ষণ দেখবেন। অনুরোধ খুললে তাঁর ইতিহাসে খোলা হয়েছে বলে লেখা থাকে।"))}</p></article>}
     {view === "detail" && provider && <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={provider}
       onShareAgain={next => { setInitial(next); setView("new"); }} onBack={() => { setView("list"); setRefresh(value => value + 1); }} />}
     {view === "detail" && !provider && <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}
