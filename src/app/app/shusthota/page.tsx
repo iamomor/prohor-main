@@ -4,7 +4,7 @@ import { isDemoAccount } from "@/lib/demo-accounts";
 
 export default async function ShusthotaPage() {
   const profile = await requireWorkspace("mother");
-  const showcaseAccount = isDemoAccount(profile.user_id);
+  const demoAccount = isDemoAccount(profile.user_id);
   // eslint-disable-next-line react-hooks/purity -- Use one request timestamp for server render and hydration.
-  return <ShusthotaOverview demoAccount={showcaseAccount} showcaseAccount={showcaseAccount} renderedAt={Date.now()} />;
+  return <ShusthotaOverview demoAccount={demoAccount} showcaseAccount={demoAccount} renderedAt={Date.now()} />;
 }

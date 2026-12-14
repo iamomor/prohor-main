@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { bartaHistoryResponseSchema } from "../../features/barta/saved-history";
+import { moduleDraftSchema } from "./module-drafts";
 import { voiceToolCallSchema } from "../../features/voice/voice-intent";
 import { apiErrorSchema, nonEmptyText } from "./common";
 import { supportTaskActionSchema, supportTaskListSchema, supportTaskStatuses } from "./support-tasks";
@@ -115,6 +117,22 @@ export const currentApiContracts = {
   "GET /api/auth/provider": {
     source: "src/app/api/auth/provider/route.ts", status: "Implemented", owners: ["Omor", "Samin"], auth: "provider",
     request: z.undefined(), responses: { 200: legacyIdentityResponseSchema, 401: legacyIdentityErrorSchema, 403: legacyIdentityErrorSchema, 503: legacyIdentityErrorSchema },
+  },
+  "GET /api/barta/history": {
+    source: "src/app/api/barta/history/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: bartaHistoryResponseSchema, 401: sessionRequired, 503: z.strictObject({ code: z.enum(["session-required", "history-unavailable"]) }) },
+  },
+  "GET /api/module-drafts": {
+    source: "src/app/api/module-drafts/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: z.strictObject({ userId: z.uuid(), drafts: z.array(z.strictObject({ module: z.enum(["barta", "poth", "shonket", "bujhi"]), payload: z.unknown(), updated_at: z.iso.datetime({ offset: true }) })) }), 401: sessionRequired, 503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }) },
+  },
+  "PUT /api/module-drafts": {
+    source: "src/app/api/module-drafts/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",
+    request: moduleDraftSchema, responses: { 200: z.strictObject({ saved: z.literal(true) }), 400: invalidInput, 401: sessionRequired, 403: requestDenied, 409: z.strictObject({ code: z.literal("account-changed") }), 503: z.strictObject({ code: z.enum(["session-required", "save-unconfirmed"]) }) },
+  },
+  "POST /api/demo/seed": {
+    source: "src/app/api/demo/seed/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: z.strictObject({ saved: z.literal(true), role: z.enum(["mother", "provider", "supporter", "member"]) }), 401: sessionRequired, 403: z.strictObject({ code: z.enum(["request-denied", "demo-account-required"]) }), 409: z.strictObject({ code: z.literal("sample-permission-expired") }), 503: z.strictObject({ code: z.enum(["session-required", "seed-unconfirmed", "preferences-unavailable", "preferences-unconfirmed", "request-unconfirmed"]) }) },
   },
   "GET /api/health": {
     source: "src/app/api/health/route.ts", status: "Mock", owners: ["Ifty", "Omor"], auth: "session-only-stub",
