@@ -21,7 +21,7 @@ import {
   useSyncExternalStore,
   type FormEvent,
 } from "react";
-import { peekVoiceHandoff, sayAloud, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
+import { bartaRelay, peekVoiceHandoff, sayAloud, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { BartaEducationChat } from "./BartaEducationChat";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
@@ -333,8 +333,9 @@ export function BartaChatStarter({
         // Asked by voice: the answer is read aloud too, with the source it came from.
         if (spoken !== undefined && replyText) {
           const bnVoice = requestedLanguage !== "en";
-          const source = result.status === "grounded" ? `${bnVoice ? " সূত্র: " : " Source: "}${result.citations[0].title}.` : "";
-          sayAloud(`${replyText}${source}`, bnVoice ? "bn" : "en");
+          // PROHOR Voice carries it: "Barta says: …", the source, then "anything else?" and one turn of listening.
+          const source = result.status === "grounded" ? result.citations[0].title : "";
+          sayAloud(bartaRelay(replyText, source, bnVoice ? "bn" : "en"), bnVoice ? "bn" : "en", true);
         }
         return;
       }

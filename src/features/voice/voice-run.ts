@@ -62,6 +62,8 @@ export async function loadTaskContext(fetchImpl: typeof fetch, now: number): Pro
     pregnancies: list(field(records, "pregnancies")).map(p => ({ id: text(p.id), label: text(p.label) })).filter(p => p.id),
     providers,
     hemoglobin: hemoglobin ? { id: text(field(hemoglobin, "record", "id")) } : null,
+    readings: list(field(records, "observations")).filter(o => o.subject === "mother")
+      .map(o => ({ kind: text(o.kind), value: text(o.value), unit: text(o.unit), observedAt: text(o.observed_at) })),
     requests: list(field(requests, "data", "items"))
       .sort((a, b) => text(b.createdAt).localeCompare(text(a.createdAt)))
       .map(r => ({
