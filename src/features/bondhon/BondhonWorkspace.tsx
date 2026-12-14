@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SupportTasksPanel } from "./SupportTasksPanel";
 import { useBondhonPageGuard } from "./use-bondhon-page-guard";
-import { Clock, MessageSquare, PersonStanding, TriangleAlert } from "lucide-react";
+import { Clock, MessageSquare, PersonStanding, Settings, TriangleAlert } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import type { OwnProfile } from "@/lib/auth/access";
 import { providerRequestSummarySchema, supportRequestSchema, type ProviderRequestSummary, type SupportRequest } from "@/lib/contracts/bondhon";
@@ -136,7 +136,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
       <p className={styles.eyebrow}>{t(words("PROHOR / Bondhon", "প্রহর / বন্ধন"))}</p>
       <h1 ref={heading} tabIndex={-1} className={styles.heading}>{t(provider ? words("Bondhon · Demo provider queue", "বন্ধন · ডেমো সেবাদাতার তালিকা") : words("The people who help you", "যাঁরা আপনাকে সাহায্য করেন"))}</h1>
       <p>{t(words("Ask a doctor, a health worker or your family for help. You decide who sees what, and for how long. You can stop any time.", "ডাক্তার, স্বাস্থ্যকর্মী বা পরিবারের কাছে সাহায্য চান। কে কী দেখবেন আর কতক্ষণ, তা আপনি ঠিক করেন। যেকোনো সময় বন্ধ করতে পারেন।"))}</p>
-      {!provider && view === "list" && <HomeStrip items={items as SupportRequest[]} now={now} />}
+      {!provider && <HomeStrip items={items as SupportRequest[]} now={now} />}
     </header>}
 
     <aside className={styles.simulationNote}>
@@ -144,22 +144,29 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
       <Link className="underline inline-flex min-h-12 items-center" href={provider ? "/poth#poth-sos" : "/app/poth#poth-sos"} target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>
 
     </aside>
-    {view === "new" && !provider && <>
-      <button className="pro-btn pro-btn-secondary justify-self-start" disabled={submissionState !== "idle"} onClick={() => { setLeavePath(null); setLeaving(true); }}>{t(words("Return to requests", "অনুরোধে ফিরুন"))}</button>
-      <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} initial={initial} initialMessage={draftMessage} onSubmissionStateChange={setSubmissionState} />
-      {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
+    {view === "new" && !provider && <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={t(words("New request", "নতুন অনুরোধ"))}
+      onKeyDown={event => { if (event.key === "Escape" && submissionState === "idle") { setLeavePath(null); setLeaving(true); } }}>
+      <div className={styles.pane}>
+        <div className={styles.sheetBar}>
+          <span className={styles.meta}>{t(words("New request", "নতুন অনুরোধ"))}</span>
+          <button type="button" className="pro-btn pro-btn-secondary" disabled={submissionState !== "idle"} onClick={() => { setLeavePath(null); setLeaving(true); }}>{t(words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
+        </div>
+        <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} initial={initial} initialMessage={draftMessage} onSubmissionStateChange={setSubmissionState} />
+        {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
+      </div>
       {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { setLeaving(false); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
-    </>}
+    </div>}
     <div className={provider && view === "detail" ? styles.providerSplit : styles.workspace}>
-    {(view === "list" || provider) && <div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
+    {<div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
       {busy && !items.length && <p role="status">{t(words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…"))}</p>}
       {failed && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
       {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} ready={checked && !busy} complete={cursor === null} onOpen={open}
         onNew={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
       {/* Her sharing circle first; practical help from a supporter comes next. */}
-      {view === "list" && !provider && !failed && <NeedComposer empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
-      {view === "list" && !provider && !failed && <RequestList items={items as SupportRequest[]} now={now} onOpen={open} />}
-      {view === "list" && !provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" /></div>}
+      {!provider && !failed && <NeedComposer empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
+      {!provider && !failed && <RequestList items={items as SupportRequest[]} now={now} onOpen={open} />}
+      {!provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" /></div>}
+      {!provider && <div className={styles.settingsBanner}><Settings size={20} aria-hidden="true" /><span>{t(words("Notifications, privacy and sharing defaults now live in Account → Settings.", "বিজ্ঞপ্তি, গোপনীয়তা ও শেয়ারের ডিফল্ট এখন অ্যাকাউন্ট → সেটিংসে।"))}</span><Link className="pro-btn pro-btn-secondary" href="/app/account">{t(words("Open settings", "সেটিংস খুলুন"))}</Link></div>}
 
       {!provider && <button className="pro-btn pro-btn-secondary justify-self-start" disabled={busy} onClick={() => void load()}>{t(words("Refresh", "আবার দেখুন"))}</button>}
       
@@ -195,8 +202,16 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
       </section>}
       {cursor && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load(cursor)}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
     </div>{!provider && <BondhonRail><EndingSoonest items={items as SupportRequest[]} now={now} /><NotificationPreferences /></BondhonRail>}</div>}
-    {view === "detail" && <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={provider}
+    {view === "detail" && provider && <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={provider}
       onShareAgain={next => { setInitial(next); setView("new"); }} onBack={() => { setView("list"); setRefresh(value => value + 1); }} />}
+    {view === "detail" && !provider && <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}
+      onKeyDown={event => { if (event.key === "Escape") { setView("list"); setRefresh(value => value + 1); } }}
+      onClick={event => { if (event.target === event.currentTarget) { setView("list"); setRefresh(value => value + 1); } }}>
+      <div className={`${styles.pane} ${styles.detailSheet}`}>
+        <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={false}
+          onShareAgain={next => { setInitial(next); setView("new"); }} onBack={() => { setView("list"); setRefresh(value => value + 1); }} />
+      </div>
+    </div>}
     </div>
   </div>;
 }

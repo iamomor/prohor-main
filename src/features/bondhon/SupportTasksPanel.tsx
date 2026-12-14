@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import Link from "next/link";
+import { CalendarDays, Car, Check, ClipboardList, Clock, Hand, House, Lock, ShoppingBag, X, type LucideIcon } from "lucide-react";
 import styles from "./bondhon.module.css";
 import { supporterConnectionSchema, type SupporterConnection } from "@/lib/contracts/account";
 import { supportTaskKinds, supportTaskListSchema, type SupportTask } from "@/lib/contracts/support-tasks";
@@ -14,6 +15,9 @@ const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
   appointment_logistics: { en: "Help with a visit (travel, waiting, childcare)", bn: "ভিজিটে সাহায্য (যাতায়াত, অপেক্ষা, বাচ্চা দেখা)" },
   daily_help: { en: "Help with everyday work", bn: "দৈনন্দিন কাজে সাহায্য" },
   review_plan_item: { en: "Look at one part of my birth plan with me", bn: "আমার প্রসব-পরিকল্পনার একটি অংশ একসাথে দেখা" },
+};
+const kindIcons: Record<(typeof supportTaskKinds)[number], LucideIcon> = {
+  transport: Car, hospital_bag: ShoppingBag, appointment_logistics: CalendarDays, daily_help: House, review_plan_item: ClipboardList,
 };
 const stepIndex: Record<SupportTask["status"], number> = { assigned: 0, acknowledged: 1, completed: 2, cancelled: -1 };
 const statusWords: Record<SupportTask["status"], Words> = {
@@ -84,63 +88,96 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
   }
 
   const visible = (tasks ?? []).filter(task => role === "mother" ? task.mine : !task.mine);
+  const askDialog = useRef<HTMLDialogElement>(null);
+  const lanes: Array<[Words, SupportTask["status"][], string]> = [
+    [{ en: "Asked", bn: "বলা হয়েছে" }, ["assigned"], styles.laneAsked],
+    [{ en: "Seen", bn: "দেখেছেন" }, ["acknowledged"], styles.laneSeen],
+    [{ en: "Done", bn: "সম্পন্ন" }, ["completed", "cancelled"], styles.laneDone],
+  ];
+  const motherActions = (task: SupportTask) => ["assigned", "acknowledged"].includes(task.status) && <div className={styles.taskActions}>
+    <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy} onClick={() => void send({ action: "cancel", taskId: task.id }, { en: "Task cancelled.", bn: "কাজটি বাতিল হয়েছে।" })}>{t({ en: "Cancel task", bn: "কাজ বাতিল" })}</button>
+    {eligible.some(c => c.id !== task.connectionId) && <span className="flex flex-wrap items-end gap-2">
+      <label className="grid gap-1 text-sm">{t({ en: "Move to", bn: "অন্যজনকে দিন" })}
+        <select className="pro-input min-h-11" value={moving[task.id] ?? ""} onChange={e => setMoving(m => ({ ...m, [task.id]: e.target.value }))}>
+          <option value="">{t({ en: "Choose a supporter", bn: "সহায়ক বাছুন" })}</option>
+          {eligible.filter(c => c.id !== task.connectionId).map(c => <option key={c.id} value={c.id}>{c.supporterName}</option>)}</select></label>
+      <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy || !moving[task.id]} onClick={() => void send({ action: "reassign", taskId: task.id, connectionId: moving[task.id] }, { en: "Task moved. It shows as not yet seen until the new supporter opens it.", bn: "কাজটি সরানো হয়েছে। নতুন সহায়ক না খোলা পর্যন্ত 'এখনও দেখেননি' দেখাবে।" })}>{t({ en: "Move task", bn: "কাজ সরান" })}</button></span>}
+  </div>;
   return (
-    <section aria-labelledby={`${id}-title`} className="grid gap-4 rounded-card border border-pro-border bg-pro-elevated p-4 sm:p-6">
+    <section aria-labelledby={`${id}-title`} className={styles.familySection}>
       {role === "supporter" && tasks !== null && <HelperHero tasks={visible} />}
-      <header className="grid gap-1">
-        <h2 id={`${id}-title`} className="text-xl font-semibold">{t({ en: "Practical help", bn: "ব্যবহারিক সাহায্য" })}</h2>
-        <p className="text-sm text-pro-muted">{t(role === "mother"
-          ? { en: "Ask a supporter for practical help. They see only the task and your note, never your health records, diary or location.", bn: "সহায়কের কাছে ব্যবহারিক সাহায্য চান। তিনি শুধু কাজ আর আপনার নোট দেখবেন; আপনার স্বাস্থ্য রেকর্ড, ডায়েরি বা অবস্থান নয়।" }
-          : { en: "Tasks a mother asked of you. You see them only while she keeps your connection active.", bn: "একজন মা আপনাকে যে কাজগুলো দিয়েছেন। সংযোগ সক্রিয় থাকলেই শুধু দেখতে পাবেন।" })}</p>
+      <header className={styles.familyHead}>
+        <h2 id={`${id}-title`}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
+        {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => askDialog.current?.showModal()}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
+        {role === "supporter" && <span className={styles.meta}>{t({ en: "Newest first", bn: "নতুনগুলো আগে" })}</span>}
       </header>
+      <p className={styles.meta}>{t(role === "mother"
+        ? { en: "Helpers only see the task and your note. Never records, diary or location.", bn: "সহায়ক শুধু কাজ আর আপনার নোট দেখেন। রেকর্ড, ডায়েরি বা অবস্থান কখনও নয়।" }
+        : { en: "Tasks a mother asked of you. You see them only while she keeps your connection active.", bn: "একজন মা আপনাকে যে কাজগুলো দিয়েছেন। সংযোগ সক্রিয় থাকলেই শুধু দেখতে পাবেন।" })}</p>
 
-      {role === "mother" && (eligible.length === 0
-        ? <p className="rounded-field bg-pro-surface p-3 text-sm">{t({ en: "No supporter can take tasks yet. Invite one with the care-coordination permission and wait for them to accept.", bn: "এখনও কোনো সহায়ক কাজ নিতে পারবেন না। সেবা-সমন্বয়ের অনুমতি দিয়ে কাউকে আমন্ত্রণ জানান এবং তিনি গ্রহণ করা পর্যন্ত অপেক্ষা করুন।" })}</p>
-        : <form className="grid gap-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); void send({ action: "assign", connectionId: chosenConnection, kind, note: note.trim() || undefined, noteVisible }, { en: "Task saved. Your supporter will see it when they open PROHOR; no message was sent.", bn: "কাজটি রাখা হয়েছে। সহায়ক প্রহর খুললে দেখবেন; কোনো বার্তা পাঠানো হয়নি।" }); }}>
-          <label className="grid gap-1 text-sm font-semibold">{t({ en: "Supporter", bn: "সহায়ক" })}
-            <select className="pro-input min-h-11" value={chosenConnection} onChange={e => setConnectionId(e.target.value)}>{eligible.map(c => <option key={c.id} value={c.id}>{c.supporterName}</option>)}</select></label>
-          <label className="grid gap-1 text-sm font-semibold">{t({ en: "Task", bn: "কাজ" })}
-            <select className="pro-input min-h-11" value={kind} onChange={e => setKind(e.target.value as typeof kind)}>{supportTaskKinds.map(k => <option key={k} value={k}>{t(kindWords[k])}</option>)}</select></label>
-          <label className="grid gap-1 text-sm font-semibold sm:col-span-2">{t({ en: "Note (optional, no health details needed)", bn: "নোট (ঐচ্ছিক, স্বাস্থ্যের তথ্য লাগবে না)" })}
-            <textarea className="pro-input min-h-20" maxLength={300} value={note} onChange={e => setNote(e.target.value)} /></label>
-          <label className="flex min-h-11 items-center gap-3 text-sm sm:col-span-2"><input type="checkbox" className="size-5" checked={noteVisible} onChange={e => setNoteVisible(e.target.checked)} />
-            {t({ en: "Show my note to the supporter (untick to keep it only for me)", bn: "নোটটি সহায়ককে দেখান (শুধু নিজের জন্য রাখতে টিক তুলে দিন)" })}</label>
-          <button type="submit" className="pro-btn pro-btn-primary w-fit" disabled={busy || !chosenConnection}>{t({ en: "Ask for this help", bn: "এই সাহায্য চান" })}</button>
-        </form>)}
+      {role === "mother" && eligible.length === 0 && <p className={styles.notice}>{t({ en: "Add your husband, mother or sister as a helper. They can take tasks like a ride or the hospital bag. They never see health records.", bn: "স্বামী, মা বা বোনকে সহায়ক হিসেবে যোগ করুন। তাঁরা যাতায়াত বা হাসপাতালের ব্যাগের মতো কাজ নিতে পারেন। স্বাস্থ্য রেকর্ড কখনও দেখেন না।" })}</p>}
 
-      {role === "mother" && <Link href="/app/account#supporters" className="text-sm font-semibold underline w-fit">{t({ en: "Invite, review or revoke supporters", bn: "সহায়ক আমন্ত্রণ, পর্যালোচনা বা অনুমতি বাতিল" })}</Link>}
-      <p role="status" aria-live="polite" className={message?.tone === "error" ? "text-sm text-pro-danger" : "text-sm"}>{message ? t(message.text) : ""}</p>
-
-      {tasks === null && !loadFailed && <p className="text-sm text-pro-muted">{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
-      {loadFailed && <p className="text-sm text-pro-danger">{t({ en: "Tasks could not be loaded. Nothing was changed.", bn: "কাজগুলো আনা গেল না। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
-      {tasks !== null && visible.length === 0 && <p className="text-sm text-pro-muted">{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
-      {visible.length > 0 && role === "mother" && <div aria-hidden="true" className={styles.laneHeads}><span>{t({ en: "Asked", bn: "বলা হয়েছে" })}</span><span>{t({ en: "Seen", bn: "দেখেছেন" })}</span><span>{t({ en: "Done", bn: "সম্পন্ন" })}</span></div>}
-      {visible.length > 0 && <ul className={`${styles.taskList} ${role === "mother" ? styles.taskLanes : ""}`}>
-        {visible.map(task => <li key={task.id} className={styles.taskCard} data-state={task.status}>
-          <ol className={styles.miniSteps} aria-label={t(statusWords[task.status])}>
-            {[{ en: "Asked", bn: "বলা হয়েছে" }, { en: "Seen", bn: "দেখেছেন" }, { en: "Done", bn: "সম্পন্ন" }].map((label, index) =>
-              <li key={label.en} data-done={task.status !== "cancelled" && index <= stepIndex[task.status] ? "true" : undefined}>{t(label)}</li>)}
-          </ol>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-semibold">{t(kindWords[task.kind])}</p>
-            <p className="text-sm">{t(statusWords[task.status])}{task.status === "completed" && task.completedAt ? ` · ${when.format(new Date(task.completedAt))}` : ""}</p>
+      {role === "mother" && eligible.length > 0 && <dialog ref={askDialog} className={styles.confirmDialog} aria-labelledby={`${id}-ask`}>
+        <form method="dialog" className={styles.askForm} onSubmit={event => { event.preventDefault(); askDialog.current?.close(); void send({ action: "assign", connectionId: chosenConnection, kind, note: note.trim() || undefined, noteVisible }, { en: "Task saved. Your supporter will see it when they open PROHOR; no message was sent.", bn: "কাজটি রাখা হয়েছে। সহায়ক প্রহর খুললে দেখবেন; কোনো বার্তা পাঠানো হয়নি।" }); }}>
+          <div className={styles.dialogHead}>
+            <span className={styles.dialogIcon} aria-hidden="true"><Hand size={22} /></span>
+            <div><h2 id={`${id}-ask`}>{t({ en: "Ask family for a hand", bn: "পরিবারের কাছে সাহায্য চান" })}</h2>
+              <p className={styles.meta}>{t({ en: "They see only the task and your note.", bn: "তাঁরা শুধু কাজ আর আপনার নোট দেখবেন।" })}</p></div>
+            <button type="button" className={styles.closeX} aria-label={t({ en: "Close", bn: "বন্ধ করুন" })} onClick={() => askDialog.current?.close()}><X size={20} aria-hidden="true" /></button>
           </div>
-          {task.note && <p className="text-sm [overflow-wrap:anywhere]">{task.note}{role === "mother" && task.noteVisible === false && <span className="text-pro-muted"> · {t({ en: "only you see this note", bn: "এই নোট শুধু আপনি দেখেন" })}</span>}</p>}
-          <p className="text-xs text-pro-muted">{nameOf(task.connectionId)}{nameOf(task.connectionId) ? " · " : ""}{t({ en: "Asked", bn: "বলা হয়েছে" })} {when.format(new Date(task.createdAt))}
-            {role === "mother" && !task.connectionActive && ` · ${t({ en: "supporter no longer has access", bn: "সহায়কের আর অনুমতি নেই" })}`}</p>
-          <div className="flex flex-wrap gap-2">
-            {role === "supporter" && task.status === "assigned" && <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy} onClick={() => void send({ action: "acknowledge", taskId: task.id }, { en: "Marked as seen.", bn: "দেখেছেন বলে চিহ্নিত।" })}>{t({ en: "I've seen this", bn: "দেখেছি" })}</button>}
-            {role === "supporter" && ["assigned", "acknowledged"].includes(task.status) && <button type="button" className="pro-btn pro-btn-primary min-h-11" disabled={busy} onClick={() => void send({ action: "complete", taskId: task.id }, { en: "Marked as done.", bn: "সম্পন্ন বলে চিহ্নিত।" })}>{t({ en: "Mark done", bn: "সম্পন্ন" })}</button>}
-            {role === "mother" && ["assigned", "acknowledged"].includes(task.status) && <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy} onClick={() => void send({ action: "cancel", taskId: task.id }, { en: "Task cancelled.", bn: "কাজটি বাতিল হয়েছে।" })}>{t({ en: "Cancel task", bn: "কাজ বাতিল" })}</button>}
-            {role === "mother" && ["assigned", "acknowledged"].includes(task.status) && eligible.some(c => c.id !== task.connectionId) && <span className="flex flex-wrap items-end gap-2">
-              <label className="grid gap-1 text-sm">{t({ en: "Move to", bn: "অন্যজনকে দিন" })}
-                <select className="pro-input min-h-11" value={moving[task.id] ?? ""} onChange={e => setMoving(m => ({ ...m, [task.id]: e.target.value }))}>
-                  <option value="">{t({ en: "Choose a supporter", bn: "সহায়ক বাছুন" })}</option>
-                  {eligible.filter(c => c.id !== task.connectionId).map(c => <option key={c.id} value={c.id}>{c.supporterName}</option>)}</select></label>
-              <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy || !moving[task.id]} onClick={() => void send({ action: "reassign", taskId: task.id, connectionId: moving[task.id] }, { en: "Task moved. It shows as not yet seen until the new supporter opens it.", bn: "কাজটি সরানো হয়েছে। নতুন সহায়ক না খোলা পর্যন্ত 'এখনও দেখেননি' দেখাবে।" })}>{t({ en: "Move task", bn: "কাজ সরান" })}</button></span>}
+          <fieldset className={styles.choices}><legend className={styles.legend}>{t({ en: "Who?", bn: "কে?" })}</legend>
+            <div className={styles.pillRow}>{eligible.map(c => <label key={c.id} className={styles.pill}><input type="radio" name={`${id}-who`} checked={chosenConnection === c.id} onChange={() => setConnectionId(c.id)} />{c.supporterName}</label>)}</div></fieldset>
+          <fieldset className={styles.choices}><legend className={styles.legend}>{t({ en: "What do you need?", bn: "কী দরকার?" })}</legend>
+            {supportTaskKinds.map(k => { const Icon = kindIcons[k]; return <label key={k} className={styles.optRow}>
+              <input type="radio" name={`${id}-kind`} checked={kind === k} onChange={() => setKind(k)} />
+              <span className={styles.optIcon} aria-hidden="true"><Icon size={20} /></span><span>{t(kindWords[k])}</span></label>; })}</fieldset>
+          <label className={styles.field}><span>{t({ en: "Note (optional, no health details needed)", bn: "নোট (ঐচ্ছিক, স্বাস্থ্যের তথ্য লাগবে না)" })}</span>
+            <textarea className="pro-input min-h-20" maxLength={300} value={note} onChange={e => setNote(e.target.value)} placeholder={t({ en: "For example: please call me the night before.", bn: "যেমন: আগের রাতে আমাকে ফোন করবেন।" })} /></label>
+          <label className={styles.check}><input type="checkbox" checked={noteVisible} onChange={e => setNoteVisible(e.target.checked)} />
+            <span>{t({ en: "Show my note to the supporter (untick to keep it only for me)", bn: "নোটটি সহায়ককে দেখান (শুধু নিজের জন্য রাখতে টিক তুলে দিন)" })}</span></label>
+          <div className={styles.dialogFoot}>
+            <button type="button" className="pro-btn pro-btn-secondary" onClick={() => askDialog.current?.close()}>{t({ en: "Cancel", bn: "বাতিল" })}</button>
+            <button type="submit" className="pro-btn pro-btn-primary" disabled={busy || !chosenConnection}>{t({ en: "Ask for this help", bn: "এই সাহায্য চান" })}</button>
           </div>
-        </li>)}
+        </form>
+      </dialog>}
+
+      <p role="status" aria-live="polite" className={message?.tone === "error" ? styles.error : styles.meta}>{message ? t(message.text) : ""}</p>
+      {tasks === null && !loadFailed && <p className={styles.meta}>{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
+      {loadFailed && <p className={styles.error}>{t({ en: "Tasks could not be loaded. Nothing was changed.", bn: "কাজগুলো আনা গেল না। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
+      {tasks !== null && visible.length === 0 && eligible.length > 0 && <p className={styles.meta}>{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
+
+      {role === "mother" && visible.length > 0 && <div className={styles.lanes}>{lanes.map(([label, states, tone]) => <div key={label.en} className={`${styles.lane} ${tone}`}>
+        <h3>{t(label)}</h3>
+        {visible.filter(task => states.includes(task.status)).map(task => <div key={task.id} className={styles.laneTask} data-state={task.status}>
+          <p>{t(kindWords[task.kind])}</p>
+          <small>{nameOf(task.connectionId)}{nameOf(task.connectionId) ? " · " : ""}{t(statusWords[task.status])}{task.status === "completed" && task.completedAt ? ` · ${when.format(new Date(task.completedAt))}` : ` · ${when.format(new Date(task.createdAt))}`}
+            {!task.connectionActive && ` · ${t({ en: "supporter no longer has access", bn: "সহায়কের আর অনুমতি নেই" })}`}</small>
+          {task.note && <p className={styles.laneNote}>{task.note}{task.noteVisible === false && <span className={styles.meta}> · {t({ en: "only you see this note", bn: "এই নোট শুধু আপনি দেখেন" })}</span>}</p>}
+          {motherActions(task)}
+        </div>)}
+      </div>)}</div>}
+      {role === "mother" && <Link href="/app/account#supporters" className={styles.textLink}>{t({ en: "Invite or remove a helper", bn: "সহায়ক যোগ করুন বা সরান" })}</Link>}
+
+      {role === "supporter" && visible.length > 0 && <ul className={styles.helperTasks}>
+        {visible.map(task => { const Icon = task.status === "completed" ? Check : kindIcons[task.kind]; return <li key={task.id} className={styles.helperTask} data-state={task.status}>
+          <span className={styles.helperTaskIcon} aria-hidden="true"><Icon size={28} /></span>
+          <div className={styles.helperTaskBody}>
+            <div className={styles.helperTaskTop}><h3>{t(kindWords[task.kind])}</h3><span className={`${styles.chip} ${task.status === "assigned" ? styles.chipAccent : ""}`}>{t(statusWords[task.status])}</span></div>
+            <p className={styles.meta}><Clock size={16} aria-hidden="true" /> {nameOf(task.connectionId)} · {t({ en: "Asked", bn: "বলা হয়েছে" })} {when.format(new Date(task.createdAt))}</p>
+            {task.note && <p className={styles.quote}>“{task.note}”</p>}
+            <ol className={styles.miniSteps} aria-label={t(statusWords[task.status])}>
+              {[{ en: "Asked", bn: "বলা হয়েছে" }, { en: "Seen", bn: "দেখেছেন" }, { en: "Done", bn: "সম্পন্ন" }].map((label, index) =>
+                <li key={label.en} data-done={task.status !== "cancelled" && index <= stepIndex[task.status] ? "true" : undefined}>{t(label)}</li>)}
+            </ol>
+            {["assigned", "acknowledged"].includes(task.status) && <div className={styles.taskActions}>
+              {task.status === "assigned" && <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy} onClick={() => void send({ action: "acknowledge", taskId: task.id }, { en: "Marked as seen.", bn: "দেখেছেন বলে চিহ্নিত।" })}>{t({ en: "I have seen it", bn: "দেখেছি" })}</button>}
+              <button type="button" className="pro-btn pro-btn-primary min-h-11" disabled={busy} onClick={() => void send({ action: "complete", taskId: task.id }, { en: "Marked as done.", bn: "সম্পন্ন বলে চিহ্নিত।" })}><Check size={18} aria-hidden="true" /> {t({ en: "Mark as done", bn: "সম্পন্ন" })}</button>
+            </div>}
+          </div>
+        </li>; })}
       </ul>}
+      {role === "supporter" && <p className={styles.meta}><Lock size={16} aria-hidden="true" /> {t({ en: "Only these tasks and her notes. Not her records, diary or location.", bn: "শুধু এই কাজ আর তাঁর নোট। তাঁর রেকর্ড, ডায়েরি বা অবস্থান নয়।" })}</p>}
     </section>
   );
 }
