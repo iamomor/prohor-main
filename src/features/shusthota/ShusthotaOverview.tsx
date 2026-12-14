@@ -43,7 +43,11 @@ function useFirstName() {
   return name;
 }
 
-export function ShusthotaOverview({ demoAccount, renderedAt }: { demoAccount: boolean; renderedAt: number }) {
+export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: {
+  demoAccount: boolean;
+  showcaseAccount: boolean;
+  renderedAt: number;
+}) {
   const { language, t } = useLanguage();
   const [seedRevision, setSeedRevision] = useState(0);
   const stage = useLifeStage(seedRevision);
@@ -77,7 +81,7 @@ export function ShusthotaOverview({ demoAccount, renderedAt }: { demoAccount: bo
         {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? " " + outside.feels.toLocaleString(locale) + "°" : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
         <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>
       </nav>
-      {demoAccount && <DemoDataBar onSeeded={() => { bump(); setSeedRevision(value => value + 1); }} />}
+      {demoAccount && <DemoDataBar showcaseAccount={showcaseAccount} onSeeded={() => { bump(); setSeedRevision(value => value + 1); }} />}
       <div className="body">
         <div>
           <GroupHeading title={t({ en: "Today", bn: "আজ" })} hint={t({ en: "check in, water, outside, a page for yourself", bn: "খোঁজখবর, পানি, বাইরের অবস্থা, নিজের জন্য একটি পাতা" })} />

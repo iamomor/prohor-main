@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { prepareDemoSeed } from "./seed-demo";
 
-export function DemoDataBar({ onSeeded }: { onSeeded: () => void }) {
+export function DemoDataBar({ showcaseAccount, onSeeded }: { showcaseAccount: boolean; onSeeded: () => void }) {
   const { t } = useLanguage();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
@@ -16,8 +16,12 @@ export function DemoDataBar({ onSeeded }: { onSeeded: () => void }) {
     running.current = true;
     setBusy(true);
     try {
-      seed.current ??= await prepareDemoSeed();
+      seed.current ??= await prepareDemoSeed(Date.now(), showcaseAccount);
       const count = await seed.current((done, total) => setProgress(`${done}/${total}`));
+      if (showcaseAccount) {
+        const response = await fetch("/api/demo/seed", { method: "POST", credentials: "same-origin" });
+        if (!response.ok) throw new Error("Module preparation was not saved.");
+      }
       seed.current = null;
       if (!count) {
         setProgress(t({ en: "Sample records are already loaded.", bn: "নমুনা তথ্য আগে থেকেই আছে।" }));
@@ -35,7 +39,9 @@ export function DemoDataBar({ onSeeded }: { onSeeded: () => void }) {
   }
   return (
     <div id="demo-data" className="note" style={{ marginTop: 16 }}>
-      <p>{t({ en: "Load sample records for this test account. ", bn: "এই পরীক্ষামূলক অ্যাকাউন্টে নমুনা রেকর্ড যোগ করুন। " })}
+      <p>{t(showcaseAccount
+        ? { en: "Load fictional records and module drafts. This also approves message-only sample requests with replies to the configured demo providers for up to 29 days. Review sharing in Bondhon afterward. ", bn: "কৃত্রিম রেকর্ড ও মডিউলের খসড়া লোড করুন। এতে নির্ধারিত ডেমো সেবাদাতার কাছে সর্বোচ্চ ২৯ দিনের জন্য শুধু নমুনা বার্তা ও উত্তরের অনুমতি যাবে। পরে বন্ধনে শেয়ার পর্যালোচনা করুন। " }
+        : { en: "Load sample records for this test account. ", bn: "এই পরীক্ষামূলক অ্যাকাউন্টে নমুনা রেকর্ড যোগ করুন। " })}
         <button type="button" className="link plain sm" disabled={busy} onClick={() => void run()}>{busy ? t({ en: "Adding demo records…", bn: "নমুনা তথ্য যোগ হচ্ছে…" }) : t({ en: "Load demo data", bn: "নমুনা তথ্য যোগ করুন" })}</button>
         <span className="xs mu" role="status"> {progress}</span>
       </p>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="bn"><meta charset="utf-8"><title>PROHOR — ডেমো ডেটার অবস্থা</title>
+<style>
+@page{size:A4;margin:17mm}*{box-sizing:border-box}body{font:12px/1.65 'Nirmala UI','Noto Sans Bengali',sans-serif;color:#23352d;margin:0}h1{font-size:26px;line-height:1.4;margin:0 0 12px}h2{font-size:17px;margin:23px 0 9px}p{margin:8px 0}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #a8b7ac;text-align:left;vertical-align:top;padding:7px}th{background:#e6f2e9}tr{break-inside:avoid}code{font:11px Consolas,monospace;overflow-wrap:anywhere}.note{border-left:4px solid #2f6b54;padding:9px 13px;background:#f4f7f2}.page{break-before:page}a{color:#2f6b54}small{font-size:10px}
+</style>
+<h1>PROHOR<br>চার রোলের ডেমো ডেটা</h1>
+<p>১৪ ডিসেম্বর ২০২৬ · সিনথেটিক শোকেস · মূল সাইট: <a href="https://prohor-main.vercel.app">prohor-main.vercel.app</a></p>
+<p class="note">রেকর্ডগুলো Supabase-এ ব্যবহারকারী ও অনুমতি অনুযায়ী সংরক্ষিত। UI সাধারণ authenticated API দিয়ে ডেটা পড়ে। এই PDF ডেমোর পথ ও যাচাইয়ের প্রতিবেদন; ডেটাবেস ব্যাকআপ নয়।</p>
+<h2>অ্যাকাউন্ট</h2>
+<table><tr><th>পরিচয়</th><th>ইমেইল</th><th>কোথায় শুরু করবেন</th></tr>
+<tr><td>মূল মা</td><td><code>omor@gmail.com</code></td><td>/app · আগের পাসওয়ার্ড</td></tr>
+<tr><td>সহায়ক</td><td><code>showcase26.supporter@prohor.demo</code></td><td>/supporter</td></tr>
+<tr><td>ডাক্তার</td><td><code>showcase26.provider@prohor.demo</code></td><td>/provider</td></tr>
+<tr><td>স্বাস্থ্যকর্মী</td><td><code>showcase26.chw@prohor.demo</code></td><td>/provider</td></tr></table>
+<p>অতিরিক্ত নতুন মা QA: <code>showcase26.qa-mother@prohor.demo</code>। মূল শোকেস মা বদলায়নি। পাসওয়ার্ড এই প্রতিবেদন বা সোর্সে নেই।</p>
+<h2>আট মডিউলে কী দেখাবেন</h2>
+<table><tr><th>মডিউল</th><th>ডেটা ও ডেমোর পথ</th></tr>
+<tr><td>Adapt</td><td>চার মূল অ্যাকাউন্টেই নিজস্ব preference row। নিজের পছন্দ বদলে সেভ করুন।</td></tr>
+<tr><td>Barta</td><td>চার মূল অ্যাকাউন্টেই “What is antenatal care?” প্রশ্ন ও আসল উৎসসহ সার্ভার-উত্তর। /account/barta → সেভ করা কথোপকথন।</td></tr>
+<tr><td>Shonket</td><td>মা ও দুই সেবাদাতার সাধারণ কৃত্রিম অনুরোধ; গ্রহণের অবস্থা acknowledged। নিরাপত্তার শিক্ষামূলক তথ্য পাবলিক।</td></tr>
+<tr><td>Jibonrekha</td><td>মূল মায়ের গর্ভকাল, শিশু, পরিমাপ, নবজাতকের লগ ও দৈনিক ট্র্যাকিং। সেবাদাতার জন্য অনুমোদিত রেকর্ডের projection।</td></tr>
+<tr><td>Bujhi</td><td>মায়ের নমুনা রিপোর্ট: 11.4 g/dL, 2025-01-14। নমুনা খুলুন → সঠিক গর্ভকাল বাছুন → মান মিলিয়ে সম্মতি → সেভ। QA মায়ে বাস্তব review/commit পাস।</td></tr>
+<tr><td>Shusthota</td><td>মূল মায়ের চেক-ইন, পানি, অভ্যাস ও ব্যক্তিগত ডায়েরি। নির্দিষ্ট একটি কৃত্রিম wellness row-ই সেবাদাতার অনুমতিতে আছে।</td></tr>
+<tr><td>Poth</td><td>চার অ্যাকাউন্টে নিজস্ব দুই ডিরেক্টরি স্থান, প্রস্তুতির নোট, ব্যাগ, প্রশ্ন ও আট চেকবক্স। /account/poth?tab=plan → অ্যাকাউন্টে সংরক্ষণ।</td></tr>
+<tr><td>Bondhon</td><td>দুই সেবাদাতার responded অনুরোধ এবং সাত ধরনের কৃত্রিম রেকর্ডসহ delivered অনুরোধ। সহায়কের পাঁচ ধরনের কাজ; assigned, acknowledged, completed অবস্থা।</td></tr></table>
+<div class="page"></div>
+<h1>রোল, অনুমতি ও যাচাই</h1>
+<p>আট মডিউল মানে চার পরিচয়ের প্রত্যেকে সব মাতৃ রেকর্ডের মালিক হবেন না। মায়ের স্বাস্থ্য, ডায়েরি ও রিপোর্টের পরিবর্তন মা-রোলেই থাকে। সহায়কের কাজ ব্যবহারিক সহায়তা; ডাক্তার ও স্বাস্থ্যকর্মী নির্দিষ্ট সম্মতিতে বাছা রেকর্ড দেখেন।</p>
+<h2>যে অবস্থা ইতিমধ্যে যাচাই হয়েছে</h2>
+<table><tr><th>পরীক্ষা</th><th>ফল</th></tr>
+<tr><td>চার পরিচয়ে সাধারণ লগইন; নিজের ইতিহাস ও আট চেকবক্স সেভ, নতুন লগইনে ফেরত</td><td>পাস</td></tr>
+<tr><td>ইতিহাসের duplicate retry, বদলে পাঠালে conflict, অন্যের ইতিহাস লুকানো</td><td>পাস</td></tr>
+<tr><td>ডাক্তার ও স্বাস্থ্যকর্মীর নিজের অনুরোধ গ্রহণ ও উত্তর</td><td>পাস; Bondhon responded, Shonket acknowledged</td></tr>
+<tr><td>সহায়কের পাঁচ ধরনের কাজ ও ব্যক্তিগত নোট লুকানো</td><td>পাস; পরিবহনের কাজ completed, ব্যাগের কাজ acknowledged</td></tr>
+<tr><td>নতুন মা QA-তে বুঝির রিপোর্ট রিভিউ, সেভ ও একই commit পুনরায় পাঠানো</td><td>পাস; একটিই observation</td></tr>
+<tr><td>QA মা ও ডাক্তারের অনুরোধ গ্রহণ → উত্তর → মা শেয়ার বন্ধ</td><td>পাস; মা responded ইতিহাস দেখেন, ডাক্তারের পরের read 404</td></tr>
+<tr><td>সিড আবার চালিয়ে ডেটার গণনা ও আগের অবস্থা বহাল</td><td>পাস; আগের grant বা provider response প্রতিস্থাপন হয়নি</td></tr></table>
+<h2>নতুন বাস্তব ব্যবহারকারীর পথ</h2>
+<p>ডেমো নির্দিষ্ট অ্যাকাউন্টে লোড করা হয়েছে। নতুন সাধারণ ব্যবহারকারী ডেমো allowlist-এ থাকেন না। নিজের ফর্ম, নিজের রেকর্ড, নিজের consent ও নিজের account ID দিয়ে কাজ করবেন। UI-তে টেস্ট অ্যাকাউন্টের ডেটা hardcode করা হয়নি।</p>
+<h2>যা নিজে দেখতে হবে</h2>
+<p>মূল মায়ের সর্বশেষ UI পরীক্ষা এবং নতুন পেজের keyboard, screen-reader ও reflow যাচাই বাকি। এই প্রতিবেদনের live ফল authenticated HTTP API পরীক্ষা। রিপোর্টে মায়ের নিজের review/সম্মতি স্বয়ংক্রিয়ভাবে সম্পন্ন করা হয়নি।</p>
+<p>Google Health/OAuth সংযোগ, বাস্তব প্রতিষ্ঠানের booking, সব সম্ভাব্য AI উত্তর ও ভবিষ্যৎ roadmap এই ডেমো ডেটা দিয়ে স্বয়ংক্রিয়ভাবে চালু হয় না। ক্লিনিক্যাল বা production readiness-এর সার্টিফিকেশন এই প্রতিবেদন নয়।</p>
+<p>বিস্তৃত dataset এখন ডেটাবেসে প্রস্তুত। মুছে ফেলা সব fixture/state এক ক্লিকে সম্পূর্ণ পুনর্গঠনের নতুন UI যোগ হয়নি। প্রকাশিত সংস্করণ: <code>dpl_FnKiLHG5LAkWWpwRhficAzkRawNa</code>।</p>
+<p><small>পূর্ণ feature inventory ও পরবর্তী প্রমাণ: FINAL-DAY-FEATURES-AND-DEMO.bn.md। কোনো পাসওয়ার্ড বা ব্যক্তিগত ডায়েরির লেখা এই PDF-এ রাখা হয়নি।</small></p>
+</html>

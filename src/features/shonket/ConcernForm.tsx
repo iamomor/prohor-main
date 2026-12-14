@@ -9,14 +9,14 @@ import { translations } from "@/i18n/translations";
 import { shonketConcernTypes, shonketOnsetValues, shonketRequestSchema, type ShonketRequest } from "@/lib/contracts/shonket-requests";
 import styles from "./shonket.module.css";
 
-export function ConcernForm() {
+export function ConcernForm({ initialMessage = "" }: { initialMessage?: string }) {
   const { language, t } = useLanguage();
   const copy = translations.shonket;
   const [step, setStep] = useState<"compose" | "review" | "submitted">("compose");
   const [concerns, setConcerns] = useState<Array<(typeof shonketConcernTypes)[number]>>([]);
   const [onset, setOnset] = useState<(typeof shonketOnsetValues)[number] | null>(null);
   const [method, setMethod] = useState<"text" | "aac" | "call" | null>(null);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage);
   const [error, setError] = useState("");
   const [errorKind, setErrorKind] = useState<"not-sent" | "unconfirmed" | null>(null);
   const [busy, setBusy] = useState(false);

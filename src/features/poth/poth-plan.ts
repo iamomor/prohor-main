@@ -19,7 +19,7 @@ export const roles = Object.keys(roleNames) as PlanRole[];
 export const planKey = "prohor-poth-plan-v1";
 export const maxSavedPlaces = 6;
 
-const planSchema = z.strictObject({
+export const planSchema = z.strictObject({
   version: z.literal(1),
   places: z.array(resultSchema).max(maxSavedPlaces),
   roles: z.strictObject({ visit: z.string(), birth: z.string(), backup: z.string() }),
@@ -29,6 +29,7 @@ const planSchema = z.strictObject({
   transport: z.string().max(300),
   donor: z.string().max(300),
   bag: z.array(z.string()).max(8),
+  checklist: z.array(z.boolean()).length(8).default([false,false,false,false,false,false,false,false]),
 }).refine(plan => {
   const ids = plan.places.map(place => place.id);
   const assigned = Object.values(plan.roles).filter(Boolean);
@@ -38,7 +39,7 @@ const planSchema = z.strictObject({
 export type PothPlanData = z.infer<typeof planSchema>;
 export const emptyPlan: PothPlanData = {
   version: 1, places: [], roles: { visit: "", birth: "", backup: "" }, purpose: "",
-  questions: [], nightNotes: [], transport: "", donor: "", bag: [],
+  questions: [], nightNotes: [], transport: "", donor: "", bag: [], checklist: [false,false,false,false,false,false,false,false],
 };
 
 export function parsePlan(raw: string | null): PothPlanData {

@@ -22,6 +22,7 @@ import { matchBartaActions } from "@/features/barta/barta-actions";
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { bartaAnswerSchema, bartaRequestSchema, type BartaAnswer, type BartaRequest } from "@/lib/contracts/barta";
+import { withSavedBartaHistory } from "@/features/barta/save-chat-response";
 
 // The sample form still sends only a question.
 const starterRequestSchema = bartaRequestSchema.pick({ question: true });
@@ -99,6 +100,10 @@ function stripBartaCourtesy(question: string) {
 }
 
 export async function POST(request: Request) {
+  return withSavedBartaHistory(request, answerRequest);
+}
+
+async function answerRequest(request: Request) {
   let body: unknown;
   try {
     body = await boundedJson(request);

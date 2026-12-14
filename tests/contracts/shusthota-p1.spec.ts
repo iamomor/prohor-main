@@ -93,6 +93,36 @@ test("an account with older wellness entries still gets today's mood and water w
   }
 });
 
+test("a configured showcase account adds separately owned sample records alongside existing records", async () => {
+  const originalFetch = globalThis.fetch;
+  const source = { pregnancies: [{ id, label: "Existing pregnancy", estimated_due_date: null, last_menstrual_period_date: null }],
+    babies: [{ id, label: "Existing baby", pregnancy_id: null, birth_date: null }],
+    observations: [], conditions: [], symptomNotes: [], visits: [], corrections: [] };
+  const sampleId = "a6000000-0000-4000-8000-000000000033";
+  const sampleBabyId = "a6000000-0000-4000-8000-000000000044";
+  const writes: { type: string; record: Record<string, unknown> }[] = [];
+  try {
+    globalThis.fetch = async (input, init) => {
+      const path = String(input);
+      if (init?.method !== "POST") return Response.json(path === "/api/jibonrekha" ? source
+        : { [path === "/api/wellness-habits" ? "habits" : "entries"]: [] });
+      const body = JSON.parse(String(init.body));
+      if (path === "/api/jibonrekha") writes.push(body);
+      return Response.json({ id: body.type === "baby" ? sampleBabyId : sampleId });
+    };
+    await (await prepareDemoSeed(Date.parse(timestamp), true))();
+    expect(writes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ type: "pregnancy", record: expect.objectContaining({ label: "Current pregnancy (demo)" }) }),
+      expect.objectContaining({ type: "baby", record: expect.objectContaining({ label: "Baby record (demo)" }) }),
+      expect.objectContaining({ type: "observation", record: expect.objectContaining({ destination: { subject: "mother", pregnancyId: sampleId } }) }),
+      expect.objectContaining({ type: "observation", record: expect.objectContaining({ destination: { subject: "baby", babyId: sampleBabyId } }) }),
+    ]));
+    expect(writes.every(write => !JSON.stringify(write).includes(id))).toBe(true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("AI demo contracts reject private context and invented model selections", () => {
   expect(reflectionDemoRequest.safeParse({ diary: "private" }).success).toBe(false);
   expect(outdoorExplanationRequest.safeParse({ language: "en", facts: ["us_aqi"], district: "Dhaka" }).success).toBe(false);
