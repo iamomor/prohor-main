@@ -51,6 +51,8 @@ type Props = {
    * Everything else (steps, consent option, notes) opens in a popup on hover, focus or tap.
    */
   compact?: boolean;
+  /** Circular microphone presentation; the start label stays available to screen readers. */
+  iconOnlyStart?: boolean;
   helpLabel?: string;
   helpContent?: ReactNode;
   hideLanguageSelect?: boolean;
@@ -192,6 +194,7 @@ export function VoiceDictationButton({
   uiLanguage,
   hideCounter = false,
   compact = false,
+  iconOnlyStart = false,
   helpLabel,
   helpContent,
   hideLanguageSelect = false,
@@ -220,6 +223,7 @@ export function VoiceDictationButton({
   const [useServer, setUseServer] = useState(readServerConsent);
   const [helpOpen, setHelpOpen] = useState(false);
   const [popupPlace, setPopupPlace] = useState<CSSProperties>();
+  const [popupContainer, setPopupContainer] = useState<HTMLElement | null>(null);
   const helpId = useId();
   const helpButton = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLDivElement>(null);
@@ -238,6 +242,7 @@ export function VoiceDictationButton({
   function openHelp(byClick: boolean) {
     const button = helpButton.current;
     if (!button) return;
+    setPopupContainer(button.closest("dialog") ?? document.body);
     window.clearTimeout(hoverTimer.current);
     window.clearTimeout(closeTimer.current);
     const box = button.getBoundingClientRect();
@@ -557,9 +562,10 @@ export function VoiceDictationButton({
         size="sm"
         disabled={disabled || state === "starting" || (!supported && !canRecord)}
         onClick={() => void start()}
+        data-dictation-start={iconOnlyStart ? "true" : undefined}
       >
         <Mic size={15} aria-hidden="true" />
-        {c.start}
+        <span className={iconOnlyStart ? "sr-only" : undefined}>{c.start}</span>
       </AppButton>
     );
 
@@ -591,7 +597,7 @@ export function VoiceDictationButton({
         }}
       >
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="flex flex-wrap items-center gap-2">{controls}</div>
+          <div data-dictation-controls className="flex flex-wrap items-center gap-2">{controls}</div>
           <button
             ref={helpButton}
             type="button"
@@ -660,6 +666,7 @@ export function VoiceDictationButton({
         </p>
         {helpOpen &&
           popupPlace &&
+          popupContainer &&
           createPortal(
             <div
               ref={popup}
@@ -696,7 +703,7 @@ export function VoiceDictationButton({
                 </p>
               </div>
             </div>,
-            document.body,
+            popupContainer,
           )}
       </div>
     );

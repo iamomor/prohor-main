@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
-import { AACComposer, HeldAacText, ReadAloudButton, VoiceDictationButton, mergeAacText } from "@/features/adapt";
+import { Tabs } from "radix-ui";
+import { HeldAacText, ReadAloudButton, VoiceDictationButton, mergeAacText } from "@/features/adapt";
+import { MessageSymbols } from "./MessageSymbols";
 import { useLanguage } from "@/i18n/use-language";
 import { careRecipientsSchema, createSupportRequestRequestSchema, supportRequestSchema, type SupportRequest, type CreateSupportRequestRequest } from "@/lib/contracts/bondhon";
 import { availableRecordSchema, bondhonTermsVersion, type Accommodation, type CoordinationApproval } from "@/lib/contracts/coordination";
@@ -13,7 +15,7 @@ import { RecordPicker } from "./RecordPicker";
 import { composeIssue, reconcileSelection } from "./bondhon-journey";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import Link from "next/link";
-import { Accessibility, Baby, ClipboardList, Images, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
+import { Accessibility, Baby, CalendarDays, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
 import styles from "./bondhon.module.css";
 
 type RecordOption = z.infer<typeof availableRecordSchema>;
@@ -21,10 +23,10 @@ const recordKey = (record: { type: string; id: string }) => `${record.type}/${re
 type PendingSubmission = { key: string; body: CreateSupportRequestRequest & { coordination: CoordinationApproval } };
 /** "Share again": person, purpose and settings come back; the message and the records never do, so the mother chooses them afresh. */
 export type FormInitial = { recipient: string; purpose: string; method: "text" | "aac" | "call"; hours: number; allowReplies: boolean; needs: Accommodation[] };
-const purposeChoices = [{ ...words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি"), icon: ClipboardList }, { ...words("After the birth", "প্রসবের পরের সেবা"), icon: Baby },
+const purposeChoices = [{ ...words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি"), icon: CalendarDays }, { ...words("After the birth", "প্রসবের পরের সেবা"), icon: Baby },
   { ...words("Feeding my baby", "শিশুকে খাওয়ানো"), icon: Milk }, { ...words("Access needs", "প্রবেশ ও সুবিধার চাহিদা"), icon: Accessibility }];
 const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text / SMS", "লেখা / এসএমএস"), note: undefined },
-  { key: "aac", icon: Images, short: words("Pictures and text", "ছবি ও লেখা"), note: undefined },
+  { key: "aac", icon: PenLine, short: words("Pictures and text", "ছবি ও লেখা"), note: undefined },
   { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("This demo places no calls", "এই ডেমো কল করে না") }] as const;
 const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
   words("What can they see, and for how long?", "তাঁরা কী দেখবেন, আর কতক্ষণ?"), words("Check it, then approve", "দেখে নিন, তারপর অনুমতি দিন")];
@@ -63,6 +65,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
   const [incoming, setIncoming] = useState("");
+  const [speechLanguage, setSpeechLanguage] = useState<"bn" | "en">(language === "en" ? "en" : "bn");
   const [ownPurpose, setOwnPurpose] = useState(() => Boolean(initial?.purpose) && !purposeChoices.some(c => c.en === initial?.purpose || c.bn === initial?.purpose));
   const [helper, setHelper] = useState<"phrases" | "pictures" | "voice" | null>(initial?.method === "aac" || initialMethod === "aac" ? "pictures" : null);
   // Reuses Barta's existing safety wording; no new triage rules here.
@@ -185,7 +188,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     [words("Answer by", "উত্তরের উপায়"), chosenMethod ? t(chosenMethod.short) : ""],
     [words("Asks for", "চাওয়া সুবিধা"), needs.length ? needs.map(item => t(accommodations[item])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
     [words("Records", "রেকর্ড"), shown.fields ? t(words(`${shown.fields} items from ${shown.records} records`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য`)) : t(words("None", "কিছু নয়"))],
-    [words("Until", "যতক্ষণ"), until ? `${until} · ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}` : ""],
+    [words("Until", "যতক্ষণ"), review ? `${until} · ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}` : t(words(`${hours} hours from approval`, `অনুমোদনের পর ${digits(hours, "bn")} ঘণ্টা`))],
     [words("They can", "তিনি পারবেন"), t(allowReplies ? words("View and reply", "দেখা ও উত্তর দেওয়া") : words("View only", "শুধু দেখা"))],
   ];
   const head = <>
@@ -265,26 +268,34 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
           <span className={styles.actions}><a className="pro-btn pro-btn-primary" href="tel:999"><Phone size={16} aria-hidden="true" />{t(words("Call 999", "৯৯৯-এ কল করুন"))}</a><Link className="pro-btn pro-btn-secondary" href="/app/safety">{t(words("Open warning signs", "সতর্কতার লক্ষণ দেখুন"))}</Link></span>
           <p className={styles.meta}>{t(words("You can still send this routine request, but nobody will answer it as an emergency.", "চাইলে সাধারণ অনুরোধটি পাঠাতে পারেন, তবে কেউ এটিকে জরুরি হিসেবে উত্তর দেবেন না।"))}</p></div>
       </div>}
-      <div className={styles.ways}>
-        <div className={styles.composerTabs} role="group" aria-label={t(words("Other ways to write", "লেখার অন্য উপায়"))}>
-          {([["phrases", MessageSquareText, words("Sentences", "শুরুর বাক্য"), words("Tap to add", "চাপলে যোগ হয়")], ["pictures", Images, words("Symbols", "ছবি দিয়ে বলুন"), words("Build with pictures", "ছবির চিহ্নে বাক্য")], ["voice", Mic, words("Speak", "বলে লিখুন"), words("Voice to text", "কণ্ঠ থেকে লেখা")]] as const).map(([key, Icon, label, hint]) =>
-            <button key={key} type="button" aria-pressed={helper === key} onClick={() => setHelper(helper === key ? null : key)}><Icon size={20} aria-hidden="true" /><span>{t(label)}</span><small>{t(hint)}</small></button>)}
-        </div>
-        {helper && <div className={styles.tray}>
-          {helper === "phrases" && <><div className={styles.quickChoices}>{quickRequests.map(phrase => <button key={phrase.en} type="button" className="pro-btn pro-btn-secondary" onClick={() => {
+      <Tabs.Root className={styles.ways} value={helper ?? ""} onValueChange={value => { if (value === "phrases" || value === "pictures" || value === "voice") setHelper(value); }}>
+        <Tabs.List className={styles.composerTabs} aria-label={t(words("Other ways to write", "লেখার অন্য উপায়"))}>
+          {([["phrases", MessageSquareText, words("Sentences", "শুরুর বাক্য"), words("Tap to add", "চাপলে যোগ হয়")], ["pictures", PenLine, words("Symbols", "ছবি দিয়ে বলুন"), words("Build with pictures", "ছবির চিহ্নে বাক্য")], ["voice", Mic, words("Speak", "বলে লিখুন"), words("Voice to text", "কণ্ঠ থেকে লেখা")]] as const).map(([key, Icon, label, hint]) =>
+            <Tabs.Trigger key={key} value={key}><Icon size={20} aria-hidden="true" /><span>{t(label)}</span><small>{t(hint)}</small></Tabs.Trigger>)}
+        </Tabs.List>
+        <Tabs.Content value="phrases" className={styles.tray}>
+          <div className={styles.starters}>{quickRequests.map(phrase => <button key={phrase.en} type="button" onClick={() => {
             const incomingText = t(phrase);
             const next = message ? `${message}\n${incomingText}` : incomingText;
             if (next.length <= 1000) { setMessage(next); setIncoming(""); messageInput.current?.focus(); }
             else setIncoming(incomingText);
-          }}><MessageSquareText size={16} aria-hidden="true" />{t(phrase)}</button>)}</div>
-            <p className={styles.meta}>{t(words("Added to your message. You can edit it.", "আপনার বার্তায় যোগ হয়। পরে বদলাতে পারবেন।"))}</p></>}
-          {helper === "pictures" && <AACComposer onInsert={text => { const next = mergeAacText(message, text); if (next.length > 1000) setIncoming(text); else { setMessage(next); setIncoming(""); messageInput.current?.focus(); } }} targetLabel={t(words("Add to my message", "আমার বার্তায় যোগ করুন"))} />}
-          {helper === "voice" && <VoiceDictationButton language={language === "en" ? "en" : "bn"} value={message} maxLength={1000} onChange={setMessage} />}
-        </div>}
-      </div>
+          }}><MessageSquareText size={18} aria-hidden="true" />{t(phrase)}</button>)}</div>
+            <p className={styles.meta}>{t(words("Added to your message. You can edit it.", "আপনার বার্তায় যোগ হয়। পরে বদলাতে পারবেন।"))}</p>
+        </Tabs.Content>
+        <Tabs.Content value="pictures" forceMount className={styles.tray}>
+          <MessageSymbols onInsert={text => { const next = mergeAacText(message, text); if (next.length > 1000) setIncoming(text); else { setMessage(next); setIncoming(""); messageInput.current?.focus(); } }} />
+        </Tabs.Content>
+        <Tabs.Content value="voice" className={styles.tray}>
+          <div className={styles.speechPanel}>
+            <div className={styles.speechLanguages} role="group" aria-label={t(words("Spoken language", "বলার ভাষা"))}>{(["bn", "en"] as const).map(lang => <button type="button" key={lang} aria-pressed={speechLanguage === lang} onClick={() => setSpeechLanguage(lang)}>{lang === "bn" ? "বাংলা" : "English"}</button>)}</div>
+            <VoiceDictationButton compact iconOnlyStart hideCounter hideLanguageSelect language={speechLanguage} uiLanguage={language === "en" ? "en" : "bn"} className={styles.speechControl} value={message} maxLength={1000} onChange={setMessage} focusTargetRef={messageInput} />
+            <p className={styles.meta}>{t(words("Words appear in your message. Typing always works too.", "কথাগুলো আপনার বার্তায় লেখা হবে। চাইলে লিখতেও পারবেন।"))}</p>
+          </div>
+        </Tabs.Content>
+      </Tabs.Root>
       {incoming && <HeldAacText text={incoming} value={message} maxLength={1000} lang={language === "bn" ? "bn" : "en"} onDismiss={() => setIncoming("")} onAdd={next => { setMessage(next); setIncoming(""); messageInput.current?.focus(); }} />}
       <p className={styles.warnLine}><Bell size={16} aria-hidden="true" /> <Link href="/app/safety">{t(words("Warning signs", "সতর্কতার লক্ষণ"))}</Link> · {t(words("Emergency?", "জরুরি?"))} <a href="tel:999">{t(words("Call 999", "৯৯৯-এ কল করুন"))}</a></p>
-      <p id={`${id}-privacy`} className={styles.meta}><Lock size={14} aria-hidden="true" /> {t(words("Only you see this until you review and approve. Write only what is needed for this purpose.", "পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত এটি শুধু আপনি দেখেন। এই উদ্দেশ্যে যা দরকার, শুধু সেটুকু লিখুন।"))}</p>
+      <p id={`${id}-privacy`} className="sr-only">{t(words("Only you see this until you review and approve. Write only what is needed for this purpose.", "পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত এটি শুধু আপনি দেখেন। এই উদ্দেশ্যে যা দরকার, শুধু সেটুকু লিখুন।"))}</p>
     </div>
     </>}
     {step === 1 && <>
@@ -348,7 +359,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     </>}
     <div className={styles.wzFoot}>
       {step > 0 && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setStep(value => value - 1); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back", "ফিরে যান"))}</button>}
-      <button className="pro-btn pro-btn-primary" disabled={step > 0 && (loading || failed || !recipients.length)}>{t(words("Continue", "এগিয়ে যান"))}</button>
+      <button className="pro-btn pro-btn-primary" disabled={step === 0 ? !purpose.trim() || !message.trim() : loading || failed || !recipients.length}>{t(words("Continue", "এগিয়ে যান"))}</button>
     </div>
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
   </form>

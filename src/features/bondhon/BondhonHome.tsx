@@ -16,8 +16,8 @@ const RECENT_COUNT = 3;
 export const QA_PURPOSE = /^(synthetic\b|showcase v\d|qa\b|test\b)/i;
 
 /** "What do you need today?": one place to start a care request, plus three shortcuts that each lead somewhere different. */
-export function NeedComposer({ empty, onStart, onVisit }: {
-  empty: boolean; onStart: (message: string) => void; onVisit: () => void;
+export function NeedComposer({ empty, onStart, onVisit, onFamily }: {
+  empty: boolean; onStart: (message: string) => void; onVisit: () => void; onFamily: () => void;
 }) {
   const { t } = useLanguage();
   const id = useId();
@@ -25,7 +25,7 @@ export function NeedComposer({ empty, onStart, onVisit }: {
   const scrollTo = (target: string) => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const shortcuts = [
     { icon: CalendarDays, title: words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি নিন"), hint: words("Questions and access needs", "প্রশ্ন ও সুবিধার চাহিদা"), run: onVisit, accent: false },
-    { icon: Hand, title: words("Ask family for a task", "পরিবারের কাছে কাজ চান"), hint: words("A ride, the bag, a meal", "যাতায়াত, ব্যাগ, খাবার"), run: () => scrollTo("practical-help"), accent: true },
+    { icon: Hand, title: words("Ask family for a task", "পরিবারের কাছে কাজ চান"), hint: words("A ride, the bag, a meal", "যাতায়াত, ব্যাগ, খাবার"), run: onFamily, accent: true },
     empty
       ? { icon: Eye, title: words("See how sharing works", "শেয়ার কীভাবে কাজ করে"), hint: words("Three short steps", "তিনটি ছোট ধাপ"), run: () => scrollTo("bondhon-circle"), accent: false }
       : { icon: Eye, title: words("Check who sees what", "কে কী দেখছেন দেখুন"), hint: words("Change or stop sharing", "শেয়ার বদলান বা বন্ধ করুন"), run: () => scrollTo("bondhon-circle"), accent: false },

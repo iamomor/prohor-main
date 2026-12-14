@@ -105,6 +105,8 @@ export function AppDialog({
   // Native modal dialogs let Tab leave for the browser's own controls; keep it inside.
   function handleKeyDown(e: React.KeyboardEvent<HTMLDialogElement>) {
     if (e.key !== "Tab" || !dialogRef.current) return;
+    // A nested confirmation owns its own focus cycle while it is open.
+    if (e.target instanceof Element && e.target.closest("dialog") !== dialogRef.current) return;
     const focusable = Array.from(
       dialogRef.current.querySelectorAll<HTMLElement>(
         'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])',

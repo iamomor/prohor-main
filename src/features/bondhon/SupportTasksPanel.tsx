@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import Link from "next/link";
+import { AppDialog } from "@/components/ui/AppDialog";
 import { CalendarDays, Car, Check, ClipboardList, Clock, Hand, House, Lock, ShoppingBag, X, type LucideIcon } from "lucide-react";
 import styles from "./bondhon.module.css";
 import { supporterConnectionSchema, type SupporterConnection } from "@/lib/contracts/account";
@@ -10,11 +11,11 @@ import { supportTaskKinds, supportTaskListSchema, type SupportTask } from "@/lib
 
 type Words = { en: string; bn: string };
 const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
-  transport: { en: "Arrange transport", bn: "যানবাহনের ব্যবস্থা" },
-  hospital_bag: { en: "Help pack the hospital bag", bn: "হাসপাতালের ব্যাগ গোছাতে সাহায্য" },
-  appointment_logistics: { en: "Help with a visit (travel, waiting, childcare)", bn: "ভিজিটে সাহায্য (যাতায়াত, অপেক্ষা, বাচ্চা দেখা)" },
-  daily_help: { en: "Help with everyday work", bn: "দৈনন্দিন কাজে সাহায্য" },
-  review_plan_item: { en: "Look at one part of my birth plan with me", bn: "আমার প্রসব-পরিকল্পনার একটি অংশ একসাথে দেখা" },
+  transport: { en: "A ride", bn: "যাতায়াত" },
+  hospital_bag: { en: "Hospital bag", bn: "হাসপাতালের ব্যাগ" },
+  appointment_logistics: { en: "Visit: travel, waiting, kids", bn: "সাক্ষাৎ: যাতায়াত, অপেক্ষা, বাচ্চা দেখা" },
+  daily_help: { en: "Daily chores", bn: "দৈনন্দিন কাজ" },
+  review_plan_item: { en: "Birth plan together", bn: "একসঙ্গে প্রসবের পরিকল্পনা" },
 };
 const kindIcons: Record<(typeof supportTaskKinds)[number], LucideIcon> = {
   transport: Car, hospital_bag: ShoppingBag, appointment_logistics: CalendarDays, daily_help: House, review_plan_item: ClipboardList,
@@ -43,16 +44,19 @@ const fallbackError: Words = { en: "Could not reach PROHOR. Nothing was changed.
 
 /** Practical support tasks. Mother asks and cancels; supporter marks seen and done. The server enforces all of it. */
 /** `connections` comes from the caller when it already has them (Account); otherwise they are read once from /auth/account (Bondhon). */
-export function SupportTasksPanel({ role, connections: given }: { role: "mother" | "supporter"; connections?: SupporterConnection[] }) {
+export function SupportTasksPanel({ role, connections: given, openRequest = 0 }: { role: "mother" | "supporter"; connections?: SupporterConnection[]; openRequest?: number }) {
   const [fetched, setFetched] = useState<SupporterConnection[]>([]);
+  const [connectionsState, setConnectionsState] = useState<"loading" | "ready" | "error">("loading");
   const connections = given ?? fetched;
   useEffect(() => {
     if (given) return;
     let live = true;
     fetch("/auth/account", { cache: "no-store", credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then((body: { connections?: unknown } | null) => {
       const parsed = supporterConnectionSchema.array().safeParse(body?.connections);
-      if (live && parsed.success) setFetched(parsed.data);
-    }).catch(() => undefined);
+      if (!live) return;
+      if (parsed.success) { setFetched(parsed.data); setConnectionsState("ready"); }
+      else setConnectionsState("error");
+    }).catch(() => { if (live) setConnectionsState("error"); });
     return () => { live = false; };
   }, [given]);
   const { t, language } = useLanguage();
@@ -60,6 +64,7 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
   const [tasks, setTasks] = useState<SupportTask[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: Words } | null>(null);
   const eligible = connections.filter(c => c.status === "active" && c.scopes.includes("care_coordination"));
   const [connectionId, setConnectionId] = useState("");
@@ -69,7 +74,8 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
   const [moving, setMoving] = useState<Record<string, string>>({});
   const [allTasks, setAllTasks] = useState(false);
   const firstName = (name: string) => name.replace(/\s*\(.*\)\s*$/, "");
-  const chosenConnection = connectionId || eligible[0]?.id || "";
+  const chosen = eligible.find(c => c.id === connectionId) ?? eligible[0];
+  const chosenConnection = chosen?.id ?? "";
   const when = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" });
   const nameOf = (connection: string) => { const c = connections.find(item => item.id === connection); return c ? (role === "mother" ? c.supporterName : c.motherName) : ""; };
 
@@ -84,19 +90,27 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
   useEffect(() => { const timer = window.setTimeout(load, 0); return () => window.clearTimeout(timer); }, [load]);
 
   async function send(payload: Record<string, unknown>, done: Words) {
+    if (sending.current) return false;
+    sending.current = true;
     setBusy(true); setMessage(null);
+    let saved = false;
     try {
       const response = await fetch("/api/support-tasks", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
       const body = await response.json().catch(() => ({})) as { code?: string };
-      if (response.ok) { setMessage({ tone: "ok", text: done }); if (payload.action === "assign") setNote(""); }
+      if (response.ok) { saved = true; setMessage({ tone: "ok", text: done }); if (payload.action === "assign") setNote(""); }
       else setMessage({ tone: "error", text: errorWords[body.code ?? ""] ?? fallbackError });
-    } catch { setMessage({ tone: "error", text: fallbackError }); }
+    } catch { setMessage({ tone: "error", text: { en: "The result could not be confirmed. Check the refreshed task list before trying again.", bn: "ফল নিশ্চিত হয়নি। আবার চেষ্টা করার আগে নতুন করে আনা কাজের তালিকা দেখুন।" } }); }
     await load();
     setBusy(false);
+    sending.current = false;
+    return saved;
   }
 
   const visible = (tasks ?? []).filter(task => role === "mother" ? task.mine : !task.mine);
-  const askDialog = useRef<HTMLDialogElement>(null);
+  const [asking, setAsking] = useState(false);
+  const [dismissedRequest, setDismissedRequest] = useState(0);
+  const askOpen = asking || openRequest > dismissedRequest;
+  function closeAsk() { if (!sending.current) { setAsking(false); setDismissedRequest(openRequest); } }
   const lanes: Array<[Words, SupportTask["status"][], string]> = [
     [{ en: "Asked", bn: "বলা হয়েছে" }, ["assigned"], styles.laneAsked],
     [{ en: "Seen", bn: "দেখেছেন" }, ["acknowledged"], styles.laneSeen],
@@ -116,7 +130,7 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
       {role === "supporter" && tasks !== null && <HelperHero tasks={visible} />}
       <header className={styles.familyHead}>
         <h2 id={`${id}-title`}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
-        {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => askDialog.current?.showModal()}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
+        {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => setAsking(true)}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
         {role === "supporter" && <span className={styles.meta}>{t({ en: "Newest first", bn: "নতুনগুলো আগে" })}</span>}
       </header>
       <p className={styles.meta}>{t(role === "mother"
@@ -125,30 +139,34 @@ export function SupportTasksPanel({ role, connections: given }: { role: "mother"
 
       {role === "mother" && eligible.length === 0 && <p className={styles.notice}>{t({ en: "Add your husband, mother or sister as a helper. They can take tasks like a ride or the hospital bag. They never see health records.", bn: "স্বামী, মা বা বোনকে সহায়ক হিসেবে যোগ করুন। তাঁরা যাতায়াত বা হাসপাতালের ব্যাগের মতো কাজ নিতে পারেন। স্বাস্থ্য রেকর্ড কখনও দেখেন না।" })}</p>}
 
-      {role === "mother" && eligible.length > 0 && <dialog ref={askDialog} className={styles.confirmDialog} aria-labelledby={`${id}-ask`}>
-        <form method="dialog" className={styles.askForm} onSubmit={event => { event.preventDefault(); askDialog.current?.close(); void send({ action: "assign", connectionId: chosenConnection, kind, note: note.trim() || undefined, noteVisible }, { en: "Task saved. Your supporter will see it when they open PROHOR; no message was sent.", bn: "কাজটি রাখা হয়েছে। সহায়ক প্রহর খুললে দেখবেন; কোনো বার্তা পাঠানো হয়নি।" }); }}>
+      {role === "mother" && <AppDialog bare open={askOpen} onClose={closeAsk} className={`${styles.confirmDialog} ${styles.askDialog}`} labelledBy={`${id}-ask`}>
+        <form className={styles.askForm} onSubmit={event => { event.preventDefault(); if (!chosenConnection) return; void send({ action: "assign", connectionId: chosenConnection, kind, note: note.trim() || undefined, noteVisible }, { en: "Task saved. Your supporter will see it when they open PROHOR; no message was sent.", bn: "কাজটি রাখা হয়েছে। সহায়ক প্রহর খুললে দেখবেন; কোনো বার্তা পাঠানো হয়নি।" }).then(saved => { if (saved) closeAsk(); }); }}>
           <div className={styles.dialogHead}>
             <span className={styles.dialogIcon} aria-hidden="true"><Hand size={22} /></span>
             <div><h2 id={`${id}-ask`}>{t({ en: "Ask family for a hand", bn: "পরিবারের কাছে সাহায্য চান" })}</h2>
-              <p className={styles.meta}>{t({ en: "They see only the task and your note.", bn: "তাঁরা শুধু কাজ আর আপনার নোট দেখবেন।" })}</p></div>
-            <button type="button" className={styles.closeX} aria-label={t({ en: "Close", bn: "বন্ধ করুন" })} onClick={() => askDialog.current?.close()}><X size={20} aria-hidden="true" /></button>
+              <p className={styles.meta}>{t({ en: `${chosen?.supporterName ?? "Your helper"} sees only the task and your note.`, bn: `${chosen?.supporterName ?? "আপনার সহায়ক"} শুধু কাজ আর আপনার নোট দেখবেন।` })}</p></div>
+            <button type="button" className={styles.closeX} disabled={busy} aria-label={t({ en: "Close", bn: "বন্ধ করুন" })} onClick={closeAsk}><X size={20} aria-hidden="true" /></button>
           </div>
-          <fieldset className={styles.choices}><legend className={styles.legend}>{t({ en: "Who?", bn: "কে?" })}</legend>
+          {!given && connectionsState === "loading" && <p role="status">{t({ en: "Loading your helpers…", bn: "আপনার সহায়কদের আনা হচ্ছে…" })}</p>}
+          {!given && connectionsState === "error" && <p role="alert">{t({ en: "Your helpers could not be loaded. Close this window and refresh to try again.", bn: "সহায়কদের আনা যায়নি। আবার চেষ্টা করতে এই অংশ বন্ধ করে পাতা নতুন করে আনুন।" })}</p>}
+          {(given || connectionsState === "ready") && eligible.length === 0 && <p className={styles.notice}>{t({ en: "No active helper is available yet.", bn: "এখনও কোনো সক্রিয় সহায়ক নেই।" })} <Link href="/app/account#supporters" className={styles.textLink}>{t({ en: "Invite a helper", bn: "সহায়ক আমন্ত্রণ করুন" })}</Link></p>}
+          <fieldset className={styles.choices} disabled={busy}><legend className={styles.legend}>{t({ en: "Who?", bn: "কে?" })}</legend>
             <div className={styles.pillRow}>{eligible.map(c => <label key={c.id} className={styles.pill}><input type="radio" name={`${id}-who`} checked={chosenConnection === c.id} onChange={() => setConnectionId(c.id)} />{c.supporterName}</label>)}</div></fieldset>
-          <fieldset className={styles.choices}><legend className={styles.legend}>{t({ en: "What do you need?", bn: "কী দরকার?" })}</legend>
+          <fieldset className={styles.choices} disabled={busy}><legend className={styles.legend}>{t({ en: "What do you need?", bn: "কী দরকার?" })}</legend>
             {supportTaskKinds.map(k => { const Icon = kindIcons[k]; return <label key={k} className={styles.optRow}>
               <input type="radio" name={`${id}-kind`} checked={kind === k} onChange={() => setKind(k)} />
               <span className={styles.optIcon} aria-hidden="true"><Icon size={20} /></span><span>{t(kindWords[k])}</span></label>; })}</fieldset>
-          <label className={styles.field}><span>{t({ en: "Note (optional, no health details needed)", bn: "নোট (ঐচ্ছিক, স্বাস্থ্যের তথ্য লাগবে না)" })}</span>
-            <textarea className="pro-input min-h-20" maxLength={300} value={note} onChange={e => setNote(e.target.value)} placeholder={t({ en: "For example: please call me the night before.", bn: "যেমন: আগের রাতে আমাকে ফোন করবেন।" })} /></label>
-          <label className={styles.check}><input type="checkbox" checked={noteVisible} onChange={e => setNoteVisible(e.target.checked)} />
-            <span>{t({ en: "Show my note to the supporter (untick to keep it only for me)", bn: "নোটটি সহায়ককে দেখান (শুধু নিজের জন্য রাখতে টিক তুলে দিন)" })}</span></label>
+          <label className={styles.field}><span>{t({ en: "Note (optional)", bn: "নোট (ঐচ্ছিক)" })}</span>
+            <textarea className="pro-input min-h-20" disabled={busy} maxLength={300} value={note} onChange={e => setNote(e.target.value)} placeholder={t({ en: "For example: please call me the night before.", bn: "যেমন: আগের রাতে আমাকে ফোন করবেন।" })} /></label>
+          <label className={styles.check}><input type="checkbox" disabled={busy} checked={noteVisible} onChange={e => setNoteVisible(e.target.checked)} />
+            <span>{t({ en: `Show this note to ${chosen?.supporterName ?? "my helper"}`, bn: `এই নোট ${chosen?.supporterName ?? "আমার সহায়ক"} দেখবেন` })}</span></label>
+          {message?.tone === "error" && <p role="alert" className={styles.error}>{t(message.text)}</p>}
           <div className={styles.dialogFoot}>
-            <button type="button" className="pro-btn pro-btn-secondary" onClick={() => askDialog.current?.close()}>{t({ en: "Cancel", bn: "বাতিল" })}</button>
-            <button type="submit" className="pro-btn pro-btn-primary" disabled={busy || !chosenConnection}>{t({ en: "Ask for this help", bn: "এই সাহায্য চান" })}</button>
+            <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={closeAsk}>{t({ en: "Cancel", bn: "বাতিল" })}</button>
+            <button type="submit" className="pro-btn pro-btn-primary" disabled={busy || !chosenConnection}>{t(busy ? { en: "Saving…", bn: "রাখা হচ্ছে…" } : { en: `Ask ${chosen?.supporterName ?? "for this help"}`, bn: `${chosen?.supporterName ?? "সহায়ক"}কে বলুন` })}</button>
           </div>
         </form>
-      </dialog>}
+      </AppDialog>}
 
       <p role="status" aria-live="polite" className={message?.tone === "error" ? styles.error : styles.meta}>{message ? t(message.text) : ""}</p>
       {tasks === null && !loadFailed && <p className={styles.meta}>{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
