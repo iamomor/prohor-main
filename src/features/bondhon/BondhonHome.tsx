@@ -10,6 +10,7 @@ import { accessState, accessWords, digits, formatLeft, formatWhen, msLeft, nextS
 import styles from "./bondhon.module.css";
 
 const MESSAGE_LIMIT = 1000;
+const RECENT_COUNT = 3;
 
 /** "What do you need today?": one place to start a care request, plus three shortcuts that each lead somewhere different. */
 export function NeedComposer({ empty, onStart, onVisit }: {
@@ -99,8 +100,14 @@ export function HomeStrip({ items, now }: { items: readonly SupportRequest[]; no
 export function RequestList({ items, now, onOpen }: { items: readonly SupportRequest[]; now: number; onOpen: (id: string) => void }) {
   const { language, t } = useLanguage();
   const id = useId();
+  const [showAll, setShowAll] = useState(false);
   if (!items.length) return null;
-  const sorted = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  // Prototype: the newest three, older ones behind one link. Automated QA rows ("Synthetic …") always go to the older list.
+  const isQa = (item: SupportRequest) => /^synthetic\b/i.test(item.purpose);
+  const byDate = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const ordered = [...byDate.filter(item => !isQa(item)), ...byDate.filter(isQa)];
+  const sorted = showAll ? ordered : ordered.slice(0, RECENT_COUNT);
+  const older = ordered.length - RECENT_COUNT;
   return <section aria-labelledby={`${id}-req`} className={styles.requestSection}>
     <h2 id={`${id}-req`}>{t(words("Your requests", "আপনার অনুরোধ"))}</h2>
     <ul className={styles.requestCards}>{sorted.map(item => {
@@ -116,6 +123,9 @@ export function RequestList({ items, now, onOpen }: { items: readonly SupportReq
         <span className={styles.nextLine}><strong>{t(words("Next:", "এরপর:"))}</strong> {t(next)}</span>
       </button></li>;
     })}</ul>
+    {older > 0 && <button type="button" className={styles.textLink} aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>
+      {showAll ? t(words("Show fewer requests", "কম অনুরোধ দেখান")) : t(words(`Show older requests (${older})`, `আগের অনুরোধ দেখান (${digits(older, "bn")})`))}
+    </button>}
   </section>;
 }
 
@@ -127,7 +137,7 @@ export function EndingSoonest({ items, now }: { items: readonly SupportRequest[]
   const sorted = [...active].sort((a, b) => Date.parse(a.coordination?.expiresAt ?? "") - Date.parse(b.coordination?.expiresAt ?? ""));
   return <section className={styles.railCard}>
     <h3>{t(words("Ending soonest", "আগে শেষ হবে"))}</h3>
-    <ul className={styles.clockList}>{sorted.map(item => {
+    <ul className={styles.clockList}>{sorted.slice(0, RECENT_COUNT).map(item => {
       const soon = accessState(item, now) === "ending_soon";
       return <li key={item.id}><span className={`${styles.clockBadge} ${soon ? styles.clockSoon : ""}`}><Clock size={14} aria-hidden="true" /> {item.coordination ? formatLeft(msLeft(item.coordination.expiresAt, now), language) : "—"}</span><span>{item.purpose}</span></li>;
     })}</ul>

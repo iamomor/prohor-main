@@ -474,10 +474,12 @@
 .rail :global(.pro-card) h2 { font-size: .8rem !important; font-weight: 600; color: var(--pro-muted); letter-spacing: .02em; }
 
 /* Side sheet (prototype): wizard and request detail slide over the home, which stays behind. */
-.sheet { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--pro-text) 45%, transparent); backdrop-filter: blur(2px); }
+.sheet { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, var(--pro-text) 45%, transparent); backdrop-filter: blur(2px); }
 :global(body):has(.sheet) { overflow: hidden; }
 .pane { position: absolute; inset: 0 0 0 auto; width: min(1080px, 100%); overflow: auto; overscroll-behavior: contain; background: var(--pro-bg); box-shadow: -20px 0 60px color-mix(in srgb, var(--pro-text) 20%, transparent); display: grid; align-content: start; }
-.sheetBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1.25rem clamp(1rem, 4vw, 3rem) 0; margin-inline-end: 0; }
+.sheetBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1.25rem clamp(1rem, 4vw, 3rem) 0; margin-inline-end: 0; position: relative; z-index: 2; pointer-events: none; }
+/* The form is pulled up under this bar (-4.25rem); only the bar's own controls take clicks. */
+.sheetBar > * { pointer-events: auto; }
 @media (min-width: 56rem) { .sheetBar { margin-inline-end: 21.25rem; } }
 .pane .wizard { gap: 0; max-width: none; margin: 0; align-items: stretch; }
 @media (min-width: 56rem) {

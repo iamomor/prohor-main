@@ -122,6 +122,8 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
     document.addEventListener("click", protectDraft, true);
     return () => document.removeEventListener("click", protectDraft, true);
   }, [view, provider, submissionState]);
+  /** Prototype: "Save draft and close" just closes; the typed message is kept for next time. */
+  function closeDraft() { setLeavePath(null); setLeaving(false); setView("list"); }
   function created(request: SupportRequest) { setInitial(undefined); setSelected(request.id); setView("detail"); }
   function open(id: string) { setSelected(id); setView("detail"); }
   const queue = provider ? queueView(items, now, filter) : null;
@@ -145,13 +147,14 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
 
     </aside>
     {view === "new" && !provider && <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={t(words("New request", "নতুন অনুরোধ"))}
-      onKeyDown={event => { if (event.key === "Escape" && submissionState === "idle") { setLeavePath(null); setLeaving(true); } }}>
+      onKeyDown={event => { if (event.key === "Escape" && submissionState === "idle") closeDraft(); }}
+      onClick={event => { if (event.target === event.currentTarget && submissionState === "idle") closeDraft(); }}>
       <div className={styles.pane}>
         <div className={styles.sheetBar}>
           <span className={styles.meta}>{t(words("New request", "নতুন অনুরোধ"))}</span>
-          <button type="button" className="pro-btn pro-btn-secondary" disabled={submissionState !== "idle"} onClick={() => { setLeavePath(null); setLeaving(true); }}>{t(words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
+          <button type="button" className="pro-btn pro-btn-secondary" disabled={submissionState !== "idle"} onClick={closeDraft}>{t(words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
         </div>
-        <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} initial={initial} initialMessage={draftMessage} onSubmissionStateChange={setSubmissionState} />
+        <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
         {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
       </div>
       {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { setLeaving(false); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
