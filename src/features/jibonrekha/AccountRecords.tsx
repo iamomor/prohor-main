@@ -171,9 +171,10 @@ function formatBnDay(value: string) {
 }
 
 const bengaliNumber = (value: number) => new Intl.NumberFormat("bn-BD").format(value);
+/** Small text tag, as in the prototype: "মা" or "শিশু". Text, not colour alone, tells them apart. */
 const subjectMark = (subject: "mother" | "baby") => subject === "mother"
-  ? <span className="inline-block size-3 shrink-0 rounded-full bg-pro-primary" aria-hidden="true" />
-  : <span className="inline-block size-3 shrink-0 border-2 border-pro-primary" aria-hidden="true" />;
+  ? <span className="rounded-md bg-pro-surface px-2 py-px text-[0.7rem] font-bold text-pro-primary" aria-hidden="true">মা</span>
+  : <span className="rounded-md bg-pro-accent/20 px-2 py-px text-[0.7rem] font-bold text-pro-accent" aria-hidden="true">শিশু</span>;
 function provenanceClass(item: Observation) {
   if (item.source === "document_extracted" && item.verification !== "user_verified") return `${ui.tag} border-[1.5px] border-dashed border-pro-warning bg-pro-warning-soft text-pro-warning`;
   if (item.source === "document_extracted") return `${ui.tag} border-[1.5px] border-dashed border-pro-control-border`;
@@ -544,10 +545,10 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                     const previous = historyFor(item.id);
                     return <Fragment key={item.id}>
                       {newDay && <li className="mt-3 text-sm font-semibold text-pro-muted first:mt-0" aria-hidden="true">{day}</li>}
-                      <li className="grid gap-3 rounded-card border border-pro-border bg-pro-elevated px-4 py-3">
+                      <li className="grid gap-2 border-b border-pro-border py-3">
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                           {subjectMark(item.subject)}
-                          <p className="min-w-[10rem] flex-1"><strong>{recordKindLabel(item.kind, L.bn)}</strong> · {item.subject === "mother" ? "মা" : "শিশু"}<span className="sr-only"> · {day}</span></p>
+                          <p className="min-w-[10rem] flex-1"><strong>{recordKindLabel(item.kind, L.bn)}</strong><span className="sr-only"> · {item.subject === "mother" ? "মা" : "শিশু"}</span><span className="sr-only"> · {day}</span></p>
                           <p className="text-xl font-semibold [overflow-wrap:anywhere]">{item.value}{item.unit && <span className="text-sm font-normal"> {item.unit}</span>}</p>
                           <p className={provenanceClass(item)}>{accountSourceLabel(item, L.bn)}{previous.length > 0 && ` · ${L("corrected", "সংশোধিত")}`}</p>
                           <ReadAloudButton language={L.bn ? "bn" : "en"} label={L("Read aloud", "পড়ে শোনান")} text={`${formatBnDate(item.observed_at)}। ${recordKindLabel(item.kind, L.bn)}: ${item.value} ${item.unit ?? ""}। ${accountSourceLabel(item, L.bn)}`} />
@@ -697,7 +698,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                 {stageNow?.stage === "after_birth" && latestBaby
                   ? <PostpartumHero babyLabel={latestBaby.label} birthDate={latestBaby.birth_date} weeksSinceBirth={stageNow.weeksSinceBirth ?? null} now={Date.parse(`${today()}T12:00:00+06:00`)} onOpenCare={() => changeArea("care")} />
                   : !records.pregnancies.length
-                    ? <PreparationHero onAddDates={() => openTask("pregnancy")} onOpenWellbeing={() => changeArea("wellbeing")} />
+                    ? <PreparationHero onAddDates={() => openTask("pregnancy")} onNote={() => openNote()} onAddMedicine={addMedicine} onCondition={() => { changeArea("history"); setRecordsTab("notes"); setComposer("cond"); }} onVisit={() => openTask("visit")} />
                     : <>
                 {journey && !(previewing && guideSelection)
                   ? <>{records.pregnancies.length > 1 && <label className="grid max-w-sm gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন<select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}<TodayHero weeks={journey.weeks} days={journey.days} trimester={trimesterName} daysLeft={daysToDue} lastVisit={sortedVisits[0] ? formatBnDay(sortedVisits[0].occurred_at) : null} topic={heroCare?.title ?? null} onExplore={() => changeArea("journey")} onAddReading={addForMother} onAddNote={() => openNote()} /></>
