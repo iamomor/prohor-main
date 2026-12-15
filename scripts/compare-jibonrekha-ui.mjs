@@ -1,5 +1,6 @@
 import {chromium} from '@playwright/test';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
+const baseUrl=process.env.PROHOR_TEST_URL ?? 'http://localhost:3000';
 const out='test-results/jibonrekha-parity-current';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader']});
 try {
@@ -23,7 +24,7 @@ try {
   for(const [name,area] of [['today','today'],['growth','journey'],['health','wellbeing'],['prep','care'],['setup','today']]){
    if(names&&!names.includes(name))continue;
    captureState=name;empty=name==='setup';
-   await app.goto('http://localhost:3000/qa-jibonrekha-local?mode=shell-connected&area='+area,{waitUntil:'domcontentloaded'});
+   await app.goto(baseUrl+'/qa-jibonrekha-local?mode=shell-connected&area='+area,{waitUntil:'domcontentloaded'});
    await app.locator(empty?'.jr-setup':'.jr-areas').waitFor();
    await app.evaluate(()=>{document.documentElement.dataset.theme='morning-mist';document.documentElement.dataset.textScale='default';document.activeElement?.blur()});
    await ref.evaluate(({name})=>{S.prepView='';S.healthTab='sum';S.onb={step:0,path:null,how:'edd',date:'',month:null};S.scen=name==='setup'?'new':'p24';S.page=({growth:'baby',health:'health',prep:'prep',setup:'today',today:'today'})[name];S.gh='off';S.scen=name==='setup'?'new':'p24';render();document.querySelector('.proto').style.display='none';}, {name});
@@ -38,7 +39,7 @@ try {
   for(const name of ['records','write']) {
    captureState=name;
    if(names&&!names.includes(name))continue;
-   await app.goto('http://localhost:3000/qa-jibonrekha-local?mode=shell-connected&area='+(name==='records'?'history':'today'),{waitUntil:'domcontentloaded'});
+   await app.goto(baseUrl+'/qa-jibonrekha-local?mode=shell-connected&area='+(name==='records'?'history':'today'),{waitUntil:'domcontentloaded'});
    await app.locator('.jr-areas').waitFor();
    await app.evaluate(()=>{document.documentElement.dataset.theme='morning-mist';window.scrollTo(0,0)});
    if(name==='write')await app.locator('.jr-add-trigger').click();
@@ -50,7 +51,7 @@ try {
   }
   if(!names||names.some(name=>name.startsWith('setup-step-'))) {
   empty=true;
-  await app.goto('http://localhost:3000/qa-jibonrekha-local?mode=shell-connected&area=today',{waitUntil:'domcontentloaded'});
+  await app.goto(baseUrl+'/qa-jibonrekha-local?mode=shell-connected&area=today',{waitUntil:'domcontentloaded'});
   await app.getByRole('button',{name:/^আমি গর্ভবতী/}).click();
   for(const step of [1,2,3]) {
    if(step===1) { await app.locator('.jr-setup input[value=month]').press('Space');await app.getByRole('button',{name:'৬ মাস',exact:true}).click(); }
@@ -69,7 +70,7 @@ try {
   for (const [name,key,label] of [['hospital','birth','হাসপাতালে যাওয়ার প্রস্তুতি'],['bag','bagl','ব্যাগ গোছানো'],['visit','visit','ডাক্তার দেখানোর আগে'],['passport','pass','আমার স্বাস্থ্যের এক পাতা'],['print','pack','মাপের তালিকা প্রিন্ট']]) {
    if(names&&!names.includes(name))continue;
    captureState=name;
-   await app.goto('http://localhost:3000/qa-jibonrekha-local?mode=shell-connected&area=care',{waitUntil:'domcontentloaded'});
+   await app.goto(baseUrl+'/qa-jibonrekha-local?mode=shell-connected&area=care',{waitUntil:'domcontentloaded'});
    await app.locator('.jr-prep-list').waitFor();
    await app.locator('.jr-prep-list').getByRole('button',{name:new RegExp(label)}).click();
    await app.evaluate(()=>{document.documentElement.dataset.theme='morning-mist';document.activeElement?.blur();window.scrollTo(0,0)});

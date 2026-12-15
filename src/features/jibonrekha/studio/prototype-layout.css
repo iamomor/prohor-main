@@ -554,8 +554,6 @@ html:has(.jr-prototype):not([data-text-scale="large"]):not([data-text-scale="ext
 .jr-care-area #passport-choose-title { font-size: clamp(1.7rem,4.6vw,2.4rem); }
 .jr-passport-picks { display: grid; gap: 0; }
 .jr-passport-picks > div { border-bottom: 1px solid var(--jr-line); padding-block: .35rem; }
-.jr-health-extras summary { border-bottom: 1px solid var(--jr-line); }
-.jr-health-extras[open] summary { margin-bottom: 1rem; }
 .jr-prototype .jr-v4-header h1 :is(strong,small) { line-height: 1.3; }
 .jr-module-row { margin-bottom: 1.33rem; }
 .jr-v4-header:has(.jr-trimester) > div:first-of-type { margin-top: .2rem; }
@@ -798,3 +796,6 @@ div:has(> .jr-record-heading) > p { display:none; }
  .jr-shell-communication:has(button[aria-expanded="true"]) { display:block; }
 }
 
+
+.jr-health-manual { display:grid; min-width:0; gap:1rem; padding:clamp(.9rem, 2vw, 1.2rem); border:1px solid var(--jr-line); border-radius:18px; background:var(--pro-elevated); }
+.jr-health-manual #jr-daily-tracker { scroll-margin-block-start:9rem; }

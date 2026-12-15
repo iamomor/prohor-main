@@ -1366,13 +1366,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 </AppDialog> : <div className="jr-area-stack">
 
               <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
-                  <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
-                <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
-                  <header className="flex flex-wrap items-center justify-between gap-3"><h2 id="jr-health-notes-title">নোট</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />নোট লিখুন</button></header>
-                  <div>{records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id).map(note => <button key={note.id} type="button" className="jr-health-note-row" onClick={() => { changeArea("history"); setRecordsTab("notes"); }}><span className="jr-row-icon">{note.note.startsWith("মনের অবস্থা:") ? <RecordSmile size={20} aria-hidden="true" /> : <RecordNote size={20} aria-hidden="true" />}</span><span><b>{note.note.replace(/^মনের অবস্থা:\s*/, "")}</b><small>{new Intl.DateTimeFormat("bn-BD", {day:"numeric",month:"long",timeZone:"Asia/Dhaka"}).format(new Date(note.occurred_at))} · {note.note.startsWith("মনের অবস্থা:") ? "মন" : "শরীর"}</small></span></button>)}</div>
-                </section>
-                {area === "wellbeing" && <DailyTracker historyOnly weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={pressurePoints.map(point => ({value:point.values.join("/"),at:point.at}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry} feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
-              <details className="jr-health-extras" open={dailyEntry ? true : undefined}><summary className="min-h-11 cursor-pointer font-semibold text-pro-primary">নিজে লেখা দৈনিক হিসাব ও ঘুমের ইতিহাস</summary><div className="grid gap-5">              <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} onManualEntries={setManualWellbeing} onWeekProgress={setWeekProgress}
+              <div className="jr-health-manual" aria-label="নিজে লেখা দৈনিক হিসাব ও ঘুমের ইতিহাস">
+                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} onManualEntries={setManualWellbeing} onWeekProgress={setWeekProgress}
                 bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
                 onAddReading={addBloodPressure}
                 records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
@@ -1380,7 +1375,15 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 weights={maternalMeasures.filter((item) => item.kind === "weight")} />
 
 
-              <SleepWeek today={deviceDay} manual={manualWellbeing ?? []} google={[]} /></div></details>
+              {manualWellbeing !== null && <SleepWeek today={deviceDay} manual={manualWellbeing} google={[]} showEmpty />}
+              </div>
+                  <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
+                <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
+                  <header className="flex flex-wrap items-center justify-between gap-3"><h2 id="jr-health-notes-title">নোট</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />নোট লিখুন</button></header>
+                  <div>{records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id).map(note => <button key={note.id} type="button" className="jr-health-note-row" onClick={() => { changeArea("history"); setRecordsTab("notes"); }}><span className="jr-row-icon">{note.note.startsWith("মনের অবস্থা:") ? <RecordSmile size={20} aria-hidden="true" /> : <RecordNote size={20} aria-hidden="true" />}</span><span><b>{note.note.replace(/^মনের অবস্থা:\s*/, "")}</b><small>{new Intl.DateTimeFormat("bn-BD", {day:"numeric",month:"long",timeZone:"Asia/Dhaka"}).format(new Date(note.occurred_at))} · {note.note.startsWith("মনের অবস্থা:") ? "মন" : "শরীর"}</small></span></button>)}</div>
+                </section>
+                {area === "wellbeing" && <DailyTracker historyOnly weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={pressurePoints.map(point => ({value:point.values.join("/"),at:point.at}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry} feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
+
               </div>)}
               {area === "history" && <div className="grid gap-4">
                 <div className="grid gap-0.5">

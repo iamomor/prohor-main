@@ -30,8 +30,9 @@ try {
     days: [], steps: [{ date, steps: 1234 }], heart: [{ date, average: 90 }], resting: [{ date, bpm: 65 }], weight: [],
   } }));
   await page.goto(`${process.env.PROHOR_TEST_URL ?? "http://localhost:3000"}/qa-jibonrekha-local?mode=connected&area=wellbeing`, { waitUntil: "domcontentloaded", timeout: 180000 });
-  await page.locator(".jr-health-extras > summary").click();
   const tracker = page.locator("#jr-daily-tracker");
+  await expect(page.locator("#google-health + .jr-health-manual").locator("#jr-daily-tracker")).toBeVisible();
+  await expect(page.getByRole("region", { name: /ঘুম \(ঘণ্টা\).*শেষ ৭ দিন/ })).toBeVisible();
   const tiles = tracker.locator(".jr-track-grid");
   await expect(tiles.getByRole("button")).toHaveCount(5);
   await expect(tiles.getByRole("button", { name: /^হাঁটা/ })).toContainText("১,২৩৪");
