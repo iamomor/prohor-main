@@ -9,6 +9,7 @@ import {
     buildDailyView, parseManualValue, visibleRows,
     type Connection, type DailyRow, type ImportedDay, type ManualEntry, type ManualMetric, type ManualWeight,
 } from "./daily-view";
+import { SleepWeek } from "./SleepWeek";
 import { DEFAULT_TIME_ZONE, dayStatus, localDateIn, nextLocalMidnight } from "./day-status";
 
 type SaveState = { status: "idle" | "pending" | "saving" | "saved" | "failed" | "invalid" | "conflict" | "closed"; text: string; stored?: number | null };
@@ -351,6 +352,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                 {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}
 
             {compact && onMore && <button type="button" onClick={onMore} className={`${ui.link} w-fit`}>{t("All measurements, trends and Google Health", "সব মাপ, প্রবণতা ও Google Health")}<ChevronRight className="size-4" aria-hidden="true" /></button>}
+            {!compact && <SleepWeek today={today} manual={manual ?? []} google={wellbeing?.days ?? []} />}
             {!compact && otherFields.length > 0 && <details className="group rounded-field border border-pro-border">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                     <span>{t("More you can record at this stage", "এই সময়ে আর যা লিখতে পারেন")} ({number.format(otherFields.length)})</span>

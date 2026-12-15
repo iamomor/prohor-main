@@ -660,6 +660,12 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
       {task === "home" ? <div>
         <ModuleHeader headingRef={homeHeading} title={L("Jibonrekha", "জীবনরেখা")} lede={headerLede} meta={headerMeta} notice={headerNotice} />
         {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0} />}
+        {records && records.babies.length > 0 && <div role="group" aria-label="কার তথ্য দেখছেন" className="mt-4 flex flex-wrap items-center gap-x-6">
+          <span className="text-sm tracking-wide text-pro-muted">দেখছেন</span>
+          {([["recovery", "মা", "আমার তথ্য"], ["baby", "শি", records.babies.length === 1 ? records.babies[0].label : `শিশুর তথ্য (${bengaliNumber(records.babies.length)})`]] as const).map(([value, mark, label]) => <button key={value} type="button" aria-pressed={afterBirthView === value} onClick={() => { setAfterBirthView(value); changeArea("today"); }}
+            className={`flex min-h-11 items-center gap-2 border-b-2 py-1.5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus ${afterBirthView === value ? "border-pro-accent text-pro-text" : "border-transparent text-pro-muted"}`}>
+            <span aria-hidden="true" className={`grid size-[26px] place-items-center rounded-full text-[0.72rem] ${afterBirthView === value ? "bg-pro-accent text-pro-on-accent" : "bg-pro-surface text-pro-primary"}`}>{mark}</span>{label}</button>)}
+        </div>}
       </div>
         : task !== "guide" && task !== "share" && <SubviewHeader title={editCopy?.title ?? L(taskCopy[task].titleEn, taskCopy[task].title)} description={editCopy?.description ?? L(taskCopy[task].descriptionEn, taskCopy[task].description)} onBack={() => openTask("home")} headingRef={taskHeading} />}
       {message && <p ref={statusFocus} tabIndex={-1} role="status" className="rounded-field border border-pro-success bg-pro-success-soft p-4 focus-visible:outline-3 focus-visible:outline-pro-focus">{message}</p>}
@@ -687,8 +693,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
               {area === "today" && <div className="grid gap-8 sm:gap-10">
                 <p className="text-lg text-pro-muted">{L("Hello. Here is your day at a glance.", "শুভেচ্ছা। আজকের দিনটি এক নজরে।")}</p>
               <GettingStarted hasDates={records.pregnancies.some((item) => item.estimated_due_date || item.last_menstrual_period_date)} hasEntries={records.observations.length > 0} hasBaby={records.babies.length > 0} onAddPregnancy={() => openTask("pregnancy")} onAddEntry={addForMother} onAddBaby={() => openTask("baby")} />
-                {afterBirth && <Segmented legend={L("Whose day", "কার দিন")} name="after-birth-view" value={afterBirthView} options={[{ value: "recovery", label: L("My recovery", "আমার সেরে ওঠা") }, { value: "baby", label: L("My baby", "আমার শিশু") }]} onChange={setAfterBirthView} />}
-                {afterBirth && afterBirthView === "baby" ? <BabyPanel babies={records.babies} observations={records.observations} visits={records.visits} now={Date.now()} onSaved={() => void load()} onRecordVisit={() => { selectSubject("baby"); openTask("visit"); }} /> : <>
+                {afterBirthView === "baby" && records.babies.length > 0 ? <BabyPanel babies={records.babies} observations={records.observations} visits={records.visits} now={Date.now()} onSaved={() => void load()} onRecordVisit={() => { selectSubject("baby"); openTask("visit"); }} /> : <>
                 {stageNow?.stage === "after_birth" && latestBaby
                   ? <PostpartumHero babyLabel={latestBaby.label} birthDate={latestBaby.birth_date} weeksSinceBirth={stageNow.weeksSinceBirth ?? null} now={Date.parse(`${today()}T12:00:00+06:00`)} onOpenCare={() => changeArea("care")} />
                   : !records.pregnancies.length
