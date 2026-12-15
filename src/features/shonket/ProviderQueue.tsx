@@ -73,21 +73,27 @@ export function ProviderQueue() {
     {error && <p role="alert" className="rounded-field border border-pro-danger p-3 text-pro-danger">{error}</p>}
     {loading && <p role="status">{t(copy.provider.loading)}</p>}
     {!loading && !error && !items.length && <p className="rounded-card border border-pro-border p-4">{t(copy.provider.empty)}</p>}
-    <ul className="grid max-w-3xl gap-3">{items.map(item => {
+    <ul className="border-t border-pro-border">{items.map(item => {
       const detail = opened[item.id];
-      return <li key={item.id} className="grid gap-3 rounded-card border border-pro-border p-4">
-        <p><strong>{t(copy.provider.requestId)}:</strong> <span className="break-all font-mono text-sm">{item.id}</span></p>
-        <p><strong>{t(copy.provider.status)}:</strong> {t(copy.values.status[item.status])}</p>
-        <p><strong>{t(copy.provider.submitted)}:</strong> <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString(language === "bn" ? "bn-BD" : "en-BD", { timeZone: "Asia/Dhaka" })}</time></p>
+      const waiting = item.status === "delivered";
+      return <li key={item.id} className="grid gap-3 border-b border-pro-border py-4">
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
+          <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-pro-surface font-bold text-pro-primary">{"র"}</span>
+          <span className="min-w-0"><strong>{t(copy.provider.requestId)}</strong> <span className="break-all font-mono text-sm text-pro-muted">{item.id}</span>
+            <small className="block text-pro-muted"><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString(language === "bn" ? "bn-BD" : "en-BD", { timeZone: "Asia/Dhaka" })}</time></small></span>
+          <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${waiting ? "bg-pro-warning-soft text-pro-warning" : "bg-pro-surface"}`}>{t(copy.values.status[item.status])}</span>
+        </div>
         {!detail && <button type="button" className="pro-btn pro-btn-secondary w-fit" disabled={Boolean(busyId)} onClick={() => void openRequest(item.id)}>{busyId === item.id ? t(copy.provider.opening) : t(copy.provider.open)}</button>}
-        {detail && <>
-          <p><strong>{t(copy.provider.concernTypes)}:</strong> {detail.concernTypes.length ? detail.concernTypes.map(value => t(copy.values.concerns[value])).join(", ") : t(copy.form.noneSelected)}</p>
-          <p><strong>{t(copy.provider.onset)}:</strong> {detail.onset ? t(copy.values.onset[detail.onset]) : t(copy.form.notSelected)}</p>
-          <p><strong>{t(copy.provider.method)}:</strong> {t(copy.values.method[detail.method === "call" ? "callProvider" : detail.method])}</p>
-          <div><strong>{t(copy.provider.message)}:</strong><p className="whitespace-pre-wrap">{detail.message}</p></div>
+        {detail && <div className="grid gap-3 rounded-card bg-pro-surface p-4">
+          <dl className="grid gap-2 sm:grid-cols-3">
+            <div><dt className="text-sm text-pro-muted">{t(copy.provider.concernTypes)}</dt><dd className="font-semibold">{detail.concernTypes.length ? detail.concernTypes.map(value => t(copy.values.concerns[value])).join(", ") : t(copy.form.noneSelected)}</dd></div>
+            <div><dt className="text-sm text-pro-muted">{t(copy.provider.onset)}</dt><dd className="font-semibold">{detail.onset ? t(copy.values.onset[detail.onset]) : t(copy.form.notSelected)}</dd></div>
+            <div><dt className="text-sm text-pro-muted">{t(copy.provider.method)}</dt><dd className="font-semibold">{t(copy.values.method[detail.method === "call" ? "callProvider" : detail.method])}</dd></div>
+          </dl>
+          <div><strong>{t(copy.provider.message)}</strong><p className="whitespace-pre-wrap">{detail.message}</p></div>
           {detail.status === "delivered" && <button type="button" className="pro-btn pro-btn-primary w-fit" disabled={Boolean(busyId)} onClick={() => void acknowledge(detail)}>{busyId === detail.id ? t(copy.provider.saving) : t(copy.provider.acknowledge)}</button>}
           {detail.status === "acknowledged" && <p role="status" className="font-semibold">{t(copy.provider.acknowledged)}</p>}
-        </>}
+        </div>}
       </li>;
     })}</ul>
     <button type="button" className="pro-btn pro-btn-secondary w-fit" disabled={loading} onClick={() => void load()}><RefreshCw size={16} aria-hidden="true" /> {t(copy.provider.refresh)}</button>

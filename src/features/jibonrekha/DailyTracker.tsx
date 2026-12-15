@@ -9,6 +9,7 @@ import {
     buildDailyView, parseManualValue, visibleRows,
     type Connection, type DailyRow, type ImportedDay, type ManualEntry, type ManualMetric, type ManualWeight,
 } from "./daily-view";
+import { SleepWeek } from "./SleepWeek";
 import { DEFAULT_TIME_ZONE, dayStatus, localDateIn, nextLocalMidnight } from "./day-status";
 
 type SaveState = { status: "idle" | "pending" | "saving" | "saved" | "failed" | "invalid" | "conflict" | "closed"; text: string; stored?: number | null };
@@ -272,16 +273,17 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                     {compact && connection.state !== "not-configured" && <a href="#google-health" className={`${connection.state === "connected" ? ui.tag : ui.limitedTag} no-underline`}>
                         {connection.state === "connected" ? t("Google Health connected", "Google Health সংযুক্ত") : connection.state === "reconnect" ? t("Google Health: reconnect", "Google Health: আবার সংযোগ") : t("Google Health not connected", "Google Health সংযুক্ত নয়")}</a>}
                     <span role="status" className={status.status === "no_measurements" ? ui.limitedTag : ui.tag}>{t(...statusText[status.status])} · {number.format(filled)}/{number.format(rows.length)}</span>
-                    <label className="flex items-center gap-2 text-sm font-semibold"><span className="sr-only">{t("Day", "দিন")}</span>
-                        <select className={`${ui.input} min-h-11 w-auto`} value={date} onChange={event => changeDate(event.target.value)}>
-                            {Array.from({ length: 7 }, (_, index) => shiftDate(today, -index)).map(day => <option key={day} value={day}>
-                                {day === today ? t("Today", "আজ") : dayName.format(new Date(day))}
-                            </option>)}
-                        </select>
-                    </label>
+
                 </div>
             </header>
 
+            <div role="group" aria-label={t("Choose a day", "দিন বাছুন")} className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin]">
+                {Array.from({ length: 7 }, (_, index) => shiftDate(today, -index)).map(day => <button key={day} type="button" aria-pressed={day === date} onClick={() => changeDate(day)}
+                    className={`grid min-h-12 min-w-16 shrink-0 place-items-center rounded-field border-[1.5px] px-2.5 py-1 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none ${day === date ? "border-pro-accent bg-pro-accent text-pro-on-accent" : "border-pro-border bg-pro-elevated hover:bg-pro-surface"}`}>
+                    {day === today ? t("Today", "আজ") : dayName.format(new Date(day))}
+                </button>)}
+            </div>
+            {date !== today && <p className="rounded-field bg-pro-surface p-3 text-sm">{t("You are writing or correcting an earlier day. Saved values stay on that day's date.", "আগের দিনের মান লিখছেন বা সংশোধন করছেন — সেভ হলে সেই দিনের তারিখেই থাকবে।")}</p>}
             {connection.state === "reconnect" && <p className="flex flex-wrap items-center gap-2"><span className={ui.limitedTag}>{t("Reconnect required: Google Health values below may be out of date.", "আবার সংযোগ প্রয়োজন: নিচের Google Health মান পুরোনো হতে পারে।")}</span>
                 <a href="#google-health" className={`${ui.link} text-sm`}>{t("Reconnect Google Health", "Google Health আবার সংযুক্ত করুন")}</a></p>}
             {loadFailed && <p role="alert" className="rounded-field border border-pro-danger bg-pro-danger-soft p-3">{t("Your entries could not be loaded. Saving is paused until they load.", "আপনার লেখা আনা যায়নি। আনা না হওয়া পর্যন্ত সংরক্ষণ বন্ধ।")}
@@ -350,6 +352,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                 {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}
 
             {compact && onMore && <button type="button" onClick={onMore} className={`${ui.link} w-fit`}>{t("All measurements, trends and Google Health", "সব মাপ, প্রবণতা ও Google Health")}<ChevronRight className="size-4" aria-hidden="true" /></button>}
+            {!compact && <SleepWeek today={today} manual={manual ?? []} google={wellbeing?.days ?? []} />}
             {!compact && otherFields.length > 0 && <details className="group rounded-field border border-pro-border">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-3 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                     <span>{t("More you can record at this stage", "এই সময়ে আর যা লিখতে পারেন")} ({number.format(otherFields.length)})</span>

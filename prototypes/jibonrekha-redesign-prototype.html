@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="morning-mist">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>জীবনরেখা — রিডিজাইন প্রোটোটাইপ v3 (শুধু নকশা)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Rubik:wght@400;500;600&family=Roboto+Slab:wght@500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Prototype v2. Theme values copied from src/styles/prohor-tokens.css (three themes, contrast, text scale),
+   so text size / colour behave exactly like the other PROHOR modules. Jibonrekha keeps one own accent (clay). */
+:root,[data-theme="quiet-garden"]{--bg:#fffcf5;--surface:#e6f2e9;--surface-2:#d3e6d9;--elev:#fff;--ink:#23352d;--muted:#4a6358;--primary:#2f6b54;--primary-h:#245441;--border:#9aada2;--ctl:#5c7468;--focus:#145da0;--accent:#f4c96b}
+[data-theme="original-rose"]{--bg:#fbf6f2;--surface:#f2dfe4;--surface-2:#ecd3da;--elev:#fff;--ink:#432c36;--muted:#62535b;--primary:#70445a;--primary-h:#5a3548;--border:#aa949e;--ctl:#75616d;--focus:#165e9b;--accent:#e8bac7}
+[data-theme="morning-mist"]{--bg:#f8faf9;--surface:#dfeeee;--surface-2:#cfe4e4;--elev:#fff;--ink:#17373b;--muted:#466168;--primary:#075b67;--primary-h:#064a55;--border:#96b4b6;--ctl:#53777b;--focus:#144db5;--accent:#e8bac7}
+[data-contrast="more"]{--bg:#fff;--surface:#fff;--surface-2:#f2f2f2;--ink:#000;--muted:#111;--border:#000;--ctl:#000}
+:root{--clay:#a9473a;--clay-soft:#f7e4df;--ok:#1f6b45;--ok-soft:#e2f2e8;--warn:#7a5200;--warn-soft:#fff1d1;--err:#a3302a;--err-soft:#fde6e4;--line:color-mix(in srgb,var(--border) 45%,transparent);
+ --r:16px;--t:44px;--gap:1.5rem;
+ --font:"Rubik","Hind Siliguri",system-ui,sans-serif;--head:"Roboto Slab","Noto Serif Bengali",Georgia,serif}
+html{font-size:100%} html[data-text-scale=large]{font-size:112.5%} html[data-text-scale=extra-large]{font-size:125%}
+html[data-layout=spacious]{--gap:2.2rem;--t:52px} html[data-motion=reduce] *{transition:none!important;animation:none!important}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.6}
+a{color:var(--primary)} button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;z-index:99}.skip:focus{left:8px}
+h1,h2,h3{font-family:var(--head);line-height:1.3;margin:0} h2{font-size:1.3rem} h3{font-size:1.02rem}
+.sub{color:var(--muted);font-size:.9rem;margin:.15rem 0 0}
+.muted{color:var(--muted)} small{font-size:.82rem}
+
+/* prototype bar — not product */
+.proto{position:sticky;top:0;z-index:60;background:#191919;color:#eee;font-size:.78rem;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:7px 14px;font-family:system-ui}
+.proto b{color:#ffd166}.proto label{display:flex;gap:6px;align-items:center}
+.proto select,.proto button{background:#2b2b2b;color:#fff;border:1px solid #555;border-radius:7px;padding:3px 8px;cursor:pointer}
+
+/* PROHOR shell (unchanged) */
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+.side{background:var(--surface);border-right:1px solid var(--line);padding:18px 12px;font-size:.88rem}
+.brand{font-weight:600;color:var(--primary);margin:0 8px 18px}
+.side h6{margin:18px 10px 6px;font-size:.68rem;letter-spacing:.14em;color:var(--muted)}
+.side a{display:block;padding:7px 10px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:500}
+.side a.on{background:var(--surface-2)}.side a small{display:block;color:var(--muted);font-size:.7rem;font-weight:400}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 24px;border-bottom:1px solid var(--line)}
+.crumb small{display:block;color:var(--muted);font-size:.72rem}.crumb b{font-weight:600}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--elev);border-radius:999px;padding:6px 14px;font-size:.85rem;min-height:38px;cursor:pointer;font-weight:500}
+.pill.urgent{color:var(--err);border-color:#e3aaa5}
+main{padding:30px clamp(16px,4vw,48px) 120px;max-width:1180px;margin:0 auto}
+.commbar{position:sticky;bottom:0;display:flex;justify-content:center;gap:10px;padding:10px;background:linear-gradient(transparent,var(--bg) 40%);flex-wrap:wrap}
+.commbar button{border:1px solid var(--line);background:var(--elev);border-radius:999px;padding:8px 16px;font-size:.82rem;cursor:pointer;font-weight:500}
+
+/* Module header — same LAYOUT as Shusthota/Bondhon (eyebrow · serif title · meta row · left-ruled notice) */
+.hd .eyebrow{font-size:.8rem;font-weight:600;color:var(--primary)} .hd .eyebrow span{color:var(--muted);font-weight:500}
+.hd h1{font-size:clamp(1.8rem,3vw,2.3rem);margin:.2rem 0 .1rem}
+.hd .lede{margin:0;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;align-items:center;margin-top:1rem;padding:.75rem 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:.92rem}
+.meta b{font-weight:600}.meta .dim{color:var(--muted)}
+.tag{display:inline-block;font-size:.74rem;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface)}
+.tag.test{background:var(--err-soft);color:var(--err)}.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.warn{background:var(--warn-soft);color:var(--warn)}.tag.clay{background:var(--clay-soft);color:var(--clay)}
+.notice{margin-top:1rem;border-left:4px solid var(--primary);padding:.4rem 0 .4rem 1rem;font-size:.95rem}
+.notice.clay{border-color:var(--clay)} .notice.warn{border-color:#c98a12}
+.notice .acts{display:flex;gap:1rem;flex-wrap:wrap;margin-top:.3rem}
+.notice .acts button{background:none;border:0;padding:0;color:var(--primary);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* Whose record — text switch, not chunky pills */
+.subject{display:flex;gap:1.4rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+.subject .lab{font-size:.8rem;color:var(--muted);letter-spacing:.06em}
+.subject button{background:none;border:0;padding:.35rem 0;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;min-height:var(--t);display:flex;align-items:center;gap:.5rem}
+.subject button[aria-pressed=true]{color:var(--ink);border-color:var(--clay)}
+.subject .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.72rem;background:var(--surface);color:var(--primary)}
+.subject button[aria-pressed=true] .av{background:var(--clay);color:#fff}
+
+/* Life line — slim, auto-positioned by today's date */
+.lifeline{margin:1.6rem 0 .4rem;position:relative}
+.ll-track{position:relative;height:6px;border-radius:6px;background:var(--surface-2);display:grid;grid-template-columns:8% 30% 32% 30%}
+.ll-track i{display:block;height:100%;border-right:2px solid var(--bg)}
+.ll-track i.past{background:color-mix(in srgb,var(--clay) 45%,var(--surface-2))}
+.ll-track .before{position:absolute;inset:0 auto 0 8%;background:repeating-linear-gradient(90deg,transparent 0 4px,var(--bg) 4px 7px);opacity:.8}
+.ll-dot{position:absolute;top:50%;width:20px;height:20px;border-radius:50%;background:var(--clay);border:4px solid var(--elev);box-shadow:0 0 0 2px var(--clay);transform:translate(-50%,-50%);transition:left .6s}
+.ll-labels{display:grid;grid-template-columns:8% 30% 32% 30%;font-size:.74rem;color:var(--muted);margin-top:.5rem}
+.ll-labels span.now{color:var(--ink);font-weight:600}
+.ll-flag{position:absolute;top:-30px;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:.72rem;padding:2px 9px;border-radius:999px;white-space:nowrap;transition:left .6s}
+.ll-join{position:absolute;top:14px;transform:translateX(-50%);font-size:.68rem;color:var(--muted);white-space:nowrap}
+
+/* Areas */
+.areas{display:flex;gap:.2rem 1.4rem;flex-wrap:wrap;margin:1.6rem 0 1.8rem;border-bottom:1px solid var(--line)}
+.areas a{text-decoration:none;color:var(--muted);padding:.6rem 0;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px;min-height:var(--t);display:flex;align-items:center}
+.areas a[aria-current=page]{color:var(--ink);border-color:var(--clay)}
+
+/* Grid + rail */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:2.6rem;align-items:start}
+.rail{position:sticky;top:56px;display:flex;flex-direction:column;gap:1.4rem;font-size:.92rem}
+.rail h4{font-size:.72rem;letter-spacing:.12em;color:var(--muted);margin:0 0 .4rem;text-transform:uppercase;font-family:var(--font)}
+.rail .row-l{display:flex;justify-content:space-between;gap:.6rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.rail .row-l b{font-weight:600}
+.rail .soft{background:var(--surface);border-radius:var(--r);padding:1rem}
+.rail a.go{display:flex;justify-content:space-between;text-decoration:none;color:var(--ink);padding:.6rem 0;border-bottom:1px solid var(--line);font-weight:600}
+.rail a.go small{display:block;font-weight:400;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:.6rem;padding:.55rem 0;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;font-weight:700;border:2px solid var(--clay);color:var(--clay)}
+.steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.next::before{background:var(--clay);color:#fff}
+.steps small{display:block;color:var(--muted)}
+
+/* Shared pieces */
+section{margin-bottom:2.6rem}
+.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.btn{display:inline-flex;align-items:center;gap:.5rem;min-height:var(--t);padding:0 1.1rem;border-radius:999px;border:1px solid var(--primary);background:var(--primary);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;font-size:.92rem}
+.btn:hover{background:var(--primary-h)}
+.btn.ghost{background:var(--elev);color:var(--primary)} .btn.ghost:hover{background:var(--surface)}
+.btn.clay{background:var(--clay);border-color:var(--clay)}
+.btn.sm{min-height:36px;padding:0 .9rem;font-size:.84rem}
+.link{background:none;border:0;padding:0;color:var(--primary);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.row{display:flex;gap:.7rem;flex-wrap:wrap;align-items:center}
+.panel{background:var(--surface);border-radius:20px;padding:1.4rem}
+.plain-list{border-top:1px solid var(--line)}
+.plain-list .it{display:grid;grid-template-columns:110px 1fr auto;gap:1rem;align-items:center;padding:.85rem 0;border-bottom:1px solid var(--line)}
+.plain-list .it .when{font-size:.8rem;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:.3rem;margin-bottom:1rem}
+.field label,.field .lab{font-weight:600;font-size:.92rem}.field .hint{font-size:.8rem;color:var(--muted)}
+.field input,.field select,.field textarea{min-height:var(--t);border:1px solid var(--ctl);border-radius:12px;padding:0 .8rem;background:var(--elev)}
+.field textarea{padding:.6rem .8rem}
+.field .err{color:var(--err);font-size:.82rem;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.form{max-width:65ch}
+.ok-msg{background:var(--ok-soft);color:var(--ok);border-radius:12px;padding:.7rem 1rem;font-weight:600}
+
+/* Segmented toggle (radio as tabs) */
+.seg{display:inline-flex;background:var(--surface);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;border-radius:999px;padding:.35rem .95rem;min-height:36px;cursor:pointer;font-weight:500;font-size:.88rem}
+.seg button[aria-pressed=true]{background:var(--elev);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+
+/* ---------- Calendar (shadcn-style popover) ---------- */
+.cal-wrap{position:relative;display:inline-block}
+.cal-btn{min-height:var(--t);border:1px solid var(--ctl);border-radius:12px;padding:0 .9rem;background:var(--elev);display:inline-flex;align-items:center;gap:.6rem;cursor:pointer;min-width:220px;justify-content:space-between}
+.cal-btn .ph{color:var(--muted)}
+.cal{position:absolute;z-index:30;top:calc(100% + 6px);left:0;background:var(--elev);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,.14);padding:.8rem;width:290px}
+.cal-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;font-weight:600}
+.cal-h button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--elev);cursor:pointer}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:.82rem}
+.cal-g .dw{color:var(--muted);font-size:.7rem;padding:.2rem 0}
+.cal-g button{height:34px;border:0;border-radius:8px;background:none;cursor:pointer}
+.cal-g button:hover{background:var(--surface)} .cal-g button.today{box-shadow:inset 0 0 0 1px var(--ctl)}
+.cal-g button.sel{background:var(--primary);color:#fff} .cal-g button:disabled{opacity:.3;cursor:default}
+
+/* ---------- Today ---------- */
+.hero{display:grid;grid-template-columns:230px 1fr;gap:2rem;align-items:center}
+.hero .art{width:230px;aspect-ratio:1;border-radius:28px;overflow:hidden;border:6px solid var(--primary);cursor:pointer;padding:0;background:none}
+.hero .big{font-family:var(--head);font-size:3.4rem;line-height:1;color:var(--clay)}
+.hero .big small{font-size:1rem;color:var(--muted);font-family:var(--font)}
+.kv{display:flex;gap:2rem;flex-wrap:wrap;margin:1rem 0}
+.kv div small{display:block;color:var(--muted)}.kv b{font-size:1.05rem}
+.trk{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.7rem}
+.trk button{text-align:left;border:1px dashed var(--border);background:var(--elev);border-radius:14px;padding:.85rem;cursor:pointer;min-height:104px;display:flex;flex-direction:column;gap:.2rem}
+.trk button.has{border:1px solid transparent;background:var(--surface)}
+.trk .v{font-size:1.25rem;font-weight:600}.trk .add{margin-top:auto;color:var(--primary);font-weight:600;font-size:.84rem}
+.daypick{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.3rem}
+.daypick button{flex:0 0 auto;border:1px solid var(--line);background:var(--elev);border-radius:12px;padding:.35rem .7rem;cursor:pointer;font-size:.8rem;text-align:center;min-width:64px}
+.daypick button[aria-pressed=true]{border-color:var(--primary);background:var(--primary);color:#fff}
+.daypick i{display:block;font-style:normal;font-size:.68rem;opacity:.85}
+.feel{display:flex;gap:.5rem;flex-wrap:wrap}
+.feel button{border:1px solid var(--line);background:var(--elev);border-radius:999px;padding:.4rem 1rem;min-height:var(--t);cursor:pointer}
+.feel button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem}
+.tile{border-radius:16px;background:var(--surface);padding:1rem;display:flex;flex-direction:column;gap:.3rem;align-items:flex-start}
+.tile.out{background:var(--elev);border:1px solid var(--line)}
+
+/* ---------- Viewer (exact BabyGrowthVisual art, modern controls) ---------- */
+.viewer{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:2rem;align-items:start}
+.viewer .frame{border-radius:32px;border:8px solid var(--primary);overflow:hidden;aspect-ratio:1;background:var(--primary)}
+.viewer .frame svg{display:block;width:100%;height:100%}
+.viewer .cap{font-size:.8rem;color:var(--muted);text-align:center;margin-top:.6rem}
+.wk-title{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap}
+.wk-title .n{font-family:var(--head);font-size:2.6rem;line-height:1;color:var(--clay)}
+.autobadge{display:inline-flex;gap:.4rem;align-items:center;font-size:.78rem;background:var(--ok-soft);color:var(--ok);padding:.2rem .7rem;border-radius:999px;font-weight:600}
+.autobadge.off{background:var(--warn-soft);color:var(--warn)}
+/* modern slider: trimester-coloured track, floating bubble */
+.slider{position:relative;margin:2.4rem 0 .6rem;height:36px}
+.slider .rail-bg{position:absolute;top:15px;left:0;right:0;height:6px;border-radius:6px;background:linear-gradient(90deg,#f1c7bd 0 31.7%,var(--bg) 31.7% 32.2%,#e9a99a 32.2% 66.5%,var(--bg) 66.5% 67%,#d8826f 67%)}
+.slider .fill{position:absolute;top:15px;left:0;height:6px;border-radius:6px;background:var(--clay)}
+.slider .mine{position:absolute;top:8px;width:3px;height:20px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.slider .mine::after{content:"আপনি";position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:.66rem;color:var(--muted);white-space:nowrap}
+.slider .bub{position:absolute;top:-30px;transform:translateX(-50%);background:var(--clay);color:#fff;font-size:.75rem;font-weight:600;padding:2px 9px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.slider input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;margin:0}
+.slider .thumb{position:absolute;top:6px;width:24px;height:24px;border-radius:50%;background:var(--elev);border:3px solid var(--clay);transform:translateX(-50%);box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}
+.slider input:focus-visible~.thumb{outline:3px solid var(--focus);outline-offset:2px}
+.tri-l{display:grid;grid-template-columns:31.7% 34.8% 33.5%;font-size:.72rem;color:var(--muted);margin-top:.9rem}
+.tri-l button{background:none;border:0;text-align:left;cursor:pointer;color:inherit;font-weight:500;padding:0}
+.tri-l button.on{color:var(--clay);font-weight:700}
+/* week chips scroller (replaces the native dropdown) */
+.chips{display:flex;gap:.35rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:.4rem 0 .6rem;scrollbar-width:thin;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.chips button{scroll-snap-align:center;flex:0 0 auto;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--elev);cursor:pointer;font-weight:600;font-size:.85rem;position:relative}
+.chips button[aria-pressed=true]{background:var(--clay);border-color:var(--clay);color:#fff}
+.chips button.me::after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;border-radius:50%;background:var(--ink);transform:translateX(-50%)}
+.chips button[aria-pressed=true].me::after{background:#fff}
+.wk-nav{display:flex;gap:.5rem;align-items:center}
+.round{width:var(--t);height:var(--t);border-radius:50%;border:1px solid var(--line);background:var(--elev);cursor:pointer;font-size:1.1rem}
+.wk-body{margin-top:1.2rem;display:grid;gap:1.1rem}
+.wk-body .blk{padding-left:1rem;border-left:3px solid var(--surface-2)}
+.wk-body .blk.hl{border-color:var(--clay)}
+.wk-body .k{font-size:.72rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;font-weight:600}
+
+/* ---------- Timeline ---------- */
+.tl{position:relative;padding-left:1.6rem}
+.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl .e{position:relative;padding:.2rem 0 1.1rem}
+.tl .e::before{content:"";position:absolute;left:-1.6rem;top:.45rem;width:14px;height:14px;border-radius:50%;background:var(--elev);border:2px solid var(--border)}
+.tl .e.mine::before{background:var(--primary);border-color:var(--primary)}
+.tl .e.now::before{background:var(--clay);border-color:var(--clay);box-shadow:0 0 0 4px var(--clay-soft)}
+.tl .when{font-size:.8rem;color:var(--muted)}
+
+/* ---------- Google Health ---------- */
+.gh{border-radius:22px;background:linear-gradient(160deg,var(--surface),var(--elev));padding:1.6rem;border:1px solid var(--line)}
+.gh-top{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start}
+.gh-logo{width:44px;height:44px;border-radius:12px;background:var(--elev);display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.1);font-size:1.3rem}
+.state{display:inline-flex;align-items:center;gap:.45rem;font-weight:600;font-size:.88rem;padding:.3rem .8rem;border-radius:999px;background:var(--elev)}
+.state i{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.state.ok i{background:var(--ok)}.state.warn i{background:#c98a12}.state.err i{background:var(--err)}
+.scope{display:flex;gap:1rem;align-items:center;padding:.9rem 0;border-bottom:1px solid var(--line)}
+.scope .ic{width:40px;height:40px;border-radius:12px;background:var(--elev);display:grid;place-items:center;font-size:1.1rem;flex:0 0 auto}
+.scope .tx{flex:1}
+.switch{position:relative;width:50px;height:30px;flex:0 0 auto}
+.switch input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0;z-index:1}
+.switch span{position:absolute;inset:0;border-radius:999px;background:var(--border);transition:background .2s}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.switch input:checked+span{background:var(--primary)}.switch input:checked+span::after{transform:translateX(20px)}
+.switch input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.promises{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin:1.2rem 0}
+.promises div{font-size:.84rem;color:var(--muted)}.promises b{display:block;color:var(--ink);font-size:.9rem}
+.bars{display:grid;gap:8px;align-items:end;height:160px;margin:1.2rem 0 .4rem;border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:.7rem;color:var(--muted)}
+.bar i{display:block;width:72%;max-width:34px;border-radius:7px 7px 2px 2px;background:var(--primary)}
+.bar i.me{background:repeating-linear-gradient(45deg,var(--clay),var(--clay) 4px,#d58a7a 4px,#d58a7a 8px)}
+.bar i.none{background:none;border:1px dashed var(--muted);height:6px!important}
+.legend{display:flex;gap:1.2rem;font-size:.78rem;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.minis{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem;margin-top:1rem}
+.minis div{background:var(--elev);border-radius:14px;padding:.75rem}.minis small{display:block;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:.88rem} th,td{text-align:left;padding:.55rem .4rem;border-bottom:1px solid var(--line)} th{font-size:.74rem;color:var(--muted);font-weight:600}
+
+/* ---------- History ---------- */
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:.7rem;margin:1rem 0}
+.filters input,.filters select{min-height:var(--t);border:1px solid var(--ctl);border-radius:12px;padding:0 .8rem;background:var(--elev);width:100%}
+.hrow{display:grid;grid-template-columns:90px 1fr auto auto;gap:1rem;align-items:center;padding:.8rem .4rem;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
+.hrow:hover{background:var(--surface)}
+.who{font-size:.7rem;font-weight:700;padding:1px 8px;border-radius:6px;margin-right:.4rem}
+.who.m{background:var(--surface-2);color:var(--primary)}.who.b{background:var(--clay-soft);color:var(--clay)}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--elev);z-index:70;box-shadow:-20px 0 40px rgba(0,0,0,.18);padding:1.6rem;overflow:auto}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:65}
+.empty{text-align:center;padding:2.2rem 1rem;border:1px dashed var(--border);border-radius:18px;color:var(--muted)}
+.empty b{display:block;color:var(--ink);margin-bottom:.3rem}
+
+/* ---------- Plan ---------- */
+.plan-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.4rem}
+.plan-tabs button{border:1px solid var(--line);background:var(--elev);border-radius:14px;padding:.7rem 1rem;cursor:pointer;text-align:left;min-width:170px}
+.plan-tabs button small{display:block;color:var(--muted)}
+.plan-tabs button[aria-pressed=true]{border-color:var(--clay);box-shadow:inset 0 -3px 0 var(--clay)}
+.prog{height:8px;border-radius:8px;background:var(--surface-2);overflow:hidden}.prog i{display:block;height:100%;background:var(--clay);transition:width .4s}
+.prep{display:grid;grid-template-columns:1fr 210px;gap:1rem;align-items:center;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.prep select{min-height:40px;border:1px solid var(--ctl);border-radius:10px;padding:0 .6rem;background:var(--elev)}
+.bag{display:grid;grid-template-columns:1fr 1fr;gap:.2rem 1.4rem}
+.bag label,.pick label{display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--line);cursor:pointer;min-height:var(--t)}
+.bag input,.pick input{width:20px;height:20px;accent-color:var(--primary)}
+.stepper{display:flex;gap:.4rem;margin-bottom:1.2rem;flex-wrap:wrap}
+.stepper button{border:0;background:none;display:flex;gap:.5rem;align-items:center;cursor:pointer;color:var(--muted);font-weight:600;padding:.3rem .2rem}
+.stepper button span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--border);font-size:.8rem}
+.stepper button.on{color:var(--ink)}.stepper button.on span{background:var(--clay);border-color:var(--clay);color:#fff}
+.stepper button.did span{background:var(--ok);border-color:var(--ok);color:#fff}
+.sheet{background:#fff;color:#111;border:1px solid #ccc;border-radius:6px;padding:1.6rem;box-shadow:0 8px 24px rgba(0,0,0,.08);font-size:.9rem}
+.sheet h3{border-bottom:2px solid #111;padding-bottom:.4rem;margin-bottom:.8rem}
+
+/* ---------- Baby ---------- */
+.babies{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:1rem}
+.babies button{display:flex;gap:.7rem;align-items:center;border:1px solid var(--line);background:var(--elev);border-radius:16px;padding:.55rem 1rem .55rem .55rem;cursor:pointer;text-align:left}
+.babies button[aria-pressed=true]{border-color:var(--clay);background:var(--clay-soft)}
+.babies .face{width:40px;height:40px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;color:var(--primary)}
+.babies small{display:block;color:var(--muted)}
+.age{width:180px;aspect-ratio:1}
+.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem}
+.counts div{background:var(--surface);border-radius:16px;padding:.9rem}
+.counts small{display:block;color:var(--muted)}.counts b{font-size:1.4rem;font-family:var(--head)}
+.quick{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+.daylog .e{display:grid;grid-template-columns:64px 26px 1fr;gap:.6rem;align-items:center;padding:.5rem 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.spark{width:100%;height:120px}
+
+/* Role pages — open layout, no heavy boxes */
+.q{display:grid;grid-template-columns:40px 1fr auto auto;gap:1rem;align-items:center;padding:.9rem 0;border-bottom:1px solid var(--line)}
+.q .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--surface);font-weight:700;color:var(--primary)}
+.q.sel{background:linear-gradient(90deg,var(--clay-soft),transparent);border-radius:10px;padding-left:.5rem}
+.locked{color:var(--muted);font-size:.86rem}
+.kan{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}
+.kan h3{font-size:.85rem;letter-spacing:.06em;color:var(--muted);font-family:var(--font);padding-bottom:.5rem;border-bottom:2px solid var(--line)}
+.kan .tk{padding:.9rem 0;border-bottom:1px solid var(--line)}
+
+/* Access drawer */
+.acc h3{margin-bottom:.3rem}.acc .grp{padding:1rem 0;border-bottom:1px solid var(--line)}
+.acc .grp > b{display:block;margin-bottom:.5rem}
+.need label{display:flex;gap:.7rem;padding:.5rem 0;align-items:flex-start;cursor:pointer}
+.need input{width:20px;height:20px;margin-top:3px;accent-color:var(--primary)}
+.need small{display:block;color:var(--muted)}
+.swatch{display:flex;gap:.6rem;flex-wrap:wrap}
+.swatch button{border:2px solid var(--line);border-radius:14px;padding:.5rem .8rem;background:var(--elev);cursor:pointer;display:flex;gap:.5rem;align-items:center}
+.swatch button[aria-pressed=true]{border-color:var(--ink)}
+.swatch i{width:18px;height:18px;border-radius:50%}
+
+/* need-based presentation */
+body.n-sr .srsum{position:static;width:auto;height:auto;clip:auto;white-space:normal}
+.srsum{background:var(--ink);color:var(--bg);border-radius:12px;padding:.7rem 1rem;margin:0 0 1.2rem;font-size:.88rem}
+body.n-deaf .visal{display:flex}
+.visal{display:none;gap:.6rem;align-items:center;padding:.6rem 1rem;border-radius:12px;background:var(--warn-soft);border-left:5px solid #c98a12;margin-bottom:1rem}
+body.n-motor{--t:60px} body.n-motor .dock{display:flex}
+.dock{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:70px;gap:.6rem;background:var(--elev);border:1px solid var(--line);border-radius:999px;padding:.5rem;z-index:40;box-shadow:0 10px 30px rgba(0,0,0,.15)}
+body.n-simple .adv{display:none!important} body.n-simple .grid{grid-template-columns:1fr} body.n-simple .rail{display:none}
+
+.proto-note{font-size:.74rem;color:#7a5b00;background:#fff8e1;border:1px dashed #e0c36a;border-radius:10px;padding:.35rem .7rem;margin:.6rem 0}
+
+/* v3 viewer card */
+.vcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:24px;background:linear-gradient(160deg,#fdf3ef,var(--elev));border:1px solid var(--line)}
+.vstage{position:relative;padding:1.4rem;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;min-width:0}
+.vnum{position:absolute;top:1.1rem;left:1.4rem;font-family:var(--head);font-size:3rem;line-height:1;color:var(--clay)}.vnum small{display:block;font-size:.75rem;color:var(--muted);font-family:var(--font)}
+.orb-wrap{perspective:900px;margin:2.6rem 0 .6rem;position:relative;width:min(280px,80%)}
+.orb{position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1);cursor:grab;touch-action:none;box-shadow:inset -18px -24px 40px rgba(80,20,25,.35),0 22px 40px rgba(125,47,55,.28);animation:bob 6s ease-in-out infinite}
+.orb:active{cursor:grabbing;transition:none}.orb svg{display:block;width:100%;height:100%;transform:scale(1.18)}
+.orb .gloss{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.45),transparent 38%);pointer-events:none}
+.floor{display:block;height:16px;margin:10px auto 0;width:60%;border-radius:50%;background:radial-gradient(rgba(0,0,0,.18),transparent 70%)}
+@keyframes bob{50%{translate:0 -6px}}
+.rot{display:flex;gap:.6rem;margin:.6rem 0}
+.vside{padding:1.4rem;display:flex;flex-direction:column;gap:.9rem;min-width:0}
+.status{margin:0;font-size:.85rem;padding:.5rem .8rem;border-radius:12px;background:var(--warn-soft)}.status.ok{background:var(--ok-soft);color:var(--ok);font-weight:600}
+.wkpick{display:flex;gap:.6rem;align-items:center}
+.wkdd{position:relative;flex:1}
+.wkbtn{width:100%;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--ctl);border-radius:14px;background:var(--elev);padding:.4rem .9rem;min-height:var(--t);cursor:pointer;text-align:left}
+.wkbtn small{display:block;font-size:.7rem;color:var(--muted)}
+.wkpop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;min-width:280px;background:var(--elev);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 36px rgba(0,0,0,.16);padding:.8rem;max-height:340px;overflow:auto}
+.wkgrp small{display:block;font-size:.72rem;color:var(--muted);margin:.4rem 0 .3rem;font-weight:600}
+.wkgrp>div{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wkgrp button{height:34px;border:0;border-radius:9px;background:var(--surface);cursor:pointer;font-weight:600;position:relative}
+.wkgrp button[aria-pressed=true]{background:var(--clay);color:#fff}
+.wkgrp button.me::after{content:"";position:absolute;bottom:3px;left:50%;width:4px;height:4px;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+.seg.tri{width:100%;display:flex}.seg.tri button{flex:1}
+.icard{background:var(--elev);border:1px solid var(--line);border-radius:16px;padding:.9rem 1rem}.icard.soft{background:var(--surface);border-color:transparent}
+.icard>small{display:block;font-size:.72rem;color:var(--muted);font-weight:600;margin-bottom:.2rem}
+.quickbox{margin-top:.8rem;background:var(--surface);border-radius:16px;padding:1rem;display:flex;flex-direction:column;gap:.5rem}
+.quickbox input,.quickbox textarea{min-height:var(--t);border:1px solid var(--ctl);border-radius:12px;padding:0 .8rem;background:var(--elev)}
+.ptabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-bottom:1.4rem}
+.ptabs button{display:flex;gap:.7rem;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--elev);border-radius:16px;padding:.9rem;cursor:pointer}
+.ptabs button small{display:block;color:var(--muted);font-size:.78rem;margin-top:.15rem}
+.ptabs .pn{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:700;background:var(--surface);color:var(--primary)}
+.ptabs button[aria-selected=true]{border-color:var(--clay);background:var(--clay-soft)}.ptabs button[aria-selected=true] .pn{background:var(--clay);color:#fff}
+.packgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1.6rem;align-items:start}
+.pchips{display:grid;gap:.5rem}
+.pchip{display:flex;gap:.8rem;align-items:center;text-align:left;border:1px solid var(--line);background:var(--elev);border-radius:14px;padding:.7rem .9rem;cursor:pointer;min-height:var(--t)}
+.pchip small{display:block;color:var(--muted);font-size:.78rem}
+.pchip .ck{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--border);font-weight:700}
+.pchip[aria-pressed=true]{border-color:var(--primary);background:var(--surface)}.pchip[aria-pressed=true] .ck{background:var(--primary);border-color:var(--primary);color:#fff}
+.paper{position:sticky;top:70px;background:#fff;color:#111;border-radius:6px;padding:1.2rem;box-shadow:0 10px 30px rgba(0,0,0,.12);transform:rotate(.6deg);font-size:.86rem}
+.paper .ph{display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:.4rem;margin-bottom:.4rem}.paper .fine{font-size:.72rem;color:#555;margin:.8rem 0 0}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}
+.way{text-align:left;border:1px solid var(--line);background:var(--elev);border-radius:16px;padding:1rem;cursor:pointer;display:flex;flex-direction:column;gap:.3rem}
+.way small{color:var(--muted)}.way[aria-pressed=true]{border-color:var(--clay);background:var(--clay-soft);box-shadow:inset 0 0 0 1px var(--clay)}
+.welcome{display:flex;gap:1.2rem;align-items:center;margin-top:1.2rem;padding:1.2rem;border-radius:20px;background:var(--ok-soft)}
+@container (max-width:720px){.vcard,.packgrid{grid-template-columns:1fr}.vstage{border-right:0;border-bottom:1px solid var(--line)}.ptabs,.ways{grid-template-columns:1fr 1fr}}
+html[data-motion=reduce] .orb{animation:none}
+button[data-need][aria-pressed=true]{background:var(--primary);color:#fff}
+#area{container-type:inline-size}
+@container (max-width:700px){.viewer,.hero{grid-template-columns:1fr}.hero .art{margin:auto}.counts,.minis{grid-template-columns:1fr 1fr}.promises{grid-template-columns:1fr}.filters{grid-template-columns:1fr 1fr}}
+@media (max-width:980px){.grid{grid-template-columns:1fr}.rail{position:static}}
+@media (max-width:760px){.shell{grid-template-columns:1fr}.side{display:none}.kan,.two,.bag{grid-template-columns:1fr}.hrow{grid-template-columns:1fr auto}.plain-list .it{grid-template-columns:1fr auto}}
+@media print{.proto,.side,.top,.rail,.commbar,.areas,.subject,.lifeline,.hd,.noprint{display:none!important}.grid{display:block}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">মূল অংশে যান</a>
+
+<div class="proto" role="region" aria-label="প্রোটোটাইপ নিয়ন্ত্রণ — পণ্যের অংশ নয়">
+  <b>প্রোটোটাইপ v3</b>
+  <label>ভূমিকা <select id="pView">
+    <option value="new">নতুন মা (প্রথম লগইন)</option><option value="mother" selected>মা — টেস্ট ডেটাসহ</option>
+    <option value="supporter">পারিবারিক সহায়তাকারী</option><option value="doctor">চিকিৎসক</option><option value="chw">কমিউনিটি স্বাস্থ্যকর্মী</option></select></label>
+  <label>মায়ের অবস্থা <select id="pScen">
+    <option value="pre">তারিখ দেওয়া নেই (প্রস্তুতি)</option>
+    <option value="j10">সপ্তাহ ১০-এ যোগ দিয়েছেন</option>
+    <option value="j26" selected>সপ্তাহ ২৬ (টেস্ট অ্যাকাউন্ট)</option>
+    <option value="j37">সপ্তাহ ৩৭</option>
+    <option value="over">সম্ভাব্য তারিখ পেরিয়েছে</option>
+    <option value="post">জন্মের পর (২২ দিন)</option></select></label>
+  <span>আজকের তারিখ: <b id="pToday"></b></span>
+  <span>— ফোনের আজকের তারিখ থেকে সপ্তাহ নিজে হিসাব হয়; কেউ কিছু চাপে না</span>
+</div>
+
+<div class="shell">
+  <aside class="side" aria-label="প্রহর">
+    <div class="brand">PROHOR | প্রহর</div>
+    <h6>YOUR CARE, YOUR WAY</h6>
+    <a href="#">Overview</a><a href="#" class="on">My pregnancy<small>Jibonrekha</small></a><a href="#">Ask PROHOR<small>Barta</small></a><a href="#">Care &amp; support<small>Shonket</small></a>
+    <h6>EXPLORE</h6>
+    <a href="#">Sharing &amp; supporters<small>Bondhon</small></a><a href="#">Reports<small>Bujhi</small></a><a href="#">Wellbeing &amp; diary<small>Shusthota</small></a><a href="#">Find care<small>Poth</small></a><a href="#">Warning signs</a><a href="#" id="sideAcc">Accessibility<small>Adapt</small></a>
+  </aside>
+  <div>
+    <div class="top"><div class="crumb"><small id="crumbS">PROHOR / My pregnancy</small><b id="crumbB">My pregnancy</b></div>
+      <div class="pills"><button class="pill urgent">জরুরি সাহায্য</button><button class="pill">বাং | EN</button><button class="pill" id="accBtn" aria-haspopup="dialog">অ্যাক্সেসিবিলিটি · লেখার আকার</button><button class="pill" id="acct"></button></div></div>
+    <main id="main" tabindex="-1"></main>
+    <div class="commbar noprint"><button>🎙 যোগাযোগের সরঞ্জাম</button><button>⠿ ব্রেইল ইনপুট ও পড়া</button><button>✍ ইশারা ও লিখিত সহায়তা</button></div>
+  </div>
+</div>
+<div class="dock noprint" aria-label="বড় বোতামে দ্রুত কাজ"><button class="btn">+ মাপ</button><button class="btn ghost">+ নোট</button><button class="btn clay">সাহায্য</button></div>
+<div id="layer"></div>
+
+<script>
+/* =================================================================
+   1. BABY ILLUSTRATION — exact port of src/features/jibonrekha/BabyGrowthVisual.tsx
+      (same colours, same geometry, rx=28 frame, forced-colors rule). Only JSX → string.
+   ================================================================= */
+const art={wombLight:"#f6c9bd",wombMid:"#d9837a",wombDeep:"#7d2f37",fluid:"#fbe3d6",skinEarlyLight:"#f7c7c0",skinEarlyDeep:"#c9706f",skinLateLight:"#fde1cf",skinLateDeep:"#d98f78",line:"#8c3f3f",cord:"#e7a9a4",placenta:"#a8434b"};
+function mix(a,b,t){const n=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const x=n(a),y=n(b);return"#"+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,"0")).join("")}
+let uid=0;
+function BabyGrowthVisual(week,label){
+ const id="g"+(++uid),w=Math.max(1,Math.min(41,week)),form=w<5?"early":w<10?"embryo":"fetus",p=Math.max(0,Math.min(1,(w-10)/28));
+ const scale=form==="fetus"?.66+.5*p:1,headR=27-8*p,fat=.85+.35*p,skinLight=mix(art.skinEarlyLight,art.skinLateLight,p),skinDeep=mix(art.skinEarlyDeep,art.skinLateDeep,p),veins=form==="fetus"&&w<24,g=n=>`url(#${n}-${id})`,L=art.line;
+ const S=`fill="${g("skin")}"`;
+ let b="";
+ if(form==="early")b=`<g><circle cx="100" cy="104" r="34" fill="${art.fluid}" fill-opacity="0.5" stroke="#ffffff" stroke-opacity="0.6"/><circle cx="112" cy="98" r="7" fill="none" stroke="${L}" stroke-opacity="0.5" stroke-width="1.5"/><circle cx="94" cy="110" r="2.5" fill="${L}" fill-opacity="0.6"/></g>`;
+ if(form==="embryo")b=`<g transform="translate(100 104) scale(${(0.7+(w-5)*0.07).toFixed(3)}) translate(-100 -104)"><circle cx="140" cy="84" r="9" fill="none" stroke="${L}" stroke-opacity="0.45" stroke-width="1.5"/><path d="M132 88c-6 6-10 10-16 12" stroke="${art.cord}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M96 66c20-4 34 12 30 32-3 16-14 28-26 38-8 7-17 6-19-2-1-7 6-10 9-16 4-8-4-12-12-18-12-10-8-30 18-34z" ${S} stroke="${L}" stroke-opacity="0.3"/><circle cx="98" cy="84" r="3.2" fill="${L}" fill-opacity="0.7"/><ellipse cx="116" cy="104" rx="5" ry="3" transform="rotate(30 116 104)" ${S} stroke="${L}" stroke-opacity="0.3"/><ellipse cx="108" cy="124" rx="5" ry="3" transform="rotate(-20 108 124)" ${S} stroke="${L}" stroke-opacity="0.3"/></g>`;
+ if(form==="fetus")b=`<g transform="translate(100 108) scale(${scale.toFixed(3)}) translate(-100 -108)"><ellipse cx="166" cy="50" rx="28" ry="8" transform="rotate(42 166 50)" fill="${art.placenta}" fill-opacity="0.85"/><path d="M150 70c-6 18-20 22-30 34s-10 20-18 22" fill="none" stroke="${art.cord}" stroke-width="5" stroke-linecap="round"/><path d="M150 70c-6 18-20 22-30 34s-10 20-18 22" fill="none" stroke="${L}" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="2 3"/><ellipse cx="114" cy="122" rx="${25*fat}" ry="37" transform="rotate(-38 114 122)" ${S} stroke="${L}" stroke-opacity="0.25"/><ellipse cx="104" cy="146" rx="${22*fat}" ry="${10*fat}" transform="rotate(-18 104 146)" ${S} stroke="${L}" stroke-opacity="0.3"/><ellipse cx="88" cy="134" rx="17" ry="${7*fat}" transform="rotate(62 88 134)" ${S} stroke="${L}" stroke-opacity="0.3"/><ellipse cx="80" cy="120" rx="8" ry="4.5" transform="rotate(-25 80 120)" ${S} stroke="${L}" stroke-opacity="0.35"/><circle cx="80" cy="${86-(24-headR)*0.3}" r="${headR}" ${S} stroke="${L}" stroke-opacity="0.25"/>${veins?`<path d="M70 70c6-4 12-4 16 2M76 64c4 0 7 2 9 5" fill="none" stroke="${art.skinEarlyDeep}" stroke-opacity="0.5" stroke-width="0.8"/>`:""}<path d="M66 86c3 2.5 7 2.5 10 0" fill="none" stroke="${L}" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round"/>${p>0.4?`<path d="M65 80c3-1.5 7-1.5 10 0" fill="none" stroke="${L}" stroke-opacity="0.35" stroke-width="1.2" stroke-linecap="round"/>`:""}<path d="M60 92c-2 1-2 3 0 4" fill="none" stroke="${L}" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/><path d="M63 100c2 1.5 5 1.5 7 0" fill="none" stroke="${L}" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round"/><path d="M90 84c4-2 7 1 6 5-1 3-4 4-6 2" fill="none" stroke="${L}" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="94" cy="110" rx="12" ry="${5.5*fat}" transform="rotate(35 94 110)" ${S} stroke="${L}" stroke-opacity="0.3"/><ellipse cx="80" cy="106" rx="11" ry="${5*fat}" transform="rotate(-15 80 106)" ${S} stroke="${L}" stroke-opacity="0.3"/><circle cx="70" cy="104" r="5.5" ${S} stroke="${L}" stroke-opacity="0.35"/><path d="M66 101l-2-2M66 104h-3M67 107l-2 2" stroke="${L}" stroke-opacity="0.35" stroke-width="0.9" stroke-linecap="round"/><ellipse cx="74" cy="72" rx="${headR*0.45}" ry="${headR*0.25}" transform="rotate(-25 74 72)" fill="${g("shine")}"/><ellipse cx="128" cy="104" rx="10" ry="18" transform="rotate(-32 128 104)" fill="${g("shine")}"/></g>`;
+ return `<svg viewBox="0 0 200 200" role="img" aria-label="${label}"><style>@media (forced-colors: active){.jr-art-${id} *{fill:Canvas;stroke:CanvasText}}</style><defs><radialGradient id="womb-${id}" cx="42%" cy="38%" r="70%"><stop offset="0%" stop-color="${art.wombLight}"/><stop offset="55%" stop-color="${art.wombMid}"/><stop offset="100%" stop-color="${art.wombDeep}"/></radialGradient><radialGradient id="fluid-${id}" cx="40%" cy="35%" r="65%"><stop offset="0%" stop-color="${art.fluid}" stop-opacity="0.55"/><stop offset="100%" stop-color="${art.fluid}" stop-opacity="0.08"/></radialGradient><radialGradient id="skin-${id}" cx="35%" cy="30%" r="75%"><stop offset="0%" stop-color="${skinLight}"/><stop offset="70%" stop-color="${mix(skinLight,skinDeep,0.55)}"/><stop offset="100%" stop-color="${skinDeep}"/></radialGradient><radialGradient id="shine-${id}" cx="30%" cy="25%" r="40%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.6"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs><g class="jr-art-${id}"><rect width="200" height="200" rx="28" fill="${g("womb")}"/><circle cx="100" cy="102" r="84" fill="${g("fluid")}" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/><ellipse cx="72" cy="58" rx="26" ry="12" transform="rotate(-28 72 58)" fill="${g("shine")}"/>${b}</g></svg>`;
+}
+/* development-assets.ts descriptions (bn) */
+const desc=w=>w<5?"নরম আলোর বৃত্তে একটি ছোট বিন্দু: গর্ভের একেবারে শুরু। শিশুর কোনো আকৃতি দেখানো হয় না।":w<10?"নরম থলের মধ্যে ছোট বাঁকা আকৃতি: শুরুর দিকের সময়, সরলভাবে আঁকা।":"গুটিয়ে থাকা শিশুর আকৃতি, পরের সপ্তাহে বড় করে আঁকা। অনুপাত শিল্পভিত্তিক, মাপা নয়।";
+
+/* =================================================================
+   2. DATE ENGINE — week is always computed from the mother's own date + today.
+   ================================================================= */
+const DAY=864e5,bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const MON=["জানু","ফেব্রু","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টে","অক্টো","নভে","ডিসে"];
+const fmt=d=>d?`${bn(d.getDate())} ${MON[d.getMonth()]} ${bn(d.getFullYear())}`:"";
+const fmtS=d=>`${bn(d.getDate())} ${MON[d.getMonth()]}`;
+const addD=(d,n)=>new Date(d.getTime()+n*DAY);
+const REAL_TODAY=(d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()))(new Date());
+const S={view:"mother",scen:"j26",today:REAL_TODAY,edd:null,joinWeek:null,birth:null,early:false,area:"today",subject:"me",baby:"newborn",babyTab:"today",viewWeek:null,gh:"connected",ghScopes:{sleep:1,act:1,heart:0},ghConsent:false,range:7,table:false,day:0,feel:null,
+ hist:{tab:"m",q:"",who:"all",preg:"all",more:false},planTab:"birth",visitStep:1,questions:["রক্তচাপ এভাবে চললে কি ঠিক আছে?"],prep:{},bag:{},passport:{},pack:{},packPreview:false,measure:null,noteType:"sym",
+ logs:{newborn:{feed:[{t:"০৬:৩০",v:"১৫ মি"},{t:"০৯:১০",v:"১৫ মি"},{t:"১১:৪০",v:"৬০ মিলি"}],sleep:[],wet:2,dirty:1},demo:{feed:[],sleep:[{t:"১৩:০০",v:"৯০ মি"}],wet:0,dirty:0}},
+ calOpen:null,calMonth:null};
+function preg(){ // derived pregnancy state
+ if(!S.edd)return null;
+ const left=Math.round((S.edd-S.today)/DAY),ga=280-left,w=Math.floor(ga/7),d=ga%7;
+ return {left,ga,w:Math.max(1,w),d,tri:w<=13?1:w<=27?2:3,over:left<0};
+}
+function stage(){if(S.birth)return"post";if(!S.edd)return"pre";return"preg"}
+function scen(k){
+ S.today=REAL_TODAY;S.birth=null;S.early=false;S.viewWeek=null;S.area="today";S.subject="me";
+ const at=w=>{S.edd=addD(S.today,280-w*7-1);S.joinWeek=w===26?24:w};
+ if(k==="pre"){S.edd=null;S.joinWeek=null}
+ if(k==="j10"){at(10);S.joinWeek=10}
+ if(k==="j26"){at(26);S.joinWeek=24}
+ if(k==="j37"){at(37);S.joinWeek=20}
+ if(k==="over"){S.edd=addD(S.today,-4);S.joinWeek=12}
+ if(k==="post"){S.edd=addD(S.today,-20);S.birth=addD(S.today,-22);S.joinWeek=12;S.baby="newborn"}
+}
+
+/* =================================================================
+   3. SMALL HELPERS
+   ================================================================= */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const srsum=t=>`<p class="sr srsum" role="note">স্ক্রিন রিডারের সারাংশ: ${t}</p>`;
+const visal=t=>`<div class="visal" role="status">🔔 <span>${t}</span></div>`;
+const triName=["","প্রথম ত্রৈমাসিক","দ্বিতীয় ত্রৈমাসিক","তৃতীয় ত্রৈমাসিক"];
+const topic=w=>w<=8?"গর্ভ নিশ্চিতকরণ ও প্রথম ভিজিট":w<=13?"প্রাথমিক ও ডেটিং স্ক্যান, ঐচ্ছিক স্ক্রিনিং":w<=22?"গঠন ও প্লাসেন্টা":w<=28?"গর্ভকালীন ডায়াবেটিস ও রক্তশূন্যতা নিয়ে পরীক্ষা":w<=36?"রক্তচাপ ও বৃদ্ধি":"প্রসব ও পরবর্তী যত্নের পরিকল্পনা";
+const topicWhy=w=>w<=13?"শুরুর দিকে গর্ভ নিশ্চিত করা ও তারিখ ঠিক করা হয়।":w<=22?"এই সময়ে শিশুর গঠন দেখার স্ক্যান নিয়ে আলোচনা হয়।":w<=28?"রক্তে শর্করার সমস্যা ও হিমোগ্লোবিনের অবস্থা জানা, প্রয়োজন হলে যত্নের পরিকল্পনা করা।":w<=36?"রক্তচাপ ও শিশুর বৃদ্ধি নিয়মিত দেখা হয়।":"কোথায় ও কীভাবে প্রসব হবে, পরের যত্ন কী — সেই পরিকল্পনা।";
+
+/* Calendar (shadcn-style popover). id → state key. */
+function calendar(id,value,{max,min,label}={}){
+ const open=S.calOpen===id,m=S.calMonth||value||S.today;
+ let grid="";
+ if(open){const first=new Date(m.getFullYear(),m.getMonth(),1),start=first.getDay(),days=new Date(m.getFullYear(),m.getMonth()+1,0).getDate();
+  grid=`<div class="cal" role="dialog" aria-label="${label} বাছুন"><div class="cal-h"><button data-calnav="-1" aria-label="আগের মাস">‹</button><span>${MON[m.getMonth()]} ${bn(m.getFullYear())}</span><button data-calnav="1" aria-label="পরের মাস">›</button></div><div class="cal-g">${["র","সো","ম","বু","বৃ","শু","শ"].map(x=>`<span class="dw">${x}</span>`).join("")}${"<span></span>".repeat(start)}${Array.from({length:days},(_,i)=>{const d=new Date(m.getFullYear(),m.getMonth(),i+1),dis=(max&&d>max)||(min&&d<min);return`<button data-calpick="${id}" data-d="${d.getTime()}" class="${+d===+S.today?"today":""} ${value&&+d===+value?"sel":""}" ${dis?"disabled":""} aria-label="${fmt(d)}">${bn(i+1)}</button>`}).join("")}</div><div class="row" style="justify-content:space-between;margin-top:.5rem"><button class="link" data-calpick="${id}" data-d="${S.today.getTime()}">আজ</button><button class="link" data-calclose>বন্ধ</button></div></div>`}
+ return `<div class="cal-wrap"><button type="button" class="cal-btn" data-calopen="${id}" aria-expanded="${open}" aria-label="${label}: ${value?fmt(value):"বাছা হয়নি"}"><span class="${value?"":"ph"}">${value?fmt(value):"তারিখ বাছুন"}</span>📅</button>${grid}</div>`;
+}
+const calVals={};
+
+/* =================================================================
+   4. MODULE HEADER — Shusthota/Bondhon layout, Jibonrekha content
+   ================================================================= */
+function header({eyebrow,title,lede,meta,notice=""}){return `<header class="hd"><div class="eyebrow">${eyebrow}</div><h1 id="h1" tabindex="-1">${title}</h1><p class="lede">${lede}</p>${meta?`<div class="meta">${meta}</div>`:""}${notice}</header>`}
+
+/* ---------- MOTHER ---------- */
+function motherHeader(){
+ const st=stage(),p=preg();
+ let title,lede,meta,notice="";
+ if(S.subject==="baby"){title="শিশুর তথ্য";lede="প্রতিটি শিশুর নথি আলাদা। যে শিশুকে বেছে নিয়েছেন, শুধু তার তথ্য লেখা ও দেখা হয়।"}
+ else if(st==="pre"){title="শুভ সকাল, মুহাম্মদ";lede="গর্ভধারণের আগের সময়। নিজের স্বাস্থ্য রাখুন — গর্ভকালের তারিখ দিলে এই পাতা নিজে বদলে যাবে।"}
+ else if(st==="post"){const d=Math.round((S.today-S.birth)/DAY);title="শুভ সকাল, মুহাম্মদ";lede=`শিশুর জন্মের পর ${bn(d)} দিন। আপনার সেরে ওঠা আর শিশুর দিন — দুটো আলাদা রেখায়।`}
+ else{title="শুভ সকাল, মুহাম্মদ";lede="আজকের দিনটা এক নজরে। সপ্তাহ আপনার লেখা তারিখ থেকে প্রতিদিন নিজে হিসাব হয়।"}
+ if(st==="pre")meta=`<span><b>তারিখ দেওয়া নেই</b> <span class="dim">· প্রস্তুতির সময়</span></span><span class="dim">আজ ${fmt(S.today)}</span><span class="tag test">শুধু টেস্ট রেকর্ড</span>`;
+ else if(st==="post"){meta=`<span><b>জন্মের পর ${bn(Math.round((S.today-S.birth)/DAY))} দিন</b> <span class="dim">· জন্ম ${fmt(S.birth)}${S.early?" · নির্ধারিত সময়ের আগে":""}</span></span><span class="dim">আজ ${fmt(S.today)}</span><span class="tag test">শুধু টেস্ট রেকর্ড</span>`}
+ else meta=`<span><b>সপ্তাহ ${bn(p.w)} + ${bn(p.d)} দিন · ${triName[p.tri]}</b> <span class="dim">· জীবনরেখা</span></span><span><b>${p.over?`তারিখ ${bn(-p.left)} দিন পেরিয়েছে`:`আর ${bn(p.left)} দিন`}</b> <span class="dim">· সম্ভাব্য তারিখ ${fmt(S.edd)} (আপনার লেখা)</span></span><span class="tag test">শুধু টেস্ট রেকর্ড</span>`;
+ if(st==="preg"&&p.over)notice=`<div class="notice warn"><b>সম্ভাব্য তারিখ ${bn(-p.left)} দিন আগে পেরিয়েছে।</b> শিশু জন্মেছে? তাহলে জন্মের তথ্য লিখুন — পাতা শিশুর যত্নে বদলে যাবে। এখনো না হলে, চিকিৎসকের দেওয়া নতুন তারিখ থাকলে সেটি লিখুন।<div class="acts"><button data-birth>শিশু জন্মেছে — তথ্য লিখুন</button><button data-go="history" data-ht="p">তারিখ পর্যালোচনা করুন</button><button>বিপদচিহ্ন দেখুন (সংকেত)</button></div></div>`;
+ else if(st==="preg"&&p.w>=22)notice=`<div class="notice clay">শিশু কি নির্ধারিত সময়ের আগেই এসে গেছে? অনেক সময় এমন হয়। <div class="acts"><button data-birth>হ্যাঁ, জন্মের তথ্য লিখুন</button></div></div>`;
+ else if(st==="pre")notice=`<div class="notice">গর্ভবতী হয়েছেন? সম্ভাব্য প্রসবের তারিখ বা শেষ মাসিকের প্রথম দিন দিন — যে সপ্তাহেই যোগ দিন, বাকিটা জীবনরেখা নিজে হিসাব করবে।<div class="acts"><button data-addpreg>গর্ভকালের তারিখ যোগ করুন</button></div></div>`;
+ const babies=babyList();
+ const subj=`<div class="subject" role="group" aria-label="কার তথ্য দেখছেন"><span class="lab">দেখছেন</span><button aria-pressed="${S.subject==="me"}" data-subj="me"><span class="av">মা</span>আমার তথ্য</button>${babies.length?babies.map(b=>`<button aria-pressed="${S.subject==="baby"&&S.baby===b.id}" data-subj="baby" data-baby="${b.id}"><span class="av">শি</span>${b.name}</button>`).join(""):`<button data-addbaby class="link" style="border:0">+ শিশুর নথি</button>`}</div>`;
+ return header({eyebrow:`My pregnancy <span>· জীবনরেখা</span>`,title,lede,meta,notice})+subj;
+}
+function babyList(){const l=[{id:"demo",name:"Baby record (demo)",born:new Date(2025,4,23)}];if(stage()==="post")l.unshift({id:"newborn",name:"Newborn showcase",born:S.birth});return l}
+
+function lifeline(){ // positions: pre 0-8%, T1 8-38, T2 38-70, T3 70-100
+ const st=stage(),p=preg();let pos,lab;
+ if(st==="pre"){pos=4;lab="এখন: প্রস্তুতি"}
+ else if(st==="post"){pos=100;lab="শিশু জন্মেছে"}
+ else{const w=Math.min(41,p.w+p.d/7);pos=w<=13?8+w/13*30:w<=27?38+(w-13)/14*32:70+Math.min(1,(w-27)/13)*30;lab=`আজ · সপ্তাহ ${bn(p.w)}`}
+ const jw=S.joinWeek,jpos=jw?(jw<=13?8+jw/13*30:jw<=27?38+(jw-13)/14*32:70+(jw-27)/13*30):null;
+ const seg=i=>pos>[8,38,70,100][i]?"past":"";
+ const cur=st==="pre"?0:st==="post"?4:p.tri;
+ return `<div class="lifeline" aria-label="জীবনরেখা: ${lab}"><div class="ll-flag" style="left:${pos}%">${lab}</div><div class="ll-track"><i class="${seg(0)}"></i><i class="${seg(1)}"></i><i class="${seg(2)}"></i><i class="${seg(3)}"></i>${jpos&&st!=="pre"?`<span class="before" style="width:${jpos-8}%"></span>`:""}<span class="ll-dot" style="left:${pos}%"></span></div>${jpos&&st!=="pre"?`<span class="ll-join" style="left:${jpos}%">যোগ দিয়েছেন: সপ্তাহ ${bn(jw)}</span>`:""}<div class="ll-labels">${["আগে","১ম ত্রৈমাসিক","২য় ত্রৈমাসিক","৩য় ত্রৈমাসিক · জন্ম"].map((t,i)=>`<span class="${cur===i||(cur===4&&i===3)?"now":""}">${t}</span>`).join("")}</div></div>`;
+}
+function areas(){const a=[["today","আজ"],["journey","আমার যাত্রা"],["measures","সুস্থতা ও মাপ"],["history","ইতিহাস"],["plan","যত্নের পরিকল্পনা"]];
+ return `<nav class="areas" aria-label="জীবনরেখার অংশ">${a.map(([k,l])=>`<a href="#${k}" data-area="${k}" ${S.area===k?'aria-current="page"':""}>${l}</a>`).join("")}</nav>`}
+
+function vMother(){
+ if(S.subject==="baby")return motherHeader()+vBaby();
+ const body={today:aToday,journey:aJourney,measures:aMeasures,history:aHistory,plan:aPlan}[S.area]();
+ const rail={today:railToday,journey:railJourney,measures:railMeasures,history:railHistory,plan:railPlan}[S.area]();
+ return motherHeader()+lifeline()+areas()+`<div class="grid"><div id="area">${body}</div><aside class="rail" aria-label="পাশের তথ্য">${rail}</aside></div>`;
+}
+
+/* ---------- AJ: TODAY ---------- */
+function trackers(){const st=stage(),p=preg(),day=S.day;
+ const base=[["sleep","ঘুম","",""],["steps","পদক্ষেপ",day===0?"৪,২১০":"",day===0?"Google Health · ৮:০০":""],["active","সক্রিয় মিনিট","",""],["pulse","নিজে মাপা নাড়ি","",""]];
+ base.push(st==="preg"?["bp","রক্তচাপ",day<=1?"১১২/৭২":"","আপনি লিখেছেন · ১৪ ডিসে"]:["weight","ওজন","",""]);
+ const done=base.filter(x=>x[2]).length;
+ const days=Array.from({length:7},(_,i)=>{const d=addD(S.today,-i);return`<button aria-pressed="${day===i}" data-day="${i}">${i===0?"আজ":fmtS(d)}<i>${i===0?`${bn(done)}/৫`:i===1?"১/৫":i===3?"এড়ানো":"—"}</i></button>`}).join("");
+ return `<div class="sec-h"><div><h2>${day===0?"আজকের":fmtS(addD(S.today,-day))+"-এর"} সুস্থতা</h2><p class="sub">পর্যায়: ${st==="preg"?`গর্ভাবস্থা, সপ্তাহ ${bn(p.w)}`:st==="post"?"জন্মের পর":"প্রস্তুতি"} (আপনার নিজের তারিখ থেকে) · খালি মানে লেখা হয়নি, স্বাভাবিক নয়</p></div><span class="tag">${bn(done)}/৫ লেখা</span></div>
+ <div class="daypick" role="group" aria-label="দিন বাছুন">${days}</div>
+ ${day>0?`<p class="proto-note" style="background:var(--surface);border-color:var(--line);color:var(--ink)">আগের দিনের মান লিখছেন বা সংশোধন করছেন — সেভ হলে সেই দিনের তারিখেই থাকবে।</p>`:""}
+ <div class="trk" style="margin-top:.8rem">${base.map(([k,t,v,s])=>`<button class="${v?"has":""}" data-measure="${k}" aria-label="${t}: ${v||"লেখা হয়নি"}"><b>${t}</b>${v?`<span class="v">${v}</span><small class="muted">${s}</small>`:`<small class="muted">লেখা হয়নি</small><span class="add">+ লিখুন</span>`}</button>`).join("")}</div>
+ <div class="row" style="margin-top:.7rem"><button class="link" data-go="measures">এই পর্যায়ে আরও যা লেখা যায় (৬) →</button><span class="muted" style="font-size:.84rem">ঐচ্ছিক: <button class="link" data-go="measures">Google Health যুক্ত করুন</button> — ঘুম ও পদক্ষেপ নিজে আসবে</span></div>`}
+
+function aToday(){const st=stage(),p=preg();
+ if(st==="pre")return srsum("প্রস্তুতির আজ। গর্ভকালের তারিখ দেওয়া নেই। আজকের পাঁচটি তথ্যের একটি লেখা।")+
+ `<section>${trackers()}</section>
+ <section><div class="sec-h"><div><h2>নিজের স্বাস্থ্য</h2><p class="sub">গর্ভধারণের আগে যা জানা থাকলে পরে কাজে আসে — সব আপনার অ্যাকাউন্টে থাকে।</p></div></div>
+ <div class="tiles">
+  <div class="tile"><b>মাসিকের নোট</b><small class="muted">শেষ নোট ২ ডিসে · স্বাস্থ্য নোটে থাকে</small><button class="link" data-note="sym">নোট লিখুন</button></div>
+  <div class="tile"><b>উপসর্গ বা অনুভূতি</b><small class="muted">নিজের ভাষায় লিখুন</small><button class="link" data-note="sym">লিখুন</button></div>
+  <div class="tile"><b>মন ও চাপ</b><small class="muted">সুস্থতায় ব্যক্তিগতভাবে থাকে</small><a href="#">সুস্থতায় লিখুন ↗</a></div>
+  <div class="tile"><b>ওষুধ ও সাপ্লিমেন্ট</b><small class="muted">১টি লেখা: ফলিক অ্যাসিড (আপনার লেখা)</small><button class="link">যোগ করুন</button></div>
+  <div class="tile"><b>আগের স্বাস্থ্য ইতিহাস</b><small class="muted">নিজের লক্ষ্য করা অবস্থা · ২টি</small><button class="link" data-note="cond">যোগ করুন</button></div>
+  <div class="tile"><b>পরিকল্পিত অ্যাপয়েন্টমেন্ট</b><small class="muted">এখনো কিছু নেই</small><button class="link" data-go="plan">যোগ করুন</button></div>
+ </div></section>
+ <section class="panel"><div class="sec-h"><div><h2>গর্ভকালের তারিখ যোগ করুন</h2><p class="sub">যেটা জানেন সেটাই দিন। দুটো দিলে হিসাবে সম্ভাব্য প্রসবের তারিখ আগে ধরা হয়।</p></div></div>${pregDateForm()}</section>`;
+ if(st==="post")return srsum("জন্মের পর। গত সাত দিনে সেরে ওঠার নোট ৩টি। শিশুর তথ্য আলাদা।")+visal("৪ দিন ঘুমের নোট লেখা হয়নি। চাইলে লিখুন — এটা কোনো সতর্কতা নয়।")+
+ `<section><div class="sec-h"><div><h2>আমার সেরে ওঠা</h2><p class="sub">কোন বিষয়ে লিখবেন? বোতাম চাপলে লেখা শুরু হয়ে যাবে; পাশে গত সাত দিনের নোটের সংখ্যা।</p></div></div>
+ <div class="trk">${[["শরীর সেরে ওঠা",1],["ব্যথা",0],["রক্তপাত",1],["অনুভূতি",1],["ঘুম ও বিশ্রাম",0],["খাওয়ানোর অভিজ্ঞতা",0]].map(([t,n])=>`<button class="${n?"has":""}" data-note="sym"><b>${t}</b><small class="muted">${n?`গত ৭ দিনে ${bn(n)}টি নোট`:"গত ৭ দিনে নেই"}</small><span class="add">+ লিখুন</span></button>`).join("")}</div></section>
+ <section>${trackers()}</section>
+ <section><div class="tiles">
+  <div class="tile"><b>ওষুধ</b><small class="muted">নিজের লেখা ওষুধ</small><button class="link">লিখুন</button></div>
+  <div class="tile"><b>ফলো-আপ ভিজিট</b><small class="muted">প্রশ্ন ও মাপ সাজিয়ে নিন</small><button class="link" data-go="plan">প্রস্তুত করুন</button></div>
+  <div class="tile"><b>প্রথম ২৪ ঘণ্টা</b><small class="muted">বিপদচিহ্ন, কোথায় যাবেন, কে নেবেন</small><a href="#">সংকেতে খুলুন ↗</a></div>
+  <div class="tile"><b>মনের যত্ন</b><small class="muted">প্রসবের পর মানসিক সুস্থতার বিষয়</small><a href="#">সংকেত · সুস্থতা ↗</a></div>
+  <div class="tile"><b>প্রশ্ন আছে?</b><small class="muted">বুকের দুধ, ঘুম, সেরে ওঠা — উৎসসহ</small><a href="#">বার্তায় জিজ্ঞেস করুন ↗</a></div>
+ </div></section>
+ <section class="panel"><div class="sec-h"><div><h3>শিশুর আজ — Newborn showcase</h3><p class="sub">খাওয়ানো ${bn(S.logs.newborn.feed.length)} বার · ঘুম ${S.logs.newborn.sleep.length?"লেখা আছে":"লেখা হয়নি"} · ভেজা ${bn(S.logs.newborn.wet)}, ময়লা ${bn(S.logs.newborn.dirty)}</p></div><button class="btn ghost" data-subj="baby" data-baby="newborn">শিশুর তথ্যে যান →</button></div></section>`;
+ // pregnancy
+ return srsum(`গর্ভাবস্থা, সপ্তাহ ${bn(p.w)} এবং ${bn(p.d)} দিন, ${triName[p.tri]}। আজকের তারিখ থেকে নিজে হিসাব হয়েছে। ${p.over?"সম্ভাব্য তারিখ পেরিয়েছে।":`আর ${bn(p.left)} দিন।`}`)+
+ `<section><div class="hero"><button class="art" data-go="journey" aria-label="শিশুর বিকাশ দেখুন, সপ্তাহ ${bn(Math.min(41,p.w))}">${BabyGrowthVisual(p.w,`শিক্ষামূলক চিত্র, সপ্তাহ ${bn(p.w)}`)}</button>
+ <div><div class="big">${bn(p.w)} <small>সপ্তাহ</small> <small>+ ${bn(p.d)} দিন</small></div>
+ <div class="kv"><div><small>ত্রৈমাসিক</small><b>${triName[p.tri]}</b></div><div><small>${p.over?"পেরিয়েছে":"বাকি"}</small><b>${bn(Math.abs(p.left))} দিন</b></div><div><small>সর্বশেষ ভিজিট</small><b>১৪ ডিসে</b></div></div>
+ <p class="sub" style="margin-bottom:.8rem"><b style="color:var(--ink)">এই সপ্তাহে প্রায়ই আলোচনা হয়:</b> ${topic(p.w)}</p>
+ <div class="row"><button class="btn clay" data-go="journey">শিশুর বিকাশ দেখুন →</button><button class="btn ghost" data-measure="bp">+ মাপ লিখুন</button><button class="btn ghost" data-note="sym">উপসর্গ বা নোট</button></div>
+ <p class="muted" style="font-size:.76rem;margin-top:.6rem">শিক্ষামূলক চিত্র, আল্ট্রাসাউন্ড বা আপনার শিশুর সরাসরি ছবি নয় · উৎস: নিজের লেখা সম্ভাব্য তারিখ</p></div></div></section>
+ <section>${trackers()}</section>
+ <section><h2 style="margin-bottom:.3rem">এখন কেমন লাগছে?</h2><p class="sub" style="margin-bottom:.8rem">মনের অবস্থা সুস্থতায় ব্যক্তিগতভাবে থাকে। কাউকে পাঠানো হয় না।</p><div class="feel">${["ভালো","শান্ত","ক্লান্ত","চিন্তিত","মন খারাপ"].map(f=>`<button aria-pressed="${S.feel===f}" data-feel="${f}">${f}</button>`).join("")}</div>${S.feel?`<p class="ok-msg" style="margin-top:.8rem">“${S.feel}” সুস্থতায় রাখা হয়েছে · ${fmt(S.today)}</p>`:""}</section>
+ <section class="adv"><h2>এই সপ্তাহ, একসাথে</h2><div class="plain-list" style="margin-top:.8rem">
+  <div class="it"><span class="when">সপ্তাহ ${bn(p.w)}</span><span><b>এই সপ্তাহের যত্ন ও বিকাশ</b><br><small class="muted">সাধারণত যে পরীক্ষা ও আলোচনা হয় · উৎসসহ</small></span><button class="btn sm ghost" data-go="journey">দেখুন</button></div>
+  <div class="it"><span class="when">সামনের যত্ন</span><span><b>সর্বশেষ নিজের লেখা ভিজিট: ১৪ ডিসে</b><br><small class="muted">পরের ভিজিটের আগে প্রশ্ন ও মাপ সাজিয়ে নিন</small></span><button class="btn sm ghost" data-go="plan">প্রস্তুত হন</button></div></div></section>`;
+}
+function pregDateForm(){return `<div class="form"><div class="field"><label for="pn">গর্ভকালটি কী নামে রাখবেন?</label><span class="hint">যেমন: প্রথম গর্ভকাল</span><input id="pn"></div>
+ <div class="two"><div class="field"><span class="lab">প্রসবের সম্ভাব্য তারিখ</span><span class="hint">ঐচ্ছিক · রিপোর্ট বা চিকিৎসকের দেওয়া</span>${calendar("edd",calVals.edd,{label:"প্রসবের সম্ভাব্য তারিখ",min:S.today})}</div>
+ <div class="field"><span class="lab">শেষ মাসিকের প্রথম দিন</span><span class="hint">ঐচ্ছিক</span>${calendar("lmp",calVals.lmp,{label:"শেষ মাসিকের প্রথম দিন",max:S.today})}</div></div>
+ ${previewWeek()}<div class="row"><button class="btn" data-savepreg>নথি সংরক্ষণ করুন</button><span class="tag">অ্যাকাউন্টে থাকবে · কাউকে পাঠানো হবে না</span></div></div>`}
+function previewWeek(){const e=calVals.edd||(calVals.lmp&&addD(calVals.lmp,280));if(!e)return"";const ga=280-Math.round((e-S.today)/DAY),w=Math.floor(ga/7);
+ return `<p class="ok-msg" style="background:var(--surface);color:var(--ink);font-weight:500">এই তারিখ অনুযায়ী আজ আপনি <b>সপ্তাহ ${bn(Math.max(1,w))} + ${bn(ga%7)} দিন</b>-এ। এরপর প্রতিদিন নিজে হিসাব হবে — আবার লিখতে হবে না।${calVals.edd?"":" (শেষ মাসিক থেকে আনুমানিক)"}</p>`}
+
+/* ---------- AJ: JOURNEY (viewer) ---------- */
+function aJourney(){const p=preg(),st=stage();
+ if(st==="pre")return `<section class="empty"><b>গর্ভকালের তারিখ দিলে এখানে শিশুর বিকাশ সপ্তাহে সপ্তাহে দেখা যাবে।</b>তারিখ দেওয়ার পর আর কিছু করতে হবে না — প্রতিদিন নিজে এগোবে।<div style="margin-top:1rem"><button class="btn clay" data-addpreg>গর্ভকালের তারিখ যোগ করুন</button></div></section>`+memories();
+ const cur=st==="post"?40:Math.min(41,p.w),w=S.viewWeek??cur,auto=S.viewWeek===null||S.viewWeek===cur,tri=w<=13?1:w<=27?2:3,pct=(w-1)/40*100,mp=(cur-1)/40*100;
+ return srsum(`শিশুর বিকাশ। দেখছেন সপ্তাহ ${bn(w)}। ${auto?"এটা আপনার আজকের সপ্তাহ, তারিখ থেকে নিজে এসেছে।":`আপনার আজকের সপ্তাহ ${bn(cur)}।`} ছবির বর্ণনা: ${desc(w)}`)+
+ `<section aria-labelledby="dev"><div class="sec-h"><div><h2 id="dev">আমার শিশুর বিকাশ</h2><p class="sub">${st==="post"?"জন্মের আগের সপ্তাহগুলো ফিরে দেখুন।":"প্রতিদিন আপনার তারিখ অনুযায়ী নিজে এগোয়। চাইলে অন্য সপ্তাহ ঘুরে দেখুন।"}</p></div><button class="btn ghost sm" id="fs">⤢ পূর্ণ পর্দা</button></div>
+ <div class="viewer" id="viewer"><div><div class="frame">${BabyGrowthVisual(w,`শিক্ষামূলক চিত্র, সপ্তাহ ${bn(w)}: ${desc(w)}`)}</div>
+  <p class="cap">একটি সাধারণ সময়ের বিকাশের শিক্ষামূলক চিত্র। এটি আল্ট্রাসাউন্ড বা আপনার শিশুর সরাসরি ছবি নয়।<br>3D ভিউ: এই সপ্তাহের জন্য ক্লিনিক্যালি পর্যালোচিত 3D মডেল নেই, তাই 2D চিত্র দেখানো হচ্ছে।</p></div>
+ <div><div class="wk-title"><span class="n">সপ্তাহ ${bn(w)}</span><span class="muted">${triName[tri]}</span></div>
+  <div style="margin-top:.4rem">${auto?`<span class="autobadge">● আজকের সপ্তাহ · তারিখ থেকে নিজে</span>`:`<span class="autobadge off">ঘুরে দেখছেন · আপনার সপ্তাহ ${bn(cur)}</span> <button class="link" id="backNow">আজকের সপ্তাহে ফিরুন</button>`}</div>
+  <div class="slider"><div class="rail-bg"></div><div class="fill" style="width:${pct}%"></div><span class="mine" style="left:${mp}%" aria-hidden="true"></span><span class="bub" style="left:${pct}%">${bn(w)}</span><label class="sr" for="wk">সপ্তাহ</label><input id="wk" type="range" min="1" max="41" value="${w}" aria-valuetext="সপ্তাহ ${bn(w)}, ${triName[tri]}"><span class="thumb" style="left:${pct}%"></span></div>
+  <div class="tri-l">${[1,2,3].map(t=>`<button class="${tri===t?"on":""}" data-tri="${t}">${triName[t]}</button>`).join("")}</div>
+  <div class="row" style="margin-top:1rem;justify-content:space-between"><div class="wk-nav"><button class="round" id="prev" aria-label="আগের সপ্তাহ">‹</button><button class="round" id="next" aria-label="পরের সপ্তাহ">›</button></div><small class="muted">সরাসরি সপ্তাহ বাছুন ↓</small></div>
+  <div class="chips" id="chips" role="group" aria-label="সপ্তাহ ১ থেকে ৪১">${Array.from({length:41},(_,i)=>`<button aria-pressed="${i+1===w}" class="${i+1===cur?"me":""}" data-wk="${i+1}" aria-label="সপ্তাহ ${bn(i+1)}${i+1===cur?", আপনার আজকের সপ্তাহ":""}">${bn(i+1)}</button>`).join("")}</div>
+  <div class="wk-body">
+   <div class="blk hl"><div class="k">এই সময়ে প্রায়ই আলোচনা হয়</div><b>${topic(w)}</b><p class="sub">${topicWhy(w)}</p><a href="#" style="font-size:.85rem">উৎস: ACOG · গর্ভাবস্থায় নিয়মিত পরীক্ষা ↗</a></div>
+   <div class="blk"><div class="k">চিত্রে কী দেখছেন</div><p class="sub" style="color:var(--ink)">${desc(w)}</p></div>
+   <div class="blk"><div class="k">শীঘ্রই আসছে</div><p class="sub">সপ্তাহভিত্তিক শিশু ও শরীরের পরিবর্তন এবং আকারের তুলনা ক্লিনিক্যাল পর্যালোচনার পর এখানে আসবে। তার আগে প্রহর এগুলো দেখায় না।</p></div>
+   <div class="row"><button class="btn sm">সপ্তাহ ${bn(w)}-এর পুরো যত্নের গাইড</button><button class="btn sm ghost" data-note="sym">এ বিষয়ে নোট লিখুন</button></div>
+   <p class="muted" style="font-size:.78rem;margin:0">অন্য সপ্তাহ দেখলে আপনার গর্ভকালের তারিখ বদলায় না।</p>
+  </div></div></div></section>
+ <section><div class="sec-h"><div><h2>আমার যাত্রা</h2><p class="sub">“সাধারণ” মানে সাধারণ সময়সূচি, আপনার ব্যক্তিগত পরিকল্পনা নয়। “আপনার লেখা” আসে আপনার নিজের নথি থেকে।</p></div></div>
+ <div class="tl">${journeyEvents().map(e=>`<div class="e ${e.c}"><div class="when">${e.d} · সপ্তাহ ${bn(e.w)}${e.c==="now"?" · এখন":""}</div><b>${e.t}</b> <span class="tag ${e.c==="mine"?"ok":""}">${e.c==="mine"?"আপনার লেখা":"সাধারণ"}</span></div>`).join("")}</div>
+ <button class="link">সব ধাপ দেখুন (আরও ৮টি)</button></section>`+memories();
+}
+function journeyEvents(){const p=preg();const cw=p?p.w:26;const ds=w=>fmtS(addD(S.edd||S.today,-(280-w*7)));
+ return [{w:24,d:"৩০ নভে",t:"ভিজিট: Fictional antenatal visit (demo)",c:"mine"},{w:25,d:"১৩ ডিসে",t:"ভিজিট: নমুনা সাক্ষাৎ (ডেমো)",c:"mine"},{w:cw,d:ds(cw),t:"সাধারণ প্রসবপূর্ব যোগাযোগ (WHO মডেল)",c:"now"},{w:28,d:ds(28),t:"তৃতীয় ত্রৈমাসিক শুরু",c:""},{w:30,d:ds(30),t:"সাধারণ প্রসবপূর্ব যোগাযোগ (WHO মডেল)",c:""}].filter(e=>e.c||e.w>cw)}
+function memories(){return `<section class="adv"><h2>আমার স্মৃতি</h2><p class="sub" style="margin-bottom:1rem">শুধু আপনার জন্য। নিজের স্ক্যান ও ছবি শিক্ষামূলক চিত্র থেকে আলাদা থাকে।</p><div class="tiles">
+ <div class="tile"><b>লেখা স্মৃতি</b><small class="muted">সুস্থতার ব্যক্তিগত ডায়েরিতে লিখুন। কারো সাথে শেয়ার হয় না।</small><a href="#">ডায়েরি খুলুন ↗</a></div>
+ <div class="tile"><b>আল্ট্রাসাউন্ড রিপোর্ট</b><small class="muted">বুঝিতে রিপোর্টের লেখা পড়ে মান নথিতে রাখুন। প্রহর স্ক্যানের ছবি ব্যাখ্যা করে না।</small><a href="#">বুঝি খুলুন ↗</a></div>
+ <div class="tile out"><b>স্ক্যান ও পেটের ছবি</b><span class="tag warn">এখনো চালু নয়</span><small class="muted">শুধু আপনার দেখার মতো নিরাপদ জায়গা তৈরি হলে চালু হবে।</small></div></div></section>`}
+
+/* ---------- AJ: MEASURES + GOOGLE HEALTH ---------- */
+function aMeasures(){const st=stage();
+ if(S.measure)return measureForm();
+ const extra=st==="preg"?["রক্তচাপ","উপসর্গ","চিকিৎসকের চাওয়া মাপ","ভিজিট ও পরীক্ষা","ওষুধ","হিমোগ্লোবিন / গ্লুকোজ"]:st==="post"?["সেরে ওঠার নোট","ওষুধ","ফলো-আপ ভিজিট","ওজন","তাপমাত্রা","রক্তচাপ"]:["মাসিকের নোট","উপসর্গ","ওষুধ ও সাপ্লিমেন্ট","স্বাস্থ্য ইতিহাস","অ্যাপয়েন্টমেন্ট","ওজন"];
+ return srsum("সুস্থতা ও মাপ। সর্বশেষ মাপ, এই পর্যায়ে আরও যা লেখা যায় এবং Google Health।")+
+ `<section>${trackers()}</section>
+ <section class="adv"><h3 style="margin-bottom:.6rem">এই পর্যায়ে আরও যা লেখা যায় (${bn(extra.length)})</h3><div class="row">${extra.map(x=>`<button class="btn sm ghost" data-measure="weight">${x}</button>`).join("")}</div></section>
+ <section><div class="sec-h"><div><h2>সর্বশেষ মাপ</h2><p class="sub">আগের মাপের সাথে তুলনা তীর আর লেখায় — শুধু রঙের ওপর নির্ভর নয়।</p></div><button class="btn" data-measure="weight">+ মাপ যোগ করুন</button></div>
+ <div class="plain-list">${[["রক্তচাপ","১১২/৭২ mmHg","= আগের বারের মতো","১৪ ডিসে"],["ওজন","৬২.০ kg","= একই","১৪ ডিসে"],["হিমোগ্লোবিন","১১.৪ g/dL","↑ ০.৬ বেশি","১৪ ডিসে"],["গ্লুকোজ","৯২ mg/dL","= একই","১৪ ডিসে"]].map(m=>`<div class="it"><span class="when">${m[3]}</span><span><b>${m[0]}</b> · ${m[1]}<br><small class="muted">${m[2]} · আপনার লেখা</small></span><button class="btn sm ghost" data-go="history">ইতিহাস</button></div>`).join("")}</div>
+ <p class="sub" style="margin-top:.6rem">পরিবর্তন দেখানো মানে সমস্যা নয়, রোগনির্ণয়ও নয়। চিন্তা হলে <a href="#">বিপদচিহ্ন দেখুন (সংকেত)</a>।</p></section>
+ <section>${ghCard()}</section>`}
+function measureForm(){const m=S.measure;
+ if(m.saved)return `<section class="form"><p class="ok-msg">✓ আপনার অ্যাকাউন্টে সংরক্ষিত · ${m.who==="me"?"মা":"Baby record (demo)"} · ${m.type} ${m.v1}${m.v2?"/"+m.v2:""} ${m.unit} · ${fmt(calVals.mdate||S.today)}</p><div class="row" style="margin-top:1rem"><button class="btn" data-mnew>আরেকটি মাপ</button><button class="btn ghost" data-go="history">ইতিহাসে দেখুন</button><button class="link" data-mclose>সুস্থতা ও মাপে ফিরুন</button></div></section>`;
+ if(m.review)return `<section class="form"><h2>দেখে নিন</h2><p class="sub">ঠিক থাকলে সংরক্ষণ করুন। ভুল থাকলে ফিরে গিয়ে বদলান।</p><table style="margin:1rem 0"><tr><th>কার নথি</th><td>${m.who==="me"?"মা (আপনি)":"Baby record (demo)"}</td></tr><tr><th>কী</th><td>${m.type}</td></tr><tr><th>মান</th><td>${m.v1}${m.v2?" / "+m.v2:""} ${m.unit}</td></tr><tr><th>তারিখ</th><td>${fmt(calVals.mdate||S.today)}</td></tr><tr><th>উৎস</th><td>আপনার লেখা</td></tr></table><div class="row"><button class="btn" data-msave>সংরক্ষণ করুন</button><button class="btn ghost" data-mback>ফিরে বদলান</button><button class="link" data-mclose>বাতিল</button></div></section>`;
+ const bp=m.type==="রক্তচাপ";
+ return `<section class="form"><button class="link" data-mclose>‹ সুস্থতা ও মাপ</button><h2 style="margin:.6rem 0 .2rem">মাপ বা নোট যোগ করুন</h2><p class="sub" style="margin-bottom:1.2rem">কার নথি বেছে মান লিখুন, দেখে নিন, তারপর সংরক্ষণ। প্রতিটি মানের তারিখ ও উৎস থাকে।</p>
+ <fieldset class="field" style="border:0;padding:0"><legend class="lab">কার নথি?</legend><div class="seg"><button aria-pressed="${m.who==="me"}" data-mwho="me">মা</button><button aria-pressed="${m.who==="baby"}" data-mwho="baby">শিশু</button></div></fieldset>
+ ${m.who==="baby"?`<div class="field"><label>কোন শিশু</label><select><option>Baby record (demo) · জন্ম ২৩ মে ২০২৫</option>${stage()==="post"?"<option>Newborn showcase</option>":""}</select></div>`:`<div class="field"><label>গর্ভকাল</label><span class="hint">ঐচ্ছিক</span><select><option>SHOWCASE V2 shared pregnancy (synthetic)</option><option>কোনো গর্ভকাল নয়</option></select></div>`}
+ <div class="field"><label for="mt">কী লিখবেন</label><select id="mt">${(m.who==="me"?["ওজন","রক্তচাপ","তাপমাত্রা","হিমোগ্লোবিন","গ্লুকোজ","নোট"]:["ওজন","তাপমাত্রা","ভ্রূণের হৃদস্পন্দন","নোট"]).map(x=>`<option ${x===m.type?"selected":""}>${x}</option>`).join("")}</select></div>
+ ${bp?`<div class="two"><div class="field"><label for="v1">ওপরের সংখ্যা (সিস্টোলিক)</label><input id="v1" inputmode="numeric" value="${m.v1||""}">${m.err?'<span class="err">ওপরের সংখ্যাটি লিখুন, যেমন ১১২</span>':""}</div><div class="field"><label for="v2">নিচের সংখ্যা (ডায়াস্টোলিক)</label><input id="v2" inputmode="numeric" value="${m.v2||""}"></div></div>`:
+ `<div class="two" style="grid-template-columns:2fr 1fr"><div class="field"><label for="v1">${m.type}-এর মান</label><input id="v1" inputmode="decimal" value="${m.v1||""}">${m.err?`<span class="err">একটি সংখ্যা লিখুন, যেমন ৬২.৫</span>`:""}</div><div class="field"><label for="un">একক</label><select id="un"><option>${m.unit}</option></select></div></div>`}
+ <div class="field"><span class="lab">কবে মাপা হয়েছে</span>${calendar("mdate",calVals.mdate||S.today,{label:"মাপার তারিখ",max:S.today})}</div>
+ <p class="sub">ⓘ রক্তচাপের ওপর ও নিচের সংখ্যা আলাদা রাখা হয়। যেমন লেখা আছে তেমনই লিখুন — প্রহর কোনো রোগনির্ণয় বা ব্যাখ্যা দেয় না।</p>
+ <div class="row" style="margin-top:1rem"><button class="btn" data-mreview>দেখে নিন →</button><button class="link" data-mclose>বাতিল</button></div></section>`}
+
+function ghState(){return{none:["এখন চালু নেই",""],off:["যুক্ত নয়",""],connected:["যুক্ত · শেষ সিঙ্ক আজ ৮:০০","ok"],partial:["আংশিক যুক্ত","warn"],error:["সিঙ্ক হয়নি","err"]}[S.gh]}
+function ghCard(){const[l,c]=ghState();
+ const top=`<div class="gh-top"><div class="row" style="align-items:flex-start;gap:1rem"><div class="gh-logo" aria-hidden="true">⌚</div><div><h2>Google Health</h2><p class="sub">ঘড়ি, ফোন বা ওজন মাপার যন্ত্রের ঘুম, পদক্ষেপ, হৃদস্পন্দন ও ওজন — আপনার নিজের লেখার পাশে আসে, বদলে নয়।</p></div></div><span class="state ${c}"><i></i>${l}</span></div>
+ <div class="proto-note noprint">প্রোটোটাইপ: অবস্থা বদলে দেখুন → ${["none","off","connected","partial","error"].map(k=>`<button class="link" data-gh="${k}" style="margin-right:.6rem;${S.gh===k?"color:var(--ink)":""}">${{none:"চালু নেই",off:"যুক্ত নয়",connected:"যুক্ত",partial:"আংশিক",error:"ত্রুটি"}[k]}</button>`).join("")}</div>`;
+ if(S.gh==="none")return `<div class="gh">${top}<div style="margin-top:1rem"><h3>Google Health এখন যুক্ত করা যাচ্ছে না</h3><p class="sub">এই সংস্করণে সেবাটি এখনো চালু হয়নি। এতে আপনার কোনো সমস্যা নেই — ঘুম, পদক্ষেপ ও অন্য মান নিজে লিখে রাখতে পারেন। জীবনরেখার সব কাজ Google Health ছাড়াই চলে।</p><div class="row" style="margin-top:1rem"><button class="btn ghost" data-measure="sleep">ঘুম নিজে লিখুন</button><button class="btn ghost" data-measure="steps">পদক্ষেপ নিজে লিখুন</button></div></div></div>`;
+ if(S.gh==="off")return `<div class="gh">${top}<h3 style="margin-top:1.2rem">প্রহর কোন তথ্য পড়বে?</h3><p class="sub">যেটা চান সেটা চালু করুন। পরে যে কোনো সময় বদলাতে পারবেন।</p>
+ ${[["sleep","🌙","ঘুম","রাতের ঘুম ও ঘুমের ধাপ"],["act","👟","কার্যকলাপ","পদক্ষেপ, সক্রিয় মিনিট, ব্যায়াম, সক্রিয় শক্তি"],["heart","❤","হৃদস্পন্দন ও ওজন","হার্ট রেট, বিশ্রামকালীন হার্ট রেট, HRV, ওজন"]].map(([k,ic,t,s])=>`<div class="scope"><span class="ic" aria-hidden="true">${ic}</span><div class="tx"><b id="sc-${k}">${t}</b><br><small class="muted">${s}</small></div><span class="switch"><input type="checkbox" role="switch" aria-labelledby="sc-${k}" data-scope="${k}" ${S.ghScopes[k]?"checked":""}><span></span></span></div>`).join("")}
+ <div class="promises"><div><b>শুধু যা বাছবেন</b>শেষ ৭ দিনের, তারপর দিনে প্রায় একবার।</div><div><b>প্রহর কিছু পাঠায় না</b>Google-এ আপনার কোনো তথ্য যায় না।</div><div><b>যখন ইচ্ছা বন্ধ</b>বিচ্ছিন্ন বা আমদানি মুছে ফেলা যায়।</div></div>
+ <label class="row" style="align-items:flex-start;flex-wrap:nowrap;gap:.7rem"><input type="checkbox" id="ghc" ${S.ghConsent?"checked":""} style="width:20px;height:20px;margin-top:3px;accent-color:var(--primary)"> <span>আমি রাজি: আমার বাছা মাপ প্রহর পড়বে এবং ব্যক্তিগত ও এনক্রিপ্টেড রাখবে। এটা কোনো ক্লিনিক্যাল মূল্যায়ন নয়।</span></label>
+ <div class="row" style="margin-top:1.2rem"><button class="btn" data-ghconnect ${S.ghConsent&&Object.values(S.ghScopes).some(Boolean)?"":"disabled style='opacity:.5;cursor:not-allowed'"}>Google Health যুক্ত করুন ↗</button><small class="muted">Google-এর নিজের পাতায় সাইন ইন করবেন</small></div></div>`;
+ const data=[["সোম",6.5,1],["মঙ্গল",7.2,1],["বুধ",0,0],["বৃহঃ",5.8,1],["শুক্র",6.9,2],["শনি",7.5,1],["আজ",6.1,1]];
+ const d30=Array.from({length:30},(_,i)=>[i%5===0?fmtS(addD(S.today,i-29)):"",i%9===4?0:5.5+((i*7)%30)/12,i%11===3?2:i%9===4?0:1]);
+ const rows=S.range===30?d30:S.range===1?[data[6]]:data;
+ return `<div class="gh">${top}
+ ${S.gh==="error"?`<div class="notice warn" style="margin-top:1rem"><b>শেষ সিঙ্ক সম্পন্ন হয়নি (গতকাল ২১:১৪)।</b> আগের আমদানি নিরাপদ আছে। <div class="acts"><button>আবার চেষ্টা করুন</button><button>আবার যুক্ত করুন</button></div></div>`:""}
+ ${S.gh==="partial"?`<div class="notice" style="margin-top:1rem">হৃদস্পন্দন ও ওজনের অনুমতি দেওয়া হয়নি, তাই সেগুলো আসেনি। ঘুম ও কার্যকলাপ আসছে। <div class="acts"><button>অনুমতি বদলান</button></div></div>`:""}
+ <div class="sec-h" style="margin-top:1.2rem"><h3>ঘুম (ঘণ্টা)</h3><div class="row"><div class="seg" role="group" aria-label="সময়">${[[1,"আজ"],[7,"৭ দিন"],[30,"৩০ দিন"]].map(([r,t])=>`<button aria-pressed="${S.range===r}" data-range="${r}">${t}</button>`).join("")}</div><button class="link" id="tbl">${S.table?"চার্ট দেখুন":"টেবিল দেখুন"}</button></div></div>
+ ${S.table?`<table><caption class="sr">ঘুম</caption><thead><tr><th>দিন</th><th>মান</th><th>উৎস</th></tr></thead><tbody>${rows.map(d=>`<tr><td>${d[0]||"—"}</td><td>${d[2]?bn(d[1].toFixed(1))+" ঘণ্টা":"লেখা নেই"}</td><td>${d[2]===2?"আপনার লেখা":d[2]?"Google Health":"—"}</td></tr>`).join("")}</tbody></table>`:
+ `<div class="bars" aria-hidden="true" style="grid-template-columns:repeat(${rows.length},1fr)">${rows.map(d=>`<div class="bar">${S.range<30?`<span>${d[2]?bn(d[1]):"—"}</span>`:""}<i class="${d[2]===2?"me":d[2]?"":"none"}" style="height:${d[1]/9*100}%"></i>${d[0]}</div>`).join("")}</div>
+ <div class="legend"><span><i style="background:var(--primary)"></i>Google Health থেকে</span><span><i style="background:var(--clay)"></i>আপনার লেখা (ডোরাকাটা)</span><span><i style="border:1px dashed var(--muted)"></i>লেখা নেই — শূন্য নয়</span></div>`}
+ <div class="minis"><div><small>পদক্ষেপ (গড়)</small><b>৫,৪৮০</b></div><div><small>সক্রিয় মিনিট (গড়)</small><b>২৮</b></div><div><small>বিশ্রামকালীন হার্ট রেট</small><b>${S.gh==="partial"?"অনুমতি নেই":"৭৪ bpm"}</b></div><div><small>ওজন</small><b>${S.gh==="partial"?"অনুমতি নেই":"৬২.১ kg"}</b></div></div>
+ <details style="margin-top:1.2rem"><summary style="cursor:pointer;font-weight:600">সংযোগ পরিচালনা</summary><div class="row" style="margin-top:.7rem"><button class="btn sm ghost">এখন সিঙ্ক করুন</button><button class="btn sm ghost">অনুমতি বদলান</button><button class="btn sm ghost">বিচ্ছিন্ন করুন…</button><button class="btn sm ghost">আমদানি মুছুন…</button></div><p class="sub">মোছার আগে কতগুলো মান যাবে তা দেখানো হবে। আপনার নিজের লেখা মান কখনো মোছে না।</p></details></div>`}
+
+/* ---------- AJ: HISTORY ---------- */
+const H={m:[["১৪ ডিসে","m","মা","হিমোগ্লোবিন","১১.৪ g/dL","SHOWCASE V2"],["১৪ ডিসে","b","Newborn","মাথার পরিধি","৩৫ cm",""],["১৪ ডিসে","b","Newborn","দৈর্ঘ্য","৫২ cm",""],["১৪ ডিসে","b","Newborn","খাওয়ানো","১৫ মিনিট",""],["১৪ ডিসে","b","Baby record","ওজন","৯.৪ kg",""],["১৪ ডিসে","m","মা","রক্তচাপ (ওপর)","১১২ mmHg","SHOWCASE V2"],["১৪ ডিসে","m","মা","রক্তচাপ (নিচ)","৭২ mmHg","SHOWCASE V2"],["৭ ডিসে","m","মা","ওজন","৬২.০ kg","SHOWCASE V2"],["৭ ডিসে","m","মা","গ্লুকোজ","৯২ mg/dL","SHOWCASE V2"],["৩০ নভে","m","মা","তাপমাত্রা","৩৬.৭ °C","Current (demo)"],["২৯ নভে","m","মা","ওজন","৬১.৪ kg","Current (demo)"]],
+ n:[["১৪ ডিসে","sym","সাধারণ সাক্ষাতের প্রস্তুতির কথা লিখেছি।"],["১২ ডিসে","sym","সন্ধ্যায় কোমরে ব্যথা, বাঁ কাতে শুলে কমে।"],["১০ ডিসে","sym","রাতের খাবারের পর বুক জ্বালা, অল্প খেলে ভালো।"],["৭ ডিসে","sym","রাতে পায়ে টান, টানটান করলে চলে যায়।"],["৩ ডিসে","sym","বিকেলে ক্লান্ত লাগে।"],["১৪ ডিসে","cond","Synthetic showcase fixture v2 · নিজের লেখা যত্নের নোট"],["২৯ নভে","cond","হালকা রক্তশূন্যতা — ভিজিটে বলা হয়েছিল (ডেমো)"]],
+ v:[["১৪ ডিসে","মা","নমুনা সাক্ষাৎ (ডেমো)","BON-26: সাক্ষাৎ-প্রস্তুতি দেখানোর জন্য কৃত্রিম ভিজিট।"],["৩০ নভে","মা","Fictional antenatal visit (demo)","জীবনরেখা টাইমলাইন ও পথের ভিজিট প্রস্তুতির নমুনা।"]]};
+function aHistory(){const h=S.hist;
+ const tabs=`<div class="seg" role="tablist" aria-label="ইতিহাসের ধরন">${[["m",`মাপ ${bn(H.m.length)}`],["n",`নোট ${bn(H.n.length)}`],["v",`ভিজিট ${bn(H.v.length)}`],["p","গর্ভকাল ও শিশু"]].map(([k,t])=>`<button role="tab" aria-selected="${h.tab===k}" aria-pressed="${h.tab===k}" data-ht="${k}">${t}</button>`).join("")}</div>`;
+ let body="";
+ if(h.tab==="m"){let r=H.m.filter(x=>(h.who==="all"||(h.who==="m"?x[1]==="m":h.who===x[2]))&&(h.preg==="all"||x[5]===h.preg)&&(!h.q||x[3].includes(h.q)||x[4].includes(h.q)));
+  const shown=h.more?r:r.slice(0,6);
+  body=`<div class="filters"><input placeholder="খুঁজুন, যেমন: ওজন" aria-label="খুঁজুন" id="hq" value="${h.q}"><select aria-label="কার তথ্য" id="hw"><option value="all">মা ও শিশু</option><option value="m">শুধু মা</option><option value="Newborn">Newborn showcase</option><option value="Baby record">Baby record (demo)</option></select><select aria-label="গর্ভকাল" id="hp"><option value="all">সব গর্ভকাল</option><option value="SHOWCASE V2">SHOWCASE V2</option><option value="Current (demo)">Current (demo)</option></select><select aria-label="সাজানো"><option>নতুন আগে</option><option>পুরোনো আগে</option></select></div>
+  <p class="sub" aria-live="polite"><b style="color:var(--ink)">${bn(r.length)}টির মধ্যে ${bn(shown.length)}টি</b> দেখানো হচ্ছে${h.who!=="all"||h.preg!=="all"||h.q?` · <button class="link" data-hclear>বাছাই মুছুন</button>`:""}</p>
+  ${r.length?`<div style="margin-top:.6rem">${shown.map((x,i)=>`<div class="hrow" data-hopen="${H.m.indexOf(x)}" tabindex="0" role="button" aria-label="${x[2]}, ${x[3]}, ${x[4]}, ${x[0]}"><span class="muted" style="font-size:.82rem">${x[0]}</span><span><span class="who ${x[1]}">${x[2]}</span><b>${x[3]}</b>${h.preg==="all"&&x[5]?` <small class="muted">· ${x[5]}</small>`:""}</span><b>${x[4]}</b><span class="tag">আপনার লেখা</span></div>`).join("")}</div>
+  ${r.length>6&&!h.more?`<button class="btn ghost sm" style="margin-top:1rem" data-hmore>আরও ${bn(r.length-6)}টি দেখুন</button>`:""}`
+  :`<div class="empty"><b>এই বাছাইয়ে কোনো মাপ মেলেনি।</b>অন্য শব্দে খুঁজুন বা বাছাই মুছে দিন।<div style="margin-top:.8rem"><button class="btn ghost sm" data-hclear>বাছাই মুছুন</button> <button class="btn sm" data-measure="weight">মাপ যোগ করুন</button></div></div>`}`}
+ if(h.tab==="n")body=`<div class="row" style="margin:1rem 0"><button class="btn ghost sm" data-note="sym">+ নতুন নোট</button></div><div class="two" style="gap:2rem"><div><h3>উপসর্গ ও অনুভূতি</h3>${H.n.filter(x=>x[1]==="sym").map(x=>`<div style="padding:.7rem 0;border-bottom:1px solid var(--line)">${x[2]}<br><small class="muted">${x[0]} · আপনার লেখা</small></div>`).join("")}</div><div><h3>নিজের লক্ষ্য করা অবস্থা</h3>${H.n.filter(x=>x[1]==="cond").map(x=>`<div style="padding:.7rem 0;border-bottom:1px solid var(--line)">${x[2]}<br><small class="muted">${x[0]} · আপনার লেখা · নিশ্চিত রোগনির্ণয় নয়</small></div>`).join("")}</div></div>`;
+ if(h.tab==="v")body=`<div class="row" style="margin:1rem 0"><button class="btn ghost sm">+ নতুন ভিজিট লিখুন</button></div><div class="tl">${H.v.map(x=>`<div class="e mine"><div class="when">${x[0]} · ${x[1]}</div><b>${x[2]}</b><p class="sub">${x[3]}</p><span class="tag">আপনার লেখা · বুকিং বা সেবাদাতার উত্তর নিশ্চিত নয়</span></div>`).join("")}</div>`;
+ if(h.tab==="p")body=`<div class="two" style="gap:2rem;margin-top:1rem"><div><h3>গর্ভকাল</h3>${[["SHOWCASE V2 shared pregnancy (synthetic)","সম্ভাব্য তারিখ ২২ মার্চ ২০২৭"],["Current pregnancy (demo)","সম্ভাব্য তারিখ ২১ মার্চ ২০২৭"],["AMIIII","তারিখ দেওয়া নেই"]].map(x=>`<div style="padding:.8rem 0;border-bottom:1px solid var(--line)"><b>${x[0]}</b><br><small class="muted">${x[1]}</small> · <button class="link">বদলান</button></div>`).join("")}<button class="link" style="margin-top:.8rem" data-addpreg>+ গর্ভকাল যোগ করুন</button></div>
+ <div><h3>শিশু</h3>${[["Newborn showcase (synthetic)","জন্ম ২৩ নভে ২০২৬"],["Baby record (demo)","জন্ম ২৩ মে ২০২৫"]].map(x=>`<div style="padding:.8rem 0;border-bottom:1px solid var(--line)"><b>${x[0]}</b><br><small class="muted">${x[1]}</small> · <button class="link">বদলান</button></div>`).join("")}<button class="link" style="margin-top:.8rem" data-addbaby>+ শিশুর নথি যোগ করুন</button><p class="sub">জন্মের পর, বা যমজ হলে প্রতিটি শিশুর জন্য আলাদা নথি।</p></div></div>`;
+ return srsum("ইতিহাস। মা ও শিশুর নথি আলাদা চিহ্নিত। সারিতে চাপলে উৎস ও সংশোধন খোলে।")+`<section><div class="sec-h"><div><h2>ইতিহাস</h2><p class="sub">মা ও শিশুর নথি আলাদা থাকে। প্রতিটি মানের উৎস দেখা যায়; সংশোধন করলে আগের মানও থেকে যায়।</p></div></div>${tabs}${body}
+ <div class="row adv" style="margin-top:1.4rem"><button class="btn ghost sm">বুঝিতে রিপোর্ট যাচাই করুন ↗</button><button class="btn ghost sm" data-go="plan" data-pt="pack">বেছে প্রিন্ট করুন (ভিজিটের প্যাকেট)</button></div></section>`}
+function histDrawer(i){const x=H.m[i];
+ return `<div class="scrim" data-xclose></div><div class="drawer" role="dialog" aria-modal="true" aria-labelledby="dt"><button class="link" data-xclose>✕ বন্ধ</button><h2 id="dt" style="margin:.8rem 0 .2rem">${x[3]}</h2><p class="sub"><span class="who ${x[1]}">${x[2]}</span>${x[5]||""}</p>
+ <table style="margin:1rem 0"><tr><th>মান</th><td><b>${x[4]}</b></td></tr><tr><th>পর্যবেক্ষণের তারিখ</th><td>${x[0]} ২০২৬</td></tr><tr><th>কে লিখেছেন</th><td>আপনি</td></tr><tr><th>উৎস</th><td>নিজের লেখা</td></tr><tr><th>যাচাই</th><td>যাচাই করা হয়নি · রিপোর্ট থাকলে বুঝিতে যাচাই করুন</td></tr></table>
+ <h3>সংস্করণ</h3><div class="tl" style="margin-top:.6rem"><div class="e now"><div class="when">বর্তমান · ১৪ ডিসে</div><b>${x[4]}</b><p class="sub">কারণ: “রিপোর্টে আবার দেখে ঠিক করলাম”</p></div><div class="e"><div class="when">আগের · ১৪ ডিসে</div><b>১০.৮ g/dL</b></div></div>
+ <h3 style="margin-top:1rem">সংশোধন করুন</h3><div class="field" style="margin-top:.6rem"><label for="cv">নতুন মান</label><input id="cv"></div><div class="field"><label for="cr">সংশোধনের কারণ</label><span class="hint">আবশ্যক — পরে আপনি বা চিকিৎসক বুঝতে পারবেন কেন বদলেছে</span><textarea id="cr" rows="2"></textarea></div><div class="row"><button class="btn">দেখে নিন →</button><button class="btn ghost">বুঝিতে রিপোর্ট যাচাই ↗</button></div></div>`}
+
+/* ---------- AJ: PLAN ---------- */
+const PREP=[["বিকল্প সেবাকেন্দ্র","প্রথমটি সম্ভব না হলে কোথায় যাবেন"],["বিকল্প যানবাহন","আরেকটি গাড়ি বা চালক, ফোন নম্বরসহ"],["প্রসবসঙ্গী","কে আপনার সাথে থাকবেন"],["যাঁদের ফোন করবেন","যে কোনো সময় সাহায্য করতে পারেন এমন মানুষ"],["আলাদা রাখা টাকা","যাতায়াত ও খরচের জন্য"],["সাথে নেওয়ার কাগজ","কার্ড, রিপোর্ট, পরীক্ষার ফল"],["জিজ্ঞেস করার প্রশ্ন","পরের ভিজিট বা কেন্দ্রে"],["আমার নোট","দিনের জন্য আর যা কিছু"]];
+const LEVELS=["এখনো ঠিক হয়নি","ভাবছি","কিছুটা ঠিক","ঠিক হয়েছে","প্রযোজ্য নয়"];
+const BAG=["জাতীয় পরিচয়পত্র বা অন্য পরিচয়পত্র","গর্ভকালীন বা স্বাস্থ্য কার্ড","রিপোর্ট ও পরীক্ষার ফল","আপনার কাপড়","শিশুর কাপড় ও মোড়ানোর কাপড়","পরিষ্কার কাপড় বা প্যাড","টাকা","ফোন ও চার্জার","পানি ও হালকা খাবার"];
+function aPlan(){const t=S.planTab;
+ const settled=PREP.filter((_,i)=>(S.prep[i]??0)>=3).length+2,bag=Object.values(S.bag).filter(Boolean).length;
+ const tabs=`<div class="plan-tabs" role="tablist">${[["birth","প্রসবের প্রস্তুতি",`${bn(settled)}/১০ স্থির · ব্যাগ ${bn(bag)}/৯`],["visit","ভিজিটের প্রস্তুতি",`ধাপ ${bn(S.visitStep)}/৪`],["pass","যত্নের পাসপোর্ট","এক পাতায় বাছা তথ্য"],["pack","ভিজিটের প্যাকেট","নির্দিষ্ট সারি প্রিন্ট"]].map(([k,a,b])=>`<button role="tab" aria-pressed="${t===k}" aria-selected="${t===k}" data-pt="${k}"><b>${a}</b><small>${b}</small></button>`).join("")}</div>`;
+ let body="";
+ if(t==="birth")body=`<div class="sec-h"><div><h2>প্রসবের প্রস্তুতি</h2><p class="sub">শুধু ব্যবহারিক প্রস্তুতি — প্রসব কেমন হবে তা নিয়ে কিছু বলে না। শুধু এই ডিভাইসে থাকে, অ্যাকাউন্টে নয়। যেটা প্রযোজ্য, সেটাই লিখুন।</p></div><span class="tag clay">এই ডিভাইসে রাখা</span></div>
+ <div class="prog" aria-label="১০টির মধ্যে ${bn(settled)}টি স্থির"><i style="width:${settled*10}%"></i></div><p class="sub">${bn(settled)}টি ঠিক হয়েছে, ১০টির মধ্যে</p>
+ <div class="prep"><div><b>পছন্দের সেবাকেন্দ্র</b><br><small class="muted">চাঁদপুর সদর হাসপাতাল (ডেমো) · পথ থেকে</small></div><a href="#">পথে বদলান ↗</a></div>
+ <div class="prep"><div><b>যানবাহন</b><br><small class="muted">সিএনজি, চালক রহিম (ডেমো) · সংকেত পরিকল্পনা থেকে</small></div><a href="#">সংকেতে বদলান ↗</a></div>
+ ${PREP.map(([a,b],i)=>`<div class="prep"><div><b>${a}</b><br><small class="muted">${b}</small></div><select data-prep="${i}" aria-label="${a}: প্রস্তুতি">${LEVELS.map((l,j)=>`<option value="${j}" ${(S.prep[i]??0)===j?"selected":""}>${l}</option>`).join("")}</select></div>`).join("")}
+ <p class="notice" style="margin:1.2rem 0">সহায়তাকারীদের কাজ: ৪টি এখনো দেখেননি · ১টি দেখেছেন · ২টি সম্পন্ন <a href="#">বন্ধনে খুলুন ↗</a></p>
+ <h3 style="margin:1.4rem 0 .4rem">কেন্দ্রে নেওয়ার ব্যাগ <small class="muted">${bn(bag)}/৯</small></h3><div class="bag">${BAG.map((b,i)=>`<label><input type="checkbox" data-bag="${i}" ${S.bag[i]?"checked":""}>${b}</label>`).join("")}</div>
+ <div class="row" style="margin-top:1.2rem"><button class="btn" data-sheet="birth">সারাংশ দেখুন ও প্রিন্ট করুন</button><a href="#">বিপদচিহ্ন ও জরুরি সাহায্য (সংকেত) ↗</a></div>`;
+ if(t==="visit"){const s=S.visitStep;const st=`<div class="stepper">${["তারিখ ও পর্যায়","মাপ ও রিপোর্ট","উপসর্গ ও ওষুধ","প্রশ্ন"].map((x,i)=>`<button class="${s===i+1?"on":s>i+1?"did":""}" data-vs="${i+1}"><span>${s>i+1?"✓":bn(i+1)}</span>${x}</button>`).join("")}</div>`;
+  const panes={1:`<div class="field"><span class="lab">ভিজিটের তারিখ</span>${calendar("vdate",calVals.vdate,{label:"ভিজিটের তারিখ",min:S.today})}<span class="hint">আপনার লেখা ভিজিট: ১৪ ডিসে, ৩০ নভে</span></div><label class="row"><input type="checkbox" checked style="width:20px;height:20px"> অন্তর্ভুক্ত করুন: গর্ভাবস্থা সপ্তাহ ${bn(preg()?.w||26)}</label>`,
+   2:`<div class="pick">${["রক্তচাপ ১১২/৭২ · ১৪ ডিসে","ওজন ৬২.০ kg · ৭ ডিসে","হিমোগ্লোবিন ১১.৪ g/dL · ১৪ ডিসে (বুঝি থেকে যাচাই)","গ্লুকোজ ৯২ mg/dL · ৭ ডিসে"].map(x=>`<label><input type="checkbox">${x}</label>`).join("")}</div><p class="sub">Google Health-এর তথ্য এখানে আসে না।</p>`,
+   3:`<div class="field"><label>উপসর্গ বা দুশ্চিন্তা</label><textarea rows="3">সন্ধ্যায় কোমরে ব্যথা।</textarea></div><div class="field"><label>এখন যে ওষুধ খাচ্ছেন</label><input value="আয়রন, ফলিক অ্যাসিড"><label class="row" style="font-weight:400"><input type="checkbox" style="width:20px;height:20px"> আমি নিশ্চিত করছি তালিকাটি ঠিক আছে</label></div>`,
+   4:`${S.questions.map((q,i)=>`<div class="row" style="justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--line)"><span>${bn(i+1)}. ${q}</span><button class="link" data-qdel="${i}">সরান</button></div>`).join("")}<div class="row" style="margin-top:.8rem"><input id="qn" placeholder="নতুন প্রশ্ন লিখুন" style="flex:1;min-height:var(--t);border:1px solid var(--ctl);border-radius:12px;padding:0 .8rem"><button class="btn ghost" data-qadd>যোগ করুন</button></div><p class="sub">প্রশ্ন সাজাতে সাহায্য চাইলে <a href="#">বার্তায় জিজ্ঞেস করুন ↗</a></p>`};
+  body=`<h2>ভিজিটের প্রস্তুতি</h2><p class="sub" style="margin-bottom:1rem">যা নিতে চান শুধু তা বাছুন। কিছুই কারো কাছে যায় না; আপনি নিজে প্রিন্ট বা সেভ করবেন।</p>${st}<div class="form">${panes[s]}</div><div class="row" style="margin-top:1.2rem">${s>1?`<button class="btn ghost" data-vs="${s-1}">‹ আগের ধাপ</button>`:""}${s<4?`<button class="btn" data-vs="${s+1}">পরের ধাপ →</button>`:`<button class="btn" data-sheet="visit">সারাংশ দেখুন ও প্রিন্ট / PDF</button>`}</div>`}
+ if(t==="pass"){const items=["আমার নাম","গর্ভকাল ও তারিখ","মাপ","রিপোর্টের মান","ভিজিট","ওষুধ ও অ্যালার্জি","প্রসবের প্রস্তুতি","যাঁদের ফোন করবেন","প্রশ্ন"];
+  body=`<h2>আমার যত্নের পাসপোর্ট</h2><p class="sub" style="margin-bottom:1rem">যে কোনো সাক্ষাতে নেওয়ার মতো এক পাতা। যেটায় টিক দেবেন, শুধু সেটাই থাকবে; প্রিন্টের আগে দেখে নেবেন।</p><div class="bag pick">${items.map((x,i)=>`<label><input type="checkbox" data-pass="${i}" ${S.passport[i]?"checked":""}>${x}</label>`).join("")}</div>${S.passport[5]?`<p class="notice warn" style="margin-top:1rem">ওষুধ ও অ্যালার্জির তালিকা নিজে দেখে নিশ্চিত করুন <label class="row" style="font-weight:600"><input type="checkbox" style="width:20px;height:20px"> তালিকাটি ঠিক আছে</label></p>`:""}<div class="row" style="margin-top:1.2rem"><button class="btn" data-sheet="pass" ${Object.values(S.passport).some(Boolean)?"":"disabled style='opacity:.5'"}>প্রিন্টের আগে দেখে নিন</button>${Object.values(S.passport).some(Boolean)?"":`<small class="muted">অন্তত একটি অংশ বাছুন</small>`}</div>`}
+ if(t==="pack"){const groups=[["হিমোগ্লোবিন · মা",["১১.৪ g/dL · ১৪ ডিসে","১০.৮ g/dL · ১৪ ডিসে"]],["রক্তচাপ · মা",["১১২/৭২ mmHg · ১৪ ডিসে","১১২/৭২ mmHg · ৭ ডিসে"]],["ওজন · মা",["৬২.০ kg · ৭ ডিসে","৬১.৪ kg · ২৯ নভে"]],["ওজন · Newborn",["৩.৮ kg · ১৪ ডিসে"]],["খাওয়ানো · Newborn",["১৫ মিনিট · ১৪ ডিসে"]]];
+  const n=Object.values(S.pack).filter(Boolean).length;
+  body=`<h2>ভিজিটের প্যাকেট</h2><p class="sub" style="margin-bottom:1rem">শুধু আপনার বাছা তথ্য প্রিন্ট বা PDF হবে। নাম, যোগাযোগ, ডায়েরি ও কথোপকথন এতে থাকে না। কাউকে পাঠানো হয় না।</p>
+  <div class="seg" style="margin-bottom:1rem"><button aria-pressed="true">সব</button><button aria-pressed="false">মা</button><button aria-pressed="false">শিশু</button></div>
+  ${groups.map(([g,rs],gi)=>`<div style="padding:.6rem 0;border-bottom:1px solid var(--line)"><div class="row" style="justify-content:space-between"><b>${g}</b><button class="link" data-packall="${gi}">এই গুচ্ছের সব</button></div><div class="pick">${rs.map((r,ri)=>`<label><input type="checkbox" data-pack="${gi}-${ri}" ${S.pack[gi+"-"+ri]?"checked":""}>${r} · আপনার লেখা</label>`).join("")}</div></div>`).join("")}
+  <div class="row noprint" style="position:sticky;bottom:60px;margin-top:1rem;background:var(--ink);color:#fff;border-radius:16px;padding:.8rem 1rem;justify-content:space-between"><span>${n?`${bn(n)}টি তথ্য বাছা হয়েছে`:"এখনো কিছু বাছা হয়নি — ওপরে টিক দিন"}</span><button class="btn clay sm" data-sheet="pack" ${n?"":"disabled style='opacity:.5'"}>প্যাকেট দেখুন →</button></div>`}
+ return srsum("যত্নের পরিকল্পনা: চারটি কাজ।")+`<section><h2 class="sr">যত্নের পরিকল্পনা</h2>${tabs}<div class="panel" style="background:var(--elev);border:1px solid var(--line)">${body}</div></section>
+ <section class="adv"><div class="sec-h"><h2>ভিজিট ও অ্যাপয়েন্টমেন্ট</h2><button class="btn ghost sm">+ ভিজিট লিখুন</button></div><div class="plain-list"><div class="it"><span class="when">১৪ ডিসে</span><span>নমুনা সাক্ষাৎ (ডেমো) · আপনার লেখা, বুকিং নয়</span><button class="link" data-go="history" data-ht="v">সব ভিজিট</button></div></div>
+ <div class="row" style="margin-top:1rem"><button class="btn ghost sm" data-go="journey">সপ্তাহের যত্নের গাইড</button>${stage()!=="post"?`<button class="btn ghost sm" data-birth>শিশু জন্মেছে — জন্মের নথি খুলুন</button>`:""}</div></section>
+ <section class="adv"><h2 style="margin-bottom:.8rem">প্রহরের অন্য সাহায্য</h2><div class="tiles"><a class="tile out" href="#" style="text-decoration:none;color:inherit"><b>বিপদচিহ্ন (সংকেত) ↗</b><small class="muted">পর্যালোচিত তথ্য ও জরুরি সাহায্য</small></a><a class="tile out" href="#" style="text-decoration:none;color:inherit"><b>সেবাকেন্দ্র (পথ) ↗</b><small class="muted">কেন্দ্র ও ভিজিটের প্রস্তুতি</small></a><a class="tile out" href="#" style="text-decoration:none;color:inherit"><b>প্রহরকে জিজ্ঞেস করুন (বার্তা) ↗</b><small class="muted">অনুমোদিত উৎস থেকে উত্তর</small></a><a class="tile out" href="#" style="text-decoration:none;color:inherit"><b>সহায়তাকারী (বন্ধন) ↗</b><small class="muted">যা চান শুধু তা শেয়ার করুন — প্রিন্টের থেকে আলাদা সম্মতি</small></a></div></section>`}
+function sheet(kind){const t={birth:"প্রসবের প্রস্তুতি — সারাংশ",visit:"ভিজিটের প্রস্তুতি — সারাংশ",pass:"আমার যত্নের পাসপোর্ট",pack:"জীবনরেখা · ভিজিটের প্যাকেট"}[kind];
+ const rows=kind==="pack"?Object.keys(S.pack).filter(k=>S.pack[k]).map(()=>`<tr><td>মা</td><td>হিমোগ্লোবিন</td><td>১১.৪ g/dL</td><td>১৪ ডিসে ২০২৬</td><td>আপনি লিখেছেন</td></tr>`).join(""):`<tr><td colspan="5">বাছা অংশগুলো এখানে মান, একক, তারিখ ও উৎসসহ থাকবে।</td></tr>`;
+ return `<div class="scrim" data-xclose></div><div class="drawer" style="width:min(720px,100%)" role="dialog" aria-modal="true" aria-label="${t}"><div class="row noprint" style="justify-content:space-between;margin-bottom:1rem"><button class="link" data-xclose>‹ বাছাই বদলান</button><button class="btn" onclick="window.print()">🖨 প্রিন্ট / PDF</button></div>
+ <p class="notice noprint">শুধু আপনার বাছা তথ্য আছে। কোনো সার্ভার বা সেবাদাতার কাছে পাঠানো হয়নি। কাউকে পাঠাতে চাইলে <a href="#">বন্ধনে আলাদা সম্মতি দিন</a>।</p>
+ <div class="sheet" style="margin-top:1rem"><h3>${t}</h3><p style="margin:.2rem 0 1rem">${kind==="pack"?"মায়ের বাছা নথি · পরিচয় বাদ দেওয়া হয়েছে":"তৈরি: "+fmt(S.today)}</p><table><thead><tr><th>কার</th><th>তথ্য</th><th>মান</th><th>তারিখ</th><th>উৎস</th></tr></thead><tbody>${rows}</tbody></table><p style="font-size:.8rem;margin-top:1rem">মা নিজে বেছে এই পাতা তৈরি করেছেন। এটি চিকিৎসকের নিশ্চিত করা সারাংশ নয়। পাঠানো হয়নি।</p></div></div>`}
+
+/* ---------- RAILS (different per section) ---------- */
+function connected(){return `<div class="adv"><h4>প্রহরের সাথে যুক্ত</h4><a class="go" href="#"><span>বুঝি<small>রিপোর্ট পড়ে মান যাচাই</small></span>→</a><a class="go" href="#"><span>বন্ধন<small>১ জন কিছু দেখছেন · ২১ ঘণ্টা বাকি</small></span>→</a><a class="go" href="#"><span>সংকেত<small>বিপদচিহ্ন ও জরুরি সাহায্য</small></span>→</a></div>`}
+function railToday(){const st=stage();
+ const items=st==="pre"?[["আজকের তথ্য","ঘুম, পদক্ষেপ, নাড়ি, ওজন","next"],["মাসিক বা উপসর্গ নোট","স্বাস্থ্য নোটে থাকে"],["গর্ভকালের তারিখ","দিলে পাতা নিজে বদলাবে"]]:st==="post"?[["সেরে ওঠার নোট","ব্যথা, রক্তপাত, ঘুম","next"],["শিশুর আজকের লগ","খাওয়ানো, ঘুম, ডায়াপার"],["প্রথম ২৪ ঘণ্টার পাতা","সংকেতে"],["ফলো-আপ ভিজিট","প্রশ্ন সাজান"]]:[["আজকের রক্তচাপ","লেখা হয়েছে · ১১২/৭২","done"],["এই সপ্তাহের বিষয়",topic(preg().w),"next"],["ঘুম ও পদক্ষেপ","Google Health থেকে আসে"],["প্রসবের প্রস্তুতি","১০টির ২টি স্থির"],["পরের ভিজিটের প্রশ্ন",`${bn(S.questions.length)}টি প্রশ্ন`]];
+ return `<div><h4>আজ এ পর্যন্ত</h4><div class="row-l"><span>মন</span><b>${S.feel||"বলা হয়নি"}</b></div><div class="row-l"><span>সুস্থতা</span><b>${st==="preg"?"২":"০"} / ৫</b></div><div class="row-l"><span>নোট</span><b>০টি</b></div></div>
+ <div><h4>এই সপ্তাহে আপনার পথ</h4><ol class="steps">${items.map(([a,b,c])=>`<li class="${c||""}"><div><b>${a}</b><small>${b}</small></div></li>`).join("")}</ol></div>${connected()}`}
+function railJourney(){const p=preg();if(!p)return `<div class="soft"><b>শিশুর বিকাশ কীভাবে এগোয়?</b><p class="sub">গর্ভকালের তারিখ দিলে প্রতিদিন আজকের তারিখ ধরে সপ্তাহ নিজে বদলায়।</p></div>`;
+ const c=Math.min(41,p.w);return `<div><h4>সামনে কী আসছে</h4>${[[c+1,"নতুন সপ্তাহ শুরু"],[28,"তৃতীয় ত্রৈমাসিক শুরু"],[40,"সম্ভাব্য প্রসবের তারিখ"]].filter(x=>x[0]>c).map(([w,t])=>`<div class="row-l"><span>${t}<br><small class="muted">সপ্তাহ ${bn(w)}</small></span><b>${fmtS(addD(S.edd,-(280-w*7)))}</b></div>`).join("")}</div>
+ <div class="soft"><b>চিত্র নিজে বদলায়</b><p class="sub">প্রতিদিন আপনার তারিখ থেকে সপ্তাহ হিসাব হয়, তাই কিছু লিখতে হয় না। অন্য সপ্তাহ দেখলেও আপনার তারিখ বদলায় না।</p></div>
+ <div><h4>আপনার যাত্রা</h4><div class="row-l"><span>যোগ দিয়েছেন</span><b>সপ্তাহ ${bn(S.joinWeek||p.w)}</b></div><div class="row-l"><span>নিজের লেখা ভিজিট</span><b>২টি</b></div><div class="row-l"><span>স্মৃতি</span><b>ডায়েরিতে</b></div></div>`}
+function railMeasures(){const[l,c]=ghState();return `<div><h4>উৎস কীভাবে পড়বেন</h4><div class="row-l"><span>আপনার লেখা</span><span class="tag">নিজে লেখা</span></div><div class="row-l"><span>Google Health</span><span class="tag ok">যন্ত্র থেকে</span></div><div class="row-l"><span>বুঝি থেকে যাচাই</span><span class="tag clay">রিপোর্ট</span></div><p class="sub">দুটো উৎসে মান থাকলে দুটোই রাখা হয় — একটি অন্যটিকে মোছে না।</p></div>
+ <div class="soft"><b>Google Health</b><p class="sub">${l}</p></div><div><h4>শেষ ৭ দিন</h4><div class="row-l"><span>লেখা দিন</span><b>৫ / ৭</b></div><div class="row-l"><span>এড়ানো</span><b>১</b></div></div>`}
+function railHistory(){return `<div><h4>আপনার নথিতে</h4><div class="row-l"><span>মাপ</span><b>${bn(H.m.length)}</b></div><div class="row-l"><span>নোট</span><b>${bn(H.n.length)}</b></div><div class="row-l"><span>ভিজিট</span><b>${bn(H.v.length)}</b></div><div class="row-l"><span>গর্ভকাল · শিশু</span><b>৩ · ২</b></div></div>
+ <div class="soft"><b>সংশোধন কীভাবে কাজ করে</b><p class="sub">সারিতে চাপুন → “সংশোধন করুন” → কারণ লিখুন → দেখে সেভ। নতুন মান দেখায়, আগেরটিও ইতিহাসে থেকে যায়।</p></div>
+ <div><h4>কোথাও নিয়ে যেতে চান?</h4><a class="go" href="#" data-go="plan" data-pt="pack"><span>ভিজিটের প্যাকেট<small>বেছে প্রিন্ট বা PDF</small></span>→</a></div>`}
+function railPlan(){const s=PREP.filter((_,i)=>(S.prep[i]??0)>=3).length+2;return `<div><h4>প্রস্তুতির অবস্থা</h4><div class="row-l"><span>প্রসবের প্রস্তুতি</span><b>${bn(s)}/১০</b></div><div class="row-l"><span>ব্যাগ</span><b>${bn(Object.values(S.bag).filter(Boolean).length)}/৯</b></div><div class="row-l"><span>ভিজিটের প্রশ্ন</span><b>${bn(S.questions.length)}টি</b></div><div class="row-l"><span>পাসপোর্টে বাছা</span><b>${bn(Object.values(S.passport).filter(Boolean).length)}/৯</b></div></div>
+ <div class="soft"><b>প্রিন্ট আর শেয়ার আলাদা</b><p class="sub">এখানের সবকিছু আপনি নিজে প্রিন্ট বা PDF করেন। কাউকে পাঠাতে বন্ধনে প্রাপক, তথ্য ও মেয়াদ বেছে আলাদা সম্মতি দিতে হয়।</p></div>${connected()}`}
+
+/* ---------- BABY ---------- */
+function vBaby(){const b=babyList().find(x=>x.id===S.baby)||babyList()[0];S.baby=b.id;const L=S.logs[b.id];
+ const days=Math.round((S.today-b.born)/DAY),age=days<60?`${bn(days)} দিন`:`${bn(Math.floor(days/30.4))} মাস`;
+ const tabs=[["today","আজ"],["growth","বৃদ্ধি"],["vax","টিকা"],["mile","মাইলফলক"],["visit","ভিজিট ও জানার বিষয়"]];
+ const feedMin=L.feed.length;
+ let body="";
+ if(S.babyTab==="today")body=srsum(`${b.name}, বয়স ${age}। আজ খাওয়ানো ${bn(feedMin)} বার। ঘুম ${L.sleep.length?"লেখা আছে":"লেখা হয়নি"}। ভেজা ডায়াপার ${bn(L.wet)}, ময়লা ${bn(L.dirty)}।`)+
+ `<section><div class="hero" style="grid-template-columns:180px 1fr"><svg class="age" viewBox="0 0 120 120" role="img" aria-label="বয়স ${age}"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-2)" stroke-width="10"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--clay)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${Math.min(1,days/365)*327} 327" transform="rotate(-90 60 60)"/><text x="60" y="58" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)" font-family="Roboto Slab">${days<60?bn(days):bn(Math.floor(days/30.4))}</text><text x="60" y="78" text-anchor="middle" font-size="11" fill="var(--muted)">${days<60?"দিন":"মাস"}</text></svg>
+ <div><h2>${b.name}-এর আজ</h2><p class="sub">জন্ম ${fmt(b.born)} · এখানে যা লিখবেন, শুধু ${b.name}-এর নামে থাকবে</p>
+ <div class="counts" style="margin-top:1rem"><div><small>খাওয়ানো</small><b>${bn(feedMin)}</b> বার</div><div><small>ঘুম</small><b>${L.sleep.length?L.sleep[0].v:"—"}</b>${L.sleep.length?"":"<br><small>লেখা হয়নি</small>"}</div><div><small>ভেজা ডায়াপার</small><b>${bn(L.wet)}</b></div><div><small>ময়লা ডায়াপার</small><b>${bn(L.dirty)}</b></div></div></div></div></section>
+ <section><h3>এখন লিখুন</h3><div class="quick"><button class="btn clay" data-blog="feed">+ খাওয়ানো</button><button class="btn ghost" data-blog="sleep">+ ঘুম</button><button class="btn ghost" data-blog="wet">+ ভেজা ডায়াপার</button><button class="btn ghost" data-blog="dirty">+ ময়লা ডায়াপার</button></div>
+ ${S.blog?blogForm(b):""}
+ <h3 style="margin-top:1.2rem">আজকের লগ</h3><div class="daylog">${[...L.feed.map(e=>["🍼","খাওয়ানো",e]),...L.sleep.map(e=>["🌙","ঘুম",e])].map(([i,t,e])=>`<div class="e"><span class="muted">${e.t}</span><span aria-hidden="true">${i}</span><span>${t} · <b>${e.v}</b> <small class="muted">· আপনার লেখা</small></span></div>`).join("")||`<div class="empty" style="padding:1rem">আজ এখনো কিছু লেখা হয়নি। শূন্য লেখা আর খালি রাখা আলাদা — যা হয়েছে শুধু তাই লিখুন।</div>`}</div></section>`;
+ if(S.babyTab==="growth")body=`<section><div class="sec-h"><div><h2>বৃদ্ধির মাপ</h2><p class="sub">ক্লিনিকে পাওয়া ওজন, দৈর্ঘ্য ও মাথার পরিধি লিখুন। পারসেন্টাইল চার্ট এখনো চালু নেই।</p></div><button class="btn" data-measure="weight">+ মাপ লিখুন</button></div>
+ <svg class="spark" viewBox="0 0 300 120" role="img" aria-label="ওজন: ৩.৪ থেকে ৩.৮ কেজি"><polyline fill="none" stroke="var(--clay)" stroke-width="3" points="20,90 150,70 280,40"/>${[[20,90,"৩.৪"],[150,70,"৩.৬"],[280,40,"৩.৮"]].map(([x,y,t])=>`<circle cx="${x}" cy="${y}" r="5" fill="var(--clay)"/><text x="${x}" y="${y-12}" text-anchor="middle" font-size="11" fill="var(--ink)">${t}</text>`).join("")}</svg>
+ <table><thead><tr><th>তারিখ</th><th>মাপ</th><th>মান</th><th>উৎস</th></tr></thead><tbody><tr><td>১৪ ডিসে</td><td>ওজন</td><td>৩.৮ kg</td><td>আপনার লেখা</td></tr><tr><td>১৪ ডিসে</td><td>দৈর্ঘ্য</td><td>৫২ cm</td><td>আপনার লেখা</td></tr><tr><td>১৪ ডিসে</td><td>মাথার পরিধি</td><td>৩৫ cm</td><td>আপনার লেখা</td></tr><tr><td>৭ ডিসে</td><td>ওজন</td><td>৩.৬ kg</td><td>আপনার লেখা</td></tr></tbody></table></section>`;
+ if(S.babyTab==="vax")body=`<section><div class="sec-h"><div><h2>টিকার নথি</h2><p class="sub">টিকা কার্ড দেখে নাম ও তারিখ লিখুন — দেওয়া হয়েছে, বাদ পড়েছে বা জানা নেই।</p></div><button class="btn">+ টিকা লিখুন</button></div>
+ <p class="notice warn">বাংলাদেশের EPI সময়সূচি এখনো যাচাইয়ের অপেক্ষায়। তাই প্রহর নিজে থেকে কোন টিকা কবে, তা হিসাব করে না।</p>
+ <div class="tl" style="margin-top:1rem"><div class="e mine"><div class="when">১৪ ডিসে</div><b>ডেমো: টিকার কার্ডে লেখা নমুনা এন্ট্রি</b> <span class="tag ok">দেওয়া হয়েছে</span></div><div class="e"><div class="when">১৪ ডিসে</div><b>ডেমো: পরের সাক্ষাতে টিকার কার্ড মিলিয়ে নেব</b> <span class="tag warn">বাদ পড়েছে</span></div></div></section>`;
+ if(S.babyTab==="mile")body=`<section><div class="sec-h"><div><h2>মাইলফলক ও স্মৃতি</h2><p class="sub">নিজের চোখে লক্ষ্য করা বিকাশের মুহূর্ত লিখুন।</p></div><button class="btn">+ মাইলফলক লিখুন</button></div>
+ <div class="tl"><div class="e mine"><div class="when">১৪ ডিসে</div><b>ডেমো: পরিচর্যাকারীর পর্যবেক্ষণ লেখা হয়েছে</b></div></div>
+ <div class="two" style="margin-top:1rem"><div class="tile"><b>মাইলফলক</b><small class="muted">শিশুর নথিতে থাকে। আপনি চাইলে বন্ধনে আলাদা সম্মতিতে শেয়ার করতে পারেন।</small></div><div class="tile"><b>ব্যক্তিগত স্মৃতি</b><small class="muted">সুস্থতার ডায়েরিতে — কখনো শেয়ার হয় না।</small><a href="#">ডায়েরিতে লিখুন ↗</a></div></div></section>`;
+ if(S.babyTab==="visit")body=`<section><div class="sec-h"><div><h2>শিশুর ভিজিট</h2><p class="sub">হয়ে যাওয়া ভিজিটের তারিখ, স্থান ও নোট।</p></div><button class="btn">+ ভিজিট লিখুন</button></div><div class="empty" style="padding:1.2rem">${b.name}-এর কোনো ভিজিট এখনো লেখা নেই।</div></section>
+ <section><h2>জানতে চান?</h2><p class="sub" style="margin-bottom:.8rem">বার্তায় উৎসসহ উত্তর। এসব লিংকে শিশুর নথি পাঠানো হয় না।</p><div class="row">${["নবজাতকের যত্ন","বুকের দুধ","দুধের পরিমাণ","ঘুম","কান্না","পরিচ্ছন্নতা"].map(x=>`<a class="btn sm ghost" href="#">${x} ↗</a>`).join("")}</div></section>`;
+ return `<div class="babies" role="group" aria-label="শিশু বাছুন">${babyList().map(x=>`<button aria-pressed="${x.id===b.id}" data-subj="baby" data-baby="${x.id}"><span class="face">শি</span><span><b>${x.name}</b><small>জন্ম ${fmt(x.born)}</small></span></button>`).join("")}<button data-addbaby><span class="face">+</span><span><b>শিশুর নথি যোগ</b><small>জন্মের পর বা যমজ</small></span></button></div>
+ <nav class="areas" aria-label="শিশুর অংশ">${tabs.map(([k,l])=>`<a href="#" data-btab="${k}" ${S.babyTab===k?'aria-current="page"':""}>${l}</a>`).join("")}</nav>
+ <div class="grid"><div id="area">${body}</div><aside class="rail">${babyRail(b,L)}</aside></div>`}
+function babyRail(b,L){return {today:`<div><h4>${b.name} · আজ এ পর্যন্ত</h4><div class="row-l"><span>খাওয়ানো</span><b>${bn(L.feed.length)} বার</b></div><div class="row-l"><span>শেষ খাওয়ানো</span><b>${L.feed.at(-1)?.t||"—"}</b></div><div class="row-l"><span>ঘুম</span><b>${L.sleep.length?L.sleep[0].v:"লেখা হয়নি"}</b></div><div class="row-l"><span>ডায়াপার</span><b>${bn(L.wet)} · ${bn(L.dirty)}</b></div></div><div class="soft"><b>দুই শিশুর তথ্য কখনো মেশে না</b><p class="sub">ওপরে নাম বদলালে পুরো পাতা সেই শিশুর হয়ে যায়।</p></div>`,
+ growth:`<div><h4>সর্বশেষ</h4><div class="row-l"><span>ওজন</span><b>৩.৮ kg</b></div><div class="row-l"><span>দৈর্ঘ্য</span><b>৫২ cm</b></div><div class="row-l"><span>মাথা</span><b>৩৫ cm</b></div></div><div class="soft"><p class="sub">ক্লিনিক্যাল বৃদ্ধি চার্ট পর্যালোচনার পর আসবে।</p></div>`,
+ vax:`<div><h4>টিকা</h4><div class="row-l"><span>দেওয়া</span><b>১</b></div><div class="row-l"><span>বাদ পড়েছে</span><b>১</b></div><div class="row-l"><span>জানা নেই</span><b>০</b></div></div>`,
+ mile:`<div class="soft"><b>কোথায় যায়?</b><p class="sub">মাইলফলক শিশুর নথিতে। স্মৃতি ডায়েরিতে, শুধু আপনার।</p></div>`,
+ visit:`<div class="soft"><b>শিশুর নথি পাঠাতে চান?</b><p class="sub">বন্ধনে প্রাপক ও তথ্য বেছে আলাদা সম্মতি দিন।</p><a href="#">বন্ধনে যান ↗</a></div>`}[S.babyTab]}
+function blogForm(b){const k=S.blog,t={feed:"খাওয়ানো",sleep:"ঘুম",wet:"ভেজা ডায়াপার",dirty:"ময়লা ডায়াপার"}[k];
+ return `<div class="panel form" role="group" aria-label="${b.name}: ${t} লিখুন"><b>${b.name} · ${t}</b>
+ ${k==="feed"?`<div class="two" style="margin-top:.6rem"><div class="field"><label for="bv">পরিমাণ</label><input id="bv" inputmode="numeric" placeholder="যেমন ১৫"></div><div class="field"><label for="bu">একক</label><select id="bu"><option>মিনিট</option><option>মিলিলিটার</option></select></div></div>`:k==="sleep"?`<div class="field" style="margin-top:.6rem"><label for="bv">কত মিনিট</label><input id="bv" inputmode="numeric"></div>`:`<div class="field" style="margin-top:.6rem"><label for="bv">সংখ্যা</label><input id="bv" inputmode="numeric" value="1"></div>`}
+ <div class="field"><label for="bt">সময়</label><input id="bt" type="time" value="12:00"></div><div class="row"><button class="btn" data-blogsave>সংরক্ষণ করুন</button><button class="link" data-blogx>বাতিল</button></div></div>`}
+
+/* ---------- NEW MOTHER ---------- */
+function vNew(){const e=calVals.edd||(calVals.lmp&&addD(calVals.lmp,280));
+ return header({eyebrow:`My pregnancy <span>· জীবনরেখা</span>`,title:"স্বাগতম, আপনার জীবনরেখা শুরু হোক",lede:"শুরু করতে এক মিনিট লাগে। সবকিছু ঐচ্ছিক, পরে বদলানো যায়। তথ্য আপনার অ্যাকাউন্টেই থাকে — কাউকে পাঠানো হয় না।",meta:`<span><b>নতুন অ্যাকাউন্ট</b> <span class="dim">· এখনো কোনো তথ্য নেই</span></span><span class="dim">আজ ${fmt(S.today)}</span>`})+
+ `<div class="grid" style="margin-top:2rem"><div id="area">${srsum("নতুন অ্যাকাউন্ট। প্রথমে জানান আপনি এখন কোন সময়ে। তারপর প্রথম তথ্য লিখুন।")}
+ <section><h2>আপনি এখন কোন সময়ে?</h2><p class="sub" style="margin-bottom:1rem">যে সপ্তাহেই যোগ দিন — ১০ বা ৩০ — শুধু একটা তারিখ দিলেই আজকের সপ্তাহ বের হবে, আর প্রতিদিন নিজে এগোবে।</p>
+ <div class="tiles" style="grid-template-columns:1fr 1fr">
+  <div class="tile out" style="border-color:var(--clay);grid-column:1/-1"><b>আমি গর্ভবতী</b><small class="muted">যেটা জানেন সেটা দিন — সম্ভাব্য প্রসবের তারিখ, না হলে শেষ মাসিকের প্রথম দিন।</small>
+   <div class="two" style="width:100%;margin-top:.6rem"><div class="field"><span class="lab">প্রসবের সম্ভাব্য তারিখ</span>${calendar("edd",calVals.edd,{label:"প্রসবের সম্ভাব্য তারিখ",min:S.today})}</div><div class="field"><span class="lab">অথবা শেষ মাসিকের প্রথম দিন</span>${calendar("lmp",calVals.lmp,{label:"শেষ মাসিকের প্রথম দিন",max:S.today})}</div></div>
+   ${e?`<div style="display:flex;gap:1rem;align-items:center;width:100%"><div style="width:90px;flex:0 0 auto;border-radius:16px;overflow:hidden">${BabyGrowthVisual(Math.max(1,Math.floor((280-Math.round((e-S.today)/DAY))/7)),"আপনার সপ্তাহের শিক্ষামূলক চিত্র")}</div>${previewWeek()}</div>`:""}
+   <button class="btn clay" data-startpreg ${e?"":"disabled style='opacity:.5'"}>এই তারিখ দিয়ে শুরু করুন</button></div>
+  <button class="tile out" style="cursor:pointer;text-align:left" data-start="pre"><b>গর্ভধারণের আগে বা পরিকল্পনা করছি</b><small class="muted">নিজের স্বাস্থ্য, মাসিক ও দৈনিক অভ্যাস লিখুন</small></button>
+  <button class="tile out" style="cursor:pointer;text-align:left" data-start="post"><b>শিশু জন্মেছে</b><small class="muted">শিশুর নাম ও জন্মতারিখ দিয়ে আলাদা নথি। যমজ হলে দুটি।</small></button>
+  <button class="tile out" style="cursor:pointer;text-align:left;grid-column:1/-1" data-start="pre"><b>এখন বলতে চাই না</b><small class="muted">তারিখ ছাড়াই শুরু করুন — পরে যে কোনো সময় যোগ করা যাবে।</small></button>
+ </div></section>
+ <section><h2>শুরু করার পর তথ্য কোথায় লিখবেন</h2><p class="sub" style="margin-bottom:1rem">জীবনরেখার পাঁচটি অংশ। প্রতিটিতে প্রথম কাজটা কী, তা এখানে দেখে নিন।</p>
+ <div class="tl">${[["আজ","প্রতিদিনের ঘুম, পদক্ষেপ, ওজন বা রক্তচাপ। ঘরে চাপলেই লেখা শুরু।","+ লিখুন"],["আমার যাত্রা","শিশুর বিকাশের চিত্র, প্রতিদিন নিজে বদলায়। কিছু লিখতে হয় না।","শুধু দেখুন"],["সুস্থতা ও মাপ","যে কোনো মাপ — কার নথি বাছুন, মান লিখুন, দেখে সেভ।","+ মাপ যোগ করুন"],["ইতিহাস","যা লিখেছেন সব এক জায়গায়। ভুল হলে কারণসহ সংশোধন।","সারিতে চাপুন"],["যত্নের পরিকল্পনা","প্রসবের প্রস্তুতি, ভিজিটের প্রশ্ন, প্রিন্ট বা PDF।","প্রস্তুত করুন"]].map(([a,b,c],i)=>`<div class="e ${i===0?"now":""}"><b>${a}</b> <span class="tag">${c}</span><p class="sub">${b}</p></div>`).join("")}</div></section>
+ <section class="panel"><h2>প্রহর আপনার মতো করে নিন</h2><p class="sub" style="margin-bottom:1rem">লেখা বড় করা, পড়ে শোনানো, সহজ করে দেখানো — শুরুতেই ঠিক করে নিতে পারেন, পরেও বদলানো যায়।</p>
+ <div class="row"><button class="btn ghost" data-acc>লেখার আকার ও রং</button><button class="btn ghost" data-need="sr">স্ক্রিন রিডার ব্যবহার করি</button><button class="btn ghost" data-need="simple">সহজ করে দেখান</button><button class="btn ghost" data-need="deaf">শব্দের বদলে চোখে দেখার সংকেত</button></div></section>
+ <section><h2>চাইলে পরে যুক্ত করুন</h2><div class="tiles" style="margin-top:.8rem"><div class="tile out"><b>Google Health</b><small class="muted">ঘড়ি বা ফোন থেকে ঘুম ও পদক্ষেপ নিজে আসবে। না করলেও সব চলে।</small></div><div class="tile out"><b>পরিবারের সাহায্য</b><small class="muted">যাতায়াত, ব্যাগ গোছানো — বন্ধনে কাজ দিন। তারা আপনার নথি দেখতে পায় না।</small></div><div class="tile out"><b>শিশুর নথি</b><small class="muted">আগের সন্তান থাকলে তার নথিও আলাদা রাখতে পারেন।</small></div></div></section>
+ </div><aside class="rail"><div><h4>আপনার শুরু</h4><ol class="steps"><li class="next"><div><b>কোন সময়ে আছেন</b><small>এক মিনিট</small></div></li><li><div><b>প্রথম তথ্য</b><small>ঐচ্ছিক · আজ থেকেই</small></div></li><li><div><b>নিজের মতো করে নিন</b><small>লেখা, শব্দ, সহজ মোড</small></div></li><li><div><b>সংযোগ</b><small>Google Health · পরিবার</small></div></li></ol></div><div class="soft"><b>আপনার তথ্য আপনার</b><p class="sub">ডায়েরি কখনো শেয়ার হয় না। কে কী দেখবে, প্রতিবার আপনি বন্ধনে বেছে নেন।</p></div></aside></div>`}
+
+/* ---------- SUPPORTER ---------- */
+function vSupporter(){return header({eyebrow:`Supporter <span>· সহায়তাকারী</span>`,title:"আপনার দায়িত্বের কাজ",lede:"মা যে কাজ ও নোট আপনাকে দেখাতে বেছে নিয়েছেন, শুধু সেগুলো এখানে। মায়ের জীবনরেখা, মাপ, ডায়েরি বা অবস্থান এখানে খোলে না।",
+ meta:`<span><b>রুমানা (ডেমো) আপনাকে যুক্ত করেছেন</b> <span class="dim">· গাড়িচালক ও রাতের সহায়ক</span></span><span class="dim">অনুমতি শেষ: ৫৯ দিন ও ১৩ দিন পর</span><span class="tag test">টেস্ট ডেটা</span>`,
+ notice:`<div class="notice clay">নতুন কাজ: হাসপাতালের ব্যাগ গোছানো — ১৪ ডিসে চেয়েছেন।</div>`})+
+ `<div class="grid" style="margin-top:2rem"><div id="area">${srsum("সহায়তাকারী। চারটি কাজ: দুটি নতুন, একটি দেখেছেন, একটি সম্পন্ন।")}${visal("নতুন কাজ এসেছে: হাসপাতালের ব্যাগ।")}
+ <section><h2>কাজগুলো</h2><p class="sub" style="margin-bottom:1rem">“দেখেছি” চাপলে মা জানবেন আপনি দেখেছেন। “সম্পন্ন” চাপলে মায়ের প্রস্তুতিতে গোনা হবে।</p><div class="kan">
+ <div><h3>নতুন · ২</h3><div class="tk"><b>হাসপাতালের ব্যাগ</b><p class="sub">মায়ের নোট: “কালো ব্যাগটা আলমারির ওপরে”</p><button class="btn sm" style="margin-top:.5rem">দেখেছি</button></div><div class="tk"><b>দৈনন্দিন সাহায্য</b><p class="locked">🔒 মা এই কাজের নোট দেখাননি</p><button class="btn sm" style="margin-top:.5rem">দেখেছি</button></div></div>
+ <div><h3>দেখেছেন · ১</h3><div class="tk"><b>প্রসবের দিনের যাতায়াত</b><p class="sub">কেন্দ্র: মায়ের বাছা কেন্দ্র</p><button class="btn sm clay" style="margin-top:.5rem">সম্পন্ন করেছি</button></div></div>
+ <div><h3>সম্পন্ন · ১</h3><div class="tk"><b>১৪ ডিসের ভিজিটে যাতায়াত</b><p class="sub">মা নিশ্চিত দেখেছেন ✓</p></div></div></div></section>
+ <section><h2>রাতের সহায়ক হিসেবে আপনার জন্য</h2><p class="sub" style="margin-bottom:.8rem">মা এই দুটি পাতা দেখার অনুমতি দিয়েছেন।</p><div class="row"><a class="btn ghost" href="#">বিপদচিহ্ন (সংকেত) ↗</a><a class="btn ghost" href="#">প্রথম ২৪ ঘণ্টা ↗</a><button class="btn clay">জরুরি সাহায্য</button></div></section>
+ <section><h2>অনুমতি নেই?</h2><p class="sub">কোনো কাজ খুলতে না পারলে মায়ের অনুমতি শেষ হয়ে গেছে বা বদলেছে। <a href="#">অ্যাকাউন্টে সংযোগ দেখুন ↗</a></p></section></div>
+ <aside class="rail"><div><h4>আপনার পরের কাজ</h4><ol class="steps"><li class="next"><div><b>ব্যাগের কাজটি দেখুন</b><small>নতুন</small></div></li><li><div><b>যাতায়াত সম্পন্ন চিহ্ন দিন</b><small>প্রসবের দিন</small></div></li><li><div><b>মাকে উত্তর দিন</b><small>রাতের সহায়ক হিসেবে উত্তর চালু</small></div></li></ol></div>
+ <div><h4>আপনার দায়িত্ব</h4><div class="row-l"><span>গাড়িচালক</span><b>উত্তর বন্ধ · ৬০ দিন</b></div><div class="row-l"><span>রাতের সহায়ক</span><b>উত্তর চালু · ১৪ দিন</b></div></div>
+ <div class="soft"><b>🔒 আপনি যা দেখতে পান না</b><p class="sub">জীবনরেখা, মাপ, রিপোর্ট, ডায়েরি, বার্তা ও অবস্থান।</p></div></aside></div>`}
+
+/* ---------- PROVIDER (doctor / CHW) ---------- */
+function vProvider(doc){return header({eyebrow:`Provider <span>· ${doc?"চিকিৎসক":"কমিউনিটি স্বাস্থ্যকর্মী"}</span>`,title:doc?"আপনার কাছে আসা অনুরোধ":"আপনার এলাকার মায়েদের অনুরোধ",lede:"শুধু আপনাকে পাঠানো অনুরোধ, আর মা যতটুকু দেখার অনুমতি দিয়েছেন ততটুকু তথ্য। মেয়াদ শেষ হলে বা মা অনুমতি বন্ধ করলে তথ্য আর দেখা যায় না।",
+ meta:`<span><b>${doc?"ডা. ডেমো":"স্বাস্থ্যকর্মী ডেমো"}</b> <span class="dim">· ${doc?"রেজিস্ট্রেশন যাচাই করা ডেমো সেবাদাতা":"অনুমোদিত কমিউনিটি স্বাস্থ্যকর্মী"}</span></span><span><b>৩টি অনুরোধ</b> <span class="dim">· ১টির প্রাপ্তি স্বীকার বাকি</span></span><button class="link">তালিকা হালনাগাদ করুন</button><span class="tag test">সিমুলেটেড</span>`})+
+ `<div class="grid" style="margin-top:2rem"><div id="area">${srsum("সেবাদাতা। তিনটি অনুরোধ। একটি জরুরি সাহায্যের অনুরোধ প্রাপ্তি স্বীকারের অপেক্ষায়।")}${visal("নতুন সাহায্যের অনুরোধ: প্রাপ্তি স্বীকার বাকি · ১২ মিনিট আগে")}
+ <section><h2>অনুরোধের তালিকা</h2><div style="margin-top:.6rem">${[["র","রুমানা (ডেমো)","সংকেত থেকে · লিখিত সাহায্যের অনুরোধ · ছবি-প্রতীকে যোগাযোগ করেন","স্বীকার বাকি","warn",1],["র","রুমানা (ডেমো)",doc?"বন্ধন থেকে · সাক্ষাতের প্রস্তুতি · ৪ ধরনের তথ্য":"বন্ধন থেকে · ঘরে ভিজিট · ৫ ধরনের তথ্য","পৌঁছেছে","",0],["স","সাথী (ডেমো)","বন্ধন থেকে · শিশুর মাপ","অনুমতি বন্ধ","test",0]].map(r=>`<div class="q ${r[5]?"sel":""}"><span class="av" aria-hidden="true">${r[0]}</span><span><b>${r[1]}</b><br><small class="muted">${r[2]}</small></span><span class="tag ${r[4]}">${r[3]}</span><button class="btn sm ghost">খুলুন</button></div>`).join("")}</div></section>
+ <section><div class="sec-h"><div><h2>রুমানা · ${doc?"সাক্ষাতের প্রস্তুতি":"ঘরে ভিজিট"}</h2><p class="sub">উদ্দেশ্য: “পরের ভিজিটের আগে মাপগুলো দেখুন” · অনুমতি আর ২১ ঘণ্টা · উত্তর দেওয়া যাবে</p></div></div>
+ <p class="notice">রুমানা লিখে যোগাযোগ পছন্দ করেন, বাংলায়, বড় লেখায়। তিনি <b>AAC</b> ব্যবহার করেন — অর্থাৎ ছবি ও প্রতীক বেছে বা লিখে কথা বলেন। তাই ছোট ও সহজ বাক্যে উত্তর দিন; ফোন করবেন না।</p>
+ <table style="margin-top:1rem"><thead><tr><th>মা যা দেখার অনুমতি দিয়েছেন</th><th>মান</th><th>তারিখ</th><th>উৎস</th></tr></thead><tbody>
+ <tr><td>গর্ভকাল</td><td>সম্ভাব্য তারিখ ২২ মার্চ ২০২৭</td><td>—</td><td>মায়ের লেখা</td></tr><tr><td>মায়ের মাপ</td><td>রক্তচাপ ১১২/৭২ mmHg</td><td>১৪ ডিসে</td><td>মায়ের লেখা</td></tr><tr><td>মায়ের মাপ</td><td>হিমোগ্লোবিন ১১.৪ g/dL</td><td>১৪ ডিসে</td><td>মায়ের লেখা · সংশোধিত</td></tr><tr><td>উপসর্গের নোট</td><td>“সন্ধ্যায় কোমরে ব্যথা”</td><td>১২ ডিসে</td><td>মায়ের লেখা</td></tr>${doc?"":`<tr><td>শিশুর মাপ</td><td>ওজন ৩.৮ kg</td><td>১৪ ডিসে</td><td>মায়ের লেখা</td></tr>`}</tbody></table>
+ <p class="locked" style="margin-top:.6rem">🔒 মা দেখাননি: ডায়েরি, বার্তা, অন্য মাপ, অবস্থান</p>
+ <div class="field" style="margin-top:1.2rem"><label for="rep">উত্তর লিখুন</label><span class="hint">সহজ ভাষায়, ছোট বাক্যে</span><textarea id="rep" rows="3"></textarea></div>
+ <div class="row"><button class="btn">দেখে নিন, তারপর পাঠান</button><button class="btn ghost">${doc?"প্রাপ্তি স্বীকার করুন":"ভিজিটের সময় প্রস্তাব করুন"}</button></div></section>
+ <section><h3>অনুমতি বন্ধ হলে যা দেখবেন</h3><p class="sub">“সাথী ১৪ ডিসে এই তথ্য দেখার অনুমতি বন্ধ করেছেন। আপনার আগের উত্তর থেকে যাবে, কিন্তু তথ্য আর দেখা যাবে না।”</p></section></div>
+ <aside class="rail"><div><h4>এই অনুরোধে করণীয়</h4><ol class="steps"><li class="next"><div><b>প্রাপ্তি স্বীকার</b><small>মা জানবেন আপনি দেখেছেন</small></div></li><li><div><b>অনুমোদিত তথ্য পড়ুন</b><small>${doc?"৪":"৫"}টি সারি</small></div></li><li><div><b>উত্তর দিন</b><small>লিখে · বাংলায়</small></div></li></ol></div>
+ <div class="soft"><b>AAC কী?</b><p class="sub">যাঁরা মুখে কথা বলতে পারেন না বা কষ্ট হয়, তাঁরা ছবি, প্রতীক বা লেখা বেছে যোগাযোগ করেন। একে বলে AAC (অল্টারনেটিভ যোগাযোগ)।</p></div>
+ <div><h4>মেয়াদ</h4><div class="row-l"><span>রুমানা · প্রস্তুতি</span><b>২১ ঘণ্টা</b></div><div class="row-l"><span>সাথী</span><b>বন্ধ</b></div></div></aside></div>`}
+
+/* ---------- Access drawer (opened from the top Accessibility pill — no floating button) ---------- */
+function accDrawer(){const h=document.documentElement;const ts=h.dataset.textScale||"normal",th=h.dataset.theme;
+ const needs=[["sr","স্ক্রিন রিডার ব্যবহার করি","প্রতিটি অংশের শুরুতে কথ্য সারাংশ; চিত্রের লেখা বর্ণনা; চার্টের টেবিল"],["deaf","শুনতে পাই না বা কম শুনি","শব্দের বদলে চোখে দেখার সংকেত; পড়ে শোনানোর পাশে লেখা"],["motor","হাত নাড়াতে কষ্ট হয়","বড় বোতাম, নিচে স্থির কাজের সারি; টেনে আনতে হয় না"],["simple","সহজ করে দেখান","শুধু মূল কাজ; বাড়তি অংশ লুকানো"]];
+ return `<div class="scrim" data-xclose></div><div class="drawer acc" role="dialog" aria-modal="true" aria-labelledby="acct-h"><div class="row" style="justify-content:space-between"><h2 id="acct-h">প্রহর নিজের মতো করে নিন</h2><button class="link" data-xclose>✕ বন্ধ</button></div><p class="sub">শুধু দেখানো বদলায়। আপনার লেখা তথ্য ও শেয়ারের অনুমতি একই থাকে। প্রহরের সব অংশে একই রকম কাজ করে।</p>
+ <div class="grp"><b>লেখার আকার</b><div class="seg">${[["normal","ছোট (১০০%)"],["large","মাঝারি (১১২%)"],["extra-large","বড় (১২৫%)"]].map(([k,t])=>`<button aria-pressed="${ts===k}" data-ts="${k}">${t}</button>`).join("")}</div></div>
+ <div class="grp"><b>রং</b><div class="swatch">${[["quiet-garden","Quiet Garden","#2f6b54"],["original-rose","Original Rose","#70445a"],["morning-mist","Morning Mist","#075b67"]].map(([k,t,c])=>`<button aria-pressed="${th===k}" data-th="${k}"><i style="background:${c}"></i>${t}</button>`).join("")}</div>
+ <label class="row" style="margin-top:.8rem"><input type="checkbox" data-hc ${h.dataset.contrast?"checked":""} style="width:20px;height:20px"> বেশি কনট্রাস্ট</label></div>
+ <div class="grp"><b>জায়গা ও নড়াচড়া</b><label class="row"><input type="checkbox" data-sp ${h.dataset.layout?"checked":""} style="width:20px;height:20px"> বড় ফাঁকা জায়গা, বড় বোতাম</label><label class="row"><input type="checkbox" data-mo ${h.dataset.motion?"checked":""} style="width:20px;height:20px"> নড়াচড়া কম</label></div>
+ <div class="grp need"><b>আমার প্রয়োজন</b>${needs.map(([k,t,s])=>`<label><input type="checkbox" data-need="${k}" ${document.body.classList.contains("n-"+k)?"checked":""}><span>${t}<small>${s}</small></span></label>`).join("")}</div>
+ <p class="sub">পড়ে শোনানো, AAC, ব্রেইল ও ইশারা সহায়তা নিচের যোগাযোগ সারিতে সব পাতায় থাকে।</p></div>`}
+
+/* =================================================================
+   5. RENDER + EVENTS
+   ================================================================= */
+function render(){
+ uid=0;
+ const v=S.view,main=$("#main");
+ main.innerHTML=v==="new"?vNew():v==="mother"?vMother():v==="supporter"?vSupporter():vProvider(v==="doctor");
+ $("#acct").textContent={new:"নতুন মা",mother:"মুহাম্মদ ও. · মা",supporter:"সহায়তাকারী",doctor:"ডা. ডেমো",chw:"স্বাস্থ্যকর্মী"}[v]+" ›";
+ $("#crumbB").textContent=v==="supporter"?"Supporter":v==="doctor"||v==="chw"?"Provider":"My pregnancy";
+ $("#pToday").textContent=fmt(S.today);
+ const c=$("#chips [aria-pressed=true]");if(c)c.scrollIntoView({block:"nearest",inline:"center"});
+}
+function layer(html){$("#layer").innerHTML=html;const f=$("#layer [data-xclose]:not(.scrim)")||$("#layer button");f&&f.focus()}
+function closeLayer(){$("#layer").innerHTML=""}
+function go(area){S.area=area;S.subject="me";S.measure=null;render();$("#h1")?.focus()}
+
+document.addEventListener("click",e=>{const t=e.target.closest("button,a,[data-hopen]");if(!t)return;const d=t.dataset;
+ if(t.tagName==="A"&&t.getAttribute("href")==="#")e.preventDefault();
+ if(d.area){e.preventDefault();go(d.area)}
+ if(d.go){if(d.ht)S.hist.tab=d.ht;if(d.pt)S.planTab=d.pt;go(d.go);closeLayer()}
+ if(d.subj){S.subject=d.subj;if(d.baby)S.baby=d.baby;S.babyTab="today";S.blog=null;render()}
+ if(d.btab){e.preventDefault();S.babyTab=d.btab;render()}
+ if(d.day!==undefined&&t.closest(".daypick")){S.day=+d.day;render()}
+ if(d.feel){S.feel=d.feel;render()}
+ if(d.measure!==undefined){S.area="measures";S.subject="me";S.measure={who:"me",type:{bp:"রক্তচাপ",weight:"ওজন",sleep:"ঘুম",steps:"পদক্ষেপ",active:"সক্রিয় মিনিট",pulse:"নাড়ি"}[d.measure]||"ওজন",unit:{bp:"mmHg",sleep:"ঘণ্টা",steps:"পদক্ষেপ",active:"মিনিট",pulse:"bpm"}[d.measure]||"kg"};render();$("#h1")?.focus()}
+ if(d.mwho){S.measure.who=d.mwho;render()}
+ if(d.mreview!==undefined){const v1=$("#v1")?.value.trim(),v2=$("#v2")?.value.trim();if(!v1){S.measure.err=1;render();$("#v1").focus();return}Object.assign(S.measure,{v1,v2,err:0,review:1,type:$("#mt").value});render()}
+ if(d.mback!==undefined){S.measure.review=0;render()}
+ if(d.msave!==undefined){S.measure.saved=1;render()}
+ if(d.mnew!==undefined){S.measure={who:"me",type:"ওজন",unit:"kg"};render()}
+ if(d.mclose!==undefined){S.measure=null;render()}
+ if(d.note){S.area="history";S.hist.tab="n";S.subject="me";render()}
+ if(d.gh){S.gh=d.gh;render()}
+ if(d.ghconnect!==undefined&&S.ghConsent){S.gh="connected";render()}
+ if(d.range){S.range=+d.range;render()}
+ if(t.id==="tbl"){S.table=!S.table;render()}
+ if(d.ht&&!d.go){S.hist.tab=d.ht;render()}
+ if(d.hmore!==undefined){S.hist.more=true;render()}
+ if(d.hclear!==undefined){Object.assign(S.hist,{q:"",who:"all",preg:"all",more:false});render()}
+ if(d.hopen!==undefined)layer(histDrawer(+d.hopen));
+ if(d.xclose!==undefined)closeLayer();
+ if(d.pt&&!d.go){S.planTab=d.pt;render()}
+ if(d.vs){S.visitStep=+d.vs;render()}
+ if(d.qadd!==undefined){const v=$("#qn").value.trim();if(v){S.questions.push(v);render()}}
+ if(d.qdel){S.questions.splice(+d.qdel,1);render()}
+ if(d.packall){[0,1,2].forEach(i=>S.pack[d.packall+"-"+i]=true);render()}
+ if(d.sheet)layer(sheet(d.sheet));
+ if(d.wk){S.viewWeek=+d.wk;render()}
+ if(d.tri){S.viewWeek=[0,8,20,34][+d.tri];render()}
+ if(t.id==="prev"){S.viewWeek=Math.max(1,(S.viewWeek??Math.min(41,preg()?.w||40))-1);render()}
+ if(t.id==="next"){S.viewWeek=Math.min(41,(S.viewWeek??Math.min(41,preg()?.w||40))+1);render()}
+ if(t.id==="backNow"){S.viewWeek=null;render()}
+ if(t.id==="fs")$("#viewer")?.requestFullscreen?.();
+ if(d.blog){S.blog=d.blog;render();$("#bv")?.focus()}
+ if(d.blogx!==undefined){S.blog=null;render()}
+ if(d.blogsave!==undefined){const L=S.logs[S.baby],v=$("#bv").value||"০",tm=$("#bt").value;if(S.blog==="feed")L.feed.push({t:bn(tm),v:bn(v)+" "+($("#bu").value==="মিনিট"?"মি":"মিলি")});if(S.blog==="sleep")L.sleep.unshift({t:bn(tm),v:bn(v)+" মি"});if(S.blog==="wet")L.wet+=+v||1;if(S.blog==="dirty")L.dirty+=+v||1;S.blog=null;render()}
+ if(d.birth!==undefined){S.birth=S.today;S.early=preg()&&preg().w<37;S.baby="newborn";S.area="today";S.subject="me";render();$("#h1").focus()}
+ if(d.addpreg!==undefined){S.area="today";S.subject="me";if(stage()!=="pre"){S.hist.tab="p";S.area="history"}render()}
+ if(d.savepreg!==undefined||d.startpreg!==undefined){const e=calVals.edd||(calVals.lmp&&addD(calVals.lmp,280));if(!e)return;S.edd=e;S.joinWeek=Math.floor((280-Math.round((e-S.today)/DAY))/7);S.view="mother";$("#pView").value="mother";S.area="today";render()}
+ if(d.start){S.view="mother";$("#pView").value="mother";scen(d.start==="post"?"post":"pre");$("#pScen").value=d.start==="post"?"post":"pre";render()}
+ if(d.addbaby!==undefined){S.subject="me";S.area="history";S.hist.tab="p";render()}
+ if(d.calopen){S.calOpen=S.calOpen===d.calopen?null:d.calopen;S.calMonth=calVals[d.calopen]||S.today;render()}
+ if(d.calnav){S.calMonth=new Date(S.calMonth.getFullYear(),S.calMonth.getMonth()+ +d.calnav,1);render()}
+ if(d.calpick){calVals[d.calpick]=new Date(+d.d);S.calOpen=null;render()}
+ if(d.calclose!==undefined){S.calOpen=null;render()}
+ if(d.acc!==undefined)layer(accDrawer());
+ if(d.need&&t.tagName==="BUTTON"){t.setAttribute("aria-pressed",document.body.classList.toggle("n-"+d.need))}
+ if(d.ts){d.ts==="normal"?delete document.documentElement.dataset.textScale:document.documentElement.dataset.textScale=d.ts;layer(accDrawer())}
+ if(d.th){document.documentElement.dataset.theme=d.th;layer(accDrawer())}
+});
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
+ if(d.scope){S.ghScopes[d.scope]=t.checked?1:0;render()}
+ if(t.id==="ghc"){S.ghConsent=t.checked;render()}
+ if(t.id==="hw"||t.id==="hp"){S.hist[t.id==="hw"?"who":"preg"]=t.value;render();$("#"+t.id).focus()}
+ if(d.prep){S.prep[d.prep]=+t.value;render()}
+ if(d.bag){S.bag[d.bag]=t.checked;render()}
+ if(d.pass){S.passport[d.pass]=t.checked;render()}
+ if(d.pack){S.pack[d.pack]=t.checked;render()}
+ if(d.need){document.body.classList.toggle("n-"+d.need,t.checked)}
+ if(d.hc!==undefined){t.checked?document.documentElement.dataset.contrast="more":delete document.documentElement.dataset.contrast}
+ if(d.sp!==undefined){t.checked?document.documentElement.dataset.layout="spacious":delete document.documentElement.dataset.layout}
+ if(d.mo!==undefined){t.checked?document.documentElement.dataset.motion="reduce":delete document.documentElement.dataset.motion}
+});
+document.addEventListener("input",e=>{if(e.target.id==="wk"){S.viewWeek=+e.target.value;render();$("#wk").focus()}
+ if(e.target.id==="hq"){S.hist.q=e.target.value;render();const q=$("#hq");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLayer();if(S.calOpen){S.calOpen=null;render()}}
+ if(e.key==="Enter"&&e.target.dataset.hopen!==undefined)layer(histDrawer(+e.target.dataset.hopen))});
+$("#hq");
+$("#accBtn").onclick=()=>layer(accDrawer());$("#sideAcc").onclick=e=>{e.preventDefault();layer(accDrawer())};
+$("#pView").onchange=e=>{S.view=e.target.value;S.area="today";S.subject="me";render()};
+$("#pScen").onchange=e=>{S.view="mother";$("#pView").value="mother";scen(e.target.value);render()};
+/* ===== v3 overrides: viewer card, auto date, manual entry, notes, plan ===== */
+/* Today is ALWAYS the device date. Nobody presses anything for the week to move.
+   The page re-checks the date every minute and re-renders after midnight. */
+function startOfDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+setInterval(()=>{const t=startOfDay(new Date());if(+t!==+S.today){S.today=t;render()}},60000);
+S.vals={steps:"",sleep:"",active:"",pulse:"",bp:"১১২/৭২",weight:""};S.quick=null;S.rotY=-18;S.wkOpen=false;S.noteOpen=false;S.dateWay=null;
+const TRK={sleep:["ঘুম","ঘণ্টা","গত রাতে কত ঘণ্টা ঘুমিয়েছেন?","যেমন ৭"],steps:["হাঁটা","পদক্ষেপ","আজ কত পা হেঁটেছেন?","ফোন বা ঘড়িতে দেখে লিখুন"],active:["নড়াচড়া","মিনিট","আজ কত মিনিট হাঁটা বা কাজ করেছেন?","যেমন ৩০"],pulse:["নাড়ি","bpm","এক মিনিটে নাড়ির স্পন্দন","যেমন ৭৬"],bp:["রক্তচাপ","mmHg","মেশিনে যেমন দেখাচ্ছে","যেমন ১১২/৭২"],weight:["ওজন","kg","আজকের ওজন","যেমন ৬২.৫"]};
+
+function trackers(){const st=stage(),gh=S.gh==="connected"||S.gh==="partial";
+ const keys=["sleep","steps","active","pulse",st==="preg"?"bp":"weight"];
+ const val=k=>S.vals[k]||(gh&&(k==="steps"||k==="sleep")?(k==="steps"?"৪,২১০":"৬.১"):"");
+ const src=k=>S.vals[k]?"আপনি লিখেছেন":gh&&(k==="steps"||k==="sleep")?"Google Health থেকে এসেছে":"";
+ const done=keys.filter(val).length;
+ const q=S.quick;
+ return `<div class="sec-h"><div><h2>আজকের সুস্থতা</h2><p class="sub">${fmt(S.today)} · যেটা জানেন সেটা লিখুন — সবগুলো লিখতে হবে না।</p></div><span class="tag">${bn(done)}/৫ লেখা হয়েছে</span></div>
+ <div class="trk">${keys.map(k=>{const v=val(k);return `<button class="${v?"has":""}" data-quick="${k}" aria-expanded="${q===k}"><b>${TRK[k][0]}</b>${v?`<span class="v">${v} <small>${TRK[k][1]}</small></span><small class="muted">${src(k)} · বদলাতে চাপুন</small>`:`<small class="muted">এখনো লেখা হয়নি</small><span class="add">+ লিখুন</span>`}</button>`}).join("")}</div>
+ ${q?`<div class="quickbox" role="group" aria-label="${TRK[q][0]} লিখুন"><label for="qv"><b>${TRK[q][2]}</b></label><div class="row"><input id="qv" inputmode="decimal" placeholder="${TRK[q][3]}" value="${S.vals[q]||""}"><span class="muted">${TRK[q][1]}</span><button class="btn" data-qsave>রাখুন</button><button class="link" data-qx>বাতিল</button></div><small class="muted">আজকের তারিখে আপনার অ্যাকাউন্টে থাকবে। অন্য দিনের জন্য নিচের “আগের দিনের তথ্য” ব্যবহার করুন।</small></div>`:""}
+ <div class="row" style="margin-top:.8rem;gap:1.4rem"><span class="row" style="gap:.5rem"><span class="muted" style="font-size:.86rem">আগের কোনো দিন লিখতে ভুলে গেছেন?</span>${calendar("past",null,{label:"আগের দিনের তথ্য",max:addD(S.today,-1)})}</span>
+ ${gh?"":`<span class="muted" style="font-size:.86rem">ঘড়ি বা ফোন থাকলে <button class="link" data-go="measures">Google Health যুক্ত করুন</button> — তখন ঘুম ও হাঁটা নিজে আসবে।</span>`}</div>`}
+
+function aJourney(){const p=preg(),st=stage();
+ if(st==="pre")return `<section class="empty"><b>শিশু আসার সম্ভাব্য তারিখ দিলে এখানে প্রতি সপ্তাহে শিশুর বেড়ে ওঠা দেখবেন।</b>একবার দিলেই হবে — তারপর প্রতিদিন নিজে এগোবে।<div style="margin-top:1rem"><button class="btn clay" data-addpreg>তারিখ দিন</button></div></section>`+memories();
+ const cur=st==="post"?40:Math.min(41,p.w),w=S.viewWeek??cur,mine=w===cur,tri=w<=13?1:w<=27?2:3;
+ const grid=[[1,13],[14,27],[28,41]].map(([a,b],i)=>`<div class="wkgrp"><small>${triName[i+1]}</small><div>${Array.from({length:b-a+1},(_,j)=>a+j).map(n=>`<button data-wk="${n}" aria-pressed="${n===w}" class="${n===cur?"me":""}" aria-label="সপ্তাহ ${bn(n)}${n===cur?", আপনার এখনকার সপ্তাহ":""}">${bn(n)}</button>`).join("")}</div></div>`).join("");
+ return srsum(`শিশুর বেড়ে ওঠা। দেখছেন সপ্তাহ ${bn(w)}। ${mine?"এটা আপনার এখনকার সপ্তাহ।":`আপনার এখনকার সপ্তাহ ${bn(cur)}।`} ছবির বর্ণনা: ${desc(w)}`)+
+ `<section><div class="sec-h"><div><h2>শিশুর বেড়ে ওঠা</h2><p class="sub">ছবিটা মাউস বা আঙুল দিয়ে ডানে-বামে ঘুরিয়ে দেখুন। সপ্তাহ বদলালে ছবিও বদলায়।</p></div><button class="btn ghost sm" id="fs">⤢ বড় করে দেখুন</button></div>
+ <div class="vcard" id="viewer">
+  <div class="vstage"><div class="vnum">${bn(w)}<small>সপ্তাহ</small></div>
+   <div class="orb-wrap"><div class="orb" id="orb" style="transform:rotateY(${S.rotY}deg) rotateX(4deg)" tabindex="0" role="img" aria-label="শিক্ষামূলক চিত্র, সপ্তাহ ${bn(w)}। বাম-ডান তীর চাপলে ঘোরে।">${BabyGrowthVisual(w,`সপ্তাহ ${bn(w)}: ${desc(w)}`)}<span class="gloss"></span></div><span class="floor"></span></div>
+   <div class="rot"><button class="round" data-rot="-25" aria-label="বামে ঘোরান">↺</button><button class="round" data-rot="0" aria-label="সামনে থেকে দেখুন">◎</button><button class="round" data-rot="25" aria-label="ডানে ঘোরান">↻</button></div>
+   <p class="cap">শিক্ষামূলক ছবি — আল্ট্রাসাউন্ড বা আপনার শিশুর আসল ছবি নয়।<br>চিকিৎসকের যাচাই করা 3D মডেল এলে এই জায়গাতেই বসবে।</p></div>
+  <div class="vside">
+   ${mine?`<p class="status ok">● এটা আপনার এখনকার সপ্তাহ — প্রতিদিন নিজে এগোয়</p>`:`<p class="status">আপনি সপ্তাহ ${bn(w)} ঘুরে দেখছেন · <button class="link" id="backNow">আমার সপ্তাহে (${bn(cur)}) ফিরুন</button></p>`}
+   <div class="wkpick"><button class="round" id="prev" aria-label="আগের সপ্তাহ" ${w<=1?"disabled":""}>‹</button>
+    <div class="wkdd"><button class="wkbtn" id="wkbtn" aria-haspopup="listbox" aria-expanded="${S.wkOpen}"><span><small>যে সপ্তাহ দেখছেন</small><b>সপ্তাহ ${bn(w)}</b></span><span aria-hidden="true">▾</span></button>
+     ${S.wkOpen?`<div class="wkpop" role="listbox" aria-label="সপ্তাহ বাছুন">${grid}<p class="muted" style="font-size:.74rem;margin:.4rem 0 0">• দাগ দেওয়া ঘর = আপনার এখনকার সপ্তাহ</p></div>`:""}</div>
+    <button class="round" id="next" aria-label="পরের সপ্তাহ" ${w>=41?"disabled":""}>›</button></div>
+   <div class="seg tri" role="group" aria-label="ত্রৈমাসিক">${[1,2,3].map(t=>`<button aria-pressed="${tri===t}" data-tri="${t}">${triName[t]}</button>`).join("")}</div>
+   <div class="icard"><small>এই সময়ে সাধারণত যা নিয়ে কথা হয়</small><b>${topic(w)}</b><p class="sub">${topicWhy(w)}</p><a href="#" style="font-size:.85rem">কোথা থেকে জানলাম ↗</a></div>
+   <div class="icard soft"><small>ছবিতে যা দেখছেন</small><p class="sub" style="color:var(--ink)">${desc(w)}</p></div>
+   <p class="sub">প্রতি সপ্তাহে শিশু ও শরীরের পরিবর্তন, আর শিশু কত বড় — এসব চিকিৎসকের যাচাইয়ের পর এখানে যোগ হবে।</p>
+   <div class="row"><button class="btn">এই সপ্তাহে কী করবেন</button><button class="btn ghost" data-note="sym">এ নিয়ে কিছু লিখে রাখুন</button></div></div>
+ </div></section>
+ <section><div class="sec-h"><div><h2>আমার পথচলা</h2><p class="sub">“সবার জন্য” মানে সাধারণ নিয়ম। “আপনার লেখা” মানে যা আপনি নিজে রেখেছেন।</p></div></div>
+ <div class="tl">${journeyEvents().map(e=>`<div class="e ${e.c}"><div class="when">${e.d} · সপ্তাহ ${bn(e.w)}${e.c==="now"?" · এখন":""}</div><b>${e.t}</b> <span class="tag ${e.c==="mine"?"ok":""}">${e.c==="mine"?"আপনার লেখা":"সবার জন্য"}</span></div>`).join("")}</div></section>`+memories();
+}
+function journeyEvents(){const p=preg();const cw=p?Math.min(41,p.w):26;const ds=w=>fmtS(addD(S.edd||S.today,-(280-w*7)));
+ const list=[{w:Math.max(1,cw-2),t:"ডাক্তার দেখিয়েছি (আপনার লেখা)",c:"mine"},{w:cw,t:"নিয়মিত চেকআপের সময়",c:"now"},{w:28,t:"শেষ তিন মাস শুরু",c:""},{w:32,t:"নিয়মিত চেকআপের সময়",c:""},{w:36,t:"হাসপাতালে যাওয়ার প্রস্তুতি শেষ করার সময়",c:""},{w:40,t:"শিশু আসার সম্ভাব্য দিন",c:""}];
+ return list.filter(e=>e.c||e.w>cw).map(e=>({...e,d:ds(e.w)}))}
+
+const NOTE_KIND={sym:"শরীরে কেমন লাগছে",feel:"মনের অবস্থা",cond:"আগের বা চলমান অসুখ"};
+const _aHistory=aHistory;
+aHistory=function(){let html=_aHistory();
+ html=html.replace(/<button class="btn ghost sm" data-go="plan" data-pt="pack">.*?<\/button>/,"");
+ if(S.hist.tab!=="n")return html;
+ const comp=S.noteOpen?`<div class="quickbox" style="margin:1rem 0"><b>নতুন নোট</b><div class="field" style="margin-top:.6rem"><span class="lab">কী নিয়ে লিখছেন?</span><div class="seg">${Object.entries(NOTE_KIND).map(([k,t])=>`<button aria-pressed="${S.noteType===k}" data-nk="${k}">${t}</button>`).join("")}</div></div>
+ <div class="field"><label for="nt">${S.noteType==="cond"?"অসুখের নাম ও কবে থেকে":"নিজের ভাষায় লিখুন"}</label><span class="hint">${S.noteType==="sym"?"যেমন: সন্ধ্যায় কোমরে ব্যথা, বাঁ কাতে শুলে কমে":S.noteType==="feel"?"শুধু আপনি দেখবেন। চাইলে সুস্থতার ডায়েরিতেও লেখা যায়।":"যেমন: থাইরয়েড, ২০২৪ থেকে ওষুধ খাচ্ছি — এটা রোগনির্ণয় নয়, আপনার নোট"}</span><textarea id="nt" rows="3"></textarea></div>
+ <div class="row"><button class="btn" data-nsave>নোট রাখুন</button><button class="link" data-nx>বাতিল</button></div></div>`
+ :`<div class="row" style="margin:1rem 0"><button class="btn" data-nopen>+ নতুন নোট লিখুন</button><span class="muted" style="font-size:.86rem">শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।</span></div>`;
+ return html.replace(/<div class="row" style="margin:1rem 0"><button class="btn ghost sm" data-note="sym">\+ নতুন নোট<\/button><\/div>/,comp);
+};
+railHistory=function(){return `<div><h4>আপনার রাখা তথ্য</h4><div class="row-l"><span>মাপ</span><b>${bn(H.m.length)}টি</b></div><div class="row-l"><span>নোট</span><b>${bn(H.n.length)}টি</b></div><div class="row-l"><span>ডাক্তার দেখানো</span><b>${bn(H.v.length)} বার</b></div></div>
+ <div class="soft"><b>ভুল লিখে ফেলেছেন?</b><p class="sub">সারিতে চাপুন, নতুন মান আর কারণ লিখুন। আগের মানটাও মুছে যায় না — পরে বোঝা যায় কী বদলেছিল।</p></div>`};
+
+const PT=[["birth","হাসপাতালে যাওয়ার প্রস্তুতি","কোথায় যাবেন, কে সঙ্গে যাবে, ব্যাগ"],["visit","ডাক্তার দেখানোর আগে","কী জিজ্ঞেস করবেন, কী নেবেন"],["pass","আমার স্বাস্থ্যের এক পাতা","যে কোনো ডাক্তারকে দেখানোর জন্য"],["pack","মাপের তালিকা প্রিন্ট","বাছাই করা মাপ কাগজে নিন"]];
+const _aPlan=aPlan;
+aPlan=function(){const t=S.planTab;let html=_aPlan();
+ const tabs=`<div class="ptabs" role="tablist">${PT.map(([k,a,b],i)=>`<button role="tab" aria-selected="${t===k}" data-pt="${k}"><span class="pn">${bn(i+1)}</span><span><b>${a}</b><small>${b}</small></span></button>`).join("")}</div>`;
+ html=html.replace(/<div class="plan-tabs" role="tablist">[\s\S]*?<\/div>(?=<div class="panel")/,tabs);
+ html=html.replace(">প্রসবের প্রস্তুতি</h2>",">হাসপাতালে যাওয়ার প্রস্তুতি</h2>").replace("শুধু ব্যবহারিক প্রস্তুতি — প্রসব কেমন হবে তা নিয়ে কিছু বলে না। শুধু এই ডিভাইসে থাকে, অ্যাকাউন্টে নয়। যেটা প্রযোজ্য, সেটাই লিখুন।","ব্যথা উঠলে যেন হুট করে কিছু খুঁজতে না হয়। প্রতিটি বিষয়ে লিখুন কতটা ঠিক হয়েছে। এই তথ্য শুধু এই ফোনে থাকে।")
+  .replace(">ভিজিটের প্রস্তুতি</h2>",">ডাক্তার দেখানোর আগে</h2>").replace("যা নিতে চান শুধু তা বাছুন। কিছুই কারো কাছে যায় না; আপনি নিজে প্রিন্ট বা সেভ করবেন।","চার ধাপে গুছিয়ে নিন। শেষে এক পাতা পাবেন — ফোনে দেখাবেন বা প্রিন্ট করবেন।")
+  .replace(">আমার যত্নের পাসপোর্ট</h2>",">আমার স্বাস্থ্যের এক পাতা</h2>").replace("যে কোনো সাক্ষাতে নেওয়ার মতো এক পাতা। যেটায় টিক দেবেন, শুধু সেটাই থাকবে; প্রিন্টের আগে দেখে নেবেন।","নতুন ডাক্তার বা জরুরি অবস্থায় আপনার মূল তথ্য একসাথে। যা চান শুধু সেটুকু রাখুন।")
+  .replace("কেন্দ্রে নেওয়ার ব্যাগ","হাসপাতালের ব্যাগে যা নেবেন");
+ if(t==="pack")html=html.replace(/<h2>ভিজিটের প্যাকেট<\/h2>[\s\S]*?(?=<\/div><\/section>)/,packV3());
+ return html.replace(/<section class="adv"><div class="sec-h"><h2>ভিজিট ও অ্যাপয়েন্টমেন্ট[\s\S]*?<\/section>/,"");
+};
+const PACK=[["mom","bp","রক্তচাপ","১১২/৭২ mmHg","১৪ ডিসে · আগেরটা ৭ ডিসে একই"],["mom","hb","হিমোগ্লোবিন","১১.৪ g/dL","১৪ ডিসে · আগে ১০.৮ ছিল"],["mom","wt","ওজন","৬২.০ kg","৭ ডিসে · আগে ৬১.৪"],["mom","gl","গ্লুকোজ","৯২ mg/dL","৭ ডিসে"],["baby","bw","শিশুর ওজন","৩.৮ kg","১৪ ডিসে"],["baby","bf","খাওয়ানো","দিনে ৮–৯ বার","শেষ ৭ দিনের গড়"]];
+function packV3(){const sel=PACK.filter(x=>S.pack[x[1]]);
+ return `<h2>মাপের তালিকা প্রিন্ট</h2><p class="sub" style="margin-bottom:1.2rem">ডাক্তার জানতে চান আপনার মাপ সময়ের সাথে কেমন বদলাচ্ছে। যে মাপগুলো দেখাতে চান, চাপ দিয়ে বেছে নিন — ডান পাশে কাগজটা কেমন হবে দেখবেন।</p>
+ <div class="packgrid"><div>${[["mom","আমার মাপ"],["baby","শিশুর মাপ"]].map(([g,h])=>`<h3 style="margin:.4rem 0 .6rem">${h}</h3><div class="pchips">${PACK.filter(x=>x[0]===g).map(x=>`<button class="pchip" aria-pressed="${!!S.pack[x[1]]}" data-pk="${x[1]}"><span class="ck" aria-hidden="true">${S.pack[x[1]]?"✓":"+"}</span><span><b>${x[2]} · ${x[3]}</b><small>${x[4]}</small></span></button>`).join("")}</div>`).join("")}
+ <button class="link" data-pkall style="margin-top:.8rem">সবগুলো বেছে নিন</button></div>
+ <div class="paper" aria-live="polite"><div class="ph"><b>আমার মাপ</b><small>${fmt(S.today)}</small></div>${sel.length?`<table><tbody>${sel.map(x=>`<tr><td>${x[2]}</td><td><b>${x[3]}</b></td><td><small>${x[4]}</small></td></tr>`).join("")}</tbody></table>`:`<p class="muted" style="text-align:center;padding:2rem 0">বাম পাশ থেকে মাপ বাছুন</p>`}<p class="fine">নিজে লেখা মাপ · নাম ও ফোন নম্বর এতে নেই</p></div></div>
+ <div class="row" style="margin-top:1.2rem"><button class="btn" data-sheet="pack" ${sel.length?"":"disabled style='opacity:.5'"}>প্রিন্ট বা PDF</button><span class="muted" style="font-size:.86rem">কাউকে পাঠানো হয় না। পাঠাতে চাইলে বন্ধনে আলাদা অনুমতি দিন।</span></div>`}
+railPlan=function(){const s=PREP.filter((_,i)=>(S.prep[i]??0)>=3).length+2;return `<div><h4>কতটা গোছানো হলো</h4><div class="row-l"><span>হাসপাতালে যাওয়া</span><b>${bn(s)}/১০</b></div><div class="row-l"><span>ব্যাগ</span><b>${bn(Object.values(S.bag).filter(Boolean).length)}/৯</b></div><div class="row-l"><span>ডাক্তারকে প্রশ্ন</span><b>${bn(S.questions.length)}টি</b></div></div>
+ <div class="soft"><b>প্রিন্ট করা আর পাঠানো আলাদা</b><p class="sub">এখান থেকে যা প্রিন্ট করেন, তা শুধু আপনার হাতে থাকে। কাউকে অনলাইনে দেখাতে চাইলে বন্ধনে গিয়ে অনুমতি দিতে হয়।</p></div>`};
+
+function vNew(){const e=calVals.edd||(calVals.lmp&&addD(calVals.lmp,280))||(S.mw&&addD(S.today,280-Math.round(S.mw*30.4)));
+ const ways=[["edd","ডাক্তার একটা তারিখ বলেছেন","রিপোর্ট বা কার্ডে লেখা “সম্ভাব্য প্রসবের তারিখ”"],["lmp","শেষ মাসিক কবে হয়েছিল মনে আছে","প্রথম দিনটা বেছে দিন, বাকি হিসাব আমরা করব"],["month","শুধু জানি কত মাস চলছে","আনুমানিক — পরে ঠিক করে নিতে পারবেন"]];
+ const w=e?Math.max(1,Math.floor((280-Math.round((e-S.today)/DAY))/7)):null;
+ return header({eyebrow:`My pregnancy <span>· জীবনরেখা</span>`,title:"আপনাকে স্বাগতম",lede:"শুরু করতে শুধু একটা তথ্য লাগবে। তারপর প্রতিদিন আপনার সপ্তাহ নিজে হিসাব হবে — আর কিছু করতে হবে না।",meta:`<span><b>নতুন অ্যাকাউন্ট</b></span><span class="dim">আজ ${fmt(S.today)}</span><span class="dim">আপনার তথ্য শুধু আপনার অ্যাকাউন্টে থাকে</span>`})+
+ `<div class="grid" style="margin-top:2rem"><div id="area">
+ <section><h2>শিশু কবে আসতে পারে?</h2><p class="sub" style="margin-bottom:1rem">যেটা আপনার জন্য সহজ, সেটা বেছে নিন।</p>
+ <div class="ways">${ways.map(([k,a,b])=>`<button class="way" aria-pressed="${S.dateWay===k}" data-way="${k}"><b>${a}</b><small>${b}</small></button>`).join("")}</div>
+ ${S.dateWay==="edd"?`<div class="field" style="margin-top:1rem"><span class="lab">সম্ভাব্য তারিখ</span>${calendar("edd",calVals.edd,{label:"সম্ভাব্য প্রসবের তারিখ",min:S.today})}</div>`:""}
+ ${S.dateWay==="lmp"?`<div class="field" style="margin-top:1rem"><span class="lab">শেষ মাসিকের প্রথম দিন</span>${calendar("lmp",calVals.lmp,{label:"শেষ মাসিকের প্রথম দিন",max:S.today})}</div>`:""}
+ ${S.dateWay==="month"?`<div class="field" style="margin-top:1rem"><span class="lab">এখন কত মাস চলছে?</span><div class="seg">${[1,2,3,4,5,6,7,8,9].map(m=>`<button aria-pressed="${S.mw===m}" data-mw="${m}">${bn(m)}</button>`).join("")}</div></div>`:""}
+ ${e?`<div class="welcome"><div style="width:110px;flex:0 0 auto;border-radius:50%;overflow:hidden">${BabyGrowthVisual(w,"আপনার সপ্তাহের শিক্ষামূলক চিত্র")}</div><div><b style="font-size:1.2rem">আপনি এখন সপ্তাহ ${bn(w)}-এ</b><p class="sub">শিশু আসতে পারে ${fmt(e)}-এর কাছাকাছি${S.dateWay==="month"?" (আনুমানিক)":""}। কাল থেকে এই সংখ্যা নিজে এগোবে।</p><button class="btn clay" data-startpreg style="margin-top:.6rem">শুরু করুন →</button></div></div>`:""}
+ <div class="row" style="margin-top:1.4rem;gap:1.4rem"><button class="link" data-start="pre">এখনো গর্ভবতী নই, পরিকল্পনা করছি</button><button class="link" data-start="post">শিশু জন্ম নিয়েছে</button><button class="link" data-start="pre">এখন বলতে চাই না</button></div></section>
+ </div><aside class="rail"><div><h4>শুরুর পর যা পাবেন</h4><ol class="steps"><li class="next"><div><b>আজ</b><small>ঘুম, হাঁটা, ওজন — চাপ দিয়ে লিখুন</small></div></li><li><div><b>আমার যাত্রা</b><small>শিশুর বেড়ে ওঠার ছবি, নিজে বদলায়</small></div></li><li><div><b>ইতিহাস</b><small>যা লিখেছেন সব এক জায়গায়</small></div></li><li><div><b>প্রস্তুতি</b><small>হাসপাতাল ও ডাক্তার দেখানোর আগে</small></div></li></ol></div>
+ <div class="soft"><b>আপনার তথ্য আপনার</b><p class="sub">কে কী দেখবে, তা প্রতিবার আপনি ঠিক করেন।</p></div></aside></div>`}
+
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+ if(d.quick){S.quick=S.quick===d.quick?null:d.quick;render();$("#qv")?.focus()}
+ if(d.qsave!==undefined){const v=$("#qv").value.trim();if(v){S.vals[S.quick]=bn(v)}S.quick=null;render()}
+ if(d.qx!==undefined){S.quick=null;render()}
+ if(d.rot!==undefined){S.rotY=+d.rot===0?0:Math.max(-60,Math.min(60,S.rotY+ +d.rot));$("#orb").style.transform=`rotateY(${S.rotY}deg) rotateX(4deg)`}
+ if(t.id==="wkbtn"){S.wkOpen=!S.wkOpen;render()}
+ if(d.wk){S.wkOpen=false;render()}
+ if(d.nopen!==undefined){S.noteOpen=true;render();$("#nt").focus()}
+ if(d.nk){S.noteType=d.nk;render()}
+ if(d.nx!==undefined){S.noteOpen=false;render()}
+ if(d.nsave!==undefined){const v=$("#nt").value.trim();if(v){H.n.unshift([fmtS(S.today),S.noteType==="cond"?"cond":"sym",v])}S.noteOpen=false;render()}
+ if(d.pk){S.pack[d.pk]=!S.pack[d.pk];render()}
+ if(d.pkall!==undefined){PACK.forEach(x=>S.pack[x[1]]=true);render()}
+ if(d.way){S.dateWay=d.way;render()}
+ if(d.mw){S.mw=+d.mw;render()}
+ if(d.calpick==="past"){S.calOpen=null;S.area="measures";S.measure={who:"me",type:"ওজন",unit:"kg"};calVals.mdate=new Date(+d.d);render()}
+});
+let drag=null;
+document.addEventListener("pointerdown",e=>{const o=e.target.closest("#orb");if(o){drag={x:e.clientX,r:S.rotY};o.setPointerCapture(e.pointerId)}});
+document.addEventListener("pointermove",e=>{if(!drag)return;S.rotY=Math.max(-60,Math.min(60,drag.r+(e.clientX-drag.x)*.5));$("#orb").style.transform=`rotateY(${S.rotY}deg) rotateX(4deg)`});
+document.addEventListener("pointerup",()=>drag=null);
+document.addEventListener("keydown",e=>{if(e.target.id==="orb"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){S.rotY=Math.max(-60,Math.min(60,S.rotY+(e.key==="ArrowLeft"?-10:10)));e.target.style.transform=`rotateY(${S.rotY}deg) rotateX(4deg)`}
+ if(e.key==="Escape"&&S.wkOpen){S.wkOpen=false;render()}});
+
+scen("j26");render();
+</script>
+</body>
+</html>
