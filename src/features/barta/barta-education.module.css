@@ -1369,3 +1369,13 @@ details.sources > summary {
 details.sources[open] > summary {
   margin-bottom: 0.6rem;
 }
+
+/* Inside the Barta workspace the side panels live in tabs/rail, so the chat spans the full width. */
+@container (min-width: 48rem) {
+  .layout.single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .layout.single > .chat {
+    grid-column: 1 / -1;
+  }
+}

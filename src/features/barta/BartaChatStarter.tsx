@@ -22,7 +22,8 @@ import {
   type FormEvent,
 } from "react";
 import { bartaRelay, peekVoiceHandoff, sayAloud, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
-import { BartaEducationChat } from "./BartaEducationChat";
+import { createPortal } from "react-dom";
+import { BartaEducationChat, type BartaSlots } from "./BartaEducationChat";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
 import { detectBartaLanguage } from "./chat-language";
@@ -60,10 +61,19 @@ export function BartaChatStarter({
   mode = "demo",
   initialQuestion = "",
   account,
+  slots,
+  onTopicPicked,
+  onHistoryChange,
 }: {
   mode?: "demo" | "education";
   initialQuestion?: string;
   account?: string;
+  /** Workspace targets: side panels and the history controls render there. */
+  slots?: BartaSlots & { history?: HTMLElement | null };
+  /** Called after a suggested question is placed in the draft, so the workspace can show the chat. */
+  onTopicPicked?: () => void;
+  /** Reports whether account history saving is on, for the page summary. */
+  onHistoryChange?: (saving: boolean) => void;
 }) {
   const demo = mode === "demo";
   useAdaptPreferences();
@@ -249,8 +259,9 @@ export function BartaChatStarter({
 
   const fillQuestion = useCallback((text: string) => {
     setQuestion(text);
-    questionInput.current?.focus();
-  }, []);
+    onTopicPicked?.();
+    window.setTimeout(() => questionInput.current?.focus(), 0);
+  }, [onTopicPicked]);
 
   function clearConversation() {
     setQuestion("");
@@ -405,34 +416,38 @@ export function BartaChatStarter({
     }
   }
 
+  const historyPanel = account ? (
+<section className="grid gap-3 rounded-card border border-pro-border p-4" aria-label={siteLanguage === "bn" ? "ব্যক্তিগত কথোপকথনের ইতিহাস" : "Private conversation history"}>
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => { setSaveHistory(event.target.checked); onHistoryChange?.(event.target.checked); }} />
+        {siteLanguage === "bn" ? "এখন থেকে আমার প্রশ্ন ও উত্তর এই অ্যাকাউন্টের ইতিহাসে রাখুন" : "Save my next questions and answers in this account's history"}
+      </label>
+      <label className="grid gap-1">
+        <span>{siteLanguage === "bn" ? "সেভ করা কথোপকথন · সর্বশেষ ১০০ বার্তা" : "Saved conversations · latest 100 messages"}</span>
+        <select className="pro-input" disabled={busy} value={conversation.current ?? ""} onChange={event => {
+          const id = event.target.value;
+          conversation.current = id || null;
+          savedRequest.current = null;
+          const selected = savedTurns.filter(turn => turn.conversation_id === id);
+          setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
+          setState({ status: "idle" });
+          const last = selected.at(-1)?.result;
+          setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
+        }}>
+          <option value="">{siteLanguage === "bn" ? "নতুন কথোপকথন" : "New conversation"}</option>
+          {[...new Map(savedTurns.map(turn => [turn.conversation_id, turn])).values()].reverse().map(turn =>
+            <option key={turn.conversation_id} value={turn.conversation_id}>{turn.question.slice(0, 80)}</option>)}
+        </select>
+      </label>
+      {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
+    </section>
+  ) : null;
+
   if (!demo) {
     return (
       <div className={styles.workspace}>
         <NetworkStatus message={educationCopy[formLanguage].offline} />
-        {account && <section className="grid gap-3 rounded-card border border-pro-border p-4" aria-label={siteLanguage === "bn" ? "ব্যক্তিগত কথোপকথনের ইতিহাস" : "Private conversation history"}>
-          <label className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => setSaveHistory(event.target.checked)} />
-            {siteLanguage === "bn" ? "এখন থেকে আমার প্রশ্ন ও উত্তর এই অ্যাকাউন্টের ইতিহাসে রাখুন" : "Save my next questions and answers in this account's history"}
-          </label>
-          <label className="grid gap-1">
-            <span>{siteLanguage === "bn" ? "সেভ করা কথোপকথন · সর্বশেষ ১০০ বার্তা" : "Saved conversations · latest 100 messages"}</span>
-            <select className="pro-input" disabled={busy} value={conversation.current ?? ""} onChange={event => {
-              const id = event.target.value;
-              conversation.current = id || null;
-              savedRequest.current = null;
-              const selected = savedTurns.filter(turn => turn.conversation_id === id);
-              setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
-              setState({ status: "idle" });
-              const last = selected.at(-1)?.result;
-              setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
-            }}>
-              <option value="">{siteLanguage === "bn" ? "নতুন কথোপকথন" : "New conversation"}</option>
-              {[...new Map(savedTurns.map(turn => [turn.conversation_id, turn])).values()].reverse().map(turn =>
-                <option key={turn.conversation_id} value={turn.conversation_id}>{turn.question.slice(0, 80)}</option>)}
-            </select>
-          </label>
-          {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
-        </section>}
+        {historyPanel && (slots?.history ? createPortal(historyPanel, slots.history) : historyPanel)}
         <BartaEducationChat
           symbolPanel={aacSection}
           languageChoice={answerLanguage}
@@ -450,6 +465,7 @@ export function BartaChatStarter({
           onSelect={fillQuestion}
           onClear={clearConversation}
           onSubmit={submit}
+          slots={slots}
         />
       </div>
     );

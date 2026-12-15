@@ -32,6 +32,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
 import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
@@ -445,7 +446,15 @@ const Answer = memo(function Answer({
   );
 });
 
+/** DOM targets the Barta workspace provides; when set, side panels render there instead of beside the chat. */
+export type BartaSlots = {
+  topics?: HTMLElement | null;
+  guide?: HTMLElement | null;
+  how?: HTMLElement | null;
+};
+
 export function BartaEducationChat({
+  slots,
   languageChoice,
   formLanguage,
   question,
@@ -481,6 +490,7 @@ export function BartaEducationChat({
   onSelect: (question: string) => void;
   onClear: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  slots?: BartaSlots;
 }) {
   const ready = useHydrated();
   const copy = educationCopy[formLanguage];
@@ -559,10 +569,12 @@ export function BartaEducationChat({
   }, [reply, error, busy, pendingQuestion]);
 
   const pauseAudio = useCallback((except?: HTMLAudioElement) => {
-    layout.current?.querySelectorAll("audio").forEach((player) => {
-      if (player !== except && !player.paused) player.pause();
-    });
-  }, []);
+    [layout.current, slots?.guide].forEach((root) =>
+      root?.querySelectorAll("audio").forEach((player) => {
+        if (player !== except && !player.paused) player.pause();
+      }),
+    );
+  }, [slots?.guide]);
 
   const readAnswer = useCallback(
     (id: string, text: string, language: Language) => {
@@ -634,10 +646,142 @@ export function BartaEducationChat({
     }
   }
 
+  const topicPanel = (
+        <div className={styles.topicPanel}>
+          <h2>
+            <BookOpen size={20} aria-hidden="true" /> {copy.topics}
+          </h2>
+          {shownGroups.map((group) => (
+            <section key={group.name} className={styles.topicGroup}>
+              <h3>{copy[group.name]}</h3>
+              <ul>
+                {group.topics.map((topic) => (
+                  <li key={topic}>
+                    <QuestionOption
+                      prompt={educationTopics[topic][formLanguage]}
+                      onSelect={onSelect}
+                      disabled={!ready || busy || audio.listening}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <details className={styles.moreTopics}>
+            <summary>
+              {formLanguage === "bn"
+                ? "মাতৃসেবায় প্রবেশগম্যতা ও সহায়তা"
+                : "Accessible maternity care"}
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <ul>
+              {(
+                [
+                  "accessVisit",
+                  "accessWheelchair",
+                  "accessHearing",
+                  "accessVision",
+                  "accessEasyRead",
+                  "accessCommunication",
+                  "accessSensory",
+                  "accessBirthPlan",
+                  "accessConsent",
+                  "accessAfterBirth",
+                  "accessSupportPerson",
+                  "accessFollowUp",
+                ] as const
+              ).map((topic) => (
+                <li key={topic}>
+                  <QuestionOption
+                    prompt={educationTopics[topic][formLanguage]}
+                    onSelect={onSelect}
+                    disabled={!ready || busy || audio.listening}
+                  />
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className={`${styles.read} ${styles.collapseTopics}`}
+              onClick={(event) => {
+                const details = event.currentTarget.closest("details");
+                if (!details) return;
+                details.open = false;
+                details.querySelector("summary")?.focus();
+              }}
+            >
+              {formLanguage === "bn"
+                ? "সহায়তার তালিকা গুটিয়ে নিন"
+                : "Collapse accessibility questions"}
+            </button>
+          </details>
+          <details className={styles.moreTopics}>
+            <summary>
+              {copy.moreTopics}
+              <ChevronDown size={16} aria-hidden="true" />
+            </summary>
+            <ul>
+              {shownAdditional.map((topic) => (
+                <li key={topic}>
+                  <QuestionOption
+                    prompt={educationTopics[topic][formLanguage]}
+                    onSelect={onSelect}
+                    disabled={!ready || busy || audio.listening}
+                  />
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className={`${styles.read} ${styles.collapseTopics}`}
+              onClick={(event) => {
+                const details = event.currentTarget.closest("details");
+                if (!details) return;
+                details.open = false;
+                details.querySelector("summary")?.focus();
+              }}
+            >
+              {formLanguage === "bn"
+                ? "প্রশ্নের তালিকা গুটিয়ে নিন"
+                : "Collapse questions"}
+            </button>
+          </details>
+        </div>
+  );
+  const sideNote = (
+        <div className={styles.sideNote}>
+          {audioAllowed && (
+            <BartaAudioFile
+              key={formLanguage}
+              guideLabel={copy.readGuide}
+              text={spokenGuide}
+              language={formLanguage}
+              disabled={!ready || busy || audio.listening}
+              browserReading={audio.speaking === "barta-guide"}
+              browserFailed={audio.notice?.replyId === "barta-guide"}
+              onBrowserRead={() => {
+                stopReplyAudio();
+                readAnswer("barta-guide", spokenGuide, formLanguage);
+              }}
+            />
+          )}
+          {playbackMessage("barta-guide") && (
+            <p role="status" className={styles.playbackNotice}>
+              {playbackMessage("barta-guide")}
+            </p>
+          )}
+          <p className={styles.scope}>
+            <ShieldCheck size={19} aria-hidden="true" />
+            <span>{copy.scope}</span>
+          </p>
+        </div>
+  );
+  const overview = <ModuleFeatureOverview module="barta" language={formLanguage} />;
+
   return (
     <div
       ref={layout}
-      className={styles.layout}
+      className={slots ? `${styles.layout} ${styles.single}` : styles.layout}
       onPlayCapture={(event) => {
         if (!(event.target instanceof HTMLAudioElement)) return;
         stopReplyAudio();
@@ -1087,138 +1231,21 @@ export function BartaEducationChat({
         </div>
       </section>
 
-      <aside className={styles.sidebar} lang={formLanguage}>
-        <div className={styles.topicPanel}>
-          <h2>
-            <BookOpen size={20} aria-hidden="true" /> {copy.topics}
-          </h2>
-          {shownGroups.map((group) => (
-            <section key={group.name} className={styles.topicGroup}>
-              <h3>{copy[group.name]}</h3>
-              <ul>
-                {group.topics.map((topic) => (
-                  <li key={topic}>
-                    <QuestionOption
-                      prompt={educationTopics[topic][formLanguage]}
-                      onSelect={onSelect}
-                      disabled={!ready || busy || audio.listening}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          <details className={styles.moreTopics}>
-            <summary>
-              {formLanguage === "bn"
-                ? "মাতৃসেবায় প্রবেশগম্যতা ও সহায়তা"
-                : "Accessible maternity care"}
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <ul>
-              {(
-                [
-                  "accessVisit",
-                  "accessWheelchair",
-                  "accessHearing",
-                  "accessVision",
-                  "accessEasyRead",
-                  "accessCommunication",
-                  "accessSensory",
-                  "accessBirthPlan",
-                  "accessConsent",
-                  "accessAfterBirth",
-                  "accessSupportPerson",
-                  "accessFollowUp",
-                ] as const
-              ).map((topic) => (
-                <li key={topic}>
-                  <QuestionOption
-                    prompt={educationTopics[topic][formLanguage]}
-                    onSelect={onSelect}
-                    disabled={!ready || busy || audio.listening}
-                  />
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className={`${styles.read} ${styles.collapseTopics}`}
-              onClick={(event) => {
-                const details = event.currentTarget.closest("details");
-                if (!details) return;
-                details.open = false;
-                details.querySelector("summary")?.focus();
-              }}
-            >
-              {formLanguage === "bn"
-                ? "সহায়তার তালিকা গুটিয়ে নিন"
-                : "Collapse accessibility questions"}
-            </button>
-          </details>
-          <details className={styles.moreTopics}>
-            <summary>
-              {copy.moreTopics}
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <ul>
-              {shownAdditional.map((topic) => (
-                <li key={topic}>
-                  <QuestionOption
-                    prompt={educationTopics[topic][formLanguage]}
-                    onSelect={onSelect}
-                    disabled={!ready || busy || audio.listening}
-                  />
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className={`${styles.read} ${styles.collapseTopics}`}
-              onClick={(event) => {
-                const details = event.currentTarget.closest("details");
-                if (!details) return;
-                details.open = false;
-                details.querySelector("summary")?.focus();
-              }}
-            >
-              {formLanguage === "bn"
-                ? "প্রশ্নের তালিকা গুটিয়ে নিন"
-                : "Collapse questions"}
-            </button>
-          </details>
-        </div>
-        <div className={styles.sideNote}>
-          {audioAllowed && (
-            <BartaAudioFile
-              key={formLanguage}
-              guideLabel={copy.readGuide}
-              text={spokenGuide}
-              language={formLanguage}
-              disabled={!ready || busy || audio.listening}
-              browserReading={audio.speaking === "barta-guide"}
-              browserFailed={audio.notice?.replyId === "barta-guide"}
-              onBrowserRead={() => {
-                stopReplyAudio();
-                readAnswer("barta-guide", spokenGuide, formLanguage);
-              }}
-            />
-          )}
-          {playbackMessage("barta-guide") && (
-            <p role="status" className={styles.playbackNotice}>
-              {playbackMessage("barta-guide")}
-            </p>
-          )}
-          <p className={styles.scope}>
-            <ShieldCheck size={19} aria-hidden="true" />
-            <span>{copy.scope}</span>
-          </p>
-        </div>
-      </aside>
-      <ModuleFeatureOverview
-        module="barta"
-        language={formLanguage}
-      />
+      {slots ? (
+        <>
+          {slots.topics && createPortal(<div className={styles.layout} lang={formLanguage}>{topicPanel}</div>, slots.topics)}
+          {slots.guide && createPortal(<div className={styles.layout} lang={formLanguage}>{sideNote}</div>, slots.guide)}
+          {slots.how && createPortal(<div className={styles.layout}>{overview}</div>, slots.how)}
+        </>
+      ) : (
+        <>
+          <aside className={styles.sidebar} lang={formLanguage}>
+            {topicPanel}
+            {sideNote}
+          </aside>
+          {overview}
+        </>
+      )}
     </div>
   );
 }
