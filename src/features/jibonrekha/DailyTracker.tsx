@@ -137,11 +137,26 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
 
     const deviceOnly = (key: DailyRow["key"]) => key === "resting_heart" || key === "heart_average";
     const rows = allRows.filter(row => deviceOnly(row.key) || (row.manualMetric ? dailyActive.has(row.manualMetric) : stageFieldList.some(field => field.id === row.key)));
-    // Today shows the four most useful tiles: sleep, heart, steps, then blood pressure (or active minutes).
-    const heartRow = ["heart_average", "resting_heart", "pulse"].map(key => rows.find(row => row.key === key)).find(row => row?.observations.length)
-        ?? rows.find(row => row.key === "pulse" || row.key === "heart_average" || row.key === "resting_heart");
-    const compactRows = [rows.find(row => row.key === "sleep"), heartRow, rows.find(row => row.key === "steps"), bloodPressure !== null || onAddReading ? undefined : rows.find(row => row.key === "active_minutes")]
-        .filter((row): row is DailyRow => Boolean(row));
+    // Today shows five tiles, as in the redesign: sleep, steps, active minutes, pulse, then blood pressure.
+    const pickCompact = (list: DailyRow[]) => {
+        const heart = ["heart_average", "resting_heart", "pulse"].map(key => list.find(row => row.key === key)).find(row => row?.observations.length)
+            ?? list.find(row => row.key === "pulse" || row.key === "heart_average" || row.key === "resting_heart");
+        return [list.find(row => row.key === "sleep"), list.find(row => row.key === "steps"), list.find(row => row.key === "active_minutes"), heart]
+            .filter((row): row is DailyRow => Boolean(row));
+    };
+    const compactRows = pickCompact(rows);
+    const hasBpTile = bloodPressure !== null || Boolean(onAddReading);
+    const tileTotal = compactRows.length + (hasBpTile ? 1 : 0);
+    const dhakaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" });
+    // Written tiles for one day, for the small count under each day chip. Blood pressure counts only on the day it was entered.
+    const writtenOn = (day: string) => {
+        const dayRows = visibleRows(buildDailyView({
+            date: day, manual: manual ?? [], weights, imported: importedFor(day, wellbeing),
+            connection: connection.state, grantedScopes: connection.scopes, lastSyncAt: connection.lastSyncAt, now,
+        }));
+        const filledTiles = pickCompact(dayRows.filter(row => deviceOnly(row.key) || (row.manualMetric ? dailyActive.has(row.manualMetric) : stageFieldList.some(field => field.id === row.key)))).filter(row => row.observations.length).length;
+        return filledTiles + (bloodPressure && dhakaDay.format(new Date(bloodPressure.at)) === day ? 1 : 0);
+    };
     const icon: Record<DailyRow["key"], typeof Moon> = { sleep: Moon, steps: Footprints, active_minutes: Activity, weight: Scale, pulse: HeartPulse, resting_heart: HeartPulse, heart_average: HeartPulse };
     const otherFields = stageFieldList.filter(field => field.place.type !== "daily" && field.id !== "weight");
     const cadenceText: Record<string, [string, string]> = {
@@ -281,6 +296,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                 {Array.from({ length: 7 }, (_, index) => shiftDate(today, -index)).map(day => <button key={day} type="button" aria-pressed={day === date} onClick={() => changeDate(day)}
                     className={`grid min-h-12 min-w-16 shrink-0 place-items-center rounded-field border-[1.5px] px-2.5 py-1 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none ${day === date ? "border-pro-accent bg-pro-accent text-pro-on-accent" : "border-pro-border bg-pro-elevated hover:bg-pro-surface"}`}>
                     {day === today ? t("Today", "আজ") : dayName.format(new Date(day))}
+                    {compact && manual && <i className="block text-xs font-normal not-italic opacity-80">{writtenOn(day) ? `${number.format(writtenOn(day))}/${number.format(tileTotal)}` : "—"}</i>}
                 </button>)}
             </div>
             {date !== today && <p className="rounded-field bg-pro-surface p-3 text-sm">{t("You are writing or correcting an earlier day. Saved values stay on that day's date.", "আগের দিনের মান লিখছেন বা সংশোধন করছেন — সেভ হলে সেই দিনের তারিখেই থাকবে।")}</p>}
@@ -294,7 +310,7 @@ export function DailyTracker({ weights, googleConfigured, onAddWeight, records, 
                     : <span className="font-semibold">{t("Correcting this day", "এই দিন সংশোধন করা হচ্ছে")}</span>}
             </div>}
 
-            <ul className={compact ? "grid grid-cols-2 gap-2.5 lg:grid-cols-4" : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5"}>
+            <ul className={compact ? "grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-2.5"}>
                 {(compact ? compactRows : rows).map(row => {
                     const field = row.manualMetric ? fields[row.manualMetric] : undefined;
                     const own = row.manualMetric ? stored(row.manualMetric) : undefined;

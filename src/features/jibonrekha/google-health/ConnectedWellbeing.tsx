@@ -151,6 +151,16 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
     const problem = message === "error" || message === "consent" || message === "choose" ||
         (showOutcome && !message.startsWith("connected"));
     const hasImported = Boolean(days?.length || stepDays.length || heartDays.length || weightDays.length || extra.resting.length || extra.hrv.length || extra.exercise.length || extra.energy.length || extra.latestHeart);
+    // Which groups the person allowed on Google's consent screen; a tile without permission says so instead of looking empty.
+    const granted = {
+        sleep: Boolean(connection?.granted_scopes.some(scope => scope.endsWith(".sleep.readonly"))),
+        activity: Boolean(connection?.granted_scopes.some(scope => scope.endsWith(".activity_and_fitness.readonly"))),
+        heart: Boolean(connection?.granted_scopes.some(scope => scope.endsWith(".health_metrics_and_measurements.readonly"))),
+    };
+    const tileScope = ["sleep", "activity", "heart", "heart", "heart", "heart", "activity", "activity", "heart"] as const;
+    const missingGroups = [
+        !granted.sleep && t("sleep", "ঘুম"), !granted.activity && t("activity", "কার্যকলাপ"), !granted.heart && t("heart rate and weight", "হৃদ্‌স্পন্দন ও ওজন"),
+    ].filter(Boolean).join(t(", ", ", "));
     const latestWeight = [...weightDays].sort((a, b) => b.measuredAt.localeCompare(a.measuredAt))[0];
     const average = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
     const sleepAverage = average(days?.map(day => day.minutes) ?? []);
@@ -212,6 +222,12 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                 </div>
             </div>}
 
+            {connection && missingGroups && !manage && <p role="status" className="flex flex-wrap items-center gap-x-3 rounded-field border border-pro-border bg-pro-surface p-3">
+                <span>{t(`Permission was not given for: ${missingGroups}. Those readings do not come in; the rest do.`, `এগুলোর অনুমতি দেওয়া হয়নি: ${missingGroups}। সেগুলো আসেনি; বাকিগুলো আসছে।`)}</span>
+                <button type="button" className={`${ui.link} text-sm`} disabled={busy} onClick={() => {
+                    setConsent(false); setAllowSleep(granted.sleep); setAllowSteps(granted.activity); setAllowHeart(granted.heart); setManage(true);
+                }}>{t("Change permissions", "অনুমতি বদলান")}</button>
+            </p>}
             {reconnect && connection === null && !statusText && <p role="status" className="rounded-field border border-pro-warning bg-pro-warning-soft p-3">{t("Google stopped sharing with PROHOR (access was removed or expired). Your imported records are kept. Connect again to resume.",
                 "Google প্রহরের সঙ্গে তথ্য শেয়ার বন্ধ করেছে (অনুমতি সরানো হয়েছে বা মেয়াদ শেষ)। আমদানি করা রেকর্ড রাখা আছে। আবার চালু করতে আবার সংযুক্ত করুন।")}</p>}
             {(connection === null || manage) && <form className="grid gap-4" noValidate onSubmit={event => { event.preventDefault(); void submit("connect"); }}>
@@ -224,11 +240,14 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                         </label>)}
                     </div>
                 </fieldset>
-                <ul className="grid list-disc gap-1 pl-5 text-sm text-pro-muted">
-                    <li>{t("Optional. Everything in Jibonrekha works without it, and you can keep writing values yourself.", "ঐচ্ছিক। এটি ছাড়াও জীবনরেখার সবকিছু চলে, এবং আপনি নিজে মান লিখতে পারেন।")}</li>
-                    <li>{t("PROHOR reads only the groups you tick, for the last 7 days and then about once a day. Nothing is sent to Google.", "প্রহর শুধু আপনার বাছাই করা বিভাগগুলো পড়ে: গত ৭ দিনের, তারপর মোটামুটি দিনে একবার। Google-এ কিছু পাঠানো হয় না।")}</li>
-                    <li>{t("Readings are kept separate from what you write, and are not a clinical assessment.", "রিডিংগুলো আপনার লেখা থেকে আলাদা রাখা হয়, এবং এগুলো চিকিৎসকের মূল্যায়ন নয়।")}</li>
-                </ul>
+                <div className="grid gap-2 sm:grid-cols-3">
+                    {([
+                        [t("Only what you choose", "শুধু যা বাছবেন"), t("The last 7 days, then about once a day.", "শেষ ৭ দিনের, তারপর দিনে প্রায় একবার।")],
+                        [t("PROHOR sends nothing", "প্রহর কিছু পাঠায় না"), t("None of your records go to Google.", "Google-এ আপনার কোনো তথ্য যায় না।")],
+                        [t("Stop any time", "যখন ইচ্ছা বন্ধ"), t("Disconnect, or delete what was imported.", "বিচ্ছিন্ন বা আমদানি মুছে ফেলা যায়।")],
+                    ] as const).map(([title, text]) => <div key={title} className="rounded-field bg-pro-surface p-3"><b className="block">{title}</b><span className="text-sm text-pro-muted">{text}</span></div>)}
+                </div>
+                <p className="text-sm text-pro-muted">{t("Optional. Everything in Jibonrekha works without it, and you can keep writing values yourself. Readings are kept separate from what you write, and are not a clinical assessment.", "ঐচ্ছিক। এটি ছাড়াও জীবনরেখার সবকিছু চলে, এবং আপনি নিজে মান লিখতে পারেন। রিডিংগুলো আপনার লেখা থেকে আলাদা রাখা হয়, এবং এগুলো চিকিৎসকের মূল্যায়ন নয়।")}</p>
                 <label className="flex items-start gap-3">
                     <input type="checkbox" className="mt-1 size-5 shrink-0" checked={consent} aria-invalid={message === "consent"} onChange={event => setConsent(event.target.checked)} />
                     <span>{t("I agree that PROHOR reads the measurements I chose from Google Health and keeps them private and encrypted. I can disconnect or delete them at any time.",
@@ -255,13 +274,11 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
             {(connection || hasImported) && <div className="grid gap-4 border-t border-pro-border pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="text-lg font-semibold">{t("From your devices", "আপনার ডিভাইস থেকে")}</h3>
-                    <label className="flex items-center gap-2 text-sm font-semibold">{t("Show", "দেখুন")}
-                        <select className={`${ui.input} min-h-11 w-auto`} value={range} onChange={event => { setDays(null); setStepDays([]); setHeartDays([]); setWeightDays([]); setExtra(emptyExtra); setRange(event.target.value); }}>
-                            <option value="1">{t("Today", "আজ")}</option>
-                            <option value="7">{t("Last 7 days", "গত ৭ দিন")}</option>
-                            <option value="30">{t("Last 30 days", "গত ৩০ দিন")}</option>
-                        </select>
-                    </label>
+                    <div role="group" aria-label={t("Period", "সময়")} className="flex gap-1 rounded-field bg-pro-surface p-1">
+                        {([["1", t("Today", "আজ")], ["7", t("7 days", "৭ দিন")], ["30", t("30 days", "৩০ দিন")]] as const).map(([value, text]) =>
+                            <button key={value} type="button" aria-pressed={range === value} onClick={() => { if (value === range) return; setDays(null); setStepDays([]); setHeartDays([]); setWeightDays([]); setExtra(emptyExtra); setRange(value); }}
+                                className={`min-h-11 rounded-field px-4 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus ${range === value ? "border border-pro-control-border bg-pro-elevated text-pro-primary" : "text-pro-muted"}`}>{text}</button>)}
+                    </div>
                 </div>
                 {range === "30" && connection && <p className="text-sm text-pro-muted">{t("Each sync brings in the last 7 days, so the 30-day view fills in as you stay connected. Earlier days are not imported.",
                     "প্রতিবার সিঙ্কে শেষ ৭ দিনের তথ্য আসে, তাই সংযুক্ত থাকলে ৩০ দিনের দৃশ্য ধীরে ধীরে পূর্ণ হয়। আগের দিনের তথ্য আনা হয় না।")}</p>}
@@ -283,9 +300,9 @@ export function ConnectedWellbeing({ automatic, initialResult }: { automatic: bo
                             { icon: Dumbbell, label: t("Recorded exercise", "রেকর্ড করা ব্যায়াম"), value: extra.exercise.length ? minutes(extra.exercise.reduce((sum, day) => sum + day.minutes, 0)) : null, note: extra.exercise.length ? t(`${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))} sessions`, `${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))}টি সেশন`) : "" },
                             { icon: Flame, label: t("Active energy (information only)", "সক্রিয় শক্তি (শুধু তথ্য)"), value: average(extra.energy.map(day => day.activeKcal)) === null ? null : `${number.format(Math.round(average(extra.energy.map(day => day.activeKcal))!))} kcal`, note: extra.energy.length ? t("daily average", "দৈনিক গড়") : "" },
                             { icon: Scale, label: t("Latest weight", "সর্বশেষ ওজন"), value: latestWeight ? `${number.format(latestWeight.kilograms)} ${t("kg", "কেজি")}` : null, note: latestWeight ? dateTime.format(new Date(latestWeight.measuredAt)) : "" },
-                        ].map(item => <div key={item.label} className="grid gap-1 rounded-field bg-pro-surface p-3">
+                        ].map((item, index) => <div key={item.label} className="grid gap-1 rounded-field bg-pro-surface p-3">
                             <dt className="flex items-center gap-2 text-sm font-semibold text-pro-muted"><item.icon className="size-4" aria-hidden="true" />{item.label}</dt>
-                            <dd className="text-xl font-semibold">{item.value ?? <span className="text-base font-normal text-pro-muted">{t("Not recorded", "রেকর্ড নেই")}</span>}</dd>
+                            <dd className="text-xl font-semibold">{item.value ?? <span className="text-base font-normal text-pro-muted">{connection && !granted[tileScope[index]] ? t("No permission", "অনুমতি নেই") : t("Not recorded", "রেকর্ড নেই")}</span>}</dd>
                             {item.note && <dd className="text-sm text-pro-muted">{item.note}</dd>}
                         </div>)}
                     </dl>

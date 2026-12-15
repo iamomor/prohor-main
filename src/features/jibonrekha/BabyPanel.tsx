@@ -29,7 +29,10 @@ const logKinds: Record<LogKind, { kind: string; unit: string; label: [string, st
 };
 const growthKinds: Record<"weight" | "length" | "head_circumference", { units: readonly string[]; label: [string, string] }> = { weight: { units: ["kg", "g"], label: ["Weight", "ওজন"] }, length: { units: ["cm"], label: ["Length", "দৈর্ঘ্য"] }, head_circumference: { units: ["cm"], label: ["Head circumference", "মাথার পরিধি"] } };
 
-const localInput = (now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+type BabyTab = "today" | "growth" | "vax" | "mile" | "visit";
+const babyTabs: readonly [BabyTab, string, string][] = [["today", "Today", "আজ"], ["growth", "Growth", "বৃদ্ধি"], ["vax", "Vaccines", "টিকা"], ["mile", "Milestones", "মাইলফলক"], ["visit", "Visits & learning", "ভিজিট ও জানার বিষয়"]];
+
+const localInput =(now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** My Baby: the selected child's own record. It never shows the mother's or another child's measurements. */
 export function BabyPanel({ babies, observations, visits, now, onSaved, onRecordVisit }: Props) {
@@ -39,6 +42,7 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
   const [babyId, setBabyId] = useState(babies[0]?.id ?? "");
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<BabyTab>("today");
   const keys = useRef(new Map<string, string>());
   const baseId = useId();
   const baby = babies.find(item => item.id === babyId) ?? babies[0];
@@ -116,7 +120,12 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
 
     {status && <p role={status.tone === "error" ? "alert" : "status"} className={`rounded-field border p-3 ${status.tone === "error" ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}`}>{status.text}</p>}
 
-    <div className="grid gap-3 rounded-hero bg-pro-surface p-5 sm:p-6">
+    <nav aria-label={t("Baby sections", "শিশুর অংশ")} className="flex gap-1 overflow-x-auto border-b border-pro-border">
+      {babyTabs.map(([key, en, bn]) => <button key={key} type="button" aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}
+        className={`min-h-11 shrink-0 border-b-2 px-4 font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${tab === key ? "border-pro-primary text-pro-primary" : "border-transparent text-pro-muted"}`}>{t(en, bn)}</button>)}
+    </nav>
+
+    {tab === "today" && <div className="grid gap-3 rounded-hero bg-pro-surface p-5 sm:p-6">
       <h3 className="text-lg font-semibold">{t("Today, from your logs", "আজ, আপনার লগ থেকে")}</h3>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {summary.map(item => <div key={item.label} className="grid gap-0.5 rounded-field bg-pro-elevated p-3">
@@ -131,10 +140,10 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
           <button type="submit" disabled={busy} className={`${ui.primary} w-fit`}>{t("Save to baby's record", "শিশুর নথিতে সংরক্ষণ")}</button>
         </form>
       </Disclosure>
-    </div>
+    </div>}
 
     <div className="grid gap-3">
-      <Disclosure summary={t(`Growth from clinic visits (${growth.length})`, `ক্লিনিকের বৃদ্ধির মাপ (${number.format(growth.length)})`)}>
+      {tab === "growth" && <Disclosure open summary={t(`Growth from clinic visits (${growth.length})`, `ক্লিনিকের বৃদ্ধির মাপ (${number.format(growth.length)})`)}>
         <p className="text-sm text-pro-muted">{t("Enter measurements as your health worker recorded them. PROHOR does not chart them against growth standards or judge them.", "স্বাস্থ্যকর্মী যেমন লিখেছেন তেমন লিখুন। প্রহর এগুলো কোনো মানদণ্ডের সঙ্গে তুলনা বা মূল্যায়ন করে না।")}</p>
         <RowList rows={growth.map(row => ({ id: row.id, title: t(...growthKinds[row.kind as keyof typeof growthKinds].label), value: `${row.value} ${row.unit ?? ""}`, date: dateText(row.observed_at) }))} empty={t("No growth measurements yet.", "এখনও বৃদ্ধির কোনো মাপ নেই।")} />
         <form onSubmit={submitGrowth} className="grid gap-4 sm:grid-cols-3">
@@ -143,9 +152,9 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
           {atField}
           <button type="submit" disabled={busy} className={`${ui.secondary} w-fit`}>{t("Save measurement", "মাপ সংরক্ষণ")}</button>
         </form>
-      </Disclosure>
+      </Disclosure>}
 
-      <Disclosure summary={t(`Vaccinations (${vaccines.length})`, `টিকা (${number.format(vaccines.length)})`)}>
+      {tab === "vax" && <Disclosure open summary={t(`Vaccinations (${vaccines.length})`, `টিকা (${number.format(vaccines.length)})`)}>
         <p className="rounded-field border border-pro-border bg-pro-surface p-3 text-sm">{EPI_SCHEDULE.status === "pending_verification" && t("PROHOR does not calculate due dates: the official Bangladesh EPI schedule has not yet been verified for this app. Follow your baby's vaccination card and health worker. Record only what the card shows.",
           "প্রহর টিকার তারিখ হিসাব করে না: বাংলাদেশের সরকারি ইপিআই সূচি এই অ্যাপের জন্য এখনও যাচাই হয়নি। শিশুর টিকা কার্ড ও স্বাস্থ্যকর্মীর পরামর্শ মেনে চলুন। কার্ডে যা আছে শুধু তা-ই লিখুন।")}</p>
         <RowList rows={vaccines.map(item => ({ id: item.name, title: item.name,
@@ -159,9 +168,9 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
           {atField}
           <button type="submit" disabled={busy} className={`${ui.secondary} w-fit`}>{t("Save vaccination entry", "টিকার তথ্য সংরক্ষণ")}</button>
         </form>
-      </Disclosure>
+      </Disclosure>}
 
-      <Disclosure summary={t(`Milestones you noticed (${milestones.length})`, `যা লক্ষ্য করেছেন (${number.format(milestones.length)})`)}>
+      {tab === "mile" && <Disclosure open summary={t(`Milestones you noticed (${milestones.length})`, `যা লক্ষ্য করেছেন (${number.format(milestones.length)})`)}>
         <p className="text-sm text-pro-muted">{t("Your own observations. They are not a developmental assessment.", "আপনার নিজের লক্ষ্য করা কথা। এটি বিকাশের মূল্যায়ন নয়।")}</p>
         <RowList rows={milestones.map(row => ({ id: row.id, title: row.value, value: "", date: dateText(row.observed_at) }))} empty={t("Nothing noted yet.", "এখনও কিছু লেখা নেই।")} />
         <form onSubmit={submitText} data-kind="milestone" className="grid gap-4 sm:grid-cols-3">
@@ -169,17 +178,17 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
           {atField}
           <button type="submit" disabled={busy} className={`${ui.secondary} w-fit`}>{t("Save", "সংরক্ষণ")}</button>
         </form>
-      </Disclosure>
+      </Disclosure>}
 
-      <Disclosure summary={t(`Baby's visits (${babyVisits.length})`, `শিশুর ভিজিট (${number.format(babyVisits.length)})`)}>
+      {tab === "visit" && <Disclosure open summary={t(`Baby's visits (${babyVisits.length})`, `শিশুর ভিজিট (${number.format(babyVisits.length)})`)}>
         <RowList rows={babyVisits.map(visit => ({ id: visit.id, title: visit.place_note || t("Place not written", "স্থান লেখা নেই"), value: "", date: dateText(visit.occurred_at) }))} empty={t("No visits recorded for this baby.", "এই শিশুর কোনো ভিজিট লেখা নেই।")} />
         <button type="button" onClick={onRecordVisit} className={`${ui.secondary} ${ui.small} w-fit`}><CalendarPlus className="size-4" aria-hidden="true" />{t("Record a visit", "ভিজিট লিখুন")}</button>
-      </Disclosure>
+      </Disclosure>}
 
-      <Disclosure summary={t("Learn: reviewed newborn questions", "জানুন: যাচাই করা নবজাতক প্রশ্ন")}>
+      {tab === "visit" && <Disclosure open summary={t("Learn: reviewed newborn questions", "জানুন: যাচাই করা নবজাতক প্রশ্ন")}>
         <ul className="grid gap-2">{newbornQuestions.map(key => { const q = newbornQuestionHref(key, t.bn); return <li key={key}><Link href={q.href} className={`${ui.link} w-fit`}><BookOpenText className="size-4" aria-hidden="true" />{q.text}</Link></li>; })}</ul>
         <p className="text-sm text-pro-muted">{t("Opens Barta. No baby record is sent.", "বার্তা খুলবে। শিশুর কোনো নথি পাঠানো হয় না।")}</p>
-      </Disclosure>
+      </Disclosure>}
     </div>
 
     <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
@@ -189,8 +198,8 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
   </section>;
 }
 
-function Disclosure({ summary, children }: { summary: ReactNode; children: ReactNode }) {
-  return <details className="group rounded-field border border-pro-border bg-pro-elevated">
+function Disclosure({ summary, children, open }: { summary: ReactNode; children: ReactNode; open?: boolean }) {
+  return <details open={open} className="group rounded-field border border-pro-border bg-pro-elevated">
     <summary className="flex min-h-12 cursor-pointer items-center gap-2 rounded-field px-4 font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus">{summary}</summary>
     <div className="grid gap-4 border-t border-pro-border p-4">{children}</div>
   </details>;
