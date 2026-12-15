@@ -28,6 +28,7 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
   explored: number | null;
   onExplore: (week: number | null) => void;
   onOpenGuide: () => void;
+  onWriteNote?: () => void;
 }) {
   const t = useL();
   const dialog = useRef<HTMLDialogElement>(null);

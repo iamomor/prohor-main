@@ -739,7 +739,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                   "আপনার গর্ভকালের যাত্রা এখানে ইতিহাস হিসেবে রাখা আছে, ঠিক যেমন আপনি লিখেছিলেন। সেরে ওঠার কথা ‘আজ’-এ; শিশুর আলাদা নথি আছে।")}</p>}
                 {records.pregnancies.length ? <BabyStudio currentWeek={journey?.weeks ?? null} explored={guideSelection?.week ?? null}
                   onExplore={(week) => setGuideSelections((previous) => ({ ...previous, [guideKey]: week === null ? null : { week, day: 0 } }))} onOpenGuide={() => openTask("guide")} onWriteNote={() => openNote()} />
-                  : <PreparationHero onAddDates={() => openTask("pregnancy")} onOpenWellbeing={() => changeArea("wellbeing")} />}
+                  : <PreparationHero onAddDates={() => openTask("pregnancy")} onNote={() => openNote()} onAddMedicine={addMedicine} onCondition={() => { changeArea("history"); setRecordsTab("notes"); setComposer("cond"); }} onVisit={() => openTask("visit")} />}
                 {journey && <JourneyTimeline dueDate={journey.dueDate} currentWeek={journey.weeks} visits={sortedVisits} />}
                 <MemoriesPanel />
               </div>}
