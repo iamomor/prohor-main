@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("public modules expose bilingual communication tools by keyboard", async ({ page }) => {
-  for (const path of ["/accessibility", "/ask", "/safety", "/bondhon", "/demo/bujhi", "/demo/jibonrekha"]) {
+  for (const path of ["/accessibility", "/safety", "/bondhon", "/demo/bujhi", "/demo/jibonrekha"]) {
     await test.step(path, async () => {
       await page.goto(path);
       const panel = page.getByRole("region", { name: /Communication and access|যোগাযোগ ও প্রবেশগম্যতা/ });
@@ -113,13 +113,13 @@ test("accessibility shortcuts and custom Braille reading work on a non-module pa
 });
 
 
-test("Barta accessibility shortcuts stay inside the main page below navigation", async ({ page }) => {
+test("Barta workspace keeps topics inside the main page without the communication strip", async ({ page }) => {
   await page.goto("/ask");
   const main = page.locator("#barta-main");
-  const tools = main.getByRole("region", { name: /Communication and access|যোগাযোগ ও প্রবেশগম্যতা/ });
-  await expect(tools).toBeVisible();
-  await expect(page.getByRole("region", { name: /Communication and access|যোগাযোগ ও প্রবেশগম্যতা/ })).toHaveCount(1);
+  // Communication strip removed from Barta by product decision; access tools stay in the Accessibility menu.
+  await expect(page.getByRole("region", { name: /Communication and access/ })).toHaveCount(0);
   await expect(page.getByText("Not sure where to start? Try one", { exact: true })).toHaveCount(0);
+  await main.getByRole("button", { name: /^(Topics|বিষয়সমূহ)/ }).click();
   await expect(main.getByRole("heading", { name: /Explore topics|বিষয় বেছে নিন/ })).toBeVisible();
 });
 
