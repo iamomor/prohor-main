@@ -1547,6 +1547,11 @@ details.sources[open] > summary {
   color: var(--pro-danger);
   font-size: 1rem;
 }
+/* The urgent label is a fourth heading item; give it its own column so the speaker
+   switch stays on the first row instead of wrapping into the 34px avatar column. */
+.wThread .answer[data-urgent] > .answerHeading {
+  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+}
 .wThread .answerText {
   font-size: 1.02rem;
 }
