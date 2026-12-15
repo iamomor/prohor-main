@@ -1547,10 +1547,19 @@ details.sources[open] > summary {
   color: var(--pro-danger);
   font-size: 1rem;
 }
-/* The urgent label is a fourth heading item; give it its own column so the speaker
-   switch stays on the first row instead of wrapping into the 34px avatar column. */
+/* The urgent label is a fourth heading item, which the 3-column grid pushed into the
+   34px avatar column. Lay urgent headings out as wrapping flex: on wide screens all
+   four items share one row; on narrow phones the speaker switch wraps to a second row
+   inside the heading, and the title keeps its own width. */
 .wThread .answer[data-urgent] > .answerHeading {
-  grid-template-columns: 34px minmax(0, 1fr) auto auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.7rem;
+  row-gap: 0.4rem;
+}
+.wThread .answer[data-urgent] > .answerHeading > :last-child:not(.urgentLabel) {
+  margin-inline-start: auto;
 }
 .wThread .answerText {
   font-size: 1.02rem;
