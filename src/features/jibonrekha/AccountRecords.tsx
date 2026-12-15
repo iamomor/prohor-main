@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, ShieldCheck, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
-import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
+import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile, ShoppingBag as PrepBag, Stethoscope as PrepVisit, FileText as PrepFile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
 import { AccountSetup } from "./studio/AccountSetup";
 import { BabyStudio } from "./studio/BabyStudio";
@@ -597,11 +597,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     care: "যত্নের পরিকল্পনা। হাসপাতালে যাওয়া, ডাক্তার দেখানো, স্বাস্থ্যের এক পাতা ও মাপের তালিকা প্রিন্ট করার চারটি কাজ।",
   }[area];
   const planTabs = [
-    ["birth", ShoppingBag, "হাসপাতালে যাওয়ার প্রস্তুতি", "কোথায় যাবেন, কে সঙ্গে যাবেন", preparationProgress?.settled, preparationProgress?.total],
-    ["bag", ShoppingBag, "ব্যাগ গোছানো", "কী কী সঙ্গে নেবেন", preparationProgress?.bag, preparationProgress?.bagTotal],
-    ["visit", Stethoscope, "ডাক্তার দেখানোর আগে", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন", visitQuestions.length],
-    ["pass", FileText, "আমার স্বাস্থ্যের এক পাতা", "যে কোনো ডাক্তারকে দেখানোর জন্য"],
-    ["pack", FileText, "মাপের তালিকা প্রিন্ট", "বাছাই করা মাপ কাগজে নিন"],
+    ["birth", PrepBag, "হাসপাতালে যাওয়ার প্রস্তুতি", "কোথায় যাবেন, কে সঙ্গে যাবেন", preparationProgress?.settled, preparationProgress?.total],
+    ["bag", PrepBag, "ব্যাগ গোছানো", "কী কী সঙ্গে নেবেন", preparationProgress?.bag, preparationProgress?.bagTotal],
+    ["visit", PrepVisit, "ডাক্তার দেখানোর আগে", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন", visitQuestions.length],
+    ["pass", PrepFile, "আমার স্বাস্থ্যের এক পাতা", "যে কোনো ডাক্তারকে দেখানোর জন্য"],
+    ["pack", PrepFile, "মাপের তালিকা প্রিন্ট", "বাছাই করা মাপ কাগজে নিন"],
   ] as const;
   function openPreparation(next: typeof planTab) {
     setPlanTab(next);

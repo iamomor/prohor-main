@@ -799,3 +799,14 @@ div:has(> .jr-record-heading) > p { display:none; }
 
 .jr-health-manual { display:grid; min-width:0; gap:1rem; padding:clamp(.9rem, 2vw, 1.2rem); border:1px solid var(--jr-line); border-radius:18px; background:var(--pro-elevated); }
 .jr-health-manual #jr-daily-tracker { scroll-margin-block-start:9rem; }
+
+.jr-connect-callout { display:grid; grid-template-columns:48px minmax(0,1fr); gap:.8rem; padding:1rem; border:1px solid var(--pro-jibonrekha-device-border); border-radius:18px; background:var(--pro-jibonrekha-device-surface); }
+.jr-connect-callout > span { display:grid; place-items:center; width:48px; height:48px; border-radius:14px; background:var(--pro-elevated); color:var(--pro-jibonrekha-device-icon); }
+.jr-connect-callout p { font-size:.86rem; color:var(--pro-muted); }
+.jr-connect-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:.5rem; }
+.jr-connect-actions button { font-size:.86rem; min-height:40px; padding:.35rem .85rem; }
+.jr-plan-bag-extra[open] > summary { margin-bottom:.6rem; }
+.jr-write-dialog header { margin-bottom:.8rem; }
+.jr-write-dialog[open] { gap:0; }
+.jr-write-options { margin-bottom:.8rem; }
+.jr-write-voice-hint { margin-top:.25rem; }

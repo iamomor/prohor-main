@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Watch } from "./studio/PrototypeIcons";
 import { ChevronRight } from "lucide-react";
 import { DateField } from "./DateField";
 import { fieldState, fieldsFor, stageOn, type FieldPlace, type StageRecords } from "./life-stage";
@@ -307,7 +308,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                     <p className="text-sm text-pro-muted">{dayName.format(new Date(date))} · {t("Write what you know. Every entry is optional.", "যেটা জানেন সেটা লিখুন — সবগুলো লিখতে হবে না।")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    {compact && connection.state !== "not-configured" && <span className={connection.state === "connected" ? ui.tag : ui.limitedTag}>
+                    {compact && connection.state === "connected" && <span className={connection.state === "connected" ? ui.tag : ui.limitedTag}>
                         {connection.state === "connected" ? t("Google Health connected", "Google Health সংযুক্ত") : connection.state === "reconnect" ? t("Google Health: reconnect", "Google Health: আবার সংযোগ") : t("Google Health not connected", "Google Health সংযুক্ত নয়")}</span>}
                     <span role="status" className={ui.tag}>
                         {number.format(writtenOn(date))}/{number.format(tileTotal)} {t("written", "লেখা হয়েছে")}
@@ -317,6 +318,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                 </div>
             </header>
 
+            {compact && connection.state === "never" && <aside className="jr-connect-callout"><span><Watch size={24} aria-hidden="true" /></span><div><b>{t("Bring sleep and walking automatically", "ঘুম আর হাঁটা নিজে থেকে আসুক")}</b><p>{t("With Google Health on your phone or watch, you can import daily readings.", "ফোন বা ঘড়িতে Google Health থাকলে প্রতিদিন লিখতে হবে না।")}</p></div><div className="jr-connect-actions"><button type="button" className={ui.primary} onClick={onMore}><Watch size={18} aria-hidden="true" />{t("Connect Google Health", "Google Health যুক্ত করুন")}</button><button type="button" className={ui.secondary} onClick={onMore}>{t("How it works", "কীভাবে কাজ করে")}</button></div></aside>}
             {date !== today && <p className="rounded-field bg-pro-surface p-3 text-sm">{t("You are writing or correcting an earlier day. Saved values stay on that day's date.", "আগের দিনের মান লিখছেন বা সংশোধন করছেন — সেভ হলে সেই দিনের তারিখেই থাকবে।")}</p>}
             {connection.state === "reconnect" && <p className="flex flex-wrap items-center gap-2"><span className={ui.limitedTag}>{t("Reconnect required: Google Health values below may be out of date.", "আবার সংযোগ প্রয়োজন: নিচের Google Health মান পুরোনো হতে পারে।")}</span>
                 {compact ? <button type="button" onClick={onMore} className={`${ui.link} text-sm`}>{t("Reconnect Google Health", "Google Health আবার সংযুক্ত করুন")}</button>
@@ -389,7 +391,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                 {date !== today && <button type="button" onClick={() => { changeDate(today); earlierDayTrigger.current?.focus(); }} className={ui.link}>{t("Back to today", "আজকে ফিরুন")}</button>}
             </div>
 
-            {connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}
+            {!compact && connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}
                 {compact ? <button type="button" onClick={onMore} className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</button>
                     : <a href="#google-health" className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</a>}{" "}
                 {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}

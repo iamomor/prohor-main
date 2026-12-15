@@ -136,14 +136,14 @@ export function BirthPlanPanel({ onProgress, bagOnly = false }: { onProgress?: (
         {!bagOnly && <><div className="h-2 rounded-pill bg-pro-surface-2" aria-hidden="true"><div className="jr-clay-button h-full rounded-pill" style={{ width: `${(settled / total) * 100}%` }} /></div>
         <p className="text-sm text-pro-muted">{t(`${settled} of ${total} settled`, `${number.format(settled)}টি ঠিক হয়েছে, ${number.format(total)}টির মধ্যে`)}</p></>}
 <p className="text-sm text-pro-muted">{t("Saved on this device.", "এই তথ্য শুধু এই ফোনে থাকে।")}</p></details>
-      <fieldset className="grid gap-2">
+      <details className="jr-plan-bag-extra" open={bagOnly ? true : undefined}><summary className={bagOnly ? "hidden" : "min-h-11 cursor-pointer font-semibold text-pro-primary"}>{t("Packing checklist", "ব্যাগ গোছানো")}</summary><fieldset className="grid gap-2">
         <legend className={`${bagOnly ? "sr-only" : "mb-2 font-semibold"}`}>{t("Bag for the facility", "হাসপাতালের ব্যাগে যা নেবেন")} <small>{number.format(bagCount)}/{number.format(bagItems.length)}</small></legend>
         <div className="jr-plan-bag">
           {bagItems.map(id => <label key={id} className="jr-rail-row flex min-h-11 items-center gap-3 hover:bg-pro-surface">
             <input type="checkbox" className="size-5 accent-[var(--pro-primary)]" checked={Boolean(plan.bag[id])}
               onChange={event => { const checked = event.target.checked; update(current => ({ ...current, bag: { ...current.bag, [id]: checked } })); }} />{t(...bagCopy[id])}</label>)}
         </div>
-      </fieldset>
+      </fieldset></details>
 
       {!bagOnly && <div className="flex flex-wrap items-center gap-3 border-t border-pro-border pt-4">
         <button type="button" className={ui.primary} aria-haspopup="dialog" onClick={() => setPreview(true)}>{t("Preview and print summary", "সারাংশ দেখুন ও প্রিন্ট করুন")}</button>
