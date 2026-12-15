@@ -1379,3 +1379,522 @@ details.sources[open] > summary {
     grid-column: 1 / -1;
   }
 }
+
+/* ── Workspace chat card (Barta redesign prototype) ─────────────────
+   One card: header with controls, scrolling thread, composer. */
+.wChat {
+  --w-line: color-mix(in srgb, var(--pro-border) 45%, transparent);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 40rem;
+  overflow: hidden;
+  border: 1px solid var(--w-line);
+  border-radius: 22px;
+  background: var(--pro-elevated);
+}
+.wHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--w-line);
+}
+.wWho {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.wWho b {
+  display: block;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.wWho small {
+  display: block;
+  color: var(--pro-muted);
+  font-size: 0.74rem;
+}
+.wAva,
+.wChat .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.wActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.wToggle,
+.wActions .read {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0 0.8rem;
+  border: 1px solid var(--w-line);
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-elevated);
+  color: var(--pro-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wToggle:hover:not(:disabled),
+.wActions .read:hover:not(:disabled) {
+  background: var(--pro-surface);
+}
+.wToggle[aria-pressed="true"],
+.wActions .read[aria-checked="true"] {
+  border-color: var(--pro-primary);
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+}
+.wToggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Thread: the only part that scrolls, so the page never jumps. */
+.wThread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.2rem;
+  height: clamp(22rem, 58svh, 46rem);
+  padding: 1.2rem 1.2rem 0.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wThread:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: -4px;
+}
+.wThread .thread {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding: 0;
+}
+.wThread .turn {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+.wThread .question {
+  align-self: flex-end;
+  max-width: 78%;
+  padding: 0.6rem 1rem;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--pro-surface);
+}
+.wThread .question span {
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+/* Barta's answer: avatar column, then the answer. */
+.wThread .answer {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  column-gap: 0.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.wThread .answer > * {
+  grid-column: 2;
+}
+.wThread .answer > .answerHeading {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.7rem;
+  margin-bottom: 0.15rem;
+}
+.wThread .answerHeading strong {
+  color: var(--pro-muted);
+  font-size: 0.78rem;
+}
+.wThread .answerHeading .read {
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border-color: var(--w-line);
+  color: var(--pro-text);
+  font-size: 0.82rem;
+}
+.wThread .answer[data-urgent] {
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--pro-danger);
+  border-radius: 16px;
+  background: var(--pro-danger-soft);
+}
+.wThread .answer[data-urgent] .urgentLabel {
+  color: var(--pro-danger);
+  font-size: 1rem;
+}
+.wThread .answerText {
+  font-size: 1.02rem;
+}
+.wThread .marker {
+  margin-inline-start: 2px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--pro-info-soft);
+  color: var(--pro-info);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+  vertical-align: super;
+}
+.wThread .sources,
+.wThread .next {
+  margin: 0.5rem 0;
+  border: 1px solid var(--w-line);
+  border-radius: 14px;
+  background: var(--pro-elevated);
+}
+.wThread .read {
+  min-height: 34px;
+  padding: 0 0.8rem;
+  border-color: var(--w-line);
+  font-size: 0.82rem;
+}
+.wThread .typing {
+  margin-inline-start: calc(34px + 0.7rem);
+}
+
+/* Night companion: one dark strip above the thread. */
+.wThread .nightNote {
+  flex: none;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border: 0;
+  border-radius: 14px;
+  background: #1d2a3a;
+  color: #e8eef6;
+  font-size: 0.86rem;
+}
+.wThread .nightNote .read {
+  border-color: rgb(232 238 246 / 0.4);
+  background: transparent;
+  color: #e8eef6;
+}
+.wThread .nightNote .read:hover {
+  background: rgb(232 238 246 / 0.12);
+}
+
+/* Welcome */
+.wWelcome {
+  padding: 0.6rem 0.2rem;
+}
+.wWelcome h2 {
+  margin: 0;
+  font-family: var(--pro-font-display);
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+.wWelcome > p {
+  margin: 0.2rem 0 0;
+  color: var(--pro-muted);
+}
+.wGroup {
+  margin-top: 1.1rem;
+}
+.wGroup h3 {
+  margin: 0 0 0.45rem;
+  color: var(--pro-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.wChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wChip {
+  min-height: 38px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--w-line);
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-elevated);
+  color: var(--pro-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.wChip:hover:not(:disabled) {
+  background: var(--pro-surface);
+}
+.wTrace {
+  margin: 0.9rem 0 0;
+  color: var(--pro-muted);
+  font-size: 0.78rem;
+}
+.wTrace a,
+.wLink {
+  color: var(--pro-primary);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.wLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.wAll {
+  margin: 1rem 0 0;
+}
+.wMobileJump {
+  display: none;
+}
+
+/* Composer */
+.wComposer {
+  padding: 0.8rem 1rem 1rem;
+  border-top: 1px solid var(--w-line);
+  background: var(--pro-elevated);
+}
+.wForm {
+  display: grid;
+  gap: 0;
+}
+.wPrefill {
+  margin: 0 0 0.5rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 10px;
+  background: var(--pro-warning-soft);
+  color: var(--pro-warning);
+  font-size: 0.82rem;
+}
+.wField {
+  padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  border: 1.5px solid var(--pro-control-border);
+  border-radius: 18px;
+  background: var(--pro-elevated);
+}
+.wField:focus-within {
+  border-color: var(--pro-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pro-primary) 18%, transparent);
+}
+.wField textarea {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  max-height: 180px;
+  padding: 0.2rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  resize: none;
+}
+.wBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.wTools {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: flex-start;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.wMic {
+  min-width: 0;
+}
+.wIcon,
+.wMic [data-dictation-start],
+.wMic [data-dictation-controls] > button {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--w-line);
+  border-radius: 50%;
+  background: var(--pro-elevated);
+  color: var(--pro-text);
+  cursor: pointer;
+}
+.wIcon:hover,
+.wMic [data-dictation-controls] > button:hover:not(:disabled) {
+  background: var(--pro-surface);
+}
+.wIcon[aria-expanded="true"] {
+  border-color: var(--pro-primary);
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+}
+.wIcon:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: 2px;
+}
+.wMic [data-dictation-controls] > button:not([data-dictation-start]) {
+  width: auto;
+  padding: 0 0.85rem;
+  border-radius: var(--pro-radius-pill);
+  font-size: 0.82rem;
+}
+.wSendGroup {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.wCounter {
+  color: var(--pro-muted);
+  font-size: 0.78rem;
+}
+.wCounter[data-near] {
+  color: var(--pro-warning);
+  font-weight: 600;
+}
+.wSend {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+  cursor: pointer;
+}
+.wSend:hover:not(:disabled) {
+  background: var(--pro-primary-hover);
+}
+.wSend:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.wSend:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: 2px;
+}
+.wUnder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+  margin-top: 0.5rem;
+  color: var(--pro-muted);
+  font-size: 0.8rem;
+}
+.wUnder p {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+.wSelects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+}
+.wSelects label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.wSelects select {
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 1px solid var(--w-line);
+  border-radius: 8px;
+  background: var(--pro-elevated);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+/* Picture tray, opened from the picture button beside the microphone. */
+.wTray {
+  margin-bottom: 0.6rem;
+  padding: 0.8rem;
+  border: 1px solid var(--w-line);
+  border-radius: 16px;
+  background: var(--pro-surface);
+}
+.wTray[hidden] {
+  display: none;
+}
+.wTrayHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.wTrayHead small {
+  color: var(--pro-muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 40rem) {
+  .wThread {
+    height: clamp(20rem, 60svh, 40rem);
+    padding: 1rem 0.8rem 0.4rem;
+  }
+  .wThread .question {
+    max-width: 92%;
+  }
+  .wMobileJump {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--pro-primary);
+    font-weight: 600;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wChat * {
+    animation: none !important;
+  }
+}
+.wTools > .wMic {
+  order: 2;
+}
+/* The field box shows focus; the bare textarea inside it does not draw a second ring. */
+.wField textarea:focus,
+.wField textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.wSendGroup {
+  margin-inline-start: auto;
+}

@@ -12,7 +12,7 @@ import {
 } from "@/features/adapt";
 import { useLanguage } from "@/i18n/use-language";
 import { bartaAnswerSchema, type BartaAnswer } from "@/lib/contracts/barta";
-import { ChevronDown, Images } from "lucide-react";
+import { Images } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -64,6 +64,7 @@ export function BartaChatStarter({
   slots,
   onTopicPicked,
   onHistoryChange,
+  onShowTopics,
 }: {
   mode?: "demo" | "education";
   initialQuestion?: string;
@@ -74,6 +75,8 @@ export function BartaChatStarter({
   onTopicPicked?: () => void;
   /** Reports whether account history saving is on, for the page summary. */
   onHistoryChange?: (saving: boolean) => void;
+  /** Opens the workspace Topics tab. */
+  onShowTopics?: () => void;
 }) {
   const demo = mode === "demo";
   useAdaptPreferences();
@@ -120,6 +123,9 @@ export function BartaChatStarter({
   }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [saveHistory, setSaveHistory] = useState(false);
+  useEffect(() => {
+    onHistoryChange?.(saveHistory);
+  }, [saveHistory, onHistoryChange]);
   const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[]>([]);
   const [historyNotice, setHistoryNotice] = useState("");
   const conversation = useRef<string | null>(null);
@@ -166,40 +172,38 @@ export function BartaChatStarter({
   }
   const chatCopy = educationCopy[formLanguage];
   // Always open: asking with pictures is a first-class way to ask, not a hidden mode.
+  const symbolToggle = (
+    <button
+      type="button"
+      id="barta-symbol-toggle"
+      className={styles.wIcon}
+      aria-expanded={symbolsOpen}
+      aria-controls="barta-symbol-body"
+      aria-label="Say it with pictures · ছবি দিয়ে বলুন"
+      title={formLanguage === "bn" ? "ছবি দিয়ে বলুন" : "Say it with pictures"}
+      onClick={() => setSymbolsOpen((open) => !open)}
+    >
+      <Images size={18} aria-hidden="true" />
+    </button>
+  );
   const aacSection = (
     <section
       id="barta-symbol-input"
       tabIndex={-1}
-      className={styles.symbolPanel}
+      className={styles.wTray}
       lang={formLanguage}
+      hidden={!symbolsOpen && !storedDraft && !incoming}
     >
-      <button
-        type="button"
-        id="barta-symbol-toggle"
-        className={styles.symbolToggle}
-        aria-expanded={symbolsOpen}
-        aria-controls="barta-symbol-body"
-        onClick={() => setSymbolsOpen((open) => !open)}
-      >
-        <span className={styles.symbolToggleIcon} aria-hidden="true">
-          <Images size={22} />
-        </span>
-        <span className={styles.symbolToggleText}>
-          <strong>
-            Say it with pictures · <span lang="bn">ছবি দিয়ে বলুন</span>
-          </strong>
-          <span>
-            {formLanguage === "bn"
-              ? "লিখতে বা বলতে কষ্ট হলে ছবিতে চাপ দিন। কিছুই নিজে নিজে পাঠানো হয় না।"
-              : "Tap pictures to build a question. Nothing is sent by itself."}
-          </span>
-        </span>
-        <ChevronDown
-          size={20}
-          aria-hidden="true"
-          className={styles.symbolToggleChevron}
-        />
-      </button>
+      <div className={styles.wTrayHead}>
+        <b>
+          Say it with pictures · <span lang="bn">ছবি দিয়ে বলুন</span>
+        </b>
+        <small>
+          {formLanguage === "bn"
+            ? "ছবি বাছুন → বাক্য দেখুন → প্রশ্নে যোগ করুন। নিজে থেকে কিছু পাঠানো হয় না।"
+            : "Pick pictures → see the sentence → add it to your question. Nothing is sent by itself."}
+        </small>
+      </div>
       <div id="barta-symbol-body" hidden={!symbolsOpen}>
         <AACComposer
           bare
@@ -416,10 +420,25 @@ export function BartaChatStarter({
     }
   }
 
+  const historyToggle = account ? (
+    <button
+      type="button"
+      className={styles.wToggle}
+      aria-pressed={saveHistory}
+      disabled={busy}
+      title={siteLanguage === "bn" ? "চালু করার পরের প্রশ্ন-উত্তর এই অ্যাকাউন্টে রাখা হবে" : "Questions and answers after you turn this on are kept in this account"}
+      onClick={() => setSaveHistory((on) => !on)}
+    >
+      {saveHistory
+        ? siteLanguage === "bn" ? "ইতিহাসে রাখছি" : "Saving to history"
+        : siteLanguage === "bn" ? "ইতিহাসে রাখুন" : "Save to history"}
+    </button>
+  ) : null;
+
   const historyPanel = account ? (
 <section className="grid gap-3 rounded-card border border-pro-border p-4" aria-label={siteLanguage === "bn" ? "ব্যক্তিগত কথোপকথনের ইতিহাস" : "Private conversation history"}>
       <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => { setSaveHistory(event.target.checked); onHistoryChange?.(event.target.checked); }} />
+        <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => setSaveHistory(event.target.checked)} />
         {siteLanguage === "bn" ? "এখন থেকে আমার প্রশ্ন ও উত্তর এই অ্যাকাউন্টের ইতিহাসে রাখুন" : "Save my next questions and answers in this account's history"}
       </label>
       <label className="grid gap-1">
@@ -450,6 +469,9 @@ export function BartaChatStarter({
         {historyPanel && (slots?.history ? createPortal(historyPanel, slots.history) : historyPanel)}
         <BartaEducationChat
           symbolPanel={aacSection}
+          symbolToggle={symbolToggle}
+          headerActions={historyToggle}
+          onShowTopics={onShowTopics}
           languageChoice={answerLanguage}
           formLanguage={formLanguage}
           hasPrefill={Boolean(initialQuestion)}
