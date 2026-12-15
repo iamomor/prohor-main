@@ -1,0 +1,286 @@
+/* Barta workspace — same layout language as Jibonrekha / Shusthota / Bondhon:
+   eyebrow · serif title · meta row · left-ruled notice, segmented sections, content + sticky rail. */
+.workspace {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  max-width: 74rem;
+  container-type: inline-size;
+}
+.workspace h2 {
+  margin: 0;
+  font-family: var(--pro-font-heading);
+}
+
+.header {
+  display: grid;
+  gap: 0.15rem;
+}
+.eyebrow {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--pro-primary);
+}
+.eyebrow span {
+  color: var(--pro-muted);
+  font-weight: 500;
+}
+.title {
+  margin: 0.15rem 0 0.1rem;
+  font-family: var(--pro-font-display);
+  font-size: clamp(1.8rem, 3vw, 2.3rem);
+  line-height: 1.25;
+}
+.lede {
+  margin: 0;
+  color: var(--pro-muted);
+  max-width: 68ch;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.6rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0;
+  border-block: 1px solid var(--pro-border);
+  font-size: 0.92rem;
+}
+.dim {
+  color: var(--pro-muted);
+  margin: 0;
+}
+.tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.tagOk {
+  background: var(--pro-success-soft);
+  color: var(--pro-success);
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+  padding: 0.4rem 0 0.4rem 1rem;
+  border-inline-start: 4px solid var(--pro-warning);
+  font-size: 0.95rem;
+}
+.link {
+  color: var(--pro-primary);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+/* Sections: one quiet segmented bar */
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  justify-self: start;
+  margin: 1.4rem 0 1.2rem;
+  padding: 4px;
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-surface);
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--pro-radius-pill);
+  background: none;
+  color: var(--pro-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--pro-duration-fast) var(--pro-ease);
+}
+.tab:hover {
+  color: var(--pro-text);
+}
+.tab[aria-current="page"] {
+  background: var(--pro-elevated);
+  color: var(--pro-text);
+  box-shadow: var(--pro-shadow-1);
+}
+.tab:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: 2px;
+}
+.count {
+  padding: 0 6px;
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-elevated);
+  color: var(--pro-muted);
+  font-size: 0.7rem;
+}
+.tab[aria-current="page"] .count {
+  background: var(--pro-surface);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+.main {
+  min-width: 0;
+}
+.panel {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.panel[hidden] {
+  display: none;
+}
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.plainList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--pro-border);
+}
+.plainList li {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--pro-border);
+}
+.empty {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--pro-muted);
+}
+
+.rail {
+  display: grid;
+  gap: 1.4rem;
+  font-size: 0.92rem;
+  min-width: 0;
+}
+.railHead {
+  margin: 0 0 0.45rem;
+  font-family: var(--pro-font-body) !important;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pro-muted);
+}
+
+@container (min-width: 60rem) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    gap: 2.4rem;
+  }
+  .rail {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* Help card used by the Barta pages */
+.helpCard {
+  overflow: hidden;
+  border: 1px solid var(--pro-border);
+  border-radius: var(--pro-radius-card);
+  background: var(--pro-elevated);
+}
+.call {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.6rem 1rem;
+  background: var(--pro-danger);
+  color: var(--pro-on-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+.call small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.92;
+}
+.helpList {
+  margin: 0;
+  padding: 0.25rem 0.4rem;
+  list-style: none;
+}
+.helpList a {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--pro-radius-control);
+  color: var(--pro-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.helpList a:hover {
+  background: var(--pro-surface);
+}
+.helpIcon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--pro-surface);
+  color: var(--pro-primary);
+}
+.chev {
+  margin-inline-start: auto;
+  color: var(--pro-muted);
+}
+.call:focus-visible,
+.helpList a:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .tab[aria-current="page"] {
+    outline: 2px solid CanvasText;
+  }
+}
+
+/* One-line stage summary in the rail (shared from Adapt; never sent with questions). */
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  background: var(--pro-surface);
+  font-size: 0.86rem;
+}

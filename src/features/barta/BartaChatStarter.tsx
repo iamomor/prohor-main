@@ -12,7 +12,7 @@ import {
 } from "@/features/adapt";
 import { useLanguage } from "@/i18n/use-language";
 import { bartaAnswerSchema, type BartaAnswer } from "@/lib/contracts/barta";
-import { ChevronDown, Images } from "lucide-react";
+import { Images } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -22,7 +22,8 @@ import {
   type FormEvent,
 } from "react";
 import { bartaRelay, peekVoiceHandoff, sayAloud, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
-import { BartaEducationChat } from "./BartaEducationChat";
+import { createPortal } from "react-dom";
+import { BartaEducationChat, type BartaSlots } from "./BartaEducationChat";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
 import { detectBartaLanguage } from "./chat-language";
@@ -60,10 +61,22 @@ export function BartaChatStarter({
   mode = "demo",
   initialQuestion = "",
   account,
+  slots,
+  onTopicPicked,
+  onHistoryChange,
+  onShowTopics,
 }: {
   mode?: "demo" | "education";
   initialQuestion?: string;
   account?: string;
+  /** Workspace targets: side panels and the history controls render there. */
+  slots?: BartaSlots & { history?: HTMLElement | null };
+  /** Called after a suggested question is placed in the draft, so the workspace can show the chat. */
+  onTopicPicked?: () => void;
+  /** Reports whether account history saving is on, for the page summary. */
+  onHistoryChange?: (saving: boolean) => void;
+  /** Opens the workspace Topics tab. */
+  onShowTopics?: () => void;
 }) {
   const demo = mode === "demo";
   useAdaptPreferences();
@@ -110,6 +123,9 @@ export function BartaChatStarter({
   }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [saveHistory, setSaveHistory] = useState(false);
+  useEffect(() => {
+    onHistoryChange?.(saveHistory);
+  }, [saveHistory, onHistoryChange]);
   const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[]>([]);
   const [historyNotice, setHistoryNotice] = useState("");
   const conversation = useRef<string | null>(null);
@@ -156,40 +172,38 @@ export function BartaChatStarter({
   }
   const chatCopy = educationCopy[formLanguage];
   // Always open: asking with pictures is a first-class way to ask, not a hidden mode.
+  const symbolToggle = (
+    <button
+      type="button"
+      id="barta-symbol-toggle"
+      className={styles.wIcon}
+      aria-expanded={symbolsOpen}
+      aria-controls="barta-symbol-body"
+      aria-label="Say it with pictures · ছবি দিয়ে বলুন"
+      title={formLanguage === "bn" ? "ছবি দিয়ে বলুন" : "Say it with pictures"}
+      onClick={() => setSymbolsOpen((open) => !open)}
+    >
+      <Images size={18} aria-hidden="true" />
+    </button>
+  );
   const aacSection = (
     <section
       id="barta-symbol-input"
       tabIndex={-1}
-      className={styles.symbolPanel}
+      className={styles.wTray}
       lang={formLanguage}
+      hidden={!symbolsOpen && !storedDraft && !incoming}
     >
-      <button
-        type="button"
-        id="barta-symbol-toggle"
-        className={styles.symbolToggle}
-        aria-expanded={symbolsOpen}
-        aria-controls="barta-symbol-body"
-        onClick={() => setSymbolsOpen((open) => !open)}
-      >
-        <span className={styles.symbolToggleIcon} aria-hidden="true">
-          <Images size={22} />
-        </span>
-        <span className={styles.symbolToggleText}>
-          <strong>
-            Say it with pictures · <span lang="bn">ছবি দিয়ে বলুন</span>
-          </strong>
-          <span>
-            {formLanguage === "bn"
-              ? "লিখতে বা বলতে কষ্ট হলে ছবিতে চাপ দিন। কিছুই নিজে নিজে পাঠানো হয় না।"
-              : "Tap pictures to build a question. Nothing is sent by itself."}
-          </span>
-        </span>
-        <ChevronDown
-          size={20}
-          aria-hidden="true"
-          className={styles.symbolToggleChevron}
-        />
-      </button>
+      <div className={styles.wTrayHead}>
+        <b>
+          Say it with pictures · <span lang="bn">ছবি দিয়ে বলুন</span>
+        </b>
+        <small>
+          {formLanguage === "bn"
+            ? "ছবি বাছুন → বাক্য দেখুন → প্রশ্নে যোগ করুন। নিজে থেকে কিছু পাঠানো হয় না।"
+            : "Pick pictures → see the sentence → add it to your question. Nothing is sent by itself."}
+        </small>
+      </div>
       <div id="barta-symbol-body" hidden={!symbolsOpen}>
         <AACComposer
           bare
@@ -249,8 +263,9 @@ export function BartaChatStarter({
 
   const fillQuestion = useCallback((text: string) => {
     setQuestion(text);
-    questionInput.current?.focus();
-  }, []);
+    onTopicPicked?.();
+    window.setTimeout(() => questionInput.current?.focus(), 0);
+  }, [onTopicPicked]);
 
   function clearConversation() {
     setQuestion("");
@@ -405,36 +420,58 @@ export function BartaChatStarter({
     }
   }
 
+  const historyToggle = account ? (
+    <button
+      type="button"
+      className={styles.wToggle}
+      aria-pressed={saveHistory}
+      disabled={busy}
+      title={siteLanguage === "bn" ? "চালু করার পরের প্রশ্ন-উত্তর এই অ্যাকাউন্টে রাখা হবে" : "Questions and answers after you turn this on are kept in this account"}
+      onClick={() => setSaveHistory((on) => !on)}
+    >
+      {saveHistory
+        ? siteLanguage === "bn" ? "ইতিহাসে রাখছি" : "Saving to history"
+        : siteLanguage === "bn" ? "ইতিহাসে রাখুন" : "Save to history"}
+    </button>
+  ) : null;
+
+  const historyPanel = account ? (
+<section className="grid gap-3 rounded-card border border-pro-border p-4" aria-label={siteLanguage === "bn" ? "ব্যক্তিগত কথোপকথনের ইতিহাস" : "Private conversation history"}>
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => setSaveHistory(event.target.checked)} />
+        {siteLanguage === "bn" ? "এখন থেকে আমার প্রশ্ন ও উত্তর এই অ্যাকাউন্টের ইতিহাসে রাখুন" : "Save my next questions and answers in this account's history"}
+      </label>
+      <label className="grid gap-1">
+        <span>{siteLanguage === "bn" ? "সেভ করা কথোপকথন · সর্বশেষ ১০০ বার্তা" : "Saved conversations · latest 100 messages"}</span>
+        <select className="pro-input" disabled={busy} value={conversation.current ?? ""} onChange={event => {
+          const id = event.target.value;
+          conversation.current = id || null;
+          savedRequest.current = null;
+          const selected = savedTurns.filter(turn => turn.conversation_id === id);
+          setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
+          setState({ status: "idle" });
+          const last = selected.at(-1)?.result;
+          setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
+        }}>
+          <option value="">{siteLanguage === "bn" ? "নতুন কথোপকথন" : "New conversation"}</option>
+          {[...new Map(savedTurns.map(turn => [turn.conversation_id, turn])).values()].reverse().map(turn =>
+            <option key={turn.conversation_id} value={turn.conversation_id}>{turn.question.slice(0, 80)}</option>)}
+        </select>
+      </label>
+      {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
+    </section>
+  ) : null;
+
   if (!demo) {
     return (
       <div className={styles.workspace}>
         <NetworkStatus message={educationCopy[formLanguage].offline} />
-        {account && <section className="grid gap-3 rounded-card border border-pro-border p-4" aria-label={siteLanguage === "bn" ? "ব্যক্তিগত কথোপকথনের ইতিহাস" : "Private conversation history"}>
-          <label className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => setSaveHistory(event.target.checked)} />
-            {siteLanguage === "bn" ? "এখন থেকে আমার প্রশ্ন ও উত্তর এই অ্যাকাউন্টের ইতিহাসে রাখুন" : "Save my next questions and answers in this account's history"}
-          </label>
-          <label className="grid gap-1">
-            <span>{siteLanguage === "bn" ? "সেভ করা কথোপকথন · সর্বশেষ ১০০ বার্তা" : "Saved conversations · latest 100 messages"}</span>
-            <select className="pro-input" disabled={busy} value={conversation.current ?? ""} onChange={event => {
-              const id = event.target.value;
-              conversation.current = id || null;
-              savedRequest.current = null;
-              const selected = savedTurns.filter(turn => turn.conversation_id === id);
-              setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
-              setState({ status: "idle" });
-              const last = selected.at(-1)?.result;
-              setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
-            }}>
-              <option value="">{siteLanguage === "bn" ? "নতুন কথোপকথন" : "New conversation"}</option>
-              {[...new Map(savedTurns.map(turn => [turn.conversation_id, turn])).values()].reverse().map(turn =>
-                <option key={turn.conversation_id} value={turn.conversation_id}>{turn.question.slice(0, 80)}</option>)}
-            </select>
-          </label>
-          {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
-        </section>}
+        {historyPanel && (slots?.history ? createPortal(historyPanel, slots.history) : historyPanel)}
         <BartaEducationChat
           symbolPanel={aacSection}
+          symbolToggle={symbolToggle}
+          headerActions={historyToggle}
+          onShowTopics={onShowTopics}
           languageChoice={answerLanguage}
           formLanguage={formLanguage}
           hasPrefill={Boolean(initialQuestion)}
@@ -450,6 +487,7 @@ export function BartaChatStarter({
           onSelect={fillQuestion}
           onClear={clearConversation}
           onSubmit={submit}
+          slots={slots}
         />
       </div>
     );
