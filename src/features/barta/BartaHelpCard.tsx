@@ -1,4 +1,4 @@
-import { ChevronRight, MapPin, Phone, TriangleAlert, UserRound, BookOpen } from "lucide-react";
+import { ChevronRight, HeartHandshake, MapPin, Phone, TriangleAlert, UserRound, BookOpen } from "lucide-react";
 import Link from "next/link";
 import styles from "./barta-workspace.module.css";
 
@@ -15,6 +15,9 @@ const items: Record<"app" | "public", Item[]> = {
   ],
 };
 
+/** The existing calm route ("Five minutes for you"), offered on every Barta page. */
+const calm: Item = { href: "/safety/calm", label: "Five minutes for you", bn: "পাঁচ মিনিট নিজের জন্য", Icon: HeartHandshake };
+
 /** "Help without chat" for the Barta rail: 999 first, then the other non-chat routes. */
 export function BartaHelpCard({ variant }: { variant: "app" | "public" }) {
   return (
@@ -27,7 +30,7 @@ export function BartaHelpCard({ variant }: { variant: "app" | "public" }) {
         <Phone size={18} aria-hidden="true" />
       </a>
       <ul className={styles.helpList}>
-        {items[variant].map(({ href, label, bn, Icon, external }) => {
+        {[...items[variant], calm].map(({ href, label, bn, Icon, external }) => {
           const body = (
             <>
               <span className={styles.helpIcon} aria-hidden="true">

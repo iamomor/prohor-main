@@ -272,3 +272,15 @@
     outline: 2px solid CanvasText;
   }
 }
+
+/* One-line stage summary in the rail (shared from Adapt; never sent with questions). */
+.stage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  background: var(--pro-surface);
+  font-size: 0.86rem;
+}

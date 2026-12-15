@@ -3,6 +3,8 @@
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/i18n/use-language";
+import { useWallet } from "@/features/adapt/hooks/useWallet";
+import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
 import {
   parseVisitQuestions,
   readVisitQuestionSnapshot,
@@ -47,6 +49,10 @@ const copy = {
     howTitle: "What Barta can and can’t do",
     help: "Help without chat",
     guide: "Barta guide",
+    stageOn: "Sorted for:",
+    stageOff: "Share your stage for questions that fit",
+    stageChange: "Change",
+    stageShare: "Share",
   },
   bn: {
     eyebrow: "বার্তা",
@@ -72,6 +78,10 @@ const copy = {
     howTitle: "বার্তা কী পারে, কী পারে না",
     help: "চ্যাট ছাড়া সাহায্য",
     guide: "বার্তা ব্যবহারের গাইড",
+    stageOn: "সাজানো:",
+    stageOff: "ধাপ শেয়ার করলে প্রশ্ন মানানসই হবে",
+    stageChange: "বদলান",
+    stageShare: "শেয়ার",
   },
 } as const;
 
@@ -93,6 +103,10 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const visitSnapshot = useSyncExternalStore(subscribeToVisitQuestions, readVisitQuestionSnapshot, () => "[]");
   const visitQuestions = parseVisitQuestions(visitSnapshot);
   const showChat = useCallback(() => setTab("chat"), []);
+  const showTopics = useCallback(() => setTab("topics"), []);
+  const wallet = useWallet();
+  const stage = wallet.enabled.life_stage ? wallet.lifeStage : null;
+  const lang = language === "bn" ? "bn" : "en";
 
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: "chat", label: t.tabs.chat },
@@ -156,6 +170,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
               initialQuestion={initialQuestion}
               slots={{ topics: topicsEl, history: historyEl, how: howEl, guide: guideEl }}
               onTopicPicked={showChat}
+              onShowTopics={showTopics}
               onHistoryChange={setSaving}
             />
           </div>
@@ -197,6 +212,22 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
             <h2 id="barta-help-title" className={styles.railHead}>{t.help}</h2>
             {help}
           </section>
+          {account && (
+            <div className={styles.stage}>
+              <span>
+                {stage ? (
+                  <>
+                    {t.stageOn} <b>{lifeStageNames[stage][lang]}</b>
+                  </>
+                ) : (
+                  t.stageOff
+                )}
+              </span>
+              <a className={styles.link} href="/accessibility#context-wallet">
+                {stage ? t.stageChange : t.stageShare}
+              </a>
+            </div>
+          )}
           <div>
             <h2 className={styles.railHead}>{t.guide}</h2>
             <div ref={setGuideEl} />
