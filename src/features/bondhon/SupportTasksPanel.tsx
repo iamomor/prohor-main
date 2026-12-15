@@ -20,7 +20,6 @@ const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
 const kindIcons: Record<(typeof supportTaskKinds)[number], LucideIcon> = {
   transport: Car, hospital_bag: ShoppingBag, appointment_logistics: CalendarDays, daily_help: House, review_plan_item: ClipboardList,
 };
-const stepIndex: Record<SupportTask["status"], number> = { assigned: 0, acknowledged: 1, completed: 2, cancelled: -1 };
 const statusWords: Record<SupportTask["status"], Words> = {
   assigned: { en: "Asked · not yet seen", bn: "বলা হয়েছে · এখনও দেখেননি" },
   acknowledged: { en: "Seen by supporter", bn: "সহায়ক দেখেছেন" },
@@ -65,6 +64,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  const movedTask = useRef<string | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: Words } | null>(null);
   const eligible = connections.filter(c => c.status === "active" && c.scopes.includes("care_coordination"));
   const [connectionId, setConnectionId] = useState("");
@@ -88,6 +88,11 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     } catch { setLoadFailed(true); }
   }, []);
   useEffect(() => { const timer = window.setTimeout(load, 0); return () => window.clearTimeout(timer); }, [load]);
+  useEffect(() => {
+    if (!movedTask.current) return;
+    document.getElementById(`${id}-task-${movedTask.current}`)?.focus();
+    movedTask.current = null;
+  }, [id, tasks]);
 
   async function send(payload: Record<string, unknown>, done: Words) {
     if (sending.current) return false;
@@ -97,7 +102,12 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     try {
       const response = await fetch("/api/support-tasks", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
       const body = await response.json().catch(() => ({})) as { code?: string };
-      if (response.ok) { saved = true; setMessage({ tone: "ok", text: done }); if (payload.action === "assign") setNote(""); }
+      if (response.ok) {
+        saved = true;
+        if (role === "supporter" && typeof payload.taskId === "string") movedTask.current = payload.taskId;
+        setMessage({ tone: "ok", text: done });
+        if (payload.action === "assign") setNote("");
+      }
       else setMessage({ tone: "error", text: errorWords[body.code ?? ""] ?? fallbackError });
     } catch { setMessage({ tone: "error", text: { en: "The result could not be confirmed. Check the refreshed task list before trying again.", bn: "ফল নিশ্চিত হয়নি। আবার চেষ্টা করার আগে নতুন করে আনা কাজের তালিকা দেখুন।" } }); }
     await load();
@@ -126,8 +136,8 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy || !moving[task.id]} onClick={() => void send({ action: "reassign", taskId: task.id, connectionId: moving[task.id] }, { en: "Task moved. It shows as not yet seen until the new supporter opens it.", bn: "কাজটি সরানো হয়েছে। নতুন সহায়ক না খোলা পর্যন্ত 'এখনও দেখেননি' দেখাবে।" })}>{t({ en: "Move task", bn: "কাজ সরান" })}</button></span>}
   </div>;
   return (
-    <section aria-labelledby={`${id}-title`} className={styles.familySection}>
-      {role === "supporter" && tasks !== null && <HelperHero tasks={visible} />}
+    <section aria-labelledby={`${id}-title`} className={`${styles.familySection} ${role === "supporter" ? "jr-role-prototype" : ""}`} lang={language}>
+      {role === "supporter" && tasks !== null && <SupporterHeader tasks={visible} connections={eligible} />}
       <header className={styles.familyHead}>
         <h2 id={`${id}-title`}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
         {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => setAsking(true)}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
@@ -171,7 +181,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       <p role="status" aria-live="polite" className={message?.tone === "error" ? styles.error : styles.meta}>{message ? t(message.text) : ""}</p>
       {tasks === null && !loadFailed && <p className={styles.meta}>{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
       {loadFailed && <p className={styles.error}>{t({ en: "Tasks could not be loaded. Nothing was changed.", bn: "কাজগুলো আনা গেল না। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
-      {tasks !== null && visible.length === 0 && eligible.length > 0 && <p className={styles.meta}>{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
+      {tasks !== null && visible.length === 0 && (role === "supporter" || eligible.length > 0) && <p className={styles.meta}>{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
       {role === "mother" && tasks !== null && visible.length === 0 && eligible.length === 0 && <p className={styles.meta}>{t({ en: "Add your husband, mother or sister as a helper. They can take tasks like a ride or the hospital bag. They never see health records.", bn: "স্বামী, মা বা বোনকে সহায়ক হিসেবে যোগ করুন। তাঁরা যাতায়াত বা হাসপাতালের ব্যাগের মতো কাজ নিতে পারেন। তাঁরা কখনও স্বাস্থ্য রেকর্ড দেখেন না।" })}</p>}
 
       {role === "mother" && visible.length > 0 && <div className={styles.lanes}>{lanes.map(([label, states, tone]) => <div key={label.en} className={`${styles.lane} ${tone}`}>
@@ -192,55 +202,60 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
           {t(allTasks ? { en: "Show fewer tasks", bn: "কম কাজ দেখান" } : { en: `Show all tasks (${visible.length})`, bn: `সব কাজ দেখান (${visible.length.toLocaleString("bn-BD")})` })}</button>}
       {role === "mother" && <Link href="/app/account#supporters" className={styles.textLink}>{t(visible.length === 0 && eligible.length === 0 ? { en: "Invite a helper", bn: "সহায়ক আমন্ত্রণ করুন" } : { en: "Invite or remove a helper", bn: "সহায়ক যোগ করুন বা সরান" })}</Link>}
 
-      {role === "supporter" && visible.length > 0 && <ul className={styles.helperTasks}>
-        {visible.map(task => { const Icon = task.status === "completed" ? Check : kindIcons[task.kind]; return <li key={task.id} className={styles.helperTask} data-state={task.status}>
-          <span className={styles.helperTaskIcon} aria-hidden="true"><Icon size={28} /></span>
+      {role === "supporter" && visible.length > 0 && <div className={styles.supporterLayout}><div className={styles.supporterBoard}>
+        {lanes.map(([label, states, tone]) => {
+          const items = visible.filter(task => states.includes(task.status));
+          const heading = items.some(task => task.status === "cancelled") ? t({ en: "Done or cancelled", bn: "সম্পন্ন বা বাতিল" }) : t(label);
+          return <section key={label.en} className={`${styles.lane} ${tone}`} aria-label={heading}>
+            <h3>{heading} · {items.length.toLocaleString(language === "bn" ? "bn-BD" : "en-GB")}</h3>
+            <ul className={styles.helperTasks}>
+        {items.map(task => <li key={task.id} id={`${id}-task-${task.id}`} tabIndex={-1} className={styles.supporterCard} data-state={task.status}>
           <div className={styles.helperTaskBody}>
             <div className={styles.helperTaskTop}><h3>{t(kindWords[task.kind])}</h3><span className={`${styles.chip} ${task.status === "assigned" ? styles.chipAccent : ""}`}>{t(statusWords[task.status])}</span></div>
             <p className={styles.meta}><Clock size={16} aria-hidden="true" /> {nameOf(task.connectionId)} · {t({ en: "Asked", bn: "বলা হয়েছে" })} {when.format(new Date(task.createdAt))}</p>
-            {task.note && <p className={styles.quote}>“{task.note}”</p>}
-            <ol className={styles.miniSteps} aria-label={t(statusWords[task.status])}>
-              {[{ en: "Asked", bn: "বলা হয়েছে" }, { en: "Seen", bn: "দেখেছেন" }, { en: "Done", bn: "সম্পন্ন" }].map((label, index) =>
-                <li key={label.en} data-done={task.status !== "cancelled" && index <= stepIndex[task.status] ? "true" : undefined}>{t(label)}</li>)}
-            </ol>
+            {task.noteVisible === false ? <p className={styles.meta}><Lock size={16} aria-hidden="true" /> {t({ en: "The mother kept this note private.", bn: "মা এই কাজের নোট দেখাননি।" })}</p>
+              : task.note && <p className={styles.quote}>“{task.note}”</p>}
             {["assigned", "acknowledged"].includes(task.status) && <div className={styles.taskActions}>
-              {task.status === "assigned" && <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy} onClick={() => void send({ action: "acknowledge", taskId: task.id }, { en: "Marked as seen.", bn: "দেখেছেন বলে চিহ্নিত।" })}>{t({ en: "I have seen it", bn: "দেখেছি" })}</button>}
-              <button type="button" className="pro-btn pro-btn-primary min-h-11" disabled={busy} onClick={() => void send({ action: "complete", taskId: task.id }, { en: "Marked as done.", bn: "সম্পন্ন বলে চিহ্নিত।" })}><Check size={18} aria-hidden="true" /> {t({ en: "Mark as done", bn: "সম্পন্ন" })}</button>
+              {task.status === "assigned" && <button type="button" className="pro-btn pro-btn-primary min-h-11" disabled={busy} onClick={() => void send({ action: "acknowledge", taskId: task.id }, { en: "Marked as seen.", bn: "দেখেছেন বলে চিহ্নিত।" })}>{t({ en: "I have seen it", bn: "দেখেছি" })}</button>}
+              <button type="button" className={`pro-btn ${task.status === "assigned" ? "pro-btn-secondary" : "pro-btn-primary"} min-h-11`} disabled={busy} onClick={() => void send({ action: "complete", taskId: task.id }, { en: "Marked as done.", bn: "সম্পন্ন বলে চিহ্নিত।" })}><Check size={18} aria-hidden="true" /> {t({ en: "Mark as done", bn: "সম্পন্ন করেছি" })}</button>
             </div>}
           </div>
-        </li>; })}
-      </ul>}
-      {role === "supporter" && <p className={styles.meta}><Lock size={16} aria-hidden="true" /> {t({ en: "Only these tasks and her notes. Not her records, diary or location.", bn: "শুধু এই কাজ আর তাঁর নোট। তাঁর রেকর্ড, ডায়েরি বা অবস্থান নয়।" })}</p>}
+        </li>)}
+            </ul>
+          </section>;
+        })}
+      </div>
+      <aside className={styles.dtAside} aria-label={t({ en: "Supporter summary", bn: "সহায়তাকারীর সারাংশ" })}>
+        <h3>{t({ en: "Your next tasks", bn: "আপনার পরের কাজ" })}</h3>
+        <ol className={styles.supporterNext}>{visible.filter(task => task.status === "assigned" || task.status === "acknowledged").slice(0, 3).map((task, index) => <li key={task.id}>
+          <span aria-hidden="true">{(index + 1).toLocaleString(language === "bn" ? "bn-BD" : "en-GB")}</span><div>
+          <a className={styles.textLink} href={`#${id}-task-${task.id}`}>{t(kindWords[task.kind])}</a>
+          <p className={styles.meta}>{t(statusWords[task.status])}</p>
+        </div></li>)}</ol>
+        {eligible.length > 0 && <dl>
+          {eligible.map(connection => <div key={connection.id}><dt>{connection.motherName}</dt>
+            <dd>{t({ en: "Access ends", bn: "অনুমতি শেষ" })} <time dateTime={connection.expiresAt}>{when.format(new Date(connection.expiresAt))}</time></dd></div>)}
+        </dl>}
+        <p className={styles.meta}><Lock size={16} aria-hidden="true" /> {t({ en: "Only these tasks and her notes are shared with you.", bn: "শুধু এই কাজ আর তাঁর নোট আপনার সঙ্গে শেয়ার করা হয়।" })}</p>
+      </aside></div>}
     </section>
   );
 }
 
-const RING_RADIUS = 32;
-/** Helper hero: how many of the mother's open tasks are not seen, seen or done. */
-function HelperHero({ tasks }: { tasks: SupportTask[] }) {
-  const { t } = useLanguage();
-  const live = tasks.filter(task => task.status !== "cancelled");
-  const count = (status: SupportTask["status"]) => live.filter(task => task.status === status).length;
-  const done = count("completed"), circumference = 2 * Math.PI * RING_RADIUS;
-  const open = live.length - done;
-  return <div className={styles.helperHero}>
-    <div>
-      <p className={styles.eyebrow}>{t({ en: "Bondhon · You are a helper", bn: "বন্ধন · আপনি সহায়ক" })}</p>
-      <h2 className={styles.helperTitle}>{t(open ? { en: "You were asked for help", bn: "আপনার কাছে সাহায্য চাওয়া হয়েছে" } : { en: "All done. Thank you!", bn: "সব সম্পন্ন। ধন্যবাদ!" })}</h2>
-      <p className={styles.meta}>{t({ en: "You only see the task and her note, never her health.", bn: "আপনি শুধু কাজ আর তাঁর নোট দেখেন, তাঁর স্বাস্থ্যের তথ্য নয়।" })}</p>
-      <p className={styles.chips}>
-        <span className={styles.chip}>{count("assigned")} {t({ en: "not seen", bn: "দেখা হয়নি" })}</span>
-        <span className={styles.chip}>{count("acknowledged")} {t({ en: "seen", bn: "দেখা হয়েছে" })}</span>
-        <span className={styles.chip}>{done} {t({ en: "done", bn: "সম্পন্ন" })}</span>
-      </p>
-    </div>
-    <div className={styles.helperRing}>
-      <svg viewBox="0 0 80 80" width="96" height="96" aria-hidden="true">
-        <circle cx="40" cy="40" r={RING_RADIUS} fill="none" stroke="var(--pro-surface-2)" strokeWidth="8" />
-        <circle cx="40" cy="40" r={RING_RADIUS} fill="none" stroke="var(--pro-primary)" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${live.length ? circumference * done / live.length : 0} ${circumference}`} transform="rotate(-90 40 40)" />
-        <text x="40" y="46" textAnchor="middle" fontSize="18" fontWeight="600" fill="var(--pro-text)">{done}/{live.length}</text>
-      </svg>
-      <span className={styles.meta}>{t({ en: "tasks done", bn: "কাজ সম্পন্ন" })}</span>
-    </div>
-  </div>;
+function SupporterHeader({ tasks, connections }: { tasks: SupportTask[]; connections: SupporterConnection[] }) {
+  const { t, language } = useLanguage();
+  const locale = language === "bn" ? "bn-BD" : "en-GB";
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Asia/Dhaka" });
+  const newest = tasks.filter(task => task.status === "assigned" && task.connectionActive).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  return <header className={styles.supporterHeader}>
+    <p className={styles.eyebrow}>{t({ en: "Supporter · Bondhon", bn: "Supporter · সহায়তাকারী" })}</p>
+    <h2>{t({ en: "Your tasks", bn: "আপনার দায়িত্বের কাজ" })}</h2>
+    <p>{t({ en: "See the tasks and notes the mother chose to share with you.", bn: "মা যে কাজ ও নোট আপনাকে দেখাতে বেছে নিয়েছেন, শুধু সেগুলো এখানে।" })}</p>
+    {connections.length > 0 && <div className={styles.supporterMeta}>{connections.map(connection =>
+      <p key={connection.id}><strong>{connection.motherName}</strong> · {t({ en: "Access ends", bn: "অনুমতি শেষ" })} <time dateTime={connection.expiresAt}>{date.format(new Date(connection.expiresAt))}</time></p>
+    )}</div>}
+    {newest && <p className={styles.supporterNotice}>
+      <strong>{t({ en: "New task", bn: "নতুন কাজ" })}:</strong> {t(kindWords[newest.kind])} · <time dateTime={newest.createdAt}>{date.format(new Date(newest.createdAt))}</time>
+    </p>}
+  </header>;
 }

@@ -4,7 +4,7 @@
 import type { ProhorAccessPreferences } from "@/lib/access-preferences";
 
 export type Words = { en: string; bn: string };
-export type AccessChange = { [K in keyof ProhorAccessPreferences]: { key: K; value: ProhorAccessPreferences[K]; label: Words } }[keyof ProhorAccessPreferences];
+export type AccessChange = { [K in keyof ProhorAccessPreferences]-?: { key: K; value: Exclude<ProhorAccessPreferences[K], undefined>; label: Words } }[keyof ProhorAccessPreferences];
 
 type Rule = { match: RegExp; change: (current: ProhorAccessPreferences) => AccessChange | null };
 const larger = (scale: ProhorAccessPreferences["textScale"]) => (scale === "default" ? "large" : "extra-large") as ProhorAccessPreferences["textScale"];

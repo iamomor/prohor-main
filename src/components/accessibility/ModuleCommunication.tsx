@@ -126,11 +126,13 @@ const buttonClass =
 
 export function ModuleCommunication({
   placement = "site",
-}: { placement?: "site" | "barta" | "poth" } = {}) {
+}: { placement?: "site" | "barta" | "poth" | "jibonrekha" } = {}) {
   const pathname = usePathname() ?? "";
   const onBarta = pathname === "/ask" || pathname === "/app/ask";
   const onPoth = pathname === "/poth" || pathname === "/app/poth";
-  if (placement === "site" ? onBarta || onPoth : placement === "barta" ? !onBarta : !onPoth) return null;
+  const onJibonrekha = pathname === "/app/jibonrekha";
+  const pagePlacement = onBarta ? "barta" : onPoth ? "poth" : onJibonrekha ? "jibonrekha" : "site";
+  if (placement !== pagePlacement) return null;
   const segments = pathname.split("/").filter(Boolean);
   const modulePath =
     segments[0] === "demo" || (segments[0] === "app" && segments[1])
@@ -142,6 +144,7 @@ export function ModuleCommunication({
       modulePath={modulePath}
       authenticated={segments[0] === "app"}
       inPage={placement !== "site"}
+      centered={placement === "jibonrekha"}
     />
   );
 }
@@ -150,10 +153,12 @@ function CommunicationPanel({
   modulePath,
   authenticated,
   inPage,
+  centered,
 }: {
   modulePath: string;
   authenticated: boolean;
   inPage: boolean;
+  centered: boolean;
 }) {
   const { language } = useLanguage();
   const ready = useHydrated();
@@ -172,7 +177,7 @@ function CommunicationPanel({
           : "mx-auto w-full min-w-0 max-w-6xl px-4 py-4 text-pro-text"
       }
     >
-      <div className="flex flex-wrap gap-2">
+      <div className={centered ? "jr-communication-actions flex flex-wrap justify-center" : "flex flex-wrap gap-2"}>
         <ToolButton
           icon={<Mic size={20} aria-hidden="true" />}
           disabled={!ready}

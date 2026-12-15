@@ -16,7 +16,7 @@ import { RevokeDialog } from "./RevokeDialog";
 import { SharingNow } from "./SharingNow";
 import { careFetch } from "./client";
 import { accommodations, statusNames, words } from "./bondhon-copy";
-import { accessState, digits, formatLeft, fractionLeft, msLeft, queueView, type QueueFilter } from "./bondhon-view";
+import { accessState, digits, formatLeft, msLeft, queueView, type QueueFilter } from "./bondhon-view";
 import styles from "./bondhon.module.css";
 import { NotificationPreferences } from "./NotificationPreferences";
 import { BondhonRail, EndingSoonest, HomeStrip, NeedComposer, RailNotifications, RequestList, useRecipientNames } from "./BondhonHome";
@@ -130,7 +130,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
   function created(request: SupportRequest) { setInitial(undefined); setSelected(request.id); setView("detail"); }
   function open(id: string) { setSelected(id); setView("detail"); }
   const queue = provider ? queueView(items, now, filter) : null;
-  return <div ref={privateRoot} className={`${styles.workspace} ${styles.bondhonPage}`} lang={language}>
+  return <div ref={privateRoot} className={`${styles.workspace} ${styles.bondhonPage} ${provider ? `${styles.providerPage} jr-role-prototype` : ""}`} lang={language}>
     {/* Mothers already have the app sidebar; only the provider shell needs these links. */}
     {!embedded && provider && <nav className={styles.actions} aria-label={t(words("Care navigation", "সেবার পথ"))}>
       <Link className="pro-btn pro-btn-secondary" href="/provider">{t(words("Dashboard", "ড্যাশবোর্ড"))}</Link>
@@ -139,8 +139,9 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
     </nav>}
     {!embedded && <header className={styles.pageHeader}>
       <p className={styles.eyebrow}>{t(words("Bondhon · বন্ধন", "বন্ধন · Bondhon"))}</p>
-      <h1 ref={heading} tabIndex={-1} className={styles.heading}>{t(provider ? words("Bondhon · Demo provider queue", "বন্ধন · ডেমো সেবাদাতার তালিকা") : words("The people who help you", "যাঁরা আপনাকে সাহায্য করেন"))}</h1>
-      <p className={styles.lede}>{t(words("Ask a doctor, a health worker or your family for help. You decide who sees what, and for how long. You can stop any time.", "ডাক্তার, স্বাস্থ্যকর্মী বা পরিবারের কাছে সাহায্য চান। কে কী দেখবেন আর কতক্ষণ, তা আপনি ঠিক করেন। যেকোনো সময় বন্ধ করতে পারেন।"))}</p>
+      <h1 ref={heading} tabIndex={-1} className={styles.heading}>{t(provider ? words("Requests sent to you", "আপনার কাছে আসা অনুরোধ") : words("The people who help you", "যাঁরা আপনাকে সাহায্য করেন"))}</h1>
+      <p className={styles.lede}>{t(provider ? words("See the requests sent to you and the information each mother approved. Access ends when permission expires or is stopped.", "শুধু আপনাকে পাঠানো অনুরোধ, আর মা যতটুকু দেখার অনুমতি দিয়েছেন ততটুকু তথ্য। মেয়াদ শেষ হলে বা মা অনুমতি বন্ধ করলে তথ্য আর দেখা যায় না।") : words("Ask a doctor, a health worker or your family for help. You decide who sees what, and for how long. You can stop any time.", "ডাক্তার, স্বাস্থ্যকর্মী বা পরিবারের কাছে সাহায্য চান। কে কী দেখবেন আর কতক্ষণ, তা আপনি ঠিক করেন। যেকোনো সময় বন্ধ করতে পারেন।"))}</p>
+      {provider && <div className={styles.supporterMeta}><strong>{profile.display_name}</strong><span>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · সিমুলেটেড"))}</span>{checked && !failed && <span>{digits(items.length, language)} {t(words("loaded requests", "টি অনুরোধ আনা হয়েছে"))}</span>}</div>}
       {!provider && <HomeStrip items={items as SupportRequest[]} now={now} ready={checked && !failed} />}
     </header>}
 
@@ -188,8 +189,9 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
         {!busy && !failed && queue && !queue.rows.length && <p>{t(words("No requests here right now. Expired, stopped and closed requests are excluded.", "এখন এখানে কোনো অনুরোধ নেই। মেয়াদ শেষ, থামানো ও বন্ধ অনুরোধ বাদ।"))}</p>}
         <ul className={styles.list}>{queue?.rows.map(item => {
           const c = item.coordination, soon = accessState(item, now) === "ending_soon";
-          return <li key={item.id}><button className={styles.queueRow} aria-current={view === "detail" && selected === item.id ? "true" : undefined} onClick={() => open(item.id)}>
-            {c && <svg className={styles.queueRing} viewBox="0 0 52 52" width="44" height="44" aria-hidden="true"><circle cx="26" cy="26" r="21" fill="none" stroke="var(--pro-surface-2)" strokeWidth="5" /><circle cx="26" cy="26" r="21" fill="none" stroke={soon ? "var(--pro-warning)" : "var(--pro-primary)"} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 21 * fractionLeft(c, now)} ${2 * Math.PI * 21}`} transform="rotate(-90 26 26)" /></svg>}
+          return <li key={item.id}><button className={`${styles.queueRow} ${styles.providerRequestRow}`} aria-current={view === "detail" && selected === item.id ? "true" : undefined} onClick={() => open(item.id)}>
+            <span className={styles.requestAvatar} aria-hidden="true"><MessageSquare size={20} /></span>
+            <span className={styles.requestSummary}>
             {!!c?.accommodations.length && <span className={styles.chips}>{c.accommodations.map(key => <span key={key} className={styles.chip}><PersonStanding size={14} aria-hidden="true" /> {t(accommodations[key])}</span>)}</span>}
             {item.purpose && <span className={styles.meta}>{item.purpose}</span>}
             <strong>{item.message}</strong>
@@ -198,6 +200,8 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
               {c && <span className={`${styles.chip} ${soon ? styles.chipSoon : ""}`}>{soon ? <TriangleAlert size={14} aria-hidden="true" /> : <Clock size={14} aria-hidden="true" />} {formatLeft(msLeft(c.expiresAt, now), language)}</span>}
               {c?.allowReplies && <span className={styles.chip}><MessageSquare size={14} aria-hidden="true" /> {t(words("Replies allowed", "উত্তরের অনুমতি আছে"))}</span>}
             </span>
+            </span>
+            <span className={styles.requestOpen}>{t(words("Open", "খুলুন"))} <span aria-hidden="true">→</span></span>
           </button></li>;
         })}</ul>
         {cursor && <p>{t(words("Counts and sorting cover loaded requests. Load more to include earlier requests.", "সংখ্যা ও সাজানো আনা অনুরোধগুলোর জন্য। আগের অনুরোধ যোগ করতে আরও আনুন।"))}</p>}

@@ -2,21 +2,25 @@
 
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { BookHeart, BookOpenText, CalendarPlus, Plus } from "lucide-react";
+import { CalendarPlus, Plus } from "lucide-react";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
 import { localDateIn } from "./day-status";
+import { AreaGrid, RailBlock, RailRow, RailSoft } from "./studio/ModuleShell";
+import { accountSourceLabel } from "./account-provenance";
 import { babyDay, EPI_SCHEDULE, growthRows, milestoneRows, newbornQuestionHref, newbornQuestions, rowsFor, vaccineRecords, type BabyRow } from "./newborn";
 
 type Baby = { id: string; label: string; birth_date: string | null };
-type Visit = { id: string; subject: "mother" | "baby"; baby_id: string | null; occurred_at: string; place_note: string | null };
+type Visit = { id: string; subject: "mother" | "baby"; baby_id: string | null; occurred_at: string; place_note: string | null; note?: string | null };
+type Observation = BabyRow & { source?: string; verification?: string };
 type Props = {
   babies: readonly Baby[];
-  observations: readonly BabyRow[];
+  babyId: string;
+  observations: readonly Observation[];
   visits: readonly Visit[];
   now: number;
   onSaved: () => void;
-  onRecordVisit: () => void;
+  onRecordVisit: (babyId: string) => void;
 };
 
 type LogKind = "feeding-min" | "feeding-mL" | "sleep" | "diaper_wet" | "diaper_dirty";
@@ -35,14 +39,16 @@ const babyTabs: readonly [BabyTab, string, string][] = [["today", "Today", "আ�
 const localInput =(now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** My Baby: the selected child's own record. It never shows the mother's or another child's measurements. */
-export function BabyPanel({ babies, observations, visits, now, onSaved, onRecordVisit }: Props) {
+export function BabyPanel({ babies, babyId, observations, visits, now, onSaved, onRecordVisit }: Props) {
   const t = useL();
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
   const dateText = (iso: string) => new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(iso));
-  const [babyId, setBabyId] = useState(babies[0]?.id ?? "");
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<BabyTab>("today");
+  const [logKind, setLogKind] = useState<LogKind | null>(null);
+  const logForm = useRef<HTMLFormElement>(null);
+  const logTrigger = useRef<HTMLButtonElement>(null);
   const keys = useRef(new Map<string, string>());
   const baseId = useId();
   const baby = babies.find(item => item.id === babyId) ?? babies[0];
@@ -53,10 +59,28 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
   const milestones = milestoneRows(observations, baby.id);
   const vaccines = vaccineRecords(observations, baby.id);
   const babyVisits = visits.filter(visit => visit.subject === "baby" && visit.baby_id === baby.id);
-  const ownRows = rowsFor(observations, baby.id).length;
+  const timeText = new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en-GB", { timeStyle: "short", timeZone: "Asia/Dhaka" });
+  const historyKinds = { feeding: ["Feeding", "খাওয়ানো"], sleep: ["Sleep", "ঘুম"], diaper_wet: ["Wet diaper", "ভেজা ডায়াপার"], diaper_dirty: ["Dirty diaper", "ময়লা ডায়াপার"] } as const;
+  const todayLogs = rowsFor(observations, baby.id)
+    .flatMap(row => {
+      const label = historyKinds[row.kind as keyof typeof historyKinds];
+      return label && localDateIn(Date.parse(row.observed_at)) === today ? [{ ...row, label }] : [];
+    })
+    .sort((a, b) => b.observed_at.localeCompare(a.observed_at));
+  const ageDays = baby.birth_date ? Math.round((Date.parse(today) - Date.parse(baby.birth_date)) / 86_400_000) : null;
+  const age = ageDays !== null && ageDays >= 0 ? {
+    days: ageDays, value: number.format(ageDays < 60 ? ageDays : Math.floor(ageDays / 30.4)),
+    unit: ageDays < 60 ? t("days", "দিন") : t("months", "মাস"),
+  } : null;
   const notLogged = t("Not logged", "লেখা হয়নি");
+  const sources = new Map(rowsFor(observations, baby.id).map(row => [row.id, row.source ? accountSourceLabel({ source: row.source, verification: row.verification ?? "", source_note: row.source_note }, t.bn) : t("Source unavailable", "উৎস লেখা নেই")]));
+  const lastFeed = todayLogs.find(row => row.kind === "feeding");
+  function closeLog() {
+    setLogKind(null);
+    requestAnimationFrame(() => logTrigger.current?.focus());
+  }
 
-  async function save(measurement: { kind: string; value: string; unit: string | null }, observedAt: string, sourceNote: string | null, form: HTMLFormElement) {
+  async function save(measurement: { kind: string; value: string; unit: string | null }, observedAt: string, sourceNote: string | null, form: HTMLFormElement, onSuccess?: () => void) {
     if (busy) return;
     const body = JSON.stringify({ type: "observation", record: { destination: { subject: "baby", babyId: baby.id }, measurement, observedAt, sourceNote } });
     const key = keys.current.get(body) ?? crypto.randomUUID();
@@ -73,6 +97,7 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
       form.reset();
       setStatus({ tone: "ok", text: t(`Saved to ${baby.label}'s record only. Nothing was sent to anyone.`, `শুধু ${baby.label}-এর নথিতে সংরক্ষিত। কাউকে পাঠানো হয়নি।`) });
       onSaved();
+      onSuccess?.();
     } catch (error) {
       setStatus({ tone: "error", text: error instanceof Error ? error.message : t("Nothing was saved.", "কিছু সংরক্ষণ হয়নি।") });
     } finally { setBusy(false); }
@@ -84,7 +109,7 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const chosen = logKinds[String(data.get("log")) as LogKind];
-    if (chosen) void save({ kind: chosen.kind, value: String(data.get("value")).trim(), unit: chosen.unit }, when(data), null, event.currentTarget);
+    if (chosen) void save({ kind: chosen.kind, value: String(data.get("value")).trim(), unit: chosen.unit }, when(data), null, event.currentTarget, closeLog);
   }
   function submitGrowth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,7 +120,9 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
   function submitText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const chosen = event.currentTarget.dataset.kind === "milestone" ? "milestone" : String(data.get("state")) === "missed" ? "vaccine_missed" : "vaccine_dose";
+    const state = data.get("state");
+    const chosen = event.currentTarget.dataset.kind === "milestone" ? "milestone"
+      : state === "missed" ? "vaccine_missed" : state === "unknown" ? "vaccine_unknown" : "vaccine_dose";
     void save({ kind: chosen, value: String(data.get("text")).trim(), unit: null }, when(data), null, event.currentTarget);
   }
 
@@ -106,108 +133,234 @@ export function BabyPanel({ babies, observations, visits, now, onSaved, onRecord
     { label: t("Dirty diapers", "ময়লা ডায়াপার"), value: day.dirty === null ? null : number.format(day.dirty) },
   ];
 
-  return <section aria-labelledby={`${baseId}-title`} className="grid gap-5">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div className="grid gap-0.5">
-        <h2 id={`${baseId}-title`} className="text-2xl font-semibold [overflow-wrap:anywhere]">{baby.label}</h2>
-        <p className="text-sm text-pro-muted">{baby.birth_date ? t(`Born ${dateText(`${baby.birth_date}T00:00:00+06:00`)} · baby's own record`, `জন্ম ${dateText(`${baby.birth_date}T00:00:00+06:00`)} · শিশুর নিজের নথি`) : t("Baby's own record", "শিশুর নিজের নথি")}</p>
-      </div>
-      {babies.length > 1 && <label className="grid gap-1 text-sm font-semibold">{t("Which baby", "কোন শিশু")}
-        <select value={baby.id} onChange={event => { setBabyId(event.target.value); setStatus(null); }} className={`${ui.input} min-h-11 w-auto`}>
-          {babies.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-        </select></label>}
-    </div>
+  const rail = tab === "today" ? <>
+    <RailBlock title={t(`${baby.label} · Today so far`, `${baby.label} · আজ এ পর্যন্ত`)}>
+      <RailRow label={summary[0].label} value={summary[0].value ?? notLogged} />
+      <RailRow label={t("Last feed", "শেষ খাওয়ানো")} value={lastFeed ? timeText.format(new Date(lastFeed.observed_at)) : "—"} />
+      <RailRow label={summary[1].label} value={summary[1].value ?? notLogged} />
+      <RailRow label={t("Diapers (wet · dirty)", "ডায়াপার (ভেজা · ময়লা)")} value={`${summary[2].value ?? "—"} · ${summary[3].value ?? "—"}`} />
+    </RailBlock>
+    <RailSoft title={t("Each child has a separate record", "দুই শিশুর তথ্য কখনো মেশে না")}>{t("Choose a name above to view that child’s entries.", "ওপরে নাম বদলালে পুরো পাতা সেই শিশুর হয়ে যায়।")}</RailSoft>
+  </> : tab === "growth" ? <>
+    <RailBlock title={t("Latest measurements", "সর্বশেষ")}>
+      {Object.entries(growthKinds).map(([kind, item]) => {
+        const reading = growth.find(row => row.kind === kind);
+        return <RailRow key={kind} label={t(...item.label)} value={reading ? `${reading.value} ${reading.unit ?? ""}` : notLogged} />;
+      })}
+    </RailBlock>
+    <RailSoft title={t("Growth chart", "বৃদ্ধির চার্ট")}>{t("Recorded measurements are shown without clinical percentiles.", "লেখা মাপগুলো দেখা যায়। ক্লিনিক্যাল পারসেন্টাইল এখনো চালু নেই।")}</RailSoft>
+  </> : tab === "vax" ? <RailBlock title={t("Vaccines", "টিকা")}>
+    <RailRow label={t("Doses recorded from card", "কার্ড থেকে লেখা ডোজ")} value={number.format(vaccines.reduce((sum, item) => sum + item.doses.length, 0))} />
+    <RailRow label={t("Most recent status marked missed", "সর্বশেষ অবস্থায় বাদ পড়েছে")} value={number.format(vaccines.filter(item => item.state === "missed").length)} />
+    <RailRow label={t("Unknown", "জানা নেই")} value={number.format(vaccines.filter(item => item.state === "unknown").length)} />
+  </RailBlock> : tab === "mile"
+    ? <RailSoft title={t("Where entries go", "কোথায় যায়?")}>{t("Milestones go in the baby record. Memories go in your private diary.", "মাইলফলক শিশুর নথিতে। স্মৃতি ডায়েরিতে, শুধু আপনার।")}</RailSoft>
+    : <RailSoft title={t("Share baby records", "শিশুর নথি পাঠাতে চান?")}>
+      {t("Choose the recipient and information in Bondhon.", "বন্ধনে প্রাপক ও তথ্য বেছে আলাদা সম্মতি দিন।")}{" "}<Link href="/app/bondhon" className={ui.link}>{t("Open Bondhon", "বন্ধনে যান ↗")}</Link>
+    </RailSoft>;
+
+  return <section aria-label={baby.label}>
+    <p className="jr-screen-summary sr-only" role="note">{baby.label} · {age ? `${t("Age", "বয়স")} ${age.value} ${age.unit}। ` : ""}{summary.map(item => `${item.label}: ${item.value ?? notLogged}`).join("। ")}</p>
 
     {status && <p role={status.tone === "error" ? "alert" : "status"} className={`rounded-field border p-3 ${status.tone === "error" ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}`}>{status.text}</p>}
 
-    <nav aria-label={t("Baby sections", "শিশুর অংশ")} className="flex gap-1 overflow-x-auto border-b border-pro-border">
-      {babyTabs.map(([key, en, bn]) => <button key={key} type="button" aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}
-        className={`min-h-11 shrink-0 border-b-2 px-4 font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${tab === key ? "border-pro-primary text-pro-primary" : "border-transparent text-pro-muted"}`}>{t(en, bn)}</button>)}
+    <nav aria-label={t("Baby sections", "শিশুর অংশ")} className="jr-areas">
+      <ul>
+      {babyTabs.map(([key, en, bn]) => <li key={key}><button type="button" disabled={busy} aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}
+        className={`jr-baby-tab min-h-11 border-b-[3px] border-transparent py-2 font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${tab === key ? "text-pro-text" : "text-pro-muted"}`}>{t(en, bn)}</button></li>)}
+      </ul>
     </nav>
 
-    {tab === "today" && <div className="grid gap-3 rounded-hero bg-pro-surface p-5 sm:p-6">
-      <h3 className="text-lg font-semibold">{t("Today, from your logs", "আজ, আপনার লগ থেকে")}</h3>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {summary.map(item => <div key={item.label} className="grid gap-0.5 rounded-field bg-pro-elevated p-3">
-          <dt className="text-sm text-pro-muted">{item.label}</dt><dd className={item.value ? "text-lg font-semibold" : "text-pro-muted"}>{item.value ?? notLogged}</dd></div>)}
-      </dl>
-      <p className="text-sm text-pro-muted">{t("Only what you logged today. An empty box means nothing was logged, not that anything is fine or wrong.", "শুধু আজ যা লিখেছেন। খালি ঘর মানে কিছু লেখা হয়নি; ভালো বা খারাপ কিছু বোঝায় না।")}</p>
-      <Disclosure summary={<><Plus className="size-4" aria-hidden="true" />{t("Log a feed, sleep or diaper", "খাওয়ানো, ঘুম বা ডায়াপার লিখুন")}</>}>
-        <form onSubmit={submitLog} className="grid gap-4 sm:grid-cols-3">
-          <label className={ui.field}>{t("What", "কী")}<select name="log" className={ui.input}>{(Object.keys(logKinds) as LogKind[]).map(key => <option key={key} value={key}>{t(...logKinds[key].label)}</option>)}</select></label>
-          <label className={ui.field}>{t("Amount", "পরিমাণ")}<input name="value" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" className={ui.input} /></label>
+    <AreaGrid rail={rail}>
+    <div key={baby.id} className="grid gap-5">
+    {tab === "today" && <div className="jr-area-stack">
+      <div className={age ? "jr-baby-hero" : undefined}>
+        {age && <div className="jr-baby-age" style={{ background: `conic-gradient(var(--jr-clay) ${Math.min(100, age.days / 3.65)}%, var(--pro-surface-2) 0)` }}>
+          <div><span className="sr-only">{t("Age", "বয়স")}: </span><strong>{age.value}</strong><small>{age.unit}</small></div>
+        </div>}
+        <div className="grid min-w-0 gap-2">
+          <h2 className="font-semibold [overflow-wrap:anywhere]">{t(`Today for ${baby.label}`, `${baby.label}-এর আজ`)}</h2>
+          <p className="text-sm text-pro-muted">{baby.birth_date && <>{t("Born", "জন্ম")} {dateText(baby.birth_date)} · </>}{t(`Entries stay in ${baby.label}'s record.`, `এখানে যা লিখবেন, শুধু ${baby.label}-এর নামে থাকবে।`)}</p>
+          <dl className="jr-baby-counts">
+            {summary.map((item, index) => <div key={item.label}>
+              <dt>{item.label}</dt><dd>{index === 0 && day.feedings ? <><strong>{number.format(day.feedings.entries)}</strong> {t("times", "বার")}</> : item.value ? <strong>{item.value}</strong> : <span className="text-pro-muted">—<small>{notLogged}</small></span>}</dd></div>)}
+          </dl>
+        </div>
+      </div>
+      <div className="grid gap-3">
+      <h3>{t("Log now", "এখন লিখুন")}</h3>
+      <div role="group" aria-label={t("Log now", "এখন লিখুন")} className="flex flex-wrap gap-2">
+        {(["feeding-min", "sleep", "diaper_wet", "diaper_dirty"] as const).map(key => <button key={key} type="button" disabled={busy} className={key === "feeding-min" ? `${ui.primary} jr-clay-button` : ui.secondary}
+          aria-expanded={key === logKind || (key === "feeding-min" && logKind === "feeding-mL")} aria-controls={`${baseId}-log`}
+          onClick={event => {
+            logTrigger.current = event.currentTarget;
+            setLogKind(current => key === "feeding-min" && current === "feeding-mL" ? current : key);
+            requestAnimationFrame(() => logForm.current?.querySelector<HTMLInputElement>('input[name="value"]')?.focus());
+          }}><Plus className="size-4" aria-hidden="true" />{key === "feeding-min" ? t("Feeding", "খাওয়ানো") : key === "sleep" ? t("Sleep", "ঘুম") : t(...logKinds[key].label)}</button>)}
+      </div>
+      <div id={`${baseId}-log`}>
+      {logKind && <form key={logKind.startsWith("feeding") ? "feeding" : logKind} ref={logForm} onSubmit={submitLog} className="jr-baby-entry grid max-w-[65ch] gap-4">
+          <h3 className="[overflow-wrap:anywhere]">{baby.label} · {t(...logKinds[logKind].label)}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+          <label className={ui.field}>{logKind === "sleep" ? t("Minutes", "কত মিনিট") : logKind.startsWith("diaper") ? t("Count", "সংখ্যা") : t("Amount", "পরিমাণ")}
+            <input name="value" required inputMode={logKind.startsWith("diaper") ? "numeric" : "decimal"} defaultValue={logKind.startsWith("diaper") ? "1" : ""} pattern={logKind.startsWith("diaper") ? "[0-9]+" : "[0-9]+(\\.[0-9]+)?"} className={ui.input} />
+          </label>
+          {logKind.startsWith("feeding")
+            ? <label className={ui.field}>{t("Unit", "একক")}<select name="log" value={logKind} onChange={event => setLogKind(event.target.value === "feeding-mL" ? "feeding-mL" : "feeding-min")} className={ui.input}><option value="feeding-min">{t("Minutes", "মিনিট")}</option><option value="feeding-mL">{t("Millilitres", "মিলিলিটার")}</option></select></label>
+            : <input type="hidden" name="log" value={logKind} />}
+          </div>
           {atField}
-          <button type="submit" disabled={busy} className={`${ui.primary} w-fit`}>{t("Save to baby's record", "শিশুর নথিতে সংরক্ষণ")}</button>
-        </form>
-      </Disclosure>
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" disabled={busy} className={ui.primary}>{t("Save to baby's record", "শিশুর নথিতে সংরক্ষণ")}</button>
+            <button type="button" disabled={busy} onClick={closeLog} className={ui.link}>{t("Cancel", "বাতিল")}</button>
+          </div>
+        </form>}
+      </div>
+      <h3 className="mt-3">{t("Today's log", "আজকের লগ")}</h3>
+      {todayLogs.length ? <ul className="jr-plain-list">
+        {todayLogs.map(row => <li key={row.id} className="jr-plain-row">
+          <time className="text-sm text-pro-muted" dateTime={row.observed_at}>{timeText.format(new Date(row.observed_at))}</time>
+          <span>{t(row.label[0], row.label[1])} · <b>{row.value} {row.unit === "{count}" ? "" : row.unit}</b></span>
+          <small className="text-pro-muted">{sources.get(row.id)}</small>
+        </li>)}
+      </ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">{t("Nothing logged today. Zero and not recorded are different.", "আজ এখনো কিছু লেখা হয়নি। শূন্য লেখা আর খালি রাখা আলাদা — যা হয়েছে শুধু তাই লিখুন।")}</p>}
+      </div>
     </div>}
 
     <div className="grid gap-3">
-      {tab === "growth" && <Disclosure open summary={t(`Growth from clinic visits (${growth.length})`, `ক্লিনিকের বৃদ্ধির মাপ (${number.format(growth.length)})`)}>
-        <p className="text-sm text-pro-muted">{t("Enter measurements as your health worker recorded them. PROHOR does not chart them against growth standards or judge them.", "স্বাস্থ্যকর্মী যেমন লিখেছেন তেমন লিখুন। প্রহর এগুলো কোনো মানদণ্ডের সঙ্গে তুলনা বা মূল্যায়ন করে না।")}</p>
-        <RowList rows={growth.map(row => ({ id: row.id, title: t(...growthKinds[row.kind as keyof typeof growthKinds].label), value: `${row.value} ${row.unit ?? ""}`, date: dateText(row.observed_at) }))} empty={t("No growth measurements yet.", "এখনও বৃদ্ধির কোনো মাপ নেই।")} />
-        <form onSubmit={submitGrowth} className="grid gap-4 sm:grid-cols-3">
+      {tab === "growth" && <RecordSection
+        title={t("Growth measurements", "বৃদ্ধির মাপ")}
+        description={t("Enter the weight, length and head circumference from the clinic. Percentile charts are not available yet.", "ক্লিনিকে পাওয়া ওজন, দৈর্ঘ্য ও মাথার পরিধি লিখুন। পারসেন্টাইল চার্ট এখনো চালু নেই।")}
+        action={t("Add a measurement", "+ মাপ লিখুন")}
+        busy={busy}
+        form={<form onSubmit={submitGrowth} className="grid gap-4 sm:grid-cols-3">
           <label className={ui.field}>{t("Measurement", "মাপ")}<select name="measure" className={ui.input}>{Object.entries(growthKinds).flatMap(([kind, item]) => item.units.map(unit => <option key={`${kind}|${unit}`} value={`${kind}|${unit}`}>{`${t(...item.label)} (${unit})`}</option>))}</select></label>
           <label className={ui.field}>{t("Value", "মান")}<input name="value" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" className={ui.input} /></label>
           {atField}
           <button type="submit" disabled={busy} className={`${ui.secondary} w-fit`}>{t("Save measurement", "মাপ সংরক্ষণ")}</button>
-        </form>
-      </Disclosure>}
+        </form>}>
 
-      {tab === "vax" && <Disclosure open summary={t(`Vaccinations (${vaccines.length})`, `টিকা (${number.format(vaccines.length)})`)}>
+
+        {growth.length > 0 ? <>
+          <WeightTrend rows={growth} caption={t("Recorded weight (kg)", "নথিতে লেখা ওজন (kg)")} format={number} />
+          <table className="jr-baby-growth-table">
+            <thead><tr>{[t("Date", "তারিখ"), t("Measurement", "মাপ"), t("Value", "মান"), t("Source", "উৎস")].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+            <tbody>{growth.map(row => <tr key={row.id}><td>{dateText(row.observed_at)}</td><th scope="row">{t(...growthKinds[row.kind as keyof typeof growthKinds].label)}</th><td>{row.value} {row.unit}</td><td>{sources.get(row.id)}</td></tr>)}</tbody>
+          </table>
+        </> : <p className="text-pro-muted">{t("No growth measurements yet.", "এখনও বৃদ্ধির কোনো মাপ নেই।")}</p>}
+
+      </RecordSection>}
+
+      {tab === "vax" && <RecordSection
+        title={t("Vaccination record", "টিকার নথি")}
+        description={t("Write the name and date from the vaccination card, and record whether it was given, missed or unknown.", "টিকা কার্ড দেখে নাম ও তারিখ লিখুন — দেওয়া হয়েছে, বাদ পড়েছে বা জানা নেই।")}
+        action={t("Add a vaccine entry", "+ টিকা লিখুন")}
+        busy={busy}
+        form={<form onSubmit={submitText} data-kind="vaccine" className="grid gap-4">
+          <label className={ui.field}>{t("Vaccine, as written on the card", "টিকার নাম, কার্ডে যেমন লেখা")}<input name="text" required maxLength={200} className={ui.input} /></label>
+          <fieldset className="grid gap-1"><legend className="font-semibold">{t("The card shows", "কার্ডে আছে")}</legend>
+            <label className="flex min-h-11 items-center gap-2"><input type="radio" name="state" value="given" defaultChecked />{t("Given on this date", "এই তারিখে দেওয়া হয়েছে")}</label>
+            <label className="flex min-h-11 items-center gap-2"><input type="radio" name="state" value="missed" />{t("Missed", "বাদ পড়েছে")}</label>
+            <label className="flex min-h-11 items-center gap-2"><input type="radio" name="state" value="unknown" />{t("Unknown", "জানা নেই")}</label></fieldset>
+          {atField}
+          <button type="submit" disabled={busy} className={`${ui.secondary} w-fit`}>{t("Save vaccination entry", "টিকার তথ্য সংরক্ষণ")}</button>
+        </form>}>
+
         <p className="rounded-field border border-pro-border bg-pro-surface p-3 text-sm">{EPI_SCHEDULE.status === "pending_verification" && t("PROHOR does not calculate due dates: the official Bangladesh EPI schedule has not yet been verified for this app. Follow your baby's vaccination card and health worker. Record only what the card shows.",
           "প্রহর টিকার তারিখ হিসাব করে না: বাংলাদেশের সরকারি ইপিআই সূচি এই অ্যাপের জন্য এখনও যাচাই হয়নি। শিশুর টিকা কার্ড ও স্বাস্থ্যকর্মীর পরামর্শ মেনে চলুন। কার্ডে যা আছে শুধু তা-ই লিখুন।")}</p>
         <RowList rows={vaccines.map(item => ({ id: item.name, title: item.name,
           value: item.state === "recorded" ? t(`Recorded from card · ${item.doses.length} dose${item.doses.length === 1 ? "" : "s"}`, `কার্ড থেকে লেখা · ${number.format(item.doses.length)} ডোজ`) : item.state === "missed" ? t("Noted as missed", "বাদ পড়েছে বলে লেখা") : t("Unknown", "জানা নেই"),
-          date: item.doses.length ? dateText(item.doses[item.doses.length - 1]) : item.missedOn ? dateText(item.missedOn) : "" }))} empty={t("No vaccinations recorded. That does not mean none were given: check the card.", "কোনো টিকা লেখা নেই। এর মানে টিকা দেওয়া হয়নি তা নয়: কার্ড দেখুন।")} />
-        <form onSubmit={submitText} data-kind="vaccine" className="grid gap-4 sm:grid-cols-3">
-          <label className={ui.field}>{t("Vaccine, as written on the card", "টিকার নাম, কার্ডে যেমন লেখা")}<input name="text" required maxLength={200} className={ui.input} /></label>
-          <fieldset className="grid gap-1"><legend className="font-semibold">{t("The card shows", "কার্ডে আছে")}</legend>
-            <label className="flex min-h-11 items-center gap-2"><input type="radio" name="state" value="given" defaultChecked />{t("Given on this date", "এই তারিখে দেওয়া হয়েছে")}</label>
-            <label className="flex min-h-11 items-center gap-2"><input type="radio" name="state" value="missed" />{t("Missed", "বাদ পড়েছে")}</label></fieldset>
-          {atField}
-          <button type="submit" disabled={busy} className={`${ui.secondary} w-fit`}>{t("Save vaccination entry", "টিকার তথ্য সংরক্ষণ")}</button>
-        </form>
-      </Disclosure>}
+          date: dateText(item.latestOn) }))} empty={t("No vaccinations recorded. That does not mean none were given: check the card.", "কোনো টিকা লেখা নেই। এর মানে টিকা দেওয়া হয়নি তা নয়: কার্ড দেখুন।")} />
 
-      {tab === "mile" && <Disclosure open summary={t(`Milestones you noticed (${milestones.length})`, `যা লক্ষ্য করেছেন (${number.format(milestones.length)})`)}>
-        <p className="text-sm text-pro-muted">{t("Your own observations. They are not a developmental assessment.", "আপনার নিজের লক্ষ্য করা কথা। এটি বিকাশের মূল্যায়ন নয়।")}</p>
-        <RowList rows={milestones.map(row => ({ id: row.id, title: row.value, value: "", date: dateText(row.observed_at) }))} empty={t("Nothing noted yet.", "এখনও কিছু লেখা নেই।")} />
-        <form onSubmit={submitText} data-kind="milestone" className="grid gap-4 sm:grid-cols-3">
+      </RecordSection>}
+
+      {tab === "mile" && <RecordSection
+        title={t("Milestones and memories", "মাইলফলক ও স্মৃতি")}
+        description={t("Write down the moments of development you observe.", "নিজের চোখে লক্ষ্য করা বিকাশের মুহূর্ত লিখুন।")}
+        action={t("Add a milestone", "+ মাইলফলক লিখুন")}
+        busy={busy}
+        form={<form onSubmit={submitText} data-kind="milestone" className="grid gap-4">
           <label className={`${ui.field} sm:col-span-2`}>{t("What you noticed", "যা লক্ষ্য করেছেন")}<input name="text" required maxLength={200} className={ui.input} /></label>
           {atField}
           <button type="submit" disabled={busy} className={`${ui.secondary} w-fit`}>{t("Save", "সংরক্ষণ")}</button>
-        </form>
-      </Disclosure>}
+        </form>}>
 
-      {tab === "visit" && <Disclosure open summary={t(`Baby's visits (${babyVisits.length})`, `শিশুর ভিজিট (${number.format(babyVisits.length)})`)}>
-        <RowList rows={babyVisits.map(visit => ({ id: visit.id, title: visit.place_note || t("Place not written", "স্থান লেখা নেই"), value: "", date: dateText(visit.occurred_at) }))} empty={t("No visits recorded for this baby.", "এই শিশুর কোনো ভিজিট লেখা নেই।")} />
-        <button type="button" onClick={onRecordVisit} className={`${ui.secondary} ${ui.small} w-fit`}><CalendarPlus className="size-4" aria-hidden="true" />{t("Record a visit", "ভিজিট লিখুন")}</button>
-      </Disclosure>}
 
-      {tab === "visit" && <Disclosure open summary={t("Learn: reviewed newborn questions", "জানুন: যাচাই করা নবজাতক প্রশ্ন")}>
-        <ul className="grid gap-2">{newbornQuestions.map(key => { const q = newbornQuestionHref(key, t.bn); return <li key={key}><Link href={q.href} className={`${ui.link} w-fit`}><BookOpenText className="size-4" aria-hidden="true" />{q.text}</Link></li>; })}</ul>
+        <RowList rows={milestones.map(row => ({ id: row.id, title: row.value, value: "", date: dateText(row.observed_at) }))} empty={t("Nothing noted yet.", "এখনও কিছু লেখা নেই।")} />
+
+        <div className="jr-tiles">
+          <div className="jr-tile"><b>{t("Milestones", "মাইলফলক")}</b><p>{t("Stored in the baby’s record. You can share selected entries in Bondhon with separate consent.", "শিশুর নথিতে থাকে। আপনি চাইলে বন্ধনে আলাদা সম্মতিতে শেয়ার করতে পারেন।")}</p></div>
+          <div className="jr-tile"><b>{t("Private memories", "ব্যক্তিগত স্মৃতি")}</b><p>{t("In your private Shusthota diary.", "সুস্থতার ডায়েরিতে — শুধু আপনার।")}</p><Link href="/app/shusthota" className={ui.link}>{t("Write in my diary", "ডায়েরিতে লিখুন ↗")}</Link></div>
+        </div>
+      </RecordSection>}
+
+      {tab === "visit" && <section className="grid gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div><h2>{t("Baby’s visits", "শিশুর ভিজিট")}</h2><p className="text-sm text-pro-muted">{t("Dates, places and notes from recorded visits.", "হয়ে যাওয়া ভিজিটের তারিখ, স্থান ও নোট।")}</p></div>
+          <button type="button" onClick={() => onRecordVisit(baby.id)} className={`${ui.primary} ${ui.small} w-fit`}><CalendarPlus className="size-4" aria-hidden="true" />{t("Record a visit", "ভিজিট লিখুন")}</button>
+        </div>
+        <RowList rows={babyVisits.map(visit => ({ id: visit.id, title: visit.place_note || t("Place not written", "স্থান লেখা নেই"), value: visit.note ?? "", date: dateText(visit.occurred_at) }))} empty={t("No visits recorded for this baby.", "এই শিশুর কোনো ভিজিট লেখা নেই।")} />
+      </section>}
+
+      {tab === "visit" && <section className="mt-6 grid gap-3">
+        <h2>{t("Want to learn more?", "জানতে চান?")}</h2>
         <p className="text-sm text-pro-muted">{t("Opens Barta. No baby record is sent.", "বার্তা খুলবে। শিশুর কোনো নথি পাঠানো হয় না।")}</p>
-      </Disclosure>}
+        <ul className="flex flex-wrap gap-2">{newbornQuestions.map(key => { const q = newbornQuestionHref(key, t.bn); return <li key={key}><Link href={q.href} className={`${ui.secondary} ${ui.small}`}>{q.text} ↗</Link></li>; })}</ul>
+      </section>}
     </div>
 
-    <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
-      <Link href="/app/shusthota" className={ui.link}><BookHeart className="size-4" aria-hidden="true" />{t("Write a memory in your private diary", "ব্যক্তিগত ডায়েরিতে স্মৃতি লিখুন")}</Link>
-      <span className="text-pro-muted">{t(`${ownRows} entries in this baby's record. Your own health data is never copied here.`, `এই শিশুর নথিতে ${number.format(ownRows)}টি তথ্য। আপনার নিজের স্বাস্থ্য তথ্য এখানে কখনো কপি হয় না।`)}</span>
-    </p>
+    </div>
+    </AreaGrid>
   </section>;
 }
 
-function Disclosure({ summary, children, open }: { summary: ReactNode; children: ReactNode; open?: boolean }) {
-  return <details open={open} className="group rounded-field border border-pro-border bg-pro-elevated">
-    <summary className="flex min-h-12 cursor-pointer items-center gap-2 rounded-field px-4 font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus">{summary}</summary>
-    <div className="grid gap-4 border-t border-pro-border p-4">{children}</div>
-  </details>;
+function RecordSection({ title, description, action, busy, form, children }: { title: ReactNode; description: ReactNode; action: ReactNode; busy: boolean; form: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  return <section className="grid gap-4">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1"><h2>{title}</h2><p className="text-sm text-pro-muted">{description}</p></div>
+      <button type="button" disabled={busy} aria-expanded={open} aria-controls={id} className={`${ui.primary} ${ui.small}`} onClick={() => {
+        setOpen(value => !value);
+        if (!open) requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea')?.focus());
+      }}>{action}</button>
+    </div>
+    <div id={id} ref={panel} hidden={!open}><div className="jr-baby-entry">{form}</div></div>
+    {children}
+  </section>;
+}
+
+function WeightTrend({ rows, caption, format }: { rows: BabyRow[]; caption: string; format: Intl.NumberFormat }) {
+  const readings = rows.flatMap(row => {
+    if (row.kind !== "weight" || (row.unit !== "kg" && row.unit !== "g")) return [];
+    const value = Number(row.value) / (row.unit === "g" ? 1000 : 1);
+    return Number.isFinite(value) && value > 0 ? [{ id: row.id, value }] : [];
+  }).slice(0, 6).reverse();
+  if (readings.length < 2) return null;
+  const values = readings.map(row => row.value);
+  const min = Math.min(...values);
+  const span = Math.max(...values) - min;
+  const points = readings.map((row, i) => ({
+    ...row, x: 25 + i * 250 / (readings.length - 1), y: span > 0 ? 92 - (row.value - min) / span * 60 : 60,
+  }));
+  return <figure className="jr-baby-trend">
+    <figcaption className="text-sm font-semibold">{caption}</figcaption>
+    <svg viewBox="0 0 300 112" aria-hidden="true">
+      <polyline fill="none" stroke="var(--jr-clay)" strokeWidth="3" points={points.map(point => `${point.x},${point.y}`).join(" ")} />
+      {points.map(point => <g key={point.id}>
+        <circle cx={point.x} cy={point.y} r="5" fill="var(--jr-clay)" />
+        <text x={point.x} y={point.y - 12} textAnchor="middle" fontSize="11" fill="var(--pro-text)">{format.format(point.value)}</text>
+      </g>)}
+    </svg>
+  </figure>;
 }
 
 function RowList({ rows, empty }: { rows: { id: string; title: string; value: string; date: string }[]; empty: string }) {
   if (!rows.length) return <p className="text-pro-muted">{empty}</p>;
-  return <ul className="grid divide-y divide-pro-border">{rows.map(row => <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2">
-    <span className="font-semibold [overflow-wrap:anywhere]">{row.title}</span>
-    <span className="text-sm text-pro-muted">{[row.value, row.date].filter(Boolean).join(" · ")}</span></li>)}</ul>;
+  return <ol className="jr-history-visits">{rows.map(row => <li key={row.id}>
+    {row.date && <p className="text-sm text-pro-muted">{row.date}</p>}
+    <strong className="[overflow-wrap:anywhere]">{row.title}</strong>
+    {row.value && <p className="text-sm text-pro-muted [overflow-wrap:anywhere]">{row.value}</p>}
+  </li>)}</ol>;
 }

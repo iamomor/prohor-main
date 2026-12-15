@@ -33,10 +33,11 @@ const newborn = {
   diaperDirty: z.strictObject({ kind: z.literal("diaper_dirty"), value: positiveCount, unit: z.literal("{count}") }),
   vaccineDose: babyText("vaccine_dose"),
   vaccineMissed: babyText("vaccine_missed"),
+  vaccineUnknown: babyText("vaccine_unknown"),
   milestone: babyText("milestone"),
 };
 /** Kinds that only a baby record accepts. */
-export const newbornKinds = ["length", "head_circumference", "feeding", "sleep", "diaper_wet", "diaper_dirty", "vaccine_dose", "vaccine_missed", "milestone"] as const;
+export const newbornKinds = ["length", "head_circumference", "feeding", "sleep", "diaper_wet", "diaper_dirty", "vaccine_dose", "vaccine_missed", "vaccine_unknown", "milestone"] as const;
 
 /** Explicit unions keep runtime rules and inferred TypeScript types consistent. */
 export const maternalMeasurementSchema = z.discriminatedUnion("kind", [

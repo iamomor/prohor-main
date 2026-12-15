@@ -51,10 +51,13 @@ test("vaccines: recorded only from her entries; missed and unknown kept distinct
     row("v3", "vaccine_missed", "Synthetic-Y", null, "2026-12-04T10:00:00+06:00"),
     row("v4", "vaccine_dose", "synthetic-y", null, "2026-12-08T10:00:00+06:00"),
     row("v5", "vaccine_dose", "Other child dose", null, "2026-12-03T10:00:00+06:00", "baby", A2),
+    row("v6", "vaccine_unknown", "BCG", null, "2026-12-09T10:00:00+06:00"),
   ];
   const view = vaccineRecords(v, A1);
   const by = Object.fromEntries(view.map(item => [item.name.toLowerCase(), item]));
-  assert.equal(by.bcg.state, "recorded");
+  assert.equal(by.bcg.state, "unknown");
+  assert.equal(by.bcg.doses.length, 1);
+  assert.equal(by.bcg.latestOn, "2026-12-09T10:00:00+06:00");
   assert.equal(by["synthetic-x"].state, "missed");
   assert.equal(by["synthetic-y"].state, "recorded");   // a later recorded dose supersedes the missed note
   assert.equal(by["other child dose"], undefined);
@@ -67,7 +70,7 @@ test("vaccines: recorded only from her entries; missed and unknown kept distinct
 
 test("contract: newborn kinds only for a baby; positive values; diaper counts whole", () => {
   for (const kind of newbornKinds) {
-    const text = ["vaccine_dose", "vaccine_missed", "milestone"].includes(kind);
+    const text = kind.startsWith("vaccine_") || kind === "milestone";
     const unit = text ? null : kind === "feeding" || kind === "sleep" ? "min" : kind.startsWith("diaper") ? "{count}" : "cm";
     const m = { kind, value: text ? "Synthetic" : "3", unit };
     assert.equal(babyMeasurementSchema.safeParse(m).success, true, kind);
@@ -82,7 +85,7 @@ test("contract: newborn kinds only for a baby; positive values; diaper counts wh
 });
 
 test("migration guard: additive validator; new kinds baby-only; no schedule; rollback written", () => {
-  const sql = readFileSync("supabase/migrations/20261211195242_jibonrekha_newborn_kinds.sql", "utf8");
+  const sql = readFileSync("supabase/migrations/20261215010000_jibonrekha_vaccine_unknown.sql", "utf8");
   for (const kind of newbornKinds) assert.match(sql, new RegExp(`'${kind}'[^\\n]*subject = 'baby'`), kind);
   for (const old of ["'weight'", "'temperature'", "'hemoglobin'", "'glucose'", "'fetal_heart_rate'", "'systolic_blood_pressure'"]) assert.ok(sql.includes(old), old);
   assert.match(sql, /Rollback:/);
@@ -91,7 +94,7 @@ test("migration guard: additive validator; new kinds baby-only; no schedule; rol
 
 test("route: durable baby history fetched; unmigrated newborn save is 'not switched on', not her error", () => {
   const route = readFileSync("src/app/api/jibonrekha/route.ts", "utf8");
-  assert.match(route, /durableBabyKinds = \["weight", "length", "head_circumference", "vaccine_dose", "vaccine_missed", "milestone"\]/);
+  assert.match(route, /durableBabyKinds = \["weight", "length", "head_circumference", "vaccine_dose", "vaccine_missed", "vaccine_unknown", "milestone"\]/);
   assert.match(route, /newborn && result\.error\.code === "22023"\) return jsonNoStore\(\{ code: "not-enabled"/);
   assert.match(route, /newborn && Date\.parse\(record\.observedAt\) > Date\.now\(\)/);
 });

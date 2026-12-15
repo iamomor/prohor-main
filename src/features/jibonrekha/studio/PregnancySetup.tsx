@@ -1,0 +1,145 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { BabyGrowthVisual } from "../BabyGrowthVisual";
+import { DateField } from "../DateField";
+import { accountJourney, type PregnancyDateRecord } from "../account-journey";
+import { ui } from "../jibonrekha-ui";
+import { AreaGrid, RailBlock, RailSoft, RailSteps } from "./ModuleShell";
+
+type Dates = { estimatedDueDate: string | null; lastMenstrualPeriodDate: string | null };
+type SavePregnancy = (form: HTMLFormElement, record: Dates & { label: string }) => void;
+const methods = [
+  ["edd", "চিকিৎসক একটি তারিখ বলেছেন", "রিপোর্ট বা কার্ডে লেখা সম্ভাব্য প্রসবের তারিখ"],
+  ["lmp", "শেষ মাসিক কবে হয়েছিল মনে আছে", "শেষ মাসিকের প্রথম দিনটি দিন"],
+  ["month", "শুধু জানি কত মাস চলছে", "আনুমানিক হিসাব, পরে বদলাতে পারবেন"],
+] as const;
+const number = new Intl.NumberFormat("bn-BD");
+const dateFormat = new Intl.DateTimeFormat("bn-BD", { dateStyle: "long", timeZone: "UTC" });
+
+export function PregnancyDatesInline({ today, busy, onSave, onMore }: {
+  today: string;
+  busy: boolean;
+  onSave: SavePregnancy;
+  onMore: () => void;
+}) {
+  const [due, setDue] = useState("");
+  const [period, setPeriod] = useState("");
+  const [missing, setMissing] = useState(false);
+  const preview = accountJourney({ estimated_due_date: due || null, last_menstrual_period_date: period || null }, today);
+  return <form className="grid max-w-[65ch] gap-4" onSubmit={event => {
+    event.preventDefault();
+    if (!due && !period) { setMissing(true); return; }
+    const form = event.currentTarget;
+    onSave(form, { label: String(new FormData(form).get("label") ?? "").trim(), estimatedDueDate: due || null, lastMenstrualPeriodDate: period || null });
+  }}>
+    <label className={ui.field}>গর্ভকালটি কী নামে রাখবেন?
+      <span className={ui.hint}>যেমন: প্রথম গর্ভকাল</span>
+      <input name="label" maxLength={100} required className={ui.input} />
+    </label>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <DateField name="due" label="প্রসবের সম্ভাব্য তারিখ" hint="ঐচ্ছিক · রিপোর্ট বা চিকিৎসকের দেওয়া" min={today}
+        endMonth={`${Number(today.slice(0, 4)) + 1}-12-31`} onChange={value => { setDue(value); setMissing(false); }} />
+      <DateField name="period" label="শেষ মাসিকের প্রথম দিন" hint="ঐচ্ছিক" max={today}
+        onChange={value => { setPeriod(value); setMissing(false); }} />
+    </div>
+    {missing && <p role="alert" className="text-pro-danger">একটি তারিখ বেছে নিন।</p>}
+    {preview && <p role="status" className="rounded-field bg-pro-success-soft px-3 py-2">আনুমানিক {number.format(preview.weeks)} সপ্তাহ {number.format(preview.days)} দিন · সম্ভাব্য তারিখ {dateFormat.format(new Date(preview.dueDate))}</p>}
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="submit" disabled={busy} className={`${ui.primary} jr-clay-button`}>{busy ? "সংরক্ষণ হচ্ছে…" : "তারিখ সংরক্ষণ করুন"}</button>
+      <button type="button" onClick={onMore} className={ui.link}>শুধু কত মাস চলছে জানি</button>
+    </div>
+  </form>;
+}
+
+export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth }: {
+  previous?: PregnancyDateRecord & { label: string };
+  today: string;
+  busy: boolean;
+  onSave: SavePregnancy;
+  onBack: () => void;
+  onBirth: () => void;
+}) {
+  const [method, setMethod] = useState<(typeof methods)[number][0]>(previous?.last_menstrual_period_date && !previous.estimated_due_date ? "lmp" : "edd");
+  const [due, setDue] = useState(previous?.estimated_due_date ?? "");
+  const [period, setPeriod] = useState(previous?.last_menstrual_period_date ?? "");
+  const [month, setMonth] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const dueCalendarEnd = `${Math.max(Number(today.slice(0, 4)) + 1, Number(due.slice(0, 4)))}-12-31`;
+  const monthDate = month === null ? null : new Date(Date.parse(today) + (280 - Math.round(month * 30.4)) * 86_400_000).toISOString().slice(0, 10);
+  const dates: Dates = {
+    estimatedDueDate: method === "month" ? monthDate : method === "edd" ? due || null : null,
+    lastMenstrualPeriodDate: method === "lmp" ? period || null : previous?.last_menstrual_period_date ?? null,
+  };
+  const hasDate = method === "month" ? Boolean(monthDate) : method === "lmp" ? Boolean(period) : Boolean(due);
+  const preview = hasDate ? accountJourney({ estimated_due_date: dates.estimatedDueDate, last_menstrual_period_date: dates.lastMenstrualPeriodDate }, today) : null;
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hasDate) {
+      setError("সংরক্ষণের আগে এই পদ্ধতিতে একটি তারিখ বা মাস বেছে নিন।");
+      return;
+    }
+    const form = event.currentTarget;
+    onSave(form, { ...dates, label: String(new FormData(form).get("label") ?? "").trim() });
+  }
+
+  const saveButton = <button type="submit" disabled={busy} className={`${ui.primary} jr-clay-button w-fit`}>
+    {busy ? "সংরক্ষণ হচ্ছে…" : previous ? "পরিবর্তন সংরক্ষণ করুন" : <>শুরু করুন <span aria-hidden="true">→</span></>}
+  </button>;
+
+  return <AreaGrid rail={<>
+    <RailBlock title="শুরুর পর যা পাবেন"><RailSteps items={[
+      { title: "আজ", hint: "ঘুম, হাঁটা, ওজন — চাপ দিয়ে লিখুন", state: "next" },
+      { title: "আমার যাত্রা", hint: "শিশুর বেড়ে ওঠার ছবি, নিজে বদলায়" },
+      { title: "ইতিহাস", hint: "যা লিখেছেন সব এক জায়গায়" },
+      { title: "প্রস্তুতি", hint: "হাসপাতাল ও ডাক্তার দেখানোর আগে" },
+    ]} /></RailBlock>
+    <RailSoft title="আপনার তথ্য আপনার">এই তথ্য আপনার অ্যাকাউন্টে থাকে। কী শেয়ার করবেন, তা বন্ধনে আলাদা করে বেছে নেবেন।</RailSoft>
+  </>}>
+    <form onSubmit={submit} className="grid gap-6">
+      <fieldset disabled={busy} className="grid min-w-0 gap-4">
+        <legend className="mb-1 text-xl font-semibold">শিশু কবে আসতে পারে?</legend>
+        <p className="text-pro-muted">যেটা আপনার জন্য সহজ, সেটা বেছে নিন।</p>
+        <div className="jr-dating-ways">
+          {methods.map(([value, title, hint]) => <label key={value} className="jr-dating-way focus-within:outline-3 focus-within:outline-pro-focus">
+            <input type="radio" name="dating-method" value={value} checked={method === value} onChange={() => { setMethod(value); setError(""); }} className="sr-only" />
+            <span><span className="block font-semibold">{title}</span><small className="block text-pro-muted">{hint}</small></span>
+          </label>)}
+        </div>
+        {method === "edd" && <DateField key="due" name="due" label="প্রসবের সম্ভাব্য তারিখ" defaultValue={due} min={previous ? undefined : today} endMonth={dueCalendarEnd} onChange={(value) => { setDue(value); setError(""); }} />}
+        {method === "lmp" && <DateField key="period" name="period" label="শেষ মাসিকের প্রথম দিন"
+          hint={previous?.estimated_due_date ? "সংরক্ষণ করলে আগের সম্ভাব্য তারিখের বদলে শেষ মাসিকের তারিখ ধরে হিসাব হবে।" : undefined}
+          defaultValue={period} max={today} onChange={(value) => { setPeriod(value); setError(""); }} />}
+        {method === "month" && <div role="group" aria-label="কত মাস চলছে?" className="grid grid-cols-5 gap-2 sm:grid-cols-9">
+          {Array.from({ length: 9 }, (_, i) => i + 1).map(value => <button key={value} type="button" aria-pressed={month === value} aria-label={`${number.format(value)} মাস`} onClick={() => { setMonth(value); setError(""); }} className={`${ui.secondary} min-w-0 px-1 aria-pressed:bg-pro-accent aria-pressed:text-pro-on-accent`}>{number.format(value)}</button>)}
+        </div>}
+        {previous ? <label className={ui.field}>গর্ভকালটি কী নামে রাখবেন?
+          <input name="label" required maxLength={100} defaultValue={previous?.label ?? "আমার গর্ভকাল"} className={ui.input} />
+        </label> : <details>
+          <summary className={`${ui.link} cursor-pointer`}>নথির নাম বদলান</summary>
+          <label className={ui.field}>গর্ভকালটি কী নামে রাখবেন?
+            <input name="label" maxLength={100} defaultValue="আমার গর্ভকাল" className={ui.input} />
+          </label>
+        </details>}
+      </fieldset>
+      {preview && <div className="flex flex-wrap items-center gap-[1.2rem] rounded-hero bg-pro-success-soft p-[1.2rem]">
+        <div aria-hidden="true" className="size-[110px] shrink-0 overflow-hidden rounded-full"><BabyGrowthVisual week={Math.max(1, preview.weeks)} label="" /></div>
+        <div className="grid min-w-0 flex-1 basis-40 gap-2">
+          <div role="status">
+            <p className="text-xl font-semibold">আপনি এখন সপ্তাহ {number.format(Math.max(1, preview.weeks))}-এ<span className="sr-only"> · আনুমানিক {number.format(preview.weeks)} সপ্তাহ {number.format(preview.days)} দিন</span></p>
+            <p className="text-sm text-pro-muted">শিশু আসতে পারে {dateFormat.format(new Date(preview.dueDate))}-এর কাছাকাছি{method === "month" ? " (আনুমানিক)" : ""}। কাল থেকে এই সংখ্যা নিজে এগোবে।</p>
+          </div>
+          {!previous && saveButton}
+        </div>
+      </div>}
+      {error && <p role="alert" className="font-semibold text-pro-danger">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        {(previous || hasDate && !preview) && saveButton}
+        {!previous && <button type="button" disabled={busy} onClick={onBack} className={ui.link}>এখনো গর্ভবতী নই, পরিকল্পনা করছি</button>}
+        {!previous && <button type="button" disabled={busy} onClick={onBirth} className={ui.link}>শিশু জন্ম নিয়েছে</button>}
+        <button type="button" disabled={busy} onClick={onBack} className={previous ? ui.secondary : ui.link}>{previous ? "বাতিল" : "এখন বলতে চাই না"}</button>
+      </div>
+    </form>
+  </AreaGrid>;
+}

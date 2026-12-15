@@ -22,7 +22,16 @@ test("progress counts completed and not-applicable only", () => {
   plan.items.money.status = "not_applicable";
   plan.items.notes.status = "planned";
   plan.items.questions.status = "needs_review";
+  plan.items.alt_transport.status = "partly_prepared";
   assert.deepEqual(progress(plan, 1, 2), { settled: 3, total: 10 });
+});
+
+test("partial preparation and existing review states survive storage validation", () => {
+  const plan = sanitizePlan({ items: { companion: { status: "partly_prepared", text: "Chosen, awaiting confirmation" }, contacts: { status: "needs_review", text: "Existing note" } } });
+  assert.equal(plan.items.companion.status, "partly_prepared");
+  assert.equal(plan.items.contacts.status, "needs_review");
+  assert.equal(plan.items.contacts.text, "Existing note");
+  assert.deepEqual(progress(plan, 0, 2), { settled: 0, total: 10 });
 });
 
 test("money amount is whole taka or not entered, never zero by default", () => {

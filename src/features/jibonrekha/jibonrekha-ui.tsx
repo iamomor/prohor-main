@@ -92,7 +92,7 @@ export function ViewSwitch<T extends string>({ label, value, options, onChange }
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
-  return <div role="group" aria-label={label} className="flex flex-wrap gap-x-1 border-b-2 border-pro-border">
-    {options.map((option) => <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)} className={`-mb-0.5 min-h-12 border-b-[3px] px-4 font-semibold transition-colors duration-150 ${focus} ${value === option.value ? "border-pro-primary text-pro-primary" : "border-transparent text-pro-muted hover:text-pro-text"}`}>{option.label}</button>)}
+  return <div role="group" aria-label={label} className="flex w-fit flex-wrap gap-0.5 rounded-pill bg-pro-surface p-1">
+    {options.map((option) => <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)} className={`min-h-11 rounded-pill px-4 text-sm font-semibold ${focus} ${value === option.value ? "bg-pro-elevated text-pro-text shadow-sm" : "text-pro-muted hover:text-pro-text"}`}>{option.label}</button>)}
   </div>;
 }

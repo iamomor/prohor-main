@@ -1,27 +1,54 @@
-# Jibonrekha redesign: status against the prototype
+# Jibonrekha redesign status
 
-Source: `prototypes/jibonrekha-redesign-prototype.html`. Branch `claude/elated-neumann-82505f`.
+The visual reference is `C:/Users/omorf/Downloads/jibonrekha-redesign-prototype.html`. Its final JavaScript overrides determine the rendered UI. Earlier function definitions are superseded where those overrides replace them. The feature inventory describes existing workflows that must remain available.
 
-## Done (checked in a browser with the test mother account unless noted)
-- Shell: header, lifeline bar, underline tabs, section rails.
-- Journey: rotatable week viewer, week picker, trimester control, care topics with sources.
-- Today: pregnancy hero, daily tracker with 7 day chips, mood chips (link to Shusthota).
-- Measures: 7-day sleep chart or table (own entry beats Google Health; empty day shows as empty).
-- History: records shown inline with mother/baby text tag, Bangla baby record kinds, correction flow kept.
-- Notes: inline composer (body, mood, past/ongoing illness).
-- Care plan: four tabs, print list as a tab.
-- New pregnancy: due date / last period / months-along (approximate, labelled); shadcn calendar everywhere.
-- Header switch "me / baby".
-- Provider request queue restyled (presentation only).
+## Implemented
 
-## Not browser-checked
-- Pre-pregnancy and postpartum Today pages (test account has an active pregnancy).
-- Provider queue page (needs a provider account).
-- Saving any new note, date or measurement.
+- The real app shell uses the narrow sidebar, compact top controls, subject navigation, lifeline and communication strip. Maternal Today, Journey, Wellbeing, History and Care Plan use the prototype layout and real record data.
+- Pre-pregnancy, pregnancy, overdue and postpartum views retain their distinct tasks. Setup supports due date, last period and approximate months. Month-only setup uses the prototype's rounded 30.4-day calculation.
+- Baby Today, Growth, Vaccines, Milestones and Visits use separate child records, compact totals, heading-level add actions and dated histories. Missing values stay distinct from zero.
+- Wellbeing exposes stage-specific actions above recent measurements. Existing cadence and skip controls remain available. Optional Google Health retains consent, connection states, source labels and trends.
+- Measurement entry supports review, saving, saved details, another entry, History and Wellbeing actions. History drawers retain earlier versions and correction review, failure recovery and retry.
+- Care Plan follows the final numbered tabs and panel titles. Preparation and the bag have separate totals. Visit and passport drafts, and print selections, survive tab switches. Care drafts also survive switching maternal areas.
+- Preparation uses the prototype's five status levels, including partial preparation. Existing saved review states remain supported. Changing a status keeps the row compact; its detail editor remains available through the row button. Row/select/bag dimensions follow the prototype.
+- The final Care Plan and History rails replace their earlier versions. The superseded care visit section and History print shortcut are removed. Visit recording and printing remain available in their dedicated controls.
+- All four print flows open a review drawer and isolate their reviewed output. Print-pack rows remain separated by subject and source.
+- The measurement print pack uses the final prototype's plain action row and dated paper preview. Paper colors use central semantic tokens. Its footer describes selected measurements so it remains accurate when report-derived records are included.
+- Supporter tasks use status columns and respect hidden notes. Provider details expose approved fields, access states and AAC information. The mobile provider queue remains visible above an open request.
+- Supporter/provider roots share the prototype's typography and explicit language attributes. The authenticated shell imports the shared stylesheet for direct role-page entry. Provider body and heading rules respect selected fonts in English as well as Bengali. Missing Noto token aliases reference the already loaded Noto Bengali families.
+- Jibonrekha opens a Bangla side drawer for access preferences. Theme, contrast, text size, spacing, motion, read-aloud, quiet mode and focused view use the existing Adapt store. Advanced controls retain device-following contrast, communication, reviewed Easy Read when available, reset and explicit account sync.
+- The four prototype presentation switches now reveal summaries, emphasize visual status messages, enlarge controls with a fixed measurement/note/help strip, and hide supplementary rails/memories in the simplified view. They combine independently, persist on the device and preserve mounted forms. The action strip follows the selected mother/baby record.
 
-## Not done
-- Provider detail rail ("AAC কী?", expiry list): depends on permission data.
-- "My journey" timeline in the old design.
-- Full `tsc` typecheck (runs out of memory here); ESLint is clean on all touched files.
-- Supporter page already matched the prototype; no change.
-- Personalize card was removed on request.
+## Verification
+
+- Compared 23 paired HTML/app captures covering the five maternal areas, four care panels, four History panels, pregnancy stages and five baby tabs. The captures and heading comparison are under `test-results/jibonrekha-redesign/comparison/`. Browser comparisons use synthetic records and match the selected theme.
+- The pregnancy setup save appears in the preview, and the Today measurement shortcut starts with blood pressure while allowing changing the measurement type. Feeling buttons save to the existing owner-only diary and announce success only after confirmation. Failed diary saves and retry are covered by the account browser test.
+- The vaccine form can record “unknown” for a named child separately from doses given and missed. The database migration was tested against local Postgres using PGlite for baby-only validation, owner isolation and durable storage. The migration has not been applied to a live database.
+- All five maternal tabs now fit at 320px with 200% text, including the open Journey week picker. The lifeline, week picker and Care tabs were the sources of overflow. The overdue educational week also carries into the care guide when opened from Journey.
+- History now follows the final prototype's header, counts and empty state. The corrected-record drawer, save failure and retry, print isolation, and child-specific logs and visits passed the focused browser checks.
+- The current full suite passed all 631 unit tests. A fresh Turbopack production build completed successfully after the latest tracker changes. Focused TypeScript and ESLint checks passed.
+- Wellbeing now shares the final prototype's five tiles, heading, date/count and earlier-day calendar with Today. Pregnancy uses blood pressure for the selected day's stage; manual pulse stays separate from imported wearable metrics. The short labels, whole-tile buttons and entry panel below the row replace the previous tracker UI. Failure/conflict/retry handling remains, and failed saves remain visible after closing the editor.
+- A rendered comparison against the final HTML matched the empty tracker tile's height (104px), padding (13.6px), font stack, gap and radius. The comparison screenshots are `prototype-wellbeing-1440.png` and `full-shell-wellbeing-1440.png`.
+- The new tracked `scripts/test-jibonrekha-tracker-ui.mjs` passed imported-data synchronization, five tiles, manual pulse, keyboard focus, failed-save draft retention, retry, visual/DOM editor order and axe. Responsive maternal/baby smoke and full-shell preference checks passed. Earlier-day selection and return-to-today preserve keyboard focus. React and TypeScript reviews were applied.
+- The earlier complete verification passed 622 unit tests, repository-wide ESLint and the Turbopack production build. Memory-bounded retries followed an initial concurrent run that exhausted local memory.
+- The checkout was fast-forwarded to `b0814b1` on `origin/main`. Six incoming MCP tests passed separately. The full build predates that update and the subsequent UI refinements.
+- Recent focused checks passed TypeScript, ESLint and code review. Browser checks use synthetic records and intercepted APIs.
+- Browser coverage includes all five maternal areas at 320/390/768/1440px, the full shell and mobile menu, baby tabs, child isolation, zero/missing totals, measurement review/success/cancellation, correction failure/retry, isolated print output, Google consent, supporter task focus and provider permission withdrawal.
+- Added regressions verify six- and nine-month setup previews, visible stage actions, print selection retention across tabs, and mobile provider queue visibility after opening a request.
+- Preparation checks passed exact option labels, persisted partial status, settled-count exclusion and compact status changes. Ten preparation/passport unit tests passed. TypeScript, focused lint, review and full-shell browser checks passed after the update.
+- Rendered measurements exposed global Bengali typography and heading overrides. Scoped rules now match the prototype's font stacks and line heights across the sampled header, metadata, subject controls, area navigation, care tabs, panel, rows and bag. Header and bag-row heights match. The global input minimum no longer stretches checkbox/radio rows. Explicit font and relaxed-spacing preferences still apply and an entered draft survives their changes. Visual metrics, responsive smoke, care and six-theme print checks passed after the correction.
+- The access drawer passed 320px reflow, keyboard opening/closing, focus return, theme/contrast/text-size/motion updates, read-aloud effective-default/persistence checks and draft retention. Axe passed in the tested high-contrast/enlarged-text state. React review, TypeScript and lint passed; the review's read-aloud-state finding was corrected and covered by the browser check.
+- All four presentation modes together passed the 320px browser check, including axe, draft retention, reload persistence, visible summaries, simplified rails and 60px action controls. Selected-baby measurement/note routing passed. Fifty Adapt/presentation tests, TypeScript and focused lint passed. TypeScript/React reviews covered storage compatibility, account isolation and UI state. The mapped AccessChange union was corrected to exclude undefined entries from optional preference keys.
+- Role checks passed computed default font, strict English Noto primary-family selection, 320px queue visibility, supporter focus and provider permission checks. Default maternal typography metrics, font-change draft retention, full-shell preferences and six-theme print accessibility passed after the shared typography update. TypeScript, focused lint and React review passed.
+- Setup and baby axe checks reported no violations in the tested states. Earlier print checks covered three themes and both contrast settings.
+- Fresh print checks passed both the visible selection/paper preview and open print dialog across three themes and both contrast settings. The print-button flow, selected/current maternal records, excluded child/previous values and isolated output passed. TypeScript, focused lint and review passed for the print update.
+
+## Remaining verification
+
+Full visual parity remains unproven. Differences in spacing, calendar presentation, state controls and other rendered details still require comparison against the final prototype. Real records, available integrations and selected access preferences also change the rendered content.
+
+The four presentation modes are device-local. Existing supported account preferences continue through the explicit account-sync controls.
+
+Live Google authorization, production provider sessions and manual screen-reader operation remain untested. Browser captures contain synthetic records. Care drafts are component-local and reset when leaving the records screen or switching to the separate baby view. The default webpack build has not been rechecked after its earlier Windows hashing failure.
+
+Comparison captures and local check scripts are under `test-results/jibonrekha-redesign/`. Full-shell captures include `full-shell-1440.png`, `full-shell-journey-1440.png`, `full-shell-wellbeing-1440.png`, `full-shell-history-1440.png`, `full-shell-care-1440.png` and `full-shell-320.png`.

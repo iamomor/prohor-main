@@ -7,6 +7,7 @@ import {
   readLocalPreferences,
 } from "@/lib/access-preferences";
 import "@/styles/app-module.css";
+import "@/features/jibonrekha/studio/prototype-layout.css";
 import {
   Accessibility,
   Activity,
@@ -29,6 +30,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
 import {
   useEffect,
   useRef,
@@ -37,6 +39,7 @@ import {
 } from "react";
 import "./auth.css";
 import { SignOutButton } from "./SignOutButton";
+import { AccessDrawer } from "@/features/jibonrekha/studio/AccessDrawer";
 
 type NavItem = {
   href: string;
@@ -139,14 +142,17 @@ export function AuthShell({
   entry = false,
   nav,
   userName,
+  previewPath,
 }: {
   children: React.ReactNode;
   entry?: boolean;
   nav?: "mother";
   userName?: string | null;
+  previewPath?: "/app/jibonrekha";
 }) {
   const { language, setLanguage, t } = useLanguage();
-  const pathname = usePathname();
+  const routePath = usePathname();
+  const pathname = process.env.NODE_ENV === "development" ? previewPath ?? routePath : routePath;
   const accessDetails = useRef<HTMLDetailsElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
@@ -203,7 +209,7 @@ export function AuthShell({
     }
   }
 
-  const accessPanel = (pill: boolean) => (
+  const accessPanel = (pill: boolean) => pathname === "/app/jibonrekha" && pill ? <AccessDrawer /> : (
     <details className="auth-access" ref={accessDetails}>
       <summary
         className={
@@ -331,6 +337,7 @@ export function AuthShell({
   }
 
   if (nav === "mother") {
+    const jibonrekha = pathname === "/app/jibonrekha";
     const eyebrow =
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
     const navLink = (item: NavItem, onNavigate?: () => void) => {
@@ -341,18 +348,18 @@ export function AuthShell({
           href={item.href}
           aria-current={current ? "page" : undefined}
           onClick={onNavigate}
-          className={`flex min-h-11 items-center gap-3 rounded-field px-3 text-[0.95rem] transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none ${
+          className={`${jibonrekha ? "jr-shell-nav-link" : ""} flex min-h-11 items-center gap-3 rounded-field px-3 text-[0.95rem] transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none ${
             current
               ? "bg-pro-surface font-semibold text-pro-primary"
               : "font-medium text-pro-text hover:bg-pro-surface/60"
           }`}
         >
-          <Icon
+          {!jibonrekha && <Icon
             size={18}
             strokeWidth={1.75}
             aria-hidden="true"
             className={current ? "text-pro-primary" : "text-pro-muted"}
-          />
+          />}
           <span className="grid leading-tight">
             <span>{t(item)}</span>
             {item.module && (
@@ -370,10 +377,10 @@ export function AuthShell({
     const sidebar = (onNavigate?: () => void) => (
       <nav
         aria-label={t({ en: "PROHOR sections", bn: "প্রহরের অংশসমূহ" })}
-        className="flex flex-1 flex-col gap-7"
+        className={`flex flex-1 flex-col ${jibonrekha ? "gap-4" : "gap-7"}`}
       >
         {/* Account lives at the top, where people look for "who am I signed in as". */}
-        <Link
+        {!jibonrekha && <Link
           href="/app/account"
           onClick={onNavigate}
           aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
@@ -385,7 +392,7 @@ export function AuthShell({
             <span className="side-account-sub">{t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}</span>
           </span>
           <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
-        </Link>
+        </Link>}
         <div className="grid gap-2">
           <h2 className={eyebrow}>
             {t({ en: "Your care, your way", bn: "আপনার যত্ন, আপনার মতো" })}
@@ -405,7 +412,7 @@ export function AuthShell({
           </ul>
         </div>
         <div className="mt-auto grid gap-2">
-          <div className="grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
+          {!jibonrekha && <div className="grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
             <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-pro-surface px-2 py-0.5 text-xs font-semibold text-pro-primary">
               <ShieldCheck size={13} aria-hidden="true" />
               {t({ en: "Private by design", bn: "গোপনীয়তা সুরক্ষিত" })}
@@ -430,7 +437,7 @@ export function AuthShell({
               {t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })}
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
-          </div>
+          </div>}
           <SignOutButton className="flex min-h-11 items-center gap-2 rounded-field px-3 text-sm font-semibold text-pro-muted hover:bg-pro-surface/60 hover:text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus" />
         </div>
       </nav>
@@ -469,9 +476,9 @@ export function AuthShell({
           {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
         </a>
 
-        <div className="hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block">
-          <aside className="sticky top-0 flex h-dvh flex-col gap-8 overflow-y-auto px-4 py-6">
-            <div className="px-2">{brand("/app")}</div>
+        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
+          <aside className={`sticky top-0 flex h-dvh flex-col overflow-y-auto ${jibonrekha ? "gap-4 px-3 py-[18px]" : "gap-8 px-4 py-6"}`}>
+            <div className="px-2">{jibonrekha ? <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-bold text-pro-primary focus-visible:outline-3 focus-visible:outline-pro-focus">PROHOR | প্রহর</Link> : brand("/app")}</div>
             {sidebar()}
           </aside>
         </div>
@@ -509,7 +516,7 @@ export function AuthShell({
         )}
 
         <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border bg-pro-bg/95 px-4 py-2 backdrop-blur-sm sm:px-6 lg:px-10">
+          <header className={`sticky top-0 z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border bg-pro-bg/95 px-4 py-2 backdrop-blur-sm sm:px-6 ${jibonrekha ? "jr-shell-top" : "lg:px-10"}`}>
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={menuButton}
@@ -532,7 +539,7 @@ export function AuthShell({
 
               </div>
             </div>
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 sm:gap-2.5">
+            <div className={`flex min-w-0 max-w-full flex-wrap items-center ${jibonrekha ? "jr-shell-pills gap-2" : "gap-1.5 sm:gap-2.5"}`}>
               {pathname === "/app/poth" ? <Link href="/app/safety" aria-haspopup="dialog"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
                 onClick={event => {
@@ -569,9 +576,9 @@ export function AuthShell({
           <main
             id="auth-main"
             tabIndex={-1}
-            className="app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8"
+            className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${jibonrekha ? "jr-shell-main" : ""}`}
           >
-            {moduleItem && (
+            {moduleItem && !jibonrekha && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 {/* One back path: on a sub-page (e.g. /app/bujhi/kit) it goes up to the module, not Home. */}
                 <Link
@@ -592,6 +599,8 @@ export function AuthShell({
             )}
             {children}
           </main>
+
+          {jibonrekha && <div className="jr-shell-communication"><ModuleCommunication placement="jibonrekha" /></div>}
 
           <nav
             aria-label={t({ en: "Quick navigation", bn: "দ্রুত নেভিগেশন" })}

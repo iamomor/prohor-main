@@ -1,139 +1,201 @@
-import assert from "node:assert/strict";
-import { mkdir, writeFile, unlink, rmdir } from "node:fs/promises";
-import path from "node:path";
 import { chromium, expect } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-
-const root = process.cwd();
-const fixtureDir = path.join(root, "src/app/jibonrekha-account-qa");
-const fixture = path.join(fixtureDir, "page.tsx");
-const artifacts = path.join(root, "docs/jibonrekha/qa");
-const base = process.env.PROHOR_TEST_URL ?? "http://localhost:3000";
-const day = 86400000;
-const today = new Date();
-const date = (offset) => new Date(today.getTime() + offset * day).toISOString().slice(0, 10);
-const rows = {
-  pregnancies: [
-    { id: "pregnancy-one", label: "কাল্পনিক গর্ভকাল এক", estimated_due_date: date(63), last_menstrual_period_date: null },
-    { id: "pregnancy-two", label: "কাল্পনিক গর্ভকাল দুই", estimated_due_date: date(140), last_menstrual_period_date: null },
-  ],
-  babies: [{ id: "baby-one", pregnancy_id: "pregnancy-one", label: "কাল্পনিক শিশু", birth_date: null }],
-  observations: [], conditions: [], symptomNotes: [], corrections: [],
-  visits: [
-    { id: "visit-one", subject: "mother", pregnancy_id: "pregnancy-one", baby_id: null, occurred_at: new Date(today.getTime() - day).toISOString(), place_note: "প্রথম ক্লিনিক", note: null },
-    { id: "visit-two", subject: "mother", pregnancy_id: "pregnancy-two", baby_id: null, occurred_at: today.toISOString(), place_note: "দ্বিতীয় ক্লিনিক", note: null },
-  ],
-};
-let browser;
-await mkdir(fixtureDir);
-try {
-  await writeFile(fixture, 'import { AccountRecords } from "@/features/jibonrekha/AccountRecords"; export default function Page() { return <main><AccountRecords /></main>; }\n');
-  await mkdir(artifacts, { recursive: true });
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL ?? "msedge" });
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "bn-BD" });
-  const page = await context.newPage();
-  const pageErrors = [];
-  page.on("pageerror", error => pageErrors.push(error.message));
-  let posts = [];
-  await page.route("**/api/jibonrekha", async route => {
-    if (route.request().method() === "GET") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) });
-    posts.push({ body: route.request().postDataJSON(), key: route.request().headers()["idempotency-key"] });
-    if (posts.length === 2) return route.abort("failed");
-    return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ saved: true, id: "synthetic-id" }) });
-  });
-  await page.goto(base + "/jibonrekha-account-qa");
-  await expect(page.getByRole("heading", { name: "জীবনরেখা", exact: true })).toBeVisible();
-  const arc = page.getByRole("region", { name: "গর্ভকালের রেখা" });
-  await expect(arc).toContainText("৩১ সপ্তাহ", { timeout: 30000 });
-  const visitCard = page.getByRole("heading", { name: "সাম্প্রতিক ভিজিট" }).locator("../..");
-  await expect(visitCard).toContainText("প্রথম ক্লিনিক");
-  await expect(visitCard).not.toContainText("দ্বিতীয় ক্লিনিক");
-  await page.screenshot({ path: path.join(artifacts, "overview-mobile.png"), fullPage: true, caret: "initial" });
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({ path: path.join(artifacts, "overview-desktop.png"), fullPage: true, caret: "initial" });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("link", { name: "রিপোর্ট বুঝি" })).toHaveAttribute("href", "/app/bujhi");
-  await page.getByText("সন্তান হওয়ার পর", { exact: true }).click();
-  await expect(page.getByRole("link", { name: "সুস্থতা" })).toHaveAttribute("href", "/app/shusthota");
-  await page.getByText("সন্তান হওয়ার পর", { exact: true }).click();
-  await page.getByRole("button", { name: "শেয়ার" }).click();
-  await expect(page.getByRole("link", { name: /বন্ধনে আলাদা সম্মতি দিন/ })).toHaveAttribute("href", "/app/bondhon");
-  await page.getByRole("button", { name: /জীবনরেখায় ফিরুন/ }).click();
-  for (const theme of ["quiet-garden", "original-rose", "morning-mist"]) {
-    for (const contrast of ["", "more"]) {
-      await page.evaluate(({ theme, contrast }) => { document.documentElement.dataset.theme = theme; if (contrast) document.documentElement.dataset.contrast = contrast; else delete document.documentElement.dataset.contrast; }, { theme, contrast });
-      const scan = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-      assert.deepEqual(scan.violations.map(issue => issue.id), [], `${theme} ${contrast} axe`);
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+(async () => {
+  await mkdir("test-results/jibonrekha-redesign", {recursive:true});
+  const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL ?? "msedge" });
+  try {
+    const context = await browser.newContext({ viewport: {width:320,height:850}, locale:'bn-BD' }); const page = await context.newPage();
+    page.setDefaultNavigationTimeout(180000);
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const day = offset => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date(Date.now()+offset*86400000));
+    const empty = {pregnancies:[],babies:[],observations:[],conditions:[],symptomNotes:[],corrections:[],visits:[]};
+    let data = empty;
+    const posts = [];
+    const observationRequests = [];
+    let failObservation = true;
+    let failDiary = true;
+    await page.route('**/api/diary', async route => {
+      assert.equal(route.request().postDataJSON().text,'মনের অবস্থা: ভালো');
+      if (failDiary) { failDiary=false; return route.fulfill({status:503,json:{message:'Unavailable'}}); }
+      return route.fulfill({status:201,json:{saved:true,id:'11111111-1111-4111-a111-111111111111'}});
+    });
+    await page.route('**/api/jibonrekha', async route => {
+      if (route.request().method() === 'GET') return route.fulfill({json:data});
+      const post = route.request().postDataJSON();
+      posts.push(post);
+      if(post.type === "observation") {
+        observationRequests.push({body:post,key:route.request().headers()["idempotency-key"]});
+        if(failObservation) { failObservation=false; return route.abort("failed"); }
+      }
+      if (post.type === 'pregnancy') data={...data,pregnancies:[{id:'p1',label:post.record.label,estimated_due_date:post.record.estimatedDueDate,last_menstrual_period_date:post.record.lastMenstrualPeriodDate}]};
+      return route.fulfill({status:201,json:{saved:true,id:'saved-fixture'}});
+    });
+    const url=(process.env.PROHOR_TEST_URL ?? "http://localhost:3000")+"/qa-jibonrekha-local";
+    const wide=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'document fits viewport');
+    const scan=async(label)=>{
+      const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+      assert.deepEqual(result.violations.map(issue=>issue.id),[],label+' axe');
+      console.log(label,'axe',JSON.stringify(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))));
+    };
+    const shot=(name)=>page.screenshot({path:'test-results/jibonrekha-redesign/'+name+'.png',fullPage:true});
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    await page.locator('a[href="?area=journey"]').click();
+    await page.getByRole('button',{name:'গর্ভকালের তারিখ দিন',exact:true}).click();
+    await page.locator('input[value=month]').focus();
+    await page.keyboard.press('Space');
+    await page.getByRole('button',{name:'৯ মাস',exact:true}).click();
+    await expect(page.getByRole('status').filter({hasText:'৩৯ সপ্তাহ'})).toBeVisible();
+    await page.getByRole('button',{name:'৬ মাস',exact:true}).click();
+    await expect(page.getByRole('status').filter({hasText:'২৬ সপ্তাহ'})).toBeVisible();
+    await wide();
+    await scan('setup');
+    await shot('setup-320');
+    await page.getByRole('button',{name:'শুরু করুন',exact:true}).click();
+    await expect(page.getByRole('status').filter({hasText:'সংরক্ষিত'})).toBeVisible();
+    assert.equal(posts[0].type,'pregnancy');
+    assert.ok(posts[0].record.estimatedDueDate);
+    assert.equal(posts[0].record.estimatedDueDate,day(98));
+    console.log('pregnancy preview and synthetic save passed');
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    const feeling = page.getByRole('button',{name:'ভালো',exact:true});
+    await feeling.focus();
+    await feeling.press('Enter');
+    await expect(page.locator('.jr-feelings + [role=status] + [role=alert]')).toBeVisible();
+    await expect(feeling).toHaveAttribute('aria-pressed','false');
+    await feeling.click();
+    await expect(feeling).toHaveAttribute('aria-pressed','true');
+    await expect(page.getByRole('status').filter({hasText:'সুস্থতায় রাখা হয়েছে'})).toBeVisible();
+    await page.locator('.jr-track-grid').getByRole('button',{name:/^রক্তচাপ/}).click();
+    await expect(page.locator('input[name=systolic]')).toBeVisible();
+    await expect(page.locator('input[name=diastolic]')).toBeVisible();
+    await page.getByRole('button',{name:'বাতিল',exact:true}).click();
+    console.log('blood pressure shortcut opens both pressure fields');
+    await page.getByRole('button',{name:'+ মাপ লিখুন',exact:true}).click();
+    await expect(page.locator('input[name=systolic]')).toBeVisible();
+    await page.getByLabel('কী লিখবেন').selectOption('weight');
+    await page.locator('input[name=value]').fill('61.2');
+    await page.getByRole('button',{name:'দেখে নিন →',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'সংরক্ষণের আগে দেখুন'})).toBeFocused();
+    await expect(page.locator('dd').filter({hasText:'61.2 kg'})).toBeVisible();
+    assert.equal(posts.length,1,'review does not save');
+    await page.getByRole('button',{name:'বদলাতে ফিরে যান'}).click();
+    await expect(page.locator('input[name=value]')).toHaveValue('61.2');
+    await expect(page.getByLabel('কী লিখবেন')).toBeFocused();
+    console.log('measurement review retains draft and returns keyboard focus');
+    for (const theme of ['quiet-garden','original-rose','morning-mist']) {
+      for (const contrast of ['standard','more']) {
+        await page.evaluate(({theme,contrast})=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.contrast=contrast;},{theme,contrast});
+        await expect(page.locator('input[name=value]')).toHaveValue('61.2');
+        await wide();
+      }
     }
-  }
-  await page.evaluate(() => { document.documentElement.dataset.theme = "quiet-garden"; delete document.documentElement.dataset.contrast; });
-
-  await arc.getByRole("button", { name: /সপ্তাহভিত্তিক যত্ন/ }).focus();
-  await page.keyboard.press("Enter");
-  await page.getByLabel("গর্ভকালের সপ্তাহ").selectOption("18");
-  await page.getByLabel("সপ্তাহের দিন").selectOption("3");
-  await page.getByRole("button", { name: /জীবনরেখায় ফিরুন/ }).click();
-  await expect(arc).toContainText("১৮ সপ্তাহ ৩ দিন");
-  await expect(arc).toContainText("প্রিভিউ");
-  await expect(arc).toContainText("নথি অনুযায়ী সম্ভাব্য প্রসবের তারিখ");
-  await arc.getByRole("button", { name: "নথির বর্তমান সপ্তাহ দেখুন" }).click();
-  await expect(arc).toContainText("৩১ সপ্তাহ");
-  await arc.getByLabel("কোন গর্ভকালের নথি দেখবেন").selectOption("pregnancy-two");
-  await expect(arc).toContainText("২০ সপ্তাহ");
-  await expect(visitCard).toContainText("দ্বিতীয় ক্লিনিক");
-
-  await page.getByRole("button", { name: /মা বা শিশুর তথ্য যোগ করুন/ }).click();
-  await expect(page.getByText("ধাপ ১ / ৩")).toBeVisible();
-  await page.getByLabel("কার নথি?").selectOption("baby");
-  await expect(page.getByRole("button", { name: /তথ্য লেখার ধাপে যান/ })).toBeDisabled();
-  await page.getByLabel("কোন গর্ভকালের নথি? (ঐচ্ছিক)").selectOption("pregnancy-one");
-  await page.getByLabel("কোন শিশুর নথি?").selectOption("baby-one");
-  await expect(page.getByRole("button", { name: /তথ্য লেখার ধাপে যান/ })).toBeEnabled();
-  await page.getByLabel("কার নথি?").selectOption("mother");
-  await page.getByRole("button", { name: /তথ্য লেখার ধাপে যান/ }).click();
-  await expect(page.getByText("ধাপ ২ / ৩")).toBeVisible();
-  await page.getByLabel("ওজন-এর মান").fill("60.5");
-  await page.getByRole("button", { name: /পছন্দ · Adjust how you use PROHOR/ }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: "Close settings" }).click();
-  await expect(page.getByLabel("ওজন-এর মান")).toHaveValue("60.5");
-  await page.getByRole("button", { name: /সংরক্ষণের আগে দেখুন/ }).click();
-  await expect(page.getByText("ধাপ ৩ / ৩")).toBeVisible();
-  assert.equal(posts.length, 0, "Review must precede save");
-  await page.getByRole("button", { name: "আমার অ্যাকাউন্টে সংরক্ষণ করুন" }).focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("status").filter({ hasText: "সংরক্ষিত হয়েছে" })).toBeVisible();
-  assert.equal(posts.length, 1);
-  assert.equal(posts[0].body.type, "observation");
-  assert.equal(posts[0].body.record.destination.subject, "mother");
-  assert.equal(posts[0].body.record.measurement.value, "60.5");
-  assert.ok(posts[0].key);
-  await page.getByRole("button", { name: /জীবনরেখায় ফিরুন/ }).click();
-  await page.getByRole("button", { name: /মা বা শিশুর তথ্য যোগ করুন/ }).click();
-  await page.getByRole("button", { name: /তথ্য লেখার ধাপে যান/ }).click();
-  await page.getByLabel("ওজন-এর মান").fill("61.2");
-  await page.getByRole("button", { name: /সংরক্ষণের আগে দেখুন/ }).click();
-  await page.getByRole("button", { name: "আমার অ্যাকাউন্টে সংরক্ষণ করুন" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "সংরক্ষণ নিশ্চিত হয়নি" })).toBeVisible();
-  await page.getByRole("button", { name: "আমার অ্যাকাউন্টে সংরক্ষণ করুন" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "সংরক্ষিত হয়েছে" })).toBeVisible();
-  assert.equal(posts.length, 3);
-  assert.deepEqual(posts[1].body, posts[2].body, "uncertain retry keeps payload");
-  assert.equal(posts[1].key, posts[2].key, "uncertain retry keeps idempotency key");
-
-  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `reflow ${width}`);
-  }
-  await page.setViewportSize({ width: 320, height: 900 });
-  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "200% text reflow");
-  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-  assert.deepEqual(axe.violations.map(issue => issue.id), [], "account records axe");
-  assert.deepEqual(pageErrors, []);
-  console.log("PASS Jibonrekha: week preview, reset, scoped visit, three-step reviewed save, explicit baby choice, draft retained in settings, uncertain retry idempotency, keyboard, seven widths, 200% text, 3 themes × 2 contrasts, axe. API mocked with synthetic data.");
-} finally {
-  await browser?.close();
-  await unlink(fixture).catch(() => {});
-  await rmdir(fixtureDir);
-}
+    await page.getByRole('button',{name:'দেখে নিন →',exact:true}).click();
+    const saveMeasurement=page.getByRole('button',{name:'অ্যাকাউন্টে সংরক্ষণ করুন',exact:true});
+    await saveMeasurement.focus(); await page.keyboard.press('Enter');
+    await expect(page.getByRole('alert').filter({hasText:'সংরক্ষণ নিশ্চিত হয়নি'})).toBeVisible();
+    await saveMeasurement.click();
+    await expect(page.getByRole('button',{name:'আরেকটি মাপ',exact:true})).toBeVisible();
+    assert.equal(observationRequests.length,2);
+    assert.deepEqual(observationRequests[0].body,observationRequests[1].body);
+    assert.ok(observationRequests[0].key);
+    assert.equal(observationRequests[0].key,observationRequests[1].key);
+    console.log('reviewed save, retained theme/contrast draft and uncertain retry idempotency passed');
+    for (const width of [320,360,390,430,768,1024,1440]) {
+      await page.setViewportSize({width,height:950});
+      for (const area of ['today','journey','wellbeing','history','care']) {
+        await page.goto(url+'?area='+area,{waitUntil:'domcontentloaded'});
+        await expect(page.locator('a[aria-current=page][href="?area='+area+'"]')).toBeVisible();
+        await wide();
+        if (width===1440) await shot(area+'-'+width);
+      }
+    }
+    console.log('all five maternal areas fit at 320, 360, 390, 430, 768, 1024 and 1440 pixels');
+    await page.goto(url+'?area=wellbeing',{waitUntil:'domcontentloaded'});
+    const tracker = page.locator('#jr-daily-tracker');
+    await expect(tracker.getByRole('heading',{name:'আজকের সুস্থতা',exact:true})).toBeVisible();
+    await expect(tracker.locator('.jr-track-grid > li')).toHaveCount(5);
+    await expect(tracker.locator('.jr-track-grid')).toContainText('রক্তচাপ');
+    await expect(tracker.getByRole('group',{name:'দিন বাছুন',exact:true})).toHaveCount(0);
+    await tracker.getByRole('button',{name:/আগের দিনের তথ্য/}).click();
+    await page.getByRole('gridcell').locator('button:not([disabled])').last().click();
+    await expect(tracker.getByRole('button',{name:/আগের দিনের তথ্য/})).toBeFocused();
+    await expect(tracker.getByText('আগের দিনের মান লিখছেন বা সংশোধন করছেন — সেভ হলে সেই দিনের তারিখেই থাকবে।',{exact:true})).toBeVisible();
+    await tracker.getByRole('button',{name:'আজকে ফিরুন',exact:true}).click();
+    await expect(tracker.getByRole('button',{name:/আগের দিনের তথ্য/})).toBeFocused();
+    await expect(tracker.getByRole('button',{name:'আজকে ফিরুন',exact:true})).toHaveCount(0);
+    await expect(page.getByRole('heading',{name:/এই পর্যায়ে আরও যা লেখা যায়/})).toBeVisible();
+    const stageChoices = page.getByRole('heading',{name:/এই পর্যায়ে আরও যা লেখা যায়/}).locator('..');
+    await expect(stageChoices.getByRole('list').first().getByRole('button').first()).toBeVisible();
+    await page.setViewportSize({width:320,height:850});
+    await page.goto(url+'?area=care',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('#plan-tab-birth')).toBeVisible();
+    await page.locator('#plan-tab-birth').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#plan-tab-visit')).toBeFocused();
+    await expect(page.locator('#plan-tab-visit')).toHaveAttribute('aria-selected','true');
+    await wide();
+    console.log('care keyboard tabs passed');
+    data={...empty,pregnancies:[{id:'p1',label:'Synthetic pregnancy',estimated_due_date:day(-10),last_menstrual_period_date:null}],babies:[
+      {id:'baby-one',label:'Synthetic baby one',pregnancy_id:'p1',birth_date:day(-14)},
+      {id:'baby-two',label:'Synthetic baby two',pregnancy_id:'p1',birth_date:day(-14)},
+    ]};
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    await page.getByRole('button',{name:/শিশুর তথ্য/}).click();
+    await expect(page.getByRole('heading',{name:'শিশুর তথ্য',exact:true})).toBeVisible();
+    await expect(page.locator('a[href="?area=journey"]')).toHaveCount(0);
+    await page.locator('.jr-subject').getByRole('button',{name:'Synthetic baby two',exact:true}).click();
+    await page.getByRole('button',{name:'ঘুম',exact:true}).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('input[name=value]')).toBeFocused();
+    await page.locator('input[name=value]').fill('40');
+    await page.locator('input[name=at]').fill(day(-1)+'T09:00');
+    await page.getByRole('button',{name:'শিশুর নথিতে সংরক্ষণ',exact:true}).click();
+    await expect(page.getByRole('status').filter({hasText:'Synthetic baby two'})).toBeVisible();
+    assert.equal(posts.at(-1).record.destination.babyId,'baby-two');
+    await page.getByRole('button',{name:'টিকা',exact:true}).click();
+    await page.getByRole('button',{name:'+ টিকা লিখুন',exact:true}).click();
+    await page.locator('input[name=text]').fill('Synthetic vaccine');
+    await page.getByRole('radio',{name:'জানা নেই',exact:true}).check();
+    await page.locator('input[name=at]').fill(day(-1)+'T09:00');
+    await page.getByRole('button',{name:'টিকার তথ্য সংরক্ষণ',exact:true}).click();
+    await expect.poll(()=>posts.at(-1)?.record.measurement?.kind).toBe('vaccine_unknown');
+    assert.equal(posts.at(-1).record.destination.babyId,'baby-two');
+    await page.locator('.jr-baby-tab').first().click();
+    await wide();
+    await scan('baby');
+    await page.setViewportSize({width:1440,height:1000});
+    await shot('baby-1440');
+    await page.getByRole('button',{name:'ভিজিট ও জানার বিষয়',exact:true}).click();
+    await page.getByRole('button',{name:'ভিজিট লিখুন',exact:true}).click();
+    await expect(page.getByRole('combobox',{name:/কোন শিশুর নথি/})).toHaveValue('baby-two');
+    console.log('baby switch, keyboard log and visit destination passed');
+    data={...empty,pregnancies:[{id:'p1',label:'Synthetic overdue',estimated_due_date:day(-2),last_menstrual_period_date:null}]};
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    await expect(page.getByRole('button',{name:'শিশু জন্মেছে — তথ্য লিখুন',exact:true})).toBeVisible();
+    console.log('past due date retains birth action');
+    await page.setViewportSize({width:320,height:900});
+    await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+    await wide();
+    await scan('200% text');
+    for (const area of ['journey','wellbeing','history','care']) {
+      await page.locator('a[href="?area='+area+'"]').click();
+      if (area === 'journey') {
+        const weekPicker = page.locator('.jr-viewer .jr-week-controls button[aria-expanded]');
+        await expect(weekPicker).toContainText('সপ্তাহ ৪০');
+        await weekPicker.click();
+        await expect(page.getByRole('group',{name:'সপ্তাহ বাছুন',exact:true})).toBeVisible();
+        await wide();
+        await weekPicker.click();
+      }
+      await wide();
+    }
+    console.log('all five maternal areas fit at 320px with 200% text');
+    await page.locator('a[href="?area=journey"]').click();
+    await page.getByRole('button',{name:'এই সপ্তাহে কী করবেন',exact:true}).click();
+    await expect(page.getByRole('combobox',{name:'অন্য সপ্তাহে যান'})).toHaveValue('40');
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1});

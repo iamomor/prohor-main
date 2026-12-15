@@ -23,6 +23,9 @@ test("Jibonrekha account writes are retry-safe, owner-only, and retain correctio
     for (const file of (await readdir(migrations)).filter(name => name.endsWith(".sql") && name <= "20261119020000_jibonrekha_account_history.sql").sort()) {
       await db.exec(await readFile(new URL(file, migrations), "utf8"));
     }
+    for (const file of ["20261211195242_jibonrekha_newborn_kinds.sql", "20261215010000_jibonrekha_vaccine_unknown.sql"]) {
+      await db.exec(await readFile(new URL(file, migrations), "utf8"));
+    }
     const mother = "a5000000-0000-4000-8000-000000000001";
     const other = "a5000000-0000-4000-8000-000000000002";
     const provider = "a5000000-0000-4000-8000-000000000003";
@@ -52,6 +55,11 @@ test("Jibonrekha account writes are retry-safe, owner-only, and retain correctio
     const baby = (await asUser(mother, tx => save(tx, "baby", { label: "Baby A", pregnancyId: pregnancy, birthDate: null }))).rows[0].id;
     await assert.rejects(asUser(other, tx => save(tx, "baby", { label: "Wrong owner", pregnancyId: pregnancy, birthDate: null })), { code: "42501" });
     const observedAt = "2026-11-10T00:00:00+06:00";
+    const unknownVaccine = { subject: "baby", parentId: baby, kind: "vaccine_unknown", value: "Synthetic vaccine", unit: null, observedAt, sourceNote: null };
+    const vaccine = (await asUser(mother, tx => save(tx, "observation", unknownVaccine))).rows[0].id;
+    assert.equal((await asUser(mother, tx => tx.query("select kind from public.baby_observations where id=$1", [vaccine]))).rows[0].kind, "vaccine_unknown");
+    assert.equal((await asUser(other, tx => tx.query("select kind from public.baby_observations where id=$1", [vaccine]))).rows.length, 0);
+    await assert.rejects(asUser(mother, tx => save(tx, "observation", { ...unknownVaccine, subject: "mother", parentId: pregnancy })), { code: "22023" });
     const observation = (await asUser(mother, tx => save(tx, "observation", { subject: "mother", parentId: pregnancy, kind: "weight", value: "61.25", unit: "kg", observedAt, sourceNote: null }))).rows[0].id;
     await assert.rejects(asUser(other, tx => save(tx, "observation", { subject: "baby", parentId: baby, kind: "weight", value: "3", unit: "kg", observedAt, sourceNote: null })), { code: "42501" });
     const correctionData = { subject: "mother", observationId: observation, value: "61.5", unit: "kg", reason: "Scale was off" };

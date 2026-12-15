@@ -1,10 +1,14 @@
-/** Prints just one element: marks it, prints, then removes the marks (afterprint, with a fallback). */
-export function printOnly(target: HTMLElement | null) {
+/** Copy the chosen summary outside the review drawer so it can span printed pages. */
+export function isolateSummaryPrint(target: HTMLElement | null) {
   if (!target) return;
+  const copy = target.cloneNode(true) as HTMLElement;
+  copy.classList.add("prohor-print-target");
+  copy.setAttribute("aria-hidden", "true");
+  copy.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
+  document.body.append(copy);
   document.body.classList.add("prohor-print-only");
-  target.classList.add("prohor-print-target");
-  const done = () => { document.body.classList.remove("prohor-print-only"); target.classList.remove("prohor-print-target"); };
-  window.addEventListener("afterprint", done, { once: true });
-  window.print();
-  setTimeout(done, 1000);
+  return () => {
+    copy.remove();
+    if (!document.body.querySelector(":scope > .prohor-print-target")) document.body.classList.remove("prohor-print-only");
+  };
 }

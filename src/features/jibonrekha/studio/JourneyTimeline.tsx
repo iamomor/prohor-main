@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarCheck2, Circle, CircleDot } from "lucide-react";
 import { whoModelContactWeeks } from "../care-guide-data";
 import { ui } from "../jibonrekha-ui";
 import { useL } from "../use-l";
@@ -10,9 +9,10 @@ type Milestone = { key: string; week: number; date: string; en: string; bn: stri
 
 /** Chronological journey. General milestones are the WHO contact model and trimester starts, labelled as general;
  * personal ones are only visits the mother recorded herself. Reaching a week never marks anything as medically confirmed. */
-export function JourneyTimeline({ dueDate, currentWeek, visits }: {
+export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth }: {
   dueDate: string;
   currentWeek: number;
+  afterBirth: boolean;
   visits: { id: string; occurred_at: string; place_note: string | null }[];
 }) {
   const t = useL();
@@ -27,37 +27,40 @@ export function JourneyTimeline({ dueDate, currentWeek, visits }: {
     { key: "t3", week: 28, date: weekDate(28), en: "Third trimester begins", bn: "তৃতীয় ত্রৈমাসিক শুরু", kind: "general" as const },
     ...whoModelContactWeeks.map(week => ({ key: `who-${week}`, week, date: weekDate(week), en: `Usual antenatal contact (WHO model), week ${week}`, bn: `সাধারণ গর্ভকালীন যোগাযোগ (ডব্লিউএইচও মডেল), ${number.format(week)} সপ্তাহ`, kind: "general" as const })),
     { key: "due", week: 40, date: dueDate, en: "Estimated due date (from your record)", bn: "প্রসবের আনুমানিক তারিখ (আপনার নথি থেকে)", kind: "general" as const },
-    ...visits.filter(visit => Date.parse(visit.occurred_at) >= start).map(visit => {
-      const date = visit.occurred_at.slice(0, 10);
+    ...visits.map(visit => {
+      const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date(visit.occurred_at));
       return { key: `visit-${visit.id}`, week: Math.floor((Date.parse(`${date}T00:00:00Z`) - start) / (7 * 86_400_000)), date,
         en: `Visit you recorded${visit.place_note ? `: ${visit.place_note}` : ""}`, bn: `আপনার লেখা ভিজিট${visit.place_note ? `: ${visit.place_note}` : ""}`, kind: "personal" as const };
-    }),
+    }).filter(visit => visit.week >= 0),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.week - b.week);
   const past = items.filter(item => item.week < currentWeek);
   const upcoming = items.filter(item => item.week >= currentWeek);
   const shown = showAll ? items : [...past.slice(-2), ...upcoming.slice(0, 3)];
   const hidden = items.length - shown.length;
+  const nextContact = afterBirth ? undefined : upcoming.find(item => item.key.startsWith("who-"));
 
   return (
-    <section aria-labelledby="journey-title" className={`${ui.card} grid gap-4 sm:p-6`}>
+    <section aria-labelledby="journey-title" className="grid gap-4">
       <div className="grid gap-1">
-        <h2 id="journey-title" className="text-2xl font-semibold">{t("My journey", "আমার যাত্রা")}</h2>
-        <p className="text-sm text-pro-muted">{t("“General” items are a usual schedule, not your personal plan. “You recorded” items come from your own entries.",
-          "“সাধারণ” মানে প্রচলিত সময়সূচি, আপনার ব্যক্তিগত পরিকল্পনা নয়। “আপনার লেখা” এসেছে আপনার নিজের নথি থেকে।")}</p>
+        <h2 id="journey-title" className="font-[family-name:var(--pro-font-heading)] text-2xl font-semibold">{t("My journey", "আমার পথচলা")}</h2>
+        <p className="text-sm text-pro-muted">{t("“General” means a usual milestone. “You recorded” comes from your own visits. The due date is an estimate from your record.",
+          "“সবার জন্য” মানে সাধারণ ধাপ। “আপনার লেখা” এসেছে আপনার নিজের ভিজিট থেকে। সম্ভাব্য প্রসবের তারিখ আপনার নথি থেকে হিসাব করা।")}</p>
       </div>
       <ol className="grid">
         {shown.map((item, index) => {
-          const state = item.week < currentWeek ? "past" : index === shown.findIndex(entry => entry.week >= currentWeek) ? "next" : "later";
+          const next = item === nextContact;
           return <li key={item.key} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3">
             <span className="flex flex-col items-center" aria-hidden="true">
-              {item.kind === "personal" ? <CalendarCheck2 className="size-5 text-pro-primary" /> : state === "past" ? <CircleDot className="size-5 text-pro-primary" /> : <Circle className={`size-5 ${state === "next" ? "text-pro-accent-strong" : "text-pro-muted"}`} />}
+              <span className={`mt-1 size-3 rounded-full border-2 ${next ? "border-pro-accent-strong bg-pro-accent" : item.kind === "personal" ? "border-pro-primary bg-pro-primary" : "border-pro-control-border bg-pro-bg"}`} />
               {index < shown.length - 1 && <span className="w-0.5 flex-1 bg-pro-border" />}
             </span>
             <div className="grid gap-0.5 pb-4">
               <p className="text-sm text-pro-muted"><time dateTime={item.date}>{format.format(new Date(`${item.date}T00:00:00Z`))}</time> · {t(`week ${item.week}`, `${number.format(item.week)} সপ্তাহ`)}
-                {state === "next" && <> · <strong className="text-pro-text">{t("Next", "পরের ধাপ")}</strong></>}</p>
-              <p className="font-semibold [overflow-wrap:anywhere]">{t(item.en, item.bn)}</p>
-              <span className={`${ui.tag} w-fit`}>{item.kind === "personal" ? t("You recorded", "আপনার লেখা") : t("General", "সাধারণ")}</span>
+                {next && <> · <strong className="text-pro-text">{t("Next usual contact", "পরের সাধারণ যোগাযোগ")}</strong></>}</p>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">{t(item.en, item.bn)}</p>
+                <span className={ui.tag}>{item.kind === "personal" ? t("You recorded", "আপনার লেখা") : item.key === "due" ? t("Estimate", "আনুমানিক") : t("General", "সবার জন্য")}</span>
+              </div>
             </div>
           </li>;
         })}

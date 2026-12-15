@@ -29,6 +29,7 @@ const recordKinds: Record<string, { en: string; bn: string }> = {
   head_circumference: { en: "Head circumference", bn: "মাথার পরিধি" }, length: { en: "Length", bn: "দৈর্ঘ্য" }, feeding: { en: "Feeding", bn: "খাওয়ানো" },
   sleep: { en: "Sleep", bn: "ঘুম" }, diaper_wet: { en: "Wet diaper", bn: "ভেজা ন্যাপি" }, diaper_dirty: { en: "Dirty diaper", bn: "নোংরা ন্যাপি" },
   milestone: { en: "Milestone", bn: "বিকাশের ধাপ" }, vaccine_dose: { en: "Vaccine dose", bn: "টিকার ডোজ" }, vaccine_missed: { en: "Missed vaccine", bn: "বাদ পড়া টিকা" },
+  vaccine_unknown: { en: "Vaccine status unknown", bn: "টিকার অবস্থা জানা নেই" },
 };
 export function recordKindLabel(kind: string, bangla: boolean) { return recordKinds[kind]?.[bangla ? "bn" : "en"] ?? kind; }
 

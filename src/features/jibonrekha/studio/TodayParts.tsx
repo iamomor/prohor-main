@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { useRef, useState } from "react";
+import { saveDiaryEntry, shusthotaErrorCopy } from "@/features/shusthota/api";
 import { BabyGrowthVisual } from "../BabyGrowthVisual";
 import { ui } from "../jibonrekha-ui";
+import { useL } from "../use-l";
 
 const bn = (n: number) => new Intl.NumberFormat("bn-BD").format(n);
 
@@ -20,21 +22,21 @@ type TodayHeroProps = {
 
 /** Today hero for a pregnancy, as in the redesign prototype: illustration, week, key facts, this week's topic, three actions. */
 export function TodayHero({ weeks, days, trimester, daysLeft, lastVisit, topic, onExplore, onAddReading, onAddNote }: TodayHeroProps) {
-  return <section aria-label="আজকের গর্ভকাল" className="grid items-center gap-8 sm:grid-cols-[14.5rem_1fr]">
+  return <section aria-label="আজকের গর্ভকাল" className="jr-today-hero">
     <button type="button" onClick={onExplore} aria-label={`শিশুর বিকাশ দেখুন, সপ্তাহ ${bn(weeks)}`}
-      className="mx-auto aspect-square w-[14.5rem] overflow-hidden rounded-[28px] border-[6px] border-pro-primary focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-pro-focus">
+      className="jr-today-art aspect-square overflow-hidden rounded-[28px] border-[6px] border-pro-primary focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-pro-focus">
       <BabyGrowthVisual week={Math.min(41, Math.max(1, weeks))} label="" />
     </button>
     <div className="min-w-0">
-      <p className="font-[family-name:var(--pro-font-heading)] text-6xl leading-none text-pro-accent">{bn(weeks)} <small className="text-base text-pro-muted">সপ্তাহ</small> <small className="text-base text-pro-muted">+ {bn(days)} দিন</small></p>
-      <dl className="my-4 flex flex-wrap gap-x-8 gap-y-2">
+      <p className="jr-ink-clay font-[family-name:var(--pro-font-heading)] text-[3.4rem] leading-none">{bn(weeks)} <small className="text-base text-pro-muted">সপ্তাহ</small> <small className="text-base text-pro-muted">+ {bn(days)} দিন</small></p>
+      <dl className="jr-today-facts flex flex-wrap gap-x-8 gap-y-2">
         <div><dt className="text-sm text-pro-muted">ত্রৈমাসিক</dt><dd className="text-[1.05rem] font-semibold">{trimester}</dd></div>
         {daysLeft !== null && <div><dt className="text-sm text-pro-muted">{daysLeft >= 0 ? "বাকি" : "তারিখ পেরিয়েছে"}</dt><dd className="text-[1.05rem] font-semibold">{bn(Math.abs(daysLeft))} দিন</dd></div>}
         <div><dt className="text-sm text-pro-muted">সর্বশেষ ভিজিট</dt><dd className="text-[1.05rem] font-semibold">{lastVisit ?? "লেখা নেই"}</dd></div>
       </dl>
       {topic && <p className="mb-3 text-sm text-pro-muted"><b className="text-pro-text">এই সপ্তাহে প্রায়ই আলোচনা হয়:</b> {topic}</p>}
-      <div className="flex flex-wrap gap-2.5">
-        <button type="button" onClick={onExplore} className={`${ui.primary} !bg-pro-accent !text-pro-on-accent`}>শিশুর বিকাশ দেখুন →</button>
+      <div className="jr-today-actions flex flex-wrap gap-2.5">
+        <button type="button" onClick={onExplore} className={`${ui.primary} jr-clay-button`}>শিশুর বিকাশ দেখুন →</button>
         <button type="button" onClick={onAddReading} className={ui.secondary}>+ মাপ লিখুন</button>
         <button type="button" onClick={onAddNote} className={ui.secondary}>উপসর্গ বা নোট</button>
       </div>
@@ -43,15 +45,52 @@ export function TodayHero({ weeks, days, trimester, daysLeft, lastVisit, topic, 
   </section>;
 }
 
-const feelings = ["ভালো", "শান্ত", "ক্লান্ত", "চিন্তিত", "মন খারাপ"] as const;
+const feelings = [["Good", "ভালো"], ["Calm", "শান্ত"], ["Tired", "ক্লান্ত"], ["Worried", "চিন্তিত"], ["Low", "মন খারাপ"]] as const;
 
-/** Mood shortcut. The mood is kept privately in Shusthota; Jibonrekha stores nothing here. */
-export function FeelingRow() {
+/** A one-tap entry in the owner's private Shusthota diary. */
+type FeelingEntry = { feeling: string; date: string; day: string };
+
+export function FeelingRow({ today, entry, onSaved }: {
+  today: string;
+  entry: FeelingEntry | null;
+  onSaved: (entry: FeelingEntry) => void;
+}) {
+  const t = useL();
+  const pending = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const saved = entry?.day === today ? entry : null;
+
+  async function record(feeling: string) {
+    if (pending.current || saved?.feeling === feeling) return;
+    pending.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const now = new Date();
+      await saveDiaryEntry(t(`Feeling: ${feeling}`, `মনের অবস্থা: ${feeling}`), now.toISOString());
+      const date = new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(now);
+      onSaved({ feeling, date, day: today });
+    } catch (cause) {
+      const copy = shusthotaErrorCopy(cause, "save");
+      setError(t(copy.en, copy.bn));
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
+
   return <section aria-labelledby="feel-title" className="grid gap-2">
-    <h2 id="feel-title" className="text-xl font-semibold">এখন কেমন লাগছে?</h2>
-    <p className="text-sm text-pro-muted">মনের অবস্থা সুস্থতায় ব্যক্তিগতভাবে থাকে। কাউকে পাঠানো হয় না।</p>
-    <ul className="flex flex-wrap gap-2">{feelings.map((feeling) => <li key={feeling}>
-      <Link href="/app/shusthota" className="inline-flex min-h-11 items-center rounded-full border border-pro-border bg-pro-elevated px-4 hover:border-pro-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">{feeling}</Link>
-    </li>)}</ul>
+    <h2 id="feel-title" className="text-xl font-semibold">{t("How are you feeling?", "এখন কেমন লাগছে?")}</h2>
+    <p className="text-sm text-pro-muted">{t("Your feeling stays private in Shusthota. It is never sent to anyone.", "মনের অবস্থা সুস্থতায় ব্যক্তিগতভাবে থাকে। কাউকে পাঠানো হয় না।")}</p>
+    <ul className="jr-feelings flex flex-wrap gap-2">{feelings.map(([en, bnLabel]) => {
+      const feeling = t(en, bnLabel);
+      return <li key={en}><button type="button" aria-disabled={saving || undefined} aria-pressed={saved?.feeling === feeling}
+        onClick={() => void record(feeling)} className="min-h-11 rounded-full border border-pro-border bg-pro-elevated px-4 hover:border-pro-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">{feeling}</button></li>;
+    })}</ul>
+    <div role="status">
+      {saving ? t("Saving…", "সংরক্ষণ হচ্ছে…") : saved && <p className="rounded-field bg-pro-success-soft p-3 text-pro-success">{t(`“${saved.feeling}” saved in Shusthota · ${saved.date}`, `“${saved.feeling}” সুস্থতায় রাখা হয়েছে · ${saved.date}`)}</p>}
+    </div>
+    {error && <p role="alert" className="text-pro-danger">{error}</p>}
   </section>;
 }

@@ -2,7 +2,7 @@
  * The preferred facility and transport stay in Shonket's First 24 Hours record (one source of truth);
  * this file holds the rest. Practical preparation only: it never says anything about clinical safety. */
 export const PLAN_KEY = "prohor-birth-plan-v1";
-export const statuses = ["not_prepared", "planned", "completed", "needs_review", "not_applicable"] as const;
+export const statuses = ["not_prepared", "planned", "partly_prepared", "completed", "not_applicable", "needs_review"] as const;
 export type PlanStatus = (typeof statuses)[number];
 
 export const planItems = ["alt_facility", "alt_transport", "companion", "contacts", "money", "documents", "questions", "notes"] as const;

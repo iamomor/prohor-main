@@ -52,16 +52,17 @@ export type VaccineState = "recorded" | "missed" | "unknown";
 /**
  * Vaccines by name as she wrote them from the card.
  * "recorded" = she entered a dose; "missed" = she noted it was missed and no later dose is recorded;
- * any other vaccine is "unknown". PROHOR never marks a dose given.
+ * an unknown entry records uncertainty without discarding any previously recorded doses.
  */
 export function vaccineRecords(rows: readonly BabyRow[], babyId: string) {
-  const byName = new Map<string, { name: string; state: VaccineState; doses: string[]; missedOn: string | null }>();
-  for (const row of rowsFor(rows, babyId).filter(item => item.kind === "vaccine_dose" || item.kind === "vaccine_missed").sort((a, b) => a.observed_at.localeCompare(b.observed_at))) {
+  const byName = new Map<string, { name: string; state: VaccineState; doses: string[]; latestOn: string }>();
+  for (const row of rowsFor(rows, babyId).filter(item => item.kind === "vaccine_dose" || item.kind === "vaccine_missed" || item.kind === "vaccine_unknown").sort((a, b) => a.observed_at.localeCompare(b.observed_at))) {
     const name = row.value.trim();
     const key = name.toLocaleLowerCase();
-    const entry = byName.get(key) ?? { name, state: "unknown" as VaccineState, doses: [], missedOn: null };
-    if (row.kind === "vaccine_dose") { entry.doses.push(row.observed_at); entry.state = "recorded"; }
-    else { entry.missedOn = row.observed_at; if (!entry.doses.some(dose => dose > row.observed_at)) entry.state = "missed"; }
+    const entry = byName.get(key) ?? { name, state: "unknown" as VaccineState, doses: [], latestOn: row.observed_at };
+    entry.latestOn = row.observed_at;
+    entry.state = row.kind === "vaccine_dose" ? "recorded" : row.kind === "vaccine_missed" ? "missed" : "unknown";
+    if (row.kind === "vaccine_dose") entry.doses.push(row.observed_at);
     byName.set(key, entry);
   }
   return [...byName.values()];

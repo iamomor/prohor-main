@@ -226,8 +226,8 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
           </div>
           <div role="tabpanel" id={`acct-panel-${shown}`} aria-labelledby={`acct-tab-${shown}`} className="acct-panel">
             {shown === "profile" && <ProfilePanel account={account} act={act} busy={busy} editing={editingProfile} setEditing={setEditingProfile} />}
+            {shown === "supporters" && isSupporter && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
             {shown === "supporters" && <SupportersPanel account={account} connections={connections} act={act} busy={busy} />}
-            {shown === "supporters" && isSupporter && <div className="mt-6"><SupportTasksPanel role="supporter" connections={connections} /></div>}
             {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">Practical help tasks are in Bondhon · ব্যবহারিক সাহায্যের কাজ বন্ধনে</a></p>}
             {shown === "ai" && <AiSettings embedded />}
             {shown === "security" && <SecurityPanel account={account} email={email} pendingEmail={pendingEmail} act={act} busy={busy} />}

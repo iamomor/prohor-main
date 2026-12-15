@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { HeartHandshake, Plus } from "lucide-react";
+import { HeartHandshake } from "lucide-react";
 import { fortyDays } from "../weekly-letter";
 import { useL } from "../use-l";
+import { ui } from "../jibonrekha-ui";
 
 const shell = "grid min-w-0 content-start gap-4 border-b border-pro-border pb-8";
 const light = "inline-flex min-h-12 w-fit items-center gap-2 rounded-pill bg-pro-accent px-5 font-semibold text-pro-on-accent focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus";
 
 /** Shown when no pregnancy is recorded for today. Never inferred from any measurement. */
-export function PreparationHero({ onAddDates, onNote, onAddMedicine, onCondition, onVisit }: {
-  onAddDates: () => void; onNote: () => void; onAddMedicine: () => void; onCondition: () => void; onVisit: () => void;
+export function PreparationHero({ dates, onNote, onAddMedicine, onCondition, onVisit }: {
+  dates: ReactNode; onNote: () => void; onAddMedicine: () => void; onCondition: () => void; onVisit: () => void;
 }) {
   const t = useL();
-  const action = (label: [string, string], onClick: () => void) => <button type="button" onClick={onClick} className="inline-flex min-h-11 items-center rounded-pill border border-pro-border px-4 text-sm font-semibold hover:border-pro-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">{t(...label)}</button>;
+  const action = (label: [string, string], onClick: () => void) => <button type="button" onClick={onClick} className={ui.link}>{t(...label)}</button>;
   const rows: { title: [string, string]; hint: [string, string]; action: ReactNode }[] = [
     { title: ["Period notes", "মাসিকের নোট"], hint: ["Kept with your health notes", "স্বাস্থ্য নোটে থাকে"], action: action(["Write a note", "নোট লিখুন"], onNote) },
     { title: ["Symptoms or feelings", "উপসর্গ বা অনুভূতি"], hint: ["In your own words", "নিজের ভাষায় লিখুন"], action: action(["Write", "লিখুন"], onNote) },
@@ -24,17 +25,16 @@ export function PreparationHero({ onAddDates, onNote, onAddMedicine, onCondition
     { title: ["Planned appointments", "পরিকল্পিত অ্যাপয়েন্টমেন্ট"], hint: ["Visits you have or plan", "যে ভিজিট হয়েছে বা হবে"], action: action(["Add", "যোগ করুন"], onVisit) },
   ];
   return <div className="grid gap-8">
-    <section className="grid gap-3 rounded-card border border-pro-border bg-pro-surface p-5" aria-labelledby="prep-hero-title">
-      <h2 id="prep-hero-title" className="text-lg font-semibold">{t("Pregnant?", "গর্ভবতী হয়েছেন?")}</h2>
-      <p className="max-w-[60ch] text-pro-muted">{t("Add your estimated due date or the first day of your last period. Whatever week you join, Jibonrekha works out the rest.",
-        "সম্ভাব্য প্রসবের তারিখ বা শেষ মাসিকের প্রথম দিন দিন — যে সপ্তাহেই যোগ দিন, বাকিটা জীবনরেখা নিজে হিসাব করবে।")}</p>
-      <button type="button" onClick={onAddDates} className={light}><Plus className="size-5" aria-hidden="true" />{t("Add pregnancy dates", "গর্ভকালের তারিখ যোগ করুন")}</button>
-    </section>
     <section aria-labelledby="own-health-title" className="grid gap-3">
       <div><h2 id="own-health-title" className="text-xl font-semibold">{t("Your own health", "নিজের স্বাস্থ্য")}</h2>
         <p className="text-sm text-pro-muted">{t("What is useful to know before pregnancy. Everything stays in your account.", "গর্ভধারণের আগে যা জানা থাকলে পরে কাজে আসে — সব আপনার অ্যাকাউন্টে থাকে।")}</p></div>
-      <ul className="border-t border-pro-border">{rows.map(row => <li key={row.title[0]} className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-pro-border py-3.5">
-        <span><b>{t(...row.title)}</b><small className="block text-pro-muted">{t(...row.hint)}</small></span>{row.action}</li>)}</ul>
+      <ul className="jr-tiles">{rows.map(row => <li key={row.title[0]} className="jr-tile">
+        <b>{t(...row.title)}</b><small className="text-pro-muted">{t(...row.hint)}</small>{row.action}</li>)}</ul>
+    </section>
+    <section className="grid gap-3 rounded-hero bg-pro-surface p-5" aria-labelledby="prep-hero-title">
+      <h2 id="prep-hero-title" className="font-semibold">{t("Add pregnancy dates", "গর্ভকালের তারিখ যোগ করুন")}</h2>
+      <p className="max-w-[60ch] text-pro-muted">{t("Enter the estimated due date or the first day of your last period.", "যেটা জানেন সেটাই দিন। দুটো দিলে হিসাবে সম্ভাব্য প্রসবের তারিখ আগে ধরা হয়।")}</p>
+      {dates}
     </section>
   </div>;
 }

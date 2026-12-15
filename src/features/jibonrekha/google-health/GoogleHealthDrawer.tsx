@@ -1,45 +1,47 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
-import { ChevronRight, Watch } from "lucide-react";
+import { useEffect, type ReactNode } from "react";
+import { Watch } from "lucide-react";
 import { useL } from "../use-l";
+import { ui } from "../jibonrekha-ui";
 
-/** Keeps the optional Google Health card folded so the daily view stays short.
- * Opens by itself for links to #google-health and for the return from Google's sign-in. */
-export function GoogleHealthDrawer({ children, defaultOpen = false }: { children: ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+/** The Wellbeing prototype gives Google Health one card, also used as the OAuth return destination. */
+export function GoogleHealthSection({ children }: { children: ReactNode }) {
   useEffect(() => {
-    const reveal = () => {
-      setOpen(true);
-      requestAnimationFrame(() => document.getElementById("google-health")?.scrollIntoView({ block: "start" }));
-    };
-    if (window.location.hash === "#google-health" || new URLSearchParams(window.location.search).has("googleHealth")) reveal();
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element | null)?.closest?.('a[href="#google-health"]');
-      if (link) { event.preventDefault(); history.replaceState(null, "", "#google-health"); reveal(); }
-    };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    if (window.location.hash !== "#google-health" && !new URLSearchParams(window.location.search).has("googleHealth")) return;
+    const request = requestAnimationFrame(() => document.getElementById("google-health")?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(request);
   }, []);
-  return (
-    <details open={open} onToggle={event => setOpen(event.currentTarget.open)} className="group rounded-card border border-pro-border bg-pro-elevated">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
-        <Watch className="size-5 shrink-0 text-pro-primary" aria-hidden="true" />
-        <span className="grid min-w-0 flex-1"><span className="font-semibold">Google Health</span>
-          <span className="text-sm text-pro-muted">ঐচ্ছিক · ঘড়ি ও ফোন থেকে ঘুম, পদক্ষেপ ও কিছু মাপ</span></span>
-        <ChevronRight className="size-5 shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
-      </summary>
-      <div className="p-2 pt-0 sm:p-3 sm:pt-0">{children}</div>
-    </details>
-  );
+  return <div id="google-health" className="jr-google-card scroll-mt-20">{children}</div>;
+}
+
+export function GoogleHealthHeader({ id, status, tone }: { id: string; status: string; tone?: "success" | "warning" | "error" }) {
+  const t = useL();
+  return <header className="jr-google-header">
+    <div className="flex min-w-0 items-start gap-4">
+      <span className="jr-google-logo" aria-hidden="true"><Watch size={24} /></span>
+      <div><h2 id={id} className="font-semibold">Google Health</h2>
+        <p className="mt-0.5 text-sm text-pro-muted">{t("See sleep, steps, heart rate and weight from your watch, phone or scale alongside your own entries.",
+          "ঘড়ি, ফোন বা ওজন মাপার যন্ত্রের ঘুম, পদক্ষেপ, হৃদস্পন্দন ও ওজন — আপনার নিজের লেখার পাশে আসে, বদলে নয়।")}</p>
+      </div>
+    </div>
+    <span className="jr-google-state" data-tone={tone}><i aria-hidden="true" />{status}</span>
+  </header>;
 }
 
 /** Shown when this server has no Google Health set-up, so the option is still findable and says why it can't connect. */
 export function GoogleHealthNotSetUp() {
   const t = useL();
-  return <div id="google-health" className="grid gap-2 rounded-field bg-pro-surface p-4">
-    <p className="font-semibold">{t("Not switched on for this site yet", "এই সাইটে এখনও চালু করা হয়নি")}</p>
-    <p className="text-sm text-pro-muted">{t("Connecting Google Health needs set-up by the people who run this PROHOR site. Nothing is connected and no data is read. Everything you write by hand above keeps working.",
-      "Google Health যুক্ত করতে এই প্রহর সাইটের পরিচালকদের কিছু সেটআপ করতে হবে। কিছু যুক্ত নেই, কোনো তথ্য পড়া হচ্ছে না। ওপরে নিজে হাতে লেখা সব কিছু আগের মতোই কাজ করবে।")}</p>
-  </div>;
+  return <section aria-labelledby="google-unavailable-title" className="grid gap-4">
+    <GoogleHealthHeader id="google-unavailable-title" status={t("Not available yet", "এখন চালু নেই")} />
+    <div><h3 className="font-semibold">{t("Google Health is unavailable here", "Google Health এখন যুক্ত করা যাচ্ছে না")}</h3>
+      <p className="mt-1 text-sm text-pro-muted">{t("The connection is not set up on this site. You can still write sleep, steps and other readings yourself.", "এই সংস্করণে সেবাটি এখনো চালু হয়নি। ঘুম, পদক্ষেপ ও অন্য মান নিজে লিখে রাখতে পারেন। জীবনরেখার সব কাজ Google Health ছাড়াই চলে।")}</p>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      {([["sleep", "Log sleep yourself", "ঘুম নিজে লিখুন"], ["steps", "Log steps yourself", "পদক্ষেপ নিজে লিখুন"]] as const).map(([key, en, bn]) => <a key={key} className={ui.secondary} href="#jr-daily-tracker" onClick={event => {
+        const field = document.getElementById(`jr-daily-edit-${key}`);
+        if (field instanceof HTMLButtonElement) { event.preventDefault(); field.click(); }
+      }}>{t(en, bn)}</a>)}
+    </div>
+  </section>;
 }

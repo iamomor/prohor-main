@@ -25,7 +25,7 @@ async function motherDb() {
   return { status: 200, db };
 }
 
-const durableBabyKinds = ["weight", "length", "head_circumference", "vaccine_dose", "vaccine_missed", "milestone"];
+const durableBabyKinds = ["weight", "length", "head_circumference", "vaccine_dose", "vaccine_missed", "vaccine_unknown", "milestone"];
 const newbornKind = new Set<string>(newbornKinds);
 
 export async function GET() {

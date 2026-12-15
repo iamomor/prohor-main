@@ -10,6 +10,25 @@
      data-motion     reduce              (absent = follow OS)
    Attributes are independent: no rule here may couple one preference to another.
    Components use only --pro-* tokens / Tailwind aliases — never hex, never a font name. */
+
+:root {
+  --font-noto-serif: "Noto Serif Bengali";
+  --font-noto-serif-bengali: "Noto Serif Bengali";
+  --font-noto-sans-bengali: "Noto Sans Bengali";
+  --pro-swatch-garden: #2f6b54;
+  --pro-swatch-rose: #70445a;
+  --pro-swatch-mist: #075b67;
+  --pro-paper-bg: #fff;
+  --pro-paper-text: #111;
+  --pro-paper-muted: #555;
+  --pro-jibonrekha-clay: #a9473a;
+  --pro-jibonrekha-clay-soft: #f7e4df;
+  --pro-jibonrekha-on-clay: #fff;
+}
+:root[data-contrast="more"] {
+  --pro-jibonrekha-clay: #752b22;
+  --pro-jibonrekha-clay-soft: #fff;
+}
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";

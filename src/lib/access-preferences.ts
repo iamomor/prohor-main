@@ -27,6 +27,11 @@ export type ProhorAccessPreferences = {
   readAloud: boolean | null;
   /** Quiet mode (Adapt M-Q): PROHOR never speaks on its own, sounds stay off, motion is calm. */
   quietMode: boolean;
+  /** Device-only presentation modes; separate from records and sharing. */
+  screenReaderSummaries?: boolean;
+  visualAlerts?: boolean;
+  largeControls?: boolean;
+  simplifiedLayout?: boolean;
 };
 
 export const DEFAULT_PROHOR_PREFERENCES: ProhorAccessPreferences = {
@@ -42,6 +47,10 @@ export const DEFAULT_PROHOR_PREFERENCES: ProhorAccessPreferences = {
   focusedView: false,
   readAloud: null,
   quietMode: false,
+  screenReaderSummaries: false,
+  visualAlerts: false,
+  largeControls: false,
+  simplifiedLayout: false,
 };
 
 export const ACCESS_PREFERENCES_KEY = "prohor-access-preferences-v1";
@@ -87,6 +96,10 @@ export function sanitizePreferences(value: unknown): ProhorAccessPreferences {
     focusedView: typeof v.focusedView === "boolean" ? v.focusedView : false,
     readAloud: typeof v.readAloud === "boolean" ? v.readAloud : null,
     quietMode: typeof v.quietMode === "boolean" ? v.quietMode : false,
+    screenReaderSummaries: v.screenReaderSummaries === true,
+    visualAlerts: v.visualAlerts === true,
+    largeControls: v.largeControls === true,
+    simplifiedLayout: v.simplifiedLayout === true,
   };
 }
 
@@ -167,6 +180,10 @@ export function applyPreferences(preferences: ProhorAccessPreferences): void {
     html.dataset.quiet = "true";
   } else {
     delete html.dataset.quiet;
+  }
+  for (const key of ["screenReaderSummaries", "visualAlerts", "largeControls", "simplifiedLayout"] as const) {
+    if (preferences[key]) html.dataset[key] = "true";
+    else delete html.dataset[key];
   }
   // IMPORTANT: Do not flip html.lang until the actual page copy is translated by i18n.
   // Communication choices belong to component interaction, not global automatic text rewrites.

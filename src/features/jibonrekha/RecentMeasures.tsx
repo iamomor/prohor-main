@@ -1,21 +1,29 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Plus } from "lucide-react";
+import { accountSourceLabel } from "./account-provenance";
 import { ui } from "./jibonrekha-ui";
 
-export type MeasureReading = { kind: string; value: string; unit: string | null; observed_at: string };
+export type MeasureReading = Parameters<typeof accountSourceLabel>[0] & { kind: string; value: string; unit: string | null; observed_at: string };
 
 const bn = (value: number) => new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 1 }).format(value);
 const bnDay = (value: string) => new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(value));
 
-type Point = { at: string; values: number[] };
+type Point = { at: string; values: number[]; unit: string | null; source: string };
 
 /** Latest readings by time, newest first. Blood pressure pairs systolic and diastolic taken at the same moment. */
-export function series(readings: MeasureReading[], kind: "weight" | "bp"): Point[] {
+export function series(readings: MeasureReading[], kind: "weight" | "bp" | "hemoglobin" | "glucose"): Point[] {
   const num = (value: string) => Number.parseFloat(value);
-  if (kind === "weight") return readings.filter(item => item.kind === "weight" && Number.isFinite(num(item.value)))
-    .map(item => ({ at: item.observed_at, values: [num(item.value)] })).sort((a, b) => b.at.localeCompare(a.at));
-  const dia = new Map(readings.filter(item => item.kind === "diastolic_blood_pressure").map(item => [item.observed_at, num(item.value)]));
-  return readings.filter(item => item.kind === "systolic_blood_pressure" && dia.has(item.observed_at) && Number.isFinite(num(item.value)))
-    .map(item => ({ at: item.observed_at, values: [num(item.value), dia.get(item.observed_at)!] })).sort((a, b) => b.at.localeCompare(a.at));
+  const pressureKey = (item: MeasureReading) => JSON.stringify([item.observed_at, item.source, item.verification, item.source_note]);
+  const diastolic = new Map(readings.filter(item => item.kind === "diastolic_blood_pressure" && Number.isFinite(num(item.value))).map(item => [pressureKey(item), num(item.value)]));
+  return readings.flatMap(item => {
+    const value = num(item.value);
+    if (!Number.isFinite(value)) return [];
+    if (kind === "bp") {
+      const lower = diastolic.get(pressureKey(item));
+      if (item.kind !== "systolic_blood_pressure" || lower === undefined) return [];
+      return [{ at: item.observed_at, values: [value, lower], unit: "mmHg", source: accountSourceLabel(item) }];
+    }
+    return item.kind === kind ? [{ at: item.observed_at, values: [value], unit: item.unit, source: accountSourceLabel(item) }] : [];
+  }).sort((a, b) => b.at.localeCompare(a.at));
 }
 
 function Change({ now, before }: { now: Point; before?: Point }) {
@@ -32,30 +40,32 @@ function Change({ now, before }: { now: Point; before?: Point }) {
 
 /** The mother's own latest weight and blood pressure, with the plain change since her previous reading.
  * No judgement is made about the change; worry is routed to Shonket's reviewed information. */
-export function RecentMeasures({ readings, onAdd }: { readings: MeasureReading[]; onAdd: () => void }) {
-  const weight = series(readings, "weight");
-  const bp = series(readings, "bp");
+export function RecentMeasures({ readings, onAdd, onHistory }: { readings: MeasureReading[]; onAdd: () => void; onHistory: () => void }) {
   const rows = [
-    { name: "রক্তচাপ", unit: "mmHg", points: bp },
-    { name: "ওজন", unit: "কেজি", points: weight },
-  ];
+    ["bp", "রক্তচাপ", "mmHg"],
+    ["weight", "ওজন", "কেজি"],
+    ["hemoglobin", "হিমোগ্লোবিন", "g/dL"],
+    ["glucose", "গ্লুকোজ", ""],
+  ] as const;
   return (
-    <section className={`${ui.card} grid gap-3`} aria-labelledby="recent-measures-title">
-      <div className="flex items-center justify-between gap-2">
-        <h2 id="recent-measures-title" className="text-xl font-semibold">সর্বশেষ মাপ</h2>
-        <button type="button" onClick={onAdd} className={`${ui.secondary} ${ui.small}`}><Plus className="size-4" aria-hidden="true" />মাপ যোগ</button>
+    <section className="grid gap-3" aria-labelledby="recent-measures-title">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><h2 id="recent-measures-title" className="font-semibold">সর্বশেষ মাপ</h2><p className="text-sm text-pro-muted">আগের মাপের সাথে তুলনা তীর আর লেখায় — শুধু রঙের ওপর নির্ভর নয়।</p></div>
+        <button type="button" onClick={onAdd} className={ui.primary}><Plus className="size-4" aria-hidden="true" />মাপ যোগ করুন</button>
       </div>
-      <ul className="grid gap-2">
-        {rows.map(row => <li key={row.name} className="grid gap-0.5 rounded-field bg-pro-surface p-3">
-          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="font-semibold">{row.name}</span>
-            {row.points[0] && <span className="text-sm text-pro-muted">{bnDay(row.points[0].at)} · আপনার লেখা</span>}
-          </span>
-          {row.points[0] ? <>
-            <span className="text-2xl font-semibold leading-tight">{row.points[0].values.map(bn).join("/")} <span className="text-base font-normal text-pro-muted">{row.unit}</span></span>
-            <Change now={row.points[0]} before={row.points[1]} />
-          </> : <span className="text-pro-muted">এখনও লেখা নেই</span>}
-        </li>)}
+      <ul className="jr-plain-list">
+        {rows.map(([kind, name, unit]) => {
+          const [latest, ...previous] = series(readings, kind);
+          return <li key={kind} className="jr-plain-row">
+            <small className="text-pro-muted">{latest ? bnDay(latest.at) : "—"}</small>
+            <div><strong>{name}</strong>{latest && <> · {latest.values.map(bn).join("/")} {latest.unit ?? unit}</>}
+              <div className="text-sm text-pro-muted">{latest
+                ? <><Change now={latest} before={previous.find(point => point.unit === latest.unit)} /> · {latest.source}</>
+                : "এখনও লেখা নেই"}</div>
+            </div>
+            <button type="button" onClick={onHistory} className={`${ui.secondary} ${ui.small}`}>ইতিহাস<span className="sr-only"> · {name}</span></button>
+          </li>;
+        })}
       </ul>
       <p className="text-sm text-pro-muted">পরিবর্তন দেখানো মানে সমস্যা নয়, রোগনির্ণয়ও নয়। চিন্তা হলে <a href="/app/safety" className={ui.link}>বিপদচিহ্ন দেখুন (সংকেত)</a>।</p>
     </section>
