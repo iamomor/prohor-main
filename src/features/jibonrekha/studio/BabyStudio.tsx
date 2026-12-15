@@ -23,7 +23,7 @@ const trimesterOf = (week: number) => week < 14 ? 0 : week < 28 ? 1 : 2;
 
 /** Educational week explorer. The mother's real week comes only from her pregnancy record (currentWeek);
  * browsing another week changes nothing in the record. */
-export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide }: {
+export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWriteNote }: {
   currentWeek: number | null;
   explored: number | null;
   onExplore: (week: number | null) => void;
@@ -50,77 +50,115 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide }: {
   };
   const care = careForWeek(week);
   const nextContact = whoModelContactWeeks.find(value => value >= week) ?? null;
-  const trimesterNames: [string, string][] = [["First trimester", "প্রথম ত্রৈমাসিক"], ["Second trimester", "দ্বিতীয় ত্রৈমাসিক"], ["Third trimester", "তৃতীয় ত্রৈমাসিক"]];
   const go = (next: number) => onExplore(explore(currentWeek, next));
+  const [rotation, setRotation] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const turn = (delta: number) => setRotation(value => Math.max(-60, Math.min(60, value + delta)));
+  // Drag turns the illustration left/right, clamped to ±60° so it never shows its blank back.
+  function startDrag(event: React.PointerEvent<HTMLDivElement>) {
+    const startX = event.clientX;
+    const startRotation = rotation;
+    const target = event.currentTarget;
+    target.setPointerCapture(event.pointerId);
+    const move = (moveEvent: PointerEvent) => setRotation(Math.max(-60, Math.min(60, startRotation + (moveEvent.clientX - startX) * 0.5)));
+    const end = () => { target.removeEventListener("pointermove", move); target.removeEventListener("pointerup", end); target.removeEventListener("pointercancel", end); };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", end);
+    target.addEventListener("pointercancel", end);
+  }
   const notice = t("An educational illustration of typical development at this stage. This is not an ultrasound or a live image of your baby.",
     "এই পর্যায়ের সাধারণ বিকাশের একটি শিক্ষামূলক চিত্রণ। এটি আল্ট্রাসাউন্ড বা আপনার শিশুর সরাসরি ছবি নয়।");
 
-  const controls = <div className="grid gap-3">
-    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-      <button type="button" className={`${ui.secondary} px-3`} disabled={week <= guideWeekRange.first} onClick={() => go(week - 1)}>
-        <ChevronLeft className="size-5" aria-hidden="true" /><span className="sr-only">{t("Previous week", "আগের সপ্তাহ")}</span></button>
-      <div className="grid justify-items-center text-center">
-        <p role="status" className="text-2xl font-semibold leading-tight">{t(`Week ${number.format(week)}`, `${number.format(week)} সপ্তাহ`)}</p>
-        <p className="text-sm text-pro-muted">{t(...trimesterNames[trimesterOf(week)])}</p>
-      </div>
-      <button type="button" className={`${ui.secondary} px-3`} disabled={week >= guideWeekRange.last} onClick={() => go(week + 1)}>
-        <ChevronRight className="size-5" aria-hidden="true" /><span className="sr-only">{t("Next week", "পরের সপ্তাহ")}</span></button>
-    </div>
-    <input type="range" min={guideWeekRange.first} max={guideWeekRange.last} value={week} onChange={event => go(Number(event.target.value))}
-      aria-label={t("Choose a week to explore", "দেখার জন্য সপ্তাহ বেছে নিন")} aria-valuetext={t(`Week ${week}`, `${number.format(week)} সপ্তাহ`)}
-      className="h-11 w-full accent-[var(--pro-primary)]" />
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Jump to a trimester", "ত্রৈমাসিকে যান")}>
-      {trimesterStart.map((start, index) => <button key={start} type="button" aria-pressed={trimesterOf(week) === index} onClick={() => go(start)}
-        className={`min-h-11 rounded-pill border px-3 text-sm font-semibold transition-colors duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus motion-reduce:transition-none ${trimesterOf(week) === index ? "border-pro-primary bg-pro-primary text-pro-on-primary" : "border-pro-border bg-pro-elevated"}`}>
-        {t(...trimesterNames[index])}</button>)}
-      {currentWeek !== null && !isCurrent && <button type="button" onClick={() => onExplore(null)} className={`${ui.link} text-sm`}><RotateCcw className="size-4" aria-hidden="true" />{t("Back to my week", "আমার সপ্তাহে ফিরুন")}</button>}
-    </div>
-  </div>;
+  const triIndex = trimesterOf(week);
+  const shortTri = ["১ম ত্রৈমাসিক", "২য় ত্রৈমাসিক", "৩য় ত্রৈমাসিক"];
+  const roundBtn = "grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-pro-control-border bg-pro-elevated text-lg font-semibold text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-40";
 
-  const picture = (size: string) => <figure className="grid gap-2">
+  const orb = (big: boolean) => <figure className="grid justify-items-center gap-2">
     {viewer.mode === "text" || !asset
-      ? <div className={`mx-auto grid aspect-square w-full ${size} place-content-center gap-2 rounded-hero border border-dashed border-pro-border bg-pro-surface p-6 text-center`}>
-        <p className="font-semibold">{t(`Week ${number.format(week)}`, `${number.format(week)} সপ্তাহ`)}</p>
+      ? <div className="grid aspect-square w-[min(280px,80%)] place-content-center gap-2 rounded-full border border-dashed border-pro-border bg-pro-surface p-6 text-center">
+        <p className="font-semibold">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</p>
         <p className="text-sm text-pro-muted">{t("No picture for this week.", "এই সপ্তাহের ছবি নেই।")}</p>
       </div>
-      : <div className={`mx-auto aspect-square w-full ${size} rounded-hero bg-pro-primary p-3`}>
-        <BabyGrowthVisual week={week} label={`${t(asset.description.en, asset.description.bn)} ${notice}`} />
+      : <div className={`relative [perspective:900px] ${big ? "w-[min(420px,90%)]" : "mt-10 w-[min(280px,80%)]"}`}>
+        <div tabIndex={0} role="img" aria-label={`${t(asset.description.en, asset.description.bn)} ${t("Left and right arrow keys turn it.", "বাম-ডান তীর চাপলে ঘোরে।")}`}
+          onKeyDown={event => { if (event.key === "ArrowLeft") turn(-25); if (event.key === "ArrowRight") turn(25); }}
+          onPointerDown={startDrag}
+          className="relative aspect-square cursor-grab touch-none overflow-hidden rounded-full bg-pro-primary shadow-[inset_-18px_-24px_40px_rgb(80_20_25/0.35),0_22px_40px_rgb(125_47_55/0.28)] transition-transform duration-300 [transform-style:preserve-3d] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-pro-focus active:cursor-grabbing active:transition-none motion-reduce:transition-none"
+          style={{ transform: `rotateY(${rotation}deg) rotateX(4deg)` }}>
+          <div className="size-full scale-[1.18]"><BabyGrowthVisual week={week} label="" /></div>
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_32%_26%,rgb(255_255_255/0.45),transparent_38%)]" />
+        </div>
       </div>}
-    <figcaption className="grid gap-1 text-center text-sm text-pro-muted">
+    <div className="flex gap-2.5">
+      <button type="button" className={roundBtn} onClick={() => turn(-25)}><span aria-hidden="true">↺</span><span className="sr-only">{t("Turn left", "বামে ঘোরান")}</span></button>
+      <button type="button" className={roundBtn} onClick={() => setRotation(0)}><span aria-hidden="true">◎</span><span className="sr-only">{t("Face front", "সামনে থেকে দেখুন")}</span></button>
+      <button type="button" className={roundBtn} onClick={() => turn(25)}><span aria-hidden="true">↻</span><span className="sr-only">{t("Turn right", "ডানে ঘোরান")}</span></button>
+    </div>
+    <figcaption className="grid max-w-xs gap-1 text-center text-xs text-pro-muted">
       <span>{notice}</span>
-      {viewer.mode !== "3d" && <span role="status">{t(...reasonText[viewer.reason])}</span>}
+      {viewer.mode !== "3d" && <span>{t(...reasonText[viewer.reason])}</span>}
     </figcaption>
   </figure>;
 
+  const weekPicker = <div className="grid gap-3">
+    <div className="relative flex items-center gap-2">
+      <button type="button" className={roundBtn} disabled={week <= guideWeekRange.first} onClick={() => go(week - 1)}><ChevronLeft className="size-5" aria-hidden="true" /><span className="sr-only">{t("Previous week", "আগের সপ্তাহ")}</span></button>
+      <button type="button" aria-expanded={pickerOpen} onClick={() => setPickerOpen(open => !open)}
+        className="flex min-h-12 flex-1 items-center justify-between rounded-field border-[1.5px] border-pro-control-border bg-pro-elevated px-4 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
+        <span className="grid"><small className="text-xs text-pro-muted">{t("Week you are viewing", "যে সপ্তাহ দেখছেন")}</small><b role="status">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</b></span><span aria-hidden="true">▾</span>
+      </button>
+      <button type="button" className={roundBtn} disabled={week >= guideWeekRange.last} onClick={() => go(week + 1)}><ChevronRight className="size-5" aria-hidden="true" /><span className="sr-only">{t("Next week", "পরের সপ্তাহ")}</span></button>
+      {pickerOpen && <div role="group" aria-label={t("Choose a week", "সপ্তাহ বাছুন")} onKeyDown={event => { if (event.key === "Escape") setPickerOpen(false); }}
+        className="absolute inset-x-0 top-full z-20 mt-2 grid gap-1 rounded-card border border-pro-border bg-pro-elevated p-3 shadow-lg">
+        {([[1, 13], [14, 27], [28, guideWeekRange.last]] as const).map(([from, to], index) => <div key={from}>
+          <small className="mt-1 mb-1 block text-xs font-semibold text-pro-muted">{shortTri[index]}</small>
+          <div className="grid grid-cols-7 gap-1">{Array.from({ length: to - from + 1 }, (_, j) => from + j).map(n => <button key={n} type="button" aria-pressed={n === week}
+            onClick={() => { go(n); setPickerOpen(false); }}
+            className={`relative h-9 rounded-[9px] text-sm font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${n === week ? "bg-pro-accent text-pro-on-accent" : "bg-pro-surface hover:bg-pro-border"}`}>
+            {number.format(n)}{n === currentWeek && <><span aria-hidden="true" className="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-current" /><span className="sr-only">{t(", your week", ", আপনার সপ্তাহ")}</span></>}
+          </button>)}</div>
+        </div>)}
+        <p className="mt-1 text-xs text-pro-muted">{t("Dotted box = your current week", "• দাগ দেওয়া ঘর = আপনার এখনকার সপ্তাহ")}</p>
+      </div>}
+    </div>
+    <div className="grid grid-cols-3 rounded-pill bg-pro-surface p-1" role="group" aria-label={t("Trimester", "ত্রৈমাসিক")}>
+      {trimesterStart.map((start, index) => <button key={start} type="button" aria-pressed={triIndex === index} onClick={() => go(start)}
+        className={`min-h-10 rounded-pill px-2 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${triIndex === index ? "bg-pro-elevated text-pro-text shadow-sm" : "text-pro-muted"}`}>{shortTri[index]}</button>)}
+    </div>
+  </div>;
+
   return (
-    <section aria-labelledby="baby-studio-title" className={`${ui.card} grid gap-5 sm:p-6`}>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1">
-          <h2 id="baby-studio-title" className="text-2xl font-semibold">{t("My baby's development", "আমার শিশুর বিকাশ")}</h2>
-          <p className="flex flex-wrap items-center gap-2 text-sm">
-            {currentWeek !== null && <span className={ui.tag}>{t(`Your week: ${currentWeek}`, `আপনার সপ্তাহ: ${number.format(currentWeek)}`)}</span>}
-            <span className={isCurrent ? ui.tag : ui.limitedTag}>{isCurrent ? t("Showing your week", "আপনার সপ্তাহ দেখছেন") : t(`Exploring week ${week}`, `${number.format(week)} সপ্তাহ ঘুরে দেখছেন`)}</span>
-          </p>
+    <section aria-labelledby="baby-studio-title" className="@container grid gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="grid gap-0.5">
+          <h2 id="baby-studio-title" className="font-[family-name:var(--pro-font-heading)] text-2xl font-semibold">{t("My baby's growth", "শিশুর বেড়ে ওঠা")}</h2>
+          <p className="text-sm text-pro-muted">{t("Drag the picture left or right with a mouse or finger. The picture changes with the week.", "ছবিটা মাউস বা আঙুল দিয়ে ডানে-বামে ঘুরিয়ে দেখুন। সপ্তাহ বদলালে ছবিও বদলায়।")}</p>
         </div>
-        <button ref={opener} type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => dialog.current?.showModal()}>
-          <Maximize2 className="size-4" aria-hidden="true" />{t("Full screen", "পূর্ণ পর্দায়")}</button>
+        <button ref={opener} type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => dialog.current?.showModal()}><Maximize2 className="size-4" aria-hidden="true" />{t("View larger", "বড় করে দেখুন")}</button>
       </header>
-      <div className="grid gap-5 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] md:items-start">
-        {picture("max-w-[16rem] md:max-w-none")}
-        <div className="grid min-w-0 gap-4">
-          {controls}
-          <div className="grid gap-2">
-            <h3 className="font-semibold">{t("What is often discussed around this week", "এই সময়ে সাধারণত যা নিয়ে কথা হয়")}</h3>
-            {care.length ? <ul className="grid gap-2">{care.map(item => <li key={item.id} className="grid gap-1 rounded-field bg-pro-surface p-3">
-              <span className="font-semibold" lang="bn">{item.title}</span>
-              <span className="text-sm" lang="bn">{item.why}</span>
-              <a href={careGuideSources[item.source].url} target="_blank" rel="noreferrer" className={`${ui.link} w-fit text-sm`}>{careGuideSources[item.source].label}<ArrowUpRight className="size-4" aria-hidden="true" /></a>
-            </li>)}</ul> : <p className="text-pro-muted">{t("No specific check is usually scheduled this week.", "এই সপ্তাহে সাধারণত নির্দিষ্ট কোনো পরীক্ষা থাকে না।")}</p>}
-            {nextContact && <p className="text-sm text-pro-muted">{t(`In the WHO model, the next antenatal contact is usually around week ${nextContact}. Your own plan may differ.`, `ডব্লিউএইচও-র মডেলে পরের যোগাযোগ সাধারণত ${number.format(nextContact)} সপ্তাহের কাছাকাছি। আপনার নিজের পরিকল্পনা আলাদা হতে পারে।`)}</p>}
+      <div className="grid overflow-hidden rounded-[24px] border border-pro-border bg-[linear-gradient(160deg,color-mix(in_srgb,var(--pro-accent)_10%,var(--pro-elevated)),var(--pro-elevated))] @2xl:grid-cols-2">
+        <div className="relative grid justify-items-center p-5">
+          <p className="absolute top-4 left-5 font-[family-name:var(--pro-font-heading)] text-5xl leading-none text-pro-accent">{number.format(week)}<small className="block font-[family-name:var(--pro-font-body)] text-xs text-pro-muted">{t("week", "সপ্তাহ")}</small></p>
+          {orb(false)}
+        </div>
+        <div className="grid min-w-0 content-start gap-4 border-pro-border border-t p-5 @2xl:border-t-0 @2xl:border-l">
+          {isCurrent ? <p className="text-sm font-semibold text-pro-success">● {t("This is your current week. It moves on by itself every day.", "এটা আপনার এখনকার সপ্তাহ — প্রতিদিন নিজে এগোয়")}</p>
+            : <p className="text-sm">{t(`You are exploring week ${week}.`, `আপনি সপ্তাহ ${number.format(week)} ঘুরে দেখছেন`)}{currentWeek !== null && <> · <button type="button" onClick={() => onExplore(null)} className={`${ui.link} min-h-0 text-sm`}><RotateCcw className="size-4" aria-hidden="true" />{t(`Back to my week (${currentWeek})`, `আমার সপ্তাহে (${number.format(currentWeek)}) ফিরুন`)}</button></>}</p>}
+          {weekPicker}
+          <div className="grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4">
+            <small className="text-xs font-semibold text-pro-muted">{t("What is often discussed around this week", "এই সময়ে সাধারণত যা নিয়ে কথা হয়")}</small>
+            {care.length ? care.map(item => <div key={item.id} className="grid gap-0.5">
+              <b lang="bn">{item.title}</b><span className="text-sm text-pro-muted" lang="bn">{item.why}</span>
+              <a href={careGuideSources[item.source].url} target="_blank" rel="noopener noreferrer" className={`${ui.link} min-h-0 w-fit text-sm`}>{t("Where this comes from", "কোথা থেকে জানলাম")}: {careGuideSources[item.source].label}<ArrowUpRight className="size-4" aria-hidden="true" /></a>
+            </div>) : <p className="text-sm text-pro-muted">{t("No specific check is usually scheduled this week.", "এই সপ্তাহে সাধারণত নির্দিষ্ট কোনো পরীক্ষা থাকে না।")}</p>}
+            {nextContact && <p className="text-xs text-pro-muted">{t(`In the WHO model, the next antenatal contact is usually around week ${nextContact}. Your own plan may differ.`, `ডব্লিউএইচও-র মডেলে পরের যোগাযোগ সাধারণত ${number.format(nextContact)} সপ্তাহের কাছাকাছি। আপনার নিজের পরিকল্পনা আলাদা হতে পারে।`)}</p>}
           </div>
-          <p className="rounded-field bg-pro-info-soft p-3 text-sm text-pro-info">{t("Week-by-week baby and body-change notes and size comparisons will appear here after clinical review. Until then PROHOR does not show them.",
-            "সপ্তাহভিত্তিক শিশুর বিকাশ, মায়ের শরীরের পরিবর্তন ও আকারের তুলনা চিকিৎসকের যাচাইয়ের পরে এখানে দেখানো হবে। তার আগে প্রহর এগুলো দেখায় না।")}</p>
-          <button type="button" onClick={onOpenGuide} className={`${ui.link} w-fit`}>{t("Open the full weekly care guide", "পুরো সপ্তাহভিত্তিক যত্নের পথ খুলুন")}<ChevronRight className="size-4" aria-hidden="true" /></button>
+          {asset && <div className="rounded-card bg-pro-surface p-4"><small className="text-xs font-semibold text-pro-muted">{t("What the picture shows", "ছবিতে যা দেখছেন")}</small><p className="text-sm">{t(asset.description.en, asset.description.bn)}</p></div>}
+          <p className="text-sm text-pro-muted">{t("Week-by-week baby and body changes and size comparisons will be added here after clinical review.", "প্রতি সপ্তাহে শিশু ও শরীরের পরিবর্তন, আর শিশু কত বড় — এসব চিকিৎসকের যাচাইয়ের পর এখানে যোগ হবে।")}</p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={onOpenGuide} className={`${ui.primary} ${ui.small}`}>{t("What to do this week", "এই সপ্তাহে কী করবেন")}</button>
+            {onWriteNote && <button type="button" onClick={onWriteNote} className={`${ui.secondary} ${ui.small}`}>{t("Write something about it", "এ নিয়ে কিছু লিখে রাখুন")}</button>}
+          </div>
         </div>
       </div>
 
@@ -128,11 +166,11 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide }: {
         className="m-auto max-h-[100dvh] w-full max-w-3xl overflow-y-auto rounded-hero bg-pro-bg p-5 text-pro-text backdrop:bg-pro-text/60 sm:p-8">
         <div className="grid gap-5">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="baby-studio-full" className="text-2xl font-semibold">{t("My baby's development", "আমার শিশুর বিকাশ")}</h2>
-            <button type="button" className={`${ui.secondary} px-3`} onClick={() => dialog.current?.close()}><X className="size-5" aria-hidden="true" /><span className="sr-only">{t("Close", "বন্ধ করুন")}</span></button>
+            <h2 id="baby-studio-full" className="text-2xl font-semibold">{t("My baby's growth", "শিশুর বেড়ে ওঠা")}</h2>
+            <button type="button" className={roundBtn} onClick={() => dialog.current?.close()}><X className="size-5" aria-hidden="true" /><span className="sr-only">{t("Close", "বন্ধ করুন")}</span></button>
           </div>
-          {picture("max-w-[26rem]")}
-          {controls}
+          {orb(true)}
+          {weekPicker}
         </div>
       </dialog>
     </section>

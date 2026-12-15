@@ -21,6 +21,7 @@ import { stageOn } from "./life-stage";
 import { careForWeek } from "./care-guide-data";
 
 import { PregnancyHero } from "./PregnancyHero";
+import { AreaGrid, LifelineBar, ModuleHeader, RailBlock, RailRow, RailSoft, RailSteps, useDeviceDay, type LifeStage } from "./studio/ModuleShell";
 import { GoogleHealthDrawer, GoogleHealthNotSetUp } from "./google-health/GoogleHealthDrawer";
 import { RecentMeasures, series } from "./RecentMeasures";
 import { DailyTracker } from "./DailyTracker";
@@ -180,6 +181,8 @@ function provenanceClass(item: Observation) {
 
 export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: ReactNode } = {}) {
   const L = useL();
+  // Re-renders at midnight so every date-based figure (week, days left) moves on by itself.
+  const deviceDay = useDeviceDay();
   // Area content renders only after records load in the browser, so reading the URL here cannot mismatch the server render.
   const [area, setArea] = useState<Area>(() => {
     if (typeof window === "undefined") return "today";
@@ -452,15 +455,55 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
     <span className={ui.tag}>অ্যাকাউন্টে থাকবে · কাউকে পাঠানো হবে না</span>
   </div>;
   const formCard = `${ui.card} grid max-w-2xl gap-5`;
+  const shellStage: LifeStage = stageNow?.stage === "after_birth" ? "after_birth" : journey && stageNow?.stage === "pregnancy" ? "pregnancy" : "pre";
+  const daysSinceBirth = latestBaby?.birth_date ? Math.max(0, Math.round((Date.parse(`${deviceDay}T12:00:00+06:00`) - Date.parse(`${latestBaby.birth_date.slice(0, 10)}T12:00:00+06:00`)) / 86_400_000)) : null;
+  const daysToDue = journey ? Math.round((Date.parse(`${journey.dueDate.slice(0, 10)}T12:00:00+06:00`) - Date.parse(`${deviceDay}T12:00:00+06:00`)) / 86_400_000) : null;
+  const trimesterName = journey ? (journey.weeks < 14 ? "প্রথম ত্রৈমাসিক" : journey.weeks < 28 ? "দ্বিতীয় ত্রৈমাসিক" : "তৃতীয় ত্রৈমাসিক") : "";
+  const headerLede = shellStage === "pre"
+    ? L("The time before pregnancy. Keep your own health here; once you add pregnancy dates this page changes by itself.", "গর্ভধারণের আগের সময়। নিজের স্বাস্থ্য রাখুন — গর্ভকালের তারিখ দিলে এই পাতা নিজে বদলে যাবে।")
+    : shellStage === "after_birth"
+      ? L(`${daysSinceBirth ?? 0} days since birth. Your recovery and your baby's day are kept on two separate lines.`, `শিশুর জন্মের পর ${bengaliNumber(daysSinceBirth ?? 0)} দিন। আপনার সেরে ওঠা আর শিশুর দিন — দুটো আলাদা রেখায়।`)
+      : L("Your day at a glance. Your week is worked out every day from the date you wrote.", "আজকের দিনটা এক নজরে। সপ্তাহ আপনার লেখা তারিখ থেকে প্রতিদিন নিজে হিসাব হয়।");
+  const headerMeta = !records ? null : shellStage === "pregnancy" && journey && daysToDue !== null ? <>
+    <span><b className="font-semibold">সপ্তাহ {bengaliNumber(journey.weeks)} + {bengaliNumber(journey.days)} দিন · {trimesterName}</b></span>
+    <span><b className="font-semibold">{daysToDue >= 0 ? `আর ${bengaliNumber(daysToDue)} দিন` : `তারিখ ${bengaliNumber(-daysToDue)} দিন পেরিয়েছে`}</b> <span className="text-pro-muted">· সম্ভাব্য তারিখ {formatBnDate(journey.dueDate)} (আপনার লেখা)</span></span>
+  </> : shellStage === "after_birth" && latestBaby?.birth_date ? <>
+    <span><b className="font-semibold">জন্মের পর {bengaliNumber(daysSinceBirth ?? 0)} দিন</b> <span className="text-pro-muted">· জন্ম {formatBnDate(latestBaby.birth_date)}</span></span>
+    <span className="text-pro-muted">আজ {formatBnDate(`${deviceDay}T12:00:00+06:00`)}</span>
+  </> : <>
+    <span><b className="font-semibold">তারিখ দেওয়া নেই</b> <span className="text-pro-muted">· প্রস্তুতির সময়</span></span>
+    <span className="text-pro-muted">আজ {formatBnDate(`${deviceDay}T12:00:00+06:00`)}</span>
+  </>;
+  const headerNotice = shellStage === "pregnancy" && daysToDue !== null && daysToDue < 0
+    ? <p>{L("Your written due date has passed. If your baby has been born, add the birth date so this page can move to after-birth care.", "আপনার লেখা সম্ভাব্য তারিখ পেরিয়ে গেছে। শিশু জন্মালে জন্মের তারিখ লিখুন, তাহলে পাতাটি জন্মের পরের যত্নে যাবে।")} <button type="button" onClick={() => openTask("baby")} className={ui.link}>{L("Add birth date", "জন্মের তারিখ লিখুন")}</button></p>
+    : null;
+  const rail = (() => {
+    const steps = shellStage === "pre"
+      ? [{ title: "আজকের তথ্য", hint: "ঘুম, পদক্ষেপ, নাড়ি, ওজন", state: "next" as const }, { title: "মাসিক বা উপসর্গ নোট", hint: "স্বাস্থ্য নোটে থাকে" }, { title: "গর্ভকালের তারিখ", hint: "দিলে পাতা নিজে বদলাবে" }]
+      : shellStage === "after_birth"
+        ? [{ title: "সেরে ওঠার নোট", hint: "ব্যথা, রক্তপাত, ঘুম", state: "next" as const }, { title: "শিশুর আজকের লগ", hint: "খাওয়ানো, ঘুম, ডায়াপার" }, { title: "ফলো-আপ ভিজিট", hint: "প্রশ্ন সাজান" }]
+        : [{ title: "আজকের রক্তচাপ", hint: latestBp ? `শেষ লেখা · ${latestBp.value}` : "এখনও লেখা নেই", state: latestBp && latestBp.at.slice(0, 10) === deviceDay ? "done" as const : "next" as const }, { title: "এই সপ্তাহের বিষয়", hint: heroCare?.title ?? "যত্নের পথে দেখুন" }, { title: "ঘুম ও পদক্ষেপ", hint: connectedWellbeing ? "Google Health থেকে আসে" : "নিজে লিখুন" }, { title: "পরের ভিজিটের প্রশ্ন", hint: "যত্নের পরিকল্পনায়" }];
+    const counts = <RailBlock title="আপনার নথিতে">
+      <RailRow label="মাপ" value={bengaliNumber(activeObservations.length)} />
+      <RailRow label="নোট" value={bengaliNumber(notesCount)} />
+      <RailRow label="ভিজিট" value={bengaliNumber(records?.visits.length ?? 0)} />
+      <RailRow label="গর্ভকাল · শিশু" value={`${bengaliNumber(records?.pregnancies.length ?? 0)} · ${bengaliNumber(records?.babies.length ?? 0)}`} />
+    </RailBlock>;
+    if (area === "today") return <><RailBlock title="এই সপ্তাহে আপনার পথ"><RailSteps items={steps} /></RailBlock><RailSoft title="Google Health">{connectedWellbeing ? "সুস্থতা ও মাপ অংশে সংযোগ ও সিঙ্ক দেখুন।" : "এখনও চালু করা হয়নি। মাপ নিজে লিখতে পারেন।"}</RailSoft></>;
+    if (area === "journey") return <>{journey ? <RailBlock title="সামনে কী আসছে">
+      {([[journey.weeks + 1, "নতুন সপ্তাহ শুরু"], [28, "তৃতীয় ত্রৈমাসিক শুরু"], [40, "সম্ভাব্য প্রসবের তারিখ"]] as const).filter(([week]) => week > journey.weeks).map(([week, text]) => <RailRow key={text} label={<>{text}<small className="block text-pro-muted">সপ্তাহ {bengaliNumber(week)}</small></>} value={formatBnDate(new Date(Date.parse(journey.dueDate) - (280 - week * 7) * 86_400_000).toISOString())} />)}
+    </RailBlock> : null}<RailSoft title="চিত্র নিজে বদলায়">প্রতিদিন আপনার তারিখ থেকে সপ্তাহ হিসাব হয়, তাই কিছু লিখতে হয় না। অন্য সপ্তাহ দেখলেও আপনার তারিখ বদলায় না।</RailSoft></>;
+    if (area === "wellbeing") return <><RailBlock title="উৎস কীভাবে পড়বেন"><RailRow label="আপনার লেখা" value={<span className={ui.tag}>নিজে লেখা</span>} /><RailRow label="Google Health" value={<span className={ui.tag}>যন্ত্র থেকে</span>} /><RailRow label="বুঝি থেকে যাচাই" value={<span className={ui.tag}>রিপোর্ট</span>} /><p className="mt-2 text-sm text-pro-muted">দুটো উৎসে মান থাকলে দুটোই রাখা হয় — একটি অন্যটিকে মোছে না।</p></RailBlock></>;
+    if (area === "history") return <>{counts}<RailSoft title="সংশোধন কীভাবে কাজ করে">“সংশোধন” চাপুন → কারণ লিখুন → সেভ। নতুন মান দেখায়, আগেরটিও ইতিহাসে থেকে যায়।</RailSoft></>;
+    return <>{counts}<RailSoft title="এখানে কিছু বুক হয় না">ভিজিট আপনার নিজের লেখা। প্রহর কোনো সেবাদাতাকে কিছু পাঠায় না।</RailSoft></>;
+  })();
 
   return (
     <div className="mx-auto grid w-full min-w-0 max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-6 text-pro-text sm:px-6" lang="bn">
-      {task === "home" ? <header className="grid gap-1">
-        <p className="font-semibold text-pro-primary">প্রহর · জীবনরেখা</p>
-        <h1 ref={homeHeading} tabIndex={-1} className="text-4xl font-semibold leading-tight focus-visible:outline-3 focus-visible:outline-pro-focus">জীবনরেখা</h1>
-        <p className="text-pro-muted">আপনার ও শিশুর যাত্রা, এক রেখায়।</p>
-
-      </header>
+      {task === "home" ? <div>
+        <ModuleHeader headingRef={homeHeading} title={L("Jibonrekha", "জীবনরেখা")} lede={headerLede} meta={headerMeta} notice={headerNotice} />
+        {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0} />}
+      </div>
         : task !== "guide" && task !== "share" && <SubviewHeader title={editCopy?.title ?? L(taskCopy[task].titleEn, taskCopy[task].title)} description={editCopy?.description ?? L(taskCopy[task].descriptionEn, taskCopy[task].description)} onBack={() => openTask("home")} headingRef={taskHeading} />}
       {message && <p ref={statusFocus} tabIndex={-1} role="status" className="rounded-field border border-pro-success bg-pro-success-soft p-4 focus-visible:outline-3 focus-visible:outline-pro-focus">{message}</p>}
       {error && (
@@ -483,6 +526,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
           <>
             {task === "home" && <>
               <AreaNav area={area} onChange={changeArea} />
+              <AreaGrid rail={rail}>
               {area === "today" && <div className="grid gap-8 sm:gap-10">
                 <p className="text-lg text-pro-muted">{L("Hello. Here is your day at a glance.", "শুভেচ্ছা। আজকের দিনটি এক নজরে।")}</p>
               <GettingStarted hasDates={records.pregnancies.some((item) => item.estimated_due_date || item.last_menstrual_period_date)} hasEntries={records.observations.length > 0} hasBaby={records.babies.length > 0} onAddPregnancy={() => openTask("pregnancy")} onAddEntry={addForMother} onAddBaby={() => openTask("baby")} />
@@ -544,7 +588,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                 {afterBirth && <p className="rounded-field border border-pro-border bg-pro-surface p-4">{L("Your pregnancy journey is kept here as history, exactly as you recorded it. Your recovery is on Today; your baby has a separate record.",
                   "আপনার গর্ভকালের যাত্রা এখানে ইতিহাস হিসেবে রাখা আছে, ঠিক যেমন আপনি লিখেছিলেন। সেরে ওঠার কথা ‘আজ’-এ; শিশুর আলাদা নথি আছে।")}</p>}
                 {records.pregnancies.length ? <BabyStudio currentWeek={journey?.weeks ?? null} explored={guideSelection?.week ?? null}
-                  onExplore={(week) => setGuideSelections((previous) => ({ ...previous, [guideKey]: week === null ? null : { week, day: 0 } }))} onOpenGuide={() => openTask("guide")} />
+                  onExplore={(week) => setGuideSelections((previous) => ({ ...previous, [guideKey]: week === null ? null : { week, day: 0 } }))} onOpenGuide={() => openTask("guide")} onWriteNote={() => openNote()} />
                   : <PreparationHero onAddDates={() => openTask("pregnancy")} onOpenWellbeing={() => changeArea("wellbeing")} />}
                 {journey && <JourneyTimeline dueDate={journey.dueDate} currentWeek={journey.weeks} visits={sortedVisits} />}
                 <MemoriesPanel />
@@ -631,6 +675,7 @@ export function AccountRecords({ connectedWellbeing }: { connectedWellbeing?: Re
                   </div>
                 </nav>
               </div>}
+              </AreaGrid>
             </>}
 
 
