@@ -21,6 +21,8 @@ type Props = {
   now: number;
   onSaved: () => void;
   onRecordVisit: (babyId: string) => void;
+  initialTab?: BabyTab;
+  initialLog?: LogKind | null;
 };
 
 type LogKind = "feeding-min" | "feeding-mL" | "sleep" | "diaper_wet" | "diaper_dirty";
@@ -39,14 +41,14 @@ const babyTabs: readonly [BabyTab, string, string][] = [["today", "Today", "à¦†à
 const localInput =(now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** My Baby: the selected child's own record. It never shows the mother's or another child's measurements. */
-export function BabyPanel({ babies, babyId, observations, visits, now, onSaved, onRecordVisit }: Props) {
+export function BabyPanel({ babies, babyId, observations, visits, now, onSaved, onRecordVisit, initialTab = "today", initialLog = null }: Props) {
   const t = useL();
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
   const dateText = (iso: string) => new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(iso));
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<BabyTab>("today");
-  const [logKind, setLogKind] = useState<LogKind | null>(null);
+  const [tab, setTab] = useState<BabyTab>(initialTab);
+  const [logKind, setLogKind] = useState<LogKind | null>(initialLog);
   const logForm = useRef<HTMLFormElement>(null);
   const logTrigger = useRef<HTMLButtonElement>(null);
   const keys = useRef(new Map<string, string>());

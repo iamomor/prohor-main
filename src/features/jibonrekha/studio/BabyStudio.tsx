@@ -5,6 +5,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, RotateCcw, X } from
 import { BabyGrowthVisual } from "../BabyGrowthVisual";
 import { careForWeek, careGuideSources, guideWeekRange, whoModelContactWeeks } from "../care-guide-data";
 import { ui } from "../jibonrekha-ui";
+import { Speak } from "./V4";
 import { useL } from "../use-l";
 import { developmentAssets } from "./development-assets";
 import { assetFor, chooseViewer, explore, shownWeek, type Device } from "./studio-model";
@@ -56,6 +57,7 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
   const go = (next: number) => onExplore(explore(currentWeek, next));
   const [rotation, setRotation] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [questionSaved, setQuestionSaved] = useState(false);
   const turn = (delta: number) => setRotation(value => Math.max(-60, Math.min(60, value + delta)));
   // Drag turns the illustration left/right, clamped to ±60° so it never shows its blank back.
   function startDrag(event: React.PointerEvent<HTMLDivElement>) {
@@ -171,6 +173,40 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
           </div>
         </div>
       </div>
+
+      <div className="wkbar">
+        <button type="button" className="round" disabled={week <= 1} aria-label={t("Previous week", "আগের সপ্তাহ")} onClick={() => go(week - 1)}><ChevronLeft className="i" aria-hidden="true" /></button>
+        <div className="wkn"><b>{t("Week", "সপ্তাহ")} {number.format(week)}</b>
+          {isCurrent ? <span className="chip clay">{t("Your week", "আপনার সপ্তাহ")}</span>
+            : currentWeek !== null && <button type="button" className="link" onClick={() => onExplore(null)}>{t("Back to my week", "আমার সপ্তাহে ফিরুন")}</button>}
+        </div>
+        <button type="button" className="round" disabled={week >= 41} aria-label={t("Next week", "পরের সপ্তাহ")} onClick={() => go(week + 1)}><ChevronRight className="i" aria-hidden="true" /></button>
+      </div>
+      <label className="sr" htmlFor="jr4-week-range">{t("Choose a week", "সপ্তাহ বাছুন")}</label>
+      <input id="jr4-week-range" className="range" type="range" min={1} max={41} step={1} value={week}
+        aria-valuetext={t(`Week ${week}`, `সপ্তাহ ${number.format(week)}`)} onChange={e => go(Number(e.target.value))} />
+      <div className="tris" role="group" aria-label={t("Trimester", "ত্রৈমাসিক")}>
+        {([6, 20, 32] as const).map((w, i) => <button key={w} type="button" aria-pressed={triIndex === i} onClick={() => go(w)}>{trimesters[i]}</button>)}
+      </div>
+      <div className="info3">
+        <div className="soft"><h3>{t("Baby now", "শিশু এখন")}</h3><p>{asset ? t(asset.description.en, asset.description.bn) : notice}</p></div>
+        <div className="soft"><h3>{t("Your care", "আপনার যত্ন")}</h3>
+          {care.length ? <ul>{care.map(item => <li key={item.id} lang="bn">{item.why}</li>)}</ul>
+            : <p>{t("No specific check is usually scheduled this week.", "এই সপ্তাহে সাধারণত নির্দিষ্ট কোনো পরীক্ষা থাকে না।")}</p>}</div>
+        <div className="soft"><h3>{t("Discuss with the doctor", "ডাক্তারের সঙ্গে আলোচনা")}</h3>
+          <p>{care[0] ? <span lang="bn">{care[0].title}</span> : t("Write your questions for the next visit.", "পরের ভিজিটের প্রশ্ন লিখে রাখুন।")}</p>
+          <button type="button" className="link" aria-pressed={questionSaved} onClick={() => {
+            const q = care[0]?.title; if (!q) return;
+            try {
+              const raw = window.localStorage.getItem("prohor:jibonrekha:visit-choice");
+              const choice = raw ? JSON.parse(raw) as { questions?: string[] } : {};
+              const questions = [...new Set([...(choice.questions ?? []), q])].slice(0, 15);
+              window.localStorage.setItem("prohor:jibonrekha:visit-choice", JSON.stringify({ ...choice, questions }));
+              setQuestionSaved(true);
+            } catch { onWriteNote?.(); }
+          }}>{questionSaved ? `✓ ${t("Kept in my questions", "প্রশ্নের তালিকায় রাখা হয়েছে")}` : `+ ${t("Keep in my questions", "প্রশ্নের তালিকায় রাখুন")}`}</button></div>
+      </div>
+      <p className="small muted">📄 {t("Source: WHO antenatal care guidance · clinician and Bangla review pending", "উৎস: WHO প্রসবপূর্ব যত্নের নির্দেশিকা · চিকিৎসক ও বাংলা অনুবাদের পর্যালোচনা বাকি")} <Speak text={asset ? t(asset.description.en, asset.description.bn) : notice} /></p>
 
       <dialog ref={dialog} aria-labelledby="baby-studio-full" onClose={() => { setPickerOpen(false); opener.current?.focus(); }}
         className="m-auto max-h-[100dvh] w-full max-w-3xl overflow-y-auto rounded-hero bg-pro-bg p-5 text-pro-text backdrop:bg-pro-text/60 sm:p-8">

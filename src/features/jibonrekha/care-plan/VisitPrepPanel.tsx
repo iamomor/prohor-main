@@ -27,8 +27,13 @@ export function VisitPrepPanel({ records, stage, kindLabel, onQuestionCount, onS
   onStepChange?: (step: number) => void;
 }) {
   const t = useL();
-  const [choice, setChoice] = useState<VisitChoice>(emptyChoice);
-  const [visitDate, setVisitDate] = useState("");
+  const [choice, setChoice] = useState<VisitChoice>(() => {
+    try { const raw = window.localStorage.getItem("prohor:jibonrekha:visit-choice"); return raw ? { ...emptyChoice(), ...(JSON.parse(raw) as Partial<VisitChoice>) } : emptyChoice(); }
+    catch { return emptyChoice(); }
+  });
+  const [visitDate, setVisitDate] = useState(() => { try { return window.localStorage.getItem("prohor:jibonrekha:visit-date") ?? ""; } catch { return ""; } });
+  useEffect(() => { try { window.localStorage.setItem("prohor:jibonrekha:visit-choice", JSON.stringify(choice)); } catch { /* device storage full/blocked */ } }, [choice]);
+  useEffect(() => { try { window.localStorage.setItem("prohor:jibonrekha:visit-date", visitDate); } catch { /* ignore */ } }, [visitDate]);
   const [open, setOpen] = useState<Step>("when");
   const [draftQuestion, setDraftQuestion] = useState("");
   const [preview, setPreview] = useState(false);

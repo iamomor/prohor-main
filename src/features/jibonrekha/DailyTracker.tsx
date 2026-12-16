@@ -148,10 +148,10 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
 
     const deviceOnly = (key: DailyRow["key"]) => key === "resting_heart" || key === "heart_average";
     const rows = allRows.filter(row => deviceOnly(row.key) || (row.manualMetric ? dailyActive.has(row.manualMetric) : stageFieldList.some(field => field.id === row.key)));
-    // Both views use the prototype's five tiles; pregnancy replaces weight with blood pressure.
+    // Prototype Today tiles: sleep, steps, blood pressure, weight (active/pulse live in Health summary).
     const hasBpTile = stage.stage === "pregnancy" && Boolean(onAddReading);
     const pickCompact = (list: DailyRow[]) => {
-        return [list.find(row => row.key === "sleep"), list.find(row => row.key === "steps"), list.find(row => row.key === "active_minutes"), list.find(row => row.key === "pulse"), ...(!hasBpTile ? [list.find(row => row.key === "weight")] : [])]
+        return [list.find(row => row.key === "sleep"), list.find(row => row.key === "steps"), list.find(row => row.key === "weight")]
             .filter((row): row is DailyRow => Boolean(row));
     };
     const compactRows = pickCompact(rows);

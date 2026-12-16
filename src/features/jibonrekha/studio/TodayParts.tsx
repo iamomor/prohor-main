@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { saveDiaryEntry, shusthotaErrorCopy } from "@/features/shusthota/api";
+import { useEffect, useRef, useState } from "react";
+import { loadDiaryEntries, saveDiaryEntry, shusthotaErrorCopy } from "@/features/shusthota/api";
 import { BabyGrowthVisual } from "../BabyGrowthVisual";
 import { ui } from "../jibonrekha-ui";
 import { useL } from "../use-l";
@@ -50,8 +50,8 @@ const feelings = [["Good", "ভালো"], ["Calm", "শান্ত"], ["Tired
 /** A one-tap entry in the owner's private Shusthota diary. */
 type FeelingEntry = { feeling: string; date: string; day: string };
 
-export function FeelingRow({ today, entry, onSaved }: {
-  today: string;
+export function FeelingRow({ today, entry, onSaved, compact = false }: {
+  today: string; compact?: boolean;
   entry: FeelingEntry | null;
   onSaved: (entry: FeelingEntry) => void;
 }) {
@@ -60,6 +60,24 @@ export function FeelingRow({ today, entry, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const saved = entry?.day === today ? entry : null;
+  // Read back today's mood from the private Shusthota diary so the done state survives reload.
+  useEffect(() => {
+    if (saved) return;
+    const controller = new AbortController();
+    void loadDiaryEntries(controller.signal).then(entries => {
+      const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" });
+      const hit = entries.filter(e => dayFmt.format(new Date(e.occurred_at)) === today)
+        .map(e => /^(?:মনের অবস্থা|Feeling): (.+)$/.exec(e.text.trim())?.[1])
+        .filter((v): v is string => Boolean(v)).at(-1);
+      if (!hit) return;
+      const pair = feelings.find(([en, bnLabel]) => en === hit || bnLabel === hit);
+      const feeling = pair ? t(pair[0], pair[1]) : hit;
+      const date = new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(`${today}T12:00:00+06:00`));
+      onSaved({ feeling, date, day: today });
+    }).catch(() => undefined);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today]);
 
   async function record(feeling: string) {
     if (pending.current || saved?.feeling === feeling) return;
@@ -80,6 +98,12 @@ export function FeelingRow({ today, entry, onSaved }: {
     }
   }
 
+  if (compact) return <div className="moods" role="group" aria-label={t("Mood", "মন কেমন")}>
+    {feelings.map(([en, bnLabel]) => { const feeling = t(en, bnLabel);
+      return <button key={en} type="button" aria-disabled={saving || undefined} aria-pressed={saved?.feeling === feeling} onClick={() => void record(feeling)}>{feeling}</button>; })}
+    <span role="status" className="small">{saving ? t("Saving…", "সংরক্ষণ হচ্ছে…") : saved ? t(`Saved in Shusthota · ${saved.date}`, `সুস্থতায় রাখা হয়েছে · ${saved.date}`) : ""}</span>
+    {error && <span role="alert" className="small">{error}</span>}
+  </div>;
   return <section aria-labelledby="feel-title" className="grid gap-2">
     <h2 id="feel-title" className="text-xl font-semibold">{t("How are you feeling?", "এখন কেমন লাগছে?")}</h2>
     <p className="text-sm text-pro-muted">{t("Your feeling stays private in Shusthota. It is never sent to anyone.", "মনের অবস্থা সুস্থতায় ব্যক্তিগতভাবে থাকে। কাউকে পাঠানো হয় না।")}</p>

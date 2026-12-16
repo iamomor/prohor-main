@@ -34,7 +34,7 @@ const bagCopy: Record<(typeof bagItems)[number], [string, string]> = {
 /** Birth preparedness in Care Plan. On this device only, like the existing Poth/Shonket birth plan. */
 export type PreparationProgress = { settled: number; total: number; bag: number; bagTotal: number };
 
-export function BirthPlanPanel({ onProgress }: { onProgress?: (progress: PreparationProgress) => void } = {}) {
+export function BirthPlanPanel({ onProgress, section = "all" }: { onProgress?: (progress: PreparationProgress) => void; section?: "all" | "plan" | "bag" } = {}) {
   const t = useL();
   const watch = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
   const [plan, setPlan] = useState<BirthPlan>(readPlan);
@@ -79,7 +79,7 @@ export function BirthPlanPanel({ onProgress }: { onProgress?: (progress: Prepara
   return (
     <section aria-labelledby="birth-plan-title" className={`${ui.card} jr-plan-panel grid gap-5 sm:p-6`}>
       <header className="grid gap-2">
-        <h2 id="birth-plan-title" className="font-semibold">{t("Preparing to go to hospital", "হাসপাতালে যাওয়ার প্রস্তুতি")}</h2>
+        <h2 id="birth-plan-title" className="font-semibold">{section === "bag" ? t("Packing the bag", "ব্যাগ গোছানো") : t("Preparing to go to hospital", "হাসপাতালে যাওয়ার প্রস্তুতি")}</h2>
         <p className="text-sm text-pro-muted">{t("Practical preparation only; it says nothing about how your birth will go. Saved on this device only, not in your account. Fill in only what applies.",
           "ব্যথা উঠলে যেন হুট করে কিছু খুঁজতে না হয়। প্রতিটি বিষয়ে লিখুন কতটা ঠিক হয়েছে। এই তথ্য শুধু এই ফোনে থাকে।")}</p>
         <span className={`${ui.tag} jr-plan-device`}>{t("Stored on this device", "এই ডিভাইসে রাখা")}</span>
@@ -88,7 +88,7 @@ export function BirthPlanPanel({ onProgress }: { onProgress?: (progress: Prepara
         {saveError && <p role="alert" className="text-sm text-pro-danger">{t("Could not save on this device. Your text is still on screen.", "এই ডিভাইসে রাখা গেল না। আপনার লেখা পর্দায় রয়ে গেছে।")}</p>}
       </header>
 
-      <ul className="jr-plan-rows">
+      {section !== "bag" && <ul className="jr-plan-rows">
         {/* From the shared Shonket / Poth plan: one source for the facility and transport. */}
         {[
           { key: "facility", done: facilityDone, label: t("Preferred facility", "পছন্দের সেবাকেন্দ্র"), value: watch.facilityName, href: "/app/poth", action: t("Choose in Poth", "পথে বেছে নিন") },
@@ -128,26 +128,26 @@ export function BirthPlanPanel({ onProgress }: { onProgress?: (progress: Prepara
             </div>}
           </li>;
         })}
-      </ul>
+      </ul>}
 
-      {help && help.open + help.seen + help.done > 0 && <p className="flex flex-wrap items-center justify-between gap-2 rounded-field bg-pro-surface p-3 text-sm">
+      {section !== "bag" && help && help.open + help.seen + help.done > 0 && <p className="flex flex-wrap items-center justify-between gap-2 rounded-field bg-pro-surface p-3 text-sm">
         <span>{t(`Help from supporters: ${help.open} not yet seen · ${help.seen} seen · ${help.done} marked done`,
           `সহায়কদের সাহায্য: ${number.format(help.open)}টি এখনও দেখেননি · ${number.format(help.seen)}টি দেখেছেন · ${number.format(help.done)}টি সম্পন্ন বলেছেন`)}</span>
         <Link href="/app/bondhon#practical-help" className={`${ui.link} text-sm`}>{t("Open in Bondhon", "বন্ধনে খুলুন")}<ArrowUpRight className="size-4" aria-hidden="true" /></Link></p>}
 
-      <fieldset className="grid gap-2">
+      {section !== "plan" && <fieldset className="grid gap-2">
         <legend className="mb-2 font-semibold">{t("Bag for the facility", "হাসপাতালের ব্যাগে যা নেবেন")} <small>{number.format(bagCount)}/{number.format(bagItems.length)}</small></legend>
         <div className="jr-plan-bag">
           {bagItems.map(id => <label key={id} className="jr-rail-row flex min-h-11 items-center gap-3 hover:bg-pro-surface">
             <input type="checkbox" className="size-5 accent-[var(--pro-primary)]" checked={Boolean(plan.bag[id])}
               onChange={event => { const checked = event.target.checked; update(current => ({ ...current, bag: { ...current.bag, [id]: checked } })); }} />{t(...bagCopy[id])}</label>)}
         </div>
-      </fieldset>
+      </fieldset>}
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-pro-border pt-4">
+      {section !== "bag" && <div className="flex flex-wrap items-center gap-3 border-t border-pro-border pt-4">
         <button type="button" className={ui.primary} aria-haspopup="dialog" onClick={() => setPreview(true)}>{t("Preview and print summary", "সারাংশ দেখুন ও প্রিন্ট করুন")}</button>
         <Link href="/app/safety" className={`${ui.link} text-sm`}>{t("Warning signs and urgent help (Shonket)", "বিপদচিহ্ন ও জরুরি সাহায্য (সংকেত)")}</Link>
-      </div>
+      </div>}
       {preview && <CarePrintDialog title={t("Birth preparation summary", "প্রসবের প্রস্তুতির সারাংশ")} onClose={() => setPreview(false)}>
         <p className="font-semibold">{t("My birth preparation (my own notes, not a medical document)", "আমার প্রসবের প্রস্তুতি (নিজের নোট, চিকিৎসা নথি নয়)")}</p>
         <p>{t("Preferred facility", "পছন্দের সেবাকেন্দ্র")}: {watch.facilityName ?? "—"}</p>

@@ -61,14 +61,14 @@ export function LifelineBar({ stage, weeks = 0, days = 0, joinedWeek, dueDatePas
 
 /** Main column plus a section-specific side rail; the rail drops below on narrow screens. */
 export function AreaGrid({ children, rail }: { children: ReactNode; rail: ReactNode }) {
-  return <div className="jr-grid">
+  return <div className="jgrid">
     <div className="jr-main-column">{children}</div>
-    <aside aria-label="পাশের তথ্য" className="jr-rail">{rail}</aside>
+    <aside aria-label="পাশের তথ্য" className="rail">{rail}</aside>
   </div>;
 }
 
 export function RailBlock({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="grid"><h2 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-pro-muted">{title}</h2>{children}</section>;
+  return <section className="rc"><h3>{title}</h3>{children}</section>;
 }
 export function RailRow({ label, value }: { label: ReactNode; value: ReactNode }) {
   return <div className="jr-rail-row flex justify-between gap-3"><span>{label}</span><b className="font-semibold">{value}</b></div>;

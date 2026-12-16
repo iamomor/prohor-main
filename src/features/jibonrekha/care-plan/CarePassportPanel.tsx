@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { EMPTY_WATCH, readWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import type { AccountRecordsData } from "../account-records-model";
@@ -24,7 +24,11 @@ const sectionCopy: Record<PassportSection, [string, string]> = {
 export function CarePassportPanel({ records, pregnancyId, stage, kindLabel }: { records: AccountRecordsData; pregnancyId: string | null; stage: string | null; kindLabel: (kind: string) => string }) {
   const t = useL();
   const watch = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
-  const [choice, setChoice] = useState<PassportChoice>(emptyPassportChoice);
+  const [choice, setChoice] = useState<PassportChoice>(() => {
+    try { const raw = window.localStorage.getItem("prohor:jibonrekha:passport-choice"); return raw ? { ...emptyPassportChoice(), ...(JSON.parse(raw) as Partial<PassportChoice>) } : emptyPassportChoice(); }
+    catch { return emptyPassportChoice(); }
+  });
+  useEffect(() => { try { window.localStorage.setItem("prohor:jibonrekha:passport-choice", JSON.stringify(choice)); } catch { /* ignore */ } }, [choice]);
   const [reviewing, setReviewing] = useState(false);
   const [draftQuestion, setDraftQuestion] = useState("");
   const [generatedAt, setGeneratedAt] = useState<Date | null>(null);
