@@ -54,7 +54,9 @@ test("manual saves: today open, earlier days need an explicit correction, future
     assert.equal(saveAllowed("2026-12-10", "2026-12-11", false), "day-closed");
     assert.equal(saveAllowed("2026-12-10", "2026-12-11", true), "ok");
     assert.equal(saveAllowed("2026-12-12", "2026-12-11", true), "future-date");
-    assert.equal(saveAllowed("2026-11-01", "2026-12-11", true), "too-old");
+    assert.equal(saveAllowed("2026-11-01", "2026-12-11", true), "ok");
+    assert.equal(saveAllowed("2026-10-12", "2026-12-11", true), "ok");
+    assert.equal(saveAllowed("2026-10-11", "2026-12-11", true), "too-old");
     // A typed value in flight at midnight: same date, but "today" has moved on.
     assert.equal(saveAllowed("2026-12-11", localDateIn(at("2026-12-11T18:00:01Z")), false), "day-closed");
 });

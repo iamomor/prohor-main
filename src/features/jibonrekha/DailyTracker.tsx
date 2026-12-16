@@ -10,7 +10,7 @@ import {
     buildDailyView, parseManualValue, visibleRows,
     type Connection, type DailyRow, type ImportedDay, type ManualEntry, type ManualMetric, type ManualWeight,
 } from "./daily-view";
-import { DEFAULT_TIME_ZONE, dayStatus, localDateIn, nextLocalMidnight } from "./day-status";
+import { BACKFILL_DAYS, DEFAULT_TIME_ZONE, dayStatus, localDateIn, nextLocalMidnight } from "./day-status";
 
 type SaveState = { status: "idle" | "pending" | "saving" | "saved" | "failed" | "invalid" | "conflict" | "closed"; text: string; stored?: number | null };
 type Wellbeing = {
@@ -102,7 +102,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     const dayName = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
     const loadManual = useCallback(async (signal?: AbortSignal) => {
-        const response = await fetch(`/api/jibonrekha/daily?from=${shiftDate(today, -29)}&to=${today}`, { cache: "no-store", signal });
+        const response = await fetch(`/api/jibonrekha/daily?from=${shiftDate(today, -BACKFILL_DAYS)}&to=${today}`, { cache: "no-store", signal });
         if (!response.ok) throw new Error("daily entries unavailable");
         setManual((await response.json()).entries);
         setLoadFailed(false);
@@ -110,7 +110,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
 
     useEffect(() => {
         const controller = new AbortController();
-        void fetch(`/api/jibonrekha/daily?from=${shiftDate(today, -29)}&to=${today}`, { cache: "no-store", signal: controller.signal })
+        void fetch(`/api/jibonrekha/daily?from=${shiftDate(today, -BACKFILL_DAYS)}&to=${today}`, { cache: "no-store", signal: controller.signal })
             .then(async response => {
                 if (!response.ok) throw new Error("daily entries unavailable");
                 setManual((await response.json()).entries);
@@ -385,7 +385,9 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
             <div className="jr-tracker-earlier flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-pro-muted">{t("Missed an earlier day?", "আগের কোনো দিন লিখতে ভুলে গেছেন?")}</span>
                 <DateField name="selected-tracker-day" label={t("Earlier day", "আগের দিনের তথ্য")} hideLabel triggerRef={earlierDayTrigger}
-                    value={date === today ? "" : date} min={shiftDate(today, -29)} max={shiftDate(today, -1)} onChange={changeDate} />
+                    value={date === today ? "" : date} min={shiftDate(today, -BACKFILL_DAYS)} max={shiftDate(today, -1)}
+                    quickDays={[{ label: t("Yesterday", "গতকাল"), value: shiftDate(today, -1) }, { label: t("Day before", "পরশু"), value: shiftDate(today, -2) }, { label: t("A week ago", "এক সপ্তাহ আগে"), value: shiftDate(today, -7) }]}
+                    rangeNote={t(`Any day in the last ${BACKFILL_DAYS} days.`, `গত ${number.format(BACKFILL_DAYS)} দিনের যেকোনো দিন লেখা যায়।`)} onChange={next => { setCorrecting(state => ({ ...state, [next]: true })); changeDate(next); }} />
                 {date !== today && <button type="button" onClick={() => { changeDate(today); earlierDayTrigger.current?.focus(); }} className={ui.link}>{t("Back to today", "আজকে ফিরুন")}</button>}
             </div>
 

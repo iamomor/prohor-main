@@ -64,12 +64,15 @@ export function dayStatus(input: {
 /**
  * Whether a manual save to `date` is allowed. Today is open; earlier days are closed and
  * need an explicit correction; future days are refused. Corrections reach back as far as
- * the tracker shows (30 days).
+ * the tracker shows (BACKFILL_DAYS).
  */
+/** How far back a missed day can be written. The daily read API allows 62-day ranges. */
+export const BACKFILL_DAYS = 60;
+
 export function saveAllowed(date: string, today: string, correction: boolean): "ok" | "day-closed" | "future-date" | "too-old" {
     if (date > today) return "future-date";
     if (date === today) return "ok";
     const age = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86400000;
-    if (age > 30) return "too-old";
+    if (age > BACKFILL_DAYS) return "too-old";
     return correction ? "ok" : "day-closed";
 }

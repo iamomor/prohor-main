@@ -798,3 +798,68 @@ div:has(> .jr-record-heading) > p { display:none; }
  .jr-shell-communication:has(button[aria-expanded="true"]) { display:block; }
 }
 
+
+/* ---- Wellbeing area: prototype row cards, disclosures, day cards, date picker (2026-12-17) ---- */
+.jr-sec-h { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem; }
+.jr-sec-h h2 { font-size:1.25rem; font-weight:700; }
+.jr-measures, .jr-health-notes { margin-top:1.5rem; }
+.jr-rowcards { display:grid; gap:.5rem; }
+.jr-rowcard { display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:center; gap:.8rem; width:100%; padding:.85rem; text-align:start; border:1px solid var(--jr-line); border-radius:18px; background:var(--pro-elevated); transition:background-color .15s ease, border-color .15s ease; }
+.jr-rowcard:hover { background:color-mix(in srgb, var(--pro-surface) 55%, var(--pro-elevated)); border-color:var(--pro-border); }
+.jr-rowcard:focus-visible { outline:3px solid var(--pro-focus); outline-offset:2px; }
+.jr-rowcard-icon { display:grid; place-items:center; width:48px; height:48px; border-radius:14px; background:var(--pro-surface); color:var(--pro-primary); }
+.jr-rowcard-text { display:grid; gap:.15rem; min-width:0; overflow-wrap:anywhere; }
+.jr-rowcard-text b { font-size:1.02rem; font-weight:700; }
+.jr-rowcard-text small { color:var(--pro-muted); font-size:.88rem; }
+.jr-rowcard-unit { font-size:.85rem; font-weight:600; color:var(--pro-muted); }
+.jr-rowcard-chevron { color:var(--pro-muted); }
+.jr-rowcard.is-empty { border-style:dashed; }
+.jr-rowcard.is-empty .jr-rowcard-icon { background:transparent; border:1px dashed var(--jr-line); color:var(--pro-muted); }
+.jr-rowcard-add { display:inline-flex; align-items:center; gap:.25rem; min-height:44px; padding-inline:.4rem; font-weight:700; color:var(--pro-primary); }
+.jr-source-chip { justify-self:start; margin-top:.2rem; padding:.05rem .6rem; border-radius:999px; background:var(--pro-surface); color:var(--pro-primary); font-size:.76rem; font-weight:700; }
+@media (prefers-reduced-motion: reduce) { .jr-rowcard { transition:none; } }
+
+.jr-daily-log { padding:1.15rem; border:1px solid var(--jr-line); border-radius:24px; background:var(--pro-elevated); }
+
+.jr-disclosure { border:1px solid var(--jr-line); border-radius:18px; background:var(--pro-elevated); }
+.jr-disclosure > summary { display:flex; align-items:center; justify-content:space-between; gap:.75rem; min-height:56px; padding:.75rem 1rem; cursor:pointer; list-style:none; border-radius:18px; }
+.jr-disclosure > summary::-webkit-details-marker { display:none; }
+.jr-disclosure > summary:focus-visible { outline:3px solid var(--pro-focus); outline-offset:2px; }
+.jr-disclosure-text { display:grid; gap:.1rem; }
+.jr-disclosure-text b { font-weight:700; }
+.jr-disclosure-text small { color:var(--pro-muted); font-size:.85rem; }
+.jr-disclosure-chevron { flex:none; color:var(--pro-primary); transition:transform .15s ease; }
+.jr-disclosure[open] > summary { border-bottom:1px solid var(--jr-line); border-radius:18px 18px 0 0; }
+.jr-disclosure[open] .jr-disclosure-chevron { transform:rotate(180deg); }
+.jr-disclosure-body { padding:1rem; }
+.jr-disclosure > p { padding:0 1rem 1rem; margin:0 !important; }
+@media (prefers-reduced-motion: reduce) { .jr-disclosure-chevron { transition:none; } }
+
+.jr-gh-days { display:grid; gap:.6rem; }
+.jr-gh-day { display:grid; gap:.5rem; padding:.85rem; border-radius:14px; background:color-mix(in srgb, var(--pro-surface) 45%, var(--pro-elevated)); }
+.jr-gh-day-date { font-weight:700; }
+.jr-gh-day-chips { display:flex; flex-wrap:wrap; gap:.4rem; }
+.jr-gh-day-chips > li { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.3rem; padding:.3rem .65rem; border:1px solid var(--jr-line); border-radius:999px; background:var(--pro-elevated); font-size:.86rem; }
+.jr-gh-day-chips svg { color:var(--pro-primary); }
+.jr-gh-day-chips span { color:var(--pro-muted); }
+.jr-gh-day-chips small { color:var(--pro-muted); font-size:.76rem; }
+
+.jr-week-card { padding:1.15rem; border:1px solid var(--jr-line); border-radius:18px; background:var(--pro-elevated); }
+.jr-week-card .jr-plain-list { border-top:0; }
+.jr-week-card .jr-plain-row:last-child { border-bottom:0; }
+
+.jr-datepicker { overflow:hidden; border:1px solid var(--jr-line); border-radius:20px; background:var(--pro-elevated); box-shadow:0 12px 32px -12px rgb(7 59 67 / .28); }
+.jr-datepicker-quick { display:flex; flex-wrap:wrap; gap:.4rem; padding:.85rem .85rem 0; }
+.jr-datepicker-quick button { min-height:40px; padding:.25rem .85rem; border:1px solid var(--jr-line); border-radius:999px; background:var(--pro-surface); color:var(--pro-primary); font-size:.88rem; font-weight:600; }
+.jr-datepicker-quick button[aria-pressed=true] { background:var(--pro-primary); border-color:var(--pro-primary); color:var(--pro-on-primary); }
+.jr-datepicker-quick button:focus-visible { outline:3px solid var(--pro-focus); outline-offset:2px; }
+.jr-datepicker-grid { --cell-size:2.6rem; padding:.75rem .85rem; }
+.jr-datepicker-grid [data-slot=calendar] { background:transparent; }
+.jr-datepicker-grid .rdp-month_caption { font-weight:700; font-size:1rem; }
+.jr-datepicker-grid .rdp-button_previous, .jr-datepicker-grid .rdp-button_next { width:2.6rem; height:2.6rem; border-radius:999px; border:1px solid var(--jr-line); color:var(--pro-primary); }
+.jr-datepicker-grid .rdp-weekday { font-size:.78rem; font-weight:600; }
+.jr-datepicker-grid .rdp-day button { border-radius:999px; font-size:.95rem; font-weight:500; }
+.jr-datepicker-grid .rdp-day:not(.rdp-disabled) button:hover { background:var(--pro-surface); }
+.jr-datepicker-grid .rdp-today:not(.rdp-selected) button { box-shadow:inset 0 0 0 1.5px var(--pro-primary); font-weight:700; background:transparent; }
+.jr-datepicker-grid .rdp-disabled button { opacity:.35; cursor:not-allowed; }
+.jr-datepicker-note { padding:.6rem .85rem .85rem; border-top:1px solid var(--jr-line); color:var(--pro-muted); font-size:.82rem; }
