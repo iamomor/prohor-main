@@ -1,121 +1,70 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, RotateCcw, X } from "lucide-react";
-import { BabyGrowthVisual } from "../BabyGrowthVisual";
+import { useRef, useState, type MouseEvent } from "react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, X } from "lucide-react";
+import { ReadAloudButton } from "@/features/adapt";
+import { Baby, Heart, Stethoscope, FileText, Plus, Maximize2 } from "./PrototypeIcons";
+import { BabyStage } from "./BabyStage";
 import { careForWeek, careGuideSources, guideWeekRange, whoModelContactWeeks } from "../care-guide-data";
 import { ui } from "../jibonrekha-ui";
 import { useL } from "../use-l";
 import { developmentAssets } from "./development-assets";
-import { assetFor, chooseViewer, explore, shownWeek, type Device } from "./studio-model";
+import { assetFor, explore, shownWeek } from "./studio-model";
 
-function readDevice(): Omit<Device, "online"> {
-  if (typeof window === "undefined") return { webgl: false, saveData: false, lowMemory: false };
-  let webgl = false;
-  try { const canvas = document.createElement("canvas"); webgl = Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl")); } catch { webgl = false; }
-  const nav = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
-  return { webgl, saveData: Boolean(nav.connection?.saveData), lowMemory: typeof nav.deviceMemory === "number" && nav.deviceMemory <= 2 };
-}
-const subscribeOnline = (notify: () => void) => { window.addEventListener("online", notify); window.addEventListener("offline", notify); return () => { window.removeEventListener("online", notify); window.removeEventListener("offline", notify); }; };
-
-const trimesterStart = [1, 14, 28] as const;
+const trimesterStart = [6, 20, 32] as const;
 const trimesterOf = (week: number) => week < 14 ? 0 : week < 28 ? 1 : 2;
 
 /** Educational week explorer. The mother's real week comes only from her pregnancy record (currentWeek);
  * browsing another week changes nothing in the record. */
-export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWriteNote }: {
+export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWriteNote, questions, onAddQuestion }: {
   currentWeek: number | null;
   explored: number | null;
   onExplore: (week: number | null) => void;
   onOpenGuide: () => void;
   onWriteNote?: () => void;
+  questions: readonly string[];
+  onAddQuestion: (question: string) => void;
 }) {
   const t = useL();
   const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const pickerTrigger = useRef<HTMLButtonElement>(null);
   const fullScreenPickerTrigger = useRef<HTMLButtonElement>(null);
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
   const week = shownWeek(currentWeek, explored);
   const isCurrent = currentWeek !== null && week === currentWeek;
   const asset = assetFor(developmentAssets, week);
-  // Explorer renders only in the browser (after records load), so the device can be read once here.
-  const [device] = useState(readDevice);
-  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
-  const viewer = chooseViewer(developmentAssets, week, { ...device, online });
-  const reasonText: Record<string, [string, string]> = {
-    "no-reviewed-model": ["3D view: no clinically reviewed 3D model is available for this week, so a 2D illustration is shown.", "৩ডি দৃশ্য: এই সপ্তাহের জন্য চিকিৎসকের যাচাই করা কোনো ৩ডি মডেল নেই, তাই ২ডি চিত্রণ দেখানো হচ্ছে।"],
-    "no-webgl": ["3D view is not supported on this device, so a 2D illustration is shown.", "এই ডিভাইসে ৩ডি দৃশ্য চলে না, তাই ২ডি চিত্রণ দেখানো হচ্ছে।"],
-    offline: ["You are offline, so the 2D illustration is shown.", "আপনি অফলাইনে আছেন, তাই ২ডি চিত্রণ দেখানো হচ্ছে।"],
-    "save-data": ["Data saver is on, so the 2D illustration is shown.", "ডেটা সাশ্রয় চালু আছে, তাই ২ডি চিত্রণ দেখানো হচ্ছে।"],
-    "low-memory": ["To keep this device responsive, the 2D illustration is shown.", "ডিভাইস সচল রাখতে ২ডি চিত্রণ দেখানো হচ্ছে।"],
-    "missing-asset": ["The picture for this week is not available. Its description is shown instead.", "এই সপ্তাহের ছবি পাওয়া যাচ্ছে না। তার বদলে বর্ণনা দেখানো হচ্ছে।"],
-  };
-  const care = careForWeek(week);
+  const care = careForWeek(week).sort((a,b) => b.firstWeek - a.firstWeek);
+  const practicalCare = (week < 14 ? [["Take medicines as your doctor directed", "ডাক্তারের দেওয়া ওষুধ সময়মতো নিন"], ["Arrange your first visit", "প্রথম ভিজিটের তারিখ ঠিক করুন"], ["Keep questions for your visit", "কিছু জানতে চাইলে প্রশ্নের তালিকায় লিখে রাখুন"]] : week < 28 ? [["Bring earlier reports to your visit", "ভিজিটে আগের রিপোর্ট সঙ্গে নিন"], ["Record blood pressure when measured", "রক্তচাপ মাপা হলে এখানে লিখে রাখুন"], ["Note any new symptoms", "শরীরে নতুন কিছু লাগলে নোট লিখুন"]] : [["Pack your hospital bag", "হাসপাতালের ব্যাগ গুছিয়ে রাখুন"], ["Choose who will accompany you", "কে সঙ্গে যাবেন, ঠিক করে রাখুন"], ["Read or listen to warning signs", "বিপদচিহ্নগুলো একবার শুনে নিন"]]).map(([en,bn]) => t(en,bn));
+  const question = care[0] ? `${care[0].title} নিয়ে জানতে চাই` : null;
+  const questionAdded = question !== null && questions.includes(question);
   const nextContact = whoModelContactWeeks.find(value => value >= week) ?? null;
   const go = (next: number) => onExplore(explore(currentWeek, next));
-  const [rotation, setRotation] = useState(0);
+  const [expanded, setExpanded] = useState<"larger" | "full" | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const turn = (delta: number) => setRotation(value => Math.max(-60, Math.min(60, value + delta)));
-  // Drag turns the illustration left/right, clamped to ±60° so it never shows its blank back.
-  function startDrag(event: React.PointerEvent<HTMLDivElement>) {
-    const startX = event.clientX;
-    const startRotation = rotation;
-    const target = event.currentTarget;
-    target.setPointerCapture(event.pointerId);
-    const move = (moveEvent: PointerEvent) => setRotation(Math.max(-60, Math.min(60, startRotation + (moveEvent.clientX - startX) * 0.5)));
-    const end = () => { target.removeEventListener("pointermove", move); target.removeEventListener("pointerup", end); target.removeEventListener("pointercancel", end); };
-    target.addEventListener("pointermove", move);
-    target.addEventListener("pointerup", end);
-    target.addEventListener("pointercancel", end);
+  function openLarger(event: MouseEvent<HTMLButtonElement>, full = false) {
+    opener.current = event.currentTarget;
+    setPickerOpen(false);
+    setExpanded(full ? "full" : "larger");
+    dialog.current?.showModal();
   }
-  const notice = t("An educational illustration of typical development at this stage. This is not an ultrasound or a live image of your baby.",
-    "এই পর্যায়ের সাধারণ বিকাশের একটি শিক্ষামূলক চিত্রণ। এটি আল্ট্রাসাউন্ড বা আপনার শিশুর সরাসরি ছবি নয়।");
 
   const triIndex = trimesterOf(week);
   const trimesters = [t("First trimester", "প্রথম ত্রৈমাসিক"), t("Second trimester", "দ্বিতীয় ত্রৈমাসিক"), t("Third trimester", "তৃতীয় ত্রৈমাসিক")];
   const roundBtn = "grid size-11 shrink-0 place-items-center rounded-full border-[1.5px] border-pro-control-border bg-pro-elevated text-lg font-semibold text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-40";
-
-  const orb = (big: boolean) => <figure className="grid justify-items-center gap-2">
-    {viewer.mode === "text" || !asset
-      ? <div className="grid aspect-square w-[min(280px,80%)] place-content-center gap-2 rounded-full border border-dashed border-pro-border bg-pro-surface p-6 text-center">
-        <p className="font-semibold">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</p>
-        <p className="text-sm text-pro-muted">{t("No picture for this week.", "এই সপ্তাহের ছবি নেই।")}</p>
-      </div>
-      : <div className={`relative [perspective:900px] ${big ? "w-[min(420px,90%)]" : "mt-[2.6rem] w-[min(280px,80%)]"}`}>
-        <div tabIndex={0} role="img" aria-label={`${t(asset.description.en, asset.description.bn)} ${t("Left and right arrow keys turn it.", "বাম-ডান তীর চাপলে ঘোরে।")}`}
-          onKeyDown={event => { if (event.key === "ArrowLeft") turn(-25); if (event.key === "ArrowRight") turn(25); }}
-          onPointerDown={startDrag}
-          className="relative aspect-square cursor-grab touch-none overflow-hidden rounded-full bg-pro-primary shadow-[inset_-18px_-24px_40px_rgb(80_20_25/0.35),0_22px_40px_rgb(125_47_55/0.28)] transition-transform duration-300 [transform-style:preserve-3d] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-pro-focus active:cursor-grabbing active:transition-none motion-reduce:transition-none"
-          style={{ transform: `rotateY(${rotation}deg) rotateX(4deg)` }}>
-          <div className="size-full scale-[1.18]"><BabyGrowthVisual week={week} label="" /></div>
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(circle_at_32%_26%,rgb(255_255_255/0.45),transparent_38%)]" />
-        </div>
-        <span className="jr-viewer-floor" aria-hidden="true" />
-      </div>}
-    <div className="my-1.5 flex gap-[.6rem]">
-      <button type="button" className={roundBtn} onClick={() => turn(-25)}><span aria-hidden="true">↺</span><span className="sr-only">{t("Turn left", "বামে ঘোরান")}</span></button>
-      <button type="button" className={roundBtn} onClick={() => setRotation(0)}><span aria-hidden="true">◎</span><span className="sr-only">{t("Face front", "সামনে থেকে দেখুন")}</span></button>
-      <button type="button" className={roundBtn} onClick={() => turn(25)}><span aria-hidden="true">↻</span><span className="sr-only">{t("Turn right", "ডানে ঘোরান")}</span></button>
-    </div>
-    <figcaption className="grid w-full max-w-xs gap-1 text-start text-sm text-pro-muted">
-      <span>{notice}</span>
-      {viewer.mode !== "3d" && <span>{t(...reasonText[viewer.reason])}</span>}
-    </figcaption>
-  </figure>;
 
   function closePicker(inDialog: boolean) {
     setPickerOpen(false);
     (inDialog ? fullScreenPickerTrigger : pickerTrigger).current?.focus();
   }
 
-  const weekPicker = (inDialog: boolean) => <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 [overflow-wrap:anywhere]">
+  const weekPicker = (inDialog: boolean) => <div className={"jr-week-browser " + (inDialog ? "jr-week-dialog" : "jr-week-page") + " grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 [overflow-wrap:anywhere]"}>
     <div className="jr-week-controls relative flex min-w-0 items-center gap-2">
       <button type="button" className={roundBtn} disabled={week <= guideWeekRange.first} onClick={() => go(week - 1)}><ChevronLeft className="size-5" aria-hidden="true" /><span className="sr-only">{t("Previous week", "আগের সপ্তাহ")}</span></button>
       <button ref={inDialog ? fullScreenPickerTrigger : pickerTrigger} type="button" aria-expanded={pickerOpen} onClick={() => setPickerOpen(open => !open)}
         className="jr-week-picker-trigger flex min-w-0 flex-1 items-center justify-between gap-1 border border-pro-control-border bg-pro-elevated text-start focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
         onKeyDown={event => { if (event.key === "Escape" && pickerOpen) { event.preventDefault(); closePicker(inDialog); } }}>
-        <span className="grid min-w-0 [overflow-wrap:anywhere]"><small className="text-xs text-pro-muted">{t("Week you are viewing", "যে সপ্তাহ দেখছেন")}</small><b role="status">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</b></span><span aria-hidden="true">▾</span>
+        <span className="grid min-w-0 [overflow-wrap:anywhere]"><small className="text-xs text-pro-muted">{t("Week you are viewing", "যে সপ্তাহ দেখছেন")}</small><b role="status">{t(`Week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}`)}</b>{!inDialog && isCurrent && <span className="jr-week-current">আপনার সপ্তাহ</span>}</span><span aria-hidden="true">▾</span>
       </button>
       <button type="button" className={roundBtn} disabled={week >= guideWeekRange.last} onClick={() => go(week + 1)}><ChevronRight className="size-5" aria-hidden="true" /><span className="sr-only">{t("Next week", "পরের সপ্তাহ")}</span></button>
       {pickerOpen && <div role="group" aria-label={t("Choose a week", "সপ্তাহ বাছুন")} onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); closePicker(inDialog); } }}
@@ -131,55 +80,57 @@ export function BabyStudio({ currentWeek, explored, onExplore, onOpenGuide, onWr
         <p className="mt-1 text-xs text-pro-muted">{t("Dotted box = your current week", "• দাগ দেওয়া ঘর = আপনার এখনকার সপ্তাহ")}</p>
       </div>}
     </div>
+    <label className="grid gap-1 text-sm font-semibold text-pro-muted">
+      <span className={inDialog ? undefined : "sr-only"}>{t("Explore by week", "সপ্তাহ ধরে দেখুন")}</span>
+      <input className="min-h-11 w-full accent-[var(--pro-primary)]" type="range" min={guideWeekRange.first} max={guideWeekRange.last} value={week}
+        aria-valuetext={t(`Week ${week}`, `সপ্তাহ ${number.format(week)}`)} onChange={event => go(Number(event.target.value))} />
+    </label>
     <div className="jr-week-trimesters grid grid-cols-3 rounded-pill bg-pro-surface p-1" role="group" aria-label={t("Trimester", "ত্রৈমাসিক")}>
       {trimesterStart.map((start, index) => <button key={start} type="button" aria-pressed={triIndex === index} onClick={() => go(start)}
-        className={`min-h-10 rounded-pill px-2 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${triIndex === index ? "bg-pro-elevated text-pro-text shadow-sm" : "text-pro-muted"}`}>{trimesters[index]}</button>)}
+        className={`min-h-10 rounded-pill px-2 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${triIndex === index ? "bg-pro-elevated text-pro-text shadow-sm" : "text-pro-muted"}`}>{inDialog || !t.bn ? trimesters[index] : ["১ম ত্রৈমাসিক", "২য় ত্রৈমাসিক", "৩য় ত্রৈমাসিক"][index]}</button>)}
     </div>
   </div>;
 
   return (
-    <section aria-labelledby="baby-studio-title" className="@container grid gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid min-w-0 gap-0.5">
-          <h2 id="baby-studio-title" className="font-[family-name:var(--pro-font-heading)] text-2xl font-semibold">{t("My baby's growth", "শিশুর বেড়ে ওঠা")}</h2>
-          <p className="text-sm text-pro-muted">{t("Drag the picture left or right with a mouse or finger. The picture changes with the week.", "ছবিটা মাউস বা আঙুল দিয়ে ডানে-বামে ঘুরিয়ে দেখুন। সপ্তাহ বদলালে ছবিও বদলায়।")}</p>
+    <section aria-labelledby="baby-studio-title" className="jr-baby-studio @container grid gap-4">
+      <h2 id="baby-studio-title" className="sr-only">{t("My baby's growth", "শিশুর বেড়ে ওঠা")}</h2>
+      <div className="jr-viewer grid gap-4">
+        <div className="jr-viewer-stage">
+          <BabyStage week={week} current={isCurrent} active={!expanded} actionsAfterControls action={<>
+            <button type="button" onClick={event => openLarger(event, true)}><Maximize2 size={18} aria-hidden="true" />পুরো পর্দা</button>
+
+          </>} />
         </div>
-        <button ref={opener} type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => { setPickerOpen(false); dialog.current?.showModal(); }}><Maximize2 className="size-4" aria-hidden="true" />{t("View larger", "বড় করে দেখুন")}</button>
-      </header>
-      <div className="jr-viewer grid rounded-[24px] border @min-[721px]:grid-cols-2">
-        <div className="jr-viewer-stage relative grid content-start justify-items-center">
-          <p className="jr-viewer-week jr-ink-clay absolute top-[1.1rem] start-[1.4rem] text-5xl">{number.format(week)}<small className="block text-xs text-pro-muted">{t("week", "সপ্তাহ")}</small></p>
-          {orb(false)}
-        </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-[.9rem] p-[1.4rem]">
-          {isCurrent ? <p className="jr-viewer-status bg-pro-success-soft font-semibold text-pro-success"><span aria-hidden="true">● </span>{t("This is your current week. It moves on by itself every day.", "এটা আপনার এখনকার সপ্তাহ — প্রতিদিন নিজে এগোয়")}</p>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-[.9rem]">
+          {isCurrent ? <p className="jr-viewer-status sr-only bg-pro-success-soft font-semibold text-pro-success"><span aria-hidden="true">● </span>{t("This is your current week. It moves on by itself every day.", "এটা আপনার এখনকার সপ্তাহ — প্রতিদিন নিজে এগোয়")}</p>
             : <p className="jr-viewer-status bg-pro-warning-soft text-pro-warning">{t(`You are exploring week ${week}.`, `আপনি সপ্তাহ ${number.format(week)} ঘুরে দেখছেন`)}{currentWeek !== null && <> · <button type="button" onClick={() => onExplore(null)} className={`${ui.link} min-h-0 text-sm`}><RotateCcw className="size-4" aria-hidden="true" />{t(`Back to my week (${currentWeek})`, `আমার সপ্তাহে (${number.format(currentWeek)}) ফিরুন`)}</button></>}</p>}
           {weekPicker(false)}
-          <div className="jr-viewer-card grid gap-2 rounded-card border bg-pro-elevated">
-            <small className="text-xs font-semibold text-pro-muted">{t("What is often discussed around this week", "এই সময়ে সাধারণত যা নিয়ে কথা হয়")}</small>
-            {care.length ? care.map(item => <div key={item.id} className="grid gap-0.5">
-              <b lang="bn">{item.title}</b><span className="text-sm text-pro-muted" lang="bn">{item.why}</span>
-              <a href={careGuideSources[item.source].url} target="_blank" rel="noopener noreferrer" className={`${ui.link} min-h-0 w-fit text-sm`}>{t("Where this comes from", "কোথা থেকে জানলাম")}: {careGuideSources[item.source].label}<ArrowUpRight className="size-4" aria-hidden="true" /></a>
-            </div>) : <p className="text-sm text-pro-muted">{t("No specific check is usually scheduled this week.", "এই সপ্তাহে সাধারণত নির্দিষ্ট কোনো পরীক্ষা থাকে না।")}</p>}
-            {nextContact && <p className="text-xs text-pro-muted">{t(`In the WHO model, the next antenatal contact is usually around week ${nextContact}. Your own plan may differ.`, `ডব্লিউএইচও-র মডেলে পরের যোগাযোগ সাধারণত ${number.format(nextContact)} সপ্তাহের কাছাকাছি। আপনার নিজের পরিকল্পনা আলাদা হতে পারে।`)}</p>}
+          <div className="jr-week-cards">
+            <div className="jr-viewer-card"><h3><Baby size={20} aria-hidden="true" />{t("Baby now", "শিশু এখন")}</h3><p>{asset ? t(asset.description.en, asset.description.bn) : ""}</p></div>
+            <div className="jr-viewer-card"><h3><Heart size={20} aria-hidden="true" />{t("Your care", "আপনার যত্ন")}</h3><ul>{practicalCare.map(text => <li key={text}>{text}</li>)}</ul></div>
+            <div className="jr-viewer-card"><h3><Stethoscope size={20} aria-hidden="true" />{t("Discuss with your doctor", "ডাক্তারের সঙ্গে আলোচনা")}</h3>{care[0] && <p>{care[0].title}</p>}
+              {question && <button type="button" aria-disabled={questionAdded || questions.length >= 15} className={ui.link} onClick={() => { if (!questionAdded && questions.length < 15) onAddQuestion(question); }}><Plus size={20} aria-hidden="true" />{t("Add to question list", "প্রশ্নের তালিকায় রাখুন")}</button>}
+              <p role="status" className="text-sm text-pro-muted">{questionAdded ? t("Added to visit preparation", "ভিজিটের প্রস্তুতিতে যোগ হয়েছে") : questions.length >= 15 ? t("The list has 15 questions", "তালিকায় ১৫টি প্রশ্ন আছে") : ""}</p>
+            </div>
           </div>
-          {asset && <div className="jr-viewer-card rounded-card bg-pro-surface"><small className="text-xs font-semibold text-pro-muted">{t("What the picture shows", "ছবিতে যা দেখছেন")}</small><p className="text-sm">{t(asset.description.en, asset.description.bn)}</p></div>}
-          <p className="text-sm text-pro-muted">{t("Week-by-week baby and body changes and size comparisons will be added here after clinical review.", "প্রতি সপ্তাহে শিশু ও শরীরের পরিবর্তন, আর শিশু কত বড় — এসব চিকিৎসকের যাচাইয়ের পর এখানে যোগ হবে।")}</p>
-          <div className="jr-viewer-actions flex flex-wrap gap-[.7rem]">
-            <button type="button" onClick={onOpenGuide} className={`${ui.primary} ${ui.small}`}>{t("What to do this week", "এই সপ্তাহে কী করবেন")}</button>
-            {onWriteNote && <button type="button" onClick={onWriteNote} className={`${ui.secondary} ${ui.small}`}>{t("Write something about it", "এ নিয়ে কিছু লিখে রাখুন")}</button>}
-          </div>
+          <div className="jr-week-source text-sm text-pro-muted"><FileText size={18} aria-hidden="true" />উৎস: <a href={careGuideSources.who.url} target="_blank" rel="noopener noreferrer">WHO প্রসবপূর্ব যত্নের নির্দেশিকা</a> · চিকিৎসক ও বাংলা অনুবাদের পর্যালোচনা বাকি <ReadAloudButton compact text={(asset ? t(asset.description.en, asset.description.bn) : "") + "। " + practicalCare.join("। ")} language={t.bn ? "bn" : "en"} label={t("Listen", "শুনুন")} /></div>
+          <details className="jr-week-more"><summary className="min-h-11 cursor-pointer text-pro-primary">এই সপ্তাহের আরও তথ্য ও দেখার উপায়</summary><div className="grid gap-3">
+            {care.map(item => <div key={item.id}><b>{item.title}</b><p>{item.why}</p><a href={careGuideSources[item.source].url} target="_blank" rel="noopener noreferrer" className={ui.link}>{careGuideSources[item.source].label}<ArrowUpRight size={16} aria-hidden="true" /></a></div>)}
+            {nextContact && <p className="text-sm text-pro-muted">{t("In the WHO model, the next antenatal contact is usually around week " + nextContact + ". Your own plan may differ.", "ডব্লিউএইচও-র মডেলে পরের যোগাযোগ সাধারণত " + number.format(nextContact) + " সপ্তাহের কাছাকাছি। আপনার নিজের পরিকল্পনা আলাদা হতে পারে।")}</p>}
+            <div className="jr-viewer-actions flex flex-wrap gap-3"><button type="button" onClick={onOpenGuide} className={ui.primary}>এই সপ্তাহে কী করবেন</button>{onWriteNote && <button type="button" onClick={onWriteNote} className={ui.secondary}>এ নিয়ে কিছু লিখে রাখুন</button>}<button type="button" onClick={event => openLarger(event)} className={ui.secondary}>বড় করে দেখুন</button></div>
+          </div></details>
+
         </div>
       </div>
 
-      <dialog ref={dialog} aria-labelledby="baby-studio-full" onClose={() => { setPickerOpen(false); opener.current?.focus(); }}
-        className="m-auto max-h-[100dvh] w-full max-w-3xl overflow-y-auto rounded-hero bg-pro-bg p-5 text-pro-text backdrop:bg-pro-text/60 sm:p-8">
+      <dialog ref={dialog} aria-labelledby="baby-studio-full" onClose={() => { setExpanded(null); setPickerOpen(false); opener.current?.focus(); }}
+        className={`m-auto max-h-[100dvh] w-full overflow-y-auto bg-pro-bg p-5 text-pro-text backdrop:bg-pro-text/60 sm:p-8 ${expanded === "full" ? "h-dvh max-w-none" : "max-w-3xl rounded-hero"}`}>
         <div className="grid gap-5">
           <div className="flex items-center justify-between gap-3">
             <h2 id="baby-studio-full" className="text-2xl font-semibold">{t("My baby's growth", "শিশুর বেড়ে ওঠা")}</h2>
             <button type="button" className={roundBtn} onClick={() => dialog.current?.close()}><X className="size-5" aria-hidden="true" /><span className="sr-only">{t("Close", "বন্ধ করুন")}</span></button>
           </div>
-          {orb(true)}
+          {expanded && <BabyStage week={week} current={isCurrent} />}
           {weekPicker(true)}
         </div>
       </dialog>

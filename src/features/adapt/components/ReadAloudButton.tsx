@@ -18,6 +18,7 @@ type ReadAloudButtonProps = {
   className?: string;
   /** Ask for an additional, per-reading confirmation before sending private text to Cartesia. */
   sensitive?: boolean;
+  compact?: boolean;
 };
 
 const statusCopy: Record<SpeechLanguage, Record<SpeechStatus, string>> = {
@@ -56,6 +57,7 @@ export function ReadAloudButton({
   label,
   className = "",
   sensitive = false,
+  compact = false,
 }: ReadAloudButtonProps) {
   const { prefs } = useAdaptPreferences();
   const language = contentLanguage ?? prefs.language;
@@ -103,7 +105,7 @@ export function ReadAloudButton({
   if (prefs.readAloud === false) return null;
 
   return (
-    <div className={`inline-flex flex-col gap-2 ${className}`}>
+    <div className={`inline-flex flex-col gap-2 ${compact ? "pro-read-compact" : ""} ${className}`}>
       <div className="inline-flex flex-wrap items-center gap-2">
         {speech.status === "playing" || cloudStatus === "playing" ? (
           <AppButton variant="ghost" size="sm" onClick={pause} aria-label={actions.pause}>
@@ -140,7 +142,9 @@ export function ReadAloudButton({
         )}
       </div>
 
-      {speech.voicesLoaded && speech.matchingVoices.length > 1 && (
+      {speech.voicesLoaded && speech.matchingVoices.length > 0 && <details open={compact ? undefined : true}>
+        <summary hidden={!compact} className="cursor-pointer text-xs text-pro-primary">{language === "bn" ? "পড়ার বিকল্প" : "Reading options"}</summary>
+      {speech.matchingVoices.length > 1 && (
         <label htmlFor={voiceId} className="flex flex-wrap items-center gap-2 text-sm text-pro-text">
           <span>{actions.voice}</span>
           <select
@@ -178,7 +182,8 @@ export function ReadAloudButton({
         </label>
       )}
 
-      <p className="text-xs text-pro-muted" role="status" aria-live="polite" aria-atomic="true" lang={language}>
+      </details>}
+      <p className={compact && !active && !cloudStatus && speech.status !== "failed" ? "sr-only" : "text-xs text-pro-muted"} role="status" aria-live="polite" aria-atomic="true" lang={language}>
         {cloudStatus ?? statusCopy[language][speech.status]}
       </p>
     </div>

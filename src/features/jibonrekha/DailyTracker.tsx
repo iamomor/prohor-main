@@ -51,7 +51,7 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onManualEntries, onTodayProgress, onWeekProgress }: {
+export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onManualEntries, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
     accountId: string;
     weights: ManualWeight[];
     googleConfigured: boolean;
@@ -69,6 +69,11 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     onManualEntries?: (entries: ManualEntry[] | null) => void;
     onTodayProgress?: (progress: { written: number; total: number }) => void;
     onWeekProgress?: (progress: { written: number | null; skipped: number }) => void;
+
+    historyOnly?: boolean;
+    feelingEntry?: { day: string; feeling: string } | null;
+    feelingEntries?: readonly { day: string; feeling: string }[];
+    initialEditor?: "sleep" | "steps";
 }) {
     const t = useL();
     const id = useId();
@@ -89,7 +94,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     const [loadFailed, setLoadFailed] = useState(false);
     const [wellbeing, setWellbeing] = useState<Wellbeing | null>(null);
     const [connection, setConnection] = useState<{ state: Connection; scopes: string[]; lastSyncAt: string | null }>({ state: googleConfigured ? "never" : "not-configured", scopes: [], lastSyncAt: null });
-    const [open, setOpen] = useState<Partial<Record<DailyRow["key"], boolean>>>({});
+    const [open, setOpen] = useState<Partial<Record<DailyRow["key"], boolean>>>(() => initialEditor ? { [initialEditor]: true } : {});
     const [fields, setFields] = useState<Partial<Record<ManualMetric, SaveState>>>({});
     const timers = useRef<Partial<Record<ManualMetric, ReturnType<typeof setTimeout>>>>({});
     const locale = t.bn ? "bn-BD" : "en-BD";
@@ -148,10 +153,10 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
 
     const deviceOnly = (key: DailyRow["key"]) => key === "resting_heart" || key === "heart_average";
     const rows = allRows.filter(row => deviceOnly(row.key) || (row.manualMetric ? dailyActive.has(row.manualMetric) : stageFieldList.some(field => field.id === row.key)));
-    // Both views use the prototype's five tiles; pregnancy replaces weight with blood pressure.
+    // Today follows the four prototype tiles. Health retains the full daily metrics.
     const hasBpTile = stage.stage === "pregnancy" && Boolean(onAddReading);
     const pickCompact = (list: DailyRow[]) => {
-        return [list.find(row => row.key === "sleep"), list.find(row => row.key === "steps"), list.find(row => row.key === "active_minutes"), list.find(row => row.key === "pulse"), ...(!hasBpTile ? [list.find(row => row.key === "weight")] : [])]
+        return [list.find(row => row.key === "sleep"), list.find(row => row.key === "steps"), ...(!compact ? [list.find(row => row.key === "active_minutes"), list.find(row => row.key === "pulse")] : []), ...(compact || !hasBpTile ? [list.find(row => row.key === "weight")] : [])]
             .filter((row): row is DailyRow => Boolean(row));
     };
     const compactRows = pickCompact(rows);
@@ -277,11 +282,28 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     const writtenToday = onTodayProgress ? writtenOn(today) : 0;
     useEffect(() => { onTodayProgress?.({ written: writtenToday, total: tileTotal }); }, [onTodayProgress, writtenToday, tileTotal]);
 
+    if (historyOnly) {
+        const dayRows = ([['sleep', t('Sleep', 'ঘুম')], ['steps', t('Walking', 'হাঁটা')]] as const).map(([key, label]) => ({ key, label, values: allRows.find(row => row.key === key)?.observations ?? [] }));
+        const pressure = bloodPressure.find(item => localDateIn(Date.parse(item.at)) === date);
+        return <section className="jr-day-history grid gap-3" aria-labelledby={id}>
+            <h2 id={id}>{t('By day', 'দিন অনুযায়ী')}</h2>
+            <div className="jr-daystrip" role="group" aria-label={t('Choose a day', 'দিন বাছুন')}>
+                {Array.from({ length: 7 }, (_, index) => shiftDate(today, -index)).map(day => <button key={day} type="button" aria-pressed={date === day} onClick={() => setDate(day)}>{day === today ? t('Today', 'আজ') : new Intl.DateTimeFormat(t.bn ? 'bn-BD' : 'en', {weekday:'short',timeZone:'Asia/Dhaka'}).format(new Date(day+'T12:00:00+06:00'))}<small>{new Intl.DateTimeFormat(t.bn ? 'bn-BD' : 'en', {day:'numeric',month:'long',timeZone:'Asia/Dhaka'}).format(new Date(day+'T12:00:00+06:00'))}</small></button>)}
+            </div>
+            <div className="jr-day-card">
+                {dayRows.map(row => <div key={row.key} className="jr-day-value"><span>{row.label}</span><strong>{row.values.length ? row.values.map((value,index) => <span key={index}>{index > 0 && ' · '}{row.key === 'sleep' ? number.format(value.value/60)+' '+t('hours','ঘণ্টা') : number.format(value.value)+' '+t('steps','পা')}{' · '}{value.source === 'manual' ? t('Self entered','নিজে লেখা') : 'Google Health'}{value.source === 'google' && value.stale && ' · '+t('May be old','পুরোনো হতে পারে')}</span>) : manual === null ? t('Loading…','তথ্য আসছে…') : loadFailed ? t('Could not load entries','লেখা আনা যায়নি') : t('Not recorded','লেখা নেই')}</strong></div>)}
+                <div className="jr-day-value"><span>{t('Blood pressure','রক্তচাপ')}</span><strong>{pressure ? (t.bn ? pressure.value.replace(/\d/g, digit => '০১২৩৪৫৬৭৮৯'[Number(digit)]) : pressure.value)+' · '+t('Self entered','নিজে লেখা') : t('Not recorded','লেখা নেই')}</strong></div>
+                <div className="jr-day-value"><span>{t('Mood','মন')}</span><strong>{feelingEntry?.day === date ? feelingEntry.feeling : feelingEntries.find(entry => entry.day === date)?.feeling ?? t('Not recorded','লেখা নেই')}</strong></div>
+                {date !== today && onAddReading && <button type="button" className={ui.link} onClick={() => onAddReading(date)}>+ {t('Add a reading for this day','এই দিনের মাপ লিখুন')}</button>}
+            </div>
+        </section>;
+    }
+
     return (
-        <section id={compact ? undefined : "jr-daily-tracker"} tabIndex={compact ? undefined : -1} aria-labelledby={id} className="grid min-w-0 gap-3">
+        <section id={compact ? undefined : "jr-daily-tracker"} tabIndex={compact ? undefined : -1} aria-labelledby={id} className={`grid min-w-0 gap-3 ${compact ? "jr-tracker-compact" : ""}`}>
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="grid min-w-0 gap-0.5">
-                    <h2 id={id} className="font-semibold">{t("Today's wellbeing", "আজকের সুস্থতা")}</h2>
+                    <h2 id={id} className="font-semibold">{compact ? t("Today's body", "আজকের শরীর") : t("Today's wellbeing", "আজকের সুস্থতা")}</h2>
                     <p className="text-sm text-pro-muted">{dayName.format(new Date(date))} · {t("Write what you know. Every entry is optional.", "যেটা জানেন সেটা লিখুন — সবগুলো লিখতে হবে না।")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -314,7 +336,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                     const main = row.observations[0];
                     const delta = change(row);
                     const editing = Boolean(row.manualMetric && manual && !locked && open[row.key]);
-                    return <li key={row.key}>
+                    return <li key={row.key} data-metric={row.key}>
                         <button type="button" className={`jr-track-tile ${main ? "has" : ""}`} disabled={row.manualMetric ? !manual || locked : false}
                             id={!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`} aria-expanded={row.manualMetric ? editing : undefined} aria-controls={editing ? inputId : undefined}
                             onClick={() => row.manualWeight ? onAddWeight(date) : setOpen({ [row.key]: !editing })}>

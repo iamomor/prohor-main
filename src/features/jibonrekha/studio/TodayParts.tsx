@@ -1,8 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { Check, Volume2 } from "lucide-react";
+import { Baby, Gauge, Smile } from "./PrototypeIcons";
+import { ReadAloudButton } from "@/features/adapt";
 import { saveDiaryEntry, shusthotaErrorCopy } from "@/features/shusthota/api";
-import { BabyGrowthVisual } from "../BabyGrowthVisual";
+import { BabyStage } from "./BabyStage";
 import { ui } from "../jibonrekha-ui";
 import { useL } from "../use-l";
 
@@ -10,39 +13,38 @@ const bn = (n: number) => new Intl.NumberFormat("bn-BD").format(n);
 
 type TodayHeroProps = {
   weeks: number;
-  days: number;
-  trimester: string;
-  daysLeft: number | null;
-  lastVisit: string | null;
+  pressure: string | null;
+  feelingSaved: boolean;
   topic: string | null;
   onExplore: () => void;
   onAddReading: () => void;
   onAddNote: () => void;
+  feeling: ReactNode;
+  children: ReactNode;
 };
 
-/** Today hero for a pregnancy, as in the redesign prototype: illustration, week, key facts, this week's topic, three actions. */
-export function TodayHero({ weeks, days, trimester, daysLeft, lastVisit, topic, onExplore, onAddReading, onAddNote }: TodayHeroProps) {
-  return <section aria-label="আজকের গর্ভকাল" className="jr-today-hero">
-    <button type="button" onClick={onExplore} aria-label={`শিশুর বিকাশ দেখুন, সপ্তাহ ${bn(weeks)}`}
-      className="jr-today-art aspect-square overflow-hidden rounded-[28px] border-[6px] border-pro-primary focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-pro-focus">
-      <BabyGrowthVisual week={Math.min(41, Math.max(1, weeks))} label="" />
-    </button>
-    <div className="min-w-0">
-      <p className="jr-today-week jr-ink-clay text-[3.4rem]">{bn(weeks)} <small className="text-base text-pro-muted">সপ্তাহ</small> <small className="text-base text-pro-muted">+ {bn(days)} দিন</small></p>
-      <dl className="jr-today-facts flex flex-wrap gap-x-8 gap-y-2">
-        <div><dt className="text-sm text-pro-muted">ত্রৈমাসিক</dt><dd className="text-[1.05rem] font-semibold">{trimester}</dd></div>
-        {daysLeft !== null && <div><dt className="text-sm text-pro-muted">{daysLeft >= 0 ? "বাকি" : "তারিখ পেরিয়েছে"}</dt><dd className="text-[1.05rem] font-semibold">{bn(Math.abs(daysLeft))} দিন</dd></div>}
-        <div><dt className="text-sm text-pro-muted">সর্বশেষ ভিজিট</dt><dd className="text-[1.05rem] font-semibold">{lastVisit ?? "লেখা নেই"}</dd></div>
-      </dl>
-      {topic && <p className="mb-3 text-sm text-pro-muted"><b className="text-pro-text">এই সপ্তাহে প্রায়ই আলোচনা হয়:</b> {topic}</p>}
-      <div className="jr-today-actions flex flex-wrap gap-2.5">
-        <button type="button" onClick={onExplore} className={`${ui.primary} jr-clay-button`}>শিশুর বিকাশ দেখুন →</button>
-        <button type="button" onClick={onAddReading} className={ui.secondary}>+ মাপ লিখুন</button>
-        <button type="button" onClick={onAddNote} className={ui.secondary}>উপসর্গ বা নোট</button>
-      </div>
-      <p className="mt-2.5 text-xs text-pro-muted">শিক্ষামূলক চিত্র, আল্ট্রাসাউন্ড বা আপনার শিশুর সরাসরি ছবি নয় · উৎস: নিজের লেখা সম্ভাব্য তারিখ</p>
+export function TodayHero({ weeks, pressure, feelingSaved, topic, onExplore, onAddReading, onAddNote, feeling, children }: TodayHeroProps) {
+  return <div className="jr-v4-today">
+    <BabyStage week={weeks} action={<button type="button" onClick={onExplore} className="jr-stage-primary"><Baby size={19} aria-hidden="true" />বড় করে দেখুন</button>} />
+    <div className="grid min-w-0 gap-6">
+      <section aria-labelledby="jr-today-tasks" className="grid gap-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="jr-today-tasks">আজ যা করবেন</h2><small className="text-pro-muted">{bn(Number(Boolean(pressure)) + Number(feelingSaved))}টি হয়েছে</small></div>
+        <div className="jr-action-row">
+          <span className="jr-row-icon">{pressure ? <Check size={20} aria-hidden="true" /> : <Gauge size={20} aria-hidden="true" />}</span>
+          <span><b>রক্তচাপ লিখুন</b><small>{pressure ? `লেখা হয়েছে · ${pressure}` : "মেশিনে যা দেখায়, তা লিখলেই হবে"}</small></span>
+          {pressure ? <span className={ui.tag}>হয়েছে</span> : <button type="button" onClick={onAddReading} className={ui.primary} aria-label="+ মাপ লিখুন">লিখুন</button>}
+        </div>
+        {feeling}
+        {topic && <div className="jr-action-row jr-weekly-audio">
+          <span className="jr-row-icon"><Volume2 size={20} aria-hidden="true" /></span>
+          <div><b>এই সপ্তাহের কথা শুনুন</b><small>{topic}</small></div>
+          <ReadAloudButton compact text={`এই সময়ে সাধারণত যা নিয়ে কথা হয়। ${topic}`} language="bn" label="শুনুন" />
+        </div>}
+      </section>
+      {children}
+      <button type="button" onClick={onAddNote} className={`${ui.link} w-fit`}>উপসর্গ বা নোট</button>
     </div>
-  </section>;
+  </div>;
 }
 
 const feelings = [["Good", "ভালো"], ["Calm", "শান্ত"], ["Tired", "ক্লান্ত"], ["Worried", "চিন্তিত"], ["Low", "মন খারাপ"]] as const;
@@ -80,13 +82,18 @@ export function FeelingRow({ today, entry, onSaved }: {
     }
   }
 
-  return <section aria-labelledby="feel-title" className="grid gap-2">
-    <h2 id="feel-title" className="text-xl font-semibold">{t("How are you feeling?", "এখন কেমন লাগছে?")}</h2>
-    <p className="text-sm text-pro-muted">{t("Your feeling stays private in Shusthota. It is never sent to anyone.", "মনের অবস্থা সুস্থতায় ব্যক্তিগতভাবে থাকে। কাউকে পাঠানো হয় না।")}</p>
+  return <section aria-labelledby="feel-title" className="jr-feeling-card grid gap-2">
+    <div className="flex items-center gap-3">
+      <span className="jr-row-icon shrink-0"><Smile size={20} aria-hidden="true" /></span>
+      <div>
+        <h2 id="feel-title" className="font-semibold">{t("How are you feeling?", "মন কেমন আছে?")}</h2>
+        <p className="text-sm text-pro-muted">{t("Choose one. It stays private.", "একটা বেছে নিন। কাউকে পাঠানো হয় না।")}</p>
+      </div>
+    </div>
     <ul className="jr-feelings flex flex-wrap gap-2">{feelings.map(([en, bnLabel]) => {
       const feeling = t(en, bnLabel);
       return <li key={en}><button type="button" aria-disabled={saving || undefined} aria-pressed={saved?.feeling === feeling}
-        onClick={() => void record(feeling)} className="min-h-11 rounded-full border border-pro-border bg-pro-elevated px-4 hover:border-pro-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">{feeling}</button></li>;
+        onClick={() => void record(feeling)} className="min-h-11 rounded-full border border-pro-border bg-pro-bg px-4 font-semibold hover:border-pro-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">{feeling}</button></li>;
     })}</ul>
     <div role="status">
       {saving ? t("Saving…", "সংরক্ষণ হচ্ছে…") : saved && <p className="rounded-field bg-pro-success-soft p-3 text-pro-success">{t(`“${saved.feeling}” saved in Shusthota · ${saved.date}`, `“${saved.feeling}” সুস্থতায় রাখা হয়েছে · ${saved.date}`)}</p>}

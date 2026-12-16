@@ -45,6 +45,17 @@ export function LifelineBar({ stage, weeks = 0, days = 0, joinedWeek, dueDatePas
   const cols = "grid-cols-[8%_30%_32%_30%]";
   const joinPosition = stage !== "pre" && joinedWeek !== undefined ? Math.min(pos, lifelinePosition("pregnancy", joinedWeek, 0)) : null;
   const joinLabel = joinPosition === null || joinedWeek === undefined ? "" : `নথি শুরু: সপ্তাহ ${bn(joinedWeek)}`;
+  if (stage === "pregnancy" && !dueDatePassed) {
+    return <div className="jr-trimester" role="img" aria-label={`জীবনরেখা: ${label}, ${labels[current]}${joinLabel ? ` · ${joinLabel}` : ""}`}>
+      <div className="jr-trimester-track" aria-hidden="true">
+        <span style={{ width: `${Math.min(100, (weeks * 7 + days) / 2.8)}%` }} />
+        <i /><i /><i />
+      </div>
+      <div className="jr-trimester-labels" aria-hidden="true">
+        {["১ম ত্রৈমাসিক", "২য় ত্রৈমাসিক", "৩য় ত্রৈমাসিক"].map((text, index) => index + 1 === current ? <b key={text}>{text} · এখন</b> : <span key={text}>{text}</span>)}
+      </div>
+    </div>;
+  }
   return <div className="jr-lifeline relative" role="img" aria-label={`জীবনরেখা: ${label}${joinLabel ? ` · ${joinLabel}` : ""}`}>
     <span className="jr-lifeline-label absolute bottom-full mb-2 -translate-x-1/2 rounded-pill bg-pro-text px-2.5 py-0.5 text-center text-xs text-pro-bg transition-[left] duration-500 motion-reduce:transition-none" style={{ left: `clamp(min(4rem, 50%), ${pos}%, max(50%, calc(100% - 4rem)))` }}>{label}</span>
     <div className={`jr-lifeline-track relative grid h-1.5 rounded-pill ${cols}`}>

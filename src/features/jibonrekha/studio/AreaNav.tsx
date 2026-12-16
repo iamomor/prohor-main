@@ -1,30 +1,39 @@
 "use client";
 
 import { useL } from "../use-l";
+import { Plus } from "lucide-react";
+import { Activity, Baby, House, ShoppingBag } from "./PrototypeIcons";
 
 export const areas = ["today", "journey", "wellbeing", "history", "care"] as const;
 export type Area = (typeof areas)[number];
 
-const copy: Record<Area, [string, string]> = {
-  today: ["Today", "আজ"], journey: ["My journey", "আমার যাত্রা"], wellbeing: ["Wellbeing", "সুস্থতা ও মাপ"],
-  history: ["History", "ইতিহাস"], care: ["Care plan", "যত্নের পরিকল্পনা"],
-};
-
-/** Jibonrekha's own section switcher. Links keep working without script and can be bookmarked (?area=). */
-export function AreaNav({ area, onChange }: { area: Area; onChange: (next: Area) => void }) {
+export function AreaNav({ area, afterBirth, onChange, onAdd, busy }: {
+  area: Area;
+  afterBirth: boolean;
+  onChange: (next: Area) => void;
+  onAdd?: (trigger: HTMLButtonElement) => void;
+  busy?: boolean;
+}) {
   const t = useL();
+  const items = [
+    ["today", House, t("Today", "আজ")],
+    ["journey", Baby, afterBirth ? t("Baby", "শিশু") : t("Baby growth", "শিশুর বৃদ্ধি")],
+    ["wellbeing", Activity, t("Health", "স্বাস্থ্য")],
+    ["care", ShoppingBag, t("Preparation", "প্রস্তুতি")],
+  ] as const;
   return (
     <nav aria-label={t("Jibonrekha sections", "জীবনরেখার অংশ")} className="jr-areas">
       <ul>
-        {areas.map(key => {
-          const active = key === area;
-          return <li key={key} className="shrink-0">
+        {items.map(([key, Icon, label]) => {
+          const active = key === area || (key === "wellbeing" && area === "history");
+          return <li key={key}>
             <a href={`?area=${key}`} aria-current={active ? "page" : undefined}
-              onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); onChange(key); }}
-              className={`flex min-h-11 items-center border-b-[3px] border-transparent py-2.5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus ${active ? "text-pro-text" : "text-pro-muted hover:text-pro-text"}`}>
-              {t(...copy[key])}</a>
+              onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onChange(key); }}>
+              <Icon size={20} aria-hidden="true" /><span>{label}</span>
+            </a>
           </li>;
         })}
+        {onAdd && <li className="jr-add-slot"><button type="button" onClick={event => onAdd(event.currentTarget)} disabled={busy} className="jr-add-trigger" aria-haspopup="dialog"><Plus size={20} aria-hidden="true" />{t("Write", "লিখুন")}</button></li>}
       </ul>
     </nav>
   );

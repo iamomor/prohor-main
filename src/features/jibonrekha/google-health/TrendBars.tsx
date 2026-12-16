@@ -2,6 +2,42 @@
 
 import { useL } from "../use-l";
 
+/** The prototype's 320 × 150 SVG geometry, shared by device and manual charts. */
+export function DailyBars({ dates, values, format }: {
+    dates: string[];
+    values: Map<string, number>;
+    format: (value: number) => string;
+}) {
+    const t = useL();
+    const locale = t.bn ? "bn-BD" : "en-GB";
+    const number = new Intl.NumberFormat(locale);
+    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+    const width = 298 / dates.length;
+    const max = Math.max(...values.values()) * 1.15 || 1;
+    return <>
+        <svg className="jr-device-chart" viewBox="0 0 320 150" aria-hidden="true">
+            <line x1="0" x2="320" y1="128" y2="128" className="jr-chart-baseline" />
+            {dates.map((date, index) => {
+                const value = values.get(date);
+                const x = 11 + index * width + width * .18;
+                const barWidth = width * .64;
+                const height = value === undefined ? 0 : value / max * 100;
+                return <g key={date}>
+                    {value === undefined ? <>
+                        <rect x={x} y="122" width={barWidth} height="6" rx="2" className="jr-chart-missing" />
+                        {dates.length <= 7 && <text x={x + barWidth / 2} y="116" textAnchor="middle">{t("None", "নেই")}</text>}
+                    </> : <>
+                        <rect data-date={date} x={x} y={128 - height} width={barWidth} height={height} rx={Math.min(6, barWidth / 2)} className={index === dates.length - 1 ? "jr-chart-today" : "jr-chart-bar"} />
+                        {dates.length <= 7 && <text className="jr-chart-value" x={x + barWidth / 2} y={123 - height} textAnchor="middle">{format(value)}</text>}
+                    </>}
+                    {(dates.length <= 7 || index % 5 === 0 || index === dates.length - 1) && <text x={11 + index * width + width / 2} y="144" textAnchor="middle">{dates.length === 7 ? (t.bn ? ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"][new Date(date).getUTCDay()] : weekday.format(new Date(date))) : number.format(new Date(date).getUTCDate())}</text>}
+                </g>;
+            })}
+        </svg>
+        <p className="jr-chart-legend"><span><i className="jr-chart-today" aria-hidden="true" />{t("Today", "আজ")}</span><span><i className="jr-chart-missing" aria-hidden="true" />{t("No data received", "তথ্য আসেনি")}</span></p>
+    </>;
+}
+
 /**
  * A small per-day bar chart for a daily total (sleep minutes, steps). Days without a reading
  * are drawn as an empty, labelled gap, never as zero. The text summary is the accessible
@@ -21,7 +57,6 @@ export function TrendBars({ title, dates, values, format }: {
     const dayLabel = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(date));
     const present = dates.filter(date => values.has(date));
     if (!present.length) return null;
-    const max = Math.max(...present.map(date => values.get(date)!));
     const highest = present.reduce((best, date) => values.get(date)! > values.get(best)! ? date : best);
     const lowest = present.reduce((best, date) => values.get(date)! < values.get(best)! ? date : best);
     const missing = dates.length - present.length;
@@ -32,15 +67,7 @@ export function TrendBars({ title, dates, values, format }: {
     return (
         <figure className="grid min-w-0 gap-2">
             <figcaption className="text-sm"><span className="font-semibold">{title}</span><span className="block text-pro-muted">{summary}</span></figcaption>
-            <div aria-hidden="true" className="flex h-24 items-end gap-0.5 overflow-hidden rounded-field border border-pro-border p-2">
-                {dates.map(date => {
-                    const value = values.get(date);
-                    return value === undefined
-                        ? <span key={date} title={`${dayLabel(date)}: ${t("no reading", "রিডিং নেই")}`} className="h-1 min-w-0 flex-1 border-b border-dashed border-pro-muted" />
-                        : <span key={date} title={`${dayLabel(date)}: ${format(value)}`} className="min-w-0 flex-1 rounded-t-sm bg-pro-primary" style={{ height: `${Math.max(4, (value / (max || 1)) * 100)}%` }} />;
-                })}
-            </div>
-            <div aria-hidden="true" className="flex justify-between text-xs text-pro-muted"><span>{dayLabel(dates[0])}</span><span>{dayLabel(dates[dates.length - 1])}</span></div>
+            <DailyBars dates={dates} values={values} format={format} />
         </figure>
     );
 }

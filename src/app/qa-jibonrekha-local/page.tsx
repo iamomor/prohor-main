@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { RoleFixture } from "./RoleFixture";
 import { ShellFixture } from "./ShellFixture";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ mode?: string; googleHealth?: string | string[] }> }) {
   if (process.env.NODE_ENV !== "development") notFound();
-  const { mode } = await searchParams;
-  if (mode === "shell") return <ShellFixture />;
+  const { mode, googleHealth } = await searchParams;
+  if (mode === "shell" || mode === "shell-connected") return <ShellFixture connected={mode === "shell-connected"} />;
   if (mode === "supporter" || mode === "provider" || mode === "provider-queue") return <RoleFixture mode={mode} />;
-  return <AccountRecords accountId="synthetic" connectedWellbeing={mode === "connected" ? { automatic: false } : undefined} />;
+  return <AccountRecords accountId="synthetic" connectedWellbeing={mode === "connected" ? {
+    automatic: false, initialResult: typeof googleHealth === "string" ? googleHealth : undefined,
+  } : undefined} />;
 }

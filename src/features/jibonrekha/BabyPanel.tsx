@@ -19,11 +19,12 @@ type Props = {
   observations: readonly Observation[];
   visits: readonly Visit[];
   now: number;
+  initialLogKind?: LogKind | null;
   onSaved: () => void;
   onRecordVisit: (babyId: string) => void;
 };
 
-type LogKind = "feeding-min" | "feeding-mL" | "sleep" | "diaper_wet" | "diaper_dirty";
+export type LogKind = "feeding-min" | "feeding-mL" | "sleep" | "diaper_wet" | "diaper_dirty";
 const logKinds: Record<LogKind, { kind: string; unit: string; label: [string, string] }> = {
   "feeding-min": { kind: "feeding", unit: "min", label: ["Feed (minutes)", "খাওয়ানো (মিনিট)"] },
   "feeding-mL": { kind: "feeding", unit: "mL", label: ["Feed (mL)", "খাওয়ানো (মি.লি.)"] },
@@ -39,14 +40,14 @@ const babyTabs: readonly [BabyTab, string, string][] = [["today", "Today", "আ�
 const localInput =(now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** My Baby: the selected child's own record. It never shows the mother's or another child's measurements. */
-export function BabyPanel({ babies, babyId, observations, visits, now, onSaved, onRecordVisit }: Props) {
+export function BabyPanel({ babies, babyId, observations, visits, now, initialLogKind = null, onSaved, onRecordVisit }: Props) {
   const t = useL();
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
   const dateText = (iso: string) => new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(iso));
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<BabyTab>("today");
-  const [logKind, setLogKind] = useState<LogKind | null>(null);
+  const [logKind, setLogKind] = useState<LogKind | null>(initialLogKind);
   const logForm = useRef<HTMLFormElement>(null);
   const logTrigger = useRef<HTMLButtonElement>(null);
   const keys = useRef(new Map<string, string>());
@@ -203,7 +204,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, onSaved, 
           <h3 className="[overflow-wrap:anywhere]">{baby.label} · {t(...logKinds[logKind].label)}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
           <label className={ui.field}>{logKind === "sleep" ? t("Minutes", "কত মিনিট") : logKind.startsWith("diaper") ? t("Count", "সংখ্যা") : t("Amount", "পরিমাণ")}
-            <input name="value" required inputMode={logKind.startsWith("diaper") ? "numeric" : "decimal"} defaultValue={logKind.startsWith("diaper") ? "1" : ""} pattern={logKind.startsWith("diaper") ? "[0-9]+" : "[0-9]+(\\.[0-9]+)?"} className={ui.input} />
+            <input name="value" required autoFocus={Boolean(initialLogKind)} inputMode={logKind.startsWith("diaper") ? "numeric" : "decimal"} defaultValue={logKind.startsWith("diaper") ? "1" : ""} pattern={logKind.startsWith("diaper") ? "[0-9]+" : "[0-9]+(\\.[0-9]+)?"} className={ui.input} />
           </label>
           {logKind.startsWith("feeding")
             ? <label className={ui.field}>{t("Unit", "একক")}<select name="log" value={logKind} onChange={event => setLogKind(event.target.value === "feeding-mL" ? "feeding-mL" : "feeding-min")} className={ui.input}><option value="feeding-min">{t("Minutes", "মিনিট")}</option><option value="feeding-mL">{t("Millilitres", "মিলিলিটার")}</option></select></label>

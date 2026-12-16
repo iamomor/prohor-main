@@ -1,0 +1,155 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Focus, Pause, Play } from "lucide-react";
+import { Hand, RotateCcw, RotateCw, ZoomIn, ZoomOut } from "./PrototypeIcons";
+import { ReadAloudButton, useAdaptPreferences } from "@/features/adapt";
+import { BabyGrowthVisual } from "../BabyGrowthVisual";
+import { assetForWeek } from "./development-assets";
+import { clampWeek } from "./studio-model";
+import type { createBabyScene } from "./baby-scene";
+
+const number = new Intl.NumberFormat("bn-BD");
+const controls = [
+  ["left", RotateCcw, "বাঁয়ে ঘোরান", "ArrowLeft"],
+  ["right", RotateCw, "ডানে ঘোরান", "ArrowRight"],
+  ["in", ZoomIn, "কাছে আনুন", "ArrowUp"],
+  ["out", ZoomOut, "দূরে নিন", "ArrowDown"],
+] as const;
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+function subscribeMotion(update: () => void) {
+  const preference = matchMedia(reducedMotionQuery);
+  preference.addEventListener("change", update);
+  return () => preference.removeEventListener("change", update);
+}
+
+export function BabyStage({ week: requestedWeek, current = true, active = true, action, actionsAfterControls = false }: {
+  week: number;
+  current?: boolean;
+  active?: boolean;
+  action?: ReactNode;
+  actionsAfterControls?: boolean;
+}) {
+  const week = clampWeek(requestedWeek);
+  const source = assetForWeek(week);
+  const host = useRef<HTMLDivElement>(null);
+  const scene = useRef<ReturnType<typeof createBabyScene> | null>(null);
+  const drag = useRef<{ start: number; angle: number } | null>(null);
+  const [mode, setMode] = useState<"loading" | "3d" | "2d">("loading");
+  const [angle, setAngle] = useState(0);
+  const [zoom, setZoom] = useState(1);
+  const [motion, setMotion] = useState(true);
+  const { prefs } = useAdaptPreferences();
+  const systemReduced = useSyncExternalStore(subscribeMotion, () => matchMedia(reducedMotionQuery).matches, () => false);
+  const canAnimate = !prefs.reducedMotion && !systemReduced;
+
+  useEffect(() => {
+    const element = host.current;
+    if (!active || !element) return;
+    const renderHost = element;
+    const data = navigator as Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+    const forcedColors = matchMedia("(forced-colors: active)");
+    let disposed = false;
+    let generation = 0;
+    let handle: ReturnType<typeof createBabyScene> | null = null;
+    function fallback() {
+      generation++;
+      scene.current = null;
+      handle?.dispose();
+      handle = null;
+      setMode("2d");
+    }
+    async function start() {
+      if (disposed) return;
+      const attempt = ++generation;
+      setMode("loading");
+      if (!navigator.onLine || data.connection?.saveData || (data.deviceMemory ?? Infinity) <= 2 || forcedColors.matches) {
+        fallback();
+        return;
+      }
+      try {
+        const { createBabyScene } = await import("./baby-scene");
+        if (disposed || attempt !== generation) return;
+        handle = createBabyScene(renderHost, fallback);
+        scene.current = handle;
+        setMode("3d");
+      } catch {
+        if (!disposed && attempt === generation) fallback();
+      }
+    }
+    void Promise.resolve().then(start);
+    const updateContrast = () => { if (forcedColors.matches) fallback(); else void start(); };
+    forcedColors.addEventListener("change", updateContrast);
+    return () => {
+      disposed = true;
+      forcedColors.removeEventListener("change", updateContrast);
+      scene.current = null;
+      handle?.dispose();
+    };
+  }, [active]);
+
+  useEffect(() => {
+    if (mode === "3d") scene.current?.setWeek(week);
+  }, [mode, week]);
+
+  useEffect(() => {
+    if (active && mode === "3d") scene.current?.setMotion(motion && canAnimate);
+  }, [active, mode, motion, canAnimate]);
+
+  function adjust(direction: (typeof controls)[number][0]) {
+    if (scene.current) {
+      setMotion(false);
+      scene.current.setMotion(false);
+      scene.current.adjust(direction);
+      return;
+    }
+    if (direction === "left" || direction === "right") {
+      setAngle(value => Math.min(60, Math.max(-60, value + (direction === "left" ? -25 : 25))));
+    } else {
+      setZoom(value => Math.min(1.5, Math.max(1, value + (direction === "in" ? 0.25 : -0.25))));
+    }
+  }
+
+  return <figure className="jr-today-stage">
+    <div className="jr-stage-image" data-renderer={active ? mode : "2d"} tabIndex={0} role="img"
+      aria-label={`সপ্তাহ ${number.format(week)}-এর শিক্ষামূলক নমুনা। বাম-ডান তীর দিয়ে ঘোরান, ওপর-নিচ তীর দিয়ে কাছে বা দূরে নিন।`}
+      onPointerDown={event => {
+        if (scene.current) { setMotion(false); scene.current.setMotion(false); return; }
+        if (!event.isPrimary || event.button !== 0) return;
+        drag.current = { start: event.clientX, angle };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={event => {
+        if (!drag.current || !event.isPrimary || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        setAngle(Math.min(60, Math.max(-60, drag.current.angle + (event.clientX - drag.current.start) * 0.5)));
+      }}
+      onLostPointerCapture={() => { drag.current = null; }}
+      onKeyDown={event => {
+        const direction = controls.find(item => item[3] === event.key)?.[0];
+        if (!direction) return;
+        event.preventDefault();
+        adjust(direction);
+      }}>
+      <div ref={host} className="jr-stage-canvas" />
+      {(!active || mode !== "3d") && <div className="jr-stage-fallback" aria-hidden="true" style={{ transform: `perspective(850px) rotateY(${angle}deg) scale(${zoom})` }}>
+        <BabyGrowthVisual week={week} label="" />
+      </div>}
+      <span className="jr-stage-label">{current ? "আপনার সপ্তাহ" : "দেখছেন"} · {number.format(week)}</span>
+      {active && mode === "3d" && <span className="jr-stage-label jr-stage-gesture"><Hand size={16} aria-hidden="true" />টেনে ঘোরান</span>}
+      {active && mode !== "3d" && <span className="jr-stage-label jr-stage-gesture" role="status">{mode === "loading" ? "৩ডি খুলছে…" : "২ডি চিত্র"}</span>}
+    </div>
+    <figcaption className="jr-stage-caption">
+      <h2>{week < 10 ? "শুরুর সময়" : current ? "আপনার শিশু, এই সপ্তাহে" : `সপ্তাহ ${number.format(week)}-এ শিশু`}</h2>
+      <p>{source.description.bn}</p>
+      <div className="jr-stage-controls">
+        {!actionsAfterControls && action}
+        {controls.map(([direction, Icon, title]) => <button key={direction} type="button" className="jr-stage-icon" aria-label={title} onClick={() => adjust(direction)}><Icon size={19} aria-hidden="true" /></button>)}
+        {actionsAfterControls && action}
+        <button type="button" aria-label="সামনে থেকে দেখুন" onClick={() => { setMotion(false); scene.current?.setMotion(false); scene.current?.reset(); setAngle(0); setZoom(1); }}><Focus size={19} aria-hidden="true" /></button>
+        {active && mode === "3d" && canAnimate && <button type="button" aria-pressed={motion} aria-label="স্বয়ংক্রিয় ঘোরানো" onClick={() => setMotion(value => !value)}>{motion ? <Pause size={19} aria-hidden="true" /> : <Play size={19} aria-hidden="true" />}</button>}
+        <ReadAloudButton compact className="jr-stage-speech" text={source.description.bn} language="bn" label="শুনুন" />
+      </div>
+      <p className="text-sm">শিক্ষামূলক নমুনা। আল্ট্রাসাউন্ড বা আপনার শিশুর আসল ছবি নয়।</p>
+    </figcaption>
+  </figure>;
+}

@@ -1,6 +1,7 @@
 "use client";
 import { AccessPreferencesPanel } from "@/components/accessibility/AccessPreferencesPanel";
 import { ProhorSymbol } from "@/components/marketing/HomeBrand";
+import { AppDialog } from "@/components/ui/AppDialog";
 import { useLanguage } from "@/i18n/use-language";
 import {
   applyPreferences,
@@ -11,6 +12,7 @@ import "@/features/jibonrekha/studio/prototype-layout.css";
 import {
   Accessibility,
   Activity,
+  CalendarDays,
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
@@ -22,6 +24,7 @@ import {
   MapPin,
   Menu,
   MessageCircle,
+  Phone,
   ShieldCheck,
   SlidersHorizontal,
   Sprout,
@@ -39,6 +42,7 @@ import {
 } from "react";
 import "./auth.css";
 import { SignOutButton } from "./SignOutButton";
+import * as PrototypeIcons from "@/features/jibonrekha/studio/PrototypeIcons";
 import { AccessDrawer } from "@/features/jibonrekha/studio/AccessDrawer";
 
 type NavItem = {
@@ -157,6 +161,7 @@ export function AuthShell({
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [urgentTrigger, setUrgentTrigger] = useState<HTMLAnchorElement | null>(null);
 
   useEffect(() => {
     applyPreferences(readLocalPreferences());
@@ -342,7 +347,8 @@ export function AuthShell({
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
     const navLink = (item: NavItem, onNavigate?: () => void) => {
       const current = isCurrent(pathname, item.href);
-      const Icon = item.icon;
+      const prototypeIcons = { "/app": PrototypeIcons.House, "/app/jibonrekha": PrototypeIcons.Activity, "/app/ask": PrototypeIcons.MessageCircle, "/app/care": PrototypeIcons.HandHeart, "/app/bondhon": PrototypeIcons.HandHeart, "/app/bujhi": PrototypeIcons.FolderOpen, "/app/wellbeing": PrototypeIcons.Sprout, "/app/poth": PrototypeIcons.MapPin, "/app/safety": PrototypeIcons.ShieldCheck, "/app/accessibility": PrototypeIcons.Accessibility };
+      const Icon = jibonrekha ? prototypeIcons[item.href as keyof typeof prototypeIcons] ?? item.icon : item.icon;
       return (
         <Link
           href={item.href}
@@ -354,12 +360,12 @@ export function AuthShell({
               : "font-medium text-pro-text hover:bg-pro-surface/60"
           }`}
         >
-          {!jibonrekha && <Icon
+          <Icon
             size={18}
             strokeWidth={1.75}
             aria-hidden="true"
             className={current ? "text-pro-primary" : "text-pro-muted"}
-          />}
+          />
           <span className="grid leading-tight">
             <span>{t(item)}</span>
             {item.module && (
@@ -377,10 +383,10 @@ export function AuthShell({
     const sidebar = (onNavigate?: () => void) => (
       <nav
         aria-label={t({ en: "PROHOR sections", bn: "প্রহরের অংশসমূহ" })}
-        className={`flex flex-1 flex-col ${jibonrekha ? "gap-4" : "gap-7"}`}
+        className="flex flex-1 flex-col gap-7"
       >
         {/* Account lives at the top, where people look for "who am I signed in as". */}
-        {!jibonrekha && <Link
+        <Link
           href="/app/account"
           onClick={onNavigate}
           aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
@@ -392,7 +398,7 @@ export function AuthShell({
             <span className="side-account-sub">{t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}</span>
           </span>
           <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
-        </Link>}
+        </Link>
         <div className="grid gap-2">
           <h2 className={eyebrow}>
             {t({ en: "Your care, your way", bn: "আপনার যত্ন, আপনার মতো" })}
@@ -412,7 +418,7 @@ export function AuthShell({
           </ul>
         </div>
         <div className="mt-auto grid gap-2">
-          {!jibonrekha && <div className="grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
+          <div className="grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
             <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-pro-surface px-2 py-0.5 text-xs font-semibold text-pro-primary">
               <ShieldCheck size={13} aria-hidden="true" />
               {t({ en: "Private by design", bn: "গোপনীয়তা সুরক্ষিত" })}
@@ -437,7 +443,7 @@ export function AuthShell({
               {t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })}
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
-          </div>}
+          </div>
           <SignOutButton className="flex min-h-11 items-center gap-2 rounded-field px-3 text-sm font-semibold text-pro-muted hover:bg-pro-surface/60 hover:text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus" />
         </div>
       </nav>
@@ -476,15 +482,15 @@ export function AuthShell({
           {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
         </a>
 
-        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 ${jibonrekha ? "jr-shell-sidebar min-[761px]:block" : "lg:block"}`}>
+        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
           <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-4 py-6"}`}>
-            <div className="px-2">{jibonrekha ? <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-bold text-pro-primary focus-visible:outline-3 focus-visible:outline-pro-focus">PROHOR | প্রহর</Link> : brand("/app")}</div>
+            <div className="px-2">{brand("/app")}</div>
             {sidebar()}
           </aside>
         </div>
 
         {menuOpen && (
-          <div className={`fixed inset-0 z-50 flex ${jibonrekha ? "min-[761px]:hidden" : "lg:hidden"}`}>
+          <div className="fixed inset-0 z-50 flex lg:hidden">
             <div
               className="fixed inset-0 bg-pro-text/40"
               onClick={closeMenu}
@@ -524,7 +530,7 @@ export function AuthShell({
                 onClick={() => setMenuOpen(true)}
                 aria-expanded={menuOpen}
                 aria-label={t({ en: "Open menu", bn: "মেনু খুলুন" })}
-                className={`grid size-11 shrink-0 place-items-center rounded-control border border-pro-border text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus ${jibonrekha ? "min-[761px]:hidden" : "lg:hidden"}`}
+                className="grid size-11 shrink-0 place-items-center rounded-control border border-pro-border text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus lg:hidden"
               >
                 <Menu size={20} aria-hidden="true" />
               </button>
@@ -551,6 +557,12 @@ export function AuthShell({
                 {t({ en: "Emergency", bn: "জরুরি" })}
               </Link> : <Link
                 href="/app/safety"
+                aria-haspopup={jibonrekha ? "dialog" : undefined}
+                onClick={jibonrekha ? event => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  setUrgentTrigger(event.currentTarget);
+                } : undefined}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-pro-danger/60 px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
               >
                 <LifeBuoy size={16} aria-hidden="true" />
@@ -601,10 +613,32 @@ export function AuthShell({
           </main>
 
           {jibonrekha && <div className="jr-shell-communication"><ModuleCommunication placement="jibonrekha" /></div>}
+          {jibonrekha && urgentTrigger && <AppDialog bare open labelledBy="jr-urgent-title" returnFocusTo={urgentTrigger}
+            onClose={() => setUrgentTrigger(null)} className="jr-write-dialog">
+            <header className="flex items-center justify-between gap-3">
+              <h2 id="jr-urgent-title" className="text-xl font-semibold">{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</h2>
+              <button type="button" className="grid size-11 place-items-center rounded-control border border-pro-border" onClick={() => setUrgentTrigger(null)}
+                aria-label={t({ en: "Close", bn: "বন্ধ করুন" })}><X size={20} aria-hidden="true" /></button>
+            </header>
+            <div className="grid gap-2">
+              {([
+                ["tel:999", Phone, { en: "999 · National emergency service", bn: "৯৯৯ · জাতীয় জরুরি সেবা" }, { en: "Opens your phone dialer", bn: "ফোনের ডায়ালার খুলবে" }],
+                ["tel:16263", Phone, { en: "16263 · Health advice line", bn: "১৬২৬৩ · স্বাস্থ্য বাতায়ন" }, { en: "Opens your phone dialer", bn: "ফোনের ডায়ালার খুলবে" }],
+                ["/safety/information", ShieldCheck, { en: "Read or listen to warning signs", bn: "বিপদচিহ্ন দেখুন ও শুনুন" }, { en: "Shonket", bn: "সংকেত" }],
+                ["/app/care/new", MessageCircle, { en: "Write a help request", bn: "সাহায্যের বার্তা লিখুন" }, { en: "Review before sending", bn: "পাঠানোর আগে দেখে নিন" }],
+                ["/safety/first-24-hours", CalendarDays, { en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" }, { en: "After birth", bn: "জন্মের পরের দিনের পরিকল্পনা" }],
+              ] as const).map(([href, Icon, title, hint]) => {
+                const content = <><span className={`jr-row-icon ${href === "tel:999" ? "bg-pro-danger-soft text-pro-danger" : ""}`}><Icon size={20} aria-hidden="true" /></span>
+                  <span><b>{t(title)}</b><small>{t(hint)}</small></span><ChevronRight size={17} aria-hidden="true" /></>;
+                return href.startsWith("tel:") ? <a key={href} href={href} className="jr-action-row">{content}</a>
+                  : <Link key={href} href={href} className="jr-action-row" onClick={() => setUrgentTrigger(null)}>{content}</Link>;
+              })}
+            </div>
+          </AppDialog>}
 
           <nav
             aria-label={t({ en: "Quick navigation", bn: "দ্রুত নেভিগেশন" })}
-            className={`voice-bottom-bar fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm ${jibonrekha ? "min-[761px]:hidden" : "lg:hidden"}`}
+            className="voice-bottom-bar fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
           >
             <ul className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
               {mobileNav.map((item) => {

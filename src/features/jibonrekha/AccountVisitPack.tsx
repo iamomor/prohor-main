@@ -62,11 +62,13 @@ export function AccountVisitPack({ rows, onBack, headingRef, inline = false }: {
     </tr>)}</tbody>
   </table>;
 
-  return <section className={`account-visit-pack grid max-w-5xl gap-5 ${inline ? "" : "@container"}`} lang="bn">
+  return <section className={`account-visit-pack grid max-w-5xl gap-5 ${inline ? "jr-pack-inline" : "@container"}`} lang="bn">
     {inline ? <header><h2>মাপের তালিকা প্রিন্ট</h2><p className="text-pro-muted">ডাক্তার জানতে চান আপনার মাপ সময়ের সাথে কেমন বদলাচ্ছে। যে মাপগুলো দেখাতে চান, চাপ দিয়ে বেছে নিন। পাশে কাগজটা কেমন হবে দেখবেন।</p></header>
       : <SubviewHeader title="মাপের তালিকা প্রিন্ট" headingRef={headingRef} onBack={onBack}
         description="শুধু আপনার বাছা মাপ প্রিন্ট বা PDF হবে। নাম ও যোগাযোগের তথ্য এতে থাকে না।" />}
     {rows.length ? <>
+      {inline && <div className="jr-pack-inline-rows">{rows.map(row => <label key={row.id} className="jr-pack-inline-row"><input type="checkbox" checked={selected.includes(row.id)} onChange={() => toggle(row.id)} /><span><b>{row.subject === "baby" ? (row.child?.label ?? "শিশু") + " · " : ""}{row.label} {row.value} {row.unit}</b><small>{row.observedAt} · {row.source}</small></span></label>)}</div>}
+      <details className={inline ? "jr-pack-extra" : "jr-pack-controls"} open={inline ? undefined : true}><summary className={inline ? "min-h-11 cursor-pointer text-pro-primary" : "hidden"}>বাছাই, দল ও কাগজের পূর্বরূপ</summary>
       <div className="jr-pack-grid">
       <div className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -118,6 +120,7 @@ export function AccountVisitPack({ rows, onBack, headingRef, inline = false }: {
         <p className="jr-pack-paper-fine">বাছা মাপ · নাম ও ফোন নম্বর এতে নেই</p>
       </section>
       </div>
+      </details>
       {previewTrigger && <CarePrintDialog title="জীবনরেখা · ভিজিটের প্যাকেট" onClose={() => setPreviewTrigger(null)} returnFocusTo={previewTrigger}>
         <section className="account-visit-pack-sheet grid gap-3">
           <header className="border-b border-pro-text pb-3">
@@ -128,7 +131,7 @@ export function AccountVisitPack({ rows, onBack, headingRef, inline = false }: {
       </CarePrintDialog>}
     <div className="jr-pack-actions">
       <p role="status" className="sr-only">{chosen.length ? `${bn(chosen.length)}টি তথ্য বাছা হয়েছে` : "এখনো কিছু বাছা হয়নি — ওপরে টিক দিন"}</p>
-      <button type="button" aria-haspopup="dialog" disabled={!chosen.length} onClick={event => setPreviewTrigger(event.currentTarget)} className={`${ui.primary} w-fit`}>প্রিন্ট বা PDF</button>
+      <button type="button" aria-haspopup="dialog" disabled={!chosen.length} onClick={event => setPreviewTrigger(event.currentTarget)} className={`${ui.primary} w-fit`}>{inline ? "দেখে প্রিন্ট বা PDF" : "প্রিন্ট বা PDF"}</button>
       <p className="text-sm text-pro-muted">কাউকে পাঠানো হয় না। পাঠাতে চাইলে <Link href="/app/bondhon" className={ui.link}>বন্ধনে আলাদা অনুমতি দিন</Link>।</p>
     </div>
     </> : <p className="account-visit-pack-sheet rounded-card border border-dashed border-pro-control-border bg-pro-elevated p-5 text-pro-muted">এখনও বেছে নেওয়ার মতো মাপ নেই।</p>}

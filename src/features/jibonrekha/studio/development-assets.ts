@@ -24,18 +24,18 @@ export const developmentAssets: readonly DevelopmentAsset[] = [
   {
     id: "embryo", weeks: [5, 9], format: "inline-svg", path: "src/features/jibonrekha/BabyGrowthVisual.tsx", poster: null,
     source: "Original PROHOR illustration, drawn in code for this project", license: "Project-owned", attribution: null, clinicalReview: "not-reviewed",
-    description: { en: "A small curved shape in a soft sac: an early stage, simplified.", bn: "নরম থলের মধ্যে ছোট বাঁকা আকৃতি: শুরুর দিকের সময়, সরলভাবে আঁকা।" },
+    description: { en: "A small curved shape in a soft sac: an early stage, simplified.", bn: "নরম থলের মধ্যে ছোট বাঁকা আকৃতি। শুরুর দিকের সময়, সরলভাবে বানানো।" },
     fallback: "Text description only",
   },
   {
     id: "fetus", weeks: [10, 41], format: "inline-svg", path: "src/features/jibonrekha/BabyGrowthVisual.tsx", poster: null,
     source: "Original PROHOR illustration, drawn in code for this project", license: "Project-owned", attribution: null, clinicalReview: "not-reviewed",
-    description: { en: "A curled baby shape that is drawn larger in later weeks. Proportions are artistic, not measured.", bn: "গুটিয়ে থাকা শিশুর আকৃতি, পরের সপ্তাহে বড় করে আঁকা। অনুপাত শিল্পভিত্তিক, মাপা নয়।" },
+    description: { en: "A curled baby shape that is drawn larger in later weeks. Proportions are artistic, not measured.", bn: "গুটিয়ে থাকা শিশু। সপ্তাহ বাড়লে আকারও বাড়ে। অনুপাত শিল্পভিত্তিক, মাপা নয়।" },
     fallback: "Text description only",
   },
 ];
 
-/** No reviewed 3D models exist in the project yet, so no interactive 3D view is offered. */
+/** Reviewed clinical assets are tracked separately from the procedural v4 illustration. */
 export const reviewed3dModels: readonly DevelopmentAsset[] = developmentAssets.filter(asset => asset.format === "glb" && asset.clinicalReview === "reviewed");
 
 export function assetForWeek(week: number) {

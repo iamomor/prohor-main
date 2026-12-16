@@ -9,10 +9,11 @@ type Milestone = { key: string; week: number; date: string; en: string; bn: stri
 
 /** Chronological journey. General milestones are the WHO contact model and trimester starts, labelled as general;
  * personal ones are only visits the mother recorded herself. Reaching a week never marks anything as medically confirmed. */
-export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth }: {
+export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth, onAddVisit }: {
   dueDate: string;
   currentWeek: number;
   afterBirth: boolean;
+  onAddVisit?: () => void;
   visits: { id: string; occurred_at: string; place_note: string | null }[];
 }) {
   const t = useL();
@@ -40,12 +41,13 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth }: {
   const nextContact = afterBirth ? undefined : upcoming.find(item => item.key.startsWith("who-"));
 
   return (
-    <section aria-labelledby="journey-title" className="grid gap-4">
+    <section aria-labelledby="journey-title" className="jr-prototype-timeline grid gap-4">
       <div className="grid gap-1">
-        <h2 id="journey-title" className="font-[family-name:var(--pro-font-heading)] text-2xl font-semibold">{t("My journey", "আমার পথচলা")}</h2>
+        <h2 id="journey-title" className="font-[family-name:var(--pro-font-heading)] text-2xl font-semibold">{t("Your journey", "আপনার যাত্রা")}</h2>
         <p className="text-sm text-pro-muted">{t("“General” means a usual milestone. “You recorded” comes from your own visits. The due date is an estimate from your record.",
           "“সবার জন্য” মানে সাধারণ ধাপ। “আপনার লেখা” এসেছে আপনার নিজের ভিজিট থেকে। সম্ভাব্য প্রসবের তারিখ আপনার নথি থেকে হিসাব করা।")}</p>
       </div>
+      <div className="jr-timeline-legend"><span>● আপনার ভিজিট</span><span>○ সাধারণ ধাপ</span></div>
       <ol className="grid">
         {shown.map((item, index) => {
           const next = item === nextContact;
@@ -67,6 +69,7 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth }: {
       </ol>
       {(hidden > 0 || showAll) && <button type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)} className={`${ui.link} w-fit`}>
         {showAll ? t("Show fewer", "কম দেখান") : t(`Show all milestones (${hidden} more)`, `সব ধাপ দেখান (আরও ${number.format(hidden)}টি)`)}</button>}
+      {onAddVisit && <button type="button" className={`${ui.secondary} ${ui.small} w-fit`} onClick={onAddVisit}>+ ডাক্তার দেখানো লিখুন</button>}
     </section>
   );
 }
