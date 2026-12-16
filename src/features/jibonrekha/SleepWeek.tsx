@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useL } from "./use-l";
+import { DailyBars } from "./google-health/TrendBars";
 
 type Day = { date: string; hours: number | null; source: "manual" | "google" | null };
 
@@ -18,19 +19,16 @@ export function sleepDays(today: string, span: number, manual: { local_date: str
   });
 }
 
-/** Sleep as bars or a table. Source is shown by pattern, not colour alone. */
+/** Sleep as the prototype chart or a table with each entry’s source. */
 export function SleepWeek({ today, manual, google, span = 7, controls, embedded }: { today: string; manual: { local_date: string; metric: string; value: number }[]; google: { date: string; minutes: number }[]; span?: number; controls?: React.ReactNode; embedded?: boolean }) {
   const t = useL();
   const [asTable, setAsTable] = useState(false);
   const id = useId();
   const days = sleepDays(today, span, manual, google);
   if (!embedded && !days.some((day) => day.hours !== null)) return null;
-  const max = Math.max(9, ...days.map((day) => day.hours ?? 0));
   const locale = t.bn ? "bn-BD" : "en-GB";
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
   const calendarDay = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-  const label = (day: Day) => day.date === today ? t("Today", "আজ") : weekday.format(new Date(day.date));
   const sourceText = (day: Day) => day.source === "manual" ? t("You entered", "আপনার লেখা") : day.source === "google" ? t("From Google Health", "Google Health থেকে") : t("Not recorded", "লেখা নেই");
 
   return <section aria-labelledby={id} className={`grid min-w-0 gap-3 ${embedded ? "" : "rounded-hero border border-pro-border bg-pro-elevated p-5"}`}>
@@ -42,20 +40,10 @@ export function SleepWeek({ today, manual, google, span = 7, controls, embedded 
       <thead><tr className="text-left text-pro-muted"><th scope="col" className="py-1 font-normal">{t("Day", "দিন")}</th><th scope="col" className="py-1 font-normal">{t("Sleep", "ঘুম")}</th><th scope="col" className="py-1 font-normal">{t("Source", "উৎস")}</th></tr></thead>
       <tbody>{days.map((day) => <tr key={day.date} className="border-t border-pro-border"><td className="py-1.5"><time dateTime={day.date}>{calendarDay.format(new Date(day.date))}</time></td><td>{day.hours === null ? "—" : `${number.format(day.hours)} ${t("h", "ঘণ্টা")}`}</td><td>{sourceText(day)}</td></tr>)}</tbody>
     </table>
-      : <ul className={`grid h-40 items-end border-b border-pro-border ${span > 7 ? "gap-0.5 sm:gap-1" : "gap-2"}`} style={{ gridTemplateColumns: `repeat(${span}, minmax(0, 1fr))` }} aria-label={t(`Sleep over ${number.format(span)} days`, `শেষ ${number.format(span)} দিনের ঘুম`)}>{days.map((day, index) => <li key={day.date} className="grid h-full min-w-0 grid-rows-[minmax(0,1fr)_1.6em] justify-items-center gap-1 text-xs">
-        <div className="flex h-full w-full flex-col items-center justify-end gap-1">
-          <span className={span > 7 ? "sr-only" : "text-pro-muted"}>{day.hours === null ? "—" : number.format(day.hours)}</span>
-          {day.hours === null
-            ? <span aria-hidden="true" className="block h-1.5 w-[72%] max-w-[34px] shrink-0 rounded-sm border border-dashed border-pro-muted" />
-            : <span aria-hidden="true" className={`block w-[72%] max-w-[34px] shrink-0 rounded-t-[7px] rounded-b-sm ${day.source === "manual" ? "jr-sleep-manual" : "bg-pro-primary"}`} style={{ height: `calc((100% - 1.8em) * ${Math.max(.06, day.hours / max)})` }} />}
-        </div>
-        {span > 7 ? <><span className="sr-only">{calendarDay.format(new Date(day.date))}</span>{index % 5 === 0 && <span aria-hidden="true" className="text-pro-muted">{number.format(new Date(day.date).getUTCDate())}</span>}</> : <span className="min-w-0 text-center text-pro-muted [overflow-wrap:anywhere]">{label(day)}</span>}
-        <span className="sr-only">{sourceText(day)}</span>
-      </li>)}</ul>}
-    <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-pro-muted">
-      <span><span aria-hidden="true" className="mr-1 inline-block size-3 rounded-sm bg-pro-primary align-middle" />{t("From Google Health", "Google Health থেকে")}</span>
-      <span><span aria-hidden="true" className="jr-sleep-manual mr-1 inline-block size-3 rounded-sm align-middle" />{t("You entered (striped)", "আপনার লেখা (ডোরাকাটা)")}</span>
-      <span>— {t("Not recorded", "লেখা নেই")}</span>
-    </p>
+      : <>
+        <DailyBars dates={days.map(day => day.date)} values={new Map(days.flatMap(day => day.hours === null ? [] : [[day.date, day.hours] as [string, number]]))} format={value => number.format(value)} />
+        <table className="sr-only"><caption>{t("Sleep and source", "ঘুম ও উৎস")}</caption><thead><tr><th scope="col">{t("Day", "দিন")}</th><th scope="col">{t("Sleep", "ঘুম")}</th><th scope="col">{t("Source", "উৎস")}</th></tr></thead><tbody>{days.map(day => <tr key={day.date}><td>{calendarDay.format(new Date(day.date))}</td><td>{day.hours === null ? "—" : number.format(day.hours)}</td><td>{sourceText(day)}</td></tr>)}</tbody></table>
+      </>}
+    <p className="text-xs text-pro-muted">{t("Your own entries and Google Health readings keep their source in the table. Missing means not recorded, not zero.", "টেবিলে আপনার লেখা ও Google Health-এর রিডিংয়ের উৎস আলাদা থাকে। ফাঁকা মানে লেখা নেই, শূন্য নয়।")}</p>
   </section>;
 }

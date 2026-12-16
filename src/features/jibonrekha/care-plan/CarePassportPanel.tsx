@@ -87,7 +87,7 @@ export function CarePassportPanel({ records, pregnancyId, stage, kindLabel }: { 
     <section aria-labelledby="passport-choose-title" className={`${ui.card} grid gap-4 sm:p-6`}>
       <header className="grid gap-1">
         <h2 id="passport-choose-title" className="text-2xl font-semibold">{t("My health on one page", "আমার স্বাস্থ্যের এক পাতা")}</h2>
-        <p className="text-sm text-pro-muted">{t("Your key information together for a new doctor or an urgent visit. Include only what you choose.", "নতুন ডাক্তার বা জরুরি অবস্থায় আপনার মূল তথ্য একসাথে। যা চান শুধু সেটুকু রাখুন।")}</p>
+        <p className="text-sm text-pro-muted">{t("Your key information together for a new doctor or an urgent visit. Include only what you choose.", "কী থাকবে, বেছে নিন। ওষুধ ও অ্যালার্জি নিজে লিখে নিন।")}</p>
       </header>
       <fieldset className="jr-passport-picks">
         <legend className="sr-only">{t("Include", "যা থাকবে")}</legend>

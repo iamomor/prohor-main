@@ -15,17 +15,18 @@ export function GoogleHealthSection({ children }: { children: ReactNode }) {
   return <div id="google-health" className="jr-google-card scroll-mt-20">{children}</div>;
 }
 
-export function GoogleHealthHeader({ id, status, tone }: { id: string; status: string; tone?: "success" | "warning" | "error" }) {
+export function GoogleHealthHeader({ id, status, tone, lastSync, children }: { id: string; status: string; tone?: "success" | "warning" | "error"; lastSync?: string; children?: ReactNode }) {
   const t = useL();
   return <header className="jr-google-header">
     <div className="flex min-w-0 items-start gap-4">
       <span className="jr-google-logo" aria-hidden="true"><Watch size={24} /></span>
       <div><h2 id={id} className="font-semibold">Google Health</h2>
-        <p className="mt-0.5 text-sm text-pro-muted">{t("See sleep, steps, heart rate and weight from your watch, phone or scale alongside your own entries.",
+        <p className="sr-only">{t("See sleep, steps, heart rate and weight from your watch, phone or scale alongside your own entries.",
           "ঘড়ি, ফোন বা ওজন মাপার যন্ত্রের ঘুম, পদক্ষেপ, হৃদস্পন্দন ও ওজন — আপনার নিজের লেখার পাশে আসে, বদলে নয়।")}</p>
+        <div className="flex flex-wrap items-center gap-2"><span className="jr-google-state" data-tone={tone}><i aria-hidden="true" />{status}</span>{lastSync && <span className="text-sm text-pro-muted">{t("Last imported: ", "শেষ আনা: ")}{lastSync}</span>}</div>
       </div>
     </div>
-    <span className="jr-google-state" data-tone={tone}><i aria-hidden="true" />{status}</span>
+    {children}
   </header>;
 }
 
@@ -40,7 +41,7 @@ export function GoogleHealthNotSetUp() {
     <div className="flex flex-wrap gap-2">
       {([["sleep", "Log sleep yourself", "ঘুম নিজে লিখুন"], ["steps", "Log steps yourself", "পদক্ষেপ নিজে লিখুন"]] as const).map(([key, en, bn]) => <a key={key} className={ui.secondary} href="#jr-daily-tracker" onClick={event => {
         const field = document.getElementById(`jr-daily-edit-${key}`);
-        if (field instanceof HTMLButtonElement) { event.preventDefault(); field.click(); }
+        if (field instanceof HTMLButtonElement) { event.preventDefault(); const disclosure = field.closest("details"); if (disclosure) disclosure.open = true; field.click(); }
       }}>{t(en, bn)}</a>)}
     </div>
   </section>;

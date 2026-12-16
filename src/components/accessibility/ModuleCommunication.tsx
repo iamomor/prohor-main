@@ -11,7 +11,7 @@ import { useHydrated } from "@/lib/use-hydrated";
 import { Mic, PenLine } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { BraillePractice } from "./BraillePractice";
 
 const copy = {
@@ -166,6 +166,13 @@ function CommunicationPanel({
   const [open, setOpen] = useState(false);
   const [brailleOpen, setBrailleOpen] = useState(false);
   const [signOpen, setSignOpen] = useState(false);
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !open && centered && matchMedia("(max-width:1023px)").matches) {
+      document.querySelector(".jr-shell-top .jr-access-trigger-label")?.closest("button")?.focus();
+    }
+    wasOpen.current = open;
+  }, [open, centered]);
   const id = useId();
   const labels = copy[language];
   return (

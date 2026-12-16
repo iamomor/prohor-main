@@ -47,10 +47,11 @@ export function RecentMeasures({ readings, onAdd, onHistory }: { readings: Measu
     ["hemoglobin", "হিমোগ্লোবিন", "g/dL"],
     ["glucose", "গ্লুকোজ", ""],
   ] as const;
+  if (!rows.some(([kind]) => series(readings, kind).length)) return <section className="jr-measures-empty grid gap-3" aria-labelledby="recent-measures-title"><header className="flex items-center justify-between gap-3"><h2 id="recent-measures-title">আমার লেখা মাপ</h2><button type="button" onClick={onAdd} className={`${ui.primary} ${ui.small}`}><Plus size={18} aria-hidden="true" />মাপ লিখুন</button></header><div className="jr-empty-measures"><b>এখনো কোনো মাপ লেখা হয়নি</b><p>ডাক্তার বা স্বাস্থ্যকর্মী মাপলে এখানে লিখে রাখুন। রিপোর্ট থাকলে বুঝি দিয়ে পড়ানো যায়।</p><div className="flex flex-wrap justify-center gap-2"><button type="button" onClick={onAdd} className={ui.primary}><Plus size={18} aria-hidden="true" />প্রথম মাপ লিখুন</button><a href="/app/bujhi" className={ui.secondary}>রিপোর্ট থেকে</a></div></div><p className="text-sm text-pro-muted">“বেড়েছে” বা “কমেছে” মানে শুধু আগের মাপের সঙ্গে তুলনা। ভালো-খারাপের বিচার নয়।</p></section>;
   return (
     <section className="grid gap-3" aria-labelledby="recent-measures-title">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><h2 id="recent-measures-title" className="font-semibold">সর্বশেষ মাপ</h2><p className="text-sm text-pro-muted">আগের মাপের সাথে তুলনা তীর আর লেখায় — শুধু রঙের ওপর নির্ভর নয়।</p></div>
+        <div><h2 id="recent-measures-title" className="font-semibold">আমার লেখা মাপ</h2><p className="text-sm text-pro-muted">আগের মাপের সাথে তুলনা তীর আর লেখায় — শুধু রঙের ওপর নির্ভর নয়।</p></div>
         <button type="button" onClick={onAdd} className={ui.primary}><Plus className="size-4" aria-hidden="true" />মাপ যোগ করুন</button>
       </div>
       <ul className="jr-plain-list">

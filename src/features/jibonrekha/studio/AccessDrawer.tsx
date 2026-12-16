@@ -1,5 +1,6 @@
 "use client";
 
+import { Accessibility } from "./PrototypeIcons";
 import { useId, useState } from "react";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { ContrastPreferenceControl, useSystemContrastPreference } from "@/components/accessibility/ContrastPreferenceControl";
@@ -20,9 +21,22 @@ export function AccessDrawer() {
   const open = trigger !== null;
   const id = useId();
   const text = (en: string, bn: string) => t({ en, bn });
+  function openCommunication(index: number) {
+    const button = document.querySelectorAll<HTMLButtonElement>(".jr-shell-communication .jr-communication-actions button")[index];
+    if (!button || button.disabled) return;
+    setTrigger(null);
+    requestAnimationFrame(() => {
+      button.click();
+      requestAnimationFrame(() => {
+        const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+        panel?.scrollIntoView({ block: "start" });
+        panel?.querySelector<HTMLElement>("input,select,textarea,button")?.focus();
+      });
+    });
+  }
   return <>
     <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={event => setTrigger(event.currentTarget)} className={`${ui.secondary} ${ui.small}`}>
-      {text("Accessibility · text size", "অ্যাক্সেসিবিলিটি · লেখার আকার")}
+      <Accessibility size={18} aria-hidden="true" /><span className="jr-access-trigger-label">{text("Accessibility", "অ্যাক্সেসিবিলিটি")}</span><span className="sr-only"> · {text("text size", "লেখার আকার")}</span>
     </button>
     {open && <AppDialog bare open onClose={() => setTrigger(null)} labelledBy={id} returnFocusTo={trigger} className="jr-access-drawer">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -58,6 +72,7 @@ export function AccessDrawer() {
         ] as const).map(([key,en,bn,hintEn,hintBn]) => <label key={key} className="items-start"><input type="checkbox" checked={prefs[key] === true} onChange={event => updatePref(key,event.target.checked)} /><span>{text(en,bn)}<small className="block text-pro-muted">{text(hintEn,hintBn)}</small></span></label>)}
       </fieldset>
       <p className="text-sm text-pro-muted">{text("Read-aloud, AAC, Braille and sign support are available in the communication strip.", "পড়ে শোনানো, AAC, ব্রেইল ও ইশারা সহায়তা নিচের যোগাযোগ সারিতে সব পাতায় থাকে।")}</p>
+      <div className="jr-mobile-communication-entry">{[["Communication tools", "যোগাযোগের সহায়ক টুল খুলুন"], ["Braille input and reading", "ব্রেইল লেখা ও পড়া"], ["Sign and written support", "ইশারা ও লিখিত সহায়তা"]].map(([en,bn],index) => <button key={en} type="button" className={ui.secondary} onClick={() => openCommunication(index)}>{text(en,bn)}</button>)}</div>
       <details className="jr-access-group">
         <summary className="min-h-11 cursor-pointer font-semibold">{text("More preferences", "আরও পছন্দ")}</summary>
         <ContrastPreferenceControl value={prefs.highContrast} onChange={value => updatePref("highContrast", value)} compact />
