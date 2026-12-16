@@ -42,14 +42,14 @@ export function SleepWeek({ today, manual, google, span = 7, controls, embedded 
       <thead><tr className="text-left text-pro-muted"><th scope="col" className="py-1 font-normal">{t("Day", "দিন")}</th><th scope="col" className="py-1 font-normal">{t("Sleep", "ঘুম")}</th><th scope="col" className="py-1 font-normal">{t("Source", "উৎস")}</th></tr></thead>
       <tbody>{days.map((day) => <tr key={day.date} className="border-t border-pro-border"><td className="py-1.5"><time dateTime={day.date}>{calendarDay.format(new Date(day.date))}</time></td><td>{day.hours === null ? "—" : `${number.format(day.hours)} ${t("h", "ঘণ্টা")}`}</td><td>{sourceText(day)}</td></tr>)}</tbody>
     </table>
-      : <ul className={`grid h-40 items-end ${span > 7 ? "gap-0.5 sm:gap-1" : "gap-2"}`} style={{ gridTemplateColumns: `repeat(${span}, minmax(0, 1fr))` }} aria-label={t(`Sleep over ${number.format(span)} days`, `শেষ ${number.format(span)} দিনের ঘুম`)}>{days.map((day, index) => <li key={day.date} className="grid h-full min-w-0 grid-rows-[auto_1fr_auto] items-end justify-items-center gap-1 text-xs">
-        <span className={span > 7 ? "sr-only" : "font-semibold"}>{day.hours === null ? "—" : number.format(day.hours)}</span>
-        <span className="flex h-full w-full items-end">
+      : <ul className={`grid h-40 items-end border-b border-pro-border ${span > 7 ? "gap-0.5 sm:gap-1" : "gap-2"}`} style={{ gridTemplateColumns: `repeat(${span}, minmax(0, 1fr))` }} aria-label={t(`Sleep over ${number.format(span)} days`, `শেষ ${number.format(span)} দিনের ঘুম`)}>{days.map((day, index) => <li key={day.date} className="grid h-full min-w-0 grid-rows-[minmax(0,1fr)_1.6em] justify-items-center gap-1 text-xs">
+        <div className="flex h-full w-full flex-col items-center justify-end gap-1">
+          <span className={span > 7 ? "sr-only" : "text-pro-muted"}>{day.hours === null ? "—" : number.format(day.hours)}</span>
           {day.hours === null
-            ? <span className="block h-1 w-full rounded-full bg-pro-border" />
-            : <span className={`block w-full rounded-t-md ${day.source === "manual" ? "jr-sleep-manual" : "bg-pro-primary"}`} style={{ height: `${Math.max(6, (day.hours / max) * 100)}%` }} />}
-        </span>
-        {span > 7 ? <><span className="sr-only">{calendarDay.format(new Date(day.date))}</span>{index % 5 === 0 && <span aria-hidden="true" className="text-pro-muted">{number.format(new Date(day.date).getUTCDate())}</span>}</> : <span className="text-pro-muted">{label(day)}</span>}
+            ? <span aria-hidden="true" className="block h-1.5 w-[72%] max-w-[34px] shrink-0 rounded-sm border border-dashed border-pro-muted" />
+            : <span aria-hidden="true" className={`block w-[72%] max-w-[34px] shrink-0 rounded-t-[7px] rounded-b-sm ${day.source === "manual" ? "jr-sleep-manual" : "bg-pro-primary"}`} style={{ height: `calc((100% - 1.8em) * ${Math.max(.06, day.hours / max)})` }} />}
+        </div>
+        {span > 7 ? <><span className="sr-only">{calendarDay.format(new Date(day.date))}</span>{index % 5 === 0 && <span aria-hidden="true" className="text-pro-muted">{number.format(new Date(day.date).getUTCDate())}</span>}</> : <span className="min-w-0 text-center text-pro-muted [overflow-wrap:anywhere]">{label(day)}</span>}
         <span className="sr-only">{sourceText(day)}</span>
       </li>)}</ul>}
     <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-pro-muted">

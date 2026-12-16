@@ -62,7 +62,7 @@ export function AccountVisitPack({ rows, onBack, headingRef, inline = false }: {
     </tr>)}</tbody>
   </table>;
 
-  return <section className="account-visit-pack @container grid max-w-5xl gap-5" lang="bn">
+  return <section className={`account-visit-pack grid max-w-5xl gap-5 ${inline ? "" : "@container"}`} lang="bn">
     {inline ? <header><h2>মাপের তালিকা প্রিন্ট</h2><p className="text-pro-muted">ডাক্তার জানতে চান আপনার মাপ সময়ের সাথে কেমন বদলাচ্ছে। যে মাপগুলো দেখাতে চান, চাপ দিয়ে বেছে নিন। পাশে কাগজটা কেমন হবে দেখবেন।</p></header>
       : <SubviewHeader title="মাপের তালিকা প্রিন্ট" headingRef={headingRef} onBack={onBack}
         description="শুধু আপনার বাছা মাপ প্রিন্ট বা PDF হবে। নাম ও যোগাযোগের তথ্য এতে থাকে না।" />}

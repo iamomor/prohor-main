@@ -127,7 +127,8 @@ const buttonClass =
 export function ModuleCommunication({
   placement = "site",
 }: { placement?: "site" | "barta" | "poth" | "jibonrekha" } = {}) {
-  const pathname = usePathname() ?? "";
+  const route = usePathname() ?? "";
+  const pathname = process.env.NODE_ENV === "development" && route === "/qa-jibonrekha-local" ? "/app/jibonrekha" : route;
   const onBarta = pathname === "/ask" || pathname === "/app/ask";
   const onPoth = pathname === "/poth" || pathname === "/app/poth";
   const onJibonrekha = pathname === "/app/jibonrekha";

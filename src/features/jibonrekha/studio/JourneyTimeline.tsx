@@ -49,9 +49,9 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth }: {
       <ol className="grid">
         {shown.map((item, index) => {
           const next = item === nextContact;
-          return <li key={item.key} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3">
+          return <li key={item.key} className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3">
             <span className="flex flex-col items-center" aria-hidden="true">
-              <span className={`mt-1 size-3 rounded-full border-2 ${next ? "border-pro-accent-strong bg-pro-accent" : item.kind === "personal" ? "border-pro-primary bg-pro-primary" : "border-pro-control-border bg-pro-bg"}`} />
+              <span className={`mt-1 size-[18px] rounded-full border-2 ${next ? "jr-ink-clay border-current bg-current" : item.kind === "personal" ? "border-pro-primary bg-pro-primary" : "border-pro-control-border bg-pro-bg"}`} />
               {index < shown.length - 1 && <span className="w-0.5 flex-1 bg-pro-border" />}
             </span>
             <div className="grid gap-0.5 pb-4">

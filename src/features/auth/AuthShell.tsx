@@ -476,15 +476,15 @@ export function AuthShell({
           {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
         </a>
 
-        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
-          <aside className={`sticky top-0 flex h-dvh flex-col overflow-y-auto ${jibonrekha ? "gap-4 px-3 py-[18px]" : "gap-8 px-4 py-6"}`}>
+        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 ${jibonrekha ? "jr-shell-sidebar min-[761px]:block" : "lg:block"}`}>
+          <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-4 py-6"}`}>
             <div className="px-2">{jibonrekha ? <Link href="/app" className="inline-flex min-h-11 items-center text-sm font-bold text-pro-primary focus-visible:outline-3 focus-visible:outline-pro-focus">PROHOR | প্রহর</Link> : brand("/app")}</div>
             {sidebar()}
           </aside>
         </div>
 
         {menuOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className={`fixed inset-0 z-50 flex ${jibonrekha ? "min-[761px]:hidden" : "lg:hidden"}`}>
             <div
               className="fixed inset-0 bg-pro-text/40"
               onClick={closeMenu}
@@ -516,7 +516,7 @@ export function AuthShell({
         )}
 
         <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <header className={`sticky top-0 z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border bg-pro-bg/95 px-4 py-2 backdrop-blur-sm sm:px-6 ${jibonrekha ? "jr-shell-top" : "lg:px-10"}`}>
+          <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border bg-pro-bg/95 px-4 py-2 backdrop-blur-sm sm:px-6 ${jibonrekha ? "jr-shell-top" : "sticky top-0 lg:px-10"}`}>
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={menuButton}
@@ -524,7 +524,7 @@ export function AuthShell({
                 onClick={() => setMenuOpen(true)}
                 aria-expanded={menuOpen}
                 aria-label={t({ en: "Open menu", bn: "মেনু খুলুন" })}
-                className="grid size-11 shrink-0 place-items-center rounded-control border border-pro-border text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus lg:hidden"
+                className={`grid size-11 shrink-0 place-items-center rounded-control border border-pro-border text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus ${jibonrekha ? "min-[761px]:hidden" : "lg:hidden"}`}
               >
                 <Menu size={20} aria-hidden="true" />
               </button>
@@ -604,7 +604,7 @@ export function AuthShell({
 
           <nav
             aria-label={t({ en: "Quick navigation", bn: "দ্রুত নেভিগেশন" })}
-            className="voice-bottom-bar fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
+            className={`voice-bottom-bar fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm ${jibonrekha ? "min-[761px]:hidden" : "lg:hidden"}`}
           >
             <ul className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
               {mobileNav.map((item) => {

@@ -29,6 +29,11 @@ import { mkdir } from "node:fs/promises";
       if(post.type === "observation") {
         observationRequests.push({body:post,key:route.request().headers()["idempotency-key"]});
         if(failObservation) { failObservation=false; return route.abort("failed"); }
+        const { destination, measurement, observedAt } = post.record;
+        if (measurement.kind === "weight") {
+          data = {...data, observations:[{id:'saved-weight',subject:destination.subject,pregnancy_id:destination.pregnancyId,
+            ...measurement,value:String(measurement.value),observed_at:observedAt,source:'self_reported',verification:'unverified'}]};
+        }
       }
       if (post.type === 'pregnancy') data={...data,pregnancies:[{id:'p1',label:post.record.label,estimated_due_date:post.record.estimatedDueDate,last_menstrual_period_date:post.record.lastMenstrualPeriodDate}]};
       return route.fulfill({status:201,json:{saved:true,id:'saved-fixture'}});
@@ -69,10 +74,26 @@ import { mkdir } from "node:fs/promises";
     await expect(feeling).toHaveAttribute('aria-pressed','true');
     await expect(page.getByRole('status').filter({hasText:'সুস্থতায় রাখা হয়েছে'})).toBeVisible();
     await page.locator('.jr-track-grid').getByRole('button',{name:/^রক্তচাপ/}).click();
+    await expect(page.locator('.jr-areas [aria-current=page]')).toHaveAttribute('href','?area=wellbeing');
+    await expect(page.getByRole('heading',{name:'মাপ বা নোট যোগ করুন',exact:true})).toBeFocused();
     await expect(page.locator('input[name=systolic]')).toBeVisible();
     await expect(page.locator('input[name=diastolic]')).toBeVisible();
     await page.getByRole('button',{name:'বাতিল',exact:true}).click();
+    await expect(page.locator('#jr-daily-tracker')).toBeVisible();
     console.log('blood pressure shortcut opens both pressure fields');
+    await page.locator('a[href="?area=today"]').click();
+    await page.getByRole('button',{name:'উপসর্গ বা নোট',exact:true}).press('Enter');
+    await expect(page.locator('.jr-areas [aria-current=page]')).toHaveAttribute('href','?area=history');
+    const notes = page.getByRole('form',{name:'নতুন নোট'});
+    await expect(notes.getByRole('textbox')).toBeFocused();
+    await notes.getByRole('textbox').fill('Synthetic note for an earlier day');
+    await notes.getByRole('button',{name:'তারিখ বা গর্ভকাল বদলে লিখুন',exact:true}).press('Enter');
+    await expect(page.locator('textarea[name=note]')).toHaveValue('Synthetic note for an earlier day');
+    await page.getByRole('button',{name:'বাতিল',exact:true}).press('Enter');
+    await expect(notes.getByRole('textbox')).toHaveValue('Synthetic note for an earlier day');
+    await notes.getByRole('button',{name:'বাতিল',exact:true}).press('Enter');
+    await expect(page.getByRole('button',{name:'নতুন নোট লিখুন',exact:true})).toBeFocused();
+    await page.locator('a[href="?area=today"]').click();
     await page.getByRole('button',{name:'+ মাপ লিখুন',exact:true}).click();
     await expect(page.locator('input[name=systolic]')).toBeVisible();
     await page.getByLabel('কী লিখবেন').selectOption('weight');
@@ -129,6 +150,17 @@ import { mkdir } from "node:fs/promises";
     await expect(page.getByRole('heading',{name:/এই পর্যায়ে আরও যা লেখা যায়/})).toBeVisible();
     const stageChoices = page.getByRole('heading',{name:/এই পর্যায়ে আরও যা লেখা যায়/}).locator('..');
     await expect(stageChoices.getByRole('list').first().getByRole('button').first()).toBeVisible();
+    await page.route('**/api/jibonrekha/daily**',route=>route.fulfill({json:{entries:[{local_date:day(0),metric:'sleep_minutes',value:390}]}}));
+    await page.goto(url+'?area=wellbeing',{waitUntil:'domcontentloaded'});
+    const sleep = page.getByRole('region',{name:/ঘুম \(ঘণ্টা\).*শেষ ৭ দিন/});
+    await expect(sleep).toBeVisible();
+    assert.equal(await sleep.locator('.jr-sleep-manual').first().evaluate(bar => bar.getBoundingClientRect().width <= 34 && bar.getBoundingClientRect().height > 6),true,'recorded sleep bar retains the reference width and has height');
+    await sleep.getByRole('button',{name:'টেবিল দেখুন',exact:true}).press('Enter');
+    await expect(sleep.getByRole('table')).toContainText('৬.৫');
+    await page.unroute('**/api/jibonrekha/daily**');
+    await page.locator('a[href="?area=history"]').click();
+    await expect(page.getByRole('searchbox',{name:'খুঁজুন',exact:true})).toBeVisible();
+    await expect(page.getByRole('combobox',{name:'গর্ভকাল',exact:true})).toBeVisible();
     await page.setViewportSize({width:320,height:850});
     await page.goto(url+'?area=care',{waitUntil:'domcontentloaded'});
     await expect(page.locator('#plan-tab-birth')).toBeVisible();
@@ -137,6 +169,14 @@ import { mkdir } from "node:fs/promises";
     await expect(page.locator('#plan-tab-visit')).toBeFocused();
     await expect(page.locator('#plan-tab-visit')).toHaveAttribute('aria-selected','true');
     await wide();
+    await page.locator('#plan-tab-visit').press('End');
+    await expect(page.locator('#plan-tab-pack')).toHaveAttribute('aria-selected','true');
+    const printColumns = () => page.locator('.jr-pack-grid').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length);
+    assert.equal(await printColumns(),1);
+    await page.setViewportSize({width:1440,height:950});
+    assert.equal(await printColumns(),2);
+    await expect(page.getByRole('region',{name:'প্রিন্টের পূর্বরূপ'})).toBeVisible();
+    await page.setViewportSize({width:320,height:850});
     console.log('care keyboard tabs passed');
     data={...empty,pregnancies:[{id:'p1',label:'Synthetic pregnancy',estimated_due_date:day(-10),last_menstrual_period_date:null}],babies:[
       {id:'baby-one',label:'Synthetic baby one',pregnancy_id:'p1',birth_date:day(-14)},
@@ -167,6 +207,9 @@ import { mkdir } from "node:fs/promises";
     await wide();
     await scan('baby');
     await page.setViewportSize({width:1440,height:1000});
+    const babyAgeDiameter = await page.locator('.jr-baby-age').evaluate(el =>
+      el.firstElementChild.getBoundingClientRect().width / el.getBoundingClientRect().width);
+    assert.ok(babyAgeDiameter > .82 && babyAgeDiameter < .85, 'age ring keeps the reference proportions in the desktop grid');
     await shot('baby-1440');
     await page.getByRole('button',{name:'ভিজিট ও জানার বিষয়',exact:true}).click();
     await page.getByRole('button',{name:'ভিজিট লিখুন',exact:true}).click();
@@ -185,10 +228,12 @@ import { mkdir } from "node:fs/promises";
       if (area === 'journey') {
         const weekPicker = page.locator('.jr-viewer .jr-week-controls button[aria-expanded]');
         await expect(weekPicker).toContainText('সপ্তাহ ৪০');
-        await weekPicker.click();
+        await weekPicker.press('Enter');
         await expect(page.getByRole('group',{name:'সপ্তাহ বাছুন',exact:true})).toBeVisible();
         await wide();
-        await weekPicker.click();
+        await weekPicker.press('Escape');
+        await expect(weekPicker).toHaveAttribute('aria-expanded','false');
+        await expect(weekPicker).toBeFocused();
       }
       await wide();
     }
@@ -196,6 +241,22 @@ import { mkdir } from "node:fs/promises";
     await page.locator('a[href="?area=journey"]').click();
     await page.getByRole('button',{name:'এই সপ্তাহে কী করবেন',exact:true}).click();
     await expect(page.getByRole('combobox',{name:'অন্য সপ্তাহে যান'})).toHaveValue('40');
+    await page.goto(url+'?mode=shell',{waitUntil:'domcontentloaded'});
+    for (const width of [320, 760, 761, 980, 981, 1280, 1440]) {
+      await page.setViewportSize({width,height:900});
+      await expect(page.locator('.jr-shell-sidebar')).toBeVisible({visible:width>=761});
+      await expect(page.locator('.jr-shell-top button[aria-label="মেনু খুলুন"]')).toBeVisible({visible:width<761});
+      await wide();
+    }
+    const access = page.getByRole('button',{name:'অ্যাক্সেসিবিলিটি · লেখার আকার',exact:true});
+    await expect(page.locator('.jr-communication-actions button')).toHaveCount(3);
+    await access.press('Enter');
+    const accessDrawer = page.getByRole('dialog',{name:'প্রহর নিজের মতো করে নিন'});
+    await expect(accessDrawer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(accessDrawer).toHaveCount(0);
+    await expect(access).toBeFocused();
+    console.log('signed-in shell reflows and switches navigation at the prototype breakpoint');
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

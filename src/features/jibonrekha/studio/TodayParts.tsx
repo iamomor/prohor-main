@@ -28,7 +28,7 @@ export function TodayHero({ weeks, days, trimester, daysLeft, lastVisit, topic, 
       <BabyGrowthVisual week={Math.min(41, Math.max(1, weeks))} label="" />
     </button>
     <div className="min-w-0">
-      <p className="jr-ink-clay font-[family-name:var(--pro-font-heading)] text-[3.4rem] leading-none">{bn(weeks)} <small className="text-base text-pro-muted">সপ্তাহ</small> <small className="text-base text-pro-muted">+ {bn(days)} দিন</small></p>
+      <p className="jr-today-week jr-ink-clay text-[3.4rem]">{bn(weeks)} <small className="text-base text-pro-muted">সপ্তাহ</small> <small className="text-base text-pro-muted">+ {bn(days)} দিন</small></p>
       <dl className="jr-today-facts flex flex-wrap gap-x-8 gap-y-2">
         <div><dt className="text-sm text-pro-muted">ত্রৈমাসিক</dt><dd className="text-[1.05rem] font-semibold">{trimester}</dd></div>
         {daysLeft !== null && <div><dt className="text-sm text-pro-muted">{daysLeft >= 0 ? "বাকি" : "তারিখ পেরিয়েছে"}</dt><dd className="text-[1.05rem] font-semibold">{bn(Math.abs(daysLeft))} দিন</dd></div>}

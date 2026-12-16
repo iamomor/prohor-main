@@ -10,7 +10,6 @@ import {
     buildDailyView, parseManualValue, visibleRows,
     type Connection, type DailyRow, type ImportedDay, type ManualEntry, type ManualMetric, type ManualWeight,
 } from "./daily-view";
-import { SleepWeek } from "./SleepWeek";
 import { DEFAULT_TIME_ZONE, dayStatus, localDateIn, nextLocalMidnight } from "./day-status";
 
 type SaveState = { status: "idle" | "pending" | "saving" | "saved" | "failed" | "invalid" | "conflict" | "closed"; text: string; stored?: number | null };
@@ -344,12 +343,12 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                 const inputId = `${id}-${row.key}`;
                 return <div key={row.key} className="jr-track-editor" role="group" aria-label={`${t(...label[row.key])} ${t("entry", "লিখুন")}`}>
                         <label htmlFor={inputId} className="font-semibold">{t(...label[row.key])}<span className={`${ui.hint} block font-normal`}>{t(...hint[row.manualMetric]!)}</span></label>
-                        <input id={inputId} inputMode="decimal" autoComplete="off" autoFocus className={`${ui.input} w-full`}
-                            value={field?.text ?? (own ? display(row.manualMetric!, own.value) : "")}
-                            aria-invalid={field?.status === "invalid"} aria-describedby={`${inputId}-state`}
-                            onChange={event => edit(row.manualMetric!, event.target.value)} onBlur={() => flush(row.manualMetric!)} />
-                        <div className="flex flex-wrap gap-2">
-                            <button type="button" className={ui.secondary} onClick={() => flush(row.manualMetric!)} disabled={field?.status === "saving"}>{t("Save", "রাখুন")}</button>
+                        <div className="jr-track-entry flex flex-wrap items-center gap-2">
+                            <input id={inputId} inputMode="decimal" autoComplete="off" autoFocus className={ui.input}
+                                value={field?.text ?? (own ? display(row.manualMetric!, own.value) : "")}
+                                aria-invalid={field?.status === "invalid"} aria-describedby={`${inputId}-state`}
+                                onChange={event => edit(row.manualMetric!, event.target.value)} onBlur={() => flush(row.manualMetric!)} />
+                            <button type="button" className={ui.primary} onClick={() => flush(row.manualMetric!)} disabled={field?.status === "saving"}>{t("Save", "রাখুন")}</button>
                             <button type="button" className={ui.link} onClick={() => { setOpen({}); document.getElementById(!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`)?.focus(); }}>{t("Close", "বন্ধ করুন")}</button>
                             {field?.status === "conflict" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>{t("Keep mine", "আমারটি রাখুন")}</button>}
                             {field?.status === "failed" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>{t("Try again", "আবার চেষ্টা করুন")}</button>}
@@ -374,7 +373,6 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                 {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}
 
             {compact && onMore && <button type="button" onClick={onMore} className={`${ui.link} w-fit`}>{t("All measurements, trends and Google Health", "সব মাপ, প্রবণতা ও Google Health")}<ChevronRight className="size-4" aria-hidden="true" /></button>}
-            {!compact && !googleConfigured && <SleepWeek today={today} manual={manual ?? []} google={[]} />}
             {!compact && otherFields.length > 0 && <section className="grid gap-3">
                 <h3 className="font-semibold">{t("More you can record at this stage", "এই পর্যায়ে আরও যা লেখা যায়")} ({number.format(otherFields.length)})</h3>
                 <ul className="flex flex-wrap gap-2">{otherFields.map(field => <li key={field.id}>
