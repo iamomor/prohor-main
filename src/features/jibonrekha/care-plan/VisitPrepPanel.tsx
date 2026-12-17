@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowUpRight, Plus, X } from "lucide-react";
-import { ChevronRight } from "../studio/PrototypeIcons";
 import type { AccountRecordsData } from "../account-records-model";
 import { ui } from "../jibonrekha-ui";
 import { useL } from "../use-l";
@@ -43,16 +42,6 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
   const reportRows = pickable.filter(o => ["extracted_verified", "extracted_unverified"].includes(provenanceOf(o)));
   const ownRows = pickable.filter(o => !reportRows.includes(o));
   const toggle = (id: string) => setChoice(c => ({ ...c, observations: c.observations.includes(id) ? c.observations.filter(x => x !== id) : [...c.observations, id] }));
-  const recordGroup = (rows: typeof pickable, title: string) => <div className="jr-visit-record-group">
-    <label className="jr-visit-stage flex min-h-11 items-center gap-3">
-      <input type="checkbox" className="size-5 accent-[var(--pro-primary)]" disabled={rows.length === 0}
-        ref={input => { if (input) input.indeterminate = rows.some(row => choice.observations.includes(row.id)) && !rows.every(row => choice.observations.includes(row.id)); }}
-        checked={rows.length > 0 && rows.every(row => choice.observations.includes(row.id))}
-        onChange={event => { const checked = event.target.checked; setChoice(current => ({ ...current, observations: [...current.observations.filter(id => !rows.some(row => row.id === id)), ...(checked ? rows.map(row => row.id) : [])] })); }} />
-      {title}
-    </label>
-    <details><summary className="cursor-pointer text-sm text-pro-primary"><ChevronRight aria-hidden="true" size={18}/><span className="sr-only">{t("Choose individual values and check sources", "আলাদা মান বাছুন ও উৎস দেখুন")}</span></summary>{rowList(rows, t("Nothing recorded yet.", "এখনও লেখা নেই।"))}</details>
-  </div>;
   const addQuestion = () => { const q = draftQuestion.trim(); if (q && questions.length < 15) { setQuestions(list => [...list, q].slice(0, 15)); setDraftQuestion(""); } };
 
   const steps = [
@@ -74,7 +63,7 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
     : <div data-visit-section={step} className="grid gap-3">{body}</div>;
 
   const rowList = (rows: typeof pickable, empty: string) => rows.length === 0 ? <p className="text-sm text-pro-muted">{empty}</p> :
-    <ul className="grid gap-1">{rows.map(o => { const p = provenanceOf(o); return <li key={o.id}>
+    <ul className="grid gap-1">{rows.slice(0, 30).map(o => { const p = provenanceOf(o); return <li key={o.id}>
       <label className="flex min-h-11 items-start gap-3 rounded-field px-2 py-1.5 hover:bg-pro-surface">
         <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--pro-primary)]" checked={choice.observations.includes(o.id)} onChange={() => toggle(o.id)} />
         <span className="grid min-w-0"><span className="font-semibold [overflow-wrap:anywhere]">{kindLabel(o.kind)}: {o.value} {o.unit ?? ""}</span>
@@ -84,7 +73,7 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
   return (
     <section aria-labelledby="visit-prep-title" className="jr-visit-prep grid gap-5">
       <header className="grid gap-2">
-        <h1 id="visit-prep-title" className="jr-prep-title">{t("Before seeing a doctor", "ডাক্তার দেখানোর আগে")}</h1>
+        <h2 id="visit-prep-title" className="text-2xl font-semibold">{t("Before seeing a doctor", "ডাক্তার দেখানোর আগে")}</h2>
         <p className="text-sm text-pro-muted">{t("Choose only what you want to bring. Nothing is sent to anyone; you print or save it yourself. Device (Google Health) data is not included.",
           "প্রশ্ন আর সঙ্গে নেওয়ার তথ্য বাছুন। শেষে দেখে প্রিন্ট করতে পারবেন।")}</p>
       </header>
@@ -99,13 +88,13 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
         {section("when", <>
           <label className={ui.field}>{t("Date of the visit", "ভিজিটের তারিখ")}<input type="date" className={ui.input} value={visitDate} onChange={e => setVisitDate(e.target.value)} /></label>
           {pastVisits.length > 0 && <p className="text-sm text-pro-muted">{t("Your recorded visits: ", "আপনার লেখা ভিজিট: ")}{pastVisits.map(v => day.format(new Date(v.occurred_at))).join(", ")}</p>}
+          {stage && <label className="jr-visit-stage flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-[var(--pro-primary)]" checked={choice.includeStage} onChange={e => { const v = e.target.checked; setChoice(c => ({ ...c, includeStage: v })); }} />{t(`Include: ${stage}`, `যোগ করুন: ${stage}`)}</label>}
         </>)}
         {section("records", <>
-          <h2 className="font-semibold">{t("What to bring", "সঙ্গে যা থাকবে")}</h2>
-          {stage && <label className="jr-visit-stage flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-[var(--pro-primary)]" checked={choice.includeStage} onChange={e => { const v = e.target.checked; setChoice(c => ({ ...c, includeStage: v })); }} />{t("Pregnancy dates", "গর্ভকালের তারিখ")}</label>}
-          {recordGroup(ownRows, t("My measurements", "আমার লেখা মাপ"))}
-          {recordGroup(reportRows, t("Report values from Bujhi", "বুঝির রিপোর্টের মান"))}
-          <label className="jr-visit-stage flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-[var(--pro-primary)]" disabled={!choice.medicines.trim()} checked={choice.medicinesConfirmed} onChange={e => { const checked = e.target.checked; setChoice(current => ({ ...current, medicinesConfirmed: checked })); }} />{t("Current medicines (checked by me)", "এখন যে ওষুধ খাচ্ছি (নিজে নিশ্চিত করেছি)")}</label>
+          <h3 className="font-semibold">{t("What to bring", "সঙ্গে যা থাকবে")}</h3>
+          {rowList(ownRows, t("No measurements recorded yet.", "এখনও কোনো মাপ লেখা নেই।"))}
+          <h3 className="font-semibold">{t("Values from your reports (Bujhi)", "আপনার রিপোর্টের মান (বুঝি)")}</h3>
+          {rowList(reportRows, t("No report values saved yet.", "এখনও রিপোর্টের কোনো মান রাখা নেই।"))}
           <Link href="/app/bujhi" className={`${ui.link} w-fit text-sm`}>{t("Check or add reports in Bujhi", "বুঝিতে রিপোর্ট যাচাই বা যোগ করুন")}<ArrowUpRight className="size-4" aria-hidden="true" /></Link>
         </>)}
         {section("notes", <>
@@ -114,19 +103,19 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
           <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="size-5 accent-[var(--pro-primary)]" checked={choice.medicinesConfirmed} disabled={!choice.medicines.trim()} onChange={e => { const v = e.target.checked; setChoice(c => ({ ...c, medicinesConfirmed: v })); }} />{t("I checked this list; include it", "তালিকাটি দেখেছি; যোগ করুন")}</label>
         </>)}
         {section("questions", <>
-          <h2>{t("Questions to ask", "যা জিজ্ঞেস করবেন")}</h2>
+          <h3>{t("Questions to ask", "যা জিজ্ঞেস করবেন")}</h3>
           <div className="flex gap-2"><label className={`${ui.field} min-w-0 flex-1`}><span>{t("New question", "নতুন প্রশ্ন")}</span>
             <input className={ui.input} maxLength={300} value={draftQuestion} placeholder={t("Type a question", "একটি প্রশ্ন লিখুন")} onChange={e => setDraftQuestion(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addQuestion(); } }} /></label>
             <button type="button" className={`${ui.secondary} self-end`} onClick={addQuestion} disabled={questions.length >= 15}><Plus className="size-4" aria-hidden="true" />{t("Add", "যোগ")}</button></div>
           {questions.length > 0 && <ul className="grid gap-1">{questions.map((q, i) => <li key={`${i}-${q}`} className="flex items-start justify-between gap-2 rounded-field bg-pro-surface p-2 text-sm">
             <span className="[overflow-wrap:anywhere]">{q}</span>
             <button type="button" className="min-h-11 min-w-11 shrink-0 rounded-field focus-visible:outline-3 focus-visible:outline-pro-focus" onClick={() => setQuestions(list => list.filter((_, j) => j !== i))}><X className="mx-auto size-4" aria-hidden="true" /><span className="sr-only">{t("Remove question", "প্রশ্ন সরান")}</span></button></li>)}</ul>}
+          <Link href="/app/ask" className={`${ui.link} jr-visit-barta w-fit text-sm`}>{t("Get help wording questions in Barta (your records are not sent)", "বার্তায় প্রশ্ন সাজাতে সাহায্য নিন (আপনার রেকর্ড পাঠানো হয় না)")}<ArrowUpRight className="size-4" aria-hidden="true" /></Link>
         </>)}
       </div>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className={ui.primary} aria-haspopup="dialog" onClick={() => setPreview(true)}>{t("Preview summary", "সারাংশ দেখুন")}</button>
-        <Link href="/app/ask" className={`${ui.secondary} jr-visit-barta`}>{t("Prepare questions in Barta", "বার্তায় প্রশ্ন সাজান")}<span className="sr-only">{t("Your records are not sent", "আপনার রেকর্ড পাঠানো হয় না")}</span></Link>
       </div>
       {preview && <CarePrintDialog title={t("Visit summary", "ভিজিটের সারাংশ")} onClose={() => setPreview(false)}>
         <p className="font-semibold">{t("Prepared by me for my visit. Not a medical document; values are copied as recorded.", "আমার ভিজিটের জন্য আমি তৈরি করেছি। চিকিৎসা নথি নয়; মানগুলো যেমন লেখা ছিল তেমনই।")}</p>

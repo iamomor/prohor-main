@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { Watch } from "../studio/PrototypeIcons";
+import { Watch } from "lucide-react";
 import { useL } from "../use-l";
 import { ui } from "../jibonrekha-ui";
 
@@ -18,9 +18,9 @@ export function GoogleHealthSection({ children }: { children: ReactNode }) {
 export function GoogleHealthHeader({ id, status, tone, lastSync, children }: { id: string; status: string; tone?: "success" | "warning" | "error"; lastSync?: string; children?: ReactNode }) {
   const t = useL();
   return <header className="jr-google-header">
-    <div className="jr-google-heading flex min-w-0 items-center gap-[.9rem]">
-      <span className="jr-google-logo" aria-hidden="true"><Watch size="1.8em" /></span>
-      <div><h2 id={id} className="font-bold">Google Health</h2>
+    <div className="flex min-w-0 items-start gap-4">
+      <span className="jr-google-logo" aria-hidden="true"><Watch size={24} /></span>
+      <div><h2 id={id} className="font-semibold">Google Health</h2>
         <p className="sr-only">{t("See sleep, steps, heart rate and weight from your watch, phone or scale alongside your own entries.",
           "ঘড়ি, ফোন বা ওজন মাপার যন্ত্রের ঘুম, পদক্ষেপ, হৃদস্পন্দন ও ওজন — আপনার নিজের লেখার পাশে আসে, বদলে নয়।")}</p>
         <div className="flex flex-wrap items-center gap-2"><span className="jr-google-state" data-tone={tone}><i aria-hidden="true" />{status}</span>{lastSync && <span className="text-sm text-pro-muted">{t("Last imported: ", "শেষ আনা: ")}{lastSync}</span>}</div>

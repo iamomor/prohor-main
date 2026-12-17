@@ -35,8 +35,8 @@ export function AccessDrawer() {
     });
   }
   return <>
-    <button type="button" aria-label={text("Accessibility · text size", "অ্যাক্সেসিবিলিটি · লেখার আকার")} aria-haspopup="dialog" aria-expanded={open} onClick={event => setTrigger(event.currentTarget)} className={`${ui.secondary} ${ui.small}`}>
-      <Accessibility size={18} aria-hidden="true" /><span className="jr-access-trigger-label">{text("Accessibility", "অ্যাক্সেসিবিলিটি")}</span>
+    <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={event => setTrigger(event.currentTarget)} className={`${ui.secondary} ${ui.small}`}>
+      <Accessibility size={18} aria-hidden="true" /><span className="jr-access-trigger-label">{text("Accessibility", "অ্যাক্সেসিবিলিটি")}</span><span className="sr-only"> · {text("text size", "লেখার আকার")}</span>
     </button>
     {open && <AppDialog bare open onClose={() => setTrigger(null)} labelledBy={id} returnFocusTo={trigger} className="jr-access-drawer">
       <div className="flex flex-wrap items-start justify-between gap-3">

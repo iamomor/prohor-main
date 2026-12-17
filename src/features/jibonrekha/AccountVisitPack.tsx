@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useRef, useState, type RefObject } from "react";
+import { useState, type RefObject } from "react";
 import { Check, Plus } from "lucide-react";
-import { Printer } from "./studio/PrototypeIcons";
 import { SubviewHeader, ui } from "./jibonrekha-ui";
 import { CarePrintDialog } from "./care-plan/CarePrintDialog";
 
@@ -20,7 +19,6 @@ export type VisitPackRow = {
 
 type Filter = "all" | "mother" | "baby";
 const bn = (value: number) => new Intl.NumberFormat("bn-BD").format(value);
-const digits = (value: string) => value.replace(/\d/g, digit => "০১২৩৪৫৬৭৮৯"[Number(digit)]);
 const groupPreview = 3;
 const printSubject = (row: VisitPackRow) => row.subject === "mother" ? "মা" : row.child ? `শিশু ${bn(row.child.number)}` : "শিশু";
 
@@ -29,9 +27,6 @@ export function AccountVisitPack({ rows, onBack, headingRef, inline = false }: {
   const [filter, setFilter] = useState<Filter>("all");
   const [expanded, setExpanded] = useState<string[]>([]);
   const [previewTrigger, setPreviewTrigger] = useState<HTMLButtonElement | null>(null);
-  const [optionsOpen, setOptionsOpen] = useState(!inline);
-  const optionsId = useId();
-  const optionsButton = useRef<HTMLButtonElement>(null);
   const chosen = rows.filter((row) => selected.includes(row.id));
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
   const paperDate = new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date());
@@ -61,20 +56,19 @@ export function AccountVisitPack({ rows, onBack, headingRef, inline = false }: {
     <tbody>{chosen.map(row => <tr key={row.id} className="border-b border-pro-border align-top">
       <td className="p-1">{printSubject(row)}</td>
       <th scope="row" className="p-1 text-start">{row.label}</th>
-      <td className="p-1">{digits(row.value)} {row.unit}</td>
+      <td className="p-1">{row.value} {row.unit}</td>
       <td className="p-1">{row.observedAt}</td>
       <td className="p-1">{row.source}</td>
     </tr>)}</tbody>
   </table>;
 
   return <section className={`account-visit-pack grid max-w-5xl gap-5 ${inline ? "jr-pack-inline" : "@container"}`} lang="bn">
-    {inline ? <header><h1 className="jr-prep-title">মাপের তালিকা প্রিন্ট</h1><p className="text-pro-muted">কোন মাপ কাগজে যাবে, <button ref={optionsButton} type="button" className="jr-pack-options" aria-label="বাছুন: বাছাই, দল ও কাগজের পূর্বরূপ" aria-expanded={optionsOpen} aria-controls={optionsId} title="বাছাই, দল ও কাগজের পূর্বরূপ" onClick={() => {setOptionsOpen(open => !open);if(!optionsOpen)requestAnimationFrame(() => document.getElementById(optionsId)?.querySelector<HTMLElement>("input,button")?.focus());}}>বাছুন</button>। {bn(chosen.length)}টি বাছা হয়েছে।</p></header>
+    {inline ? <header><h2>মাপের তালিকা প্রিন্ট</h2><p className="text-pro-muted">ডাক্তার জানতে চান আপনার মাপ সময়ের সাথে কেমন বদলাচ্ছে। যে মাপগুলো দেখাতে চান, চাপ দিয়ে বেছে নিন। পাশে কাগজটা কেমন হবে দেখবেন।</p></header>
       : <SubviewHeader title="মাপের তালিকা প্রিন্ট" headingRef={headingRef} onBack={onBack}
         description="শুধু আপনার বাছা মাপ প্রিন্ট বা PDF হবে। নাম ও যোগাযোগের তথ্য এতে থাকে না।" />}
     {rows.length ? <>
-      {inline && <div className="jr-pack-inline-rows">{rows.map(row => <label key={row.id} className="jr-pack-inline-row"><input type="checkbox" checked={selected.includes(row.id)} onChange={() => toggle(row.id)} /><span><b>{row.subject === "baby" ? (row.child?.label ?? "শিশু") + " · " : ""}{row.label}</b> <span>{digits(row.value)} {row.unit}</span><small>{row.observedAt} · {row.source}</small></span></label>)}</div>}
-      <details id={optionsId} className={inline ? "jr-pack-extra" : "jr-pack-controls"} hidden={inline && !optionsOpen} open={inline ? optionsOpen : true} onKeyDown={event => {if(inline && event.key === "Escape"){event.preventDefault();event.stopPropagation();setOptionsOpen(false);optionsButton.current?.focus();}}}><summary className="hidden">বাছাই, দল ও কাগজের পূর্বরূপ</summary>
-      {inline && <p className="text-sm text-pro-muted">কাউকে পাঠানো হয় না। পাঠাতে চাইলে <Link href="/app/bondhon" className={ui.link}>বন্ধনে আলাদা অনুমতি দিন</Link>।</p>}
+      {inline && <div className="jr-pack-inline-rows">{rows.map(row => <label key={row.id} className="jr-pack-inline-row"><input type="checkbox" checked={selected.includes(row.id)} onChange={() => toggle(row.id)} /><span><b>{row.subject === "baby" ? (row.child?.label ?? "শিশু") + " · " : ""}{row.label} {row.value} {row.unit}</b><small>{row.observedAt} · {row.source}</small></span></label>)}</div>}
+      <details className={inline ? "jr-pack-extra" : "jr-pack-controls"} open={inline ? undefined : true}><summary className={inline ? "min-h-11 cursor-pointer text-pro-primary" : "hidden"}>বাছাই, দল ও কাগজের পূর্বরূপ</summary>
       <div className="jr-pack-grid">
       <div className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -137,8 +131,8 @@ export function AccountVisitPack({ rows, onBack, headingRef, inline = false }: {
       </CarePrintDialog>}
     <div className="jr-pack-actions">
       <p role="status" className="sr-only">{chosen.length ? `${bn(chosen.length)}টি তথ্য বাছা হয়েছে` : "এখনো কিছু বাছা হয়নি — ওপরে টিক দিন"}</p>
-      <button type="button" aria-haspopup="dialog" disabled={!chosen.length} onClick={event => setPreviewTrigger(event.currentTarget)} className={`${ui.primary} w-fit`}><Printer size="1.35em" aria-hidden="true"/>{inline ? "দেখে প্রিন্ট বা PDF" : "প্রিন্ট বা PDF"}</button>
-      {!inline && <p className="text-sm text-pro-muted">কাউকে পাঠানো হয় না। পাঠাতে চাইলে <Link href="/app/bondhon" className={ui.link}>বন্ধনে আলাদা অনুমতি দিন</Link>।</p>}
+      <button type="button" aria-haspopup="dialog" disabled={!chosen.length} onClick={event => setPreviewTrigger(event.currentTarget)} className={`${ui.primary} w-fit`}>{inline ? "দেখে প্রিন্ট বা PDF" : "প্রিন্ট বা PDF"}</button>
+      <p className="text-sm text-pro-muted">কাউকে পাঠানো হয় না। পাঠাতে চাইলে <Link href="/app/bondhon" className={ui.link}>বন্ধনে আলাদা অনুমতি দিন</Link>।</p>
     </div>
     </> : <p className="account-visit-pack-sheet rounded-card border border-dashed border-pro-control-border bg-pro-elevated p-5 text-pro-muted">এখনও বেছে নেওয়ার মতো মাপ নেই।</p>}
   </section>;

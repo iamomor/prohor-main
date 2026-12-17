@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Watch, Moon, Footprints, Heart, Activity, Scale, Gauge } from "./studio/PrototypeIcons";
 import { ChevronRight } from "lucide-react";
 import { DateField } from "./DateField";
 import { fieldState, fieldsFor, stageOn, type FieldPlace, type StageRecords } from "./life-stage";
@@ -52,7 +51,7 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, onConnect, bloodPressure = [], onAddReading, onManualEntries, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
+export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onManualEntries, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
     accountId: string;
     weights: ManualWeight[];
     googleConfigured: boolean;
@@ -67,7 +66,6 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     bloodPressure?: readonly { value: string; at: string }[];
     onAddReading?: (date: string) => void;
     onMore?: () => void;
-    onConnect?: () => void;
     onManualEntries?: (entries: ManualEntry[] | null) => void;
     onTodayProgress?: (progress: { written: number; total: number }) => void;
     onWeekProgress?: (progress: { written: number | null; skipped: number }) => void;
@@ -303,16 +301,15 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
 
     return (
         <section id={compact ? undefined : "jr-daily-tracker"} tabIndex={compact ? undefined : -1} aria-labelledby={id} className={`grid min-w-0 gap-3 ${compact ? "jr-tracker-compact" : ""}`}>
-            {compact && connection.state === "never" && <aside className="jr-connect-callout"><span><Watch size={24} aria-hidden="true" /></span><div><b>{t("Bring sleep and walking automatically", "ঘুম আর হাঁটা নিজে থেকে আসুক")}</b><p>{t("With Google Health on your phone or watch, you can import daily readings.", "ফোন বা ঘড়িতে Google Health থাকলে প্রতিদিন লিখতে হবে না।")}</p></div><div className="jr-connect-actions"><button type="button" className={ui.primary} onClick={onConnect ?? onMore}><Watch size={18} aria-hidden="true" />{t("Connect Google Health", "Google Health যুক্ত করুন")}</button><button type="button" className={ui.link} onClick={onMore}>{t("How it works", "কীভাবে কাজ করে")}</button></div></aside>}
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="grid min-w-0 gap-0.5">
                     <h2 id={id} className="font-semibold">{compact ? t("Today's body", "আজকের শরীর") : t("Today's wellbeing", "আজকের সুস্থতা")}</h2>
                     <p className="text-sm text-pro-muted">{dayName.format(new Date(date))} · {t("Write what you know. Every entry is optional.", "যেটা জানেন সেটা লিখুন — সবগুলো লিখতে হবে না।")}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    {compact && connection.state === "connected" && <span className={connection.state === "connected" ? ui.tag : ui.limitedTag}>
+                    {compact && connection.state !== "not-configured" && <span className={connection.state === "connected" ? ui.tag : ui.limitedTag}>
                         {connection.state === "connected" ? t("Google Health connected", "Google Health সংযুক্ত") : connection.state === "reconnect" ? t("Google Health: reconnect", "Google Health: আবার সংযোগ") : t("Google Health not connected", "Google Health সংযুক্ত নয়")}</span>}
-                    <span role="status" className={compact ? "sr-only" : ui.tag}>
+                    <span role="status" className={ui.tag}>
                         {number.format(writtenOn(date))}/{number.format(tileTotal)} {t("written", "লেখা হয়েছে")}
                         <span className="sr-only"> · {t(...statusText[status.status])}</span>
                     </span>
@@ -339,12 +336,11 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                     const main = row.observations[0];
                     const delta = change(row);
                     const editing = Boolean(row.manualMetric && manual && !locked && open[row.key]);
-                    const Icon = row.key === "sleep" ? Moon : row.key === "steps" ? Footprints : row.key === "weight" ? Scale : row.key === "active_minutes" ? Activity : Heart;
                     return <li key={row.key} data-metric={row.key}>
                         <button type="button" className={`jr-track-tile ${main ? "has" : ""}`} disabled={row.manualMetric ? !manual || locked : false}
                             id={!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`} aria-expanded={row.manualMetric ? editing : undefined} aria-controls={editing ? inputId : undefined}
                             onClick={() => row.manualWeight ? onAddWeight(date) : setOpen({ [row.key]: !editing })}>
-                            <b className={compact ? "jr-track-title" : undefined}>{compact && <Icon size="1.35em" aria-hidden="true"/>}{t(...label[row.key])}</b>
+                            <b>{t(...label[row.key])}</b>
                             {main ? <span className="text-xl font-semibold">{amount(row.key, main.value, main.unit)}</span> : <small className="text-pro-muted">{t("Not recorded yet", "এখনো লেখা হয়নি")}</small>}
                             {delta && <small>{delta}</small>}
                             {main?.source === "google" && main.stale && <small>{t("May be out of date", "পুরোনো হতে পারে")}</small>}
@@ -356,7 +352,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                     </li>;
                 })}
                 {hasBpTile && <li><button type="button" className={`jr-track-tile ${selectedPressure ? "has" : ""}`} onClick={() => onAddReading?.(date)}>
-                    <b className={compact ? "jr-track-title" : undefined}>{compact && <Gauge size="1.35em" aria-hidden="true"/>}{t("Blood pressure", "রক্তচাপ")}</b>
+                    <b>{t("Blood pressure", "রক্তচাপ")}</b>
                     {selectedPressure ? <><span className="text-xl font-semibold">{selectedPressure.value} <small className="font-normal">mmHg</small></span><small className="text-pro-muted">{t("You entered", "আপনি লিখেছেন")} · {t("Press to change", "বদলাতে চাপুন")}</small></>
                         : <><small className="text-pro-muted">{t("Not recorded yet", "এখনো লেখা হয়নি")}</small><span className="jr-track-add">+ {t("Write", "লিখুন")}</span></>}
                 </button></li>}
@@ -395,7 +391,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                 {date !== today && <button type="button" onClick={() => { changeDate(today); earlierDayTrigger.current?.focus(); }} className={ui.link}>{t("Back to today", "আজকে ফিরুন")}</button>}
             </div>
 
-            {!compact && connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}
+            {connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}
                 {compact ? <button type="button" onClick={onMore} className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</button>
                     : <a href="#google-health" className={ui.link}>{t("Connect Google Health", "Google Health সংযুক্ত করুন")}</a>}{" "}
                 {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}

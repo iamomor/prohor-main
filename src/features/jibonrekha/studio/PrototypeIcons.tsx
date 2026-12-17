@@ -2,12 +2,6 @@ import type { SVGProps } from "react";
 
 // Authored SVG artwork from the supplied Jibonrekha HTML.
 const artwork = {
-  back: <path d="m15 6-6 6 6 6" />,
-  chev: <path d="m9 6 6 6-6 6" />,
-  check: <path d="m5 12.5 4.5 4.5L19 7" />,
-  x: <path d="M6 6l12 12M18 6 6 18" />,
-  lock: <><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></>,
-  print: <path d="M7 9V3h10v6M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v7H7z" />,
   search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,
   edit: <><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></>,
   rotL: <><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></>,
@@ -90,9 +84,3 @@ export const ZoomIn = icon("zin");
 export const ZoomOut = icon("zout");
 export const Hand = icon("hand");
 export const Maximize2 = icon("full");
-export const ArrowLeft = icon("back");
-export const ChevronRight = icon("chev");
-export const Check = icon("check");
-export const X = icon("x");
-export const LockKeyhole = icon("lock");
-export const Printer = icon("print");

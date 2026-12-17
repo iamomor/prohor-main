@@ -12,7 +12,6 @@ const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL ??
 try {
   const context = await browser.newContext({viewport:{width:1440,height:1100}, reducedMotion:'reduce'});
   const page = await context.newPage();
-  page.setDefaultTimeout(30000);
   page.on('pageerror',e=>console.log('Browser error:',e.message));
   const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date());
   const date = offset => new Date(Date.parse(today) + offset*86400000).toISOString().slice(0,10);
@@ -67,11 +66,9 @@ try {
   await expect(page.locator('.jr-rail .jr-google-state')).toHaveText('আংশিক যুক্ত');
   await page.route('**/api/google-health/connection',route=>route.fulfill({status:503,json:{error:'Synthetic unavailable'}}));
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('.jr-rail').waitFor();
   await expect(page.locator('.jr-rail .jr-google-state')).toHaveText('সংযোগের অবস্থা জানা যাচ্ছে না');
   await page.route('**/api/google-health/connection',route=>route.fulfill({json:{connection:null}}));
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.locator('.jr-rail').waitFor();
   await expect(page.locator('.jr-rail .jr-google-state')).toHaveText('যুক্ত নয়');
   await page.locator('.jr-rail').getByRole('button',{name:'যুক্ত করুন',exact:true}).click();
   await expect(page.getByText('প্রহর কোন তথ্য পড়বে?',{exact:true})).toBeVisible();

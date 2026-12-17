@@ -32,17 +32,6 @@
   --pro-jibonrekha-device-icon: #1a4fa3;
   --pro-jibonrekha-device-surface: #f2f6ff;
   --pro-jibonrekha-device-border: #cfdcf4;
-  --pro-jibonrekha-mist-surface: #e7f1f1;
-  --pro-jibonrekha-mist-surface-2: #d3e7e7;
-  --pro-jibonrekha-mist-success: #1f6b45;
-  --pro-jibonrekha-mist-success-soft: #e2f2e8;
-  --pro-jibonrekha-mist-warning: #7a5200;
-  --pro-jibonrekha-mist-warning-soft: #fff1d1;
-  --pro-jibonrekha-mist-danger: #a3302a;
-  --pro-jibonrekha-mist-danger-soft: #fde6e4;
-  --pro-jibonrekha-inline-device-start: #eef4ff;
-  --pro-jibonrekha-inline-device-end: #f5f9ff;
-  --pro-jibonrekha-inline-device-border: #c9d8f5;
 }
 :root[data-contrast="more"] {
   --pro-jibonrekha-clay: #752b22;

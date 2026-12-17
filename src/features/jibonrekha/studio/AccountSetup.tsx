@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { ArrowLeft, Check, Edit as PenLine, Watch, Baby, Milk, Heart } from "./PrototypeIcons";
+import { ArrowLeft, Check, PenLine, Watch } from "lucide-react";
+import { Baby, Milk, Heart } from "./PrototypeIcons";
 import { ReadAloudButton } from "@/features/adapt";
 import { accountJourney } from "../account-journey";
 import { ConnectedWellbeing } from "../google-health/ConnectedWellbeing";
@@ -56,7 +57,7 @@ export function AccountSetup({ today, busy, week, google, resumed, onSave, onAut
     return saved;
   }
 
-  const back = <button type="button" className={`${ui.link} jr-setup-back w-fit`} disabled={busy} onClick={() => {
+  const back = <button type="button" className={`${ui.link} w-fit`} disabled={busy} onClick={() => {
     if (step === 3) go(2);
     else if (step === 2) { setShowConnect(false); go(path === "pre" ? 0 : 1); }
     else go(0);
@@ -99,8 +100,8 @@ export function AccountSetup({ today, busy, week, google, resumed, onSave, onAut
       </form>
     </div>
     {step === 2 && <>
-      <p className="text-pro-muted">Google Health যুক্ত করলে ঘুম, হাঁটা, হৃদস্পন্দন আর ওজন প্রতিদিন নিজে আসে। আপনাকে লিখতে হয় না।</p>
-      <ul className="jr-setup-promises grid gap-2">{["শুধু পড়া হয়, আপনার ফোনে কিছু বদলায় না", "কাউকে পাঠানো হয় না", "যখন খুশি বন্ধ করা যায়"].map(text =>
+      <p className="text-pro-muted">Google Health যুক্ত করলে ঘুম, হাঁটা, হৃদস্পন্দন আর ওজন প্রতিদিন নিজে আসবে। আপনাকে লিখতে হবে না।</p>
+      <ul className="grid gap-2">{["শুধু পড়া হয়, আপনার ফোনে কিছু বদলায় না", "কাউকে পাঠানো হয় না", "যখন খুশি বন্ধ করা যায়"].map(text =>
         <li key={text} className="flex items-start gap-2"><Check size={18} className="mt-0.5 shrink-0 text-pro-success" aria-hidden="true" />{text}</li>)}</ul>
       <div className="jr-setup-choices jr-setup-google-choices">
         <button type="button" className="jr-action-row" disabled={!google || busy} aria-expanded={showConnect} onClick={() => setShowConnect(value => !value)}>
