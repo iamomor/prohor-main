@@ -206,37 +206,84 @@
   border-radius: var(--pro-radius-card);
   background: var(--pro-elevated);
 }
+/* One quiet sentence first: why this card exists. */
+.helpLead {
+  margin: 0;
+  padding: 0.85rem 1rem 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.helpLead small {
+  display: block;
+  color: var(--pro-muted);
+  font-size: 0.76rem;
+  font-weight: 400;
+}
+/* 999: first, unmistakable (danger icon, bordered row, "Call" action), but calm, not a red banner. */
 .call {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  min-height: 48px;
-  padding: 0.6rem 1rem;
+  gap: 0.75rem;
+  min-height: 56px;
+  margin: 0.25rem 0.6rem 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1.5px solid color-mix(in srgb, var(--pro-danger) 45%, var(--pro-border));
+  border-radius: var(--pro-radius-control);
+  background: var(--pro-danger-soft);
+  color: var(--pro-text);
+  text-decoration: none;
+  transition: border-color var(--pro-duration-fast) var(--pro-ease);
+}
+.call:hover {
+  border-color: var(--pro-danger);
+}
+.callIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
   background: var(--pro-danger);
   color: var(--pro-on-primary);
-  font-weight: 700;
-  text-decoration: none;
 }
-.call small {
-  display: block;
+.callAction {
+  margin-inline-start: auto;
+  padding: 0.2rem 0.75rem;
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-danger);
+  color: var(--pro-on-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.helpText {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+.helpText b {
+  font-weight: 650;
+}
+.helpText small {
+  color: var(--pro-muted);
+  font-size: 0.76rem;
   font-weight: 400;
-  opacity: 0.92;
 }
 .helpList {
   margin: 0;
-  padding: 0.25rem 0.4rem;
+  padding: 0 0.4rem 0.4rem;
   list-style: none;
+  border-top: 1px solid var(--pro-border);
 }
 .helpList a {
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  min-height: 44px;
+  min-height: 52px;
   padding: 0.5rem 0.6rem;
   border-radius: var(--pro-radius-control);
   color: var(--pro-text);
-  font-weight: 600;
   text-decoration: none;
 }
 .helpList a:hover {
@@ -245,10 +292,10 @@
 .helpIcon {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 50%;
   background: var(--pro-surface);
   color: var(--pro-primary);
 }

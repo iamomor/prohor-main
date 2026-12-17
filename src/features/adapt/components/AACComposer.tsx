@@ -346,6 +346,7 @@ export function AACComposer({
         role="tabpanel"
         id={`${composerId}-panel-${activeCategory}`}
         aria-labelledby={`${composerId}-tab-${activeCategory}`}
+        data-aac="tiles"
         className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,5.6rem),1fr))] gap-2.5 sm:gap-3"
       >
         {activeCatalog.items.map((item) => {
@@ -394,7 +395,7 @@ export function AACComposer({
 
       {/* Sentence: a quiet hint until something is picked, then the full editor */}
       {!hasSentence ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-dashed border-pro-control-border bg-pro-elevated px-4 py-3">
+        <div data-aac="sentence-empty" className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-dashed border-pro-control-border bg-pro-elevated px-4 py-3">
           <p className="text-sm text-pro-text">
             {bn ? "একটি ছবিতে চাপ দিয়ে শুরু করুন।" : "Tap a picture to start your sentence."}
           </p>
@@ -406,7 +407,7 @@ export function AACComposer({
           )}
         </div>
       ) : (
-        <div className="grid gap-3 rounded-card border-2 border-pro-primary bg-pro-elevated p-3 shadow-[0_0.75rem_2rem_-0.75rem_rgb(var(--pro-shadow-rgb)/0.4)] sm:p-4">
+        <div data-aac="sentence" className="grid gap-3 rounded-card border-2 border-pro-primary bg-pro-elevated p-3 shadow-[0_0.75rem_2rem_-0.75rem_rgb(var(--pro-shadow-rgb)/0.4)] sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-semibold text-pro-text">
               <span>Picked <span className="font-normal text-pro-muted" lang="bn">· বাছাই করা ছবি</span></span>

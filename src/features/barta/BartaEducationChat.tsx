@@ -3,9 +3,14 @@ import {
   ArrowUp,
   ArrowUpRight,
   BookOpen,
+  ArrowDown,
   ChevronDown,
   HeartHandshake,
+  Images,
+  Languages,
   Lock,
+  Mic,
+  PenLine,
   ShieldCheck,
   Volume2,
   VolumeX,
@@ -318,8 +323,11 @@ const Answer = memo(function Answer({
               {locale === "bn" ? "পুরো উত্তর দেখুন" : "Show the full answer"}
             </button>
           )}
+          {/* Evidence sits under the answer in a quieter, smaller voice: the answer leads, the proof is one tap away. */}
+          <div className={styles.evidence}>
           {allMatched && result.claims && (
-            <p className="mt-2 text-sm text-pro-muted" data-answer-trace>
+            <p className={styles.trace} data-answer-trace>
+              <ShieldCheck size={14} aria-hidden="true" />
               {locale === "bn"
                 ? `নিরাপত্তা যাচাই হয়েছে → ${n(result.citations.length)}টি সূত্র → ${n(result.claims.length)}টি বাক্য, সবগুলো সূত্রে মিলেছে${result.careLinks?.links ? ` → ${n(result.careLinks.links)}টি যুক্ত পরামর্শ` : ""}`
                 : `Safety check passed → ${n(result.citations.length)} ${result.citations.length === 1 ? "source" : "sources"} → ${n(result.claims.length)} ${result.claims.length === 1 ? "sentence" : "sentences"}, each matched to a source${result.careLinks?.links ? ` → ${n(result.careLinks.links)} linked ${result.careLinks.links === 1 ? "step" : "steps"}` : ""}`}
@@ -369,14 +377,18 @@ const Answer = memo(function Answer({
             citations={result.citations}
             locale={locale}
           />
-          <p className="mt-2 text-sm text-pro-muted" data-context-trace>
+          <p className={styles.trace} data-context-trace>
+            <Lock size={14} aria-hidden="true" />
+            <span>
             {locale === "bn"
               ? "এই উত্তরে আপনার কোনো ব্যক্তিগত তথ্য ব্যবহার হয়নি, শুধু আপনার বেছে নেওয়া উত্তরের ভাষা। "
               : "This answer used none of your personal information, only the answer language you chose. "}
             <a href="/accessibility#context-wallet" className="underline">
               {locale === "bn" ? "আমার তথ্য" : "My information"}
             </a>
+            </span>
           </p>
+          </div>
         </>
       ) : (
         <p
@@ -402,8 +414,7 @@ const Answer = memo(function Answer({
         </div>
       )}
       {(result.status === "grounded" || (!urgent && (result.status === "abstained" || result.status === "clarification"))) && question && (
-        <div className="mt-3 space-y-2">
-          <p id={`${turnId}-visit-privacy`}>{copy.visitQuestionPrivacy}</p>
+        <div className={styles.visitSave}>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -420,6 +431,7 @@ const Answer = memo(function Answer({
               </Link>
             )}
           </div>
+          <p id={`${turnId}-visit-privacy`} className={styles.visitPrivacy}>{copy.visitQuestionPrivacy}</p>
           <p role="status">
             {saveStatus && copy.visitQuestionStatus[saveStatus]}
           </p>
@@ -468,6 +480,8 @@ export function BartaEducationChat({
   onQuestion,
   symbolPanel,
   symbolToggle,
+  symbolsOpen = false,
+  onOpenSymbols,
   headerActions,
   onShowTopics,
   onSelect,
@@ -491,6 +505,9 @@ export function BartaEducationChat({
   symbolPanel?: ReactNode;
   /** Opens the picture tray; sits beside the microphone in the composer. */
   symbolToggle?: ReactNode;
+  /** The picture board is open: it takes the conversation area until she closes it or adds the sentence. */
+  symbolsOpen?: boolean;
+  onOpenSymbols?: () => void;
   /** Extra chat-header controls, such as saving history for an account. */
   headerActions?: ReactNode;
   /** Shows the full topic list (the Topics tab). */
@@ -563,18 +580,24 @@ export function BartaEducationChat({
   const hasThread = turns.length > 0 || reply || busy || error;
 
   // The page never jumps: only the conversation box scrolls. A new answer starts at its top so it reads from the beginning.
-  useEffect(() => {
+  // Measured against the box itself (offsetTop pointed at an outer ancestor, so answers landed in the wrong place).
+  const [awayFromLatest, setAwayFromLatest] = useState(false);
+  const scrollToLatest = useCallback((toEnd: boolean) => {
     const box = stage.current;
     if (!box) return;
     const smooth =
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
       document.documentElement.dataset.motion !== "reduce";
+    const target = latest.current;
     const top =
-      busy || !latest.current
+      toEnd || !target
         ? box.scrollHeight
-        : Math.max(0, latest.current.offsetTop - 12);
-    box.scrollTo({ top, behavior: smooth ? "smooth" : "auto" });
-  }, [reply, error, busy, pendingQuestion]);
+        : box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+    box.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+  }, []);
+  useEffect(() => {
+    scrollToLatest(busy);
+  }, [reply, error, busy, pendingQuestion, scrollToLatest]);
 
   const pauseAudio = useCallback((except?: HTMLAudioElement) => {
     [layout.current, slots?.guide].forEach((root) =>
@@ -844,10 +867,17 @@ export function BartaEducationChat({
           </div>
         </div>
 
+        {symbolPanel}
+
         <div
           ref={stage}
           className={styles.wThread}
           data-empty={hasThread ? undefined : ""}
+          hidden={symbolsOpen}
+          onScroll={(event) => {
+            const box = event.currentTarget;
+            setAwayFromLatest(box.scrollHeight - box.scrollTop - box.clientHeight > 240);
+          }}
           tabIndex={0}
           role="region"
           aria-label={
@@ -972,6 +1002,12 @@ export function BartaEducationChat({
                   </button>
                 </div>
               )}
+              {awayFromLatest && (
+                <button type="button" className={styles.wLatest} onClick={() => scrollToLatest(true)}>
+                  <ArrowDown size={16} aria-hidden="true" />
+                  {formLanguage === "bn" ? "সর্বশেষ উত্তরে যান" : "Go to the latest answer"}
+                </button>
+              )}
             </div>
           ) : (
             <div className={styles.wWelcome} lang={formLanguage}>
@@ -985,17 +1021,46 @@ export function BartaEducationChat({
                   ? "নিজের ভাষায় জিজ্ঞাসা করুন। প্রতিটি উত্তর দেখাবে কোথা থেকে এসেছে।"
                   : "Ask in your own words. Every answer shows where it comes from."}
               </p>
-              <a
-                href="#barta-question"
-                className={styles.wMobileJump}
-                onClick={(event) => {
-                  event.preventDefault();
-                  questionInput.current?.focus();
-                  questionInput.current?.scrollIntoView({ block: "center" });
-                }}
+              <div
+                className={styles.wWays}
+                role="group"
+                aria-label={formLanguage === "bn" ? "যেভাবে জিজ্ঞেস করতে পারেন" : "Ways to ask"}
               >
-                {formLanguage === "bn" ? "নিজের প্রশ্ন লিখুন ↓" : "Write my own question ↓"}
-              </a>
+                <button
+                  type="button"
+                  className={styles.wWay}
+                  disabled={!ready || busy}
+                  onClick={() => {
+                    questionInput.current?.focus();
+                    questionInput.current?.scrollIntoView({ block: "nearest" });
+                  }}
+                >
+                  <span aria-hidden="true"><PenLine size={22} /></span>
+                  <b>{formLanguage === "bn" ? "লিখে" : "Type"}</b>
+                  <small>{formLanguage === "bn" ? "নিচের ঘরে প্রশ্ন লিখুন" : "Write in the box below"}</small>
+                </button>
+                <button
+                  type="button"
+                  className={styles.wWay}
+                  disabled={!ready || busy}
+                  onClick={() => {
+                    const mic = layout.current?.querySelector<HTMLButtonElement>("#barta-form [data-dictation-controls] > button");
+                    mic?.focus();
+                    mic?.click();
+                  }}
+                >
+                  <span aria-hidden="true"><Mic size={22} /></span>
+                  <b>{formLanguage === "bn" ? "বলে" : "Speak"}</b>
+                  <small>{formLanguage === "bn" ? "চাপ দিয়ে কথা বলুন, লেখা হয়ে যাবে" : "Tap and talk; we write it down"}</small>
+                </button>
+                {onOpenSymbols && (
+                  <button type="button" className={styles.wWay} disabled={!ready || busy} onClick={onOpenSymbols}>
+                    <span aria-hidden="true"><Images size={22} /></span>
+                    <b>{formLanguage === "bn" ? "ছবি দিয়ে" : "With pictures"}</b>
+                    <small>{formLanguage === "bn" ? "ছবি বাছুন, বাক্য বানিয়ে দেব" : "Pick pictures; we make the sentence"}</small>
+                  </button>
+                )}
+              </div>
               <div
                 className={styles.wGroup}
                 role="group"
@@ -1103,7 +1168,6 @@ export function BartaEducationChat({
                 {copy.prefillExplanation}
               </p>
             )}
-            {symbolPanel}
             <div className={styles.wField}>
               <label htmlFor="barta-question" className="sr-only">
                 {copy.question}
@@ -1130,7 +1194,6 @@ export function BartaEducationChat({
                     <VoiceDictationButton
                       compact
                       explicitStop
-                      iconOnlyStart
                       mixedLanguage={voiceLanguage === "auto"}
                       language={
                         voiceLanguage === "auto" ? micLanguage : voiceLanguage
@@ -1168,8 +1231,6 @@ export function BartaEducationChat({
                   <button
                     type="submit"
                     className={styles.wSend}
-                    aria-label={copy.submit}
-                    title={copy.submit}
                     disabled={
                       !ready ||
                       busy ||
@@ -1178,6 +1239,7 @@ export function BartaEducationChat({
                       !question.trim()
                     }
                   >
+                    <span>{copy.submit}</span>
                     <ArrowUp size={20} aria-hidden="true" />
                   </button>
                 </div>
@@ -1189,6 +1251,7 @@ export function BartaEducationChat({
                 <span>{copy.privacy}</span>
               </p>
               <div className={styles.wSelects}>
+                <Languages size={15} aria-hidden="true" />
                 <label>
                   <span>{copy.voiceLanguage}</span>
                   <select

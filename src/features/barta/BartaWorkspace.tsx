@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
+import { BookOpen, History, Info, MessageCircle, Stethoscope } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
@@ -108,12 +109,13 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const stage = wallet.enabled.life_stage ? wallet.lifeStage : null;
   const lang = language === "bn" ? "bn" : "en";
 
-  const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "chat", label: t.tabs.chat },
-    { id: "topics", label: t.tabs.topics, count: TOPIC_COUNT },
-    { id: "visit", label: t.tabs.visit, count: visitQuestions.length },
-    ...(account ? [{ id: "history" as const, label: t.tabs.history }] : []),
-    { id: "how", label: t.tabs.how },
+  // Every section carries a picture as well as words, so it can be found without reading.
+  const tabs: { id: Tab; label: string; Icon: typeof MessageCircle; count?: number }[] = [
+    { id: "chat", label: t.tabs.chat, Icon: MessageCircle },
+    { id: "topics", label: t.tabs.topics, Icon: BookOpen, count: TOPIC_COUNT },
+    { id: "visit", label: t.tabs.visit, Icon: Stethoscope, count: visitQuestions.length },
+    ...(account ? [{ id: "history" as const, label: t.tabs.history, Icon: History }] : []),
+    { id: "how", label: t.tabs.how, Icon: Info },
   ];
   const historyTag = !account ? t.historyNone : saving ? t.historyOn : t.historyOff;
 
@@ -145,7 +147,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
       </header>
 
       <nav className={styles.tabs} aria-label={t.sections}>
-        {tabs.map(({ id, label, count }) => (
+        {tabs.map(({ id, label, Icon, count }) => (
           <button
             key={id}
             type="button"
@@ -154,6 +156,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
             aria-controls={`barta-panel-${id}`}
             onClick={() => setTab(id)}
           >
+            <Icon size={16} aria-hidden="true" />
             {label}
             {count !== undefined && <span className={styles.count}>{num(count)}</span>}
           </button>

@@ -1384,10 +1384,12 @@ details.sources[open] > summary {
    One card: header with controls, scrolling thread, composer. */
 .wChat {
   --w-line: color-mix(in srgb, var(--pro-border) 45%, transparent);
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 40rem;
+  /* The card fits the screen like a phone chat: header on top, composer at the bottom, only the middle scrolls. */
+  height: clamp(32rem, calc(100svh - 5rem), 54rem);
   overflow: hidden;
   border: 1px solid var(--w-line);
   border-radius: 22px;
@@ -1467,16 +1469,45 @@ details.sources[open] > summary {
   cursor: not-allowed;
 }
 
-/* Thread: the only part that scrolls, so the page never jumps. */
+/* Thread: the only part that scrolls, so the page never jumps.
+   flex + min-height: 0 lets it shrink inside the card; scrolling chains to the page at either end,
+   so a wheel or finger over the chat never feels stuck. */
 .wThread {
+  position: relative;
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 1.2rem;
-  height: clamp(22rem, 58svh, 46rem);
+  min-height: 0;
   padding: 1.2rem 1.2rem 0.6rem;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pro-control-border) transparent;
+}
+.wThread[hidden] {
+  display: none;
+}
+/* Back to the newest answer after scrolling up to read older ones. */
+.wLatest {
+  position: sticky;
+  bottom: 0.4rem;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 1px solid var(--w-line);
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-elevated);
+  color: var(--pro-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  box-shadow: 0 0.5rem 1.25rem -0.5rem rgb(var(--pro-shadow-rgb) / 0.45);
+  cursor: pointer;
 }
 .wThread:focus-visible {
   outline: 2px solid var(--pro-focus);
@@ -1797,12 +1828,15 @@ details.sources[open] > summary {
   font-weight: 600;
 }
 .wSend {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 46px;
+  padding: 0 1.15rem;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--pro-radius-pill);
+  font: inherit;
+  font-weight: 700;
   background: var(--pro-primary);
   color: var(--pro-on-primary);
   cursor: pointer;
@@ -1810,8 +1844,13 @@ details.sources[open] > summary {
 .wSend:hover:not(:disabled) {
   background: var(--pro-primary-hover);
 }
-.wSend:disabled {
-  opacity: 0.4;
+/* Not ready yet: words stay readable (no fading), shown as a quiet outlined button instead. */
+.wSend:disabled,
+.wMic [data-dictation-controls] > button:disabled {
+  border: 1px dashed var(--pro-control-border);
+  background: var(--pro-surface);
+  color: var(--pro-muted);
+  opacity: 1;
   cursor: not-allowed;
 }
 .wSend:focus-visible {
@@ -1855,9 +1894,11 @@ details.sources[open] > summary {
   font-size: 0.8rem;
 }
 
-/* Picture tray, opened from the picture button beside the microphone. */
+/* Picture board. Closed: only a saved or held sentence shows, as a slim strip above the thread.
+   Open: it takes the whole conversation area (focus mode) with a step guide and a clear way back. */
 .wTray {
-  margin-bottom: 0.6rem;
+  flex: none;
+  margin: 0.8rem 1rem 0;
   padding: 0.8rem;
   border: 1px solid var(--w-line);
   border-radius: 16px;
@@ -1866,23 +1907,325 @@ details.sources[open] > summary {
 .wTray[hidden] {
   display: none;
 }
+.wTray[data-open] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--pro-elevated);
+}
+.wTray:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: -3px;
+}
 .wTrayHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.3rem 0.6rem;
-  margin-bottom: 0.5rem;
+  gap: 0.6rem 1rem;
 }
-.wTrayHead small {
+.wTray[data-open] .wTrayHead {
+  padding: 0.9rem 1.2rem 0.6rem;
+  border-bottom: 1px solid var(--w-line);
+}
+.wTrayHead h2 {
+  margin: 0;
+  font-family: var(--pro-font-heading);
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+.wTrayHead h2 span {
+  color: var(--pro-muted);
+  font-family: var(--pro-font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+/* 1 → 2 → 3: what to do, in the order she does it. */
+.wSteps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+}
+.wSteps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.wSteps li span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.wTrayClose {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1.5px solid var(--pro-control-border);
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-elevated);
+  color: var(--pro-text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.wTrayClose:hover {
+  background: var(--pro-surface);
+}
+.wTrayClose:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: 2px;
+}
+.wTrayNote {
+  margin: 0;
+  padding: 0.5rem 1.2rem;
+  background: var(--pro-surface);
+  color: var(--pro-muted);
+  font-size: 0.82rem;
+}
+.wTrayBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1rem 1.2rem 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.wTrayBody[hidden] {
+  display: none;
+}
+/* Bigger, calmer picture tiles: easier to hit, easier to see. */
+.wTrayBody [data-aac="tiles"] {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr));
+  gap: 0.75rem;
+}
+.wTrayBody [data-aac="tiles"] > button {
+  min-height: 9rem;
+  border-radius: 18px;
+}
+.wTrayBody [data-aac="sentence"],
+.wTrayBody [data-aac="sentence-empty"] {
+  margin-bottom: 1rem;
+}
+
+/* Composer tools: icon plus a word, never an icon alone. */
+.wTool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border: 1px solid var(--w-line);
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-surface);
+  color: var(--pro-text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wTool:hover {
+  background: var(--pro-surface-2, var(--pro-surface));
+  border-color: var(--pro-control-border);
+}
+.wTool[aria-expanded="true"] {
+  border-color: var(--pro-primary);
+  background: var(--pro-primary);
+  color: var(--pro-on-primary);
+}
+.wTool:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: 2px;
+}
+.wMic [data-dictation-controls] > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: auto;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border-radius: var(--pro-radius-pill);
+  background: var(--pro-surface);
+  font-size: 0.88rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* Welcome: three big, labelled ways to ask. */
+.wWays {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+.wWay {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.7rem;
+  align-items: center;
+  min-height: 4.5rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--w-line);
+  border-radius: 16px;
+  background: var(--pro-surface);
+  color: var(--pro-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--pro-duration-fast) var(--pro-ease), background-color var(--pro-duration-fast) var(--pro-ease);
+}
+.wWay > span {
+  grid-row: 1 / 3;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--pro-elevated);
+  color: var(--pro-primary);
+}
+.wWay b {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.wWay small {
+  color: var(--pro-muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.wWay:hover:not(:disabled) {
+  border-color: var(--pro-primary);
+  background: var(--pro-elevated);
+}
+.wWay:focus-visible {
+  outline: 2px solid var(--pro-focus);
+  outline-offset: 2px;
+}
+
+/* Answer first: larger, calmer body text. Evidence follows in a smaller, quieter voice. */
+.wThread .answerText {
+  font-size: 1.08rem;
+  line-height: 1.75;
+  color: var(--pro-text);
+}
+.evidence {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--w-line, var(--pro-border));
+  color: var(--pro-muted);
+  font-size: 0.84rem;
+}
+.trace {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--pro-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.trace svg {
+  margin-top: 0.2rem;
+  color: var(--pro-success);
+}
+.trace a {
+  color: var(--pro-primary);
+}
+.wThread .evidence .sources,
+.wThread .evidence .learningResources {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.wThread .evidence .sources > summary,
+.wThread .evidence .learningResources > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--w-line);
+  border-radius: var(--pro-radius-pill);
+  color: var(--pro-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wThread .evidence .sources[open] > summary,
+.wThread .evidence .learningResources[open] > summary {
+  margin-bottom: 0.5rem;
+  border-color: var(--pro-primary);
+}
+.wThread .evidence .sourceLink {
+  font-size: 0.86rem;
+}
+.visitSave {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+}
+.visitPrivacy {
   color: var(--pro-muted);
   font-size: 0.8rem;
 }
 
+/* Phones: the composer needs room for big labelled buttons, so the card grows with the page instead of
+   squeezing the conversation. The thread keeps a tall, fixed window; the board gets most of the screen. */
 @media (max-width: 40rem) {
+  .wChat {
+    height: auto;
+    border-radius: 18px;
+  }
   .wThread {
-    height: clamp(20rem, 60svh, 40rem);
+    flex: none;
+    height: 64svh;
     padding: 1rem 0.8rem 0.4rem;
+  }
+  .wTray[data-open] {
+    flex: none;
+    height: 78svh;
+  }
+  .wTrayHead,
+  .wTray[data-open] .wTrayHead {
+    padding-inline: 0.9rem;
+  }
+  .wTrayBody {
+    padding-inline: 0.9rem;
+  }
+  .wTrayBody [data-aac="tiles"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.25rem), 1fr));
+  }
+  .wTrayBody [data-aac="tiles"] > button {
+    min-height: 8rem;
+  }
+  .wComposer {
+    padding: 0.7rem 0.7rem 0.8rem;
+  }
+  .wSendGroup {
+    width: 100%;
+    justify-content: space-between;
   }
   .wThread .question {
     max-width: 92%;
@@ -1901,7 +2244,11 @@ details.sources[open] > summary {
   }
 }
 .wTools > .wMic {
-  order: 2;
+  order: 0;
+}
+.wHead,
+.wComposer {
+  flex: none;
 }
 /* The field box shows focus; the bare textarea inside it does not draw a second ring. */
 .wField textarea:focus,
