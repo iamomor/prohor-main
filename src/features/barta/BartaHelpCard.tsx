@@ -9,11 +9,11 @@ type Item = { href: string; label: string; bn: string; hint: string; hintBn: str
 
 const items: Record<"app" | "public", Item[]> = {
   app: [
-    { href: "/safety", label: "Warning signs", bn: "সতর্কতার লক্ষণ", hint: "When you should not wait", hintBn: "কখন দেরি করা যাবে না", Icon: TriangleAlert },
-    { href: "/app/care", label: "Ask a person", bn: "মানুষের সঙ্গে কথা", hint: "Health worker or nearby care centre", hintBn: "স্বাস্থ্যকর্মীর সঙ্গে কথা", Icon: UserRound },
+    { href: "/safety", label: "Warning signs", bn: "সতর্কতার লক্ষণ", hint: "When you should not wait", hintBn: "কোনগুলো দেখলে দেরি করবেন না", Icon: TriangleAlert },
+    { href: "/app/care", label: "Ask a person", bn: "মানুষের সঙ্গে কথা", hint: "Health worker or nearby care centre", hintBn: "স্বাস্থ্যকর্মী বা কাছের সেবাকেন্দ্র", Icon: UserRound },
   ],
   public: [
-    { href: "/safety", label: "Warning signs", bn: "সতর্কতার লক্ষণ", hint: "When you should not wait", hintBn: "কখন দেরি করা যাবে না", Icon: TriangleAlert },
+    { href: "/safety", label: "Warning signs", bn: "সতর্কতার লক্ষণ", hint: "When you should not wait", hintBn: "কোনগুলো দেখলে দেরি করবেন না", Icon: TriangleAlert },
     { href: "/find-care", label: "Ask a person", bn: "মানুষের সঙ্গে কথা", hint: "Health worker or nearby care centre", hintBn: "স্বাস্থ্যকর্মী বা কাছের সেবাকেন্দ্র", Icon: UserRound },
   ],
 };

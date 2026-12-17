@@ -1098,12 +1098,12 @@ export function BartaEducationChat({
               onSubmit(event);
             }}
           >
-            {hasPrefill && (
-              <p className={styles.wPrefill} role="status">
-                {copy.prefillExplanation}
-              </p>
-            )}
             <div className={styles.wField}>
+              {hasPrefill && (
+                <p className={styles.wPrefill} role="status">
+                  {copy.prefillExplanation}
+                </p>
+              )}
               <label htmlFor="barta-question" className="sr-only">
                 {copy.question}
               </label>
@@ -1176,7 +1176,7 @@ export function BartaEducationChat({
                     }
                   >
                     <span>{formLanguage === "bn" ? "পাঠান" : "Send"}</span>
-                    <ArrowUp size={20} aria-hidden="true" />
+                    <ArrowUp size={16} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -1184,7 +1184,7 @@ export function BartaEducationChat({
             <div className={styles.wUnder}>
               <p id="barta-privacy">
                 <Lock size={14} aria-hidden="true" />
-                <span>{copy.privacy}</span>
+                <span>{formLanguage === "bn" ? "নাম, রিপোর্ট বা ব্যক্তিগত তথ্য লিখবেন না।" : copy.privacy}</span>
               </p>
               <p><ShieldCheck size={16} aria-hidden="true" />{formLanguage === "bn" ? "বার্তা রোগ নির্ণয় করে না" : "Barta does not diagnose"}</p>
 
@@ -1207,7 +1207,7 @@ export function BartaEducationChat({
       {slots ? (
         <>
           {slots.topics && createPortal(<div className={styles.layout} lang={formLanguage}>{topicPanel}</div>, slots.topics)}
-          {slots.guide && createPortal(<div className={styles.layout} lang={formLanguage}>{sideNote}</div>, slots.guide)}
+          {slots.guide && createPortal(<div className={`${styles.layout} ${styles.single}`} lang={formLanguage}>{sideNote}</div>, slots.guide)}
           {slots.how && createPortal(<div className={styles.layout}>{overview}</div>, slots.how)}
         </>
       ) : (

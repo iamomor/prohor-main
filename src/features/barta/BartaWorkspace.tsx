@@ -115,6 +115,10 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const wallet = useWallet();
   const stage = wallet.enabled.life_stage ? wallet.lifeStage : null;
   const lang = language === "bn" ? "bn" : "en";
+  const railWeek = stage === "pregnant" && wallet.enabled.pregnancy_week ? wallet.pregnancyWeek : null;
+  const railStage = stage
+    ? `${lifeStageNames[stage][lang]}${railWeek !== null ? ` · ${num(railWeek)} ${lang === "bn" ? "সপ্তাহ" : "weeks"}` : ""}`
+    : (lang === "bn" ? "এখনও শেয়ার করা হয়নি" : "Not shared yet");
 
   // Every section carries a picture as well as words, so it can be found without reading.
   const tabs: { id: Tab; label: string; Icon: typeof MessageCircle; count?: number }[] = [
@@ -213,12 +217,12 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           </section>
           <div className={styles.guide}>
             <h2 className={styles.guideTitle}>{t.guide}</h2>
-            <p>{language === "bn" ? "লিখে, বলে বা ছবি দিয়ে প্রশ্ন করুন। উত্তরের নিচে উৎস দেখুন।" : "Type, speak or use pictures to ask. Open the sources under an answer to see where it comes from."}</p>
+            <p>{language === "bn" ? "লিখে, বলে বা ছবি দিয়ে প্রশ্ন করুন। উত্তরের নিচে “উৎস” চাপলে দেখবেন তথ্য কোথা থেকে এসেছে।" : "Type, speak or use pictures to ask. Open “Sources” below an answer to see where the information comes from."}</p>
             <div ref={setGuideEl} />
           </div>
           <section>
             <h2 className={styles.railHead}>{lang === "bn" ? "আপনার ধাপ" : "Your stage"}</h2>
-            <Link className={styles.railLink} href="/accessibility#context-wallet"><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions"}<small>{stage ? lifeStageNames[stage][lang] : (lang === "bn" ? "এখনও শেয়ার করা হয়নি" : "Not shared yet")}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+            <Link className={styles.railLink} href="/accessibility#context-wallet"><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions"}<small>{stage ? `${lang === "bn" ? "এখন" : "Now"}: ${railStage}` : railStage}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
           </section>
         </aside>
       </div>

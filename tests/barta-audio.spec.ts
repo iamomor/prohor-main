@@ -406,6 +406,6 @@ test("Barta guide uses an installed voice directly and exposes the transcript", 
   await page.getByRole("button", { name: "Listen to the Barta guide" }).click();
   await expect.poll(() => page.evaluate(() => Reflect.get(window, "bartaGuideSpeech"))).toContain("Welcome");
   await page.getByRole("button", { name: "Stop reading" }).click();
-  await page.getByText("Read the guide transcript", { exact: true }).click();
+  await page.getByLabel("Read the guide transcript", { exact: true }).click();
   await expect(page.getByText(/Check the transcript before sending/)).toBeVisible();
 });

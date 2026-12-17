@@ -13,7 +13,7 @@ import {
 import { useLanguage } from "@/i18n/use-language";
 import { useHydrated } from "@/lib/use-hydrated";
 import { bartaAnswerSchema, type BartaAnswer } from "@/lib/contracts/barta";
-import { Images, X } from "lucide-react";
+import { Image as PictureIcon, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -200,7 +200,7 @@ export function BartaChatStarter({
       aria-label={bnForm ? "ছবি দিয়ে বলুন · Say it with pictures" : "Say it with pictures · ছবি দিয়ে বলুন"}
       onClick={() => (symbolsOpen ? closeSymbols() : openSymbols())}
     >
-      <Images size={18} aria-hidden="true" />
+      <PictureIcon size={16} aria-hidden="true" />
       <span>{bnForm ? "ছবি দিয়ে" : "Pictures"}</span>
     </button>
   );
