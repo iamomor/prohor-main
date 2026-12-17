@@ -7,7 +7,7 @@ test("Barta saves a cited question for Poth only in the same tab", async ({ page
   await page.goto("/ask");
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
-  await page.locator("[data-barta-settings]").click();
+  await page.keyboard.press("Escape");
   const question = "What happens at ANC visits?";
   await page.getByRole("textbox", { name: "Your question" }).fill(question);
   await page.getByRole("button", { name: "Send to Barta" }).press("Enter");

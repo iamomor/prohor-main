@@ -28,7 +28,8 @@ for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
     await pictures.press("Enter");
     await expect(page.locator("#barta-symbol-body")).toBeVisible();
     await expect(input).toBeHidden();
-    await pictures.press("Enter");
+    if (width <= 640) await page.keyboard.press("Escape");
+    else await pictures.press("Enter");
     await expect(input).toHaveValue("My editable draft");
     await expect(input).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
@@ -50,6 +51,38 @@ test("welcome suggestions fill the editable draft without sending", async ({ pag
   expect(posts).toBe(0);
   await page.getByRole("button", { name: "See more questions" }).press("Enter");
   await expect(page.locator("#barta-more-starters")).toBeVisible();
+});
+
+test("phone menu opens a modal and picture selections survive switching to desktop and back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/ask");
+  const menu = page.locator("[data-barta-settings]");
+  await expect(menu).toHaveAttribute("data-ready", "true");
+  await menu.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "মেনু", exact: true });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "বার্তা কীভাবে কাজ করে" }).press("Enter");
+  await expect(page.locator("#barta-panel-how")).toBeVisible();
+  await page.getByRole("button", { name: "কথোপকথনে ফিরুন" }).press("Enter");
+
+  const input = page.locator("#barta-question");
+  await input.fill("Draft");
+  await page.locator("#barta-symbol-toggle").press("Enter");
+  const board = page.locator("#barta-symbol-body");
+  const first = board.getByRole("tabpanel").getByRole("button", { pressed: false }).first();
+  await first.press("Enter");
+  const selected = board.getByRole("tabpanel").getByRole("button", { pressed: true });
+  await expect(selected).toHaveCount(1);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(board).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(selected).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("dialog", { name: /ছবি দিয়ে বলুন/ })).toBeVisible();
+  await expect(selected).toHaveCount(1);
+  await board.getByRole("button", { name: "আমার প্রশ্নে যোগ করুন" }).press("Enter");
+  await expect(input).toHaveValue("Draft\n\nআমার ব্যথা হচ্ছে।");
+  await expect(input).toBeFocused();
 });
 
 test("desktop chat dimensions and typography match the supplied prototype", async ({ page, context }) => {

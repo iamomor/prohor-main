@@ -88,7 +88,7 @@ test("mobile layout lets a follow-up fill the question without submitting it", a
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
-  await page.locator("[data-barta-settings]").click();
+  await page.keyboard.press("Escape");
   const question = page.getByRole("textbox", { name: "Your question" });
   const ask = page.getByRole("button", { name: "Send to Barta" });
   await question.fill("What does ANC mean?");
@@ -135,6 +135,7 @@ test("Barta's picture builder and emoji suggestions lead to an editable draft", 
   await expect(toggle).toHaveCount(1);
   await toggle.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: /Show \d+ more/ }).press("Enter");
   await expect(page.getByRole("button", { name: /Headache/ })).toBeVisible();
   await toggle.press("Enter");
 

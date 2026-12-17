@@ -13,7 +13,8 @@ import {
 import { useLanguage } from "@/i18n/use-language";
 import { useHydrated } from "@/lib/use-hydrated";
 import { bartaAnswerSchema, type BartaAnswer } from "@/lib/contracts/barta";
-import { History, Image as PictureIcon, X } from "lucide-react";
+import { Bookmark, History, Image as PictureIcon, LayoutGrid, X } from "lucide-react";
+import { AppDialog } from "@/components/ui/AppDialog";
 import {
   useCallback,
   useEffect,
@@ -36,6 +37,14 @@ type ChatState =
   | { status: "idle" | "checking" }
   | { status: "response"; result: BartaAnswer; language: "bn" | "en" }
   | { status: "error"; message: string; language: "en" | "bn" };
+
+const phoneQuery = "(max-width: 640px)";
+function subscribePhone(onChange: () => void) {
+  const media = window.matchMedia(phoneQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+const isPhone = () => window.matchMedia(phoneQuery).matches;
 
 type Turn = {
   question: string;
@@ -68,6 +77,8 @@ export function BartaChatStarter({
   onHistoryChange,
   onShowTopics,
   onShowHistory,
+  onShowVisit,
+  onShowHow,
 }: {
   mode?: "demo" | "education";
   initialQuestion?: string;
@@ -81,6 +92,8 @@ export function BartaChatStarter({
   /** Opens the workspace Topics tab. */
   onShowTopics?: () => void;
   onShowHistory?: () => void;
+  onShowVisit?: () => void;
+  onShowHow?: () => void;
 }) {
   const demo = mode === "demo";
   useAdaptPreferences();
@@ -178,15 +191,18 @@ export function BartaChatStarter({
   const chatCopy = educationCopy[formLanguage];
   const bnForm = formLanguage === "bn";
   const ready = useHydrated();
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const sheetBoard = phone && (symbolsOpen || (!storedDraft && !incoming));
+  const pictureOpener = useRef<HTMLButtonElement | null>(null);
   const openSymbols = useCallback(() => {
     setSymbolsOpen(true);
   }, []);
   useEffect(() => {
-    if (symbolsOpen) document.getElementById("barta-symbol-input")?.focus();
-  }, [symbolsOpen]);
+    if (symbolsOpen && !phone) document.getElementById("barta-symbol-input")?.focus();
+  }, [symbolsOpen, phone]);
   const closeSymbols = useCallback(() => {
     setSymbolsOpen(false);
-    requestAnimationFrame(() => document.getElementById("barta-symbol-toggle")?.focus());
+    requestAnimationFrame(() => pictureOpener.current?.focus({ preventScroll: true }));
   }, []);
   // Asking with pictures is a first-class way to ask: a labelled button beside the microphone, never icon-only.
   const symbolToggle = (
@@ -198,9 +214,15 @@ export function BartaChatStarter({
       aria-expanded={symbolsOpen}
       aria-controls="barta-symbol-input"
       aria-label={bnForm ? "ছবি দিয়ে বলুন · Say it with pictures" : "Say it with pictures · ছবি দিয়ে বলুন"}
-      onClick={() => (symbolsOpen ? closeSymbols() : openSymbols())}
+      onClick={event => {
+        if (symbolsOpen) closeSymbols();
+        else {
+          pictureOpener.current = event.currentTarget;
+          openSymbols();
+        }
+      }}
     >
-      <PictureIcon size={16} aria-hidden="true" />
+      {phone ? <LayoutGrid size={20} aria-hidden="true" /> : <PictureIcon size={16} aria-hidden="true" />}
       <span>{bnForm ? "ছবি দিয়ে" : "Pictures"}</span>
     </button>
   );
@@ -221,16 +243,17 @@ export function BartaChatStarter({
           </h2>
         </div>
         {symbolsOpen && (
-          <button type="button" className={styles.wTrayClose} onClick={closeSymbols}>
+          <button type="button" className={styles.wTrayClose} onClick={closeSymbols} aria-label={bnForm ? "বন্ধ করুন" : "Close"}>
             <X size={18} aria-hidden="true" />
-            {bnForm ? "বন্ধ করুন" : "Close"}
+            {!phone && (bnForm ? "বন্ধ করুন" : "Close")}
           </button>
         )}
       </div>
       <div id="barta-symbol-body" className={styles.wTrayBody} hidden={!symbolsOpen}>
         <AACComposer
           bare
-          sentenceFirst
+          sentenceFirst={!phone}
+          pictureBoard
           initialLanguage={formLanguage}
           onInsert={insertText}
           targetLabel={chatCopy.insertQuestion}
@@ -457,13 +480,15 @@ export function BartaChatStarter({
   const historyToggle = account ? (
     <button
       type="button"
-      className={styles.wToggle}
-      aria-pressed={saveHistory}
+      className={phone ? styles.settingsRow : styles.wToggle}
+      role={phone ? "switch" : undefined}
+      aria-checked={phone ? saveHistory : undefined}
+      aria-pressed={phone ? undefined : saveHistory}
       disabled={busy}
       title={siteLanguage === "bn" ? "চালু করার পরের প্রশ্ন-উত্তর এই অ্যাকাউন্টে রাখা হবে" : "Questions and answers after you turn this on are kept in this account"}
       onClick={() => setSaveHistory((on) => !on)}
     >
-      {saveHistory
+      {phone ? <><Bookmark size={20} aria-hidden="true" /><span>{siteLanguage === "bn" ? "ইতিহাসে রাখুন" : "Save to history"}</span><span className={styles.settingsSwitch} aria-hidden="true" /></> : saveHistory
         ? siteLanguage === "bn" ? "ইতিহাসে রাখছি" : "Saving to history"
         : siteLanguage === "bn" ? "ইতিহাসে রাখুন" : "Save to history"}
     </button>
@@ -481,7 +506,10 @@ export function BartaChatStarter({
     const last = selected.at(-1)?.result;
     setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
     onTopicPicked?.();
-    requestAnimationFrame(() => document.getElementById("barta-tab-chat")?.focus());
+    requestAnimationFrame(() => {
+      if (phone) questionInput.current?.focus();
+      else document.getElementById("barta-tab-chat")?.focus();
+    });
   }
 
   const historyPanel = account ? (
@@ -516,8 +544,16 @@ export function BartaChatStarter({
         <NetworkStatus message={educationCopy[formLanguage].offline} />
         {historyPanel && (slots?.history ? createPortal(historyPanel, slots.history) : historyPanel)}
         <BartaEducationChat
-          symbolPanel={aacSection}
+          symbolPanel={(
+            <AppDialog bare inline={!sheetBoard} open={symbolsOpen} onClose={closeSymbols} labelledBy="barta-symbol-title" className={sheetBoard ? styles.mobileSheet : styles.inlineBoard}>
+              {aacSection}
+            </AppDialog>
+          )}
           symbolToggle={symbolToggle}
+          onOpenPictures={opener => { pictureOpener.current = opener; openSymbols(); }}
+          phone={phone}
+          onShowVisit={onShowVisit}
+          onShowHow={onShowHow}
           symbolsOpen={symbolsOpen}
           headerActions={historyToggle}
           onShowTopics={onShowTopics}
