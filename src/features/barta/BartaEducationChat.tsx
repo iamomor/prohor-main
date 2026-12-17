@@ -53,7 +53,7 @@ import { BartaCareSteps, BartaNightNote, useBartaNight } from "./BartaCareSteps"
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
 import { detectBartaLanguage } from "./chat-language";
-import { educationTopics, type EducationTopic } from "./education-topics";
+import { educationTopicIds, educationTopics, type EducationTopic } from "./education-topics";
 import { useBartaAudio } from "./use-barta-audio";
 import { useBartaReplyAudio } from "./use-barta-reply-audio";
 
@@ -66,10 +66,16 @@ type Turn = {
 type Reply = { result: BartaAnswer; language: Language };
 
 const topicGroups = [
-  { name: "pregnancy", topics: ["anc", "ancVisits", "nutrition"] },
-  { name: "afterBirth", topics: ["postnatal", "breastfeeding", "newborn"] },
+  { en: "Antenatal checkups", bn: "গর্ভকালীন চেকআপ", topics: ["anc", "ancVisits", "pregnancyBasics", "firstCheckup", "ultrasound", "pregnancyTest", "ancCard", "bloodPressureCheck", "glucoseCheck"] },
+  { en: "Food and nutrition", bn: "খাবার ও পুষ্টি", topics: ["nutrition", "balancedMeals", "foodSafety", "morningSickness", "ironFolate", "pregnancyHeartburn", "pregnancyConstipation", "looseStools"] },
+  { en: "Warning signs", bn: "সতর্কতার লক্ষণ", topics: ["warningSigns", "fetalMovement", "maternalHealth"] },
+  { en: "Preparing for birth", bn: "প্রসবের প্রস্তুতি", topics: ["birthPlan", "birthCompanion", "exercise", "pregnancyTravel", "pregnancyBackache", "postnatal", "postnatalVisits"] },
+  { en: "Breastfeeding", bn: "বুকের দুধ", topics: ["breastfeeding", "breastfeedingPosition", "milkSupply", "feedingAtWork"] },
+  { en: "Newborn care", bn: "নবজাতকের যত্ন", topics: ["newborn", "babySleep", "babyBath", "cordCare", "diaper", "solidFood", "babyPlay", "homeSafety", "babyWater", "babyCrying", "babyHygiene"] },
+  { en: "Emotional wellbeing", bn: "মন ভালো রাখা", topics: ["mentalWellbeing", "everydayWellbeing", "pregnancySleep", "periodCare"] },
 ] as const satisfies readonly {
-  name: "pregnancy" | "afterBirth";
+  en: string;
+  bn: string;
   topics: readonly EducationTopic[];
 }[];
 
@@ -86,46 +92,8 @@ const stageStarters: Partial<Record<string, readonly EducationTopic[]>> = {
   baby_in_hospital: ["newborn", "breastfeeding", "mentalWellbeing"],
 };
 
-const additionalTopics = [
-  "pregnancyBasics",
-  "balancedMeals",
-  "warningSigns",
-  "maternalHealth",
-  "mentalWellbeing",
-  "birthPlan",
-  "firstCheckup",
-  "ultrasound",
-  "foodSafety",
-  "morningSickness",
-  "pregnancyTest",
-  "ironFolate",
-  "fetalMovement",
-  "ancCard",
-  "bloodPressureCheck",
-  "exercise",
-  "birthCompanion",
-  "breastfeedingPosition",
-  "milkSupply",
-  "glucoseCheck",
-  "babySleep",
-  "babyBath",
-  "cordCare",
-  "diaper",
-  "solidFood",
-  "babyPlay",
-  "homeSafety",
-  "babyWater",
-  "feedingAtWork",
-  "babyCrying",
-  "postnatalVisits",
-  "everydayWellbeing",
-  "babyHygiene",
-  "pregnancySleep",
-  "pregnancyHeartburn",
-  "pregnancyBackache",
-  "pregnancyTravel",
-  "pregnancyConstipation",
-] as const satisfies readonly EducationTopic[];
+const accessTopics = educationTopicIds.filter((topic) => topic.startsWith("access"));
+
 
 const QuestionOption = memo(function QuestionOption({
   prompt,
@@ -533,7 +501,8 @@ export function BartaEducationChat({
   const shownGroups = topicGroups
     .map((group) => ({ ...group, topics: group.topics.filter((topic) => !hiddenTopics.has(topic)) }))
     .filter((group) => group.topics.length > 0);
-  const shownAdditional = additionalTopics.filter((topic) => !hiddenTopics.has(topic));
+  const topicCount = shownGroups.reduce((count, group) => count + group.topics.length, accessTopics.length);
+  const formatCount = (count: number) => count.toLocaleString(formLanguage === "bn" ? "bn-BD" : "en");
   const audio = useBartaAudio();
   const { play: playAudio, stopSpeaking } = audio;
   const {
@@ -702,25 +671,24 @@ export function BartaEducationChat({
 
   const topicPanel = (
         <div className={styles.topicPanel}>
-          <h2>
-            <BookOpen size={20} aria-hidden="true" /> {copy.topics}
-          </h2>
-          {shownGroups.map((group) => (
-            <section key={group.name} className={styles.topicGroup}>
-              <h3>{copy[group.name]}</h3>
-              <ul>
-                {group.topics.map((topic) => (
-                  <li key={topic}>
-                    <QuestionOption
-                      prompt={educationTopics[topic][formLanguage]}
-                      onSelect={onSelect}
-                      disabled={!ready || busy || audio.listening}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <h2>{formLanguage === "bn" ? `বিষয়সমূহ · ${formatCount(topicCount)}টি` : `Topics · ${formatCount(topicCount)}`}</h2>
+          <div className={styles.topicCards}>
+            {shownGroups.map((group) => (
+              <details key={group.en} className={styles.topicCard}>
+                <summary>
+                  {group[formLanguage]}
+                  <small>{formatCount(group.topics.length)}{formLanguage === "bn" ? "টি প্রশ্ন" : group.topics.length === 1 ? " question" : " questions"}</small>
+                </summary>
+                <ul>
+                  {group.topics.map((topic) => (
+                    <li key={topic}>
+                      <QuestionOption prompt={educationTopics[topic][formLanguage]} onSelect={onSelect} disabled={!ready || busy || audio.listening} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))}
+          </div>
           <details className={styles.moreTopics}>
             <summary>
               {formLanguage === "bn"
@@ -729,22 +697,7 @@ export function BartaEducationChat({
               <ChevronDown size={16} aria-hidden="true" />
             </summary>
             <ul>
-              {(
-                [
-                  "accessVisit",
-                  "accessWheelchair",
-                  "accessHearing",
-                  "accessVision",
-                  "accessEasyRead",
-                  "accessCommunication",
-                  "accessSensory",
-                  "accessBirthPlan",
-                  "accessConsent",
-                  "accessAfterBirth",
-                  "accessSupportPerson",
-                  "accessFollowUp",
-                ] as const
-              ).map((topic) => (
+              {accessTopics.map((topic) => (
                 <li key={topic}>
                   <QuestionOption
                     prompt={educationTopics[topic][formLanguage]}
@@ -767,37 +720,6 @@ export function BartaEducationChat({
               {formLanguage === "bn"
                 ? "সহায়তার তালিকা গুটিয়ে নিন"
                 : "Collapse accessibility questions"}
-            </button>
-          </details>
-          <details className={styles.moreTopics}>
-            <summary>
-              {copy.moreTopics}
-              <ChevronDown size={16} aria-hidden="true" />
-            </summary>
-            <ul>
-              {shownAdditional.map((topic) => (
-                <li key={topic}>
-                  <QuestionOption
-                    prompt={educationTopics[topic][formLanguage]}
-                    onSelect={onSelect}
-                    disabled={!ready || busy || audio.listening}
-                  />
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className={`${styles.read} ${styles.collapseTopics}`}
-              onClick={(event) => {
-                const details = event.currentTarget.closest("details");
-                if (!details) return;
-                details.open = false;
-                details.querySelector("summary")?.focus();
-              }}
-            >
-              {formLanguage === "bn"
-                ? "প্রশ্নের তালিকা গুটিয়ে নিন"
-                : "Collapse questions"}
             </button>
           </details>
         </div>
@@ -1206,9 +1128,9 @@ export function BartaEducationChat({
 
       {slots ? (
         <>
-          {slots.topics && createPortal(<div className={styles.layout} lang={formLanguage}>{topicPanel}</div>, slots.topics)}
+          {slots.topics && createPortal(<div className={styles.topicSlot} lang={formLanguage}>{topicPanel}</div>, slots.topics)}
           {slots.guide && createPortal(<div className={`${styles.layout} ${styles.single}`} lang={formLanguage}>{sideNote}</div>, slots.guide)}
-          {slots.how && createPortal(<div className={styles.layout}>{overview}</div>, slots.how)}
+          {slots.how && createPortal(<details className={styles.featureDetails} lang={formLanguage}><summary>{formLanguage === "bn" ? "সুবিধা ও সীমাবদ্ধতা" : "Features and limitations"}</summary>{overview}</details>, slots.how)}
         </>
       ) : (
         <>

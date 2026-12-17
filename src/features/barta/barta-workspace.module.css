@@ -144,19 +144,10 @@
   min-width: 0;
 }
 .panel {
-  display: grid;
-  gap: 0.8rem;
   min-width: 0;
 }
 .panel[hidden] {
   display: none;
-}
-.panelHead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
 }
 .plainList {
   margin: 0;
@@ -382,3 +373,15 @@
 
 .workspace .guideTitle { font-family: var(--pro-font-body); font-size: .92rem; font-weight: 700; line-height: 1.6; }
 .guide > p { margin: .3rem 0 .7rem; color: var(--pro-muted); font-size: .88rem; }
+.workspace .panel > h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 .8rem; }
+.panelIntro { margin: 0 0 .9rem; }
+.panelIntro a { color: var(--pro-primary); text-decoration: underline; }
+.panel .plainList { border-top: 0; }
+.panel .plainList li { align-items: center; overflow-wrap: anywhere; }
+.panel .plainList li:has(> button) { padding: 0; }
+.historyRow, .historyToggle { display: flex; gap: .55rem; align-items: center; min-height: 44px; }
+.historyRow { width: 100%; text-align: start; }
+.historyRow:hover:not(:disabled) { background: var(--pro-surface); }
+.steps { display: grid; gap: .4rem; list-style: none; margin: .9rem 0 1rem; padding: 0; }
+.steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: .6rem; }
+.steps span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--pro-surface); color: var(--pro-primary); font-size: .75rem; font-weight: 700; }

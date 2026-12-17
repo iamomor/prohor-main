@@ -32,7 +32,7 @@ test("marked composer matches prototype dimensions and guide stays inside its ra
   const guideBox = await guide.boundingBox();
   expect(guideBox!.width).toBeCloseTo(300, 0);
   expect(guideBox!.x + guideBox!.width).toBeLessThanOrEqual(railBox!.x + railBox!.width);
-  await expect(rail).toContainText("এখন: গর্ভবতী · ২৪ সপ্তাহ");
+  await expect(rail).toContainText("এখন: গর্ভাবস্থা · ২৪ সপ্তাহ");
   const transcript = rail.locator("summary");
   await transcript.focus();
   await transcript.press("Enter");
@@ -56,5 +56,35 @@ test("rail never displays an unshared pregnancy week", async ({ page }) => {
     window.dispatchEvent(new Event("prohor-context-wallet-change"));
   });
   await expect(rail).not.toContainText("২৪ সপ্তাহ");
-  await expect(rail).toContainText("এখন: গর্ভবতী");
+  await expect(rail).toContainText("এখন: গর্ভাবস্থা");
+});
+
+test("marked Barta tabs connect topics, visit preparation and feature details", async ({ page }) => {
+  let requests = 0;
+  page.on("request", request => {
+    if (request.method() === "POST" && request.url().endsWith("/api/ai/chat")) requests++;
+  });
+  await page.goto("/ask");
+  await expect(page.locator("[data-barta-settings]")).toHaveAttribute("data-ready", "true");
+  await page.locator("#barta-tab-topics").press("Enter");
+  const topics = page.locator("#barta-panel-topics");
+  await expect(topics.getByRole("heading", { name: "বিষয়সমূহ · ৫৮টি" })).toBeVisible();
+  const category = topics.locator("summary").filter({ hasText: "গর্ভকালীন চেকআপ" });
+  await category.press("Enter");
+  await category.locator("..").getByRole("button").first().press("Enter");
+  const input = page.locator("#barta-question");
+  await expect(input).toBeFocused();
+  await expect(input).not.toHaveValue("");
+  expect(requests).toBe(0);
+  await page.locator("#barta-tab-visit").click();
+  const visit = page.locator("#barta-panel-visit");
+  await expect(visit.getByRole("listitem")).toHaveCount(2);
+  await expect(visit.getByRole("link")).toHaveAttribute("href", "/poth#poth-visit-questions");
+  await page.locator("#barta-tab-how").click();
+  const how = page.locator("#barta-panel-how");
+  await expect(how.locator("ol > li")).toHaveCount(3);
+  await how.locator("summary").first().press("Enter");
+  await expect(how.locator("details").first()).toHaveAttribute("open", "");
+  await page.locator("#barta-tab-chat").click();
+  await expect(input).not.toHaveValue("");
 });
