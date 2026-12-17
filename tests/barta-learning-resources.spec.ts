@@ -8,7 +8,7 @@ test("picture and video links stay collapsed inside a mobile answer", async ({ p
   await page.goto("/ask");
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
-  await page.locator("[data-barta-settings]").click();
+  await page.keyboard.press("Escape");
   const question = page.getByRole("textbox", { name: "Your question" });
   const send = page.getByRole("button", { name: "Send to Barta" });
 

@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, Bookmark, ChevronRight, History, Info, MapPin, MessageCircle, Share2, Stethoscope } from "lucide-react";
+import { ArrowLeft, BookOpen, Bookmark, ChevronRight, History, Info, MapPin, MessageCircle, Share2, Stethoscope } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
@@ -110,13 +110,13 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const visitSnapshot = useSyncExternalStore(subscribeToVisitQuestions, readVisitQuestionSnapshot, () => "[]");
   const visitQuestions = parseVisitQuestions(visitSnapshot);
   const showChat = useCallback(() => setTab("chat"), []);
-  const showHistory = useCallback(() => {
-    setTab("history");
-    requestAnimationFrame(() => document.getElementById("barta-tab-history")?.focus());
-  }, []);
-  const showTopics = useCallback(() => {
-    setTab("topics");
-    requestAnimationFrame(() => document.getElementById("barta-tab-topics")?.focus());
+  const showSection = useCallback((section: Tab) => {
+    setTab(section);
+    requestAnimationFrame(() => {
+      const tabButton = document.getElementById(`barta-tab-${section}`);
+      if (tabButton?.getClientRects().length) tabButton.focus();
+      else document.getElementById("barta-mobile-back")?.focus();
+    });
   }, []);
   const wallet = useWallet();
   const stage = wallet.enabled.life_stage ? wallet.lifeStage : null;
@@ -136,7 +136,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   ];
 
   return (
-    <div className={styles.workspace} lang={lang}>
+    <div className={styles.workspace} data-barta-section={tab} lang={lang}>
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>{language === "bn" ? "বার্তা" : "Barta"}</h1>
@@ -165,6 +165,10 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           </button>
         ))}
       </nav>
+      {tab !== "chat" && <button id="barta-mobile-back" type="button" className={styles.mobileBack} onClick={() => {
+        showChat();
+        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-barta-settings]")?.focus());
+      }}><ArrowLeft size={18} aria-hidden="true" />{lang === "bn" ? "কথোপকথনে ফিরুন" : "Back to chat"}</button>}
 
       <div className={styles.grid}>
         <div className={styles.main}>
@@ -176,8 +180,10 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
               initialQuestion={initialQuestion}
               slots={{ topics: topicsEl, history: historyEl, how: howEl, guide: guideEl }}
               onTopicPicked={showChat}
-              onShowTopics={showTopics}
-              onShowHistory={showHistory}
+              onShowTopics={() => showSection("topics")}
+              onShowHistory={() => showSection("history")}
+              onShowVisit={() => showSection("visit")}
+              onShowHow={() => showSection("how")}
             />
           </div>
           <section id="barta-panel-topics" hidden={tab !== "topics"} className={styles.panel} ref={setTopicsEl} />

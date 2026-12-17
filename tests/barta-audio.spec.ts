@@ -143,12 +143,12 @@ test("a narrow composer exposes explicit Bangla dictation and keeps the draft wh
   await page.goto("/ask");
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
-  await page.locator("[data-barta-settings]").click();
+  await page.keyboard.press("Escape");
   const draft = page.getByRole("textbox", { name: "Your question" });
   await draft.fill("An editable draft");
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel("Speech language").selectOption("bn");
-  await page.locator("[data-barta-settings]").click();
+  await page.keyboard.press("Escape");
   const microphone = page.getByRole("button", { name: "Speak instead of typing" });
   await microphone.press("Enter");
   await expect(page.getByText(/Microphone permission was denied/)).toBeVisible();
@@ -240,10 +240,10 @@ test("opt-in speaks typed and AAC-drafted turns in order on mobile", async ({ pa
   await page.goto("/ask");
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
-  await page.locator("[data-barta-settings]").click();
-  const speaker = page.getByRole("switch", { name: "Speaker" }).first();
+  const speaker = page.getByRole("switch", { name: "Read answers aloud" });
   await speaker.press("Space");
   await expect(speaker).toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
   const events = () => page.evaluate(() => Reflect.get(window, "bartaSpoken"));
   expect(await events()).toEqual([]);
 
@@ -256,7 +256,7 @@ test("opt-in speaks typed and AAC-drafted turns in order on mobile", async ({ pa
 
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel("Answer language").selectOption("bn");
-  await page.locator("[data-barta-settings]").click();
+  await page.keyboard.press("Escape");
   const banglaConversation = page.getByRole("region", { name: "বার্তার কথোপকথন" });
   const aac = page.locator("#barta-symbol-input");
   await page.locator("#barta-symbol-toggle").click();
@@ -357,7 +357,7 @@ test("Barta language choices are independent and dictation highlights interim wo
   await expect(microphone).toHaveValue("auto");
   await microphone.selectOption("bn");
   await expect(answerLanguage).toHaveValue("en");
-  await page.locator("[data-barta-settings]").click();
+  await page.keyboard.press("Escape");
   const question = page.getByRole("textbox", { name: "Your question" });
   await question.fill("Existing draft");
   await page.getByRole("button", { name: "Speak instead of typing" }).press("Enter");

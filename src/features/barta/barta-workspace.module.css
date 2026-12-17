@@ -371,8 +371,17 @@
 @container (min-width: 60rem) { .grid { grid-template-columns: minmax(0,1fr) 18.75rem; } }
 @container (max-width: 40rem) { .workspace .header .title { font-size: 1.5rem; } .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 1.1rem; } .tab { flex: none; } .panel { padding: 1rem; } }
 @container (max-width: 40rem) { .tab:focus-visible { outline-offset: -2px; } }
+.mobileBack { display: none; }
 
 @media (max-width: 40rem) {
+  .workspace > .tabs, .workspace > .header > .stage { display: none; }
+  .workspace > .header > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mobileBack { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; margin-bottom: .65rem; color: var(--pro-primary); font-weight: 600; }
+  :global(body):has(.workspace[data-barta-section="chat"]) :global(.prohor-voice:not([data-open])) {
+    position: relative;
+    inset: auto;
+    margin: 1rem 1rem calc(5rem + env(safe-area-inset-bottom)) auto;
+  }
   .publicHeader > div > a { min-width: 0; max-width: 100%; }
   .publicHeader > div > a > div { min-width: 0; }
   .publicHeader > div > a > div > div { flex-wrap: wrap; }
