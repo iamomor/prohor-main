@@ -61,7 +61,14 @@ try {
   assert((await editor.boundingBox()).y >= (await tiles.boundingBox()).y + (await tiles.boundingBox()).height);
   const result = await new AxeBuilder({ page }).include("#jr-daily-tracker").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   assert.deepEqual(result.violations, []);
-  console.log("Five prototype tiles, separate manual pulse, keyboard entry, retained failure/retry, editor order and axe passed.");
+  await page.route("**/api/google-health/connection", route => route.fulfill({ json: { connection: null } }));
+  await page.goto(`${process.env.PROHOR_TEST_URL ?? "http://localhost:3000"}/qa-jibonrekha-local?mode=connected&area=today`, { waitUntil: "domcontentloaded", timeout: 180000 });
+  const compact = page.locator('.jr-tracker-compact');
+  await expect(compact.locator('.jr-connect-callout')).toBeVisible({ timeout: 30000 });
+  assert.equal(await compact.evaluate(node => Boolean(node.querySelector('.jr-connect-callout').compareDocumentPosition(node.querySelector('header')) & Node.DOCUMENT_POSITION_FOLLOWING)), true, 'Google connection precedes manual tracking in DOM and visual order');
+  await compact.getByRole('button', { name: 'Google Health যুক্ত করুন', exact: true }).press('Enter');
+  await expect(page.getByText('প্রহর কোন তথ্য পড়বে?', { exact: true })).toBeVisible();
+  console.log("Five prototype tiles, separate manual pulse, keyboard entry, retained failure/retry, editor order, Google-first compact order and axe passed.");
 } finally {
   await browser.close();
 }

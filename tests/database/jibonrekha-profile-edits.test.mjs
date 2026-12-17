@@ -20,7 +20,7 @@ test("mothers can edit their own pregnancy/baby records; previous values are log
       $$;
     `);
     const migrations = new URL("../../supabase/migrations/", import.meta.url);
-    for (const file of (await readdir(migrations)).filter(name => name.endsWith(".sql") && name <= "20261121000000_jibonrekha_profile_edits.sql").sort()) {
+    for (const file of (await readdir(migrations)).filter(name => name.endsWith(".sql") && (name < "20261121000000" || name.endsWith("_jibonrekha_profile_edits.sql"))).sort()) {
       await db.exec(await readFile(new URL(file, migrations), "utf8"));
     }
     const mother = "a6000000-0000-4000-8000-000000000001";

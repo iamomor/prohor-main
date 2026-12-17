@@ -262,7 +262,7 @@ const expect = playwrightExpect.configure({ timeout: 15000 });
     await wide();
     await page.getByRole('button',{name:'প্রস্তুতি',exact:true}).press('Enter');
     await preparation.getByRole('button',{name:/^মাপের তালিকা প্রিন্ট/}).press('Enter');
-    await page.locator('.jr-pack-extra > summary').press('Enter');
+    await page.getByRole('button',{name:'বাছুন: বাছাই, দল ও কাগজের পূর্বরূপ',exact:true}).press('Enter');
     const printColumns = () => page.locator('.jr-pack-grid').evaluate(node=>getComputedStyle(node).gridTemplateColumns.split(' ').length);
     assert.equal(await printColumns(),1);
     await page.setViewportSize({width:1440,height:950});

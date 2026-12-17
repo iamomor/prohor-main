@@ -5,7 +5,8 @@ import { AppDialog } from "@/components/ui/AppDialog";
 import Link from "next/link";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, ShieldCheck, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
+import { CalendarPlus, Info } from "lucide-react";
+import { Activity, ArrowLeft, Baby, ChevronRight, FileText, Users as HeartHandshake, LockKeyhole, MapPin, MessageCircle, Edit as PenLine, Plus, ShieldCheck, Watch, X } from "./studio/PrototypeIcons";
 import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile, ShoppingBag as PrepBag, Stethoscope as PrepVisit, FileText as PrepFile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
 import { AccountSetup } from "./studio/AccountSetup";
@@ -508,7 +509,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
 
   const recent = [...activeObservations].sort((a, b) => b.observed_at.localeCompare(a.observed_at));
   const printChildren = new Map(records?.babies.map((baby, index) => [baby.id, { number: index + 1, label: baby.label }]));
-  const printRows = recent.filter((item) => item.unit && Number.isFinite(Number(item.value)) && item.value.trim()).map((item) => ({
+  const printRows = recent.filter((item) => item.unit && item.value.trim() && (Number.isFinite(Number(item.value)) || (item.kind === "blood_pressure" && /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/.test(item.value.trim())))).map((item) => ({
     id: item.id, subject: item.subject, child: item.subject === "baby" ? printChildren.get(item.baby_id ?? "") : undefined,
     label: labels[item.kind] ?? item.kind, value: item.value,
     unit: item.unit, observedAt: formatBnDate(item.observed_at), source: accountSourceLabel(item),
@@ -962,6 +963,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     </div>
   </details>;
   const todayTracker = records && <DailyTracker accountId={accountId} compact onMore={() => changeArea("wellbeing")} onTodayProgress={setTodayProgress}
+    onConnect={() => { changeArea("wellbeing"); setGooglePermissionRequest(request => request + 1); }}
     bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
     onAddReading={addBloodPressure}
     googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn}
@@ -1162,11 +1164,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                   {([["/app/safety", ShieldCheck, "সংকেত", "বিপদচিহ্ন ও জরুরি"], ["/app/bujhi", FileText, "বুঝি", "রিপোর্ট বুঝুন"], ["/app/bondhon", HeartHandshake, "বন্ধন", "পরিবার ও স্বাস্থ্যকর্মী"], ["/app/ask", MessageCircle, "বার্তা", "প্রশ্ন জিজ্ঞাসা"]] as const).map(([href, Icon, name, hint]) =>
                     <Link key={href} href={href} className="jr-action-row"><span className="jr-row-icon"><Icon size={18} aria-hidden="true" /></span><span><b>{name}</b><small>{hint}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>)}
                 </nav>
-                <section className="jr-v4-rail-block grid gap-2" aria-label="গোপনীয়তা">
-                  <p className="text-sm font-semibold text-pro-muted">এখান থেকে শেয়ার হয় না</p>
-                  {["আপনার ডায়েরি", "এআই কথোপকথন", "মূল ফাইল"].map(label => <span key={label} className="flex items-center gap-2"><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
-                </section>
-                <details className="jr-v4-rail-block"><summary className="min-h-11 cursor-pointer font-semibold">নথির আরও তথ্য</summary><div className="grid gap-4">{rail}</div></details>
+                <details className="jr-v4-rail-block jr-privacy-extra" aria-label="গোপনীয়তা">
+                  <summary className="jr-privacy-summary"><span>এখান থেকে কখনও শেয়ার হয় না<ChevronRight size={16} aria-hidden="true"/><span className="sr-only"> · নথির আরও তথ্য</span></span>
+                    {["আপনার ডায়েরি", "এআই কথোপকথন", "মূল ফাইল"].map(label => <span key={label}><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
+                  </summary><div className="grid gap-4">{rail}</div>
+                </details>
               </>}>
               {!(area === "today" && shellStage === "pregnancy") && <p className="jr-screen-summary sr-only" role="note">{areaSummary}</p>}
               {area === "today" && <div className="jr-area-stack">
@@ -1392,7 +1394,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 </div>
                 {recordsBody}
               </div>}
-              <div hidden={area !== "care"}><div className="jr-area-stack jr-care-area">
+              <div hidden={area !== "care"}><div className={`jr-area-stack jr-care-area ${planTab !== null ? "jr-care-detail" : ""}`}>
                 {planTab === null ? <>
                   <h2 ref={prepHeading} tabIndex={-1} className="sr-only focus:not-sr-only">প্রস্তুতির কাজ</h2>
                   <ul className="jr-prep-list">
@@ -1417,7 +1419,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 {afterBirth && latestBaby && <PostpartumHero babyLabel={latestBaby.label} birthDate={latestBaby.birth_date}
                   weeksSinceBirth={stageNow?.weeksSinceBirth ?? null} now={Date.parse(`${deviceDay}T12:00:00+06:00`)}
                   onOpenCare={() => openPreparation("visit")} />}
-                <details className="jr-care-more" open={planTab === null ? true : undefined}><summary className="min-h-11 cursor-pointer font-semibold">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</summary>
+                <details className="jr-care-more" hidden={planTab !== null} open={planTab === null ? true : undefined}><summary className="min-h-11 cursor-pointer font-semibold">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</summary>
                 <nav aria-labelledby="care-links-title" className="grid gap-3">
                   <h2 id="care-links-title" className="sr-only">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</h2>
                   <div className="jr-tiles jr-care-links">
