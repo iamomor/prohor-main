@@ -81,7 +81,7 @@ test("Ask Barta offers a keyboard-selectable clarification and returns cited str
 test("mobile layout lets a follow-up fill the question without submitting it", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/ask");
-  const emergencyLink = page.locator('header a[href="tel:999"]');
+  const emergencyLink = page.getByRole('link', { name: 'Help without chat', exact: true });
   await expect(emergencyLink).toBeVisible();
   const rightEdge = await emergencyLink.evaluate((element) => element.getBoundingClientRect().right);
   expect(rightEdge).toBeLessThanOrEqual(360);
