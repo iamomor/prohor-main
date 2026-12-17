@@ -2273,7 +2273,7 @@ details.sources[open] > summary {
 .wWelcome > .wAva { width: 76px; height: 76px; font-size: 1.9rem; }
 .wWelcome > .wAva {
   box-shadow: 0 0 0 12px color-mix(in srgb, var(--pro-primary) 12%, transparent), 0 10px 26px -8px var(--pro-primary);
-  animation: welcomeGlow 4s ease-in-out;
+  animation: welcomeGlow 5s ease-in-out infinite;
 }
 @keyframes welcomeGlow {
   50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--pro-primary) 18%, transparent), 0 10px 30px -8px var(--pro-primary); }

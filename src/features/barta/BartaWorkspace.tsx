@@ -84,7 +84,7 @@ const copy = {
     howSteps: ["আপনি প্রশ্ন করেন — লিখে, বলে বা ছবি দিয়ে", "বার্তা যাচাই করা স্বাস্থ্য-উৎস থেকে উত্তর খোঁজে", "উত্তরের নিচে উৎস দেখায়, জরুরি লক্ষণ শনাক্ত হলে সাহায্যের পথ দেখায়"],
     howScope: "বার্তা সাধারণ তথ্য দেয়। রোগ নির্ণয় বা নিজের চিকিৎসার জন্য স্বাস্থ্যকর্মীর সঙ্গে কথা বলুন।",
     historyBody: "“ইতিহাস রাখুন” চালু থাকলে কথোপকথন এখানে জমা হয়।",
-    help: "চ্যাট ছাড়াও সাহায্য",
+    help: "চ্যাট ছাড়াই সাহায্য নিন",
     guide: "বার্তা কীভাবে ব্যবহার করবেন",
     stageOn: "সাজানো:",
     stageOff: "ধাপ শেয়ার করলে প্রশ্ন মানানসই হবে",
@@ -218,7 +218,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           </section>
           <div className={styles.guide}>
             <h2 className={styles.guideTitle}>{t.guide}</h2>
-            <p>{language === "bn" ? "লিখে, বলে বা ছবি দিয়ে প্রশ্ন করুন। উত্তরের নিচে “উৎস” চাপলে দেখবেন তথ্য কোথা থেকে এসেছে।" : "Type, speak or use pictures to ask. Open “Sources” below an answer to see where the information comes from."}</p>
+            <p>{language === "bn" ? "প্রশ্ন লিখুন, মুখে বলুন বা ছবি বেছে নিন। তথ্যের সূত্র দেখতে উত্তরের নিচে ‘উৎস’ খুলুন।" : "Type, speak or choose pictures to ask a question. Open “Sources” below the answer to see where the information comes from."}</p>
             <div ref={setGuideEl} />
           </div>
           <section>

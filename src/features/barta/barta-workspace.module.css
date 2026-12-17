@@ -370,6 +370,13 @@
 .guide { padding: 1rem; border-radius: 16px; background: var(--pro-surface); }
 @container (min-width: 60rem) { .grid { grid-template-columns: minmax(0,1fr) 18.75rem; } }
 @container (max-width: 40rem) { .workspace .header .title { font-size: 1.5rem; } .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 1.1rem; } .tab { flex: none; } .panel { padding: 1rem; } }
+@container (max-width: 40rem) { .tab:focus-visible { outline-offset: -2px; } }
+
+@media (max-width: 40rem) {
+  .publicHeader > div > a { min-width: 0; max-width: 100%; }
+  .publicHeader > div > a > div { min-width: 0; }
+  .publicHeader > div > a > div > div { flex-wrap: wrap; }
+}
 
 .workspace .guideTitle { font-family: var(--pro-font-body); font-size: .92rem; font-weight: 700; line-height: 1.6; }
 .guide > p { margin: .3rem 0 .7rem; color: var(--pro-muted); font-size: .88rem; }

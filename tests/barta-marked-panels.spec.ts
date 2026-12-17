@@ -88,3 +88,19 @@ test("marked Barta tabs connect topics, visit preparation and feature details", 
   await page.locator("#barta-tab-chat").click();
   await expect(input).not.toHaveValue("");
 });
+
+test("the welcome glow respects motion preferences and the quiet break opens its exercises", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/ask");
+  const orb = page.locator('[class*="wWelcome"] > [class*="wAva"]');
+  await expect(orb).toHaveCSS("animation-iteration-count", "infinite");
+  await expect(orb).toHaveCSS("animation-duration", "5s");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(orb).toHaveCSS("animation-name", "none");
+  await page.getByRole("link", { name: /পাঁচ মিনিট নিজের জন্য/ }).press("Enter");
+  await expect(page).toHaveURL(/\/safety\/calm#five-minutes$/, { timeout: 15_000 });
+  const exercises = page.locator("#five-minutes");
+  await expect(exercises.getByRole("heading", { name: "পাঁচ মিনিট নিজের জন্য" })).toBeVisible();
+  await exercises.getByRole("button").first().press("Enter");
+  await expect(exercises.getByRole("list")).toBeVisible();
+});

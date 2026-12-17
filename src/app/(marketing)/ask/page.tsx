@@ -27,7 +27,7 @@ export default async function AskBartaPage({ searchParams }: { searchParams: Pro
       >
         Skip to Barta
       </a>
-      <header className="border-b border-pro-border">
+      <header className={`${styles.publicHeader} border-b border-pro-border`}>
         <div className="pro-shell flex flex-wrap items-center justify-between gap-4 py-4">
           <Brand />
           <nav
