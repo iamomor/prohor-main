@@ -1,10 +1,9 @@
 import { homepagePreferenceBootstrap } from "@/components/marketing/preference-bootstrap";
-import { Brand } from "@/components/ui/Brand";
-import { BartaAccessControl } from "@/features/barta/BartaAccessControl";
+import { BartaPublicHeader } from "@/features/barta/BartaPublicHeader";
 import { BartaHelpCard } from "@/features/barta/BartaHelpCard";
 import { BartaWorkspace } from "@/features/barta/BartaWorkspace";
 import type { Metadata } from "next";
-import Link from "next/link";
+import styles from "@/features/barta/barta-workspace.module.css";
 
 export const metadata: Metadata = {
   title: "Ask Barta",
@@ -26,22 +25,11 @@ export default async function AskBartaPage({ searchParams }: { searchParams: Pro
       >
         Skip to Barta
       </a>
-      <header className="border-b border-pro-border">
-        <div className="pro-shell flex flex-wrap items-center justify-between gap-4 py-4">
-          <Brand />
-          <nav
-            className="flex max-w-full min-w-0 flex-wrap gap-3"
-            aria-label="Barta navigation"
-          >
-            <Link href="#barta-help" className="pro-btn pro-btn-secondary">
-              Help without chat
-            </Link>
-            <BartaAccessControl />
-          </nav>
-        </div>
-      </header>
-      <main id="barta-main" tabIndex={-1} className="pro-shell py-6 sm:py-16">
-        <details className="pro-note mb-6 max-w-prose space-y-2">
+      <BartaPublicHeader />
+      <main id="barta-main" tabIndex={-1} className={styles.page}>
+
+        <BartaWorkspace initialQuestion={query} help={<BartaHelpCard variant="public" />} />
+        <details className="pro-note mt-6 max-w-prose space-y-2">
           <summary className="min-h-11 cursor-pointer font-semibold">
             Education only, not a diagnosis · <span lang="bn">শুধু শিক্ষামূলক, রোগ নির্ণয় নয়</span>
           </summary>
@@ -56,7 +44,6 @@ export default async function AskBartaPage({ searchParams }: { searchParams: Pro
             নির্ণয়, ওষুধ দেওয়া বা চিকিৎসকের সঙ্গে যোগাযোগ করে না।
           </p>
         </details>
-        <BartaWorkspace initialQuestion={query} help={<BartaHelpCard variant="public" />} />
       </main>
     </>
   );

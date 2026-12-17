@@ -7,11 +7,13 @@ import { expect, test, type Page } from "@playwright/test";
 async function ask(page: Page, question: string, ip: string) {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
   await page.getByRole("textbox", { name: "Your question" }).fill(question);
-  await page.getByRole("button", { name: "Ask Barta" }).click();
+  await page.getByRole("button", { name: "Send to Barta" }).click();
 }
 async function open(page: Page) {
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
 }
 
 test("Banglish swelling gets Shonket's sign card and two visit questions that save in one tap", async ({ page }) => {
@@ -61,9 +63,9 @@ test("night companion: after 10 pm a gentle note appears, answers keep to three 
   await expect(note.getByRole("link", { name: "Emergency: call 999" })).toHaveAttribute("href", "tel:999");
   await expect(page.locator("html")).toHaveAttribute("data-barta-night", "on");
   await ask(page, "What happens at ANC visits?", "10.7.0.6");
-  await expect(page.getByRole("region", { name: "Reviewed sources" }).last()).toBeVisible();
+  await expect(page.locator('[data-barta-sources]').last()).toBeVisible();
   // This reviewed answer has 5 sentences; at night only 3 show until she asks for the rest.
-  const answer = page.locator("[data-answer-trace]").last().locator("xpath=..");
+  const answer = page.locator("[data-answer-trace]").last().locator("xpath=../..");
   await expect(answer.locator("p[class*=answerText]")).toHaveCount(3);
   await page.getByRole("button", { name: "Show the full answer" }).last().click();
   await expect(answer.locator("p[class*=answerText]")).toHaveCount(5);

@@ -74,3 +74,19 @@
 @media (prefers-reduced-motion: reduce) {
   .module-chip { transition: none; }
 }
+
+/* Barta uses its supplied top-navigation prototype; other modules retain their shared shell. */
+.barta-site-bar {
+  padding: .7rem 2rem;
+  background: var(--pro-elevated);
+  border-bottom-color: color-mix(in srgb,var(--pro-border) 45%,transparent);
+}
+.barta-site-nav { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 1.1rem; color: var(--pro-muted); font-size: .92rem; }
+.barta-site-nav a { display: inline-flex; min-height: 44px; align-items: center; text-decoration: none; }
+.barta-site-nav a[aria-current="page"] { color: var(--pro-text); font-weight: 700; }
+.barta-site-main.app-module { max-width: 77.5rem; width: 100%; padding: 1.6rem 2rem 3rem; }
+@media (max-width: 1050px) { .barta-site-nav { display: none; } }
+@media (max-width: 640px) {
+  .barta-site-bar { padding: .6rem 1rem; }
+  .barta-site-main.app-module { padding: 1rem .75rem 2rem; }
+}

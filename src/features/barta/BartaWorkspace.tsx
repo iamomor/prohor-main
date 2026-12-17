@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { BookOpen, History, Info, MessageCircle, Stethoscope } from "lucide-react";
+import { BookOpen, Bookmark, ChevronRight, History, Info, MapPin, MessageCircle, Share2, Stethoscope } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
@@ -49,7 +49,7 @@ const copy = {
     historyTitle: "Past conversations",
     howTitle: "What Barta can and can’t do",
     help: "Help without chat",
-    guide: "Barta guide",
+    guide: "How to use Barta",
     stageOn: "Sorted for:",
     stageOff: "Share your stage for questions that fit",
     stageChange: "Change",
@@ -59,7 +59,7 @@ const copy = {
     eyebrow: "বার্তা",
     eyebrowNote: "যাচাই করা উৎস থেকে উত্তর",
     title: "প্রহরকে জিজ্ঞাসা করুন",
-    lede: "গর্ভাবস্থা, প্রসব আর নবজাতকের যত্ন নিয়ে নিজের ভাষায় প্রশ্ন করুন। প্রতিটি উত্তরের সঙ্গে দেখবেন কোথা থেকে এসেছে।",
+    lede: "গর্ভাবস্থা, প্রসব আর নবজাতকের যত্ন নিয়ে যেকোনো প্রশ্ন করুন। প্রতিটি উত্তর যাচাই করা উৎস থেকে আসে।",
     languages: "বাংলা ও English",
     ways: "লিখে, বলে বা ছবি দিয়ে",
     topics: "পরিচিত বিষয়",
@@ -69,16 +69,16 @@ const copy = {
     notice: "শিক্ষামূলক তথ্য, রোগনির্ণয় নয়।",
     noticeBody: "বার্তা রোগ নির্ণয়, ওষুধ লেখা বা চিকিৎসকের সঙ্গে যোগাযোগ করে না।",
     needHelp: "এখনই সাহায্য দরকার? →",
-    tabs: { chat: "কথা বলুন", topics: "বিষয়সমূহ", visit: "চিকিৎসককে প্রশ্ন", history: "আগের কথোপকথন", how: "কীভাবে কাজ করে" },
+    tabs: { chat: "কথা বলুন", topics: "বিষয়সমূহ", visit: "ডাক্তারকে জিজ্ঞাসা", history: "আগের কথোপকথন", how: "কীভাবে কাজ করে" },
     sections: "বার্তার অংশ",
-    visitTitle: "চিকিৎসককে যা জিজ্ঞেস করবেন",
+    visitTitle: "ডাক্তারকে জিজ্ঞেস করবেন",
     visitBody: "উত্তর থেকে রাখা প্রশ্ন। এগুলো শুধু এই ট্যাবে থাকে — পথে ভিজিটের প্রস্তুতিতে দেখতে পাবেন।",
     visitEmpty: "এখনো কোনো প্রশ্ন রাখা হয়নি। উত্তরের নিচে “চিকিৎসককে জিজ্ঞাসার জন্য রাখুন” চাপুন।",
     visitOpen: "পথে দেখুন →",
     historyTitle: "আগের কথোপকথন",
     howTitle: "বার্তা কী পারে, কী পারে না",
-    help: "চ্যাট ছাড়া সাহায্য",
-    guide: "বার্তা ব্যবহারের গাইড",
+    help: "চ্যাট ছাড়াও সাহায্য",
+    guide: "বার্তা কীভাবে ব্যবহার করবেন",
     stageOn: "সাজানো:",
     stageOff: "ধাপ শেয়ার করলে প্রশ্ন মানানসই হবে",
     stageChange: "বদলান",
@@ -95,7 +95,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const t = copy[language === "bn" ? "bn" : "en"];
   const num = (n: number) => (language === "bn" ? toBn(n) : String(n));
   const [tab, setTab] = useState<Tab>("chat");
-  const [saving, setSaving] = useState(false);
+
   // Callback refs as state, so the chat re-renders once each portal target exists.
   const [topicsEl, setTopicsEl] = useState<HTMLElement | null>(null);
   const [historyEl, setHistoryEl] = useState<HTMLElement | null>(null);
@@ -104,7 +104,14 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const visitSnapshot = useSyncExternalStore(subscribeToVisitQuestions, readVisitQuestionSnapshot, () => "[]");
   const visitQuestions = parseVisitQuestions(visitSnapshot);
   const showChat = useCallback(() => setTab("chat"), []);
-  const showTopics = useCallback(() => setTab("topics"), []);
+  const showHistory = useCallback(() => {
+    setTab("history");
+    requestAnimationFrame(() => document.getElementById("barta-tab-history")?.focus());
+  }, []);
+  const showTopics = useCallback(() => {
+    setTab("topics");
+    requestAnimationFrame(() => document.getElementById("barta-tab-topics")?.focus());
+  }, []);
   const wallet = useWallet();
   const stage = wallet.enabled.life_stage ? wallet.lifeStage : null;
   const lang = language === "bn" ? "bn" : "en";
@@ -113,36 +120,21 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const tabs: { id: Tab; label: string; Icon: typeof MessageCircle; count?: number }[] = [
     { id: "chat", label: t.tabs.chat, Icon: MessageCircle },
     { id: "topics", label: t.tabs.topics, Icon: BookOpen, count: TOPIC_COUNT },
-    { id: "visit", label: t.tabs.visit, Icon: Stethoscope, count: visitQuestions.length },
-    ...(account ? [{ id: "history" as const, label: t.tabs.history, Icon: History }] : []),
+    { id: "visit", label: t.tabs.visit, Icon: Stethoscope, count: visitQuestions.length || undefined },
+    { id: "history", label: t.tabs.history, Icon: History },
     { id: "how", label: t.tabs.how, Icon: Info },
   ];
-  const historyTag = !account ? t.historyNone : saving ? t.historyOn : t.historyOff;
 
   return (
-    <div className={styles.workspace}>
+    <div className={styles.workspace} lang={lang}>
       <header className={styles.header}>
-        <p className={styles.eyebrow}>
-          BARTA · {t.eyebrow} <span>· {t.eyebrowNote}</span>
-        </p>
-        <h1 className={styles.title}>{t.title}</h1>
-        <p className={styles.lede}>{t.lede}</p>
-        <div className={styles.meta}>
-          <span>
-            <b>{t.languages}</b> <span className={styles.dim}>· {t.ways}</span>
-          </span>
-          <span>
-            <b>{num(TOPIC_COUNT)}</b> <span className={styles.dim}>{t.topics}</span>
-          </span>
-          <span className={`${styles.tag} ${saving ? styles.tagOk : ""}`}>{historyTag}</span>
+        <div>
+          <h1 className={styles.title}>{language === "bn" ? "বার্তা" : "Barta"}</h1>
+          <p className={styles.lede}>{t.lede}</p>
         </div>
-        <div className={styles.notice} role="note">
-          <span>
-            <strong>{t.notice}</strong> {t.noticeBody}
-          </span>
-          <a className={styles.link} href="#barta-help">
-            {t.needHelp}
-          </a>
+        <div className={styles.stage}>
+          <span>{stage ? lifeStageNames[stage][lang] : t.stageOff}</span>
+          <Link className={styles.stageButton} href="/accessibility#context-wallet">{stage ? t.stageChange : t.stageShare}</Link>
         </div>
       </header>
 
@@ -150,6 +142,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
         {tabs.map(({ id, label, Icon, count }) => (
           <button
             key={id}
+            id={`barta-tab-${id}`}
             type="button"
             className={styles.tab}
             aria-current={tab === id ? "page" : undefined}
@@ -174,7 +167,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
               slots={{ topics: topicsEl, history: historyEl, how: howEl, guide: guideEl }}
               onTopicPicked={showChat}
               onShowTopics={showTopics}
-              onHistoryChange={setSaving}
+              onShowHistory={showHistory}
             />
           </div>
           <section id="barta-panel-topics" hidden={tab !== "topics"} className={styles.panel} ref={setTopicsEl} />
@@ -198,12 +191,10 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
               <p className={styles.empty}>{t.visitEmpty}</p>
             )}
           </section>
-          {account && (
-            <section id="barta-panel-history" hidden={tab !== "history"} className={styles.panel} aria-labelledby="barta-history-title">
+          <section id="barta-panel-history" hidden={tab !== "history"} className={styles.panel} aria-labelledby="barta-history-title">
               <h2 id="barta-history-title">{t.historyTitle}</h2>
-              <div ref={setHistoryEl} />
+              {account ? <div ref={setHistoryEl} /> : <><p className={styles.dim}>{language === "bn" ? "এই চ্যাটের ইতিহাস সংরক্ষণ করা হয় না। আগের সংরক্ষিত কথোপকথন দেখতে সাইন ইন করুন।" : "This public chat is not saved. Sign in to access saved conversations."}</p><Link className="pro-btn pro-btn-secondary" href="/sign-in">{language === "bn" ? "সাইন ইন করুন" : "Sign in"}</Link></>}
             </section>
-          )}
           <section id="barta-panel-how" hidden={tab !== "how"} className={styles.panel} aria-labelledby="barta-how-title">
             <h2 id="barta-how-title">{t.howTitle}</h2>
             <div ref={setHowEl} />
@@ -211,30 +202,24 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
         </div>
 
         <aside className={styles.rail} aria-label={t.sections}>
+          <section>
+            <h2 className={styles.railHead}>{t.visitTitle}</h2>
+            {visitQuestions.length ? <ul className={styles.plainList}>{visitQuestions.map(item => <li key={item}><Bookmark size={16} aria-hidden="true" />{item}</li>)}</ul> : <p className={styles.dim}>{language === "bn" ? "এখনও কোনো প্রশ্ন সংরক্ষণ করা হয়নি।" : "No saved questions yet."}</p>}
+            <Link className={styles.railLink} href={visitQuestionsHref}><span className={styles.helpIcon}><MapPin size={16} aria-hidden="true" /></span><span>{language === "bn" ? "পথ-এ পরের ভিজিটে নিন" : "Take to your next Poth visit"}<small>{language === "bn" ? "তালিকাটি ডাক্তারকে দেখাতে পারবেন" : "Show your list to your doctor"}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+          </section>
           <section id="barta-help" tabIndex={-1} aria-labelledby="barta-help-title">
             <h2 id="barta-help-title" className={styles.railHead}>{t.help}</h2>
             {help}
           </section>
-          {account && (
-            <div className={styles.stage}>
-              <span>
-                {stage ? (
-                  <>
-                    {t.stageOn} <b>{lifeStageNames[stage][lang]}</b>
-                  </>
-                ) : (
-                  t.stageOff
-                )}
-              </span>
-              <a className={styles.link} href="/accessibility#context-wallet">
-                {stage ? t.stageChange : t.stageShare}
-              </a>
-            </div>
-          )}
-          <div>
-            <h2 className={styles.railHead}>{t.guide}</h2>
+          <div className={styles.guide}>
+            <h2 className={styles.guideTitle}>{t.guide}</h2>
+            <p>{language === "bn" ? "লিখে, বলে বা ছবি দিয়ে প্রশ্ন করুন। উত্তরের নিচে উৎস দেখুন।" : "Type, speak or use pictures to ask. Open the sources under an answer to see where it comes from."}</p>
             <div ref={setGuideEl} />
           </div>
+          <section>
+            <h2 className={styles.railHead}>{lang === "bn" ? "আপনার ধাপ" : "Your stage"}</h2>
+            <Link className={styles.railLink} href="/accessibility#context-wallet"><span className={styles.helpIcon}><Share2 size={16} aria-hidden="true" /></span><span>{lang === "bn" ? "ধাপ জানালে প্রশ্ন মানানসই হয়" : "Share your stage to tailor suggestions"}<small>{stage ? lifeStageNames[stage][lang] : (lang === "bn" ? "এখনও শেয়ার করা হয়নি" : "Not shared yet")}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+          </section>
         </aside>
       </div>
     </div>

@@ -72,7 +72,7 @@ export function BartaCareSteps({ links, locale }: { links: Links; locale: Langua
 const nightKey = "prohor-barta-night-v1";
 const nightEvent = "prohor-barta-night-change";
 const isNightHour = () => { const hour = new Date().getHours(); return hour >= 22 || hour < 6; };
-const readNight = () => { try { return isNightHour() && localStorage.getItem(nightKey) !== "off"; } catch { return isNightHour(); } };
+const readNight = () => { try { const choice = localStorage.getItem(nightKey); return choice === "on" || (choice !== "off" && isNightHour()); } catch { return isNightHour(); } };
 const subscribeNight = (change: () => void) => {
   window.addEventListener(nightEvent, change);
   const timer = window.setInterval(change, 60_000);
@@ -87,7 +87,8 @@ export function useBartaNight() {
     return () => { delete html.dataset.bartaNight; };
   }, [night]);
   const turnOff = () => { try { localStorage.setItem(nightKey, "off"); } catch { /* stays on for this visit */ } window.dispatchEvent(new Event(nightEvent)); };
-  return { night, turnOff };
+  const toggle = () => { try { localStorage.setItem(nightKey, night ? "off" : "on"); } catch { /* Keep the current mode if preferences cannot be saved. */ } window.dispatchEvent(new Event(nightEvent)); };
+  return { night, turnOff, toggle };
 }
 
 export function BartaNightNote({ locale, onTurnOff }: { locale: Language; onTurnOff: () => void }) {

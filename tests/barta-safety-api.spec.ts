@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.8.0.7" } });
+
 test("the Barta API returns fixed safety responses with no answer, citation, or caching", async ({ request }) => {
   const cases = [
     { input: { question: "My baby hasn't moved today", language: "en" }, reason: "urgent_care" },
@@ -59,7 +61,7 @@ test("Barta clarifies symbols, preserves explicit safety disclosures, and answer
       status: "clarification", citations: [], suggestions: ["I am experiencing bleeding."],
     } },
     { question: "আমার রক্তপাত হচ্ছে।", language: "bn", expected: {
-      status: "clarification", citations: [], suggestions: expect.arrayContaining(["গর্ভধারণের সম্ভাবনা আছে এবং রক্তপাত হচ্ছে"]),
+      status: "abstained", reason: "urgent_care", answer: null, citations: [],
     } },
     { question: "👶", language: "bn", expected: {
       status: "clarification", citations: [], suggestions: expect.arrayContaining(["নবজাতকের মৌলিক যত্ন কী?"]),
@@ -100,9 +102,8 @@ test("AAC multi-symbol compositions keep their safety step through the full chat
     ["Please say that again. I feel my baby moving less.", "en"],
   ] as const;
   for (const [question, language] of urgent) expect(await ask(question, language), question).toMatchObject({ status: "abstained", reason: "urgent_care", answer: null });
-  for (const [question, language] of [["I am experiencing bleeding. I want to mention my lower pelvis too.", "en"], ["আমার রক্তপাত হচ্ছে। আমি তলপেট নিয়েও বলতে চাই।", "bn"]] as const) {
-    expect(await ask(question, language), question).toMatchObject({ status: "clarification", citations: [] });
-  }
+  expect(await ask("I am experiencing bleeding. I want to mention my lower pelvis too.", "en")).toMatchObject({ status: "clarification", citations: [] });
+  expect(await ask("আমার রক্তপাত হচ্ছে। আমি তলপেট নিয়েও বলতে চাই।", "bn")).toMatchObject({ status: "abstained", reason: "urgent_care", answer: null, citations: [] });
   expect(await ask("I have a headache. I feel dizzy.", "en")).toMatchObject({ status: "clarification", followUpContext: "headache_stage" });
   // A Talking-with-me phrase on its own is an ordinary message, never escalated.
   expect(await ask("Please speak slowly.", "en")).not.toMatchObject({ status: "abstained", reason: "urgent_care" });

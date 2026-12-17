@@ -6,11 +6,16 @@ import {
   ArrowDown,
   ChevronDown,
   HeartHandshake,
-  Images,
-  Languages,
   Lock,
-  Mic,
-  PenLine,
+  Moon,
+  Plus,
+  SlidersHorizontal,
+  History,
+  Stethoscope,
+  Apple,
+  Baby,
+  Droplet,
+  Hand,
   ShieldCheck,
   Volume2,
   VolumeX,
@@ -174,6 +179,7 @@ function SpeakerSwitch({
       type="button"
       role="switch"
       aria-checked={enabled}
+      aria-label={copy.speaker}
       className={styles.read}
       data-cue={cue || undefined}
       lang={locale}
@@ -185,10 +191,7 @@ function SpeakerSwitch({
       ) : (
         <VolumeX size={16} aria-hidden="true" />
       )}
-      {copy.speaker}{" "}
-      <span aria-hidden="true">
-        {enabled ? copy.speakerOn : copy.speakerOff}
-      </span>
+      <span aria-hidden="true">{locale === "bn" ? (enabled ? "পড়ে শোনাবে" : "পড়ে শোনাবে না") : (enabled ? "Read aloud on" : "Read aloud off")}</span>
     </button>
   );
 }
@@ -333,7 +336,7 @@ const Answer = memo(function Answer({
                 : `Safety check passed → ${n(result.citations.length)} ${result.citations.length === 1 ? "source" : "sources"} → ${n(result.claims.length)} ${result.claims.length === 1 ? "sentence" : "sentences"}, each matched to a source${result.careLinks?.links ? ` → ${n(result.careLinks.links)} linked ${result.careLinks.links === 1 ? "step" : "steps"}` : ""}`}
             </p>
           )}
-          <details className={styles.sources}>
+          <details className={styles.sources} data-barta-sources>
             <summary>
               <BookOpen size={16} aria-hidden="true" /> {copy.sources} ({n(result.citations.length)})
             </summary>
@@ -481,9 +484,9 @@ export function BartaEducationChat({
   symbolPanel,
   symbolToggle,
   symbolsOpen = false,
-  onOpenSymbols,
   headerActions,
   onShowTopics,
+  onShowHistory,
   onSelect,
   onClear,
   onSubmit,
@@ -507,11 +510,11 @@ export function BartaEducationChat({
   symbolToggle?: ReactNode;
   /** The picture board is open: it takes the conversation area until she closes it or adds the sentence. */
   symbolsOpen?: boolean;
-  onOpenSymbols?: () => void;
   /** Extra chat-header controls, such as saving history for an account. */
   headerActions?: ReactNode;
   /** Shows the full topic list (the Topics tab). */
   onShowTopics?: () => void;
+  onShowHistory?: () => void;
   onSelect: (question: string) => void;
   onClear: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -540,7 +543,7 @@ export function BartaEducationChat({
     retry,
   } = useBartaReplyAudio();
   const { prefs: adaptPrefs } = useAdaptPreferences();
-  const { night, turnOff: turnOffNight } = useBartaNight();
+  const { night, turnOff: turnOffNight, toggle: toggleNight } = useBartaNight();
   // Explicit "off" in Adapt hides Barta's speaker switch and keeps replies text-only.
   const audioAllowed = adaptPrefs.readAloud !== false;
   const [speakerOn, setSpeakerEnabled] = useState(false);
@@ -551,6 +554,7 @@ export function BartaEducationChat({
     () => getBartaSpokenGuide(formLanguage),
     [formLanguage],
   );
+  const [moreQuestions, setMoreQuestions] = useState(false);
   const [voiceLanguage, setVoiceLanguage] = useState<Language | "auto">("auto");
   const micLanguage =
     voiceLanguage === "auto"
@@ -569,6 +573,25 @@ export function BartaEducationChat({
       copy.voicePrivacy
     );
   const layout = useRef<HTMLDivElement>(null);
+  const settings = useRef<HTMLDivElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !settings.current?.contains(event.target)) setSettingsOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [settingsOpen]);
+  const starterLabels: Partial<Record<EducationTopic, { bn: string; en: string; Icon: typeof Stethoscope }>> = {
+    anc: { bn: "ANC চেকআপ কী?", en: "What is ANC?", Icon: Stethoscope },
+    balancedMeals: { bn: "এই সময়ে কী খাব?", en: "What should I eat?", Icon: Apple },
+    fetalMovement: { bn: "শিশুর নড়াচড়া", en: "Baby movement", Icon: Baby },
+    breastfeeding: { bn: "বুকের দুধ", en: "Breastfeeding", Icon: Droplet },
+  };
+  const defaultTopics: EducationTopic[] = ["anc", "balancedMeals", "fetalMovement", "breastfeeding"];
+  const welcomeTopics = sharedStage || lifeStage === "after_loss" ? shownStarters : defaultTopics.filter(topic => !hiddenTopics.has(topic));
+
   const transient =
     reply && reply.result !== turns.at(-1)?.result ? reply : undefined;
   const latest = useRef<HTMLDivElement>(null);
@@ -801,10 +824,10 @@ export function BartaEducationChat({
               {playbackMessage("barta-guide")}
             </p>
           )}
-          <p className={styles.scope}>
+          {!slots && <p className={styles.scope}>
             <ShieldCheck size={19} aria-hidden="true" />
             <span>{copy.scope}</span>
-          </p>
+          </p>}
         </div>
   );
   const overview = <ModuleFeatureOverview module="barta" language={formLanguage} />;
@@ -821,7 +844,7 @@ export function BartaEducationChat({
       }}
     >
       <section
-        className={styles.wChat}
+        className={styles.wChat} data-boarding={symbolsOpen || undefined}
         aria-label={
           formLanguage === "bn" ? "বার্তার কথোপকথন" : "Barta conversation"
         }
@@ -835,7 +858,7 @@ export function BartaEducationChat({
               <b>{formLanguage === "bn" ? "বার্তা" : "Barta"}</b>
               <small>
                 {formLanguage === "bn"
-                  ? "শিক্ষামূলক · উৎসসহ উত্তর"
+                  ? "উৎসসহ উত্তর দেয় · শিক্ষামূলক"
                   : "Educational · answers with sources"}
               </small>
             </div>
@@ -845,25 +868,29 @@ export function BartaEducationChat({
               <SpeakerSwitch
                 enabled={speakerEnabled}
                 locale={formLanguage}
-                cue={!speakerEnabled && !hasThread}
                 disabled={!ready || (!speakerEnabled && audio.listening)}
                 onToggle={() => toggleSpeaker()}
               />
             )}
-            {headerActions}
-            {(turns.length > 0 || reply || error) && (
-              <button
-                type="button"
-                className={styles.wToggle}
-                disabled={!ready || busy}
-                onClick={() => {
-                  audio.resetAudio();
-                  onClear();
-                }}
-              >
-                {copy.clear}
-              </button>
-            )}
+            <button type="button" className={styles.wToggle} disabled={!ready || busy} aria-label={formLanguage === "bn" ? "নতুন কথা" : "New conversation"} onClick={() => {
+              if ((turns.length || question.trim()) && !window.confirm(formLanguage === "bn" ? "বর্তমান কথোপকথন থেকে নতুন কথা শুরু করবেন?" : "Start a new conversation and clear the current draft?")) return;
+              audio.resetAudio(); onClear();
+            }}><Plus size={16} aria-hidden="true" /><span>{formLanguage === "bn" ? "নতুন কথা" : "New conversation"}</span></button>
+            <div ref={settings} className={styles.settings} data-open={settingsOpen || undefined} onKeyDown={event => { if (event.key === "Escape" && settingsOpen) { event.preventDefault(); setSettingsOpen(false); settings.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}>
+              <button type="button" data-barta-settings data-ready={ready} disabled={!ready} aria-expanded={settingsOpen} aria-controls="barta-settings-panel" onClick={() => setSettingsOpen(value => !value)} aria-label={formLanguage === "bn" ? "সেটিংস" : "Settings"} className={styles.wToggle}><SlidersHorizontal size={16} aria-hidden="true" /><span>{formLanguage === "bn" ? "সেটিংস" : "Settings"}</span></button>
+              <div id="barta-settings-panel" className={styles.settingsMenu} hidden={!settingsOpen}>
+                {headerActions}
+                {onShowHistory && <button type="button" className={styles.wToggle} onClick={() => { setSettingsOpen(false); onShowHistory(); }}><History size={16} aria-hidden="true" />{formLanguage === "bn" ? "সংরক্ষিত কথোপকথন" : "Saved conversations"}</button>}
+                <label>{copy.answerLanguage}<select value={languageChoice} disabled={!ready || busy || audio.listening} onChange={event => onLanguage(event.currentTarget.value as Language | "auto")}><option value="auto">{formLanguage === "bn" ? "স্বয়ংক্রিয়" : "Auto"}</option><option value="bn" lang="bn">বাংলা</option><option value="en" lang="en">English</option></select></label>
+                <label>{copy.voiceLanguage}<select value={voiceLanguage} disabled={!ready || busy || audio.listening} onChange={event => setVoiceLanguage(event.currentTarget.value as Language | "auto")}><option value="auto">{copy.voiceAuto}</option><option value="bn" lang="bn">বাংলা</option><option value="en" lang="en">English</option></select></label>
+                <button type="button" role="switch" aria-checked={night} className={styles.settingsRow} onClick={toggleNight}>
+                  <Moon size={20} aria-hidden="true" />
+                  <span>{formLanguage === "bn" ? "রাতের শান্ত মোড" : "Quiet night mode"}<small>{formLanguage === "bn" ? "ছোট উত্তর, নরম কণ্ঠ" : "Shorter answers, softer voice"}</small></span>
+                  <span className={styles.settingsSwitch} aria-hidden="true" />
+                </button>
+                <Link href="/accessibility">{formLanguage === "bn" ? "প্রহর ব্যবহারের পদ্ধতি বদলান" : "Adjust how you use PROHOR"}</Link>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1011,115 +1038,23 @@ export function BartaEducationChat({
             </div>
           ) : (
             <div className={styles.wWelcome} lang={formLanguage}>
-              <h2>
-                {formLanguage === "bn"
-                  ? "আমি বার্তা। কী জানতে চান?"
-                  : "I’m Barta. What would you like to know?"}
-              </h2>
-              <p>
-                {formLanguage === "bn"
-                  ? "নিজের ভাষায় জিজ্ঞাসা করুন। প্রতিটি উত্তর দেখাবে কোথা থেকে এসেছে।"
-                  : "Ask in your own words. Every answer shows where it comes from."}
-              </p>
-              <div
-                className={styles.wWays}
-                role="group"
-                aria-label={formLanguage === "bn" ? "যেভাবে জিজ্ঞেস করতে পারেন" : "Ways to ask"}
-              >
-                <button
-                  type="button"
-                  className={styles.wWay}
-                  disabled={!ready || busy}
-                  onClick={() => {
-                    questionInput.current?.focus();
-                    questionInput.current?.scrollIntoView({ block: "nearest" });
-                  }}
-                >
-                  <span aria-hidden="true"><PenLine size={22} /></span>
-                  <b>{formLanguage === "bn" ? "লিখে" : "Type"}</b>
-                  <small>{formLanguage === "bn" ? "নিচের ঘরে প্রশ্ন লিখুন" : "Write in the box below"}</small>
-                </button>
-                <button
-                  type="button"
-                  className={styles.wWay}
-                  disabled={!ready || busy}
-                  onClick={() => {
-                    const mic = layout.current?.querySelector<HTMLButtonElement>("#barta-form [data-dictation-controls] > button");
-                    mic?.focus();
-                    mic?.click();
-                  }}
-                >
-                  <span aria-hidden="true"><Mic size={22} /></span>
-                  <b>{formLanguage === "bn" ? "বলে" : "Speak"}</b>
-                  <small>{formLanguage === "bn" ? "চাপ দিয়ে কথা বলুন, লেখা হয়ে যাবে" : "Tap and talk; we write it down"}</small>
-                </button>
-                {onOpenSymbols && (
-                  <button type="button" className={styles.wWay} disabled={!ready || busy} onClick={onOpenSymbols}>
-                    <span aria-hidden="true"><Images size={22} /></span>
-                    <b>{formLanguage === "bn" ? "ছবি দিয়ে" : "With pictures"}</b>
-                    <small>{formLanguage === "bn" ? "ছবি বাছুন, বাক্য বানিয়ে দেব" : "Pick pictures; we make the sentence"}</small>
-                  </button>
-                )}
-              </div>
-              <div
-                className={styles.wGroup}
-                role="group"
-                aria-label={
-                  formLanguage === "bn" ? "শুরু করার প্রশ্ন" : "Ways to start"
-                }
-              >
-                <h3>
-                  {sharedStage
-                    ? formLanguage === "bn" ? "আপনার ধাপের জন্য" : "For your stage"
-                    : formLanguage === "bn" ? "শুরু করতে পারেন" : "Try one of these"}
-                </h3>
-                <ul className={styles.wChips}>
-                  {shownStarters.map((topic) => (
-                    <li key={topic}>
-                      <button
-                        type="button"
-                        className={styles.wChip}
-                        disabled={!ready || busy}
-                        onClick={() =>
-                          onSelect(educationTopics[topic][formLanguage])
-                        }
-                      >
-                        {educationTopics[topic][formLanguage]}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className={styles.wGroup} role="group" aria-label={formLanguage === "bn" ? "প্রবেশগম্য সেবা" : "Accessible care"}>
-                <h3>{formLanguage === "bn" ? "প্রবেশগম্য সেবা" : "Accessible care"}</h3>
-                <ul className={styles.wChips}>
-                  {(["accessVisit", "accessCommunication"] as const).map((topic) => (
-                    <li key={topic}>
-                      <button
-                        type="button"
-                        className={styles.wChip}
-                        disabled={!ready || busy}
-                        onClick={() => onSelect(educationTopics[topic][formLanguage])}
-                      >
-                        {educationTopics[topic][formLanguage]}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <span className={styles.wAva} aria-hidden="true">{formLanguage === "bn" ? "ব" : "B"}</span>
+              <h2>{formLanguage === "bn" ? <>আমি <em>বার্তা</em>। আজ কী জানতে চান?</> : <>I’m <em>Barta</em>. What would you like to know today?</>}</h2>
+              <p>{formLanguage === "bn" ? "নিজের ভাষায় জিজ্ঞেস করুন — লিখে, বলে, বা ছবি দিয়ে। প্রতিটি উত্তরের সঙ্গে থাকবে তথ্যের উৎস।" : "Ask in your own words — type, speak or use pictures. Every answer includes its sources."}</p>
+              <ul className={styles.wChips}>
+                {welcomeTopics.map(topic => { const label = starterLabels[topic]; const Icon = label?.Icon ?? BookOpen; return <li key={topic}><button type="button" className={styles.wChip} disabled={!ready || busy} onClick={() => onSelect(educationTopics[topic][formLanguage])}><Icon size={20} aria-hidden="true" />{label?.[formLanguage] ?? educationTopics[topic][formLanguage]}</button></li>; })}
+              </ul>
+              <button type="button" className={styles.wLink} aria-expanded={moreQuestions} aria-controls="barta-more-starters" onClick={() => setMoreQuestions(value => !value)}>{formLanguage === "bn" ? (moreQuestions ? "কম প্রশ্ন দেখুন" : "আরও প্রশ্ন দেখুন") : (moreQuestions ? "Show fewer questions" : "See more questions")}</button>
+              <ul id="barta-more-starters" className={styles.wChips} hidden={!moreQuestions}>
+                {(["accessVisit", "accessCommunication"] as const).map(topic => <li key={topic}><button type="button" className={styles.wChip} disabled={!ready || busy} onClick={() => onSelect(educationTopics[topic][formLanguage])}><Hand size={20} aria-hidden="true" />{educationTopics[topic][formLanguage]}</button></li>)}
+                {onShowTopics && <li><button type="button" className={styles.wChip} onClick={onShowTopics}><BookOpen size={20} aria-hidden="true" />{formLanguage === "bn" ? "সব ৫৮টি বিষয়" : "All 58 topics"}</button></li>}
+              </ul>
               <p className={styles.wTrace}>
                 {sharedStage
                   ? (formLanguage === "bn" ? "ⓘ Adapt-এ শেয়ার করা ধাপ অনুযায়ী সাজানো · " : "ⓘ Sorted by the stage you shared in Adapt · ")
                   : (formLanguage === "bn" ? "ⓘ Adapt-এ নিজের ধাপ শেয়ার করলে প্রশ্ন মানানসই হবে · " : "ⓘ Share your stage in Adapt for suggestions that fit · ")}
                 <a href="/accessibility#context-wallet">{formLanguage === "bn" ? "বদলান" : "Change"}</a>
               </p>
-              {onShowTopics && (
-                <p className={styles.wAll}>
-                  <button type="button" className={styles.wLink} onClick={onShowTopics}>
-                    {formLanguage === "bn" ? "সব ৫৮টি বিষয় দেখুন →" : "See all 58 topics →"}
-                  </button>
-                </p>
-              )}
             </div>
           )}
         </div>
@@ -1177,7 +1112,7 @@ export function BartaEducationChat({
                 data-voice-target="barta"
                 ref={questionInput}
                 value={question}
-                placeholder={copy.placeholder}
+                placeholder={formLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?"}
                 aria-describedby="barta-privacy"
                 onChange={(event) => onQuestion(event.currentTarget.value)}
                 readOnly={!ready || busy}
@@ -1226,11 +1161,12 @@ export function BartaEducationChat({
                     className={styles.wCounter}
                     data-near={question.length > 1100 || undefined}
                   >
-                    <bdi>{question.length}</bdi>/1200
+                    <bdi>{formLanguage === "bn" ? String(question.length).replace(/\d/g, digit => "০১২৩৪৫৬৭৮৯"[Number(digit)]) : question.length}</bdi>/{formLanguage === "bn" ? "১২০০" : "1200"}
                   </span>
                   <button
                     type="submit"
                     className={styles.wSend}
+                    aria-label={formLanguage === "bn" ? "পাঠান · বার্তাকে জিজ্ঞেস করুন" : "Send to Barta"}
                     disabled={
                       !ready ||
                       busy ||
@@ -1239,7 +1175,7 @@ export function BartaEducationChat({
                       !question.trim()
                     }
                   >
-                    <span>{copy.submit}</span>
+                    <span>{formLanguage === "bn" ? "পাঠান" : "Send"}</span>
                     <ArrowUp size={20} aria-hidden="true" />
                   </button>
                 </div>
@@ -1250,53 +1186,8 @@ export function BartaEducationChat({
                 <Lock size={14} aria-hidden="true" />
                 <span>{copy.privacy}</span>
               </p>
-              <div className={styles.wSelects}>
-                <Languages size={15} aria-hidden="true" />
-                <label>
-                  <span>{copy.voiceLanguage}</span>
-                  <select
-                    value={voiceLanguage}
-                    disabled={!ready || busy || audio.listening}
-                    aria-describedby="barta-voice-hint"
-                    onChange={(event) => {
-                      const value = event.currentTarget.value;
-                      if (value === "auto" || value === "bn" || value === "en")
-                        setVoiceLanguage(value);
-                    }}
-                  >
-                    <option value="auto">{copy.voiceAuto}</option>
-                    <option value="bn" lang="bn">
-                      বাংলা
-                    </option>
-                    <option value="en" lang="en">
-                      English
-                    </option>
-                  </select>
-                </label>
-                <label>
-                  <span>{copy.answerLanguage}</span>
-                  <select
-                    value={languageChoice}
-                    disabled={!ready || busy || audio.listening}
-                    onChange={(event) => {
-                      const selected = event.currentTarget.value;
-                      onLanguage(
-                        selected === "en" || selected === "auto"
-                          ? selected
-                          : "bn",
-                      );
-                    }}
-                  >
-                    <option value="auto">
-                      {formLanguage === "bn" ? "স্বয়ংক্রিয়" : "Auto"}
-                    </option>
-                    <option value="bn" lang="bn">
-                      বাংলা
-                    </option>
-                    <option value="en">English</option>
-                  </select>
-                </label>
-              </div>
+              <p><ShieldCheck size={16} aria-hidden="true" />{formLanguage === "bn" ? "বার্তা রোগ নির্ণয় করে না" : "Barta does not diagnose"}</p>
+
             </div>
             <p
               role="status"

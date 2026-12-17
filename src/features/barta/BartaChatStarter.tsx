@@ -11,6 +11,7 @@ import {
   useAdaptPreferences,
 } from "@/features/adapt";
 import { useLanguage } from "@/i18n/use-language";
+import { useHydrated } from "@/lib/use-hydrated";
 import { bartaAnswerSchema, type BartaAnswer } from "@/lib/contracts/barta";
 import { Images, X } from "lucide-react";
 import {
@@ -65,6 +66,7 @@ export function BartaChatStarter({
   onTopicPicked,
   onHistoryChange,
   onShowTopics,
+  onShowHistory,
 }: {
   mode?: "demo" | "education";
   initialQuestion?: string;
@@ -77,6 +79,7 @@ export function BartaChatStarter({
   onHistoryChange?: (saving: boolean) => void;
   /** Opens the workspace Topics tab. */
   onShowTopics?: () => void;
+  onShowHistory?: () => void;
 }) {
   const demo = mode === "demo";
   useAdaptPreferences();
@@ -168,24 +171,29 @@ export function BartaChatStarter({
     setQuestion(next);
     setIncoming("");
     clearStoredAacDraft();
-    // The board stays open so she can add more; the question box sits right below it, ready to send.
-    questionInput.current?.focus();
+    // Return to the editable composer after inserting; nothing is sent automatically.
+    setSymbolsOpen(false);
+    requestAnimationFrame(() => questionInput.current?.focus());
   }
   const chatCopy = educationCopy[formLanguage];
   const bnForm = formLanguage === "bn";
+  const ready = useHydrated();
   const openSymbols = useCallback(() => {
     setSymbolsOpen(true);
-    window.setTimeout(() => document.getElementById("barta-symbol-input")?.focus(), 0);
   }, []);
+  useEffect(() => {
+    if (symbolsOpen) document.getElementById("barta-symbol-input")?.focus();
+  }, [symbolsOpen]);
   const closeSymbols = useCallback(() => {
     setSymbolsOpen(false);
-    window.setTimeout(() => document.getElementById("barta-symbol-toggle")?.focus(), 0);
+    requestAnimationFrame(() => document.getElementById("barta-symbol-toggle")?.focus());
   }, []);
   // Asking with pictures is a first-class way to ask: a labelled button beside the microphone, never icon-only.
   const symbolToggle = (
     <button
       type="button"
       id="barta-symbol-toggle"
+      disabled={!ready}
       className={styles.wTool}
       aria-expanded={symbolsOpen}
       aria-controls="barta-symbol-input"
@@ -195,12 +203,6 @@ export function BartaChatStarter({
       <Images size={18} aria-hidden="true" />
       <span>{bnForm ? "ছবি দিয়ে" : "Pictures"}</span>
     </button>
-  );
-  const trayStep = (n: string, bnText: string, enText: string) => (
-    <li>
-      <span aria-hidden="true">{n}</span>
-      {bnForm ? bnText : enText}
-    </li>
   );
   const aacSection = (
     <section
@@ -215,36 +217,30 @@ export function BartaChatStarter({
         <div>
           <h2 id="barta-symbol-title">
             {bnForm ? "ছবি দিয়ে বলুন" : "Say it with pictures"}{" "}
-            <span lang={bnForm ? "en" : "bn"}>· {bnForm ? "Say it with pictures" : "ছবি দিয়ে বলুন"}</span>
+            <small>{bnForm ? "ছবিতে চাপ দিন — আমরা বাক্য বানিয়ে দেব" : "Tap pictures — we’ll build your sentence"}</small>
           </h2>
-          {symbolsOpen && (
-            <ol className={styles.wSteps} aria-label={bnForm ? "তিনটি ধাপ" : "Three steps"}>
-              {trayStep(bnForm ? "১" : "1", "ছবিতে চাপ দিন", "Tap the pictures")}
-              {trayStep(bnForm ? "২" : "2", "বাক্যটি দেখুন", "Check the sentence")}
-              {trayStep(bnForm ? "৩" : "3", "প্রশ্নে যোগ করুন", "Add it to your question")}
-            </ol>
-          )}
         </div>
         {symbolsOpen && (
           <button type="button" className={styles.wTrayClose} onClick={closeSymbols}>
             <X size={18} aria-hidden="true" />
-            {bnForm ? "কথোপকথনে ফিরুন" : "Back to the chat"}
+            {bnForm ? "বন্ধ করুন" : "Close"}
           </button>
         )}
       </div>
-      {symbolsOpen && (
-        <p className={styles.wTrayNote}>
-          {bnForm ? "নিজে থেকে কিছু পাঠানো হয় না। যোগ করার পর আপনি দেখে নিয়ে পাঠাবেন।" : "Nothing is sent by itself. You check the question and send it."}
-        </p>
-      )}
       <div id="barta-symbol-body" className={styles.wTrayBody} hidden={!symbolsOpen}>
         <AACComposer
           bare
+          sentenceFirst
           initialLanguage={formLanguage}
           onInsert={insertText}
           targetLabel={chatCopy.insertQuestion}
         />
       </div>
+      {symbolsOpen && (
+        <p className={styles.wTrayNote}>
+          {bnForm ? "নিজে থেকে কিছু পাঠানো হয় না। আপনি দেখে নিয়ে পাঠাবেন।" : "Nothing is sent by itself. Review your question before sending."}
+        </p>
+      )}
       {storedDraft && (
         <div className={styles.savedDraft}>
           <p>
@@ -276,10 +272,11 @@ export function BartaChatStarter({
           lang={formLanguage === "bn" ? "bn" : "en"}
           onDismiss={() => setIncoming("")}
           onAdd={(next) => {
+            setSymbolsOpen(false);
             setQuestion(next);
             setIncoming("");
             clearStoredAacDraft();
-            questionInput.current?.focus();
+            requestAnimationFrame(() => questionInput.current?.focus());
           }}
         />
       )}
@@ -506,9 +503,9 @@ export function BartaChatStarter({
           symbolPanel={aacSection}
           symbolToggle={symbolToggle}
           symbolsOpen={symbolsOpen}
-          onOpenSymbols={openSymbols}
           headerActions={historyToggle}
           onShowTopics={onShowTopics}
+          onShowHistory={onShowHistory}
           languageChoice={answerLanguage}
           formLanguage={formLanguage}
           hasPrefill={Boolean(initialQuestion)}

@@ -1,13 +1,17 @@
 import { expect, test } from "@playwright/test";
 
-test("Auto changes the reply language per typed turn and stays by the composer", async ({ page }) => {
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.8.0.2" } });
+
+test("Auto changes the reply language per typed turn and remains available in settings", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/ask");
   const composer = page.locator("form").filter({ has: page.locator("#barta-question") });
-  const language = composer.getByLabel(/Answer language|উত্তরের ভাষা/);
+  await page.locator('[data-barta-settings]').click();
+  const language = page.getByLabel(/Answer language|উত্তরের ভাষা/);
   await expect(language).toHaveValue("auto");
+  await page.locator('[data-barta-settings]').click();
   const draft = composer.locator("#barta-question");
-  const submit = composer.getByRole("button", { name: /Ask Barta|বার্তাকে জিজ্ঞেস করুন/ });
+  const submit = composer.getByRole("button", { name: /Send to Barta|বার্তাকে জিজ্ঞেস করুন/ });
   const send = async (text: string) => {
     await draft.fill(text);
     const pending = page.waitForRequest((request) => request.url().endsWith("/api/ai/chat") && request.method() === "POST");
