@@ -43,7 +43,9 @@ test("Barta keeps recording through pauses and adds every word once, only after 
   await page.route("**/api/ai/chat", (route) => route.fulfill({ json: { status: "conversation", answer: null, citations: [], message: "Synthetic reply." } }));
   const sent = chatPosts(page);
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   const question = page.getByRole("textbox", { name: "Your question" });
   await question.fill("Typed first.");
 
@@ -51,7 +53,7 @@ test("Barta keeps recording through pauses and adds every word once, only after 
   const stop = page.getByRole("button", { name: "Stop dictation" });
   await expect(stop).toBeVisible();
   await expect(page.getByText(/Recording 0:\d\d \/ 2:00/)).toBeVisible();
-  const ask = page.getByRole("button", { name: "Ask Barta" });
+  const ask = page.getByRole("button", { name: "Send to Barta" });
   await expect(ask).toBeDisabled();
 
   await page.evaluate(() => (window as unknown as { speak: (t: string) => void }).speak("আমি ANC checkup"));
@@ -79,7 +81,9 @@ test("Cancel keeps the typed draft, and the 2-minute cap stops once with the wor
   await stubEngine(page);
   const sent = chatPosts(page);
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   const question = page.getByRole("textbox", { name: "Your question" });
   await question.fill("Keep me.");
 

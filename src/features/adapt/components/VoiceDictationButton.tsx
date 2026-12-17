@@ -561,11 +561,12 @@ export function VoiceDictationButton({
         variant="ghost"
         size="sm"
         disabled={disabled || state === "starting" || (!supported && !canRecord)}
+        aria-label={c.start}
         onClick={() => void start()}
         data-dictation-start={iconOnlyStart ? "true" : undefined}
       >
         <Mic size={15} aria-hidden="true" />
-        <span className={iconOnlyStart ? "sr-only" : undefined}>{c.start}</span>
+        <span className={iconOnlyStart ? "sr-only" : undefined}>{compact && explicitStop ? (ui === "bn" ? "বলুন" : "Speak") : c.start}</span>
       </AppButton>
     );
 
@@ -602,6 +603,7 @@ export function VoiceDictationButton({
             ref={helpButton}
             type="button"
             aria-expanded={helpOpen}
+            aria-label={helpTitle}
             aria-controls={helpOpen ? helpId : undefined}
             onClick={() => {
               if (helpOpen && pinned.current) closeHelp();
@@ -625,7 +627,7 @@ export function VoiceDictationButton({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-pill px-2 text-sm font-semibold text-pro-primary transition-colors duration-[var(--pro-duration-fast)] hover:bg-pro-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
           >
             <Info size={16} aria-hidden="true" />
-            {helpTitle}
+            <span>{helpTitle}</span>
           </button>
         </div>
         {remotePrompt}

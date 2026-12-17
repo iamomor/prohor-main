@@ -1,10 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.8.0.1" } });
+
 test("Ask Barta uses only the previous public chunk ID to answer a follow-up", async ({ page }) => {
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   const question = page.getByRole("textbox", { name: "Your question" });
-  const ask = page.getByRole("button", { name: "Ask Barta" });
+  const ask = page.getByRole("button", { name: "Send to Barta" });
 
   await question.fill("What does ANC mean?");
   const [initialResponse] = await Promise.all([
@@ -38,16 +42,19 @@ test("Ask Barta uses only the previous public chunk ID to answer a follow-up", a
   await expect(page.getByText("seek medical care immediately", { exact: false })).toBeVisible();
   await expect(page.getByText("Table 1, recommendation A.1.1", { exact: false })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Clear conversation" }).click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "New conversation" }).click();
   await expect(page.getByText("ANC stands for antenatal care.", { exact: false })).toHaveCount(0);
   await expect(question).toBeFocused();
 });
 
 test("Ask Barta offers a keyboard-selectable clarification and returns cited structured output", async ({ page }) => {
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   const question = page.getByRole("textbox", { name: "Your question" });
-  const ask = page.getByRole("button", { name: "Ask Barta" });
+  const ask = page.getByRole("button", { name: "Send to Barta" });
   await question.fill("Breastfeeding");
   await ask.click();
   await expect(page.getByText("What would you like to know?", { exact: false })).toBeVisible();
@@ -67,20 +74,23 @@ test("Ask Barta offers a keyboard-selectable clarification and returns cited str
     answer_en: expect.stringContaining("breast milk"),
   });
   expect(result.claims[0].chunk_ids).toEqual([result.citations[0].chunkId]);
+  await page.locator('[data-barta-sources] > summary').last().click();
   await expect(page.getByRole("link", { name: "WHO · 2024", exact: true })).toBeVisible();
 });
 
 test("mobile layout lets a follow-up fill the question without submitting it", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/ask");
-  const emergencyLink = page.getByRole("link", { name: /Call 999 in Bangladesh/ });
+  const emergencyLink = page.locator('header a[href="tel:999"]');
   await expect(emergencyLink).toBeVisible();
   const rightEdge = await emergencyLink.evaluate((element) => element.getBoundingClientRect().right);
   expect(rightEdge).toBeLessThanOrEqual(360);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   const question = page.getByRole("textbox", { name: "Your question" });
-  const ask = page.getByRole("button", { name: "Ask Barta" });
+  const ask = page.getByRole("button", { name: "Send to Barta" });
   await question.fill("What does ANC mean?");
   await ask.click();
 
@@ -99,11 +109,14 @@ test("mobile layout lets a follow-up fill the question without submitting it", a
 
 test("compact citations expose their full titles on request", async ({ page }) => {
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   await page.getByRole("textbox", { name: "Your question" }).fill("What happens at ANC visits?");
-  await page.getByRole("button", { name: "Ask Barta" }).click();
+  await page.getByRole("button", { name: "Send to Barta" }).click();
 
-  const source = page.getByRole("region", { name: "Reviewed sources" });
+  const source = page.locator('[data-barta-sources]');
+  await source.locator('summary').first().click();
   await expect(source.getByRole("link", { name: "WHO", exact: true })).toBeVisible();
   const sourceTitle = source.getByText("WHO programme manager’s handbook: maternal care interventions");
   await expect(sourceTitle).toBeHidden();
@@ -111,9 +124,11 @@ test("compact citations expose their full titles on request", async ({ page }) =
   await expect(sourceTitle).toBeVisible();
 });
 
-test("Barta's always-open picture builder and emoji suggestions lead to an editable draft", async ({ page }) => {
+test("Barta's picture builder and emoji suggestions lead to an editable draft", async ({ page }) => {
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
 
   // The full-width disclosure is the only way in; it opens by keyboard.
   const toggle = page.getByRole("button", { name: /Say it with pictures/ });
@@ -121,10 +136,11 @@ test("Barta's always-open picture builder and emoji suggestions lead to an edita
   await toggle.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("button", { name: /Headache/ })).toBeVisible();
+  await toggle.press("Enter");
 
   const question = page.getByRole("textbox", { name: "Your question" });
   await question.fill("🤕");
-  await page.getByRole("button", { name: "Ask Barta" }).click();
+  await page.getByRole("button", { name: "Send to Barta" }).click();
   const choices = page.getByRole("region", { name: "Choose a phrase or question" });
   let submissions = 0;
   page.on("request", (request) => {
@@ -138,9 +154,11 @@ test("Barta's always-open picture builder and emoji suggestions lead to an edita
 
 test("a Banglish stage reply retains the symptom through a bounded follow-up code", async ({ page }) => {
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("bn");
+  await page.locator("[data-barta-settings]").click();
   const question = page.locator("#barta-question");
-  const ask = page.getByRole("button", { name: "বার্তাকে জিজ্ঞেস করুন" });
+  const ask = page.getByRole("button", { name: "পাঠান · বার্তাকে জিজ্ঞেস করুন" });
 
   await question.fill("আমার মাথাব্যথা করছে।");
   await ask.click();
