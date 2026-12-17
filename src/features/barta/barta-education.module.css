@@ -1017,20 +1017,6 @@
 .topicPanel h2 svg {
   color: var(--pro-primary);
 }
-.topicGroup {
-  margin-top: 1rem;
-}
-.topicGroup + .topicGroup {
-  padding-top: 0.85rem;
-  border-top: 1px solid var(--pro-border);
-}
-.topicGroup h3 {
-  margin-bottom: 0.35rem;
-  color: var(--pro-muted);
-  font-size: 0.9rem;
-  font-weight: 650;
-}
-.topicGroup ul,
 .moreTopics ul {
   display: grid;
   gap: 0.15rem;
@@ -2285,6 +2271,24 @@ details.sources[open] > summary {
 .wThread { padding: 0; background: radial-gradient(120% 70% at 50% 0%,var(--pro-elevated),transparent 60%),radial-gradient(60% 50% at 85% 100%,color-mix(in srgb,var(--pro-primary) 16%,transparent),transparent 70%),radial-gradient(50% 45% at 10% 90%,color-mix(in srgb,var(--pro-accent) 22%,transparent),transparent 70%),var(--w-canvas); }
 .wWelcome { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1.4rem; gap: .9rem; }
 .wWelcome > .wAva { width: 76px; height: 76px; font-size: 1.9rem; }
+.wWelcome > .wAva {
+  box-shadow: 0 0 0 12px color-mix(in srgb, var(--pro-primary) 12%, transparent), 0 10px 26px -8px var(--pro-primary);
+  animation: welcomeGlow 4s ease-in-out;
+}
+@keyframes welcomeGlow {
+  50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--pro-primary) 18%, transparent), 0 10px 30px -8px var(--pro-primary); }
+}
+.topicSlot .topicPanel { padding: 0; border: 0; background: transparent; }
+.topicSlot .topicPanel > h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 .8rem; }
+.topicCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); align-items: start; gap: .6rem; }
+.topicCard { min-width: 0; border: 1px solid color-mix(in srgb, var(--pro-border) 45%, transparent); border-radius: 14px; }
+.topicCard summary { list-style: none; cursor: pointer; padding: .8rem 1rem; font-weight: 600; min-height: 44px; }
+.topicCard summary::-webkit-details-marker { display: none; }
+.topicCard summary:hover, .topicCard[open] summary { background: var(--pro-surface); border-radius: 14px; }
+.topicCard small { display: block; font-weight: 400; color: var(--pro-muted); }
+.topicCard ul { margin: 0; padding: .35rem; list-style: none; }
+.featureDetails { margin-block-start: .55rem; }
+.featureDetails summary { width: fit-content; min-height: 44px; align-content: center; color: var(--pro-primary); cursor: pointer; }
 .wWelcome h2 { font-size: 1.7rem; font-weight: 700; text-wrap: balance; }
 .wWelcome h2 em { font-style: normal; color: var(--pro-primary); }
 .wWelcome > p { max-width: 46ch; }

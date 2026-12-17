@@ -13,7 +13,7 @@ import {
 import { useLanguage } from "@/i18n/use-language";
 import { useHydrated } from "@/lib/use-hydrated";
 import { bartaAnswerSchema, type BartaAnswer } from "@/lib/contracts/barta";
-import { Image as PictureIcon, X } from "lucide-react";
+import { History, Image as PictureIcon, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -27,6 +27,7 @@ import { createPortal } from "react-dom";
 import { BartaEducationChat, type BartaSlots } from "./BartaEducationChat";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
+import workspaceStyles from "./barta-workspace.module.css";
 import { detectBartaLanguage } from "./chat-language";
 import { bartaDemoQuestions, getBartaDemoLanguage } from "./demo-questions";
 import { bartaHistoryResponseSchema, type SavedBartaTurn } from "./saved-history";
@@ -103,7 +104,6 @@ export function BartaChatStarter({
   });
   // "Hey Prohor, ask Barta …": the question is sent through the same submit as her Send button.
   const sendSpoken = useRef<(text: string) => void>(() => {});
-  useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
   // Kept in a ref and sent on the next tick, so a remount (React Strict Mode) neither aborts nor repeats it.
   const sendOnArrival = useRef<string | null>(null);
   useEffect(() => {
@@ -129,7 +129,7 @@ export function BartaChatStarter({
   useEffect(() => {
     onHistoryChange?.(saveHistory);
   }, [saveHistory, onHistoryChange]);
-  const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[]>([]);
+  const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[] | null>(null);
   const [historyNotice, setHistoryNotice] = useState("");
   const conversation = useRef<string | null>(null);
   const savedRequest = useRef<{ key: string; text: string; language: string } | null>(null);
@@ -452,6 +452,8 @@ export function BartaChatStarter({
     }
   }
 
+  useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
+
   const historyToggle = account ? (
     <button
       type="button"
@@ -467,31 +469,45 @@ export function BartaChatStarter({
     </button>
   ) : null;
 
+  const recentConversations = [...new Map(savedTurns?.map(turn => [turn.conversation_id, turn])).values()]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+  function openConversation(id: string) {
+    conversation.current = id;
+    savedRequest.current = null;
+    const selected = savedTurns?.filter(turn => turn.conversation_id === id) ?? [];
+    setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
+    setState({ status: "idle" });
+    const last = selected.at(-1)?.result;
+    setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
+    onTopicPicked?.();
+    requestAnimationFrame(() => document.getElementById("barta-tab-chat")?.focus());
+  }
+
   const historyPanel = account ? (
-<section className="grid gap-3 rounded-card border border-pro-border p-4" aria-label={siteLanguage === "bn" ? "ব্যক্তিগত কথোপকথনের ইতিহাস" : "Private conversation history"}>
-      <label className="flex min-h-11 items-center gap-3">
+    <div>
+      <label className={workspaceStyles.historyToggle}>
         <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => setSaveHistory(event.target.checked)} />
-        {siteLanguage === "bn" ? "এখন থেকে আমার প্রশ্ন ও উত্তর এই অ্যাকাউন্টের ইতিহাসে রাখুন" : "Save my next questions and answers in this account's history"}
+        {siteLanguage === "bn" ? "ইতিহাস রাখুন" : "Save to history"}
       </label>
-      <label className="grid gap-1">
-        <span>{siteLanguage === "bn" ? "সেভ করা কথোপকথন · সর্বশেষ ১০০ বার্তা" : "Saved conversations · latest 100 messages"}</span>
-        <select className="pro-input" disabled={busy} value={conversation.current ?? ""} onChange={event => {
-          const id = event.target.value;
-          conversation.current = id || null;
-          savedRequest.current = null;
-          const selected = savedTurns.filter(turn => turn.conversation_id === id);
-          setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
-          setState({ status: "idle" });
-          const last = selected.at(-1)?.result;
-          setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
-        }}>
-          <option value="">{siteLanguage === "bn" ? "নতুন কথোপকথন" : "New conversation"}</option>
-          {[...new Map(savedTurns.map(turn => [turn.conversation_id, turn])).values()].reverse().map(turn =>
-            <option key={turn.conversation_id} value={turn.conversation_id}>{turn.question.slice(0, 80)}</option>)}
-        </select>
-      </label>
+      {recentConversations.length > 0 ? (
+        <ul className={workspaceStyles.plainList}>
+          {recentConversations.map(turn => (
+            <li key={turn.conversation_id}>
+              <button type="button" className={workspaceStyles.historyRow} disabled={busy} onClick={() => openConversation(turn.conversation_id)}>
+                <History size={16} aria-hidden="true" />
+                <span><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleDateString(siteLanguage === "bn" ? "bn-BD" : "en", { dateStyle: "medium" })}</time> · <span lang={turn.language}>{turn.question.slice(0, 80)}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : !historyNotice && (
+        <p role="status">{savedTurns
+          ? (siteLanguage === "bn" ? "এখনও কোনো কথোপকথন রাখা হয়নি।" : "No saved conversations yet.")
+          : (siteLanguage === "bn" ? "ইতিহাস আনা হচ্ছে…" : "Loading history…")}</p>
+      )}
       {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
-    </section>
+    </div>
   ) : null;
 
   if (!demo) {
