@@ -5,8 +5,9 @@ import { AppDialog } from "@/components/ui/AppDialog";
 import Link from "next/link";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, ShieldCheck, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
-import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
+import { CalendarPlus, Info } from "lucide-react";
+import { Activity, ArrowLeft, Baby, ChevronRight, FileText, Users as HeartHandshake, LockKeyhole, MapPin, MessageCircle, Edit as PenLine, Plus, ShieldCheck, Watch, X } from "./studio/PrototypeIcons";
+import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile, ShoppingBag as PrepBag, Stethoscope as PrepVisit, FileText as PrepFile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
 import { AccountSetup } from "./studio/AccountSetup";
 import { BabyStudio } from "./studio/BabyStudio";
@@ -508,7 +509,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
 
   const recent = [...activeObservations].sort((a, b) => b.observed_at.localeCompare(a.observed_at));
   const printChildren = new Map(records?.babies.map((baby, index) => [baby.id, { number: index + 1, label: baby.label }]));
-  const printRows = recent.filter((item) => item.unit && Number.isFinite(Number(item.value)) && item.value.trim()).map((item) => ({
+  const printRows = recent.filter((item) => item.unit && item.value.trim() && (Number.isFinite(Number(item.value)) || (item.kind === "blood_pressure" && /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/.test(item.value.trim())))).map((item) => ({
     id: item.id, subject: item.subject, child: item.subject === "baby" ? printChildren.get(item.baby_id ?? "") : undefined,
     label: labels[item.kind] ?? item.kind, value: item.value,
     unit: item.unit, observedAt: formatBnDate(item.observed_at), source: accountSourceLabel(item),
@@ -597,11 +598,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     care: "যত্নের পরিকল্পনা। হাসপাতালে যাওয়া, ডাক্তার দেখানো, স্বাস্থ্যের এক পাতা ও মাপের তালিকা প্রিন্ট করার চারটি কাজ।",
   }[area];
   const planTabs = [
-    ["birth", ShoppingBag, "হাসপাতালে যাওয়ার প্রস্তুতি", "কোথায় যাবেন, কে সঙ্গে যাবেন", preparationProgress?.settled, preparationProgress?.total],
-    ["bag", ShoppingBag, "ব্যাগ গোছানো", "কী কী সঙ্গে নেবেন", preparationProgress?.bag, preparationProgress?.bagTotal],
-    ["visit", Stethoscope, "ডাক্তার দেখানোর আগে", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন", visitQuestions.length],
-    ["pass", FileText, "আমার স্বাস্থ্যের এক পাতা", "যে কোনো ডাক্তারকে দেখানোর জন্য"],
-    ["pack", FileText, "মাপের তালিকা প্রিন্ট", "বাছাই করা মাপ কাগজে নিন"],
+    ["birth", PrepBag, "হাসপাতালে যাওয়ার প্রস্তুতি", "কোথায় যাবেন, কে সঙ্গে যাবেন", preparationProgress?.settled, preparationProgress?.total],
+    ["bag", PrepBag, "ব্যাগ গোছানো", "কী কী সঙ্গে নেবেন", preparationProgress?.bag, preparationProgress?.bagTotal],
+    ["visit", PrepVisit, "ডাক্তার দেখানোর আগে", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন", visitQuestions.length],
+    ["pass", PrepFile, "আমার স্বাস্থ্যের এক পাতা", "যে কোনো ডাক্তারকে দেখানোর জন্য"],
+    ["pack", PrepFile, "মাপের তালিকা প্রিন্ট", "বাছাই করা মাপ কাগজে নিন"],
   ] as const;
   function openPreparation(next: typeof planTab) {
     setPlanTab(next);
@@ -955,12 +956,14 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     <div className="jr-record-actions flex flex-wrap gap-2"><button type="button" onClick={() => openTask("share")} className={`${ui.secondary} ${ui.small}`}>বাছাই করে প্রিন্ট</button><button type="button" onClick={() => setRecordsTab("profiles")} className={`${ui.secondary} ${ui.small}`}>গর্ভকাল ও শিশু প্রোফাইল</button></div>
   </div> : null;
 
-  const pregnancyDetails = <section className="jr-week-card grid gap-2" aria-labelledby="jr-pregnancy-details-title">
-    <h2 id="jr-pregnancy-details-title" className="text-xl font-semibold">{L("Pregnancy and birth details", "গর্ভকাল ও জন্মের তথ্য")}</h2>
-    {headerMeta}{headerNotice}
-    <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}>+ শিশুর নথি যোগ করুন</button>
-  </section>;
+  const pregnancyDetails = <details open={stageNow?.dueDatePassedWithoutBirthRecord || undefined} className="jr-journey-details">
+    <summary>{L("Pregnancy and birth details", "গর্ভকাল ও জন্মের তথ্য")}</summary>
+    <div className="grid gap-2 pb-2">{headerMeta}{headerNotice}
+      <button type="button" onClick={() => openTask("baby")} className={`${ui.link} w-fit`}>+ শিশুর নথি যোগ করুন</button>
+    </div>
+  </details>;
   const todayTracker = records && <DailyTracker accountId={accountId} compact onMore={() => changeArea("wellbeing")} onTodayProgress={setTodayProgress}
+    onConnect={() => { changeArea("wellbeing"); setGooglePermissionRequest(request => request + 1); }}
     bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
     onAddReading={addBloodPressure}
     googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn}
@@ -1161,11 +1164,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                   {([["/app/safety", ShieldCheck, "সংকেত", "বিপদচিহ্ন ও জরুরি"], ["/app/bujhi", FileText, "বুঝি", "রিপোর্ট বুঝুন"], ["/app/bondhon", HeartHandshake, "বন্ধন", "পরিবার ও স্বাস্থ্যকর্মী"], ["/app/ask", MessageCircle, "বার্তা", "প্রশ্ন জিজ্ঞাসা"]] as const).map(([href, Icon, name, hint]) =>
                     <Link key={href} href={href} className="jr-action-row"><span className="jr-row-icon"><Icon size={18} aria-hidden="true" /></span><span><b>{name}</b><small>{hint}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>)}
                 </nav>
-                <section className="jr-v4-rail-block grid gap-2" aria-label="গোপনীয়তা">
-                  <p className="text-sm font-semibold text-pro-muted">এখান থেকে শেয়ার হয় না</p>
-                  {["আপনার ডায়েরি", "এআই কথোপকথন", "মূল ফাইল"].map(label => <span key={label} className="flex items-center gap-2"><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
-                </section>
-                <details className="jr-v4-rail-block"><summary className="min-h-11 cursor-pointer font-semibold">নথির আরও তথ্য</summary><div className="grid gap-4">{rail}</div></details>
+                <details className="jr-v4-rail-block jr-privacy-extra" aria-label="গোপনীয়তা">
+                  <summary className="jr-privacy-summary"><span>এখান থেকে কখনও শেয়ার হয় না<ChevronRight size={16} aria-hidden="true"/><span className="sr-only"> · নথির আরও তথ্য</span></span>
+                    {["আপনার ডায়েরি", "এআই কথোপকথন", "মূল ফাইল"].map(label => <span key={label}><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
+                  </summary><div className="grid gap-4">{rail}</div>
+                </details>
               </>}>
               {!(area === "today" && shellStage === "pregnancy") && <p className="jr-screen-summary sr-only" role="note">{areaSummary}</p>}
               {area === "today" && <div className="jr-area-stack">
@@ -1207,8 +1210,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                   <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")}>{todayTracker}</RecoveryPanel>
                 </div> : !showTodayStage && records.pregnancies.length ? todayTracker : null}
                 {shellStage === "pregnancy" && !showTodayStage && <FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}
+                <details><summary className="min-h-11 cursor-pointer font-semibold text-pro-primary">এই সপ্তাহের নথি ও অতিরিক্ত তথ্য</summary>
                 {!stageNow?.dueDatePassedWithoutBirthRecord && pregnancyDetails}
-                {shellStage === "pregnancy" && <section aria-labelledby="together-title" className="jr-week-card grid gap-3">
+                {shellStage === "pregnancy" && <section aria-labelledby="together-title" className="grid gap-3">
                   <h2 id="together-title" className="text-xl font-semibold">{L("This week, together", "এই সপ্তাহ, একসাথে")}</h2>
                   <ul className="jr-plain-list">
                     {journey && <li className="jr-plain-row">
@@ -1223,6 +1227,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                     </li>
                   </ul>
                 </section>}
+                </details>
                 <p className="flex gap-2 text-sm text-pro-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("This information is only in your account. Nothing has been sent to anyone.", "এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।")}</p>
               </div>}
               {area === "journey" && <div className="jr-area-stack">
@@ -1362,35 +1367,25 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 </div>
                 </AppDialog> : <div className="jr-area-stack">
 
-              {/* Self-written daily log comes first: it is the main tool for anyone without a phone or watch, and Google values appear in the same tiles. */}
-              <section className="jr-daily-log grid gap-5" aria-label="নিজে লেখা দৈনিক হিসাব">
-                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} onManualEntries={setManualWellbeing} onWeekProgress={setWeekProgress}
-                  bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
-                  onAddReading={addBloodPressure}
-                  records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
-                  onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
-                  weights={maternalMeasures.filter((item) => item.kind === "weight")} />
-                <SleepWeek today={deviceDay} manual={manualWellbeing ?? []} google={[]} />
-              </section>
               <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
+              <div className="jr-health-manual" aria-label="নিজে লেখা দৈনিক হিসাব ও ঘুমের ইতিহাস">
+                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} onManualEntries={setManualWellbeing} onWeekProgress={setWeekProgress}
+                bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
+                onAddReading={addBloodPressure}
+                records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
+                onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
+                weights={maternalMeasures.filter((item) => item.kind === "weight")} />
+
+
+              {manualWellbeing !== null && <SleepWeek today={deviceDay} manual={manualWellbeing} google={[]} showEmpty />}
+              </div>
                   <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
-                {(() => {
-                  const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id);
-                  return <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
-                    <header className="jr-sec-h"><h2 id="jr-health-notes-title">নোট</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />নোট লিখুন</button></header>
-                    {notes.length ? <ul className="jr-rowcards">{notes.slice(0, 5).map(note => {
-                      const mood = note.note.startsWith("মনের অবস্থা:");
-                      return <li key={note.id}><button type="button" className="jr-rowcard" onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>
-                        <span className="jr-rowcard-icon">{mood ? <RecordSmile size={22} aria-hidden="true" /> : <RecordNote size={22} aria-hidden="true" />}</span>
-                        <span className="jr-rowcard-text"><b className="line-clamp-2">{note.note.replace(/^মনের অবস্থা:\s*/, "")}</b><small>{new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(new Date(note.occurred_at))} · {mood ? "মন" : "শরীর"}</small></span>
-                        <ChevronRight className="jr-rowcard-chevron" size={20} aria-hidden="true" />
-                      </button></li>;
-                    })}</ul>
-                      : <div className="jr-empty-measures"><b>এখনো কোনো নোট নেই</b><p>শরীরে কী হচ্ছে বা মন কেমন, নিজের ভাষায় লিখে রাখুন। ডাক্তারকে বলার সময় কাজে লাগবে।</p><div className="flex justify-center"><button type="button" className={ui.primary} onClick={openNote}><Plus size={18} aria-hidden="true" />প্রথম নোট লিখুন</button></div></div>}
-                    {notes.length > 5 && <button type="button" className={`${ui.link} w-fit`} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>সব {bengaliNumber(notes.length)}টি নোট দেখুন</button>}
-                  </section>;
-                })()}
+                <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
+                  <header className="flex flex-wrap items-center justify-between gap-3"><h2 id="jr-health-notes-title">নোট</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />নোট লিখুন</button></header>
+                  <div>{records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id).map(note => <button key={note.id} type="button" className="jr-health-note-row" onClick={() => { changeArea("history"); setRecordsTab("notes"); }}><span className="jr-row-icon">{note.note.startsWith("মনের অবস্থা:") ? <RecordSmile size={20} aria-hidden="true" /> : <RecordNote size={20} aria-hidden="true" />}</span><span><b>{note.note.replace(/^মনের অবস্থা:\s*/, "")}</b><small>{new Intl.DateTimeFormat("bn-BD", {day:"numeric",month:"long",timeZone:"Asia/Dhaka"}).format(new Date(note.occurred_at))} · {note.note.startsWith("মনের অবস্থা:") ? "মন" : "শরীর"}</small></span></button>)}</div>
+                </section>
                 {area === "wellbeing" && <DailyTracker historyOnly weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={pressurePoints.map(point => ({value:point.values.join("/"),at:point.at}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry} feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
+
               </div>)}
               {area === "history" && <div className="grid gap-4">
                 <div className="grid gap-0.5">
@@ -1399,7 +1394,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 </div>
                 {recordsBody}
               </div>}
-              <div hidden={area !== "care"}><div className="jr-area-stack jr-care-area">
+              <div hidden={area !== "care"}><div className={`jr-area-stack jr-care-area ${planTab !== null ? "jr-care-detail" : ""}`}>
                 {planTab === null ? <>
                   <h2 ref={prepHeading} tabIndex={-1} className="sr-only focus:not-sr-only">প্রস্তুতির কাজ</h2>
                   <ul className="jr-prep-list">
@@ -1424,7 +1419,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 {afterBirth && latestBaby && <PostpartumHero babyLabel={latestBaby.label} birthDate={latestBaby.birth_date}
                   weeksSinceBirth={stageNow?.weeksSinceBirth ?? null} now={Date.parse(`${deviceDay}T12:00:00+06:00`)}
                   onOpenCare={() => openPreparation("visit")} />}
-                <details className="jr-care-more" open={planTab === null ? true : undefined}><summary className="min-h-11 cursor-pointer font-semibold">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</summary>
+                <details className="jr-care-more" hidden={planTab !== null} open={planTab === null ? true : undefined}><summary className="min-h-11 cursor-pointer font-semibold">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</summary>
                 <nav aria-labelledby="care-links-title" className="grid gap-3">
                   <h2 id="care-links-title" className="sr-only">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</h2>
                   <div className="jr-tiles jr-care-links">

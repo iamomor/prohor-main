@@ -20,12 +20,12 @@ export function sleepDays(today: string, span: number, manual: { local_date: str
 }
 
 /** Sleep as the prototype chart or a table with each entry’s source. */
-export function SleepWeek({ today, manual, google, span = 7, controls, embedded }: { today: string; manual: { local_date: string; metric: string; value: number }[]; google: { date: string; minutes: number }[]; span?: number; controls?: React.ReactNode; embedded?: boolean }) {
+export function SleepWeek({ today, manual, google, span = 7, controls, embedded, showEmpty = false }: { today: string; manual: { local_date: string; metric: string; value: number }[]; google: { date: string; minutes: number }[]; span?: number; controls?: React.ReactNode; embedded?: boolean; showEmpty?: boolean }) {
   const t = useL();
   const [asTable, setAsTable] = useState(false);
   const id = useId();
   const days = sleepDays(today, span, manual, google);
-  if (!embedded && !days.some((day) => day.hours !== null)) return null;
+  if (!embedded && !showEmpty && !days.some((day) => day.hours !== null)) return null;
   const locale = t.bn ? "bn-BD" : "en-GB";
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   const calendarDay = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });

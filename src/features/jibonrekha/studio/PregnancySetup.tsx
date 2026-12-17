@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { ArrowLeft, Check } from "./PrototypeIcons";
 import { useState, type FormEvent } from "react";
 import { BabyGrowthVisual } from "../BabyGrowthVisual";
 import { DateField } from "../DateField";
@@ -144,7 +144,7 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
       </div>)}
       {error && <p role="alert" className="font-semibold text-pro-danger">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        {wizard && <button type="button" disabled={busy} onClick={onBack} className={ui.link}>← পেছনে</button>}
+        {wizard && <button type="button" disabled={busy} onClick={onBack} className={`${ui.link} jr-setup-back`}><ArrowLeft size="1.35em" aria-hidden="true"/>পেছনে</button>}
         {wizard ? <button type="submit" disabled={busy || !preview} className={`${ui.primary} jr-clay-button`}>এগিয়ে যান →</button> : <>
           {(previous || hasDate && !preview) && saveButton}
           {!previous && <button type="button" disabled={busy} onClick={onBack} className={ui.link}>এখনো গর্ভবতী নই, পরিকল্পনা করছি</button>}

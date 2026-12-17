@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { Check, Printer } from "../studio/PrototypeIcons";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { supportTaskListSchema } from "@/lib/contracts/support-tasks";
 import { EMPTY_WATCH, readWatch, subscribeWatch } from "@/features/shonket/first-24h";
@@ -11,14 +12,14 @@ import { CarePrintDialog } from "./CarePrintDialog";
 import { bagItems, cleanAmount, planItems, progress, readPlan, statuses, writePlan, type BirthPlan, type PlanItemId, type PlanStatus } from "./birth-plan";
 
 export const itemCopy: Record<PlanItemId, { en: string; bn: string; hintEn: string; hintBn: string; link?: { href: string; en: string; bn: string } }> = {
-  alt_facility: { en: "Alternative facility", bn: "বিকল্প সেবাকেন্দ্র", hintEn: "Where you would go if the first place is not possible", hintBn: "প্রথম জায়গায় যাওয়া না গেলে কোথায় যাবেন", link: { href: "/app/poth", en: "Find in Poth", bn: "পথে খুঁজুন" } },
-  alt_transport: { en: "Backup transport", bn: "বিকল্প যানবাহন", hintEn: "Another vehicle or driver, with a phone number", hintBn: "আরেকটি গাড়ি বা চালক, ফোন নম্বরসহ" },
-  companion: { en: "Birth companion", bn: "প্রসবের সময়ের সঙ্গী", hintEn: "Who will be with you", hintBn: "কে আপনার সঙ্গে থাকবেন", link: { href: "/app/bondhon#practical-help", en: "Ask a supporter for help (Bondhon)", bn: "সহায়কের সাহায্য চান (বন্ধন)" } },
-  contacts: { en: "People to call", bn: "যাদের ফোন করবেন", hintEn: "Family or neighbours who can help at any hour", hintBn: "যেকোনো সময় সাহায্য করতে পারেন এমন পরিবার বা প্রতিবেশী" },
-  money: { en: "Money set aside", bn: "আলাদা করে রাখা টাকা", hintEn: "Your own amount for travel and costs", hintBn: "যাতায়াত ও খরচের জন্য আপনার নিজের হিসাব" },
-  documents: { en: "Documents to carry", bn: "সঙ্গে নেওয়ার কাগজ", hintEn: "Card, reports and test results", hintBn: "কার্ড, রিপোর্ট ও পরীক্ষার ফল", link: { href: "/app/bujhi", en: "Your reports in Bujhi", bn: "বুঝিতে আপনার রিপোর্ট" } },
-  questions: { en: "Questions to ask", bn: "যা জিজ্ঞেস করবেন", hintEn: "For your next visit or the facility", hintBn: "পরের ভিজিট বা সেবাকেন্দ্রের জন্য", link: { href: "/app/ask", en: "Ask Barta for help", bn: "বার্তার সাহায্য নিন" } },
-  notes: { en: "My notes", bn: "আমার নোট", hintEn: "Anything else for the day", hintBn: "সেদিনের জন্য আর যা কিছু" },
+  alt_facility: { en: "Alternative facility", bn: "বিকল্প সেবাকেন্দ্র", hintEn: "Where you would go if the first place is not possible", hintBn: "প্রথমটি না হলে কোথায় যাবেন", link: { href: "/app/poth", en: "Find in Poth", bn: "পথে খুঁজুন" } },
+  alt_transport: { en: "Backup transport", bn: "বিকল্প গাড়ি", hintEn: "Another vehicle or driver, with a phone number", hintBn: "আরেকজন চালক, ফোন নম্বরসহ" },
+  companion: { en: "Birth companion", bn: "প্রসবসঙ্গী", hintEn: "Who will be with you", hintBn: "কে সঙ্গে থাকবেন", link: { href: "/app/bondhon#practical-help", en: "Ask a supporter for help (Bondhon)", bn: "সহায়কের সাহায্য চান (বন্ধন)" } },
+  contacts: { en: "People to call", bn: "যাঁদের ফোন করবেন", hintEn: "Family or neighbours who can help at any hour", hintBn: "যেকোনো সময় সাহায্য করবেন" },
+  money: { en: "Money set aside", bn: "আলাদা রাখা টাকা", hintEn: "Your own amount for travel and costs", hintBn: "যাতায়াত ও খরচ" },
+  documents: { en: "Documents to carry", bn: "সঙ্গে নেওয়ার কাগজ", hintEn: "Card, reports and test results", hintBn: "কার্ড, রিপোর্ট", link: { href: "/app/bujhi", en: "Your reports in Bujhi", bn: "বুঝিতে আপনার রিপোর্ট" } },
+  questions: { en: "Questions to ask", bn: "জিজ্ঞেস করার প্রশ্ন", hintEn: "For your next visit or the facility", hintBn: "কেন্দ্রে গিয়ে", link: { href: "/app/ask", en: "Ask Barta for help", bn: "বার্তার সাহায্য নিন" } },
+  notes: { en: "My notes", bn: "আমার নোট", hintEn: "Anything else for the day", hintBn: "আর যা কিছু" },
 };
 export const statusCopy: Record<PlanStatus, [string, string]> = {
   not_prepared: ["Not settled yet", "এখনো ঠিক হয়নি"], planned: ["Thinking about it", "ভাবছি"], partly_prepared: ["Partly settled", "কিছুটা ঠিক"], completed: ["Settled", "ঠিক হয়েছে"],
@@ -79,7 +80,7 @@ export function BirthPlanPanel({ onProgress, bagOnly = false }: { onProgress?: (
   return (
     <section aria-labelledby="birth-plan-title" className={`${ui.card} jr-plan-panel grid gap-5 sm:p-6`}>
       <header className="grid gap-2">
-        <h2 id="birth-plan-title" className="font-semibold">{bagOnly ? t("Packing checklist", "ব্যাগ গোছানো") : t("Preparing to go to hospital", "হাসপাতালে যাওয়ার প্রস্তুতি")}</h2>
+        <h1 id="birth-plan-title" className="jr-prep-title">{bagOnly ? t("Packing checklist", "ব্যাগ গোছানো") : t("Preparing to go to hospital", "হাসপাতালে যাওয়ার প্রস্তুতি")}</h1>
         <p className="text-sm text-pro-muted">{t("Practical preparation only; it says nothing about how your birth will go. Saved on this device only, not in your account. Fill in only what applies.",
           bagOnly ? "যা নিয়েছেন, টিক দিন।" : "প্রতিটা কতটা ঠিক হয়েছে, বেছে দিন।")}</p>
         {saveError && <p role="alert" className="text-sm text-pro-danger">{t("Could not save on this device. Your text is still on screen.", "এই ডিভাইসে রাখা গেল না। আপনার লেখা পর্দায় রয়ে গেছে।")}</p>}
@@ -88,12 +89,11 @@ export function BirthPlanPanel({ onProgress, bagOnly = false }: { onProgress?: (
       <ul className="jr-plan-rows" hidden={bagOnly}>
         {/* From the shared Shonket / Poth plan: one source for the facility and transport. */}
         {[
-          { key: "facility", done: facilityDone, label: t("Preferred facility", "পছন্দের সেবাকেন্দ্র"), value: watch.facilityName, href: "/app/poth", action: t("Choose in Poth", "পথে বেছে নিন") },
-          { key: "transport", done: transportDone, label: t("Transport", "যানবাহন"), value: watch.transport ? `${watch.transport.name}${watch.transport.phone ? ` · ${watch.transport.phone}` : ""}` : undefined, href: "/app/safety", action: t("Set in Shonket", "সংকেতে ঠিক করুন") },
+          { key: "facility", done: facilityDone, label: t("Primary facility", "মূল সেবাকেন্দ্র"), value: watch.facilityName, href: "/app/poth", action: t("Choose in Poth", "পথে বেছে নিন") },
+          { key: "transport", done: transportDone, label: t("Transport", "গাড়ি"), value: watch.transport ? `${watch.transport.name}${watch.transport.phone ? ` · ${watch.transport.phone}` : ""}` : undefined, href: "/app/safety", action: t("Set in Shonket", "সংকেতে ঠিক করুন") },
         ].map(row => <li key={row.key} className="jr-plan-row">
           <span className="grid min-w-0"><span className="font-semibold">{row.label}</span><span className="text-sm text-pro-muted [overflow-wrap:anywhere]">{row.value ?? t("Not chosen yet", "এখনও বাছা হয়নি")}</span></span>
-          <span className="flex items-center gap-3">{row.done && <span className={ui.tag}><Check className="size-3.5" aria-hidden="true" />{t("Done", "সম্পন্ন")}</span>}
-            <Link href={row.href} className={`${ui.link} text-sm`}>{row.action}<ArrowUpRight className="size-4" aria-hidden="true" /></Link></span>
+          <span className="flex items-center gap-3"><Link href={row.href} className={row.done ? "jr-plan-done" : `${ui.link} text-sm`}>{row.done ? <><Check className="size-3.5" aria-hidden="true"/>{t("Settled", "ঠিক হয়েছে")}<span className="sr-only"> · {row.action}</span></> : <>{row.action}<ArrowUpRight className="size-4" aria-hidden="true" /></>}</Link></span>
         </li>)}
         {planItems.map(id => {
           const item = plan.items[id];
@@ -132,22 +132,21 @@ export function BirthPlanPanel({ onProgress, bagOnly = false }: { onProgress?: (
           `সহায়কদের সাহায্য: ${number.format(help.open)}টি এখনও দেখেননি · ${number.format(help.seen)}টি দেখেছেন · ${number.format(help.done)}টি সম্পন্ন বলেছেন`)}</span>
         <Link href="/app/bondhon#practical-help" className={`${ui.link} text-sm`}>{t("Open in Bondhon", "বন্ধনে খুলুন")}<ArrowUpRight className="size-4" aria-hidden="true" /></Link></p>}
 
-      <details className="jr-plan-storage"><summary className="min-h-11 cursor-pointer text-sm text-pro-primary">{t("Device storage and progress", "এই ডিভাইসে রাখা ও অগ্রগতি")}</summary>        <span className={`${ui.tag} jr-plan-device`}>{t("Stored on this device", "এই ডিভাইসে রাখা")}</span>
+      <details className="jr-plan-storage"><summary>{t("This information stays on this phone. Supporter task progress from Bondhon is counted here too.", "এই তথ্য শুধু এই ফোনে থাকে। বন্ধনে পরিবারের কাজ থাকলে তার অবস্থাও এখানে গোনা হয়।")}<span className="sr-only"> · {t("Device storage and progress", "এই ডিভাইসে রাখা ও অগ্রগতি")}</span></summary>        <span className={`${ui.tag} jr-plan-device`}>{t("Stored on this device", "এই ডিভাইসে রাখা")}</span>
         {!bagOnly && <><div className="h-2 rounded-pill bg-pro-surface-2" aria-hidden="true"><div className="jr-clay-button h-full rounded-pill" style={{ width: `${(settled / total) * 100}%` }} /></div>
         <p className="text-sm text-pro-muted">{t(`${settled} of ${total} settled`, `${number.format(settled)}টি ঠিক হয়েছে, ${number.format(total)}টির মধ্যে`)}</p></>}
-<p className="text-sm text-pro-muted">{t("Saved on this device.", "এই তথ্য শুধু এই ফোনে থাকে।")}</p></details>
-      <fieldset className="grid gap-2">
+<p className="text-sm text-pro-muted">{t("Saved on this device.", "এই তথ্য শুধু এই ফোনে থাকে।")}</p><Link href="/app/safety" className={`${ui.link} text-sm`}>{t("Warning signs and urgent help (Shonket)", "বিপদচিহ্ন ও জরুরি সাহায্য (সংকেত)")}</Link></details>
+      <details className="jr-plan-bag-extra" hidden={!bagOnly} open={bagOnly ? true : undefined}><summary className={bagOnly ? "hidden" : "min-h-11 cursor-pointer font-semibold text-pro-primary"}>{t("Packing checklist", "ব্যাগ গোছানো")}</summary><fieldset className="grid gap-2">
         <legend className={`${bagOnly ? "sr-only" : "mb-2 font-semibold"}`}>{t("Bag for the facility", "হাসপাতালের ব্যাগে যা নেবেন")} <small>{number.format(bagCount)}/{number.format(bagItems.length)}</small></legend>
         <div className="jr-plan-bag">
           {bagItems.map(id => <label key={id} className="jr-rail-row flex min-h-11 items-center gap-3 hover:bg-pro-surface">
             <input type="checkbox" className="size-5 accent-[var(--pro-primary)]" checked={Boolean(plan.bag[id])}
               onChange={event => { const checked = event.target.checked; update(current => ({ ...current, bag: { ...current.bag, [id]: checked } })); }} />{t(...bagCopy[id])}</label>)}
         </div>
-      </fieldset>
+      </fieldset></details>
 
-      {!bagOnly && <div className="flex flex-wrap items-center gap-3 border-t border-pro-border pt-4">
-        <button type="button" className={ui.primary} aria-haspopup="dialog" onClick={() => setPreview(true)}>{t("Preview and print summary", "সারাংশ দেখুন ও প্রিন্ট করুন")}</button>
-        <Link href="/app/safety" className={`${ui.link} text-sm`}>{t("Warning signs and urgent help (Shonket)", "বিপদচিহ্ন ও জরুরি সাহায্য (সংকেত)")}</Link>
+      {!bagOnly && <div className="jr-plan-actions flex flex-wrap items-center gap-3">
+        <button type="button" className={ui.primary} aria-haspopup="dialog" onClick={() => setPreview(true)}><Printer size="1.35em" aria-hidden="true"/>{t("Preview and print", "দেখে প্রিন্ট করুন")}</button>
       </div>}
       {preview && <CarePrintDialog title={t("Birth preparation summary", "প্রসবের প্রস্তুতির সারাংশ")} onClose={() => setPreview(false)}>
         <p className="font-semibold">{t("My birth preparation (my own notes, not a medical document)", "আমার প্রসবের প্রস্তুতি (নিজের নোট, চিকিৎসা নথি নয়)")}</p>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Check, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
+import { Printer } from "../studio/PrototypeIcons";
 import { EMPTY_WATCH, readWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import type { AccountRecordsData } from "../account-records-model";
 import { ui } from "../jibonrekha-ui";
@@ -14,10 +15,10 @@ import { provenanceCopy } from "./VisitPrepPanel";
 import { provenanceOf, selectable } from "./visit-prep";
 
 const sectionCopy: Record<PassportSection, [string, string]> = {
-  profile: ["My name", "আমার নাম"], pregnancy: ["Pregnancy stage and dates", "গর্ভকাল ও তারিখ"],
-  measurements: ["Measurements", "মাপ"], reports: ["Values from reports", "রিপোর্টের মান"], visits: ["Visits", "ভিজিট"],
-  medicines: ["Medicines and allergies", "ওষুধ ও অ্যালার্জি"], birthPlan: ["Birth preparation", "প্রসবের প্রস্তুতি"],
-  contacts: ["People to call", "যাদের ফোন করবেন"], questions: ["Questions", "প্রশ্ন"],
+  profile: ["My name", "নাম"], pregnancy: ["Pregnancy stage and dates", "গর্ভকাল ও তারিখ"],
+  measurements: ["Recent measurements", "সাম্প্রতিক মাপ"], reports: ["Reports", "রিপোর্ট"], visits: ["Visits", "ভিজিট"],
+  medicines: ["Medicines and allergies", "ওষুধ ও অ্যালার্জি"], birthPlan: ["Birth preparation", "জন্মের প্রস্তুতি"],
+  contacts: ["Emergency contacts", "জরুরি যোগাযোগ"], questions: ["Questions", "প্রশ্ন"],
 };
 
 /** Maternal Care Passport: choose sections and rows, review the exact document, then print. Nothing is stored or sent. */
@@ -86,8 +87,8 @@ export function CarePassportPanel({ records, pregnancyId, stage, kindLabel }: { 
   return (
     <section aria-labelledby="passport-choose-title" className={`${ui.card} grid gap-4 sm:p-6`}>
       <header className="grid gap-1">
-        <h2 id="passport-choose-title" className="text-2xl font-semibold">{t("My health on one page", "আমার স্বাস্থ্যের এক পাতা")}</h2>
-        <p className="text-sm text-pro-muted">{t("Your key information together for a new doctor or an urgent visit. Include only what you choose.", "কী থাকবে, বেছে নিন। ওষুধ ও অ্যালার্জি নিজে লিখে নিন।")}</p>
+        <h1 id="passport-choose-title" className="jr-prep-title">{t("My health on one page", "আমার স্বাস্থ্যের এক পাতা")}</h1>
+        <p className="text-sm text-pro-muted">{t("Your key information together for a new doctor or an urgent visit. Include only what you choose.", "কী থাকবে, বেছে নিন। ওষুধ ও অ্যালার্জি নিজে মিলিয়ে নিন।")}</p>
       </header>
       <fieldset className="jr-passport-picks">
         <legend className="sr-only">{t("Include", "যা থাকবে")}</legend>
@@ -115,7 +116,7 @@ export function CarePassportPanel({ records, pregnancyId, stage, kindLabel }: { 
               <button type="button" className="min-h-11 min-w-11 shrink-0" onClick={() => set({ questions: choice.questions.filter((_, j) => j !== i) })}><X className="mx-auto size-4" aria-hidden="true" /><span className="sr-only">{t("Remove question", "প্রশ্ন সরান")}</span></button></p>)}</div>}
         </div>)}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={`${ui.primary} w-fit`} aria-haspopup="dialog" disabled={!hasSelection} onClick={() => { setGeneratedAt(new Date()); setReviewing(true); }}><Check className="size-5" aria-hidden="true" />{t("Review before printing", "প্রিন্টের আগে দেখে নিন")}</button>
+        <button type="button" className={`${ui.primary} w-fit`} aria-haspopup="dialog" disabled={!hasSelection} onClick={() => { setGeneratedAt(new Date()); setReviewing(true); }}><Printer size="1.35em" aria-hidden="true" />{t("Preview and print or PDF", "দেখে প্রিন্ট বা PDF")}</button>
         {!hasSelection && <p className="text-sm text-pro-muted">{t("Choose at least one section.", "অন্তত একটি অংশ বাছুন।")}</p>}
       </div>
       {review}

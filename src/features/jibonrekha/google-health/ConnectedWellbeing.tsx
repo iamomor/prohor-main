@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Activity, ArrowUpRight, ChevronDown, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch, Check } from "lucide-react";
+import { Activity, ArrowUpRight, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale } from "lucide-react";
+import { Watch, Check } from "../studio/PrototypeIcons";
 import { useL } from "../use-l";
 import { ui } from "../jibonrekha-ui";
 import type { SleepDay } from "./sleep";
@@ -193,6 +194,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
         activity: Boolean(connection?.granted_scopes.some(scope => scope.endsWith(".activity_and_fitness.readonly"))),
         heart: Boolean(connection?.granted_scopes.some(scope => scope.endsWith(".health_metrics_and_measurements.readonly"))),
     };
+    const tileScope = ["sleep", "activity", "heart", "heart", "heart", "heart", "activity", "activity", "heart", "activity"] as const;
     const missingGroups = [
         !granted.sleep && t("sleep", "ঘুম"), !granted.activity && t("activity", "কার্যকলাপ"), !granted.heart && t("heart rate and weight", "হৃদ্‌স্পন্দন ও ওজন"),
     ].filter(Boolean).join(t(", ", ", "));
@@ -354,24 +356,30 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                     <dl className="jr-device-card"><dt className="jr-device-title"><Scale size={20} aria-hidden="true" />{t("Weight", "ওজন")}</dt><dd className="jr-device-big">{latestWeight ? <>{number.format(latestWeight.kilograms)} <small>kg · {dayLabel(latestWeight.date)}</small></> : <small>{connection && !granted.heart ? t("No permission", "অনুমতি নেই") : t("No data received", "তথ্য আসেনি")}</small>}</dd></dl>
                     </>}
 
-                    <details className="jr-disclosure">
-                      <summary><span className="jr-disclosure-text"><b>{t("More device measurements", "ডিভাইসের আরও মাপ")}</b><small>{t("Heart rate, exercise and active time", "হৃদ্‌স্পন্দন, ব্যায়াম ও সক্রিয় সময়")}</small></span><ChevronDown className="jr-disclosure-chevron" size={20} aria-hidden="true" /></summary>
-                      <dl className="jr-google-minis jr-disclosure-body">
-                        {([
-                            { icon: HeartPulse, scope: "heart", label: t("Average heart rate", "গড় হৃদ্‌স্পন্দন"), value: heartAverage === null ? null : `${number.format(Math.round(heartAverage))} BPM`, note: heartDays.length ? t(`${number.format(heartDays.length)} days`, `${number.format(heartDays.length)} দিন`) : "" },
-                            { icon: HeartPulse, scope: "heart", label: t("Latest heart rate", "সর্বশেষ হৃদ্‌স্পন্দন"), value: extra.latestHeart ? `${number.format(extra.latestHeart.bpm)} BPM` : null, note: extra.latestHeart ? dateTime.format(new Date(extra.latestHeart.measuredAt)) : "" },
-                            { icon: Dumbbell, scope: "activity", label: t("Recorded exercise", "রেকর্ড করা ব্যায়াম"), value: extra.exercise.length ? minutes(extra.exercise.reduce((sum, day) => sum + day.minutes, 0)) : null, note: extra.exercise.length ? t(`${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))} sessions`, `${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))}টি সেশন`) : "" },
-                            { icon: Activity, scope: "activity", label: t("Active minutes", "সক্রিয় সময়"), value: activeAverage === null ? null : minutes(Math.round(activeAverage)), note: activeAverage === null ? "" : t("daily average", "দিনে গড়") },
-                        ] as const).map(item => <div key={item.label} className="jr-device-card">
-                            <dt className="jr-device-title"><item.icon size={20} aria-hidden="true" />{item.label}</dt>
-                            <dd className="jr-device-big">{item.value ?? <small>{connection && !granted[item.scope] ? t("No permission", "অনুমতি নেই") : t("No data received", "তথ্য আসেনি")}</small>}</dd>
+                    <details>
+                      <summary className="min-h-11 cursor-pointer content-center font-semibold">{t("More device measurements", "ডিভাইসের আরও মাপ")}</summary>
+                      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                        {[
+                            { icon: Moon, label: t("Average sleep", "গড় ঘুম"), value: sleepAverage === null ? null : minutes(sleepAverage), note: days?.length ? t(`${number.format(days.length)} nights`, `${number.format(days.length)} রাত`) : "" },
+                            { icon: Footprints, label: t("Average steps", "গড় পদক্ষেপ"), value: stepsAverage === null ? null : number.format(Math.round(stepsAverage)), note: stepDays.length ? t(`${number.format(stepDays.length)} days`, `${number.format(stepDays.length)} দিন`) : "" },
+                            { icon: HeartPulse, label: t("Average heart rate", "গড় হৃদ্‌স্পন্দন"), value: heartAverage === null ? null : `${number.format(Math.round(heartAverage))} BPM`, note: heartDays.length ? t(`${number.format(heartDays.length)} days`, `${number.format(heartDays.length)} দিন`) : "" },
+                            { icon: HeartPulse, label: t("Latest heart rate", "সর্বশেষ হৃদ্‌স্পন্দন"), value: extra.latestHeart ? `${number.format(extra.latestHeart.bpm)} BPM` : null, note: extra.latestHeart ? dateTime.format(new Date(extra.latestHeart.measuredAt)) : "" },
+                            { icon: HeartPulse, label: t("Average resting heart rate", "গড় বিশ্রামকালীন হৃদ্‌স্পন্দন"), value: average(extra.resting.map(day => day.bpm)) === null ? null : `${number.format(Math.round(average(extra.resting.map(day => day.bpm))!))} BPM`, note: extra.resting.length ? t(`${number.format(extra.resting.length)} days`, `${number.format(extra.resting.length)} দিন`) : "" },
+                            { icon: Activity, label: t("Average heart rate variability", "গড় হৃদ্‌স্পন্দনের ভিন্নতা (HRV)"), value: average(extra.hrv.flatMap(day => day.averageMs === undefined ? [] : [day.averageMs])) === null ? null : `${number.format(Math.round(average(extra.hrv.flatMap(day => day.averageMs === undefined ? [] : [day.averageMs]))!))} ms`, note: extra.hrv.length ? t(`${number.format(extra.hrv.length)} days`, `${number.format(extra.hrv.length)} দিন`) : "" },
+                            { icon: Dumbbell, label: t("Recorded exercise", "রেকর্ড করা ব্যায়াম"), value: extra.exercise.length ? minutes(extra.exercise.reduce((sum, day) => sum + day.minutes, 0)) : null, note: extra.exercise.length ? t(`${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))} sessions`, `${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))}টি সেশন`) : "" },
+                            { icon: Flame, label: t("Active energy (information only)", "সক্রিয় শক্তি (শুধু তথ্য)"), value: average(extra.energy.map(day => day.activeKcal)) === null ? null : `${number.format(Math.round(average(extra.energy.map(day => day.activeKcal))!))} kcal`, note: extra.energy.length ? t("daily average", "দৈনিক গড়") : "" },
+                            { icon: Scale, label: t("Latest weight", "সর্বশেষ ওজন"), value: latestWeight ? `${number.format(latestWeight.kilograms)} ${t("kg", "কেজি")}` : null, note: latestWeight ? dateTime.format(new Date(latestWeight.measuredAt)) : "" },
+                            { icon: Activity, label: t("Average active minutes", "সক্রিয় মিনিট (গড়)"), value: activeAverage === null ? null : minutes(activeAverage), note: "" },
+                        ].map((item, index) => <div key={item.label} className="grid gap-1 rounded-field bg-pro-surface p-3">
+                            <dt className="flex items-center gap-2 text-sm font-semibold text-pro-muted"><item.icon className="size-4" aria-hidden="true" />{item.label}</dt>
+                            <dd className="text-xl font-semibold">{item.value ?? <span className="text-base font-normal text-pro-muted">{connection && !granted[tileScope[index]] ? t("No permission", "অনুমতি নেই") : t("Not recorded", "রেকর্ড নেই")}</span>}</dd>
                             {item.note && <dd className="text-sm text-pro-muted">{item.note}</dd>}
                         </div>)}
                       </dl>
                     </details>
-                    {hasImported && <details className="jr-disclosure">
-                        <summary><span className="jr-disclosure-text"><b>{t("Day by day", "দিন অনুযায়ী")}</b><small>{t("Everything received, newest first", "যা এসেছে, নতুনগুলো আগে")}</small></span><ChevronDown className="jr-disclosure-chevron" size={20} aria-hidden="true" /></summary>
-                        <ol className="jr-gh-days jr-disclosure-body">
+                    {hasImported && <details className="rounded-field border border-pro-border p-3">
+                        <summary className="cursor-pointer font-semibold">{t("Day by day", "দিন অনুযায়ী")}</summary>
+                        <ul className="mt-3 grid gap-2">
                             {[...new Set([...(days ?? []).map(day => day.date), ...stepDays.map(day => day.date), ...heartDays.map(day => day.date), ...weightDays.map(day => day.date), ...extra.resting.map(day => day.date), ...extra.hrv.map(day => day.date), ...extra.exercise.map(day => day.date), ...extra.energy.map(day => day.date)])].sort().reverse().map(date => {
                                 const sleep = days?.find(day => day.date === date);
                                 const move = stepDays.find(day => day.date === date);
@@ -381,34 +389,36 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                                 const hrv = extra.hrv.find(day => day.date === date);
                                 const workout = extra.exercise.find(day => day.date === date);
                                 const energy = extra.energy.find(day => day.date === date);
-                                const hours = (value: number) => t(`${number.format(Math.floor(value / 60))} h ${number.format(Math.round(value % 60))} min`, `${number.format(Math.floor(value / 60))} ঘণ্টা ${number.format(Math.round(value % 60))} মিনিট`);
-                                const chips = [
-                                    sleep && { icon: Moon, label: t("Sleep", "ঘুম"), value: hours(sleep.minutes), note: `${dateTime.format(new Date(sleep.start))} – ${dateTime.format(new Date(sleep.end))}` },
-                                    move?.steps !== undefined && { icon: Footprints, label: t("Steps", "পদক্ষেপ"), value: number.format(move.steps) },
-                                    move?.activeMinutes !== undefined && { icon: Activity, label: t("Active", "সক্রিয়"), value: minutes(move.activeMinutes) },
-                                    heart && { icon: HeartPulse, label: t("Heart rate", "হৃদ্‌স্পন্দন"), value: `${number.format(heart.average)} BPM`, note: heart.min !== undefined && heart.max !== undefined ? `${number.format(heart.min)}–${number.format(heart.max)}` : undefined },
-                                    resting && { icon: HeartPulse, label: t("Resting", "বিশ্রামে"), value: `${number.format(resting.bpm)} BPM` },
-                                    hrv?.averageMs !== undefined && { icon: Activity, label: "HRV", value: `${number.format(hrv.averageMs)} ms` },
-                                    workout && { icon: Dumbbell, label: t("Exercise", "ব্যায়াম"), value: minutes(workout.minutes) },
-                                    energy && { icon: Flame, label: t("Active energy", "সক্রিয় শক্তি"), value: `${number.format(energy.activeKcal)} kcal` },
-                                    weighed && { icon: Scale, label: t("Weight", "ওজন"), value: `${number.format(weighed.kilograms)} ${t("kg", "কেজি")}` },
-                                ].filter((chip): chip is { icon: typeof Moon; label: string; value: string; note?: string } => Boolean(chip));
-                                return <li key={date} className="jr-gh-day">
-                                    <time dateTime={date} className="jr-gh-day-date">{dayLabel(date)}</time>
-                                    <ul className="jr-gh-day-chips">{chips.map(chip => <li key={chip.label}>
-                                        <chip.icon size={16} aria-hidden="true" /><span>{chip.label}</span><b>{chip.value}</b>{chip.note && <small>{chip.note}</small>}
-                                    </li>)}</ul>
-                                    {sleep?.stages && <p className="text-sm text-pro-muted">{t("Sleep stages", "ঘুমের ধাপ")}: {Object.entries(sleep.stages).map(([label, value]) => `${label} ${minutes(value)}`).join(" · ")}</p>}
+                                const more = [
+                                    resting && t(`Resting ${number.format(resting.bpm)} BPM`, `বিশ্রামে ${number.format(resting.bpm)} BPM`),
+                                    hrv?.averageMs !== undefined && `HRV ${number.format(hrv.averageMs)} ms`,
+                                    workout && t(`Exercise ${minutes(workout.minutes)}`, `ব্যায়াম ${minutes(workout.minutes)}`),
+                                    energy && t(`Active energy ${number.format(energy.activeKcal)} kcal`, `সক্রিয় শক্তি ${number.format(energy.activeKcal)} kcal`),
+                                ].filter(Boolean).join(" · ");
+                                return <li key={date} className="grid gap-1 border-t border-pro-border pt-2 first:border-t-0 first:pt-0">
+                                    <p className="font-semibold"><time dateTime={date}>{dayLabel(date)}</time></p>
+                                    <p className="text-sm">
+                                        {sleep && <>{t("Sleep", "ঘুম")} {minutes(sleep.minutes)} ({dateTime.format(new Date(sleep.start))} – {dateTime.format(new Date(sleep.end))})</>}
+                                        {sleep && (move || heart) && " · "}
+                                        {move?.steps !== undefined && <>{number.format(move.steps)} {t("steps", "পদক্ষেপ")}</>}
+                                        {move?.activeMinutes !== undefined && <>{" · "}{minutes(move.activeMinutes)} {t("active", "সক্রিয়")}</>}
+                                        {move && heart && " · "}
+                                        {heart && <>{number.format(heart.average)} BPM{heart.min !== undefined && heart.max !== undefined && <> ({number.format(heart.min)}–{number.format(heart.max)})</>}</>}
+                                        {(sleep || move || heart) && weighed && " · "}
+                                        {weighed && <>{t("Weight", "ওজন")} {number.format(weighed.kilograms)} {t("kg", "কেজি")}</>}
+                                    </p>
+                                    {more && <p className="text-sm">{more}</p>}
+                                    {sleep?.stages && <p className="text-sm text-pro-muted">{Object.entries(sleep.stages).map(([label, value]) => `${label} ${minutes(value)}`).join(" · ")}</p>}
                                 </li>;
                             })}
-                        </ol>
+                        </ul>
                     </details>}
                     <p className="text-sm text-pro-muted">{t("Source: Google Health. These are device readings, not a clinical assessment, and they do not estimate your baby's heart rate.", "উৎস: Google Health। এগুলো ডিভাইসের রিডিং, চিকিৎসকের মূল্যায়ন নয়, এবং এগুলো শিশুর হৃদ্‌স্পন্দন বোঝায় না।")}</p>
                 </>}
             </div>}
-            {(connection || hasImported) && <details ref={management} className="jr-disclosure">
-                <summary><span className="jr-disclosure-text"><b>{t("Manage connection", "সংযোগ পরিচালনা")}</b><small>{t("Permissions, disconnect, delete imports", "অনুমতি, বিচ্ছিন্ন করা বা আমদানি মোছা")}</small></span><ChevronDown className="jr-disclosure-chevron" size={20} aria-hidden="true" /></summary>
-                <div className="jr-disclosure-body flex flex-wrap gap-2">
+            {(connection || hasImported) && <details ref={management}>
+                <summary className="min-h-11 cursor-pointer content-center font-semibold">{t("Manage connection", "সংযোগ পরিচালনা")}</summary>
+                <div className="flex flex-wrap gap-2">
                     {connection && <>
                     <button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy} aria-expanded={manage} onClick={changePermissions}>{t("Change permissions", "অনুমতি বদলান")}</button>
                     <button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy} onClick={event => openConfirm("disconnect", event.currentTarget)}>{t("Disconnect…", "বিচ্ছিন্ন করুন…")}</button></>}
