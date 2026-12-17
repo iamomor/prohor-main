@@ -33,6 +33,19 @@ The reference's black state-testing toolbar is excluded from the application. It
 
 ## Verification
 
+### Marked-panel correction
+
+Only the chat composer and right rail were refined after `9101f46`. The composer now matches the reference field/footer dimensions within 1 CSS pixel at 1440px. The guide portal uses the existing single-column layout so its card stays within the 300px rail. Rail typography, dividers, copy and button treatment follow the reference. Pregnancy week appears only when explicitly shared; sample saved questions and week 24 below are synthetic browser fixtures, not default account data.
+
+- [Desktop composer](marked-composer-1440.png) / [mobile composer](marked-composer-390.png)
+- [Desktop right rail](marked-rail-1440.png) / [mobile right rail](marked-rail-390.png)
+
+The guide retains a compact, keyboard-accessible transcript disclosure. Its audio button omits the prototype's unverified one-minute duration. Voice help remains available on composer hover/focus and stays visible on touch devices.
+
+Final checks: production build including TypeScript, ESLint, all 22 Barta unit checks, and **63/64 Playwright scenarios** passed. The single failure remains the original public-header 320px/200%-text overflow described below. Neither the test assertion nor the header was changed. Both new marked-panel tests pass, including guide containment, keyboard transcript/help access and pregnancy-week sharing controls.
+
+Before/after browser captures at 1440px and 390px have identical navigation, module-heading and section-tab pixel hashes. Chat-card/header geometry is unchanged. Authenticated browser verification confirms the original desktop sidebar, mobile navigation and editable composer. Shared navigation files have no diff. Code review found no actionable issues. Native assistive technology and physical audio/touch hardware remain untested.
+
 Navigation-restoration result: **61/62 Playwright scenarios passed** against the corrected production build (58.9s). The remaining whole-page reflow assertion detects the unchanged original public `Brand` header extending about 10px beyond a 320px viewport at 200% text. Picture selection, insertion and keyboard-focus assertions in that test pass. The header is deliberately left unchanged to honor the requested navigation/layout restoration; the test is retained without weakening its assertion.
 
 `npm run build` (including TypeScript), `npm run lint`, and `git diff --check` passed for the correction. Browser checks confirmed the original authenticated desktop sidebar and mobile bottom navigation. The shared shell and module stylesheet match the revision before `d6e12ca` byte-for-byte, and correction review found no new issues.

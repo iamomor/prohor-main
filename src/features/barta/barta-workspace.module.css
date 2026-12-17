@@ -358,8 +358,10 @@
 .count { background: var(--pro-surface); }
 .grid { gap: 2.4rem; }
 .panel { background: var(--pro-elevated); border: 1px solid var(--pro-border); border-radius: 24px; padding: 1.4rem; }
-.rail { gap: 1.5rem; top: 3.5rem; }
-.workspace .railHead { margin-bottom: .4rem; font-family: var(--pro-font-body); font-weight: 700; }
+.rail { display: flex; flex-direction: column; gap: 1.5rem; top: 3.5rem; }
+.rail .plainList { border-top: 0; }
+.rail .plainList li { border-bottom-color: color-mix(in srgb,var(--pro-border) 45%,transparent); }
+.workspace .railHead { margin-bottom: .4rem; font-family: var(--pro-font-body); font-weight: 700; line-height: 1.6; }
 .workspace .helpText, .workspace .railLink > span:nth-child(2) { line-height: 1.35; }
 .railHead:lang(bn) { letter-spacing: 0; text-transform: none; }
 .plainList li { display: flex; align-items: start; gap: .55rem; padding: .5rem 0; }
@@ -378,5 +380,5 @@
 @container (min-width: 60rem) { .grid { grid-template-columns: minmax(0,1fr) 18.75rem; } }
 @container (max-width: 40rem) { .workspace .header .title { font-size: 1.5rem; } .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 1.1rem; } .tab { flex: none; } .panel { padding: 1rem; } }
 
-.workspace .guideTitle { font-family: var(--pro-font-body); font-size: 1rem; font-weight: 700; }
+.workspace .guideTitle { font-family: var(--pro-font-body); font-size: .92rem; font-weight: 700; line-height: 1.6; }
 .guide > p { margin: .3rem 0 .7rem; color: var(--pro-muted); font-size: .88rem; }

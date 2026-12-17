@@ -2316,15 +2316,15 @@ details.sources[open] > summary {
 .wMic > div > div > button { position: absolute; inset: .45rem .45rem auto auto; width: 32px; min-height: 32px; justify-content: center; padding: 0; }
 .wMic > div > div > button > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wField textarea { padding-inline-end: 2rem; }
-.wTools > .wMic [data-dictation-controls] > button { width: auto; min-width: 0; padding-inline: .85rem; font-weight: 500; }
-.wTool { font-weight: 500; }
+.wTools > .wMic [data-dictation-controls] > button { width: auto; min-width: 0; padding-inline: 1rem; font-weight: 600; gap: .45rem; }
+.wTool { padding-inline: 1rem; font-weight: 600; gap: .45rem; }
 .wMic > div > div { gap: 0; }
-.wField textarea { min-height: 52px; max-height: 160px; font-size: 1.05rem; line-height: 1.55; }
+.wComposer .wField textarea { display: inline-block; min-height: 52px; max-height: 160px; font-size: 1.05rem; line-height: 1.55; }
 .wField:focus-within { box-shadow: 0 0 0 5px color-mix(in srgb,var(--pro-primary) 12%,transparent); }
 .wBar { align-items: center; }
 .wTools { flex: 1 1 auto; align-items: center; }
 .wTool, .wMic [data-dictation-controls] > button { background: var(--w-canvas); min-height: 44px; border-radius: 999px; font-size: .92rem; }
-.wSend { font-weight: 600; }
+.wSend { padding-inline: 1.2rem; gap: .45rem; font-weight: 600; }
 .wSend:disabled { border: 0; }
 .wUnder { font-size: .78rem; }
 .settingsRow { display: flex; align-items: center; gap: .7rem; padding: .65rem .7rem; border: 0; border-radius: 12px; background: transparent; text-align: start; min-height: 44px; }
@@ -2375,7 +2375,14 @@ details.sources[open] > summary {
 }
 
 .sideNote { padding: 0; border-radius: 0; background: transparent; }
-.sideNote .read { min-height: 40px; padding: 0 .9rem; font-size: .88rem; font-weight: 500; }
+.sideNote .read { min-height: 40px; padding: 0 .9rem; border-color: color-mix(in srgb,var(--pro-border) 45%,transparent); font-size: .88rem; font-weight: 500; }
+.sideNote .audioFile details { min-width: 0; font-size: .88rem; }
+.sideNote .audioFile summary { min-height: 40px; align-content: center; }
+.sideNote .audioFile details[open] { flex-basis: 100%; }
+@media (hover: hover) {
+  .wMic > div > div > button { opacity: 0; }
+  .wField:is(:hover, :focus-within) .wMic > div > div > button { opacity: 1; }
+}
 :global(html[data-contrast="more"]) .wChat { --w-line: var(--pro-control-border); }
 .wWelcome .wLink { min-height: 44px; }
 
