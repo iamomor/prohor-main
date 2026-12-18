@@ -7,7 +7,7 @@ import {
 import { shareableRecordSchema, sharedRecordProjectionSchema } from "./sharing";
 /** Approved simulated recipients only; no email, credentials or patient directory. */
 export const careRecipientSchema = z.strictObject({
-  id: idSchema, displayName: z.string().max(120), providerMode: z.literal("simulated"),
+  id: idSchema, displayName: z.string().max(120), providerMode: z.literal("simulated"), canReceiveRecords: z.boolean().optional(),
 });
 export const careRecipientsSchema = z.array(careRecipientSchema).refine(
   values => new Set(values.map(value => value.id)).size === values.length, "Recipients must be unique.",
@@ -54,7 +54,7 @@ export const createSupportRequestRequestSchema = z.strictObject({
 export const supportRequestSchema = z.strictObject({
   ...rowShape, ...createSupportRequestRequestSchema.omit({ reviewConfirmed: true, coordination: true }).shape,
   coordination: coordinationReceiptSchema.optional(),
-  status: supportRequestStatusSchema, providerMode: z.literal("simulated"),
+  status: supportRequestStatusSchema, providerMode: z.literal("simulated"), canReceiveRecords: z.boolean().optional(),
 });
 
 export const providerRequestSummarySchema = z.strictObject({
@@ -62,7 +62,7 @@ export const providerRequestSummarySchema = z.strictObject({
   coordination: coordinationReceiptSchema.optional(),
   id: idSchema, createdAt: timestampSchema, updatedAt: timestampSchema,
   revision: revisionSchema, status: supportRequestStatusSchema,
-  providerMode: z.literal("simulated"), method: communicationMethodSchema,
+  providerMode: z.literal("simulated"), canReceiveRecords: z.boolean().optional(), method: communicationMethodSchema,
   message: nonEmptyText(1000),
 });
 export const providerRequestSchema = providerRequestSummarySchema.extend({

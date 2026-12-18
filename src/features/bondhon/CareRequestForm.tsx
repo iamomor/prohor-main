@@ -107,6 +107,9 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     const timer = window.setTimeout(() => composeHeading.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, []);
+  const receiver = recipients.find(item => item.id === recipient);
+  const canReceiveRecords = receiver?.canReceiveRecords !== false;
+  const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
   function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError("");
     const issue = composeIssue(step, { purpose, message, recipient }, recipients);
@@ -120,12 +123,12 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       window.requestAnimationFrame(() => composeHeading.current?.focus());
       return;
     }
-    if (countSelection(selection).records > 20) {
+    if (selected.length > 20) {
       setError(t(words("Choose fields from at most 20 records for one request.", "একটি অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের তথ্য বাছুন।")));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
-    const chosen = records.filter(item => selection[recordKey(item.record)]?.length).map(item =>
+    const chosen = selected.map(item =>
       shareableRecordSchema.parse({ type: item.record.type, id: item.record.id, fields: selection[recordKey(item.record)] }));
     const parsed = createSupportRequestRequestSchema.safeParse({ recipientUserId: recipient, purpose, message, method,
       consentGrantIds: [], reviewConfirmed: true,
@@ -160,9 +163,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     } finally { submitting.current = false; setBusy(false); window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus()); }
   }
   const reviewExpired = !!review && Number.isFinite(clock) && Date.parse(review.body.coordination.expiresAt) <= clock;
-  const receiver = recipients.find(item => item.id === recipient);
-  const shown = countSelection(selection);
-  const selected = records.filter(item => selection[recordKey(item.record)]?.length);
+  const shown = countSelection(canReceiveRecords ? selection : {});
   const summary = review ? [receiver?.displayName, review.body.purpose, review.body.message,
     t(words("Permission expires", "অনুমতির মেয়াদ শেষ")), formatWhen(review.body.coordination.expiresAt, language, clock),
     ...selected.flatMap(item => Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key))
@@ -327,7 +328,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     <p className={styles.meta}>{t(words("These are requests. The clinic must confirm them. Bringing someone does not give them your account.", "এগুলো অনুরোধ। ক্লিনিককে নিশ্চিত করতে হবে। কাউকে সঙ্গে আনলে তিনি আপনার অ্যাকাউন্ট পান না।"))}</p>
     </>}
     {step === 3 && <>
-    <p className={styles.meta}>{t(words("Nothing is ticked for you. Pick only what helps, or send just your message.", "আপনার হয়ে কিছু টিক দেওয়া নেই। যা কাজে লাগে শুধু সেটুকু বাছুন, অথবা শুধু বার্তা পাঠান।"))}</p>
+    {canReceiveRecords ? <><p className={styles.meta}>{t(words("Nothing is ticked for you. Pick only what helps, or send just your message.", "আপনার হয়ে কিছু টিক দেওয়া নেই। যা কাজে লাগে শুধু সেটুকু বাছুন, অথবা শুধু বার্তা পাঠান।"))}</p>
     <p role="status" className={styles.meta}>{shown.fields ? t(words(`${shown.fields} items chosen from ${shown.records} records.`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য বাছা হয়েছে।`)) : ""}</p>
     {recordError && <div className={styles.notice}><p role="status">{t(words("Records could not be loaded. You can send a message-only request, or retry without losing your text.", "রেকর্ড আনা যায়নি। শুধু বার্তার অনুরোধ পাঠাতে পারেন, অথবা লেখা না হারিয়ে আবার চেষ্টা করুন।"))}</p><button type="button" className="pro-btn pro-btn-secondary" disabled={loading} onClick={retry}>{t(words("Retry records", "রেকর্ড আবার আনুন"))}</button></div>}
     <RecordPicker records={records} selection={selection} onChange={setSelection} />
@@ -344,7 +345,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
         </div>;
       })}
     </details>
-    <p className={styles.meta}>{t(words("Up to 100 available synthetic records are listed. Selected fields from at most 20 records can be included in one request.", "উপলব্ধ সর্বোচ্চ ১০০টি নমুনা রেকর্ড দেখানো হয়। এক অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের বাছা তথ্য যোগ করা যায়।"))}</p>
+    <p className={styles.meta}>{t(words("Up to 100 available synthetic records are listed. Selected fields from at most 20 records can be included in one request.", "উপলব্ধ সর্বোচ্চ ১০০টি নমুনা রেকর্ড দেখানো হয়। এক অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের বাছা তথ্য যোগ করা যায়।"))}</p></> : <p className={styles.meta}>{t(words("This recipient can receive messages only.", "এই প্রাপক শুধু বার্তা পেতে পারেন।"))}</p>}
     <fieldset className={styles.choices}>
       <legend className={styles.subQ}>{t(words("For how long?", "কতক্ষণের জন্য?"))}</legend>
       <div className={styles.pillRow}>{DURATIONS.map(option => <label key={option.hours} className={styles.pill}>

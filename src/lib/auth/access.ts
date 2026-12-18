@@ -1,9 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { safeAuthReturnPath } from "../routes";
-import { accountAccessSchema, type ActiveRole, type WorkspaceRole } from "../contracts/account";
+import { accountAccessSchema, type AccountAccess, type ActiveRole, type WorkspaceRole } from "../contracts/account";
 
 export type { WorkspaceRole } from "../contracts/account";
-export type OwnProfile = { user_id: string; display_name: string; role: ActiveRole; roles?: WorkspaceRole[]; onboarded?: boolean;
+export type OwnProfile = { user_id: string; display_name: string; role: ActiveRole; roles?: WorkspaceRole[]; onboarded?: boolean; providerKinds?: NonNullable<AccountAccess["provider"]>["kinds"];
   email?: string; pendingEmail?: string | null };
 export type IdentityResult = { status: 200; profile: OwnProfile } | { status: 401 } |
   { status: 503; reason?: "profile_missing" };
@@ -33,6 +33,7 @@ export async function readIdentity(client: SupabaseClient | null): Promise<Ident
     return { status: 200, profile: { user_id: data.user.id, display_name: parsed.data.displayName,
       email: data.user.email, pendingEmail: data.user.new_email ?? null,
       role: parsed.data.activeRole, onboarded: parsed.data.onboarded,
+      providerKinds: parsed.data.provider?.status === "approved" ? parsed.data.provider.kinds : undefined,
       roles: parsed.data.roles.filter(r => r.status === "approved").map(r => r.role) } };
   } catch { return { status: 503 }; }
 }

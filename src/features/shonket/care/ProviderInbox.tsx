@@ -27,7 +27,7 @@ const toRow = (r: Summary): Row => ({ id: r.id, kind: "coordinated", status: r.s
 const fromShonket = (r: ShonketRequest): Row => ({ id: r.id, kind: "shonket", status: r.status, message: r.message, createdAt: r.createdAt, revision: r.revision, method: r.method,
   expiresAt: r.consent?.expiresAt, concerns: r.concernTypes, onset: r.onset });
 
-export function ProviderInbox({ account, role = "doctor" }: { account: string; role?: "doctor" | "health_worker" }) {
+export function ProviderInbox({ account, role }: { account: string; role: "doctor" | "health_worker" | "provider" }) {
   const { language, t } = useLanguage();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -110,7 +110,7 @@ export function ProviderInbox({ account, role = "doctor" }: { account: string; r
   const canReply = !!current && current.kind === "coordinated" && !!detail && accessOn(current) && detail.request.coordination?.allowReplies !== false
     && (current.status === "acknowledged" || current.status === "responded");
 
-  return <CareFrame layout="wide" mother={false} sheet={{ name: t(role === "doctor" ? w("Doctor", "ডাক্তার") : w("Health worker", "স্বাস্থ্যকর্মী")), here: [sheetRow], linked: [],
+  return <CareFrame layout="wide" mother={false} sheet={{ name: t(role === "doctor" ? w("Doctor", "ডাক্তার") : role === "health_worker" ? w("Community health worker", "কমিউনিটি স্বাস্থ্যকর্মী") : w("Care provider", "সেবাদাতা")), here: [sheetRow], linked: [],
     settings: [{ href: "/app/accessibility", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
     <div className="sec-h"><div><h1 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h1>
       <p className="lead">{t(w("Only what mothers chose to send. When their permission ends it disappears. No triage score.", "মায়েরা নিজে যা পাঠিয়েছেন, শুধু তা-ই। অনুমতি শেষ হলে আর দেখা যাবে না। কোনো ট্রায়াজ স্কোর নেই।"))}</p></div>
@@ -137,7 +137,7 @@ export function ProviderInbox({ account, role = "doctor" }: { account: string; r
               : <div><dt>{t(w("Topic", "বিষয়"))}</dt><dd>{current.purpose ?? "—"}</dd></div>}
             <div><dt>{t(w("Wants answers", "উত্তর চান"))}</dt><dd>{t(methodWords[current.method])}</dd></div>
             {detail?.request.coordination && <div><dt>{t(w("Support asked", "চাওয়া সুবিধা"))}</dt><dd>{detail.request.coordination.accommodations.map(a => t(accommodations[a])).join(", ") || t(w("None", "নেই"))}</dd></div>}
-            {detail && "consentedRecords" in detail.request && <div><dt>{t(w("Records shared", "শেয়ার করা নথি"))}</dt><dd>{role === "doctor" ? (detail.request.consentedRecords.length ? n(detail.request.consentedRecords.length) : t(w("None", "নেই"))) : t(w("Health workers do not see records", "স্বাস্থ্যকর্মী নথি দেখেন না"))}</dd></div>}
+            {detail && "consentedRecords" in detail.request && <div><dt>{t(w("Records shared", "শেয়ার করা নথি"))}</dt><dd>{detail.request.consentedRecords.length ? n(detail.request.consentedRecords.length) : t(w("None", "নেই"))}</dd></div>}
           </dl>
           <p className="note w" style={{ marginTop: "1.2rem" }}><Icon name="alert" size="sm" /><span>{t(w("If the message has a danger sign, tell the mother to call 999 now and go to hospital. This is not an emergency service.", "বার্তায় বিপদচিহ্ন থাকলে মাকে এখনই ৯৯৯-এ কল করে হাসপাতালে যেতে বলুন। এটা জরুরি সেবা নয়।"))}</span></p>
           {detailState === "loading" && <p className="small muted" role="status" style={{ marginTop: ".8rem" }}>{t(w("Checking current access…", "বর্তমান অনুমতি যাচাই হচ্ছে…"))}</p>}

@@ -83,7 +83,8 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
   const purposeLabel = (en: string) => { const found = PURPOSES.find(p => p.en === en); return found ? t(found) : en; };
   const topic = purpose === "own" ? own.trim() : purposeLabel(purpose);
   const person = recipients?.find(r => r.id === to);
-  const chosenRecords = records.filter(item => selection[`${item.record.type}/${item.record.id}`]?.length);
+  const canReceiveRecords = person?.canReceiveRecords !== false;
+  const chosenRecords = (canReceiveRecords ? records : []).filter(item => selection[`${item.record.type}/${item.record.id}`]?.length);
   const durationLabel = t(DURATIONS.find(d => d.hours === hours)?.label ?? DURATIONS[1].label);
   const needWords = needs.map(key => t(accommodations[key]));
 
@@ -188,9 +189,9 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
       {nav(nextButton(4))}</>,
     5: <>{title(w("What is shared, and for how long?", "কী শেয়ার হবে, কতক্ষণ?"), w("The safest choices are already set. Change any of them if you want.", "সবচেয়ে নিরাপদটা বেছে রাখা আছে। চাইলে যেকোনোটা বদলান।"))}
       <div className="defaults">
-        <div className="drow"><span className="pi"><Icon name="file" /></span><div><b>{t(w("Health records: ", "স্বাস্থ্য নথি: "))}{chosenRecords.length ? t(w(`${chosenRecords.length} chosen`, `${n(chosenRecords.length)}টি বাছা`)) : t(w("none", "কিছুই না"))}</b><small>{t(w("If you tick nothing, only your message goes", "টিক না দিলে শুধু আপনার বার্তা যায়"))}</small></div>
-          <button type="button" className="link" aria-expanded={edit === "rec"} onClick={() => setEdit(e => e === "rec" ? null : "rec")}>{t(edit === "rec" ? w("Done", "ঠিক আছে") : w("Change", "বদলান"))}</button></div>
-        {edit === "rec" && <div className="drow-edit">{records.length ? <RecordPicker records={records} selection={selection} onChange={setSelection} /> : <p className="small muted">{t(w("No shareable records in your account yet.", "আপনার অ্যাকাউন্টে এখনও শেয়ারযোগ্য কোনো নথি নেই।"))}</p>}</div>}
+        <div className="drow"><span className="pi"><Icon name="file" /></span><div><b>{t(w("Health records: ", "স্বাস্থ্য নথি: "))}{chosenRecords.length ? t(w(`${chosenRecords.length} chosen`, `${n(chosenRecords.length)}টি বাছা`)) : t(w("none", "কিছুই না"))}</b><small>{t(canReceiveRecords ? w("If you tick nothing, only your message goes", "টিক না দিলে শুধু আপনার বার্তা যায়") : w("This recipient can receive messages only.", "এই প্রাপক শুধু বার্তা পেতে পারেন।"))}</small></div>
+          {canReceiveRecords && <button type="button" className="link" aria-expanded={edit === "rec"} onClick={() => setEdit(e => e === "rec" ? null : "rec")}>{t(edit === "rec" ? w("Done", "ঠিক আছে") : w("Change", "বদলান"))}</button>}</div>
+        {canReceiveRecords && edit === "rec" && <div className="drow-edit">{records.length ? <RecordPicker records={records} selection={selection} onChange={setSelection} /> : <p className="small muted">{t(w("No shareable records in your account yet.", "আপনার অ্যাকাউন্টে এখনও শেয়ারযোগ্য কোনো নথি নেই।"))}</p>}</div>}
         <div className="drow"><span className="pi"><Icon name="clock" /></span><div><b>{t(w("They can see it for: ", "দেখতে পারবেন: "))}{durationLabel}</b><small>{t(w("You can stop it yourself before then", "তার আগেই আপনি নিজে বন্ধ করতে পারবেন"))}</small></div>
           <button type="button" className="link" aria-expanded={edit === "dur"} onClick={() => setEdit(e => e === "dur" ? null : "dur")}>{t(edit === "dur" ? w("Done", "ঠিক আছে") : w("Change", "বদলান"))}</button></div>
         {edit === "dur" && <div className="drow-edit"><div className="chips">{DURATIONS.map(d => <button type="button" className="chip" key={d.hours} aria-pressed={hours === d.hours} onClick={() => setHours(d.hours)}>{t(d.label)}</button>)}</div></div>}
