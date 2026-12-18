@@ -15,7 +15,7 @@ const signs = topicContent.postpartum.groups[0];
 function useNow() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => { const tick = () => setNow(new Date()); tick(); const id = window.setInterval(tick, 60_000); return () => window.clearInterval(id); }, []);
-  return now;
+  return [now, setNow] as const;
 }
 
 /** Saved helpers as Call links; shown on urgent cards too. Nothing is sent: each call is her tap. */
@@ -77,7 +77,7 @@ export function FirstDayWatch() {
   const [draft, setDraft] = useState<Watch | null>(null);
   const [undo, setUndo] = useState<Watch | null>(null);
   const [message, setMessage] = useState("");
-  const now = useNow();
+  const [now, setNow] = useNow();
   const { language } = useLanguage();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
   const watch = draft ?? saved;
@@ -110,9 +110,9 @@ export function FirstDayWatch() {
           {state.state === "ended" && <p>{w({ en: "The first two days are over. The signs list stays in Shonket.", bn: "প্রথম দুই দিন শেষ। লক্ষণের তালিকা সংকেতে থাকবে।" })} <Link className="underline" href="/safety/information/postpartum">{w({ en: "Signs after birth", bn: "প্রসবের পরের লক্ষণ" })}</Link></p>}
         </div>
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          {!saved.birthAt && <button type="button" className="pro-btn pro-btn-primary" onClick={() => { saveWatch({ ...saved, birthAt: new Date().toISOString() }); setMessage(w({ en: "Started. The watch runs for 24 hours on this phone.", bn: "শুরু হয়েছে। এই ফোনে ২৪ ঘণ্টা চলবে।" })); }}>{w({ en: "Baby is here", bn: "শিশু জন্মেছে" })}</button>}
+          {!saved.birthAt && <button type="button" className="pro-btn pro-btn-primary" onClick={() => { const birth = new Date(); if (!saveWatch({ ...saved, birthAt: birth.toISOString() })) { setMessage(w({ en: "Could not start the watch on this phone.", bn: "এই ফোনে নজর রাখা শুরু করা গেল না।" })); return; } setNow(birth); setMessage(w({ en: "Started. The watch runs for 24 hours on this phone.", bn: "শুরু হয়েছে। এই ফোনে ২৪ ঘণ্টা চলবে।" })); }}>{w({ en: "Baby is here", bn: "শিশু জন্মেছে" })}</button>}
           <label className="grid gap-1">{w({ en: "Birth time", bn: "জন্মের সময়" })}
-            <input type="datetime-local" className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={saved.birthAt ? toLocalInput(saved.birthAt) : ""} onChange={(e) => { const d = new Date(e.target.value); if (!Number.isNaN(d.getTime()) && d.getTime() <= Date.now()) saveWatch({ ...saved, birthAt: d.toISOString() }); }} />
+            <input type="datetime-local" className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={saved.birthAt ? toLocalInput(saved.birthAt) : ""} onChange={(e) => { const d = new Date(e.target.value); const current = new Date(); if (!Number.isNaN(d.getTime()) && d <= current && saveWatch({ ...saved, birthAt: d.toISOString() })) setNow(current); }} />
           </label>
           <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" role="switch" className="size-5 accent-pro-primary" checked={saved.checkins} onChange={(e) => saveWatch({ ...saved, checkins: e.target.checked })} />{w({ en: "Remind us to look at the signs every 4 hours (on this screen)", bn: "প্রতি ৪ ঘণ্টায় লক্ষণ দেখতে মনে করান (এই পাতায়)" })}</label>
         </div>

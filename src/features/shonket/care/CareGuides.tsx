@@ -98,7 +98,7 @@ export function GetReady({ account, name }: { account: string; name: string }) {
       <div className="row"><button type="button" className="btn p" onClick={save}>{t(w("Save · on this phone only", "রাখুন · শুধু এই ফোনে"))}</button><Link className="link" href="/app/poth">{t(w("Find a facility in Poth", "পথ-এ সেবাকেন্দ্র খুঁজুন"))} <Icon name="arrowr" size="sm" /></Link></div>
       {note && <p className="small muted" role="status">{note}</p>}
     </Step>
-    <div className="row" style={{ marginTop: "1.4rem" }}><Link className="btn s" href="/safety/first-24-hours"><Icon name="baby" size="sm" />{t(w("First 24 hours page", "প্রথম ২৪ ঘণ্টার পাতা"))}</Link>
+    <div className="row" style={{ marginTop: "1.4rem" }}><Link className="btn s" href="/app/safety/first-24-hours"><Icon name="baby" size="sm" />{t(w("First 24 hours page", "প্রথম ২৪ ঘণ্টার পাতা"))}</Link>
       <button type="button" className="btn g" onClick={() => window.print()}><Icon name="printer" size="sm" />{t(w("Print for family", "পরিবারের জন্য প্রিন্ট"))}</button></div>
   </CareFrame>;
 }

@@ -92,7 +92,7 @@ export function TodayCare({ weeks, nextVisit, asOf, lifeStage }: { weeks: number
             ))}
           </ol>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Link href="/safety/first-24-hours" className={button}>প্রথম ২৪ ঘণ্টা ও বিপদচিহ্ন</Link>
+            <Link href="/app/safety/first-24-hours" className={button}>প্রথম ২৪ ঘণ্টা ও বিপদচিহ্ন</Link>
             <Link href="/safety/information/postpartum" className={button}>মায়ের বিপদচিহ্ন</Link>
           </div>
           {tapped && <button type="button" className={`${button} mt-3`} onClick={() => { saveWatch({ ...watch, birthAt: null }); setTapped(false); }}>ভুল করে চাপলে ফিরিয়ে নিন</button>}

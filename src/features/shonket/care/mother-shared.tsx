@@ -49,7 +49,7 @@ export function motherSheet(name: string, requests: number, ready: number, lang:
   const here: SheetRow[] = [
     { href: "/app/care/requests", icon: "inbox", title: w("My requests", "আমার অনুরোধ"), sub: w(`${requests} requests`, `${n(requests)}টি অনুরোধ`) },
     { href: "/app/care/ready", icon: "users", title: w("Get ready", "তৈরি থাকুন"), sub: w(`${ready}/3 done`, `${n(ready)}/৩ ঠিক আছে`) },
-    { href: "/safety/first-24-hours", icon: "baby", title: w("First 24 hours", "প্রথম ২৪ ঘণ্টা"), sub: w("The family page after birth", "জন্মের পর পরিবারের পাতা") },
+    { href: "/app/safety/first-24-hours", icon: "baby", title: w("First 24 hours", "প্রথম ২৪ ঘণ্টা"), sub: w("The family page after birth", "জন্মের পর পরিবারের পাতা") },
     { href: "/app/care/signs", icon: "alert", title: w("Danger signs", "বিপদচিহ্ন"), sub: w("From WHO guidance", "WHO নির্দেশিকা থেকে") },
   ];
   const linked: SheetRow[] = [

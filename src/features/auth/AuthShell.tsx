@@ -626,7 +626,7 @@ export function AuthShell({
                 ["tel:16263", Phone, { en: "16263 · Health advice line", bn: "১৬২৬৩ · স্বাস্থ্য বাতায়ন" }, { en: "Opens your phone dialer", bn: "ফোনের ডায়ালার খুলবে" }],
                 ["/safety/information", ShieldCheck, { en: "Read or listen to warning signs", bn: "বিপদচিহ্ন দেখুন ও শুনুন" }, { en: "Shonket", bn: "সংকেত" }],
                 ["/app/care/new", MessageCircle, { en: "Write a help request", bn: "সাহায্যের বার্তা লিখুন" }, { en: "Review before sending", bn: "পাঠানোর আগে দেখে নিন" }],
-                ["/safety/first-24-hours", CalendarDays, { en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" }, { en: "After birth", bn: "জন্মের পরের দিনের পরিকল্পনা" }],
+                ["/app/safety/first-24-hours", CalendarDays, { en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" }, { en: "After birth", bn: "জন্মের পরের দিনের পরিকল্পনা" }],
               ] as const).map(([href, Icon, title, hint]) => {
                 const content = <><span className={`jr-row-icon ${href === "tel:999" ? "bg-pro-danger-soft text-pro-danger" : ""}`}><Icon size={20} aria-hidden="true" /></span>
                   <span><b>{t(title)}</b><small>{t(hint)}</small></span><ChevronRight size={17} aria-hidden="true" /></>;
