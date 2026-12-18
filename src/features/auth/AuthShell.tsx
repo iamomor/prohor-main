@@ -546,11 +546,11 @@ export function AuthShell({
               </div>
             </div>
             <div className={`flex min-w-0 max-w-full flex-wrap items-center ${jibonrekha ? "jr-shell-pills gap-2" : "gap-1.5 sm:gap-2.5"}`}>
-              {pathname === "/app/poth" ? <Link href="/app/safety" aria-haspopup="dialog"
+              {pathname === "/app/poth" || pathname?.startsWith("/app/care") ? <Link href="/app/safety" aria-haspopup="dialog"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-                  const handled = !window.dispatchEvent(new CustomEvent("prohor:poth-emergency", { detail: event.currentTarget, cancelable: true }));
+                  const handled = !window.dispatchEvent(new CustomEvent(pathname === "/app/poth" ? "prohor:poth-emergency" : "prohor:care-emergency", { detail: event.currentTarget, cancelable: true }));
                   if (handled) event.preventDefault();
                 }}>
                 <LifeBuoy size={16} aria-hidden="true" />

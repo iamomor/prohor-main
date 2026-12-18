@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="mist" data-size="m">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>সংকেত · সেবা ও সহায়তা — রিডিজাইন প্রোটোটাইপ v3 (শুধু নকশা)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Shonket v3 — design prototype only, not app code.
+   UX idea: one question first ("এখন কী দরকার?"), three clear paths, everything else one tap deeper.
+   Shell (sidebar, top bar, back link, module chip, rail) follows the other PROHOR modules.
+   Inside: calmer, warmer, less boxy. */
+:root,[data-theme="mist"]{--bg:#f7f8f4;--paper:#fbfbf8;--surface:#e3efed;--tint:#eef5f3;--elev:#fff;--ink:#17373b;--muted:#4a6267;--primary:#075b67;--primary-h:#064a55;--border:#9fb9ba;--accent:#e8bac7;--warm:#f6e7dc}
+[data-theme="sage"]{--bg:#fbf9f1;--paper:#fdfcf6;--surface:#e4efe6;--tint:#eef5ef;--elev:#fff;--ink:#23352d;--muted:#4a6358;--primary:#2f6b54;--primary-h:#245441;--border:#a4b5aa;--accent:#f1cf86;--warm:#f5ecd8}
+[data-theme="rose"]{--bg:#faf5f1;--paper:#fdf9f6;--surface:#f1e0e4;--tint:#f8eef0;--elev:#fff;--ink:#432c36;--muted:#62535b;--primary:#70445a;--primary-h:#5a3548;--border:#b39ea7;--accent:#e8bac7;--warm:#f6e6dc}
+[data-contrast="high"]{--ink:#000;--muted:#1d2c2e;--border:#2f4547;--primary:#003c45}
+:root{--err:#a3302a;--err-soft:#fbe5e2;--warn:#7a5200;--warn-soft:#fbefd4;--ok:#1f6b45;--ok-soft:#e2f2e8;--info:#1b5e86;--info-soft:#e3eef6;--focus:#144db5;
+ --line:color-mix(in srgb,var(--border) 42%,transparent);--t:44px;--ease:cubic-bezier(.16,1,.3,1);
+ --font:"Hind Siliguri",system-ui,sans-serif;--head:"Noto Serif Bengali",Georgia,serif}
+[data-size="s"]{font-size:93%}[data-size="l"]{font-size:115%}[data-size="xl"]{font-size:130%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.6}
+button,select,textarea,input{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:10px}
+h1,h2,h3,h4{line-height:1.3;margin:0}p{margin:0}
+[tabindex="-1"]:focus{outline:none}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+svg.i.sm{width:16px;height:16px}svg.i.lg{width:26px;height:26px}svg.i.xl{width:30px;height:30px}
+
+/* prototype bar (not design) */
+.proto{position:sticky;top:0;z-index:90;background:#191919;color:#eee;font-size:.76rem;display:flex;flex-wrap:wrap;gap:5px 9px;align-items:center;padding:6px 14px;font-family:system-ui}
+.proto b{color:#fff}.proto span{color:#888}
+.proto button{background:#2c2c2c;border:1px solid #444;color:#ddd;border-radius:999px;padding:3px 10px}
+.proto button[aria-pressed=true]{background:#fff;color:#111}
+.proto .map{margin-left:auto;background:#f4c96b;color:#111;border-color:#f4c96b}
+
+/* shell (same as AuthShell) */
+.app{display:flex;min-height:100dvh}
+.side{width:256px;flex:0 0 256px;border-right:1px solid var(--line);background:color-mix(in srgb,var(--surface) 35%,var(--bg))}
+.side>nav{position:sticky;top:32px;height:calc(100dvh - 32px);overflow-y:auto;display:flex;flex-direction:column;gap:1.5rem;padding:1.3rem 1rem}
+.acct{display:flex;align-items:center;gap:.7rem;padding:.6rem;border-radius:14px;background:var(--elev);text-decoration:none;box-shadow:0 1px 0 var(--line)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--primary);color:#fff;font-weight:700;flex:none}
+.av.soft{background:var(--accent);color:#6d2f4b}
+.acct b{display:block;line-height:1.2}.acct small{color:var(--muted);font-size:.8rem}
+.side h2{font-family:var(--font);font-size:.74rem;letter-spacing:.08em;color:var(--muted);margin:0 0 .35rem .7rem;font-weight:600}
+.side ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.side li a{display:flex;align-items:center;gap:.7rem;min-height:var(--t);padding:0 .7rem;border-radius:10px;text-decoration:none;font-size:.95rem}
+.side li a:hover{background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.side li a[aria-current=page]{background:var(--surface);color:var(--primary);font-weight:700}
+.side li a svg{color:var(--muted)}.side li a[aria-current=page] svg{color:var(--primary)}
+.private{margin-top:auto;background:var(--elev);border-radius:16px;padding:1rem;display:grid;gap:.35rem;font-size:.87rem}
+.private .tg{display:inline-flex;gap:.3rem;align-items:center;width:fit-content;background:var(--surface);color:var(--primary);border-radius:999px;padding:.05rem .6rem;font-size:.74rem;font-weight:600}
+.private p{color:var(--muted)}
+.col{flex:1;min-width:0}
+.top{position:sticky;top:32px;z-index:40;display:flex;align-items:center;gap:.7rem;padding:.6rem 2rem;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px)}
+.crumb{flex:1;line-height:1.3;min-width:0}.crumb small{display:block;color:var(--muted);font-size:.78rem}.crumb b{font-size:1.02rem}
+.pill{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--border);background:var(--elev);border-radius:999px;min-height:40px;padding:0 1rem;font-weight:600;font-size:.9rem;text-decoration:none}
+.pill.urgent{color:var(--err);border-color:color-mix(in srgb,var(--err) 45%,transparent)}
+.pill.menu-btn{display:none}
+.lang{display:flex;gap:.25rem;align-items:center}.lang button{border:0;background:none;min-height:40px;padding:0 .2rem;color:var(--muted);font-weight:600}
+.lang button[aria-pressed=true]{color:var(--primary);text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px}
+.a11y{position:absolute;right:2rem;top:56px;width:min(340px,92vw);background:var(--elev);border-radius:20px;padding:1.1rem;box-shadow:0 24px 60px -22px rgba(7,40,45,.45);display:grid;gap:.8rem}
+.a11y[hidden]{display:none}.a11y h2{font-size:1.02rem}.a11y .r{display:grid;gap:.35rem}.a11y .r>span{font-size:.84rem;color:var(--muted);font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:.3rem}.seg button{min-height:40px;min-width:44px;padding:0 .8rem;border-radius:10px;border:1px solid var(--border);background:var(--bg);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+/* page */
+.wrap{max-width:1200px;margin:0 auto;padding:1.3rem 2.5rem 5rem}
+.backrow{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.back{display:inline-flex;align-items:center;gap:.4rem;color:var(--primary);font-weight:600;text-decoration:underline;text-underline-offset:5px;min-height:var(--t);background:none;border:0;padding:0}
+.modchip{display:inline-flex;align-items:center;gap:.45rem;background:var(--tint);border-radius:999px;padding:.3rem .9rem;font-size:.86rem;color:var(--muted)}
+.modchip b{color:var(--primary)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:3rem;align-items:start;margin-top:1.4rem}
+.grid.focus{grid-template-columns:minmax(0,680px);justify-content:center}
+.grid.wide{grid-template-columns:minmax(0,1fr)}
+.grid.focus .rail,.grid.wide .rail{display:none}
+#area{min-width:0;animation:rise .45s var(--ease)}
+@keyframes rise{from{opacity:.001;transform:translateY(8px)}}
+
+/* type */
+.eyeline{display:flex;gap:.5rem;align-items:center;color:var(--muted);font-size:.9rem;flex-wrap:wrap}
+.h-xl{font-family:var(--head);font-size:clamp(2rem,1.4rem + 2vw,2.9rem);font-weight:600;line-height:1.2}
+.h-l{font-family:var(--head);font-size:1.55rem;font-weight:600}
+.h-m{font-family:var(--head);font-size:1.22rem;font-weight:600}
+.lead{color:var(--muted);font-size:1.06rem;max-width:56ch;margin-top:.5rem}
+.muted{color:var(--muted)}.small{font-size:.86rem}
+.sec{margin-top:3rem}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:.9rem}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:999px;min-height:48px;padding:0 1.4rem;font-weight:600;border:1px solid transparent;text-decoration:none;transition:background .2s,transform .2s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn.p{background:var(--primary);color:#fff}.btn.p:hover{background:var(--primary-h)}
+.btn.s{background:var(--elev);border-color:var(--border)}.btn.s:hover{background:var(--tint)}
+.btn.g{background:transparent;color:var(--primary)}.btn.g:hover{background:var(--tint)}
+.btn.d{background:var(--err);color:#fff}
+.btn.dl{background:transparent;border-color:color-mix(in srgb,var(--err) 50%,transparent);color:var(--err)}
+.btn.lg{min-height:56px;font-size:1.05rem;padding:0 1.8rem}
+.btn[aria-disabled=true]{opacity:.5}
+.link{color:var(--primary);font-weight:600;text-underline-offset:4px;display:inline-flex;gap:.3rem;align-items:center;min-height:var(--t);background:none;border:0;padding:0;text-decoration:underline}
+.tag{display:inline-flex;align-items:center;gap:.3rem;border-radius:999px;padding:.08rem .65rem;font-size:.8rem;font-weight:600;white-space:nowrap}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.w{background:var(--warn-soft);color:var(--warn)}.tag.in{background:var(--info-soft);color:var(--info)}.tag.n{background:var(--surface);color:var(--muted)}
+.tag.demo{background:var(--err-soft);color:var(--err)}
+.note{display:flex;gap:.6rem;align-items:flex-start;border-radius:16px;padding:.85rem 1rem;font-size:.92rem;background:var(--info-soft)}
+.note svg{color:var(--info);margin-top:3px}
+.note.w{background:var(--warn-soft)}.note.w svg{color:var(--warn)}
+.note.e{background:var(--err-soft)}.note.e svg{color:var(--err)}
+.note.q{background:var(--tint)}.note.q svg{color:var(--primary)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:.45rem;border:1.5px solid var(--line);background:var(--elev);border-radius:999px;min-height:46px;padding:.3rem 1.1rem;font-size:.98rem;transition:border-color .2s,background .2s}
+.chip:hover{border-color:var(--primary)}
+.chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.inp{width:100%;border:1.5px solid var(--border);border-radius:14px;background:var(--elev);padding:.65rem .9rem;min-height:48px}
+.inp:focus{outline:3px solid var(--focus);outline-offset:1px;border-color:var(--primary)}
+label.f{display:grid;gap:.3rem;font-weight:600;font-size:.94rem}
+.err{color:var(--err);font-weight:600;font-size:.9rem;display:flex;gap:.4rem;align-items:center;margin-top:.5rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.switchrow{display:flex;gap:.85rem;align-items:center;min-height:var(--t);cursor:pointer;position:relative}
+.sw{width:44px;height:26px;border-radius:999px;background:var(--border);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .25s var(--ease)}
+.switchrow input{position:absolute;opacity:0}
+.switchrow input:checked+.sw{background:var(--primary)}.switchrow input:checked+.sw::after{transform:translateX(18px)}
+.switchrow input:focus-visible+.sw{outline:3px solid var(--focus);outline-offset:2px}
+details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+.grow{flex:1}
+
+/* ── HUB ── */
+.status-strip{display:flex;gap:1rem;align-items:center;padding:.9rem 1.1rem;border-radius:20px;background:linear-gradient(100deg,var(--tint),color-mix(in srgb,var(--surface) 55%,var(--elev)));margin-bottom:2.2rem;flex-wrap:wrap;border:0;width:100%;text-align:left}
+.status-strip .av{width:42px;height:42px}
+.status-strip>div{flex:1;min-width:14rem;line-height:1.45}
+.status-strip small{display:block;color:var(--muted);font-size:.86rem}
+.dots{display:flex;gap:4px;align-items:center;margin-top:.35rem}.dots i{width:26px;height:4px;border-radius:4px;background:var(--line)}.dots i.on{background:var(--primary)}
+.orb{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none;background:radial-gradient(circle at 32% 28%,#6cc6c1 0%,var(--primary) 58%,#053d46 100%)}
+.ask{margin-bottom:1.6rem}
+.paths{display:grid;gap:.9rem}
+.path-hero{position:relative;overflow:hidden;border-radius:28px;padding:1.8rem 1.8rem 1.6rem;color:var(--ink);display:grid;grid-template-columns:1fr auto;gap:1.2rem;align-items:end;border:0;text-align:left;width:100%;
+ background:linear-gradient(115deg,var(--warm) 0%,color-mix(in srgb,var(--warm) 55%,var(--tint)) 55%,var(--tint) 100%);transition:transform .35s var(--ease),box-shadow .35s}
+.path-hero:hover{transform:translateY(-2px);box-shadow:0 24px 50px -30px rgba(7,40,45,.45)}
+.path-hero .kicker{display:block;font-size:.86rem;font-weight:600;color:var(--primary);margin-bottom:.5rem}
+.paths>*,.welcome li,.sev,.step,.req,.person,.choice,.timeline li{animation:rise .5s var(--ease) both}
+.paths>:nth-child(2),.welcome li:nth-child(2),.sev:nth-of-type(2),.step:nth-of-type(2),.choice:nth-of-type(2),.timeline li:nth-child(2),.person:nth-child(2){animation-delay:.06s}
+.paths>:nth-child(3),.welcome li:nth-child(3),.step:nth-of-type(3),.choice:nth-of-type(3),.timeline li:nth-child(3),.person:nth-child(3){animation-delay:.12s}
+.paths>:nth-child(4),.timeline li:nth-child(4),.person:nth-child(4){animation-delay:.18s}
+.caps{margin-top:1.4rem}.caps summary{display:flex;gap:.6rem;align-items:center;min-height:var(--t);color:var(--muted);font-size:.94rem}
+.caps summary b{color:var(--ink);font-weight:600}.caps[open] .chev{transform:rotate(90deg)}.caps .chev{transition:transform .25s}
+.caps ul{list-style:none;margin:.4rem 0 0;padding:0}.caps li{display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;border-radius:999px;padding:.7rem 1.3rem;font-size:.92rem;z-index:120;transition:opacity .3s,transform .4s var(--ease);pointer-events:none;max-width:92vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.path-hero h3{font-family:var(--head);font-size:1.6rem;font-weight:600}
+.path-hero p{color:var(--muted);margin-top:.35rem;max-width:44ch}
+.path-hero .go{display:inline-flex;align-items:center;gap:.5rem;background:var(--primary);color:#fff;border-radius:999px;min-height:52px;padding:0 1.5rem;font-weight:600;white-space:nowrap}
+.path-hero .meta{display:flex;gap:1rem;flex-wrap:wrap;margin-top:.9rem;font-size:.86rem;color:var(--muted)}
+.path-hero .meta span{display:inline-flex;gap:.35rem;align-items:center}
+.path{display:flex;gap:1.1rem;align-items:center;width:100%;text-align:left;border:0;background:var(--paper);border-radius:22px;padding:1.15rem 1.3rem;min-height:84px;transition:background .25s,transform .3s var(--ease)}
+.path:hover{background:var(--tint);transform:translateX(3px)}
+.pi{width:48px;height:48px;border-radius:50% 50% 50% 14%;display:grid;place-items:center;background:var(--tint);color:var(--primary);flex:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--primary) 16%,transparent)}
+.hero-ic{width:54px;height:54px;border-radius:50% 50% 50% 14%;display:grid;place-items:center;background:var(--elev);color:var(--primary);margin-bottom:1rem;box-shadow:0 10px 24px -14px rgba(7,40,45,.45)}
+.pi.w{background:var(--err-soft);color:var(--err);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--err) 18%,transparent)}
+.path>div{flex:1;min-width:0;line-height:1.45}
+.path b{font-size:1.1rem;font-weight:600;display:block}
+.path small{color:var(--muted);font-size:.92rem}
+.chev{color:var(--muted)}
+.ring{--p:66;width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--primary) calc(var(--p)*1%),var(--surface) 0)}
+.ring b{width:40px;height:40px;border-radius:50%;background:var(--paper);display:grid;place-items:center;font-size:.8rem;font-weight:700}
+.path:hover .ring b{background:var(--tint)}
+.quiet-urgent{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin-top:2.4rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--muted);font-size:.94rem}
+.quiet-urgent svg{color:var(--err)}
+.welcome{border-radius:24px;background:var(--paper);padding:1.4rem 1.5rem;margin-bottom:2rem;display:grid;gap:1rem}
+.welcome ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2rem}
+.welcome li{display:grid;gap:.35rem;font-size:.92rem;color:var(--muted);line-height:1.45;align-content:start}
+.welcome li b{color:var(--ink);font-size:1rem}
+.welcome li .pi{width:40px;height:40px;border-radius:13px}
+
+/* new-mother watch hero */
+.watch{border-radius:28px;padding:1.6rem;display:grid;grid-template-columns:auto 1fr;gap:1.5rem;align-items:center;color:#fff;background:radial-gradient(80% 120% at 100% 0%,rgba(255,255,255,.14),transparent 60%),linear-gradient(135deg,var(--primary),#0b4048)}
+.watch .big{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#fff 0 71%,rgba(255,255,255,.2) 0)}
+.watch .big div{width:112px;height:112px;border-radius:50%;background:#0a4b54;display:grid;place-items:center;text-align:center;line-height:1.15}
+.watch .big b{font-size:1.9rem;font-family:var(--head)}.watch .big small{font-size:.78rem;opacity:.85;display:block}
+.watch h2{font-family:var(--head);font-size:1.5rem;font-weight:600}
+.watch p{opacity:.92;margin-top:.3rem}
+.watch .row{margin-top:1rem}
+.watch .btn.s{background:#fff;color:var(--primary);border-color:#fff}
+.watch .btn.g{color:#fff;border:1px solid rgba(255,255,255,.55)}
+.watch .btn.g:hover{background:rgba(255,255,255,.12)}
+.people{display:grid;margin-top:.4rem}
+.person{display:flex;align-items:center;gap:.9rem;padding:.8rem 0;border-bottom:1px solid var(--line);color:inherit}
+.person>div{flex:1;min-width:0;line-height:1.4}.person small{display:block;color:var(--muted);font-size:.86rem}
+
+/* ── FLOW (one question per screen) ── */
+.flow-top{display:flex;align-items:center;gap:1rem;margin-bottom:2rem}
+.prog{flex:1;display:flex;gap:6px}.prog i{flex:1;height:5px;border-radius:5px;background:var(--line)}.prog i.on{background:var(--primary)}
+.flow-top .stepn{font-size:.86rem;color:var(--muted);white-space:nowrap}
+.q-title{font-family:var(--head);font-size:clamp(1.6rem,1.2rem + 1.4vw,2.1rem);font-weight:600;line-height:1.25}
+.q-help{color:var(--muted);margin:.45rem 0 1.6rem;font-size:1rem}
+.choices{display:grid;gap:.7rem}
+.choice{display:flex;gap:1rem;align-items:center;border:2px solid transparent;background:var(--paper);border-radius:20px;padding:1rem 1.15rem;min-height:76px;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
+.choice:hover{background:var(--tint)}
+.choice input{position:absolute;opacity:0;pointer-events:none}
+.choice .pi{width:46px;height:46px;border-radius:15px}
+.choice>span{line-height:1.4}.choice>span:nth-of-type(2){flex:1}.choice b{font-size:1.06rem;font-weight:600;display:block}.choice small{color:var(--muted);font-size:.9rem}
+.choice .tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--border);display:grid;place-items:center;flex:none;color:transparent}
+.choice:has(input:checked){border-color:var(--primary);background:color-mix(in srgb,var(--tint) 70%,var(--elev))}
+.choice:has(input:checked) .tick{background:var(--primary);border-color:var(--primary);color:#fff}
+.choice:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.composer{background:var(--elev);border-radius:24px;padding:1rem 1rem .8rem 1.2rem;box-shadow:0 1px 0 var(--line),0 18px 44px -30px rgba(7,40,45,.4);border:1.5px solid transparent;transition:border-color .2s}
+.composer:focus-within{border-color:var(--primary)}
+.composer textarea{width:100%;border:0;outline:0;resize:vertical;background:transparent;font-size:1.12rem;line-height:1.65;min-height:150px}
+.tools{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;padding-top:.6rem;border-top:1px dashed var(--line)}
+.tool{display:inline-flex;align-items:center;gap:.4rem;border:0;background:var(--tint);border-radius:999px;min-height:42px;padding:0 1rem;font-weight:600;font-size:.9rem}
+.tool[aria-pressed=true]{background:var(--primary);color:#fff}
+.count{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.dict{margin-top:.8rem;background:var(--paper);border-radius:18px;padding:.9rem 1rem;display:grid;gap:.6rem}
+.dict[hidden]{display:none}
+.flow-nav{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:2.2rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+.flow-nav .row{margin-left:auto}
+.safe-line{margin-top:1.4rem;font-size:.88rem;color:var(--muted);display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.safe-line svg{color:var(--err)}
+.defaults{background:var(--paper);border-radius:22px;overflow:hidden}
+.drow{display:flex;gap:1rem;align-items:center;padding:1rem 1.2rem;border-bottom:1px solid var(--line)}
+.drow:last-child{border-bottom:0}
+.drow .pi{width:40px;height:40px;border-radius:13px}
+.drow>div{flex:1;line-height:1.4;min-width:0}.drow small{display:block;color:var(--muted);font-size:.88rem}
+.drow-edit{padding:0 1.2rem 1.1rem 4.3rem;border-bottom:1px solid var(--line);display:grid;gap:.4rem}
+.bubble-wrap{background:radial-gradient(60% 80% at 100% 0%,color-mix(in srgb,var(--accent) 30%,transparent),transparent 70%),var(--paper);border-radius:26px;padding:1.4rem}
+.bubble-to{display:flex;gap:.7rem;align-items:center;margin-bottom:1rem;font-size:.92rem;color:var(--muted);flex-wrap:wrap}
+.bubble{background:var(--elev);border-radius:20px 20px 20px 6px;padding:1rem 1.2rem;font-size:1.08rem;box-shadow:0 10px 30px -22px rgba(7,40,45,.5);white-space:pre-wrap}
+.bubble-meta{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.8rem}
+dl.facts{margin:1.2rem 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.8rem 1.4rem}
+dl.facts dt{font-size:.84rem;color:var(--muted)}dl.facts dd{margin:0;font-weight:600}
+.confirm{display:flex;gap:.8rem;align-items:flex-start;background:var(--warn-soft);border-radius:18px;padding:1rem 1.1rem;font-weight:600;margin-top:1.4rem;cursor:pointer}
+.confirm input{width:22px;height:22px;accent-color:var(--primary);margin-top:3px;flex:none}
+
+/* status / timeline */
+.timeline{list-style:none;margin:1.6rem 0 0;padding:0;position:relative}
+.timeline li{display:grid;grid-template-columns:32px 1fr;gap:1rem;padding-bottom:1.5rem;position:relative}
+.timeline li::before{content:"";position:absolute;left:15px;top:30px;bottom:0;width:2px;background:var(--line)}
+.timeline li:last-child::before{display:none}
+.timeline li.done::before{background:var(--primary)}
+.timeline .dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--border);background:var(--elev);color:transparent;z-index:1}
+.timeline li.done .dot{background:var(--primary);border-color:var(--primary);color:#fff}
+.timeline li.now .dot{box-shadow:0 0 0 6px color-mix(in srgb,var(--primary) 18%,transparent)}
+.timeline b{display:block}.timeline small{color:var(--muted);font-size:.9rem}
+.timeline li:not(.done) b{color:var(--muted);font-weight:500}
+
+/* requests list */
+.req{background:var(--paper);border-radius:22px;padding:1.1rem 1.3rem;margin-bottom:.8rem}
+.req summary{display:flex;gap:1rem;align-items:center}
+.req summary>div{flex:1;min-width:0;line-height:1.45}
+.req summary small{display:block;color:var(--muted);font-size:.86rem}
+.req .msg{font-size:1.02rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.req[open] .msg{white-space:normal}
+.req .body{padding-top:1rem;margin-top:1rem;border-top:1px solid var(--line);display:grid;gap:1rem}
+.req .chev,.step .chev{transition:transform .25s}.req[open] .chev,.step[open] .chev{transform:rotate(90deg)}
+.events{list-style:none;margin:0;padding:0;display:grid;gap:.25rem;font-size:.88rem;color:var(--muted)}.events b{color:var(--ink);font-weight:600}
+.empty{text-align:center;padding:2.6rem 1.4rem;background:var(--paper);border-radius:26px;display:grid;justify-items:center;gap:.6rem}
+.empty .orb{width:64px;height:64px;background:var(--tint);color:var(--primary)}
+
+/* signs */
+.topicbar{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.4rem 0 1.8rem;align-items:center}
+.sev{border-radius:24px;padding:1.3rem 1.4rem;margin-bottom:1rem}
+.sev.now{background:var(--err-soft)}.sev.soon{background:var(--warn-soft)}.sev.talk{background:var(--info-soft)}
+.sev h3{display:flex;gap:.6rem;align-items:center;font-size:1.08rem;font-weight:700}
+.sev.now h3{color:var(--err)}.sev.soon h3{color:var(--warn)}.sev.talk h3{color:var(--info)}
+.sev ul{list-style:none;margin:.8rem 0 0;padding:0}
+.sev li{padding:.55rem 0 .55rem 1.6rem;position:relative;font-size:1.05rem;border-top:1px solid rgba(0,0,0,.06)}
+.sev li::before{content:"";position:absolute;left:.25rem;top:1.15rem;width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.45}
+.sev .cite{font-size:.8rem;color:var(--muted);margin-top:.6rem}
+.trust{display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.86rem;color:var(--muted);margin-top:1.2rem}
+.trust span{display:inline-flex;gap:.4rem;align-items:center}
+
+/* ready checklist */
+.readyhead{display:flex;gap:1.2rem;align-items:center;margin:1.2rem 0 1.8rem}
+.readyhead .ring{width:72px;height:72px}.readyhead .ring b{width:56px;height:56px;font-size:1rem;background:var(--bg)}
+.step{background:var(--paper);border-radius:22px;margin-bottom:.8rem}
+.step>summary{display:flex;gap:1rem;align-items:center;padding:1.1rem 1.3rem;min-height:76px}
+.step>summary>div{flex:1;line-height:1.4}.step>summary small{display:block;color:var(--muted);font-size:.9rem}
+.step .num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--primary);font-weight:700;flex:none}
+.step .num.ok{background:var(--ok);color:#fff}
+.step .inner{padding:0 1.3rem 1.3rem 4.6rem;display:grid;gap:1rem}
+.formgrid{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+
+/* rail */
+.rail{position:sticky;top:96px;display:flex;flex-direction:column;gap:1.8rem;font-size:.92rem}
+.rail h4{font-family:var(--font);font-size:.74rem;letter-spacing:.08em;color:var(--muted);margin:0 0 .4rem;font-weight:600}
+.rl{display:flex;align-items:center;gap:.75rem;padding:.55rem 0;min-height:var(--t);text-decoration:none;border:0;background:none;width:100%;text-align:left;border-bottom:1px solid var(--line)}
+.rl:last-child{border-bottom:0}
+.rl .ic{width:34px;height:34px;border-radius:11px;background:var(--tint);display:grid;place-items:center;color:var(--primary);flex:none}
+.rl>div{flex:1;line-height:1.35}.rl small{display:block;color:var(--muted);font-size:.82rem}
+.rl:hover b{color:var(--primary)}
+.rcard{background:var(--paper);border-radius:20px;padding:1rem 1.1rem}
+.rcard p{color:var(--muted);font-size:.88rem;margin:.25rem 0 .2rem}
+.rail .urg{display:flex;gap:.6rem;align-items:flex-start;font-size:.86rem;color:var(--muted);padding-top:1rem;border-top:1px solid var(--line)}
+.rail .urg svg{color:var(--err);margin-top:3px}
+.demo-note{font-size:.8rem;color:var(--muted)}
+
+/* provider inbox */
+.inbox{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:1.6rem;align-items:start;margin-top:1.4rem}
+.ilist{display:grid;gap:.5rem}
+.iitem{display:grid;gap:.25rem;text-align:left;border:2px solid transparent;background:var(--paper);border-radius:18px;padding:.9rem 1rem;width:100%}
+.iitem:hover{background:var(--tint)}
+.iitem[aria-current=true]{border-color:var(--primary);background:var(--elev)}
+.iitem .t{display:flex;gap:.5rem;align-items:center}.iitem .t b{flex:1}
+.iitem small{color:var(--muted);font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.idetail{background:var(--elev);border-radius:26px;padding:1.6rem;box-shadow:0 18px 50px -34px rgba(7,40,45,.5);position:sticky;top:96px}
+
+/* helper */
+.helper-hero{border-radius:28px;padding:1.8rem;background:var(--err-soft);display:grid;gap:1rem}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,30,33,.38);z-index:100;opacity:0;pointer-events:none;transition:opacity .3s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--bg);z-index:101;transform:translateX(102%);visibility:hidden;transition:transform .4s var(--ease),visibility 0s .4s;overflow-y:auto;padding:1.4rem 1.5rem 3rem;display:grid;gap:1.4rem;align-content:start;box-shadow:-30px 0 60px -30px rgba(0,0,0,.4)}
+.drawer.on{transform:none;visibility:visible;transition:transform .4s var(--ease)}
+.drawer .dh{display:flex;justify-content:space-between;align-items:center}
+.call999{display:grid;gap:.5rem;border-radius:24px;padding:1.3rem;background:var(--err);color:#fff;text-decoration:none}
+.call999 b{font-size:1.5rem;font-family:var(--head);display:flex;align-items:center;gap:.6rem}
+.call999 small{opacity:.94;font-size:.88rem;line-height:1.5}
+.mapbox{position:fixed;inset:5vh 5vw;z-index:110;background:var(--elev);border-radius:24px;padding:1.6rem;overflow:auto;box-shadow:0 40px 80px -30px rgba(0,0,0,.5)}
+.mapbox[hidden]{display:none}
+.mapbox table{width:100%;border-collapse:collapse;font-size:.9rem}
+.mapbox th,.mapbox td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+.mapbox th{font-size:.78rem;color:var(--muted)}
+
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:101;max-height:86dvh;overflow-y:auto;background:var(--bg);border-radius:26px 26px 0 0;padding:.6rem 1.2rem 2rem;display:grid;gap:1.3rem;transform:translateY(104%);visibility:hidden;transition:transform .4s var(--ease),visibility 0s .4s;box-shadow:0 -30px 60px -30px rgba(0,0,0,.4)}
+.sheet.on{transform:none;visibility:visible;transition:transform .4s var(--ease)}
+.sheet .grab{width:40px;height:4px;border-radius:4px;background:var(--border);margin:0 auto}
+.sheet h4{font-size:.74rem;letter-spacing:.08em;color:var(--muted);margin:0 0 .2rem;font-weight:600}
+.sheet .caps{margin-top:0;display:block!important}
+.qback{display:none}
+@media (min-width:681px){.sheet{left:50%;right:auto;width:560px;margin-left:-280px}}
+@media (max-width:1180px){.grid{grid-template-columns:minmax(0,1fr) 240px;gap:2rem}.inbox{grid-template-columns:minmax(220px,300px) minmax(0,1fr)}}
+@media (max-width:1023px){.side{display:none}.pill.menu-btn{display:inline-flex}
+ .top .lang,#a11yBtn,.topuser,.crumb small{display:none}
+ .top{backdrop-filter:none;background:var(--bg);top:0}.proto{position:static}.side>nav{top:0}
+ .grid,.grid.focus{grid-template-columns:minmax(0,680px);justify-content:center}.rail{display:none}
+ .wrap{padding-left:1.5rem;padding-right:1.5rem}
+ .a11y{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;z-index:102}
+ .inbox{grid-template-columns:1fr}.idetail{position:static}
+ .inbox.detail .ilist,.inbox:not(.detail) .idetail{display:none}.qback{display:inline-flex;margin-bottom:.6rem}
+ .hub-caps{display:none}}
+@media (max-width:640px){
+ .proto{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.modchip{display:none}
+ .top{flex-wrap:nowrap}.pill.urgent .lbl{display:inline}.pill.urgent{padding:0 .8rem}.crumb b{font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ .h-xl{font-size:1.75rem}.ask{margin-bottom:1.2rem}.lead{font-size:.98rem}
+ .path{padding:.95rem 1rem;min-height:72px;gap:.85rem;border-radius:20px}.pi{width:42px;height:42px}.path b{font-size:1.02rem}.path small{font-size:.86rem}
+ .path-hero .meta{gap:.5rem .9rem}.hero-ic{width:46px;height:46px;margin-bottom:.8rem}.path-hero h3{font-size:1.35rem}
+ .status-strip{padding:.75rem .9rem;gap:.75rem;margin-bottom:1.4rem}.status-strip>div{min-width:0}.status-strip small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.status-strip .link{display:none}
+ .quiet-urgent{margin-top:1.6rem;font-size:.9rem}
+ .flow-nav{position:sticky;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);margin:2rem -1rem 0;padding:.7rem 1rem;flex-wrap:nowrap}
+ .flow-nav .row{flex-wrap:nowrap}.flow-nav .btn.lg{min-height:50px;padding:0 1.1rem}
+ .q-help{margin-bottom:1.2rem}.choice{padding:.85rem .95rem;min-height:68px}
+ .sev{padding:1.1rem;border-radius:20px}.topicbar{flex-wrap:nowrap;overflow-x:auto;margin-right:-1rem;padding-bottom:.3rem}.topicbar .chip{flex:none}.topicbar .grow{display:none}
+ .row .btn.lg{width:100%}.idetail{padding:1.2rem}
+ .wrap{padding:1rem 1rem 4rem}.top{padding:.5rem .8rem;flex-wrap:wrap;gap:.4rem}.pill .lbl{display:none}.pill{padding:0 .7rem;min-width:44px;justify-content:center}
+ .proto{position:static}.top,.side>nav{top:0}
+ .path-hero{grid-template-columns:1fr;padding:1.4rem}.path-hero .go{justify-content:center}
+ .welcome ol{grid-template-columns:1fr}
+ .watch{grid-template-columns:1fr;justify-items:start}.watch .big{width:110px;height:110px}.watch .big div{width:92px;height:92px}
+ .step .inner{padding:0 1.1rem 1.2rem}.drow-edit{padding:0 1.1rem 1rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.proto,.side,.top,.rail,.backrow,.no-print{display:none!important}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+ <symbol id="buoy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="m5.6 5.6 3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></symbol>
+ <symbol id="access" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v4.5M9 21l3-6.5 3 6.5"/></symbol>
+ <symbol id="arrowl" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+ <symbol id="arrowr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+ <symbol id="chevr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/></symbol>
+ <symbol id="wifix" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5a15 15 0 0 1 11.3 3.8M5 12.6a10 10 0 0 1 5.2-2.5M16.8 11a10 10 0 0 1 2.2 1.6M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></symbol>
+ <symbol id="pen" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></symbol>
+ <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="alert" viewBox="0 0 24 24"><path d="M10.3 4 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+ <symbol id="baby" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01M9.5 15a3.5 3.5 0 0 0 5 0M12 3c-1 1.2-1 2.5 0 3"/></symbol>
+ <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6.5 6.5 0 0 1 3 6"/></symbol>
+ <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+ <symbol id="activity" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+ <symbol id="chat" viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/></symbol>
+ <symbol id="hand" viewBox="0 0 24 24"><path d="M18 11V6.5a1.5 1.5 0 0 0-3 0V11M15 10V4.5a1.5 1.5 0 0 0-3 0V10M12 10.5V5.5a1.5 1.5 0 0 0-3 0V14"/><path d="M18 8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1.5a7 7 0 0 1-5.6-2.8L4 15.3a1.6 1.6 0 0 1 2.4-2.1L9 15.5"/></symbol>
+ <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></symbol>
+ <symbol id="heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+ <symbol id="map" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></symbol>
+ <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+ <symbol id="phone" viewBox="0 0 24 24"><path d="M21 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.1 4.2 2 2 0 0 1 3.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></symbol>
+ <symbol id="calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+ <symbol id="drop" viewBox="0 0 24 24"><path d="M12 2.7s6.5 7 6.5 11.8a6.5 6.5 0 0 1-13 0C5.5 9.7 12 2.7 12 2.7z"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+ <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="eyeoff" viewBox="0 0 24 24"><path d="M9.9 4.2A9 9 0 0 1 12 4c6.4 0 10 8 10 8a17 17 0 0 1-2.2 3.2M6.6 6.6A16 16 0 0 0 2 12s3.6 8 10 8a9.7 9.7 0 0 0 5.4-1.6M14.1 14.1a3 3 0 0 1-4.2-4.2M3 3l18 18"/></symbol>
+ <symbol id="inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></symbol>
+ <symbol id="printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></symbol>
+ <symbol id="car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2M5 12h14"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/></symbol>
+ <symbol id="send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+ <symbol id="vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+ <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12A9 9 0 0 1 18.5 5.8L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
+ <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+</svg>
+
+<div class="proto" role="toolbar" aria-label="প্রোটোটাইপ নিয়ন্ত্রণ">
+ <b>ভূমিকা:</b>
+ <button data-role="mother" aria-pressed="true">মা · গর্ভাবস্থা (টেস্ট ডেটা)</button>
+ <button data-role="fresh" aria-pressed="false">মা · নতুন অ্যাকাউন্ট</button>
+ <button data-role="newmother" aria-pressed="false">নতুন মা · প্রসবের দিন</button>
+ <button data-role="doctor" aria-pressed="false">ডাক্তার</button>
+ <button data-role="hw" aria-pressed="false">স্বাস্থ্যকর্মী</button>
+ <button data-role="helper" aria-pressed="false">সহায়ক (পরিবার)</button>
+ <span>|</span><b>অবস্থা:</b>
+ <button data-net="ok" aria-pressed="true">স্বাভাবিক</button>
+ <button data-net="offline" aria-pressed="false">অফলাইন</button>
+ <button data-net="error" aria-pressed="false">সার্ভার ত্রুটি</button>
+ <button class="map" id="mapBtn">ফিচার কোথায় গেল</button>
+</div>
+
+<div class="app">
+ <div class="side"><nav aria-label="প্রহরের অংশসমূহ" id="side"></nav></div>
+ <div class="col">
+  <header class="top">
+      <div class="crumb"><small><span lang="en">PROHOR</span> / সেবা ও সহায়তা</small><b id="crumbNow">সেবা ও সহায়তা</b></div>
+   <button class="pill urgent" data-drawer><svg class="i sm" viewBox="0 0 24 24"><use href="#buoy"/></svg><span class="lbl">জরুরি সাহায্য</span></button>
+   <div class="lang" role="group" aria-label="ভাষা"><button aria-pressed="true">বাং</button><span aria-hidden="true">|</span><button lang="en" aria-pressed="false" title="প্রোটোটাইপে শুধু বাংলা">EN</button></div>
+   <button class="pill" id="a11yBtn" aria-expanded="false" aria-controls="a11y"><svg class="i sm" viewBox="0 0 24 24"><use href="#access"/></svg><span class="lbl">অ্যাক্সেসিবিলিটি</span></button>
+   <button class="pill menu-btn" data-sheet aria-label="আরও অপশন" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+   <span class="pill topuser" style="padding-left:.3rem"><span class="av" id="topAv" style="width:30px;height:30px;font-size:.85rem">N</span><span class="lbl" id="topName">Nila</span></span>
+   <div class="a11y" id="a11y" hidden role="region" aria-label="অ্যাক্সেসিবিলিটি">
+    <h2>সহজে ব্যবহারের জন্য</h2>
+    <div class="r"><span>লেখার আকার</span><div class="seg" data-k="size"><button data-v="s" aria-pressed="false">ছোট</button><button data-v="m" aria-pressed="true">স্বাভাবিক</button><button data-v="l" aria-pressed="false">বড়</button><button data-v="xl" aria-pressed="false">আরও বড়</button></div></div>
+    <div class="r"><span>রং</span><div class="seg" data-k="theme"><button data-v="mist" aria-pressed="true">সকালের কুয়াশা</button><button data-v="sage" aria-pressed="false">সবুজ</button><button data-v="rose" aria-pressed="false">গোলাপি</button></div></div>
+    <div class="r"><span>কনট্রাস্ট</span><div class="seg" data-k="contrast"><button data-v="normal" aria-pressed="true">স্বাভাবিক</button><button data-v="high" aria-pressed="false">বেশি</button></div></div>
+   </div>
+  </header>
+
+  <main class="wrap" id="main">
+   <div class="backrow"><button class="back" id="back"></button><span class="modchip" id="modchip"></span></div>
+   <div id="offline" class="note w" style="margin-top:1rem" hidden><svg class="i sm" viewBox="0 0 24 24"><use href="#wifix"/></svg><span>ইন্টারনেট নেই। আপনার লেখা এই পাতায় থাকবে। বিপদচিহ্ন আর প্রথম ২৪ ঘণ্টার তথ্য অফলাইনেও খোলে। ৯৯৯ আর ১৬২৬৩ কল ইন্টারনেট ছাড়াই হয়।</span></div>
+   <div class="grid" id="grid">
+    <div id="area"></div>
+    <aside class="rail" id="rail" aria-label="পাশের তথ্য"></aside>
+   </div>
+  </main>
+ </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerH"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetH"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="mapbox" id="mapbox" hidden role="dialog" aria-label="ফিচার কোথায় গেল"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ic=(n,c="")=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true"><use href="#${n}"/></svg>`;
+const bn=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ── Real Shonket values (src/lib/contracts, src/i18n/translations/shonket.ts, bondhon) ── */
+const CONCERNS=["মাথাব্যথা বা দৃষ্টির সমস্যা","রক্তপাত বা তরল বের হওয়া","শিশুর নড়াচড়া","শ্বাস বা বুকে অস্বস্তি","জ্বর","ফোলা","ব্যথা","মনের অবস্থা বা নিরাপত্তা","অন্য বিষয়"];
+const ONSET=["এখন","আজ","এই সপ্তাহে","এর আগে"];
+const METHODS=[["text","লিখে জানাব","pen","সবচেয়ে সহজ। লেখা সবসময় কাজ করে।"],["aac","ছবি ও তৈরি বাক্য দিয়ে (AAC)","img","কথা বলা বা লেখা কঠিন হলে।"],["call","আমাকে ফোন করুক, এটা চাই","phone","শুধু পছন্দ জানানো হবে। এই ডেমো কল করে না।"]];
+const SHORTCUTS=["আমার সাহায্য দরকার।","আমি এখন কথা বলতে পারছি না।","দয়া করে আমার সঙ্গে যোগাযোগ করুন।"];
+const PURPOSES=["সাক্ষাতের প্রস্তুতি","প্রসবের পরের সেবা","শিশুকে খাওয়ানো","প্রবেশ ও সুবিধার চাহিদা"];
+const RECORDS=[["প্রসবের সম্ভাব্য তারিখ","জীবনরেখা"],["সর্বশেষ রক্তচাপ","জীবনরেখা · ১২ ডিসেম্বর"],["রক্তের গ্রুপ","অ্যাকাউন্ট"],["অ্যালার্জি","জীবনরেখা"]];
+const HOURS=[["২৪ ঘণ্টা",24],["৩ দিন",72],["৭ দিন",168]];
+const NEEDS=["শুধু লিখে উত্তর দিন","বাংলায় বলুন","বড় অক্ষরে লিখুন","উত্তর দিতে একটু বেশি সময় লাগবে","আমার সঙ্গে কেউ থাকতে পারেন"];
+const RECIP=[["far","ডা. ফারহানা","ডাক্তার · ডেমো অ্যাকাউন্ট"],["rina","রিনা","স্বাস্থ্যকর্মী · ডেমো অ্যাকাউন্ট"]];
+const STATUS=["পাঠানো হয়েছে","পৌঁছেছে · সেবাদাতা খুলেছেন","প্রাপ্তি স্বীকার করা হয়েছে","বন্ধ · শেয়ার থেমেছে"];
+const STATUS_HELP=["PROHOR আপনার অনুরোধ সংরক্ষণ করেছে।","সেবাদাতা খুললেই শুধু এটা দেখায়, তার আগে নয়।","সেবাদাতা জানিয়েছেন তিনি দেখেছেন।","আপনি বন্ধ করেছেন, বা মেয়াদ শেষ। আর কেউ খুলতে পারবেন না।"];
+const NEVER=["ডায়েরি","বার্তার সঙ্গে কথোপকথন","রিপোর্ট ও নথি","বাবুর জন্য চিঠি"];
+const TOPICS={
+ pregnancy:{t:"গর্ভাবস্থা",ic:"baby",g:[["now","দিন বা রাত, দেরি না করে এখনই হাসপাতালে যান",["যোনিপথে রক্তপাত","খিঁচুনি","দৃষ্টি ঝাপসা সহ তীব্র মাথাব্যথা","জ্বর এবং বিছানা ছেড়ে ওঠার শক্তি নেই","পেটে তীব্র ব্যথা","দ্রুত বা কষ্ট করে শ্বাস নেওয়া"],"WHO PCPNC C15, PDF p.44"],["soon","যত দ্রুত সম্ভব স্বাস্থ্যকেন্দ্রে যান",["জ্বর","পেটে ব্যথা","অসুস্থ বোধ","আঙুল, মুখ বা পা ফুলে যাওয়া"],"WHO PCPNC C15, PDF p.44"]]},
+ labour:{t:"প্রসব বেদনা",ic:"heart",g:[["soon","সেবাকেন্দ্রে যান বা দক্ষ ধাত্রীকে খবর দিন",["রক্তমিশ্রিত আঠালো স্রাব","২০ মিনিট বা তার কম পরপর ব্যথাসহ সংকোচন","পানি ভেঙে গেছে"],"WHO PCPNC C15, PDF p.44"],["now","প্রসবের সময় সঙ্গী এখনই সাহায্য ডাকবেন, যদি",["সংকোচনের সঙ্গে চাপ দিচ্ছেন","যোনিপথে রক্তপাত হচ্ছে","হঠাৎ ব্যথা অনেক বেড়ে গেছে","অজ্ঞান হয়ে গেছেন বা খিঁচুনি হচ্ছে","অন্য যেকোনো দুশ্চিন্তা"],"WHO PCPNC D7, PDF p.63"]]},
+ postpartum:{t:"প্রসবের পর",ic:"hand",g:[["now","দিন বা রাত, দেরি না করে এখনই হাসপাতালে যান",["অতিরিক্ত রক্তপাত: ২০–৩০ মিনিটে ২–৩টির বেশি প্যাড ভিজে যাওয়া, বা রক্তপাত বাড়া","খিঁচুনি","দ্রুত বা কষ্ট করে শ্বাস নেওয়া","জ্বর এবং বিছানা ছেড়ে ওঠার শক্তি নেই","পেটে তীব্র ব্যথা","দৃষ্টি ঝাপসা সহ তীব্র মাথাব্যথা","পায়ের পেশিতে ব্যথা, লাল বা ফোলা; শ্বাসকষ্ট বা বুকে ব্যথা"],"WHO PCPNC D28, PDF p.64; M4, PDF p.165"],["soon","যত দ্রুত সম্ভব স্বাস্থ্যকেন্দ্রে যান",["জ্বর, পেটে ব্যথা বা অসুস্থ বোধ","স্তন ফোলা, লাল বা ব্যথা, বা বোঁটায় ঘা","প্রস্রাব চুইয়ে পড়া বা প্রস্রাবে ব্যথা","যোনি ও মলদ্বারের মাঝে ব্যথা বা পুঁজ","দুর্গন্ধযুক্ত স্রাব","তীব্র বিষণ্ণতা, বা আত্মহত্যার চিন্তা বা চেষ্টা"],"WHO PCPNC D28, PDF p.64; M4, PDF p.165"]]},
+ mental:{t:"মনের অবস্থা",ic:"heart",g:[["talk","দুই সপ্তাহ বা বেশি ধরে এর দুই বা বেশি থাকলে স্বাস্থ্যকর্মীর সঙ্গে কথা বলুন",["অকারণ অপরাধবোধ, সবসময় মন খারাপ বা উদ্বেগ, খিটখিটে ভাব","আগে ভালো লাগা কাজে আনন্দ কমে যাওয়া","রোজকার কাজ বা মেলামেশা করতে কষ্ট","নিজেকে বা নবজাতককে নিয়ে আশাহীন অনুভূতি","স্পষ্ট কারণ ছাড়া নানা ব্যথা, বুক ধড়ফড় বা অবশ ভাব"],"WHO PCPNC E7, PDF p.94"]]}};
+
+const blankDraft=()=>({method:null,msg:"",lang:"bn",cloud:false,dictOpen:false,concerns:[],onset:null,to:null,purpose:"সাক্ষাতের প্রস্তুতি",own:"",recs:[],hours:72,replies:true,needs:[],ok:false,err:"",edit:null,tried:false});
+const seedReqs=()=>[
+ {id:"req_7f3a9c21",msg:"সকাল থেকে মাথাব্যথা, চোখে একটু ঝাপসা দেখছি।",to:"ডা. ফারহানা",toR:"ডাক্তার · ডেমো",when:"আজ, সকাল ১০:১২",st:1,method:"লিখে",concerns:["মাথাব্যথা বা দৃষ্টির সমস্যা"],onset:"আজ",purpose:"সাক্ষাতের প্রস্তুতি",recs:"সর্বশেষ রক্তচাপ",share:"১৯ ডিসেম্বর, সকাল ১০:১২ পর্যন্ত",shareOn:true,ev:[["পাঠানো হয়েছে","আজ ১০:১২",0],["পৌঁছেছে","আজ ১০:৪০",1]]},
+ {id:"req_21bd0e77",msg:"প্রসবের পর খাওয়ানোর পরিকল্পনা করতে কেউ সাহায্য করবেন?",to:"রিনা",toR:"স্বাস্থ্যকর্মী · ডেমো",when:"১২ ডিসেম্বর",st:3,method:"ছবি ও লেখা (AAC)",concerns:[],onset:"এই সপ্তাহে",purpose:"শিশুকে খাওয়ানো",recs:"নেই",share:"শেয়ার বন্ধ",shareOn:false,ev:[["পাঠানো হয়েছে","১২ ডিসে ৪:৩০",0],["পৌঁছেছে","১২ ডিসে ৫:০২",1],["প্রাপ্তি স্বীকার","১২ ডিসে ৫:২০",2],["বন্ধ","১৪ ডিসে ৯:০০",3]]}];
+
+let S={role:"mother",view:"hub",step:1,topic:"pregnancy",net:"ok",d:blankDraft(),reqs:seedReqs(),cur:0,welcome:true,qsel:0,qack:{},qfilter:"new"};
+const isMother=()=>["mother","fresh","newmother"].includes(S.role);
+const myReqs=()=>S.role==="fresh"?[]:S.reqs;
+const NAMES={mother:"Nila",fresh:"Mitu",newmother:"Nila",doctor:"ডা. ফারহানা",hw:"রিনা",helper:"আম্মা"};
+const initial=n=>n.replace("ডা. ","")[0];
+
+/* ── shell ── */
+function side(){const n=NAMES[S.role];const it=(t,i,cur,go)=>`<li><a href="#" ${go?`data-go="${go}"`:""} ${cur?'aria-current="page"':''}>${ic(i)}${t}</a></li>`;
+ const groups=S.role==="helper"?`<div><h2>আপনি যা দেখতে পারেন</h2><ul>${it("Nila-র নিরাপত্তা কার্ড","shield",1,"helper")}${it("অ্যাক্সেসিবিলিটি","access")}</ul></div>`:
+ S.role==="doctor"||S.role==="hw"?`<div><h2>সেবাদাতা</h2><ul>${it("মায়েদের অনুরোধ","inbox",1,"inbox")}${it("অ্যাক্সেসিবিলিটি","access")}</ul></div>`:
+ `<div><h2>আপনার যত্ন, আপনার মতো</h2><ul>${it("সংক্ষিপ্ত বিবরণ","home")}${it("আমার গর্ভাবস্থা","activity")}${it("প্রহরকে জিজ্ঞাসা","chat")}${it("সেবা ও সহায়তা","hand",1,"hub")}</ul></div>
+ <div><h2>আরও দেখুন</h2><ul>${it("শেয়ার ও সহায়ক","users")}${it("রিপোর্ট","file")}${it("সুস্থতা ও ডায়েরি","heart")}${it("সেবা খুঁজুন","map")}${it("সতর্কতার লক্ষণ","alert",0,"signs")}${it("অ্যাক্সেসিবিলিটি","access")}</ul></div>`;
+ $("#side").innerHTML=`<a class="acct" href="#"><span class="av">${initial(n)}</span><span><b>${n}</b><small>আমার অ্যাকাউন্ট ও পরিচয়</small></span></a>${groups}
+ <div class="private"><span class="tg">${ic("shield","sm")}গোপনীয়তা সুরক্ষিত</span><b>আপনার জায়গা, আপনার সিদ্ধান্ত।</b><p>ডায়েরি গোপন থাকে। কী শেয়ার করবেন, আপনিই ঠিক করেন।</p>${S.role==="helper"?"":`<a class="link" href="#">শেয়ার নিয়ন্ত্রণ করুন ${ic("arrowr","sm")}</a>`}</div>`;
+ $("#topName").textContent=n;$("#topAv").textContent=initial(n);}
+
+const VIEWNAME={hub:"সেবা ও সহায়তা",flow:"একজন মানুষকে জানান",status:"অনুরোধের অবস্থা",requests:"আমার অনুরোধ",signs:"বিপদচিহ্ন",ready:"তৈরি থাকুন",first24:"প্রথম ২৪ ঘণ্টা",inbox:"মায়েদের অনুরোধ",helper:"Nila-র নিরাপত্তা কার্ড"};
+const homeFor=r=>r==="doctor"||r==="hw"?"inbox":r==="helper"?"helper":"hub";
+function chrome(){const sub=S.view!==homeFor(S.role);
+ $("#back").innerHTML=`${ic("arrowl","sm")}${sub?"সেবা ও সহায়তা":"হোম"}`;$("#back").dataset.backto=sub?"home-of-module":"app-home";
+ $("#modchip").innerHTML=`${ic("shield","sm")}<b>Shonket</b> · ${S.role==="doctor"||S.role==="hw"?"সেবাদাতা":S.role==="helper"?"সহায়ক":"সেবা ও সহায়তা"}`;
+ $("#crumbNow").textContent=VIEWNAME[S.view];
+ $("#grid").className="grid"+(S.view==="flow"||S.view==="helper"?" focus":S.view==="inbox"?" wide":"");
+ $("#offline").hidden=S.net!=="offline";}
+
+/* ════ HUB ════ */
+function statusStrip(){const r=myReqs().find(x=>x.st<3);if(!r)return "";
+ return `<button class="status-strip" data-open="${r.id}"><span class="av" aria-hidden="true">${initial(r.to)}</span><div><b>${r.st===0?`${r.to}-কে পাঠানো হয়েছে`:`${r.to} আপনার বার্তা খুলেছেন`}</b><small>“${esc(r.msg)}” · ${r.when}</small><div class="dots" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<=r.st?"on":""}"></i>`).join("")}</div></div><span class="link">অবস্থা দেখুন ${ic("arrowr","sm")}</span></button>`}
+const readyCount=()=>S.role==="fresh"?0:S.role==="newmother"?3:2;
+function viewHub(){
+ if(S.role==="newmother")return viewHubNewMother();
+ const fresh=S.role==="fresh",rc=readyCount(),n=myReqs().length;
+ return `${fresh&&S.welcome?`<section class="welcome" aria-labelledby="wh"><div class="row" style="justify-content:space-between"><h2 class="h-m" id="wh">স্বাগতম, Mitu। সংকেত তিনটি কাজ করে।</h2><button class="btn g" data-welcome>বুঝেছি</button></div>
+  <ol><li><span class="pi">${ic("chat")}</span><b>একজন মানুষকে জানানো</b>লিখে, ছবি দিয়ে বা ফোনের পছন্দ জানিয়ে। পাঠানোর আগে আপনি দেখে নেবেন।</li><li><span class="pi">${ic("alert")}</span><b>বিপদচিহ্ন চেনা</b>কখন সঙ্গে সঙ্গে হাসপাতালে যাবেন, WHO নির্দেশিকা থেকে।</li><li><span class="pi">${ic("users")}</span><b>আগে থেকে তৈরি থাকা</b>কাকে ফোন করবেন, কোথায় যাবেন, কে নিয়ে যাবেন।</li></ol></section>`:statusStrip()}
+ <div class="ask"><h1 class="h-xl" id="h1" tabindex="-1">এখন কী দরকার, ${NAMES[S.role]}?</h1><p class="lead">যেটা মিলে যায় সেটা বেছে নিন। আপনি পাঠান না চাপা পর্যন্ত কিছুই কারও কাছে যায় না।</p></div>
+ <div class="paths">
+  <button class="path-hero" data-go="flow"><div><span class="hero-ic">${ic("chat","lg")}</span><span class="kicker">${myReqs().length?"আবার কাউকে জানাতে":"সবচেয়ে সহজ শুরু"}</span><h3>একজন মানুষকে জানাতে চাই</h3><p>একজন ডাক্তার বা স্বাস্থ্যকর্মীকে লিখুন। কোন তথ্য যাবে, কতক্ষণ দেখবেন, সব আপনি বাছবেন।</p>
+   <div class="meta"><span>${ic("clock","sm")}প্রায় ২ মিনিট</span><span>${ic("lock","sm")}পাঠানোর আগে দেখে নেবেন</span><span class="tag demo">ডেমো সেবাদাতা</span></div></div><span class="go">শুরু করুন ${ic("arrowr","sm")}</span></button>
+  <button class="path" data-go="signs"><span class="pi w">${ic("alert","lg")}</span><div><b>কোনো লক্ষণ নিয়ে চিন্তা হচ্ছে</b><small>কোনটা হলে এখনই হাসপাতালে যাবেন, আর কোনটায় দ্রুত দেখাবেন</small></div>${ic("chevr","chev")}</button>
+  <button class="path" data-go="ready"><span class="ring" style="--p:${Math.round(rc/3*100)}"><b>${bn(rc)}/৩</b></span><div><b>আগে থেকে তৈরি থাকতে চাই</b><small>${fresh?"কাকে ফোন করবেন, কোথায় যাবেন, কে নিয়ে যাবেন":"আর একটা বাকি: রক্তদাতা নিশ্চিত করুন"}</small></div>${ic("chevr","chev")}</button>
+  <button class="path" data-go="requests"><span class="pi">${ic("inbox","lg")}</span><div><b>আমার অনুরোধ</b><small>${n?`${bn(n)}টি অনুরোধ · অবস্থা দেখুন, শেয়ার থামান`:"এখনও কোনো অনুরোধ পাঠাননি"}</small></div>${ic("chevr","chev")}</button>
+ </div>
+ <p class="quiet-urgent">${ic("alert","sm")}<span>জরুরি অবস্থায় এখানে উত্তরের অপেক্ষা করবেন না।</span><a class="link" href="tel:999">৯৯৯-এ কল করুন</a><span aria-hidden="true">·</span><button class="link" data-drawer>অন্য জরুরি পথ</button></p>
+ ${capsHTML()}`}
+
+function callRows(list){return list.map(([a,n,r,t])=>`<div class="person"><span class="av soft">${a}</span><div><b>${n}</b><small>${r}</small></div><a class="btn s" href="tel:${t}">${ic("phone","sm")}<span>${n}কে কল</span></a></div>`).join("")}
+const PLACE=`<div class="person"><span class="av soft">${ic("map","sm")}</span><div><b>উপজেলা স্বাস্থ্য কমপ্লেক্স</b><small>যেখানে যাবেন</small></div></div>`;
+const capsHTML=()=>`<details class="caps hub-caps"><summary>${ic("chevr","chev")}<b>এই অংশে কী কী করা যায়</b><span>২ এখন চালু · ১ সীমিতভাবে চালু · ১ পরিকল্পনায়</span></summary><ul>
+  <li><span>বিপদের লক্ষণ সম্পর্কিত তথ্য ও ৯৯৯ / ১৬২৬৩-এ সরাসরি কল</span><span class="tag ok">${ic("check","sm")}এখন চালু</span></li>
+  <li><span>AAC-তে উদ্বেগের বার্তা ও পড়ে শোনানো</span><span class="tag ok">${ic("check","sm")}এখন চালু</span></li>
+  <li><span>কিছু জরুরি তথ্য অফলাইনেও পাওয়া যায়; সংযোগের অবস্থা দেখে নিন</span><span class="tag w">${ic("clock","sm")}সীমিতভাবে চালু</span></li>
+  <li><span>মানুষের তৈরি বাংলা ইশারা ভাষায় বিপদের লক্ষণের ভিডিও ও আরও পর্যালোচিত নিরাপত্তা তথ্য</span><span class="tag n">${ic("info","sm")}পরিকল্পনায়</span></li></ul>
+  <p class="demo-note" style="margin-top:.6rem">প্রিভিউ · কোনো জরুরি সেবা বা সেবাকর্মী যুক্ত নেই।</p></details>`;
+function viewHubNewMother(){
+ return `<h1 class="h-xl" id="h1" tabindex="-1" style="margin-bottom:1.3rem">অভিনন্দন, Nila। প্রথম দিনটা আমরা একসাথে দেখি।</h1>
+ <section class="watch" aria-labelledby="wt"><div class="big" role="img" aria-label="প্রথম দিনের প্রায় ১৭ ঘণ্টা বাকি"><div><b>১৭</b><small>ঘণ্টা বাকি</small></div></div>
+  <div><h2 id="wt">পরের বার লক্ষণ দেখুন সন্ধ্যা ৬:৪০-এ</h2><p>শিশুর জন্ম আজ সকাল ৭:১৫। প্রথম ২৪ ঘণ্টা সবচেয়ে গুরুত্বপূর্ণ। কোনো বিপদচিহ্ন দেখলে দেরি না করে ৯৯৯-এ কল করুন।</p>
+  <div class="row"><button class="btn s" data-go="first24">${ic("eye","sm")}এখন লক্ষণ দেখুন</button><a class="btn g" href="tel:999">${ic("phone","sm")}৯৯৯-এ কল</a></div></div></section>
+ <div class="sec"><div class="sec-h"><h2 class="h-m">দরকার হলে যাঁদের ফোন করবেন</h2><button class="link" data-go="ready">বদলান ${ic("arrowr","sm")}</button></div>
+  <div class="people">${callRows([["র","রহিম","গাড়ি চালাবেন","01800000000"],["শি","শিরিন","রক্ত দেবেন · B+","01900000000"],["আ","আম্মা","জরুরি যোগাযোগ · রাতের সহায়ক","01711000000"]])}${PLACE}</div></div>
+ <div class="sec"><h2 class="h-m" style="margin-bottom:.9rem">আর কিছু দরকার?</h2><div class="paths">
+  <button class="path" data-go="flow"><span class="pi">${ic("chat","lg")}</span><div><b>একজন মানুষকে জানাতে চাই</b><small>প্রসবের পরের সেবা, খাওয়ানো বা অন্য প্রশ্ন</small></div>${ic("chevr","chev")}</button>
+  <button class="path" data-go="signs" data-topic-set="mental"><span class="pi">${ic("heart","lg")}</span><div><b>মন ভালো নেই</b><small>কখন স্বাস্থ্যকর্মীর সঙ্গে কথা বলবেন</small></div>${ic("chevr","chev")}</button>
+  <button class="path" data-go="requests"><span class="pi">${ic("inbox","lg")}</span><div><b>আমার অনুরোধ</b><small>${bn(S.reqs.length)}টি অনুরোধ</small></div>${ic("chevr","chev")}</button></div></div>`}
+
+/* ════ FLOW: one question per screen ════ */
+const FLOW=["কীভাবে","কী বলবেন","একটু বিস্তারিত","কাকে","কী শেয়ার","দেখে পাঠান"];
+function flowTop(){return `<div class="flow-top"><div class="prog" aria-hidden="true">${FLOW.map((_,i)=>`<i class="${i<S.step?"on":""}"></i>`).join("")}</div><span class="stepn">ধাপ ${bn(S.step)}/${bn(FLOW.length)} · ${FLOW[S.step-1]}</span></div>`}
+function flowNav(next,skip){return `<div class="flow-nav">${S.step>1?`<button class="btn g" data-step="${S.step-1}">${ic("arrowl","sm")}আগের ধাপ</button>`:`<button class="btn g" data-go="hub">বাতিল</button>`}
+ <div class="row">${skip?`<button class="btn g" data-step="${S.step+1}">এড়িয়ে যান</button>`:""}${next}</div></div>
+ <p class="safe-line">${ic("alert","sm")}খুব খারাপ লাগলে অপেক্ষা করবেন না: <a class="link" href="tel:999">৯৯৯-এ কল করুন</a></p>`}
+const errLine=m=>`<p class="err" role="alert">${ic("alert","sm")}${m}</p>`;
+const nextBtn=(k,label="পরের ধাপ")=>`<button class="btn p lg" ${k.startsWith("step:")?`data-step="${k.slice(5)}"`:`data-next="${k}"`}>${label} ${ic("arrowr","sm")}</button>`;
+function flow1(d){return `<h1 class="q-title" id="h1" tabindex="-1">কীভাবে জানাতে চান?</h1><p class="q-help">যেটা আপনার জন্য সহজ। পরে বদলাতে পারবেন।</p>
+ <div class="choices" role="radiogroup" aria-labelledby="h1">${METHODS.map(([v,t,i,s])=>`<label class="choice"><input type="radio" name="m" value="${v}" ${d.method===v?"checked":""} data-f="method"><span class="pi">${ic(i)}</span><span><b>${t}</b><small>${s}</small></span><span class="tick">${ic("check","sm")}</span></label>`).join("")}</div>
+ ${d.err==="method"?errLine("একটি উপায় বেছে নিন।"):""}${flowNav(nextBtn("method"))}`}
+function flow2(d){return `<h1 class="q-title" id="h1" tabindex="-1">কী বলতে চান?</h1><p class="q-help">নিজের ভাষায়, যেমন মনে আসে। বানান নিয়ে চিন্তা করবেন না।</p>
+ ${d.method==="aac"?`<div style="margin-bottom:1rem"><p class="small muted" style="margin-bottom:.5rem">চাপলে বার্তায় যোগ হবে</p><div class="chips">${SHORTCUTS.map(s=>`<button class="chip" data-add="${s}">${ic("plus","sm")}${s}</button>`).join("")}<button class="chip">${ic("img","sm")}ছবির বোর্ড খুলুন</button></div></div>`:""}
+ <div class="composer"><label class="sr" for="msg">আপনার বার্তা</label><textarea id="msg" maxlength="1000" placeholder="যেমন: সকাল থেকে মাথাব্যথা, চোখে ঝাপসা দেখছি।" aria-describedby="msgc">${esc(d.msg)}</textarea>
+  <div class="tools">${d.method!=="aac"?SHORTCUTS.slice(0,2).map(s=>`<button class="tool" data-add="${s}">${ic("plus","sm")}${s}</button>`).join(""):""}<button class="tool" aria-pressed="${d.dictOpen}" data-dict>${ic("mic","sm")}বলে লিখুন</button><span class="grow"></span><span class="count" id="msgc">${bn(d.msg.length)}/১,০০০</span></div></div>
+ <div class="dict" ${d.dictOpen?"":"hidden"}><div class="row"><span class="small muted">কোন ভাষায় বলবেন?</span><button class="chip" aria-pressed="${d.lang==="bn"}" data-lang="bn">বাংলা</button><button class="chip" aria-pressed="${d.lang==="en"}" data-lang="en" lang="en">English</button></div>
+  <label class="switchrow"><input type="checkbox" ${d.cloud?"checked":""} data-cloud><span class="sw"></span><span class="small">ফোনে ভাষা প্যাক না থাকলে ব্রাউজারের স্পিচ সেবা ব্যবহার করুক <span class="muted">· তখন অডিও ব্রাউজারের সরবরাহকারীর কাছে যেতে পারে</span></span></label>
+  <p class="small muted">বলা ঐচ্ছিক। আপনি সবসময় লিখতে পারেন।</p></div>
+ ${d.err==="msg"?errLine("১ থেকে ১,০০০ অক্ষরের মধ্যে কিছু লিখুন।"):""}${flowNav(nextBtn("msg"))}`}
+function flow3(d){return `<h1 class="q-title" id="h1" tabindex="-1">একটু বিস্তারিত বলবেন?</h1><p class="q-help">ঐচ্ছিক। এতে সেবাদাতা দ্রুত বুঝতে পারেন। এটা রোগ নির্ণয় নয়।</p>
+ <p style="font-weight:600;margin-bottom:.6rem">কী নিয়ে চিন্তা? <span class="muted small">একাধিক বাছা যায় · ${bn(d.concerns.length)}/৯</span></p>
+ <div class="chips">${CONCERNS.map(c=>`<button class="chip" aria-pressed="${d.concerns.includes(c)}" data-concern="${c}">${c}</button>`).join("")}</div>
+ <p style="font-weight:600;margin:1.6rem 0 .6rem">কবে থেকে? <span class="muted small">গুরুত্ব বিচারে এটা ব্যবহার হয় না</span></p>
+ <div class="chips">${ONSET.map(o=>`<button class="chip" aria-pressed="${d.onset===o}" data-onset="${o}">${o}</button>`).join("")}</div>
+ ${flowNav(nextBtn("step:4"),true)}`}
+function flow4(d){const list=S.net==="error"?`<p class="note e">${ic("alert","sm")}<span>প্রাপকের তালিকা পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন। জরুরি হলে ৯৯৯-এ কল করুন।</span></p>`:
+ `<div class="choices" role="radiogroup" aria-labelledby="h1">${RECIP.map(([v,a,b])=>`<label class="choice"><input type="radio" name="to" value="${v}" ${d.to===v?"checked":""} data-f="to"><span class="av">${initial(a)}</span><span><b>${a}</b><small>${b}</small></span><span class="tick">${ic("check","sm")}</span></label>`).join("")}</div>`;
+ return `<h1 class="q-title" id="h1" tabindex="-1">কাকে পাঠাবেন?</h1><p class="q-help">অ্যাডমিনের যাচাই করা ডেমো সেবাদাতা। আসল চিকিৎসক বা জরুরি সেবা নন।</p>${list}
+ ${d.err==="to"?errLine("একজনকে বেছে নিন।"):""}
+ <p style="font-weight:600;margin:1.8rem 0 .6rem">কী বিষয়ে?</p><div class="chips">${PURPOSES.map(p=>`<button class="chip" aria-pressed="${d.purpose===p}" data-purpose="${p}">${p}</button>`).join("")}<button class="chip" aria-pressed="${d.purpose==="own"}" data-purpose="own">${ic("pen","sm")}নিজে লিখব</button></div>
+ ${d.purpose==="own"?`<input class="inp" style="margin-top:.7rem" aria-label="বিষয় লিখুন" placeholder="যেমন: রক্তচাপ নিয়ে প্রশ্ন" value="${esc(d.own)}" data-own>`:""}
+ ${flowNav(nextBtn("to"))}`}
+function flow5(d){const e=d.edit,rec=d.recs.length?d.recs.join(", "):"কিছুই না",dur=HOURS.find(h=>h[1]===d.hours)[0];
+ const ed=(k,lab)=>`<button class="link" data-edit="${k}" aria-expanded="${e===k}">${e===k?"ঠিক আছে":lab}</button>`;
+ return `<h1 class="q-title" id="h1" tabindex="-1">কী শেয়ার হবে, কতক্ষণ?</h1><p class="q-help">সবচেয়ে নিরাপদটা বেছে রাখা আছে। চাইলে যেকোনোটা বদলান।</p>
+ <div class="defaults">
+  <div class="drow"><span class="pi">${ic("file")}</span><div><b>স্বাস্থ্য নথি: ${rec}</b><small>টিক না দিলে শুধু আপনার বার্তা যায়</small></div>${ed("rec","বদলান")}</div>
+  ${e==="rec"?`<div class="drow-edit">${RECORDS.map(([a,b])=>`<label class="switchrow"><input type="checkbox" value="${a}" ${d.recs.includes(a)?"checked":""} data-rec><span class="sw"></span><span>${a} <small class="muted">· ${b}</small></span></label>`).join("")}</div>`:""}
+  <div class="drow"><span class="pi">${ic("clock")}</span><div><b>দেখতে পারবেন: ${dur}</b><small>তার আগেই আপনি নিজে বন্ধ করতে পারবেন</small></div>${ed("dur","বদলান")}</div>
+  ${e==="dur"?`<div class="drow-edit"><div class="chips">${HOURS.map(([a,h])=>`<button class="chip" aria-pressed="${d.hours===h}" data-hours="${h}">${a}</button>`).join("")}</div></div>`:""}
+  <div class="drow"><span class="pi">${ic("chat")}</span><div><b>${d.replies?"উনি উত্তর দিতে পারবেন":"উনি শুধু পড়বেন"}</b><small>বন্ধ করলে উনি শুধু পড়তে পারবেন</small></div><label class="switchrow"><span class="sr">উত্তর দিতে পারবেন</span><input type="checkbox" ${d.replies?"checked":""} data-replies><span class="sw"></span></label></div>
+  <div class="drow"><span class="pi">${ic("access")}</span><div><b>বিশেষ সুবিধা: ${d.needs.length?d.needs.join(", "):"কিছু চাননি"}</b><small>যেমন শুধু লিখে উত্তর, বাংলায় বলা, বড় অক্ষর</small></div>${ed("need","যোগ করুন")}</div>
+  ${e==="need"?`<div class="drow-edit"><div class="chips">${NEEDS.map(n=>`<button class="chip" aria-pressed="${d.needs.includes(n)}" data-need="${n}">${n}</button>`).join("")}</div></div>`:""}
+ </div>
+ <p class="note q" style="margin-top:1rem">${ic("lock","sm")}<span>কখনোই শেয়ার হয় না: আপনার ${NEVER.join(", ")}।</span></p>
+ ${flowNav(nextBtn("step:6","দেখে নিন"))}`}
+function flow6(d){const to=RECIP.find(r=>r[0]===d.to)||RECIP[0],m=METHODS.find(x=>x[0]===d.method)||METHODS[0];
+ return `<h1 class="q-title" id="h1" tabindex="-1">${to[1]} যা পাবেন</h1><p class="q-help">একবার দেখে নিন। চাইলে পড়ে শোনানো হবে।</p>
+ <div class="bubble-wrap"><div class="bubble-to"><span class="av">${initial(to[1])}</span><span>প্রাপক: <b style="color:var(--ink)">${to[1]}</b> · ${to[2]}</span><span class="grow"></span><button class="btn s" style="min-height:40px">${ic("vol","sm")}পড়ে শোনান</button></div>
+  <div class="bubble">${esc(d.msg)}</div>
+  <div class="bubble-meta">${d.concerns.map(c=>`<span class="tag n">${c}</span>`).join("")}${d.onset?`<span class="tag n">${ic("clock","sm")}${d.onset}</span>`:""}</div>
+  <dl class="facts"><div><dt>বিষয়</dt><dd>${esc(d.purpose==="own"?(d.own||"লেখা হয়নি"):d.purpose)}</dd></div><div><dt>উত্তরের উপায়</dt><dd>${m[1]}</dd></div><div><dt>শেয়ার করা নথি</dt><dd>${d.recs.join(", ")||"নেই"}</dd></div><div><dt>অনুমতির মেয়াদ</dt><dd>${HOURS.find(h=>h[1]===d.hours)[0]}</dd></div><div><dt>উত্তর দিতে পারবেন</dt><dd>${d.replies?"হ্যাঁ":"না"}</dd></div><div><dt>বিশেষ সুবিধা</dt><dd>${d.needs.join(", ")||"নেই"}</dd></div></dl>
+  <div class="row" style="margin-top:.8rem"><button class="link" data-step="2">${ic("pen","sm")}বার্তা বদলান</button><button class="link" data-step="5">শেয়ার বদলান</button></div></div>
+ <label class="confirm"><input type="checkbox" ${d.ok?"checked":""} data-ok><span>আমি দেখে নিয়েছি। শুধু এটুকুই ${to[1]}-এর কাছে পাঠান।</span></label>
+ ${d.err==="ok"?errLine("পাঠানোর আগে উপরের বাক্সে টিক দিন।"):""}
+ ${S.net==="error"&&d.tried?`<p class="note w" role="status" style="margin-top:1rem">${ic("alert","sm")}<span><b>নিশ্চিত হওয়া যায়নি।</b> অনুরোধ সংরক্ষিত হয়েছে কি না জানা যাচ্ছে না। খসড়া এখানেই আছে। পাতা খোলা রেখে একই অনুরোধ আবার চেষ্টা করুন, দুবার জমা পড়বে না।</span></p>`:""}
+ ${S.net==="offline"&&d.tried?`<p class="note w" role="status" style="margin-top:1rem">${ic("wifix","sm")}<span><b>পাঠানো যায়নি।</b> ইন্টারনেট নেই। খসড়া এই ফোনে আছে।</span></p>`:""}
+ ${flowNav(`<button class="btn p lg" data-send aria-disabled="${!d.ok}">${ic("send","sm")}${S.net==="error"&&d.tried?"একই অনুরোধ আবার চেষ্টা করুন":"পাঠান"}</button>`)}`}
+function viewFlow(){return flowTop()+[flow1,flow2,flow3,flow4,flow5,flow6][S.step-1](S.d)}
+
+/* ════ STATUS ════ */
+function viewStatus(){const r=S.reqs[S.cur];
+ return `<p class="eyeline">${ic("inbox","sm")}অনুরোধ · ${r.when}</p><h1 class="h-l" id="h1" tabindex="-1" style="margin-top:.3rem">${r.st===0?"পাঠানো হয়েছে। এখন সেবাদাতার পালা।":r.st===3?"এই অনুরোধ বন্ধ।":r.st===2?`${r.to} প্রাপ্তি স্বীকার করেছেন`:`${r.to} আপনার বার্তা খুলেছেন`}</h1>
+ <p class="lead">${r.st<3?"এখানে শুধু PROHOR যা রেকর্ড করে, সেটাই দেখায়। অপেক্ষার মধ্যে খারাপ লাগলে অপেক্ষা করবেন না: ৯৯৯-এ কল করুন।":"আর কেউ এটা খুলতে পারবেন না।"}</p>
+ <ol class="timeline" aria-live="polite">${STATUS.map((s,i)=>{const ev=r.ev.find(x=>x[2]===i);if(!ev&&i<r.st)return `<li><span class="dot"></span><div><b>${s}</b><small>এটা ঘটেনি।</small></div></li>`;return `<li class="${ev?"done":""} ${i===r.st?"now":""}"><span class="dot">${ic("check","sm")}</span><div><b>${s}</b><small>${ev?ev[1]+" · ":""}${STATUS_HELP[i]}</small></div></li>`}).join("")}</ol>
+ <div class="bubble-wrap" style="margin-top:.4rem"><div class="bubble-to"><span>আপনি লিখেছিলেন, ${r.to}-কে (${r.toR})</span></div><div class="bubble">${esc(r.msg)}</div>
+  <dl class="facts"><div><dt>শেয়ার</dt><dd>${r.share}</dd></div><div><dt>নথি</dt><dd>${r.recs}</dd></div><div><dt>অনুরোধ আইডি</dt><dd style="font-family:ui-monospace,monospace;font-weight:400;font-size:.88rem">${r.id}</dd></div></dl></div>
+ <div class="row" style="margin-top:1.6rem"><button class="btn s" data-refresh>${ic("refresh","sm")}আবার দেখুন</button>${r.st<3?`<button class="btn dl" data-close="${r.id}">${ic("eyeoff","sm")}অনুরোধ বন্ধ করে শেয়ার থামান</button>`:""}<span class="grow"></span><button class="btn g" data-go="requests">সব অনুরোধ</button></div>`}
+
+/* ════ REQUESTS ════ */
+function viewRequests(){const r=myReqs();
+ return `<div class="sec-h"><div><h1 class="h-l" id="h1" tabindex="-1">আমার অনুরোধ</h1><p class="lead">প্রতিটির সংরক্ষিত অবস্থা, আর কে এখনও কী দেখতে পারেন।</p></div><button class="btn s" data-refresh>${ic("refresh","sm")}আবার দেখুন</button></div>
+ ${S.net==="error"?`<p class="note e" role="alert">${ic("alert","sm")}<span>অনুরোধগুলো আনা যায়নি। একটু পরে আবার দেখুন।</span></p>`:
+ r.length?r.map((x,i)=>`<details class="req" ${i===0?"open":""}><summary><span class="tag ${x.st===3?"n":x.st===0?"w":"in"}">${ic(x.st===3?"check":"clock","sm")}${STATUS[x.st].split(" · ")[0]}</span><div><p class="msg">${esc(x.msg)}</p><small>${x.to} · ${x.when}</small></div>${ic("chevr","chev")}</summary>
+  <div class="body"><dl class="facts" style="margin:0"><div><dt>কী নিয়ে</dt><dd>${x.concerns.join(", ")||"বাছা হয়নি"}</dd></div><div><dt>কবে থেকে</dt><dd>${x.onset}</dd></div><div><dt>উত্তরের উপায়</dt><dd>${x.method}</dd></div><div><dt>বিষয়</dt><dd>${esc(x.purpose)}</dd></div><div><dt>নথি</dt><dd>${x.recs}</dd></div><div><dt>শেয়ার</dt><dd>${x.share}</dd></div></dl>
+  <ol class="events">${x.ev.map(([a,b])=>`<li><b>${a}</b> · ${b}</li>`).join("")}</ol>
+  <div class="row"><button class="btn s" data-open="${x.id}">পুরো অবস্থা</button>${x.shareOn?`<button class="btn dl" data-stop="${x.id}">${ic("eyeoff","sm")}শেয়ার বন্ধ করুন</button>`:`<span class="tag n">${ic("eyeoff","sm")}শেয়ার বন্ধ · সেবাদাতা আর খুলতে পারবেন না</span>`}</div>
+  <p class="small muted" style="font-family:ui-monospace,monospace">${x.id}</p></div></details>`).join(""):
+ `<div class="empty"><span class="orb">${ic("inbox","xl")}</span><h2 class="h-m">এখনও কোনো অনুরোধ নেই</h2><p class="muted">পাঠালে এখানে তার আসল অবস্থা দেখাবে।</p><button class="btn p" data-go="flow">একজন মানুষকে জানান</button></div>`}
+ <p class="demo-note" style="margin-top:1rem">সেবাদাতা: ডেমো সেবাদাতা (কাল্পনিক)। কোনো বাস্তব চিকিৎসক যুক্ত নেই।</p>`}
+
+/* ════ SIGNS ════ */
+const SEVIC={now:"alert",soon:"clock",talk:"chat"};
+const signsBlock=g=>g.map(([k,h,items,c])=>`<section class="sev ${k}"><h3>${ic(SEVIC[k])}${h}</h3><ul>${items.map(x=>`<li>${x}</li>`).join("")}</ul><p class="cite">সূত্র: ${c}</p></section>`).join("");
+function viewSigns(){const t=TOPICS[S.topic];
+ return `<h1 class="h-l" id="h1" tabindex="-1">কোন লক্ষণে কী করবেন</h1><p class="lead">লাল অংশের কোনোটা থাকলে এখনই হাসপাতালে যান। হলুদ অংশ হলে যত দ্রুত সম্ভব দেখান।</p>
+ <div class="topicbar" role="group" aria-label="কোন সময়ের লক্ষণ">${Object.entries(TOPICS).map(([k,v])=>`<button class="chip" aria-pressed="${S.topic===k}" data-topic="${k}">${v.t}</button>`).join("")}<span class="grow"></span><button class="btn s">${ic("vol","sm")}পড়ে শুনুন</button></div>
+ ${signsBlock(t.g)}
+ <div class="trust"><span>${ic("book","sm")}WHO PCPNC নির্দেশিকা থেকে</span><span>${ic("info","sm")}চিকিৎসকীয় যাচাই এখনও বাকি</span><span>${ic("pen","sm")}বাংলা লেখা প্রোটোটাইপের অনুবাদ</span></div>
+ <div class="row" style="margin-top:2rem"><a class="btn d lg" href="tel:999">${ic("phone","sm")}৯৯৯-এ কল করুন</a><button class="btn s lg" data-go="flow">${ic("chat","sm")}একজন মানুষকে জিজ্ঞাসা করুন</button></div>`}
+
+/* ════ READY ════ */
+function contactBlock(){
+ if(S.net==="offline")return `<p class="note w">${ic("wifix","sm")}<span>রাখা যোগাযোগ আনা যায়নি (হয়তো ইন্টারনেট নেই)। ফোনের কন্টাক্ট তালিকা ব্যবহার করুন।</span></p>`;
+ if(S.net==="error")return `<p class="note e">${ic("alert","sm")}<span>যোগাযোগ দেখা যাচ্ছে না। ফোনের কন্টাক্ট তালিকা ব্যবহার করুন।</span></p>`;
+ return `<div class="person" style="border:0;padding:0"><span class="av soft">আ</span><div><b>আম্মা</b><small>মা · <span dir="ltr">01711-000000</span></small></div></div>
+ <div class="row"><a class="btn s" href="tel:01711000000">${ic("phone","sm")}কল</a><a class="btn s" href="#">${ic("chat","sm")}মেসেজ</a><button class="btn g" data-loc>${ic("map","sm")}মেসেজে আমার অবস্থান যোগ করুন</button></div>
+ <p class="small muted" data-locs role="status">মেসেজে লেখা থাকবে “যত তাড়াতাড়ি পারো আমাকে ফোন দাও।” স্বাস্থ্যের কোনো তথ্য থাকে না। পাঠাবেন আপনি; পৌঁছাল কি না প্রহর জানে না।</p>`}
+function viewReady(){const fresh=S.role==="fresh",nm=S.role==="newmother",rc=readyCount();
+ const step=(n,ok,title,sub,inner,open)=>`<details class="step" ${open?"open":""}><summary><span class="num ${ok?"ok":""}">${ok?ic("check","sm"):bn(n)}</span><div><b>${title}</b><small>${sub}</small></div>${ic("chevr","chev")}</summary><div class="inner">${inner}</div></details>`;
+ const contact=fresh?`<p class="muted">রাখলে এখান থেকে আর জরুরি প্যানেল থেকে এক চাপে কল বা মেসেজ করতে পারবেন।</p><div><a class="btn p" href="#">${ic("plus","sm")}অ্যাকাউন্টে যোগ করুন</a></div>`:contactBlock();
+ const circle=fresh?`<p class="muted">গাড়িচালক, রক্তদাতা, রাতের সহায়ক বা স্বাস্থ্যকর্মী। প্রত্যেকে শুধু নিজের ভূমিকার জিনিস দেখবেন, আপনার বাছা তারিখ পর্যন্ত।</p><div><a class="btn p" href="#">${ic("plus","sm")}বন্ধনে একজন যোগ করুন</a></div>`:
+  `<div class="people">${[["র","রহিম","গাড়িচালক","দেখেন: সেবাকেন্দ্র ও যাতায়াত","১৫ ফেব্রুয়ারি"],["শি","শিরিন","রক্তদাতা","দেখেন: সেবাকেন্দ্র, নিজের নাম ও গ্রুপ","১৫ ফেব্রুয়ারি"],["আ","আম্মা","রাতের সহায়ক","দেখেন: বিপদচিহ্নের কার্ড, প্রথম ২৪ ঘণ্টা","২ জানুয়ারি"]].map(([a,n,r,s,u])=>`<div class="person"><span class="av soft">${a}</span><div><b>${n} · ${r}</b><small>${s} · ${u} পর্যন্ত</small></div><button class="link">থামান</button></div>`).join("")}</div>
+  <p class="note q">${ic("lock","sm")}<span>কোনো ভূমিকাতেই কখনও শেয়ার হয় না: ${NEVER.join(", ")}।</span></p><a class="link" href="#">বন্ধনে পরিচালনা করুন ${ic("arrowr","sm")}</a>`;
+ const plan=`${fresh?"":`<div class="people">${PLACE}<div class="person"><span class="av soft">র</span><div><b>রহিম</b><small>নিয়ে যাবেন</small></div></div><div class="person"><span class="av soft">শি</span><div><b>শিরিন</b><small>রক্ত দেবেন · B+ (তাঁরা যেমন বলেছেন)${nm?"":" · নিশ্চিত করা বাকি"}</small></div></div></div>`}
+  <div class="formgrid"><label class="f">কোথায় যাবেন<input class="inp" placeholder="যেমন: উপজেলা স্বাস্থ্য কমপ্লেক্স"></label><label class="f">কে নিয়ে যাবেন<input class="inp" placeholder="নাম"></label><label class="f">তাঁর ফোন (চাইলে)<input class="inp" type="tel" inputmode="tel" value="01ab" aria-invalid="true" aria-describedby="phE"></label><label class="f">কে রক্ত দেবেন<input class="inp" placeholder="নাম"></label><label class="f">রক্তের গ্রুপ, তাঁরা যেমন বলেছেন<select class="inp"><option>জানা নেই</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option></select></label></div>
+  <p class="err" id="phE">${ic("alert","sm")}শুধু সংখ্যা লিখুন, ৬ থেকে ১৫টি, শুরুতে চাইলে +।</p>
+  <div class="row"><button class="btn p">রাখুন · শুধু এই ফোনে</button><a class="link" href="#">পথ-এ সেবাকেন্দ্র খুঁজুন ${ic("arrowr","sm")}</a></div>`;
+ return `<h1 class="h-l" id="h1" tabindex="-1">আগে থেকে তৈরি থাকুন</h1>
+ <div class="readyhead"><span class="ring" style="--p:${Math.round(rc/3*100)}"><b>${bn(rc)}/৩</b></span><p class="lead" style="margin:0">দরকারের মুহূর্তে ভাবার সময় থাকে না। এই তিনটা একবার ঠিক করে রাখুন, পরিবারকেও দেখিয়ে রাখুন।</p></div>
+ ${step(1,!fresh,"জরুরি যোগাযোগ",fresh?"এখনও রাখা হয়নি":"আম্মা · এক চাপে কল বা মেসেজ",contact,fresh)}
+ ${step(2,!fresh,"আমার কেয়ার সার্কেল",fresh?"কেউ যুক্ত নেই":"রহিম, শিরিন, আম্মা",circle)}
+ ${step(3,nm,"কোথায় যাবেন, কে নিয়ে যাবেন, কে রক্ত দেবেন",fresh?"এখনও ঠিক হয়নি":nm?"সব ঠিক আছে":"সেবাকেন্দ্র আর গাড়ি ঠিক · রক্তদাতা নিশ্চিত করুন",plan,!fresh&&!nm)}
+ <div class="row" style="margin-top:1.4rem"><button class="btn s" data-go="first24">${ic("baby","sm")}প্রথম ২৪ ঘণ্টার পাতা</button><button class="btn g" onclick="print()">${ic("printer","sm")}পরিবারের জন্য প্রিন্ট</button></div>`}
+
+/* ════ FIRST 24 ════ */
+function viewFirst24(){const started=S.role==="newmother";
+ return `<h1 class="h-l" id="h1" tabindex="-1">প্রথম ২৪ ঘণ্টা</h1><p class="lead">প্রসবের পর প্রথম দিনটা সবচেয়ে গুরুত্বপূর্ণ। পরিবারের সবাই যেন এই পাতাটা জানেন।</p>
+ <div class="rcard no-print" style="margin:1.6rem 0;padding:1.3rem 1.4rem">${started?`<p role="status" style="font-size:1.05rem;margin:0;color:var(--ink)"><b>প্রথম দিন: আর প্রায় ১৭ ঘণ্টা।</b> পরের বার লক্ষণ দেখার সময় সন্ধ্যা ৬:৪০।</p>`:`<p role="status" style="margin:0;color:var(--ink)">শিশু জন্মালে নিচের বোতাম চাপুন। তখন থেকে ২৪ ঘণ্টা গোনা শুরু হবে।</p>`}
+  <div class="row" style="margin-top:1rem;align-items:end">${started?"":`<button class="btn p">${ic("baby","sm")}শিশু জন্মেছে</button><span class="muted small">বা</span>`}<label class="f" style="font-weight:500">জন্মের সময়<input class="inp" type="datetime-local" ${started?'value="2026-12-18T07:15"':""}></label></div>
+  <label class="switchrow" style="margin-top:.6rem"><input type="checkbox" ${started?"checked":""}><span class="sw"></span><span>প্রতি ৪ ঘণ্টায় লক্ষণ দেখতে মনে করিয়ে দিন <small class="muted">· শুধু এই পাতা খোলা থাকলে</small></span></label></div>
+ ${signsBlock([TOPICS.postpartum.g[0]])}
+ <div class="row no-print"><button class="btn s">${ic("vol","sm")}লক্ষণগুলো শুনুন</button><a class="btn d" href="tel:999">${ic("phone","sm")}৯৯৯-এ কল</a><button class="btn g" onclick="print()">${ic("printer","sm")}পরিবারের জন্য প্রিন্ট</button></div>
+ <div class="sec"><div class="sec-h"><h2 class="h-m">যাঁদের ফোন করবেন</h2><button class="link no-print" data-go="ready">পরিকল্পনা বদলান ${ic("arrowr","sm")}</button></div>
+ ${S.role==="fresh"?`<p class="muted">এখনও কাউকে রাখা হয়নি।</p><button class="btn p" data-go="ready" style="margin-top:.8rem">পরিকল্পনা তৈরি করুন</button>`:`<div class="people">${callRows([["র","রহিম","গাড়ি চালাবেন","01800000000"],["শি","শিরিন","রক্ত দেবেন · B+","01900000000"]])}${PLACE}</div>`}</div>`}
+
+/* ════ PROVIDER INBOX ════ */
+const QUEUE=[
+ {n:"Nila",st:"new",m:"সকাল থেকে মাথাব্যথা, চোখে একটু ঝাপসা দেখছি।",c:["মাথাব্যথা বা দৃষ্টির সমস্যা"],on:"আজ",me:"লিখে",rec:"সর্বশেষ রক্তচাপ (ডেমো)",end:"১৯ ডিসে",rep:true,needs:["বাংলায় বলুন"],w:"১০ মিনিট আগে"},
+ {n:"Mitu",st:"new",m:"গত রাত থেকে বাবু খুব কম খাচ্ছে। আমি এখন কথা বলতে পারছি না।",c:["অন্য বিষয়"],on:"আজ",me:"ছবি ও লেখা (AAC)",rec:"নেই",end:"২১ ডিসে",rep:true,needs:["শুধু লিখে উত্তর দিন"],w:"৪০ মিনিট আগে"},
+ {n:"Sumi",st:"open",m:"পরের চেকআপের প্রস্তুতি নিচ্ছি। কী নিয়ে যাব?",c:[],on:"এই সপ্তাহে",me:"ফোন কল (মায়ের পছন্দ)",rec:"প্রসবের সম্ভাব্য তারিখ",end:"২৪ ডিসে",rep:false,needs:[],w:"গতকাল"}];
+const qState=i=>S.qack[i]?"ack":QUEUE[i].st;
+function viewInbox(){const doc=S.role==="doctor";
+ const list=QUEUE.map((q,i)=>({...q,i})).filter(q=>S.qfilter==="all"||qState(q.i)===S.qfilter||(S.qack[q.i]&&q.i===S.qsel));
+ if(list.length&&!list.some(q=>q.i===S.qsel))S.qsel=list[0].i;
+ const sel=QUEUE[S.qsel],ack=S.qack[S.qsel],cnt=k=>QUEUE.filter((_,i)=>qState(i)===k).length;
+ const lab={new:["নতুন","w"],open:["খোলা","in"],ack:["স্বীকার করা","ok"]};
+ return `<div class="sec-h"><div><h1 class="h-l" id="h1" tabindex="-1">মায়েদের অনুরোধ</h1><p class="lead">মায়েরা নিজে যা পাঠিয়েছেন, শুধু তা-ই। অনুমতি শেষ হলে আর দেখা যাবে না। কোনো ট্রায়াজ স্কোর নেই।</p></div><button class="btn s" data-refresh>${ic("refresh","sm")}আবার দেখুন</button></div>
+ <div class="chips" style="margin-top:1rem">${[["new","নতুন"],["open","খোলা"],["ack","প্রাপ্তি স্বীকার করা"],["all","সব"]].map(([k,t])=>`<button class="chip" aria-pressed="${S.qfilter===k}" data-qf="${k}">${t}${k!=="all"?` · ${bn(cnt(k))}`:""}</button>`).join("")}</div>
+ ${S.net==="error"?`<p class="note e" style="margin-top:1rem">${ic("alert","sm")}<span>তালিকা আনা যায়নি।</span></p>`:`<div class="inbox${S.qdetail?" detail":""}"><div class="ilist" role="list">${list.length?list.map(q=>`<button class="iitem" role="listitem" aria-current="${q.i===S.qsel}" data-q="${q.i}"><span class="t"><span class="av soft" style="width:30px;height:30px;font-size:.85rem">${q.n[0]}</span><b>${q.n}</b><span class="tag ${lab[qState(q.i)][1]}">${lab[qState(q.i)][0]}</span></span><small>${esc(q.m)}</small><small>${q.w} · অনুমতি ${q.end} পর্যন্ত</small></button>`).join(""):`<p class="muted" style="padding:1rem">এই ভাগে কিছু নেই।</p>`}</div>
+ ${list.length?`<article class="idetail" aria-label="অনুরোধের বিস্তারিত"><button class="back qback" data-qback>${ic("arrowl","sm")}সব অনুরোধ</button><div class="row"><span class="av soft">${sel.n[0]}</span><div style="flex:1"><b style="font-size:1.15rem">${sel.n}</b><p class="small muted">${sel.w} · আপনি খুলেছেন, তাই মা দেখছেন “পৌঁছেছে”</p></div><span class="tag n">${ic("clock","sm")}অনুমতি ${sel.end} পর্যন্ত</span></div>
+  <div class="bubble" style="margin-top:1.2rem;background:var(--paper);box-shadow:none">${esc(sel.m)}</div>
+  <dl class="facts"><div><dt>কী নিয়ে</dt><dd>${sel.c.join(", ")||"বাছা হয়নি"}</dd></div><div><dt>কবে থেকে</dt><dd>${sel.on}</dd></div><div><dt>উত্তর চান</dt><dd>${sel.me}</dd></div><div><dt>চাওয়া সুবিধা</dt><dd>${sel.needs.join(", ")||"নেই"}</dd></div><div><dt>শেয়ার করা নথি</dt><dd>${doc?sel.rec:"স্বাস্থ্যকর্মী নথি দেখেন না"}</dd></div></dl>
+  <p class="note w" style="margin-top:1.2rem">${ic("alert","sm")}<span>বার্তায় বিপদচিহ্ন থাকলে মাকে এখনই ৯৯৯-এ কল করে হাসপাতালে যেতে বলুন। এটা জরুরি সেবা নয়।</span></p>
+  <div class="row" style="margin-top:1.2rem">${ack?`<span class="tag ok">${ic("check","sm")}প্রাপ্তি স্বীকার করেছেন</span>`:`<button class="btn p" data-ack>${ic("check","sm")}প্রাপ্তি স্বীকার করুন</button>`}${sel.rep?`<button class="btn s">${ic("chat","sm")}উত্তর লিখুন</button>`:`<span class="small muted">মা উত্তরের অনুমতি দেননি</span>`}</div></article>`:""}</div>`}
+ <p class="demo-note" style="margin-top:1.4rem">ডেমো অ্যাকাউন্ট ও কৃত্রিম ডেটা। আসল রোগীর তথ্য নেই।</p>`}
+
+/* ════ HELPER ════ */
+function viewHelper(){
+ return `<p class="eyeline">${ic("shield","sm")}আপনি Nila-র রাতের সহায়ক · ২ জানুয়ারি পর্যন্ত</p>
+ <section class="helper-hero" style="margin-top:.8rem"><h1 class="h-l" id="h1" tabindex="-1" style="color:#6b2228">নিচের কোনো লক্ষণ দেখলে আগে ৯৯৯-এ কল করুন।</h1><p>তারপর রহিম আর শিরিনকে ফোন করুন। অ্যাপে উত্তরের অপেক্ষা করবেন না।</p><div class="row"><a class="btn d lg" href="tel:999">${ic("phone","sm")}৯৯৯-এ কল করুন</a><button class="btn s lg">${ic("vol","sm")}লক্ষণগুলো শুনুন</button></div></section>
+ <div class="sec">${signsBlock([TOPICS.postpartum.g[0]])}</div>
+ <div class="sec"><h2 class="h-m">যাঁদের ফোন করবেন</h2><div class="people">${callRows([["র","রহিম","গাড়ি চালাবেন","01800000000"],["শি","শিরিন","রক্ত দেবেন · B+","01900000000"]])}${PLACE}</div></div>
+ <p class="note q" style="margin-top:2rem">${ic("lock","sm")}<span>আপনি দেখতে পারেন শুধু এই কার্ড আর প্রথম ২৪ ঘণ্টার পাতা। Nila-র ${NEVER.join(", ")} আপনি দেখতে পারেন না। Nila চাইলে আগেই অনুমতি বন্ধ করতে পারেন।</span></p>`}
+
+/* ════ RAIL ════ */
+function rail(){if(!isMother())return "";const r=myReqs().find(x=>x.st<3);
+ return `${r&&S.view!=="hub"?`<div><h4>খোলা অনুরোধ</h4><button class="rl" data-open="${r.id}"><span class="ic">${ic("chat","sm")}</span><div><b>${r.to}</b><small>${STATUS[r.st].split(" · ")[0]} · ${r.when}</small></div>${ic("chevr","sm")}</button></div>`:""}
+ <div><h4>প্রহরে যুক্ত</h4>
+  <a class="rl" href="#"><span class="ic">${ic("users","sm")}</span><div><b>বন্ধন</b><small>কে কী দেখতে পারেন</small></div></a>
+  <a class="rl" href="#"><span class="ic">${ic("map","sm")}</span><div><b>পথ</b><small>কাছের সেবাকেন্দ্র</small></div></a>
+  <a class="rl" href="#"><span class="ic">${ic("chat","sm")}</span><div><b>বার্তা</b><small>প্রশ্ন করুন, উৎসসহ উত্তর</small></div></a>
+  <a class="rl" href="#"><span class="ic">${ic("heart","sm")}</span><div><b>সুস্থতা ও ডায়েরি</b><small>পাঁচ মিনিট নিজের জন্য</small></div></a></div>
+ <div class="rcard"><b>যোগাযোগের পছন্দ</b><p>কাউকে কল করতে, কথা বলতে বা অডিও শুনতে হবে না। লেখা সবসময় চলে।</p><a class="link" href="#">যোগাযোগের ধরন বদলান ${ic("arrowr","sm")}</a></div>
+ <p class="urg">${ic("alert","sm")}<span>জরুরি হলে উত্তরের অপেক্ষা নয়: <a href="tel:999">৯৯৯</a> বা <a href="tel:16263">১৬২৬৩</a></span></p>
+ <p class="demo-note">ডেমো সেবাদাতা, কৃত্রিম ডেটা। PROHOR দেখালে তবেই অনুরোধ “পৌঁছেছে” ধরা হয়।</p>`}
+
+/* ════ URGENT DRAWER ════ */
+function drawerHTML(){return `<div class="dh"><h2 class="h-m" id="drawerH">জরুরি সাহায্য</h2><button class="btn g" data-close-drawer aria-label="বন্ধ করুন">${ic("x")}</button></div>
+ <a class="call999" href="tel:999"><b>${ic("phone","lg")}৯৯৯-এ কল করুন</b><small>জাতীয় জরুরি সেবা: পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স। ২৪ ঘণ্টা, যেকোনো ফোন থেকে বিনা খরচে। ফোনের ডায়ালার খুলবে, কল বোতাম আপনিই চাপবেন। প্রহর কল করে না, কল লাগল কি না তা-ও দেখে না। কম্পিউটারে থাকলে যেকোনো ফোন থেকে ডায়াল করুন। কল করলেই অ্যাম্বুলেন্স নিশ্চিত নয়; এটি মাতৃসেবার আলাদা প্রেরণ-সেবা নয়।</small></a>
+ <div><div class="person" style="border:0"><span class="av soft">${ic("hand","sm")}</span><div><b>১৬২৬৩ · স্বাস্থ্য বাতায়ন</b><small>চিকিৎসকের পরামর্শ ও স্বাস্থ্যতথ্য। অ্যাম্বুলেন্সের তথ্য মানেই অ্যাম্বুলেন্স পাঠানো নয়। কলের খরচ হতে পারে।</small></div><a class="btn s" href="tel:16263">কল</a></div>
+  <p class="small muted">প্রহর এসব সেবার সঙ্গে যোগাযোগ করে না বা সেবা পাঠায় না। সরকারি তালিকা দেখা হয়েছে ১৮ নভেম্বর ২০২৬ · <a href="#">৯৯৯ সরকারি তালিকা</a> · <a href="#">স্বাস্থ্য অধিদপ্তর</a></p></div>
+ ${isMother()?`<div><h3 style="font-size:1rem;margin-bottom:.6rem">আপনার জরুরি যোগাযোগ</h3>${S.role==="fresh"?`<p class="muted small">রাখা হয়নি। <a href="#" data-go="ready">এখনই যোগ করুন</a></p>`:contactBlock()}</div>`:""}
+ <a class="person" href="#" style="text-decoration:none;border-top:1px solid var(--line);border-bottom:0"><span class="av soft">${ic("map","sm")}</span><div><b>পথ-এ কাছের সেবাকেন্দ্র</b><small>তালিকা নিশ্চিত করে না কোনো কেন্দ্র জরুরি চিকিৎসা দিতে পারে। সম্ভব হলে যাওয়ার আগে ফোন করুন।</small></div>${ic("chevr","sm")}</a>`}
+function openDrawer(o){const dr=$("#drawer");if(o){dr.innerHTML=drawerHTML();S.lastFocus=document.activeElement}
+ dr.classList.toggle("on",o);$("#scrim").classList.toggle("on",o);
+ if(o)setTimeout(()=>$("[data-close-drawer]").focus(),60);else S.lastFocus&&S.lastFocus.focus();}
+
+/* ════ FEATURE MAP ════ */
+const MAP=[["সেবাকর্মীর অনুরোধ (ConcernForm + CareRequestForm)","হাব → “একজন মানুষকে জানাতে চাই” → ৬ ধাপ, প্রতি স্ক্রিনে একটা প্রশ্ন"],["যোগাযোগের উপায় (লিখে / AAC / ফোন)","ধাপ ১"],["বার্তা, ১,০০০ অক্ষর, তৈরি বাক্য, বলে লেখা, ভাষা বাছাই, ব্রাউজার স্পিচের সম্মতি","ধাপ ২"],["৯টি চিন্তার বিষয়, কবে থেকে (ঐচ্ছিক)","ধাপ ৩ · “এড়িয়ে যান” আছে"],["প্রাপক (অ্যাডমিন যাচাই করা ডেমো), বিষয় বা নিজের ভাষায়","ধাপ ৪"],["নথি শেয়ার, মেয়াদ, উত্তর দেওয়া, বিশেষ সুবিধা, কখনও শেয়ার হয় না","ধাপ ৫ · নিরাপদ ডিফল্ট, “বদলান” চাপলে খোলে"],["প্রিভিউ, পড়ে শোনানো, নিশ্চিত করার টিক, পাঠানো, “নিশ্চিত হওয়া যায়নি” হলে আবার চেষ্টা","ধাপ ৬"],["অবস্থার ট্র্যাকার, আবার দেখুন, বন্ধ করে শেয়ার থামান, অনুরোধ আইডি","অনুরোধের অবস্থা পাতা · হাবের উপরের ফিতা · ডান রেল"],["আমার অনুরোধ: ঘটনা, শেয়ার বন্ধ, খালি ও ত্রুটি অবস্থা","হাব → “আমার অনুরোধ”"],["৪টি বিপদচিহ্নের বিষয়, WHO সূত্র, পড়ে শোনা, যাচাই বাকি","হাব → “কোনো লক্ষণ নিয়ে চিন্তা” · লাল / হলুদ / নীল ভাগে"],["জরুরি যোগাযোগ: কল, মেসেজ, অবস্থান যোগ","“তৈরি থাকুন” ধাপ ১ · জরুরি প্যানেল"],["কেয়ার সার্কেলের ভূমিকা, কখনও শেয়ার হয় না","“তৈরি থাকুন” ধাপ ২"],["সেবাকেন্দ্র, গাড়িচালক, রক্তদাতা ও গ্রুপ, ফোন যাচাই, শুধু এই ফোনে","“তৈরি থাকুন” ধাপ ৩"],["প্রথম ২৪ ঘণ্টা: শিশু জন্মেছে, জন্মের সময়, ৪ ঘণ্টার রিমাইন্ডার, লক্ষণ, প্রিন্ট","নতুন মায়ের হাব (বড় ঘড়ি) · প্রথম ২৪ ঘণ্টা পাতা"],["৯৯৯, ১৬২৬৩, সরকারি সূত্র ও তারিখ, পথ","উপরের “জরুরি সাহায্য” → পাশ থেকে খোলা প্যানেল · হাবের নিচে শান্ত লাইন · রেল"],["শান্ত মুহূর্ত, সুস্থতা, বন্ধন, পথ, বার্তা","ডান রেল “প্রহরে যুক্ত”"],["যোগাযোগের ধরন বদলান","ডান রেল"],["অফলাইন, সার্ভার ত্রুটি, ডেমো জানানো","প্রোটোটাইপ বারে বদলে দেখুন"],["সেবাদাতার তালিকা (ProviderQueue)","ডাক্তার / স্বাস্থ্যকর্মী: ইনবক্স, বাঁয়ে তালিকা, ডানে বিস্তারিত"],["এই অংশে কী কী করা যায় (২ চালু · ১ সীমিত · ১ পরিকল্পনায়)","হাবের নিচে ভাঁজ করা তালিকা"],["অন্য মডিউলের সংযোগ (বন্ধন, পথ, বার্তা, সুস্থতা, শেয়ার নিয়ন্ত্রণ)","সাইডবার ও রেল · প্রোটোটাইপে চাপলে কোথায় যাবে তা দেখায়"],["সহায়কের ভূমিকা (night_helper)","সহায়ক: শুধু নিরাপত্তা কার্ড, বড় ৯৯৯, যাঁদের ফোন করবেন"]];
+const mapHTML=()=>`<div class="row" style="justify-content:space-between;margin-bottom:1rem"><h2 class="h-m">ফিচার কোথায় গেল (${bn(MAP.length)}টি)</h2><button class="btn s" data-closemap>বন্ধ</button></div><table><thead><tr><th>এখনকার ফিচার</th><th>নতুন জায়গা</th></tr></thead><tbody>${MAP.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join("")}</tbody></table>`;
+
+/* ════ RENDER ════ */
+const VIEWS={hub:viewHub,flow:viewFlow,status:viewStatus,requests:viewRequests,signs:viewSigns,ready:viewReady,first24:viewFirst24,inbox:viewInbox,helper:viewHelper};
+function render(focus){side();chrome();const el=$("#area");el.innerHTML=VIEWS[S.view]();el.style.animation="none";void el.offsetHeight;el.style.animation="";
+ $("#rail").innerHTML=rail();if(focus){window.scrollTo({top:0});const h=$("#h1");h&&h.focus({preventScroll:true})}}
+function sheetHTML(){const n=NAMES[S.role];
+ const row=(t,sub,i,attr)=>`<button class="rl" ${attr}><span class="ic">${ic(i,"sm")}</span><div><b>${t}</b>${sub?`<small>${sub}</small>`:""}</div>${ic("chevr","sm")}</button>`;
+ const ext=(t,sub,i)=>`<a class="rl" href="#"><span class="ic">${ic(i,"sm")}</span><div><b>${t}</b><small>${sub}</small></div>${ic("chevr","sm")}</a>`;
+ const here=isMother()?row("আমার অনুরোধ",bn(myReqs().length)+"টি অনুরোধ","inbox",'data-go="requests"')+row("তৈরি থাকুন",bn(readyCount())+"/৩ ঠিক আছে","users",'data-go="ready"')+row("প্রথম ২৪ ঘণ্টা","জন্মের পর পরিবারের পাতা","baby",'data-go="first24"')+row("বিপদচিহ্ন","WHO নির্দেশিকা থেকে","alert",'data-go="signs"'):
+  S.role==="helper"?row("Nila-র নিরাপত্তা কার্ড","","shield",'data-go="helper"'):row("মায়েদের অনুরোধ","","inbox",'data-go="inbox"');
+ return `<div class="grab" aria-hidden="true"></div><div class="row" style="justify-content:space-between"><div class="row"><span class="av">${initial(n)}</span><div style="line-height:1.3"><b id="sheetH">${n}</b><small class="muted" style="display:block;font-size:.84rem">আমার অ্যাকাউন্ট ও পরিচয়</small></div></div><button class="btn g" data-sheet-close aria-label="বন্ধ করুন">${ic("x")}</button></div>
+ <div><h4>এই অংশে</h4>${here}</div>
+ ${isMother()?`<div><h4>প্রহরে যুক্ত</h4>${ext("বন্ধন","কে কী দেখতে পারেন","users")}${ext("পথ","কাছের সেবাকেন্দ্র","map")}${ext("বার্তা","প্রশ্ন করুন, উৎসসহ উত্তর","chat")}${ext("সুস্থতা ও ডায়েরি","পাঁচ মিনিট নিজের জন্য","heart")}</div>`:""}
+ <div><h4>সেটিংস</h4><div class="rl" style="cursor:default"><span class="ic">${ic("globe","sm")}</span><div><b>ভাষা</b></div><div class="seg"><button aria-pressed="true">বাং</button><button lang="en" aria-pressed="false">EN</button></div></div>
+ ${row("অ্যাক্সেসিবিলিটি","লেখার আকার, রং, কনট্রাস্ট","access","data-a11y-open")}
+ ${isMother()?ext("যোগাযোগের ধরন বদলান","লেখা সবসময় চলে","chat")+ext("শেয়ার নিয়ন্ত্রণ করুন","ডায়েরি গোপন থাকে","shield"):""}</div>
+ ${isMother()?capsHTML():""}`}
+function openSheet(o){const sh=$("#sheet");if(o){sh.innerHTML=sheetHTML();S.lastFocus=document.activeElement}
+ sh.classList.toggle("on",o);$("#scrim").classList.toggle("on",o);if(o)setTimeout(()=>$("[data-sheet-close]").focus(),60);else S.lastFocus&&S.lastFocus.focus()}
+function go(v){if($("#sheet").classList.contains("on")){$("#sheet").classList.remove("on");$("#scrim").classList.remove("on")}if($("#drawer").classList.contains("on")){$("#drawer").classList.remove("on");$("#scrim").classList.remove("on")}S.view=v;render(true)}
+let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)}
+
+function onClick(t,e){const ds=t.dataset,d=S.d;
+ if(ds.role){S.role=ds.role;S.d=blankDraft();S.step=1;S.welcome=true;S.qsel=0;$$("[data-role]").forEach(b=>b.setAttribute("aria-pressed",b===t));go(homeFor(ds.role));return true}
+ if(ds.net){S.net=ds.net;S.d.tried=false;$$("[data-net]").forEach(b=>b.setAttribute("aria-pressed",b===t));render();return true}
+ if(t.id==="mapBtn"){$("#mapbox").innerHTML=mapHTML();$("#mapbox").hidden=false;$("[data-closemap]").focus();return true}
+ if(ds.closemap!==undefined){$("#mapbox").hidden=true;$("#mapBtn").focus();return true}
+ if(ds.drawer!==undefined){openSheet(false);openDrawer(true);return true}
+ if(ds.sheet!==undefined){openSheet(true);return true}
+ if(ds.sheetClose!==undefined){openSheet(false);return true}
+ if(ds.a11yOpen!==undefined){openSheet(false);$("#a11y").hidden=false;$("#a11yBtn").setAttribute("aria-expanded",true);$("#a11y button").focus();return true}
+ if(ds.closeDrawer!==undefined){openDrawer(false);return true}
+ if(t.id==="back"){if(ds.backto==="home-of-module")go(homeFor(S.role));return true}
+ if(ds.welcome!==undefined){S.welcome=false;render();return true}
+ if(ds.go){e.preventDefault();if(ds.topicSet)S.topic=ds.topicSet;if(ds.go==="flow")S.step=1;go(ds.go);return true}
+ if(ds.topic){S.topic=ds.topic;render();return true}
+ return false}
+function onFlow(t){const ds=t.dataset,d=S.d;
+ if(ds.next){const k=ds.next;
+  if(k==="method"&&!d.method){d.err="method";render();return true}
+  if(k==="msg"&&!d.msg.trim()){d.err="msg";render();$("#msg").focus();return true}
+  if(k==="to"){if(S.net==="error")return true;if(!d.to){d.err="to";render();return true}}
+  d.err="";S.step++;render(true);return true}
+ if(ds.step){d.err="";d.edit=null;S.step=+ds.step;render(true);return true}
+ if(ds.add){const m=(d.msg.trimEnd()+" "+ds.add).trim();if(m.length<=1000)d.msg=m;d.err="";render();$("#msg").focus();return true}
+ if(ds.dict!==undefined){d.dictOpen=!d.dictOpen;render();return true}
+ if(ds.lang){d.lang=ds.lang;render();return true}
+ if(ds.concern){d.concerns=d.concerns.includes(ds.concern)?d.concerns.filter(x=>x!==ds.concern):[...d.concerns,ds.concern];render();return true}
+ if(ds.onset){d.onset=d.onset===ds.onset?null:ds.onset;render();return true}
+ if(ds.purpose){d.purpose=ds.purpose;render();return true}
+ if(ds.edit){d.edit=d.edit===ds.edit?null:ds.edit;render();return true}
+ if(ds.hours){d.hours=+ds.hours;render();return true}
+ if(ds.need){d.needs=d.needs.includes(ds.need)?d.needs.filter(x=>x!==ds.need):[...d.needs,ds.need];render();return true}
+ if(ds.send!==undefined){if(!d.ok){d.err="ok";render();return true}if(S.net!=="ok"){d.tried=true;render();return true}
+  const to=RECIP.find(r=>r[0]===d.to)||RECIP[0];
+  S.reqs=[{id:"req_"+Math.random().toString(16).slice(2,10),msg:d.msg,to:to[1],toR:to[2].replace(" অ্যাকাউন্ট",""),when:"এইমাত্র",st:0,method:(METHODS.find(x=>x[0]===d.method)||METHODS[0])[1],concerns:d.concerns,onset:d.onset||"বাছা হয়নি",purpose:d.purpose==="own"?d.own:d.purpose,recs:d.recs.join(", ")||"নেই",share:HOURS.find(h=>h[1]===d.hours)[0]+" পর শেষ",shareOn:true,ev:[["পাঠানো হয়েছে","এইমাত্র",0]]},...S.reqs];
+  if(S.role==="fresh"){S.role="mother";$$("[data-role]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.role==="mother"))}
+  S.d=blankDraft();S.step=1;S.cur=0;go("status");return true}
+ return false}
+function onRequest(t){const ds=t.dataset;
+ if(ds.open){S.cur=S.reqs.findIndex(x=>x.id===ds.open);go("status");return true}
+ if(ds.refresh!==undefined){/* prototype only: simulates the provider acting */if(S.view==="status"){const r=S.reqs[S.cur];if(r.st<2){r.st++;r.ev=[...r.ev,[STATUS[r.st].split(" · ")[0],"এইমাত্র",r.st]]}}render();return true}
+ if(ds.close){const r=S.reqs.find(x=>x.id===ds.close);r.st=3;r.shareOn=false;r.share="শেয়ার বন্ধ";r.ev=[...r.ev,["বন্ধ","এইমাত্র",3]];render();return true}
+ if(ds.stop){const r=S.reqs.find(x=>x.id===ds.stop);r.shareOn=false;r.share="শেয়ার বন্ধ";render();return true}
+ if(ds.loc!==undefined){$$("[data-locs]").forEach(p=>p.textContent="মেসেজে অবস্থান যোগ হয়েছে। আপনি মেসেজ পাঠালেই শুধু তা যাবে।");return true}
+ if(ds.qf){S.qfilter=ds.qf;render();return true}
+ if(ds.q){S.qsel=+ds.q;S.qdetail=true;render();scrollTo(0,0);return true}
+ if(ds.qback!==undefined){S.qdetail=false;render();return true}
+ if(ds.ack!==undefined){S.qack={...S.qack,[S.qsel]:true};render();return true}
+ return false}
+document.addEventListener("click",e=>{const t=e.target.closest("button,a");if(!t)return;
+ if(onClick(t,e)||onFlow(t)||onRequest(t))return;
+ if(t.id==="a11yBtn"){const o=$("#a11y").hidden;$("#a11y").hidden=!o;t.setAttribute("aria-expanded",o);return}
+ const seg=t.closest(".seg");if(seg){seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b===t));document.documentElement.dataset[seg.dataset.k]=t.dataset.v;return}
+ if(t.tagName==="A"&&t.getAttribute("href")==="#"){e.preventDefault();toast("আসল অ্যাপে খুলবে: "+(t.querySelector("b")||t).textContent.trim().split(/\s+/).slice(0,4).join(" "))}});
+$("#scrim").addEventListener("click",()=>{openDrawer(false);openSheet(false)});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("#sheet").classList.contains("on"))openSheet(false);if(!$("#a11y").hidden)$("#a11y").hidden=true;if($("#drawer").classList.contains("on"))openDrawer(false);if(!$("#mapbox").hidden){$("#mapbox").hidden=true;$("#mapBtn").focus()}});
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.id==="msg"){S.d.msg=t.value;$("#msgc").textContent=bn(t.value.length)+"/১,০০০";if(S.d.err==="msg"){S.d.err="";const er=$("#area .err");er&&er.remove()}}
+ if(t.dataset.own!==undefined)S.d.own=t.value;});
+document.addEventListener("change",e=>{const t=e.target,f=t.dataset.f;
+ if(f){S.d[f]=t.value;S.d.err="";render();const r=$(`[data-f="${f}"][value="${t.value}"]`);r&&r.focus();return}
+ if(t.dataset.rec!==undefined){S.d.recs=$$("[data-rec]:checked").map(x=>x.value);render();$(`[data-rec][value="${t.value}"]`).focus();return}
+ if(t.dataset.replies!==undefined){S.d.replies=t.checked;render();$("[data-replies]").focus();return}
+ if(t.dataset.cloud!==undefined){S.d.cloud=t.checked;return}
+ if(t.dataset.ok!==undefined){S.d.ok=t.checked;if(t.checked)S.d.err="";render();$("[data-ok]").focus();}});
+render();
+</script>
+</body>
+</html>

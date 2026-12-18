@@ -50,10 +50,11 @@ const outcomes: Record<string, [string, string]> = {
     browser: ["Open PROHOR in your regular browser and try connecting again.", "প্রহর আপনার নিয়মিত ব্রাউজারে খুলে আবার সংযোগ করার চেষ্টা করুন।"],
 };
 
-export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel, beforeAuthorize, permissionRequest = 0 }: {
+export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel, onImportsChanged, beforeAuthorize, permissionRequest = 0 }: {
     automatic: boolean;
     initialResult?: string;
     onConnectionLabel?: (label: string) => void;
+    onImportsChanged?: () => void;
     beforeAuthorize?: () => Promise<boolean>;
     permissionRequest?: number;
 }) {
@@ -169,6 +170,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
             setMessage(action === "disconnect" && result.providerRevoked === false ? "revoke-failed"
                 : result.status === "partial" || result.status === "authorization-required" ? result.status : action);
             refresh(value => value + 1);
+            onImportsChanged?.();
         } catch (error) {
             if (action === "connect" && authorization.current?.signal.aborted) return;
             const status = (error as { status?: number }).status;
