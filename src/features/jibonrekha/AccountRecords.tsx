@@ -37,10 +37,8 @@ import { SmartwatchCard } from "./SmartwatchCard";
 // without dashboard changes. Production never turns it on implicitly; an explicit "false" always turns it off.
 const smartwatchFlag = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST;
 const smartwatchEnabled = smartwatchFlag === "true" || (smartwatchFlag !== "false" && process.env.NEXT_PUBLIC_VERCEL_ENV === "preview");
-import type { ManualEntry } from "./daily-view";
 import { RecentMeasures, series } from "./RecentMeasures";
 import { DailyTracker } from "./DailyTracker";
-import { SleepWeek } from "./SleepWeek";
 import { CareGuide } from "./CareGuide";
 import { AccountVisitPack } from "./AccountVisitPack";
 import "./studio/prototype-layout.css";
@@ -268,7 +266,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
   const [babyLog, setBabyLog] = useState<LogKind | null>(null);
   const [task, setTask] = useState<Task>("home");
   const [observationDate, setObservationDate] = useState("");
-  const [manualWellbeing, setManualWellbeing] = useState<ManualEntry[] | null>(null);
+  const [googleReadRevision, setGoogleReadRevision] = useState(0);
   const [weekProgress, setWeekProgress] = useState<{ written: number | null; skipped: number } | null>(null);
   const [googleConnectionLabel, setGoogleConnectionLabel] = useState("");
   const googleConfigured = Boolean(connectedWellbeing);
@@ -1370,15 +1368,15 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
 
               {/* Self-written daily log comes first: it is the main tool for anyone without a phone or watch, and Google values appear in the same tiles. */}
               <section className="jr-daily-log grid gap-5" aria-label="নিজে লেখা দৈনিক হিসাব">
-                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} onManualEntries={setManualWellbeing} onWeekProgress={setWeekProgress}
+                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={googleConfigured} googleReadRevision={googleReadRevision} showSleepWeek onAddWeight={addWeightOn} onWeekProgress={setWeekProgress}
                   bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
                   onAddReading={addBloodPressure}
                   records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
                   onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                   weights={maternalMeasures.filter((item) => item.kind === "weight")} />
-                <SleepWeek today={deviceDay} manual={manualWellbeing ?? []} google={[]} />
               </section>
-              <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
+              <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel}
+                onImportsChanged={() => setGoogleReadRevision(revision => revision + 1)} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
               {smartwatchEnabled && <SmartwatchCard key={accountId} />}
                   <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
                 {(() => {
