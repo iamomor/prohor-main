@@ -1,13 +1,17 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.8.0.6" } });
+
 test("Barta saves a cited question for Poth only in the same tab", async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.keyboard.press("Escape");
   const question = "What happens at ANC visits?";
   await page.getByRole("textbox", { name: "Your question" }).fill(question);
-  await page.getByRole("button", { name: "Ask Barta" }).press("Enter");
-  await expect(page.getByRole("region", { name: "Reviewed sources" })).toBeVisible();
+  await page.getByRole("button", { name: "Send to Barta" }).press("Enter");
+  await expect(page.locator('[data-barta-sources]')).toBeVisible();
 
   const save = page.getByRole("button", { name: "Save question for my doctor" });
   await save.press("Enter");
@@ -36,11 +40,13 @@ test("Barta saves a cited question for Poth only in the same tab", async ({ page
 
 test("Barta offers care links without chat and in existing urgent replies", async ({ page }) => {
   await page.goto("/ask");
-  const help = page.getByRole("region", { name: "Help without chat" });
-  await expect(help.getByRole("link", { name: /Call 999/ })).toHaveAttribute("href", "tel:999");
+  await expect(page.getByRole('link', { name: 'Help without chat', exact: true })).toHaveAttribute('href', '#barta-help');
+  await expect(page.locator('#barta-help a[href="/safety"]')).toBeVisible();
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   await page.getByRole("textbox", { name: "Your question" }).fill("My baby hasn't moved today");
-  await page.getByRole("button", { name: "Ask Barta" }).press("Enter");
+  await page.getByRole("button", { name: "Send to Barta" }).press("Enter");
   const chat = page.getByRole("region", { name: "Barta conversation" });
   await expect(chat.getByRole("link", { name: "Call 999 in Bangladesh" })).toHaveAttribute("href", "tel:999");
   await expect(chat.getByRole("button", { name: "Save question for my doctor" })).toHaveCount(0);

@@ -522,7 +522,7 @@ export function AuthShell({
         )}
 
         <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border bg-pro-bg/95 px-4 py-2 backdrop-blur-sm sm:px-6 ${jibonrekha ? "jr-shell-top" : "sticky top-0 lg:px-10"}`}>
+          <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "sticky top-0 bg-pro-bg/95 backdrop-blur-sm lg:px-10"}`}>
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={menuButton}
@@ -546,11 +546,11 @@ export function AuthShell({
               </div>
             </div>
             <div className={`flex min-w-0 max-w-full flex-wrap items-center ${jibonrekha ? "jr-shell-pills gap-2" : "gap-1.5 sm:gap-2.5"}`}>
-              {pathname === "/app/poth" ? <Link href="/app/safety" aria-haspopup="dialog"
+              {pathname === "/app/poth" || pathname?.startsWith("/app/care") ? <Link href="/app/safety" aria-haspopup="dialog"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-                  const handled = !window.dispatchEvent(new CustomEvent("prohor:poth-emergency", { detail: event.currentTarget, cancelable: true }));
+                  const handled = !window.dispatchEvent(new CustomEvent(pathname === "/app/poth" ? "prohor:poth-emergency" : "prohor:care-emergency", { detail: event.currentTarget, cancelable: true }));
                   if (handled) event.preventDefault();
                 }}>
                 <LifeBuoy size={16} aria-hidden="true" />

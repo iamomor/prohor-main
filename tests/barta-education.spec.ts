@@ -43,10 +43,13 @@ test("Barta preserves the cited turn and its context when switching answer langu
   });
 
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   const language = page.getByLabel(/Answer language|উত্তরের ভাষা/);
   await language.selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   await page.getByRole("textbox", { name: "Your question" }).fill("Synthetic question");
-  await page.getByRole("button", { name: "Ask Barta" }).click();
+  await page.getByRole("button", { name: "Send to Barta" }).click();
+  await page.locator('[data-barta-sources] > summary').click();
   const citation = page.getByRole("link", { name: "PROHOR tests" });
   await expect(citation).toHaveAttribute("href", sourceUrl);
   expect(requests[0]).toEqual({
@@ -56,11 +59,13 @@ test("Barta preserves the cited turn and its context when switching answer langu
   });
 
   await page.getByRole("textbox", { name: "Your question" }).fill("Keep this draft");
+  await page.locator("[data-barta-settings]").click();
   await language.selectOption("bn");
+  await page.locator("[data-barta-settings]").click();
   await expect(citation).toHaveCount(1);
   await expect(page.getByRole("textbox", { name: "আপনার প্রশ্ন" })).toHaveValue("Keep this draft");
   await page.getByRole("textbox", { name: "আপনার প্রশ্ন" }).fill("নমুনা প্রশ্ন");
-  await page.getByRole("button", { name: "বার্তাকে জিজ্ঞেস করুন" }).click();
+  await page.getByRole("button", { name: "পাঠান · বার্তাকে জিজ্ঞেস করুন" }).click();
   const notice = page.getByText("যাচাই করা সূত্রগুলো আপাতত পাওয়া যাচ্ছে না।");
   expect(await notice.evaluate(element => element.closest("[lang]")?.getAttribute("lang"))).toBe("bn");
   await expect(citation).toHaveCount(1);
@@ -104,6 +109,7 @@ test("Shonket topic handoffs prefill an editable Barta question without submitti
     });
     await question.locator("xpath=ancestor::form").locator('button[type="submit"]').click();
     await expect(page.getByText("Synthetic cited education answer.")).toBeVisible();
+    await page.locator('[data-barta-sources] > summary').click();
     await expect(page.getByRole("link", { name: "PROHOR tests" })).toHaveAttribute("href", "https://example.invalid/source");
     expect(requests.at(-1)).toEqual({ question: `${questionText} edited`, language: "en", retention: { mode: "ephemeral" } });
     expect(JSON.stringify(requests.at(-1))).not.toMatch(/diary|wellness|care request|pregnancy record/i);

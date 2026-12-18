@@ -15,6 +15,11 @@
   --font-noto-serif: "Noto Serif Bengali";
   --font-noto-serif-bengali: "Noto Serif Bengali";
   --font-noto-sans-bengali: "Noto Sans Bengali";
+  --pro-barta-font-body: "Rubik", "Hind Siliguri", system-ui, sans-serif;
+  --pro-barta-font-display: "Roboto Slab", "Noto Serif Bengali", Georgia, serif;
+  --pro-barta-canvas: color-mix(in srgb, var(--pro-surface) 46%, var(--pro-bg));
+  --pro-barta-orb-light: color-mix(in srgb, var(--pro-primary) 60%, var(--pro-elevated));
+  --pro-barta-orb-shade: color-mix(in srgb, var(--pro-primary) 75%, var(--pro-text));
   --pro-swatch-garden: #2f6b54;
   --pro-swatch-rose: #70445a;
   --pro-swatch-mist: #075b67;
@@ -88,6 +93,9 @@
 }
 :root[data-theme="morning-mist"],
 [data-prohor-preview][data-theme="morning-mist"] {
+  --pro-barta-canvas: #eef6f5;
+  --pro-barta-orb-light: #5fc3c0;
+  --pro-barta-orb-shade: #053d46;
   --pro-bg: #f8faf9;
   --pro-surface: #dfeeee;
   --pro-surface-2: #cfe4e4;
@@ -254,6 +262,10 @@
 
 /* ── 4. Typeface presets (user choice). Families come from next/font variables.
       Every stack ends in a Bengali family so Bangla glyphs fall back per character. */
+:root[data-font]:not([data-font="default"]) {
+  --pro-barta-font-body: var(--pro-font-body);
+  --pro-barta-font-display: var(--pro-font-display);
+}
 :root,
 :root[data-font="default"] {
   --pro-font-display:

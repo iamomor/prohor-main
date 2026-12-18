@@ -64,6 +64,33 @@
         "3150"
       ],
       "port": 3150
+    },
+    {
+      "name": "barta-redesign-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "--webpack",
+        "-p",
+        "3160"
+      ],
+      "port": 3160
+    },
+    {
+      "name": "shonket-care-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3161"
+      ],
+      "port": 3161,
+      "env": {
+        "NEXT_PUBLIC_SITE_URL": "http://localhost:3161"
+      }
     }
   ]
 }

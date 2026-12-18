@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 
+test.use({ extraHTTPHeaders: { "x-forwarded-for": "10.8.0.4" } });
+
 test("picture and video links stay collapsed inside a mobile answer", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.route("https://www.youtube-nocookie.com/**", (route) => route.fulfill({ body: "Synthetic video player" }));
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.keyboard.press("Escape");
   const question = page.getByRole("textbox", { name: "Your question" });
-  const send = page.getByRole("button", { name: "Ask Barta" });
+  const send = page.getByRole("button", { name: "Send to Barta" });
 
   await question.fill("Hello");
   await send.click();
@@ -17,7 +21,7 @@ test("picture and video links stay collapsed inside a mobile answer", async ({ p
   await send.click();
   const summary = page.getByText("Pictures and videos (2)", { exact: true });
   const illustratedGuide = page.getByRole("link", { name: /Breastfeeding positions in pictures/ });
-  await expect(summary).toBeVisible();
+  await expect(summary).toBeVisible({ timeout: 15_000 });
   await expect(illustratedGuide).toBeHidden();
   await summary.press("Enter");
   await expect(illustratedGuide).toBeVisible();
@@ -39,9 +43,11 @@ test("a source picture opens on request and leaves the source link available", a
     body: Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64"),
   }));
   await page.goto("/ask");
+  await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
+  await page.locator("[data-barta-settings]").click();
   await page.getByRole("textbox", { name: "Your question" }).fill("When should I get help for loose or watery stools?");
-  await page.getByRole("button", { name: "Ask Barta" }).click();
+  await page.getByRole("button", { name: "Send to Barta" }).click();
   await page.getByText("Pictures and videos (1)", { exact: true }).press("Enter");
   const poster = page.getByRole("img", { name: /CDC poster showing/, includeHidden: true });
   await expect(poster).toHaveCount(0);

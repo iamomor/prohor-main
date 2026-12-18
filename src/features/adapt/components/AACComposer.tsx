@@ -28,6 +28,7 @@ import {
   Trash2,
   RotateCcw,
   Languages,
+  Activity, Droplets, Hand, Heart, MessageCircle, Moon, RotateCw, Thermometer, Waves, Zap,
 } from "lucide-react";
 import { AppButton } from "@/components/ui/AppButton";
 import { InlineLiveRegion } from "@/components/accessibility/LiveRegion";
@@ -52,7 +53,20 @@ export type AACComposerProps = {
   className?: string;
   /** Drop the outer card frame when a parent already frames the builder. */
   bare?: boolean;
+  /** Barta places the editable sentence above the picture choices. */
+  sentenceFirst?: boolean;
+  /** Compact, icon-led Barta board. Other AAC surfaces keep their picture tiles. */
+  pictureBoard?: boolean;
 };
+
+const pictureIcons: Partial<Record<string, typeof Activity>> = {
+  pain: Zap, fever: Thermometer, bleed: Droplets, nausea: Waves,
+  dizzy: RotateCw, weakness: Moon,
+  symptoms: Activity, "body-areas": Hand, feelings: Heart, requests: Hand, talking: MessageCircle,
+};
+const firstSymptoms = ["pain", "fever", "bleed", "nausea", "dizzy", "weakness"];
+const bartaCategoryOrder: AACCategory[] = ["symptoms", "body-areas", "feelings", "requests", "talking"];
+const bartaCatalog = [...AAC_CATALOG].sort((a, b) => bartaCategoryOrder.indexOf(a.id) - bartaCategoryOrder.indexOf(b.id));
 
 export function AACComposer({
   targetLabel,
@@ -60,6 +74,8 @@ export function AACComposer({
   initialLanguage,
   className = "",
   bare = false,
+  sentenceFirst = false,
+  pictureBoard = false,
 }: AACComposerProps) {
   const { prefs } = useAdaptPreferences();
 
@@ -67,6 +83,8 @@ export function AACComposer({
   const [selected, setSelected] = useState<AACPhraseItem[]>([]);
   const [undoStack, setUndoStack] = useState<AACPhraseItem[][]>([]);
   const [activeCategory, setActiveCategory] = useState<AACCategory>("symptoms");
+  const [expandedCategory, setExpandedCategory] = useState<AACCategory | null>(null);
+  const catalog = pictureBoard ? bartaCatalog : AAC_CATALOG;
   const [userLanguageOverride, setUserLanguageOverride] = useState<"bn" | "en" | null>(null);
 
   // Effective language: user manual toggle > explicit initial prop > user preferences
@@ -234,21 +252,27 @@ export function AACComposer({
     const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
     if (!keys.includes(event.key)) return;
     event.preventDefault();
-    const index = AAC_CATALOG.findIndex((cat) => cat.id === activeCategory);
-    const last = AAC_CATALOG.length - 1;
+    const index = catalog.findIndex((cat) => cat.id === activeCategory);
+    const last = catalog.length - 1;
     const next =
       event.key === "Home"
         ? 0
         : event.key === "End"
           ? last
           : event.key === "ArrowRight"
-            ? (index + 1) % AAC_CATALOG.length
-            : (index - 1 + AAC_CATALOG.length) % AAC_CATALOG.length;
-    setActiveCategory(AAC_CATALOG[next].id);
-    document.getElementById(`${composerId}-tab-${AAC_CATALOG[next].id}`)?.focus();
+            ? (index + 1) % catalog.length
+            : (index - 1 + catalog.length) % catalog.length;
+    setActiveCategory(catalog[next].id);
+    document.getElementById(`${composerId}-tab-${catalog[next].id}`)?.focus();
   }
 
   const activeCatalog = AAC_CATALOG.find((cat) => cat.id === activeCategory) ?? AAC_CATALOG[0];
+  const orderedItems = pictureBoard && activeCategory === "symptoms"
+    ? [...firstSymptoms.flatMap(id => activeCatalog.items.filter(item => item.id === id)), ...activeCatalog.items.filter(item => !firstSymptoms.includes(item.id))]
+    : activeCatalog.items;
+  const showMore = pictureBoard && orderedItems.length > 6 && expandedCategory !== activeCategory;
+  const visibleItems = showMore ? orderedItems.slice(0, 6) : orderedItems;
+  const compactBoard = sentenceFirst || pictureBoard;
 
   const selectedOrder = new Map(selected.map((item, index) => [item.id, index + 1]));
   const hasSentence = selected.length > 0 || isCustomEdited;
@@ -256,145 +280,40 @@ export function AACComposer({
   const iconButton = "grid size-10 shrink-0 place-items-center rounded-control transition-colors duration-[var(--pro-duration-fast)] ease-pro focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pro-focus disabled:cursor-not-allowed disabled:opacity-35";
   const bn = language === "bn";
 
-  return (
-    <section
-      aria-label="Say it with pictures / ছবি দিয়ে বলুন"
-      className={[
-        "grid grid-cols-1 gap-4",
-        bare ? "" : "rounded-card border border-pro-border bg-pro-bg p-3 sm:p-4",
-        className,
-      ].join(" ")}
-    >
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className={bare ? "sr-only" : "text-lg font-semibold leading-snug text-pro-text"}>
-            Say it with pictures{" "}
-            <span className="font-normal text-pro-muted" lang="bn">· ছবি দিয়ে বলুন</span>
-          </h2>
-          <p className="mt-0.5 text-sm text-pro-muted">
-            {bn
-              ? "ছবিতে চাপ দিন, আমরা একটি বাক্য বানিয়ে দেব। আপনি না চাইলে কিছুই পাঠানো হবে না।"
-              : "Tap the pictures that fit and we will write the sentence for you. Nothing is sent until you choose."}
-          </p>
-        </div>
-        <div className="flex items-center gap-2" role="group" aria-label="Sentence language / বাক্যের ভাষা">
-          <Languages size={16} className="text-pro-muted" aria-hidden="true" />
-          <div className="inline-flex rounded-pill border border-pro-control-border bg-pro-elevated p-0.5">
-            {(["bn", "en"] as const).map((code) => (
-              <button
-                key={code}
-                type="button"
-                lang={code}
-                onClick={() => setUserLanguageOverride(code)}
-                aria-pressed={language === code}
-                className={[
-                  "min-h-10 rounded-pill px-3.5 text-sm font-semibold transition-colors duration-[var(--pro-duration-fast)] ease-pro",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
-                  language === code ? "bg-pro-primary text-pro-on-primary" : "text-pro-text hover:bg-pro-surface",
-                ].join(" ")}
-              >
-                {code === "bn" ? "বাংলা" : "English"}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+  const languageControls = (
+    <div className="inline-flex rounded-pill border border-pro-control-border bg-pro-elevated p-0.5" role="group" aria-label="Sentence language / বাক্যের ভাষা">
+      {(["bn", "en"] as const).map(code => {
+        const short = pictureBoard && !sentenceFirst;
+        const name = code === "bn" ? "বাংলা" : "English";
+        const label = short ? (code === "bn" ? "বাং" : "EN") : name;
+        return <button key={code} type="button" lang={code} aria-pressed={language === code} aria-label={short ? `${label} · ${name}` : undefined} onClick={() => setUserLanguageOverride(code)} className={`min-h-8 rounded-pill px-3 text-sm font-semibold ${language === code ? "bg-pro-primary text-pro-on-primary" : "text-pro-muted"}`}>{label}</button>;
+      })}
+    </div>
+  );
 
-      {/* Categories */}
-      <div>
-        <p className="sr-only" id={`${composerId}-tabs-label`}>Picture groups</p>
-        <div
-          role="tablist"
-          aria-labelledby={`${composerId}-tabs-label`}
-          onKeyDown={onTabKeyDown}
-          className="flex gap-1.5 overflow-x-auto rounded-pill bg-pro-surface p-1 [scrollbar-width:thin] sm:flex-wrap sm:rounded-card"
-        >
-          {AAC_CATALOG.map((cat) => {
-            const isActive = cat.id === activeCategory;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                role="tab"
-                id={`${composerId}-tab-${cat.id}`}
-                aria-selected={isActive}
-                tabIndex={isActive ? 0 : -1}
-                aria-controls={`${composerId}-panel-${cat.id}`}
-                onClick={() => setActiveCategory(cat.id)}
-                className={[
-                  "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border px-4 text-sm font-semibold transition-colors duration-[var(--pro-duration-fast)] ease-pro",
-                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
-                  isActive
-                    ? "border-pro-primary bg-pro-primary text-pro-on-primary shadow-pro-1"
-                    : "border-transparent bg-transparent text-pro-text hover:bg-pro-elevated",
-                ].join(" ")}
-              >
-                <span lang="en">{cat.labelEn}</span>
-                <span lang="bn" className={isActive ? "font-normal text-pro-on-primary-muted" : "font-normal text-pro-muted"}>{cat.labelBn}</span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-sm text-pro-muted">
-          {bn ? activeCatalog.descriptionBn : activeCatalog.descriptionEn}
-        </p>
+  const sentenceEditor = compactBoard ? (
+    <div data-aac="sentence" className="grid gap-2 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-pro-muted">
+        <span>{pictureBoard && !sentenceFirst && !selected.length ? (bn ? "ছবিতে চাপ দিন। একাধিক বেছে নিতে পারেন।" : "Tap one or more pictures.") : (bn ? "আপনার বাক্য" : "Your sentence")}</span>
+        {languageControls}
       </div>
-
-      {/* Picture tiles */}
-      <div
-        role="tabpanel"
-        id={`${composerId}-panel-${activeCategory}`}
-        aria-labelledby={`${composerId}-tab-${activeCategory}`}
-        data-aac="tiles"
-        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,5.6rem),1fr))] gap-2.5 sm:gap-3"
-      >
-        {activeCatalog.items.map((item) => {
-          const order = selectedOrder.get(item.id);
-          const isSelected = order !== undefined;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={isSelected}
-              aria-describedby={`${composerId}-phrase-help`}
-              onClick={() => toggleItem(item)}
-              className={[
-                "group relative flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-[1.25rem] p-3 text-center",
-                "transition-[background-color,border-color,transform,box-shadow] duration-[var(--pro-duration-fast)] ease-pro motion-safe:active:scale-[0.97]",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
-                isSelected
-                  ? "border-2 border-pro-primary bg-pro-surface-2 text-pro-text shadow-pro-1"
-                  : "border-2 border-transparent bg-pro-surface text-pro-text hover:border-pro-control-border hover:bg-pro-elevated hover:shadow-pro-1",
-              ].join(" ")}
-            >
-              {isSelected && (
-                <span
-                  aria-hidden="true"
-                  className="absolute end-1.5 top-1.5 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-pill bg-pro-primary px-1.5 text-xs font-bold text-pro-on-primary tabular-nums"
-                >
-                  <Check size={12} strokeWidth={3} />
-                  {order}
-                </span>
-              )}
-              <span
-                className="grid size-14 place-items-center rounded-full bg-pro-elevated text-[2rem] shadow-pro-1 transition-transform duration-[var(--pro-duration-normal)] ease-pro motion-safe:group-hover:scale-105"
-                aria-hidden="true"
-              >
-                {item.emoji}
-              </span>
-              <span className="text-sm font-semibold leading-tight">{item.labelEn}</span>
-              <span className="text-xs leading-snug text-pro-muted" lang="bn">{item.labelBn}</span>
-            </button>
-          );
-        })}
+      <div className="flex min-h-10 flex-wrap items-center gap-1.5">
+        {selected.length ? selected.map((item, index) => (
+          <span key={item.id} className="inline-flex items-center gap-1 rounded-pill border border-pro-border bg-pro-elevated py-0.5 ps-3 pe-1 font-semibold">
+            {!pictureBoard && <span aria-hidden="true">{item.emoji}</span>}{bn ? item.labelBn : item.labelEn}
+            <button type="button" onClick={() => removeItem(index)} aria-label={bn ? `${item.labelBn} সরান` : `Remove ${item.labelEn}`} className="grid size-8 place-items-center rounded-full bg-pro-bg text-pro-muted"><X size={14} aria-hidden="true" /></button>
+          </span>
+        )) : (sentenceFirst || !pictureBoard) && <p className="text-pro-muted">{bn ? "নিচের ছবিতে চাপ দিয়ে শুরু করুন" : "Tap a picture below to start"}</p>}
       </div>
-      <p id={`${composerId}-phrase-help`} className="sr-only" lang={language}>
-        {language === "bn" ? "বাক্যে যোগ করতে বাছুন। আবার বাছলে বাক্য থেকে বাদ যাবে।" : "Select to add this phrase. Select it again to remove it from the sentence."}
-      </p>
-
-      {/* Sentence: a quiet hint until something is picked, then the full editor */}
-      {!hasSentence ? (
+      {currentMessageText && <p className="font-medium" lang={language}>{currentMessageText}</p>}
+      {selected.some(item => item.dangerSign) && <p role="note" className="text-sm text-pro-danger">{bn ? "জরুরি লক্ষণ হলে চ্যাটের উত্তরের অপেক্ষা করবেন না। ৯৯৯-এ কল করুন বা কাছের জরুরি সেবায় যান। (চিকিৎসকের পর্যালোচনা বাকি।)" : "For urgent signs, do not wait for chat. Call 999 or seek nearby emergency care. (Clinical review pending.)"}</p>}
+      <div data-aac="sentence-actions" className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={handleUndo} disabled={!undoStack.length} aria-label={bn ? "শেষটা মুছুন" : "Undo last selection change"} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "শেষটা মুছুন" : "Undo"}</button>
+        <ReadAloudButton compact text={currentMessageText} language={language} label={bn ? "শুনুন" : "Listen"} />
+        <button type="button" onClick={handleInsert} disabled={!currentMessageText.trim()} className="ms-auto inline-flex min-h-11 items-center gap-2 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary disabled:bg-pro-surface disabled:text-pro-muted"><Check size={16} aria-hidden="true" />{targetLabel ?? (bn ? "প্রশ্নে বসান" : "Use in question")}</button>
+      </div>
+    </div>
+  ) : !hasSentence ? (
         <div data-aac="sentence-empty" className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-dashed border-pro-control-border bg-pro-elevated px-4 py-3">
           <p className="text-sm text-pro-text">
             {bn ? "একটি ছবিতে চাপ দিয়ে শুরু করুন।" : "Tap a picture to start your sentence."}
@@ -515,7 +434,152 @@ export function AACComposer({
             )}
           </div>
         </div>
-      )}
+      );
+
+  return (
+    <section
+      aria-label="Say it with pictures / ছবি দিয়ে বলুন"
+      className={[
+        "grid grid-cols-1 gap-4",
+        bare ? "" : "rounded-card border border-pro-border bg-pro-bg p-3 sm:p-4",
+        className,
+      ].join(" ")}
+    >
+      {/* Header */}
+      <div className={compactBoard ? "hidden" : "flex flex-wrap items-start justify-between gap-3"}>
+        <div className="min-w-0">
+          <h2 className={bare ? "sr-only" : "text-lg font-semibold leading-snug text-pro-text"}>
+            Say it with pictures{" "}
+            <span className="font-normal text-pro-muted" lang="bn">· ছবি দিয়ে বলুন</span>
+          </h2>
+          <p className={sentenceFirst ? "sr-only" : "mt-0.5 text-sm text-pro-muted"}>
+            {bn
+              ? "ছবিতে চাপ দিন, আমরা একটি বাক্য বানিয়ে দেব। আপনি না চাইলে কিছুই পাঠানো হবে না।"
+              : "Tap the pictures that fit and we will write the sentence for you. Nothing is sent until you choose."}
+          </p>
+        </div>
+        <div className="flex items-center gap-2" role="group" aria-label="Sentence language / বাক্যের ভাষা">
+          <Languages size={16} className="text-pro-muted" aria-hidden="true" />
+          <div className="inline-flex rounded-pill border border-pro-control-border bg-pro-elevated p-0.5">
+            {(["bn", "en"] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                onClick={() => setUserLanguageOverride(code)}
+                aria-pressed={language === code}
+                className={[
+                  "min-h-10 rounded-pill px-3.5 text-sm font-semibold transition-colors duration-[var(--pro-duration-fast)] ease-pro",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
+                  language === code ? "bg-pro-primary text-pro-on-primary" : "text-pro-text hover:bg-pro-surface",
+                ].join(" ")}
+              >
+                {code === "bn" ? "বাংলা" : "English"}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {sentenceFirst && sentenceEditor}
+
+      {/* Categories */}
+      <div data-aac="categories">
+        <p className="sr-only" id={`${composerId}-tabs-label`}>Picture groups</p>
+        <div
+          role="tablist"
+          aria-labelledby={`${composerId}-tabs-label`}
+          onKeyDown={onTabKeyDown}
+          className="flex gap-1.5 overflow-x-auto rounded-pill bg-pro-surface p-1 [scrollbar-width:thin] sm:flex-wrap sm:rounded-card"
+        >
+          {catalog.map((cat) => {
+            const isActive = cat.id === activeCategory;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                id={`${composerId}-tab-${cat.id}`}
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                aria-controls={`${composerId}-panel-${cat.id}`}
+                onClick={() => setActiveCategory(cat.id)}
+                className={[
+                  "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border px-4 text-sm font-semibold transition-colors duration-[var(--pro-duration-fast)] ease-pro",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
+                  isActive
+                    ? "border-pro-primary bg-pro-primary text-pro-on-primary shadow-pro-1"
+                    : "border-transparent bg-transparent text-pro-text hover:bg-pro-elevated",
+                ].join(" ")}
+              >
+                {compactBoard ? <span lang={language}>{bn ? (pictureBoard && cat.id === "body-areas" ? "কোথায়" : cat.labelBn) : cat.labelEn}</span> : <><span lang="en">{cat.labelEn}</span><span lang="bn" className={isActive ? "font-normal text-pro-on-primary-muted" : "font-normal text-pro-muted"}>{cat.labelBn}</span></>}
+              </button>
+            );
+          })}
+        </div>
+        <p className={compactBoard ? "sr-only" : "mt-2 text-sm text-pro-muted"}>
+          {bn ? activeCatalog.descriptionBn : activeCatalog.descriptionEn}
+        </p>
+      </div>
+
+      {/* Picture tiles */}
+      <div
+        role="tabpanel"
+        id={`${composerId}-panel-${activeCategory}`}
+        aria-labelledby={`${composerId}-tab-${activeCategory}`}
+        data-aac="tiles"
+        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,5.6rem),1fr))] gap-2.5 sm:gap-3"
+      >
+        {visibleItems.map((item) => {
+          const order = selectedOrder.get(item.id);
+          const isSelected = order !== undefined;
+          const Icon = pictureIcons[item.id] ?? pictureIcons[activeCategory] ?? Activity;
+          const tileLabels = <>
+            <span className="block text-base font-semibold leading-tight" lang={compactBoard ? language : "en"}>{compactBoard && bn ? item.labelBn : item.labelEn}</span>
+            <span className="block text-xs leading-snug text-pro-muted" lang={compactBoard && bn ? "en" : "bn"}>{compactBoard && bn ? item.labelEn : item.labelBn}</span>
+          </>;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={isSelected}
+              aria-describedby={`${composerId}-phrase-help`}
+              onClick={() => toggleItem(item)}
+              className={[
+                "group relative flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-[1.25rem] p-3 text-center",
+                "transition-[background-color,border-color,transform,box-shadow] duration-[var(--pro-duration-fast)] ease-pro motion-safe:active:scale-[0.97]",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
+                isSelected
+                  ? "border-2 border-pro-primary bg-pro-surface-2 text-pro-text shadow-pro-1"
+                  : "border-2 border-transparent bg-pro-surface text-pro-text hover:border-pro-control-border hover:bg-pro-elevated hover:shadow-pro-1",
+              ].join(" ")}
+            >
+              {isSelected && (
+                <span
+                  aria-hidden="true"
+                  className="absolute end-1.5 top-1.5 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-pill bg-pro-primary px-1.5 text-xs font-bold text-pro-on-primary tabular-nums"
+                >
+                  <Check size={12} strokeWidth={3} />
+                  {order}
+                </span>
+              )}
+              <span
+                className="grid size-14 place-items-center rounded-full bg-pro-elevated text-[2rem] shadow-pro-1 transition-transform duration-[var(--pro-duration-normal)] ease-pro motion-safe:group-hover:scale-105"
+                aria-hidden="true"
+              >
+                {pictureBoard ? <Icon size={22} /> : item.emoji}
+              </span>
+              {pictureBoard ? <span data-aac="tile-label">{tileLabels}</span> : tileLabels}
+            </button>
+          );
+        })}
+        {pictureBoard && orderedItems.length > 6 && <button data-aac="more" type="button" aria-expanded={!showMore} onClick={() => setExpandedCategory(showMore ? activeCategory : null)}>{showMore ? (bn ? `আরও ${(orderedItems.length - 6).toLocaleString("bn-BD")}টি দেখান` : `Show ${orderedItems.length - 6} more`) : (bn ? "কম দেখান" : "Show fewer")}</button>}
+      </div>
+      <p id={`${composerId}-phrase-help`} className="sr-only" lang={language}>
+        {language === "bn" ? "বাক্যে যোগ করতে বাছুন। আবার বাছলে বাক্য থেকে বাদ যাবে।" : "Select to add this phrase. Select it again to remove it from the sentence."}
+      </p>
+
+      {!sentenceFirst && sentenceEditor}
 
       {/* Screen Reader Live Region */}
 

@@ -1,5 +1,7 @@
 /* Barta workspace — same layout language as Jibonrekha / Shusthota / Bondhon:
    eyebrow · serif title · meta row · left-ruled notice, segmented sections, content + sticky rail. */
+.page { width: 100%; max-width: 1240px; margin-inline: auto; padding: 1.6rem 2rem 3rem; }
+@media (max-width: 640px) { .page { padding: 1rem .75rem 2rem; } }
 .workspace {
   display: grid;
   gap: 0;
@@ -142,19 +144,10 @@
   min-width: 0;
 }
 .panel {
-  display: grid;
-  gap: 0.8rem;
   min-width: 0;
 }
 .panel[hidden] {
   display: none;
-}
-.panelHead {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
 }
 .plainList {
   margin: 0;
@@ -188,7 +181,7 @@
   color: var(--pro-muted);
 }
 
-@container (min-width: 60rem) {
+@container (min-width: 58rem) {
   .grid {
     grid-template-columns: minmax(0, 1fr) 18rem;
     gap: 2.4rem;
@@ -331,3 +324,84 @@
   background: var(--pro-surface);
   font-size: 0.86rem;
 }
+/* Prototype layout: module heading, underline navigation, chat and open rail. */
+.workspace {
+  --pro-font-body: var(--pro-barta-font-body);
+  --pro-font-control: var(--pro-barta-font-body);
+  --pro-font-display: var(--pro-barta-font-display);
+  --pro-font-heading: var(--pro-barta-font-display);
+  max-width: 77.5rem;
+  width: 100%;
+  margin-inline: auto;
+  font-family: var(--pro-font-body);
+  line-height: 1.6;
+}
+.workspace :is(button, input, select, textarea), .workspace :where(:lang(bn)) { font-family: inherit; line-height: inherit; }
+.workspace :is(h1, h2, h3) { font-family: var(--pro-font-display); line-height: 1.3; }
+.header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 1rem; }
+.workspace .header .title { font-size: 2rem; margin: 0; line-height: 1.3; font-weight: 700; }
+.lede { margin: .3rem 0 0; max-width: 60ch; }
+.stage { display: inline-flex; border-radius: 999px; padding: .4rem .5rem .4rem 1rem; }
+.stageButton { display: inline-flex; align-items: center; min-height: 32px; padding: .25rem .8rem; border-radius: 999px; background: var(--pro-elevated); color: var(--pro-primary); font-weight: 600; text-decoration: none; }
+.tabs { display: flex; justify-self: stretch; flex-wrap: wrap; gap: .2rem 1.6rem; margin: 1.3rem 0 1.4rem; padding: 0; border-radius: 0; border-bottom: 1px solid color-mix(in srgb,var(--pro-border) 45%,transparent); background: transparent; }
+.tab { min-height: 44px; padding: .55rem 0; margin-bottom: -1px; border-radius: 0; border-bottom: 3px solid transparent; font-size: 1rem; }
+.tab[aria-current="page"] { background: transparent; border-color: var(--pro-primary); box-shadow: none; }
+.count { background: var(--pro-surface); }
+.grid { gap: 2.4rem; }
+.panel { background: var(--pro-elevated); border: 1px solid var(--pro-border); border-radius: 24px; padding: 1.4rem; }
+.rail { display: flex; flex-direction: column; gap: 1.5rem; top: 3.5rem; }
+.rail .plainList { border-top: 0; }
+.rail .plainList li { border-bottom-color: color-mix(in srgb,var(--pro-border) 45%,transparent); }
+.workspace .railHead { margin-bottom: .4rem; font-family: var(--pro-font-body); font-weight: 700; line-height: 1.6; }
+.workspace .helpText, .workspace .railLink > span:nth-child(2) { line-height: 1.35; }
+.railHead:lang(bn) { letter-spacing: 0; text-transform: none; }
+.plainList li { display: flex; align-items: start; gap: .55rem; padding: .5rem 0; }
+.plainList li svg { flex: none; color: var(--pro-primary); }
+.railLink { display: flex; align-items: center; gap: .7rem; min-height: 44px; padding: .6rem 0; border-bottom: 1px solid color-mix(in srgb,var(--pro-border) 45%,transparent); font-weight: 600; color: var(--pro-text); text-decoration: none; }
+.railLink > span:nth-child(2) { flex: 1; }
+.railLink small { display: block; color: var(--pro-muted); font-weight: 400; font-size: .8rem; }
+.helpCard { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.helpLead { padding: 0 0 .5rem; }
+.call { margin: 0 0 .5rem; }
+.helpList { padding: 0; border: 0; }
+.helpList a { padding: .6rem 0; border-bottom: 1px solid color-mix(in srgb,var(--pro-border) 45%,transparent); border-radius: 0; }
+.helpText small { font-size: .8rem; }
+.helpIcon { width: 34px; height: 34px; border-radius: 10px; }
+.guide { padding: 1rem; border-radius: 16px; background: var(--pro-surface); }
+@container (min-width: 58rem) { .grid { grid-template-columns: minmax(0,1fr) 18.75rem; } }
+@container (max-width: 40rem) { .workspace .header .title { font-size: 1.5rem; } .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 1.1rem; } .tab { flex: none; } .panel { padding: 1rem; } }
+@container (max-width: 40rem) { .tab:focus-visible { outline-offset: -2px; } }
+.mobileBack { display: none; }
+
+@media (max-width: 40rem) {
+  .workspace > .tabs, .workspace > .header > .stage { display: none; }
+  .workspace > .header > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mobileBack { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; margin-bottom: .65rem; color: var(--pro-primary); font-weight: 600; }
+  .publicHeader > div > a { min-width: 0; max-width: 100%; }
+  .publicHeader > div > a > div { min-width: 0; }
+  .publicHeader > div > a > div > div { flex-wrap: wrap; }
+}
+
+/* The floating launcher can cover chat controls when the help rail stacks below chat. */
+@media (width < 1024px) {
+  :global(body):has(.workspace[data-barta-section="chat"]) :global(.prohor-voice:not([data-open])) {
+    position: relative;
+    inset: auto;
+    margin: 1rem 1rem calc(5rem + env(safe-area-inset-bottom)) auto;
+  }
+}
+
+.workspace .guideTitle { font-family: var(--pro-font-body); font-size: .92rem; font-weight: 700; line-height: 1.6; }
+.guide > p { margin: .3rem 0 .7rem; color: var(--pro-muted); font-size: .88rem; }
+.workspace .panel > h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 .8rem; }
+.panelIntro { margin: 0 0 .9rem; }
+.panelIntro a { color: var(--pro-primary); text-decoration: underline; }
+.panel .plainList { border-top: 0; }
+.panel .plainList li { align-items: center; overflow-wrap: anywhere; }
+.panel .plainList li:has(> button) { padding: 0; }
+.historyRow, .historyToggle { display: flex; gap: .55rem; align-items: center; min-height: 44px; }
+.historyRow { width: 100%; text-align: start; }
+.historyRow:hover:not(:disabled) { background: var(--pro-surface); }
+.steps { display: grid; gap: .4rem; list-style: none; margin: .9rem 0 1rem; padding: 0; }
+.steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: .6rem; }
+.steps span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--pro-surface); color: var(--pro-primary); font-size: .75rem; font-weight: 700; }
