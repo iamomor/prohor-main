@@ -9,7 +9,7 @@ test("Auto changes the reply language per typed turn and remains available in se
   await page.locator('[data-barta-settings]').click();
   const language = page.getByLabel(/Answer language|উত্তরের ভাষা/);
   await expect(language).toHaveValue("auto");
-  await page.locator('[data-barta-settings]').click();
+  await page.keyboard.press("Escape");
   const draft = composer.locator("#barta-question");
   const submit = composer.getByRole("button", { name: /Send to Barta|বার্তাকে জিজ্ঞেস করুন/ });
   const send = async (text: string) => {

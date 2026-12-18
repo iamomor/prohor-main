@@ -64,6 +64,18 @@
         "3150"
       ],
       "port": 3150
+    },
+    {
+      "name": "barta-redesign-dev",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "--webpack",
+        "-p",
+        "3160"
+      ],
+      "port": 3160
     }
   ]
 }

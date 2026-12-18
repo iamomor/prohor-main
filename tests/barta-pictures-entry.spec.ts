@@ -67,6 +67,8 @@ for (const width of [320, 640]) {
     const counter = page.locator('[class*="wCounter"]');
     const ask = page.locator("form").getByRole("button", { name: /Send to Barta|বার্তাকে জিজ্ঞেস করুন/ });
     const composer = page.locator("#barta-question").locator("xpath=ancestor::div[contains(@class,'wField')][1]");
+    await expect(page.locator("[data-dictation-start]")).toBeVisible();
+    await page.locator("#barta-question").fill("A draft");
     const [c, a, box] = [await counter.boundingBox(), await ask.boundingBox(), await composer.boundingBox()];
     expect(c).toBeNull(); // The prototype hides the character counter at narrow widths.
     expect(a).not.toBeNull();

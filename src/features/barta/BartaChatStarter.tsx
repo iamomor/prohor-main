@@ -13,7 +13,8 @@ import {
 import { useLanguage } from "@/i18n/use-language";
 import { useHydrated } from "@/lib/use-hydrated";
 import { bartaAnswerSchema, type BartaAnswer } from "@/lib/contracts/barta";
-import { Images, X } from "lucide-react";
+import { Bookmark, History, Image as PictureIcon, LayoutGrid, X } from "lucide-react";
+import { AppDialog } from "@/components/ui/AppDialog";
 import {
   useCallback,
   useEffect,
@@ -27,6 +28,7 @@ import { createPortal } from "react-dom";
 import { BartaEducationChat, type BartaSlots } from "./BartaEducationChat";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
+import workspaceStyles from "./barta-workspace.module.css";
 import { detectBartaLanguage } from "./chat-language";
 import { bartaDemoQuestions, getBartaDemoLanguage } from "./demo-questions";
 import { bartaHistoryResponseSchema, type SavedBartaTurn } from "./saved-history";
@@ -35,6 +37,14 @@ type ChatState =
   | { status: "idle" | "checking" }
   | { status: "response"; result: BartaAnswer; language: "bn" | "en" }
   | { status: "error"; message: string; language: "en" | "bn" };
+
+const phoneQuery = "(max-width: 640px)";
+function subscribePhone(onChange: () => void) {
+  const media = window.matchMedia(phoneQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+const isPhone = () => window.matchMedia(phoneQuery).matches;
 
 type Turn = {
   question: string;
@@ -67,6 +77,8 @@ export function BartaChatStarter({
   onHistoryChange,
   onShowTopics,
   onShowHistory,
+  onShowVisit,
+  onShowHow,
 }: {
   mode?: "demo" | "education";
   initialQuestion?: string;
@@ -80,6 +92,8 @@ export function BartaChatStarter({
   /** Opens the workspace Topics tab. */
   onShowTopics?: () => void;
   onShowHistory?: () => void;
+  onShowVisit?: () => void;
+  onShowHow?: () => void;
 }) {
   const demo = mode === "demo";
   useAdaptPreferences();
@@ -103,7 +117,6 @@ export function BartaChatStarter({
   });
   // "Hey Prohor, ask Barta …": the question is sent through the same submit as her Send button.
   const sendSpoken = useRef<(text: string) => void>(() => {});
-  useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
   // Kept in a ref and sent on the next tick, so a remount (React Strict Mode) neither aborts nor repeats it.
   const sendOnArrival = useRef<string | null>(null);
   useEffect(() => {
@@ -129,7 +142,7 @@ export function BartaChatStarter({
   useEffect(() => {
     onHistoryChange?.(saveHistory);
   }, [saveHistory, onHistoryChange]);
-  const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[]>([]);
+  const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[] | null>(null);
   const [historyNotice, setHistoryNotice] = useState("");
   const conversation = useRef<string | null>(null);
   const savedRequest = useRef<{ key: string; text: string; language: string } | null>(null);
@@ -178,15 +191,18 @@ export function BartaChatStarter({
   const chatCopy = educationCopy[formLanguage];
   const bnForm = formLanguage === "bn";
   const ready = useHydrated();
+  const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
+  const sheetBoard = phone && (symbolsOpen || (!storedDraft && !incoming));
+  const pictureOpener = useRef<HTMLButtonElement | null>(null);
   const openSymbols = useCallback(() => {
     setSymbolsOpen(true);
   }, []);
   useEffect(() => {
-    if (symbolsOpen) document.getElementById("barta-symbol-input")?.focus();
-  }, [symbolsOpen]);
+    if (symbolsOpen && !phone) document.getElementById("barta-symbol-input")?.focus();
+  }, [symbolsOpen, phone]);
   const closeSymbols = useCallback(() => {
     setSymbolsOpen(false);
-    requestAnimationFrame(() => document.getElementById("barta-symbol-toggle")?.focus());
+    requestAnimationFrame(() => pictureOpener.current?.focus({ preventScroll: true }));
   }, []);
   // Asking with pictures is a first-class way to ask: a labelled button beside the microphone, never icon-only.
   const symbolToggle = (
@@ -198,9 +214,15 @@ export function BartaChatStarter({
       aria-expanded={symbolsOpen}
       aria-controls="barta-symbol-input"
       aria-label={bnForm ? "ছবি দিয়ে বলুন · Say it with pictures" : "Say it with pictures · ছবি দিয়ে বলুন"}
-      onClick={() => (symbolsOpen ? closeSymbols() : openSymbols())}
+      onClick={event => {
+        if (symbolsOpen) closeSymbols();
+        else {
+          pictureOpener.current = event.currentTarget;
+          openSymbols();
+        }
+      }}
     >
-      <Images size={18} aria-hidden="true" />
+      {phone ? <LayoutGrid size={20} aria-hidden="true" /> : <PictureIcon size={16} aria-hidden="true" />}
       <span>{bnForm ? "ছবি দিয়ে" : "Pictures"}</span>
     </button>
   );
@@ -221,16 +243,17 @@ export function BartaChatStarter({
           </h2>
         </div>
         {symbolsOpen && (
-          <button type="button" className={styles.wTrayClose} onClick={closeSymbols}>
+          <button type="button" className={styles.wTrayClose} onClick={closeSymbols} aria-label={bnForm ? "বন্ধ করুন" : "Close"}>
             <X size={18} aria-hidden="true" />
-            {bnForm ? "বন্ধ করুন" : "Close"}
+            {!phone && (bnForm ? "বন্ধ করুন" : "Close")}
           </button>
         )}
       </div>
       <div id="barta-symbol-body" className={styles.wTrayBody} hidden={!symbolsOpen}>
         <AACComposer
           bare
-          sentenceFirst
+          sentenceFirst={!phone}
+          pictureBoard
           initialLanguage={formLanguage}
           onInsert={insertText}
           targetLabel={chatCopy.insertQuestion}
@@ -452,46 +475,67 @@ export function BartaChatStarter({
     }
   }
 
+  useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
+
   const historyToggle = account ? (
     <button
       type="button"
-      className={styles.wToggle}
-      aria-pressed={saveHistory}
+      className={phone ? styles.settingsRow : styles.wToggle}
+      role={phone ? "switch" : undefined}
+      aria-checked={phone ? saveHistory : undefined}
+      aria-pressed={phone ? undefined : saveHistory}
       disabled={busy}
       title={siteLanguage === "bn" ? "চালু করার পরের প্রশ্ন-উত্তর এই অ্যাকাউন্টে রাখা হবে" : "Questions and answers after you turn this on are kept in this account"}
       onClick={() => setSaveHistory((on) => !on)}
     >
-      {saveHistory
+      {phone ? <><Bookmark size={20} aria-hidden="true" /><span>{siteLanguage === "bn" ? "ইতিহাসে রাখুন" : "Save to history"}</span><span className={styles.settingsSwitch} aria-hidden="true" /></> : saveHistory
         ? siteLanguage === "bn" ? "ইতিহাসে রাখছি" : "Saving to history"
         : siteLanguage === "bn" ? "ইতিহাসে রাখুন" : "Save to history"}
     </button>
   ) : null;
 
+  const recentConversations = [...new Map(savedTurns?.map(turn => [turn.conversation_id, turn])).values()]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+  function openConversation(id: string) {
+    conversation.current = id;
+    savedRequest.current = null;
+    const selected = savedTurns?.filter(turn => turn.conversation_id === id) ?? [];
+    setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
+    setState({ status: "idle" });
+    const last = selected.at(-1)?.result;
+    setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
+    onTopicPicked?.();
+    requestAnimationFrame(() => {
+      if (phone) questionInput.current?.focus();
+      else document.getElementById("barta-tab-chat")?.focus();
+    });
+  }
+
   const historyPanel = account ? (
-<section className="grid gap-3 rounded-card border border-pro-border p-4" aria-label={siteLanguage === "bn" ? "ব্যক্তিগত কথোপকথনের ইতিহাস" : "Private conversation history"}>
-      <label className="flex min-h-11 items-center gap-3">
+    <div>
+      <label className={workspaceStyles.historyToggle}>
         <input type="checkbox" checked={saveHistory} disabled={busy} onChange={event => setSaveHistory(event.target.checked)} />
-        {siteLanguage === "bn" ? "এখন থেকে আমার প্রশ্ন ও উত্তর এই অ্যাকাউন্টের ইতিহাসে রাখুন" : "Save my next questions and answers in this account's history"}
+        {siteLanguage === "bn" ? "ইতিহাস রাখুন" : "Save to history"}
       </label>
-      <label className="grid gap-1">
-        <span>{siteLanguage === "bn" ? "সেভ করা কথোপকথন · সর্বশেষ ১০০ বার্তা" : "Saved conversations · latest 100 messages"}</span>
-        <select className="pro-input" disabled={busy} value={conversation.current ?? ""} onChange={event => {
-          const id = event.target.value;
-          conversation.current = id || null;
-          savedRequest.current = null;
-          const selected = savedTurns.filter(turn => turn.conversation_id === id);
-          setTurns(selected.map(turn => ({ question: turn.question, result: turn.result, language: turn.language })));
-          setState({ status: "idle" });
-          const last = selected.at(-1)?.result;
-          setPreviousChunkId(last?.status === "grounded" ? last.citations[0].chunkId : undefined);
-        }}>
-          <option value="">{siteLanguage === "bn" ? "নতুন কথোপকথন" : "New conversation"}</option>
-          {[...new Map(savedTurns.map(turn => [turn.conversation_id, turn])).values()].reverse().map(turn =>
-            <option key={turn.conversation_id} value={turn.conversation_id}>{turn.question.slice(0, 80)}</option>)}
-        </select>
-      </label>
+      {recentConversations.length > 0 ? (
+        <ul className={workspaceStyles.plainList}>
+          {recentConversations.map(turn => (
+            <li key={turn.conversation_id}>
+              <button type="button" className={workspaceStyles.historyRow} disabled={busy} onClick={() => openConversation(turn.conversation_id)}>
+                <History size={16} aria-hidden="true" />
+                <span><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleDateString(siteLanguage === "bn" ? "bn-BD" : "en", { dateStyle: "medium" })}</time> · <span lang={turn.language}>{turn.question.slice(0, 80)}</span></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : !historyNotice && (
+        <p role="status">{savedTurns
+          ? (siteLanguage === "bn" ? "এখনও কোনো কথোপকথন রাখা হয়নি।" : "No saved conversations yet.")
+          : (siteLanguage === "bn" ? "ইতিহাস আনা হচ্ছে…" : "Loading history…")}</p>
+      )}
       {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
-    </section>
+    </div>
   ) : null;
 
   if (!demo) {
@@ -500,8 +544,16 @@ export function BartaChatStarter({
         <NetworkStatus message={educationCopy[formLanguage].offline} />
         {historyPanel && (slots?.history ? createPortal(historyPanel, slots.history) : historyPanel)}
         <BartaEducationChat
-          symbolPanel={aacSection}
+          symbolPanel={(
+            <AppDialog bare inline={!sheetBoard} open={symbolsOpen} onClose={closeSymbols} labelledBy="barta-symbol-title" className={sheetBoard ? styles.mobileSheet : styles.inlineBoard}>
+              {aacSection}
+            </AppDialog>
+          )}
           symbolToggle={symbolToggle}
+          onOpenPictures={opener => { pictureOpener.current = opener; openSymbols(); }}
+          phone={phone}
+          onShowVisit={onShowVisit}
+          onShowHow={onShowHow}
           symbolsOpen={symbolsOpen}
           headerActions={historyToggle}
           onShowTopics={onShowTopics}

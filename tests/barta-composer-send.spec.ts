@@ -5,13 +5,14 @@ test("the question box has one reachable send button and keeps multiline drafts"
   await page.goto("/ask");
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
-  await page.locator("[data-barta-settings]").click();
+  await page.keyboard.press("Escape");
   const question = page.getByRole("textbox", { name: "Your question" });
   const box = question.locator("..");
   const send = box.getByRole("button", { name: "Send to Barta" });
 
   await expect(question.locator("xpath=ancestor::form").locator("button[type='submit']")).toHaveCount(1);
-  await expect(send).toBeDisabled();
+  await expect(send).toBeHidden();
+  await expect(box.locator("[data-dictation-start]")).toBeVisible();
   await question.fill("What does ANC mean?");
   await question.press("Enter");
   await expect(question).toHaveValue("What does ANC mean?\n");

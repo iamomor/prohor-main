@@ -343,7 +343,6 @@ export function AuthShell({
 
   if (nav === "mother") {
     const jibonrekha = pathname === "/app/jibonrekha";
-    const barta = pathname === "/app/ask";
     const eyebrow =
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
     const navLink = (item: NavItem, onNavigate?: () => void) => {
@@ -483,7 +482,7 @@ export function AuthShell({
           {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
         </a>
 
-        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 ${barta ? "" : "lg:block"} ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
+        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
           <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-4 py-6"}`}>
             <div className="px-2">{brand("/app")}</div>
             {sidebar()}
@@ -491,7 +490,7 @@ export function AuthShell({
         </div>
 
         {menuOpen && (
-          <div className={`fixed inset-0 z-50 flex ${barta ? "" : "lg:hidden"}`}>
+          <div className="fixed inset-0 z-50 flex lg:hidden">
             <div
               className="fixed inset-0 bg-pro-text/40"
               onClick={closeMenu}
@@ -523,7 +522,7 @@ export function AuthShell({
         )}
 
         <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border bg-pro-bg/95 px-4 py-2 backdrop-blur-sm sm:px-6 ${jibonrekha ? "jr-shell-top" : barta ? "barta-site-bar" : "sticky top-0 lg:px-10"}`}>
+          <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "sticky top-0 bg-pro-bg/95 backdrop-blur-sm lg:px-10"}`}>
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={menuButton}
@@ -531,26 +530,21 @@ export function AuthShell({
                 onClick={() => setMenuOpen(true)}
                 aria-expanded={menuOpen}
                 aria-label={t({ en: "Open menu", bn: "মেনু খুলুন" })}
-                className={`grid size-11 shrink-0 place-items-center rounded-control border border-pro-border text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus ${barta ? "" : "lg:hidden"}`}
+                className="grid size-11 shrink-0 place-items-center rounded-control border border-pro-border text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus lg:hidden"
               >
                 <Menu size={20} aria-hidden="true" />
               </button>
-              {barta ? brand("/app") : (
-                <div className="grid min-w-0 leading-tight">
-                  <span className="hidden text-xs text-pro-muted sm:block"><span lang="en">PROHOR</span> / {t(current)}</span>
-                  <span className="truncate font-semibold text-pro-text">{t(current)}</span>
-                </div>
-              )}
+              <div className="grid min-w-0 leading-tight">
+
+                <span className="hidden text-xs text-pro-muted sm:block">
+                  <span lang="en">PROHOR</span> / {t(current)}
+                </span>
+                <span className="truncate font-semibold text-pro-text">
+                  {t(current)}
+                </span>
+
+              </div>
             </div>
-            {barta && <nav className="barta-site-nav" aria-label={t({ en: "Main navigation", bn: "প্রধান নেভিগেশন" })}>
-              {[
-                { href: "/app/jibonrekha", en: "Jibonrekha", bn: "জীবনরেখা" },
-                { href: "/app/wellbeing", en: "Shusthota", bn: "সুস্থতা" },
-                { href: "/app/bondhon", en: "Bondhon", bn: "বন্ধন" },
-                { href: "/app/ask", en: "Barta", bn: "বার্তা" },
-                { href: "/app/poth", en: "Poth", bn: "পথ" },
-              ].map(item => <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>{t(item)}</Link>)}
-            </nav>}
             <div className={`flex min-w-0 max-w-full flex-wrap items-center ${jibonrekha ? "jr-shell-pills gap-2" : "gap-1.5 sm:gap-2.5"}`}>
               {pathname === "/app/poth" ? <Link href="/app/safety" aria-haspopup="dialog"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
@@ -563,8 +557,8 @@ export function AuthShell({
                 {t({ en: "Emergency", bn: "জরুরি" })}
               </Link> : <Link
                 href="/app/safety"
-                aria-haspopup={jibonrekha || barta ? "dialog" : undefined}
-                onClick={jibonrekha || barta ? event => {
+                aria-haspopup={jibonrekha ? "dialog" : undefined}
+                onClick={jibonrekha ? event => {
                   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   setUrgentTrigger(event.currentTarget);
@@ -594,9 +588,9 @@ export function AuthShell({
           <main
             id="auth-main"
             tabIndex={-1}
-            className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${jibonrekha ? "jr-shell-main" : barta ? "barta-site-main" : ""}`}
+            className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${jibonrekha ? "jr-shell-main" : ""}`}
           >
-            {moduleItem && !jibonrekha && !barta && (
+            {moduleItem && !jibonrekha && (
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                 {/* One back path: on a sub-page (e.g. /app/bujhi/kit) it goes up to the module, not Home. */}
                 <Link
@@ -619,7 +613,7 @@ export function AuthShell({
           </main>
 
           {jibonrekha && <div className="jr-shell-communication"><ModuleCommunication placement="jibonrekha" /></div>}
-          {(jibonrekha || barta) && urgentTrigger && <AppDialog bare open labelledBy="jr-urgent-title" returnFocusTo={urgentTrigger}
+          {jibonrekha && urgentTrigger && <AppDialog bare open labelledBy="jr-urgent-title" returnFocusTo={urgentTrigger}
             onClose={() => setUrgentTrigger(null)} className="jr-write-dialog">
             <header className="flex items-center justify-between gap-3">
               <h2 id="jr-urgent-title" className="text-xl font-semibold">{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</h2>
@@ -644,7 +638,7 @@ export function AuthShell({
 
           <nav
             aria-label={t({ en: "Quick navigation", bn: "দ্রুত নেভিগেশন" })}
-            className={`voice-bottom-bar fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden ${barta ? "hidden" : ""}`}
+            className="voice-bottom-bar fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
           >
             <ul className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
               {mobileNav.map((item) => {

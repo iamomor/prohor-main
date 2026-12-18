@@ -21,6 +21,8 @@ type AppDialogProps = {
   returnFocusTo?: HTMLElement | null;
   /** Skip the default size and surface classes so a caller can style the dialog itself. */
   bare?: boolean;
+  /** Keep the same content mounted when a responsive dialog is shown inline. */
+  inline?: boolean;
 };
 
 /**
@@ -49,6 +51,7 @@ export function AppDialog({
   className = "",
   returnFocusTo,
   bare = false,
+  inline = false,
 }: AppDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const returnFocusRef = useRef<Element | null>(null);
@@ -62,6 +65,10 @@ export function AppDialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
 
+    if (inline) {
+      dialog.setAttribute("open", "");
+      return () => dialog.removeAttribute("open");
+    }
     if (open) {
       // Remember where focus was before opening
       returnFocusRef.current = document.activeElement;
@@ -94,7 +101,7 @@ export function AppDialog({
         }
       };
     }
-  }, [open]);
+  }, [open, inline]);
 
   function handleCancel(e: React.SyntheticEvent<HTMLDialogElement>) {
     // Native Escape key fires cancel; we intercept to run our close handler
@@ -134,11 +141,12 @@ export function AppDialog({
   return (
     <dialog
       ref={dialogRef}
-      aria-labelledby={labelledBy}
-      aria-modal="true"
-      onCancel={handleCancel}
-      onKeyDown={handleKeyDown}
-      onClick={handleBackdropClick}
+      aria-labelledby={inline ? undefined : labelledBy}
+      role={inline ? "presentation" : undefined}
+      aria-modal={inline ? undefined : true}
+      onCancel={inline ? undefined : handleCancel}
+      onKeyDown={inline ? undefined : handleKeyDown}
+      onClick={inline ? undefined : handleBackdropClick}
       className={[
         bare
           ? ""

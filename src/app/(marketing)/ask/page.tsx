@@ -1,8 +1,10 @@
 import { homepagePreferenceBootstrap } from "@/components/marketing/preference-bootstrap";
-import { BartaPublicHeader } from "@/features/barta/BartaPublicHeader";
+import { Brand } from "@/components/ui/Brand";
+import { BartaAccessControl } from "@/features/barta/BartaAccessControl";
 import { BartaHelpCard } from "@/features/barta/BartaHelpCard";
 import { BartaWorkspace } from "@/features/barta/BartaWorkspace";
 import type { Metadata } from "next";
+import Link from "next/link";
 import styles from "@/features/barta/barta-workspace.module.css";
 
 export const metadata: Metadata = {
@@ -25,7 +27,20 @@ export default async function AskBartaPage({ searchParams }: { searchParams: Pro
       >
         Skip to Barta
       </a>
-      <BartaPublicHeader />
+      <header className={`${styles.publicHeader} border-b border-pro-border`}>
+        <div className="pro-shell flex flex-wrap items-center justify-between gap-4 py-4">
+          <Brand />
+          <nav
+            className="flex max-w-full min-w-0 flex-wrap gap-3"
+            aria-label="Barta navigation"
+          >
+            <Link href="#barta-help" className="pro-btn pro-btn-secondary">
+              Help without chat
+            </Link>
+            <BartaAccessControl />
+          </nav>
+        </div>
+      </header>
       <main id="barta-main" tabIndex={-1} className={styles.page}>
 
         <BartaWorkspace initialQuestion={query} help={<BartaHelpCard variant="public" />} />

@@ -115,6 +115,8 @@ export function BartaAudioFile({
             ? copy.pauseAudio
             : copy.playAudio
           : (guideLabel ?? copy.readAloud);
+  const guideCaption = language === "bn" ? "শুনে নিন" : "Listen";
+  const idleGuide = guideLabel && label === guideLabel;
 
   return (
     <div className={styles.audioFile} lang={language}>
@@ -123,6 +125,7 @@ export function BartaAudioFile({
         className={styles.read}
         disabled={disabled}
         aria-disabled={loading || undefined}
+        aria-label={idleGuide ? `${guideCaption} · ${guideLabel}` : undefined}
         onClick={activate}
       >
         {ready ? (
@@ -134,7 +137,7 @@ export function BartaAudioFile({
         ) : (
           <Volume2 size={16} aria-hidden="true" />
         )}{" "}
-        {label}
+        {idleGuide ? guideCaption : label}
       </button>
       {ready && (
         <>
@@ -181,10 +184,11 @@ export function BartaAudioFile({
       )}
       {guideLabel && (
         <details>
-          <summary className="cursor-pointer font-semibold text-pro-primary">
-            {language === "bn"
-              ? "নির্দেশনার লেখা পড়ুন"
-              : "Read the guide transcript"}
+          <summary
+            className="cursor-pointer font-semibold text-pro-primary"
+            aria-label={language === "bn" ? "নির্দেশনার লেখা পড়ুন" : "Read the guide transcript"}
+          >
+            {language === "bn" ? "লেখা" : "Transcript"}
           </summary>
           <p className="mt-2 whitespace-pre-line">{text}</p>
         </details>

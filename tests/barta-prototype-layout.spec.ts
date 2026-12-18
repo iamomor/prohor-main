@@ -10,9 +10,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
-  test(`Barta prototype layout and keyboard paths at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+for (const [width, height] of [[320, 568], [360, 844], [390, 844], [430, 932], [568, 320], [640, 360], [641, 360], [768, 1024], [820, 1180], [1024, 768], [1180, 820], [1280, 720], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
+  test(`Barta prototype layout and keyboard paths at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.goto("/ask");
     const settings = page.locator("[data-barta-settings]");
     await expect(settings).toBeEnabled();
@@ -28,9 +28,14 @@ for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
     await pictures.press("Enter");
     await expect(page.locator("#barta-symbol-body")).toBeVisible();
     await expect(input).toBeHidden();
-    await pictures.press("Enter");
+    if (width <= 640) await page.keyboard.press("Escape");
+    else await pictures.press("Enter");
     await expect(input).toHaveValue("My editable draft");
     await expect(input).toBeVisible();
+    if (height <= 500) {
+      const card = await page.locator('[class*="wChat"]').boundingBox();
+      expect(card!.height).toBeLessThan(480);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   });
 }
@@ -50,6 +55,38 @@ test("welcome suggestions fill the editable draft without sending", async ({ pag
   expect(posts).toBe(0);
   await page.getByRole("button", { name: "See more questions" }).press("Enter");
   await expect(page.locator("#barta-more-starters")).toBeVisible();
+});
+
+test("phone menu opens a modal and picture selections survive switching to desktop and back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/ask");
+  const menu = page.locator("[data-barta-settings]");
+  await expect(menu).toHaveAttribute("data-ready", "true");
+  await menu.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "মেনু", exact: true });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "বার্তা কীভাবে কাজ করে" }).press("Enter");
+  await expect(page.locator("#barta-panel-how")).toBeVisible();
+  await page.getByRole("button", { name: "কথোপকথনে ফিরুন" }).press("Enter");
+
+  const input = page.locator("#barta-question");
+  await input.fill("Draft");
+  await page.locator("#barta-symbol-toggle").press("Enter");
+  const board = page.locator("#barta-symbol-body");
+  const first = board.getByRole("tabpanel").getByRole("button", { pressed: false }).first();
+  await first.press("Enter");
+  const selected = board.getByRole("tabpanel").getByRole("button", { pressed: true });
+  await expect(selected).toHaveCount(1);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(board).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(selected).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("dialog", { name: /ছবি দিয়ে বলুন/ })).toBeVisible();
+  await expect(selected).toHaveCount(1);
+  await board.getByRole("button", { name: "আমার প্রশ্নে যোগ করুন" }).press("Enter");
+  await expect(input).toHaveValue("Draft\n\nআমার ব্যথা হচ্ছে।");
+  await expect(input).toBeFocused();
 });
 
 test("desktop chat dimensions and typography match the supplied prototype", async ({ page, context }) => {
@@ -109,6 +146,13 @@ test("picture controls remain keyboard reachable with 200% text at 320px", async
   await insert.press('Enter');
   await expect(page.locator('#barta-question')).toBeFocused();
   await expect(page.locator('#barta-question')).not.toHaveValue('');
+  const header = page.locator('[class*="wHead"]');
+  expect(await header.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  const thread = await page.locator('[class*="wThread"]').boundingBox();
+  expect(thread!.height).toBeGreaterThan(0);
+  await page.locator('[data-barta-settings]').press("Enter");
+  await expect(page.getByRole("dialog", { name: "মেনু" })).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
 });
 
