@@ -6,7 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { establishFixtureRole } from "./care-fixtures.mjs";
 
 const db = new PGlite();
-const users = Object.fromEntries(["mother", "other", "provider", "foreignProvider", "pendingProvider"].map(key => [key, randomUUID()]));
+const users = Object.fromEntries(["mother", "other", "provider", "foreignProvider", "pendingProvider", "supporter", "otherSupporter"].map(key => [key, randomUUID()]));
 let recordId;
 let historicalRequest;
 async function asUser(userId, action, role = "authenticated") {
@@ -47,7 +47,7 @@ before(async () => {
     await db.exec(await readFile(new URL(file, directory), "utf8"));
   for (const [key, id] of Object.entries(users)) {
     await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())", [id, `${key}@example.invalid`]);
-    await establishFixtureRole(db, id, key.toLowerCase().includes("provider") ? "provider" : "mother", key !== "pendingProvider");
+    await establishFixtureRole(db, id, key.toLowerCase().includes("provider") ? "provider" : key.toLowerCase().includes("supporter") ? "supporter" : "mother", key !== "pendingProvider");
   }
   await db.query("update public.provider_applications set kinds=array['doctor'], registration_number='TEST' where user_id=$1", [users.provider]);
   recordId = await asUser(users.mother, async tx => (await tx.query("insert into public.pregnancy_records(label) values('Synthetic label') returning id")).rows[0].id);
@@ -463,4 +463,41 @@ test("the migration can be applied twice without error", async () => {
 test("request evidence trigger keeps SECURITY DEFINER after the Shonket migrations", async () => {
   const row = (await db.query("select prosecdef from pg_proc where oid='prohor_care.check_request_evidence()'::regprocedure")).rows[0];
   assert.equal(row.prosecdef, true);
+});
+
+test("a first-day safety card shares only the chosen plan with its active emergency supporter", async () => {
+  const invite = async (scopes) => rpc("mother", "prohor_invite_supporter", {
+    p_supporter: users.supporter, p_scopes: scopes, p_expires: new Date(Date.now() + 3600000).toISOString(),
+  });
+  const share = (who, connection, plan) => rpc(who, "prohor_shonket_share_safety_card", { p_connection: connection, p_plan: plan });
+  const read = who => rpc(who, "prohor_shonket_safety_cards");
+  const plan = { facility: "Synthetic clinic", contacts: [{ name: "Synthetic driver", phone: "01000000001", kind: "driver" }] };
+  const pending = await invite(["emergency_contact"]);
+  await assert.rejects(() => share("mother", pending.id, plan), { code: "42501" });
+  await rpc("supporter", "prohor_accept_supporter", { p_code: pending.code });
+  await assert.rejects(() => share("other", pending.id, plan), { code: "42501" });
+  await assert.rejects(() => share("supporter", pending.id, plan), { code: "42501" });
+  await assert.rejects(() => share("mother", pending.id, { ...plan, birthAt: "private" }), { code: "22023" });
+  await assert.rejects(() => share("mother", pending.id, { ...plan, contacts: [{ ...plan.contacts[0], phone: "01ab" }] }), { code: "22023" });
+  await share("mother", pending.id, plan);
+  assert.deepEqual((await read("supporter")).map(card => card.plan), [plan]);
+  await assert.rejects(() => read("provider"), { code: "42501" });
+  assert.deepEqual(await read("other"), []);
+  assert.deepEqual(await read("otherSupporter"), []);
+  await share("mother", pending.id, null);
+  assert.deepEqual(await read("supporter"), []);
+  await share("mother", pending.id, plan);
+  await rpc("mother", "prohor_revoke_supporter", { p_id: pending.id });
+  assert.deepEqual(await read("supporter"), []);
+  await assert.rejects(() => share("mother", pending.id, plan), { code: "42501" });
+
+  const expiring = await invite(["emergency_contact"]);
+  await rpc("supporter", "prohor_accept_supporter", { p_code: expiring.code });
+  await share("mother", expiring.id, plan);
+  await db.query("update public.supporter_connections set created_at=now()-interval '2 hours', expires_at=now()-interval '1 hour' where id=$1", [expiring.id]);
+  assert.deepEqual(await read("supporter"), []);
+
+  const practice = await invite(["care_coordination"]);
+  await rpc("supporter", "prohor_accept_supporter", { p_code: practice.code });
+  await assert.rejects(() => share("mother", practice.id, plan), { code: "42501" });
 });

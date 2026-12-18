@@ -83,7 +83,7 @@ export function GetReady({ account, name }: { account: string; name: string }) {
     <Step n={2} ok={false} title={t(w("My care circle", "আমার কেয়ার সার্কেল"))} sub={t(w("Driver, blood donor, night helper or health worker", "গাড়িচালক, রক্তদাতা, রাতের সহায়ক বা স্বাস্থ্যকর্মী"))}>
       <p className="muted">{t(w("Each person sees only what their role needs, until the date you choose.", "প্রত্যেকে শুধু নিজের ভূমিকার জিনিস দেখবেন, আপনার বাছা তারিখ পর্যন্ত।"))}</p>
       <p className="note q"><Icon name="lock" size="sm" /><span>{t(w("Never shared in any role: diary, conversations with Barta, reports and documents, letters for the baby.", "কোনো ভূমিকাতেই কখনও শেয়ার হয় না: ডায়েরি, বার্তার সঙ্গে কথোপকথন, রিপোর্ট ও নথি, বাবুর জন্য চিঠি।"))}</span></p>
-      <div><Link className="btn p" href="/app/bondhon"><Icon name="users" size="sm" />{t(w("Manage in Bondhon", "বন্ধনে পরিচালনা করুন"))}</Link></div>
+      <div><Link className="btn p" href="/app/bondhon"><Icon name="users" size="sm" />{t(w("Manage in Bondhon", "বন্ধনে পরিচালনা করুন"))}</Link><Link className="btn s" href="/app/account#supporters">{t(w("Share a first-day safety card", "প্রথম দিনের নিরাপত্তা কার্ড শেয়ার করুন"))}</Link></div>
     </Step>
     <Step n={3} ok={steps[1] && steps[2]} open={steps[0] && !(steps[1] && steps[2])} title={t(w("Where to go, who takes you, who gives blood", "কোথায় যাবেন, কে নিয়ে যাবেন, কে রক্ত দেবেন"))}
       sub={steps[1] && steps[2] ? t(w("All set", "সব ঠিক আছে")) : steps[1] ? t(w("Place and transport set · confirm a blood donor", "সেবাকেন্দ্র আর গাড়ি ঠিক · রক্তদাতা নিশ্চিত করুন")) : t(w("Not decided yet", "এখনও ঠিক হয়নি"))}>
