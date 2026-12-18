@@ -76,6 +76,8 @@ test.beforeAll(async () => {
   for (const [name, id] of Object.entries(users)) {
     await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)", [id, `${name}@example.invalid`, start]);
     await establishFixtureRole(db, id, name.startsWith("provider") ? "provider" : "mother");
+// The request fixture shares a selected record, so its recipient must be an approved synthetic doctor.
+await db.query("update public.provider_applications set kinds=array['doctor'], registration_number='SYNTHETIC-TEST' where user_id=$1", [users.provider]);
   }
   recordId = await asUser(users.mother, async tx => (await tx.query<{ id: string }>(
     "insert into public.health_observations(kind,value,unit,observed_at,source_note) values('note','Synthetic note',null,now(),'PRIVATE_SOURCE_SENTINEL') returning id",
@@ -86,7 +88,9 @@ test.afterAll(async () => { await db.close(); });
 test("SQL-backed recipient directory contains only safe approved simulated recipients", async () => {
   const response = await call(users.mother, "recipients");
   expect(response.status).toBe(200);
-  expect((await response.json()).data).toEqual([users.provider, users.providerQ].sort().map(id => ({ id, displayName: "Synthetic provider", providerMode: "simulated" })));
+  expect((await response.json()).data).toEqual([users.provider, users.providerQ].sort().map(id => ({
+    id, displayName: "Synthetic provider", providerMode: "simulated", canReceiveRecords: id === users.provider,
+})));
   expect((await call(users.provider, "recipients")).status).toBe(403);
 });
 
