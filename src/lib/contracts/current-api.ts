@@ -19,6 +19,7 @@ import { apiSuccessSchema, currentUserResponseSchema, pageSchema, paginationQuer
 import { directoryQuerySchema, directoryResponseSchema, nearbyQuerySchema, nearbyResponseSchema, pothErrorSchema } from "./poth-current";
 import { createDiaryEntryRequestSchema, createWellnessEntryRequestSchema } from "./wellness";
 import { shonketProviderQueueSchema, shonketRequestCreateSchema, shonketRequestListSchema, shonketRequestSchema } from "./shonket-requests";
+import { safetyCardsSchema, shareSafetyCardSchema } from "./shonket-safety-card";
 import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema } from "./health";
 import {
   activityPreferencesRequestSchema, activityPreferencesResponseSchema, createHabitRequestSchema,
@@ -481,6 +482,25 @@ export const currentApiContracts = {
   "GET /api/care-requests/:id/events": {
     source: "src/app/api/care-requests/[id]/events/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "request-participant",
     request: z.undefined(), responses: { 200: apiSuccessSchema(pageSchema(supportRequestEventSummarySchema)), ...careErrorResponses },
+  },
+  "GET /api/shonket/safety-cards": {
+    source: "src/app/api/shonket/safety-cards/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: z.undefined(), responses: {
+      200: z.strictObject({ cards: safetyCardsSchema }),
+      401: z.strictObject({ code: z.literal("session-required") }),
+      403: z.strictObject({ code: z.literal("access-denied") }),
+      503: z.strictObject({ code: z.literal("unavailable") }),
+    },
+  },
+  "POST /api/shonket/safety-cards": {
+    source: "src/app/api/shonket/safety-cards/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: shareSafetyCardSchema, responses: {
+      200: z.strictObject({ saved: z.literal(true) }),
+      400: z.strictObject({ code: z.literal("invalid-input") }),
+      401: z.strictObject({ code: z.literal("session-required") }),
+      403: z.strictObject({ code: z.literal("access-denied") }),
+      503: z.strictObject({ code: z.literal("unavailable") }),
+    },
   },
   "GET /api/provider/requests": {
     source: "src/app/api/provider/requests/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "provider",
