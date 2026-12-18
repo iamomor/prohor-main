@@ -120,11 +120,11 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     {failed ? <p className="note e" style={{ marginTop: "1rem" }} role="alert"><Icon name="alert" size="sm" /><span>{t(w("The list could not be loaded.", "তালিকা আনা যায়নি।"))}</span></p>
       : rows === null ? <p className="muted" role="status" style={{ marginTop: "1rem" }}>{t(w("Loading…", "আনা হচ্ছে…"))}</p>
       : <div className={`inbox${showDetail ? " detail" : ""}`}>
-        <div className="ilist" role="list">{list.length ? list.map(r => <button type="button" className="iitem" role="listitem" key={r.id} aria-current={r.id === current?.id}
+        {list.length ? <ul className="ilist" role="list">{list.map(r => <li key={r.id}><button type="button" className="iitem" aria-current={r.id === current?.id}
           onClick={() => { setSelected(r.id); setShowDetail(true); setNotice(""); window.scrollTo({ top: 0 }); }}>
           <span className="t"><span className="av soft" style={{ width: 30, height: 30, fontSize: ".85rem" }}>{t(w("M", "মা"))}</span><b>{t(w("Mother", "মা"))} · #{r.id.slice(0, 6)}</b><span className={`tag ${lab[bucket(r.status)][1]}`}>{t(lab[bucket(r.status)][0])}</span></span>
-          <small>{r.message}</small><small>{whenText(r.createdAt, language)}{r.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${whenText(r.expiresAt, language)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</small></button>)
-          : <p className="muted" style={{ padding: "1rem" }}>{t(w("Nothing in this group.", "এই ভাগে কিছু নেই।"))}</p>}</div>
+          <small>{r.message}</small><small>{whenText(r.createdAt, language)}{r.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${whenText(r.expiresAt, language)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</small></button></li>)}</ul>
+          : <p className="ilist muted" style={{ padding: "1rem" }}>{t(w("Nothing in this group.", "এই ভাগে কিছু নেই।"))}</p>}
         {current && <article className="idetail" aria-label={t(w("Request details", "অনুরোধের বিস্তারিত"))}>
           <button type="button" className="back qback" onClick={() => setShowDetail(false)}><Icon name="arrowl" size="sm" />{t(w("All requests", "সব অনুরোধ"))}</button>
           <div className="row"><span className="av soft">{t(w("M", "মা"))}</span><div style={{ flex: 1 }}><b style={{ fontSize: "1.15rem" }}>{t(w("Mother", "মা"))} · #{current.id.slice(0, 6)}</b>

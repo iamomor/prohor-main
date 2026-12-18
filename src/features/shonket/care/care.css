@@ -247,7 +247,7 @@ dl.facts dt{font-size:.84rem;color:var(--muted)}dl.facts dd{margin:0;font-weight
 
 /* provider inbox */
 .inbox{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:1.6rem;align-items:start;margin-top:1.4rem}
-.ilist{display:grid;gap:.5rem}
+.ilist{display:grid;gap:.5rem;list-style:none;padding:0;margin:0}.ilist>li{min-width:0}
 .iitem{display:grid;gap:.25rem;text-align:left;border:2px solid transparent;background:var(--paper);border-radius:18px;padding:.9rem 1rem;width:100%}
 .iitem:hover{background:var(--tint)}
 .iitem[aria-current=true]{border-color:var(--primary);background:var(--elev)}
