@@ -51,7 +51,7 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onManualEntries, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
+export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onManualEntries, onImportedSleep, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
     accountId: string;
     weights: ManualWeight[];
     googleConfigured: boolean;
@@ -67,6 +67,8 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     onAddReading?: (date: string) => void;
     onMore?: () => void;
     onManualEntries?: (entries: ManualEntry[] | null) => void;
+    /** Google Health sleep by wake date, for the unified sleep week. Empty when not connected or unavailable. */
+    onImportedSleep?: (days: { date: string; minutes: number }[]) => void;
     onTodayProgress?: (progress: { written: number; total: number }) => void;
     onWeekProgress?: (progress: { written: number | null; skipped: number }) => void;
 
@@ -93,6 +95,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     useEffect(() => { onManualEntries?.(manual); }, [manual, onManualEntries]);
     const [loadFailed, setLoadFailed] = useState(false);
     const [wellbeing, setWellbeing] = useState<Wellbeing | null>(null);
+    useEffect(() => { onImportedSleep?.((wellbeing?.days ?? []).map(day => ({ date: day.date, minutes: day.minutes }))); }, [wellbeing, onImportedSleep]);
     const [connection, setConnection] = useState<{ state: Connection; scopes: string[]; lastSyncAt: string | null }>({ state: googleConfigured ? "never" : "not-configured", scopes: [], lastSyncAt: null });
     const [open, setOpen] = useState<Partial<Record<DailyRow["key"], boolean>>>(() => initialEditor ? { [initialEditor]: true } : {});
     const [fields, setFields] = useState<Partial<Record<ManualMetric, SaveState>>>({});

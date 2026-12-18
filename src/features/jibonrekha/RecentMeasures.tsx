@@ -1,31 +1,16 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight, Plus } from "lucide-react";
 import { accountSourceLabel } from "./account-provenance";
+import { measureSeries, type MeasureReading, type Point } from "./measure-series";
+export type { MeasureReading };
+
+export const series = (readings: MeasureReading[], kind: "weight" | "bp" | "hemoglobin" | "glucose") => measureSeries(readings, kind, accountSourceLabel);
 import { ui } from "./jibonrekha-ui";
 import { Gauge, Scale, Thermometer } from "./studio/PrototypeIcons";
 
-export type MeasureReading = Parameters<typeof accountSourceLabel>[0] & { kind: string; value: string; unit: string | null; observed_at: string };
 
 const bn = (value: number) => new Intl.NumberFormat("bn-BD", { maximumFractionDigits: 1 }).format(value);
 const bnDay = (value: string) => new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(new Date(value));
 
-type Point = { at: string; values: number[]; unit: string | null; source: string };
-
-/** Latest readings by time, newest first. Blood pressure pairs systolic and diastolic taken at the same moment. */
-export function series(readings: MeasureReading[], kind: "weight" | "bp" | "hemoglobin" | "glucose"): Point[] {
-  const num = (value: string) => Number.parseFloat(value);
-  const pressureKey = (item: MeasureReading) => JSON.stringify([item.observed_at, item.source, item.verification, item.source_note]);
-  const diastolic = new Map(readings.filter(item => item.kind === "diastolic_blood_pressure" && Number.isFinite(num(item.value))).map(item => [pressureKey(item), num(item.value)]));
-  return readings.flatMap(item => {
-    const value = num(item.value);
-    if (!Number.isFinite(value)) return [];
-    if (kind === "bp") {
-      const lower = diastolic.get(pressureKey(item));
-      if (item.kind !== "systolic_blood_pressure" || lower === undefined) return [];
-      return [{ at: item.observed_at, values: [value, lower], unit: "mmHg", source: accountSourceLabel(item) }];
-    }
-    return item.kind === kind ? [{ at: item.observed_at, values: [value], unit: item.unit, source: accountSourceLabel(item) }] : [];
-  }).sort((a, b) => b.at.localeCompare(a.at));
-}
 
 /** Plain comparison with the previous reading: arrow plus words, never colour alone, never a judgement. */
 function change(now: Point, before?: Point) {

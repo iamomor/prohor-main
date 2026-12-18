@@ -269,6 +269,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
   const [task, setTask] = useState<Task>("home");
   const [observationDate, setObservationDate] = useState("");
   const [manualWellbeing, setManualWellbeing] = useState<ManualEntry[] | null>(null);
+  const [importedSleep, setImportedSleep] = useState<{ date: string; minutes: number }[]>([]);
   const [weekProgress, setWeekProgress] = useState<{ written: number | null; skipped: number } | null>(null);
   const [googleConnectionLabel, setGoogleConnectionLabel] = useState("");
   const googleConfigured = Boolean(connectedWellbeing);
@@ -706,13 +707,13 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
       ? [{ title: "আজকের তথ্য", hint: "ঘুম, পদক্ষেপ, নাড়ি, ওজন", state: "next" as const }, { title: "মাসিক বা উপসর্গ নোট", hint: "স্বাস্থ্য নোটে থাকে" }, { title: "গর্ভকালের তারিখ", hint: "দিলে পাতা নিজে বদলাবে" }]
       : shellStage === "after_birth"
         ? [{ title: "সেরে ওঠার নোট", hint: "ব্যথা, রক্তপাত, ঘুম", state: "next" as const }, { title: "শিশুর আজকের লগ", hint: "খাওয়ানো, ঘুম, ডায়াপার" }, { title: "ফলো-আপ ভিজিট", hint: "প্রশ্ন সাজান" }]
-        : [{ title: "আজকের রক্তচাপ", hint: latestBp ? `শেষ লেখা · ${latestBp.value}` : "এখনও লেখা নেই", state: latestBp && latestBp.at.slice(0, 10) === deviceDay ? "done" as const : "next" as const }, { title: "এই সপ্তাহের বিষয়", hint: heroCare?.title ?? "যত্নের পথে দেখুন" }, { title: "ঘুম ও পদক্ষেপ", hint: connectedWellbeing ? "Google Health থেকে আসে" : "নিজে লিখুন" }, { title: "প্রসবের প্রস্তুতি", hint: "যত্নের পরিকল্পনায়" }, { title: "পরের ভিজিটের প্রশ্ন", hint: "যত্নের পরিকল্পনায়" }];
+        : [{ title: "আজকের রক্তচাপ", hint: latestBp ? `শেষ লেখা · ${latestBp.value}` : "এখনও লেখা নেই", state: latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? "done" as const : "next" as const }, { title: "এই সপ্তাহের বিষয়", hint: heroCare?.title ?? "যত্নের পথে দেখুন" }, { title: "ঘুম ও পদক্ষেপ", hint: connectedWellbeing ? "Google Health থেকে আসে" : "নিজে লিখুন" }, { title: "প্রসবের প্রস্তুতি", hint: "যত্নের পরিকল্পনায়" }, { title: "পরের ভিজিটের প্রশ্ন", hint: "যত্নের পরিকল্পনায়" }];
     const counts = <RailBlock title="আপনার রাখা তথ্য">
       <RailRow label="মাপ" value={`${bengaliNumber(activeObservations.length)}টি`} />
       <RailRow label="নোট" value={`${bengaliNumber(notesCount)}টি`} />
       <RailRow label="ডাক্তার দেখানো" value={`${bengaliNumber(records?.visits.length ?? 0)} বার`} />
     </RailBlock>;
-    const notesToday = (records?.symptomNotes ?? []).filter((item) => item.occurred_at.slice(0, 10) === deviceDay).length;
+    const notesToday = (records?.symptomNotes ?? []).filter((item) => localDateIn(Date.parse(item.occurred_at)) === deviceDay).length;
     if (area === "today") return <>
       <RailBlock title="আজ এ পর্যন্ত">
         <RailRow label="মন" value={feelingEntry?.day === deviceDay ? feelingEntry.feeling
@@ -1162,6 +1163,19 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                     });
                   }}>{googleConnectionLabel === "যুক্ত নয়" || googleConnectionLabel === "Not connected" ? <><Watch size={18} aria-hidden="true" />{L("Connect", "যুক্ত করুন")}</> : <>Google Health দেখুন <ChevronRight size={16} aria-hidden="true" /></>}</button>
                 </section>
+                {/* A watch link lives only while the Health page is open, so this entry never claims a connection. */}
+                {smartwatchEnabled && area !== "wellbeing" && <section className="jr-v4-rail-block jr-module-links" aria-label={L("Smartwatch", "স্মার্টওয়াচ")}>
+                  <button type="button" className="jr-action-row" data-smartwatch-glimpse onClick={() => {
+                    if (savingRequest.current) return;
+                    if (task === "observation") openTask("home");
+                    changeArea("wellbeing");
+                    requestAnimationFrame(() => document.getElementById("smartwatch")?.scrollIntoView({ block: "start" }));
+                  }}>
+                    <span className="jr-row-icon"><Watch size={18} aria-hidden="true" /></span>
+                    <span><b>{L("Smartwatch", "স্মার্টওয়াচ")}</b><small>{L("Live pulse while open · nothing saved", "খোলা থাকলে লাইভ নাড়ি · কিছু সেভ হয় না")}</small></span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>
+                </section>}
                 <nav className="jr-v4-rail-block jr-module-links" aria-label="প্রহরে যুক্ত">
                   <p className="mb-2 text-sm font-semibold text-pro-muted">প্রহরে যুক্ত</p>
                   {([["/app/safety", ShieldCheck, "সংকেত", "বিপদচিহ্ন ও জরুরি"], ["/app/bujhi", FileText, "বুঝি", "রিপোর্ট বুঝুন"], ["/app/bondhon", HeartHandshake, "বন্ধন", "পরিবার ও স্বাস্থ্যকর্মী"], ["/app/ask", MessageCircle, "বার্তা", "প্রশ্ন জিজ্ঞাসা"]] as const).map(([href, Icon, name, hint]) =>
@@ -1286,12 +1300,14 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                       const form = event.currentTarget;
                       const data = new FormData(form);
                       const date = String(data.get("date"));
+                      // Today: the actual entry time, so two readings on one day stay separate pairs. An earlier day keeps a date-only time.
+                      const observedAt = date === deviceDay ? new Date().toISOString() : `${date}T00:00:00+06:00`;
                       const record = (measurementKind: string, value: unknown, measurementUnit: string | null) => ({
                         type: "observation",
                         record: {
                           destination: subject === "mother" ? { subject, pregnancyId: pregnancyId || null } : { subject, babyId: selectedBabyId },
                           measurement: { kind: measurementKind, value, unit: measurementUnit },
-                          observedAt: `${date}T00:00:00+06:00`,
+                          observedAt,
                           sourceNote: null,
                         },
                       });
@@ -1370,13 +1386,13 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
 
               {/* Self-written daily log comes first: it is the main tool for anyone without a phone or watch, and Google values appear in the same tiles. */}
               <section className="jr-daily-log grid gap-5" aria-label="নিজে লেখা দৈনিক হিসাব">
-                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} onManualEntries={setManualWellbeing} onWeekProgress={setWeekProgress}
+                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} onManualEntries={setManualWellbeing} onImportedSleep={setImportedSleep} onWeekProgress={setWeekProgress}
                   bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
                   onAddReading={addBloodPressure}
                   records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
                   onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
                   weights={maternalMeasures.filter((item) => item.kind === "weight")} />
-                <SleepWeek today={deviceDay} manual={manualWellbeing ?? []} google={[]} />
+                <SleepWeek today={deviceDay} manual={manualWellbeing ?? []} google={importedSleep} />
               </section>
               <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
               {smartwatchEnabled && <SmartwatchCard key={accountId} />}
