@@ -53,6 +53,7 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
+export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onManualEntries, onImportedSleep, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
 export function DailyTracker({ accountId, weights, googleConfigured, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
     accountId: string;
     weights: ManualWeight[];
@@ -70,6 +71,9 @@ export function DailyTracker({ accountId, weights, googleConfigured, googleReadR
     bloodPressure?: readonly { value: string; at: string }[];
     onAddReading?: (date: string) => void;
     onMore?: () => void;
+    onManualEntries?: (entries: ManualEntry[] | null) => void;
+    /** Google Health sleep by wake date, for the unified sleep week. Empty when not connected or unavailable. */
+    onImportedSleep?: (days: { date: string; minutes: number }[]) => void;
     onTodayProgress?: (progress: { written: number; total: number }) => void;
     onWeekProgress?: (progress: { written: number | null; skipped: number }) => void;
 
@@ -94,6 +98,9 @@ export function DailyTracker({ accountId, weights, googleConfigured, googleReadR
     const [date, setDate] = useState(today);
     const [manual, setManual] = useState<ManualEntry[] | null>(null);
     const [loadFailed, setLoadFailed] = useState(false);
+    const [wellbeing, setWellbeing] = useState<Wellbeing | null>(null);
+    useEffect(() => { onImportedSleep?.((wellbeing?.days ?? []).map(day => ({ date: day.date, minutes: day.minutes }))); }, [wellbeing, onImportedSleep]);
+    const [connection, setConnection] = useState<{ state: Connection; scopes: string[]; lastSyncAt: string | null }>({ state: googleConfigured ? "never" : "not-configured", scopes: [], lastSyncAt: null });
     const googleReadKey = `${accountId}:${today}:${googleReadRevision}`;
     const [googleRead, setGoogleRead] = useState<{ key: string; wellbeing: Wellbeing | null; authorization: GoogleConnectionResult | null } | null>(null);
     const currentGoogleRead = googleConfigured && googleRead?.key === googleReadKey ? googleRead : null;

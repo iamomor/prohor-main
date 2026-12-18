@@ -76,7 +76,8 @@ test.beforeEach(async ({ context }) => {
   // Browser-level Web Bluetooth test double. Behaviour is chosen per test through localStorage keys.
   await context.addInitScript(() => {
     const mode = (key: string) => localStorage.getItem(`test-watch-${key}`);
-    if (mode("unsupported")) return;
+    // Chromium on Windows and macOS ships real Web Bluetooth, so "unsupported" must remove it explicitly.
+    if (mode("unsupported")) { Object.defineProperty(Navigator.prototype, "bluetooth", { configurable: true, get: () => undefined }); return; }
     const updates = new EventTarget();
     const pulse = Object.assign(updates, {
       value: new DataView(Uint8Array.of(1, 3, 1).buffer),
@@ -146,6 +147,24 @@ test("keeps the Google card and manual log; the smartwatch card is a flag-contro
   }
   expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath(`health-flag-${enabled ? "on" : "off"}.png`), fullPage: true });
+});
+
+test("the side rail shows a smartwatch entry only with the flag, and it opens the card by keyboard", async ({ page }) => {
+  // The synthetic account has no pregnancy, so Today shows setup; History carries the same side rail.
+  await page.goto("/app/jibonrekha?area=history");
+  await english(page);
+  const glimpse = page.getByRole("region", { name: "Smartwatch" });
+  if (!enabled) { await expect(page.locator("[data-smartwatch-glimpse]")).toHaveCount(0); return; }
+  const entry = glimpse.getByRole("button", { name: /Smartwatch/ });
+  await expect(entry).toContainText("nothing saved");
+  // Never claims a connection from the home page.
+  await expect(glimpse.getByText(/Connected|সংযুক্ত/)).toHaveCount(0);
+  await entry.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/area=wellbeing/);
+  await expect(page.locator("#smartwatch")).toBeInViewport();
+  await expect(page.locator("[data-smartwatch-glimpse]")).toHaveCount(0);
+  expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toEqual([]);
 });
 
 test("keeps the Health page behind the mother workspace guard", async ({ page, context }) => {
