@@ -30,7 +30,7 @@ Code: `src/lib/bluetooth/watch-connection.ts` (state machine), `src/lib/bluetoot
 
 ## Flag and local run
 
-The existing flag `NEXT_PUBLIC_JIBONREKHA_WATCH_TEST` is reused, and no new flag was added. With it unset or `false`, the card is absent and the page matches main. It is inlined at build time.
+The existing flag `NEXT_PUBLIC_JIBONREKHA_WATCH_TEST` is reused, and no new flag was added. With it unset, the card is absent everywhere except Vercel **preview** builds (`NEXT_PUBLIC_VERCEL_ENV=preview`), where it is on by default so the branch preview can be tried on a phone over HTTPS. Production builds never enable it implicitly. `false` always disables it. It is inlined at build time.
 
 ```bash
 npm ci

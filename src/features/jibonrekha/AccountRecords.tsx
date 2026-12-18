@@ -32,6 +32,11 @@ import { AreaGrid, LifelineBar, ModuleHeader, RailBlock, RailRow, RailSoft, Rail
 import { GoogleHealthSection, GoogleHealthNotSetUp } from "./google-health/GoogleHealthDrawer";
 import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
 import { SmartwatchCard } from "./SmartwatchCard";
+
+// On when the flag is "true", and by default on Vercel preview builds so the branch preview can be tried
+// without dashboard changes. Production never turns it on implicitly; an explicit "false" always turns it off.
+const smartwatchFlag = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST;
+const smartwatchEnabled = smartwatchFlag === "true" || (smartwatchFlag !== "false" && process.env.NEXT_PUBLIC_VERCEL_ENV === "preview");
 import type { ManualEntry } from "./daily-view";
 import { RecentMeasures, series } from "./RecentMeasures";
 import { DailyTracker } from "./DailyTracker";
@@ -1374,7 +1379,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 <SleepWeek today={deviceDay} manual={manualWellbeing ?? []} google={[]} />
               </section>
               <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
-              {process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST === "true" && <SmartwatchCard key={accountId} />}
+              {smartwatchEnabled && <SmartwatchCard key={accountId} />}
                   <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
                 {(() => {
                   const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id);
