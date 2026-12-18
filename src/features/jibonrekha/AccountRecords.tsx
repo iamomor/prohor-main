@@ -31,6 +31,7 @@ import { FeelingRow, TodayHero } from "./studio/TodayParts";
 import { AreaGrid, LifelineBar, ModuleHeader, RailBlock, RailRow, RailSoft, RailSteps, useDeviceDay, type LifeStage } from "./studio/ModuleShell";
 import { GoogleHealthSection, GoogleHealthNotSetUp } from "./google-health/GoogleHealthDrawer";
 import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
+import { WatchTestAction } from "./WatchTestAction";
 import type { ManualEntry } from "./daily-view";
 import { RecentMeasures, series } from "./RecentMeasures";
 import { DailyTracker } from "./DailyTracker";
@@ -1373,6 +1374,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 <SleepWeek today={deviceDay} manual={manualWellbeing ?? []} google={[]} />
               </section>
               <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
+              {process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST === "true" && <WatchTestAction key={accountId} />}
                   <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
                 {(() => {
                   const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id);
