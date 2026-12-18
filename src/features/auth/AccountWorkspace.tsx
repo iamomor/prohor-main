@@ -163,7 +163,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
 
   const approvedRoles = account.roles.filter((r) => r.status === "approved");
   return (
-    <div className="grid min-w-0 gap-6" aria-busy={busy}>
+    <div className="grid min-w-0 grid-cols-1 gap-6" aria-busy={busy}>
       <header className="acct-hero">
         <span className="acct-hero-avatar" aria-hidden="true">{account.displayName.trim().charAt(0).toUpperCase() || <UserRound size={30} />}</span>
         <div className="acct-hero-text">

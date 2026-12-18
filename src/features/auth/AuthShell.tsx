@@ -673,7 +673,7 @@ export function AuthShell({
       >
         {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
       </a>
-      <header className="auth-header">
+      <header className="auth-header auth-header-workspace">
         <div className="auth-header-inner">
           {brand("/")}
           <div className="auth-header-actions">
