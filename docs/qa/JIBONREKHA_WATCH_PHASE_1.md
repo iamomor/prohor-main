@@ -1,5 +1,7 @@
 # Jibonrekha Bluetooth watch test
 
+> **Superseded by [Phase 2](JIBONREKHA_WATCH_PHASE_2.md).** The "Test a watch" button and dialog described below were replaced by the "Connect smartwatch" card. This file is kept as the Phase 1 record.
+
 Phase 1 is a limited, opt-in compatibility check for a signed-in mother. Health retains its manual daily log and Google Health card. The separate **Test a watch** action opens a keyboard-accessible dialog in the user's selected language. The browser opens its device picker only after a second, explicit action. The result reflects what was available during that session.
 
 ## Run locally
