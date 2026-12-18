@@ -110,7 +110,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   const receiver = recipients.find(item => item.id === recipient);
   const canReceiveRecords = receiver?.canReceiveRecords !== false;
   const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
-  function preview(event: FormEvent<HTMLFormElement>) {
+  function preview(event: FormEvent<HTMLFormElement>, reviewedAt: number) {
     event.preventDefault(); setError("");
     const issue = composeIssue(step, { purpose, message, recipient }, recipients);
     if (issue) {
@@ -132,7 +132,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       shareableRecordSchema.parse({ type: item.record.type, id: item.record.id, fields: selection[recordKey(item.record)] }));
     const parsed = createSupportRequestRequestSchema.safeParse({ recipientUserId: recipient, purpose, message, method,
       consentGrantIds: [], reviewConfirmed: true,
-      coordination: { termsVersion: bondhonTermsVersion, expiresAt: expiryAt(Number(hours), Date.now()),
+      coordination: { termsVersion: bondhonTermsVersion, expiresAt: expiryAt(Number(hours), reviewedAt),
         allowReplies, language, accommodations: needs, records: chosen } });
     if (!parsed.success || !parsed.data.coordination) {
       setError(t(words("Choose a recipient and enter a purpose and message before reviewing.", "পর্যালোচনার আগে প্রাপক বাছুন এবং উদ্দেশ্য ও বার্তা লিখুন।")));
@@ -231,7 +231,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
   </section>{aside}</div>;
   const retry = () => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); };
-  return <div className={styles.wizard}><form onSubmit={preview} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
+  return <div className={styles.wizard}><form onSubmit={event => preview(event, Date.now())} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
     {head}
     <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[step])}</h2>
     {!sheet && <p className={styles.meta}>{t(words("Demo: use sample information only. Nothing is sent until you review and approve.", "ডেমো: শুধু নমুনা তথ্য ব্যবহার করুন। পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না।"))}</p>}
