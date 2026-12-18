@@ -54,7 +54,7 @@ export const createSupportRequestRequestSchema = z.strictObject({
 export const supportRequestSchema = z.strictObject({
   ...rowShape, ...createSupportRequestRequestSchema.omit({ reviewConfirmed: true, coordination: true }).shape,
   coordination: coordinationReceiptSchema.optional(),
-  status: supportRequestStatusSchema, providerMode: z.literal("simulated"), canReceiveRecords: z.boolean().optional(),
+  status: supportRequestStatusSchema, providerMode: z.literal("simulated"),
 });
 
 export const providerRequestSummarySchema = z.strictObject({
@@ -62,7 +62,7 @@ export const providerRequestSummarySchema = z.strictObject({
   coordination: coordinationReceiptSchema.optional(),
   id: idSchema, createdAt: timestampSchema, updatedAt: timestampSchema,
   revision: revisionSchema, status: supportRequestStatusSchema,
-  providerMode: z.literal("simulated"), canReceiveRecords: z.boolean().optional(), method: communicationMethodSchema,
+  providerMode: z.literal("simulated"), method: communicationMethodSchema,
   message: nonEmptyText(1000),
 });
 export const providerRequestSchema = providerRequestSummarySchema.extend({

@@ -25,11 +25,10 @@ const filterNames: Record<QueueFilter, { en: string; bn: string }> = {
   new: words("New", "নতুন"), progress: words("In progress", "চলছে"), replied: words("Replied", "উত্তর দেওয়া"), all: words("All open", "সব খোলা"),
 };
 
-/** `embedded`: the page already supplies the heading, navigation and sign-out (the provider dashboard), so only the notice and the queue render. */
-export function BondhonWorkspace({ profile, embedded = false }: { profile: OwnProfile; embedded?: boolean }) {
-  return <BondhonSession key={`${profile.user_id}:${profile.role}`} profile={profile} embedded={embedded} />;
+export function BondhonWorkspace({ profile }: { profile: OwnProfile }) {
+  return <BondhonSession key={`${profile.user_id}:${profile.role}`} profile={profile} />;
 }
-function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: boolean }) {
+function BondhonSession({ profile }: { profile: OwnProfile }) {
   const { language, t } = useLanguage();
   const router = useRouter();
   const privateRoot = useBondhonPageGuard();
@@ -132,18 +131,18 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
   const queue = provider ? queueView(items, now, filter) : null;
   return <div ref={privateRoot} className={`${styles.workspace} ${styles.bondhonPage} ${provider ? `${styles.providerPage} jr-role-prototype` : ""}`} lang={language}>
     {/* Mothers already have the app sidebar; only the provider shell needs these links. */}
-    {!embedded && provider && <nav className={styles.actions} aria-label={t(words("Care navigation", "সেবার পথ"))}>
+    {provider && <nav className={styles.actions} aria-label={t(words("Care navigation", "সেবার পথ"))}>
       <Link className="pro-btn pro-btn-secondary" href="/provider">{t(words("Dashboard", "ড্যাশবোর্ড"))}</Link>
       <Link className="pro-btn pro-btn-secondary" href="/poth">{t(words("Find care and visit preparation", "সেবা খোঁজা ও সাক্ষাতের প্রস্তুতি"))}</Link>
       <Link className="pro-btn pro-btn-secondary" href="/account">{t(words("Account and roles", "অ্যাকাউন্ট ও পরিচয়"))}</Link>
     </nav>}
-    {!embedded && <header className={styles.pageHeader}>
+    <header className={styles.pageHeader}>
       <p className={styles.eyebrow}>{t(words("Bondhon · বন্ধন", "বন্ধন · Bondhon"))}</p>
       <h1 ref={heading} tabIndex={-1} className={styles.heading}>{t(provider ? words("Requests sent to you", "আপনার কাছে আসা অনুরোধ") : words("The people who help you", "যাঁরা আপনাকে সাহায্য করেন"))}</h1>
       <p className={styles.lede}>{t(provider ? words("See the requests sent to you and the information each mother approved. Access ends when permission expires or is stopped.", "শুধু আপনাকে পাঠানো অনুরোধ, আর মা যতটুকু দেখার অনুমতি দিয়েছেন ততটুকু তথ্য। মেয়াদ শেষ হলে বা মা অনুমতি বন্ধ করলে তথ্য আর দেখা যায় না।") : words("Ask a doctor, a health worker or your family for help. You decide who sees what, and for how long. You can stop any time.", "ডাক্তার, স্বাস্থ্যকর্মী বা পরিবারের কাছে সাহায্য চান। কে কী দেখবেন আর কতক্ষণ, তা আপনি ঠিক করেন। যেকোনো সময় বন্ধ করতে পারেন।"))}</p>
       {provider && <div className={styles.supporterMeta}><strong>{profile.display_name}</strong><span>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · সিমুলেটেড"))}</span>{checked && !failed && <span>{digits(items.length, language)} {t(words("loaded requests", "টি অনুরোধ আনা হয়েছে"))}</span>}</div>}
       {!provider && <HomeStrip items={items as SupportRequest[]} now={now} ready={checked && !failed} />}
-    </header>}
+    </header>
 
     {/* Mothers get the demo chip and emergency link in the strip above (prototype); the provider queue keeps this note. */}
     {provider && <aside className={styles.simulationNote}>
@@ -175,7 +174,7 @@ function BondhonSession({ profile, embedded }: { profile: OwnProfile; embedded: 
 
       {provider && <section className={styles.panel} aria-labelledby="queue-title">
         <div className={styles.actions}>
-          <h2 id="queue-title" ref={embedded ? heading : undefined} tabIndex={-1}>{t(words("Your authorized queue", "আপনার অনুমোদিত তালিকা"))}</h2>
+          <h2 id="queue-title" tabIndex={-1}>{t(words("Your authorized queue", "আপনার অনুমোদিত তালিকা"))}</h2>
           <button className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load()}>{t(words("Refresh", "আবার দেখুন"))}</button>
         </div>
         {queue && <fieldset className={styles.pillRow}>

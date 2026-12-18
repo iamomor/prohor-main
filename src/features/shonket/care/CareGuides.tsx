@@ -21,7 +21,7 @@ const SEV: Record<TopicGroup["urgency"], { cls: string; icon: IconName }> = { no
 export function SignGroups({ groups }: { groups: TopicGroup[] }) {
   const { t } = useLanguage();
   return <>{groups.map(g => <section key={g.id} className={`sev ${SEV[g.urgency].cls}`}><h3><Icon name={SEV[g.urgency].icon} />{t(g.title)}</h3>
-    <ul>{g.items.map(item => <li key={item.en}>{t(item)}</li>)}</ul><p className="cite">{t(w("Source: ", "সূত্র: "))}{g.cite}</p></section>)}</>;
+    <ul>{g.items.map(item => <li key={item.en}>{t(item)}</li>)}</ul><p className="cite">{t(w("Source: ", "সূত্র: "))}<a className="underline" lang="en" href={SOURCE.url}>{g.cite}</a></p></section>)}</>;
 }
 
 export function DangerSigns({ account, name, initialTopic }: { account: string; name: string; initialTopic?: string }) {
@@ -34,7 +34,7 @@ export function DangerSigns({ account, name, initialTopic }: { account: string; 
   return <CareFrame rail={<MotherRail open={null} />} sheet={motherSheet(name, items?.length ?? 0, ready.count, language)}>
     <NetworkStatus message={t(translations.shonket.offline.care)} />
     <h1 className="h-l" id="h1" tabIndex={-1}>{t(w("What to do for which sign", "কোন লক্ষণে কী করবেন"))}</h1>
-    <p className="lead">{t(w("If anything in the red part is happening, go to hospital now. For the yellow part, be seen as soon as you can.", "লাল অংশের কোনোটা থাকলে এখনই হাসপাতালে যান। হলুদ অংশ হলে যত দ্রুত সম্ভব দেখান।"))}</p>
+    <p className="lead">{t(w("Choose a topic to see the signs and when the source recommends getting help.", "লক্ষণগুলো আর কখন সাহায্য নিতে বলা হয়েছে দেখতে একটি বিষয় বাছুন।"))}</p>
     <div className="topicbar" role="group" aria-label={t(w("Which time", "কোন সময়ের লক্ষণ"))}>
       {TOPICS.map(x => <button type="button" key={x.key} className="chip" aria-pressed={topic === x.key} onClick={() => setTopic(x.key)}>{t(x.title)}</button>)}
       <span className="grow" /><ReadAloudButton text={spoken} language={language === "en" ? "en" : "bn"} compact /></div>
