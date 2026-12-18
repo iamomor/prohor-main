@@ -10,9 +10,9 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
-  test(`Barta prototype layout and keyboard paths at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+for (const [width, height] of [[320, 568], [360, 844], [390, 844], [430, 932], [568, 320], [640, 360], [641, 360], [768, 1024], [820, 1180], [1024, 768], [1180, 820], [1280, 720], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
+  test(`Barta prototype layout and keyboard paths at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.goto("/ask");
     const settings = page.locator("[data-barta-settings]");
     await expect(settings).toBeEnabled();
@@ -32,6 +32,10 @@ for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
     else await pictures.press("Enter");
     await expect(input).toHaveValue("My editable draft");
     await expect(input).toBeVisible();
+    if (height <= 500) {
+      const card = await page.locator('[class*="wChat"]').boundingBox();
+      expect(card!.height).toBeLessThan(480);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   });
 }
@@ -142,6 +146,13 @@ test("picture controls remain keyboard reachable with 200% text at 320px", async
   await insert.press('Enter');
   await expect(page.locator('#barta-question')).toBeFocused();
   await expect(page.locator('#barta-question')).not.toHaveValue('');
+  const header = page.locator('[class*="wHead"]');
+  expect(await header.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+  const thread = await page.locator('[class*="wThread"]').boundingBox();
+  expect(thread!.height).toBeGreaterThan(0);
+  await page.locator('[data-barta-settings]').press("Enter");
+  await expect(page.getByRole("dialog", { name: "মেনু" })).toBeVisible();
+  await page.keyboard.press("Escape");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
 });
 

@@ -2505,3 +2505,21 @@ details.sources[open] > summary {
   .wTrayBody { padding-inline: .6rem; }
   .wTrayBody [data-aac="sentence"] { padding: .6rem; }
 }
+
+@container (max-width: 21rem) {
+  .wHead { flex-wrap: wrap; }
+  .wWho { min-width: min(100%, 4.5rem); }
+  .wActions { flex: 0 1 auto; flex-wrap: wrap; max-width: 100%; margin-inline-start: auto; }
+}
+
+@media (max-height: 500px) {
+  .wChat { height: auto; min-height: min(100dvh, 28rem); }
+  .wThread { flex: 1 1 auto; min-height: 11rem; max-height: max(11rem, 55dvh); }
+  .inlineBoard .wTray[data-open] { height: max(18rem, 80dvh); }
+}
+
+/* At large text sizes, let the card grow instead of squeezing the conversation to zero. */
+@container (max-width: 16rem) {
+  .wChat { height: auto; }
+  .wThread { flex: 1 1 auto; min-height: 10rem; max-height: max(10rem, 55dvh); }
+}
