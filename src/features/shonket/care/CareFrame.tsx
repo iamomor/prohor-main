@@ -88,7 +88,7 @@ export function UrgentDrawer({ open, onClose, mother }: { open: boolean; onClose
   const { t } = useLanguage();
   const ref = useDialog(open, onClose, "[data-close-drawer]");
   const contact = useEmergencyContact(open && mother);
-  return <div ref={ref} className={`drawer${open ? " on" : ""}`} role="dialog" aria-modal="true" aria-labelledby="drawerH" hidden={!open && undefined}>
+  return <div ref={ref} className={`drawer${open ? " on" : ""}`} role="dialog" aria-modal="true" aria-labelledby="drawerH" hidden={!open}>
     {open && <>
       <div className="dh"><h2 className="h-m" id="drawerH">{t(w("Urgent help", "জরুরি সাহায্য"))}</h2>
         <button type="button" className="btn g" data-close-drawer aria-label={t(w("Close", "বন্ধ করুন"))} onClick={onClose}><Icon name="x" /></button></div>
@@ -116,7 +116,7 @@ export function MoreSheet({ open, onClose, name, here, linked, settings, childre
   const ref = useDialog(open, onClose, "[data-sheet-close]");
   const row = (item: SheetRow) => <Link key={item.href + item.title.en} className="rl" href={item.href} onClick={onClose}>
     <span className="ic"><Icon name={item.icon} size="sm" /></span><div><b>{t(item.title)}</b>{item.sub && <small>{t(item.sub)}</small>}</div><Icon name="chevr" size="sm" /></Link>;
-  return <div ref={ref} className={`sheet${open ? " on" : ""}`} role="dialog" aria-modal="true" aria-labelledby="sheetH">
+  return <div ref={ref} className={`sheet${open ? " on" : ""}`} role="dialog" aria-modal="true" aria-labelledby="sheetH" hidden={!open}>
     {open && <>
       <div className="grab" aria-hidden="true" />
       <div className="row" style={{ justifyContent: "space-between" }}><div className="row"><span className="av">{name.trim().charAt(0).toUpperCase() || "•"}</span>

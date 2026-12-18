@@ -21,7 +21,7 @@ const SEV: Record<TopicGroup["urgency"], { cls: string; icon: IconName }> = { no
 export function SignGroups({ groups }: { groups: TopicGroup[] }) {
   const { t } = useLanguage();
   return <>{groups.map(g => <section key={g.id} className={`sev ${SEV[g.urgency].cls}`}><h3><Icon name={SEV[g.urgency].icon} />{t(g.title)}</h3>
-    <ul>{g.items.map(item => <li key={item.en}>{t(item)}</li>)}</ul><p className="cite">{t(w("Source: ", "সূত্র: "))}{g.cite}</p></section>)}</>;
+    <ul>{g.items.map(item => <li key={item.en}>{t(item)}</li>)}</ul><p className="cite">{t(w("Source: ", "সূত্র: "))}<a className="underline" lang="en" href={SOURCE.url}>{g.cite}</a></p></section>)}</>;
 }
 
 export function DangerSigns({ account, name, initialTopic }: { account: string; name: string; initialTopic?: string }) {
@@ -34,7 +34,7 @@ export function DangerSigns({ account, name, initialTopic }: { account: string; 
   return <CareFrame rail={<MotherRail open={null} />} sheet={motherSheet(name, items?.length ?? 0, ready.count, language)}>
     <NetworkStatus message={t(translations.shonket.offline.care)} />
     <h1 className="h-l" id="h1" tabIndex={-1}>{t(w("What to do for which sign", "কোন লক্ষণে কী করবেন"))}</h1>
-    <p className="lead">{t(w("If anything in the red part is happening, go to hospital now. For the yellow part, be seen as soon as you can.", "লাল অংশের কোনোটা থাকলে এখনই হাসপাতালে যান। হলুদ অংশ হলে যত দ্রুত সম্ভব দেখান।"))}</p>
+    <p className="lead">{t(w("Choose a topic to see the signs and when the source recommends getting help.", "লক্ষণগুলো আর কখন সাহায্য নিতে বলা হয়েছে দেখতে একটি বিষয় বাছুন।"))}</p>
     <div className="topicbar" role="group" aria-label={t(w("Which time", "কোন সময়ের লক্ষণ"))}>
       {TOPICS.map(x => <button type="button" key={x.key} className="chip" aria-pressed={topic === x.key} onClick={() => setTopic(x.key)}>{t(x.title)}</button>)}
       <span className="grow" /><ReadAloudButton text={spoken} language={language === "en" ? "en" : "bn"} compact /></div>
@@ -83,7 +83,7 @@ export function GetReady({ account, name }: { account: string; name: string }) {
     <Step n={2} ok={false} title={t(w("My care circle", "আমার কেয়ার সার্কেল"))} sub={t(w("Driver, blood donor, night helper or health worker", "গাড়িচালক, রক্তদাতা, রাতের সহায়ক বা স্বাস্থ্যকর্মী"))}>
       <p className="muted">{t(w("Each person sees only what their role needs, until the date you choose.", "প্রত্যেকে শুধু নিজের ভূমিকার জিনিস দেখবেন, আপনার বাছা তারিখ পর্যন্ত।"))}</p>
       <p className="note q"><Icon name="lock" size="sm" /><span>{t(w("Never shared in any role: diary, conversations with Barta, reports and documents, letters for the baby.", "কোনো ভূমিকাতেই কখনও শেয়ার হয় না: ডায়েরি, বার্তার সঙ্গে কথোপকথন, রিপোর্ট ও নথি, বাবুর জন্য চিঠি।"))}</span></p>
-      <div><Link className="btn p" href="/app/bondhon"><Icon name="users" size="sm" />{t(w("Manage in Bondhon", "বন্ধনে পরিচালনা করুন"))}</Link></div>
+      <div><Link className="btn p" href="/app/bondhon"><Icon name="users" size="sm" />{t(w("Manage in Bondhon", "বন্ধনে পরিচালনা করুন"))}</Link><Link className="btn s" href="/app/account#supporters">{t(w("Share a first-day safety card", "প্রথম দিনের নিরাপত্তা কার্ড শেয়ার করুন"))}</Link></div>
     </Step>
     <Step n={3} ok={steps[1] && steps[2]} open={steps[0] && !(steps[1] && steps[2])} title={t(w("Where to go, who takes you, who gives blood", "কোথায় যাবেন, কে নিয়ে যাবেন, কে রক্ত দেবেন"))}
       sub={steps[1] && steps[2] ? t(w("All set", "সব ঠিক আছে")) : steps[1] ? t(w("Place and transport set · confirm a blood donor", "সেবাকেন্দ্র আর গাড়ি ঠিক · রক্তদাতা নিশ্চিত করুন")) : t(w("Not decided yet", "এখনও ঠিক হয়নি"))}>
@@ -98,7 +98,7 @@ export function GetReady({ account, name }: { account: string; name: string }) {
       <div className="row"><button type="button" className="btn p" onClick={save}>{t(w("Save · on this phone only", "রাখুন · শুধু এই ফোনে"))}</button><Link className="link" href="/app/poth">{t(w("Find a facility in Poth", "পথ-এ সেবাকেন্দ্র খুঁজুন"))} <Icon name="arrowr" size="sm" /></Link></div>
       {note && <p className="small muted" role="status">{note}</p>}
     </Step>
-    <div className="row" style={{ marginTop: "1.4rem" }}><Link className="btn s" href="/safety/first-24-hours"><Icon name="baby" size="sm" />{t(w("First 24 hours page", "প্রথম ২৪ ঘণ্টার পাতা"))}</Link>
+    <div className="row" style={{ marginTop: "1.4rem" }}><Link className="btn s" href="/app/safety/first-24-hours"><Icon name="baby" size="sm" />{t(w("First 24 hours page", "প্রথম ২৪ ঘণ্টার পাতা"))}</Link>
       <button type="button" className="btn g" onClick={() => window.print()}><Icon name="printer" size="sm" />{t(w("Print for family", "পরিবারের জন্য প্রিন্ট"))}</button></div>
   </CareFrame>;
 }

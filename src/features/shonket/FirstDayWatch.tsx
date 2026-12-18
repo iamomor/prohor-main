@@ -2,7 +2,7 @@
 
 import { Baby, Car, Droplet, MapPin, Phone, Printer } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore, type FormEvent } from "react";
 import { AppCard } from "@/components/ui/AppCard";
 import { ReadAloudButton } from "@/features/adapt";
 import { useLanguage } from "@/i18n/use-language";
@@ -15,7 +15,7 @@ const signs = topicContent.postpartum.groups[0];
 function useNow() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => { const tick = () => setNow(new Date()); tick(); const id = window.setInterval(tick, 60_000); return () => window.clearInterval(id); }, []);
-  return now;
+  return [now, setNow] as const;
 }
 
 /** Saved helpers as Call links; shown on urgent cards too. Nothing is sent: each call is her tap. */
@@ -47,22 +47,23 @@ function HelperFields({ label, value, onChange, withGroup }: { label: string; va
   const id = useId();
   const { language } = useLanguage();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
-  // The draft keeps what she typed; saving drops helpers without a name and invalid phones.
   const set = (patch: Partial<Helper>) => onChange({ name: "", ...value, ...patch });
-  const badPhone = Boolean(value?.phone) && !cleanPhone(value?.phone);
+  const badPhone = Boolean(value?.phone?.trim()) && !cleanPhone(value?.phone);
+  const missingName = Boolean(value?.phone?.trim() || value?.group) && !value?.name.trim();
   return (
-    <fieldset className="grid gap-2 rounded-field border border-pro-control-border p-3">
+    <fieldset className="grid min-w-0 grid-cols-1 gap-2 rounded-field border border-pro-control-border p-3">
       <legend className="px-1 font-semibold">{label}</legend>
-      <label className="grid gap-1" htmlFor={`${id}-name`}>{w({ en: "Name", bn: "নাম" })}
-        <input id={`${id}-name`} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.name ?? ""} maxLength={60} onChange={(e) => set({ name: e.target.value })} />
+      <label className="grid min-w-0 grid-cols-1 gap-1" htmlFor={`${id}-name`}>{w({ en: "Name", bn: "নাম" })}
+        <input id={`${id}-name`} className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.name ?? ""} maxLength={60} aria-invalid={missingName || undefined} aria-describedby={missingName ? `${id}-name-err` : undefined} onChange={(e) => set({ name: e.target.value })} />
       </label>
-      <label className="grid gap-1" htmlFor={`${id}-phone`}>{w({ en: "Phone (optional)", bn: "ফোন (চাইলে)" })}
-        <input id={`${id}-phone`} type="tel" inputMode="tel" className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.phone ?? ""} maxLength={20} aria-invalid={badPhone || undefined} aria-describedby={badPhone ? `${id}-err` : undefined} onChange={(e) => set({ phone: e.target.value })} />
+      {missingName && <p id={`${id}-name-err`} className="text-sm text-pro-danger">{w({ en: "Enter a name for this person.", bn: "এই ব্যক্তির নাম লিখুন।" })}</p>}
+      <label className="grid min-w-0 grid-cols-1 gap-1" htmlFor={`${id}-phone`}>{w({ en: "Phone (optional)", bn: "ফোন (চাইলে)" })}
+        <input id={`${id}-phone`} type="tel" inputMode="tel" className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.phone ?? ""} maxLength={20} aria-invalid={badPhone || undefined} aria-describedby={badPhone ? `${id}-err` : undefined} onChange={(e) => set({ phone: e.target.value })} />
       </label>
-      {badPhone && <p id={`${id}-err`} className="text-sm text-pro-danger">{w({ en: "Use digits only, 6 to 15, with an optional + at the start. It will not be saved like this.", bn: "শুধু সংখ্যা লিখুন, ৬ থেকে ১৫টি, শুরুতে চাইলে +। এভাবে রাখা হবে না।" })}</p>}
+      {badPhone && <p id={`${id}-err`} className="text-sm text-pro-danger">{w({ en: "Use digits only, 6 to 15, with an optional + at the start. Correct this number or leave it blank.", bn: "শুধু সংখ্যা লিখুন, ৬ থেকে ১৫টি, শুরুতে চাইলে +। নম্বরটি ঠিক করুন অথবা খালি রাখুন।" })}</p>}
       {withGroup && (
-        <label className="grid gap-1" htmlFor={`${id}-group`}>{w({ en: "Blood group, as they told you", bn: "রক্তের গ্রুপ, তাঁরা যেমন বলেছেন" })}
-          <select id={`${id}-group`} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.group ?? ""} onChange={(e) => set({ group: (bloodGroups.find((g) => g === e.target.value)) })}>
+        <label className="grid min-w-0 grid-cols-1 gap-1" htmlFor={`${id}-group`}>{w({ en: "Blood group, as they told you", bn: "রক্তের গ্রুপ, তাঁরা যেমন বলেছেন" })}
+          <select id={`${id}-group`} className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.group ?? ""} onChange={(e) => set({ group: (bloodGroups.find((g) => g === e.target.value)) })}>
             <option value="">{w({ en: "Not known", bn: "জানা নেই" })}</option>
             {bloodGroups.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
@@ -77,7 +78,7 @@ export function FirstDayWatch() {
   const [draft, setDraft] = useState<Watch | null>(null);
   const [undo, setUndo] = useState<Watch | null>(null);
   const [message, setMessage] = useState("");
-  const now = useNow();
+  const [now, setNow] = useNow();
   const { language } = useLanguage();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
   const watch = draft ?? saved;
@@ -85,12 +86,24 @@ export function FirstDayWatch() {
   const n = (v: number) => v.toLocaleString(language === "bn" ? "bn-BD" : "en");
   const time = (d: Date) => d.toLocaleTimeString(language === "bn" ? "bn-BD" : "en", { hour: "numeric", minute: "2-digit" });
   const signText = signs.items.map((s) => w(s)).join("। ");
-  const edit = (patch: Partial<Watch>) => setDraft({ ...watch, ...patch });
-  const savePlan = () => { if (saveWatch(watch)) { setDraft(null); setMessage(w({ en: "Saved on this phone.", bn: "এই ফোনে রাখা হয়েছে।" })); } else setMessage(w({ en: "Could not save on this phone.", bn: "এই ফোনে রাখা গেল না।" })); };
+  const edit = (patch: Partial<Watch>) => { setDraft({ ...watch, ...patch }); setMessage(""); };
+  const storageError = () => setMessage(w({ en: "Could not save on this phone.", bn: "এই ফোনে রাখা গেল না।" }));
+  function savePlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const invalid = event.currentTarget.querySelector<HTMLInputElement>('[aria-invalid="true"]');
+    if (invalid) {
+      setMessage(w({ en: "Correct the highlighted fields before saving.", bn: "রাখার আগে চিহ্নিত ঘরগুলো ঠিক করুন।" }));
+      invalid.focus();
+      return;
+    }
+    if (!saveWatch({ ...watch, birthAt: saved.birthAt, checkins: saved.checkins })) return storageError();
+    setDraft(null);
+    setMessage(w({ en: "Saved on this phone.", bn: "এই ফোনে রাখা হয়েছে।" }));
+  }
 
   return (
-    <div className="grid gap-5" lang={language}>
-      <header className="grid gap-2">
+    <div className="grid grid-cols-1 gap-5" lang={language}>
+      <header className="grid grid-cols-1 gap-2">
         <p className="font-semibold text-pro-primary">{w({ en: "Shonket", bn: "সংকেত" })}</p>
         <h1 id="shonket-screen-title" tabIndex={-1} className="text-3xl font-semibold">{w({ en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" })}</h1>
         <p className="max-w-prose">{w({ en: "The first day after birth matters most. If you see any one of these signs, call 999 without waiting.", bn: "প্রসবের পর প্রথম ২৪ ঘণ্টা সবচেয়ে গুরুত্বপূর্ণ। এই লক্ষণগুলোর যেকোনো একটি দেখলে দেরি না করে ৯৯৯ নম্বরে ফোন করুন।" })}</p>
@@ -110,9 +123,9 @@ export function FirstDayWatch() {
           {state.state === "ended" && <p>{w({ en: "The first two days are over. The signs list stays in Shonket.", bn: "প্রথম দুই দিন শেষ। লক্ষণের তালিকা সংকেতে থাকবে।" })} <Link className="underline" href="/safety/information/postpartum">{w({ en: "Signs after birth", bn: "প্রসবের পরের লক্ষণ" })}</Link></p>}
         </div>
         <div className="mt-3 flex flex-wrap items-end gap-2">
-          {!saved.birthAt && <button type="button" className="pro-btn pro-btn-primary" onClick={() => { saveWatch({ ...saved, birthAt: new Date().toISOString() }); setMessage(w({ en: "Started. The watch runs for 24 hours on this phone.", bn: "শুরু হয়েছে। এই ফোনে ২৪ ঘণ্টা চলবে।" })); }}>{w({ en: "Baby is here", bn: "শিশু জন্মেছে" })}</button>}
-          <label className="grid gap-1">{w({ en: "Birth time", bn: "জন্মের সময়" })}
-            <input type="datetime-local" className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={saved.birthAt ? toLocalInput(saved.birthAt) : ""} onChange={(e) => { const d = new Date(e.target.value); if (!Number.isNaN(d.getTime()) && d.getTime() <= Date.now()) saveWatch({ ...saved, birthAt: d.toISOString() }); }} />
+          {!saved.birthAt && <button type="button" className="pro-btn pro-btn-primary" onClick={() => { const birth = new Date(); if (!saveWatch({ ...saved, birthAt: birth.toISOString() })) { setMessage(w({ en: "Could not start the watch on this phone.", bn: "এই ফোনে নজর রাখা শুরু করা গেল না।" })); return; } setNow(birth); setMessage(w({ en: "Started. The watch runs for 24 hours on this phone.", bn: "শুরু হয়েছে। এই ফোনে ২৪ ঘণ্টা চলবে।" })); }}>{w({ en: "Baby is here", bn: "শিশু জন্মেছে" })}</button>}
+          <label className="grid min-w-0 max-w-full grid-cols-1 gap-1">{w({ en: "Birth time", bn: "জন্মের সময়" })}
+            <input type="datetime-local" className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" value={saved.birthAt ? toLocalInput(saved.birthAt) : ""} onChange={(e) => { const d = new Date(e.target.value); const current = new Date(); if (!Number.isNaN(d.getTime()) && d <= current && saveWatch({ ...saved, birthAt: d.toISOString() })) setNow(current); }} />
           </label>
           <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" role="switch" className="size-5 accent-pro-primary" checked={saved.checkins} onChange={(e) => saveWatch({ ...saved, checkins: e.target.checked })} />{w({ en: "Remind us to look at the signs every 4 hours (on this screen)", bn: "প্রতি ৪ ঘণ্টায় লক্ষণ দেখতে মনে করান (এই পাতায়)" })}</label>
         </div>
@@ -131,9 +144,9 @@ export function FirstDayWatch() {
         {saved.facilityName && <p className="mt-2 flex items-center gap-2"><MapPin size={17} aria-hidden="true" />{saved.facilityName}</p>}
         <details className="mt-3" open={!saved.facilityName && !saved.transport && !saved.donors.length}>
           <summary className="min-h-11 cursor-pointer font-semibold text-pro-primary">{w({ en: "Edit the plan", bn: "পরিকল্পনা বদলান" })}</summary>
-          <div className="mt-3 grid gap-3">
-            <label className="grid gap-1"><span className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" />{w({ en: "Chosen facility", bn: "বেছে নেওয়া হাসপাতাল" })}</span>
-              <input className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" maxLength={120} value={watch.facilityName ?? ""} onChange={(e) => edit({ facilityName: e.target.value })} />
+          <form className="mt-3 grid grid-cols-1 gap-3" onSubmit={savePlan}>
+            <label className="grid min-w-0 grid-cols-1 gap-1"><span className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" />{w({ en: "Chosen facility", bn: "বেছে নেওয়া হাসপাতাল" })}</span>
+              <input className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" maxLength={120} value={watch.facilityName ?? ""} onChange={(e) => edit({ facilityName: e.target.value })} />
             </label>
             <HelperFields label={w({ en: "Who drives", bn: "কে গাড়ি নিয়ে যাবেন" })} value={watch.transport} onChange={(transport) => edit({ transport })} />
             {[0, 1, 2].map((i) => (
@@ -141,11 +154,11 @@ export function FirstDayWatch() {
                 onChange={(d) => edit({ donors: [0, 1, 2].map((j) => (j === i ? d : watch.donors[j])) as Helper[] })} />
             ))}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="pro-btn pro-btn-primary" onClick={savePlan}><Car size={17} aria-hidden="true" /><Droplet size={17} aria-hidden="true" />{w({ en: "Save the plan", bn: "পরিকল্পনা রাখুন" })}</button>
-              <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setUndo(saved); saveWatch(null); setDraft(null); setMessage(w({ en: "Cleared from this phone.", bn: "এই ফোন থেকে মুছে ফেলা হয়েছে।" })); }}>{w({ en: "Clear everything", bn: "সব মুছুন" })}</button>
-              {undo && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { saveWatch(undo); setUndo(null); setMessage(w({ en: "Restored.", bn: "ফিরিয়ে আনা হয়েছে।" })); }}>{w({ en: "Undo", bn: "ফিরিয়ে আনুন" })}</button>}
+              <button type="submit" className="pro-btn pro-btn-primary"><Car size={17} aria-hidden="true" /><Droplet size={17} aria-hidden="true" />{w({ en: "Save the plan", bn: "পরিকল্পনা রাখুন" })}</button>
+              <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { if (!saveWatch(null)) return storageError(); setUndo(saved); setDraft(null); setMessage(w({ en: "Cleared from this phone.", bn: "এই ফোন থেকে মুছে ফেলা হয়েছে।" })); }}>{w({ en: "Clear everything", bn: "সব মুছুন" })}</button>
+              {undo && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { if (!saveWatch(undo)) return storageError(); setUndo(null); setMessage(w({ en: "Restored.", bn: "ফিরিয়ে আনা হয়েছে।" })); }}>{w({ en: "Undo", bn: "ফিরিয়ে আনুন" })}</button>}
             </div>
-          </div>
+          </form>
         </details>
         <p className="mt-3 text-sm text-pro-muted">{w({ en: "Everything here stays on this phone. Nothing is sent. To share it, print it or show this screen.", bn: "এখানের সব এই ফোনেই থাকে। কিছু পাঠানো হয় না। শেয়ার করতে প্রিন্ট করুন বা এই পাতা দেখান।" })}</p>
       </AppCard>

@@ -1,8 +1,9 @@
 /* Public offline shell only. Never cache health, auth, API or Next.js bundles. */
 const CACHE_PREFIX = "prohor-public-shell-";
 
-const CACHE = `${CACHE_PREFIX}v6`; // v6: offline emergency text and the first-24-hours page
-const INSTALL_ASSETS = ["/offline", "/offline-safety.txt", "/icon-192.png", "/icon-512.png"];
+const CACHE = `${CACHE_PREFIX}v8`;
+const SAFETY_TEXT = "/offline-safety.txt";
+const PUBLIC_ASSETS = [SAFETY_TEXT, "/offline", "/icon-192.png", "/icon-512.png"];
 
 const PUBLIC_NAVIGATIONS = new Set(["/", "/accessibility", "/offline"]);
 const SAFETY_NAVIGATION = /^\/safety(?:\/first-24-hours|\/calm|\/information(?:\/(?:pregnancy|labour-and-childbirth|postpartum|perinatal-mental-health))?)?\/?$/;
@@ -12,29 +13,20 @@ function mayCachePublicAsset(response) {
 function mayCacheSafetyPage(response) {
   return response.status === 200
     && /^text\/html\b/i.test(response.headers.get("Content-Type") || "")
-    && !response.headers.has("Set-Cookie")
+    && !response.redirected && !response.headers.has("Set-Cookie")
     && !/\b(private|no-store|no-cache)\b/i.test(response.headers.get("Cache-Control") || "")
     && !/\bcookie\b/i.test(response.headers.get("Vary") || "");
 }
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(async cache => {
-        for (const asset of INSTALL_ASSETS) {
-          // Install only anonymous public assets; never carry account cookies.
-          const response = await fetch(asset, { credentials: "omit", cache: "no-store" });
-          if (!mayCachePublicAsset(response)) throw new Error("Public offline shell unavailable");
-          await cache.put(asset, response);
-        }
-        // Safety HTML is an optional cache entry because deployment headers may prohibit storage.
-        try {
-          const safety = await fetch("/safety", { credentials: "omit", cache: "no-store" });
-          if (mayCacheSafetyPage(safety)) await cache.put("/safety", safety);
-        } catch { /* The standalone safety text remains cached. */ }
-      })
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil((async () => {
+    // Keep optional pages and icons off the upgrade path.
+    const response = await fetch(SAFETY_TEXT, { credentials: "omit", cache: "no-store", redirect: "error" });
+    if (!mayCachePublicAsset(response)) throw new Error("Public offline shell unavailable");
+    const cache = await caches.open(CACHE);
+    await cache.put(SAFETY_TEXT, response);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
@@ -60,28 +52,30 @@ self.addEventListener("fetch", event => {
   if (url.pathname.startsWith("/_next/")) return;
 
   if (request.mode === "navigate") {
-    if (SAFETY_NAVIGATION.test(url.pathname) && !url.search) {
+    if ((SAFETY_NAVIGATION.test(url.pathname) || url.pathname === "/offline") && !url.search) {
       event.respondWith((async () => {
         const cache = await caches.open(CACHE);
         try {
           const response = await fetch(request);
-          if (mayCacheSafetyPage(response)) await cache.put(url.pathname, response.clone());
+          if (mayCacheSafetyPage(response)) {
+            try { await cache.put(url.pathname, response.clone()); } catch { /* Keep serving the live page. */ }
+          }
           return response;
         } catch {
-          return (await cache.match(url.pathname)) || (await caches.match("/offline")) || Response.error();
+          return (await cache.match(url.pathname)) || (await cache.match("/offline")) || (await cache.match(SAFETY_TEXT)) || Response.error();
         }
       })());
       return;
     }
     if (!PUBLIC_NAVIGATIONS.has(url.pathname)) return;
     event.respondWith(
-      fetch(request).catch(async () => (await caches.match("/offline")) || Response.error()),
+      fetch(request).catch(async () => (await caches.match("/offline")) || (await caches.match(SAFETY_TEXT)) || Response.error()),
     );
     return;
   }
 
   // An allowlist prevents accidental caching of records, messages or APIs.
-  if (!INSTALL_ASSETS.includes(url.pathname)) return;
+  if (!PUBLIC_ASSETS.includes(url.pathname)) return;
   event.respondWith(
     caches.open(CACHE).then(async cache => {
       const cached = await cache.match(request);

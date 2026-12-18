@@ -1,7 +1,7 @@
 "use client";
 // Provider inbox (doctor / health worker): list on the left, detail on the right, master-detail below 1024px.
 // Coordinated requests can be acknowledged and answered; older Shonket rows can be opened and acknowledged only.
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { careFetch, CareError } from "@/features/bondhon/client";
 import { accommodations } from "@/features/bondhon/bondhon-copy";
@@ -27,13 +27,16 @@ const toRow = (r: Summary): Row => ({ id: r.id, kind: "coordinated", status: r.s
 const fromShonket = (r: ShonketRequest): Row => ({ id: r.id, kind: "shonket", status: r.status, message: r.message, createdAt: r.createdAt, revision: r.revision, method: r.method,
   expiresAt: r.consent?.expiresAt, concerns: r.concernTypes, onset: r.onset });
 
-export function ProviderInbox({ account, role = "doctor" }: { account: string; role?: "doctor" | "health_worker" }) {
+export function ProviderInbox({ account, role }: { account: string; role: "doctor" | "health_worker" | "provider" }) {
   const { language, t } = useLanguage();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [partial, setPartial] = useState(false);
   const [filter, setFilter] = useState<Filter>("new");
   const [selected, setSelected] = useState<string | null>(null);
   const [showDetail, setShowDetail] = useState(false);
+  const openItem = useRef<HTMLButtonElement>(null);
+  const detailHeading = useRef<HTMLElement>(null);
   const [detail, setDetail] = useState<BondhonDetail | null>(null);
   const [detailState, setDetailState] = useState<"idle" | "loading" | "failed">("idle");
   const [busy, setBusy] = useState<"" | "ack" | "send" | "open">("");
@@ -52,7 +55,7 @@ export function ProviderInbox({ account, role = "doctor" }: { account: string; r
     if (coordinated.status === "rejected" && shonket.status === "rejected") { setFailed(true); return; }
     const all = [...(coordinated.status === "fulfilled" ? coordinated.value.items.map(toRow) : []), ...(shonket.status === "fulfilled" ? shonket.value.map(fromShonket) : [])]
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    setRows(all); setFailed(false);
+    setRows(all); setFailed(false); setPartial(coordinated.status === "rejected" || shonket.status === "rejected");
   }, [account]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
@@ -110,25 +113,26 @@ export function ProviderInbox({ account, role = "doctor" }: { account: string; r
   const canReply = !!current && current.kind === "coordinated" && !!detail && accessOn(current) && detail.request.coordination?.allowReplies !== false
     && (current.status === "acknowledged" || current.status === "responded");
 
-  return <CareFrame layout="wide" mother={false} sheet={{ name: t(role === "doctor" ? w("Doctor", "ডাক্তার") : w("Health worker", "স্বাস্থ্যকর্মী")), here: [sheetRow], linked: [],
+  return <CareFrame layout="wide" mother={false} sheet={{ name: t(role === "doctor" ? w("Doctor", "ডাক্তার") : role === "health_worker" ? w("Community health worker", "কমিউনিটি স্বাস্থ্যকর্মী") : w("Care provider", "সেবাদাতা")), here: [sheetRow], linked: [],
     settings: [{ href: "/app/accessibility", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
-    <div className="sec-h"><div><h1 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h1>
-      <p className="lead">{t(w("Only what mothers chose to send. When their permission ends it disappears. No triage score.", "মায়েরা নিজে যা পাঠিয়েছেন, শুধু তা-ই। অনুমতি শেষ হলে আর দেখা যাবে না। কোনো ট্রায়াজ স্কোর নেই।"))}</p></div>
+    <div className="sec-h"><div><h2 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
+      <p className="lead">{t(w("Recent Shonket and Bondhon requests that mothers sent to you. Access depends on each mother’s permission.", "মায়েরা আপনাকে সংকেত ও বন্ধনে সম্প্রতি যে অনুরোধগুলো পাঠিয়েছেন। প্রতিটি মায়ের অনুমতি অনুযায়ী তা দেখা যাবে।"))}</p></div>
       <button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button></div>
     <div className="chips" style={{ marginTop: "1rem" }}>{(["new", "ack", "replied", "all"] as const).map(f => <button type="button" className="chip" key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
       {t(lab[f][0])}{f !== "all" ? ` · ${n(count(f))}` : ""}</button>)}</div>
+    {partial && !failed && <p className="note w" role="status">{t(w("Some requests could not be loaded. Check again to refresh both queues.", "কিছু অনুরোধ আনা যায়নি। দুই তালিকা আবার আনতে আবার দেখুন।"))}</p>}
     {failed ? <p className="note e" style={{ marginTop: "1rem" }} role="alert"><Icon name="alert" size="sm" /><span>{t(w("The list could not be loaded.", "তালিকা আনা যায়নি।"))}</span></p>
       : rows === null ? <p className="muted" role="status" style={{ marginTop: "1rem" }}>{t(w("Loading…", "আনা হচ্ছে…"))}</p>
       : <div className={`inbox${showDetail ? " detail" : ""}`}>
-        <div className="ilist" role="list">{list.length ? list.map(r => <button type="button" className="iitem" role="listitem" key={r.id} aria-current={r.id === current?.id}
-          onClick={() => { setSelected(r.id); setShowDetail(true); setNotice(""); window.scrollTo({ top: 0 }); }}>
+        {list.length ? <ul className="ilist" role="list">{list.map(r => <li key={r.id}><button type="button" className="iitem" aria-current={r.id === current?.id}
+          onClick={event => { openItem.current = event.currentTarget; setSelected(r.id); setShowDetail(true); setNotice(""); requestAnimationFrame(() => detailHeading.current?.focus()); }}>
           <span className="t"><span className="av soft" style={{ width: 30, height: 30, fontSize: ".85rem" }}>{t(w("M", "মা"))}</span><b>{t(w("Mother", "মা"))} · #{r.id.slice(0, 6)}</b><span className={`tag ${lab[bucket(r.status)][1]}`}>{t(lab[bucket(r.status)][0])}</span></span>
-          <small>{r.message}</small><small>{whenText(r.createdAt, language)}{r.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${whenText(r.expiresAt, language)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</small></button>)
-          : <p className="muted" style={{ padding: "1rem" }}>{t(w("Nothing in this group.", "এই ভাগে কিছু নেই।"))}</p>}</div>
-        {current && <article className="idetail" aria-label={t(w("Request details", "অনুরোধের বিস্তারিত"))}>
-          <button type="button" className="back qback" onClick={() => setShowDetail(false)}><Icon name="arrowl" size="sm" />{t(w("All requests", "সব অনুরোধ"))}</button>
+          <small>{r.message}</small><small>{whenText(r.createdAt, language)}{r.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${whenText(r.expiresAt, language)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</small></button></li>)}</ul>
+          : <p className="ilist muted" style={{ padding: "1rem" }}>{t(w("Nothing in this group.", "এই ভাগে কিছু নেই।"))}</p>}
+        {current && <article className="idetail" tabIndex={-1} ref={detailHeading} aria-label={t(w("Request details", "অনুরোধের বিস্তারিত"))}>
+          <button type="button" className="back qback" onClick={() => { setShowDetail(false); requestAnimationFrame(() => openItem.current?.focus()); }}><Icon name="arrowl" size="sm" />{t(w("All requests", "সব অনুরোধ"))}</button>
           <div className="row"><span className="av soft">{t(w("M", "মা"))}</span><div style={{ flex: 1 }}><b style={{ fontSize: "1.15rem" }}>{t(w("Mother", "মা"))} · #{current.id.slice(0, 6)}</b>
-            <p className="small muted">{whenText(current.createdAt, language)} · {t(w("You opened it, so the mother sees “Delivered”", "আপনি খুলেছেন, তাই মা দেখছেন “পৌঁছেছে”"))}</p></div>
+            <p className="small muted">{whenText(current.createdAt, language)} · {t(current.status === "submitted" ? w("Not opened yet", "এখনও খোলা হয়নি") : w("Delivered to your queue", "আপনার তালিকায় পৌঁছেছে"))}</p></div>
             {current.expiresAt && <span className="tag n"><Icon name="clock" size="sm" />{t(w("Permission until ", "অনুমতি "))}{whenText(current.expiresAt, language)}{language === "bn" ? " পর্যন্ত" : ""}</span>}</div>
           <div className="bubble" style={{ marginTop: "1.2rem", background: "var(--paper)", boxShadow: "none" }}>{current.message}</div>
           <dl className="facts">
@@ -137,7 +141,7 @@ export function ProviderInbox({ account, role = "doctor" }: { account: string; r
               : <div><dt>{t(w("Topic", "বিষয়"))}</dt><dd>{current.purpose ?? "—"}</dd></div>}
             <div><dt>{t(w("Wants answers", "উত্তর চান"))}</dt><dd>{t(methodWords[current.method])}</dd></div>
             {detail?.request.coordination && <div><dt>{t(w("Support asked", "চাওয়া সুবিধা"))}</dt><dd>{detail.request.coordination.accommodations.map(a => t(accommodations[a])).join(", ") || t(w("None", "নেই"))}</dd></div>}
-            {detail && "consentedRecords" in detail.request && <div><dt>{t(w("Records shared", "শেয়ার করা নথি"))}</dt><dd>{role === "doctor" ? (detail.request.consentedRecords.length ? n(detail.request.consentedRecords.length) : t(w("None", "নেই"))) : t(w("Health workers do not see records", "স্বাস্থ্যকর্মী নথি দেখেন না"))}</dd></div>}
+            {detail && "consentedRecords" in detail.request && <div><dt>{t(w("Records shared", "শেয়ার করা নথি"))}</dt><dd>{detail.request.consentedRecords.length ? n(detail.request.consentedRecords.length) : t(w("None", "নেই"))}</dd></div>}
           </dl>
           <p className="note w" style={{ marginTop: "1.2rem" }}><Icon name="alert" size="sm" /><span>{t(w("If the message has a danger sign, tell the mother to call 999 now and go to hospital. This is not an emergency service.", "বার্তায় বিপদচিহ্ন থাকলে মাকে এখনই ৯৯৯-এ কল করে হাসপাতালে যেতে বলুন। এটা জরুরি সেবা নয়।"))}</span></p>
           {detailState === "loading" && <p className="small muted" role="status" style={{ marginTop: ".8rem" }}>{t(w("Checking current access…", "বর্তমান অনুমতি যাচাই হচ্ছে…"))}</p>}

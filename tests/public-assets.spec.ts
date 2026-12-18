@@ -20,9 +20,13 @@ test("homepage styles survive reload and returning to the page", async ({ page }
     await expect(page.locator(".hero-card-heading").first()).toHaveCSS("display", "flex");
     await expect(page.locator(".hero-barta-card")).toHaveCSS("border-radius", "20px");
     await expect(page.locator(".story-hero h1")).toHaveCount(1);
-    const marks = await page.locator('svg[viewBox="0 0 48 48"]').evaluateAll(elements => elements.map(el => el.getBoundingClientRect().width));
-    expect(marks.length).toBeGreaterThan(1);
-    expect(marks.every(width => width > 0 && width <= 64)).toBe(true);
+    const marks = page.locator(".home-brand:visible .prohor-mark:visible");
+    await expect.poll(() => marks.count()).toBeGreaterThanOrEqual(2);
+    const sizes = await marks.evaluateAll(elements => elements.map(el => {
+      const { width, height } = el.getBoundingClientRect();
+      return { width, height };
+    }));
+    expect(sizes.every(({ width, height }) => width > 0 && width <= 64 && width === height)).toBe(true);
   }
 
   await page.goto("/");
@@ -32,6 +36,9 @@ test("homepage styles survive reload and returning to the page", async ({ page }
   await page.goto("/about");
   await page.goBack();
   await checkStyles();
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   expect(failures).toEqual([]);
 });
 
@@ -49,8 +56,14 @@ test("an old worker cannot keep serving stale development CSS after upgrade", as
     });
   `;
   let upgraded = false;
+  let networkAvailable = true;
+  const optionalRequests: string[] = [];
   let padding = 32;
   const server = createServer((request, response) => {
+    if (!networkAvailable) {
+      response.destroy();
+      return;
+    }
     response.setHeader("Cache-Control", "no-store");
     if (request.url === "/sw.js") {
       response.setHeader("Content-Type", "application/javascript");
@@ -61,8 +74,14 @@ test("an old worker cannot keep serving stale development CSS after upgrade", as
     } else if (request.url === "/") {
       response.setHeader("Content-Type", "text/html");
       response.end(`<!doctype html><html lang="en"><head><title>Public asset regression</title><link rel="stylesheet" href="/_next/static/development.css"></head><body><main>Public asset fixture</main>${upgraded ? `<script>${homepageAssetRecovery}</script>` : ""}</body></html>`);
-    } else {
+    } else if (request.url === "/offline-safety.txt") {
+      response.setHeader("Cache-Control", "public, max-age=0");
+      response.setHeader("Content-Type", "text/plain; charset=utf-8");
       response.end("Public offline fixture");
+    } else if (request.url && ["/offline", "/safety", "/icon-192.png", "/icon-512.png"].includes(request.url)) {
+      optionalRequests.push(request.url); // Leave these pending to cover a stalled optional asset.
+    } else {
+      response.writeHead(404).end();
     }
   });
   await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -96,6 +115,12 @@ test("an old worker cannot keep serving stale development CSS after upgrade", as
     await page.reload();
     await expect(page.locator("main")).toHaveCSS("padding-top", "64px");
     expect(await page.evaluate(async () => (await caches.match("/_next/static/development.css")) !== undefined)).toBe(false);
+    expect(optionalRequests).toEqual([]);
+    // Drop worker network requests as well as the page’s network requests.
+    networkAvailable = false;
+    await context.setOffline(true);
+    expect((await page.reload())?.fromServiceWorker()).toBe(true);
+    await expect(page.locator("body")).toContainText("Public offline fixture");
   } finally {
     await context.close();
     server.closeAllConnections();

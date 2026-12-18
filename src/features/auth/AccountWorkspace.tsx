@@ -1,4 +1,5 @@
 "use client";
+import { SupporterSafetyCards } from "@/features/shonket/SupporterSafetyCards";
 import { SupportTasksPanel } from "@/features/bondhon/SupportTasksPanel";
 import { useLanguage } from "@/i18n/use-language";
 import {
@@ -163,7 +164,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
 
   const approvedRoles = account.roles.filter((r) => r.status === "approved");
   return (
-    <div className="grid min-w-0 gap-6" aria-busy={busy}>
+    <div className="grid min-w-0 grid-cols-1 gap-6" aria-busy={busy}>
       <header className="acct-hero">
         <span className="acct-hero-avatar" aria-hidden="true">{account.displayName.trim().charAt(0).toUpperCase() || <UserRound size={30} />}</span>
         <div className="acct-hero-text">
@@ -226,6 +227,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
           </div>
           <div role="tabpanel" id={`acct-panel-${shown}`} aria-labelledby={`acct-tab-${shown}`} className="acct-panel">
             {shown === "profile" && <ProfilePanel account={account} act={act} busy={busy} editing={editingProfile} setEditing={setEditingProfile} />}
+            {shown === "supporters" && <SupporterSafetyCards key={account.userId} mother={isMother} connections={connections} />}
             {shown === "supporters" && isSupporter && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
             {shown === "supporters" && <SupportersPanel account={account} connections={connections} act={act} busy={busy} />}
             {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">Practical help tasks are in Bondhon · ব্যবহারিক সাহায্যের কাজ বন্ধনে</a></p>}

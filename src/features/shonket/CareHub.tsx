@@ -70,7 +70,7 @@ export function CareHub({ account, name }: { account: string; name: string }) {
           <div><b>{n(state.hoursLeft)}</b><small>{t(w("hours left", "ঘণ্টা বাকি"))}</small></div></div>
         <div><h2 id="wt">{next ? t(w(`Check the signs next at ${next}`, `পরের বার লক্ষণ দেখুন ${next}-এ`)) : t(w("Check the danger signs often today", "আজ বারবার বিপদচিহ্ন দেখুন"))}</h2>
           <p>{birth && t(w(`Baby was born ${whenText(birth.toISOString(), "en")}. `, `শিশুর জন্ম ${whenText(birth.toISOString(), "bn")}। `))}{t(w("The first 24 hours matter most. If you see any danger sign, call 999 without waiting.", "প্রথম ২৪ ঘণ্টা সবচেয়ে গুরুত্বপূর্ণ। কোনো বিপদচিহ্ন দেখলে দেরি না করে ৯৯৯-এ কল করুন।"))}</p>
-          <div className="row"><Link className="btn s" href="/safety/first-24-hours"><Icon name="eye" size="sm" />{t(w("Check the signs now", "এখন লক্ষণ দেখুন"))}</Link><a className="btn g" href="tel:999"><Icon name="phone" size="sm" />{t(w("Call 999", "৯৯৯-এ কল"))}</a></div></div>
+          <div className="row"><Link className="btn s" href="/app/safety/first-24-hours"><Icon name="eye" size="sm" />{t(w("Check the signs now", "এখন লক্ষণ দেখুন"))}</Link><a className="btn g" href="tel:999"><Icon name="phone" size="sm" />{t(w("Call 999", "৯৯৯-এ কল"))}</a></div></div>
       </section>
       <div className="sec"><div className="sec-h"><h2 className="h-m">{t(w("Who to call if needed", "দরকার হলে যাঁদের ফোন করবেন"))}</h2><Link className="link" href="/app/care/ready">{t(w("Change", "বদলান"))} <Icon name="arrowr" size="sm" /></Link></div>
         <div className="people">

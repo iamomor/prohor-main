@@ -82,7 +82,7 @@
 .acct-tabs button { flex: 1 1 0; min-height: 2.75rem; padding: 0.35rem 1.1rem; border: 0; border-radius: var(--pro-radius-control); background: transparent;
   color: var(--pro-muted); font: inherit; font-weight: 650; line-height: 1.25; cursor: pointer; transition: background-color 0.16s ease, color 0.16s ease; }
 /* Phones: tabs share the full width and long Bangla labels wrap instead of scrolling sideways. */
-@media (max-width: 40rem) { .acct-tabs { width: 100%; } .acct-tabs button { padding-inline: 0.5rem; } }
+@media (max-width: 40rem) { .acct-hero { grid-template-columns: minmax(0, 1fr); } .acct-tabs { width: 100%; flex-wrap: wrap; } .acct-tabs button { padding-inline: 0.5rem; } }
 .acct-tabs button:hover { color: var(--pro-text); background: var(--pro-surface); }
 .acct-tabs button[aria-selected="true"] { background: var(--pro-primary); color: var(--pro-on-primary); box-shadow: 0 2px 8px rgb(var(--pro-shadow-rgb) / 0.14); }
 .acct-panel { animation: acct-in 0.2s ease both; }

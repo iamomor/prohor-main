@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { clearFlowDrafts } from "@/features/shonket/care/care-flow-draft";
 import { LogOut } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 
@@ -16,6 +17,7 @@ export function SignOutButton({ className }: { className?: string }) {
     } catch {
       // Network error: still navigate; the protected layout re-checks the session server-side.
     } finally {
+      clearFlowDrafts();
       // Full navigation on purpose: drops all client state from the signed-in session.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/sign-in?status=signed-out");

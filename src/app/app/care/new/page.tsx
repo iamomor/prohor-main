@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 export default async function CareRequestPage() {
   const profile = await requireWorkspace("mother");
   const draft = await loadModuleDraft(profile.user_id, "shonket");
-  return <CareFlow account={profile.user_id} initialMessage={draft?.module === "shonket" ? draft.payload.message : ""} />;
+  return <CareFlow key={profile.user_id} account={profile.user_id} initialMessage={draft?.module === "shonket" ? draft.payload.message : ""} />;
 }

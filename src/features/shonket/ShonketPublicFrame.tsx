@@ -1,4 +1,5 @@
 import { homepagePreferenceBootstrap } from "@/components/marketing/preference-bootstrap";
+import { PwaRegistrar } from "@/components/pwa/PwaRegistrar";
 import { Brand } from "@/components/ui/Brand";
 import { ShonketFocusHeading } from "./ShonketFocusHeading";
 import { ShonketPublicNavigation, ShonketSkipLink } from "./ShonketPublicNavigation";
@@ -8,6 +9,7 @@ import styles from "./shonket.module.css";
 export function ShonketPublicFrame({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <PwaRegistrar />
       <ShonketFocusHeading />
       <script dangerouslySetInnerHTML={{ __html: homepagePreferenceBootstrap }} />
       <ShonketSkipLink />

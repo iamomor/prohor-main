@@ -7,7 +7,7 @@ import {
 import { shareableRecordSchema, sharedRecordProjectionSchema } from "./sharing";
 /** Approved simulated recipients only; no email, credentials or patient directory. */
 export const careRecipientSchema = z.strictObject({
-  id: idSchema, displayName: z.string().max(120), providerMode: z.literal("simulated"),
+  id: idSchema, displayName: z.string().max(120), providerMode: z.literal("simulated"), canReceiveRecords: z.boolean().optional(),
 });
 export const careRecipientsSchema = z.array(careRecipientSchema).refine(
   values => new Set(values.map(value => value.id)).size === values.length, "Recipients must be unique.",

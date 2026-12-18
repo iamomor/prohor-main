@@ -285,7 +285,7 @@ export function AuthShell({
         type="button"
         className="auth-lang-btn"
         lang="en"
-        aria-label="English"
+        aria-label="EN (English)"
         aria-pressed={language === "en"}
         onClick={() => setLanguage("en")}
       >
@@ -297,9 +297,7 @@ export function AuthShell({
   const brand = (href: string) => (
     <Link
       href={href}
-      className="auth-brand"
-      aria-label={t({ en: "PROHOR home", bn: "প্রহর প্রথম পাতা" })}
-    >
+      className="auth-brand"    >
       <ProhorSymbol />
       <span lang="en">PROHOR</span>
       <span className="auth-brand-divider" aria-hidden="true">
@@ -308,6 +306,7 @@ export function AuthShell({
       <span className="auth-brand-bn" lang="bn">
         প্রহর
       </span>
+      <span className="sr-only">{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
     </Link>
   );
 
@@ -573,13 +572,12 @@ export function AuthShell({
               {languageToggle}
               {accessPanel(true)}
               <Link
-                href="/app/account"
-                aria-label={t({ en: "My account and roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}
-                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
+                href="/app/account"                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
                 className="account-chip"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>
                 <span className="account-chip-name">{userName?.trim() || t({ en: "Account", bn: "অ্যাকাউন্ট" })}</span>
+                <span className="sr-only"> · {t({ en: "Account and roles", bn: "অ্যাকাউন্ট ও পরিচয়" })}</span>
                 <ChevronRight size={16} aria-hidden="true" className="account-chip-arrow" />
               </Link>
             </div>
@@ -626,7 +624,7 @@ export function AuthShell({
                 ["tel:16263", Phone, { en: "16263 · Health advice line", bn: "১৬২৬৩ · স্বাস্থ্য বাতায়ন" }, { en: "Opens your phone dialer", bn: "ফোনের ডায়ালার খুলবে" }],
                 ["/safety/information", ShieldCheck, { en: "Read or listen to warning signs", bn: "বিপদচিহ্ন দেখুন ও শুনুন" }, { en: "Shonket", bn: "সংকেত" }],
                 ["/app/care/new", MessageCircle, { en: "Write a help request", bn: "সাহায্যের বার্তা লিখুন" }, { en: "Review before sending", bn: "পাঠানোর আগে দেখে নিন" }],
-                ["/safety/first-24-hours", CalendarDays, { en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" }, { en: "After birth", bn: "জন্মের পরের দিনের পরিকল্পনা" }],
+                ["/app/safety/first-24-hours", CalendarDays, { en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" }, { en: "After birth", bn: "জন্মের পরের দিনের পরিকল্পনা" }],
               ] as const).map(([href, Icon, title, hint]) => {
                 const content = <><span className={`jr-row-icon ${href === "tel:999" ? "bg-pro-danger-soft text-pro-danger" : ""}`}><Icon size={20} aria-hidden="true" /></span>
                   <span><b>{t(title)}</b><small>{t(hint)}</small></span><ChevronRight size={17} aria-hidden="true" /></>;
@@ -673,7 +671,7 @@ export function AuthShell({
       >
         {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
       </a>
-      <header className="auth-header">
+      <header className="auth-header auth-header-workspace">
         <div className="auth-header-inner">
           {brand("/")}
           <div className="auth-header-actions">
