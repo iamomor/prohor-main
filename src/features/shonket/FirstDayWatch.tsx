@@ -51,19 +51,19 @@ function HelperFields({ label, value, onChange, withGroup }: { label: string; va
   const badPhone = Boolean(value?.phone?.trim()) && !cleanPhone(value?.phone);
   const missingName = Boolean(value?.phone?.trim() || value?.group) && !value?.name.trim();
   return (
-    <fieldset className="grid gap-2 rounded-field border border-pro-control-border p-3">
+    <fieldset className="grid min-w-0 grid-cols-1 gap-2 rounded-field border border-pro-control-border p-3">
       <legend className="px-1 font-semibold">{label}</legend>
-      <label className="grid gap-1" htmlFor={`${id}-name`}>{w({ en: "Name", bn: "নাম" })}
-        <input id={`${id}-name`} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.name ?? ""} maxLength={60} aria-invalid={missingName || undefined} aria-describedby={missingName ? `${id}-name-err` : undefined} onChange={(e) => set({ name: e.target.value })} />
+      <label className="grid min-w-0 grid-cols-1 gap-1" htmlFor={`${id}-name`}>{w({ en: "Name", bn: "নাম" })}
+        <input id={`${id}-name`} className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.name ?? ""} maxLength={60} aria-invalid={missingName || undefined} aria-describedby={missingName ? `${id}-name-err` : undefined} onChange={(e) => set({ name: e.target.value })} />
       </label>
       {missingName && <p id={`${id}-name-err`} className="text-sm text-pro-danger">{w({ en: "Enter a name for this person.", bn: "এই ব্যক্তির নাম লিখুন।" })}</p>}
-      <label className="grid gap-1" htmlFor={`${id}-phone`}>{w({ en: "Phone (optional)", bn: "ফোন (চাইলে)" })}
-        <input id={`${id}-phone`} type="tel" inputMode="tel" className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.phone ?? ""} maxLength={20} aria-invalid={badPhone || undefined} aria-describedby={badPhone ? `${id}-err` : undefined} onChange={(e) => set({ phone: e.target.value })} />
+      <label className="grid min-w-0 grid-cols-1 gap-1" htmlFor={`${id}-phone`}>{w({ en: "Phone (optional)", bn: "ফোন (চাইলে)" })}
+        <input id={`${id}-phone`} type="tel" inputMode="tel" className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.phone ?? ""} maxLength={20} aria-invalid={badPhone || undefined} aria-describedby={badPhone ? `${id}-err` : undefined} onChange={(e) => set({ phone: e.target.value })} />
       </label>
       {badPhone && <p id={`${id}-err`} className="text-sm text-pro-danger">{w({ en: "Use digits only, 6 to 15, with an optional + at the start. Correct this number or leave it blank.", bn: "শুধু সংখ্যা লিখুন, ৬ থেকে ১৫টি, শুরুতে চাইলে +। নম্বরটি ঠিক করুন অথবা খালি রাখুন।" })}</p>}
       {withGroup && (
-        <label className="grid gap-1" htmlFor={`${id}-group`}>{w({ en: "Blood group, as they told you", bn: "রক্তের গ্রুপ, তাঁরা যেমন বলেছেন" })}
-          <select id={`${id}-group`} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.group ?? ""} onChange={(e) => set({ group: (bloodGroups.find((g) => g === e.target.value)) })}>
+        <label className="grid min-w-0 grid-cols-1 gap-1" htmlFor={`${id}-group`}>{w({ en: "Blood group, as they told you", bn: "রক্তের গ্রুপ, তাঁরা যেমন বলেছেন" })}
+          <select id={`${id}-group`} className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" value={value?.group ?? ""} onChange={(e) => set({ group: (bloodGroups.find((g) => g === e.target.value)) })}>
             <option value="">{w({ en: "Not known", bn: "জানা নেই" })}</option>
             {bloodGroups.map((g) => <option key={g} value={g}>{g}</option>)}
           </select>
@@ -102,8 +102,8 @@ export function FirstDayWatch() {
   }
 
   return (
-    <div className="grid gap-5" lang={language}>
-      <header className="grid gap-2">
+    <div className="grid grid-cols-1 gap-5" lang={language}>
+      <header className="grid grid-cols-1 gap-2">
         <p className="font-semibold text-pro-primary">{w({ en: "Shonket", bn: "সংকেত" })}</p>
         <h1 id="shonket-screen-title" tabIndex={-1} className="text-3xl font-semibold">{w({ en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" })}</h1>
         <p className="max-w-prose">{w({ en: "The first day after birth matters most. If you see any one of these signs, call 999 without waiting.", bn: "প্রসবের পর প্রথম ২৪ ঘণ্টা সবচেয়ে গুরুত্বপূর্ণ। এই লক্ষণগুলোর যেকোনো একটি দেখলে দেরি না করে ৯৯৯ নম্বরে ফোন করুন।" })}</p>
@@ -124,8 +124,8 @@ export function FirstDayWatch() {
         </div>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           {!saved.birthAt && <button type="button" className="pro-btn pro-btn-primary" onClick={() => { const birth = new Date(); if (!saveWatch({ ...saved, birthAt: birth.toISOString() })) { setMessage(w({ en: "Could not start the watch on this phone.", bn: "এই ফোনে নজর রাখা শুরু করা গেল না।" })); return; } setNow(birth); setMessage(w({ en: "Started. The watch runs for 24 hours on this phone.", bn: "শুরু হয়েছে। এই ফোনে ২৪ ঘণ্টা চলবে।" })); }}>{w({ en: "Baby is here", bn: "শিশু জন্মেছে" })}</button>}
-          <label className="grid gap-1">{w({ en: "Birth time", bn: "জন্মের সময়" })}
-            <input type="datetime-local" className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" value={saved.birthAt ? toLocalInput(saved.birthAt) : ""} onChange={(e) => { const d = new Date(e.target.value); const current = new Date(); if (!Number.isNaN(d.getTime()) && d <= current && saveWatch({ ...saved, birthAt: d.toISOString() })) setNow(current); }} />
+          <label className="grid min-w-0 max-w-full grid-cols-1 gap-1">{w({ en: "Birth time", bn: "জন্মের সময়" })}
+            <input type="datetime-local" className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" value={saved.birthAt ? toLocalInput(saved.birthAt) : ""} onChange={(e) => { const d = new Date(e.target.value); const current = new Date(); if (!Number.isNaN(d.getTime()) && d <= current && saveWatch({ ...saved, birthAt: d.toISOString() })) setNow(current); }} />
           </label>
           <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" role="switch" className="size-5 accent-pro-primary" checked={saved.checkins} onChange={(e) => saveWatch({ ...saved, checkins: e.target.checked })} />{w({ en: "Remind us to look at the signs every 4 hours (on this screen)", bn: "প্রতি ৪ ঘণ্টায় লক্ষণ দেখতে মনে করান (এই পাতায়)" })}</label>
         </div>
@@ -144,9 +144,9 @@ export function FirstDayWatch() {
         {saved.facilityName && <p className="mt-2 flex items-center gap-2"><MapPin size={17} aria-hidden="true" />{saved.facilityName}</p>}
         <details className="mt-3" open={!saved.facilityName && !saved.transport && !saved.donors.length}>
           <summary className="min-h-11 cursor-pointer font-semibold text-pro-primary">{w({ en: "Edit the plan", bn: "পরিকল্পনা বদলান" })}</summary>
-          <form className="mt-3 grid gap-3" onSubmit={savePlan}>
-            <label className="grid gap-1"><span className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" />{w({ en: "Chosen facility", bn: "বেছে নেওয়া হাসপাতাল" })}</span>
-              <input className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" maxLength={120} value={watch.facilityName ?? ""} onChange={(e) => edit({ facilityName: e.target.value })} />
+          <form className="mt-3 grid grid-cols-1 gap-3" onSubmit={savePlan}>
+            <label className="grid min-w-0 grid-cols-1 gap-1"><span className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" />{w({ en: "Chosen facility", bn: "বেছে নেওয়া হাসপাতাল" })}</span>
+              <input className="min-h-11 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg px-3" maxLength={120} value={watch.facilityName ?? ""} onChange={(e) => edit({ facilityName: e.target.value })} />
             </label>
             <HelperFields label={w({ en: "Who drives", bn: "কে গাড়ি নিয়ে যাবেন" })} value={watch.transport} onChange={(transport) => edit({ transport })} />
             {[0, 1, 2].map((i) => (

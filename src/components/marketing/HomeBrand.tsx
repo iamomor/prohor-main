@@ -10,11 +10,12 @@ export function ProhorSymbol({ className = "" }: { className?: string }) {
 export function HomeBrand() {
   const { t } = useHome();
   return (
-    <Link className="home-brand" href="/" aria-label={t(copy("PROHOR home", "প্রহর প্রথম পাতা"))}>
+    <Link className="home-brand" href="/">
       <ProhorSymbol />
       <span lang="en">PROHOR</span>
       <span className="home-brand-divider" aria-hidden="true">|</span>
       <span className="home-brand-bangla" lang="bn">প্রহর</span>
+      <span className="sr-only">{t(copy("Home", "প্রথম পাতা"))}</span>
     </Link>
   );
 }

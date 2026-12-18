@@ -73,7 +73,7 @@ test("mutations, external origins and Next bundles are never served from worker 
   assert.equal(state.writes.length, 0);
 });
 
-test("offline fallback is public-only and non-safety public navigation HTML is never cached", async () => {
+test("offline fallback is public-only and general public navigation HTML is never cached", async () => {
   const offline = worker(async () => { throw new Error("Synthetic offline"); });
   const fallback = await offline.request("/", { mode: "navigate" });
   assert.equal(await fallback.response.text(), "Synthetic public offline shell");
@@ -131,10 +131,11 @@ test("even allowlisted assets with private/no-store/no-cache responses are not c
   assert.equal(publicState.writes.length, 1);
 });
 
-test("install/upgrade uses only public shell assets and deletes only owned old shell caches", async () => {
+test("install/upgrade only needs emergency text and deletes only owned old shell caches", async () => {
   const state = worker();
   await state.lifecycle("install");
-  assert.deepEqual(state.writes.map(row => row.request), ["/offline-safety.txt", "/offline", "/icon-192.png", "/icon-512.png"]);
+  assert.deepEqual(state.writes.map(row => row.request), ["/offline-safety.txt"]);
+  assert.deepEqual(state.fetches.map(row => row.request), ["/offline-safety.txt"]);
   assert(state.fetches.every(row => row.init.credentials === "omit" && row.init.cache === "no-store"));
   await state.lifecycle("activate");
   assert.equal(state.deletes.includes("unrelated-user-cache"), false);

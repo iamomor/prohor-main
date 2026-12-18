@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("first-day plan rejects invalid contacts and saves the corrected number", async ({ page }) => {
   await page.goto("/safety/first-24-hours");
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const driver = page.getByRole("group", { name: /Who drives|কে গাড়ি নিয়ে যাবেন/i });
   await driver.getByRole("textbox", { name: /^(Name|নাম)$/i }).fill("Synthetic driver");
   const phone = driver.getByRole("textbox", { name: /Phone|ফোন/i });
