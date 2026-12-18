@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { DateField } from "./DateField";
+import { SleepWeek } from "./SleepWeek";
 import { fieldState, fieldsFor, stageOn, type FieldPlace, type StageRecords } from "./life-stage";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
@@ -20,6 +21,7 @@ type Wellbeing = {
     weight?: { date: string; kilograms: number; measuredAt: string }[];
     resting?: { date: string; bpm: number }[];
 };
+type GoogleConnectionResult = { connection?: { granted_scopes: string[]; last_sync_at: string | null } | null; reconnect?: boolean };
 
 function importedFor(date: string, data: Wellbeing | null): ImportedDay | null {
     if (!data) return null;
@@ -51,10 +53,12 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onManualEntries, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
+export function DailyTracker({ accountId, weights, googleConfigured, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
     accountId: string;
     weights: ManualWeight[];
     googleConfigured: boolean;
+    googleReadRevision?: number;
+    showSleepWeek?: boolean;
     onAddWeight: (date: string) => void;
     /** The mother's own pregnancy and baby records: the only source of the day's stage. */
     records: StageRecords;
@@ -66,7 +70,6 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     bloodPressure?: readonly { value: string; at: string }[];
     onAddReading?: (date: string) => void;
     onMore?: () => void;
-    onManualEntries?: (entries: ManualEntry[] | null) => void;
     onTodayProgress?: (progress: { written: number; total: number }) => void;
     onWeekProgress?: (progress: { written: number | null; skipped: number }) => void;
 
@@ -90,10 +93,17 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
     }, [now]);
     const [date, setDate] = useState(today);
     const [manual, setManual] = useState<ManualEntry[] | null>(null);
-    useEffect(() => { onManualEntries?.(manual); }, [manual, onManualEntries]);
     const [loadFailed, setLoadFailed] = useState(false);
-    const [wellbeing, setWellbeing] = useState<Wellbeing | null>(null);
-    const [connection, setConnection] = useState<{ state: Connection; scopes: string[]; lastSyncAt: string | null }>({ state: googleConfigured ? "never" : "not-configured", scopes: [], lastSyncAt: null });
+    const googleReadKey = `${accountId}:${today}:${googleReadRevision}`;
+    const [googleRead, setGoogleRead] = useState<{ key: string; wellbeing: Wellbeing | null; authorization: GoogleConnectionResult | null } | null>(null);
+    const currentGoogleRead = googleConfigured && googleRead?.key === googleReadKey ? googleRead : null;
+    const wellbeing = currentGoogleRead?.wellbeing ?? null;
+    const authorization = currentGoogleRead?.authorization;
+    const connection: { state: Connection; scopes: string[]; lastSyncAt: string | null } = {
+        state: !googleConfigured ? "not-configured" : authorization?.connection ? "connected" : authorization?.reconnect ? "reconnect" : "never",
+        scopes: authorization?.connection?.granted_scopes ?? [],
+        lastSyncAt: authorization?.connection?.last_sync_at ?? null,
+    };
     const [open, setOpen] = useState<Partial<Record<DailyRow["key"], boolean>>>(() => initialEditor ? { [initialEditor]: true } : {});
     const [fields, setFields] = useState<Partial<Record<ManualMetric, SaveState>>>({});
     const timers = useRef<Partial<Record<ManualMetric, ReturnType<typeof setTimeout>>>>({});
@@ -117,18 +127,22 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
                 setLoadFailed(false);
             })
             .catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
-        if (googleConfigured) {
-            void fetch("/api/google-health/connection", { cache: "no-store", signal: controller.signal }).then(response => response.ok ? response.json() : null).then(result => {
-                if (!result) return;
-                if (result.connection) setConnection({ state: "connected", scopes: result.connection.granted_scopes, lastSyncAt: result.connection.last_sync_at });
-                else setConnection({ state: result.reconnect ? "reconnect" : "never", scopes: [], lastSyncAt: null });
-            }).catch(() => undefined);
-            // A failed import read leaves the imported column empty; manual tracking is unaffected.
-            void fetch("/api/google-health/wellbeing?days=30", { cache: "no-store", signal: controller.signal })
-                .then(response => response.ok ? response.json() : null).then(setWellbeing).catch(() => undefined);
-        }
         return () => controller.abort();
-    }, [googleConfigured, today]);
+    }, [today]);
+
+    useEffect(() => {
+        if (!googleConfigured) return;
+        const controller = new AbortController();
+        const read = <T,>(path: string): Promise<T | null> =>
+            fetch(`/api/google-health/${path}`, { cache: "no-store", signal: controller.signal })
+                .then(response => response.ok ? response.json() : null)
+                .catch(() => null);
+        void Promise.all([read<GoogleConnectionResult>("connection"), read<Wellbeing>("wellbeing?days=30")])
+            .then(([authorization, wellbeing]) => {
+                if (!controller.signal.aborted) setGoogleRead({ key: googleReadKey, authorization, wellbeing });
+            });
+        return () => controller.abort();
+    }, [googleConfigured, googleReadKey]);
 
     const stage = stageOn(date, records, selectedPregnancyId);
     const stageFieldList = fieldsFor(stage);
@@ -299,7 +313,8 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
         </section>;
     }
 
-    return (
+    const authorizedSleep = allRows.some(row => row.key === "sleep" && row.canImport) ? wellbeing?.days : undefined;
+    return (<>
         <section id={compact ? undefined : "jr-daily-tracker"} tabIndex={compact ? undefined : -1} aria-labelledby={id} className={`grid min-w-0 gap-3 ${compact ? "jr-tracker-compact" : ""}`}>
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="grid min-w-0 gap-0.5">
@@ -434,5 +449,6 @@ export function DailyTracker({ accountId, weights, googleConfigured, onAddWeight
             <p className="text-xs text-pro-muted">{t("Your own tracking, not a clinical check-up. A Google Health value never replaces one you wrote; both are kept. Blank means not recorded, not normal.",
                 "এটি নিজের হিসাব, চিকিৎসকের চেকআপ নয়। Google Health-এর মান আপনার লেখা মান বদলায় না; দুটোই থাকে। ফাঁকা মানে লেখা হয়নি, স্বাভাবিক নয়।")}</p>
         </section>
-    );
+        {showSleepWeek && <SleepWeek today={today} manual={manual ?? []} google={authorizedSleep ?? []} />}
+    </>);
 }
