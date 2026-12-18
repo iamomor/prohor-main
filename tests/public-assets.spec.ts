@@ -62,6 +62,7 @@ test("an old worker cannot keep serving stale development CSS after upgrade", as
       response.setHeader("Content-Type", "text/html");
       response.end(`<!doctype html><html lang="en"><head><title>Public asset regression</title><link rel="stylesheet" href="/_next/static/development.css"></head><body><main>Public asset fixture</main>${upgraded ? `<script>${homepageAssetRecovery}</script>` : ""}</body></html>`);
     } else {
+      if (request.url === "/offline-safety.txt") response.setHeader("Cache-Control", "public, max-age=0");
       response.end("Public offline fixture");
     }
   });

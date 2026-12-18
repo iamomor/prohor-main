@@ -134,7 +134,7 @@ test("even allowlisted assets with private/no-store/no-cache responses are not c
 test("install/upgrade uses only public shell assets and deletes only owned old shell caches", async () => {
   const state = worker();
   await state.lifecycle("install");
-  assert.deepEqual(state.writes.map(row => row.request), ["/offline", "/offline-safety.txt", "/icon-192.png", "/icon-512.png"]);
+  assert.deepEqual(state.writes.map(row => row.request), ["/offline-safety.txt", "/offline", "/icon-192.png", "/icon-512.png"]);
   assert(state.fetches.every(row => row.init.credentials === "omit" && row.init.cache === "no-store"));
   await state.lifecycle("activate");
   assert.equal(state.deletes.includes("unrelated-user-cache"), false);
@@ -145,4 +145,17 @@ test("install refuses a private or uncacheable response rather than persisting i
   const state = worker(async () => new Response("PRIVATE_INSTALL_SENTINEL", { headers: { "cache-control": "private, no-store" } }));
   await assert.rejects(state.lifecycle("install"), /Public offline shell unavailable/);
   assert.equal(state.writes.length, 0);
+});
+
+test("uncacheable offline HTML does not prevent public safety text from working offline", async () => {
+  let connected = true;
+  const state = worker(async path => {
+    if (!connected) throw new Error("Synthetic offline");
+    if (path === "/offline" || path === "/safety") return new Response("Uncacheable HTML", { headers: { "Cache-Control": "no-store" } });
+    return new Response("Synthetic emergency contacts");
+  });
+  await state.lifecycle("install");
+  connected = false;
+  const result = await state.request("/safety", { mode: "navigate" });
+  assert.equal(await result.response.text(), "Synthetic emergency contacts");
 });

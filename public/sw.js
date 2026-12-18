@@ -1,8 +1,9 @@
 /* Public offline shell only. Never cache health, auth, API or Next.js bundles. */
 const CACHE_PREFIX = "prohor-public-shell-";
 
-const CACHE = `${CACHE_PREFIX}v6`; // v6: offline emergency text and the first-24-hours page
-const INSTALL_ASSETS = ["/offline", "/offline-safety.txt", "/icon-192.png", "/icon-512.png"];
+const CACHE = `${CACHE_PREFIX}v7`;
+const SAFETY_TEXT = "/offline-safety.txt";
+const INSTALL_ASSETS = [SAFETY_TEXT, "/offline", "/icon-192.png", "/icon-512.png"];
 
 const PUBLIC_NAVIGATIONS = new Set(["/", "/accessibility", "/offline"]);
 const SAFETY_NAVIGATION = /^\/safety(?:\/first-24-hours|\/calm|\/information(?:\/(?:pregnancy|labour-and-childbirth|postpartum|perinatal-mental-health))?)?\/?$/;
@@ -12,7 +13,7 @@ function mayCachePublicAsset(response) {
 function mayCacheSafetyPage(response) {
   return response.status === 200
     && /^text\/html\b/i.test(response.headers.get("Content-Type") || "")
-    && !response.headers.has("Set-Cookie")
+    && !response.redirected && !response.headers.has("Set-Cookie")
     && !/\b(private|no-store|no-cache)\b/i.test(response.headers.get("Cache-Control") || "")
     && !/\bcookie\b/i.test(response.headers.get("Vary") || "");
 }
@@ -23,9 +24,13 @@ self.addEventListener("install", event => {
       .then(async cache => {
         for (const asset of INSTALL_ASSETS) {
           // Install only anonymous public assets; never carry account cookies.
-          const response = await fetch(asset, { credentials: "omit", cache: "no-store" });
-          if (!mayCachePublicAsset(response)) throw new Error("Public offline shell unavailable");
-          await cache.put(asset, response);
+          try {
+            const response = await fetch(asset, { credentials: "omit", cache: "no-store" });
+            if (mayCachePublicAsset(response)) await cache.put(asset, response);
+            else throw new Error("Public offline shell unavailable");
+          } catch (error) {
+            if (asset === SAFETY_TEXT) throw error;
+          }
         }
         // Safety HTML is an optional cache entry because deployment headers may prohibit storage.
         try {
@@ -68,14 +73,14 @@ self.addEventListener("fetch", event => {
           if (mayCacheSafetyPage(response)) await cache.put(url.pathname, response.clone());
           return response;
         } catch {
-          return (await cache.match(url.pathname)) || (await caches.match("/offline")) || Response.error();
+          return (await cache.match(url.pathname)) || (await cache.match("/offline")) || (await cache.match(SAFETY_TEXT)) || Response.error();
         }
       })());
       return;
     }
     if (!PUBLIC_NAVIGATIONS.has(url.pathname)) return;
     event.respondWith(
-      fetch(request).catch(async () => (await caches.match("/offline")) || Response.error()),
+      fetch(request).catch(async () => (await caches.match("/offline")) || (await caches.match(SAFETY_TEXT)) || Response.error()),
     );
     return;
   }
