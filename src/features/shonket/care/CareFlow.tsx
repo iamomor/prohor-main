@@ -1,7 +1,7 @@
 "use client";
 // "Tell a person": one question per screen, six steps. Saves a coordinated request (recipient, purpose,
 // permission window, records, replies), so the chosen doctor or health worker can acknowledge and reply.
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { AACComposer, HeldAacText, ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
@@ -21,6 +21,7 @@ import { updateCareRequestDraft } from "../care-request-draft";
 import { CareFrame, bnDigits, w } from "./CareFrame";
 import { Icon, type IconName } from "./Icon";
 import { composePurpose } from "./care-data";
+import { readFlowDraft, saveFlowDraft, type CareFlowDraft } from "./care-flow-draft";
 
 type Method = "text" | "aac" | "call";
 type Concern = (typeof shonketConcernTypes)[number];
@@ -63,11 +64,32 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
   const [ok, setOk] = useState(false);
   const [err, setErr] = useState<"" | "method" | "msg" | "to" | "own" | "ok">("");
   const [send, setSend] = useState<"idle" | "busy" | "unconfirmed" | "rejected" | "offline">("idle");
-  const retry = useRef<{ key: string; body: unknown } | null>(null);
+  const retry = useRef<CareFlowDraft["retry"]>(null);
+  const [draftReady, setDraftReady] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const messageInput = useRef<HTMLTextAreaElement>(null);
   const first = useRef(true);
 
+  const draft = useMemo(() => ({ step, method, message, heldAac, concerns, onset, to, purpose, own, selection, hours, replies, needs }),
+    [step, method, message, heldAac, concerns, onset, to, purpose, own, selection, hours, replies, needs]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const restored = readFlowDraft(account);
+      if (restored) {
+        setStep(restored.retry ? 6 : restored.step); setMethod(restored.method); setMessage(restored.message);
+        setHeldAac(restored.heldAac); setConcerns(restored.concerns); setOnset(restored.onset); setTo(restored.to);
+        setPurpose(restored.purpose); setOwn(restored.own); setSelection(restored.selection);
+        setHours(restored.hours); setReplies(restored.replies); setNeeds(restored.needs);
+        retry.current = restored.retry;
+        if (restored.retry) setSend("unconfirmed");
+      }
+      setDraftReady(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [account]);
+  useEffect(() => {
+    if (draftReady) saveFlowDraft(account, { ...draft, retry: retry.current });
+  }, [account, draft, draftReady]);
   useEffect(() => { if (first.current) { first.current = false; return; } window.scrollTo({ top: 0 }); heading.current?.focus({ preventScroll: true }); }, [step]);
   useEffect(() => { updateCareRequestDraft({ message, method: method ?? "text" }); }, [message, method]);
   useEffect(() => {
@@ -98,7 +120,7 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
     }
     setErr(""); setEdit(null); setStep(from + 1);
   }
-  function go(target: number) { setErr(""); setEdit(null); setStep(target); }
+  function go(target: number) { setErr(""); setEdit(null); setOk(false); setStep(target); }
   function addText(text: string) {
     const merged = `${message.trimEnd()} ${text}`.trim();
     if (merged.length > 1000) { setHeldAac(text); return; }
@@ -108,7 +130,7 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
   async function submit() {
     if (!ok) return setErr("ok");
     if (send === "busy" || !method || !to) return;
-    if (!navigator.onLine) return setSend("offline");
+    if (!navigator.onLine) return setSend(retry.current ? "unconfirmed" : "offline");
     if (!retry.current) {
       const body = createSupportRequestRequestSchema.safeParse({
         recipientUserId: to, message: message.trim(), method, consentGrantIds: [], reviewConfirmed: true,
@@ -119,16 +141,18 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
       if (!body.success) { setSend("rejected"); return; }
       retry.current = { key: crypto.randomUUID(), body: body.data };
     }
+    saveFlowDraft(account, { ...draft, retry: retry.current });
     setSend("busy");
     try {
       const saved = await careFetch("/api/care-requests", supportRequestSchema, account, { post: true, key: retry.current.key, body: retry.current.body });
       retry.current = null;
+      saveFlowDraft(account, null);
       rememberRequestId(saved.id);
       updateCareRequestDraft({ message: "", method: "text" });
       router.push(`/app/care/status?id=${encodeURIComponent(saved.id)}`);
     } catch (cause) {
       // 4xx: the server refused this request, nothing saved. Otherwise we cannot know; keep the same retry key.
-      if (cause instanceof CareError && cause.status < 500 && cause.status !== 409) { retry.current = null; setSend("rejected"); }
+      if (cause instanceof CareError && cause.status < 500 && cause.status !== 409) { retry.current = null; saveFlowDraft(account, { ...draft, retry: null }); setOk(false); setSend("rejected"); }
       else setSend("unconfirmed");
     }
   }
@@ -136,10 +160,11 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
   const errLine = (text: { en: string; bn: string }) => <p className="err" role="alert"><Icon name="alert" size="sm" />{t(text)}</p>;
   const nextButton = (from: number, label = w("Next step", "পরের ধাপ")) =>
     <button type="button" className="btn p lg" onClick={() => next(from)}>{t(label)} <Icon name="arrowr" size="sm" /></button>;
+  const reviewingSubmission = step === 6 && (send === "busy" || send === "unconfirmed");
   const nav = (primary: React.ReactNode, skip = false) => <>
     <div className="flow-nav">
-      {step > 1 ? <button type="button" className="btn g" onClick={() => go(step - 1)}><Icon name="arrowl" size="sm" />{t(w("Previous step", "আগের ধাপ"))}</button>
-        : <button type="button" className="btn g" onClick={() => router.push("/app/care")}>{t(w("Cancel", "বাতিল"))}</button>}
+      {step > 1 ? <button type="button" className="btn g" disabled={reviewingSubmission} onClick={() => go(step - 1)}><Icon name="arrowl" size="sm" />{t(w("Previous step", "আগের ধাপ"))}</button>
+        : <button type="button" className="btn g" onClick={() => { saveFlowDraft(account, null); updateCareRequestDraft({ message: "", method: "text" }); router.push("/app/care"); }}>{t(w("Cancel", "বাতিল"))}</button>}
       <div className="row">{skip && <button type="button" className="btn g" onClick={() => go(step + 1)}>{t(w("Skip", "এড়িয়ে যান"))}</button>}{primary}</div>
     </div>
     <p className="safe-line"><Icon name="alert" size="sm" />{t(w("If you feel very unwell, don't wait: ", "খুব খারাপ লাগলে অপেক্ষা করবেন না: "))}<a className="link" href="tel:999">{t(w("Call 999", "৯৯৯-এ কল করুন"))}</a></p>
@@ -212,12 +237,12 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
         <dl className="facts"><div><dt>{t(w("About", "বিষয়"))}</dt><dd>{topic}</dd></div><div><dt>{t(w("How to answer", "উত্তরের উপায়"))}</dt><dd>{method && t(METHODS.find(m => m.key === method)!.title)}</dd></div>
           <div><dt>{t(w("Records shared", "শেয়ার করা নথি"))}</dt><dd>{chosenRecords.length ? n(chosenRecords.length) : t(w("None", "নেই"))}</dd></div><div><dt>{t(w("Permission lasts", "অনুমতির মেয়াদ"))}</dt><dd>{durationLabel}</dd></div>
           <div><dt>{t(w("Can reply", "উত্তর দিতে পারবেন"))}</dt><dd>{t(replies ? w("Yes", "হ্যাঁ") : w("No", "না"))}</dd></div><div><dt>{t(w("Support needs", "বিশেষ সুবিধা"))}</dt><dd>{needWords.join(", ") || t(w("None", "নেই"))}</dd></div></dl>
-        <div className="row" style={{ marginTop: ".8rem" }}><button type="button" className="link" onClick={() => go(2)}><Icon name="pen" size="sm" />{t(w("Change message", "বার্তা বদলান"))}</button><button type="button" className="link" onClick={() => go(5)}>{t(w("Change sharing", "শেয়ার বদলান"))}</button></div></div>
+        <div className="row" style={{ marginTop: ".8rem" }}><button type="button" className="link" disabled={reviewingSubmission} onClick={() => go(2)}><Icon name="pen" size="sm" />{t(w("Change message", "বার্তা বদলান"))}</button><button type="button" className="link" disabled={reviewingSubmission} onClick={() => go(5)}>{t(w("Change sharing", "শেয়ার বদলান"))}</button></div></div>
       <label className="confirm"><input type="checkbox" checked={ok} onChange={event => { setOk(event.target.checked); if (event.target.checked) setErr(""); }} />
         <span>{t(w(`I have checked it. Send only this to ${person?.displayName ?? "them"}.`, `আমি দেখে নিয়েছি। শুধু এটুকুই ${person?.displayName ?? "প্রাপক"}-এর কাছে পাঠান।`))}</span></label>
       {err === "ok" && errLine(w("Tick the box above before sending.", "পাঠানোর আগে উপরের বাক্সে টিক দিন।"))}
-      {send === "unconfirmed" && <p className="note w" role="status" style={{ marginTop: "1rem" }}><Icon name="alert" size="sm" /><span><b>{t(w("Not confirmed.", "নিশ্চিত হওয়া যায়নি।"))}</b> {t(w("We can't tell if the request was saved. Your draft is still here. Keep this page open and retry the same request; it will not be saved twice.", "অনুরোধ সংরক্ষিত হয়েছে কি না জানা যাচ্ছে না। খসড়া এখানেই আছে। পাতা খোলা রেখে একই অনুরোধ আবার চেষ্টা করুন, দুবার জমা পড়বে না।"))}</span></p>}
-      {send === "offline" && <p className="note w" role="status" style={{ marginTop: "1rem" }}><Icon name="wifix" size="sm" /><span><b>{t(w("Not sent.", "পাঠানো যায়নি।"))}</b> {t(w("No internet. Your draft is on this phone.", "ইন্টারনেট নেই। খসড়া এই ফোনে আছে।"))}</span></p>}
+      {send === "unconfirmed" && <p className="note w" role="status" style={{ marginTop: "1rem" }}><Icon name="alert" size="sm" /><span><b>{t(w("Not confirmed.", "নিশ্চিত হওয়া যায়নি।"))}</b> {t(w("We can't tell if the request was saved. Your draft is still here. Review and retry the same request in this tab to avoid sending it twice.", "অনুরোধ সংরক্ষিত হয়েছে কি না জানা যাচ্ছে না। খসড়া এখানেই আছে। দুবার পাঠানো এড়াতে এই ট্যাবেই দেখে একই অনুরোধ আবার চেষ্টা করুন।"))}</span></p>}
+      {send === "offline" && <p className="note w" role="status" style={{ marginTop: "1rem" }}><Icon name="wifix" size="sm" /><span><b>{t(w("Not sent.", "পাঠানো যায়নি।"))}</b> {t(w("No internet. Your text is still here.", "ইন্টারনেট নেই। আপনার লেখা এখানেই আছে।"))}</span></p>}
       {send === "rejected" && <p className="note e" role="alert" style={{ marginTop: "1rem" }}><Icon name="alert" size="sm" /><span><b>{t(w("Not sent.", "পাঠানো হয়নি।"))}</b> {t(w("The request was refused. Check the details and try again.", "অনুরোধটি গ্রহণ করা হয়নি। তথ্য দেখে আবার চেষ্টা করুন।"))}</span></p>}
       {nav(<button type="button" className="btn p lg" aria-disabled={!ok || send === "busy"} onClick={() => void submit()}><Icon name="send" size="sm" />
         {t(send === "busy" ? w("Sending…", "পাঠানো হচ্ছে…") : send === "unconfirmed" ? w("Retry the same request", "একই অনুরোধ আবার চেষ্টা করুন") : w("Send", "পাঠান"))}</button>)}</>,
@@ -225,8 +250,9 @@ export function CareFlow({ account, initialMessage = "" }: { account: string; in
 
   return <CareFrame layout="focus">
     <NetworkStatus message={t(translations.shonket.offline.care)} />
+    {!draftReady ? <p role="status">{t(w("Opening the form…", "ফর্ম খোলা হচ্ছে…"))}</p> : <>
     <div className="flow-top"><div className="prog" aria-hidden="true">{STEPS.map((s, i) => <i key={s.en} className={i < step ? "on" : ""} />)}</div>
       <span className="stepn">{t(w(`Step ${step}/6 · `, `ধাপ ${n(step)}/৬ · `))}{t(STEPS[step - 1])}</span></div>
-    <div key={step} className="area">{screens[step]}</div>
+    <div key={step} className="area">{screens[step]}</div></>}
   </CareFrame>;
 }
