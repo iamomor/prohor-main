@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { RequestStatus } from "@/features/shonket/RequestStatus";
-import { ShonketCareNavigation } from "@/features/shonket/ShonketPublicFrame";
+import { RequestStatus } from "@/features/shonket/care/CareRequests";
+import { requireWorkspace } from "@/lib/auth/require-workspace";
 
 export const metadata: Metadata = {
   title: "Request status | Shonket",
@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CareRequestStatusPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+  const profile = await requireWorkspace("mother");
   const { id } = await searchParams;
-  return <><ShonketCareNavigation current="status" /><RequestStatus requestId={typeof id === "string" ? id : undefined} /></>;
+  return <RequestStatus account={profile.user_id} name={profile.display_name ?? ""} requestId={typeof id === "string" ? id : undefined} />;
 }
