@@ -1,0 +1,462 @@
+[
+  {
+    "state": "hub",
+    "width": 390,
+    "reference": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 1757.796875
+      },
+      "heading": {
+        "x": 16,
+        "y": 167.234375,
+        "width": 358,
+        "height": 33.59375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 1671.640625
+      },
+      "heading": {
+        "x": 16,
+        "y": 167.234375,
+        "width": 358,
+        "height": 33.59375
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "glossary",
+    "width": 390,
+    "reference": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 3395.265625
+      },
+      "heading": {
+        "x": 16,
+        "y": 167.234375,
+        "width": 358,
+        "height": 32.234375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 3353.265625
+      },
+      "heading": {
+        "x": 16,
+        "y": 167.234375,
+        "width": 358,
+        "height": 32.234375
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "glossary-empty",
+    "width": 390,
+    "reference": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 403.03125
+      },
+      "heading": {
+        "x": 16,
+        "y": 167.234375,
+        "width": 358,
+        "height": 32.234375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 377.4375
+      },
+      "heading": {
+        "x": 16,
+        "y": 167.234375,
+        "width": 358,
+        "height": 32.234375
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "lab",
+    "width": 390,
+    "reference": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 1868.25
+      },
+      "heading": {
+        "x": 16,
+        "y": 167.234375,
+        "width": 358,
+        "height": 32.234375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 1868.25
+      },
+      "heading": {
+        "x": 16,
+        "y": 167.234375,
+        "width": 358,
+        "height": 32.234375
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "report-upload",
+    "width": 390,
+    "reference": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 1105.421875
+      },
+      "heading": {
+        "x": 16,
+        "y": 200.625,
+        "width": 358,
+        "height": 31.984375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 57
+      },
+      "main": {
+        "x": 0,
+        "y": 57,
+        "width": 390,
+        "height": 1157.59375
+      },
+      "heading": {
+        "x": 16,
+        "y": 203.203125,
+        "width": 358,
+        "height": 31.984375
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "hub",
+    "width": 1440,
+    "reference": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 1613.359375
+      },
+      "heading": {
+        "x": 296,
+        "y": 175.21875,
+        "width": 776,
+        "height": 55.6875
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 1611.359375
+      },
+      "heading": {
+        "x": 296,
+        "y": 175.21875,
+        "width": 776,
+        "height": 55.6875
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "glossary",
+    "width": 1440,
+    "reference": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 1435.578125
+      },
+      "heading": {
+        "x": 296,
+        "y": 175.21875,
+        "width": 1104,
+        "height": 32.234375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 1423.578125
+      },
+      "heading": {
+        "x": 296,
+        "y": 175.21875,
+        "width": 1104,
+        "height": 32.234375
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "glossary-empty",
+    "width": 1440,
+    "reference": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 427.890625
+      },
+      "heading": {
+        "x": 296,
+        "y": 175.21875,
+        "width": 1104,
+        "height": 32.234375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 402.296875
+      },
+      "heading": {
+        "x": 296,
+        "y": 175.21875,
+        "width": 1104,
+        "height": 32.234375
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "lab",
+    "width": 1440,
+    "reference": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 912.484375
+      },
+      "heading": {
+        "x": 296,
+        "y": 175.21875,
+        "width": 1104,
+        "height": 32.234375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 912.484375
+      },
+      "heading": {
+        "x": 296,
+        "y": 175.21875,
+        "width": 1104,
+        "height": 32.234375
+      },
+      "overflow": false
+    }
+  },
+  {
+    "state": "report-upload",
+    "width": 1440,
+    "reference": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 874.171875
+      },
+      "heading": {
+        "x": 508,
+        "y": 211.1875,
+        "width": 680,
+        "height": 41.984375
+      },
+      "overflow": false
+    },
+    "implementation": {
+      "shell": {
+        "x": 256,
+        "y": 0,
+        "width": 1184,
+        "height": 60.1875
+      },
+      "main": {
+        "x": 256,
+        "y": 60.1875,
+        "width": 1184,
+        "height": 924.265625
+      },
+      "heading": {
+        "x": 508,
+        "y": 211.1875,
+        "width": 680,
+        "height": 41.984375
+      },
+      "overflow": false
+    }
+  }
+]

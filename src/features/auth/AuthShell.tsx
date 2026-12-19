@@ -1,4 +1,6 @@
 "use client";
+import { Accessibility as BujhiAccessibility } from "@/features/bujhi/BujhiIcons";
+import { BujhiShell } from "@/features/bujhi/BujhiShell";
 import { AccessPreferencesPanel } from "@/components/accessibility/AccessPreferencesPanel";
 import { ProhorSymbol } from "@/components/marketing/HomeBrand";
 import { AppDialog } from "@/components/ui/AppDialog";
@@ -152,7 +154,7 @@ export function AuthShell({
   entry?: boolean;
   nav?: "mother";
   userName?: string | null;
-  previewPath?: "/app/jibonrekha";
+  previewPath?: "/app/jibonrekha" | "/app/bujhi" | "/app/bujhi/kit" | "/app/bujhi/library";
 }) {
   const { language, setLanguage, t } = useLanguage();
   const routePath = usePathname();
@@ -232,7 +234,7 @@ export function AuthShell({
         }
       >
         {pill ? (
-          <Accessibility size={16} aria-hidden="true" />
+          isCurrent(pathname, "/app/bujhi") ? <BujhiAccessibility size={16} /> : <Accessibility size={16} aria-hidden="true" />
         ) : (
           <SlidersHorizontal size={18} aria-hidden="true" />
         )}
@@ -342,6 +344,7 @@ export function AuthShell({
 
   if (nav === "mother") {
     const jibonrekha = pathname === "/app/jibonrekha";
+    const bujhi = isCurrent(pathname, "/app/bujhi");
     const eyebrow =
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
     const navLink = (item: NavItem, onNavigate?: () => void) => {
@@ -468,12 +471,14 @@ export function AuthShell({
                   pathname?.startsWith("/app/adapt"))),
           );
 
+    if (bujhi) return <BujhiShell pathname={pathname} userName={userName} careNav={careNav} exploreNav={exploreNav} preferences={accessPanel(true)}>{children}</BujhiShell>;
+
     const subPage = Boolean(
       moduleItem && pathname?.startsWith(`${moduleItem.href}/`),
     );
 
     return (
-      <div lang={language} className="flex min-h-dvh bg-pro-bg text-pro-text">
+      <div lang={language} className={`flex min-h-dvh bg-pro-bg text-pro-text ${bujhi ? "bujhi-shell" : ""}`}>
         <a
           href="#auth-main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-control focus:bg-pro-elevated focus:p-3 focus:text-pro-primary focus:shadow-pro-3"
@@ -521,7 +526,7 @@ export function AuthShell({
         )}
 
         <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "sticky top-0 bg-pro-bg/95 backdrop-blur-sm lg:px-10"}`}>
+          <header className={`bujhi-shell-header z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "sticky top-0 bg-pro-bg/95 backdrop-blur-sm lg:px-10"}`}>
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={menuButton}
@@ -589,7 +594,7 @@ export function AuthShell({
             className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${jibonrekha ? "jr-shell-main" : ""}`}
           >
             {moduleItem && !jibonrekha && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="bujhi-shell-back mb-5 flex flex-wrap items-center justify-between gap-3">
                 {/* One back path: on a sub-page (e.g. /app/bujhi/kit) it goes up to the module, not Home. */}
                 <Link
                   href={subPage ? moduleItem.href : "/app"}

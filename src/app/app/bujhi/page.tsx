@@ -21,7 +21,7 @@ async function createPregnancy(form: FormData) {
   if (result.error || result.data?.owner_user_id !== profile.user_id) redirect("/app/bujhi?recordError=1");
   // The client router keeps this page cached; without this the new record stays hidden until a reload.
   revalidatePath("/app/bujhi");
-  redirect("/app/bujhi");
+  redirect("/app/bujhi#report-review");
 }
 
 export default async function ReportPage({ searchParams }: { searchParams: Promise<{ recordError?: string }> }) {
@@ -29,22 +29,22 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const db = await createServerSupabase();
   const availability = db ? await db.from("bujhi_document_reviews").select("id").limit(1) : null;
   const draft = isDemoAccount(profile.user_id) ? await loadModuleDraft(profile.user_id, "bujhi") : null;
-  if (!availability || availability.error) return <>
-    <BujhiTasks />
+  if (!availability || availability.error) return <BujhiTasks>
+
 
     <div id="report-review" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
 
       <p className="mb-4 text-pro-text" role="status">Account report saving is unavailable. You can continue with a local review.</p>
       <MedicalEntry recordsHref="/app/jibonrekha" />
     </div>
-  </>;
+  </BujhiTasks>;
   const result = db ? await db.from("pregnancy_records").select("id, label, owner_user_id")
     .eq("owner_user_id", profile.user_id).order("created_at") : null;
 
-  if (result?.error || !result) return <><BujhiTasks /><div id="report-review" tabIndex={-1} className="mx-auto max-w-6xl p-6"><h2 className="text-2xl">রিপোর্ট যাচাই</h2><p role="alert">Pregnancy records could not be loaded. Reload to try again.</p></div></>;
-  if (result.data.length) return <><BujhiTasks /><div id="report-review" tabIndex={-1}><AccountReportReview sampleDraft={draft?.module === "bujhi" ? draft.payload : undefined} pregnancies={result.data.map((item) => ({ id: item.id, label: item.label }))} /></div></>;
+  if (result?.error || !result) return <BujhiTasks><div id="report-review" tabIndex={-1} className="mx-auto max-w-6xl p-6"><h2 className="text-2xl">রিপোর্ট যাচাই</h2><p role="alert">Pregnancy records could not be loaded. Reload to try again.</p></div></BujhiTasks>;
+  if (result.data.length) return <BujhiTasks hasSample={draft?.module === "bujhi"}><div id="report-review" tabIndex={-1}><AccountReportReview sampleDraft={draft?.module === "bujhi" ? draft.payload : undefined} pregnancies={result.data.map((item) => ({ id: item.id, label: item.label }))} /></div></BujhiTasks>;
   const { recordError } = await searchParams;
-  return <><BujhiTasks /><div id="report-review" tabIndex={-1} className="mx-auto grid max-w-6xl gap-4 p-6 text-pro-text">
+  return <BujhiTasks openReport={Boolean(recordError)}><div id="report-review" tabIndex={-1} className="mx-auto grid max-w-6xl gap-4 p-6 text-pro-text">
 
     <h2 className="text-2xl font-semibold">রিপোর্ট যাচাই</h2>
     <p>Create a pregnancy record before saving a reviewed maternal measurement. Use fictional information in this prototype.</p>
@@ -55,6 +55,5 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
       {recordError && <p role="alert">The record could not be created. Check the name and try again.</p>}
     </form>
     <Link href="/accessibility" className="min-h-12 text-pro-primary underline">Adjust how you use PROHOR</Link>
-  </div></>;
+  </div></BujhiTasks>;
 }
-

@@ -12,9 +12,8 @@ test("Bujhi validates image signatures and revokes local preview URLs on removal
     });
     const page = await context.newPage();
     await page.goto((process.env.PROHOR_TEST_URL ?? "http://127.0.0.1:3000") + "/demo/bujhi/legacy");
-    const gallery = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: /Choose from gallery|গ্যালারি বা ফাইল/ }).click();
-    await (await gallery).setFiles([]);
+    await page.getByRole("button", { name: /Scan Report/ }).click();
+    await expect(page.getByRole("button", { name: /Choose from gallery|গ্যালারি বা ফাইল/ })).toBeVisible();
     const input = page.locator("#bujhi-photo-gallery");
     const run = page.getByRole("button", { name: /Read my report|রিপোর্ট পড়ুন/ });
     await expect(run).toBeDisabled();

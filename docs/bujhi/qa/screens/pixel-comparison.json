@@ -1,0 +1,212 @@
+[
+  {
+    "state": "glossary-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1566
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1554
+    },
+    "changedPixels": 235688,
+    "totalPixels": 2255040,
+    "exactMatch": false
+  },
+  {
+    "state": "glossary-390",
+    "reference": {
+      "width": 390,
+      "height": 3452
+    },
+    "implementation": {
+      "width": 390,
+      "height": 3410
+    },
+    "changedPixels": 361726,
+    "totalPixels": 1346280,
+    "exactMatch": false
+  },
+  {
+    "state": "glossary-empty-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 53536,
+    "totalPixels": 1440000,
+    "exactMatch": false
+  },
+  {
+    "state": "glossary-empty-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 8278,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "hub-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1744
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1742
+    },
+    "changedPixels": 180670,
+    "totalPixels": 2511360,
+    "exactMatch": false
+  },
+  {
+    "state": "hub-390",
+    "reference": {
+      "width": 390,
+      "height": 1815
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1729
+    },
+    "changedPixels": 152238,
+    "totalPixels": 707850,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-question-1-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 15795,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-question-2-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 44481,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-question-3-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 44364,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-question-4-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 20334,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-question-5-390",
+    "reference": {
+      "width": 390,
+      "height": 1043
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1084
+    },
+    "changedPixels": 129219,
+    "totalPixels": 422760,
+    "exactMatch": false
+  },
+  {
+    "state": "lab-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1043
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1043
+    },
+    "changedPixels": 103439,
+    "totalPixels": 1501920,
+    "exactMatch": false
+  },
+  {
+    "state": "lab-390",
+    "reference": {
+      "width": 390,
+      "height": 1925
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1925
+    },
+    "changedPixels": 31028,
+    "totalPixels": 750750,
+    "exactMatch": false
+  },
+  {
+    "state": "report-upload-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1004
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1054
+    },
+    "changedPixels": 136467,
+    "totalPixels": 1517760,
+    "exactMatch": false
+  },
+  {
+    "state": "report-upload-390",
+    "reference": {
+      "width": 390,
+      "height": 1162
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1215
+    },
+    "changedPixels": 70342,
+    "totalPixels": 473850,
+    "exactMatch": false
+  }
+]

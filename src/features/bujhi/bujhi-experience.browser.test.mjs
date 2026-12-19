@@ -15,6 +15,7 @@ test("synthetic PDF review saves only checked values to the chosen mother record
     expect(homeAxe.violations.map(item => item.id)).toEqual([]);
     await page.getByRole("button", { name: "⇧ রিপোর্ট দিন" }).click();
     await page.getByRole("button", { name: /নমুনা PDF বাছুন/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: /prohor-synthetic-lab-v1.pdf/ })).toBeVisible();
     await page.getByRole("checkbox", { name: /কাল্পনিক.*নমুনা রিপোর্ট/ }).check();
     await page.getByRole("button", { name: "পড়া শুরু করুন" }).click();
     await expect(page.getByRole("heading", { name: "প্রতিটি লাইন আপনি মিলিয়ে নিন" })).toBeVisible();
@@ -38,7 +39,7 @@ test("synthetic PDF review saves only checked values to the chosen mother record
     await page.getByRole("checkbox", { name: /এই ডিভাইসের ডেমো রেকর্ডে/ }).check();
     await page.getByRole("button", { name: "সংরক্ষণ করুন" }).click();
     await expect(page.getByRole("heading", { name: "সংরক্ষণের ফল" })).toBeVisible();
-    await expect(page.getByRole("status").last()).toContainText("সার্ভারে পাঠানো হয়নি");
+    await expect(page.getByRole("status").filter({ hasText: "সার্ভারে পাঠানো হয়নি" }).first()).toBeVisible();
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-demo-health-v1") ?? "[]"));
     const saved = stored.filter(item => item.sourceReportId === "prohor-synthetic-lab-v1-a5191290");
     expect(saved).toHaveLength(1);
@@ -68,12 +69,13 @@ test("all rejected results save nothing", async () => {
     await page.getByRole("button", { name: "⇧ রিপোর্ট দিন" }).focus();
     await page.keyboard.press("Enter");
     await page.getByRole("button", { name: /নমুনা PDF বাছুন/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: /prohor-synthetic-lab-v1.pdf/ })).toBeVisible();
     await page.getByRole("checkbox", { name: /কাল্পনিক.*নমুনা রিপোর্ট/ }).check();
     await page.getByRole("button", { name: "পড়া শুরু করুন" }).click();
     await page.locator("article#bujhi-glucose").getByRole("button", { name: "বাদ" }).click();
     await page.locator("article#bujhi-hemoglobin").getByRole("button", { name: "বাদ" }).click();
     await page.getByRole("button", { name: "বুঝতে যান" }).click();
-    await expect(page.getByRole("status").last()).toContainText("কিছু সংরক্ষণ হয়নি");
+    await expect(page.getByRole("status").filter({ hasText: "কিছু সংরক্ষণ হয়নি" })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("prohor-demo-health-v1"))).toBeNull();
   } finally { await browser.close(); }
 });
