@@ -36,7 +36,7 @@ try {
     for (const state of states) {
       if (only && !only.includes(state.name)) continue;
       await implementation.goto(base + "/demo/bujhi/qa-preview" + state.hash);
-      await implementation.locator(".bujhi-reference-shell").waitFor();
+      await implementation.locator("main#auth-main .bujhi-ui:visible").waitFor();
       await implementation.addStyleTag({ content: "nextjs-portal{display:none}" });
       if (state.setup === "pre") await implementation.locator(".stage button").nth(0).click();
       if (state.setup === "post") await implementation.locator(".stage button").nth(2).click();
@@ -51,7 +51,7 @@ try {
         await page.screenshot({ path: `${output}/${state.name}-${width}-${label}.png`, fullPage: true });
       }
       const dimensions = async page => {
-        const shell = await page.locator(".top").boundingBox();
+        const shell = await page.locator("header:has(+ main#auth-main), header.top").boundingBox();
         const main = await page.locator("main").boundingBox();
         const heading = await page.locator("main h1:visible").first().boundingBox();
         return { shell, main, heading, overflow: await page.evaluate(() => document.documentElement.scrollWidth > innerWidth) };

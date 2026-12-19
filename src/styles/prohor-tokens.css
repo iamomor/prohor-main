@@ -618,12 +618,12 @@ html[data-text-scale="extra-large"] {
 :root { --pro-bujhi-highlight: #f7dd8a; }
 
 /* Bujhi uses the reference palette within its workspace, with the shared contrast overlay. */
-:where(.bujhi-shell, .bujhi-ui) {
+:where(.bujhi-ui) {
   --pro-bujhi-paper: #fbfbf8;
   --pro-bujhi-tint: #eef5f3;
   --pro-bujhi-line: #e7e4da;
 }
-html:not([data-contrast="more"]) :where(.bujhi-shell, .bujhi-ui) {
+html:not([data-contrast="more"]) :where(.bujhi-ui) {
   --pro-bg: #f7f8f4;
   --pro-surface: #e3efed;
   --pro-text: #17373b;
@@ -632,7 +632,7 @@ html:not([data-contrast="more"]) :where(.bujhi-shell, .bujhi-ui) {
   --pro-primary-hover: #064a55;
   --pro-border: #9fb9ba;
 }
-html[data-theme="quiet-garden"]:not([data-contrast="more"]) :where(.bujhi-shell, .bujhi-ui) {
+html[data-theme="quiet-garden"]:not([data-contrast="more"]) :where(.bujhi-ui) {
   --pro-bg: #fbf9f1;
   --pro-text: #23352d;
   --pro-muted: #4a6358;
@@ -643,7 +643,7 @@ html[data-theme="quiet-garden"]:not([data-contrast="more"]) :where(.bujhi-shell,
   --pro-bujhi-tint: #eef5ef;
   --pro-border: #a4b5aa;
 }
-html[data-theme="original-rose"]:not([data-contrast="more"]) :where(.bujhi-shell, .bujhi-ui) {
+html[data-theme="original-rose"]:not([data-contrast="more"]) :where(.bujhi-ui) {
   --pro-bg: #faf5f1;
   --pro-text: #432c36;
   --pro-muted: #62535b;
@@ -654,7 +654,7 @@ html[data-theme="original-rose"]:not([data-contrast="more"]) :where(.bujhi-shell
   --pro-bujhi-tint: #f8eef0;
   --pro-border: #b39ea7;
 }
-html[data-contrast="more"] :where(.bujhi-shell, .bujhi-ui) {
+html[data-contrast="more"] :where(.bujhi-ui) {
   --pro-bujhi-paper: var(--pro-elevated);
   --pro-bujhi-tint: var(--pro-surface);
   --pro-bujhi-highlight: #ffd23f;
