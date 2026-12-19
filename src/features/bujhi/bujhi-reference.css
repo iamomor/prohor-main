@@ -450,3 +450,15 @@ html[data-font]:not([data-font=default]) .bujhi-reference-shell .bujhi-ui .hub-g
 }
 
 .bujhi-reference-shell .account-kit .choice input,.bujhi-reference-shell .account-kit .kp input {z-index:1}
+
+.bujhi-reference-shell .bujhi-ui:has(.tabs) {max-width:776px}
+.bujhi-reference-shell .source-preview .bar2 {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.bujhi-reference-shell .source-preview .bar2 p {margin:0;font-weight:700;color:var(--ink)}
+.bujhi-reference-shell .source-preview .bar2 [role=group] {margin:0;flex-wrap:nowrap}
+.bujhi-reference-shell .source-preview .bar2 button {min-height:40px;min-width:44px;background:var(--elev);border-color:var(--border)}
+.bujhi-reference-shell .source-preview [role=region] {background:var(--paper);border-color:var(--paperline)}
+.bujhi-reference-shell .check-fields .fh {margin-top:.25rem}
+
+@media(max-width:1023px) {
+  .bujhi-reference-shell .bujhi-ui .b-hero .kit-hero-art {display:grid;gap:1.4rem;justify-items:center}
+}

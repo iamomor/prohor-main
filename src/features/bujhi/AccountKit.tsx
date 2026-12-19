@@ -18,7 +18,8 @@ const names: Record<KitPick, string> = {
   unsure: "চিহ্ন স্পষ্ট নয়", dpos: "ডিজিটালে Pregnant লেখা", dneg: "ডিজিটালে Not pregnant লেখা",
 };
 
-export function KitDrawing({ pick }: { pick: KitPick }) {
+export function KitDrawing({ pick, digital = false }: { pick: KitPick; digital?: boolean }) {
+  if (digital && pick === "unsure") return <span className="lcd q" aria-hidden="true">? ? ?</span>;
   if (pick === "dpos" || pick === "dneg") return <span className="lcd" aria-hidden="true" lang="en">{pick === "dpos" ? "Pregnant" : "Not pregnant"}</span>;
   const control = pick === "none" ? "" : pick === "unsure" ? "x" : "l";
   const test = pick === "two" ? "l" : pick === "faint" ? "f" : pick === "none" || pick === "unsure" ? "x" : "";
@@ -82,7 +83,7 @@ export function AccountKit() {
           {step === 4 && <><Choice name="urgent" value="no" checked={urgent === false} onSelect={() => setUrgent(false)} title="না, এগুলোর কোনোটি নেই" icon={<Check />} /><Choice name="urgent" value="yes" checked={urgent === true} onSelect={() => setUrgent(true)} title="হ্যাঁ, একটি বা বেশি আছে" detail="কিটের ফল যা-ই হোক, আগে সাহায্য নিন" icon={<TriangleAlert />} /></>}
           {step === 5 && (kind === "digital" ? ["dpos", "dneg", "unsure"] : ["two", "faint", "one", "none", "unsure"]).map(value => {
             const option = value as KitPick;
-            return <label className="kp" key={option}><input type="radio" name="kit-pick" checked={pick === option} onChange={() => setPick(option)} /><KitDrawing pick={option} /><b>{names[option]}</b><small>{option === "none" ? "C জায়গাতেও রেখা নেই" : option === "faint" ? "T রেখা হালকা" : option === "one" ? "T জায়গায় কিছু নেই" : option === "unsure" ? "দেখে বোঝা যাচ্ছে না" : option === "two" ? "দুটি রেখাই দেখা যাচ্ছে" : "পর্দার লেখা মিলিয়ে নিন"}</small></label>;
+            return <label className="kp" key={option}><input type="radio" name="kit-pick" checked={pick === option} onChange={() => setPick(option)} /><KitDrawing pick={option} digital={kind === "digital"} /><b>{option === "unsure" ? "নিশ্চিত নই" : option === "dpos" ? "Pregnant লেখা" : option === "dneg" ? "Not pregnant লেখা" : names[option]}</b><small>{option === "none" ? "C জায়গাতেও রেখা নেই" : option === "faint" ? "T রেখা হালকা" : option === "one" ? "T জায়গায় কিছু নেই" : option === "unsure" ? (kind === "digital" ? "লেখা দেখা যাচ্ছে না বা বুঝতে পারছি না" : "দেখে বোঝা যাচ্ছে না") : option === "two" ? "দুটি রেখাই দেখা যাচ্ছে" : "ডিজিটাল পর্দায় এভাবেই লেখা আছে"}</small></label>;
           })}
         </div>
       </fieldset>
@@ -95,7 +96,7 @@ export function AccountKit() {
       <div className="flow-nav"><button className="btn g" onClick={() => go(4)}><ArrowLeft />উত্তর বদলাব</button></div>
     </>}
     {step === 6 && outcome && !outcome.urgentFirst && pick && <>
-      <div className={"result " + kitResultCopy[outcome.key][0]} role="status"><div className="saw"><KitDrawing pick={pick} /><span>আপনি বলেছেন: <b>{names[pick]}</b></span></div><h1 className="h-l" ref={heading} tabIndex={-1}>{kitResultCopy[outcome.key][1]}</h1><p>{kitResultCopy[outcome.key][2]}</p>{outcome.caution && <div className="note w"><Clock /><span>{kitCautionCopy[outcome.caution]}</span></div>}</div>
+      <div className={"result " + kitResultCopy[outcome.key][0]} role="status"><div className="saw"><KitDrawing pick={pick} digital={kind === "digital"} /><span>আপনি বলেছেন: <b>{names[pick]}</b></span></div><h1 className="h-l" ref={heading} tabIndex={-1}>{kitResultCopy[outcome.key][1]}</h1><p>{kitResultCopy[outcome.key][2]}</p>{outcome.caution && <div className="note w"><Clock /><span>{kitCautionCopy[outcome.caution]}</span></div>}</div>
       {plan && <section className="retest" style={{marginTop:"1rem"}} aria-labelledby="retest-title"><b id="retest-title">কবে আবার পরীক্ষা করবেন</b><div className="f" style={{maxWidth:300}}><DateField name="kitDate" label="যেদিন পরীক্ষা করেছেন" value={date} onChange={setDate} max={dhakaToday()} /></div>{dates ? <p className="window">আবার পরীক্ষা: <b>{format(dates.earliest)}</b> থেকে <b>{format(dates.latest)}</b></p> : <p className="small muted">তারিখ দিলে ৪৮–৭২ ঘণ্টা পরের দিন দুটি হিসাব করে দেখাব।</p>}<p className="small muted"><Info /> কোনো অ্যালার্ম বা রিমাইন্ডার তৈরি হয় না।</p></section>}
       <section className="sec" style={{marginTop:"2rem"}}><h2 className="h-m">এরপর</h2><div className="paths" style={{marginTop:".8rem"}}><Link className="path" href="/app/care"><span className="tile sm"><HandHeart /></span><div><b>স্বাস্থ্যকর্মীর সঙ্গে কথা বলুন</b><small>সংকেত থেকে একজন মানুষকে জানান</small></div><ChevronRight /></Link><Link className="path" href="/app/jibonrekha"><span className="tile sm"><Pencil /></span><div><b>নিজের জন্য নোট লিখুন</b><small>জীবনরেখায় আলাদা নোট · কিট নিজে কিছু রাখে না</small></div><ChevronRight /></Link></div><p className="small muted" style={{marginTop:".8rem"}}><a href="https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/" target="_blank" rel="noreferrer">সূত্র: NHS · Doing a pregnancy test</a></p></section>
       <div className="flow-nav"><button className="btn g" onClick={() => go(5)}><ArrowLeft />চিহ্ন বদলাব</button><button className="btn s" onClick={restart}><RotateCcw />আবার শুরু</button></div>

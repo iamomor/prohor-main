@@ -20,7 +20,7 @@ try {
   for(const width of [390,1440]) {
     await page.setViewportSize({width,height:1000});
     await reference.setViewportSize({width,height:1000});
-    await page.goto(base+"/demo/bujhi/qa-preview#report-review");
+    await page.goto(base+"/demo/bujhi/qa-preview?viewport="+width+"#report-review");
     await page.locator("[data-reference] h1").waitFor();
     await page.addStyleTag({content:"nextjs-portal{display:none}"});
     const capture = async (name, state) => {

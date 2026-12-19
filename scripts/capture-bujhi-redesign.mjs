@@ -15,6 +15,7 @@ try {
   await reference.evaluate("NAMES.mother='Synthetic QA';render(false)");
   await implementation.addStyleTag({ content: "nextjs-portal{display:none}" });
   const results = [];
+  const only = process.env.BUJHI_CAPTURE_STATES?.split(",");
   const states = [
     { name: "hub", hash: "", ref: "S.view='hub';S.stage='preg';render(false)" },
     { name: "hub-pre", hash: "", setup: "pre", ref: "S.view='hub';S.stage='pre';render(false)" },
@@ -33,6 +34,7 @@ try {
     await implementation.setViewportSize({ width, height: 1000 });
     await reference.setViewportSize({ width, height: 1000 });
     for (const state of states) {
+      if (only && !only.includes(state.name)) continue;
       await implementation.goto(base + "/demo/bujhi/qa-preview" + state.hash);
       await implementation.locator(".bujhi-reference-shell").waitFor();
       await implementation.addStyleTag({ content: "nextjs-portal{display:none}" });
@@ -57,7 +59,7 @@ try {
       results.push({ state: state.name, width, reference: await dimensions(reference), implementation: await dimensions(implementation) });
     }
   }
-  await writeFile(output + "/measurements.json", JSON.stringify(results, null, 2));
+  if (!only) await writeFile(output + "/measurements.json", JSON.stringify(results, null, 2));
   console.log(JSON.stringify(results.map(r => ({ state: r.state, width:r.width, reference:r.reference.heading, implementation:r.implementation.heading, overflow:r.implementation.overflow })), null, 2));
 } finally {
   await browser.close();

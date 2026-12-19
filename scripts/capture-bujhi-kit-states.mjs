@@ -1,5 +1,6 @@
+import { existsSync } from "node:fs";
 import { chromium } from "@playwright/test";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const base = process.env.PROHOR_TEST_URL ?? "http://127.0.0.1:3202";
 const directory = "docs/bujhi/qa/screens";
@@ -8,6 +9,9 @@ const browser = await chromium.launch({ channel: "msedge" });
 try {
   const context = await browser.newContext();
   await context.addInitScript(() => localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({version:2,language:"bn",theme:"morning-mist"})));
+  const measurements = [];
+  const only = process.env.BUJHI_CAPTURE_KIT_STATES?.split(",");
+  await Promise.all([390,1440].map(async width => {
   const page = await context.newPage();
   const reference = await context.newPage();
   await reference.goto("file:///C:/Users/omorf/Downloads/bujhi-redesign-prototype%20(1).html");
@@ -16,6 +20,7 @@ try {
   const cases = [
     ...[1,2,3,4,5].map(step => ({name:"kit-question-"+step,step,pick:"",timing:"after",win:"in",urgent:false})),
     ...["two","faint","one","none","unsure","dpos","dneg"].map(pick => ({name:"kit-result-"+pick,step:6,pick,timing:"after",win:"in",urgent:false})),
+    {name:"kit-result-digital-unsure",step:6,pick:"unsure",digital:true,timing:"after",win:"in",urgent:false},
     {name:"kit-result-late",step:6,pick:"two",timing:"after",win:"late",urgent:false},
     {name:"kit-result-window-unknown",step:6,pick:"dpos",timing:"after",win:"na",urgent:false},
     {name:"kit-result-early",step:6,pick:"one",timing:"before",win:"in",urgent:false},
@@ -23,15 +28,15 @@ try {
     {name:"kit-result-urgent",step:6,pick:"",timing:"after",win:"in",urgent:true},
     {name:"kit-calendar",step:6,pick:"one",timing:"after",win:"in",urgent:false,calendar:true},
   ];
-  const measurements = [];
-  for (const width of [390,1440]) {
     await page.setViewportSize({width,height:1000});
     await reference.setViewportSize({width,height:1000});
     for (const item of cases) {
+      if (only && !only.includes(item.name)) continue;
+      if (process.env.BUJHI_CAPTURE_MISSING === "1" && ["reference","implementation"].every(label => existsSync(directory+"/"+item.name+"-"+width+"-"+label+".png"))) continue;
       await page.goto(base+"/demo/bujhi/qa-preview?kit=1");
       await page.locator(".account-kit").waitFor();
       await page.addStyleTag({content:"nextjs-portal{display:none}"});
-      const kind = item.pick.startsWith("d") ? "digital" : "strip";
+      const kind = item.digital || item.pick.startsWith("d") ? "digital" : "strip";
       const fill = async (name, value) => { await page.locator('input[name="'+name+'"][value="'+value+'"]').check(); await page.getByRole("button",{name:"পরের প্রশ্ন",exact:true}).click(); };
       if(item.step > 1) await fill("kit-type",kind);
       if(item.step > 2) await fill("timing",item.timing);
@@ -54,6 +59,12 @@ try {
       measurements.push({state:item.name,width,reference:await reference.locator("main").boundingBox(),implementation:await page.locator("main").boundingBox(),overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)});
       console.log(width,item.name);
     }
+  }));
+  const measurementsFile = directory+"/kit-measurements.json";
+  if ((only || process.env.BUJHI_CAPTURE_MISSING === "1") && existsSync(measurementsFile)) {
+    const previous = JSON.parse(await readFile(measurementsFile,"utf8"));
+    measurements.push(...previous.filter(row => !measurements.some(current => current.state === row.state && current.width === row.width)));
   }
-  await writeFile(directory+"/kit-measurements.json",JSON.stringify(measurements,null,2));
+  measurements.sort((a,b) => a.width-b.width || a.state.localeCompare(b.state));
+  await writeFile(measurementsFile,JSON.stringify(measurements,null,2));
 } finally { await browser.close(); }

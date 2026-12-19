@@ -298,15 +298,15 @@ export function AccountReportReview({
             tabIndex={-1}
             className="text-2xl font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
           >
-            {saved && !rejected ? t({ en: "Saved", bn: "সংরক্ষিত হয়েছে" }) : reviewStage === "save" ? t({en:"Keep this in your account?",bn:"অ্যাকাউন্টে রাখবেন?"}) : draft.report.inputMethod === "manual" ? t({ en: "Type the value from your report", bn: "রিপোর্ট দেখে মানটি লিখুন" }) : t({ en: "Check what was read", bn: "যা পড়া হয়েছে মিলিয়ে নিন" })}
+            {saved && !rejected ? t({ en: "Saved", bn: "সংরক্ষিত হয়েছে" }) : reviewStage === "save" ? t({en:"Keep this in your account?",bn:"অ্যাকাউন্টে রাখবেন?"}) : draft.report.inputMethod === "manual" ? t({ en: "Type the value from your report", bn: "রিপোর্ট দেখে মানটি লিখুন" }) : t({ en: "Check what was read", bn: "কাগজের সঙ্গে মিলিয়ে নিন" })}
           </h3>
           {!saved && <p className="max-w-[70ch] text-pro-muted">
-            {t({ en: "Keep your paper report next to you. Your photo is shown here so you can compare. Fill in or correct each part, then save.", bn: "কাগজের রিপোর্টটি পাশে রাখুন। মিলিয়ে দেখার জন্য আপনার ছবি এখানে দেখানো হচ্ছে। প্রতিটি অংশ পূরণ বা ঠিক করুন, তারপর সংরক্ষণ করুন।" })}
+            {t({ en: "Keep your paper report next to you. Your photo is shown here so you can compare. Fill in or correct each part, then save.", bn: "বাঁয়ে আপনার ছবি, হলুদ দাগ দেওয়া লাইন থেকে পড়া হয়েছে। প্রতিটি মান কাগজে দেখে নিশ্চিত করুন।" })}
           </p>}
           </div>
           <div hidden={reviewStage === "save" || saved} className="report-source grid min-w-0 gap-4 lg:sticky lg:top-24">
           {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "This value was entered manually. Compare it with the source image before confirming.", bn: "মানটি হাতে দেওয়া হয়েছে। নিশ্চিত করার আগে মূল ছবির সঙ্গে মিলিয়ে নিন।" })}</p>}
-          <SourcePreview source={draft.source} location={field?.sourceLocation} expanded />
+          <SourcePreview reference source={draft.source} location={field?.sourceLocation} expanded />
           {(draft.report.rawText ||
             draft.report.fields.some(
               (item) => !isHemoglobinLabel(item.label),
@@ -417,10 +417,10 @@ export function AccountReportReview({
                       inputMode="decimal"
                     />
                   </label>
-                  <div className="sm:col-span-2">
+                  <details className="sm:col-span-2"><summary className="tool">{t({en:"Voice entry",bn:"মুখে বলুন"})}</summary>
                     <VoiceDictationButton language={language === "bn" ? "bn" : "en"} value={value} maxLength={32} onChange={next => { setValue(next); setConfirmed(false); }} />
                     <p className="mt-1 text-sm text-pro-muted">{t({ en: "Voice input is an unverified draft. Check the printed report and confirm the value and unit before saving.", bn: "কণ্ঠে লেখা তথ্য যাচাইহীন খসড়া। সংরক্ষণের আগে ছাপানো রিপোর্টের সঙ্গে মান ও একক মিলিয়ে নিশ্চিত করুন।" })}</p>
-                  </div>
+                  </details>
                   <label className="grid gap-2 font-semibold">
 
                     {t({ en: "Printed unit", bn: "রিপোর্টে লেখা একক" })}
