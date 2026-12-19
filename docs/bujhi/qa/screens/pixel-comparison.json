@@ -65,7 +65,7 @@
       "width": 1440,
       "height": 1742
     },
-    "changedPixels": 180670,
+    "changedPixels": 155548,
     "totalPixels": 2511360,
     "exactMatch": false
   },
@@ -77,10 +77,94 @@
     },
     "implementation": {
       "width": 390,
-      "height": 1729
+      "height": 1776
     },
-    "changedPixels": 152238,
+    "changedPixels": 115727,
     "totalPixels": 707850,
+    "exactMatch": false
+  },
+  {
+    "state": "hub-capabilities-1440",
+    "reference": {
+      "width": 1440,
+      "height": 2008
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 2006
+    },
+    "changedPixels": 285800,
+    "totalPixels": 2891520,
+    "exactMatch": false
+  },
+  {
+    "state": "hub-capabilities-390",
+    "reference": {
+      "width": 390,
+      "height": 2181
+    },
+    "implementation": {
+      "width": 390,
+      "height": 2142
+    },
+    "changedPixels": 157779,
+    "totalPixels": 850590,
+    "exactMatch": false
+  },
+  {
+    "state": "hub-post-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1744
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1742
+    },
+    "changedPixels": 125141,
+    "totalPixels": 2511360,
+    "exactMatch": false
+  },
+  {
+    "state": "hub-post-390",
+    "reference": {
+      "width": 390,
+      "height": 1786
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1747
+    },
+    "changedPixels": 103288,
+    "totalPixels": 696540,
+    "exactMatch": false
+  },
+  {
+    "state": "hub-pre-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1712
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1710
+    },
+    "changedPixels": 137478,
+    "totalPixels": 2465280,
+    "exactMatch": false
+  },
+  {
+    "state": "hub-pre-390",
+    "reference": {
+      "width": 390,
+      "height": 1885
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1689
+    },
+    "changedPixels": 362238,
+    "totalPixels": 735150,
     "exactMatch": false
   },
   {
@@ -93,7 +177,7 @@
       "width": 390,
       "height": 1000
     },
-    "changedPixels": 15795,
+    "changedPixels": 38366,
     "totalPixels": 390000,
     "exactMatch": false
   },
@@ -107,7 +191,7 @@
       "width": 390,
       "height": 1000
     },
-    "changedPixels": 44481,
+    "changedPixels": 66596,
     "totalPixels": 390000,
     "exactMatch": false
   },
@@ -121,7 +205,7 @@
       "width": 390,
       "height": 1000
     },
-    "changedPixels": 44364,
+    "changedPixels": 21582,
     "totalPixels": 390000,
     "exactMatch": false
   },
@@ -135,7 +219,7 @@
       "width": 390,
       "height": 1000
     },
-    "changedPixels": 20334,
+    "changedPixels": 42169,
     "totalPixels": 390000,
     "exactMatch": false
   },
@@ -149,8 +233,134 @@
       "width": 390,
       "height": 1084
     },
-    "changedPixels": 129219,
+    "changedPixels": 132208,
     "totalPixels": 422760,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-dneg-390",
+    "reference": {
+      "width": 390,
+      "height": 1141
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1272
+    },
+    "changedPixels": 201387,
+    "totalPixels": 496080,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-dpos-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 171236,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-faint-390",
+    "reference": {
+      "width": 390,
+      "height": 1136
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1256
+    },
+    "changedPixels": 264837,
+    "totalPixels": 489840,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-late-390",
+    "reference": {
+      "width": 390,
+      "height": 1221
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1342
+    },
+    "changedPixels": 291670,
+    "totalPixels": 523380,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-none-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 140849,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-one-390",
+    "reference": {
+      "width": 390,
+      "height": 1107
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1228
+    },
+    "changedPixels": 182486,
+    "totalPixels": 478920,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-two-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 127320,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-unsure-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 120219,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "kit-result-window-unknown-390",
+    "reference": {
+      "width": 390,
+      "height": 1219
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1350
+    },
+    "changedPixels": 317433,
+    "totalPixels": 526500,
     "exactMatch": false
   },
   {
@@ -182,6 +392,356 @@
     "exactMatch": false
   },
   {
+    "state": "library-empty-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 120922,
+    "totalPixels": 1440000,
+    "exactMatch": false
+  },
+  {
+    "state": "library-empty-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 5822,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "library-pending-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 119316,
+    "totalPixels": 1440000,
+    "exactMatch": false
+  },
+  {
+    "state": "library-pending-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 7931,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "library-rejected-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 107936,
+    "totalPixels": 1440000,
+    "exactMatch": false
+  },
+  {
+    "state": "library-rejected-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 17896,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "library-saved-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 161240,
+    "totalPixels": 1440000,
+    "exactMatch": false
+  },
+  {
+    "state": "library-saved-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 46156,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "report-check-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1221
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1569
+    },
+    "changedPixels": 1220743,
+    "totalPixels": 2259360,
+    "exactMatch": false
+  },
+  {
+    "state": "report-check-390",
+    "reference": {
+      "width": 390,
+      "height": 1493
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1936
+    },
+    "changedPixels": 583074,
+    "totalPixels": 755040,
+    "exactMatch": false
+  },
+  {
+    "state": "report-consent-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 78036,
+    "totalPixels": 1440000,
+    "exactMatch": false
+  },
+  {
+    "state": "report-consent-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 46790,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "report-photo-selected-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 84167,
+    "totalPixels": 1440000,
+    "exactMatch": false
+  },
+  {
+    "state": "report-photo-selected-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 44833,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "report-reading-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 104720,
+    "totalPixels": 1440000,
+    "exactMatch": false
+  },
+  {
+    "state": "report-reading-390",
+    "reference": {
+      "width": 390,
+      "height": 1000
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 73612,
+    "totalPixels": 390000,
+    "exactMatch": false
+  },
+  {
+    "state": "report-rejected-390",
+    "reference": {
+      "width": 390,
+      "height": 1467
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1167
+    },
+    "changedPixels": 500321,
+    "totalPixels": 572130,
+    "exactMatch": false
+  },
+  {
+    "state": "report-save-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1036
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1230
+    },
+    "changedPixels": 685394,
+    "totalPixels": 1771200,
+    "exactMatch": false
+  },
+  {
+    "state": "report-save-390",
+    "reference": {
+      "width": 390,
+      "height": 1026
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1286
+    },
+    "changedPixels": 315426,
+    "totalPixels": 501540,
+    "exactMatch": false
+  },
+  {
+    "state": "report-save-confirmation-error-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1085
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1290
+    },
+    "changedPixels": 736344,
+    "totalPixels": 1857600,
+    "exactMatch": false
+  },
+  {
+    "state": "report-save-confirmation-error-390",
+    "reference": {
+      "width": 390,
+      "height": 1075
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1371
+    },
+    "changedPixels": 342723,
+    "totalPixels": 534690,
+    "exactMatch": false
+  },
+  {
+    "state": "report-save-error-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1105
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1314
+    },
+    "changedPixels": 946231,
+    "totalPixels": 1892160,
+    "exactMatch": false
+  },
+  {
+    "state": "report-save-error-390",
+    "reference": {
+      "width": 390,
+      "height": 1118
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1330
+    },
+    "changedPixels": 378775,
+    "totalPixels": 518700,
+    "exactMatch": false
+  },
+  {
+    "state": "report-saved-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1365
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1000
+    },
+    "changedPixels": 1072177,
+    "totalPixels": 1965600,
+    "exactMatch": false
+  },
+  {
+    "state": "report-saved-390",
+    "reference": {
+      "width": 390,
+      "height": 1533
+    },
+    "implementation": {
+      "width": 390,
+      "height": 1000
+    },
+    "changedPixels": 506764,
+    "totalPixels": 597870,
+    "exactMatch": false
+  },
+  {
     "state": "report-upload-1440",
     "reference": {
       "width": 1440,
@@ -207,6 +767,34 @@
     },
     "changedPixels": 70342,
     "totalPixels": 473850,
+    "exactMatch": false
+  },
+  {
+    "state": "report-validation-1440",
+    "reference": {
+      "width": 1440,
+      "height": 1327
+    },
+    "implementation": {
+      "width": 1440,
+      "height": 1629
+    },
+    "changedPixels": 1192575,
+    "totalPixels": 2345760,
+    "exactMatch": false
+  },
+  {
+    "state": "report-validation-390",
+    "reference": {
+      "width": 390,
+      "height": 1636
+    },
+    "implementation": {
+      "width": 390,
+      "height": 2022
+    },
+    "changedPixels": 622809,
+    "totalPixels": 788580,
     "exactMatch": false
   }
 ]
