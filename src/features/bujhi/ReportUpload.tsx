@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Camera, Check, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, Info, Pencil, RotateCcw, Upload } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { validateReportFile, type ReportMediaKind } from "./upload-validation";
 
@@ -22,7 +23,8 @@ function SubStep({ n, title, done, children }: { n: number; title: string; done:
   </li>;
 }
 
-export function ReportUpload({ onContinue, consent, onConsentChange, continueLabel }: {
+export function ReportUpload({ onContinue, consent, onConsentChange, continueLabel, reference = false }: {
+  reference?: boolean;
   onContinue: (file: File, kind: ReportMediaKind) => void;
   consent: boolean;
   onConsentChange: (next: boolean) => void;
@@ -104,6 +106,32 @@ export function ReportUpload({ onContinue, consent, onConsentChange, continueLab
       : null;
 
   const tile = `grid min-h-28 w-full min-w-0 content-center justify-items-center gap-1.5 rounded-card border-2 border-dashed border-pro-control-border bg-pro-bg p-4 text-center transition-colors duration-200 hover:border-pro-primary hover:bg-pro-surface motion-reduce:transition-none ${focus}`;
+
+  if (reference) return <section aria-labelledby={`${id}-heading`}>
+    <h1 tabIndex={-1} className="q-title" id={`${id}-heading`}>{t({ en: "Add a photo of one report page", bn: "রিপোর্টের এক পাতার ছবি দিন" })}</h1>
+    <p className="q-help">{t({ en: "Printed lab reports are easiest to read. You can enter values from a handwritten report yourself.", bn: "ছাপা ল্যাব রিপোর্ট সবচেয়ে ভালো পড়া যায়। হাতে লেখা কাগজ হলে মান নিজে লিখতে পারবেন।" })}</p>
+    <div className="stack">
+      {selected ? <div className="chosen">
+        <Image unoptimized width={48} height={64} className="thumb object-cover" src={selected.url} alt={t({ en: "Preview of the report photo", bn: "রিপোর্টের ছবির প্রিভিউ" })} onLoad={ready} onError={previewFailed} />
+        <div><b>{selected.file.name}</b><small>{(selected.file.size / 1024).toFixed(0)} KB · {t({ en: "Stays on this device", bn: "এই ফোনেই থাকে, কোথাও পাঠানো হয় না" })}</small></div>
+        <button type="button" className="btn s" onClick={remove}><RotateCcw />{t({ en: "Another photo", bn: "অন্য ছবি" })}</button>
+      </div> : <>
+        <div className="picks">
+          <button type="button" className="pick" onClick={() => cameraInput.current?.click()}><span className="tile"><Camera /></span><b>{t({ en: "Take a photo", bn: "ছবি তুলুন" })}</b><small>{t({ en: "Opens your phone camera", bn: "ফোনের ক্যামেরা খুলবে" })}</small></button>
+          <button ref={galleryButton} type="button" className="pick" onClick={() => photoInput.current?.click()}><span className="tile"><Upload /></span><b>{t({ en: "Choose from gallery", bn: "গ্যালারি থেকে বাছুন" })}</b><small>{t({ en: "An existing photo or file", bn: "আগে তোলা ছবি বা ফাইল" })}</small></button>
+        </div>
+        <p className="small muted">{t({ en: "JPG, PNG or WebP · up to 10 MiB · one page at a time.", bn: "JPG, PNG বা WebP · সর্বোচ্চ ১০ MB · একবারে এক পাতা। আসল রিপোর্ট না দিয়ে আগে চেষ্টা করতে চাইলে" })} <a className="link" download href="/bujhi/prohor-synthetic-lab-v1.png">{t({ en: "Download a sample report", bn: "নমুনা রিপোর্ট নিন" })}</a></p>
+      </>}
+      <input id="bujhi-photo-camera" ref={cameraInput} type="file" hidden accept={accept} capture="environment" onChange={event => void choose(event, "photo")} />
+      <input id="bujhi-photo-gallery" ref={photoInput} type="file" hidden accept={accept} onChange={event => void choose(event, "photo")} />
+      <label className="perm"><input type="checkbox" checked={consent} onChange={event => onConsentChange(event.target.checked)} /><span>{t({ en: "I agree to download the report reader to this device", bn: "রিপোর্ট রিডার এই ফোনে নামাতে রাজি" })}<small>{t({ en: "Internet is needed for the first download. Photos are read on this device.", bn: "প্রথমবার ইন্টারনেট লাগবে। এরপর ছবি এই ফোনেই পড়া হয়।" })}</small></span></label>
+      <details className="tips"><summary><Info />{t({ en: "Three tips for a clear photo", bn: "পরিষ্কার ছবির জন্য তিনটি কথা" })}</summary><ul><li>রিপোর্ট সমতলে, ভালো আলোতে রাখুন।</li><li>পুরো পাতা ছবিতে রাখুন। ছায়া বা আলোর ঝলক এড়িয়ে চলুন।</li><li>একবারে এক পাতার ছবি দিন।</li></ul></details>
+      {error && <p role="alert" className="err">{t(error)}</p>}
+      <p role="status" className="sr-only">{message ? t(message) : ""}</p>
+    </div>
+    <div className="flow-nav"><a className="btn g" href="#hub"><ArrowLeft />{t({ en: "Back", bn: "ফিরে যান" })}</a><div className="row"><a className="btn g" href="#manual"><Pencil />{t({ en: "Enter without a photo", bn: "ছবি ছাড়া নিজে লিখব" })}</a><button type="button" className="btn p lg" disabled={!canRead} onClick={() => { if (selected && canRead) onContinue(selected.file, selected.kind); }}>{continueLabel ?? t({ en: "Read my report", bn: "রিপোর্ট পড়ুন" })}<ArrowRight /></button></div></div>
+    {blocker && <p className="small muted" style={{textAlign:"right",marginTop:".5rem"}}>{t(blocker)}</p>}
+  </section>;
 
   return <section aria-labelledby={`${id}-heading`} className="grid min-w-0 gap-5">
     <h3 id={`${id}-heading`} className="sr-only">{t({ en: "Choose a photo", bn: "ছবি বাছুন" })}</h3>

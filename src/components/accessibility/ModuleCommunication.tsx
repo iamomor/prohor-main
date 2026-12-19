@@ -6,6 +6,7 @@ import { ACCESS_NEEDS } from "@/features/adapt/lib/access-card";
 import { educationCopy } from "@/features/barta/barta-education-copy";
 import { maxSpeechText } from "@/features/barta/barta-spoken-text";
 import { useBartaAudio } from "@/features/barta/use-barta-audio";
+import { VOICE_START_EVENT } from "@/features/voice/voice-handoff";
 import { useLanguage } from "@/i18n/use-language";
 import { useHydrated } from "@/lib/use-hydrated";
 import { Mic, PenLine } from "lucide-react";
@@ -178,6 +179,8 @@ function CommunicationPanel({
   return (
     <section
       lang={language}
+      id={modulePath === "/bujhi" ? "bujhi-communication" : undefined}
+      data-module={modulePath}
       aria-label={labels.title}
       className={
         inPage
@@ -185,6 +188,7 @@ function CommunicationPanel({
           : "mx-auto w-full min-w-0 max-w-6xl px-4 py-4 text-pro-text"
       }
     >
+      {modulePath === "/bujhi" && open && <button type="button" className={buttonClass} onClick={() => window.dispatchEvent(new Event(VOICE_START_EVENT))}>{language === "bn" ? "প্রহরের সাথে কথা বলুন" : "Talk to PROHOR"}</button>}
       <div className={centered ? "jr-communication-actions flex flex-wrap justify-center" : "flex flex-wrap gap-2"}>
         <ToolButton
           icon={<Mic size={20} aria-hidden="true" />}

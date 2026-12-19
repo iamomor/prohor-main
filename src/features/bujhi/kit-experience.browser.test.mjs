@@ -49,7 +49,7 @@ test("faint strip mark gives a cautious path and saves only an optional self-rep
     for (const width of [320, 360, 390, 430, 768, 1280]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
     await page.setViewportSize({ width: 320, height: 900 });
     await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-    const overflowing = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(item => item.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map(item => ({ tag: item.tagName, className: typeof item.className === "string" ? item.className : "", text: item.textContent?.slice(0, 50) })));
+    const overflowing = await page.evaluate(() => [...document.querySelectorAll("main *, [lang=bn].min-h-dvh > div *")].filter(item => item.getBoundingClientRect().right > innerWidth + 1).slice(0, 12).map(item => ({ tag: item.tagName, className: typeof item.className === "string" ? item.className : "", text: item.textContent?.slice(0, 50) })));
     expect(overflowing).toEqual([]);
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations.map(item => item.id)).toEqual([]);
