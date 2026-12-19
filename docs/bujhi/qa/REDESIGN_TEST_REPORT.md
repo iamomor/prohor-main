@@ -20,4 +20,6 @@ The signed-in test now passed against the configured Supabase service using a ne
 
 TypeScript, the current OCR UI test with axe, the three redesign tests and the database ownership/retry test passed after the latest shell edits. Screen-reader and real device checks remain open. The local redesign has not been deployed. Full-screen visual parity remains open for the application shell and the report, kit and library screens.
 
-The follow-up passed TypeScript, the three redesign browser tests, and the OCR UI test with axe. Report captures completed at 390px and 1440px through confirmation, save failure, retry, success, and rejection. The current pixel comparison covers 57 screenshot pairs. None are exact. Kit captures at both widths remain incomplete in this checkpoint.
+The follow-up passed TypeScript, the three redesign browser tests, and the OCR UI test with axe. Report captures completed at 390px and 1440px through confirmation, save failure, retry, success, and rejection.
+
+Final capture run for this checkpoint recorded 82 full-screen screenshot pairs, including 38 kit pairs. The pixel comparison reported 0 exact matches. It preserves actual app controls, data provenance and navigation, so live data and some account interactions differ from the HTML fixture. The comparison JSON reports all differing pixels. TypeScript and the three redesign browser tests passed after the hub and kit adjustments.
