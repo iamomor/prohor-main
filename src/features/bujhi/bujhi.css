@@ -147,17 +147,6 @@ html[data-motion="reduce"] .bujhi-ui *{animation:none!important;transition:none!
 .kit-screen:has(.flow-top) > div > div {max-width:680px;margin-inline:auto;grid-template-columns:minmax(0,1fr)}
 .kit-screen:has(.flow-top) fieldset {min-width:0}
 
-.bujhi-shell {font-family:"Hind Siliguri",system-ui,sans-serif}
-.bujhi-shell .bujhi-shell-header {min-height:60px;padding-block:.35rem;border-color:color-mix(in srgb,var(--pro-border) 42%,transparent)}
-.bujhi-shell .app-module {padding-top:1.3rem}
-.bujhi-shell .bujhi-shell-back {margin-bottom:1.4rem}
-@media(max-width:640px) {
-  .bujhi-shell .bujhi-shell-header {min-height:57px;padding-block:.2rem}
-  .bujhi-shell .app-module {padding-top:1.5rem}
-  .bujhi-shell .bujhi-shell-back {margin-bottom:.9rem}
-  .bujhi-shell .bujhi-shell-back > span {display:none}
-}
-
 .bujhi-ui .hub-grid :lang(bn):not(h1, h2) {font-family:inherit;line-height:inherit}
 .bujhi-ui .hub-grid {font-family:"Hind Siliguri",system-ui,sans-serif;line-height:1.6}
 .app-module .bujhi-ui h1.h-xl {font-size:clamp(2rem,1.4rem + 2vw,2.9rem);line-height:1.2;letter-spacing:normal}
@@ -169,30 +158,6 @@ html[data-font]:not([data-font="default"]) .bujhi-ui .hub-grid {font-family:var(
 html[data-font]:not([data-font="default"]) .bujhi-ui {--head:var(--pro-font-display)}
 
 /* Match the prototype shell while keeping its working navigation and preferences. */
-.bujhi-shell > .lg\:block {border-color:color-mix(in srgb,var(--pro-border) 42%,transparent);background:color-mix(in srgb,var(--pro-surface) 35%,var(--pro-bg))}
-.bujhi-shell > .lg\:block > aside {padding:1.3rem 1rem;gap:1.5rem}
-.bujhi-shell > .lg\:block > aside > .px-2 {display:none}
-.bujhi-shell nav[aria-label] {gap:1.5rem}
-.bujhi-shell .side-account {padding:.6rem;gap:.7rem;background:var(--pro-elevated);border:0;border-radius:14px;box-shadow:0 1px 0 color-mix(in srgb,var(--pro-border) 42%,transparent)}
-.bujhi-shell .side-account-avatar {width:36px;height:36px}
-.bujhi-shell nav h2 {font-family:"Hind Siliguri",system-ui,sans-serif;font-size:.74rem;letter-spacing:.08em;padding-left:.7rem;margin-bottom:.35rem}
-.bujhi-shell nav li a {gap:.7rem;padding-inline:.7rem;border-radius:10px;min-height:44px;font-weight:400}
-.bujhi-shell nav li a[aria-current=page] {font-weight:700}
-.bujhi-shell .bujhi-shell-header {padding:.6rem 2rem;min-height:0;gap:.7rem}
-.bujhi-shell .bujhi-shell-header > div:first-child > button {display:none}
-.bujhi-shell .bujhi-shell-header .account-chip {border-radius:999px;padding:.2rem .7rem .2rem .3rem;min-height:40px}
-.bujhi-shell .bujhi-shell-header .account-chip-avatar {width:30px;height:30px;font-size:.85rem}
-.bujhi-shell .bujhi-shell-back > span {border:0;font-weight:400}
-.bujhi-shell .bujhi-shell-back > a {text-decoration:underline;text-underline-offset:5px}
-@media(max-width:1023px) {
-  .bujhi-shell .bujhi-shell-header {padding:.6rem 1.5rem}
-  .bujhi-shell .bujhi-shell-header > div:first-child > button {display:inline-flex}
-  .bujhi-shell .bujhi-shell-header .account-chip,.bujhi-shell .bujhi-shell-header > div:last-child > .lang {display:none}
-}
-@media(max-width:640px) {
-  .bujhi-shell .bujhi-shell-header {padding:.6rem 1rem}
-  .bujhi-shell .bujhi-shell-header a[href="/app/safety"] span {position:static;width:auto;height:auto;clip:auto;overflow:visible;white-space:normal}
-}
 .bujhi-ui .report-screen {max-width:100%}
 .bujhi-ui .report-screen:not(:has(#account-report-heading)) {max-width:680px;margin-inline:auto}
 .bujhi-ui .report-screen > #report-review > div > header > div:first-child {display:none}
