@@ -96,6 +96,17 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
         }
     }
 
+    async function copyCode(value: string) {
+        try {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            setResult(null);
+        } catch {
+            setCopied(false);
+            setResult("copy-error");
+        }
+    }
+
     return <section id="phone-sync" aria-labelledby={title} className={`${ui.card} grid min-w-0 gap-3 scroll-mt-20`}>
         <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold">{t("Connected Health", "সংযুক্ত স্বাস্থ্য")}</h2>
         <div className="grid gap-3 text-sm">
@@ -118,10 +129,12 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
                 </button>
                 {code && <div className="grid gap-2">
                     <p className="break-all">{t("Enter this code in PROHOR Sync within five minutes", "পাঁচ মিনিটের মধ্যে প্রহর সিঙ্কে এই কোড দিন")} <output className="block select-all font-mono" dir="ltr">{code}</output></p>
-                    {navigator.clipboard && <button type="button" className={`${ui.secondary} w-fit`} onClick={() => {
-                        void navigator.clipboard.writeText(code).then(() => { setCopied(true); setResult(null); })
-                            .catch(() => { setCopied(false); setResult("copy-error"); });
-                    }}>{t("Copy code", "কোড কপি করুন")}</button>}
+                    {navigator.clipboard && <div className="flex flex-wrap gap-2">
+                        {window.location.protocol === "https:" && <button type="button" className={`${ui.secondary} w-fit`} onClick={() => {
+                            void copyCode(`${window.location.origin}/#prohor-link=${code}`);
+                        }}>{t("Copy for PROHOR Sync", "প্রহর সিঙ্কের জন্য কপি করুন")}</button>}
+                        <button type="button" className={ui.link} onClick={() => void copyCode(code)}>{t("Copy code only", "শুধু কোড কপি করুন")}</button>
+                    </div>}
                     {copied && <p role="status">{t("Code copied", "কোড কপি হয়েছে")}</p>}
                 </div>}
                 <p className={ui.hint}>{t("Measurements appear in the daily log and history with their reported source. You can enable automatic sync separately on your phone.", "মাপের সঙ্গে উৎস দৈনিক হিসাব ও ইতিহাসে দেখাবে। ফোনে আলাদাভাবে স্বয়ংক্রিয় সিঙ্ক চালু করতে পারবেন।")}</p>
