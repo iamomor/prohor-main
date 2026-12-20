@@ -20,8 +20,8 @@ android {
         applicationId = "org.prohor.sync"
         minSdk = 28
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
         buildConfigField("String", "PROHOR_ORIGIN", "\"$origin\"")
         buildConfigField("boolean", "SYNTHETIC_PILOT", "false")
         buildConfigField("boolean", "REAL_DATA_ENABLED", realData.toString())

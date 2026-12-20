@@ -33,24 +33,23 @@ class MainActivity : ComponentActivity() {
     private lateinit var status: TextView
     private lateinit var linkStatus: TextView
     private lateinit var lastUpload: TextView
+    private lateinit var permissionStatus: TextView
     private lateinit var code: EditText
     private lateinit var store: LinkStore
     private var running = false
     private lateinit var metricOptions: Map<Measurement, CheckBox>
     private lateinit var earlierDays: CheckBox
+    private var verifiedToken: String? = null
+    private var pendingConsentToken: String? = null
+    private var grantedPermissions = emptySet<String>()
     private val historical = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { grants ->
         if (StepSync.historyRead in grants) sync(extended = true)
         else status.text = "Older history permission was denied. Sync now still uses recent data. • পুরোনো তথ্যের অনুমতি মেলেনি। সাম্প্রতিক তথ্য সিঙ্ক করা যাবে।"
     }
-    private val permissions = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { grants ->
-        val chosen = Measurement.selected(this)
-        val allowed = chosen.count { it.permission in grants }
-        if (allowed > 0) store.allowHealthSync()
-        status.text = when (allowed) {
-            0 -> "No measurements allowed • কোনো মাপের অনুমতি নেই"
-            chosen.size -> "Selected measurements allowed • বেছে নেওয়া মাপের অনুমতি আছে"
-            else -> "Some measurements allowed. Sync uses those only. • শুধু অনুমতি দেওয়া মাপ সিঙ্ক হবে।"
-        }
+    private val permissions = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) {
+        val token = pendingConsentToken ?: return@registerForActivityResult
+        pendingConsentToken = null
+        runAction { confirmHealthConsent(token) }
     }
     private val background = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { grants ->
         if (StepSync.backgroundRead !in grants || store.token() == null) {
@@ -99,6 +98,12 @@ class MainActivity : ComponentActivity() {
         action("Open PROHOR • প্রহর খুলুন") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.PROHOR_ORIGIN + "/app/jibonrekha?area=wellbeing#phone-sync")))
         }
+        if (BuildConfig.REAL_DATA_ENABLED) action("Check account link • অ্যাকাউন্টের সংযোগ যাচাই করুন") {
+            runAction {
+                val token = store.token() ?: return@runAction linkNeeded
+                verifyServerLink(token) ?: "Server confirmed this phone link • সার্ভার এই ফোনের সংযোগ নিশ্চিত করেছে"
+            }
+        }
         val codeLabel = text("One-time code from Jibonrekha • জীবনরেখার একবারের কোড")
         code = EditText(this).apply {
             id = android.view.View.generateViewId()
@@ -133,7 +138,8 @@ class MainActivity : ComponentActivity() {
             minHeight = (48 * resources.displayMetrics.density).toInt()
             panel.addView(this)
         }
-        metricOptions.values.forEach { option -> option.setOnCheckedChangeListener { _, _ -> rememberChoices() } }
+        permissionStatus = text("")
+        metricOptions.values.forEach { option -> option.setOnCheckedChangeListener { _, _ -> rememberChoices(); refreshSummary() } }
         earlierDays.setOnCheckedChangeListener { _, _ -> rememberChoices() }
         action("Allow selected measurements • বেছে নেওয়া মাপের অনুমতি দিন") {
             val chosen = rememberChoices()
@@ -141,7 +147,18 @@ class MainActivity : ComponentActivity() {
             else if (BuildConfig.SYNTHETIC_PILOT) status.text = "Synthetic tests need no health access • নমুনার জন্য স্বাস্থ্যতথ্যের অনুমতি লাগে না"
             else if (!BuildConfig.REAL_DATA_ENABLED) status.text = "Health access is disabled for this build • এই সংস্করণে স্বাস্থ্যতথ্যের অনুমতি বন্ধ"
             else if (store.token() == null) status.text = "Link PROHOR first • আগে প্রহর যুক্ত করুন"
-            else if (HealthConnectClient.getSdkStatus(this) == HealthConnectClient.SDK_AVAILABLE) permissions.launch(chosen.map { it.permission }.toSet())
+            else if (HealthConnectClient.getSdkStatus(this) == HealthConnectClient.SDK_AVAILABLE) runAction {
+                val token = store.token() ?: return@runAction linkNeeded
+                verifyServerLink(token)?.let { return@runAction it }
+                grantedPermissions = HealthConnectClient.getOrCreate(this@MainActivity).permissionController.getGrantedPermissions()
+                val missing = chosen.map { it.permission }.toSet() - grantedPermissions
+                if (missing.isEmpty()) confirmHealthConsent(token)
+                else {
+                    pendingConsentToken = token
+                    permissions.launch(missing)
+                    "Choose permissions in Health Connect • হেলথ কানেক্টে অনুমতি বেছে নিন"
+                }
+            }
             else status.text = "Install or update Health Connect in Google Play • হেলথ কানেক্ট হালনাগাদ করুন"
         }
         action("Sync now • এখন সিঙ্ক করুন") { sync() }
@@ -196,12 +213,53 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         refreshSummary()
+        if (BuildConfig.REAL_DATA_ENABLED && HealthConnectClient.getSdkStatus(this) == HealthConnectClient.SDK_AVAILABLE) {
+            lifecycleScope.launch {
+                grantedPermissions = runCatching {
+                    HealthConnectClient.getOrCreate(this@MainActivity).permissionController.getGrantedPermissions()
+                }.getOrDefault(emptySet())
+                refreshSummary()
+            }
+        }
+    }
+
+    private suspend fun verifyServerLink(token: String): String? {
+        val response = withContext(Dispatchers.IO) { PhoneApi.verifyLink(token) }
+        if (store.token() != token) return linkNeeded
+        verifiedToken = token.takeIf { response == 200 }
+        if (response == 401) store.clear()
+        return when (response) {
+            200 -> null
+            401 -> linkNeeded
+            403 -> "Health sync is unavailable for this account or server • এই অ্যাকাউন্ট বা সার্ভারে স্বাস্থ্য সিঙ্ক চালু নেই"
+            else -> "Could not verify the link. Try again. • সংযোগ যাচাই করা যায়নি। আবার চেষ্টা করুন।"
+        }
+    }
+
+    private suspend fun confirmHealthConsent(token: String): String {
+        grantedPermissions = HealthConnectClient.getOrCreate(this).permissionController.getGrantedPermissions()
+        val chosen = Measurement.selected(this)
+        val allowed = chosen.count { it.permission in grantedPermissions }
+        if (allowed == 0) return "No selected measurements are allowed • বেছে নেওয়া কোনো মাপের অনুমতি নেই"
+        if (!store.allowHealthSync(token)) return linkNeeded
+        return "Ready to sync $allowed of ${chosen.size} selected types. Tap Sync now. • বেছে নেওয়া ${chosen.size} ধরনের মধ্যে $allowed ধরনের মাপ সিঙ্ক করা যাবে। এখন সিঙ্ক করুন চাপুন।"
     }
 
     private fun refreshSummary() {
-        val linked = store.token() != null
-        linkStatus.text = if (linked) "Link saved on this phone • এই ফোনে সংযোগ সংরক্ষিত"
-            else "Phone unlinked • ফোন যুক্ত নেই"
+        val token = store.token()
+        val linked = token != null
+        linkStatus.text = when {
+            !linked -> "Phone unlinked • ফোন যুক্ত নেই"
+            verifiedToken == token -> "Server confirmed this phone link • সার্ভার এই ফোনের সংযোগ নিশ্চিত করেছে"
+            else -> "Link saved on this phone. Check account link to verify. • এই ফোনে সংযোগ সংরক্ষিত। অ্যাকাউন্টের সংযোগ যাচাই করুন।"
+        }
+        if (BuildConfig.REAL_DATA_ENABLED) {
+            val chosen = Measurement.selected(this)
+            val allowed = chosen.count { it.permission in grantedPermissions }
+            val consent = if (store.hasHealthConsent()) "Sync allowed for this link • এই সংযোগে সিঙ্কের অনুমতি আছে"
+                else "Sync needs your consent for this link • এই সংযোগে সিঙ্কের জন্য আপনার সম্মতি প্রয়োজন"
+            permissionStatus.text = "$allowed of ${chosen.size} selected types allowed by Android • বেছে নেওয়া ${chosen.size} ধরনের মধ্যে $allowed ধরনের মাপে অ্যান্ড্রয়েডের অনুমতি আছে\n$consent"
+        }
         val last = store.lastSync()
         lastUpload.text = if (linked && last > 0) {
             "Last successful upload • শেষ সফল আপলোড: " + DateFormat.getDateTimeInstance().format(Date(last))
@@ -217,6 +275,7 @@ class MainActivity : ComponentActivity() {
             LinkResult.LINKED -> {
                 WorkManager.getInstance(this).cancelUniqueWork("prohor-steps")
                 store.save(token)
+                verifiedToken = token
                 code.text.clear()
                 "Account linked • অ্যাকাউন্ট যুক্ত হয়েছে"
             }
@@ -265,6 +324,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val consentNeeded = "Allow selected measurements on this link before syncing. • সিঙ্কের আগে এই সংযোগের জন্য বেছে নেওয়া মাপের অনুমতি দিন।"
+    private val linkNeeded = "The server link is missing or expired. Get a new code from PROHOR. • সার্ভারে সংযোগ নেই বা মেয়াদ শেষ। প্রহর থেকে নতুন কোড নিন।"
 }
 
 class SyncWorker(context: android.content.Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {

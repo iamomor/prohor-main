@@ -81,6 +81,14 @@ object StepSync {
         if (BuildConfig.REAL_DATA_ENABLED && HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
             return@withLock SyncResult.HEALTH_CONNECT_UNAVAILABLE
         }
+        if (BuildConfig.REAL_DATA_ENABLED) {
+            val response = withContext(Dispatchers.IO) { PhoneApi.verifyLink(token) }
+            if (store.token() != token) return@withLock SyncResult.LINK
+            if (response != 200) {
+                if (response == 401) store.clear()
+                return@withLock failedUpload(response)
+            }
+        }
         val batch = if (BuildConfig.SYNTHETIC_PILOT) syntheticMeasurements(context) else read(context, background, extended, store)
         val (entries, metrics, observations) = batch
         val empty = entries.isEmpty() && metrics.isEmpty() && observations.isEmpty()

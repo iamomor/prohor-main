@@ -56,8 +56,10 @@ class LinkStore(context: Context) {
     }
 
     fun hasHealthConsent() = prefs.getString("scope", null) == scope && prefs.getBoolean("health-consent", false)
-    fun allowHealthSync() {
-        if (token() != null) prefs.edit().putBoolean("health-consent", true).apply()
+    fun allowHealthSync(expectedToken: String): Boolean {
+        if (token() != expectedToken) return false
+        prefs.edit().putBoolean("health-consent", true).apply()
+        return true
     }
 
     fun digest(value: String): String = Base64.encodeToString(
@@ -80,6 +82,8 @@ class LinkStore(context: Context) {
 }
 
 object PhoneApi {
+    fun verifyLink(token: String): Int = request("PUT", JSONObject().put("entries", org.json.JSONArray()), token)
+
     fun token(): String = Base64.encodeToString(ByteArray(32).also(SecureRandom()::nextBytes),
         Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE)
     fun request(method: String, body: JSONObject? = null, token: String? = null): Int {
