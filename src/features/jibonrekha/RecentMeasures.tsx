@@ -1,6 +1,9 @@
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight, Plus } from "lucide-react";
 import { accountSourceLabel } from "./account-provenance";
 import { measureSeries, type MeasureReading, type Point } from "./measure-series";
+import { maternalRecordMetric, resolveHealthDays, shiftHealthDate } from "./health-history";
+import { localDateIn } from "./day-status";
+import { MaternalHealthChart } from "./MaternalHealthChart";
 export type { MeasureReading };
 
 export const series = (readings: MeasureReading[], kind: "weight" | "bp" | "hemoglobin" | "glucose", bangla = true) =>
@@ -48,6 +51,15 @@ export function RecentMeasures({ readings, onAdd, onHistory }: { readings: Measu
             <span className="jr-rowcard-add"><Plus size={18} aria-hidden="true" />{t("Add", "লিখুন")}<span className="sr-only"> · {name}</span></span>
           </button></li>;
           const diff = change(latest, previous.find(point => point.unit === latest.unit), t, number, date);
+          const metric = maternalRecordMetric(kind, latest.unit);
+          const source = readings.some(reading => reading.observed_at === latest.at &&
+            maternalRecordMetric(reading.kind, reading.unit) === metric && reading.verification === "clinician_confirmed") ? "clinical" : "manual";
+          const latestDay = localDateIn(Date.parse(latest.at));
+          const week = { from: shiftHealthDate(latestDay, -6), to: latestDay };
+          const days = metric ? resolveHealthDays([latest, ...previous].filter(point => point.unit === latest.unit)
+            .map(point => ({ date: localDateIn(Date.parse(point.at)), metric, value: point.values[0],
+              second: point.values[1], measuredAt: point.at, source: "manual" as const }))
+            .filter(point => point.date >= week.from)) : [];
           return <li key={kind}><button type="button" className="jr-rowcard" onClick={onHistory}>
             <span className="jr-rowcard-icon"><Icon size={22} aria-hidden="true" /></span>
             <span className="jr-rowcard-text">
@@ -56,7 +68,13 @@ export function RecentMeasures({ readings, onAdd, onHistory }: { readings: Measu
               <span className="jr-source-chip">{latest.source}</span>
             </span>
             <ChevronRight className="jr-rowcard-chevron" size={20} aria-hidden="true" /><span className="sr-only">{t("View history", "ইতিহাস দেখুন")} · {name}</span>
-          </button></li>;
+          </button>{metric && <div className="jr-track-trend">
+            <MaternalHealthChart days={days} metric={metric} range={week} compact unit={latest.unit ?? unit}
+              format={value => number.format(value)} date={value => date.format(new Date(value + "T12:00:00+06:00"))} />
+            <button type="button" className={ui.link} onClick={() => window.dispatchEvent(new CustomEvent("prohor:manual-trend", {
+              detail: { metric, date: latestDay, source },
+            }))}>{t("View trend", "পরিবর্তন দেখুন")}<span className="sr-only"> · {name}</span></button>
+          </div>}</li>;
         })}
       </ul>
       {note}

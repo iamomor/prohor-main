@@ -14,6 +14,12 @@ import {
     type Connection, type DailyRow, type ImportedDay, type ManualEntry, type ManualMetric, type ManualWeight, type Observation,
 } from "./daily-view";
 import { BACKFILL_DAYS, DEFAULT_TIME_ZONE, dayStatus, localDateIn, nextLocalMidnight } from "./day-status";
+import { MaternalHealthChart } from "./MaternalHealthChart";
+import { resolveHealthDays, type HealthMetric } from "./health-history";
+
+const chartMetric: Record<ManualMetric, HealthMetric> = {
+    sleep_minutes: "sleep", steps: "steps", active_minutes: "active_minutes", pulse_bpm: "pulse",
+};
 
 type SaveState = { status: "idle" | "pending" | "saving" | "saved" | "failed" | "invalid" | "conflict" | "closed"; text: string; stored?: number | null };
 type Wellbeing = {
@@ -61,7 +67,7 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ accountId, weights, googleConfigured, onGoogleConnect, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [] }: {
+export function DailyTracker({ accountId, weights, googleConfigured, onGoogleConnect, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [], dayNotes = [] }: {
     accountId: string;
     weights: ManualWeight[];
     googleConfigured: boolean;
@@ -83,6 +89,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     onWeekProgress?: (progress: { written: number | null; skipped: number }) => void;
 
     historyOnly?: boolean;
+    dayNotes?: { id: string; occurred_at: string; note: string }[];
     feelingEntry?: { day: string; feeling: string } | null;
     feelingEntries?: readonly { day: string; feeling: string }[];
     initialEditor?: "sleep" | "steps";
@@ -153,12 +160,16 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     useEffect(() => {
         const refresh = () => refreshPhone(version => version + 1);
         window.addEventListener("prohor:phone-sync-change", refresh);
+        window.addEventListener("prohor:phone-records-updated", refresh);
+        if (historyOnly) window.addEventListener("prohor:daily-entry-saved", refresh);
         if (phoneAvailable) window.addEventListener("focus", refresh);
         return () => {
             window.removeEventListener("prohor:phone-sync-change", refresh);
+            window.removeEventListener("prohor:phone-records-updated", refresh);
+            window.removeEventListener("prohor:daily-entry-saved", refresh);
             window.removeEventListener("focus", refresh);
         };
-    }, [phoneAvailable]);
+    }, [historyOnly, phoneAvailable]);
 
     useEffect(() => {
         if (!googleConfigured) return;
@@ -277,6 +288,9 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
             const entry = result.entry as ManualEntry | null;
             manualVersion.current++;
             setManual(list => [...(list ?? []).filter(item => !(item.local_date === date && item.metric === metric)), ...(entry ? [entry] : [])]);
+            window.dispatchEvent(new CustomEvent("prohor:daily-entry-saved", {
+                detail: entry ? { metric: chartMetric[metric], date } : undefined,
+            }));
             setSaveState({ status: "saved", text });
         } catch {
             setSaveState({ status: "failed", text });
@@ -342,7 +356,6 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
         const measured = point.measuredAt && formatter.format(new Date(point.measuredAt));
         const synthetic = point.origin === "test.prohor_sync" || point.origin === "test.wifi_acceptance";
         return [synthetic ? t("Synthetic phone test", "ফোন সিঙ্কের নমুনা পরীক্ষা") : t("Phone · Health Connect", "ফোন · হেলথ কানেক্ট"),
-            synthetic ? null : point.origin,
             measured && t(`Measured ${measured}`, `মাপ নেওয়া হয়েছে ${measured}`), t(`Saved ${saved}`, `সংরক্ষিত ${saved}`)].filter(Boolean).join(" · ");
     };
     function change(row: DailyRow) {
@@ -358,8 +371,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     useEffect(() => { onTodayProgress?.({ written: writtenToday, total: tileTotal }); }, [onTodayProgress, writtenToday, tileTotal]);
 
     if (historyOnly) {
-        const extraRows = allRows.filter(row => deviceOnly(row.key) && row.observations.some(point => point.source === "phone"));
-        const keys = ["sleep", "steps", ...extraRows.map(row => row.key)] as const;
+        const keys = ["sleep", "steps", "active_minutes", "pulse"] as const;
         const dayRows = keys.map(key => ({
             key, label: t(...label[key]), icon: measurementStyle[key]?.icon ?? Activity,
             values: allRows.find(row => row.key === key)?.observations ?? [],
@@ -373,7 +385,8 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 point.source === "manual" && `${t("Saved", "সংরক্ষিত")} ${timestamp.format(new Date(point.updatedAt))}`,
                 point.source === "google" && point.stale && t("May be old", "পুরোনো হতে পারে"),
             ].filter(Boolean).join(" · ");
-            return <details><summary>{t("Source details", "উৎসের বিবরণ")}</summary><p>{label}</p></details>;
+            return <details><summary>{t("Source details", "উৎসের বিবরণ")}</summary><p>{label}</p>
+                {point.source === "phone" && point.origin && <p className="break-all">{point.origin}</p>}</details>;
         };
         const rowTitle = (Icon: LucideIcon, title: string) => <span className="jr-health-record-label"><Icon size={18} aria-hidden="true" />{title}</span>;
         return <section className="jr-day-history jr-health-records grid gap-3" aria-labelledby={id} lang={t("en", "bn")}>
@@ -401,6 +414,10 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                     <tr><th scope="row">{rowTitle(Heart, t("Mood", "মন"))}</th><td>{feelingEntry?.day === date ? feelingEntry.feeling : feelingEntries.find(entry => entry.day === date)?.feeling ?? absent}</td></tr>
                 </tbody>
             </table>
+            {dayNotes.filter(note => localDateIn(Date.parse(note.occurred_at)) === date).map(note => <details key={note.id} className="jr-disclosure">
+                <summary>{t("Note", "নোট")} · <time dateTime={note.occurred_at}>{timestamp.format(new Date(note.occurred_at))}</time></summary>
+                <p className="whitespace-pre-wrap break-words">{note.note}</p>
+            </details>)}
             {date !== today && onAddReading && <button type="button" className={ui.link} onClick={() => onAddReading(date)}>{t("Add a reading for this day", "এই দিনের মাপ লিখুন")}</button>}
         </section>;
     }
@@ -442,6 +459,11 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                     const main = row.observations[0];
                     const delta = change(row);
                     const editing = Boolean(row.manualMetric && manual && !locked && open[row.key]);
+                    const metric = row.manualMetric ? chartMetric[row.manualMetric] : undefined;
+                    const week = { from: shiftDate(date, -6), to: date };
+                    const weekDays = row.manualMetric && metric && !compact ? resolveHealthDays((manual ?? [])
+                        .filter(entry => entry.metric === row.manualMetric && entry.local_date >= week.from && entry.local_date <= week.to)
+                        .map(entry => ({ date: entry.local_date, metric, value: entry.value, source: "manual" as const }))) : [];
                     return <li key={row.key} data-metric={row.key}>
                         <button type="button" className={`jr-track-tile ${main ? "has" : ""}`} disabled={row.manualMetric ? !manual || locked : false}
                             id={!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`} aria-expanded={row.manualMetric ? editing : undefined} aria-controls={editing ? inputId : undefined}
@@ -455,6 +477,13 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                             {row.observations.slice(1).map((point, index) => <small key={index} className="text-pro-muted break-words">{sourceLabel(point)}: {amount(row.key, point.value, point.unit)}</small>)}
                             {field && field.status !== "idle" && <small role="status">{stateText(field)}</small>}
                         </button>
+                        {metric && weekDays.length > 0 && <div className="jr-track-trend" data-trend={row.key}>
+                            <MaternalHealthChart days={weekDays} metric={metric} range={week} compact unit=""
+                                format={value => number.format(value)} date={value => dayName.format(new Date(value))} />
+                            <button type="button" className={ui.link} onClick={() => window.dispatchEvent(new CustomEvent("prohor:manual-trend", { detail: { metric, date } }))}>
+                                {t("View trend", "পরিবর্তন দেখুন")}<span className="sr-only"> · {t(...label[row.key])}</span>
+                            </button>
+                        </div>}
                     </li>;
                 })}
                 {hasBpTile && <li><button type="button" className={`jr-track-tile ${selectedPressure ? "has" : ""}`} onClick={() => onAddReading?.(date)}>

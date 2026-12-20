@@ -108,9 +108,8 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
     }
 
     return <section id="phone-sync" aria-labelledby={title} className={`${ui.card} grid min-w-0 gap-3 scroll-mt-20`}>
-        <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold">{t("Connected Health", "সংযুক্ত স্বাস্থ্য")}</h2>
+        <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold">{t("Phone sync", "ফোন সিঙ্ক")}</h2>
         <div className="grid gap-3 text-sm">
-            <p>{t("Keep your watch paired to Android. PROHOR Sync imports the measurements you choose and allow in Health Connect.", "ঘড়িটি অ্যান্ড্রয়েড ফোনের সঙ্গে যুক্ত রাখুন। হেলথ কানেক্টে বেছে নেওয়া ও অনুমতি দেওয়া মাপ প্রহর সিঙ্ক আমদানি করে।")}</p>
             {configured === null && !checkFailed && <p role="status">{t("Checking phone sync…", "ফোন সিঙ্ক যাচাই হচ্ছে…")}</p>}
             {checkFailed && <p role="status">{t("Phone sync status is unavailable.", "ফোন সিঙ্কের অবস্থা জানা যায়নি।")}{" "}
                 <button type="button" className={ui.link} onClick={() => setCheck(value => value + 1)}>{t("Try again", "আবার চেষ্টা করুন")}</button></p>}
@@ -120,10 +119,10 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
                     : connection.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") : t("Phone unlinked", "ফোন যুক্ত নেই")}</p>}
                 {lastSaved && <p>{t("Last imported", "শেষ আমদানি")} <time dateTime={connection?.lastSavedAt}>{lastSaved}</time></p>}
                 {savedTypes.length > 0 && <p>{t("Saved measurements", "সংরক্ষিত মাপ")} · {savedTypes.join(t(", ", ", "))}</p>}
-                <ol className="grid list-decimal gap-1 ps-5">
+                {connection?.state !== "linked" && <ol className="grid list-decimal gap-1 ps-5">
                     <li>{t("In PROHOR Sync on Android, enter the one-time code below.", "অ্যান্ড্রয়েডের প্রহর সিঙ্কে নিচের একবারের কোড দিন।")}</li>
                     <li>{t("Choose measurements, allow access in Health Connect, then tap Sync now.", "মাপ বেছে নিন, হেলথ কানেক্টে অনুমতি দিন, তারপর এখন সিঙ্ক করুন চাপুন।")}</li>
-                </ol>
+                </ol>}
                 <button type="button" className={`${ui.primary} w-fit`} disabled={busy} onClick={() => void perform("prepare")}>
                     {busy ? t("Working…", "কাজ চলছে…") : connection?.state === "linked" ? t("Get a new phone link code", "ফোন যুক্ত করার নতুন কোড নিন") : t("Get a one-time link code", "একবারের সংযোগ কোড নিন")}
                 </button>
@@ -137,13 +136,13 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
                     </div>}
                     {copied && <p role="status">{t("Code copied", "কোড কপি হয়েছে")}</p>}
                 </div>}
-                <p className={ui.hint}>{t("Measurements appear in the daily log and history with their reported source. You can enable automatic sync separately on your phone.", "মাপের সঙ্গে উৎস দৈনিক হিসাব ও ইতিহাসে দেখাবে। ফোনে আলাদাভাবে স্বয়ংক্রিয় সিঙ্ক চালু করতে পারবেন।")}</p>
                 <button type="button" className={`${ui.link} w-fit`} onClick={() => {
                     setCheck(value => value + 1);
                     onRefresh?.();
                 }}>{t("Refresh saved measurements", "সংরক্ষিত মাপ হালনাগাদ করুন")}</button>
                 <details>
                   <summary className={ui.link}>{t("Phone privacy and data", "ফোনের গোপনীয়তা ও তথ্য")}</summary>
+                  <p className={ui.hint}>{t("You can choose measurements and manage automatic sync in PROHOR Sync on your phone.", "ফোনে প্রহর সিঙ্ক থেকে মাপ বেছে নিতে ও স্বয়ংক্রিয় সিঙ্ক পরিচালনা করতে পারেন।")}</p>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" className={ui.link} disabled={busy} onClick={() => void perform("revoke")}>{t("Disconnect phone", "ফোন বিচ্ছিন্ন করুন")}</button>
                     <button type="button" className={ui.link} disabled={busy} onClick={() => setConfirmDelete(true)}>{t("Remove imported phone measurements", "ফোন থেকে আনা মাপ মুছুন")}</button>
