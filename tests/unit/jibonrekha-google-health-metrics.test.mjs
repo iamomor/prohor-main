@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-    dailyActiveEnergy, dailyExercise, dailyHeartRateVariability, dailyRestingHeartRate, latestHeartRate,
+    dailyActiveEnergy, dailyExercise, dailyHeartRateVariability, dailyOxygenSaturation, dailyRestingHeartRate, latestHeartRate,
     normalizeExercise, normalizeHrv, normalizeLatestHeart, normalizeResting,
 } from "../../src/features/jibonrekha/google-health/metrics.ts";
 
@@ -12,6 +12,17 @@ const listing = (pages, seen = []) => async url => {
     const index = Number(target.searchParams.get("pageToken") ?? 0);
     return Response.json({ dataPoints: pages[index] ?? [], ...(index + 1 < pages.length && { nextPageToken: String(index + 1) }) });
 };
+
+test("daily oxygen preserves the documented sleep-average percentage and skips invalid or out-of-range values", async () => {
+    const seen = [];
+    const point = (day, averagePercentage) => ({ dailyOxygenSaturation: { date: date(day), averagePercentage } });
+    const result = await dailyOxygenSaturation("token", "2026-12-04", "2026-12-11", listing([
+        [point("2026-12-05", 98.4), point("2026-12-06", 104)],
+        [point("2026-12-07", 97.2), point("2026-12-11", 99)],
+    ], seen));
+    assert.equal(seen[0].pathname, "/v4/users/me/dataTypes/daily-oxygen-saturation/dataPoints");
+    assert.deepEqual(result, [{ date: "2026-12-05", percentage: 98.4 }, { date: "2026-12-07", percentage: 97.2 }]);
+});
 
 test("resting heart rate: documented filter, int64 string values, corrections replace, malformed and out-of-range dropped", async () => {
     const seen = [];

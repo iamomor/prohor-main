@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Watch } from "lucide-react";
 import { useL } from "../use-l";
 import { ui } from "../jibonrekha-ui";
 
 /** The Wellbeing prototype gives Google Health one card, also used as the OAuth return destination. */
-export function GoogleHealthSection({ children }: { children: ReactNode }) {
+export function GoogleHealthSection({ children, focusRequest, focusOnArrival }: { children: ReactNode; focusRequest: number; focusOnArrival: boolean }) {
+  const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (window.location.hash !== "#google-health" && !new URLSearchParams(window.location.search).has("googleHealth")) return;
-    const request = requestAnimationFrame(() => document.getElementById("google-health")?.scrollIntoView({ block: "start" }));
-    return () => cancelAnimationFrame(request);
-  }, []);
-  return <div id="google-health" className="jr-google-card scroll-mt-20">{children}</div>;
+    if (!focusOnArrival || (!focusRequest && window.location.hash !== "#google-health")) return;
+    card.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: "start" });
+  }, [focusOnArrival, focusRequest]);
+  return <div id="google-health" ref={card} tabIndex={-1} role="region" aria-label="Google Health" className="jr-google-card scroll-mt-20">{children}</div>;
 }
 
 export function GoogleHealthHeader({ id, status, tone, lastSync, children }: { id: string; status: string; tone?: "success" | "warning" | "error"; lastSync?: string; children?: ReactNode }) {

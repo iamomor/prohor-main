@@ -9,6 +9,9 @@
  * - Nothing recorded means "not recorded", never zero and never "normal".
  * - Imported values carry the time the sync last succeeded; older than 36 hours is "stale".
  */
+import type { PhoneMetric, SavedPhoneMetric, SavedPhoneStep } from "@/lib/contracts/jibonrekha-phone";
+import { preferredConnected } from "./health-history.ts";
+
 export const DAILY_TIME_ZONE_OFFSET_MS = 6 * 3600000; // Asia/Dhaka, no daylight saving
 
 export type ManualMetric = "sleep_minutes" | "steps" | "active_minutes" | "pulse_bpm";
@@ -24,16 +27,20 @@ export type ImportedDay = {
     heartAverage?: { average: number; min?: number; max?: number };
     restingBpm?: number;
     weightKg?: { kilograms: number; measuredAt: string };
+    distance?: number;
+    oxygen?: number;
+    exercise?: number;
 };
 
 export type Connection = "never" | "connected" | "reconnect" | "not-configured";
 
 export type Observation =
     | { source: "manual"; value: number; unit: string; label?: string; revision?: number; updatedAt: string }
+    | { source: "phone"; value: number; unit: string; label?: string; origin: string | null; savedAt: string; measuredAt?: string }
     | { source: "google"; value: number; unit: string; label?: string; measuredAt?: string; stale: boolean };
 
 export type DailyRow = {
-    key: "sleep" | "steps" | "active_minutes" | "weight" | "pulse" | "resting_heart" | "heart_average";
+    key: "steps" | "active_minutes" | "weight" | "pulse" | PhoneMetric;
     manualMetric?: ManualMetric;   // the field the mother can type into on this row
     manualWeight?: true;           // manual weight goes through the existing measurement form
     observations: Observation[];
@@ -49,6 +56,8 @@ export function buildDailyView(input: {
     date: string;
     manual: ManualEntry[];
     weights: ManualWeight[];
+    phoneSteps?: SavedPhoneStep[];
+    phoneMetrics?: SavedPhoneMetric[];
     imported: ImportedDay | null;
     connection: Connection;
     grantedScopes: string[];
@@ -56,6 +65,10 @@ export function buildDailyView(input: {
     now: number;
 }): DailyRow[] {
     const { date, imported, connection } = input;
+    const phone = input.phoneSteps?.find(row => row.local_date === date);
+    const stepObservations: Observation[] = phone
+        ? [{ source: "phone", value: phone.steps, unit: "steps", origin: phone.origin_package, savedAt: phone.received_at }]
+        : [];
     const stale = !input.lastSyncAt || input.now - Date.parse(input.lastSyncAt) > 36 * 3600000;
     const granted = (suffix: string) => connection === "connected" && input.grantedScopes.some(scope => scope.endsWith(suffix));
     const manual = (metric: ManualMetric, unit: string): Observation[] => input.manual
@@ -63,6 +76,10 @@ export function buildDailyView(input: {
         .map(entry => ({ source: "manual", value: entry.value, unit, revision: entry.revision, updatedAt: entry.updated_at }));
     const google = (value: number | undefined, unit: string, extra: Partial<Extract<Observation, { source: "google" }>> = {}): Observation[] =>
         value === undefined ? [] : [{ source: "google", value, unit, stale, ...extra }];
+    const fromPhone = (metric: PhoneMetric, unit: string): Observation[] =>
+        (input.phoneMetrics ?? []).filter(row => row.local_date === date && row.metric === metric)
+            .map(row => ({ source: "phone", value: row.value, unit, origin: row.origin_package,
+                savedAt: row.received_at, measuredAt: row.measured_at ?? undefined }));
 
     const weights: Observation[] = input.weights
         .filter(weight => localDate(weight.observed_at) === date && Number.isFinite(Number(weight.value)))
@@ -70,9 +87,9 @@ export function buildDailyView(input: {
 
     return [
         { key: "sleep", manualMetric: "sleep_minutes", canImport: granted(".sleep.readonly"),
-            observations: [...manual("sleep_minutes", "min"), ...google(imported?.sleep?.minutes, "min", imported?.sleep && { measuredAt: imported.sleep.end })] },
+            observations: [...manual("sleep_minutes", "min"), ...preferredConnected(google(imported?.sleep?.minutes, "min", imported?.sleep && { measuredAt: imported.sleep.end }), fromPhone("sleep", "min"))] },
         { key: "steps", manualMetric: "steps", canImport: granted(".activity_and_fitness.readonly"),
-            observations: [...manual("steps", "steps"), ...google(imported?.steps, "steps")] },
+            observations: [...manual("steps", "steps"), ...preferredConnected(google(imported?.steps, "steps"), stepObservations)] },
         { key: "active_minutes", manualMetric: "active_minutes", canImport: granted(".activity_and_fitness.readonly"),
             observations: [...manual("active_minutes", "min"), ...google(imported?.activeMinutes, "min")] },
         { key: "weight", manualWeight: true, canImport: granted(".health_metrics_and_measurements.readonly"),
@@ -80,10 +97,13 @@ export function buildDailyView(input: {
         // A spot pulse the mother measured. Kept apart from the wearable rows below.
         { key: "pulse", manualMetric: "pulse_bpm", canImport: false, observations: manual("pulse_bpm", "BPM") },
         { key: "resting_heart", canImport: granted(".health_metrics_and_measurements.readonly"),
-            observations: google(imported?.restingBpm, "BPM") },
+            observations: [...preferredConnected(google(imported?.restingBpm, "BPM"), fromPhone("resting_heart", "BPM"))] },
         { key: "heart_average", canImport: granted(".health_metrics_and_measurements.readonly"),
-            observations: google(imported?.heartAverage?.average, "BPM", imported?.heartAverage?.min !== undefined && imported.heartAverage.max !== undefined
-                ? { label: `${imported.heartAverage.min}–${imported.heartAverage.max}` } : {}) },
+            observations: [...preferredConnected(google(imported?.heartAverage?.average, "BPM", imported?.heartAverage?.min !== undefined && imported.heartAverage.max !== undefined
+                ? { label: `${imported.heartAverage.min}–${imported.heartAverage.max}` } : {}), fromPhone("heart_average", "BPM"))] },
+        { key: "oxygen_saturation", canImport: false, observations: [...preferredConnected(google(imported?.oxygen, "%"), fromPhone("oxygen_saturation", "%"))] },
+        { key: "distance", canImport: false, observations: [...preferredConnected(google(imported?.distance, "m"), fromPhone("distance", "m"))] },
+        { key: "exercise", canImport: false, observations: [...preferredConnected(google(imported?.exercise, "min"), fromPhone("exercise", "min"))] },
     ];
 }
 

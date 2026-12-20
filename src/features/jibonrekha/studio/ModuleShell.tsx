@@ -71,8 +71,8 @@ export function LifelineBar({ stage, weeks = 0, days = 0, joinedWeek, dueDatePas
 }
 
 /** Main column plus a section-specific side rail; the rail drops below on narrow screens. */
-export function AreaGrid({ children, rail }: { children: ReactNode; rail: ReactNode }) {
-  return <div className="jr-grid">
+export function AreaGrid({ children, rail, health = false }: { children: ReactNode; rail: ReactNode; health?: boolean }) {
+  return <div className={health ? "jr-grid jr-health-area" : "jr-grid"}>
     <div className="jr-main-column">{children}</div>
     <aside aria-label="পাশের তথ্য" className="jr-rail">{rail}</aside>
   </div>;

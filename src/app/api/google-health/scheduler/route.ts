@@ -51,7 +51,7 @@ async function run(request: Request, secret: string | undefined) {
     }
     const count = (status: string) => outcomes.filter(item => item === status).length;
     const summary = {
-        due, attempted: outcomes.length, synced: count("synced"), partial: count("partial"),
+        due, attempted: outcomes.length, synced: count("synced"), empty: count("empty"), partial: count("partial"),
         rateLimited: count("rate-limited"), reconnectRequired: count("authorization-required"), failed: count("unavailable"),
     };
     console.info("google-health scheduler", JSON.stringify(summary));

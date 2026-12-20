@@ -1,14 +1,15 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { decryptToken, encryptToken, GoogleHealthOAuthError, refreshToken, scopes } from "./oauth";
-import { dailyActiveMinutes, dailyHeartRate, dailySteps, dailyWeight, listGoogleHealthPage } from "./provider";
+import { dailyActiveMinutes, dailyDistance, dailyHeartRate, dailySteps, dailyWeight, listGoogleHealthPage } from "./provider";
 import { sleepDays } from "./sleep";
-import { dailyActiveEnergy, dailyExercise, dailyHeartRateVariability, dailyRestingHeartRate, latestHeartRate } from "./metrics";
+import { dailyActiveEnergy, dailyExercise, dailyHeartRateVariability, dailyOxygenSaturation, dailyRestingHeartRate, latestHeartRate } from "./metrics";
 import { googleHealthConfig } from "./server";
 import { failureReason, manualSyncAllowed, nextAttemptAt, type FailureReason } from "./sync-policy";
+import { googleBackfillWindow } from "../health-history";
 
 /** Who started the run. Only "manual" is limited by a provider rate limit; see sync-policy. */
-export type SyncTrigger = "initial" | "manual" | "scheduled";
+export type SyncTrigger = "initial" | "manual" | "scheduled" | "history";
 
 export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeof googleHealthConfig>>, ownerId: string, trigger: SyncTrigger = "manual") {
     const syncId = randomUUID();
@@ -19,13 +20,13 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
         .eq("owner_id", ownerId).overlaps("granted_scopes", [scopes.sleep, scopes.activity, scopes.measurements])
         .not("identity_verified_at", "is", null)
         .or(`sync_started_at.is.null,sync_started_at.lt.${staleLease}`)
-        .select("refresh_token_ciphertext,granted_scopes,failure_count,retry_not_before,last_failure_reason").maybeSingle();
+        .select("refresh_token_ciphertext,granted_scopes,failure_count,retry_not_before,last_failure_reason,history_through").maybeSingle();
     if (error) return "unavailable";
     if (!data) return "not-ready";
 
     // Records the outcome for the scheduler's backoff. Matched on the owner only, because a
     // successful commit has already released the lease; a deleted (disconnected) row is a no-op.
-    // Only counts and times are stored: never provider responses or health values.
+    // Match the start time so an obsolete run cannot change a replacement connection.
     async function recordOutcome(errors: unknown[] | null) {
         const update = errors === null
             ? { failure_count: 0, retry_not_before: null, last_failure_reason: null }
@@ -34,11 +35,10 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
                 const reason: FailureReason = failureReason(errors);
                 return { failure_count: failures, retry_not_before: nextAttemptAt(Date.now(), failures).toISOString(), last_failure_reason: reason };
             })();
-        await config.db.from("jibonrekha_google_health_connections").update(update).eq("owner_id", ownerId);
+        await config.db.from("jibonrekha_google_health_connections").update(update).eq("owner_id", ownerId).eq("sync_started_at", now.toISOString());
     }
-    if (trigger === "manual" && !manualSyncAllowed(data.retry_not_before, data.last_failure_reason, now.getTime())) return "rate-limited";
-
     try {
+        if ((trigger === "manual" || trigger === "history") && !manualSyncAllowed(data.retry_not_before, data.last_failure_reason, now.getTime())) return "rate-limited";
         const token = await refreshToken(config, decryptToken(data.refresh_token_ciphertext, config.key, ownerId));
         const granted: string[] = token.scope?.split(/\s+/u) ?? data.granted_scopes;
         const sleepAllowed = granted.includes(scopes.sleep) && data.granted_scopes.includes(scopes.sleep);
@@ -52,8 +52,11 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
                 .eq("owner_id", ownerId).eq("sync_id", syncId).select("owner_id").maybeSingle();
             if (rotation.error || !rotation.data) return "unavailable";
         }
-        const through = new Date(now.getTime() + 21600000).toISOString().slice(0, 10);
-        const from = new Date(Date.parse(through) - 6 * 86400000).toISOString().slice(0, 10);
+        const today = new Date(now.getTime() + 21600000).toISOString().slice(0, 10);
+        const historical = trigger === "history" ? googleBackfillWindow(today, data.history_through) : null;
+        if (trigger === "history" && !historical) return "empty";
+        const through = historical?.to ?? today;
+        const from = historical?.from ?? new Date(Date.parse(through) - 6 * 86400000).toISOString().slice(0, 10);
         const until = new Date(Date.parse(through) + 86400000).toISOString().slice(0, 10);
         const filter = `sleep.interval.civil_end_time >= "${from}" AND sleep.interval.civil_end_time < "${until}"`;
         async function gatherSleep() {
@@ -66,7 +69,7 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
                 if (!pageToken) break;
             }
             if (pageToken) throw new Error("Incomplete sleep result");
-            const days = sleepDays(points);
+            const days = sleepDays(points, true);
             if (points.length && !days.length) throw new Error("No usable sleep records");
             return days;
         }
@@ -91,9 +94,11 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
             weight: measurements ? dailyWeight(token.access_token, from, until) : null,
             resting: measurements ? dailyRestingHeartRate(token.access_token, from, until) : null,
             hrv: measurements ? dailyHeartRateVariability(token.access_token, from, until) : null,
-            latest_heart: measurements ? latestHeartRate(token.access_token, now).then(latest => latest ? [latest] : []) : null,
+            latest_heart: measurements && trigger !== "history" ? latestHeartRate(token.access_token, now).then(latest => latest ? [latest] : []) : null,
             exercise: activity ? dailyExercise(token.access_token, from, until) : null,
             energy: activity ? dailyActiveEnergy(token.access_token, from, until) : null,
+            distance: activity ? dailyDistance(token.access_token, from, until) : null,
+            oxygen: measurements ? dailyOxygenSaturation(token.access_token, from, until) : null,
         } as const;
         const keys = Object.keys(tasks) as (keyof typeof tasks)[];
         const settled = await Promise.allSettled(keys.map(key => tasks[key] ?? Promise.resolve(null)));
@@ -119,8 +124,14 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
         });
         // A lost lease (disconnected, deleted or taken over) is not a provider failure.
         if (result.error || result.data !== true) return "unavailable";
+        if (historical && !errors.length) {
+            const checkpoint = await config.db.from("jibonrekha_google_health_connections").update({ history_through: historical.nextThrough })
+                .eq("owner_id", ownerId).eq("sync_started_at", now.toISOString());
+            if (checkpoint.error) return "partial";
+        }
         await recordOutcome(errors.length ? errors : null);
-        return errors.length ? "partial" : "synced";
+        if (errors.length) return "partial";
+        return Object.values(metrics).some(rows => rows.length) ? "synced" : "empty";
     } catch (error) {
         if (error instanceof GoogleHealthOAuthError && error.reason === "invalid_grant") {
             const result = await config.db.from("jibonrekha_google_health_connections")

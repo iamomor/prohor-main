@@ -83,5 +83,22 @@ test("Jibonrekha account writes are retry-safe, owner-only, and retain correctio
     assert.equal((await asUser(other, tx => tx.query("select count(*)::int as n from public.jr_observation_corrections"))).rows[0].n, 0);
     await assert.rejects(asUser(provider, tx => save(tx, "visit", { subject: "mother", parentId: pregnancy, occurredAt: observedAt })), { code: "42501" });
     await assert.rejects(asUser(mother, tx => save(tx, "observation", { subject: "mother", parentId: pregnancy, kind: "hemoglobin", value: "11.4", unit: "mg/dL", observedAt })), { code: "22023" });
+
+    for (const file of ["20261219090000_jibonrekha_phone_steps.sql", "20261219180000_jibonrekha_phone_metrics.sql", "20261221100000_jibonrekha_connected_observations.sql"]) {
+      await db.exec(await readFile(new URL(file, migrations), "utf8"));
+    }
+    await db.query("insert into public.account_role_memberships(user_id,role,status) values ($1,'mother','approved') on conflict do nothing", [mother]);
+    const pairKey = randomUUID();
+    const pair = { pregnancyId: pregnancy, observedAt, systolic: 122, diastolic: 81 };
+    const addPair = (tx, data = pair, key = pairKey) =>
+      tx.query("select public.jr_save_pressure_pair($1::jsonb,$2) as id", [JSON.stringify(data), key]);
+    const upper = (await asUser(mother, addPair)).rows[0].id;
+    assert.equal((await asUser(mother, addPair)).rows[0].id, upper);
+    assert.equal((await db.query("select count(*)::int as n from public.health_observations where bp_pair_id=$1", [pairKey])).rows[0].n, 2);
+    await assert.rejects(asUser(provider, addPair), { code: "42501" });
+    const edit = { subject: "mother", observationId: upper, value: "125", unit: "mm[Hg]", reason: "Synthetic correction" };
+    await assert.rejects(asUser(mother, tx => save(tx, "correction", { ...edit, value: "70" })), { code: "22023" });
+    const amendedUpper = (await asUser(mother, tx => save(tx, "correction", edit))).rows[0].id;
+    assert.equal((await db.query("select bp_pair_id from public.health_observations where id=$1", [amendedUpper])).rows[0].bp_pair_id, pairKey);
   } finally { await db.close(); }
 });

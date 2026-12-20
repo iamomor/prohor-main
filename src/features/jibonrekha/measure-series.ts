@@ -1,12 +1,12 @@
 type Provenance = { source: string; verification: string; source_note?: string | null };
-export type MeasureReading = Provenance & { kind: string; value: string; unit: string | null; observed_at: string };
+export type MeasureReading = Provenance & { kind: string; value: string; unit: string | null; observed_at: string; bp_pair_id?: string | null };
 
 export type Point = { at: string; values: number[]; unit: string | null; source: string };
 
 /** Latest readings by time, newest first. Blood pressure pairs systolic and diastolic taken at the same moment. */
 export function measureSeries(readings: MeasureReading[], kind: "weight" | "bp" | "hemoglobin" | "glucose", sourceLabel: (item: Provenance) => string): Point[] {
   const num = (value: string) => Number.parseFloat(value);
-  const pressureKey = (item: MeasureReading) => JSON.stringify([item.observed_at, item.source, item.verification, item.source_note]);
+  const pressureKey = (item: MeasureReading) => item.bp_pair_id ?? JSON.stringify([item.observed_at, item.source, item.verification, item.source_note]);
   // A pair is one systolic and one diastolic with the same time and provenance. Two pairs entered for the same
   // date-only time cannot be told apart, so they are not paired here (each value stays in the history list).
   const count = new Map<string, { systolic: number; diastolic: number }>();

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Bluetooth } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
 import {
-  LIMITS, WatchConnection, connectionQuality, detectSupport,
+  WatchConnection, connectionQuality, detectSupport,
   type Availability, type Battery, type ConnectionState, type Pulse, type Support, type WatchDevice,
 } from "@/lib/bluetooth/watch-connection";
 import { ui } from "./jibonrekha-ui";
@@ -19,7 +19,9 @@ const failures = {
   "bluetooth-unavailable": ["Bluetooth is off or not available on this device. Turn on Bluetooth, then search again.", "এই ডিভাইসে ব্লুটুথ বন্ধ বা পাওয়া যাচ্ছে না। ব্লুটুথ চালু করে আবার খুঁজুন।"],
   denied: ["Bluetooth permission was refused. Allow Bluetooth for this browser (on Android, also “Nearby devices”), then search again.", "ব্লুটুথের অনুমতি দেওয়া হয়নি। এই ব্রাউজারকে ব্লুটুথের অনুমতি দিন (অ্যান্ড্রয়েডে “কাছের ডিভাইস”-এর অনুমতিও), তারপর আবার খুঁজুন।"],
   policy: ["Bluetooth is blocked for this page by the browser or site settings.", "ব্রাউজার বা সাইটের সেটিংসে এই পৃষ্ঠার জন্য ব্লুটুথ বন্ধ রাখা আছে।"],
-  "chooser-open": ["A device list is already open. Finish or close it first.", "একটি ডিভাইসের তালিকা আগে থেকেই খোলা আছে। আগে সেটি শেষ করুন বা বন্ধ করুন।"],
+  "chooser-open": ["An earlier device request may still be open. Check your browser windows and close the picker before searching again. If you cannot find it, save any drafts before reloading this page.", "আগের ডিভাইস অনুরোধটি এখনও খোলা থাকতে পারে। ব্রাউজারের উইন্ডোগুলো দেখুন এবং আবার খোঁজার আগে তালিকাটি বন্ধ করুন। তালিকা না পেলে পৃষ্ঠাটি রিলোড করার আগে খসড়া সংরক্ষণ করুন।"],
+  "activation-required": ["Select Search for devices directly in this browser tab to open the device picker.", "ডিভাইসের তালিকা খুলতে এই ব্রাউজার ট্যাবেই ডিভাইস খুঁজুন বোতামটি চাপুন।"],
+  "chooser-failed": ["The browser could not complete the device search. Open PROHOR in a regular Chrome or Edge tab and try again.", "ব্রাউজার ডিভাইস খোঁজা শেষ করতে পারেনি। Chrome বা Edge-এর সাধারণ ট্যাবে প্রহর খুলে আবার চেষ্টা করুন।"],
   busy: ["The watch or Bluetooth is busy, often because its phone app is using it. Wait a moment and try again.", "ঘড়ি বা ব্লুটুথ এখন ব্যস্ত, সাধারণত ফোনের অ্যাপ ঘড়িটি ব্যবহার করলে এমন হয়। একটু পরে আবার চেষ্টা করুন।"],
   "connect-failed": ["The watch was chosen but did not connect. Keep it close and awake, then try again.", "ঘড়ি বেছে নেওয়া হয়েছে, কিন্তু সংযোগ হয়নি। ঘড়ি কাছে ও চালু রেখে আবার চেষ্টা করুন।"],
   timeout: ["The watch did not respond in time. Keep it close and awake, then try again.", "ঘড়ি সময়মতো সাড়া দেয়নি। ঘড়ি কাছে ও চালু রেখে আবার চেষ্টা করুন।"],
@@ -28,7 +30,7 @@ const failures = {
 
 const ends = {
   user: ["Disconnected. Live readings were cleared.", "সংযোগ বিচ্ছিন্ন হয়েছে। চলতি মান মুছে দেওয়া হয়েছে।"],
-  lost: ["The watch disconnected, perhaps out of range or turned off. Live readings were cleared.", "ঘড়ির সংযোগ কেটে গেছে, হয়তো দূরে সরে গেছে বা বন্ধ হয়েছে। চলতি মান মুছে দেওয়া হয়েছে।"],
+  lost: ["The Bluetooth link ended. Live readings were cleared.", "ঘড়ির ব্লুটুথ সংযোগ কেটে গেছে। চলতি মান মুছে দেওয়া হয়েছে।"],
   hidden: ["Disconnected after this page stayed in the background for a minute. Live readings were cleared.", "পৃষ্ঠাটি এক মিনিট পেছনে থাকায় সংযোগ বন্ধ হয়েছে। চলতি মান মুছে দেওয়া হয়েছে।"],
   expired: ["The 30-minute live session ended and readings were cleared. Reconnect to continue.", "৩০ মিনিটের চলতি সংযোগ শেষ হয়েছে, মান মুছে দেওয়া হয়েছে। চালিয়ে যেতে আবার সংযোগ করুন।"],
 } as const satisfies Record<string, Copy>;
@@ -45,18 +47,21 @@ const pulseCopy = {
   "no-data": ["No readings are arriving. The watch may need a heart-rate sharing mode turned on, or may not share pulse with browsers.", "কোনো মান আসছে না। ঘড়িতে হৃদস্পন্দন শেয়ার করার মোড চালু করতে হতে পারে, অথবা ঘড়িটি ব্রাউজারকে নাড়ির তথ্য দেয় না।"],
   stale: ["No new reading for 10 seconds. The old reading was cleared.", "১০ সেকেন্ডে নতুন মান আসেনি। আগের মান মুছে দেওয়া হয়েছে।"],
   "poor-contact": ["The watch reports poor skin contact. Check how it fits.", "ঘড়ি ত্বকে ঠিকমতো লাগছে না বলে জানাচ্ছে। ঘড়ির ফিট দেখে নিন।"],
-  unavailable: ["This watch does not offer the standard heart-rate service to browsers.", "এই ঘড়ি ব্রাউজারকে প্রচলিত হৃদস্পন্দন সেবা দেয় না।"],
+  unavailable: ["Pulse was unavailable in this connection.", "এই সংযোগে নাড়ির তথ্য পাওয়া যায়নি।"],
   denied: ["Access to heart rate was refused.", "হৃদস্পন্দনের তথ্যের অনুমতি মেলেনি।"],
   malformed: ["The watch sent a reading that could not be read.", "ঘড়ির পাঠানো মান পড়া যায়নি।"],
   failed: ["The heart-rate check could not finish.", "হৃদস্পন্দন দেখা শেষ করা যায়নি।"],
+  timeout: ["The heart-rate check timed out.", "সময়ের মধ্যে নাড়ির তথ্য পাওয়া যায়নি।"],
+  "subscription-failed": ["Live pulse updates could not start.", "নাড়ির চলতি তথ্য চালু করা যায়নি।"],
 } as const satisfies Record<Exclude<Pulse["kind"], "sample">, Copy>;
 
 const batteryCopy = {
   checking: ["Checking…", "দেখা হচ্ছে…"],
-  unavailable: ["Not offered by this watch.", "এই ঘড়ি এটি দেয় না।"],
+  unavailable: ["Battery was unavailable in this connection.", "এই সংযোগে ব্যাটারির তথ্য পাওয়া যায়নি।"],
   denied: ["Access was refused.", "অনুমতি মেলেনি।"],
   malformed: ["The value could not be read.", "মানটি পড়া যায়নি।"],
   failed: ["Could not be read.", "পড়া যায়নি।"],
+  timeout: ["The battery check timed out.", "সময়ের মধ্যে ব্যাটারির তথ্য পাওয়া যায়নি।"],
 } as const satisfies Record<Exclude<Battery["kind"], "sample">, Copy>;
 
 const platformSteps: Record<Platform, Copy> = {
@@ -75,16 +80,41 @@ function platformOf(): Platform {
 }
 
 /** Jibonrekha › Health: a sibling of the Google Health card for a nearby Bluetooth watch. */
-export function SmartwatchCard() {
+export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false }: { focusRequest?: number; phoneSyncEnabled?: boolean }) {
   const L = useL();
   const title = useId();
+  const cardHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!focusRequest && window.location.hash !== "#smartwatch") return;
+    cardHeading.current?.focus({ preventScroll: true });
+    cardHeading.current?.scrollIntoView({ block: "start" });
+  }, [focusRequest]);
   const panelTitle = useId();
   const pairingNote = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const searchRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   const [connection] = useState(() => new WatchConnection());
   const [state, setState] = useState<ConnectionState>(connection.state);
   const [open, setOpen] = useState(false);
+  const [allowRecovery, setAllowRecovery] = useState(false);
+  const allowSaving = process.env.NEXT_PUBLIC_PROHOR_BLE_SAVE === "true";
+  const [captureStatus, setCaptureStatus] = useState<"idle" | "working" | "saved" | "deleted" | "failed">("idle");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  async function updatePulse(pulse?: Extract<Pulse, { kind: "sample" }>) {
+    if (captureStatus === "working") return;
+    setCaptureStatus("working");
+    try {
+      const response = await fetch("/api/jibonrekha/bluetooth-pulse", {
+        method: pulse ? "POST" : "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pulse ? { consent: true, bpm: pulse.bpm, at: new Date(pulse.receivedAt).toISOString() } : { confirm: true }),
+      });
+      if (!response.ok) throw Error("pulse save");
+      setCaptureStatus(pulse ? "saved" : "deleted");
+      setConfirmDelete(false);
+      window.dispatchEvent(new Event("prohor:phone-sync-change"));
+    } catch { setCaptureStatus("failed"); }
+  }
   const [support, setSupport] = useState<Support>("supported");
   const [availability, setAvailability] = useState<Availability>("unknown");
   const [permitted, setPermitted] = useState<WatchDevice[]>([]);
@@ -94,7 +124,7 @@ export function SmartwatchCard() {
   useEffect(() => {
     const unsubscribe = connection.subscribe(setState);
     const onVisibility = () => connection.visibility(document.hidden);
-    const onPageHide = () => { connection.dispose(); setState({ phase: "ready" }); };
+    const onPageHide = () => { connection.dispose(); setAllowRecovery(false); setState({ phase: "ready" }); };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onPageHide);
     return () => {
@@ -120,7 +150,9 @@ export function SmartwatchCard() {
   const locale = L.bn ? "bn-BD" : "en";
   const number = (value: number) => value.toLocaleString(locale);
   const quality = connectionQuality(state);
-  const busy = state.phase === "choosing" || state.phase === "connecting";
+  const retryPending = state.phase === "disconnected" && state.retryPending === true;
+  const reconnecting = retryPending || (state.phase === "connecting" && state.recovering === true);
+  const busy = state.phase === "choosing" || state.phase === "connecting" || retryPending;
   const linked = state.phase === "connected" || state.phase === "connecting";
   const device = state.phase === "connected" || state.phase === "connecting" || state.phase === "disconnected" ? state.device : null;
   const unnamed = L("Your watch", "আপনার ঘড়ি");
@@ -130,17 +162,23 @@ export function SmartwatchCard() {
       ? quality === "live" ? { text: L("Connected", "সংযুক্ত"), tone: "success" }
         : quality === "checking" ? { text: L("Connected · checking data", "সংযুক্ত · তথ্য দেখা হচ্ছে"), tone: "success" }
           : { text: L("Connected · limited data", "সংযুক্ত · সীমিত তথ্য"), tone: "warning" }
-      : state.phase === "connecting" ? { text: L("Connecting…", "সংযোগ হচ্ছে…") }
+      : reconnecting ? { text: L("Reconnecting…", "আবার সংযোগ হচ্ছে…"), tone: "warning" }
+        : state.phase === "connecting" ? { text: L("Connecting…", "সংযোগ হচ্ছে…") }
         : state.phase === "choosing" ? { text: L("Choosing a watch…", "ঘড়ি বাছাই চলছে…") }
           : state.phase === "blocked" ? { text: L("Not available in this browser", "এই ব্রাউজারে চালু নেই"), tone: "warning" }
             : { text: L("Not connected", "সংযুক্ত নয়") };
 
-  const announcement =
-    state.phase === "choosing" ? L("Opening the browser's device list. Choose your own watch there.", "ব্রাউজারের ডিভাইসের তালিকা খুলছে। সেখান থেকে নিজের ঘড়িটি বেছে নিন।")
+  const announcement = reconnecting
+    ? L("Connection lost. Trying to reconnect…", "সংযোগ কেটে গেছে। আবার সংযোগের চেষ্টা চলছে…")
+    : state.phase === "choosing" ? state.delayed
+      ? L("Still waiting for the browser. Check if the picker is behind another window. You can stop waiting here and close the picker in your browser.", "ব্রাউজারের উত্তরের অপেক্ষায়। তালিকাটি অন্য উইন্ডোর পেছনে আছে কি না দেখুন। এখানে অপেক্ষা বন্ধ করে ব্রাউজারে তালিকাটি বন্ধ করতে পারেন।")
+      : L("Waiting for the browser’s device picker. Choose only your own watch if the picker appears.", "ব্রাউজারের ডিভাইস তালিকার অপেক্ষায়। তালিকা দেখা গেলে শুধু নিজের ঘড়িটি বেছে নিন।")
       : state.phase === "connecting" ? L(`Connecting to ${device ?? unnamed}…`, `${device ?? unnamed}-এর সঙ্গে সংযোগ হচ্ছে…`)
         : state.phase === "connected" ? quality === "checking" ? L("Connected. Checking which health data this watch shares…", "সংযুক্ত হয়েছে। ঘড়িটি কোন স্বাস্থ্য-তথ্য দেয় তা দেখা হচ্ছে…")
           : quality === "live" ? L("Connected with live pulse.", "সংযুক্ত, নাড়ির চলতি মান আসছে।")
-            : L("Connected with limited data.", "সংযুক্ত, তবে তথ্য সীমিত।")
+            : state.pulse.kind === "unavailable" && state.battery.kind === "unavailable"
+              ? L("Watch connected. Pulse and battery information were unavailable in this connection.", "ঘড়ি সংযুক্ত হয়েছে। এই সংযোগে নাড়ির গতি বা ব্যাটারির তথ্য পাওয়া যায়নি।")
+              : L("Connected with limited data.", "সংযুক্ত, তবে তথ্য সীমিত।")
           : state.phase === "failed" ? say(failures[state.reason])
             : state.phase === "disconnected" ? say(ends[state.reason])
               : state.phase === "blocked" ? say(blocked[state.reason])
@@ -181,6 +219,9 @@ export function SmartwatchCard() {
 
   // The opener changes once connected (Connect → Manage), so focus returns to whichever is present now.
   function close() {
+    connection.setRecoveryAllowed(false);
+    setAllowRecovery(false);
+    connection.abandonSearch();
     setOpen(false);
     requestAnimationFrame(() => openerRef.current?.focus({ preventScroll: true }));
   }
@@ -191,7 +232,7 @@ export function SmartwatchCard() {
         <div className="flex min-w-0 items-start gap-4">
           <span className="jr-google-logo" aria-hidden="true"><Bluetooth size={24} /></span>
           <div className="grid min-w-0 gap-1">
-            <h2 id={title} className="font-semibold">{L("Connect smartwatch", "স্মার্টওয়াচ সংযোগ করুন")}</h2>
+            <h2 id={title} ref={cardHeading} tabIndex={-1} className="scroll-mt-24 font-semibold">{L("Connect smartwatch", "স্মার্টওয়াচ সংযোগ করুন")}</h2>
             <span className="jr-google-state" data-tone={status.tone} data-watch-status><i aria-hidden="true" />{status.text}</span>
           </div>
         </div>
@@ -201,9 +242,9 @@ export function SmartwatchCard() {
         ? <div className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
           <p className="font-semibold">{device ?? unnamed}</p>
           {readings}
-          <p className="text-sm text-pro-muted">{L("Shown live on this page only. Not saved to your records.", "শুধু এই পৃষ্ঠায় চলতি অবস্থায় দেখা যায়। আপনার রেকর্ডে সংরক্ষণ হয় না।")}</p>
+          <p className="text-sm text-pro-muted">{allowSaving ? L("To save a live pulse, open Manage connection and choose Save this pulse.", "চলতি নাড়ির মাপ রাখতে সংযোগ পরিচালনা খুলে মাপটি সংরক্ষণ করুন।") : L("Shown live on this page only. Not saved to your records.", "শুধু এই পৃষ্ঠায় চলতি অবস্থায় দেখা যায়। আপনার রেকর্ডে সংরক্ষণ হয় না।")}</p>
         </div>
-        : <p className="text-sm text-pro-muted">{state.phase === "blocked" ? say(blocked[state.reason]) : L(
+        : <p className="text-sm text-pro-muted">{state.phase === "blocked" ? say(blocked[state.reason]) : state.phase === "disconnected" ? say(ends[state.reason]) : L(
           "Bluetooth connects a compatible watch near you. What it can share depends on the watch.",
           "ব্লুটুথ দিয়ে কাছের একটি উপযুক্ত ঘড়ি যুক্ত করা যায়। কোন তথ্য পাওয়া যাবে, তা ঘড়ির ওপর নির্ভর করে।")}</p>}
 
@@ -217,6 +258,24 @@ export function SmartwatchCard() {
             <Bluetooth size={20} aria-hidden="true" />{L("Connect smartwatch", "স্মার্টওয়াচ সংযোগ করুন")}
           </button>}
       </div>
+      {allowSaving && <details>
+        <summary className={ui.link}>{L("Saved Bluetooth readings", "সংরক্ষিত ব্লুটুথ মাপ")}</summary>
+        <div className="mt-2 grid gap-2">
+          {!confirmDelete ? <button type="button" className={ui.link} onClick={() => { setCaptureStatus("idle"); setConfirmDelete(true); }}>
+            {L("Remove saved Bluetooth pulse readings", "সংরক্ষিত ব্লুটুথ নাড়ির মাপ মুছুন")}
+          </button> : <div className="flex flex-wrap gap-2">
+            <button type="button" className={ui.danger} disabled={captureStatus === "working"} onClick={() => void updatePulse()}>
+              {L("Confirm removal", "মুছে ফেলার বিষয়টি নিশ্চিত করুন")}
+            </button>
+            <button type="button" className={ui.secondary} disabled={captureStatus === "working"} onClick={() => setConfirmDelete(false)}>
+              {L("Cancel", "বাতিল")}
+            </button>
+          </div>}
+          {captureStatus === "working" && confirmDelete && <p role="status">{L("Removing…", "মুছে ফেলা হচ্ছে…")}</p>}
+          {captureStatus === "deleted" && <p role="status">{L("Saved Bluetooth readings removed", "সংরক্ষিত ব্লুটুথ মাপ মুছে ফেলা হয়েছে")}</p>}
+          {captureStatus === "failed" && confirmDelete && <p role="alert">{L("Readings could not be removed.", "মাপগুলো মুছে ফেলা যায়নি।")}</p>}
+        </div>
+      </details>}
     </div>
 
     {open && <AppDialog open labelledBy={panelTitle} onClose={close} className="w-[calc(100%_-_1rem)]">
@@ -237,7 +296,6 @@ export function SmartwatchCard() {
             </div>}
             <ol className="grid list-decimal gap-1 ps-5 text-sm">
               <li>{availability === "unavailable" ? L("Turn on Bluetooth (see above).", "ব্লুটুথ চালু করুন (ওপরে দেখুন)।") : L("Make sure Bluetooth is on for this phone or computer.", "এই ফোন বা কম্পিউটারের ব্লুটুথ চালু আছে কি না দেখুন।")}</li>
-              <li>{L("Wake your watch and keep it close, within about a metre.", "ঘড়ির স্ক্রিন চালু করে কাছে রাখুন, প্রায় এক মিটারের মধ্যে।")}</li>
               <li>{L("Select “Search for devices”. In the browser's list, choose only your own watch.", "“ডিভাইস খুঁজুন” চাপুন। ব্রাউজারের তালিকা থেকে শুধু নিজের ঘড়িটি বেছে নিন।")}</li>
             </ol>
             {availability === "unknown" && <p className="text-sm text-pro-muted">{L("This browser cannot tell whether Bluetooth is on. If the list stays empty, check that it is.", "ব্লুটুথ চালু কি না এই ব্রাউজার বলতে পারে না। তালিকা ফাঁকা থাকলে ব্লুটুথ চালু আছে কি না দেখুন।")}</p>}
@@ -246,10 +304,10 @@ export function SmartwatchCard() {
               "পেয়ার করলে ঘড়ি এই ডিভাইসের সঙ্গে কথা বলতে পারে। ব্রাউজারে ঘড়িটি বেছে নিলে প্রহর শুধু প্রচলিত হৃদস্পন্দন ও ব্যাটারির তথ্য, এই পৃষ্ঠা খোলা থাকা অবস্থায় চলতি সময়ে পড়তে পারে। কিছুই সংরক্ষণ হয় না।")}</p>
             <div className="flex flex-wrap gap-2">
               {/* requestDevice() runs synchronously inside this click: no await before it. */}
-              <button type="button" className={`${ui.primary} w-fit`} aria-describedby={pairingNote} aria-disabled={busy} onClick={() => { if (!busy) void connection.search(); }}>
+              <button ref={searchRef} type="button" className={`${ui.primary} w-fit`} aria-describedby={pairingNote} aria-disabled={busy} onClick={() => { if (!busy) void connection.search(); }}>
                 {state.phase === "failed" || state.phase === "disconnected" ? L("Search again", "আবার খুঁজুন") : L("Search for devices", "ডিভাইস খুঁজুন")}
               </button>
-              {state.phase === "disconnected" && connection.hasDevice && <button type="button" className={ui.secondary} onClick={() => void connection.reconnect()}>
+              {state.phase === "disconnected" && !retryPending && connection.hasDevice && <button type="button" className={ui.secondary} onClick={() => void connection.reconnect()}>
                 {L(`Reconnect ${state.device ?? "watch"}`, `${state.device ?? "ঘড়ি"} আবার সংযোগ করুন`)}
               </button>}
             </div>
@@ -263,13 +321,25 @@ export function SmartwatchCard() {
           </>}
 
         <p role="status" className="text-sm font-semibold" data-watch-announcement>{announcement}</p>
+        {state.phase === "choosing" && <button type="button" className={`${ui.secondary} w-fit`} onClick={() => {
+          connection.abandonSearch();
+          searchRef.current?.focus();
+        }}>
+          {L("Stop waiting", "অপেক্ষা বন্ধ করুন")}
+        </button>}
 
         {state.phase === "connected" && <div className="grid gap-3 border-t border-pro-border pt-3">
           <p className="font-semibold">{device ?? unnamed}</p>
           {readings}
           <p className="text-sm text-pro-muted">{L(
-            `Pulse comes from a consumer watch and is not a clinical measurement. Readings are shown live, never saved, and cleared on disconnect or after ${LIMITS.sessionMs / 60_000} minutes.`,
-            `নাড়ির মান সাধারণ স্মার্টওয়াচ থেকে আসে, এটি চিকিৎসা-মানের মাপ নয়। মান শুধু চলতি সময়ে দেখা যায়, সংরক্ষণ হয় না, এবং সংযোগ বিচ্ছিন্ন হলে বা ${number(LIMITS.sessionMs / 60_000)} মিনিট পরে মুছে যায়।`)}</p>
+            "A consumer watch supplies this live pulse. The live display clears when the session ends.",
+            "সাধারণ স্মার্টওয়াচের চলতি নাড়ির মাপ। সেশন শেষ হলে এই চলতি মান মুছে যায়।")}</p>
+          {allowSaving && state.pulse.kind === "sample" && <button type="button" className={ui.secondary} disabled={captureStatus === "working"} onClick={() => {
+            if (state.pulse.kind === "sample") void updatePulse(state.pulse);
+          }}>{L("Save this pulse to my health history", "এই নাড়ির মাপ আমার স্বাস্থ্য ইতিহাসে রাখুন")}</button>}
+          {allowSaving && captureStatus !== "idle" && captureStatus !== "deleted" && !confirmDelete && <p role="status">{captureStatus === "working"
+            ? L("Saving…", "সংরক্ষণ হচ্ছে…") : captureStatus === "saved" ? L("Pulse saved", "নাড়ির মাপ সংরক্ষিত")
+            : L("Could not save this pulse. Try with a new reading.", "নাড়ির মাপ রাখা যায়নি। নতুন মাপ দিয়ে চেষ্টা করুন।")}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={ui.secondary} onClick={disconnect}>{L("Disconnect", "সংযোগ বিচ্ছিন্ন করুন")}</button>
             {connection.canForget && <button type="button" className={`${ui.link} text-sm`} onClick={() => void connection.forget()}>{L("Remove this watch's permission", "এই ঘড়ির অনুমতি সরান")}</button>}
@@ -277,13 +347,23 @@ export function SmartwatchCard() {
         </div>}
         {state.phase === "connecting" && <button type="button" className={`${ui.secondary} w-fit`} onClick={disconnect}>{L("Cancel connection", "সংযোগ বাতিল করুন")}</button>}
 
+        {support === "supported" && <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 size-5 shrink-0" checked={allowRecovery} onChange={event => {
+            setAllowRecovery(event.target.checked);
+            connection.setRecoveryAllowed(event.target.checked);
+          }} />
+          {L("If the connection drops while this dialog is visible, try to reconnect up to three times per session.", "এই সংলাপ দেখা যাচ্ছে এমন অবস্থায় সংযোগ কেটে গেলে, একই সেশনে সর্বোচ্চ তিনবার আবার সংযোগের চেষ্টা করুন।")}
+        </label>}
+        {retryPending && <button type="button" className={ui.secondary} onClick={() => connection.cancelRecovery()}>
+          {L("Cancel reconnect", "আবার সংযোগের চেষ্টা বাতিল করুন")}
+        </button>}
+
         <details className="text-sm">
           <summary className="min-h-11 cursor-pointer content-center rounded-control font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">{L("Watch not in the list, or no data?", "ঘড়ি তালিকায় নেই, বা তথ্য আসছে না?")}</summary>
           <ul className="mt-2 grid list-disc gap-1.5 ps-5">
-            <li>{L("A watch that is busy with its phone app may not appear. For an HONOR band, keep it paired with HONOR Health; if it still isn't listed, briefly turn off Bluetooth on the phone running HONOR Health, search again, then turn it back on.", "ফোনের অ্যাপের সঙ্গে ব্যস্ত ঘড়ি তালিকায় না-ও দেখা যেতে পারে। HONOR ব্যান্ড হলে HONOR Health-এর সঙ্গে পেয়ার রাখুন; তবুও না দেখালে HONOR Health চলা ফোনের ব্লুটুথ কিছুক্ষণের জন্য বন্ধ করে আবার খুঁজুন, পরে আবার চালু করুন।")}</li>
-            <li>{L("Google Pixel Watch: where your model offers it, turn on heart-rate sharing for fitness equipment on the watch, then search.", "Google Pixel Watch: আপনার মডেলে থাকলে ঘড়িতে ফিটনেস যন্ত্রের সঙ্গে হৃদস্পন্দন শেয়ার করার সুবিধা চালু করে তারপর খুঁজুন।")}</li>
-            <li>{L("Many watches share health data only with their own app. Then use Google Health, if available, or write readings yourself.", "অনেক ঘড়ি শুধু নিজের অ্যাপকেই স্বাস্থ্য-তথ্য দেয়। তখন সম্ভব হলে Google Health ব্যবহার করুন, নয়তো মান নিজে লিখে রাখুন।")}</li>
-            <li>{L("To remove a watch's permission, use your browser's site settings.", "কোনো ঘড়ির অনুমতি সরাতে ব্রাউজারের সাইট সেটিংস ব্যবহার করুন।")}</li>
+            <li>{L("Keep the watch nearby and wake its screen.", "ঘড়িটি কাছে রাখুন এবং স্ক্রিন চালু করুন।")}</li>
+            {phoneSyncEnabled ? <li>{L("For saved measurements, use Connected Health and keep your watch paired to Android.", "মাপ সংরক্ষণের জন্য সংযুক্ত স্বাস্থ্য ব্যবহার করুন এবং ঘড়িটি অ্যান্ড্রয়েড ফোনের সঙ্গে যুক্ত রাখুন।")}</li>
+              : <li>{L("Some watches do not send health data to browsers.", "সব ঘড়ি ব্রাউজারে স্বাস্থ্যতথ্য পাঠায় না।")}</li>}
           </ul>
         </details>
 
