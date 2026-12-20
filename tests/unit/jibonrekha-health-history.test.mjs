@@ -3,6 +3,29 @@ import assert from "node:assert/strict";
 import { googleBackfillWindow, healthRangeDays, pregnancyHealthRange, priorHealthRange, resolveHealthDays, shiftHealthDate, summarizeHealth } from "../../src/features/jibonrekha/health-history.ts";
 import { syntheticHealthHistory } from "../../src/features/jibonrekha/health-demo.ts";
 import { readMaternalObservations } from "../../src/features/jibonrekha/read-maternal-observations.ts";
+import { healthChartPeriods } from "../../src/features/jibonrekha/health-history.ts";
+
+test("long chart periods sum resolved activity, preserve gaps and keep the latest paired observation", () => {
+    const rows = resolveHealthDays([
+        { date: "2026-01-31", metric: "steps", source: "google", value: 0 },
+        { date: "2026-01-31", metric: "steps", source: "phone", value: 100 },
+        { date: "2026-03-01", metric: "steps", source: "phone", value: 25 },
+        { date: "2026-03-03", metric: "steps", source: "phone", value: 30 },
+        { date: "2026-03-01", metric: "blood_pressure", source: "manual", value: 115, second: 75 },
+        { date: "2026-03-03", metric: "blood_pressure", source: "manual", value: 120, second: 80 },
+    ]);
+    const range = { from: "2026-01-01", to: "2026-05-01" };
+    const chart = healthChartPeriods(rows, "steps", range);
+    assert.equal(chart.grouping, "month");
+    assert.deepEqual(chart.periods.map(period => [period.from, period.recorded, period.readings[0]?.value]), [
+        ["2026-01-01", 1, 0], ["2026-02-01", 0, undefined], ["2026-03-01", 2, 55],
+        ["2026-04-01", 0, undefined], ["2026-05-01", 0, undefined],
+    ]);
+    const march = healthChartPeriods(rows, "blood_pressure", range).periods[2];
+    assert.deepEqual(march.readings.map(point => [point.date, point.value, point.second]), [["2026-03-03", 120, 80]]);
+    assert.equal(healthChartPeriods(rows, "steps", { from: "2026-03-01", to: "2026-04-30" }).grouping, "week");
+    assert.equal(healthChartPeriods(rows, "steps", { from: "2026-03-01", to: "2026-03-30" }).grouping, "day");
+});
 
 test("maternal reads retry only when the pressure pair column is missing", async () => {
     const older = { data: [{ id: "existing" }], error: null };

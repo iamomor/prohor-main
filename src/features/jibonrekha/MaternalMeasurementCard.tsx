@@ -22,7 +22,9 @@ export function MaternalMeasurementCard({ metric, title, value, unit, context, s
     return <button type="button" className="jr-history-measure" data-tone={tone} data-wide={wide || undefined}
         aria-pressed={active} onClick={onSelect}>
         <span className="jr-history-measure-title"><Icon size={18} aria-hidden="true" />{title}<ChevronRight className="jr-history-caret" size={16} aria-hidden="true" /></span>
-        <span className="jr-history-reading" data-empty={!context || undefined}>{value}{unit && <small>{unit}</small>}</span>
+        <span className="jr-history-reading" data-empty={!context || undefined}>
+            <span>{value.replace(" / ", "\u00a0/\u00a0").replace(/ (h|ঘণ্টা) /gu, "\u00a0$1 ")}</span>{unit && <small>{unit}</small>}
+        </span>
         {context && <span className="jr-history-context">{context}</span>}
         {children}
         {(source || date) && <span className="jr-history-meta">{source && <span>{source}</span>}{date && <time dateTime={date.value}>{date.label}</time>}</span>}

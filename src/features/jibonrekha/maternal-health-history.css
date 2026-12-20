@@ -113,6 +113,8 @@
   line-height: 1.2;
 }
 .jr-history-reading[data-empty] { font-size: 1.05rem; }
+.jr-history-reading > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.jr-history-reading > small { white-space: nowrap; }
 .jr-history-reading small, .jr-history-context, .jr-history-meta, .jr-history-stat-note,
 .jr-history-detail-heading p, .jr-history-axis, .jr-history-dates {
   color: var(--pro-muted);

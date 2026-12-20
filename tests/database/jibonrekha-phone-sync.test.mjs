@@ -143,6 +143,7 @@ test("phone consent, provenance, retry, change, expiry and deletion are owner-sc
             create function public.jr_save(p_action text,p_data jsonb,p_key uuid) returns uuid language plpgsql as $$
             begin insert into public.health_observations values(p_key,auth.uid()) on conflict do nothing; return p_key; end $$;`);
         await db.exec(await readFile(new URL("../../supabase/migrations/20261221100000_jibonrekha_connected_observations.sql", import.meta.url), "utf8"));
+        await db.exec(await readFile(new URL("../../supabase/migrations/20261222120000_jibonrekha_phone_saved_status.sql", import.meta.url), "utf8"));
         const observation = { record_key: "z".repeat(43), kind: "blood_pressure", local_date: date,
             observed_at: measuredAt, source_revision: new Date(stamp).toISOString(), origin_package: "test.fixture",
             value: 116, secondary: 75 };
@@ -154,15 +155,21 @@ test("phone consent, provenance, retry, change, expiry and deletion are owner-sc
         await assert.rejects(upload({ ...observation, secondary: 120 }), { code: "22023" });
         await as("authenticated", other);
         assert.equal(await scalar("select count(*)::int as value from public.jibonrekha_connected_observations"), 0);
+        assert.equal((await phoneState()).lastSavedAt, null);
         await as("authenticated", mother);
         assert.equal(await scalar("select count(*)::int as value from public.jibonrekha_connected_observations"), 1);
+        assert.equal(Date.parse((await phoneState()).lastSavedAt), Date.parse(await scalar(
+            "select saved_at::text as value from public.jibonrekha_connected_observations"
+        )));
         const pair = { systolic: 119, diastolic: 76, observedAt: measuredAt, pregnancyId: null };
         assert.equal(await scalar("select jr_save_pressure_pair($1::jsonb,$2::uuid) as value", [JSON.stringify(pair), mother]), mother);
         await assert.rejects(scalar("select jr_save_pressure_pair($1::jsonb,$2::uuid) as value", [JSON.stringify({ ...pair, diastolic: 130 }), other]), { code: "22023" });
         await db.exec("select jr_phone_revoke(false)");
         assert.equal(await scalar("select count(*)::int as value from public.jibonrekha_connected_observations"), 1);
+        assert.ok((await phoneState()).lastSavedAt);
         await db.exec("select jr_phone_revoke(true)");
         assert.equal(await scalar("select count(*)::int as value from public.jibonrekha_connected_observations"), 0);
+        assert.equal((await phoneState()).lastSavedAt, null);
         await prepare(ticket);
         await as("service_role");
         assert.equal(await redeem(ticket, phone), true);
