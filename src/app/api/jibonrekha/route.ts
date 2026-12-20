@@ -3,6 +3,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { readMaternalObservations, type MaternalObservationRow } from "@/features/jibonrekha/read-maternal-observations";
 import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema, measurementFitsDestination, newbornKinds } from "@/lib/contracts/health";
 
 const saveSchema = z.discriminatedUnion("type", [
@@ -33,19 +34,20 @@ const durableBabyKinds = ["weight", "length", "head_circumference", "vaccine_dos
 const newbornKind = new Set<string>(newbornKinds);
 
 export async function GET() {
-  const auth = await motherDb();
-  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to view account records." }, auth.status);
+  const { db, status } = await motherDb();
+  if (!db) return jsonNoStore({ message: "Sign in as a mother to view account records." }, status);
   const [pregnancies, babies, maternal, baby, babyHistory, conditions, symptomNotes, visits, corrections] = await Promise.all([
-    auth.db.from("pregnancy_records").select("id,label,estimated_due_date,last_menstrual_period_date,created_at").order("created_at", { ascending: false }).limit(50),
-    auth.db.from("baby_records").select("id,pregnancy_id,label,birth_date,created_at").order("created_at", { ascending: false }).limit(100),
-    auth.db.from("health_observations").select("id,pregnancy_id,kind,value,unit,observed_at,source,verification,source_note,bp_pair_id").order("observed_at", { ascending: false }).limit(100),
-    auth.db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").order("observed_at", { ascending: false }).limit(100),
+    db.from("pregnancy_records").select("id,label,estimated_due_date,last_menstrual_period_date,created_at").order("created_at", { ascending: false }).limit(50),
+    db.from("baby_records").select("id,pregnancy_id,label,birth_date,created_at").order("created_at", { ascending: false }).limit(100),
+    readMaternalObservations(fields => db.from("health_observations").select(fields)
+      .order("observed_at", { ascending: false }).limit(100).overrideTypes<MaternalObservationRow[], { merge: false }>()),
+    db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").order("observed_at", { ascending: false }).limit(100),
     // Growth, vaccines and milestones are kept in view even when daily feeding and diaper logs fill the recent list.
-    auth.db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").in("kind", durableBabyKinds).order("observed_at", { ascending: false }).limit(300),
-    auth.db.from("maternal_conditions").select("id,pregnancy_id,label,documented_at,source_note").order("documented_at", { ascending: false }).limit(100),
-    auth.db.from("maternal_symptom_notes").select("id,pregnancy_id,note,occurred_at").order("occurred_at", { ascending: false }).limit(100),
-    auth.db.from("jr_visits").select("id,subject,pregnancy_id,baby_id,occurred_at,place_note,note").order("occurred_at", { ascending: false }).limit(100),
-    auth.db.from("jr_observation_corrections").select("id,subject,old_observation_id,new_observation_id,reason,corrected_at").order("corrected_at", { ascending: false }).limit(100),
+    db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").in("kind", durableBabyKinds).order("observed_at", { ascending: false }).limit(300),
+    db.from("maternal_conditions").select("id,pregnancy_id,label,documented_at,source_note").order("documented_at", { ascending: false }).limit(100),
+    db.from("maternal_symptom_notes").select("id,pregnancy_id,note,occurred_at").order("occurred_at", { ascending: false }).limit(100),
+    db.from("jr_visits").select("id,subject,pregnancy_id,baby_id,occurred_at,place_note,note").order("occurred_at", { ascending: false }).limit(100),
+    db.from("jr_observation_corrections").select("id,subject,old_observation_id,new_observation_id,reason,corrected_at").order("corrected_at", { ascending: false }).limit(100),
   ]);
   if (pregnancies.error || babies.error || maternal.error || baby.error || babyHistory.error || conditions.error || symptomNotes.error || visits.error || corrections.error) return jsonNoStore({ message: "Account records are unavailable. Try again." }, 503);
   return jsonNoStore({ pregnancies: pregnancies.data, babies: babies.data, observations: [
