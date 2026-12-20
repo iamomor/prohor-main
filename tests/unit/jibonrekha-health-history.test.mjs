@@ -2,6 +2,30 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { googleBackfillWindow, healthRangeDays, pregnancyHealthRange, priorHealthRange, resolveHealthDays, shiftHealthDate, summarizeHealth } from "../../src/features/jibonrekha/health-history.ts";
 import { syntheticHealthHistory } from "../../src/features/jibonrekha/health-demo.ts";
+import { readMaternalObservations } from "../../src/features/jibonrekha/read-maternal-observations.ts";
+
+test("maternal reads retry only when the pressure pair column is missing", async () => {
+    const older = { data: [{ id: "existing" }], error: null };
+    const missing = { data: null, error: { code: "42703", message: "column health_observations.bp_pair_id does not exist" } };
+    const fields = [];
+    const result = await readMaternalObservations(async projection => {
+        fields.push(projection);
+        return projection.endsWith(",bp_pair_id") ? missing : older;
+    });
+    assert.equal(result, older);
+    assert.equal(fields.length, 2);
+    assert.equal(fields[0], fields[1] + ",bp_pair_id");
+
+    for (const response of [
+        { data: [{ id: "paired", bp_pair_id: "pair" }], error: null },
+        { data: null, error: { code: "42501", message: "permission denied" } },
+        { data: null, error: { code: "42703", message: "column other_field does not exist" } },
+    ]) {
+        let calls = 0;
+        assert.equal(await readMaternalObservations(async () => { calls++; return response; }), response);
+        assert.equal(calls, 1);
+    }
+});
 
 const date = "2026-12-20";
 const point = (metric, source, value, extra = {}) => ({ date, metric, source, value, ...extra });

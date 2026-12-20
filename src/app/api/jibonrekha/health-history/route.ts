@@ -4,6 +4,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { DEFAULT_TIME_ZONE, localDateIn } from "@/features/jibonrekha/day-status";
 import { healthRangeDays, priorHealthRange, resolveHealthDays, shiftHealthDate, type ConnectedSession, type HealthMetric, type HealthPoint } from "@/features/jibonrekha/health-history";
 import { healthHistoryQuerySchema } from "@/lib/contracts/jibonrekha-current";
+import { readMaternalObservations, type MaternalObservationRow } from "@/features/jibonrekha/read-maternal-observations";
 import { googleHealthConfig } from "@/features/jibonrekha/google-health/server";
 import { readGoogleWellbeing } from "@/features/jibonrekha/google-health/read-wellbeing";
 import { measureSeries } from "@/features/jibonrekha/measure-series";
@@ -54,9 +55,13 @@ export async function GET(request: Request) {
     const boundaries = [`${first}T00:00:00+06:00`, `${shiftHealthDate(through, 1)}T00:00:00+06:00`];
     const google = googleHealthConfig();
     const enabled = process.env.PROHOR_WEARABLE_ENABLED === "true";
-    const readings = db.from("health_observations").select("id,pregnancy_id,kind,value,unit,observed_at,source,verification,source_note,bp_pair_id")
-        .in("kind", ["weight", "systolic_blood_pressure", "diastolic_blood_pressure"])
-        .gte("observed_at", boundaries[0]).lt("observed_at", boundaries[1]).order("observed_at").order("id");
+    const observationsResult = readMaternalObservations(fields => {
+        const readings = db.from("health_observations").select(fields)
+            .in("kind", ["weight", "systolic_blood_pressure", "diastolic_blood_pressure"])
+            .gte("observed_at", boundaries[0]).lt("observed_at", boundaries[1]).order("observed_at").order("id");
+        return (pregnancy ? readings.eq("pregnancy_id", pregnancy) : readings)
+            .limit(1000).overrideTypes<MaternalObservationRow[], { merge: false }>();
+    });
     const [manual, steps, phone, savedGoogle, observations, connected, corrections] = await Promise.all([
         db.from("jibonrekha_daily_entries").select("local_date,metric,value,updated_at")
             .gte("local_date", first).lte("local_date", through).order("local_date").order("metric").range(0, 1499),
@@ -69,7 +74,7 @@ export async function GET(request: Request) {
             return { error: pages.some(page => page.error), data: pages.flatMap(page => page.data ?? []) };
         })() : null,
         google ? readGoogleWellbeing(google, identity.profile.user_id, first, through) : null,
-        pregnancy ? readings.eq("pregnancy_id", pregnancy).limit(1000) : readings.limit(1000),
+        observationsResult,
         real ? db.from("jibonrekha_connected_observations").select("kind,transport,local_date,observed_at,saved_at,writer,detail")
             .gte("local_date", first).lte("local_date", through).order("observed_at").order("record_key").limit(1000) : null,
         db.from("jr_observation_corrections").select("old_observation_id").eq("subject", "mother").order("corrected_at", { ascending: false }).limit(1000),
