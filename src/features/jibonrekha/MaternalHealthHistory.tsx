@@ -38,9 +38,9 @@ function storedSelection(key: string, day: string) {
     } catch { return fallback; }
 }
 
-export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, day, phoneEnabled, onConnections }: {
+export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, day, phoneEnabled, onConnections, onWatch }: {
     accountId: string; pregnancy?: PregnancyDateRecord & { id: string }; birth?: string | null; revision: number; onAdd: () => void; day: string;
-    phoneEnabled: boolean; onConnections: () => void;
+    phoneEnabled: boolean; onConnections: () => void; onWatch?: () => void;
 }) {
     const t = useL();
     const id = useId();
@@ -175,6 +175,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
             {sync?.lastSavedAt && <span>{t("Last saved", "শেষ সংরক্ষণ")} <time dateTime={sync.lastSavedAt}>{instant(sync.lastSavedAt)}</time></span>}
             <button type="button" className={ui.link} onClick={onConnections}>{t("Manage connections", "সংযোগ পরিচালনা")}</button>
         </div>}
+        {onWatch && <button type="button" className={`${ui.secondary} w-fit`} onClick={onWatch}>{t("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ")}</button>}
         {data && <div className="jr-history-coverage">
             <span><b>{number(availableMetrics)}</b> {t("measurements available", "ধরনের মাপ আছে")}</span>
             <span><b>{number(coverage)} / {number(healthRangeDays(range))}</b> {t("days recorded", "দিনে মাপ আছে")}</span>

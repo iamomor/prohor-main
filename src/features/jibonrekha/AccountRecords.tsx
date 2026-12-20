@@ -36,8 +36,7 @@ import { PhoneSync } from "./PhoneSync";
 
 // On when the flag is "true", and by default on Vercel preview builds so the branch preview can be tried
 // without dashboard changes. Production never turns it on implicitly; an explicit "false" always turns it off.
-const smartwatchFlag = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST;
-const smartwatchEnabled = smartwatchFlag === "true" || (smartwatchFlag !== "false" && process.env.NEXT_PUBLIC_VERCEL_ENV === "preview");
+const smartwatchEnabled = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST !== "false";
 import { RecentMeasures, series } from "./RecentMeasures";
 import { DailyTracker } from "./DailyTracker";
 import { HealthHistory } from "./MaternalHealthHistory";
@@ -225,6 +224,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [googleFocusRequest, setGoogleFocusRequest] = useState(0);
   const [watchFocusRequest, setWatchFocusRequest] = useState(0);
   const [phoneFocusRequest, setPhoneFocusRequest] = useState(0);
+  const connectionDetails = useRef<HTMLDetailsElement>(null);
   const changeArea = useCallback((next: Area) => {
     setArea(next);
     if (next !== "wellbeing") {
@@ -986,6 +986,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   function revealHealthCard(card: "google-health" | "smartwatch" | "phone-sync", connect = false) {
     if (savingRequest.current) return;
     if (task === "observation") setTask("home");
+    if (connectionDetails.current) connectionDetails.current.open = true;
     setArea("wellbeing");
     const url = new URL(window.location.href);
     url.searchParams.set("area", "wellbeing");
@@ -1201,14 +1202,17 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 </section>}
                 {/* A watch link lives only while the Health page is open, so this entry never claims a connection. */}
                 {(phoneSyncEnabled || smartwatchEnabled) && area !== "wellbeing" && <section className="jr-v4-rail-block jr-module-links"
-                  aria-label={phoneSyncEnabled ? L("Connected Health", "সংযুক্ত স্বাস্থ্য") : L("Smartwatch", "স্মার্টওয়াচ")}>
-                  <button type="button" className="jr-action-row" data-smartwatch-glimpse onClick={() => revealHealthCard(phoneSyncEnabled ? "phone-sync" : "smartwatch")}>
+                  aria-label={L("Connected Health", "সংযুক্ত স্বাস্থ্য")}>
+                  {phoneSyncEnabled && <button type="button" className="jr-action-row" onClick={() => revealHealthCard("phone-sync")}>
                     <span className="jr-row-icon"><Watch size={18} aria-hidden="true" /></span>
-                    <span><b>{phoneSyncEnabled ? L("Connected Health", "সংযুক্ত স্বাস্থ্য") : L("Smartwatch", "স্মার্টওয়াচ")}</b><small>
-                      {phoneSyncEnabled ? L("Sync from Android", "অ্যান্ড্রয়েড থেকে সিঙ্ক করুন") : L("Live pulse while open · nothing saved", "খোলা থাকলে লাইভ নাড়ি · কিছু সেভ হয় না")}
-                    </small></span>
+                    <span><b>{L("Sync from Android", "অ্যান্ড্রয়েড থেকে সিঙ্ক করুন")}</b></span>
                     <ChevronRight size={16} aria-hidden="true" />
-                  </button>
+                  </button>}
+                  {smartwatchEnabled && <button type="button" className="jr-action-row" data-smartwatch-glimpse onClick={() => revealHealthCard("smartwatch")}>
+                    <span className="jr-row-icon"><Watch size={18} aria-hidden="true" /></span>
+                    <span><b>{L("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ")}</b><small>{L("For compatible watches", "উপযুক্ত ঘড়ির জন্য")}</small></span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>}
                 </section>}
                 <nav className="jr-v4-rail-block jr-module-links" aria-label={L("Related PROHOR tools", "প্রহরে যুক্ত")}>
                   <p className="mb-2 text-sm font-semibold text-pro-muted">{L("Related PROHOR tools", "প্রহরে যুক্ত")}</p>
@@ -1422,19 +1426,15 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               <HealthHistory key={selectedPregnancy?.id ?? "none"} accountId={accountId} pregnancy={selectedPregnancy ?? undefined}
                 birth={records.babies.find(baby => baby.pregnancy_id === selectedPregnancy?.id)?.birth_date}
                 revision={googleReadRevision} day={deviceDay} onAdd={addForMother}
-                phoneEnabled={phoneSyncEnabled} onConnections={() => revealHealthCard(phoneSyncEnabled ? "phone-sync" : "google-health")} />
-              <details className={ui.card} open={(googleFocusRequest > 0 || phoneFocusRequest > 0 || watchFocusRequest > 0
+                phoneEnabled={phoneSyncEnabled} onConnections={() => revealHealthCard("phone-sync")}
+                onWatch={smartwatchEnabled ? () => revealHealthCard("smartwatch") : undefined} />
+              <details ref={connectionDetails} className={ui.card} open={(googleFocusRequest > 0 || phoneFocusRequest > 0 || watchFocusRequest > 0
                 || (typeof window !== "undefined" && ["#phone-sync", "#google-health", "#smartwatch"].includes(window.location.hash))) || undefined}>
                 <summary className={ui.link}>{L("Connected Health and privacy", "সংযুক্ত স্বাস্থ্য ও গোপনীয়তা")}</summary>
                 <div className="mt-3 grid gap-3">
               <GoogleHealthSection focusRequest={googleFocusRequest} focusOnArrival={!googlePermissionRequest}>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
               {phoneSyncEnabled && <PhoneSync focusRequest={phoneFocusRequest} onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
-              {smartwatchEnabled && (phoneSyncEnabled
-                ? <details open={watchFocusRequest > 0 || undefined}>
-                    <summary className={ui.link}>{L("Direct Bluetooth for compatible watches", "উপযুক্ত ঘড়ির জন্য সরাসরি ব্লুটুথ")}</summary>
-                    <SmartwatchCard key={accountId} focusRequest={watchFocusRequest} phoneSyncEnabled />
-                  </details>
-                : <SmartwatchCard key={accountId} focusRequest={watchFocusRequest} />)}
+              {smartwatchEnabled && <SmartwatchCard key={accountId} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} />}
                 </div>
               </details>
               <details open={Boolean(dailyEntry) || undefined}>

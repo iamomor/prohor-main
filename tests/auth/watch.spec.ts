@@ -4,10 +4,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext } from "@playwright/test";
 
 const accounts = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
-const enabled = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST === "true";
+const enabled = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST !== "false";
+const phoneEnabled = process.env.PROHOR_WATCH_TEST_PHONE === "true";
 const configured = process.env.PROHOR_WATCH_TEST_GOOGLE === "true";
 const health = "/app/jibonrekha?area=wellbeing&googleHealth=cancelled#google-health";
 const cardName = /^(Connect smartwatch|স্মার্টওয়াচ সংযোগ করুন)$/;
+const watchShortcut = /^(Bluetooth smartwatch|ব্লুটুথ স্মার্টওয়াচ)$/;
 const searchName = /^(Search for devices|ডিভাইস খুঁজুন|Search again|আবার খুঁজুন)$/;
 const legacyName = /Test a watch|ঘড়ি পরীক্ষা করুন/;
 const pulseText = /(?:259|২৫৯) (?:bpm|বিপিএম)/;
@@ -132,7 +134,7 @@ test("keeps the Google card and manual log; the smartwatch card is a flag-contro
   expect(response?.headers()["permissions-policy"] ?? "").not.toMatch(/bluetooth\s*=\s*\(\s*\)/i);
   const google = page.locator("#google-health");
   await expect(google.getByRole("heading", { name: "Google Health", exact: true })).toBeVisible();
-  await expect(page.locator("#jr-daily-tracker")).toBeVisible();
+  await expect(page.locator("#jr-daily-tracker")).toHaveCount(1);
   await expect(page).toHaveURL(/googleHealth=cancelled#google-health$/);
   if (configured) await expect(google.getByText(/Google authorization was cancelled|Google-এর অনুমতি বাতিল হয়েছে/)).toBeVisible();
   await expect(google.locator("#smartwatch")).toHaveCount(0);
@@ -143,8 +145,9 @@ test("keeps the Google card and manual log; the smartwatch card is a flag-contro
     await expect(card.getByRole("heading", { name: cardName })).toBeVisible();
     await expect(card.getByRole("button", { name: cardName })).toBeVisible();
     await expect(card.getByText(/^(Not connected|সংযুক্ত নয়)$/)).toBeVisible();
-    // Sibling directly after the Google card, with the same card treatment.
-    expect(await page.evaluate(() => document.querySelector("#google-health")?.nextElementSibling?.id)).toBe("smartwatch");
+    // The watch has its own card even when the phone sync card is present.
+    const siblings = await page.evaluate(() => document.querySelector("#google-health")?.parentElement === document.querySelector("#smartwatch")?.parentElement);
+    expect(siblings).toBe(true);
     const [a, b] = await Promise.all([google, card].map(node => node.evaluate(el => {
       const style = getComputedStyle(el);
       return [style.borderRadius, style.borderTopWidth, style.paddingLeft].join(" ");
@@ -159,10 +162,11 @@ test("the side rail shows a smartwatch entry only with the flag, and it opens th
   // The synthetic account has no pregnancy, so Today shows setup; History carries the same side rail.
   await page.goto("/app/jibonrekha?area=history");
   await english(page);
-  const glimpse = page.getByRole("region", { name: "Smartwatch" });
+  const glimpse = page.getByRole("region", { name: "Connected Health" });
   if (!enabled) { await expect(page.locator("[data-smartwatch-glimpse]")).toHaveCount(0); return; }
-  const entry = glimpse.getByRole("button", { name: /Smartwatch/ });
-  await expect(entry).toContainText("nothing saved");
+  const entry = glimpse.getByRole("button", { name: /Bluetooth smartwatch/ });
+  await expect(entry).toContainText("For compatible watches");
+  await expect(glimpse.getByRole("button", { name: "Sync from Android" })).toHaveCount(phoneEnabled ? 1 : 0);
   // Never claims a connection from the home page.
   await expect(glimpse.getByText(/Connected|সংযুক্ত/)).toHaveCount(0);
   await entry.focus();
@@ -170,6 +174,30 @@ test("the side rail shows a smartwatch entry only with the flag, and it opens th
   await expect(page).toHaveURL(/area=wellbeing/);
   await expect(page.locator("#smartwatch")).toBeInViewport();
   await expect(page.locator("[data-smartwatch-glimpse]")).toHaveCount(0);
+  expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toEqual([]);
+});
+
+test("Health exposes a Bluetooth shortcut without opening management or starting a scan", async ({ page }) => {
+  await page.goto("/app/jibonrekha?area=wellbeing");
+  const shortcut = page.getByRole("button", { name: watchShortcut });
+  await expect(shortcut).toHaveCount(enabled ? 1 : 0);
+  await expect(page.getByRole("button", { name: /Manage connections|সংযোগ পরিচালনা/ })).toHaveCount(phoneEnabled ? 1 : 0);
+  if (!enabled) return;
+
+  const card = page.locator("#smartwatch");
+  await expect(card).toBeHidden();
+  await shortcut.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/area=wellbeing#smartwatch$/);
+  await expect(card.getByRole("heading", { name: cardName })).toBeFocused();
+  await expect(card.getByRole("button", { name: cardName })).toBeVisible();
+  await page.locator("summary").filter({ hasText: /Connected Health and privacy|সংযুক্ত স্বাস্থ্য ও গোপনীয়তা/ }).click();
+  await expect(card).toBeHidden();
+  await shortcut.focus();
+  await page.keyboard.press("Enter");
+  await expect(card.getByRole("heading", { name: cardName })).toBeFocused();
+  await page.reload();
+  await expect(card.getByRole("button", { name: cardName })).toBeVisible();
   expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toEqual([]);
 });
 
