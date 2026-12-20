@@ -49,6 +49,35 @@ export function healthRangeDays({ from, to }: HealthRange) {
     return Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / dayMs) + 1);
 }
 
+export function healthChartPeriods(days: HealthDay[], metric: HealthMetric, range: HealthRange) {
+    const count = healthRangeDays(range);
+    const grouping = count <= 31 ? "day" : count <= 98 ? "week" : "month";
+    const available = new Map(days.filter(day => day.metric === metric).map(day => [day.date, day.primary]));
+    const periods = [];
+    for (let from = range.from; from <= range.to;) {
+        const next = grouping === "month"
+            ? new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)), 1)).toISOString().slice(0, 10)
+            : shiftHealthDate(from, grouping === "week" ? 7 : 1);
+        const to = next > range.to ? range.to : shiftHealthDate(next, -1);
+        let recorded = 0;
+        let readings: HealthPoint[] = [];
+        let total = 0;
+        for (let date = from; date <= to; date = shiftHealthDate(date, 1)) {
+            const points = available.get(date);
+            if (!points?.length) continue;
+            recorded++;
+            readings = points;
+            total += points[0].value;
+        }
+        if (grouping !== "day" && readings.length) {
+            readings = additiveMetrics.includes(metric) ? [{ ...readings[0], value: total }] : readings.slice(0, 1);
+        }
+        periods.push({ from, to, recorded, readings });
+        from = next;
+    }
+    return { grouping, periods };
+}
+
 export function priorHealthRange(range: HealthRange): HealthRange {
     return { from: shiftHealthDate(range.from, -healthRangeDays(range)), to: shiftHealthDate(range.from, -1) };
 }

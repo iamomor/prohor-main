@@ -201,6 +201,38 @@ test("Health exposes a Bluetooth shortcut without opening management or starting
   expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toEqual([]);
 });
 
+test("visible health history reacts only to changed phone import metadata", async ({ page }) => {
+  test.skip(!phoneEnabled, "Requires phone sync enabled");
+  await page.clock.install();
+  let stamp = "2026-12-21T05:00:00Z";
+  let reads = 0;
+  await page.route("**/api/jibonrekha/phone-sync", route =>
+    route.fulfill({ json: { configured: true, connection: { state: "linked", lastSavedAt: stamp } } }));
+  await page.route("**/api/jibonrekha/health-history?*", route => {
+    reads++;
+    const date = new URL(route.request().url()).searchParams.get("to")!;
+    return route.fulfill({ json: { days: [{
+      date, metric: "steps", alternatives: [],
+      primary: [{ date, metric: "steps", source: "phone", value: stamp.includes("05:00") ? 100 : 200, synthetic: true }],
+    }], today: date, unavailable: [], synthetic: true } });
+  });
+  await page.goto("/app/jibonrekha?area=wellbeing");
+  await english(page);
+  const history = page.locator("#maternal-health-history");
+  await history.getByRole("button", { name: "3 days", exact: true }).press("Enter");
+  const card = history.getByRole("button", { name: /^Steps/ });
+  await expect(card.locator(".jr-history-reading")).toHaveText("100");
+  const baseline = reads;
+  await page.clock.runFor(21_000);
+  await expect(card.locator(".jr-history-reading")).toHaveText("100");
+  expect(reads).toBe(baseline);
+  stamp = "2026-12-21T05:01:00Z";
+  await page.clock.runFor(21_000);
+  await expect(card.locator(".jr-history-reading")).toHaveText("200");
+  await expect(history.getByRole("button", { name: "3 days", exact: true })).toHaveAttribute("aria-pressed", "true");
+  expect(reads).toBe(baseline + 1);
+});
+
 test("keeps the Health page behind the mother workspace guard", async ({ page, context }) => {
   await context.clearCookies();
   await page.goto(health);

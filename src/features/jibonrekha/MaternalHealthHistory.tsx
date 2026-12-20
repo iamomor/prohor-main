@@ -67,10 +67,8 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
     useEffect(() => {
         const refreshSaved = () => setRefresh(value => value + 1);
         window.addEventListener("prohor:phone-sync-change", refreshSaved);
-        window.addEventListener("focus", refreshSaved);
         return () => {
             window.removeEventListener("prohor:phone-sync-change", refreshSaved);
-            window.removeEventListener("focus", refreshSaved);
         };
     }, []);
     useEffect(() => {
@@ -86,12 +84,49 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
     useEffect(() => {
         if (!phoneEnabled) return;
         const controller = new AbortController();
-        void fetch("/api/jibonrekha/phone-sync", { cache: "no-store", signal: controller.signal })
-            .then(async result => result.ok ? await result.json() as { connection?: { state?: string; lastSavedAt?: string | null } } : null)
-            .then(result => { if (!controller.signal.aborted) setSync(result?.connection ?? null); })
-            .catch(() => { if (!controller.signal.aborted) setSync(null); });
-        return () => controller.abort();
-    }, [phoneEnabled, refresh, revision]);
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        let pending = false;
+        let lastSaved: string | null | undefined;
+        const check = async () => {
+            clearTimeout(timer);
+            if (pending || document.hidden || controller.signal.aborted) return;
+            pending = true;
+            try {
+                const result = await fetch("/api/jibonrekha/phone-sync", {
+                    cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
+                });
+                if (!result.ok) throw Error("phone status");
+                const payload = await result.json() as { connection?: { state?: string; lastSavedAt?: string | null } };
+                if (controller.signal.aborted) return;
+                setSync(payload.connection ?? null);
+                if (payload.connection) {
+                    const saved = payload.connection.lastSavedAt ?? null;
+                    if (lastSaved !== undefined && lastSaved !== saved) setRefresh(value => value + 1);
+                    lastSaved = saved;
+                }
+            } catch {
+                if (!controller.signal.aborted) setSync(previous => previous?.lastSavedAt ? { lastSavedAt: previous.lastSavedAt } : null);
+            } finally {
+                pending = false;
+                if (!document.hidden && !controller.signal.aborted) timer = setTimeout(check, 20_000);
+            }
+        };
+        const onVisibility = () => {
+            if (document.hidden) clearTimeout(timer);
+            else void check();
+        };
+        void check();
+        document.addEventListener("visibilitychange", onVisibility);
+        window.addEventListener("online", onVisibility);
+        window.addEventListener("focus", onVisibility);
+        return () => {
+            controller.abort();
+            clearTimeout(timer);
+            document.removeEventListener("visibilitychange", onVisibility);
+            window.removeEventListener("online", onVisibility);
+            window.removeEventListener("focus", onVisibility);
+        };
+    }, [accountId, phoneEnabled]);
 
     function select(next: string, selected: HealthRange | null) {
         if (!selected || selected.from > selected.to || healthRangeDays(selected) > 366) { setRangeError(true); return; }
@@ -170,10 +205,12 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
         </header>
         {phoneEnabled && <div className="jr-history-sync">
             <span>{t("Phone sync", "ফোন সিঙ্ক")} · {sync?.state === "linked" ? t("Connected", "সংযুক্ত") :
-                sync?.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") : sync ? t("Unlinked", "সংযোগ নেই") :
-                sync === null ? t("Status unavailable", "সংযোগের অবস্থা পাওয়া যায়নি") : t("Checking", "যাচাই হচ্ছে")}</span>
+                sync?.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") :
+                sync?.state === "unlinked" ? t("Unlinked", "সংযোগ নেই") :
+                sync === undefined ? t("Checking", "যাচাই হচ্ছে") : t("Status unavailable", "সংযোগের অবস্থা পাওয়া যায়নি")}</span>
             {sync?.lastSavedAt && <span>{t("Last saved", "শেষ সংরক্ষণ")} <time dateTime={sync.lastSavedAt}>{instant(sync.lastSavedAt)}</time></span>}
             <button type="button" className={ui.link} onClick={onConnections}>{t("Manage connections", "সংযোগ পরিচালনা")}</button>
+            <button type="button" className={ui.link} onClick={() => setRefresh(value => value + 1)}>{t("Refresh history", "ইতিহাস হালনাগাদ করুন")}</button>
         </div>}
         {onWatch && <button type="button" className={`${ui.secondary} w-fit`} onClick={onWatch}>{t("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ")}</button>}
         {data && <div className="jr-history-coverage">
@@ -247,7 +284,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
                             {change !== null && metric !== "blood_pressure" && <dd className="jr-history-stat-note">{t("Change", "পরিবর্তন")} {measure(change, metric)}{compareBefore !== 0 && <> · {number(change / compareBefore * 100)}%</>}</dd>}
                         </div>}
                     </dl>
-                    <MaternalHealthChart key={metric} days={days} metric={metric} range={range} unit={displayUnit(metric)}
+                    <MaternalHealthChart key={`${metric}/${key}`} days={days} metric={metric} range={range} unit={displayUnit(metric)}
                         format={value => displayNumber(value, metric)} formatReading={(value, second) => measure(value, metric, second)} date={compactDate} />
                     <details open={healthRangeDays(range) <= 7 || undefined}><summary className={ui.link}>{t("Daily values and sources", "প্রতিদিনের মান ও উৎস")}</summary>
                         <div className="jr-health-table-region" role="region" aria-label={t("Dated measurements", "তারিখ অনুযায়ী মাপ")} tabIndex={0}>

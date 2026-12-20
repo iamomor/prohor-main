@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useL } from "./use-l";
-import { additiveMetrics, healthRangeDays, shiftHealthDate, type HealthDay, type HealthMetric, type HealthRange } from "./health-history";
+import { additiveMetrics, healthChartPeriods, healthRangeDays, shiftHealthDate, type HealthDay, type HealthMetric, type HealthRange } from "./health-history";
+import { ui } from "./jibonrekha-ui";
 
 export function MaternalHealthChart({ days, metric, range, compact, unit, format, formatReading, date }: {
     days: HealthDay[]; metric: HealthMetric; range: HealthRange; compact?: boolean; unit: string;
@@ -10,10 +11,14 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
 }) {
     const t = useL();
     const [selected, setSelected] = useState("");
-    const count = Math.min(healthRangeDays(range), compact ? 14 : 366);
-    const byDate = new Map(days.filter(day => day.metric === metric).map(day => [day.date, day.primary]));
-    const dates = Array.from({ length: count }, (_, i) => shiftHealthDate(range.to, i - count + 1));
-    const points = dates.map(day => byDate.get(day) ?? []);
+    const [drill, setDrill] = useState<HealthRange>();
+    const inspector = useRef<HTMLSelectElement>(null);
+    const activeDrill = drill && drill.from >= range.from && drill.to <= range.to ? drill : undefined;
+    const chartRange = compact && healthRangeDays(range) > 14 ? { from: shiftHealthDate(range.to, -13), to: range.to } : activeDrill ?? range;
+    const { grouping, periods } = healthChartPeriods(days, metric, chartRange);
+    const count = periods.length;
+    const dates = periods.map(period => period.from);
+    const points = periods.map(period => period.readings);
     const values = points.flatMap(group => group.flatMap(point => point.second === undefined ? [point.value] : [point.value, point.second]));
     if (!values.length) return compact ? <span className="jr-history-empty-plot" aria-hidden="true" /> : null;
     const bars = additiveMetrics.includes(metric);
@@ -48,8 +53,8 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
         {(compact ? [lower] : [lower, middle, upper]).map(value =>
             <line key={value} className="jr-history-gridline" x1="0" x2={width} y1={y(value)} y2={y(value)} />)}
         {!compact && <rect className="jr-history-guide" x={x(activeIndex) - step / 2} width={step} height={height} />}
-        {!bars && <path d={line(false)} className="jr-history-series" />}
-        {paired && <path d={line(true)} className="jr-history-series jr-history-series-secondary" />}
+        {!bars && grouping === "day" && <path d={line(false)} className="jr-history-series" />}
+        {paired && grouping === "day" && <path d={line(true)} className="jr-history-series jr-history-series-secondary" />}
         {points.map((group, index) => {
             if (bars) {
                 const point = group[0];
@@ -64,7 +69,20 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
         })}
     </svg>;
     if (compact) return plot;
+    const period = periods[activeIndex];
+    const endDate = periods.at(-1)!.to;
+    const integer = new Intl.NumberFormat(t("en", "bn-BD"));
     return <div className="jr-history-figure">
+        {(grouping !== "day" || activeDrill) && <div className="flex flex-wrap items-center gap-3">
+            <p className={ui.hint}>{activeDrill ? `${date(activeDrill.from)} – ${date(activeDrill.to)}` :
+                grouping === "week"
+                    ? (bars ? t("Weekly totals", "সাপ্তাহিক মোট") : t("Latest reading per week", "সপ্তাহের সর্বশেষ মাপ"))
+                    : (bars ? t("Monthly totals", "মাসিক মোট") : t("Latest reading per month", "মাসের সর্বশেষ মাপ"))}</p>
+            {activeDrill && <button type="button" className={ui.link} onClick={() => {
+                setDrill(undefined);
+                inspector.current?.focus();
+            }}>{t("Back to grouped chart", "দলভিত্তিক চিত্রে ফিরুন")}</button>}
+        </div>}
         <div className="jr-history-chart-layout">
             <div className="jr-history-axis" aria-hidden="true">{[upper, middle, lower].map(value => <span key={value}>{format(value)}</span>)}</div>
             <div className="min-w-0">
@@ -76,20 +94,29 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
                 }}>{plot}</div>
                 <div className="jr-history-dates"><time dateTime={dates[0]}>{date(dates[0])}</time>
                     {count >= 5 && <time className="jr-history-date-midpoint" dateTime={dates[Math.floor(count / 2)]}>{date(dates[Math.floor(count / 2)])}</time>}
-                    {count > 1 && <time dateTime={dates[count - 1]}>{date(dates[count - 1])}</time>}</div>
+                    {count > 1 && <time dateTime={endDate}>{date(endDate)}</time>}</div>
             </div>
         </div>
-        {paired && <p className="jr-history-legend"><span>{t("Systolic (solid)", "সিস্টোলিক (টানা)")}</span>
-            <span>{t("Diastolic (dashed)", "ডায়াস্টোলিক (ভাঙা)")}</span></p>}
+        {paired && <p className="jr-history-legend"><span>{grouping === "day" ? t("Systolic (solid)", "সিস্টোলিক (টানা)") : t("Systolic", "সিস্টোলিক")}</span>
+            <span>{grouping === "day" ? t("Diastolic (dashed)", "ডায়াস্টোলিক (ভাঙা)") : t("Diastolic", "ডায়াস্টোলিক")}</span></p>}
         <div className="jr-history-inspect">
-            <label>{t("Inspect a date", "তারিখের মাপ দেখুন")}
-                <select value={active} onChange={event => setSelected(event.target.value)}>
-                    {dates.map(day => <option key={day} value={day}>{date(day)}</option>)}
+            <label>{grouping === "day" ? t("Inspect a date", "তারিখের মাপ দেখুন") : t("Inspect a period", "সময়ের মাপ দেখুন")}
+                <select ref={inspector} value={active} onChange={event => setSelected(event.target.value)}>
+                    {periods.map(({ from, to }) => <option key={from} value={from}>{from === to ? date(from) : `${date(from)} – ${date(to)}`}</option>)}
                 </select>
             </label>
             <output aria-live="polite">{inspection.length ? inspection.map(point =>
                 formatReading?.(point.value, point.second) ?? [format(point.value), unit].filter(Boolean).join(" ")).join(" · ")
                 : t("No reading", "মাপ নেই")}</output>
         </div>
+        {grouping !== "day" && period && <div className="flex flex-wrap items-center gap-3">
+            <p className={ui.hint}>{integer.format(period.recorded)} / {integer.format(healthRangeDays(period))} {t("days recorded", "দিনে মাপ আছে")}</p>
+            {period.recorded > 0 && <button type="button" className={ui.link} onClick={() => {
+                setDrill({ from: period.from, to: period.to });
+                inspector.current?.focus();
+            }}>
+                {t("Show daily readings", "প্রতিদিনের মাপ দেখুন")}
+            </button>}
+        </div>}
     </div>;
 }
