@@ -72,27 +72,39 @@ object StepSync {
         return Batch(steps, metrics, observations, selection, first.minusDays(1).takeIf { extended })
     }
 
-    suspend fun sync(context: Context, background: Boolean = false, extended: Boolean = false): String = lock.withLock {
+    suspend fun sync(context: Context, background: Boolean = false, extended: Boolean = false): SyncResult = lock.withLock {
         if ((!BuildConfig.SYNTHETIC_PILOT && !BuildConfig.REAL_DATA_ENABLED) ||
-            (BuildConfig.SYNTHETIC_PILOT && (background || extended)) || (background && extended)) return@withLock "error"
+            (BuildConfig.SYNTHETIC_PILOT && (background || extended)) || (background && extended)) return@withLock SyncResult.ERROR
         val store = LinkStore(context)
-        val token = store.token() ?: return@withLock "link"
+        val token = store.token() ?: return@withLock SyncResult.LINK
+        if (BuildConfig.REAL_DATA_ENABLED && !store.hasHealthConsent()) return@withLock SyncResult.CONSENT
+        if (BuildConfig.REAL_DATA_ENABLED && HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
+            return@withLock SyncResult.HEALTH_CONNECT_UNAVAILABLE
+        }
+        if (BuildConfig.REAL_DATA_ENABLED) {
+            val response = withContext(Dispatchers.IO) { PhoneApi.verifyLink(token) }
+            if (store.token() != token) return@withLock SyncResult.LINK
+            if (response != 200) {
+                if (response == 401) store.clear()
+                return@withLock failedUpload(response)
+            }
+        }
         val batch = if (BuildConfig.SYNTHETIC_PILOT) syntheticMeasurements(context) else read(context, background, extended, store)
         val (entries, metrics, observations) = batch
         val empty = entries.isEmpty() && metrics.isEmpty() && observations.isEmpty()
-        if (empty && batch.nextThrough == null) return@withLock "empty"
+        if (empty && batch.nextThrough == null) return@withLock SyncResult.EMPTY
         val content = JSONArray((entries + metrics).map { row ->
             listOf(row.getString("local_date"), row.optString("metric", "steps"),
                 row.opt("steps") ?: row.opt("value"), row.optString("origin_package"), row.optString("measured_at"))
         }).toString() + JSONArray(observations).toString()
-        if (store.token() != token) return@withLock "link"
+        if (store.token() != token) return@withLock SyncResult.LINK
         val unchanged = !extended && store.acknowledged() == store.digest(content)
         // Even an unchanged sync checks that the account still authorizes this phone.
         val dates = (entries + metrics).map { it.getString("local_date") }.distinct().sorted()
         val chunks = if (unchanged || dates.isEmpty()) listOf(emptyList()) else dates.chunked(7)
         var response = 200
         for (chunk in chunks) {
-            if (store.token() != token) return@withLock "link"
+            if (store.token() != token) return@withLock SyncResult.LINK
             val payload = JSONObject().put("entries", JSONArray(entries.filter { it.getString("local_date") in chunk }))
             val metricRows = metrics.filter { it.getString("local_date") in chunk }
             if (metricRows.isNotEmpty()) payload.put("metrics", JSONArray(metricRows))
@@ -100,25 +112,25 @@ object StepSync {
             if (response != 200) break
         }
         if (!unchanged && response == 200) for (rows in observations.chunked(12)) {
-            if (store.token() != token) return@withLock "link"
+            if (store.token() != token) return@withLock SyncResult.LINK
             val payload = JSONObject().put("entries", JSONArray()).put("observations", JSONArray(rows))
             response = withContext(Dispatchers.IO) { PhoneApi.request("PUT", payload, token) }
             if (response != 200) break
         }
-        if (store.token() != token) return@withLock "link"
+        if (store.token() != token) return@withLock SyncResult.LINK
         when (response) {
             200 -> {
                 if (batch.historySelection != null && batch.nextThrough != null)
                     store.markHistoryThrough(batch.historySelection, batch.nextThrough.toString())
                 if (!extended) store.markAcknowledged(content)
-                if (unchanged) "unchanged" else if (empty) "empty" else "saved"
+                if (!unchanged && !empty) store.markUploaded()
+                if (unchanged) SyncResult.UNCHANGED else if (empty) SyncResult.EMPTY else SyncResult.SAVED
             }
             401 -> {
                 store.clear()
-                "link"
+                SyncResult.LINK
             }
-            429, in 500..599 -> "retry"
-            else -> "error"
+            else -> failedUpload(response)
         }
     }
 }

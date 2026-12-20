@@ -18,6 +18,7 @@ import org.json.JSONObject
 class LinkStore(context: Context) {
     private val prefs = context.getSharedPreferences("phone-sync", Context.MODE_PRIVATE)
     private val alias = "prohor-phone-link"
+    private val scope = "${BuildConfig.PROHOR_ORIGIN}|${BuildConfig.SYNTHETIC_PILOT}|${BuildConfig.REAL_DATA_ENABLED}"
 
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -44,11 +45,21 @@ class LinkStore(context: Context) {
     }
 
     fun save(token: String) {
-        prefs.edit().clear().putString("link", encrypt(token)).apply()
+        prefs.edit().clear().putString("scope", scope).putString("link", encrypt(token)).apply()
     }
 
-    fun token(): String? = prefs.getString("link", null)?.let {
-        runCatching { decrypt(it) }.getOrElse { clear(); null }
+    fun token(): String? {
+        if (prefs.getString("scope", null) != scope) return null
+        return prefs.getString("link", null)?.let {
+            runCatching { decrypt(it) }.getOrElse { clear(); null }
+        }
+    }
+
+    fun hasHealthConsent() = prefs.getString("scope", null) == scope && prefs.getBoolean("health-consent", false)
+    fun allowHealthSync(expectedToken: String): Boolean {
+        if (token() != expectedToken) return false
+        prefs.edit().putBoolean("health-consent", true).apply()
+        return true
     }
 
     fun digest(value: String): String = Base64.encodeToString(
@@ -60,7 +71,10 @@ class LinkStore(context: Context) {
         prefs.edit().putString("history_" + selection, through).apply()
     }
     fun markAcknowledged(value: String) {
-        prefs.edit().putString("ack", encrypt(digest(value))).putLong("last", System.currentTimeMillis()).apply()
+        prefs.edit().putString("ack", encrypt(digest(value))).apply()
+    }
+    fun markUploaded() {
+        prefs.edit().putLong("last", System.currentTimeMillis()).apply()
     }
     fun clear() {
         prefs.edit().clear().apply()
@@ -68,6 +82,8 @@ class LinkStore(context: Context) {
 }
 
 object PhoneApi {
+    fun verifyLink(token: String): Int = request("PUT", JSONObject().put("entries", org.json.JSONArray()), token)
+
     fun token(): String = Base64.encodeToString(ByteArray(32).also(SecureRandom()::nextBytes),
         Base64.NO_WRAP or Base64.NO_PADDING or Base64.URL_SAFE)
     fun request(method: String, body: JSONObject? = null, token: String? = null): Int {

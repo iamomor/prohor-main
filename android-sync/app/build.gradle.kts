@@ -5,6 +5,10 @@ plugins {
 val origin = providers.gradleProperty("prohorOrigin").orNull ?: "https://prohor.example.invalid"
 val syntheticPilot = providers.gradleProperty("prohorSyntheticPilot").orNull == "true"
 val realData = providers.gradleProperty("prohorRealData").orNull == "true"
+val replaceReview = providers.gradleProperty("prohorReplaceReview").orNull == "true"
+require(!replaceReview || (realData && origin == "https://prohor-main.vercel.app")) {
+    "The in-place review upgrade is only for the approved main server"
+}
 require(!realData || (!syntheticPilot && origin != "https://prohor-connected-health-review.vercel.app" && origin != "https://prohor.example.invalid")) {
     "Real sync requires a separate approved HTTPS origin"
 }
@@ -16,13 +20,16 @@ android {
         applicationId = "org.prohor.sync"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.1.2"
         buildConfigField("String", "PROHOR_ORIGIN", "\"$origin\"")
         buildConfigField("boolean", "SYNTHETIC_PILOT", "false")
         buildConfigField("boolean", "REAL_DATA_ENABLED", realData.toString())
     }
-    buildTypes.getByName("debug").buildConfigField("boolean", "SYNTHETIC_PILOT", syntheticPilot.toString())
+    buildTypes.getByName("debug") {
+        buildConfigField("boolean", "SYNTHETIC_PILOT", syntheticPilot.toString())
+        if (replaceReview) applicationIdSuffix = ".wifipilot"
+    }
     buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
