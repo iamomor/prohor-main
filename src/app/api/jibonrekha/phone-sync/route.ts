@@ -6,6 +6,7 @@ import { boundedJson, sameOriginRequest, siteOrigin } from "@/lib/auth/validatio
 import { createServerSupabase } from "@/lib/supabase/server";
 import { phoneBatch, phoneLinkRequest, phoneSecret } from "@/lib/contracts/jibonrekha-phone";
 import { localDateIn } from "@/features/jibonrekha/day-status";
+import { phoneImportRejection } from "@/features/jibonrekha/phone-import-mode";
 
 export const runtime = "nodejs";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -70,20 +71,11 @@ export async function PUT(request: Request) {
     if (!token.success) return reply("phone-session-required", 401);
     const parsed = phoneBatch.safeParse(await boundedJson(request, 256000).catch(() => null));
     if (!parsed.success) return reply("invalid-input", 400);
-    const realMode = request.headers.get("x-prohor-data-mode") === "health-connect";
-    const realEnabled = process.env.PROHOR_REVIEW_SYNTHETIC_ONLY !== "true" &&
-        process.env.PROHOR_WEARABLE_REAL_DATA_ENABLED === "true";
-    if ((realMode && !realEnabled) || (parsed.data.observations?.length && !realMode)) return reply("real-sync-disabled", 403);
-    if (!realEnabled) {
-        const today = localDateIn(Date.now());
-        const values = { heart_average: 72, resting_heart: 61, sleep: 425, oxygen_saturation: 98, distance: 1100, exercise: 22 };
-        const fixture = (row: { origin_package: string | null; local_date: string }) =>
-            row.origin_package === "test.prohor_sync" && row.local_date === today;
-        if (!parsed.data.entries.every(row => fixture(row) && row.steps === 1400) ||
-            !(parsed.data.metrics ?? []).every(row => fixture(row) && row.value === values[row.metric])) {
-            return reply("synthetic-review-only", 403);
-        }
-    }
+    const rejection = phoneImportRejection(parsed.data, request.headers.get("x-prohor-data-mode"), localDateIn(Date.now()), {
+        syntheticReview: process.env.PROHOR_REVIEW_SYNTHETIC_ONLY === "true",
+        realEnabled: process.env.PROHOR_WEARABLE_REAL_DATA_ENABLED === "true",
+    });
+    if (rejection) return reply(rejection, 403);
     const args = { p_token: hash(token.data), p_rows: parsed.data.entries };
     const result = parsed.data.observations?.length
         ? await service.rpc("jr_phone_import_observations", { ...args, p_metrics: parsed.data.metrics ?? [], p_observations: parsed.data.observations })
