@@ -1,9 +1,9 @@
-import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { DEFAULT_TIME_ZONE, localDateIn } from "@/features/jibonrekha/day-status";
 import { healthRangeDays, priorHealthRange, resolveHealthDays, shiftHealthDate, type ConnectedSession, type HealthMetric, type HealthPoint } from "@/features/jibonrekha/health-history";
+import { healthHistoryQuerySchema } from "@/lib/contracts/jibonrekha-current";
 import { googleHealthConfig } from "@/features/jibonrekha/google-health/server";
 import { readGoogleWellbeing } from "@/features/jibonrekha/google-health/read-wellbeing";
 import { measureSeries } from "@/features/jibonrekha/measure-series";
@@ -11,7 +11,6 @@ import { syntheticHealthHistory } from "@/features/jibonrekha/health-demo";
 import { accountDueDate } from "@/features/jibonrekha/account-journey";
 
 export const runtime = "nodejs";
-const input = z.object({ from: z.iso.date(), to: z.iso.date(), pregnancy: z.uuid().nullable() });
 const manualMetrics = { steps: "steps", sleep_minutes: "sleep", pulse_bpm: "pulse", active_minutes: "active_minutes" } as const;
 const syntheticWriter = (writer: string | null) => writer === "test.prohor_sync" || writer === "test.wifi_acceptance";
 
@@ -21,8 +20,8 @@ export async function GET(request: Request) {
     if (identity.status !== 200 || !db) return jsonNoStore({ code: "session-required" }, identity.status === 200 ? 503 : identity.status);
     if (identity.profile.role !== "mother") return jsonNoStore({ code: "mother-required" }, 403);
     const params = new URL(request.url).searchParams;
-    const parsed = input.safeParse({ from: params.get("from"), to: params.get("to"), pregnancy: params.get("pregnancy") });
-    if (!parsed.success || healthRangeDays(parsed.data) < 1 || healthRangeDays(parsed.data) > 366) return jsonNoStore({ code: "invalid-range" }, 400);
+    const parsed = healthHistoryQuerySchema.safeParse({ from: params.get("from"), to: params.get("to"), pregnancy: params.get("pregnancy") });
+    if (!parsed.success) return jsonNoStore({ code: "invalid-range" }, 400);
     const { from, to, pregnancy } = parsed.data;
     const today = localDateIn(Date.now(), DEFAULT_TIME_ZONE);
     let episode: HealthPoint["date"] | undefined;

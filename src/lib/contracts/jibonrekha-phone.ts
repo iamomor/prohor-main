@@ -2,6 +2,11 @@ import { z } from "zod";
 import { connectedObservation } from "./jibonrekha-observations";
 
 export const phoneSecret = z.string().regex(/^[A-Za-z0-9_-]{43}$/u);
+export const phoneLinkRequest = z.discriminatedUnion("action", [
+    z.strictObject({ action: z.literal("prepare") }),
+    z.strictObject({ action: z.literal("revoke"), deleteImports: z.boolean() }),
+    z.strictObject({ action: z.literal("redeem"), code: phoneSecret, token: phoneSecret }),
+]);
 export const phoneOrigin = z.string().max(200).regex(/^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/u);
 export const phoneStep = z.strictObject({
     local_date: z.iso.date(),

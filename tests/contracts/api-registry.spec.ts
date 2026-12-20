@@ -58,6 +58,25 @@ test("canonical documentation covers every current and proposed operation", () =
   expect(doc).toContain("**Mock:**");
 });
 
+test("Connected Health contracts distinguish private history, phone linking and consented pulse", () => {
+  const history = currentApiContracts["GET /api/jibonrekha/health-history"];
+  expect(history.request.safeParse({ from: "2025-01-01", to: "2026-01-01" }).success).toBe(true);
+  expect(history.request.safeParse({ from: "2025-01-01", to: "2026-01-02" }).success).toBe(false);
+  expect(history.request.safeParse({ from: "2025-01-02", to: "2025-01-01" }).success).toBe(false);
+  expect(history.responses[200].safeParse({ days: [], sessions: [], today: "2025-01-01", synthetic: true, unavailable: [] }).success).toBe(true);
+
+  const phone = currentApiContracts["POST /api/jibonrekha/phone-sync"];
+  expect(phone.request.safeParse({ action: "revoke", deleteImports: false }).success).toBe(true);
+  expect(phone.request.safeParse({ action: "revoke" }).success).toBe(false);
+  expect(currentApiContracts["GET /api/jibonrekha/phone-sync"].responses[200].safeParse({
+    configured: true, connection: { state: "unlinked", pending: false, lastSavedAt: null, savedTypes: [] },
+  }).success).toBe(true);
+
+  const pulse = currentApiContracts["POST /api/jibonrekha/bluetooth-pulse"].request;
+  expect(pulse.safeParse({ consent: true, bpm: 72, at }).success).toBe(true);
+  expect(pulse.safeParse({ consent: false, bpm: 72, at }).success).toBe(false);
+});
+
 test("current Barta accepts public education and legacy payloads while rejecting private context", () => {
   const current: CurrentApiRequest<"POST /api/ai/chat"> = { question: "Synthetic question" };
   const future: ProposedApiRequest<"POST /api/ai/chat"> = { ...current, language: "bn", retention: { mode: "ephemeral" } };

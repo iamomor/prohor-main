@@ -1,22 +1,16 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { phoneBatch, phoneSecret } from "@/lib/contracts/jibonrekha-phone";
+import { phoneBatch, phoneLinkRequest, phoneSecret } from "@/lib/contracts/jibonrekha-phone";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 
 export const runtime = "nodejs";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const secret = () => randomBytes(32).toString("base64url");
 const reply = (code: string, status: number) => jsonNoStore({ code }, status);
-const linkRequest = z.discriminatedUnion("action", [
-    z.strictObject({ action: z.literal("prepare") }),
-    z.strictObject({ action: z.literal("revoke"), deleteImports: z.boolean() }),
-    z.strictObject({ action: z.literal("redeem"), code: phoneSecret, token: phoneSecret }),
-]);
 
 function nativeDb() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -46,7 +40,7 @@ export async function GET() {
 export async function POST(request: Request) {
     const service = nativeDb();
     if (!service) return reply("not-configured", 503);
-    const parsed = linkRequest.safeParse(await boundedJson(request, 512).catch(() => null));
+    const parsed = phoneLinkRequest.safeParse(await boundedJson(request, 512).catch(() => null));
     if (!parsed.success) return reply("invalid-input", 400);
     const input = parsed.data;
     if (input.action === "redeem") {

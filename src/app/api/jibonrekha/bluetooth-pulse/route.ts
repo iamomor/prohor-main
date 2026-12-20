@@ -1,13 +1,12 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 
-const consent = z.strictObject({ consent: z.literal(true), bpm: z.number().int().min(20).max(250), at: z.iso.datetime({ offset: true }) });
+import { bluetoothPulseDeleteRequest, bluetoothPulseRequest } from "@/lib/contracts/jibonrekha-current";
 
 async function access(request: Request) {
     if (!sameOriginRequest(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return { error: jsonNoStore({ code: "denied" }, 403) } as const;
@@ -25,7 +24,7 @@ async function access(request: Request) {
 export async function POST(request: Request) {
     const context = await access(request);
     if (context.error) return context.error;
-    const parsed = consent.safeParse(await boundedJson(request, 300).catch(() => null));
+    const parsed = bluetoothPulseRequest.safeParse(await boundedJson(request, 300).catch(() => null));
     if (!parsed.success) return jsonNoStore({ code: "invalid" }, 400);
     const { bpm, at } = parsed.data;
     const instant = Date.parse(at);
@@ -43,7 +42,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
     const context = await access(request);
     if (context.error) return context.error;
-    const confirmed = z.strictObject({ confirm: z.literal(true) }).safeParse(await boundedJson(request, 128).catch(() => null));
+    const confirmed = bluetoothPulseDeleteRequest.safeParse(await boundedJson(request, 128).catch(() => null));
     if (!confirmed.success) return jsonNoStore({ code: "confirmation-required" }, 400);
     const result = await context.service.from("jibonrekha_connected_observations").delete()
         .eq("owner_user_id", context.owner).eq("transport", "bluetooth").eq("kind", "pulse");
