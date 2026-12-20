@@ -6,7 +6,7 @@ import { siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export function googleHealthConfig() {
-    if (process.env.GOOGLE_HEALTH_ENABLED !== "true") return null;
+    if (process.env.PROHOR_REVIEW_SYNTHETIC_ONLY === "true" || process.env.GOOGLE_HEALTH_ENABLED !== "true") return null;
     const origin = siteOrigin(process.env.NEXT_PUBLIC_SITE_URL);
     const { GOOGLE_HEALTH_CLIENT_ID: clientId, GOOGLE_HEALTH_CLIENT_SECRET: clientSecret,
         GOOGLE_HEALTH_ENCRYPTION_KEY: encodedKey, GOOGLE_HEALTH_SUPABASE_SERVICE_KEY: serviceKey,

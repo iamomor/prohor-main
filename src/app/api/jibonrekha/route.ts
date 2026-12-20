@@ -11,6 +11,10 @@ const saveSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("edit_pregnancy"), record: createPregnancyRequestSchema.extend({ id: z.uuid() }) }),
   z.strictObject({ type: z.literal("edit_baby"), record: createBabyRequestSchema.extend({ id: z.uuid() }) }),
   z.strictObject({ type: z.literal("observation"), record: createObservationRequestSchema }),
+  z.strictObject({ type: z.literal("blood_pressure_pair"), record: z.strictObject({
+    pregnancyId: z.uuid().nullable(), observedAt: z.iso.datetime({ offset: true }),
+    systolic: z.number().min(20).max(400), diastolic: z.number().min(10).max(300),
+  }).refine(value => value.systolic > value.diastolic) }),
   z.strictObject({ type: z.literal("condition"), record: createMaternalConditionRequestSchema }),
   z.strictObject({ type: z.literal("symptom_note"), record: createSymptomNoteRequestSchema }),
   z.strictObject({ type: z.literal("visit"), record: z.strictObject({ subject: z.enum(["mother", "baby"]), parentId: z.uuid().nullable(), occurredAt: z.iso.datetime({ offset: true }), placeNote: z.string().trim().min(1).max(300).nullable(), note: z.string().trim().min(1).max(2000).nullable() }) }),
@@ -34,7 +38,7 @@ export async function GET() {
   const [pregnancies, babies, maternal, baby, babyHistory, conditions, symptomNotes, visits, corrections] = await Promise.all([
     auth.db.from("pregnancy_records").select("id,label,estimated_due_date,last_menstrual_period_date,created_at").order("created_at", { ascending: false }).limit(50),
     auth.db.from("baby_records").select("id,pregnancy_id,label,birth_date,created_at").order("created_at", { ascending: false }).limit(100),
-    auth.db.from("health_observations").select("id,pregnancy_id,kind,value,unit,observed_at,source,verification,source_note").order("observed_at", { ascending: false }).limit(100),
+    auth.db.from("health_observations").select("id,pregnancy_id,kind,value,unit,observed_at,source,verification,source_note,bp_pair_id").order("observed_at", { ascending: false }).limit(100),
     auth.db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").order("observed_at", { ascending: false }).limit(100),
     // Growth, vaccines and milestones are kept in view even when daily feeding and diaper logs fill the recent list.
     auth.db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").in("kind", durableBabyKinds).order("observed_at", { ascending: false }).limit(300),
@@ -75,6 +79,7 @@ export async function POST(request: Request) {
   // Edits overwrite in place (previous values are logged server-side), so they are naturally idempotent and need no operation key.
   const result = type === "edit_pregnancy" || type === "edit_baby"
     ? await auth.db.rpc("jr_edit_profile", { p_subject: type === "edit_pregnancy" ? "pregnancy" : "baby", p_id: record.id, p_data: data })
+    : type === "blood_pressure_pair" ? await auth.db.rpc("jr_save_pressure_pair", { p_data: data, p_key: key })
     : await auth.db.rpc("jr_save", { p_action: type, p_data: data, p_key: key });
   // The request already passed the same format rules the database uses, so a refusal of a newborn kind means
   // the newborn migration is not applied yet: say so instead of blaming her input.

@@ -61,7 +61,7 @@ test.beforeAll(async () => {
   });
   await new Promise<void>((resolve, reject) => {
     fixture.once("error", reject);
-    fixture.listen(54327, "127.0.0.1", resolve);
+    fixture.listen(Number(process.env.PROHOR_WATCH_FIXTURE_PORT ?? "54327"), "127.0.0.1", resolve);
   });
 });
 
@@ -98,9 +98,13 @@ test.beforeEach(async ({ context }) => {
       },
     });
     const calls: unknown[] = [];
+    const activation: boolean[] = [];
+    let finishRequest: (() => void) | undefined;
     const bluetooth = Object.assign(new EventTarget(), {
       requestDevice(options: unknown) {
         calls.push(options);
+        activation.push(navigator.userActivation?.isActive ?? false);
+        if (mode("pending")) return new Promise(resolve => { finishRequest = () => resolve(device); });
         const error = mode("error");
         if (error) return Promise.reject(new DOMException(error, "NotFoundError"));
         return Promise.resolve(device);
@@ -108,6 +112,8 @@ test.beforeEach(async ({ context }) => {
       async getAvailability() { return mode("off") !== "true"; },
     });
     Object.defineProperty(window, "testWatchCalls", { value: calls });
+    Object.defineProperty(window, "testWatchActivation", { value: activation });
+    Object.defineProperty(window, "finishWatchRequest", { value: () => finishRequest?.() });
     Object.defineProperty(navigator, "bluetooth", { value: bluetooth });
   });
 });
@@ -227,6 +233,43 @@ test("Bluetooth-off guidance, recheck, and an explicit cancel", async ({ page },
   expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toEqual([{ acceptAllDevices: true, optionalServices: [0x180d, 0x180f] }]);
 });
 
+test("one real click starts a chooser; abandoning it prevents a late link and keeps retry explicit", async ({ page }) => {
+  test.skip(!enabled, "Requires the watch flag");
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.goto(health);
+  await english(page);
+  const card = page.locator("#smartwatch");
+  const opener = card.getByRole("button", { name: "Connect smartwatch" });
+  await opener.click();
+  const dialog = page.getByRole("dialog");
+  await page.evaluate(() => localStorage.setItem("test-watch-pending", "true"));
+  await page.clock.install();
+  const search = dialog.getByRole("button", { name: "Search for devices" });
+  await search.dblclick();
+  expect(await page.evaluate(() => Reflect.get(window, "testWatchActivation"))).toEqual([true]);
+  expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toEqual([
+    { acceptAllDevices: true, optionalServices: [0x180d, 0x180f] },
+  ]);
+  await page.clock.fastForward(15_000);
+  await expect(dialog.getByRole("status")).toContainText("Still waiting for the browser");
+  await expect(dialog.getByRole("button", { name: "Stop waiting" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(opener).toBeFocused();
+  await opener.click();
+  const retry = dialog.getByRole("button", { name: "Search again" });
+  await expect(dialog.getByRole("status")).toContainText("An earlier device request may still be open");
+  await retry.click();
+  expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toHaveLength(1);
+  await page.evaluate(() => {
+    localStorage.removeItem("test-watch-pending");
+    Reflect.get(window, "finishWatchRequest")();
+  });
+  await expect(card.locator("[data-watch-status]")).toHaveText("Not connected");
+  await retry.click();
+  await expect(dialog.getByRole("status")).toHaveText("Connected with live pulse.");
+  expect(await page.evaluate(() => Reflect.get(window, "testWatchCalls"))).toHaveLength(2);
+});
+
 test("ambiguous no-device result does not claim a cause", async ({ page }) => {
   test.skip(!enabled, "Requires the watch flag");
   await page.goto(health);
@@ -249,7 +292,7 @@ test("a watch without the heart-rate service connects with limited data", async 
   const dialog = page.getByRole("dialog", { name: cardName });
   await dialog.getByRole("button", { name: "Search for devices" }).click();
   await expect(dialog.getByText("Connected · limited data")).toBeVisible();
-  await expect(dialog.getByText("This watch does not offer the standard heart-rate service to browsers.").first()).toBeVisible();
+  await expect(dialog.getByText("Pulse was unavailable in this connection.").first()).toBeVisible();
   await expect(dialog.getByText(pulseText)).toHaveCount(0);
 });
 
@@ -323,4 +366,112 @@ test("connect, live data, disconnect, reconnect and cleanup on navigation and ac
   await expect(card.getByText(/^(Not connected|সংযুক্ত নয়)$/)).toBeVisible();
   await expect(card.getByText(pulseText)).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("test-watch-cleanup"))).toBe("disconnected");
+});
+
+test("onboarding explains the screenshot date, preserves Back, and saves synthetic setup once", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-18T06:00:00Z"));
+  let saves = 0;
+  let pregnancy: Record<string, string | null> | undefined;
+  await page.route("**/api/jibonrekha", async route => {
+    if (route.request().method() === "POST") {
+      const { record } = route.request().postDataJSON();
+      saves += 1;
+      pregnancy = {
+        id: "33333333-3333-4333-8333-333333333333", label: record.label, status: "active",
+        estimated_due_date: record.estimatedDueDate, last_menstrual_period_date: record.lastMenstrualPeriodDate,
+      };
+      return route.fulfill({ status: 201, json: { saved: true, id: pregnancy.id } });
+    }
+    return route.fulfill({ json: {
+      pregnancies: pregnancy ? [pregnancy] : [], babies: [], observations: [], visits: [],
+      conditions: [], symptomNotes: [], corrections: [],
+    } });
+  });
+
+  await page.goto("/app/jibonrekha");
+  await page.getByRole("button", { name: /আমি গর্ভবতী/ }).click();
+  const date = page.locator(".jr-pregnancy-wizard input[type=date]");
+  await date.fill("2027-12-24");
+  await expect(date).toHaveAttribute("aria-invalid", "true");
+  await expect(date).toHaveAccessibleDescription(/২৮০ দিনের মধ্যে/);
+  await expect(page.getByRole("button", { name: /এগিয়ে যান/ })).toBeDisabled();
+  await date.fill("2027-04-24");
+  await page.getByRole("button", { name: /এগিয়ে যান/ }).click();
+  await page.getByRole("button", { name: /^পেছনে$/ }).click();
+  await expect(date).toHaveValue("2027-04-24");
+  await page.getByText("শেষ মাসিকের তারিখ", { exact: true }).click();
+  await date.fill("2026-12-19");
+  await expect(date).toHaveAccessibleDescription(/শেষ মাসিকের প্রথম দিন/);
+  await page.getByText("ঠিক জানি না", { exact: true }).click();
+  await page.getByRole("button", { name: "৩ মাস" }).click();
+  await page.getByRole("button", { name: /এগিয়ে যান/ }).click();
+
+  const google = page.getByRole("button", { name: /হ্যাঁ, Google Health যুক্ত করুন/ });
+  await google.click();
+  if (configured) {
+    await expect(page.getByRole("form", { name: /What should PROHOR read|প্রহর কোন তথ্য পড়বে/ })).toBeVisible();
+  } else {
+    await expect(page.getByText(/Google Health এখন যুক্ত করা যাচ্ছে না। ঘুম/)).toBeVisible();
+  }
+  const smartwatch = page.getByRole("button", { name: cardName });
+  await expect(smartwatch).toHaveCount(enabled ? 1 : 0);
+  if (enabled) {
+    await smartwatch.evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
+    await expect(page).toHaveURL(/area=wellbeing#smartwatch$/);
+    await expect(page.locator("#smartwatch h2")).toBeFocused();
+  } else {
+    await page.getByRole("button", { name: /এখন না, নিজে লিখব/ }).click();
+    const finish = page.getByRole("button", { name: /শুরু করুন/ });
+    await finish.evaluate(button => { (button as HTMLButtonElement).click(); (button as HTMLButtonElement).click(); });
+    await expect(page).toHaveURL(/area=today$/);
+  }
+  await page.reload();
+  await expect(page.locator(".jr-setup")).toHaveCount(0);
+  expect(saves).toBe(1);
+});
+
+test("a Google navigation action reveals and focuses the actual Health card and supports Back", async ({ page }) => {
+  await page.goto("/app/jibonrekha");
+  await page.getByRole("button", { name: /এখন বলতে চাই না/ }).click();
+  const rail = page.locator('section[aria-label="Google Health"]');
+  await rail.getByRole("button").click();
+  await expect(page).toHaveURL(/area=wellbeing#google-health$/);
+  if (!configured) await expect(page.locator("#google-health")).toBeFocused();
+  await page.goBack();
+  await expect(rail.getByRole("button")).toBeVisible();
+  await rail.getByRole("button").click();
+  await expect(page).toHaveURL(/area=wellbeing#google-health$/);
+});
+
+test("configured setup opens Google with the selected scopes and resumes after cancellation", async ({ page }) => {
+  test.skip(!configured, "Requires the configured Google fixture");
+  const callback = "/app/jibonrekha?googleHealth=cancelled#google-health";
+  let starts = 0;
+  await page.route("**/api/google-health/connection", async route => {
+    if (route.request().method() !== "POST") return route.fulfill({ json: { configured: true, connection: null } });
+    starts += 1;
+    expect(route.request().postDataJSON()).toEqual({ consent: true, categories: ["sleep", "activity"] });
+    return route.fulfill({ json: { authorize: "https://accounts.google.com/o/oauth2/v2/auth?state=synthetic-review" } });
+  });
+  await page.route("https://accounts.google.com/o/oauth2/v2/auth?state=synthetic-review", route =>
+    route.fulfill({ status: 302, headers: { location: new URL(callback, "http://127.0.0.1:3019").href } }));
+  await page.goto("/app/jibonrekha");
+  await page.getByRole("button", { name: /শিশু নেওয়ার কথা ভাবছি/ }).click();
+  await page.getByRole("button", { name: /হ্যাঁ, Google Health যুক্ত করুন/ }).click();
+  const consent = page.getByRole("form", { name: /What should PROHOR read|প্রহর কোন তথ্য পড়বে/ });
+  await expect(consent).toBeFocused();
+  await consent.getByRole("checkbox").check();
+  await consent.getByRole("button", { name: /Connect Google Health|Google Health যুক্ত করুন/ }).click();
+  await expect(page).toHaveURL(/googleHealth=cancelled#google-health$/);
+  await expect(page.locator(".jr-setup")).toBeVisible();
+  await expect(page.getByText(/Google authorization was cancelled|Google-এর অনুমতি বাতিল হয়েছে/)).toBeVisible();
+  await page.getByRole("button", { name: /এগিয়ে যান/ }).click();
+  await page.getByRole("button", { name: /শুরু করুন/ }).click();
+  await expect(page).toHaveURL(/area=today$/);
+  expect(starts).toBe(1);
+
+  // Real callback handler rejects an invalid state before making a provider request.
+  const expired = await page.request.get("/api/google-health/callback?state=invalid", { maxRedirects: 0 });
+  expect(expired.status()).toBe(307);
+  expect(expired.headers().location).toMatch(/googleHealth=expired#google-health$/);
 });

@@ -31,6 +31,8 @@ type Extra = {
 const emptyExtra: Extra = { resting: [], hrv: [], exercise: [], energy: [], latestHeart: null };
 
 const outcomes: Record<string, [string, string]> = {
+    "sync-not-ready": ["Sync is unavailable for this connection right now. Check its status and try again.", "এখন এই সংযোগের তথ্য সিঙ্ক করা যাচ্ছে না। সংযোগের অবস্থা দেখে আবার চেষ্টা করুন।"],
+    "connected-empty": ["Google Health connected. No records were available in the last seven days.", "Google Health যুক্ত হয়েছে। গত সাত দিনের কোনো রেকর্ড পাওয়া যায়নি।"],
     connected: ["Google Health was verified and the initial import finished.", "Google Health যাচাই হয়েছে এবং প্রথম আমদানি শেষ হয়েছে।"],
     "connected-import-pending": ["Google Health was verified. The initial import did not finish. Try Sync now.", "Google Health যাচাই হয়েছে। প্রথম আমদানি শেষ হয়নি। এখন সিঙ্ক করুন।"],
     "connected-import-partial": ["Google Health was verified. Some categories could not be imported.", "Google Health যাচাই হয়েছে। কিছু বিভাগের তথ্য আমদানি করা যায়নি।"],
@@ -81,6 +83,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
     const [openedAt] = useState(() => Date.now());
     const [working, setWorking] = useState<"connect" | "sync" | "disconnect" | "delete" | null>(null);
     const authorization = useRef<AbortController | null>(null);
+    const requestInProgress = useRef(false);
     const confirmRef = useRef<HTMLDivElement>(null);
     const confirmOpener = useRef<HTMLElement | null>(null);
     const management = useRef<HTMLDetailsElement>(null);
@@ -134,7 +137,9 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
         return () => controller.abort();
     }, [range, revision]);
 
-    async function submit(action: "connect" | "sync" | "disconnect" | "delete") {
+    async function submit(action: "connect" | "sync" | "disconnect" | "delete", history = false) {
+        if (requestInProgress.current) return;
+        requestInProgress.current = true;
         setBusy(true);
         setWorking(action);
         setMessage("");
@@ -165,17 +170,23 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 if (!request.signal.aborted) window.location.assign(target.href);
                 return;
             }
-            const result = await api(action === "disconnect" ? "connection" : "wellbeing",
+            const result = await api(action === "disconnect" ? "connection" : history ? "wellbeing?history=true" : "wellbeing",
                 { method: action === "sync" ? "POST" : "DELETE" });
             setMessage(action === "disconnect" && result.providerRevoked === false ? "revoke-failed"
-                : result.status === "partial" || result.status === "authorization-required" ? result.status : action);
+                : ["empty", "partial", "authorization-required", "permission-required"].includes(result.status) ? result.status : action);
             refresh(value => value + 1);
             onImportsChanged?.();
         } catch (error) {
             if (action === "connect" && authorization.current?.signal.aborted) return;
             const status = (error as { status?: number }).status;
-            setMessage(status === 429 ? (action === "connect" ? "too-many-attempts" : "rate-limited") : "error");
+            if (status === 401) setMessage("session-expired");
+            else if (status === 403 && action === "connect") setMessage("configuration");
+            else if (status === 409 && action === "sync") { refresh(value => value + 1); setMessage("sync-not-ready"); }
+            else if (status === 503 && action === "connect") setMessage("unavailable");
+            else setMessage(status === 429 ? (action === "connect" ? "too-many-attempts" : "rate-limited") : "error");
         } finally {
+            requestInProgress.current = false;
+            authorization.current = null;
             setConfirm(null);
             setBusy(false);
             setWorking(null);
@@ -214,6 +225,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
         : message === "error" ? t("Google Health could not complete the request. Try again.", "Google Health অনুরোধটি সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন।")
         : message === "revoke-failed" ? t("Disconnected here. Remove access in your Google Account to finish revocation.", "এখানে সংযোগ বিচ্ছিন্ন হয়েছে। অনুমতি প্রত্যাহার সম্পন্ন করতে আপনার Google অ্যাকাউন্ট থেকে অ্যাক্সেস সরান।")
         : message === "partial" ? t("Some records synced. Unavailable categories kept their previous records.", "কিছু রেকর্ড সিঙ্ক হয়েছে। অনুপলব্ধ বিভাগের আগের রেকর্ড রাখা হয়েছে।")
+        : message === "empty" ? t("Google Health returned no records for the last seven days.", "Google Health-এ গত সাত দিনের কোনো রেকর্ড পাওয়া যায়নি।")
         : message === "sync" ? t("Sync finished.", "সিঙ্ক শেষ হয়েছে।")
         : message === "disconnect" ? t("Google Health is disconnected.", "Google Health বিচ্ছিন্ন হয়েছে।")
         : message === "delete" ? t("Imported records were deleted.", "আমদানি করা রেকর্ড মুছে ফেলা হয়েছে।")
@@ -254,6 +266,9 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 status={connectionLabel} lastSync={connection?.last_sync_at ? dateTime.format(new Date(connection.last_sync_at)) : undefined}>
                 {connection && <div className="flex flex-wrap gap-2"><button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy} onClick={() => void submit("sync")}><RefreshCw className="size-4" aria-hidden="true" />{t("Sync now", "এখন সিঙ্ক করুন")}</button><button type="button" className={`${ui.link} text-sm`} onClick={() => { if (management.current) { management.current.open = true; management.current.querySelector("summary")?.focus(); } }}>{t("Manage", "ব্যবস্থা")}</button></div>}
             </GoogleHealthHeader>
+            {connection && <button type="button" className={`${ui.link} w-fit`} disabled={busy} onClick={() => void submit("sync", true)}>
+                {t("Sync an earlier week", "আগের এক সপ্তাহ সিঙ্ক করুন")}
+            </button>}
 
             <p role={problem && !working ? "alert" : "status"} className={statusText ? `rounded-field border p-3 ${working ? "border-pro-border bg-pro-surface" : problem ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}` : "sr-only"}>{statusText}</p>
             {message === "profile-required" && <a className={ui.link} href="https://fitbit.google.com/auth/signup">

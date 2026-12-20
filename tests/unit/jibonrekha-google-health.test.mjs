@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { authorizationUrl, createTransaction, decryptToken, encryptToken, exchangeCode, hashState, identityHash, scopes } from "../../src/features/jibonrekha/google-health/oauth.ts";
-import { dailyActiveMinutes, dailyHeartRate, dailySteps, dailyWeight, listGoogleHealthPage, readGoogleHealthIdentity, verifyGoogleHealthIdentity } from "../../src/features/jibonrekha/google-health/provider.ts";
+import { dailyActiveMinutes, dailyDistance, dailyHeartRate, dailySteps, dailyWeight, listGoogleHealthPage, readGoogleHealthIdentity, verifyGoogleHealthIdentity } from "../../src/features/jibonrekha/google-health/provider.ts";
 import { sleepDays } from "../../src/features/jibonrekha/google-health/sleep.ts";
 
 const config = {
@@ -10,6 +10,18 @@ const config = {
     clientSecret: "synthetic-secret",
     callbackUrl: "https://prohor.example.invalid/api/google-health/callback",
 };
+
+test("distance daily rollups normalize documented millimeters to meters and keep explicit zero", async () => {
+    const row = (day, millimetersSum) => ({
+        civilStartTime: { date: { year: 2026, month: 12, day } }, distance: { millimetersSum },
+    });
+    const days = await dailyDistance("token", "2026-12-04", "2026-12-11", async (url, options) => {
+        assert.match(url, /distance\/dataPoints:dailyRollUp$/u);
+        assert.equal(JSON.parse(options.body).windowSizeDays, 1);
+        return Response.json({ rollupDataPoints: [row(5, "2345678"), row(6, "0")] });
+    });
+    assert.deepEqual(days, [{ date: "2026-12-05", meters: 2345.678 }, { date: "2026-12-06", meters: 0 }]);
+});
 
 test("Google identity verification distinguishes a linked profile from an unlinked account and invalid token", async () => {
     assert.equal(await verifyGoogleHealthIdentity("synthetic", async (url, options) => {

@@ -8,7 +8,8 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
   const { googleHealth } = await searchParams;
   const result = typeof googleHealth === "string" ? googleHealth : undefined;
   const configured = Boolean(googleHealthConfig());
-  return <AccountRecords key={profile.user_id} accountId={profile.user_id} userName={profile.display_name ?? undefined} connectedWellbeing={configured
+  return <AccountRecords key={profile.user_id} accountId={profile.user_id} userName={profile.display_name ?? undefined}
+    phoneSyncEnabled={process.env.PROHOR_WEARABLE_ENABLED === "true"} connectedWellbeing={configured
     ? { initialResult: result, automatic: backgroundSyncConfigured(process.env) }
     : undefined} />;
 }

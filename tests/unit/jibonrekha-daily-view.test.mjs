@@ -34,11 +34,48 @@ test("mode C, partial permission: only granted metrics are importable; the rest 
     assert.equal(row(rows, "resting_heart"), undefined, "a device-only row without permission or data is hidden");
 });
 
+test("Google wins overlapping steps even at zero, while missing Google steps use the phone with provenance", () => {
+    const phone = {
+        local_date: base.date, steps: 0, origin_package: "test.fixture",
+        read_at: "2026-12-11T05:00:00Z", received_at: "2026-12-11T05:01:00Z",
+    };
+    const input = {
+        ...base, connection: "connected", grantedScopes: all, lastSyncAt: phone.read_at,
+        phoneSteps: [phone], imported: { steps: 100, restingBpm: 70 },
+        manual: [{ local_date: base.date, metric: "steps", value: 250, revision: 1, updated_at: phone.read_at }],
+    };
+    const rows = buildDailyView(input);
+    assert.deepEqual(row(rows, "steps").observations.map(({ source, value }) => [source, value]), [["manual", 250], ["google", 100]]);
+    const fallback = row(buildDailyView({ ...input, imported: {} }), "steps").observations[1];
+    assert.deepEqual([fallback.source, fallback.value, fallback.origin], ["phone", 0, phone.origin_package]);
+    assert.deepEqual(row(buildDailyView({ ...input, imported: { steps: 0 } }), "steps").observations.map(({ source, value }) => [source, value]), [["manual", 250], ["google", 0]]);
+    assert.equal(row(rows, "resting_heart").observations[0].value, 70);
+    assert.deepEqual(row(buildDailyView({ ...input, phoneSteps: [] }), "steps").observations.map(({ source }) => source), ["manual", "google"]);
+});
+
 test("mode D, reconnect required: earlier imports stay visible, marked stale, and manual entry stays available", () => {
     const rows = buildDailyView({ ...base, connection: "reconnect", lastSyncAt: null, imported: { steps: 3000 } });
     assert.deepEqual(row(rows, "steps").observations, [{ source: "google", value: 3000, unit: "steps", stale: true }]);
     assert.equal(row(rows, "steps").canImport, false);
     assert.equal(row(rows, "steps").manualMetric, "steps");
+});
+
+test("phone measurements keep device rows, source, units and observation time separate", () => {
+    const stored = { local_date: base.date, origin_package: "test.fixture", read_at: "2026-12-11T05:00:00Z",
+        received_at: "2026-12-11T05:01:00Z", measured_at: null };
+    const rows = buildDailyView({ ...base, phoneMetrics: [
+        { ...stored, metric: "distance", value: 1200 },
+        { ...stored, metric: "exercise", value: 28, origin_package: null },
+        { ...stored, metric: "heart_average", value: 76 },
+        { ...stored, metric: "oxygen_saturation", value: 98, measured_at: "2026-12-11T04:30:00Z" },
+        { ...stored, metric: "sleep", value: 400, local_date: "2026-12-10" },
+    ], imported: { heartAverage: { average: 73 } } });
+    assert.equal(row(rows, "distance").observations[0].unit, "m");
+    assert.equal(row(rows, "exercise").observations[0].origin, null);
+    assert.equal(row(rows, "oxygen_saturation").observations[0].measuredAt, "2026-12-11T04:30:00Z");
+    assert.deepEqual(row(rows, "heart_average").observations.map(({ source, value }) => [source, value]), [["google", 73]]);
+    assert.deepEqual(row(rows, "sleep").observations, []);
+    assert.deepEqual(row(rows, "pulse").observations, []);
 });
 
 test("an import older than 36 hours is stale; a fresh one is not", () => {

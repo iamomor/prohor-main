@@ -32,6 +32,7 @@ import { AreaGrid, LifelineBar, ModuleHeader, RailBlock, RailRow, RailSoft, Rail
 import { GoogleHealthSection, GoogleHealthNotSetUp } from "./google-health/GoogleHealthDrawer";
 import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
 import { SmartwatchCard } from "./SmartwatchCard";
+import { PhoneSync } from "./PhoneSync";
 
 // On when the flag is "true", and by default on Vercel preview builds so the branch preview can be tried
 // without dashboard changes. Production never turns it on implicitly; an explicit "false" always turns it off.
@@ -39,6 +40,7 @@ const smartwatchFlag = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST;
 const smartwatchEnabled = smartwatchFlag === "true" || (smartwatchFlag !== "false" && process.env.NEXT_PUBLIC_VERCEL_ENV === "preview");
 import { RecentMeasures, series } from "./RecentMeasures";
 import { DailyTracker } from "./DailyTracker";
+import { HealthHistory } from "./MaternalHealthHistory";
 import { CareGuide } from "./CareGuide";
 import { AccountVisitPack } from "./AccountVisitPack";
 import "./studio/prototype-layout.css";
@@ -194,7 +196,7 @@ function provenanceClass(item: Observation) {
   return ui.tag;
 }
 
-export function AccountRecords({ accountId, connectedWellbeing, userName }: { accountId: string; connectedWellbeing?: { automatic: boolean; initialResult?: string }; userName?: string }) {
+export function AccountRecords({ accountId, connectedWellbeing, userName, phoneSyncEnabled = false }: { accountId: string; connectedWellbeing?: { automatic: boolean; initialResult?: string }; userName?: string; phoneSyncEnabled?: boolean }) {
   const L = useL();
   const setupKey = `prohor:jibonrekha:setup:${accountId}`;
   const [resumedSetup] = useState(() => {
@@ -215,14 +217,21 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     const wanted = params.get("area");
     // Links to the Google Health card and the return from Google's sign-in land in Wellbeing.
     if (resumedSetup) return "today";
-    if (window.location.hash === "#google-health" || params.has("googleHealth")) return "wellbeing";
+    if (["#google-health", "#smartwatch", "#phone-sync"].includes(window.location.hash) || (!wanted && params.has("googleHealth"))) return "wellbeing";
     return wanted && (areas as readonly string[]).includes(wanted) ? wanted as Area : "today";
   });
   const [dailyEntry, setDailyEntry] = useState<{ metric: "sleep" | "steps"; request: number } | null>(null);
   const [googlePermissionRequest, setGooglePermissionRequest] = useState(0);
+  const [googleFocusRequest, setGoogleFocusRequest] = useState(0);
+  const [watchFocusRequest, setWatchFocusRequest] = useState(0);
+  const [phoneFocusRequest, setPhoneFocusRequest] = useState(0);
   const changeArea = useCallback((next: Area) => {
     setArea(next);
-    if (next !== "wellbeing") setGooglePermissionRequest(0);
+    if (next !== "wellbeing") {
+      setGooglePermissionRequest(0);
+      setGoogleFocusRequest(0);
+      setWatchFocusRequest(0);
+    }
     if (next !== "wellbeing") setDailyEntry(null);
     const url = new URL(window.location.href);
     url.searchParams.set("area", next);
@@ -231,11 +240,21 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     window.scrollTo({ top: 0 });
   }, []);
   useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if ((event.target as Element | null)?.closest?.('a[href="#google-health"]')) setArea("wellbeing");
-    };
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    function restoreArea() {
+      const url = new URL(window.location.href);
+      const wanted = url.searchParams.get("area");
+      const google = url.hash === "#google-health";
+      const watch = url.hash === "#smartwatch";
+      const phone = url.hash === "#phone-sync";
+      setArea(google || watch || phone || (!wanted && url.searchParams.has("googleHealth")) ? "wellbeing"
+        : wanted && (areas as readonly string[]).includes(wanted) ? wanted as Area : "today");
+      setGooglePermissionRequest(0);
+      setGoogleFocusRequest(value => google ? value + 1 : 0);
+      setWatchFocusRequest(value => watch ? value + 1 : 0);
+      setPhoneFocusRequest(value => phone ? value + 1 : 0);
+    }
+    window.addEventListener("popstate", restoreArea);
+    return () => window.removeEventListener("popstate", restoreArea);
   }, []);
   const labels: Record<string, string> = Object.fromEntries([
     "weight", "temperature", "systolic_blood_pressure", "diastolic_blood_pressure", "hemoglobin", "glucose", "fetal_heart_rate", "note", "blood_pressure", "movement_note", "visit", "medicine", "ultrasound",
@@ -278,6 +297,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
       .then(async response => {
         if (!response.ok) throw new Error("Connection unavailable");
         const result = await response.json();
+        if (result.reconnect) return googleBangla ? "আবার সংযোগ প্রয়োজন" : "Reconnect required";
         if (!result.connection) return googleBangla ? "যুক্ত নয়" : "Not connected";
         const scopes: unknown = result.connection.granted_scopes;
         if (!Array.isArray(scopes)) throw new Error("Invalid connection");
@@ -386,7 +406,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasRecords]);
 
-  async function save(payload: unknown, form: HTMLFormElement | null, label: string, afterTab: RecordsTab, keepView = false) {
+  async function save(payload: unknown, form: HTMLFormElement | null, label: string, afterTab: RecordsTab, options: { keepView?: boolean; focusSaved?: boolean } = {}) {
     if (savingRequest.current) return false;
     savingRequest.current = true;
 
@@ -394,7 +414,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     setError("");
     setMessage("");
     try {
-      // A blood-pressure entry arrives as two records (upper and lower number); each keeps its own idempotency key so a retry never saves one twice.
       for (const item of Array.isArray(payload) ? payload : [payload]) {
         const body = JSON.stringify(item);
         const key = pendingRequests.current.get(body) ?? crypto.randomUUID();
@@ -426,8 +445,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
       setCorrectingId(null);
       historyDialog.current?.close();
       await load();
-      if (!keepView) openTask("records", afterTab);
-      requestAnimationFrame(() => statusFocus.current?.focus());
+      if (!options.keepView) openTask("records", afterTab);
+      if (options.focusSaved !== false) requestAnimationFrame(() => statusFocus.current?.focus());
       return true;
     } catch (cause) {
       setError(
@@ -900,8 +919,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                     const when = `${today()}T00:00:00+06:00`;
                     const pregnancy = selectedPregnancy?.id ?? null;
                     void (composer === "cond"
-                      ? save({ type: "condition", record: { pregnancyId: pregnancy, label: text, documentedAt: when, sourceNote: null } }, form, "আপনার লেখা অবস্থা", "notes", true)
-                      : save({ type: "symptom_note", record: { pregnancyId: pregnancy, note: composer === "feel" ? `মনের অবস্থা: ${text}` : text, occurredAt: when } }, form, "নোট", "notes", true)).then((saved) => { if (saved) closeComposer(); });
+                      ? save({ type: "condition", record: { pregnancyId: pregnancy, label: text, documentedAt: when, sourceNote: null } }, form, "আপনার লেখা অবস্থা", "notes", { keepView: true })
+                      : save({ type: "symptom_note", record: { pregnancyId: pregnancy, note: composer === "feel" ? `মনের অবস্থা: ${text}` : text, occurredAt: when } }, form, "নোট", "notes", { keepView: true })).then((saved) => { if (saved) closeComposer(); });
                   }}>
                   <b>নতুন নোট</b>
                   <div className="grid gap-1.5"><span className="font-semibold">কী নিয়ে লিখছেন?</span>
@@ -964,7 +983,36 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     {headerMeta}{headerNotice}
     <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}>+ শিশুর নথি যোগ করুন</button>
   </section>;
-  const todayTracker = records && <DailyTracker accountId={accountId} compact onMore={() => changeArea("wellbeing")} onTodayProgress={setTodayProgress}
+  function revealHealthCard(card: "google-health" | "smartwatch" | "phone-sync", connect = false) {
+    if (savingRequest.current) return;
+    if (task === "observation") setTask("home");
+    setArea("wellbeing");
+    const url = new URL(window.location.href);
+    url.searchParams.set("area", "wellbeing");
+    url.hash = card;
+    if (window.location.href !== url.href) window.history.pushState(null, "", url);
+    if (card === "phone-sync") {
+      setGooglePermissionRequest(0);
+      setGoogleFocusRequest(0);
+      setWatchFocusRequest(0);
+      setPhoneFocusRequest(value => value + 1);
+    } else if (card === "smartwatch") {
+      setGooglePermissionRequest(0);
+      setGoogleFocusRequest(0);
+      setWatchFocusRequest(value => value + 1);
+    } else {
+      setWatchFocusRequest(0);
+      if (connect && connectedWellbeing) setGooglePermissionRequest(value => value + 1);
+      else {
+        setGooglePermissionRequest(0);
+        setGoogleFocusRequest(value => value + 1);
+      }
+    }
+  }
+
+  const reconnectGoogle = () => revealHealthCard("google-health", true);
+  const googleDisconnected = ["যুক্ত নয়", "Not connected", "Reconnect required", "আবার সংযোগ প্রয়োজন"].includes(googleConnectionLabel);
+  const todayTracker = records && <DailyTracker accountId={accountId} compact googleReadRevision={googleReadRevision} onGoogleConnect={reconnectGoogle} onMore={() => changeArea("wellbeing")} onTodayProgress={setTodayProgress}
     bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
     onAddReading={addBloodPressure}
     googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn}
@@ -1033,10 +1081,10 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
       <AreaNav area="today" afterBirth={false} busy={busy} onAdd={setWriteTrigger} onChange={next => { if (!savingRequest.current) changeArea(next); }} />
       {recordFeedback}
       {writeDialog}
-      <AccountSetup today={deviceDay} busy={busy} week={journey?.weeks ?? null} google={connectedWellbeing} resumed={resumedSetup}
+      <AccountSetup today={deviceDay} busy={busy} week={journey?.weeks ?? null} google={connectedWellbeing} smartwatch={smartwatchEnabled} resumed={resumedSetup}
         onSave={draft => {
           setPinnedSetup(true);
-          return save(draft, null, draft.type === "pregnancy" ? "গর্ভকালের নথি" : "শিশুর নথি", "profiles", true);
+          return save(draft, null, draft.type === "pregnancy" ? "গর্ভকালের নথি" : "শিশুর নথি", "profiles", { keepView: true, focusSaved: false });
         }}
         onAuthorize={() => { try { sessionStorage.setItem(setupKey, "google"); } catch { /* the saved profile remains available after sign-in */ } }}
         onDone={(next = "today") => {
@@ -1144,45 +1192,34 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
             {inWorkspace && (onBabyPage
               ? <BabyPanel key={`${shownBabyId}:${babyLog ?? ""}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} />
               : <>
-              <AreaGrid rail={<>
-                <section className="jr-v4-rail-block grid gap-2" aria-label="Google Health">
+              <AreaGrid health={area === "wellbeing"} rail={<>
+                {area !== "wellbeing" && <section className="jr-v4-rail-block grid gap-2" aria-label="Google Health">
                   <h2 lang="en">Google Health</h2>
                   <span className="jr-google-state"><i aria-hidden="true" />{connectedWellbeing ? googleConnectionLabel || "পরীক্ষা হচ্ছে…" : "এখন চালু নেই"}</span>
                   <p className="text-pro-muted">ঘুম, হাঁটা আর হৃদস্পন্দন ফোন থেকে আসবে।</p>
-                  <button type="button" className={ui.primary} onClick={() => {
-                    if (savingRequest.current) return;
-                    if (task === "observation") openTask("home");
-                    changeArea("wellbeing");
-                    if (googleConnectionLabel === "যুক্ত নয়" || googleConnectionLabel === "Not connected") setGooglePermissionRequest(request => request + 1);
-                    requestAnimationFrame(() => {
-                      const panel = document.getElementById("google-health");
-                      panel?.scrollIntoView({ block: "start" });
-                    });
-                  }}>{googleConnectionLabel === "যুক্ত নয়" || googleConnectionLabel === "Not connected" ? <><Watch size={18} aria-hidden="true" />{L("Connect", "যুক্ত করুন")}</> : <>Google Health দেখুন <ChevronRight size={16} aria-hidden="true" /></>}</button>
-                </section>
+                  <button type="button" className={ui.primary} onClick={() => revealHealthCard("google-health", googleDisconnected)}>{googleDisconnected ? <><Watch size={18} aria-hidden="true" />{L("Connect", "যুক্ত করুন")}</> : <>Google Health দেখুন <ChevronRight size={16} aria-hidden="true" /></>}</button>
+                </section>}
                 {/* A watch link lives only while the Health page is open, so this entry never claims a connection. */}
-                {smartwatchEnabled && area !== "wellbeing" && <section className="jr-v4-rail-block jr-module-links" aria-label={L("Smartwatch", "স্মার্টওয়াচ")}>
-                  <button type="button" className="jr-action-row" data-smartwatch-glimpse onClick={() => {
-                    if (savingRequest.current) return;
-                    if (task === "observation") openTask("home");
-                    changeArea("wellbeing");
-                    requestAnimationFrame(() => document.getElementById("smartwatch")?.scrollIntoView({ block: "start" }));
-                  }}>
+                {(phoneSyncEnabled || smartwatchEnabled) && area !== "wellbeing" && <section className="jr-v4-rail-block jr-module-links"
+                  aria-label={phoneSyncEnabled ? L("Connected Health", "সংযুক্ত স্বাস্থ্য") : L("Smartwatch", "স্মার্টওয়াচ")}>
+                  <button type="button" className="jr-action-row" data-smartwatch-glimpse onClick={() => revealHealthCard(phoneSyncEnabled ? "phone-sync" : "smartwatch")}>
                     <span className="jr-row-icon"><Watch size={18} aria-hidden="true" /></span>
-                    <span><b>{L("Smartwatch", "স্মার্টওয়াচ")}</b><small>{L("Live pulse while open · nothing saved", "খোলা থাকলে লাইভ নাড়ি · কিছু সেভ হয় না")}</small></span>
+                    <span><b>{phoneSyncEnabled ? L("Connected Health", "সংযুক্ত স্বাস্থ্য") : L("Smartwatch", "স্মার্টওয়াচ")}</b><small>
+                      {phoneSyncEnabled ? L("Sync from Android", "অ্যান্ড্রয়েড থেকে সিঙ্ক করুন") : L("Live pulse while open · nothing saved", "খোলা থাকলে লাইভ নাড়ি · কিছু সেভ হয় না")}
+                    </small></span>
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>
                 </section>}
-                <nav className="jr-v4-rail-block jr-module-links" aria-label="প্রহরে যুক্ত">
-                  <p className="mb-2 text-sm font-semibold text-pro-muted">প্রহরে যুক্ত</p>
-                  {([["/app/safety", ShieldCheck, "সংকেত", "বিপদচিহ্ন ও জরুরি"], ["/app/bujhi", FileText, "বুঝি", "রিপোর্ট বুঝুন"], ["/app/bondhon", HeartHandshake, "বন্ধন", "পরিবার ও স্বাস্থ্যকর্মী"], ["/app/ask", MessageCircle, "বার্তা", "প্রশ্ন জিজ্ঞাসা"]] as const).map(([href, Icon, name, hint]) =>
+                <nav className="jr-v4-rail-block jr-module-links" aria-label={L("Related PROHOR tools", "প্রহরে যুক্ত")}>
+                  <p className="mb-2 text-sm font-semibold text-pro-muted">{L("Related PROHOR tools", "প্রহরে যুক্ত")}</p>
+                  {([["/app/safety", ShieldCheck, L("Shonket", "সংকেত"), L("Warning signs and urgent help", "বিপদচিহ্ন ও জরুরি")], ["/app/bujhi", FileText, L("Bujhi", "বুঝি"), L("Understand a report", "রিপোর্ট বুঝুন")], ["/app/bondhon", HeartHandshake, L("Bondhon", "বন্ধন"), L("Family and care providers", "পরিবার ও স্বাস্থ্যকর্মী")], ["/app/ask", MessageCircle, L("Barta", "বার্তা"), L("Ask a question", "প্রশ্ন জিজ্ঞাসা")]] as const).map(([href, Icon, name, hint]) =>
                     <Link key={href} href={href} className="jr-action-row"><span className="jr-row-icon"><Icon size={18} aria-hidden="true" /></span><span><b>{name}</b><small>{hint}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>)}
                 </nav>
-                <section className="jr-v4-rail-block grid gap-2" aria-label="গোপনীয়তা">
-                  <p className="text-sm font-semibold text-pro-muted">এখান থেকে শেয়ার হয় না</p>
-                  {["আপনার ডায়েরি", "এআই কথোপকথন", "মূল ফাইল"].map(label => <span key={label} className="flex items-center gap-2"><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
+                <section className="jr-v4-rail-block grid gap-2" aria-label={L("Privacy", "গোপনীয়তা")}>
+                  <p className="text-sm font-semibold text-pro-muted">{L("Kept private", "এখান থেকে শেয়ার হয় না")}</p>
+                  {[L("Your diary", "আপনার ডায়েরি"), L("AI conversations", "এআই কথোপকথন"), L("Original files", "মূল ফাইল")].map(label => <span key={label} className="flex items-center gap-2"><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
                 </section>
-                <details className="jr-v4-rail-block"><summary className="min-h-11 cursor-pointer font-semibold">নথির আরও তথ্য</summary><div className="grid gap-4">{rail}</div></details>
+                <details className="jr-v4-rail-block"><summary className="min-h-11 cursor-pointer font-semibold">{L("More record information", "নথির আরও তথ্য")}</summary><div className="grid gap-4">{rail}</div></details>
               </>}>
               {!(area === "today" && shellStage === "pregnancy") && <p className="jr-screen-summary sr-only" role="note">{areaSummary}</p>}
               {area === "today" && <div className="jr-area-stack">
@@ -1310,7 +1347,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                       });
                       const isBp = kind === "blood_pressure";
                       const payload = isBp
-                        ? [record("systolic_blood_pressure", data.get("systolic"), "mm[Hg]"), record("diastolic_blood_pressure", data.get("diastolic"), "mm[Hg]")]
+                        ? { type: "blood_pressure_pair", record: { pregnancyId: pregnancyId || null, observedAt,
+                            systolic: Number(data.get("systolic")), diastolic: Number(data.get("diastolic")) } }
                         : record(kind, data.get("value"), kind === "note" ? null : unit);
                       const shownValue = isBp ? `${String(data.get("systolic") ?? "")}/${String(data.get("diastolic") ?? "")}` : String(data.get("value") ?? "");
                       const destination = subject === "mother"
@@ -1363,7 +1401,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                     </dl>
                     <p className={ui.tag}>উৎস: আপনার লেখা · চিকিৎসক যাচাই করেননি</p>
                     <div className="flex flex-wrap gap-3">
-                      <button type="button" disabled={busy} onClick={() => { void save(pendingObservation.payload, pendingObservation.form, "তথ্যটি", "measures", true).then((saved) => {
+                      <button type="button" disabled={busy} onClick={() => { void save(pendingObservation.payload, pendingObservation.form, "তথ্যটি", "measures", { keepView: true }).then((saved) => {
                         if (!saved) return;
                         setSavedObservation(pendingObservation.details);
                         setPendingObservation(null);
@@ -1381,36 +1419,53 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 </div>
                 </AppDialog> : <div className="jr-area-stack">
 
-              {/* Self-written daily log comes first: it is the main tool for anyone without a phone or watch, and Google values appear in the same tiles. */}
-              <section className="jr-daily-log grid gap-5" aria-label="নিজে লেখা দৈনিক হিসাব">
-                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={googleConfigured} googleReadRevision={googleReadRevision} showSleepWeek onAddWeight={addWeightOn} onWeekProgress={setWeekProgress}
-                  bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
-                  onAddReading={addBloodPressure}
-                  records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
-                  onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
-                  weights={maternalMeasures.filter((item) => item.kind === "weight")} />
-              </section>
-              <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel}
-                onImportsChanged={() => setGoogleReadRevision(revision => revision + 1)} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
-              {smartwatchEnabled && <SmartwatchCard key={accountId} />}
+              <HealthHistory key={selectedPregnancy?.id ?? "none"} accountId={accountId} pregnancy={selectedPregnancy ?? undefined}
+                birth={records.babies.find(baby => baby.pregnancy_id === selectedPregnancy?.id)?.birth_date}
+                revision={googleReadRevision} day={deviceDay} onAdd={addForMother}
+                phoneEnabled={phoneSyncEnabled} onConnections={() => revealHealthCard(phoneSyncEnabled ? "phone-sync" : "google-health")} />
+              <details className={ui.card} open={(googleFocusRequest > 0 || phoneFocusRequest > 0 || watchFocusRequest > 0
+                || (typeof window !== "undefined" && ["#phone-sync", "#google-health", "#smartwatch"].includes(window.location.hash))) || undefined}>
+                <summary className={ui.link}>{L("Connected Health and privacy", "সংযুক্ত স্বাস্থ্য ও গোপনীয়তা")}</summary>
+                <div className="mt-3 grid gap-3">
+              <GoogleHealthSection focusRequest={googleFocusRequest} focusOnArrival={!googlePermissionRequest}>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
+              {phoneSyncEnabled && <PhoneSync focusRequest={phoneFocusRequest} onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
+              {smartwatchEnabled && (phoneSyncEnabled
+                ? <details open={watchFocusRequest > 0 || undefined}>
+                    <summary className={ui.link}>{L("Direct Bluetooth for compatible watches", "উপযুক্ত ঘড়ির জন্য সরাসরি ব্লুটুথ")}</summary>
+                    <SmartwatchCard key={accountId} focusRequest={watchFocusRequest} phoneSyncEnabled />
+                  </details>
+                : <SmartwatchCard key={accountId} focusRequest={watchFocusRequest} />)}
+                </div>
+              </details>
+              <details open={Boolean(dailyEntry) || undefined}>
+                <summary className={ui.link}>{L("Daily log and manual entry", "দৈনিক হিসাব ও নিজের লেখা")}</summary>
+                <section className="jr-daily-log mt-3 grid gap-5" aria-label={L("Manual daily log", "নিজে লেখা দৈনিক হিসাব")}>
+                  <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} onGoogleConnect={reconnectGoogle} googleConfigured={googleConfigured} googleReadRevision={googleReadRevision} showSleepWeek onAddWeight={addWeightOn} onWeekProgress={setWeekProgress}
+                    bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
+                    onAddReading={addBloodPressure}
+                    records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
+                    onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
+                    weights={maternalMeasures.filter((item) => item.kind === "weight")} />
+                </section>
+              </details>
                   <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
                 {(() => {
                   const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id);
                   return <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
-                    <header className="jr-sec-h"><h2 id="jr-health-notes-title">নোট</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />নোট লিখুন</button></header>
+                    <header className="jr-sec-h"><h2 id="jr-health-notes-title">{L("Notes", "নোট")}</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />{L("Write a note", "নোট লিখুন")}</button></header>
                     {notes.length ? <ul className="jr-rowcards">{notes.slice(0, 5).map(note => {
                       const mood = note.note.startsWith("মনের অবস্থা:");
                       return <li key={note.id}><button type="button" className="jr-rowcard" onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>
                         <span className="jr-rowcard-icon">{mood ? <RecordSmile size={22} aria-hidden="true" /> : <RecordNote size={22} aria-hidden="true" />}</span>
-                        <span className="jr-rowcard-text"><b className="line-clamp-2">{note.note.replace(/^মনের অবস্থা:\s*/, "")}</b><small>{new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(new Date(note.occurred_at))} · {mood ? "মন" : "শরীর"}</small></span>
+                        <span className="jr-rowcard-text"><b className="line-clamp-2">{note.note.replace(/^মনের অবস্থা:\s*/, "")}</b><small>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(new Date(note.occurred_at))} · {mood ? L("Mood", "মন") : L("Body", "শরীর")}</small></span>
                         <ChevronRight className="jr-rowcard-chevron" size={20} aria-hidden="true" />
                       </button></li>;
                     })}</ul>
-                      : <div className="jr-empty-measures"><b>এখনো কোনো নোট নেই</b><p>শরীরে কী হচ্ছে বা মন কেমন, নিজের ভাষায় লিখে রাখুন। ডাক্তারকে বলার সময় কাজে লাগবে।</p><div className="flex justify-center"><button type="button" className={ui.primary} onClick={openNote}><Plus size={18} aria-hidden="true" />প্রথম নোট লিখুন</button></div></div>}
-                    {notes.length > 5 && <button type="button" className={`${ui.link} w-fit`} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>সব {bengaliNumber(notes.length)}টি নোট দেখুন</button>}
+                      : <div className="jr-empty-measures"><b>{L("No notes yet", "এখনো কোনো নোট নেই")}</b><p>{L("Write how your body feels or how you are doing. You can refer to your notes at a visit.", "শরীরে কী হচ্ছে বা মন কেমন, নিজের ভাষায় লিখে রাখুন। ডাক্তারকে বলার সময় কাজে লাগবে।")}</p><div className="flex justify-center"><button type="button" className={ui.primary} onClick={openNote}><Plus size={18} aria-hidden="true" />{L("Write your first note", "প্রথম নোট লিখুন")}</button></div></div>}
+                    {notes.length > 5 && <button type="button" className={`${ui.link} w-fit`} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>{L(`View all ${notes.length} notes`, `সব ${bengaliNumber(notes.length)}টি নোট দেখুন`)}</button>}
                   </section>;
                 })()}
-                {area === "wellbeing" && <DailyTracker historyOnly weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={pressurePoints.map(point => ({value:point.values.join("/"),at:point.at}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry} feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
+                {area === "wellbeing" && <DailyTracker historyOnly onGoogleConnect={reconnectGoogle} googleReadRevision={googleReadRevision} weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={pressurePoints.map(point => ({value:point.values.join("/"),at:point.at}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry} feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
               </div>)}
               {area === "history" && <div className="grid gap-4">
                 <div className="grid gap-0.5">
@@ -1561,7 +1616,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
       )}
 
       {writeDialog}
-      <p className="flex flex-wrap items-start gap-2 border-t border-pro-border pt-4 text-sm text-pro-muted"><span className={ui.limitedTag}>পরীক্ষামূলক</span><span className="min-w-0 flex-1">এই সংস্করণে শুধু নমুনা তথ্য লিখুন। এখানে লেখা তথ্য আপনার অ্যাকাউন্টে থাকে; ডেমোতে লেখা তথ্য এখানে আসে না।</span></p>
+      <p className="flex flex-wrap items-start gap-2 border-t border-pro-border pt-4 text-sm text-pro-muted"><span className={ui.limitedTag}>{L("Preview", "পরীক্ষামূলক")}</span><span className="min-w-0 flex-1">{L("Use sample information in this preview. Entries here stay in your account, separate from entries in the demo.", "এই সংস্করণে শুধু নমুনা তথ্য লিখুন। এখানে লেখা তথ্য আপনার অ্যাকাউন্টে থাকে; ডেমোতে লেখা তথ্য এখানে আসে না।")}</span></p>
       <nav className="jr-large-controls-dock" aria-label="বড় বোতামে দ্রুত কাজ">
         <button type="button" disabled={busy} onClick={() => viewingBaby && shownBabyId ? addForBaby(shownBabyId) : addForMother()} className={ui.primary}>+ মাপ</button>
         <button type="button" disabled={busy} onClick={() => {

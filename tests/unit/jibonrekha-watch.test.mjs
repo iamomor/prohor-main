@@ -34,15 +34,22 @@ function boundary(t, options = {}) {
   const calls = [];
   const states = [];
   const pulse = Object.assign(new EventTarget(), {
-    startNotifications: async () => { calls.push("subscribe"); },
-    stopNotifications: async () => { calls.push("unsubscribe"); },
+    startNotifications: async () => {
+      calls.push("subscribe");
+      await options.subscribe;
+      if (options.subscriptionError) throw options.subscriptionError;
+    },
   });
   const makeDevice = (name = "Synthetic band") => Object.assign(new EventTarget(), {
     name,
     async forget() { calls.push("forget"); },
     gatt: {
       connected: false,
-      async connect() {
+      connect() {
+        if (options.throwLink) throw options.throwLink;
+        return this.completeConnect();
+      },
+      async completeConnect() {
         calls.push("connect");
         if (options.connectError) throw options.connectError;
         await options.connect;
@@ -87,7 +94,7 @@ function boundary(t, options = {}) {
   const connection = new WatchConnection(state => states.push(state));
   t.after(() => connection.dispose());
   return {
-    connection, calls, device, bluetooth, states, state: () => states.at(-1),
+    connection, calls, device, document, bluetooth, states, state: () => states.at(-1),
     emit(...values) { pulse.value = bytes(...values); pulse.dispatchEvent(new Event("characteristicvaluechanged")); },
   };
 }
@@ -133,7 +140,8 @@ for (const [label, error, reason] of [
   ["permission blocked", new DOMException("Bluetooth permission has been blocked.", "NotFoundError"), "denied"],
   ["globally disabled", new DOMException("Web Bluetooth API globally disabled.", "NotFoundError"), "policy"],
   ["policy", new DOMException("Access to the feature \"bluetooth\" is disallowed by permissions policy.", "SecurityError"), "policy"],
-  ["chooser already open", new DOMException("", "InvalidStateError"), "chooser-open"],
+  ["chooser already open", new DOMException("Chooser already open", "InvalidStateError"), "chooser-open"],
+  ["generic browser request failure", new DOMException("", "InvalidStateError"), "chooser-failed"],
 ]) {
   test(`chooser failure: ${label}`, async t => {
     const h = boundary(t, { error });
@@ -146,7 +154,7 @@ for (const [label, error, reason] of [
 test("a synchronous requestDevice throw is reported, not thrown", async t => {
   const h = boundary(t, { throwSync: new DOMException("Must be handling a user gesture to show a permission request.", "SecurityError") });
   await h.connection.search();
-  assert.deepEqual(h.state(), { phase: "failed", reason: "denied" });
+  assert.deepEqual(h.state(), { phase: "failed", reason: "activation-required" });
 });
 
 for (const [label, options, reason] of [
@@ -247,7 +255,7 @@ test("disconnect clears readings and a deliberate reconnect needs no new chooser
   h.emit(0, 72);
   h.connection.disconnect();
   assert.deepEqual(h.state(), { phase: "disconnected", reason: "user", device: "Synthetic band" });
-  assert.deepEqual(h.calls.slice(-2), ["unsubscribe", "disconnect"]);
+  assert.equal(h.calls.at(-1), "disconnect");
   h.emit(0, 90);
   assert.equal(h.state().phase, "disconnected", "late notifications are ignored");
   const choosers = h.calls.filter(call => typeof call === "object").length;
@@ -317,6 +325,52 @@ test("chooser visibility changes are ignored; a hidden connected page closes onl
   assert.deepEqual(h.state(), { phase: "disconnected", reason: "hidden", device: "Synthetic band" });
 });
 
+test("a delayed picker stays reserved until settlement; abandonment ignores selection and allows explicit retry", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const chooser = Promise.withResolvers();
+  const options = { choose: chooser.promise };
+  const h = boundary(t, options);
+  const first = h.connection.search();
+  t.mock.timers.tick(LIMITS.chooserHelpMs);
+  assert.deepEqual(h.state(), { phase: "choosing", delayed: true });
+  h.connection.abandonSearch();
+  await first;
+  await h.connection.search();
+  assert.deepEqual(h.state(), { phase: "failed", reason: "chooser-open" });
+  assert.equal(h.calls.length, 1);
+  chooser.resolve();
+  await flush();
+  assert.equal(h.calls.includes("connect"), false);
+  options.choose = undefined;
+  await h.connection.search();
+  assert.equal(h.state().phase, "connected");
+});
+
+test("a link established while hidden receives the normal background grace period", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const chooser = Promise.withResolvers();
+  const h = boundary(t, { choose: chooser.promise });
+  const search = h.connection.search();
+  h.document.hidden = true;
+  h.connection.visibility(true);
+  chooser.resolve();
+  await search;
+  t.mock.timers.tick(LIMITS.hiddenGraceMs - 1);
+  assert.equal(h.state().phase, "connected");
+  t.mock.timers.tick(1);
+  assert.equal(h.state().reason, "hidden");
+});
+
+test("a synchronous GATT exception releases the connection for an explicit retry", async t => {
+  const options = { throwLink: new DOMException("", "NetworkError") };
+  const h = boundary(t, options);
+  await h.connection.search();
+  assert.equal(h.state().reason, "connect-failed");
+  options.throwLink = undefined;
+  await h.connection.reconnect();
+  assert.equal(h.state().phase, "connected");
+});
+
 test("dispose (unmount, account change) disconnects silently and forgets the handle", async t => {
   const h = boundary(t);
   await h.connection.search();
@@ -355,4 +409,175 @@ test("a chooser left open by another card reports chooser-open", async t => {
   assert.deepEqual(other.state, { phase: "failed", reason: "chooser-open" });
   chooser.resolve();
   await flush();
+});
+
+test("repeat disconnect preserves the reason and makes no additional GATT calls", async t => {
+  const h = boundary(t);
+  await h.connection.search();
+  h.connection.disconnect();
+  const calls = h.calls.slice();
+  h.connection.disconnect();
+  assert.deepEqual(h.state(), { phase: "disconnected", reason: "user", device: "Synthetic band" });
+  assert.deepEqual(h.calls, calls);
+});
+
+test("an old disconnect event cannot tear down a new connected session", async t => {
+  const h = boundary(t);
+  await h.connection.search();
+  h.connection.disconnect();
+  await h.connection.reconnect();
+  h.device.dispatchEvent(new Event("gattserverdisconnected"));
+  assert.equal(h.state().phase, "connected");
+});
+
+test("a rejected pulse subscription still allows the standard battery read", async t => {
+  const h = boundary(t, { subscriptionError: new DOMException("", "OperationError") });
+  await h.connection.search();
+  assert.equal(h.state().pulse.kind, "subscription-failed");
+  assert.equal(h.state().battery.kind, "sample");
+  h.emit(0, 72);
+  assert.equal(h.state().pulse.kind, "subscription-failed", "the failed subscription's listener was removed");
+});
+
+test("a timed-out subscription prevents overlapping battery discovery and reconnect until it settles", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let release;
+  const h = boundary(t, { subscribe: new Promise(resolve => { release = resolve; }) });
+  const searching = h.connection.search();
+  await flush();
+  assert.ok(h.calls.includes("subscribe"));
+  t.mock.timers.tick(LIMITS.stepMs);
+  await searching;
+  assert.equal(h.state().pulse.kind, "timeout");
+  assert.equal(h.state().battery.kind, "timeout");
+  assert.ok(!h.calls.includes(0x180f));
+  h.connection.disconnect();
+  await h.connection.reconnect();
+  assert.deepEqual(h.state(), { phase: "failed", reason: "busy" });
+  assert.equal(h.calls.filter(call => call === "connect").length, 1);
+  release();
+  await flush();
+  await h.connection.reconnect();
+  assert.equal(h.state().battery.kind, "sample");
+});
+
+test("a watch can report live pulse without exposing battery", async t => {
+  const h = boundary(t, { missing: [0x180f] });
+  await h.connection.search();
+  h.emit(0, 72);
+  assert.equal(h.state().pulse.kind, "sample");
+  assert.equal(h.state().battery.kind, "unavailable");
+  assert.equal(connectionQuality(h.state()), "live");
+});
+
+test("foreground recovery rediscovers services, clears readings and keeps the original deadline", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100 });
+  const h = boundary(t);
+  h.connection.setRecoveryAllowed(true);
+  await h.connection.search();
+  h.emit(0, 72);
+  t.mock.timers.tick(60_000);
+  h.device.gatt.connected = false;
+  h.device.dispatchEvent(new Event("gattserverdisconnected"));
+  assert.equal(h.state().retryPending, true);
+  h.device.dispatchEvent(new Event("gattserverdisconnected"));
+  t.mock.timers.tick(LIMITS.recoveryDelayMs);
+  await flush();
+  assert.equal(h.state().phase, "connected");
+  assert.equal(h.state().pulse.kind, "waiting");
+  assert.equal(h.calls.filter(call => call === "connect").length, 2);
+  assert.equal(h.calls.filter(call => call === 0x180d).length, 2);
+  assert.equal(h.calls.filter(call => call === "subscribe").length, 2);
+
+  await h.connection.reconnect();
+  t.mock.timers.tick(LIMITS.sessionMs - LIMITS.recoveryDelayMs - 100);
+  h.device.gatt.connected = false;
+  h.device.dispatchEvent(new Event("gattserverdisconnected"));
+  t.mock.timers.tick(LIMITS.recoveryDelayMs);
+  await flush();
+  assert.equal(h.state().phase, "connected");
+  t.mock.timers.tick(100);
+  assert.equal(h.state().reason, "expired");
+});
+
+test("recovery can be cancelled while waiting or while GATT is connecting", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100 });
+  const options = {};
+  const h = boundary(t, options);
+  const lose = () => { h.device.gatt.connected = false; h.device.dispatchEvent(new Event("gattserverdisconnected")); };
+  h.connection.setRecoveryAllowed(true);
+  await h.connection.search();
+  lose();
+  h.connection.visibility(true);
+  assert.equal(h.state().retryPending, undefined);
+  t.mock.timers.tick(LIMITS.recoveryDelayMs);
+  assert.equal(h.calls.filter(call => call === "connect").length, 1);
+
+  await h.connection.reconnect();
+  lose();
+  let release;
+  options.connect = new Promise(resolve => { release = resolve; });
+  t.mock.timers.tick(LIMITS.recoveryDelayMs);
+  await flush();
+  assert.equal(h.state().phase, "connecting");
+  h.connection.setRecoveryAllowed(false);
+  release();
+  await flush();
+  assert.equal(h.state().reason, "lost");
+  assert.equal(h.device.gatt.connected, false);
+});
+
+test("transient recovery failures back off exponentially and stop at the session limit", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100 });
+  const h = boundary(t, {});
+  h.connection.setRecoveryAllowed(true);
+  await h.connection.search();
+  h.device.gatt.connected = false;
+  const connect = h.device.gatt.connect;
+  let attempts = 0;
+  h.device.gatt.connect = () => {
+    attempts++;
+    return Promise.reject(new DOMException("", "NetworkError"));
+  };
+  h.device.dispatchEvent(new Event("gattserverdisconnected"));
+  for (let i = 0; i < LIMITS.recoveryAttempts; i++) {
+    t.mock.timers.tick(LIMITS.recoveryDelayMs * 2 ** i - 1);
+    await flush();
+    assert.equal(attempts, i);
+    t.mock.timers.tick(1);
+    await flush();
+    assert.equal(attempts, i + 1);
+  }
+  assert.equal(h.state().phase, "failed");
+  t.mock.timers.tick(60_000);
+  assert.equal(attempts, LIMITS.recoveryAttempts);
+  h.device.gatt.connect = connect;
+  await h.connection.reconnect();
+  assert.equal(h.state().phase, "connected");
+});
+
+test("short-lived reconnects consume the same budget and an explicit disconnect cancels a scheduled retry", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 100 });
+  const h = boundary(t);
+  const lose = () => {
+    h.device.gatt.connected = false;
+    h.device.dispatchEvent(new Event("gattserverdisconnected"));
+  };
+  h.connection.setRecoveryAllowed(true);
+  await h.connection.search();
+  for (let i = 0; i < LIMITS.recoveryAttempts; i++) {
+    lose();
+    t.mock.timers.tick(LIMITS.recoveryDelayMs * 2 ** i);
+    await flush();
+    assert.equal(h.state().phase, "connected");
+  }
+  lose();
+  assert.equal(h.state().retryPending, undefined);
+  await h.connection.reconnect();
+  lose();
+  assert.equal(h.state().retryPending, true);
+  h.connection.disconnect();
+  t.mock.timers.tick(60_000);
+  assert.equal(h.state().reason, "user");
+  assert.equal(h.calls.filter(call => call === "connect").length, 2 + LIMITS.recoveryAttempts);
 });

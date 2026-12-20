@@ -32,9 +32,11 @@ import { reflectionDemoRequest, reflectionDemoResponse } from "./shusthota-refle
 import { outdoorExplanationRequest, outdoorExplanationResponse } from "./shusthota-outdoor";
 import { shusthotaEducationRequest, shusthotaEducationResponse } from "./shusthota-education";
 import {
+  bluetoothPulseDeleteRequest, bluetoothPulseRequest, healthHistoryQuerySchema, healthHistoryResponse,
   dailyEntrySchema, dailyRangeSchema, dailySaveSchema,
   googleHealthConsentSchema, googleHealthDaysSchema, googleHealthWellbeingSchema,
 } from "./jibonrekha-current";
+import { phoneBatch, phoneLinkRequest, phoneMetric, phoneSecret, savedPhoneMetric, savedPhoneStep } from "./jibonrekha-phone";
 
 // Derived from the existing feature schemas; no second domain validation system.
 export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: true });
@@ -64,7 +66,7 @@ type CurrentRoute = {
   source: string;
   status: "Implemented" | "Limited" | "Mock";
   owners: readonly string[];
-  auth: "confirmed-user" | "mother" | "request-participant" | "provider" | "scheduler-secret" | "session-only-stub" | "public-stub" | "public";
+  auth: "confirmed-user" | "mother" | "phone-token" | "mother-or-link-code" | "request-participant" | "provider" | "scheduler-secret" | "session-only-stub" | "public-stub" | "public";
   request: z.ZodType;
   responses: Readonly<Record<number, z.ZodType>>;
 };
@@ -87,6 +89,13 @@ const googleHealthConnection = z.strictObject({
   last_sync_at: z.iso.datetime({ offset: true }).nullable(),
 });
 const count = z.number().int().nonnegative();
+const wearableUnavailable = z.strictObject({ code: z.enum(["not-configured", "unavailable"]) });
+const phoneSessionRequired = z.strictObject({ code: z.literal("phone-session-required") });
+const pulseAccessErrors = {
+  401: sessionRequired,
+  403: z.strictObject({ code: z.enum(["denied", "disabled"]) }),
+  503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
+};
 const googleHealthSchedulerResponses = {
   200: z.strictObject({
     due: count, attempted: count, synced: count, partial: count,
@@ -171,7 +180,12 @@ export const currentApiContracts = {
     source: "src/app/api/jibonrekha/daily/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
     request: dailyRangeSchema,
     responses: {
-      200: z.strictObject({ entries: z.array(dailyEntrySchema).max(500) }),
+      200: z.strictObject({
+        entries: z.array(dailyEntrySchema).max(500),
+        phoneStatus: z.enum(["ready", "error"]).optional(),
+        phoneSteps: z.array(savedPhoneStep).max(62).optional(),
+        phoneMetrics: z.array(savedPhoneMetric).max(372).optional(),
+      }),
       400: invalidRange, 401: sessionRequired, 403: sessionRequired,
       503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
     },
@@ -188,6 +202,71 @@ export const currentApiContracts = {
       ]),
       503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
     },
+  },
+  "GET /api/jibonrekha/health-history": {
+    source: "src/app/api/jibonrekha/health-history/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: healthHistoryQuerySchema,
+    responses: {
+      200: healthHistoryResponse, 400: invalidRange, 401: sessionRequired,
+      403: z.strictObject({ code: z.literal("mother-required") }),
+      404: z.strictObject({ code: z.literal("missing-pregnancy") }),
+      503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
+    },
+  },
+  "POST /api/jibonrekha/bluetooth-pulse": {
+    source: "src/app/api/jibonrekha/bluetooth-pulse/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: bluetoothPulseRequest,
+    responses: {
+      200: z.strictObject({ saved: z.literal(true) }),
+      400: z.strictObject({ code: z.enum(["invalid", "stale"]) }), ...pulseAccessErrors,
+    },
+  },
+  "DELETE /api/jibonrekha/bluetooth-pulse": {
+    source: "src/app/api/jibonrekha/bluetooth-pulse/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: bluetoothPulseDeleteRequest,
+    responses: {
+      200: z.strictObject({ deleted: z.literal(true) }),
+      400: z.strictObject({ code: z.literal("confirmation-required") }), ...pulseAccessErrors,
+    },
+  },
+  "GET /api/jibonrekha/phone-sync": {
+    source: "src/app/api/jibonrekha/phone-sync/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "public",
+    request: z.undefined(),
+    responses: {
+      200: z.discriminatedUnion("configured", [
+        z.strictObject({ configured: z.literal(false) }),
+        z.strictObject({ configured: z.literal(true), connection: z.strictObject({
+          state: z.enum(["linked", "unlinked", "expired"]), pending: z.boolean(),
+          lastSavedAt: z.iso.datetime({ offset: true }).nullable(), savedTypes: z.array(z.union([z.literal("steps"), phoneMetric.shape.metric])),
+        }).optional() }),
+      ]),
+    },
+  },
+  "POST /api/jibonrekha/phone-sync": {
+    source: "src/app/api/jibonrekha/phone-sync/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother-or-link-code",
+    request: phoneLinkRequest,
+    responses: {
+      200: z.union([z.strictObject({ linked: z.literal(true) }), z.strictObject({ revoked: z.literal(true) })]),
+      201: z.strictObject({ code: phoneSecret, expiresIn: z.literal(300) }), 400: invalidInput,
+      401: z.strictObject({ code: z.literal("invalid-or-expired-link") }),
+      403: z.strictObject({ code: z.literal("mother-session-required") }), 503: wearableUnavailable,
+    },
+  },
+  "PUT /api/jibonrekha/phone-sync": {
+    source: "src/app/api/jibonrekha/phone-sync/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "phone-token",
+    request: phoneBatch,
+    responses: {
+      200: z.strictObject({
+        status: z.literal("accepted"), processed: count, metricsProcessed: count.optional(), observationsProcessed: count.optional(),
+      }),
+      400: invalidInput, 401: phoneSessionRequired,
+      403: z.strictObject({ code: z.enum(["real-sync-disabled", "synthetic-review-only"]) }), 503: wearableUnavailable,
+    },
+  },
+  "DELETE /api/jibonrekha/phone-sync": {
+    source: "src/app/api/jibonrekha/phone-sync/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "phone-token",
+    request: z.undefined(),
+    responses: { 200: z.strictObject({ revoked: z.literal(true) }), 401: phoneSessionRequired, 503: wearableUnavailable },
   },
   "GET /api/google-health/connection": {
     source: "src/app/api/google-health/connection/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
