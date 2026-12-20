@@ -2,25 +2,37 @@
 
 import { useRef, useState } from "react";
 import { useL } from "./use-l";
-import { additiveMetrics, healthChartPeriods, healthRangeDays, shiftHealthDate, type HealthDay, type HealthMetric, type HealthRange } from "./health-history";
+import { additiveMetrics, healthChartPeriods, healthRangeDays, type HealthDay, type HealthMetric, type HealthRange } from "./health-history";
 import { ui } from "./jibonrekha-ui";
 
-export function MaternalHealthChart({ days, metric, range, compact, unit, format, formatReading, date }: {
+export function MaternalHealthChart({ days, metric, range, compact, unit, format, formatReading, date, initialDate }: {
     days: HealthDay[]; metric: HealthMetric; range: HealthRange; compact?: boolean; unit: string;
     format: (value: number) => string; formatReading?: (value: number, second?: number) => string; date: (value: string) => string;
+    initialDate?: string;
 }) {
     const t = useL();
-    const [selected, setSelected] = useState("");
+    const [selected, setSelected] = useState(initialDate ?? "");
     const [drill, setDrill] = useState<HealthRange>();
     const inspector = useRef<HTMLSelectElement>(null);
     const activeDrill = drill && drill.from >= range.from && drill.to <= range.to ? drill : undefined;
-    const chartRange = compact && healthRangeDays(range) > 14 ? { from: shiftHealthDate(range.to, -13), to: range.to } : activeDrill ?? range;
+    const chartRange = activeDrill ?? range;
     const { grouping, periods } = healthChartPeriods(days, metric, chartRange);
     const count = periods.length;
     const dates = periods.map(period => period.from);
     const points = periods.map(period => period.readings);
     const values = points.flatMap(group => group.flatMap(point => point.second === undefined ? [point.value] : [point.value, point.second]));
     if (!values.length) return compact ? <span className="jr-history-empty-plot" aria-hidden="true" /> : null;
+    const datedReadings = points.flat();
+    if (!compact && grouping === "day" && datedReadings.length === 1) {
+        const point = datedReadings[0];
+        const measured = point.measuredAt;
+        return <div className="jr-history-inspect">
+            <time dateTime={measured ?? point.date}>{measured ? new Intl.DateTimeFormat(t("en", "bn-BD"), {
+                dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka",
+            }).format(new Date(measured)) : date(point.date)}</time>
+            <strong>{formatReading?.(point.value, point.second) ?? [format(point.value), unit].filter(Boolean).join(" ")}</strong>
+        </div>;
+    }
     const bars = additiveMetrics.includes(metric);
     const paired = metric === "blood_pressure";
     const max = Math.max(...values);
@@ -33,6 +45,7 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
     const lower = bars ? 0 : Math.max(0, Math.floor((min - increment / 2) / increment) * increment);
     const upper = Math.max(lower + increment, Math.ceil((max + (bars ? 0 : increment / 2)) / increment) * increment);
     const middle = (lower + upper) / 2;
+    const barWidth = Math.min(step * .60, compact ? 58 : 36);
     const x = (i: number) => padding + step * (i + .5);
     const y = (value: number) => height - padding - (value - lower) / (upper - lower) * (height - padding * 2);
     const active = dates.includes(selected) ? selected : dates[points.findLastIndex(group => group.length > 0)];
@@ -40,10 +53,13 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
     const inspection = points[activeIndex] ?? [];
     function line(second: boolean) {
         let previous = false;
+        let oxygenMethod: "spot" | "sleep-average" | undefined;
         return points.map((group, index) => {
             const reading = second ? group[0]?.second : group[0]?.value;
             if (reading === undefined) { previous = false; return ""; }
-            const segment = `${previous ? "L" : "M"} ${x(index)} ${y(reading)}`;
+            const method = group[0]?.oxygenMethod;
+            const segment = `${previous && oxygenMethod === method ? "L" : "M"} ${x(index)} ${y(reading)}`;
+            oxygenMethod = method;
             previous = true;
             return segment;
         }).join(" ");
@@ -58,8 +74,8 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
         {points.map((group, index) => {
             if (bars) {
                 const point = group[0];
-                return point && <rect key={dates[index]} className="jr-history-bar" x={x(index) - step * .30}
-                    width={step * .60} y={point.value === 0 ? y(0) - 1 : y(point.value)} height={Math.max(1, y(0) - y(point.value))} rx={Math.min(3, step * .12)} />;
+                return point && <rect key={dates[index]} className="jr-history-bar" x={x(index) - barWidth / 2}
+                    width={barWidth} y={point.value === 0 ? y(0) - 1 : y(point.value)} height={Math.max(1, y(0) - y(point.value))} rx={Math.min(3, step * .12)} />;
             }
             return (compact ? group.slice(0, 1) : group).map((point, reading) => <g key={`${dates[index]}/${reading}`}>
                 <circle className="jr-history-dot" cx={x(index)} cy={y(point.value)} r={compact ? 4 : count > 70 ? 1.6 : 3} />
@@ -105,8 +121,12 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
                     {periods.map(({ from, to }) => <option key={from} value={from}>{from === to ? date(from) : `${date(from)} – ${date(to)}`}</option>)}
                 </select>
             </label>
-            <output aria-live="polite">{inspection.length ? inspection.map(point =>
-                formatReading?.(point.value, point.second) ?? [format(point.value), unit].filter(Boolean).join(" ")).join(" · ")
+            <output aria-live="polite">{inspection.length ? inspection.map(point => {
+                const value = formatReading?.(point.value, point.second) ?? [format(point.value), unit].filter(Boolean).join(" ");
+                if (!point.measuredAt || inspection.length === 1) return value;
+                const time = new Intl.DateTimeFormat(t("en", "bn-BD"), { timeStyle: "medium", timeZone: "Asia/Dhaka" });
+                return `${time.format(new Date(point.measuredAt))} — ${value}`;
+            }).join(" · ")
                 : t("No reading", "মাপ নেই")}</output>
         </div>
         {grouping !== "day" && period && <div className="flex flex-wrap items-center gap-3">

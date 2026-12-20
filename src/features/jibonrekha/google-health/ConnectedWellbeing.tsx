@@ -52,13 +52,14 @@ const outcomes: Record<string, [string, string]> = {
     browser: ["Open PROHOR in your regular browser and try connecting again.", "প্রহর আপনার নিয়মিত ব্রাউজারে খুলে আবার সংযোগ করার চেষ্টা করুন।"],
 };
 
-export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel, onImportsChanged, beforeAuthorize, permissionRequest = 0 }: {
+export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel, onImportsChanged, beforeAuthorize, permissionRequest = 0, managementOnly = false }: {
     automatic: boolean;
     initialResult?: string;
     onConnectionLabel?: (label: string) => void;
     onImportsChanged?: () => void;
     beforeAuthorize?: () => Promise<boolean>;
     permissionRequest?: number;
+    managementOnly?: boolean;
 }) {
     const t = useL();
     const id = useId();
@@ -344,7 +345,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 </div>
             </div>}
 
-            {(connection || hasImported) && <div className="grid gap-4">
+            {!managementOnly && (connection || hasImported) && <div className="grid gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">{rangeControls}<button type="button" className={ui.link} aria-pressed={asTable} onClick={() => setAsTable(value => !value)}>{asTable ? t("Show chart", "চার্টে দেখুন") : t("Show number table", "সংখ্যার তালিকায় দেখুন")}</button></div>
                 {range === "30" && connection && <p className="text-sm text-pro-muted">{t("Each sync imports the last 7 days. Earlier imports remain in the 30-day view.", "প্রতিবার সিঙ্কে শেষ ৭ দিনের তথ্য আসে। আগের আমদানি ৩০ দিনের হিসাবে থাকে।")}</p>}
                 {days === null && message !== "error" && <p role="status" className="text-pro-muted">{t("Loading…", "লোড হচ্ছে…")}</p>}

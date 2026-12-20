@@ -2,7 +2,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { DEFAULT_TIME_ZONE, localDateIn } from "@/features/jibonrekha/day-status";
-import { healthRangeDays, priorHealthRange, resolveHealthDays, shiftHealthDate, type ConnectedSession, type HealthMetric, type HealthPoint } from "@/features/jibonrekha/health-history";
+import { healthRangeDays, maternalRecordMetric, maternalRecordMetrics, priorHealthRange, resolveHealthDays, shiftHealthDate, type ConnectedSession, type HealthMetric, type HealthPoint } from "@/features/jibonrekha/health-history";
 import { healthHistoryQuerySchema } from "@/lib/contracts/jibonrekha-current";
 import { readMaternalObservations, type MaternalObservationRow } from "@/features/jibonrekha/read-maternal-observations";
 import { googleHealthConfig } from "@/features/jibonrekha/google-health/server";
@@ -14,6 +14,21 @@ import { accountDueDate } from "@/features/jibonrekha/account-journey";
 export const runtime = "nodejs";
 const manualMetrics = { steps: "steps", sleep_minutes: "sleep", pulse_bpm: "pulse", active_minutes: "active_minutes" } as const;
 const syntheticWriter = (writer: string | null) => writer === "test.prohor_sync" || writer === "test.wifi_acceptance";
+const pageSize = 800;
+const maxPages = 5;
+
+async function readHistoryPages<Row>(read: (from: number, to: number) => PromiseLike<{
+    data: Row[] | null; error: unknown;
+}>) {
+    const data: Row[] = [];
+    for (let page = 0; page < maxPages; page++) {
+        const result = await read(page * pageSize, (page + 1) * pageSize - 1);
+        if (result.error || !result.data) return { data, error: true, truncated: false };
+        data.push(...result.data);
+        if (result.data.length < pageSize) return { data, error: false, truncated: false };
+    }
+    return { data, error: false, truncated: true };
+}
 
 export async function GET(request: Request) {
     const db = await createServerSupabase();
@@ -55,29 +70,26 @@ export async function GET(request: Request) {
     const boundaries = [`${first}T00:00:00+06:00`, `${shiftHealthDate(through, 1)}T00:00:00+06:00`];
     const google = googleHealthConfig();
     const enabled = process.env.PROHOR_WEARABLE_ENABLED === "true";
-    const observationsResult = readMaternalObservations(fields => {
+    const observationsResult = readHistoryPages((start, end) => readMaternalObservations(fields => {
         const readings = db.from("health_observations").select(fields)
-            .in("kind", ["weight", "systolic_blood_pressure", "diastolic_blood_pressure"])
+            .in("kind", ["weight", "systolic_blood_pressure", "diastolic_blood_pressure", "hemoglobin", "glucose", "temperature", "fetal_heart_rate"])
             .gte("observed_at", boundaries[0]).lt("observed_at", boundaries[1]).order("observed_at").order("id");
         return (pregnancy ? readings.eq("pregnancy_id", pregnancy) : readings)
-            .limit(1000).overrideTypes<MaternalObservationRow[], { merge: false }>();
-    });
+            .range(start, end).overrideTypes<MaternalObservationRow[], { merge: false }>();
+    }));
     const [manual, steps, phone, savedGoogle, observations, connected, corrections] = await Promise.all([
-        db.from("jibonrekha_daily_entries").select("local_date,metric,value,updated_at")
-            .gte("local_date", first).lte("local_date", through).order("local_date").order("metric").range(0, 1499),
+        readHistoryPages((start, end) => db.from("jibonrekha_daily_entries").select("local_date,metric,value,updated_at")
+            .gte("local_date", first).lte("local_date", through).order("local_date").order("metric").range(start, end)),
         enabled ? db.from("jibonrekha_phone_steps").select("local_date,steps,origin_package,received_at")
             .gte("local_date", first).lte("local_date", through).order("local_date") : null,
-        enabled ? (async () => {
-            const query = () => db.from("jibonrekha_phone_metrics").select("local_date,metric,value,origin_package,measured_at,received_at")
-                .gte("local_date", first).lte("local_date", through).order("local_date").order("metric");
-            const pages = await Promise.all([query().range(0, 799), query().range(800, 1599), query().range(1600, 2399)]);
-            return { error: pages.some(page => page.error), data: pages.flatMap(page => page.data ?? []) };
-        })() : null,
+        enabled ? readHistoryPages((start, end) => db.from("jibonrekha_phone_metrics").select("local_date,metric,value,origin_package,measured_at,received_at")
+            .gte("local_date", first).lte("local_date", through).order("local_date").order("metric").range(start, end)) : null,
         google ? readGoogleWellbeing(google, identity.profile.user_id, first, through) : null,
         observationsResult,
-        real ? db.from("jibonrekha_connected_observations").select("kind,transport,local_date,observed_at,saved_at,writer,detail")
-            .gte("local_date", first).lte("local_date", through).order("observed_at").order("record_key").limit(1000) : null,
-        db.from("jr_observation_corrections").select("old_observation_id").eq("subject", "mother").order("corrected_at", { ascending: false }).limit(1000),
+        real ? readHistoryPages((start, end) => db.from("jibonrekha_connected_observations").select("kind,transport,local_date,observed_at,saved_at,writer,detail")
+            .gte("local_date", first).lte("local_date", through).order("observed_at").order("record_key").range(start, end)) : null,
+        readHistoryPages((start, end) => db.from("jr_observation_corrections").select("old_observation_id").eq("subject", "mother")
+            .order("corrected_at", { ascending: false }).order("old_observation_id").range(start, end)),
     ]);
     if (manual.error || observations.error || corrections.error) return jsonNoStore({ code: "unavailable" }, 503);
 
@@ -127,10 +139,15 @@ export async function GET(request: Request) {
     }
     const clinical = (row: { verification: string }) => row.verification === "clinician_confirmed" ? "clinical" : "manual";
     const superseded = new Set(corrections.data.map(row => row.old_observation_id));
-    const active = observations.data.filter(row => !superseded.has(row.id));
-    for (const row of active.filter(row => row.kind === "weight" && ["g", "kg"].includes(row.unit ?? ""))) {
-        points.push({ date: localDateIn(Date.parse(row.observed_at)), metric: "weight", value: Number(row.value) / (row.unit === "g" ? 1000 : 1),
-            source: clinical(row), measuredAt: row.observed_at });
+    const active = corrections.truncated ? [] : observations.data.filter(row => !superseded.has(row.id));
+    for (const row of active) {
+        const metric = maternalRecordMetric(row.kind, row.unit);
+        if (!metric || metric === "blood_pressure") continue;
+        const original = Number(row.value);
+        if (!row.value.trim() || !Number.isFinite(original)) continue;
+        const value = row.unit === "g" ? original / 1000 : row.unit === "[degF]" ? (original - 32) * 5 / 9 : original;
+        points.push({ date: localDateIn(Date.parse(row.observed_at)), metric, value, source: clinical(row), measuredAt: row.observed_at,
+            ...(row.source === "document_extracted" && row.verification === "user_verified" && { provenance: "reviewed-report" as const }) });
     }
     const readingsByPregnancy = Map.groupBy(active, row => row.pregnancy_id);
     for (const readings of readingsByPregnancy.values()) {
@@ -147,7 +164,7 @@ export async function GET(request: Request) {
     }
     const scoped = pregnancy ? points.filter(point => {
         if (!withinEpisode(point.date)) return false;
-        if ((point.source === "manual" || point.source === "clinical") && ["weight", "blood_pressure"].includes(point.metric)) return true;
+        if ((point.source === "manual" || point.source === "clinical") && maternalRecordMetrics.some(metric => metric === point.metric)) return true;
         return unambiguous(point.date);
     }) : points;
     if (synthetic && identity.profile.email === "test.mother@prohor.demo") {
@@ -162,8 +179,8 @@ export async function GET(request: Request) {
     }
     return jsonNoStore({ days: resolveHealthDays(scoped), sessions: pregnancy ? sessions.filter(row => withinEpisode(row.date) && unambiguous(row.date)) : sessions,
         today, synthetic, unavailable: [
-        ...(steps?.error || phone?.error ? ["phone"] : []), ...(google && !savedGoogle ? ["google"] : []),
-        ...(manual.data.length === 1000 || observations.data.length === 1000 || corrections.data.length === 1000 ? ["records"] : []),
-        ...(connected?.error || connected?.data?.length === 1000 ? ["connected-history"] : []),
+        ...(steps?.error || phone?.error || phone?.truncated ? ["phone"] : []), ...(google && !savedGoogle ? ["google"] : []),
+        ...(manual.truncated || observations.truncated || corrections.truncated ? ["records"] : []),
+        ...(connected?.error || connected?.truncated ? ["connected-history"] : []),
     ] }, 200);
 }

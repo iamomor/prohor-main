@@ -7,7 +7,8 @@ export const shiftHealthDate = (date: string, days: number) =>
 export type HealthRange = { from: string; to: string };
 export type HealthMetric = "steps" | "distance" | "exercise" | "active_minutes" | "energy" |
     "sleep" | "oxygen_saturation" | "heart_average" | "heart_latest" | "heart_min" | "heart_max" |
-    "resting_heart" | "hrv" | "hrv_deep" | "pulse" | "weight" | "blood_pressure";
+    "resting_heart" | "hrv" | "hrv_deep" | "pulse" | "weight" | "blood_pressure" |
+    "hemoglobin" | "glucose_mmol" | "glucose_mg" | "temperature" | "fetal_heart_rate";
 export type HealthSource = "google" | "phone" | "manual" | "clinical" | "bluetooth";
 export type ConnectedSession = {
     date: string; source: "phone" | "google"; metric: "sleep" | "exercise"; start: string; end: string; writer?: string;
@@ -18,10 +19,22 @@ export type HealthPoint = {
     writer?: string | null; measuredAt?: string; updatedAt?: string; start?: string; end?: string; synthetic?: boolean;
     stages?: Record<string, number>; sessions?: { type: string; minutes: number; start: string; end: string }[];
     oxygenMethod?: "sleep-average" | "spot";
+    provenance?: "reviewed-report";
 };
 export type HealthDay = { date: string; metric: HealthMetric; primary: HealthPoint[]; alternatives: HealthPoint[] };
 export const additiveMetrics: readonly HealthMetric[] = ["steps", "distance", "exercise", "active_minutes", "energy", "sleep"];
-const independent = new Set<HealthMetric>(["pulse", "blood_pressure", "weight"]);
+export const maternalRecordMetrics = ["blood_pressure", "weight", "hemoglobin", "glucose_mmol", "glucose_mg", "temperature", "fetal_heart_rate"] as const;
+const independent = new Set<HealthMetric>(["pulse", ...maternalRecordMetrics]);
+
+export function maternalRecordMetric(kind: string, unit: string | null): HealthMetric | undefined {
+    if (kind === "bp" || kind === "systolic_blood_pressure" || kind === "diastolic_blood_pressure") return "blood_pressure";
+    if (kind === "weight" && (unit === "kg" || unit === "g")) return "weight";
+    if (kind === "hemoglobin" && unit === "g/dL") return "hemoglobin";
+    if (kind === "glucose" && unit === "mmol/L") return "glucose_mmol";
+    if (kind === "glucose" && unit === "mg/dL") return "glucose_mg";
+    if (kind === "temperature" && (unit === "Cel" || unit === "[degF]")) return "temperature";
+    if (kind === "fetal_heart_rate" && unit === "/min") return "fetal_heart_rate";
+}
 export function preferredConnected<T>(google: readonly T[], phone: readonly T[]) {
     return google.length ? google : phone;
 }

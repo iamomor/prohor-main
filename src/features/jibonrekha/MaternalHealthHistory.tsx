@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { filterHistory, type HistoryFilter } from "./history-source";
 import { useL } from "./use-l";
 import { ui } from "./jibonrekha-ui";
 import { MaternalHealthChart } from "./MaternalHealthChart";
@@ -10,6 +11,11 @@ import { accountJourney, type PregnancyDateRecord } from "./account-journey";
 import { additiveMetrics, healthRangeDays, pregnancyHealthRange, priorHealthRange, shiftHealthDate, summarizeHealth, type ConnectedSession, type HealthDay, type HealthMetric, type HealthPoint, type HealthRange } from "./health-history";
 
 const metrics: Record<HealthMetric, [string, string, string]> = {
+    hemoglobin: ["Hemoglobin", "হিমোগ্লোবিন", "g/dL"],
+    glucose_mmol: ["Glucose (mmol/L)", "গ্লুকোজ (mmol/L)", "mmol/L"],
+    glucose_mg: ["Glucose (mg/dL)", "গ্লুকোজ (mg/dL)", "mg/dL"],
+    temperature: ["Temperature", "তাপমাত্রা", "°C"],
+    fetal_heart_rate: ["Fetal heart rate", "গর্ভস্থ শিশুর হৃদ্‌স্পন্দন", "BPM"],
     steps: ["Steps", "পদক্ষেপ", ""], sleep: ["Sleep", "ঘুম", "min"], heart_average: ["Average maternal heart rate", "মায়ের গড় হৃদ্‌স্পন্দন", "BPM"],
     blood_pressure: ["Blood pressure", "রক্তচাপ", "mmHg"], oxygen_saturation: ["Oxygen saturation", "অক্সিজেন স্যাচুরেশন", "%"],
     exercise: ["Exercise duration", "ব্যায়ামের সময়", "min"], distance: ["Distance", "দূরত্ব", "m"], weight: ["Weight", "ওজন", "kg"],
@@ -28,13 +34,13 @@ const sleepStageLabels: Record<string, [string, string]> = {
 type HistoryResult = { days: HealthDay[]; sessions?: ConnectedSession[]; today: string; unavailable: string[]; synthetic?: boolean };
 
 function storedSelection(key: string, day: string) {
-    const fallback = { period: "today", metric: "steps" as HealthMetric, range: { from: day, to: day } };
+    const fallback = { period: "7", metric: "steps" as HealthMetric, range: { from: shiftHealthDate(day, -6), to: day } };
     if (typeof window === "undefined") return fallback;
     try {
         const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as typeof fallback | null;
         if (!saved || !metricOptions.includes(saved.metric) || !/^\d{4}-\d{2}-\d{2}$/u.test(saved.range?.from) ||
             !/^\d{4}-\d{2}-\d{2}$/u.test(saved.range?.to) || !(healthRangeDays(saved.range) >= 1 && healthRangeDays(saved.range) <= 366)) return fallback;
-        return saved.period === "today" ? { ...fallback, metric: saved.metric } : saved;
+        return saved.period === "today" ? { ...saved, range: { from: day, to: day } } : saved;
     } catch { return fallback; }
 }
 
@@ -59,18 +65,46 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
     const journey = pregnancy && !birth ? accountJourney(pregnancy, day) : null;
     const key = `${range.from}/${range.to}/${pregnancyId ?? ""}`;
     const data = response?.key === key ? response.data : undefined;
-    const days = data?.days ?? [];
+    const [sourceFilter, setSourceFilter] = useState<HistoryFilter>("all");
+    const [savedReading, setSavedReading] = useState<{ metric: HealthMetric; date: string }>();
+    const [trendDate, setTrendDate] = useState("");
+    const days = filterHistory(data?.days ?? [], sourceFilter);
+    const sessions = (data?.sessions ?? []).filter(row => sourceFilter === "all" || row.source === sourceFilter);
     useEffect(() => {
         try { sessionStorage.setItem(selectionKey, JSON.stringify({ period, metric, range })); } catch { /* range stays available during this visit */ }
     }, [selectionKey, period, metric, range]);
 
     useEffect(() => {
         const refreshSaved = () => setRefresh(value => value + 1);
+        const dailySaved = (event: Event) => {
+            refreshSaved();
+            setSavedReading((event as CustomEvent<typeof savedReading>).detail);
+        };
         window.addEventListener("prohor:phone-sync-change", refreshSaved);
+        window.addEventListener("prohor:daily-entry-saved", dailySaved);
         return () => {
             window.removeEventListener("prohor:phone-sync-change", refreshSaved);
+            window.removeEventListener("prohor:daily-entry-saved", dailySaved);
         };
     }, []);
+    useEffect(() => {
+        const showTrend = (event: Event) => {
+            const { metric, date, source } = (event as CustomEvent<{ metric: HealthMetric; date: string; source?: HistoryFilter }>).detail;
+            setMetric(metric);
+            setTrendDate(date);
+            setSourceFilter(source ?? "manual");
+            if (date < range.from || date > range.to || pregnancyId) {
+                const next = { from: shiftHealthDate(date, -6), to: date };
+                setRange(next);
+                setDraft(next);
+                setPeriod("custom");
+            }
+            document.getElementById("maternal-health-history")?.scrollIntoView({ block: "start" });
+            requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
+        };
+        window.addEventListener("prohor:manual-trend", showTrend);
+        return () => window.removeEventListener("prohor:manual-trend", showTrend);
+    }, [range, pregnancyId, id]);
     useEffect(() => {
         const controller = new AbortController();
         const params = new URLSearchParams({ from: range.from, to: range.to });
@@ -101,7 +135,10 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
                 setSync(payload.connection ?? null);
                 if (payload.connection) {
                     const saved = payload.connection.lastSavedAt ?? null;
-                    if (lastSaved !== undefined && lastSaved !== saved) setRefresh(value => value + 1);
+                    if (lastSaved !== saved && (saved !== null || lastSaved !== undefined)) {
+                        setRefresh(value => value + 1);
+                        window.dispatchEvent(new Event("prohor:phone-records-updated"));
+                    }
                     lastSaved = saved;
                 }
             } catch {
@@ -157,7 +194,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
         return [displayNumber(value, item) + (second === undefined ? "" : ` / ${number(second)}`), displayUnit(item)];
     };
     const measure = (value: number, item: HealthMetric, second?: number) => reading(value, item, second).filter(Boolean).join(" ");
-    const provider = (point: HealthPoint) => ({ google: "Google Health", phone: "Health Connect", manual: t("Manual entry", "নিজের লেখা"),
+    const provider = (point: HealthPoint) => point.provenance === "reviewed-report" ? t("Reviewed report", "যাচাই করা রিপোর্ট") : ({ google: "Google Health", phone: "Health Connect", manual: t("Manual entry", "নিজের লেখা"),
         clinical: t("Clinical record", "চিকিৎসকের নথি"), bluetooth: t("Direct Bluetooth", "সরাসরি ব্লুটুথ") })[point.source];
     const source = (point: HealthPoint) => point.synthetic || data?.synthetic
         ? t("Synthetic demo", "নমুনা তথ্য") + " · " + provider(point)
@@ -198,11 +235,18 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
 
     return <section className="jr-history-dashboard" aria-labelledby={id} id="maternal-health-history" lang={t("en", "bn")}>
         <header className="jr-history-header">
-            <div><h2 id={id}>{t("Measurements and history", "মাপ ও ইতিহাস")}</h2>
+            <div><h2 id={id} tabIndex={-1}>{t("Measurements and history", "মাপ ও ইতিহাস")}</h2>
                 {journey && <p className={ui.hint}>{t("Gestational age", "গর্ভকাল")} · {number(journey.weeks)}{t("w", " সপ্তাহ")} {number(journey.days)}{t("d", " দিন")}</p>}
                 <p className={ui.hint}>{date(range.from)}{range.from !== range.to && <> – {date(range.to)}</>}</p></div>
             <button type="button" className={ui.secondary} onClick={onAdd}>{t("Add reading", "মাপ লিখুন")}</button>
         </header>
+        {savedReading && <div className="jr-history-sync" role="status">
+            <span>{t("Reading saved", "মাপ সংরক্ষিত")} · {name(savedReading.metric)} · {date(savedReading.date)}</span>
+            <button type="button" className={ui.link} onClick={() => {
+                window.dispatchEvent(new CustomEvent("prohor:manual-trend", { detail: savedReading }));
+                setSavedReading(undefined);
+            }}>{savedReading.date < range.from || savedReading.date > range.to ? t("Show saved day", "সংরক্ষিত দিন দেখুন") : t("View saved reading", "সংরক্ষিত মাপ দেখুন")}</button>
+        </div>}
         {phoneEnabled && <div className="jr-history-sync">
             <span>{t("Phone sync", "ফোন সিঙ্ক")} · {sync?.state === "linked" ? t("Connected", "সংযুক্ত") :
                 sync?.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") :
@@ -213,6 +257,16 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
             <button type="button" className={ui.link} onClick={() => setRefresh(value => value + 1)}>{t("Refresh history", "ইতিহাস হালনাগাদ করুন")}</button>
         </div>}
         {onWatch && <button type="button" className={`${ui.secondary} w-fit`} onClick={onWatch}>{t("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ")}</button>}
+        <label className="jr-history-filter">{t("Source", "উৎস")}
+            <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value as HistoryFilter)}>
+                <option value="all">{t("All sources", "সব উৎস")}</option>
+                <option value="manual">{t("Manual entries", "নিজের লেখা")}</option>
+                <option value="phone">Health Connect</option>
+                <option value="google">Google Health</option>
+                <option value="clinical">{t("Clinical", "চিকিৎসকের মাপ")}</option>
+                <option value="bluetooth">Bluetooth</option>
+            </select>
+        </label>
         {data && <div className="jr-history-coverage">
             <span><b>{number(availableMetrics)}</b> {t("measurements available", "ধরনের মাপ আছে")}</span>
             <span><b>{number(coverage)} / {number(healthRangeDays(range))}</b> {t("days recorded", "দিনে মাপ আছে")}</span>
@@ -245,7 +299,8 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
                 {data.unavailable.length > 0 && <p role="status">{t("Some sources could not be loaded. The available records are shown.", "কিছু উৎস দেখা যায়নি। যে নথি পাওয়া গেছে তা দেখানো হচ্ছে।")}</p>}
                 {overlappingToday && <p className={ui.hint}>{t("Today is still in progress.", "আজকের দিন এখনো চলমান।")}</p>}
                 <div className="jr-history-grid">
-                    {overview.map(item => {
+                    {[...overview, ...metricOptions.filter(item => !overview.includes(item) &&
+                        (item === "pulse" || item === "active_minutes") && inRange.some(row => row.metric === item))].map(item => {
                         const metricSummary = summarizeHealth(days, item, range);
                         const latest = metricSummary.latest;
                         const total = metricSummary.total;
@@ -284,9 +339,12 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
                             {change !== null && metric !== "blood_pressure" && <dd className="jr-history-stat-note">{t("Change", "পরিবর্তন")} {measure(change, metric)}{compareBefore !== 0 && <> · {number(change / compareBefore * 100)}%</>}</dd>}
                         </div>}
                     </dl>
-                    <MaternalHealthChart key={`${metric}/${key}`} days={days} metric={metric} range={range} unit={displayUnit(metric)}
+                    <MaternalHealthChart key={`${metric}/${key}/${sourceFilter}/${trendDate}`} days={days} metric={metric} range={range} unit={displayUnit(metric)} initialDate={trendDate}
                         format={value => displayNumber(value, metric)} formatReading={(value, second) => measure(value, metric, second)} date={compactDate} />
-                    <details open={healthRangeDays(range) <= 7 || undefined}><summary className={ui.link}>{t("Daily values and sources", "প্রতিদিনের মান ও উৎস")}</summary>
+                    {summary.count === 0 && <p className={ui.hint}>
+                        {t("No readings for this measurement, date range and source. Choose another range or source above.", "এই মাপ, সময়সীমা ও উৎসে কোনো নথি নেই। ওপরে অন্য সময় বা উৎস বেছে নিন।")}
+                    </p>}
+                    <details open={summary.count > 0 && healthRangeDays(range) <= 7 || undefined}><summary className={ui.link}>{t("Daily values and sources", "প্রতিদিনের মান ও উৎস")}</summary>
                         <div className="jr-health-table-region" role="region" aria-label={t("Dated measurements", "তারিখ অনুযায়ী মাপ")} tabIndex={0}>
                         <table className="mt-2 w-full table-fixed break-words text-start text-sm">
                             <caption className="sr-only">{name(metric)} · {t("Daily values", "প্রতিদিনের মান")}</caption>
@@ -301,7 +359,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
                                             {point.oxygenMethod === "sleep-average" && <> · {t("Sleep average", "ঘুমের গড়")}</>}
                                             {point.oxygenMethod === "spot" && <> · {t("Individual reading", "একবারের মাপ")}</>}
                                             {index >= entry.primary.length && <> · {t("Other saved source", "অন্য সংরক্ষিত উৎস")}</>}
-                                            {point.writer && !point.synthetic && <> · {point.writer}</>}
+                                            {point.writer && !point.synthetic && <details><summary>{t("Source app", "উৎস অ্যাপ")}</summary><span className="break-all">{point.writer}</span></details>}
                                             {point.measuredAt && <div className="text-pro-muted">{t("Measured", "মাপ নেওয়া হয়েছে")} <time dateTime={point.measuredAt}>{instant(point.measuredAt)}</time></div>}
                                             {point.updatedAt && <div className="text-pro-muted">{t("Saved", "সংরক্ষিত")} <time dateTime={point.updatedAt}>{instant(point.updatedAt)}</time></div>}
                                             {point.start && point.end && <div>{t("Sleep started", "ঘুম শুরু")} {instant(point.start)} · {t("Woke", "ঘুম থেকে ওঠা")} {instant(point.end)}</div>}
@@ -319,10 +377,10 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, onAdd, da
                             })}</tbody>
                         </table></div>
                     </details>
-                    {data.sessions?.some(row => row.metric === metric && row.date >= range.from && row.date <= range.to) && <details>
+                    {sessions.some(row => row.metric === metric && row.date >= range.from && row.date <= range.to) && <details>
                         <summary className={ui.link}>{t("Source sessions", "উৎসের সেশন")}</summary>
                         <ul className="mt-2 grid gap-2">
-                            {data.sessions.filter(row => row.metric === metric && row.date >= range.from && row.date <= range.to)
+                            {sessions.filter(row => row.metric === metric && row.date >= range.from && row.date <= range.to)
                                 .map((row, index) => <li key={index} className="jr-history-session">
                                     {row.source === "phone" ? "Health Connect" : "Google Health"}{row.writer && <> · {row.writer}</>}
                                     <div>{instant(row.start)} – {instant(row.end)}</div>

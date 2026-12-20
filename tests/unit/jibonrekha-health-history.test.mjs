@@ -3,7 +3,24 @@ import assert from "node:assert/strict";
 import { googleBackfillWindow, healthRangeDays, pregnancyHealthRange, priorHealthRange, resolveHealthDays, shiftHealthDate, summarizeHealth } from "../../src/features/jibonrekha/health-history.ts";
 import { syntheticHealthHistory } from "../../src/features/jibonrekha/health-demo.ts";
 import { readMaternalObservations } from "../../src/features/jibonrekha/read-maternal-observations.ts";
-import { healthChartPeriods } from "../../src/features/jibonrekha/health-history.ts";
+import { healthChartPeriods, maternalRecordMetric } from "../../src/features/jibonrekha/health-history.ts";
+import { filterHistory } from "../../src/features/jibonrekha/history-source.ts";
+
+test("manual trend keeps incompatible glucose units and same-day readings separate", () => {
+    const date = "2026-12-21";
+    const metric = maternalRecordMetric("glucose", "mmol/L");
+    const otherUnit = maternalRecordMetric("glucose", "mg/dL");
+    assert.notEqual(metric, otherUnit);
+    assert.equal(maternalRecordMetric("glucose", null), undefined);
+    const data = resolveHealthDays([
+        { date, metric, source: "manual", value: 4.2, measuredAt: date + "T01:00:00Z" },
+        { date, metric, source: "manual", value: 4.8, measuredAt: date + "T02:00:00Z" },
+        { date, metric: otherUnit, source: "manual", value: 93 },
+    ]);
+    const days = filterHistory(data, "manual");
+    assert.deepEqual(healthChartPeriods(days, metric, { from: date, to: date }).periods[0].readings.map(row => row.value), [4.8, 4.2]);
+    assert.equal(summarizeHealth(days, otherUnit, { from: date, to: date }).count, 1);
+});
 
 test("long chart periods sum resolved activity, preserve gaps and keep the latest paired observation", () => {
     const rows = resolveHealthDays([

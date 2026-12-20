@@ -8,6 +8,13 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { DEFAULT_TIME_ZONE, localDateIn, saveAllowed } from "@/features/jibonrekha/day-status";
 
 const entrySchema = dailyEntrySchema.extend({ value: z.coerce.number() });
+const phoneEntrySchema = z.preprocess(row => {
+    if (row && typeof row === "object" && "value" in row &&
+        typeof row.value === "string" && /^\d+(?:\.\d+)?$/u.test(row.value)) {
+        return { ...row, value: Number(row.value) };
+    }
+    return row;
+}, savedPhoneMetric);
 
 async function motherDb() {
     const db = await createServerSupabase();
@@ -36,7 +43,7 @@ export async function GET(request: Request) {
             .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(372),
     ]);
     const parsed = z.array(savedPhoneStep).safeParse(phone.data);
-    const metrics = z.array(savedPhoneMetric).safeParse(metricResult.data);
+    const metrics = z.array(phoneEntrySchema).safeParse(metricResult.data);
     return jsonNoStore({
         entries,
         phoneStatus: phone.error || !parsed.success || metricResult.error || !metrics.success ? "error" : "ready",
