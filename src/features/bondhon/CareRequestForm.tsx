@@ -52,7 +52,9 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   const [purpose, setPurpose] = useState(initial?.purpose ?? "");
   const [message, setMessage] = useState(initialMessage);
   const [method, setMethod] = useState<"text" | "aac" | "call">(initial?.method ?? initialMethod);
-  const [hours, setHours] = useState(String(initial?.hours ?? 24));
+  // An unsupported initial duration must never reach expiryAt (it throws
+  // in render and dead-ends the whole form); fall back to 24 hours.
+  const [hours, setHours] = useState(String(DURATIONS.some(option => option.hours === initial?.hours) ? initial!.hours : 24));
   const [allowReplies, setAllowReplies] = useState(initial?.allowReplies ?? false);
   const [needs, setNeeds] = useState<Accommodation[]>(initial?.needs ?? []);
   const [clock, setClock] = useState(Number.NaN); // NaN until mounted: formatWhen then simply omits the year

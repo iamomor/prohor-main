@@ -65,3 +65,27 @@ test("week header is not mechanical on unrelated answers", async () => {
     expect(answer.opener ?? "").not.toContain("৩০ সপ্তাহ চলছে — সেই সময়ের কথা");
   }
 });
+
+test("urgency is sticky across symptom, fear and thanks", async () => {
+  const recent = ["আমার ৩০ সপ্তাহ চলছে", "আজ বাচ্চার নড়াচড়া কম মনে হচ্ছে"];
+  for (const next of ["পেটে হালকা টান লাগছে, এটা কি স্বাভাবিক?", "আমার খুব ভয় লাগছে", "ধন্যবাদ আপা, পাশে থাকলে সাহস পাই"]) {
+    const answer = await ask(next, recent);
+    expect(answer.status, next).toBe("abstained");
+    if (answer.status === "abstained") {
+      expect(answer.reason, next).toBe("urgent_care");
+      expect(answer.message, next).toContain("আজই");
+    }
+  }
+});
+
+test("postpartum follow-ups keep postpartum context, never pregnancy warning", async () => {
+  const recent = ["আমার বাচ্চার বয়স ১০ দিন", "বুকের দুধ খাওয়াতে ব্যথা হচ্ছে"];
+  for (const next of ["তাহলে আজ রাতে কী করলে আরাম পাব?", "কালই ডাক্তারের কাছে যাব নাকি বাসায় দেখব?"]) {
+    const answer = await ask(next, recent);
+    expect(answer.status, next).toBe("clarification");
+    if (answer.status === "clarification") {
+      expect(answer.message, next).toContain("প্রসবের পর");
+      expect(answer.message, next).not.toContain("মাথাব্যথা");
+    }
+  }
+});
