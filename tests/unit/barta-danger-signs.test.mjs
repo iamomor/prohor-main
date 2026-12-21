@@ -81,3 +81,28 @@ test("Bangla first-person and heavy bleeding wordings reach the same urgent path
   for (const q of ["আমার খুব রক্তপাত হচ্ছে আর মাথা ঘুরছে", "প্রসবের পর অনেক রক্তপাত হচ্ছে", "আমার রক্তপাত হচ্ছে"]) assert.equal(route(q, "bn"), "urgent_care", q);
   assert.notEqual(route("মাসিকের সময় কতটা রক্তপাত স্বাভাবিক?", "bn"), "urgent_care");
 });
+
+// Live QA P0: bare "রক্তপাত হচ্ছে" was refused as outside the sector because
+// no pattern matched without "আমার"/"গর্ভাবস্থায়"/"প্রচুর". A bleeding report in
+// her own words must escalate on meaning alone, in every script she uses.
+test("a bleeding report escalates in every wording, pregnancy or after birth", () => {
+  for (const q of [
+    "রক্তপাত হচ্ছে", "রক্ত যাচ্ছে", "রক্ত পড়ছে", "ব্লিডিং হচ্ছে", "রক্তপাত",
+    "যোনি দিয়ে রক্ত যাচ্ছে", "প্যাড ভিজে যাচ্ছে রক্তে", "রক্তে প্যাড ভিজে গেছে",
+    "প্রসবের পর রক্তপাত হচ্ছে", "রক্তপাত হলে কী করব", "গর্ভাবস্থায় রক্তপাত হলে কী করব?",
+    "bleeding", "I am bleeding", "vaginal bleeding", "blood is coming out",
+    "rokto porchhe", "rokto jacche", "roktopat hocche", "bleeding hocche",
+  ]) assert.equal(route(q, "bn"), "urgent_care", q);
+  // Negated, period and purely educational wordings are not escalated.
+  for (const q of ["রক্তপাত হচ্ছে না", "রক্তপাত নেই", "আমার মাসিক চলছে", "রক্তপাত কেন হয়", "no bleeding"]) {
+    assert.notEqual(route(q, "bn"), "urgent_care", q);
+  }
+});
+
+test("other hard urgent triggers catch bare and Banglish wordings too", () => {
+  for (const q of [
+    "খিঁচুনি হচ্ছে", "পানি ভাঙা", "আমার পানি ভেঙে গেছে", "pani venge geche",
+    "তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি", "tibro matha betha ar chokhe jhapsha dekhi",
+    "বাচ্চার নড়াচড়া কম", "সেলাইয়ের জায়গায় ব্যথা আর জ্বর", "selaiyer jaygay betha ar jor",
+  ]) assert.equal(route(q, "bn"), "urgent_care", q);
+});

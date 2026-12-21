@@ -4,8 +4,21 @@
 // non-urgent safety concern Barta could not answer from reviewed sources
 // gets it, and ordinary answered questions do not.
 
-/** One-question handoff draft. Session-only, deleted as soon as Bondhon reads it; never in a URL. */
+/** One-question handoff draft. Session-only, never in a URL. Bondhon keeps
+ * it until she sends or closes the form, so a failed page load or a reload
+ * cannot lose her question; a stale draft is ignored. */
 export const doctorConsultDraftKey = "prohor:barta-doctor-consult-draft";
+
+export function parseDoctorConsultDraft(raw: string | null, now: number): string {
+  try {
+    const draft = raw ? JSON.parse(raw) as { question?: unknown; at?: unknown } : null;
+    if (draft && typeof draft.question === "string" && typeof draft.at === "number"
+      && now - draft.at >= 0 && now - draft.at < 30 * 60_000) {
+      return draft.question.slice(0, 1000);
+    }
+  } catch { /* malformed draft: start with an empty question */ }
+  return "";
+}
 
 const explicitAsk = /ask (?:a |my |the )?doctor|talk to (?:a |my )?doctor|doctor(?:'s)? (?:advice|opinion)|ডাক্তার(?:কে|ের কাছে)? (?:জিজ্ঞেস|জিজ্ঞাসা|দেখাতে|পরামর্শ)|ডাক্তারের (?:পরামর্শ|মতামত)|daktar(?:ke|er kache)? (?:jiggasa|jigges|poramorsho)/iu;
 

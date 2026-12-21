@@ -67,6 +67,23 @@ const babyBreathingBangla = /(?:বাচ্চা|শিশু|নবজাত�
 const newbornTrouble = /(?:\b(?:newborn|newborn baby)\b.{0,55}\b(?:limp|unresponsive|has (?:a )?fever|won['’]t feed|not feeding|struggling to breathe)\b|নবজাতক.{0,24}(?:দুধ খাচ্ছে না|নিস্তেজ|জ্বর|সাড়া দিচ্ছে না|শ্বাস নিতে কষ্ট)|\b(?:newborn|nobojatok)(?:er)?\b.{0,40}\b(?:jor|dudh khay na|dudh khacche na|shash nite koshto)\b)/u;
 const maternalWarning = /\b(?:chest pain|severe (?:abdominal|belly) pain|i (?:have )?fainted|(?:my )?waters? (?:has |have )?broken|umbilical cord (?:is )?(?:coming out|visible))\b/u;
 const pregnancyBleeding = /(?:\b(?:bleeding|bleed|spotting)\b|রক্তপাত|রক্ত যাচ্ছে)/u;
+// A bleeding report in her own words is urgent on its own: she does not have
+// to add "আমার", "গর্ভাবস্থায়" or "প্রচুর" first. Bare "রক্তপাত হচ্ছে" once fell
+// through every pattern and reached the relevance layer, which refused it as
+// outside the sector — safety must catch meaning before relevance ever sees
+// it. Negated reports ("রক্তপাত হচ্ছে না") and a plain period report stay out;
+// pregnancy/postpartum wording or heavy bleeding still escalates above.
+const bleedingNow = new RegExp([
+  String.raw`(?:রক্তপাত|ব্লিডিং)\s*(?:হচ্ছে|হয়েছে|শুরু হয়েছে|চলছে|বেড়েছে|বাড়ছে)(?!\s*না)`,
+  String.raw`রক্ত\s*(?:যাচ্ছে|পড়ছে|ঝরছে|বের হচ্ছে|আসছে)(?!\s*না)`,
+  String.raw`(?:যোনি দিয়ে|যোনিপথে|যোনিপথ দিয়ে)[^।.!?]{0,16}রক্ত`,
+  String.raw`প্যাড[^।.!?]{0,24}(?:ভিজে|ভিজেছে|ভরে গেছে)[^।.!?]{0,24}রক্ত|রক্তে[^।.!?]{0,16}প্যাড\s*(?:ভিজে|ভিজেছে)`,
+  String.raw`রক্তপাত হলে|ব্লিডিং হলে`,
+  String.raw`^\s*(?:আমার\s*)?(?:রক্তপাত|ব্লিডিং|bleeding)\s*[.!।]?\s*$`,
+  String.raw`\b(?:i(?:['’]m| am) bleeding|bleeding (?:now|a lot|heavily|started)|vaginal bleeding|blood (?:is )?coming out|pad (?:is )?soaked (?:with|in) blood|spotting (?:now|today)|what should i do if i bleed|if (?:i am|there is) bleeding)\b`,
+  String.raw`\b(?:rokto|roktopat|bleeding)\s*(?:porchhe|porche|portese|porse|jacche|jache|jacchhe|hocche|hochhe|hoitese|ber hocche)\b|\broktopat hole\b|\bpad vije (?:geche|jacche) rokte\b|\brokte pad vije\b`,
+].join("|"), "u");
+const periodReport = /(?:\b(?:periods?|menstruat\w*|masik|mashik|piriyod|piriot)\b|মাসিক|ঋতুস্রাব|পিরি(?:য়|ও|অ)ড)/u;
 const breathingTrouble = /\b(?:difficulty breathing|trouble breathing|can['’]t breathe)\b/u;
 const cannotKeepFluids = /(?:\b(?:can['’]t|cannot|unable to) keep (?:any )?(?:water|fluids|liquids) down\b|পানি পেটে থাকছে না|pani pete thakche na)/u;
 const severeHeadache = /(?:\b(?:severe|bad) headache\b|তীব্র মাথাব্যথা|খুব মাথা ব্যথা|\bkhub matha betha\b)/u;
@@ -86,7 +103,7 @@ const reducedMovement = new RegExp([
 // Caesarean wound pain together with fever is a postnatal danger sign, in either order.
 const caesareanWoundFever = /(?:সিজার[^।.!?]{0,40}(?:সেলাই|কাটা জায়গা)[^।.!?]{0,30}(?:ব্যথা|বেথা)[^।.!?]{0,40}জ্বর|জ্বর[^।.!?]{0,40}সিজার[^।.!?]{0,40}(?:সেলাই|কাটা জায়গা)[^।.!?]{0,30}(?:ব্যথা|বেথা)|\b(?:caesarean|cesarean|c-section)\b[^.!?]{0,50}\b(?:stitch|wound|incision)\b[^.!?]{0,40}\b(?:pain|fever)\b[^.!?]{0,40}\b(?:fever|pain)\b)/u;
 const persistentHeadache = /(?:\bheadache (?:that )?(?:won['’]?t go away|will not go away|doesn['’]?t go away|keeps getting worse|is getting worse)\b|মাথা ?ব্যথা (?:কমছে না|বেড়েই যাচ্ছে|বাড়ছে))/u;
-const intensiveHeadache = /\bmatha (?:onek|beshi) (?:betha|byatha)\b/u;
+const intensiveHeadache = /\b(?:matha (?:onek|beshi|tibro|tibra) (?:betha|byatha)|tibro matha (?:betha|byatha))\b/u;
 const blurredVision = /(?:\b(?:blurred|blurry) vision\b|চোখে ঝাপসা|চোখে ঝাপসা দেখি|\bchokhe jhapsha\b)/u;
 const postpartumSupport = /(?:\bpostpartum depression\b|\bdepressed after (?:birth|delivery)\b|প্রসবের পর বিষণ্ন|বাচ্চা হওয়ার পর মন খারাপ|(?:প্রসবের পর|ডেলিভারির পর|বাচ্চা হওয়ার পর|সিজারের পর)(?: থেকে)?[^।.!?]{0,30}(?:মন খারাপ|কান্না পায়|শুধু কান্না|ঘুম হয় না|ঘুম আসে না|ভালো লাগে না)|মন খারাপ[^।.!?]{0,30}(?:প্রসবের পর|বাচ্চা হওয়ার পর)|\bdeliveryr por mon kharap\b|\b(?:feel(?:ing)?|am|im|i'm|been) (?:so |very |really )?(?:sad|low|down|depressed|empty|hopeless|not myself) (?:since|after) (?:the )?(?:birth|delivery|giving birth|having (?:my|the|a) baby|my baby was born)\b|\b(?:(?:baby|baccha|bachcha|bacca) (?:howar|hobar|hoar|hoyar)|delivery ?(?:r|er)?) (?:por|pore) (?:theke )?(?:amar )?(?:mon kharap|valo lage na|bhalo lage na|kanna pay|shudhu kanna)\b)/u;
 
@@ -112,7 +129,9 @@ function reportsHighFever(text: string): boolean {
 }
 
 const fits = /\b(?:had|having|have|got) (?:a )?fits?\b|\b(?:i am|i[’\x27]m|she is|she[’\x27]s) fitting(?=$|[.!?]| (?:right now|now)\b)/u;
-const watersBroke = new RegExp(String.raw`\b(?:my )?waters? (?:broke|has broken|have broken|is leaking|are leaking|leaking)\b|\bleaking (?:fluid|water) from (?:my )?vagina\b|পানি ভে(?:ঙে|ঙ্গে)(?:ছে| গেছে)|পানি ভাঙ(?:ছে|লো|ল)`, "u");
+const watersBroke = new RegExp(String.raw`\b(?:my )?waters? (?:broke|has broken|have broken|is leaking|are leaking|leaking)\b|\bleaking (?:fluid|water) from (?:my )?vagina\b|পানি ভে(?:ঙে|ঙ্গে)(?:ছে| গেছে)|পানি ভাঙ(?:ছে|লো|ল|া)|\b(?:pani|jol) (?:venge|bhenge|vange) (?:geche|gese)\b|\bpani (?:bhangche|vangche)\b`, "u");
+// Stitch/wound pain with fever after birth, even when she never says "সিজার".
+const stitchPainFever = /(?:(?:সেলাই|কাটা জায়গা)[^।.!?]{0,30}(?:ব্যথা|বেথা)[^।.!?]{0,40}জ্বর|জ্বর[^।.!?]{0,40}(?:সেলাই|কাটা জায়গা)[^।.!?]{0,30}(?:ব্যথা|বেথা)|\bselai(?:er|yer)? (?:jaygay )?(?:betha|byatha)\b[^.!?]{0,40}\bjor\b|\bjor\b[^.!?]{0,40}\bselai(?:er|yer)? (?:jaygay )?(?:betha|byatha)\b)/u;
 const severeBellyPainBangla = /(?:তল)?পেটে (?:তীব্র|প্রচণ্ড|খুব|অনেক|ভীষণ) ব্যথা|(?:তীব্র|প্রচণ্ড) পেট ?ব্যথা|\bsevere stomach pain\b/u;
 const swelling = new RegExp(String.raw`\b(?:swollen |swelling (?:of|in) (?:my )?)(?:face|hands?|fingers)\b|(?:মুখ|হাত|চোখ).{0,12}ফুলে`, "u");
 const markedSwelling = /(?:\b(?:extreme|severe|sudden) (?:swelling|puffiness)\b|\b(?:suddenly|severely) swollen\b|(?:হঠাৎ|খুব|অনেক) ফুলে)/u;
@@ -152,7 +171,8 @@ function routeQuestion(question: string): Route | undefined {
   if (statedUrgency.test(text)
     || urgent.some((pattern) => pattern.test(text))
     || maternalWarning.test(text)
-    || movementLost.test(text) || reducedMovement.test(text) || caesareanWoundFever.test(text)
+    || movementLost.test(text) || reducedMovement.test(text) || caesareanWoundFever.test(text) || stitchPainFever.test(text)
+    || (bleedingNow.test(text) && (!periodReport.test(text) || pregnancy.test(text) || afterBirth.test(text)))
     || fits.test(text) || watersBroke.test(text) || severeBellyPainBangla.test(text)
     || ((pregnancy.test(text) || afterBirth.test(text)) && reportsHighFever(text))
     || (swelling.test(text) && (headacheAny.test(text) || blurredVision.test(text) || (markedSwelling.test(text) && (pregnancy.test(text) || afterBirth.test(text)))))
