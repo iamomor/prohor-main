@@ -116,16 +116,28 @@ export async function answerBartaQuestion(
   // never a pregnancy headache warning. Honest fixed guidance + consult.
   if (context.postpartum && /ডাক্তার|বাসায়|যাব নাকি|আরাম|কী করতে পারি|কী করব|doctor|see a doctor|stay home|relief/iu.test(question.normalize("NFKC"))) {
     const tonight = /আজ রাতে|রাতে|আরাম|tonight|relief/iu.test(question.normalize("NFKC")) && !/কাল|tomorrow/iu.test(question.normalize("NFKC"));
+    const dangerSigns = language === "bn"
+      ? "জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, বা বাচ্চা দুধ খেতে না পারলে রাতেই হাসপাতালে যান বা ৯৯৯-এ কল করুন, সকাল পর্যন্ত অপেক্ষা করবেন না।"
+      : "With fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed, go to hospital tonight or call 999; do not wait until morning.";
+    // Comfort is not a refusal: she asked how to rest tonight, not for
+    // medicine. General, safe comfort first; danger signs and the consult
+    // path stay, and pain is never assumed when she did not mention it.
+    // A doctor-vs-home decision asks about symptoms first, so a mother
+    // with no danger sign is not frightened, while safety never drops.
     return {
       status: "clarification", answer: null, citations: [],
       message: language === "bn"
         ? tonight
-          ? "আজ রাতের আরামের জন্য আমি অনুমান করে ওষুধ বা চিকিৎসা বলব না — প্রসবের পরের এই সময়ে ব্যথা থাকলে ডাক্তার বা মিডওয়াইফকে জানানোই নিরাপদ, নিচে বন্ধনে আপনার ডাক্তারকে এখনই এই প্রশ্নটাই পাঠাতে পারেন। জ্বর, বুকে লালচে ভাব বা ফোলা, তীব্র ব্যথা, বা বাচ্চা দুধ খেতে না পারলে রাতেই হাসপাতালে যান বা ৯৯৯-এ কল করুন, সকাল পর্যন্ত অপেক্ষা করবেন না।"
-          : "প্রসবের পরের এই সময়ে কাল পর্যন্ত বাসায় একা অপেক্ষা করে সিদ্ধান্ত নেবেন না — আজই ডাক্তার বা মিডওয়াইফকে জানান, নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করতে পারেন; তিনিই বলবেন কাল আসতে হবে কি না। জ্বর, বুকে লালচে ভাব বা ফোলা, তীব্র ব্যথা, বা বাচ্চা দুধ খেতে না পারলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+          ? `প্রসবের পরের এই সময়ে আজ রাতে নিজের আরামের জন্য কয়েকটা সাধারণ জিনিস সাহায্য করতে পারে: বাচ্চা ঘুমালে আপনিও একটু বিশ্রাম নিন, দুধ খাওয়ানোর সময় পিঠে বালিশ দিয়ে আরাম করে বসুন যাতে শরীরে টান না লাগে, হাত ধুয়ে পরিষ্কার-পরিচ্ছন্ন থাকুন, আর বাড়ির কাউকে পাশে থাকতে বলুন যাতে সব কাজ একা করতে না হয়। ওষুধ বা চিকিৎসার কথা আমি অনুমান করে বলব না — কোনো অস্বস্তি থাকলে নিচে বন্ধনে আপনার ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন। ${dangerSigns}`
+          : `আগে একটু জানি — প্রসবের পরের এই সময়ে এখন আপনার কোনো লক্ষণ আছে কি? জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, কিংবা বাচ্চা দুধ খেতে পারছে না — এর কোনোটা থাকলে কাল পর্যন্ত অপেক্ষা না করে আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। এর কোনোটাই না থাকলে অকারণে আতঙ্কের কিছু নেই; কাল নিয়মিত চেকআপে গেলেই চলবে, আর মন চাইলে নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।`
         : tonight
-          ? "For relief tonight I will not guess at medicine or treatment — after birth, pain is safest told to a doctor or midwife, and you can send this exact question to your doctor in Bondhon below. With fever, a red or swollen breast, severe pain, or a baby who cannot feed, go to hospital tonight or call 999; do not wait until morning."
-          : "Do not decide alone and wait at home until tomorrow — tell a doctor or midwife today, or ask your doctor in Bondhon below; they will say whether you need to come tomorrow. With fever, a red or swollen breast, severe pain, or a baby who cannot feed, go to hospital or call 999 without waiting.",
-      suggestions: [educationTopics.postnatal[language], educationTopics.breastfeeding[language]],
+          ? `After birth, a few general things can help you rest tonight: rest when your baby sleeps, sit supported with a pillow behind your back while feeding so your body is not strained, wash your hands and keep clean, and ask someone at home to stay near so you are not doing everything alone. I will not guess at medicine or treatment — if anything feels wrong, you can send this exact question to your doctor in Bondhon below. ${dangerSigns}`
+          : "First, may I ask — after birth, do you have any symptoms now? Fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed: with any of these, do not wait until tomorrow — go to hospital today or call 999. If none of these is present, there is no need to panic; tomorrow's regular check-up is fine, and if you would rather be sure, you can ask your doctor in Bondhon below.",
+      // Chips follow her context: a decision gets check-up/warning topics,
+      // never a breastfeeding chip she did not ask about.
+      suggestions: tonight
+        ? [educationTopics.postnatal[language], educationTopics.warningSigns[language]]
+        : [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]],
     };
   }
   const hasPreviousAnswer = Boolean(input.previousChunkId);

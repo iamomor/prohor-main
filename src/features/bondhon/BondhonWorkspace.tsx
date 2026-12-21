@@ -55,7 +55,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   const loadedPages = useRef(1);
   const [checked, setChecked] = useState(false);
   const [askFamily, setAskFamily] = useState(0);
-  const [consultMode, setConsultMode] = useState(false);
+  const [needMessage, setNeedMessage] = useState("");
   const consultOpened = useRef(false);
   const [stopSlot, setStopSlot] = useState<HTMLDivElement | null>(null);
   const names = useRecipientNames(profile.user_id);
@@ -112,11 +112,10 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     const focus = window.setTimeout(() => heading.current?.focus(), 0);
     return () => window.clearTimeout(focus);
   }, [view]);
-  // Barta consult entry: open the request form with her one tapped question
-  // pre-filled. The draft is session-only and kept until she sends or closes
-  // the form, so a failed load or a reload re-opens the same consult instead
-  // of losing her question into the generic form. Nothing is sent until she
-  // reviews and consents in the form.
+  // Barta consult entry: land her on the existing "What do you need
+  // today?" box with her exact question already written in it. No new
+  // UI: she presses Continue and the normal new-request form follows,
+  // question still there. Nothing is sent until she reviews and consents.
   useEffect(() => {
     if (provider || consultOpened.current) return;
     let question = "";
@@ -124,22 +123,13 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       question = parseDoctorConsultDraft(sessionStorage.getItem(doctorConsultDraftKey), Date.now());
       if (!question) sessionStorage.removeItem(doctorConsultDraftKey);
     } catch { question = ""; }
-    // A fresh draft is itself the consult intent: if the ?entry flag was
-    // lost (failed load, reload, error recovery), her question still opens
-    // the 3-step consult instead of the generic 5-step form.
     if (!consultEntry && !question) return;
-    // The opened flag is set inside the timer, not before it: setting it
-    // first meant a StrictMode effect cleanup cancelled the timer while
-    // the flag blocked the second effect, so consult never opened.
     const timer = window.setTimeout(() => {
       consultOpened.current = true;
-      setInitial({ recipient: "", purpose: language === "en" ? "Ask my doctor (from Barta)" : "ডাক্তারকে জিজ্ঞাসা (বার্তা থেকে)", method: "text", hours: 168, allowReplies: true, needs: [] });
-      setDraftMessage(question);
-      setConsultMode(true);
-      setView("new");
+      setNeedMessage(question);
+      setView("list");
     }, 0);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consultEntry, provider]);
   useEffect(() => {
     function protectDraft(event: MouseEvent) {
@@ -161,7 +151,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   }, [view, provider, submissionState]);
   /** Prototype: "Save draft and close" just closes; the typed message is kept for next time. */
   function clearConsultDraft() { try { sessionStorage.removeItem(doctorConsultDraftKey); } catch { /* session storage unavailable */ } }
-  function closeDraft() { setLeavePath(null); setLeaving(false); setConsultMode(false); clearConsultDraft(); setView("list"); }
+  function closeDraft() { setLeavePath(null); setLeaving(false); clearConsultDraft(); setView("list"); }
   function created(request: SupportRequest) { setInitial(undefined); clearConsultDraft(); setSelected(request.id); setView("detail"); }
   function open(id: string) { setSelected(id); setView("detail"); }
   const queue = provider ? queueView(items, now, filter) : null;
@@ -185,29 +175,23 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       <p>{t(words("Demo data (synthetic) · care coordination with synthetic information only. This is not a staffed medical or emergency service.", "ডেমো সেবা সমন্বয় · শুধু নমুনা তথ্য। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়।"))}</p>
       <Link className="underline inline-flex min-h-12 items-center" href="/poth#poth-sos" target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>
     </aside>}
-    {view === "new" && !provider && consultMode && <section aria-labelledby="bondhon-new-title" className={styles.consultPane}>
-      <h2 id="bondhon-new-title" className={styles.heading}>{t(words("Ask my doctor", "আমার ডাক্তারকে জিজ্ঞেস করুন"))}</h2>
-      <CareRequestForm key={profile.user_id} account={profile.user_id} mode="doctor-consult" onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
-      {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
-      <p style={{ marginTop: "1rem", paddingBottom: "2rem" }}><Link className="pro-btn pro-btn-secondary" href="/app/ask">{t(words("Back to Barta", "বার্তায় ফিরে যান"))}</Link></p>
-    </section>}
-    {view === "new" && !provider && !consultMode && <AppDialog bare open className={`${styles.sheet} ${styles.sheetDialog}`} labelledBy="bondhon-new-title"
+    {view === "new" && !provider && <AppDialog bare open className={`${styles.sheet} ${styles.sheetDialog}`} labelledBy="bondhon-new-title"
       onClose={() => { if (submissionState === "idle") closeDraft(); }}>
       <h2 id="bondhon-new-title" className="sr-only">{t(words("New request", "নতুন অনুরোধ"))}</h2>
       <div className={styles.pane}>
-        <CareRequestForm key={profile.user_id} account={profile.user_id} mode={consultMode ? "doctor-consult" : undefined} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
+        <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
         {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
       </div>
       {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { setLeaving(false); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
     </AppDialog>}
     <div className={provider ? styles.providerSplit : styles.workspace}>
-    {!(view === "new" && consultMode && !provider) && <div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
+    {<div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
       {busy && !items.length && <p role="status">{t(words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…"))}</p>}
       {failed && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
       {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} names={names} ready={checked} complete={cursor === null} stopSlot={stopSlot} onOpen={open}
         onNew={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
       {/* Her sharing circle first; practical help from a supporter comes next. */}
-      {!provider && !failed && <NeedComposer onFamily={() => setAskFamily(value => value + 1)} empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
+      {!provider && !failed && <NeedComposer initialMessage={needMessage} onFamily={() => setAskFamily(value => value + 1)} empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
       {!provider && !failed && <RequestList items={items as SupportRequest[]} now={now} names={names} busy={busy} more={!!cursor} onOpen={open}
         onRefresh={() => void load()} onMore={() => { if (cursor) void load(cursor); }} />}
       {!provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" openRequest={askFamily} /></div>}
@@ -259,7 +243,6 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       onKeyDown={event => { if (event.key === "Escape") { setView("list"); setRefresh(value => value + 1); } }}
       onClick={event => { if (event.target === event.currentTarget) { setView("list"); setRefresh(value => value + 1); } }}>
       <div className={`${styles.pane} ${styles.detailSheet}`}>
-        {consultMode && <p className={styles.meta}>{t(words("Your request is saved above with its status. This is a simulated demo, so no real doctor will reply and no reply time is promised.", "আপনার অনুরোধ ওপরে অবস্থাসহ রাখা আছে। এটি সিমুলেটেড ডেমো, তাই আসল ডাক্তার উত্তর দেবেন না এবং উত্তরের সময়ের প্রতিশ্রুতি নেই।"))} <Link href="/app/ask">{t(words("Back to Barta", "বার্তায় ফিরে যান"))}</Link></p>}
         <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={false}
           onShareAgain={next => { setInitial(next); setView("new"); }} onBack={() => { setView("list"); setRefresh(value => value + 1); }} />
       </div>

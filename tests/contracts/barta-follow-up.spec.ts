@@ -106,6 +106,35 @@ test("postpartum in her own phrasing: বাচ্চা হওয়ার ১�
     for (const chip of next.suggestions ?? []) {
       expect(chip).not.toContain("ANC");
       expect(chip).not.toContain("ডায়রিয়া");
+      expect(chip).not.toContain("বুকের দুধ");
+    }
+  }
+});
+
+test("postpartum comfort is an answer, not a refusal that assumes pain", async () => {
+  const answer = await ask("বাচ্চা হওয়ার ১০ দিন হয়েছে। আজ রাতে আরামের জন্য কী করতে পারি?");
+  expect(answer.status).toBe("clarification");
+  if (answer.status === "clarification") {
+    expect(answer.message).toContain("বিশ্রাম");
+    expect(answer.message).toContain("পরিষ্কার");
+    expect(answer.message).toContain("৯৯৯");
+    expect(answer.message).not.toContain("ব্যথা থাকলে");
+    expect(answer.message).not.toContain("উত্তর আমার কাছে নেই");
+    for (const chip of answer.suggestions ?? []) {
+      expect(chip).not.toContain("বুকের দুধ");
+    }
+  }
+});
+
+test("postpartum doctor-vs-home asks symptoms first, no needless alarm", async () => {
+  const answer = await ask("কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?", ["বাচ্চা হওয়ার ১০ দিন হয়েছে"]);
+  expect(answer.status).toBe("clarification");
+  if (answer.status === "clarification") {
+    expect(answer.message).toContain("লক্ষণ আছে কি");
+    expect(answer.message).toContain("অকারণে আতঙ্ক");
+    expect(answer.message).toContain("৯৯৯");
+    for (const chip of answer.suggestions ?? []) {
+      expect(chip).not.toContain("বুকের দুধ");
     }
   }
 });

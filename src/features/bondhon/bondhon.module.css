@@ -823,4 +823,3 @@
 .wizard .wzFoot > button { flex: 0 1 auto; }
 .livePreview { min-width: 0; overflow-wrap: anywhere; }
 
-.consultPane { position: static; display: grid; align-content: start; gap: 1rem; width: 100%; min-width: 0; }

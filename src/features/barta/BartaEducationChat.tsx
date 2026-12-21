@@ -1139,7 +1139,7 @@ export function BartaEducationChat({
                 aria-describedby="barta-privacy"
                 onChange={(event) => onQuestion(event.currentTarget.value)}
                 onKeyDown={handleBartaQuestionKeyDown}
-                readOnly={!ready || busy}
+                readOnly={!ready}
                 maxLength={1200}
                 aria-required="true"
                 rows={phone ? 1 : 2}
@@ -1191,6 +1191,11 @@ export function BartaEducationChat({
                   <button
                     type="submit"
                     className={styles.wSend}
+                    // Keep focus in the textarea through mousedown: blurring
+                    // first can shift the composer layout, moving this
+                    // button between mousedown and mouseup so the first
+                    // click never lands (Enter worked, click did not).
+                    onMouseDown={(event) => event.preventDefault()}
                     aria-label={formLanguage === "bn" ? "পাঠান · বার্তাকে জিজ্ঞেস করুন" : "Send to Barta"}
                     disabled={
                       !ready ||

@@ -478,9 +478,11 @@ export function BartaChatStarter({
           ) {
             setPreviousChunkId(undefined);
           }
+          // She may already be typing her next question while this answer
+          // was searching; only clear the box if it still holds the sent text.
+          setQuestion((current) => current.trim() === text ? "" : current);
           if (result.status === "grounded")
             setPreviousChunkId(result.citations[0].chunkId);
-          setQuestion("");
         }
         setState({
           status: "response",
@@ -678,7 +680,6 @@ export function BartaChatStarter({
           <textarea
             id="barta-question"
             ref={questionInput}
-            readOnly={busy}
             className="min-h-32 w-full rounded-xl border border-pro-control-border bg-pro-bg p-3 text-pro-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
             value={question}
             onChange={(event) => {
