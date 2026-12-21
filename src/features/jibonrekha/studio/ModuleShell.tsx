@@ -14,7 +14,7 @@ export function ModuleHeader({ title, lede, meta, notice, headingRef, eyebrow = 
 }) {
   return <header className="jr-header">
     <p className="jr-eyebrow font-semibold text-pro-primary">{eyebrow} <span className="font-medium text-pro-muted">· জীবনরেখা</span></p>
-    <h1 ref={headingRef} tabIndex={-1} className="font-[family-name:var(--pro-font-heading)] text-3xl font-semibold leading-tight focus-visible:outline-3 focus-visible:outline-pro-focus sm:text-4xl">{title}</h1>
+    <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold leading-tight focus-visible:outline-3 focus-visible:outline-pro-focus sm:text-4xl">{title}</h1>
     <p className="max-w-[65ch] text-pro-muted">{lede}</p>
     {meta && <div className="jr-meta flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[0.92rem]">{meta}</div>}
     {notice && <div className="jr-notice mt-4 border-l-4 py-1.5 pl-4">{notice}</div>}

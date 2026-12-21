@@ -83,3 +83,20 @@ test("global rules route body and form controls through the token", () => {
   // Bangla text must not be pinned to one family in globals.
   assert.doesNotMatch(globals, /:lang\(bn\)\s*\{[^}]*font-family/);
 });
+
+test("Jibonrekha carries no local root-size, heading-token or container override", () => {
+  const jr = fs.readFileSync(
+    new URL("../../src/features/jibonrekha/studio/prototype-layout.css", import.meta.url),
+    "utf8",
+  );
+  // 17px root base made every rem (type + spacing) bigger only in Jibonrekha.
+  assert.doesNotMatch(jr, /106\.25%/);
+  assert.doesNotMatch(jr, /html:has\(\.jr-prototype\)[^}]*font-size/);
+  // Heading token must not be re-pointed at the display stack locally.
+  assert.doesNotMatch(jr, /--pro-font-heading:\s*var\(--pro-font-display\)/);
+  // Shell owns content width; no wider Jibonrekha container.
+  assert.doesNotMatch(jr, /max-width:\s*(1180px|82rem)/);
+  // Spacing rhythm comes from the shared density tokens.
+  assert.match(jr, /\.jr-area-stack \{ display: grid; gap: var\(--pro-gap-section\); \}/);
+  assert.match(jr, /\.jr-grid \{[^}]*gap: var\(--pro-gap-group\);/);
+});

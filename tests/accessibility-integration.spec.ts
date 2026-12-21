@@ -282,3 +282,36 @@ for (const route of ROUTES) {
     await ctx.close();
   });
 }
+
+test("Jibonrekha matches Bondhon typography rhythm at the same preferences", async ({ browser }) => {
+  // Regression: Jibonrekha carried a 17px root base, a serif heading-token
+  // override and a 1.6 line-height pin, so it looked like a different font
+  // with more space than every other module under identical settings.
+  const probe = async (p: Page) => p.evaluate(() => {
+    const body = getComputedStyle(document.body);
+    const h1 = getComputedStyle(document.querySelector("h1")!);
+    return {
+      root: getComputedStyle(document.documentElement).fontSize,
+      bodyFont: body.fontFamily,
+      bodyLineHeight: body.lineHeight,
+      h1Font: h1.fontFamily,
+    };
+  });
+  for (const font of ["default", "rubik"] as const) {
+    const results = [];
+    for (const path of ["/demo/jibonrekha/records", "/bondhon"]) {
+      const ctx = await browser.newContext();
+      const p = await ctx.newPage();
+      await open(p, path, { language: "bn" }, { font });
+      await expect.poll(() => p.evaluate(() => getComputedStyle(document.body).fontFamily))
+        .toContain(font === "rubik" ? "Rubik" : "Hind Siliguri");
+      results.push(await probe(p));
+      await ctx.close();
+    }
+    const [jr, bd] = results;
+    expect(jr.root, `root size parity (${font})`).toBe(bd.root);
+    expect(jr.bodyFont, `body font parity (${font})`).toBe(bd.bodyFont);
+    expect(jr.bodyLineHeight, `body line-height parity (${font})`).toBe(bd.bodyLineHeight);
+    expect(jr.h1Font, `h1 font parity (${font})`).toBe(bd.h1Font);
+  }
+});
