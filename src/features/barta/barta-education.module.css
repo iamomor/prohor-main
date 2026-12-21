@@ -63,149 +63,56 @@
   border-bottom: 1px solid var(--pro-border);
   color: var(--pro-muted);
 }
-.speakerWrap {
-  position: relative;
-}
-
-/* Small popup under the speaker switch: shows how to turn sound on, with a tiny press animation. */
 .speakerTip {
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline-start: 0;
-  z-index: 15;
+  position: fixed;
+  z-index: 100;
   display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  width: max-content;
-  max-width: min(21rem, calc(100vw - 3rem));
-  margin-top: 0.5rem;
-  padding: 0.75rem 0.9rem;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: min(264px, calc(100vw - 1.5rem));
+  padding: 0.9rem 1rem;
   border: 1px solid var(--pro-control-border);
   border-radius: var(--pro-radius-card);
   background: var(--pro-elevated);
-  box-shadow: 0 1rem 2.5rem -1rem rgb(var(--pro-shadow-rgb) / 0.45);
-  font-size: 0.875rem;
-  line-height: 1.5;
+  box-shadow: 0 0.75rem 2rem -1rem rgb(var(--pro-shadow-rgb) / 0.4);
   color: var(--pro-text);
-  opacity: 0;
-  transform: translateY(-4px);
+  font-size: 0.875rem;
+  line-height: 1.55;
   pointer-events: none;
-  transition:
-    opacity var(--pro-duration-normal) var(--pro-ease),
-    transform var(--pro-duration-normal) var(--pro-ease);
+  animation: speaker-tip-appear var(--pro-duration-normal) var(--pro-ease) both;
 }
-.speakerWrap:hover .speakerTip,
-.speakerWrap:focus-within .speakerTip {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
+@keyframes speaker-tip-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
-.speakerWrap::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 100%;
-  height: 0.6rem;
+@media (prefers-reduced-motion: reduce) {
+  .speakerTip { animation: none; }
 }
-
-.pressDemo {
-  position: relative;
+:global(html[data-motion="reduce"]) .speakerTip {
+  animation: none;
+}
+.speakerTip > span:last-child {
+  display: grid;
+  gap: 0.2rem;
+}
+.speakerTip strong {
+  font-size: 0.95rem;
+}
+.speakerTipIcon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 3.25rem;
-  height: 3.25rem;
-}
-.pressBtn {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--pro-radius-pill);
-  background: var(--pro-primary);
-  color: var(--pro-on-primary);
-}
-.speakerWrap:hover .pressBtn,
-.speakerWrap:focus-within .pressBtn {
-  animation: barta-press 2.4s var(--pro-ease) infinite;
-}
-.pressRing {
-  position: absolute;
-  inset: 0.45rem;
-  border-radius: var(--pro-radius-pill);
-  border: 2px solid var(--pro-primary);
-  opacity: 0;
-}
-.speakerWrap:hover .pressRing,
-.speakerWrap:focus-within .pressRing {
-  animation: barta-sound 2.4s var(--pro-ease) infinite;
-}
-.pressHand {
-  position: absolute;
-  inset-inline-end: -0.1rem;
-  inset-block-end: -0.2rem;
-  z-index: 2;
-  color: var(--pro-text);
-  filter: drop-shadow(0 1px 1px rgb(var(--pro-shadow-rgb) / 0.4));
-  opacity: 0;
-}
-.speakerWrap:hover .pressHand,
-.speakerWrap:focus-within .pressHand {
-  animation: barta-tap 2.4s var(--pro-ease) infinite;
-}
-@keyframes barta-tap {
-  0%,
-  15% {
-    opacity: 0;
-    transform: translate(10px, 10px);
-  }
-  35% {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-  45% {
-    opacity: 1;
-    transform: translate(-2px, -2px) scale(0.88);
-  }
-  60%,
-  80% {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(6px, 6px);
-  }
-}
-@keyframes barta-press {
-  0%,
-  40% {
-    transform: scale(1);
-  }
-  47% {
-    transform: scale(0.86);
-  }
-  60%,
-  100% {
-    transform: scale(1);
-  }
-}
-@keyframes barta-sound {
-  0%,
-  45% {
-    opacity: 0;
-    transform: scale(0.8);
-  }
-  52% {
-    opacity: 0.7;
-  }
-  90%,
-  100% {
-    opacity: 0;
-    transform: scale(1.7);
-  }
+  background: var(--pro-surface);
+  color: var(--pro-primary);
 }
 
 /* A calm attention ring on the speaker switch until it has been used. */
@@ -1233,18 +1140,8 @@
   .sources li,
   .typing,
   .typingDots i,
-  .pressBtn,
-  .pressRing,
-  .pressHand,
   .read[data-cue]::after {
     animation: none !important;
-  }
-  .speakerTip {
-    transition: opacity 0.01ms;
-    transform: none;
-  }
-  .pressHand {
-    opacity: 1;
   }
   .starter:hover:not(:disabled) {
     transform: none;
@@ -1262,9 +1159,6 @@
     .typing,
     .typingDots i
   ) {
-  animation: none;
-}
-:global(html[data-motion="reduce"]) :is(.pressBtn, .pressRing, .pressHand) {
   animation: none;
 }
 :global(html[data-motion="reduce"]) .avatar::after {

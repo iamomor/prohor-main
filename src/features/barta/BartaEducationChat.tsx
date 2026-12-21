@@ -43,6 +43,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -153,25 +154,56 @@ function SpeakerSwitch({
   cue?: boolean;
 }) {
   const copy = educationCopy[locale];
+  const [tipPosition, setTipPosition] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const tipId = useId();
+
+  function showTip(button: HTMLButtonElement) {
+    const bounds = button.getBoundingClientRect();
+    const width = Math.min(264, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(bounds.left, window.innerWidth - width - 12));
+    const verticalPosition = bounds.bottom + 180 < window.innerHeight
+      ? { top: bounds.bottom + 12 }
+      : { bottom: window.innerHeight - bounds.top + 12 };
+    setTipPosition({ left, ...verticalPosition });
+  }
+
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={enabled}
-      aria-label={copy.speaker}
-      className={styles.read}
-      data-cue={cue || undefined}
-      lang={locale}
-      disabled={disabled}
-      onClick={onToggle}
-    >
-      {enabled ? (
-        <Volume2 size={16} aria-hidden="true" />
-      ) : (
-        <VolumeX size={16} aria-hidden="true" />
+    <>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label={copy.speaker}
+        aria-describedby={tipId}
+        className={styles.read}
+        data-cue={cue || undefined}
+        lang={locale}
+        disabled={disabled}
+        onClick={onToggle}
+        onMouseEnter={(event) => showTip(event.currentTarget)}
+        onMouseLeave={() => setTipPosition(null)}
+        onFocus={(event) => {
+          if (!event.currentTarget.matches(":focus-visible")) return;
+          showTip(event.currentTarget);
+        }}
+        onBlur={() => setTipPosition(null)}
+      >
+        {enabled ? (
+          <Volume2 size={16} aria-hidden="true" />
+        ) : (
+          <VolumeX size={16} aria-hidden="true" />
+        )}
+        <span aria-hidden="true">{locale === "bn" ? (enabled ? "পড়ে শোনাবে" : "পড়ে শোনাবে না") : (enabled ? "Read aloud on" : "Read aloud off")}</span>
+      </button>
+      <span id={tipId} className="sr-only" lang={locale}>{copy.speakerPress}</span>
+      {tipPosition && createPortal(
+        <div className={styles.speakerTip} lang={locale} aria-hidden="true" style={tipPosition}>
+          <span className={styles.speakerTipIcon}><Volume2 size={20} aria-hidden="true" /></span>
+          <span><strong>{copy.readAloud}</strong><span>{copy.speakerPress}</span></span>
+        </div>,
+        document.body,
       )}
-      <span aria-hidden="true">{locale === "bn" ? (enabled ? "পড়ে শোনাবে" : "পড়ে শোনাবে না") : (enabled ? "Read aloud on" : "Read aloud off")}</span>
-    </button>
+    </>
   );
 }
 
