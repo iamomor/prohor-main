@@ -364,7 +364,7 @@
   background: var(--pro-elevated);
 }
 .jr-shell-pills .auth-lang-btn { min-height: 44px; padding-inline: .45rem; font-size: .85rem; }
-.jr-shell-pills > :is(a, button), .jr-shell-pills > details > summary {
+.jr-shell-pills > :is(a, button):not(.pro-access-entry), .jr-shell-pills > details > summary {
   min-height: 44px;
   padding-inline: 14px;
   border-radius: 999px;
@@ -485,7 +485,7 @@ html:has(.jr-prototype):not([data-text-scale="large"]):not([data-text-scale="ext
 .jr-setup-choices small { font-size: .9rem; font-weight: 500; }
 @media (max-width: 767px) {
   .jr-access-trigger-label { display: none; }
-  .jr-shell-pills > button[aria-haspopup="dialog"] { padding-inline: .8rem; }
+  .jr-shell-pills > button[aria-haspopup="dialog"]:not(.pro-access-entry) { padding-inline: .8rem; }
   .jr-shell-top { gap: .75rem; }
   .jr-shell-pills { gap: .4rem; }
 }
@@ -494,7 +494,7 @@ html:has(.jr-prototype):not([data-text-scale="large"]):not([data-text-scale="ext
 .jr-v4-header > p:nth-child(2) { font-size: .92rem; }
 .jr-shell-top { min-height: 64px; padding-block: 8px; }
 .jr-shell-top > div:first-child > button { width: 44px; height: 44px; }
-.jr-shell-pills > :is(a,button), .jr-shell-pills .auth-lang-btn { min-height: 40px; }
+.jr-shell-pills > :is(a,button):not(.pro-access-entry), .jr-shell-pills .auth-lang-btn { min-height: 40px; }
 .jr-shell-sidebar .jr-shell-nav-link span { line-height: 1.2; }
 .jr-shell-nav-link { min-height: 44px; }
 .jr-prototype .pro-read-compact > div > button { min-height: 38px; font-size: .86rem; border: 1px solid var(--jr-line); background: var(--pro-elevated); padding: .2rem .75rem; }
@@ -516,7 +516,7 @@ html:has(.jr-prototype):not([data-text-scale="large"]):not([data-text-scale="ext
 .jr-setup > div > p { margin: 0; }
 
 @media (max-width: 1023px) { body:has(.jr-prototype) .prohor-voice { left: 1rem; right: auto; justify-items: start; } }
-.jr-shell-pills > :is(a,button), .jr-shell-pills > details > summary { height: 40px; min-height: 40px; padding-block: 0; }
+.jr-shell-pills > :is(a,button):not(.pro-access-entry), .jr-shell-pills > details > summary { height: 40px; min-height: 40px; padding-block: 0; }
 .jr-module-row > a { min-height: 38px; }
 .jr-v4-header .jr-health-switch { margin-top: 1.5rem; border-radius: 999px; }
 .jr-health-switch a { border-radius: 999px; }
@@ -647,7 +647,7 @@ html:has(.jr-prototype):not([data-text-scale="large"]):not([data-text-scale="ext
 .jr-shell-top > div:first-child > .grid > span { line-height:1.25; }
 .jr-shell-top > div:first-child > .grid > span:first-child { font-size:.75rem; }
 .jr-shell-pills { gap:.4rem; }
-.jr-shell-pills > :is(a,button) { font-size:.88rem; font-weight:600; padding-inline:.85rem; gap:.4rem; }
+.jr-shell-pills > :is(a,button):not(.pro-access-entry) { font-size:.88rem; font-weight:600; padding-inline:.85rem; gap:.4rem; }
 .jr-shell-pills .auth-lang-group { border:0; border-radius:0; background:transparent; }
 .jr-shell-pills .auth-lang-btn { font-size:.88rem; min-width:36px; padding:0; }
 .jr-shell-pills > .account-chip { padding:.2rem .7rem .2rem .25rem; gap:.5rem; width:auto; max-width:14rem; }
@@ -671,7 +671,7 @@ html:has(.jr-prototype):not([data-text-scale="large"]):not([data-text-scale="ext
 .jr-shell-sidebar .auth-brand svg { width:26px; height:26px; }
 .jr-shell-sidebar .side-account-arrow { width:1.35em; height:1.35em; }
 .jr-shell-sidebar nav > div > h2 { line-height:1.3; }
-.jr-shell-pills > :is(a,button):not(.account-chip) > svg { width:1.35em; height:1.35em; }
+.jr-shell-pills > :is(a,button):not(.account-chip):not(.pro-access-entry) > svg { width:1.35em; height:1.35em; }
 .jr-shell-pills > .account-chip { height:auto; }
 .jr-communication-actions > button svg { width:1.35em; height:1.35em; }
 
