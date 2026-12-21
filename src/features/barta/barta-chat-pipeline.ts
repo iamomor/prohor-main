@@ -1,0 +1,195 @@
+import { getBartaBleedingClarification, getUsualPeriodQuestion } from "./bleeding-clarification";
+import {
+  addBartaFallbackSuggestions,
+  bartaFollowUpQuestion,
+  bartaTopicSuggestions,
+  getBartaKnowledgeAnswer,
+  logBartaReviewGap,
+  resolveBartaKnowledgeAnswer,
+  type BartaIntentSelector,
+  type BartaKnowledge,
+} from "./approved-knowledge";
+import { getBartaGreeting, stripOpeningGreeting } from "./conversation";
+import { getBartaCoverage } from "./conversation-coverage";
+import { contextOpener, extractBartaContext, getConversationTurn } from "./conversation-layer";
+import { askBartaSymptomStage, continueBartaSymptom, getBartaSymptomContext } from "./symptom-follow-up";
+import { getBartaUnderstoodReply } from "./barta-understanding";
+import { getBartaEmojiReply, stripBartaSocialSuffix } from "./emoji-questions";
+import { educationTopics } from "./education-topics";
+import { getBankSafety, getQuestionBankIntent } from "./question-bank-routing";
+import { getBartaRouteResponse, getBartaSafetyResponse } from "./safety-gate";
+import type { BartaAnswer, BartaFollowUp } from "@/lib/contracts/barta";
+
+type Language = "bn" | "en";
+
+export type BartaPipelineInput = {
+  question: string;
+  language: Language;
+  recentUserMessages?: string[];
+  previousChunkId?: string;
+  followUpContext?: BartaFollowUp;
+  knowledge: BartaKnowledge | null;
+  /** Saved conversations are handled by the history wrapper; the pipeline rejects them here. */
+  retentionMode?: "ephemeral" | "saved";
+  select?: BartaIntentSelector;
+  /** Runs after safety/bleeding replies, before knowledge work (rate limiting in the route). */
+  onBeforeKnowledge?: () => Promise<BartaAnswer | undefined>;
+};
+
+function stripBartaCourtesy(question: string) {
+  return question.normalize("NFKC").replace(
+    /^(?:please(?: tell me)?|can you (?:please )?tell me|could you (?:please )?tell me|দয়া করে(?: বলুন)?|অনুগ্রহ করে(?: বলুন)?)[,،\s]+(?=(?:what|which|when|why|where|how|does|can|is|are)\b|[\p{Script=Bengali}])/iu,
+    "",
+  );
+}
+
+/**
+ * One Barta turn, end to end: safety first, then conversation understanding
+ * (greeting/thanks/fear/correction/follow-up/outside-sector, using the
+ * context she already gave), then the approved corpus. Medical claims only
+ * ever come from cited passages; the conversation layer writes no medicine.
+ */
+export async function answerBartaQuestion(
+  input: BartaPipelineInput,
+): Promise<BartaAnswer | { status: "retention_unavailable"; message: string }> {
+  const { question, language, knowledge } = input;
+  const recentUserMessages = (input.recentUserMessages ?? []).slice(-6);
+  const context = extractBartaContext([...recentUserMessages, question]);
+  const stageHint = context.pregnant ? "pregnancy" as const : undefined;
+  const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(question));
+  const questionWithoutCourtesy = stripBartaCourtesy(questionWithoutGreeting);
+  const safetyResponse = getBankSafety(question, language) ?? getBartaSafetyResponse(question, language)
+    ?? (questionWithoutGreeting !== question
+      ? getBankSafety(questionWithoutGreeting, language) ?? getBartaSafetyResponse(questionWithoutGreeting, language)
+      : undefined)
+    ?? (questionWithoutCourtesy !== questionWithoutGreeting
+      ? getBankSafety(questionWithoutCourtesy, language) ?? getBartaSafetyResponse(questionWithoutCourtesy, language)
+      : undefined);
+  if (safetyResponse?.status === "abstained"
+    && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
+    return safetyResponse;
+  }
+  const hasPreviousAnswer = Boolean(input.previousChunkId);
+  const coverage = getBartaCoverage(question, { hasPreviousAnswer });
+  if (coverage?.type === "route") {
+    return getBartaRouteResponse(coverage.route, language);
+  }
+  if (safetyResponse) return safetyResponse;
+  if (input.retentionMode && input.retentionMode !== "ephemeral") {
+    return { status: "retention_unavailable", message: "Saved Barta conversations are unavailable." };
+  }
+
+  if (coverage?.type === "reply" && coverage.id === "pii") {
+    return { status: "conversation", answer: null, citations: [], message: coverage[language] };
+  }
+  const bleeding = getBartaBleedingClarification(questionWithoutGreeting, language);
+  if (bleeding) return bleeding;
+
+  // Explicit safety replies and bleeding guidance return before the limiter.
+  const gated = await input.onBeforeKnowledge?.();
+  if (gated) return gated;
+
+  const emojiReply = getBartaEmojiReply(question, language);
+  if (emojiReply) return emojiReply;
+
+  if (input.followUpContext) {
+    const continuation = continueBartaSymptom(input.followUpContext, questionWithoutGreeting, language);
+    if (continuation?.answer.status === "clarification") {
+      const suggestions = continuation.topics
+        ? bartaTopicSuggestions(knowledge, language, continuation.topics)
+        : continuation.answer.suggestions;
+      return { ...continuation.answer, suggestions };
+    }
+  }
+  const symptomContext = getBartaSymptomContext(questionWithoutGreeting, coverage?.type === "reply" && coverage.id === "symptom_context");
+  if (symptomContext) return askBartaSymptomStage(symptomContext, language);
+
+  // Conversation understanding before generic coverage replies: a greeting
+  // carrying her stage, thanks with আপা, a correction, a follow-up that
+  // needs the previous topic, fear, or a question outside the sector.
+  const turn = getConversationTurn(question, recentUserMessages, language);
+  let acknowledgement: string | undefined;
+  let rewritten: string | undefined;
+  if (turn?.kind === "reply") {
+    // Suggestions must be approved questions; drop any the corpus lacks.
+    if (turn.topics && turn.answer.status === "clarification") {
+      const suggestions = bartaTopicSuggestions(knowledge, language, turn.topics);
+      if (suggestions.length) return { ...turn.answer, suggestions };
+    }
+    return turn.answer;
+  }
+  if (turn?.kind === "rewrite") {
+    acknowledgement = turn.acknowledgement;
+    rewritten = turn.query;
+  }
+
+  if (!rewritten && coverage?.type === "reply") {
+    const message = coverage[language];
+    return coverage.topics
+      ? {
+        status: "clarification", answer: null, citations: [], message,
+        suggestions: [educationTopics.anc[language], educationTopics.newborn[language], educationTopics.breastfeeding[language]],
+      }
+      : { status: "conversation", answer: null, citations: [], message };
+  }
+
+  if (!rewritten) {
+    const greeting = getBartaGreeting(question, language, hasPreviousAnswer);
+    if (greeting) return greeting;
+  }
+
+  if (knowledge?.available === false) {
+    return {
+      status: "not_connected",
+      answer: null,
+      message: language === "bn"
+        ? "বার্তার যাচাই করা সূত্র এখনো প্রস্তুত হয়নি।"
+        : "Barta’s reviewed sources are not ready yet.",
+    };
+  }
+
+  const withContextOpener = (answer: BartaAnswer): BartaAnswer => {
+    if (answer.status !== "grounded" && answer.status !== "clarification" && answer.status !== "abstained") return answer;
+    if (answer.status === "abstained" && answer.reason !== "insufficient_evidence") return answer;
+    const parts = [acknowledgement, answer.opener]
+      .filter((part, index, all) => part && all.indexOf(part) === index) as string[];
+    const stage = contextOpener(context, language);
+    if (stage && [...parts, stage].join(" ").length <= 200) parts.push(stage);
+    if (!parts.length) return answer;
+    const opener = parts.join(" ").slice(0, 200);
+    return { ...answer, opener };
+  };
+
+  const followUp = rewritten ?? bartaFollowUpQuestion(knowledge, questionWithoutGreeting, language, input.previousChunkId);
+  // A reviewed literal question takes priority over test-bank aliases and model routing.
+  const exact = knowledge ? getBartaKnowledgeAnswer(knowledge, followUp, language) : undefined;
+  if (exact?.status === "grounded") return withContextOpener(exact);
+  if (!rewritten) {
+    // Short social messages and bare stage replies ("pore", "pregnancy") get a fixed reply or a reviewed-topic menu.
+    const understood = getBartaUnderstoodReply(question) ?? getBartaUnderstoodReply(questionWithoutGreeting);
+    if (understood) {
+      const suggestions = understood.topics ? bartaTopicSuggestions(knowledge, language, understood.topics) : [];
+      return suggestions.length
+        ? { status: "clarification", answer: null, citations: [], message: understood[language], suggestions }
+        : { status: "conversation", answer: null, citations: [], message: understood[language] };
+    }
+  }
+  const query = stripBartaCourtesy(followUp);
+  const querySafety = query !== followUp ? getBankSafety(query, language) ?? getBartaSafetyResponse(query, language) : undefined;
+  if (querySafety) return querySafety;
+  const intent = rewritten ? undefined : getQuestionBankIntent(query, language);
+  const answer = await resolveBartaKnowledgeAnswer(
+    knowledge,
+    intent?.canonical ?? getUsualPeriodQuestion(query, language) ?? query,
+    language,
+    input.select,
+    { stageHint },
+  );
+  const fallback = knowledge && intent && answer.status === "abstained" && answer.reason === "insufficient_evidence"
+    ? intent.fallback() : answer;
+  const withSuggestions = addBartaFallbackSuggestions(knowledge, fallback, language, query, stageHint);
+  if (withSuggestions.status === "abstained" && withSuggestions.reason === "insufficient_evidence") {
+    logBartaReviewGap("no_match");
+  }
+  return withContextOpener(withSuggestions);
+}

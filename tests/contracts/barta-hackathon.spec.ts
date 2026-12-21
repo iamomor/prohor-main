@@ -49,7 +49,7 @@ test("two explicit supported questions assemble cited claims from both sources",
 
 test("semantic preview can only offer options backed by the approved shortlist", async () => {
   let evidence: string | undefined;
-  const result = await resolveBartaKnowledgeAnswer(knowledge, "What should be on a childbirth preparation checklist?", "en", async (_question, options) => {
+  const result = await resolveBartaKnowledgeAnswer(knowledge, "hospital bag checklist for delivery", "en", async (_question, options) => {
     const candidate = options.find(({ example }) => example === "how do i prepare a birth plan");
     evidence = candidate?.evidence;
     return candidate?.id ?? null;

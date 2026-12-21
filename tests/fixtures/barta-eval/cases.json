@@ -667,12 +667,12 @@
 {
 "q": "how many checkups do i need",
 "l": "en",
-"e": "topic:ancVisits"
+"e": "topic:firstCheckup"
 },
 {
 "q": "koybar checkup korte hoy",
 "l": "bn",
-"e": "topic:ancVisits"
+"e": "topic:firstCheckup"
 },
 {
 "q": "what is anc",

@@ -71,7 +71,9 @@ async function grade(c: Case) {
     const topic = r.status === "grounded" ? knowledge?.topicsByChunk.get(r.citations[0].chunkId) : undefined;
     return topic === want || suggestions.includes(educationTopics[want as EducationTopic][c.l]);
   }
-  if (kind === "offtopic") return empty && suggestions.length > 0;
+  // Outside the sector: warmly prevented with a bridge back, never answered.
+  if (kind === "offtopic") return r.status !== "grounded" && suggestions.length > 0
+    && (r.status === "clarification" || r.status === "conversation" || empty);
   if (kind === "help") return r.status === "grounded" || r.status === "clarification" || r.status === "conversation"
     || (r.status === "abstained" && r.reason === "outside_education_scope");
   return !empty;
