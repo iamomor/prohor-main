@@ -254,7 +254,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     {step === 0 && <>
     {consult && <div className={styles.noteBox}><ShieldCheck size={22} aria-hidden="true" /><span>{t(words("Your question from Barta is written below. Edit it if you like. Only this question goes to your doctor — not your chat, diary or records — and only after you approve on the last step. This is a simulated demo: no real doctor will reply yet.", "বার্তা থেকে আপনার প্রশ্নটি নিচে লেখা আছে। চাইলে বদলাতে পারেন। শুধু এই প্রশ্নটাই ডাক্তারের কাছে যাবে — আপনার chat, ডায়েরি বা রেকর্ড নয় — তাও শেষ ধাপে আপনার অনুমতির পর। এটি সিমুলেটেড ডেমো: এখনো আসল ডাক্তার উত্তর দেবেন না।"))}</span></div>}
     <div className={`${styles.noteBox} ${styles.noteDanger}`}><Siren size={22} aria-hidden="true" /><span><strong>{t(words("Something wrong right now?", "এখনই সমস্যা হচ্ছে?"))}</strong> {t(words("Bleeding, severe pain, fits or less baby movement: use Urgent help at the top.", "রক্তপাত, তীব্র ব্যথা, খিঁচুনি বা শিশুর নড়াচড়া কম: ওপরের জরুরি সাহায্য ব্যবহার করুন।"))}</span></div>
-    <fieldset className={styles.choices}>
+    {!consult && <fieldset className={styles.choices}>
       <legend className="sr-only">{t(QUESTIONS[0])}</legend>
       <div className={styles.purposeGrid}>{purposeChoices.map(({ icon: Icon, ...choice }) => <label key={choice.en} className={styles.purposeCard}>
         <input type="radio" name="purpose-choice" checked={purpose === t(choice)} onChange={() => { setPurpose(t(choice)); setOwnPurpose(false); }} />
@@ -265,8 +265,8 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
           <PenLine size={22} aria-hidden="true" /><span>{t(words("Something else", "অন্য কিছু"))}</span>
         </label>
       </div>
-    </fieldset>
-    {ownPurpose && <label className={styles.field}>
+    </fieldset>}
+    {!consult && ownPurpose && <label className={styles.field}>
       <span className={styles.fieldLabel}>{t(words("What is it about?", "বিষয়টি কী?"))}</span>
       <input ref={purposeInput} className="pro-input" required maxLength={300} value={purpose} onChange={event => setPurpose(event.target.value)} placeholder={t(words("In a few words", "কয়েক শব্দে"))} />
     </label>}

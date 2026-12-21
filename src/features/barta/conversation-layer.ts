@@ -19,7 +19,7 @@ const toAsciiDigits = (text: string) =>
 const toBanglaDigits = (value: number) =>
   String(value).replace(/\d/gu, (digit) => banglaDigits[Number(digit)]);
 
-export type BartaSubject = "checkup" | "food" | "travel" | "birth" | "breastfeeding" | "pain";
+export type BartaSubject = "checkup" | "food" | "travel" | "birth" | "breastfeeding" | "pain" | "fever" | "movement" | "postpartum";
 
 const subjectPatterns: { id: BartaSubject; pattern: RegExp; topic: EducationTopic; label: Record<Language, string> }[] = [
   { id: "checkup", pattern: /চেকআপ|চেক আপ|check ?up|anc visit|গর্ভকালীন (?:স্বাস্থ্য )?পরীক্ষা/iu, topic: "ancVisits", label: { bn: "চেকআপের দিন", en: "the check-up day" } },
@@ -27,7 +27,10 @@ const subjectPatterns: { id: BartaSubject; pattern: RegExp; topic: EducationTopi
   { id: "food", pattern: /খাবার|খাওয়া|খাব|খেতে|food|diet|khabar/iu, topic: "balancedMeals", label: { bn: "খাবার", en: "food" } },
   { id: "travel", pattern: /বেড়াতে|ঘুরতে|ভ্রমণ|যাত্রা|travel|journey|berate|ghurte/iu, topic: "pregnancyTravel", label: { bn: "ভ্রমণ", en: "travel" } },
   { id: "breastfeeding", pattern: /বুকের দুধ|দুধ খাওয়ানো|breast ?feed|buker dudh/iu, topic: "breastfeeding", label: { bn: "বুকের দুধ খাওয়ানো", en: "breastfeeding" } },
-  { id: "pain", pattern: /ব্যথা|কামড়ায়|কামড়াচ্ছে|pain|betha/iu, topic: "warningSigns", label: { bn: "ব্যথা", en: "pain" } },
+  { id: "pain", pattern: /ব্যথা|কামড়ায়|কামড়াচ্ছে|টান ধরে|হালকা টান|পেটে টান|pain|betha|cramp/iu, topic: "warningSigns", label: { bn: "ব্যথা", en: "pain" } },
+  { id: "fever", pattern: /জ্বর|গা গরম|fever|jor\b/iu, topic: "warningSigns", label: { bn: "জ্বর", en: "the fever" } },
+  { id: "movement", pattern: /নড়াচড়া|কম নড়ছে|চুপচাপ|movement|norachora/iu, topic: "warningSigns", label: { bn: "বাচ্চার নড়াচড়া", en: "the baby's movement" } },
+  { id: "postpartum", pattern: /প্রসবের পর|সিজারের পর|সেলাই|ডেলিভারির পর|postpartum|after birth/iu, topic: "postnatal", label: { bn: "প্রসবের পরের যত্ন", en: "care after birth" } },
 ];
 
 export function subjectOf(text: string): (typeof subjectPatterns)[number] | undefined {
@@ -101,7 +104,7 @@ const questionWords = /\?|কী|কি |কেন|কীভাবে|কিভ�
 // No \b here: Bangla letters are not ASCII word characters, so \b never
 // matches after a Bangla greeting.
 const greetingStart = /^(?:আসসালামু আলাইকুম|ওয়ালাইকুম আসসালাম|সালাম|নমস্কার|আদাব|হ্যালো|হাই|assalamu alaikum|assalamualaikum|salaam|salam|hello|hi|hey|good (?:morning|afternoon|evening))(?=[\s,،.!।]|$)/iu;
-const thanksWords = /ধন্যবাদ|শুকরিয়া|thank|dhonnobad|dhonyobad/iu;
+const thanksWords = /ধন্যবাদ|শুকরিয়া|কৃতজ্ঞ|উপকার হলো|সাহস পাই|সাহস পেলাম|পাশে থাকলে|পাশে আছেন|ভালো লাগল|মন ভালো হলো|আপনি অনেক ভালো|thank|grateful|dhonnobad|dhonyobad|shahosh pai/iu;
 const goodbyeWords = /আল্লাহ হাফেজ|খোদা হাফেজ|বিদায়|ভালো থাকবেন|allah hafez|goodbye|bye/iu;
 const identityWords = /আপনি কে|তুমি কে|আপনার নাম|তোমার নাম|আপনি কি (?:ডাক্তার|মানুষ)|তুমি কি (?:ডাক্তার|মানুষ)|who are you|are you (?:a )?(?:doctor|human|real)|apni ke|tumi ke/iu;
 const fearWords = /ভয় লাগছে|ভয় পাচ্ছি|খুব ভয়|চিন্তা হচ্ছে|দুশ্চিন্তা|টেনশন হচ্ছে|মন খারাপ|কান্না পায়|একা লাগছে|scared|afraid|worried|anxious|bhoy lagche|chinta hocche/iu;
@@ -139,8 +142,14 @@ export function getConversationTurn(
   }
 
   // Follow-up that only makes sense with the previous topic: "ওই দিন কী কী হবে?"
-  const anaphoric = /^(?:ওই দিন|সেদিন|সেই দিন|ওখানে|সেখানে|তখন|এরপর|তারপর|that day|then|there|after that)(?=[\s,،.!।?]|$)/iu.test(text)
-    && words.length <= 8;
+  // "তাহলে আজ কী কী করব?", "তাহলে কি আজই ডাক্তারকে জানাব?", "আজ রাতে
+  // কী করলে আরাম পাব?" — a follow-up that only means something with what
+  // she just said. It must never fall through to an out-of-scope refusal.
+  const followUpStart = /^(?:তাহলে|তাই|এখন তাহলে|আজ তাহলে|then|so)(?=[\s,،.!।?]|$)/iu.test(text);
+  const followUpAction = /(?:করলে আরাম|জানাব|যাব নাকি|বাসায় দেখব|আজ রাতে কী|should i (?:go|tell|wait))/iu.test(text);
+  const anaphoric = (/^(?:ওই দিন|সেদিন|সেই দিন|ওখানে|সেখানে|তখন|এরপর|তারপর|that day|then|there|after that)(?=[\s,،.!।?]|$)/iu.test(text)
+    && words.length <= 8)
+    || (recentUserMessages.length > 0 && words.length <= 12 && (followUpStart || followUpAction));
   if (anaphoric) {
     const previous = extractBartaContext(recentUserMessages).lastSubject;
     const subject = subjectPatterns.find((entry) => entry.id === previous);
@@ -152,6 +161,15 @@ export function getConversationTurn(
           ? `${subject.label.bn}ের কথা ধরে বলছি।`
           : `Going by what you asked about ${subject.label.en}:`,
       };
+    }
+    if (recentUserMessages.length > 0) {
+      return clarifyWith(
+        language === "bn"
+          ? "আপনার আগের কথাটা ধরেই বলছি — ঠিক কোনটা নিয়ে জানতে চান, কয়েকটি শব্দে বলুন, অথবা নিচের একটি বেছে নিন। চাইলে বন্ধনে ডাক্তারকেও জিজ্ঞেস করতে পারেন।"
+          : "Going by what you just told me — tell me in a few words which part you mean, or choose one below. You can also ask your doctor in Bondhon.",
+        ["warningSigns", "ancVisits", "postnatal"],
+        language,
+      );
     }
     return clarifyWith(
       language === "bn"
@@ -189,7 +207,7 @@ export function getConversationTurn(
   }
 
   // Thanks / goodbye, including "ধন্যবাদ আপা" — short social messages only.
-  if (words.length <= 6 && !questionWords.test(text) && (thanksWords.test(text) || goodbyeWords.test(text))) {
+  if (words.length <= 12 && !/\?|কীভাবে|কখন|কোথায়|how|when|where/iu.test(text) && (thanksWords.test(text) || goodbyeWords.test(text))) {
     const stage = context.weeks !== undefined && language === "bn"
       ? ` ${toBanglaDigits(context.weeks)} সপ্তাহে নিজের যত্ন নেবেন।`
       : "";
@@ -213,7 +231,10 @@ export function getConversationTurn(
   // Fear or low mood without a specific symptom question: acknowledge first,
   // then offer the reviewed well-being and warning-sign topics. (Safety
   // routing for crisis/postpartum support runs before this layer.)
-  if (fearWords.test(text) && !findBartaConcepts(text)?.topics.some((topic) => topic !== "mentalWellbeing" && topic !== "everydayWellbeing")) {
+  if (fearWords.test(text)) {
+    const conceptTopics = (findBartaConcepts(text)?.topics ?? [])
+      .filter((topic) => topic !== "mentalWellbeing" && topic !== "everydayWellbeing")
+      .slice(0, 2);
     const stage = context.weeks !== undefined && language === "bn"
       ? ` ${toBanglaDigits(context.weeks)} সপ্তাহে এমন অনুভূতি অনেকেরই হয়।`
       : "";
@@ -221,7 +242,7 @@ export function getConversationTurn(
       language === "bn"
         ? `আমাকে বলার জন্য ধন্যবাদ।${stage} কী নিয়ে সবচেয়ে বেশি চিন্তা হচ্ছে, কয়েকটি শব্দে বলতে পারেন। চাইলে এই বিষয়গুলো দিয়েও শুরু করতে পারেন:`
         : "Thank you for telling me. What worries you most? A few words are enough, or you can start with one of these:",
-      ["mentalWellbeing", "warningSigns"],
+      [...new Set<EducationTopic>(["mentalWellbeing", ...conceptTopics, "warningSigns"])].slice(0, 4),
       language,
     );
   }

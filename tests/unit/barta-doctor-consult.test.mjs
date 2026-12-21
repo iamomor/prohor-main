@@ -66,3 +66,17 @@ test("consult form: doctor-only, pre-selected, consent still required", () => {
   assert.match(form, /disabled=\{!confirmed/u);
   assert.match(form, /step < \(consult \? 1 : 3\)/u);
 });
+
+// Live QA 2026-12-22: consult tap crashed on client navigation and the
+// composer opened pre-filled with a seeded question.
+test("consult opens by full navigation; composer starts empty; draft reopens consult", () => {
+  const links = readFileSync(new URL("../../src/features/barta/BartaActionLinks.tsx", import.meta.url), "utf8");
+  assert.match(links, /<a href=\{bartaActions\.doctorConsult\.href\}/u);
+  const ask = readFileSync(new URL("../../src/app/app/ask/page.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(ask, /loadModuleDraft/u);
+  const bondhon = readFileSync(new URL("../../src/features/bondhon/BondhonWorkspace.tsx", import.meta.url), "utf8");
+  assert.match(bondhon, /if \(!consultEntry && !question\) return;/u);
+  const chat = readFileSync(new URL("../../src/features/barta/BartaEducationChat.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(chat, /পাঁচ মিনিট নিজের জন্য, আর কারো সাথে/u);
+  assert.equal(doctorConsultEligible("কালই ডাক্তারের কাছে যাব নাকি বাসায় দেখব?", { status: "clarification" }), true);
+});

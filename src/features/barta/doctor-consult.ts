@@ -20,7 +20,7 @@ export function parseDoctorConsultDraft(raw: string | null, now: number): string
   return "";
 }
 
-const explicitAsk = /ask (?:a |my |the )?doctor|talk to (?:a |my )?doctor|doctor(?:'s)? (?:advice|opinion)|ডাক্তার(?:কে|ের কাছে)? (?:জিজ্ঞেস|জিজ্ঞাসা|দেখাতে|পরামর্শ)|ডাক্তারের (?:পরামর্শ|মতামত)|daktar(?:ke|er kache)? (?:jiggasa|jigges|poramorsho)/iu;
+const explicitAsk = /ask (?:a |my |the )?doctor|talk to (?:a |my )?doctor|doctor(?:'s)? (?:advice|opinion)|should i (?:see|tell|call) (?:a |my )?doctor|ডাক্তার(?:কে|ের কাছে)? (?:জিজ্ঞেস|জিজ্ঞাসা|দেখাতে|পরামর্শ|জানাব|জানানো|যাব)|ডাক্তারের (?:পরামর্শ|মতামত|কাছে যাব)|বাসায় দেখব|daktar(?:ke|er kache)? (?:jiggasa|jigges|poramorsho|janabo|jabo)/iu;
 
 // Non-urgent bodily concerns. Urgent phrasing is caught earlier by the
 // safety gate and excluded by status below, so this list only decides

@@ -283,6 +283,11 @@ const Answer = memo(function Answer({
         {urgent && (
           <strong className={styles.urgentLabel}>{copy.urgent}</strong>
         )}
+        {urgent && (
+          <a href="tel:999" className="pro-btn pro-btn-primary inline-flex min-h-11 items-center no-underline">
+            {copy.callEmergency}
+          </a>
+        )}
         {allowAudio && (
           <SpeakerSwitch
             enabled={speakerEnabled}
@@ -295,11 +300,6 @@ const Answer = memo(function Answer({
       {extras?.opener && !urgent && (
         <>
           <p className={styles.opener} data-warm-opener>{extras.opener}</p>
-          <p className="mb-3 text-sm">
-            <Link href="/safety/calm" className="font-semibold underline">
-              {locale === "bn" ? "পাঁচ মিনিট নিজের জন্য, আর কারো সাথে কথা বলার পথ" : "Five minutes for you, and someone to talk to"}
-            </Link>
-          </p>
         </>
       )}
       {result.status === "grounded" ? (
@@ -413,8 +413,10 @@ const Answer = memo(function Answer({
           {result.message}
         </p>
       )}
-      {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
+      {/* The doctor-consult card comes first, right under her answer, so it
+          is never buried below the fold behind care steps and chips. */}
       {!urgent && result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} question={question} />}
+      {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
       {careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
           {urgent && (
