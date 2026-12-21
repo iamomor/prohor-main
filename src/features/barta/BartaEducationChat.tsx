@@ -53,6 +53,7 @@ import {
 import { createPortal } from "react-dom";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
+import { BartaLogo } from "./BartaLogo";
 import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
 import { BartaAudioFile } from "./BartaAudioFile";
 import { BartaLearningResources } from "./BartaLearningResources";
@@ -835,7 +836,7 @@ export function BartaEducationChat({
         <div className={styles.wHead} lang={formLanguage}>
           <div className={styles.wWho}>
             <span className={styles.wAva} aria-hidden="true">
-              {formLanguage === "bn" ? "ব" : "B"}
+              <BartaLogo />
             </span>
             <div>
               <b>{formLanguage === "bn" ? "বার্তা" : "Barta"}</b>
@@ -1021,7 +1022,7 @@ export function BartaEducationChat({
             </div>
           ) : (
             <div className={styles.wWelcome} lang={formLanguage}>
-              <span className={styles.wAva} aria-hidden="true">{formLanguage === "bn" ? "ব" : "B"}</span>
+              <span className={styles.wAva} aria-hidden="true"><BartaLogo /></span>
               <h2>{phone ? (formLanguage === "bn" ? "আজ কী জানতে চান?" : "What would you like to know today?") : formLanguage === "bn" ? <>আমি <em>বার্তা</em>। আজ কী জানতে চান?</> : <>I’m <em>Barta</em>. What would you like to know today?</>}</h2>
               <p>{formLanguage === "bn" ? "নিজের ভাষায় জিজ্ঞেস করুন — লিখে, বলে, বা ছবি দিয়ে। প্রতিটি উত্তরের সঙ্গে থাকবে তথ্যের উৎস।" : "Ask in your own words — type, speak or use pictures. Every answer includes its sources."}</p>
               {phone && onOpenPictures && <button type="button" className={styles.mobilePictures} onClick={event => onOpenPictures(event.currentTarget)} disabled={!ready}><LayoutGrid size={22} aria-hidden="true" /><span>{formLanguage === "bn" ? "ছবি দিয়ে বলুন" : "Say it with pictures"}<small>{formLanguage === "bn" ? "লিখতে বা বলতে অসুবিধা হলে" : "If writing or speaking is difficult"}</small></span><ChevronRight size={16} aria-hidden="true" /></button>}

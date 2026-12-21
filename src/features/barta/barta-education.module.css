@@ -1418,6 +1418,11 @@ details.sources[open] > summary {
   font-size: 0.9rem;
   font-weight: 700;
 }
+.wAva > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .wActions {
   display: flex;
   flex-wrap: wrap;
@@ -2364,7 +2369,12 @@ details.sources[open] > summary {
   .wTrayBody [data-aac="tiles"] > button { min-height: 116px; }
   .settingsMenu { top: auto; }
 }
-@media (forced-colors: active) { .wThread, .wAva, .wChat .mark { background: Canvas; color: CanvasText; } .wThread .question { border: 1px solid CanvasText; } }
+@media (forced-colors: active) {
+  .wThread, .wAva, .wChat .mark { background: Canvas; color: CanvasText; }
+  .wAva > svg > path { fill: CanvasText; }
+  .wAva > svg > g { fill: Canvas; }
+  .wThread .question { border: 1px solid CanvasText; }
+}
 
 @container (max-width: 40rem) {
   .wHead { flex-wrap: nowrap; gap: .45rem; }
@@ -2469,7 +2479,8 @@ details.sources[open] > summary {
   .wActions { gap: .15rem; }
   .mobileUrgent { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-height: 44px; padding-inline: .55rem; border: 1px solid var(--pro-danger); border-radius: 999px; color: var(--pro-danger); font-size: .85rem; font-weight: 600; }
   .wWelcome { align-items: stretch; justify-content: start; gap: .75rem; padding: 1.35rem 1rem; text-align: start; background: linear-gradient(var(--pro-surface), var(--pro-elevated) 75%); }
-  .wWelcome > .wAva, .wWelcome > .wTrace { display: none; }
+  .wWelcome > .wTrace { display: none; }
+  .wWelcome > .wAva { display: grid; align-self: center; width: 64px; height: 64px; }
   .wWelcome h2 { font-size: 1.5rem; }
   .wWelcome p { margin: 0; }
   .mobilePictures, .wWelcome .wChip { display: flex; width: 100%; min-height: 54px; align-items: center; gap: .65rem; text-align: start; padding: .55rem .7rem; border-radius: 16px; }
