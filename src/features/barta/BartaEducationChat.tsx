@@ -66,7 +66,7 @@ import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
 import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
 import { detectBartaLanguage } from "./chat-language";
-import { educationTopicIds, educationTopics, type EducationTopic } from "./education-topics";
+import { educationTopicIds, educationTopics, starterTopicLabels, type EducationTopic } from "./education-topics";
 import { useBartaAudio } from "./use-barta-audio";
 import { useBartaReplyAudio } from "./use-barta-reply-audio";
 
@@ -610,12 +610,15 @@ export function BartaEducationChat({
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
   }, [settingsOpen, phone]);
-  const starterLabels: Partial<Record<EducationTopic, { bn: string; en: string; Icon: typeof Stethoscope }>> = {
-    anc: { bn: "ANC চেকআপ কী?", en: "What is ANC?", Icon: Stethoscope },
-    balancedMeals: { bn: "এই সময়ে কী খাব?", en: "What should I eat?", Icon: Apple },
-    fetalMovement: { bn: "শিশুর নড়াচড়া", en: "Baby movement", Icon: Baby },
-    breastfeeding: { bn: "বুকের দুধ", en: "Breastfeeding", Icon: Droplet },
+  // Labels live in education-topics so the knowledge index can alias them:
+  // typing the label she sees reaches the same answer as tapping the chip.
+  const starterIcons: Partial<Record<EducationTopic, typeof Stethoscope>> = {
+    anc: Stethoscope, balancedMeals: Apple, fetalMovement: Baby, breastfeeding: Droplet,
   };
+  const starterLabels: Partial<Record<EducationTopic, { bn: string; en: string; Icon: typeof Stethoscope }>> =
+    Object.fromEntries(Object.entries(starterTopicLabels).map(([topic, label]) => [
+      topic, { ...label, Icon: starterIcons[topic as EducationTopic] ?? BookOpen },
+    ]));
   const defaultTopics: EducationTopic[] = ["anc", "balancedMeals", "fetalMovement", "breastfeeding"];
   const welcomeTopics = sharedStage || lifeStage === "after_loss" ? shownStarters : defaultTopics.filter(topic => !hiddenTopics.has(topic));
 

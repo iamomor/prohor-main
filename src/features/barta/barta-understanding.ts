@@ -64,8 +64,11 @@ const concepts: Concept[] = [
   { id: "vaccine", pattern: rx("vaccin\\w*|immuni[sz]\\w*|tika|tikka|epi", "টিকা"), topics: ["postnatalVisits", "newborn"], missing: { en: "the vaccination schedule", bn: "টিকার সময়সূচি" } },
   { id: "jaundice", pattern: rx("jaundice|jondis|yellow (?:skin|eyes)|holud hoye", "জন্ডিস"), topics: ["newborn", "postnatalVisits"], missing: { en: "newborn jaundice", bn: "নবজাতকের জন্ডিস" } },
   { id: "coldCough", pattern: rx("cold|cough\\w*|flu|sordi|kashi|kasi", "সর্দি|কাশি"), topics: ["everydayWellbeing", "warningSigns"], missing: { en: "colds and coughs", bn: "সর্দি-কাশি" } },
-  { id: "fever", pattern: rx("fever|jor|temperature", "জ্বর"), topics: ["warningSigns", "pregnancyBackache"], babyTopics: ["newborn", "babyCrying"], missing: { en: "fever", bn: "জ্বর" } },
-  { id: "stomachPain", pattern: rx("stomach (?:pain|ache)|belly (?:pain|ache)|tummy|pet ?betha|pete ?betha|pet ?byatha|abdominal pain", "পেট ব্যথা|পেটে ব্যথা"), topics: ["warningSigns", "pregnancyConstipation", "pregnancyHeartburn"], missing: { en: "belly pain", bn: "পেট ব্যথা" } },
+  { id: "fever", pattern: rx("fever|jor|temperature|ga gorom|shorir gorom", "জ্বর|গা গরম|শরীর গরম"), topics: ["warningSigns", "pregnancyBackache"], babyTopics: ["newborn", "babyCrying"], missing: { en: "fever", bn: "জ্বর" } },
+  // Dialect and typo wordings of belly pain ("পেট কামড়ায়", "পেট বেথা") mean pain;
+  // they must not be read as a cause (gas/labour) the mother never stated.
+  { id: "stomachPain", pattern: rx("stomach (?:pain|ache)|belly (?:pain|ache)|tummy|pet ?betha|pete ?betha|pet ?byatha|pet kamray|pet mochor|abdominal pain", "পেট ব্যথা|পেটে ব্যথা|পেট বেথা|পেটে বেথা|তলপেটে ব্যথা|পেট কামড়ায়|পেট কামড়াচ্ছে|পেট মোচড়|পেটে মোচড়"), topics: ["warningSigns", "pregnancyConstipation", "pregnancyHeartburn"], missing: { en: "belly pain", bn: "পেট ব্যথা" } },
+  { id: "appetite", pattern: rx("no appetite|lost (?:my )?appetite|ruchi nai|ruchi nei|khuda nai|khide nai", "রুচি নেই|রুচি নাই|ক্ষুধা নেই|ক্ষুধা নাই|খেতে ইচ্ছে করে না|খেতে ইচ্ছা করে না"), topics: ["balancedMeals", "nutrition", "morningSickness"] },
   { id: "backache", pattern: rx("back ?(?:pain|ache|hurts?)|backache|lower back|komor\\w*|kumor|pith ?e? ?betha|pithe ?betha", "কোমর|পিঠে ব্যথা|পিঠ ব্যথা"), topics: ["pregnancyBackache"] },
   { id: "nausea", pattern: rx("nause\\w*|vomit\\w*|morning sickness|sick in the morning|throw(?:ing)? up|bomi\\w*", "বমি"), topics: ["morningSickness"] },
   { id: "heartburn", pattern: rx("heart ?burn|acidity|acid reflux|reflux|gastric|gastrik|buk ?jol\\w*|buk ?jala|ombol", "বুক জ্বাল|অম্বল|গ্যাস্ট্রিক"), topics: ["pregnancyHeartburn"] },

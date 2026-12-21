@@ -7,7 +7,7 @@ import {
 } from "@/lib/contracts/barta";
 import { isMinorBartaTypo } from "./question-matching";
 import { findBartaConcepts } from "./barta-understanding";
-import { educationTopicIds, educationTopics, type EducationTopic } from "./education-topics";
+import { educationTopicIds, educationTopics, starterTopicLabels, type EducationTopic } from "./education-topics";
 import { dateSchema, idSchema, languageSchema, nonEmptyText, timestampSchema } from "@/lib/contracts/common";
 
 // The account-backed source contract remains unchanged. A public terminology
@@ -92,6 +92,9 @@ const abstentions = {
 function questionKey(language: Language, question: string): string {
   const normalized = question.normalize("NFKC").toLowerCase().trim()
     .replace(/[‘’]/gu, "'")
+    // Bangla digits and the common বেথা typo must not split one question into two keys.
+    .replace(/[০-৯]/gu, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit)))
+    .replace(/বেথা/gu, "ব্যথা")
     .replace(/\s+/gu, " ")
     .replace(/[?.!।]+$/u, "").trim();
   return `${language}:${normalized}`;
@@ -200,6 +203,20 @@ export function prepareBartaKnowledge(input: unknown, now = new Date()): BartaKn
         if (previous === undefined) index.set(key, entry);
         else if (previous?.citation.chunkId !== entry.citation.chunkId) index.set(key, null);
       }
+    }
+  }
+
+  // Chip-label parity: the welcome chips show short labels that differ from the
+  // canonical questions. Register each label as an alias of its topic's passage
+  // so typing the label she sees reaches the same answer as tapping the chip.
+  for (const [topic, label] of Object.entries(starterTopicLabels)) {
+    for (const language of ["bn", "en"] as const) {
+      const passage = index.get(questionKey(language, educationTopics[topic as EducationTopic][language]));
+      if (!passage) continue;
+      const key = questionKey(language, label[language]);
+      const previous = index.get(key);
+      if (previous === undefined) index.set(key, passage);
+      else if (previous?.citation.chunkId !== passage.citation.chunkId) index.set(key, null);
     }
   }
 
@@ -529,7 +546,7 @@ function vectorSimilarity(query: Set<string>, alias: string): number {
   return overlap / Math.sqrt(query.size * vector.size);
 }
 
-function rankIntentCandidates<T extends { aliases: string[] }>(question: string, candidates: T[]): T[] {
+function rankIntentCandidates<T extends { aliases: string[] }>(question: string, candidates: T[]): { candidate: T; score: number }[] {
   const queryTerms = new Set(searchTerms(question));
   const queryVector = characterTerms(question);
   const documents = candidates.map((candidate) => searchTerms(candidate.aliases.join(" ")));
@@ -550,7 +567,30 @@ function rankIntentCandidates<T extends { aliases: string[] }>(question: string,
     const similarity = Math.max(0, ...candidate.aliases.map((alias) => vectorSimilarity(queryVector, alias)));
     return { candidate, score: score + similarity };
   }).sort((first, second) => second.score - first.score)
-    .slice(0, 6).map(({ candidate }) => candidate);
+    .slice(0, 6);
+}
+
+/**
+ * Evidence gate for a suggested match. Lexical score alone is not evidence:
+ * on the eval set it confidently picked wrong topics ("is fish safe" ->
+ * baby sleep). A direct answer needs three independent signals to agree —
+ * the match is the clear lexical winner, and the meaning layer's first
+ * concept topic is the same topic as the winning passage. Anything weaker
+ * keeps the clarifying question, so a wrong passage is never served
+ * confidently. Compound questions never take this path: each part must be
+ * answered by the reviewed-combination path or not at all.
+ */
+function isStrongMatch(
+  ranked: { candidate: { passage: Passage }; score: number }[],
+  index: number,
+  question: string,
+): boolean {
+  if (index !== 0 || question.replace(/[?.!।]+$/u, "").match(/[?।!]/u)) return false;
+  const [top, runnerUp] = ranked;
+  if (top.score < 1.6 || top.score - (runnerUp?.score ?? 0) < 0.45) return false;
+  const concept = findBartaConcepts(question);
+  return Boolean(concept && !concept.missing && top.candidate.passage.topic
+    && concept.topics[0] === top.candidate.passage.topic);
 }
 
 export async function resolveBartaKnowledgeAnswer(
@@ -580,9 +620,6 @@ export async function resolveBartaKnowledgeAnswer(
     return clarify(knowledge, language, typo.passages.flatMap((passage) => passage.topic ? [passage.topic] : []));
   }
 
-  const nearby = nearbyCare(knowledge, normalized, language, !select);
-  if (nearby || !select) return nearby ?? answer;
-
   const prefix = `${language}:`;
   const candidates = new Map<string, { option: BartaIntentOption; passage: Passage; aliases: string[] }>();
   for (const [key, passage] of knowledge.index) {
@@ -593,16 +630,27 @@ export async function resolveBartaKnowledgeAnswer(
     if (candidate) candidate.aliases.push(alias);
     else candidates.set(id, { option: { id, example: alias, ...(passage.topic && { evidence: passage.text }) }, passage, aliases: [alias] });
   }
-  if (candidates.size === 0) return answer;
-  const shortlist = rankIntentCandidates(question, [...candidates.values()]);
+  const shortlist = candidates.size ? rankIntentCandidates(question, [...candidates.values()]) : [];
+
+  // A clear lexical winner answers directly, with or without the preview
+  // model. Before this gate, every such match was bounced back as a
+  // clarifying question, so typed natural questions almost never answered.
+  if (shortlist.length && isStrongMatch(shortlist, 0, question)) {
+    return groundedAnswer(knowledge, shortlist[0].candidate.passage, language);
+  }
+
+  const nearby = nearbyCare(knowledge, normalized, language, !select);
+  if (nearby || !select || !shortlist.length) return nearby ?? answer;
 
   try {
-    const selected = await select(question, shortlist.map(({ option }) => option));
+    const selected = await select(question, shortlist.map(({ candidate }) => candidate.option));
     if (!selected) return nearbyCare(knowledge, normalized, language, true) ?? answer;
-    const match = shortlist.find(({ option }) => option.id === selected);
-    if (!match) return answer;
-    // A suggested match from the preview model gets user confirmation.
-    return match.passage.topic
+    const index = shortlist.findIndex(({ candidate }) => candidate.option.id === selected);
+    if (index === -1) return answer;
+    const match = shortlist[index].candidate;
+    // The model's pick still needs lexical evidence behind it; a weak or
+    // non-winning pick gets user confirmation instead of a confident answer.
+    return match.passage.topic && !isStrongMatch(shortlist, index, question)
       ? clarify(knowledge, language, [match.passage.topic])
       : groundedAnswer(knowledge, match.passage, language);
   } catch {
