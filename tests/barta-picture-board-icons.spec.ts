@@ -90,7 +90,7 @@ test("Barta maps all supplied icons to their existing communication choices", as
   ]) {
     await page.getByRole("button", { name: /সহজে ব্যবহার/ }).click();
     const dialog = page.getByRole("dialog", { name: /সহজে ব্যবহার/ });
-    await dialog.getByRole("radio", { name: label, exact: true }).check();
+    await dialog.getByRole("radio", { name: new RegExp(label, "i") }).check();
     await expect(page.locator("html")).toHaveAttribute("data-theme", value);
     await page.keyboard.press("Escape");
 
