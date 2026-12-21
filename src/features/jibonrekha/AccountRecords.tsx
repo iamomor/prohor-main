@@ -1252,7 +1252,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             {inWorkspace && (onBabyPage
               ? <BabyPanel key={`${shownBabyId}:${babyLog ?? ""}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} />
               : <>
-              <AreaGrid health={healthArea || area === "today"} rail={healthArea ? null : <>
+              <AreaGrid health={healthArea} rail={healthArea ? null : <>
                 <section className="jr-v4-rail-block grid gap-2" aria-label="Google Health">
                   <h2 lang="en">Google Health</h2>
                   <span className="jr-google-state"><i aria-hidden="true" />{connectedWellbeing ? googleConnectionLabel || "পরীক্ষা হচ্ছে…" : "এখন চালু নেই"}</span>

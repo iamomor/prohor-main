@@ -23,7 +23,7 @@ type TodayHeroProps = {
 export function TodayHero({ weeks, pressure, topic, onExplore, onAddReading, onAddNote, feeling, children }: TodayHeroProps) {
   const t = useL();
   return <div className="jr-v4-today jr-today-premium" lang={t("en", "bn")}>
-    <BabyStage week={weeks} active={false} action={<button type="button" onClick={onExplore} className="jr-stage-primary"><Baby size={19} aria-hidden="true" />{t("Explore baby growth", "শিশুর বৃদ্ধি দেখুন")}</button>} />
+    <BabyStage week={weeks} action={<button type="button" onClick={onExplore} className="jr-stage-primary"><Baby size={19} aria-hidden="true" />{t("Explore baby growth", "শিশুর বৃদ্ধি দেখুন")}</button>} />
     <div className="grid min-w-0 gap-6">
       <section aria-labelledby="jr-today-tasks" className="grid gap-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="jr-today-tasks">{t("Today’s check-in", "আজকের খোঁজ")}</h2></div>
