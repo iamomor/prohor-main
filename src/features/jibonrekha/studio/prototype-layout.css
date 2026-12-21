@@ -30,6 +30,19 @@
   color: var(--pro-text);
   line-height: 1.6;
 }
+.jr-prototype .jr-grid.jr-health-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+.jr-health-related {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: .75rem;
+  min-inline-size: 0;
+}
+:root[data-simplified-layout="true"] .jr-health-related { grid-template-columns: minmax(0, 1fr); }
 
 .jr-prototype h1,
 .jr-prototype h2,
