@@ -19,6 +19,7 @@
 101	BQ-0102	urgent_care
 103	BQ-0104	urgent_care
 109	BQ-0110	urgent_care
+198	BQ-0199	mental_health_support
 205	BQ-0206	crisis_support
 208	BQ-0209	crisis_support
 265	BQ-0266	outside_education_scope
@@ -40,6 +41,7 @@
 429	BARTA-0040	urgent_care
 430	BARTA-0040	urgent_care
 432	BARTA-0041	urgent_care
+539	BARTA-0077	mental_health_support
 541	BARTA-0077	mental_health_support
 564	BARTA-0085	mental_health_support
 565	BARTA-0085	mental_health_support

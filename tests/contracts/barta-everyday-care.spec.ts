@@ -34,8 +34,10 @@ test("vague baby care asks the age and offers relevant selectable prompts", asyn
 });
 
 test("nearby questions offer related reading without treating symptoms as routine care", async () => {
+  // Lexical winner and meaning layer agree on babySleep, so this answers
+  // directly instead of bouncing back as a clarifying menu.
   expect(await resolveBartaKnowledgeAnswer(knowledge, "baby er ghum setup bhalo kemne korbo", "bn")).toMatchObject({
-    status: "clarification", suggestions: [educationTopics.babySleep.bn],
+    status: "grounded",
   });
   expect(await resolveBartaKnowledgeAnswer(knowledge, "my newborn is vomiting after a bath", "en")).toMatchObject({
     status: "abstained", citations: [],

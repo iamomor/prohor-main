@@ -61,6 +61,18 @@ export const educationTopics = {
 
 export type EducationTopic = keyof typeof educationTopics;
 
+/**
+ * Short labels shown on the welcome chips. They differ from the canonical
+ * questions above, so the knowledge index also registers each label as an
+ * alias: typing the label she sees must reach the same answer as tapping it.
+ */
+export const starterTopicLabels: Partial<Record<EducationTopic, { en: string; bn: string }>> = {
+  anc: { bn: "ANC চেকআপ কী?", en: "What is ANC?" },
+  balancedMeals: { bn: "এই সময়ে কী খাব?", en: "What should I eat?" },
+  fetalMovement: { bn: "শিশুর নড়াচড়া", en: "Baby movement" },
+  breastfeeding: { bn: "বুকের দুধ", en: "Breastfeeding" },
+};
+
 export const educationTopicIds = [
   "accessVisit",
   "accessWheelchair",

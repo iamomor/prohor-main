@@ -19,8 +19,10 @@ test("minor typos in complete education questions are recovered in three input s
 });
 
 test("incomplete questions prompt for detail and suggestions are currently supported", async () => {
+  // "Breastfeeding" is the welcome-chip label; typing it now reaches the same
+  // reviewed answer as tapping the chip (chip-label parity).
   expect(await resolveBartaKnowledgeAnswer(knowledge, "Breastfeeding", "en")).toMatchObject({
-    status: "clarification", answer: null, citations: [], suggestions: [educationTopics.breastfeeding.en],
+    status: "grounded",
   });
   expect(await resolveBartaKnowledgeAnswer(knowledge, "এটা কি স্বাভাবিক?", "bn")).toMatchObject({
     status: "clarification", answer: null, citations: [],
