@@ -416,9 +416,9 @@ export function AuthShell({
           {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
         </a>
 
-        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
-          <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-4 py-6"}`}>
-            <div className="px-2">{brand("/app")}</div>
+        <div className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
+          <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-5 py-6"}`}>
+            <div className="auth-sidebar-brand px-2">{brand("/app")}</div>
             {sidebar()}
           </aside>
         </div>
