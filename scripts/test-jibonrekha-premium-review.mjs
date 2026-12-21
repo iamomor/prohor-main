@@ -41,8 +41,8 @@ try {
   await page.getByText("EN", { exact: true }).first().click();
   await page.locator("#maternal-health-history[lang=en]").waitFor();
 
-  const metric = history.locator(".jr-health-detail select").first();
-  assert.equal(await metric.inputValue(), "steps");
+  const chart = history.locator(".jr-health-detail");
+  await chart.getByRole("heading", { name: "Steps", exact: true }).waitFor();
   await history.getByText("Awaiting first sync").waitFor();
   const period = history.locator(".jr-period-picker select");
   await period.selectOption("today");
@@ -73,7 +73,29 @@ try {
   assert.equal(await calendar.evaluate(node => node.open), false);
   assert.equal(await calendar.locator("summary").evaluate(node => document.activeElement === node), true);
   await history.getByText(/No saved reading for this date range/).waitFor();
-  assert.ok(await metric.locator("option").count() > 10);
+  const chooser = chart.getByRole("button", { name: "All measurements" });
+  await chooser.press("Enter");
+  const measurements = page.getByRole("dialog", { name: "Choose a measurement" });
+  await measurements.waitFor();
+  const options = measurements.locator("li button");
+  assert.equal(await options.count(), 22);
+  assert.equal(await measurements.getByRole("button", { name: "Blood pressure" }).getAttribute("aria-pressed"), "true");
+  await measurements.getByRole("navigation").getByRole("button", { name: "Body and pregnancy" }).press("Enter");
+  assert.equal(await measurements.getByRole("heading", { name: "Body and pregnancy" }).evaluate(node => node === document.activeElement), true);
+  const search = measurements.getByRole("searchbox");
+  await search.fill("খুঁজে পাওয়া যাবে না");
+  await measurements.getByRole("status").waitFor();
+  await search.fill("গ্লুকোজ");
+  assert.equal(await options.count(), 2);
+  await measurements.getByRole("button", { name: "Glucose (mg/dL)", exact: true }).press("Enter");
+  await measurements.waitFor({ state: "hidden" });
+  await chart.getByRole("heading", { name: "Glucose (mg/dL)", exact: true }).waitFor();
+  assert.equal(await chooser.evaluate(node => node === document.activeElement), true);
+  await chooser.press("Enter");
+  await measurements.waitFor();
+  assert.equal(await options.count(), 22);
+  await page.keyboard.press("Escape");
+  await measurements.waitFor({ state: "hidden" });
 
   await page.getByRole("button", { name: "Add reading", exact: true }).press("Enter");
   await page.getByRole("dialog").getByRole("button", { name: /Hemoglobin/ }).press("Enter");

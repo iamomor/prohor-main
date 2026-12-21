@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { ArrowUpRight, Check, ListFilter, X } from "lucide-react";
+import { AppDialog } from "@/components/ui/AppDialog";
 import { filterHistory, type HistoryFilter } from "./history-source";
 import { useL } from "./use-l";
 import { ui } from "./jibonrekha-ui";
@@ -25,7 +27,74 @@ const metrics: Record<HealthMetric, [string, string, string]> = {
     heart_max: ["Maximum maternal heart rate", "মায়ের সর্বোচ্চ হৃদ্‌স্পন্দন", "BPM"], hrv: ["Heart rate variability", "হৃদ্‌স্পন্দনের তারতম্য", "ms"],
     hrv_deep: ["Deep-sleep RMSSD", "গভীর ঘুমের RMSSD", "ms"],
 };
-const metricOptions = Object.keys(metrics) as HealthMetric[];
+const measurementGroups = [
+    { label: ["Activity", "চলাফেরা"], items: ["steps", "distance", "exercise", "active_minutes", "energy"] },
+    { label: ["Heart and circulation", "হৃদ্‌স্পন্দন ও রক্তসঞ্চালন"], items: ["heart_average", "resting_heart", "pulse", "blood_pressure", "heart_latest", "heart_min", "heart_max", "hrv"] },
+    { label: ["Sleep and oxygen", "ঘুম ও অক্সিজেন"], items: ["sleep", "oxygen_saturation", "hrv_deep"] },
+    { label: ["Body and pregnancy", "শরীর ও গর্ভকাল"], items: ["weight", "temperature", "hemoglobin", "glucose_mmol", "glucose_mg", "fetal_heart_rate"] },
+] as const satisfies readonly { label: readonly [string, string]; items: readonly HealthMetric[] }[];
+const metricOptions = measurementGroups.flatMap(group => [...group.items]);
+
+function MeasurementChooser({ open, trigger, selected, onSelect, onClose }: {
+    open: boolean;
+    trigger: HTMLButtonElement | null;
+    selected: HealthMetric;
+    onSelect: (metric: HealthMetric) => void;
+    onClose: () => void;
+}) {
+    const t = useL();
+    const id = useId();
+    const [search, setSearch] = useState("");
+    const results = useRef<HTMLDivElement>(null);
+    const query = search.normalize("NFKC").toLowerCase().trim();
+    const groups = measurementGroups.map(({ label, items }, index) => ({
+        label: t(label[0], label[1]),
+        id: `${id}-group-${index}`,
+        items: [...items].filter(item => {
+            const [english, bangla, unit] = metrics[item];
+            return [english, bangla, unit].some(value => value.normalize("NFKC").toLowerCase().includes(query));
+        }),
+    })).filter(group => group.items.length);
+    function close() {
+        setSearch("");
+        onClose();
+    }
+    return <AppDialog bare open={open} onClose={close} labelledBy={`${id}-title`} returnFocusTo={trigger} className="jr-measurement-dialog">
+        <div className="jr-measurement-dialog-layout">
+            <header className="jr-measurement-dialog-heading">
+                <h2 id={`${id}-title`}>{t("Choose a measurement", "মাপ বেছে নিন")}</h2>
+                <button type="button" className="jr-measurement-close" aria-label={t("Close measurements", "মাপের তালিকা বন্ধ করুন")} onClick={close}><X size={20} aria-hidden="true" /></button>
+            </header>
+            <label className="jr-measurement-search">
+                <span>{t("Search measurements", "মাপ খুঁজুন")}</span>
+                <input type="search" value={search} onChange={event => {
+                    setSearch(event.target.value);
+                    if (results.current) results.current.scrollTop = 0;
+                }} />
+            </label>
+            {!query && <nav className="jr-measurement-jumps" aria-label={t("Measurement categories", "মাপের বিভাগ")}>
+                {groups.map(group => <button key={group.id} type="button" onClick={() => {
+                    const heading = document.getElementById(group.id);
+                    const scroller = results.current;
+                    if (!heading || !scroller) return;
+                    heading.focus({ preventScroll: true });
+                    scroller.scrollTop += heading.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+                }}>{group.label}</button>)}
+            </nav>}
+            <div ref={results} className="jr-measurement-results">
+                {groups.length === 0 && <p role="status">{t("No measurements match your search.", "এই নামে কোনো মাপ পাওয়া যায়নি।")}</p>}
+                {groups.map(group => <section key={group.id} aria-labelledby={group.id}>
+                    <h3 id={group.id} tabIndex={-1}>{group.label}</h3>
+                    <ul>{group.items.map(item => <li key={item}>
+                        <button type="button" aria-pressed={selected === item} onClick={() => { onSelect(item); close(); }}>
+                            <span>{t(metrics[item][0], metrics[item][1])}</span>{selected === item && <Check size={18} aria-hidden="true" />}
+                        </button>
+                    </li>)}</ul>
+                </section>)}
+            </div>
+        </div>
+    </AppDialog>;
+}
 const overview: HealthMetric[] = ["steps", "heart_average", "sleep", "blood_pressure", "oxygen_saturation", "exercise", "distance", "resting_heart", "weight"];
 const sleepStageLabels: Record<string, [string, string]> = {
     AWAKE: ["Awake", "জেগে থাকা"], LIGHT: ["Light sleep", "হালকা ঘুম"], DEEP: ["Deep sleep", "গভীর ঘুম"],
@@ -64,6 +133,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     const [range, setRange] = useState<HealthRange>(initial.range);
     const [draft, setDraft] = useState(range);
     const [metricChoice, setMetric] = useState(initial.metric);
+    const [chooserTrigger, setChooserTrigger] = useState<HTMLButtonElement | null>(null);
     const [refresh, setRefresh] = useState(0);
     const [response, setResponse] = useState<{ key: string; data?: HistoryResult } | null>(null);
     const [rangeError, setRangeError] = useState(false);
@@ -252,7 +322,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
             return t("No saved reading for this date range and source.", "এই সময় ও উৎসে কোনো মাপ সংরক্ষিত নেই।");
         return t("No reading received for this date range and source.", "এই সময় ও উৎস থেকে কোনো মাপ পাওয়া যায়নি।");
     };
-    const card = (item: HealthMetric) => {
+    const readingRow = (item: HealthMetric) => {
         const summary = summarizeHealth(days, item, range);
         const latest = summary.latest;
         const total = summary.total;
@@ -261,10 +331,11 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         const context = total !== null ? t("Period total", "সময়ের মোট")
             : item === "heart_average" ? t("Daily average", "দিনের গড়") : t("Latest", "সর্বশেষ");
         const [value, unit] = latest ? reading(total ?? latest.value, item, latest.second) : [t("No reading", "মাপ নেই"), ""];
-        return <button key={item} type="button" data-tone={measurementStyle[item]?.tone ?? "maternal"} className="jr-reading-link"
+        return <button key={item} type="button" className="jr-reading-link"
             onClick={() => { setMetric(item); requestAnimationFrame(() => detail.current?.focus()); }}>
             <span><b>{name(item)}</b><small>{context} · {providers.join(" · ") || (latest && provider(latest))}</small></span>
             <span className="jr-reading-number">{value} <small>{unit}</small></span>
+            <ArrowUpRight size={16} aria-hidden="true" />
         </button>;
     };
 
@@ -368,17 +439,20 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                 {data.unavailable.length > 0 && <p role="status">{t("Some sources could not be loaded. The available records are shown.", "কিছু উৎস দেখা যায়নি। যে নথি পাওয়া গেছে তা দেখানো হচ্ছে।")}</p>}
                 <div className="jr-history-workspace">
                 <section className="jr-health-detail" data-tone={measurementStyle[metric]?.tone ?? "maternal"} aria-labelledby={`${id}-detail`}>
-                    <div className="jr-history-detail-heading"><h3 id={`${id}-detail`} ref={detail} tabIndex={-1}>{name(metric)}</h3>
-                        <p>{date(range.from)}{range.from !== range.to && <> – {date(range.to)}</>}</p></div>
+                    <div className="jr-history-detail-heading">
+                        <button type="button" className="jr-measurement-trigger" aria-haspopup="dialog"
+                            onClick={event => setChooserTrigger(event.currentTarget)}>
+                            <ListFilter size={18} aria-hidden="true" />{t("All measurements", "সব মাপ")}
+                        </button>
+                        <div>
+                            <h3 id={`${id}-detail`} ref={detail} tabIndex={-1} aria-live="polite">{name(metric)}</h3>
+                            <p>{date(range.from)}{range.from !== range.to && <> – {date(range.to)}</>}</p>
+                        </div>
+                    </div>
                     {summary.latest && <div className="jr-trend-value">
                         <strong>{measure(summary.total ?? summary.latest.value, metric, summary.latest.second)}</strong>
                         <p>{summary.total !== null ? t("Period total", "সময়ের মোট") : t("Latest reading", "সর্বশেষ মাপ")} · {summary.total === null ? source(summary.latest) : `${number(summary.recorded)} ${t("days recorded", "দিনে মাপ আছে")}`}</p>
                     </div>}
-                    <label className="jr-metric-picker"><span>{t("Measurement", "মাপ")}</span>
-                        <select value={metric} onChange={event => setMetric(event.target.value as HealthMetric)}>
-                            {metricOptions.map(item => <option key={item} value={item}>{name(item)}</option>)}
-                        </select>
-                    </label>
                     <MaternalHealthChart key={`${metric}/${key}/${sourceFilter}/${trendDate}`} days={days} metric={metric} range={range} unit={displayUnit(metric)} initialDate={trendDate} describeSource={source}
                         format={value => displayNumber(value, metric)} formatReading={(value, second) => measure(value, metric, second)} date={compactDate} />
                     <details className="jr-history-detail-disclosure"><summary>{t("Range statistics", "সময়সীমার পরিসংখ্যান")}</summary><dl className="jr-history-stats">
@@ -458,7 +532,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                     </details>}
                 </section>
                 {(highlights.length > 0 || googleReadings.size > 0) && <aside className="jr-history-snapshot" aria-label={t("Other readings", "অন্যান্য মাপ")}>
-                    {highlights.length > 0 && <><h3>{t("Other readings", "অন্যান্য মাপ")}</h3>{highlights.map(card)}</>}
+                    {highlights.length > 0 && <><h3>{t("Other readings", "অন্যান্য মাপ")}</h3>{highlights.map(readingRow)}</>}
                     {googleReadings.size > 0 && <div className="jr-contributed">
                         <div><b>Google Health</b><p>{t("Readings in this period", "এই সময়ে পাওয়া মাপ")} · {number(googleReadings.size)}</p></div>
                         <button type="button" className={ui.link} onClick={onConnections}>{t("Connections", "সংযোগ")}</button>
@@ -467,5 +541,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                 </div>
                 {data.synthetic && <p className="jr-history-synthetic">{t("Synthetic demonstration", "প্রদর্শনের নমুনা")}</p>}
             </>}
+        <MeasurementChooser open={chooserTrigger !== null} trigger={chooserTrigger} selected={metric} onSelect={setMetric}
+            onClose={() => setChooserTrigger(null)} />
     </section>;
 }
