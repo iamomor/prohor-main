@@ -4,9 +4,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { filterHistory, type HistoryFilter } from "./history-source";
 import { useL } from "./use-l";
 import { ui } from "./jibonrekha-ui";
-import { AnatomyExplorer } from "./AnatomyExplorer";
 import { MaternalHealthChart } from "./MaternalHealthChart";
-import { MaternalMeasurementCard, measurementStyle } from "./MaternalMeasurementCard";
+import { measurementStyle } from "./MaternalMeasurementCard";
 import "./maternal-health-history.css";
 import { accountJourney, type PregnancyDateRecord } from "./account-journey";
 import { additiveMetrics, healthRangeDays, pregnancyHealthRange, priorHealthRange, shiftHealthDate, summarizeHealth, type ConnectedSession, type HealthDay, type HealthMetric, type HealthPoint, type HealthRange } from "./health-history";
@@ -35,19 +34,19 @@ const sleepStageLabels: Record<string, [string, string]> = {
 type HistoryResult = { days: HealthDay[]; sessions?: ConnectedSession[]; today: string; unavailable: string[]; synthetic?: boolean };
 
 function storedSelection(key: string, day: string) {
-    const fallback = { period: "7", metric: "heart_average" as HealthMetric, range: { from: shiftHealthDate(day, -6), to: day } };
+    const fallback = { period: "7", metric: null as HealthMetric | null, range: { from: shiftHealthDate(day, -6), to: day } };
     if (typeof window === "undefined") return fallback;
     try {
         const saved = JSON.parse(sessionStorage.getItem(key) ?? "null") as typeof fallback | null;
-        if (!saved || !metricOptions.includes(saved.metric) || !/^\d{4}-\d{2}-\d{2}$/u.test(saved.range?.from) ||
+        if (!saved || (saved.metric !== null && !metricOptions.includes(saved.metric)) || !/^\d{4}-\d{2}-\d{2}$/u.test(saved.range?.from) ||
             !/^\d{4}-\d{2}-\d{2}$/u.test(saved.range?.to) || !(healthRangeDays(saved.range) >= 1 && healthRangeDays(saved.range) <= 366)) return fallback;
         return saved.period === "today" ? { ...saved, range: { from: day, to: day } } : saved;
     } catch { return fallback; }
 }
 
-export function HealthHistory({ accountId, pregnancy, birth, revision, day, phoneEnabled, onConnections, onWatch }: {
+export function HealthHistory({ accountId, pregnancy, birth, revision, day, phoneEnabled, onConnections }: {
     accountId: string; pregnancy?: PregnancyDateRecord & { id: string }; birth?: string | null; revision: number; day: string;
-    phoneEnabled: boolean; onConnections: () => void; onWatch?: () => void;
+    phoneEnabled: boolean; onConnections: () => void;
 }) {
     const t = useL();
     const id = useId();
@@ -64,7 +63,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     const [period, setPeriod] = useState(initial.period);
     const [range, setRange] = useState<HealthRange>(initial.range);
     const [draft, setDraft] = useState(range);
-    const [metric, setMetric] = useState<HealthMetric>(initial.metric);
+    const [metricChoice, setMetric] = useState(initial.metric);
     const [refresh, setRefresh] = useState(0);
     const [response, setResponse] = useState<{ key: string; data?: HistoryResult } | null>(null);
     const [rangeError, setRangeError] = useState(false);
@@ -77,10 +76,17 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     const [savedReading, setSavedReading] = useState<{ metric: HealthMetric; date: string }>();
     const [trendDate, setTrendDate] = useState("");
     const days = filterHistory(data?.days ?? [], sourceFilter);
+    const inRange = days.filter(row => row.date >= range.from && row.date <= range.to);
+    const recorded = new Set(inRange.filter(row => row.primary.length > 0).map(row => row.metric));
+    const ordered = [...overview, ...metricOptions.filter(item => !overview.includes(item))];
+    const phoneMetrics = new Set(inRange.filter(row => row.primary.some(point => point.source === "phone" || point.source === "bluetooth")).map(row => row.metric));
+    const prioritized = ["heart_average" as const, ...ordered.filter(item => item !== "heart_average")];
+    const metric = metricChoice ?? prioritized.find(item => phoneMetrics.has(item))
+        ?? prioritized.find(item => recorded.has(item)) ?? "heart_average";
     const sessions = (data?.sessions ?? []).filter(row => sourceFilter === "all" || row.source === sourceFilter);
     useEffect(() => {
-        try { sessionStorage.setItem(selectionKey, JSON.stringify({ period, metric, range })); } catch { /* range stays available during this visit */ }
-    }, [selectionKey, period, metric, range]);
+        try { sessionStorage.setItem(selectionKey, JSON.stringify({ period, metric: metricChoice, range })); } catch { /* range stays available during this visit */ }
+    }, [selectionKey, period, metricChoice, range]);
 
     useEffect(() => {
         const refreshSaved = () => setRefresh(value => value + 1);
@@ -220,9 +226,6 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     const fixed: [string, string, number][] = [["today", t("Today", "আজ"), 1], ["3", t("3 days", "৩ দিন"), 3], ["7", t("7 days", "৭ দিন"), 7], ["30", t("30 days", "৩০ দিন"), 30]];
     const displayedDates = Array.from({ length: healthRangeDays(range) }, (_, index) => shiftHealthDate(range.to, -index));
     const visibleDays = new Map(days.filter(row => row.metric === metric).map(row => [row.date, row]));
-    const inRange = days.filter(row => row.date >= range.from && row.date <= range.to);
-    const coverage = new Set(inRange.map(row => row.date)).size;
-    const availableMetrics = new Set(inRange.map(row => row.metric)).size;
     function movePeriod(direction: -1 | 1) {
         if (pregnancy && period.startsWith("pregnancyWeek-")) {
             const next = Number(period.split("-")[1]) + direction;
@@ -241,10 +244,9 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     }
     const weekNumber = period.startsWith("pregnancyWeek-") ? Number(period.split("-")[1]) : 0;
     const trimesterNumber = period.startsWith("pregnancyTrimester-") ? Number(period.split("-")[1]) : 0;
-    const recorded = new Set(inRange.filter(row => row.primary.length > 0).map(row => row.metric));
-    const ordered = [...overview, ...metricOptions.filter(item => !overview.includes(item))];
-    const highlights = ordered.filter(item => recorded.has(item)).slice(0, 4);
-    const additional = ordered.filter(item => !highlights.includes(item));
+    const otherReadings = ordered.filter(item => item !== metric && recorded.has(item));
+    const highlights = [...otherReadings.filter(item => phoneMetrics.has(item)), ...otherReadings.filter(item => !phoneMetrics.has(item))].slice(0, 3);
+    const googleReadings = new Set(inRange.filter(row => [...row.primary, ...row.alternatives].some(point => point.source === "google")).map(row => row.metric));
     const noReading = (item: HealthMetric) => {
         if (["blood_pressure", "weight", "hemoglobin", "glucose_mmol", "glucose_mg", "temperature", "fetal_heart_rate", "pulse"].includes(item))
             return t("No saved reading for this date range and source.", "এই সময় ও উৎসে কোনো মাপ সংরক্ষিত নেই।");
@@ -259,20 +261,18 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         const context = total !== null ? t("Period total", "সময়ের মোট")
             : item === "heart_average" ? t("Daily average", "দিনের গড়") : t("Latest", "সর্বশেষ");
         const [value, unit] = latest ? reading(total ?? latest.value, item, latest.second) : [t("No reading", "মাপ নেই"), ""];
-        return <MaternalMeasurementCard key={item} metric={item} title={name(item)} value={value} unit={unit} active={metric === item}
-            context={latest ? `${context} · ${number(summary.recorded)} ${t(summary.recorded === 1 ? "day" : "days", "দিন")}` : undefined}
-            source={latest ? providers.join(" · ") || provider(latest) : noReading(item)}
-            date={latest ? { value: latest.date, label: compactDate(latest.date) } : undefined}
-            onSelect={() => { setMetric(item); requestAnimationFrame(() => detail.current?.focus()); }}>
-            <MaternalHealthChart days={days} metric={item} range={range} unit={displayUnit(item)} format={value => displayNumber(value, item)} date={compactDate} compact />
-        </MaternalMeasurementCard>;
+        return <button key={item} type="button" data-tone={measurementStyle[item]?.tone ?? "maternal"} className="jr-reading-link"
+            onClick={() => { setMetric(item); requestAnimationFrame(() => detail.current?.focus()); }}>
+            <span><b>{name(item)}</b><small>{context} · {providers.join(" · ") || (latest && provider(latest))}</small></span>
+            <span className="jr-reading-number">{value} <small>{unit}</small></span>
+        </button>;
     };
 
     return <section className="jr-history-dashboard" aria-labelledby={id} id="maternal-health-history" lang={t("en", "bn")}>
         <header className="jr-history-header">
-            <div><h2 id={id} tabIndex={-1}>{t("Measurements and history", "মাপ ও ইতিহাস")}</h2>
+            <div><h2 className="sr-only focus:not-sr-only" id={id} tabIndex={-1}>{t("Health trends", "স্বাস্থ্যের পরিবর্তন")}</h2>
                 {journey && <p className={ui.hint}>{t("Gestational age", "গর্ভকাল")} · {number(journey.weeks)}{t("w", " সপ্তাহ")} {number(journey.days)}{t("d", " দিন")}</p>}
-                <p className={ui.hint}>{date(range.from)}{range.from !== range.to && <> – {date(range.to)}</>}</p></div>
+            </div>
         </header>
         {savedReading && <div className="jr-history-sync" role="status">
             <span>{t("Reading saved", "মাপ সংরক্ষিত")} · {name(savedReading.metric)} · {date(savedReading.date)}</span>
@@ -281,24 +281,35 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                 setSavedReading(undefined);
             }}>{savedReading.date < range.from || savedReading.date > range.to ? t("Show saved day", "সংরক্ষিত দিন দেখুন") : t("View saved reading", "সংরক্ষিত মাপ দেখুন")}</button>
         </div>}
-        {phoneEnabled && <div className="jr-history-sync">
+        {phoneEnabled && <div className="jr-history-sync jr-sync-meta">
             <span>{t("Phone sync", "ফোন সিঙ্ক")} · {sync?.state === "linked" ? t("Connected", "সংযুক্ত") :
                 sync?.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") :
                 sync?.state === "unlinked" ? t("Unlinked", "সংযোগ নেই") :
                 sync === undefined ? t("Checking", "যাচাই হচ্ছে") : t("Status unavailable", "সংযোগের অবস্থা পাওয়া যায়নি")}</span>
-            {sync?.lastSavedAt && <span>{t("Last saved", "শেষ সংরক্ষণ")} <time dateTime={sync.lastSavedAt}>{instant(sync.lastSavedAt)}</time></span>}
-            <button type="button" className={ui.link} onClick={onConnections}>{t("Manage connections", "সংযোগ পরিচালনা")}</button>
+            {sync?.lastSavedAt && <span>{t("Last successful sync", "শেষ সফল সিঙ্ক")} <time dateTime={sync.lastSavedAt}>{instant(sync.lastSavedAt)}</time></span>}
+            {sync?.state === "linked" && !sync.lastSavedAt && <span>{t("Awaiting first sync", "প্রথম সিঙ্কের অপেক্ষায়")}</span>}
             <button type="button" className={ui.link} onClick={() => setRefresh(value => value + 1)}>{t("Refresh history", "ইতিহাস হালনাগাদ করুন")}</button>
         </div>}
         <div className="jr-history-toolbar">
-        <div className="jr-health-range-controls" role="group" aria-label={t("Date range", "তারিখের সময়সীমা")}>
-            {fixed.map(([value, title, length]) => <button key={value} type="button" aria-pressed={period === value}
-                className={period === value ? ui.primary : ui.secondary} onClick={() => select(value, { from: shiftHealthDate(day, 1 - length), to: day })}>{title}</button>)}
-            {pregnancy && <button type="button" className={period.startsWith("pregnancy") ? ui.primary : ui.secondary} aria-pressed={period.startsWith("pregnancy")}
-                onClick={() => select("pregnancy", pregnancyHealthRange(pregnancy, "all", day, birth))}>{t("Pregnancy", "গর্ভকাল")}</button>}
-            <button type="button" className={period === "all" ? ui.primary : ui.secondary} aria-pressed={period === "all"}
-                onClick={() => select("all", { from: shiftHealthDate(day, -365), to: day })}>{t("All history", "সব ইতিহাস")}</button>
-        </div>
+        <label className="jr-period-picker">{t("Period", "সময়সীমা")}
+            <select value={period.startsWith("pregnancy") ? "pregnancy" : period} onChange={event => {
+                const choice = event.target.value;
+                const preset = fixed.find(([value]) => value === choice);
+                if (preset) select(choice, { from: shiftHealthDate(day, 1 - preset[2]), to: day });
+                else if (choice === "all") select(choice, { from: shiftHealthDate(day, -365), to: day });
+                else if (choice === "pregnancy" && pregnancy) select(choice, pregnancyHealthRange(pregnancy, "all", day, birth));
+                else if (calendar.current) {
+                    setPeriod("custom");
+                    calendar.current.open = true;
+                    calendar.current.querySelector("input")?.focus();
+                }
+            }}>
+                {fixed.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
+                {pregnancy && <option value="pregnancy">{t("Pregnancy", "গর্ভকাল")}</option>}
+                <option value="all">{t("All history", "সব ইতিহাস")}</option>
+                <option value="custom">{t("Custom dates", "পছন্দের তারিখ")}</option>
+            </select>
+        </label>
         <details className="jr-history-calendar" ref={calendar}><summary>{t("Dates and sources", "তারিখ ও উৎস")}</summary>
             <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); if (select("custom", draft)) closeCalendar(); }}>
                 <button type="button" className={ui.secondary} onClick={() => {
@@ -328,11 +339,16 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         </div>}
         </details>
         </div>
-        {data && <div className="jr-history-coverage">
-            <span><b>{number(availableMetrics)}</b> {t("measurements available", "ধরনের মাপ আছে")}</span>
-            <span><b>{number(coverage)} / {number(healthRangeDays(range))}</b> {t("days recorded", "দিনে মাপ আছে")}</span>
-            {data.synthetic && <span className="jr-history-synthetic">{t("Synthetic demonstration", "প্রদর্শনের নমুনা")}</span>}
-        </div>}
+        <div className="jr-history-days" role="group" aria-label={t("Recent dates", "সাম্প্রতিক তারিখ")}>
+            {Array.from({ length: 7 }, (_, index) => shiftHealthDate(day, index - 6)).map(value => <button key={value} type="button"
+                data-in-range={value >= range.from && value <= range.to}
+                aria-pressed={range.from === value && range.to === value}
+                aria-label={date(value)} onClick={() => select(value === day ? "today" : "custom", { from: value, to: value })}>
+                <span>{value === day ? t("Today", "আজ") : new Intl.DateTimeFormat(t("en", "bn-BD"), { weekday: "short", timeZone: "UTC" }).format(new Date(value))}</span>
+                <time dateTime={value}>{number(Number(value.slice(-2)))}</time>
+            </button>)}
+        </div>
+
         {period === "all" && <p className={ui.hint}>{t("Showing up to one year at a time. Use Previous to see older records.", "একবারে এক বছরের হিসাব। পুরোনো নথির জন্য আগের সময় দেখুন।")}</p>}
         {pregnancy && period.startsWith("pregnancy") && <label className="grid w-fit max-w-full gap-1">{t("Pregnancy period", "গর্ভকালের সময়")}
             <select value={period} onChange={event => {
@@ -350,17 +366,15 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
             ? <div role="status">{t("History is unavailable.", "এখন ইতিহাস দেখা যাচ্ছে না।")} <button type="button" className={ui.link} onClick={() => setRefresh(value => value + 1)}>{t("Try again", "আবার চেষ্টা করুন")}</button></div>
             : <>
                 {data.unavailable.length > 0 && <p role="status">{t("Some sources could not be loaded. The available records are shown.", "কিছু উৎস দেখা যায়নি। যে নথি পাওয়া গেছে তা দেখানো হচ্ছে।")}</p>}
-                {overlappingToday && <p className={ui.hint}>{t("Today is still in progress.", "আজকের দিন এখনো চলমান।")}</p>}
                 <div className="jr-history-workspace">
-                    <AnatomyExplorer metric={metric} onMetric={setMetric} metricName={name} />
                 <section className="jr-health-detail" data-tone={measurementStyle[metric]?.tone ?? "maternal"} aria-labelledby={`${id}-detail`}>
                     <div className="jr-history-detail-heading"><h3 id={`${id}-detail`} ref={detail} tabIndex={-1}>{name(metric)}</h3>
                         <p>{date(range.from)}{range.from !== range.to && <> – {date(range.to)}</>}</p></div>
-                    {summary.latest && <div className="jr-atlas-value">
+                    {summary.latest && <div className="jr-trend-value">
                         <strong>{measure(summary.total ?? summary.latest.value, metric, summary.latest.second)}</strong>
                         <p>{summary.total !== null ? t("Period total", "সময়ের মোট") : t("Latest reading", "সর্বশেষ মাপ")} · {summary.total === null ? source(summary.latest) : `${number(summary.recorded)} ${t("days recorded", "দিনে মাপ আছে")}`}</p>
                     </div>}
-                    <label className="grid w-fit max-w-full gap-1">{t("Measurement", "মাপ")}
+                    <label className="jr-metric-picker"><span>{t("Measurement", "মাপ")}</span>
                         <select value={metric} onChange={event => setMetric(event.target.value as HealthMetric)}>
                             {metricOptions.map(item => <option key={item} value={item}>{name(item)}</option>)}
                         </select>
@@ -442,23 +456,16 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                                 </li>)}
                         </ul>
                     </details>}
-                    <div className="jr-history-snapshot">
-                        <h4>{t("Available measurements", "যে মাপগুলো আছে")}</h4>
-                        {highlights.length ? <div className="jr-history-grid">{highlights.map(card)}</div>
-                            : <p className={ui.hint}>{t("There are no measurements for this selection.", "বেছে নেওয়া সময় ও উৎসে মাপ নেই।")}</p>}
-                    </div>
                 </section>
-                </div>
-                <details className="jr-history-more jr-health-panel">
-                    <summary>{t("All measurements", "সব ধরনের মাপ")}</summary>
-                    {additional.some(item => recorded.has(item)) && <div className="jr-history-grid">{additional.filter(item => recorded.has(item)).map(card)}</div>}
-                    {additional.some(item => !recorded.has(item)) && <div className="jr-atlas-unavailable">
-                        <h4>{t("No readings in this selection", "বেছে নেওয়া সময় ও উৎসে মাপ নেই")}</h4>
-                        {additional.filter(item => !recorded.has(item)).map(item => <button key={item} type="button"
-                            aria-pressed={item === metric} onClick={() => { setMetric(item); requestAnimationFrame(() => detail.current?.focus()); }}>{name(item)}</button>)}
+                {(highlights.length > 0 || googleReadings.size > 0) && <aside className="jr-history-snapshot" aria-label={t("Other readings", "অন্যান্য মাপ")}>
+                    {highlights.length > 0 && <><h3>{t("Other readings", "অন্যান্য মাপ")}</h3>{highlights.map(card)}</>}
+                    {googleReadings.size > 0 && <div className="jr-contributed">
+                        <div><b>Google Health</b><p>{t("Readings in this period", "এই সময়ে পাওয়া মাপ")} · {number(googleReadings.size)}</p></div>
+                        <button type="button" className={ui.link} onClick={onConnections}>{t("Connections", "সংযোগ")}</button>
                     </div>}
-                </details>
+                </aside>}
+                </div>
+                {data.synthetic && <p className="jr-history-synthetic">{t("Synthetic demonstration", "প্রদর্শনের নমুনা")}</p>}
             </>}
-        {onWatch && <button type="button" className={`${ui.link} w-fit`} onClick={onWatch}>{t("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ")}</button>}
     </section>;
 }
