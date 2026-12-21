@@ -377,7 +377,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
             key, label: t(...label[key]), icon: measurementStyle[key]?.icon ?? Activity,
             values: allRows.find(row => row.key === key)?.observations ?? [],
         }));
-        const pressure = bloodPressure.find(item => localDateIn(Date.parse(item.at)) === date);
+        const pressures = bloodPressure.filter(item => localDateIn(Date.parse(item.at)) === date);
         const absent = t("Not recorded", "লেখা নেই");
         const timestamp = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: DEFAULT_TIME_ZONE });
         const savedDetails = (point: Observation) => {
@@ -390,6 +390,37 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 {point.source === "phone" && point.origin && <p className="break-all">{point.origin}</p>}</details>;
         };
         const rowTitle = (Icon: LucideIcon, title: string) => <span className="jr-health-record-label"><Icon size={18} aria-hidden="true" />{title}</span>;
+        const mood = feelingEntry?.day === date ? feelingEntry.feeling : feelingEntries.find(entry => entry.day === date)?.feeling;
+        const entries = [
+            ...dayRows.map(row => ({
+                key: row.key, icon: row.icon, label: row.label, populated: row.values.length > 0,
+                content: row.values.length ? row.values.map((point, index) => <div className="jr-health-record-value" key={index}>
+                    <strong>{amount(row.key, point.value, point.unit)}</strong>
+                    <span>{point.source === "phone" ? (point.origin === "test.prohor_sync" || point.origin === "test.wifi_acceptance"
+                        ? t("Synthetic demo · Health Connect", "নমুনা তথ্য · Health Connect") : "Health Connect") : sourceLabel(point)}
+                        {point.source === "phone" && point.measuredAt && <> ? <time dateTime={point.measuredAt}>{timestamp.format(new Date(point.measuredAt))}</time></>}</span>
+                    {savedDetails(point)}
+                </div>) : manual === null ? t("Loading…", "তথ্য আসছে…") : loadFailed ? t("Could not load entries", "লেখা আনা যায়নি") : absent,
+            })),
+            {
+                key: "pressure", icon: Activity, label: t("Blood pressure", "রক্তচাপ"), populated: pressures.length > 0,
+                content: pressures.length ? pressures.map(pressure => <div key={pressure.at + pressure.value} className="jr-health-record-value">
+                    <strong>{t.bn ? pressure.value.replace(/\d/g, digit => "০১২৩৪৫৬৭৮৯"[Number(digit)]) : pressure.value} mmHg</strong>
+                    <span>{pressure.source ?? t("Self entered", "নিজে লেখা")} · <time dateTime={pressure.at}>{timestamp.format(new Date(pressure.at))}</time></span>
+                </div>) : absent,
+            },
+            ...manualHistory.map(({ label, readings }) => {
+                const readingsOnDay = readings.filter(item => localDateIn(Date.parse(item.at)) === date);
+                return { key: label, icon: Activity, label, populated: readingsOnDay.length > 0,
+                    content: readingsOnDay.length ? readingsOnDay.map((item, index) => <div className="jr-health-record-value" key={index}>
+                        <strong>{item.values.map(value => number.format(value)).join(" / ")} {item.unit}</strong>
+                        <span>{item.source} · <time dateTime={item.at}>{timestamp.format(new Date(item.at))}</time></span>
+                    </div>) : absent,
+                };
+            }),
+            { key: "mood", icon: Heart, label: t("Mood", "মন"), populated: Boolean(mood), content: mood ?? absent },
+        ];
+        const recorded = entries.filter(entry => entry.populated);
         const shortDay = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: DEFAULT_TIME_ZONE });
         const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: DEFAULT_TIME_ZONE });
         return <section className="jr-health-panel jr-day-history jr-health-records grid gap-3" aria-labelledby={id} lang={t("en", "bn")}>
@@ -404,35 +435,24 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                     </button>;
                 })}
             </div>
-            <table className="jr-health-record-table">
-                <caption className="sr-only">{dayName.format(new Date(date))}</caption>
-                <thead><tr><th scope="col">{t("Measurement", "মাপ")}</th><th scope="col">{t("Value and source", "মান ও উৎস")}</th></tr></thead>
-                <tbody>
-                    {dayRows.map(row => <tr key={row.key}><th scope="row">{rowTitle(row.icon, row.label)}</th><td>
-                        {row.values.length ? row.values.map((point, index) => <div className="jr-health-record-value" key={index}>
-                            <strong>{amount(row.key, point.value, point.unit)}</strong>
-                            <span>{point.source === "phone" ? (point.origin === "test.prohor_sync" || point.origin === "test.wifi_acceptance"
-                                ? t("Synthetic demo · Health Connect", "নমুনা তথ্য · Health Connect") : "Health Connect") : sourceLabel(point)}
-                                {point.source === "phone" && point.measuredAt && <> · <time dateTime={point.measuredAt}>{timestamp.format(new Date(point.measuredAt))}</time></>}</span>
-                            {savedDetails(point)}
-                        </div>) : manual === null ? t("Loading…", "তথ্য আসছে…") : loadFailed ? t("Could not load entries", "লেখা আনা যায়নি") : absent}
-                    </td></tr>)}
-                    <tr><th scope="row">{rowTitle(Activity, t("Blood pressure", "রক্তচাপ"))}</th><td>{pressure ? <div className="jr-health-record-value">
-                        <strong>{t.bn ? pressure.value.replace(/\d/g, digit => "০১২৩৪৫৬৭৮৯"[Number(digit)]) : pressure.value} mmHg</strong>
-                        <span>{pressure.source ?? t("Self entered", "নিজে লেখা")} · <time dateTime={pressure.at}>{timestamp.format(new Date(pressure.at))}</time></span>
-                    </div> : absent}</td></tr>
-                    {manualHistory.map(({ label, readings }) => {
-                        const dayReadings = readings.filter(item => localDateIn(Date.parse(item.at)) === date);
-                        return <tr key={label}><th scope="row">{rowTitle(Activity, label)}</th><td>
-                            {dayReadings.length ? dayReadings.map((item, index) => <div className="jr-health-record-value" key={index}>
-                                <strong>{item.values.map(value => number.format(value)).join(" / ")} {item.unit}</strong>
-                                <span>{item.source} · <time dateTime={item.at}>{timestamp.format(new Date(item.at))}</time></span>
-                            </div>) : absent}
-                        </td></tr>;
-                    })}
-                    <tr><th scope="row">{rowTitle(Heart, t("Mood", "মন"))}</th><td>{feelingEntry?.day === date ? feelingEntry.feeling : feelingEntries.find(entry => entry.day === date)?.feeling ?? absent}</td></tr>
-                </tbody>
-            </table>
+            {recorded.length ? <ul className="jr-day-timeline">
+                {recorded.map(entry => <li key={entry.key}>
+                    {rowTitle(entry.icon, entry.label)}
+                    <div>{entry.content}</div>
+                </li>)}
+            </ul> : <p role="status" className={ui.hint}>{loadFailed
+                ? t("Could not load entries", "লেখা আনা যায়নি")
+                : manual === null ? t("Loading…", "তথ্য আসছে…") : t("No readings for this day.", "এই দিনের মাপ নেই।")}</p>}
+            <details className="jr-history-detail-disclosure">
+                <summary>{t("All daily readings and sources", "দিনের সব মাপ ও উৎস")}</summary>
+                <table className="jr-health-record-table">
+                    <caption className="sr-only">{dayName.format(new Date(date))}</caption>
+                    <thead><tr><th scope="col">{t("Measurement", "মাপ")}</th><th scope="col">{t("Value and source", "মান ও উৎস")}</th></tr></thead>
+                    <tbody>{entries.map(entry => <tr key={entry.key}>
+                        <th scope="row">{rowTitle(entry.icon, entry.label)}</th><td>{entry.content}</td>
+                    </tr>)}</tbody>
+                </table>
+            </details>
             {dayNotes.filter(note => localDateIn(Date.parse(note.occurred_at)) === date).map(note => <details key={note.id} className="jr-disclosure">
                 <summary>{t("Note", "নোট")} · <time dateTime={note.occurred_at}>{timestamp.format(new Date(note.occurred_at))}</time></summary>
                 <p className="whitespace-pre-wrap break-words">{note.note}</p>
