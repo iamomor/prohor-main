@@ -2158,7 +2158,13 @@ details.sources[open] > summary {
 .wWho small { font-size: .8rem; line-height: 1.35; }
 .wWho small::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--pro-success); border-radius: 50%; margin-inline-end: .4rem; }
 .wAva, .wChat .mark { background: radial-gradient(circle at 32% 28%, var(--pro-barta-orb-light), var(--pro-primary) 55%, var(--pro-barta-orb-shade)); font-family: var(--pro-font-display); box-shadow: 0 6px 16px -6px var(--pro-primary); }
-.wAva { width: 40px; height: 40px; font-size: 1.2rem; }
+.wAva {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pro-border);
+  background: var(--pro-elevated);
+  box-shadow: 0 4px 12px -7px var(--pro-primary);
+}
 .wActions { flex: none; gap: .4rem; }
 .wToggle, .wActions .read { min-height: 40px; padding: 0 .9rem; font-size: .88rem; font-weight: 500; }
 .settings[data-open] > button { background: var(--pro-surface); }

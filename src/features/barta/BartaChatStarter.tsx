@@ -32,6 +32,7 @@ import styles from "./barta-education.module.css";
 import workspaceStyles from "./barta-workspace.module.css";
 import { detectBartaLanguage } from "./chat-language";
 import { bartaDemoQuestions, getBartaDemoLanguage } from "./demo-questions";
+import { BartaBoardIcon, BartaIconSprite } from "./BartaBoardIcons";
 import { bartaHistoryResponseSchema, type SavedBartaTurn } from "./saved-history";
 
 type ChatState =
@@ -236,6 +237,7 @@ export function BartaChatStarter({
       lang={formLanguage}
       hidden={!symbolsOpen && !storedDraft && !incoming}
     >
+      <BartaIconSprite />
       <div className={styles.wTrayHead}>
         <div>
           <h2 id="barta-symbol-title">
@@ -256,6 +258,7 @@ export function BartaChatStarter({
           sentenceFirst={!phone}
           pictureBoard
           initialLanguage={formLanguage}
+          renderPictureIcon={item => <BartaBoardIcon itemId={item.id} />}
           onInsert={insertText}
           targetLabel={chatCopy.insertQuestion}
         />

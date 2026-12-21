@@ -18,7 +18,7 @@
  * - Safety: NEVER automatically submits forms or sends requests.
  */
 
-import { useState, useId, useMemo, type KeyboardEvent } from "react";
+import { useState, useId, useMemo, type KeyboardEvent, type ReactNode } from "react";
 import {
   Check,
   X,
@@ -57,6 +57,8 @@ export type AACComposerProps = {
   sentenceFirst?: boolean;
   /** Compact, icon-led Barta board. Other AAC surfaces keep their picture tiles. */
   pictureBoard?: boolean;
+  /** Optional Barta-only icon renderer; returning null keeps the existing icon fallback. */
+  renderPictureIcon?: (item: AACPhraseItem) => ReactNode;
 };
 
 const pictureIcons: Partial<Record<string, typeof Activity>> = {
@@ -76,6 +78,7 @@ export function AACComposer({
   bare = false,
   sentenceFirst = false,
   pictureBoard = false,
+  renderPictureIcon,
 }: AACComposerProps) {
   const { prefs } = useAdaptPreferences();
 
@@ -567,7 +570,7 @@ export function AACComposer({
                 className="grid size-14 place-items-center rounded-full bg-pro-elevated text-[2rem] shadow-pro-1 transition-transform duration-[var(--pro-duration-normal)] ease-pro motion-safe:group-hover:scale-105"
                 aria-hidden="true"
               >
-                {pictureBoard ? <Icon size={22} /> : item.emoji}
+                {pictureBoard ? renderPictureIcon?.(item) ?? <Icon size={22} /> : item.emoji}
               </span>
               {pictureBoard ? <span data-aac="tile-label">{tileLabels}</span> : tileLabels}
             </button>
