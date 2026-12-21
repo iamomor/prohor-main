@@ -1,5 +1,5 @@
 "use client";
-import { AccessPreferencesPanel } from "@/components/accessibility/AccessPreferencesPanel";
+import { AccessPreferencesControl } from "@/components/accessibility/AccessPreferencesControl";
 import { ProhorSymbol } from "@/components/marketing/HomeBrand";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { useLanguage } from "@/i18n/use-language";
@@ -26,7 +26,6 @@ import {
   MessageCircle,
   Phone,
   ShieldCheck,
-  SlidersHorizontal,
   Sprout,
   X,
   type LucideIcon,
@@ -43,7 +42,6 @@ import {
 import "./auth.css";
 import { SignOutButton } from "./SignOutButton";
 import * as PrototypeIcons from "@/features/jibonrekha/studio/PrototypeIcons";
-import { AccessDrawer } from "@/features/jibonrekha/studio/AccessDrawer";
 
 type NavItem = {
   href: string;
@@ -157,7 +155,6 @@ export function AuthShell({
   const { language, setLanguage, t } = useLanguage();
   const routePath = usePathname();
   const pathname = process.env.NODE_ENV === "development" ? previewPath ?? routePath : routePath;
-  const accessDetails = useRef<HTMLDetailsElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -165,23 +162,6 @@ export function AuthShell({
 
   useEffect(() => {
     applyPreferences(readLocalPreferences());
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && accessDetails.current?.open)
-        accessDetails.current.removeAttribute("open");
-    }
-    function onClick(event: MouseEvent) {
-      if (
-        accessDetails.current?.open &&
-        !accessDetails.current.contains(event.target as Node)
-      )
-        accessDetails.current.removeAttribute("open");
-    }
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("click", onClick);
-    };
   }, []);
 
   // Drawer is a modal dialog: focus moves in on open and back to the menu button on close.
@@ -214,53 +194,8 @@ export function AuthShell({
     }
   }
 
-  const accessPanel = (pill: boolean) => pathname === "/app/jibonrekha" && pill ? <AccessDrawer /> : (
-    <details className="auth-access" ref={accessDetails}>
-      <summary
-        className={
-          pill
-            ? "inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-pill border border-pro-border bg-pro-elevated px-3.5 text-sm font-semibold text-pro-text shadow-pro-1 hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
-            : "auth-access-btn"
-        }
-        aria-label={
-          pill
-            ? undefined
-            : t({
-                en: "Adjust how you use PROHOR",
-                bn: "প্রহর ব্যবহারের ধরন বদলান",
-              })
-        }
-      >
-        {pill ? (
-          <Accessibility size={16} aria-hidden="true" />
-        ) : (
-          <SlidersHorizontal size={18} aria-hidden="true" />
-        )}
-        {pill && (
-          <span className="sr-only sm:not-sr-only">
-            {t({ en: "Accessibility", bn: "অ্যাক্সেসিবিলিটি" })}
-          </span>
-        )}
-      </summary>
-      <div className="auth-access-panel">
-        <div className="auth-access-panel-header">
-          <h2 className="text-base font-semibold text-pro-text">
-            {t({
-              en: "Adjust how you use PROHOR",
-              bn: "প্রহর নিজের মতো সাজান",
-            })}
-          </h2>
-          <p className="mt-0.5 text-sm text-pro-muted">
-            {t({
-              en: "Theme, contrast, text size and spacing. Your unsaved work stays.",
-              bn: "থিম, কনট্রাস্ট, লেখার আকার ও ফাঁকা জায়গা। না-সংরক্ষিত লেখা হারাবে না।",
-            })}
-          </p>
-        </div>
-        <AccessPreferencesPanel />
-      </div>
-    </details>
-  );
+  // One identical accessibility entry + panel on every module, Jibonrekha included.
+  const accessPanel = () => <AccessPreferencesControl />;
 
   const languageToggle = (
     <div
@@ -325,7 +260,7 @@ export function AuthShell({
                 <span className="sr-only sm:not-sr-only">{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
               </Link>
               {languageToggle}
-              {accessPanel(false)}
+              {accessPanel()}
               <Link href="/" className="auth-home-btn">
                 <span>{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
                 <ArrowUpRight size={16} aria-hidden="true" />
@@ -570,7 +505,7 @@ export function AuthShell({
                 </span>
               </Link>}
               {languageToggle}
-              {accessPanel(true)}
+              {accessPanel()}
               <Link
                 href="/app/account"                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
                 className="account-chip"
@@ -683,7 +618,7 @@ export function AuthShell({
               {t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}
             </Link>
             {languageToggle}
-            {accessPanel(false)}
+            {accessPanel()}
           </div>
         </div>
       </header>

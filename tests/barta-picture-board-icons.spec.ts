@@ -88,8 +88,8 @@ test("Barta maps all supplied icons to their existing communication choices", as
     ["Original Rose", "original-rose"],
     ["Morning Mist", "morning-mist"],
   ]) {
-    await page.getByRole("button", { name: "Adjust how you use PROHOR", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Adjust how you use PROHOR" });
+    await page.getByRole("button", { name: /সহজে ব্যবহার/ }).click();
+    const dialog = page.getByRole("dialog", { name: /সহজে ব্যবহার/ });
     await dialog.getByRole("radio", { name: label, exact: true }).check();
     await expect(page.locator("html")).toHaveAttribute("data-theme", value);
     await page.keyboard.press("Escape");

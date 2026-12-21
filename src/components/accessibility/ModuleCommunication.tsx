@@ -169,7 +169,7 @@ function CommunicationPanel({
   const wasOpen = useRef(false);
   useEffect(() => {
     if (wasOpen.current && !open && centered && matchMedia("(max-width:1023px)").matches) {
-      document.querySelector(".jr-shell-top .jr-access-trigger-label")?.closest("button")?.focus();
+      document.querySelector<HTMLElement>("[data-pro-access-entry]")?.focus();
     }
     wasOpen.current = open;
   }, [open, centered]);

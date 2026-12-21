@@ -1,4 +1,9 @@
 "use client";
+
+/**
+ * Account preferences in plain language. Sync logic is unchanged
+ * (usePreferenceSync + /api/preferences); only copy and layout live here.
+ */
 import Link from "next/link";
 import { useId, useState } from "react";
 import { usePreferenceSync } from "../hooks/usePreferenceSync";
@@ -6,34 +11,119 @@ import { PreferenceConflictDialog } from "./PreferenceConflictDialog";
 import { accessPreferencesAreDurable } from "@/lib/access-preferences";
 import { readingPreferencesAreDurable } from "../lib/preference-helpers";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
+import { useLanguage } from "@/i18n/use-language";
+import { humanDate, syncMessage } from "./sync-copy";
+import "@/components/accessibility/access-panel.css";
 
 export function CloudSyncSection() {
   const id = useId();
   // Re-read durability when either device store changes, including guest edits.
   useAdaptPreferences();
+  const { language, t } = useLanguage();
   const { state, refresh, save, applySaved, disable } = usePreferenceSync();
   const [review, setReview] = useState(false);
   const busy = state.phase === "loading" || state.phase === "saving";
+  const hasDiff = Object.keys(state.patch).length > 0;
   const close = () => setReview(false);
   async function saveReviewed() {
     const result = await save();
     if (result.status === "saved" || result.status === "unchanged") close();
   }
-  return <section aria-labelledby={id} className="grid gap-3 rounded-card border border-pro-border p-4">
-    <h2 id={id} className="text-xl font-semibold">Account preferences · অ্যাকাউন্টের পছন্দ</h2>
-    <p>Changes apply on this device immediately. Saving to your account is an explicit action.</p>
-    {(!accessPreferencesAreDurable() || !readingPreferencesAreDurable()) && <p role="status">Browser storage is unavailable. Your choices are kept in this page; reloading may lose them. Account saves are reported separately.</p>}
-    <p lang="en" role={state.phase === "error" ? "alert" : "status"}>{state.message}</p>
-    {state.identity ? <p>Active account: {state.identity.displayName || "Your account"}</p>
-      : state.phase === "guest" ? <Link className="pro-btn pro-btn-secondary" href="/sign-in">Sign in to use account preferences</Link> : null}
-    <p>Compact density, focused view, font and following device contrast are device-only. Other supported choices can be saved. Previously saved read-aloud choices are preserved.</p>
-    {state.updatedAt && <p>Account updated: <time dateTime={state.updatedAt}>{state.updatedAt}</time></p>}
-    <div className="flex flex-wrap gap-3">
-      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => { void refresh(); }}>Reload account settings</button>
-      {state.account && <button type="button" className="pro-btn pro-btn-primary" disabled={busy || !state.etag || !Object.keys(state.patch).length} onClick={() => setReview(true)}>Review account differences</button>}
-      {state.enabled && <button type="button" className="pro-btn pro-btn-secondary" onClick={disable}>Turn off account sync on this device</button>}
-    </div>
-    {review && state.account && <PreferenceConflictDialog state={state} onClose={close}
-      onSave={() => { void saveReviewed(); }} onUseAccount={() => { if (applySaved().status === "applied") close(); }} />}
-  </section>;
+  return (
+    <section aria-labelledby={id} lang={language}>
+      <h3 id={id} style={{ margin: "0 0 0.35rem", fontSize: "1.05rem" }}>
+        {t({ bn: "অ্যাকাউন্টের পছন্দ", en: "Account preferences" })}
+      </h3>
+      <p className="pro-access-account-note">
+        {t({
+          bn: "যা বদলাবেন, এই ডিভাইসে সঙ্গে সঙ্গে কাজ করবে। অ্যাকাউন্টে রাখতে চাইলে নিজে সেভ করতে হবে, যাতে অন্য ফোনেও একই পছন্দ পান।",
+          en: "Changes work on this device right away. Saving to your account is your choice, so the same choices follow you to another phone.",
+        })}
+      </p>
+      {(!accessPreferencesAreDurable() || !readingPreferencesAreDurable()) && (
+        <p className="pro-access-account-status" role="status">
+          {t({
+            bn: "এই ব্রাউজারে পছন্দ মনে রাখা যাচ্ছে না। পেজ আবার খুললে পছন্দ হারাতে পারে। অ্যাকাউন্টে সেভ হলে আলাদা করে জানানো হবে।",
+            en: "This browser cannot remember choices. Reloading may lose them. Account saves are reported separately.",
+          })}
+        </p>
+      )}
+      <p
+        className="pro-access-account-status"
+        role={state.phase === "error" ? "alert" : "status"}
+      >
+        {syncMessage(state.message, language)}
+      </p>
+      {state.identity ? (
+        <p className="pro-access-account-note">
+          {t({ bn: "অ্যাকাউন্ট", en: "Account" })}:{" "}
+          {state.identity.displayName ||
+            t({ bn: "আপনার অ্যাকাউন্ট", en: "Your account" })}
+        </p>
+      ) : state.phase === "guest" ? (
+        <Link className="pro-access-btn" href="/sign-in">
+          {t({
+            bn: "অ্যাকাউন্টে রাখতে সাইন ইন করুন",
+            en: "Sign in to keep choices in your account",
+          })}
+        </Link>
+      ) : null}
+      <p className="pro-access-account-note">
+        {t({
+          bn: "কিছু পছন্দ শুধু এই ডিভাইসেই থাকে — সংক্ষিপ্ত বিন্যাস, বাড়তি সাজসজ্জা কমানো, অক্ষরের ধরন আর ডিভাইস অনুযায়ী স্পষ্টতা। বাকিগুলো অ্যাকাউন্টে রাখা যায়।",
+          en: "Some choices stay on this device only — compact layout, fewer distractions, typeface and follow-device contrast. The rest can be kept in your account.",
+        })}
+      </p>
+      {state.updatedAt && (
+        <p className="pro-access-account-note">
+          {t({ bn: "অ্যাকাউন্টে শেষ রাখা হয়েছে", en: "Last saved to account" })}:{" "}
+          <time dateTime={state.updatedAt}>
+            {humanDate(state.updatedAt, language)}
+          </time>
+        </p>
+      )}
+      <div className="pro-access-actions">
+        {state.account && hasDiff && (
+          <button
+            type="button"
+            className="pro-access-btn pro-access-btn-primary"
+            disabled={busy || !state.etag}
+            onClick={() => setReview(true)}
+          >
+            {t({ bn: "পার্থক্য দেখে সেভ করুন", en: "Review and save" })}
+          </button>
+        )}
+        <button
+          type="button"
+          className="pro-access-btn"
+          disabled={busy}
+          onClick={() => {
+            void refresh();
+          }}
+        >
+          {t({ bn: "অ্যাকাউন্ট থেকে আবার আনুন", en: "Reload from account" })}
+        </button>
+        {state.enabled && (
+          <button type="button" className="pro-access-btn" onClick={disable}>
+            {t({
+              bn: "এই ডিভাইসে অ্যাকাউন্টে রাখা বন্ধ করুন",
+              en: "Turn off account saving on this device",
+            })}
+          </button>
+        )}
+      </div>
+      {review && state.account && (
+        <PreferenceConflictDialog
+          state={state}
+          onClose={close}
+          onSave={() => {
+            void saveReviewed();
+          }}
+          onUseAccount={() => {
+            if (applySaved().status === "applied") close();
+          }}
+        />
+      )}
+    </section>
+  );
 }
