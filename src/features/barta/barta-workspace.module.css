@@ -326,10 +326,6 @@
 }
 /* Prototype layout: module heading, underline navigation, chat and open rail. */
 .workspace {
-  --pro-font-body: var(--pro-barta-font-body);
-  --pro-font-control: var(--pro-barta-font-body);
-  --pro-font-display: var(--pro-barta-font-display);
-  --pro-font-heading: var(--pro-barta-font-display);
   max-width: 77.5rem;
   width: 100%;
   margin-inline: auto;

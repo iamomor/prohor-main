@@ -1,5 +1,5 @@
 .jr-prototype, .jr-shell-sidebar, .jr-shell-top, .jr-shell-communication, .jr-access-drawer, .jr-role-prototype {
-  --jr-font: "Hind Siliguri", system-ui, sans-serif;
+  --jr-font: var(--pro-font-body);
   font-family: var(--jr-font);
   line-height: 1.6;
 }
@@ -9,17 +9,13 @@
   line-height: 1.6;
 }
 :is(.jr-prototype, .jr-access-drawer, .jr-role-prototype) :is(h1, h2, h3):lang(bn) { font-family: var(--pro-font-heading); line-height: 1.3; }
-:root[data-font]:not([data-font="default"]) :is(.jr-prototype, .jr-shell-sidebar, .jr-shell-top, .jr-shell-communication, .jr-access-drawer, .jr-role-prototype) {
-  --jr-font: var(--pro-font-body);
-}
-:root[data-font]:not([data-font="default"]) :is(.jr-prototype, .jr-access-drawer, .jr-role-prototype) { --pro-font-heading: var(--pro-font-display); }
 :root[data-text-spacing="relaxed"] :is(.jr-prototype, .jr-shell-sidebar, .jr-shell-top, .jr-shell-communication, .jr-access-drawer, .jr-role-prototype) :lang(bn) { line-height: var(--pro-leading-body-bn); }
 .jr-prototype :is(input[type="checkbox"], input[type="radio"]) { min-block-size: 20px; min-height: 20px; }
 
-.jr-role-prototype { --pro-font-heading: "Roboto Slab", "Noto Serif Bengali", Georgia, serif; --font-display: var(--pro-font-heading); }
+.jr-role-prototype { --pro-font-heading: var(--pro-font-display); }
 
 .jr-prototype {
-  --pro-font-heading: "Noto Serif Bengali", "Hind Siliguri", serif;
+  --pro-font-heading: var(--pro-font-display);
   --jr-clay: var(--pro-jibonrekha-clay);
   --jr-clay-soft: var(--pro-jibonrekha-clay-soft);
   --jr-line: color-mix(in srgb, var(--pro-border) 45%, transparent);
@@ -149,7 +145,7 @@
 .jr-device-big small { font-size: .85rem; color: var(--pro-muted); font-weight: 600; }
 .jr-google-minis .jr-device-big { font-size: 1.25rem; }
 .jr-device-chart { display: block; width: 100%; height: auto; margin-top: .4rem; }
-.jr-device-chart text { font-family: var(--jr-font); fill: var(--pro-muted); font-size: 11px; }
+.jr-device-chart text { font-family: var(--jr-font); fill: var(--pro-muted); font-size: 0.6875rem; }
 .jr-device-chart .jr-chart-value { fill: var(--pro-text); font-weight: 700; }
 .jr-chart-baseline { stroke: var(--jr-line); }
 .jr-chart-bar { fill: var(--pro-primary); }
@@ -265,7 +261,7 @@
 .jr-history-row:hover { background: var(--pro-surface); }
 .jr-history-dialog { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(460px, 100%); height: 100dvh; max-width: 100%; max-height: 100dvh; padding: clamp(1rem, 5vw, 1.6rem); overflow: auto; overscroll-behavior: contain; background: var(--pro-elevated); color: var(--pro-text); box-shadow: -20px 0 40px rgb(0 0 0 / .18); }
 .jr-history-dialog::backdrop { background: color-mix(in srgb, var(--pro-text) 45%, transparent); }
-.jr-access-drawer { --pro-font-heading: "Roboto Slab", "Noto Serif Bengali", Georgia, serif; --jr-line: color-mix(in srgb, var(--pro-border) 45%, transparent); position: fixed; inset: 0 0 0 auto; margin: 0; width: min(460px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; overflow: auto; padding: 1.6rem; background: var(--pro-elevated); color: var(--pro-text); font-family: var(--jr-font, "Rubik", "Hind Siliguri", system-ui, sans-serif); }
+.jr-access-drawer { --pro-font-heading: var(--pro-font-display); --jr-line: color-mix(in srgb, var(--pro-border) 45%, transparent); position: fixed; inset: 0 0 0 auto; margin: 0; width: min(460px, 100%); max-width: 100%; height: 100dvh; max-height: 100dvh; overflow: auto; padding: 1.6rem; background: var(--pro-elevated); color: var(--pro-text); font-family: var(--jr-font); }
 .jr-access-drawer::backdrop { background: color-mix(in srgb, var(--pro-text) 45%, transparent); }
 .jr-access-drawer h2 { font-family: var(--pro-font-heading); font-size: 1.3rem; }
 .jr-access-group { display: grid; gap: .6rem; padding-block: 1rem; border-bottom: 1px solid var(--jr-line); }
@@ -598,7 +594,7 @@ html:has(.jr-prototype):not([data-text-scale="large"]):not([data-text-scale="ext
 .jr-setup > h1 + .flex { margin-top:.2rem; }
 .jr-setup > .jr-setup-choices + button { margin-top:1rem; }
 
-.jr-write-dialog { --jr-font:"Hind Siliguri",system-ui,sans-serif; --pro-font-heading:"Noto Serif Bengali","Hind Siliguri",serif; --jr-line:color-mix(in srgb,var(--pro-border) 50%,transparent); width:min(640px,100%); padding:1.2rem 1.2rem max(1.4rem,env(safe-area-inset-bottom)); background:var(--pro-bg); }
+.jr-write-dialog { --jr-font:var(--pro-font-body); --pro-font-heading:var(--pro-font-display); --jr-line:color-mix(in srgb,var(--pro-border) 50%,transparent); width:min(640px,100%); padding:1.2rem 1.2rem max(1.4rem,env(safe-area-inset-bottom)); background:var(--pro-bg); }
 .jr-write-dialog :lang(bn) { font-family:var(--jr-font); line-height:1.6; }
 .jr-write-dialog h2:lang(bn) { font-family:var(--pro-font-heading); font-size:1.25rem; font-weight:700; line-height:1.3; }
 .jr-write-dialog header p { display:none; }
@@ -642,7 +638,7 @@ html:has(.jr-prototype):not([data-text-scale="large"]):not([data-text-scale="ext
 .jr-care-more[open] > summary { margin-bottom:.75rem; }
 
 /* Geometry shared by every supplied HTML screen. */
-.jr-shell-main { font-family:var(--jr-font,"Hind Siliguri",system-ui,sans-serif); line-height:1.6; }
+.jr-shell-main { font-family:var(--pro-font-body); line-height:1.6; }
 .jr-shell-top { padding-block:.5rem; }
 .jr-shell-top > div:first-child > .grid > span { line-height:1.25; }
 .jr-shell-top > div:first-child > .grid > span:first-child { font-size:.75rem; }

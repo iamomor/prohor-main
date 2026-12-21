@@ -25,7 +25,7 @@ export function HomePreferences({ open, onClose }: { open: boolean; onClose: () 
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const { locale, setLocale, t } = useHome();
-  const { prefs, reading, updatePref, updateReading: storeReading, resetAll } = useAdaptPreferences();
+  const { prefs, reading, updatePref, updateReading: storeReading } = useAdaptPreferences();
   const [storageMessage, setStorageMessage] = useState("");
 
   useEffect(() => {
@@ -53,8 +53,17 @@ export function HomePreferences({ open, onClose }: { open: boolean; onClose: () 
   }
 
   function restoreDefaults() {
-    resetAll(); updatePref("language", locale);
-    setStorageMessage(t(copy("Default appearance restored. Your language and practice text are unchanged.", "মূল চেহারা ফিরেছে। আপনার ভাষা ও অনুশীলনের লেখা একই আছে।")));
+    // Only what this dialog shows: language, Listen, AAC, quiet and my-needs
+    // choices made in the modules stay exactly as she left them.
+    updatePref("theme", "quiet-garden");
+    updatePref("highContrast", null);
+    updatePref("textScale", "default");
+    updatePref("layoutDensity", "comfortable");
+    updatePref("reducedMotion", false);
+    storeReading("font", "default");
+    storeReading("textSpacing", "standard");
+    storeReading("density", "comfortable");
+    setStorageMessage(t(copy("Default appearance restored. Your language and other choices are unchanged.", "মূল চেহারা ফিরেছে। আপনার ভাষা ও অন্য পছন্দ একই আছে।")));
   }
 
   const themes = [
@@ -97,7 +106,7 @@ export function HomePreferences({ open, onClose }: { open: boolean; onClose: () 
         <div className="adapt-card"><Segmented legend={t(copy("Homepage language", "প্রথম পাতার ভাষা"))} name="home-language" value={locale} onChange={value => setLocale(value)} options={[
           { value: "en", label: "English", lang: "en" }, { value: "bn", label: "বাংলা", lang: "bn" },
         ]} /></div>
-        <div className="home-preferences-note"><strong>{t(copy("Keyboard access is always on.", "কিবোর্ড দিয়ে ব্যবহার সব সময় চালু।"))}</strong><p>{t(copy("Picture-and-text AAC, read-aloud and reviewed simpler wording are planned. The communication preview on this page is illustrative, not an active care tool.", "ছবি ও লেখা দিয়ে যোগাযোগ, পড়ে শোনানো ও পর্যালোচিত সহজ ভাষা ভবিষ্যৎ পরিকল্পনায় আছে। এই পাতার যোগাযোগের নমুনা সক্রিয় চিকিৎসাসেবার উপকরণ নয়।"))}</p></div>
+        <div className="home-preferences-note"><strong>{t(copy("Keyboard access is always on.", "কিবোর্ড দিয়ে ব্যবহার সব সময় চালু।"))}</strong><p>{t(copy("Picture-and-text AAC and read-aloud live in the modules’ communication tools. Reviewed simpler wording is still being prepared. The communication preview on this page is illustrative, not an active care tool.", "ছবি ও লেখা দিয়ে যোগাযোগ আর পড়ে শোনানো মডিউলগুলোর যোগাযোগ টুলে আছে। পর্যালোচিত সহজ ভাষা এখনো তৈরি হচ্ছে। এই পাতার যোগাযোগের নমুনা সক্রিয় চিকিৎসাসেবার উপকরণ নয়।"))}</p></div>
         <p role="status" className="home-small adapt-status">{storageMessage}</p>
         <button className="home-text-link" onClick={restoreDefaults}>{t(copy("Restore default appearance", "মূল চেহারা ফিরিয়ে আনুন"))}</button>
         <CloudSyncSection />

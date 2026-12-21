@@ -13,7 +13,8 @@ function load(file, modules = {}) {
   return exports;
 }
 const prefs = load("../../../lib/access-preferences.ts");
-const mapping = load("./account-mapping.ts");
+const easyRead = load("./easy-read.ts");
+const mapping = load("./account-mapping.ts", { "./easy-read": easyRead });
 const { PreferenceSyncController } = load("./account-controller.ts", { "./account-mapping": mapping, "../api/client": { PreferencesApiError } });
 
 const reading = { font: "default", textSpacing: "standard", density: "comfortable" };
@@ -59,10 +60,12 @@ test("mapping: readAloud round-trips; compact and focusedView stay on the device
   assert.equal(applied.access.layoutDensity, "compact");
   assert.equal(applied.access.focusedView, true);
   assert.equal(prefs.sanitizePreferences({ _schemaVersion: 3 }).readAloud, null, "legacy records: not chosen on this device");
-  // A device that never chose readAloud must not switch off her account's choice, and adopts it when applied.
+  // A device that never chose readAloud (null = buttons shown) must not switch
+  // off her account's choice, and applying the account must not silently hide
+  // the buttons either: null is preserved until she chooses on this device.
   const fresh = { access: { ...prefs.DEFAULT_PROHOR_PREFERENCES, theme: "morning-mist", textScale: "large" }, reading };
   assert.deepEqual(mapping.accountPatch(fresh, accountOf({ readAloud: true })), { textScale: "large" });
-  assert.equal(mapping.applyAccount(accountOf({ readAloud: true }), fresh).access.readAloud, true);
+  assert.equal(mapping.applyAccount(accountOf({ readAloud: false }), fresh).access.readAloud, null);
 });
 
 test("A: guest → mother A → sign out restores the guest's own device settings", async () => {
@@ -71,7 +74,7 @@ test("A: guest → mother A → sign out restores the guest's own device setting
   assert.equal(h.session().userId, "a");
   assert.equal(h.controller.useAccount().status, "applied");
   assert.equal(h.device().access.textScale, "extra-large");
-  assert.equal(h.device().access.readAloud, true);
+  assert.equal(h.device().access.readAloud, null, "never chosen on this device: buttons stay shown");
   h.signIn(null); await h.controller.refresh();
   assert.deepEqual(h.device(), guest);
   assert.equal(h.session(), null);
@@ -103,4 +106,42 @@ test("C: a 409 conflict keeps the device draft and asks for review instead of ov
   assert.deepEqual(h.device(), draft);
   assert.equal(h.controller.getSnapshot().phase, "review");
   assert.equal(h.controller.getSnapshot().account.textScale, "large");
+});
+
+test("mapping: compact never proposes switching off the account's spacious choice", () => {
+  const compact = { access: { ...prefs.DEFAULT_PROHOR_PREFERENCES, theme: "morning-mist", layoutDensity: "compact" }, reading };
+  assert.equal("spaciousLayout" in mapping.accountPatch(compact, accountOf({ spaciousLayout: true })), false);
+  const comfortable = { access: { ...compact.access, layoutDensity: "comfortable" }, reading };
+  assert.deepEqual(mapping.accountPatch(comfortable, accountOf({ spaciousLayout: true })), { spaciousLayout: false });
+});
+
+test("mapping: hidden Easy Read never creates an invisible account diff", () => {
+  assert.equal(easyRead.hasApprovedEasyRead(), false, "precondition: no approved entries yet");
+  const device = { access: { ...prefs.DEFAULT_PROHOR_PREFERENCES, theme: "morning-mist", simplifiedContent: true }, reading };
+  assert.equal("simplifiedContent" in mapping.accountPatch(device, accountOf()), false);
+});
+
+test("disable really turns sync off until she turns it back on", async () => {
+  const h = harness();
+  h.signIn("a"); await h.controller.refresh();
+  h.controller.disable();
+  assert.equal(h.controller.getSnapshot().syncOff, true);
+  assert.equal(h.session().syncOff, true);
+  await h.controller.refresh();
+  assert.equal(h.controller.getSnapshot().syncOff, true, "focus refresh must not re-enable sync");
+  h.controller.enable();
+  assert.equal(h.controller.getSnapshot().syncOff, false);
+});
+
+test("a failed refresh keeps the last-known account and diff", async () => {
+  const h = harness();
+  h.signIn("a"); await h.controller.refresh();
+  const before = h.controller.getSnapshot();
+  assert.ok(before.account && Object.keys(before.patch).length > 0);
+  h.deps.load = async () => { throw new Error("offline"); };
+  await h.controller.refresh();
+  const after = h.controller.getSnapshot();
+  assert.equal(after.phase, "error");
+  assert.deepEqual(after.account, before.account);
+  assert.deepEqual(after.patch, before.patch);
 });

@@ -121,7 +121,7 @@ test("Bujhi: manual-entry fields keep a typed value across a preference change a
   await expect(field).toHaveValue("11.2");
 });
 
-test("Shonket: Listen buttons appear only when chosen, and nothing speaks until pressed", async ({ page }) => {
+test("Shonket: Listen buttons follow the panel switch, and nothing speaks until pressed", async ({ page }) => {
   const speakCalls = () => page.evaluate(() => (window as Window & { __spoken?: string[] }).__spoken?.length ?? 0);
   // Same fake engine as day3-integration.spec.ts, so the result does not depend on the machine's voices.
   await page.addInitScript(() => {
@@ -136,6 +136,13 @@ test("Shonket: Listen buttons appear only when chosen, and nothing speaks until 
     Object.defineProperty(window, "speechSynthesis", { value: synthesis });
   });
   await open(page, "/safety");
+  // Never chosen (null) means shown, exactly as the panel switch reads.
+  await expect(page.getByRole("button", { name: "Listen", exact: true })).toHaveCount(2);
+
+  await page.evaluate(key => {
+    localStorage.setItem(key, JSON.stringify({ _schemaVersion: 4, language: "en", readAloud: false }));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  }, PREF_KEY);
   await expect(page.getByRole("button", { name: "Listen", exact: true })).toHaveCount(0);
 
   await page.evaluate(key => {
@@ -251,3 +258,27 @@ test("Poth call-ahead: AAC phrase stays editable and is not sent", async ({ page
   await expect.poll(() => field.inputValue()).toContain("Please say that again.");
   expect(submitted, "AAC composition must not contact a facility or send data").toBe(false);
 });
+
+for (const route of ROUTES) {
+  test(`${route.module}: typeface choice changes body and heading font`, async ({ page, browser }) => {
+    const fonts = async (p: Page) => p.evaluate(() => ({
+      body: getComputedStyle(document.body).fontFamily,
+      heading: getComputedStyle(document.querySelector("h1")!).fontFamily,
+      button: document.querySelector("button")
+        ? getComputedStyle(document.querySelector("button")!).fontFamily
+        : "",
+    }));
+    await open(page, route.path, {}, { font: "default" });
+    const before = await fonts(page);
+    const ctx = await browser.newContext();
+    const rubik = await ctx.newPage();
+    await open(rubik, route.path, {}, { font: "rubik" });
+    const after = await fonts(rubik);
+    expect(after.body, "body font follows the typeface choice").toContain("Rubik");
+    expect(after.body).toContain("Noto Sans Bengali");
+    expect(after.body).not.toBe(before.body);
+    expect(after.heading, "heading font follows the typeface choice").toContain("Rubik");
+    if (after.button) expect(after.button).toContain("Rubik");
+    await ctx.close();
+  });
+}

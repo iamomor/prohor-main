@@ -8,9 +8,9 @@ export type SyncPhase = "guest" | "loading" | "review" | "ready" | "saving" | "e
 export type SyncState = {
   identity: AccountIdentity | null; phase: SyncPhase; account: AccessPreferences | null;
   etag: string | null; updatedAt: string | null; patch: PatchAccessPreferences;
-  enabled: boolean; message: string;
+  enabled: boolean; syncOff: boolean; message: string;
 };
-export type StoredSession = { userId: string; backup: DevicePreferences; enabled: boolean };
+export type StoredSession = { userId: string; backup: DevicePreferences; enabled: boolean; syncOff?: boolean };
 export type SyncDependencies = {
   identity(signal: AbortSignal): Promise<AccountIdentity | null>;
   load(signal: AbortSignal, accountId: string): Promise<AccountPreferences>;
@@ -20,7 +20,7 @@ export type SyncDependencies = {
 };
 export type SyncResult = { status: "saved" | "unchanged" | "applied" | "cancelled" | "conflict" | "failed" };
 const initialState: SyncState = { identity: null, phase: "guest", account: null, etag: null,
-  updatedAt: null, patch: {}, enabled: false, message: "Settings work on this device. Account settings have not been loaded." };
+  updatedAt: null, patch: {}, enabled: false, syncOff: false, message: "Settings work on this device. Account settings have not been loaded." };
 
 /** UI state only. Server identity, authorization and SQL validation remain authoritative. */
 export class PreferenceSyncController {
@@ -65,20 +65,25 @@ export class PreferenceSyncController {
     }) });
   };
   refresh = async (): Promise<void> => {
+    if (this.state.phase === "saving") return;
     this.invalidate(); const generation = this.generation;
     const request = new AbortController(); this.request = request;
-    this.publish({ phase: "loading", account: null, etag: null, patch: {}, updatedAt: null, message: "Loading account settings…" });
+    // Keep the last-known account and diff visible while reloading; a transient
+    // failure must not make Review-and-save vanish.
+    this.publish({ phase: "loading", message: "Loading account settings…" });
     try {
       const identity = await this.deps.identity(request.signal);
       if (!this.current(generation)) return;
       this.transition(identity);
       if (!identity) { this.publish({ ...initialState, message: "Signed out. Settings are applied on this device only." }); return; }
-      this.publish({ identity, enabled: this.session?.enabled ?? false, account: null, etag: null, patch: {} });
+      const sameAccount = this.state.identity?.id === identity.id;
+      this.publish({ identity, enabled: this.session?.enabled ?? false, syncOff: this.session?.syncOff ?? false,
+        ...(sameAccount ? {} : { account: null, etag: null, patch: {}, updatedAt: null }) });
       const snapshot = await this.deps.load(request.signal, identity.id);
       if (!this.current(generation)) return;
       this.accept(snapshot, "Account settings loaded. Review differences before saving or using account choices.");
     } catch {
-      if (this.current(generation)) this.publish({ phase: "error", etag: null,
+      if (this.current(generation)) this.publish({ phase: "error",
         message: "Account settings could not be loaded. Device settings remain available. Retry; no save was confirmed." });
     } finally { if (this.current(generation)) this.request = null; }
   };
@@ -101,9 +106,9 @@ export class PreferenceSyncController {
     try {
       const snapshot = await this.deps.save(patch, this.state.etag, request.signal, accountId);
       if (!this.current(generation)) return { status: "cancelled" };
-      if (this.session) { this.session.enabled = true; this.persist(); }
+      if (this.session) { this.session.enabled = true; this.session.syncOff = false; this.persist(); }
       this.accept(snapshot, "The submitted choices were saved to your account. Any newer device edits still need review.");
-      this.publish({ enabled: true }); return { status: "saved" };
+      this.publish({ enabled: true, syncOff: false }); return { status: "saved" };
     } catch (error) {
       if (!this.current(generation)) return { status: "cancelled" };
       if (error instanceof PreferencesApiError && error.status === 409) {
@@ -126,9 +131,14 @@ export class PreferenceSyncController {
   };
   disable = () => {
     this.invalidate();
-    if (this.session) { this.session.enabled = false; this.persist(); }
-    this.publish({ enabled: false, phase: this.state.account ? "ready" : "guest",
+    if (this.session) { this.session.enabled = false; this.session.syncOff = true; this.persist(); }
+    this.publish({ enabled: false, syncOff: true, phase: this.state.account ? "ready" : "guest",
       message: "Account sync is off on this device. Saved account settings remain. A previously submitted request may still have reached the server; reload to verify." });
+  };
+  enable = () => {
+    if (this.session) { this.session.syncOff = false; this.persist(); }
+    this.publish({ syncOff: false, message: "Account saving is on again. Review differences before saving." });
+    void this.refresh();
   };
 }
 

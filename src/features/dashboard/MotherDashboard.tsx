@@ -303,7 +303,7 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
           </span>
           <div className="grid min-w-0 flex-1 gap-0.5">
             <p className="text-sm text-pro-muted">{t(greeting)},</p>
-            <h1 className="[font-family:var(--font-roboto-slab),var(--font-noto-serif-bn),serif] text-2xl font-normal leading-tight text-pro-text sm:text-3xl">
+            <h1 className="font-display text-2xl font-normal leading-tight text-pro-text sm:text-3xl">
               {name ? name : t({ en: "Welcome", bn: "স্বাগতম" })}
             </h1>
             <p className="text-sm text-pro-muted">
@@ -515,7 +515,7 @@ function JourneyCard({
       <div className="grid gap-5">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="flex items-center gap-4">
-            <span className="[font-family:var(--font-roboto-slab),var(--font-noto-serif-bn),serif] text-6xl leading-none text-pro-text">
+            <span className="font-display text-6xl leading-none text-pro-text">
               {num(dating.weeks)}
             </span>
             <span className="grid">

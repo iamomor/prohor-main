@@ -29,6 +29,40 @@ const THEMES: { id: ProhorTheme; bn: string; en: string; swatch: string }[] = [
   { id: "morning-mist", bn: "সকালের কুয়াশা", en: "Morning Mist", swatch: "var(--pro-swatch-mist)" },
 ];
 
+
+/** Preview stacks mirror html[data-font] in prohor-tokens.css exactly. */
+const FONTS: {
+  id: ReadingPreferences["font"];
+  name: Text;
+  note: Text;
+  stack: string;
+}[] = [
+  {
+    id: "default",
+    name: { bn: "মূল ধরন", en: "Default" },
+    note: { bn: "হিন্দ শিলিগুড়ি", en: "Hind Siliguri + Manrope" },
+    stack: '"Manrope", "Hind Siliguri", "Noto Sans Bengali", sans-serif',
+  },
+  {
+    id: "rubik",
+    name: { bn: "Rubik", en: "Rubik" },
+    note: { bn: "নোটো সান্স বাংলা", en: "Noto Sans Bengali" },
+    stack: '"Rubik", "Noto Sans Bengali", sans-serif',
+  },
+  {
+    id: "noto-serif",
+    name: { bn: "Noto Serif", en: "Noto Serif" },
+    note: { bn: "বইয়ের মতো লেখা", en: "Book-like serif" },
+    stack: '"Noto Serif Bengali", "Noto Serif", Georgia, serif',
+  },
+  {
+    id: "roboto-slab",
+    name: { bn: "Roboto Slab", en: "Roboto Slab" },
+    note: { bn: "মোটা ধারের লেখা", en: "Slab headings" },
+    stack: '"Roboto Slab", "Noto Serif Bengali", Georgia, serif',
+  },
+];
+
 export function AccessPreferencesPanel({
   titleId = "access-title",
   onClose,
@@ -243,6 +277,43 @@ export function AccessPreferencesPanel({
                   })}
             </p>
           )}
+
+          <fieldset className="pro-access-fieldset">
+            <legend className="pro-access-legend">
+              {t({ bn: "অক্ষরের ধরন", en: "Typeface" })}{" "}
+              <span className="pro-access-en">{language === "bn" ? "Typeface" : "অক্ষরের ধরন"}</span>
+            </legend>
+            <div className="pro-access-fonts">
+              {FONTS.map((font) => (
+                <label key={font.id} className="pro-access-font">
+                  <input
+                    type="radio"
+                    name={`${uid}-font`}
+                    value={font.id}
+                    checked={reading.font === font.id}
+                    onChange={() => {
+                      updateReading("font", font.id);
+                      say({ bn: "অক্ষরের ধরন বদলানো হয়েছে। সব জায়গায় এই ধরন দেখাবে।", en: "Typeface changed. It now shows everywhere." });
+                    }}
+                  />
+                  <span className="pro-access-font-preview" style={{ fontFamily: font.stack }} aria-hidden="true">
+                    অ আ ক <span lang="en">Aa</span>
+                  </span>
+                  <span className="pro-access-font-name">
+                    {t(font.name)}
+                    <small>{t(font.note)}</small>
+                  </span>
+                  <Check className="pro-access-theme-check" size={18} aria-hidden="true" />
+                </label>
+              ))}
+            </div>
+            <p className="pro-access-hint" style={{ marginTop: "0.5rem" }}>
+              {t({
+                bn: "অক্ষরের ধরন শুধু এই ডিভাইসে থাকে, অ্যাকাউন্টে যায় না।",
+                en: "Typeface stays on this device; it is not kept in your account.",
+              })}
+            </p>
+          </fieldset>
         </section>
 
         <section className="pro-access-section" aria-labelledby={`${uid}-touch`}>
@@ -319,8 +390,8 @@ export function AccessPreferencesPanel({
           />
           <p className="pro-access-hint" style={{ marginTop: "0.5rem" }}>
             {t({
-              bn: "লেখা সব জায়গায় কাজ করে। ছবি দিয়ে কথা বলার সুবিধা যেসব কাজে আছে, সেখানে দেখা যাবে।",
-              en: "Writing works everywhere. Picture communication appears in the tasks that support it.",
+              bn: "ছবি ও লেখা বাছলে প্রতিটি মডিউলের যোগাযোগ টুলে ছবির বোর্ড সামনে আসবে। লেখা সব জায়গায় কাজ করে।",
+              en: "Choose Pictures and text and the picture board comes forward in every module’s communication tools. Writing works everywhere.",
             })}
           </p>
 
@@ -357,22 +428,6 @@ export function AccessPreferencesPanel({
               <ChevronDown className="pro-access-chevron" size={20} aria-hidden="true" />
             </summary>
             <div className="pro-access-expand-body">
-              <Segmented
-                legend={{ bn: "অক্ষরের ধরন", en: "Typeface" }}
-                name={`${uid}-font`}
-                value={reading.font}
-                onChange={(value: ReadingPreferences["font"]) => {
-                  updateReading("font", value);
-                  say({ bn: "অক্ষরের ধরন বদলানো হয়েছে।", en: "Typeface changed." });
-                }}
-                options={[
-                  { value: "default", label: { bn: "মূল ধরন", en: "Default" } },
-                  { value: "rubik", label: { bn: "Rubik", en: "Rubik" } },
-                  { value: "noto-serif", label: { bn: "Noto Serif", en: "Noto Serif" } },
-                  { value: "roboto-slab", label: { bn: "Roboto Slab", en: "Roboto Slab" } },
-                ]}
-                t={t}
-              />
               <Segmented
                 legend={{ bn: "পেজের বিন্যাস", en: "Layout density" }}
                 name={`${uid}-density`}
@@ -453,16 +508,12 @@ export function AccessPreferencesPanel({
                 onChange={(on) => update("visualAlerts", on, onOff(on))}
                 t={t}
               />
-              <Switch
-                label={{ bn: "হাত নাড়াতে কষ্ট হয়", en: "Moving my hands is hard" }}
-                helper={{
-                  bn: "আরো বড় বোতাম, টেনে আনতে হয় না।",
-                  en: "Bigger buttons, nothing to drag.",
-                }}
-                checked={prefs.largeControls === true}
-                onChange={(on) => update("largeControls", on, onOff(on))}
-                t={t}
-              />
+              <p className="pro-access-hint">
+                {t({
+                  bn: "হাত নাড়াতে কষ্ট হলে উপরের “ছোঁয়া ও জায়গা” অংশে “বড় ছোঁয়ার জায়গা” চালু করুন।",
+                  en: "If moving your hands is hard, turn on “Larger touch targets” in Touch and space above.",
+                })}
+              </p>
               <Switch
                 label={{ bn: "সহজ করে দেখান", en: "Show a simpler view" }}
                 helper={{
@@ -526,8 +577,8 @@ export function AccessPreferencesPanel({
             >
               <p style={{ margin: 0 }}>
                 {t({
-                  bn: "সব পছন্দ আগের মতো হয়ে যাবে এই ডিভাইসে। আপনার ভাষা আর অ্যাকাউন্টে রাখা পছন্দ বদলাবে না।",
-                  en: "All choices on this device go back to how they started. Your language and account choices stay as they are.",
+                  bn: "সব পছন্দ আগের মতো হয়ে যাবে এই ডিভাইসে। আপনার ভাষা বদলাবে না, অ্যাকাউন্টে রাখা পছন্দও বদলাবে না — সেভ করতে চাইলে পার্থক্য দেখিয়ে জিজ্ঞেস করা হবে।",
+                  en: "All choices on this device go back to how they started. Your language stays, and your account choices stay too — saving afterwards will show the differences first.",
                 })}
               </p>
               <div className="pro-access-actions">

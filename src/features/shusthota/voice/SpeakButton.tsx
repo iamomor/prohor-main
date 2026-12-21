@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Slider } from "@/components/ui/slider";
 import { fetchReadBack, speechChunks } from "@/features/voice/voice-speak";
 import { useLanguage } from "@/i18n/use-language";
+import { useAdaptPreferences } from "@/features/adapt/hooks/useAdaptPreferences";
 
 /**
  * Draft scripts use a device-local voice. Published public content may opt into hosted voice.
@@ -13,12 +14,16 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
   text: string; label?: string; showRate?: boolean; allowHosted?: boolean;
 }) {
   const { language, t } = useLanguage();
+  const { prefs } = useAdaptPreferences();
   const lang = language === "bn" ? "bn" : "en";
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
   const [unavailable, setUnavailable] = useState(false);
   const playback = useRef<AbortController | null>(null);
   useEffect(() => () => playback.current?.abort(), [text, lang]);
+  useEffect(() => {
+    if (prefs.readAloud === false) { playback.current?.abort(); queueMicrotask(() => setPlaying(false)); }
+  }, [prefs.readAloud]);
 
   function deviceSpeak(piece: string, signal: AbortSignal) {
     return new Promise<boolean>(resolve => {
@@ -81,6 +86,7 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     playback.current?.abort();
     setPlaying(false);
   }
+  if (prefs.readAloud === false) return null;
   return (
     <span className="speak">
       <button type="button" className={`mic${playing ? " on" : ""}`} aria-pressed={playing} onClick={() => (playing ? stop() : void play())} disabled={!text.trim()}>

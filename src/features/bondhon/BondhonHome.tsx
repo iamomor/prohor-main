@@ -22,7 +22,7 @@ export function NeedComposer({ empty, onStart, onVisit, onFamily }: {
   const { t } = useLanguage();
   const id = useId();
   const [message, setMessage] = useState("");
-  const scrollTo = (target: string) => document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollTo = (target: string) => document.getElementById(target)?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   const shortcuts = [
     { icon: CalendarDays, title: words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি নিন"), hint: words("Questions and access needs", "প্রশ্ন ও সুবিধার চাহিদা"), run: onVisit, accent: false },
     { icon: Hand, title: words("Ask family for a task", "পরিবারের কাছে কাজ চান"), hint: words("A ride, the bag, a meal", "যাতায়াত, ব্যাগ, খাবার"), run: onFamily, accent: true },
