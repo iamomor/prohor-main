@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Plus } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { accountSourceLabel } from "./account-provenance";
 import { measureSeries, type MeasureReading, type Point } from "./measure-series";
 import { maternalRecordMetric, resolveHealthDays, shiftHealthDate } from "./health-history";
@@ -31,13 +31,13 @@ const ROWS = [
 
 /** The mother's own latest readings, with the plain change since her previous reading.
  * No judgement is made about the change; worry is routed to Shonket's reviewed information. */
-export function RecentMeasures({ readings, onAdd, onHistory }: { readings: MeasureReading[]; onAdd: () => void; onHistory: () => void }) {
+export function RecentMeasures({ readings, onHistory }: { readings: MeasureReading[]; onHistory: () => void }) {
   const t = useL();
   const number = new Intl.NumberFormat(t("en-BD", "bn-BD"), { maximumFractionDigits: 1 });
   const date = new Intl.DateTimeFormat(t("en-BD", "bn-BD"), { day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
-  const header = <header className="jr-sec-h"><h2 id="recent-measures-title">{t("My manual readings", "আমার লেখা মাপ")}</h2><button type="button" onClick={onAdd} className={`${ui.primary} ${ui.small}`}><Plus size={18} aria-hidden="true" />{t("Add reading", "মাপ লিখুন")}</button></header>;
+  const header = <header className="jr-sec-h"><h2 id="recent-measures-title">{t("My manual readings", "আমার লেখা মাপ")}</h2></header>;
   const note = <p className="text-sm text-pro-muted">{t("Changes compare readings without assessing your health. ", "“বেড়েছে” বা “কমেছে” মানে শুধু আগের মাপের সঙ্গে তুলনা, ভালো-খারাপের বিচার নয়। চিন্তা হলে ")}<a href="/app/safety" className={ui.link}>{t("See warning signs in Shonket", "বিপদচিহ্ন দেখুন (সংকেত)")}</a>{t(".", "।")}</p>;
-  if (!ROWS.some(([kind]) => series(readings, kind).length)) return <section className="jr-measures grid gap-3" aria-labelledby="recent-measures-title">{header}<div className="jr-empty-measures"><b>{t("No manual readings yet", "এখনো কোনো মাপ লেখা হয়নি")}</b><p>{t("Record a measurement from a care visit or use Bujhi to read it from a report.", "ডাক্তার বা স্বাস্থ্যকর্মী মাপলে এখানে লিখে রাখুন। রিপোর্ট থাকলে বুঝি দিয়ে পড়ানো যায়।")}</p><div className="flex flex-wrap justify-center gap-2"><button type="button" onClick={onAdd} className={ui.primary}><Plus size={18} aria-hidden="true" />{t("Add your first reading", "প্রথম মাপ লিখুন")}</button><a href="/app/bujhi" className={ui.secondary}>{t("Use a report", "রিপোর্ট থেকে")}</a></div></div>{note}</section>;
+  if (!ROWS.some(([kind]) => series(readings, kind).length)) return <section className="jr-measures grid gap-3" aria-labelledby="recent-measures-title">{header}<div className="jr-empty-measures"><b>{t("No manual readings yet", "এখনো কোনো মাপ লেখা হয়নি")}</b><p>{t("Record a measurement from a care visit or use Bujhi to read it from a report.", "ডাক্তার বা স্বাস্থ্যকর্মী মাপলে এখানে লিখে রাখুন। রিপোর্ট থাকলে বুঝি দিয়ে পড়ানো যায়।")}</p><div className="flex flex-wrap justify-center gap-2"><a href="/app/bujhi" className={ui.secondary}>{t("Use a report", "রিপোর্ট থেকে")}</a></div></div>{note}</section>;
   return (
     <section className="jr-measures grid gap-3" aria-labelledby="recent-measures-title">
       {header}
@@ -56,21 +56,23 @@ export function RecentMeasures({ readings, onAdd, onHistory }: { readings: Measu
             .map(point => ({ date: localDateIn(Date.parse(point.at)), metric, value: point.values[0],
               second: point.values[1], measuredAt: point.at, source: "manual" as const }))
             .filter(point => point.date >= week.from)) : [];
-          return <li key={kind} className="jr-health-saved-line"><button type="button" className="jr-health-saved-reading" onClick={onHistory}>
+          return <li key={kind} className="jr-health-saved-line"><button type="button" className="jr-health-saved-reading" onClick={() => {
+            if (!metric) { onHistory(); return; }
+            window.dispatchEvent(new CustomEvent("prohor:manual-trend", { detail: { metric, date: latestDay, source } }));
+          }}>
             <Icon size={18} aria-hidden="true" />
             <span className="jr-rowcard-text">
               <b>{name} · <span className="tabular-nums">{latest.values.map(value => number.format(value)).join("/")}</span> <span className="jr-rowcard-unit">{latest.unit ?? unit}</span></b>
               <small>{date.format(new Date(latest.at))} · {diff.Icon && <diff.Icon className="inline size-4 align-[-3px] text-pro-primary" aria-hidden="true" />} {diff.text}</small>
               <small>{latest.source}</small>
             </span>
-            <span className="sr-only">{t("View history", "ইতিহাস দেখুন")} · {name}</span>
-          </button>{metric && <div className="jr-track-trend">
-            <MaternalHealthChart days={days} metric={metric} range={week} compact unit={latest.unit ?? unit}
-              format={value => number.format(value)} date={value => date.format(new Date(value + "T12:00:00+06:00"))} />
-            <button type="button" className={ui.link} onClick={() => window.dispatchEvent(new CustomEvent("prohor:manual-trend", {
-              detail: { metric, date: latestDay, source },
-            }))}>{t("View trend", "পরিবর্তন দেখুন")}<span className="sr-only"> · {name}</span></button>
-          </div>}</li>;
+            <span className="sr-only">{t("View trend", "পরিবর্তন দেখুন")} · {name}</span>
+            {metric && <span className="jr-track-trend" aria-hidden="true">
+              <MaternalHealthChart days={days} metric={metric} range={week} compact unit={latest.unit ?? unit}
+                format={value => number.format(value)} date={value => date.format(new Date(value + "T12:00:00+06:00"))} />
+              <ChevronRight size={16} />
+            </span>}
+          </button></li>;
         })}
       </ul>
       <button type="button" className={`${ui.link} w-fit`} onClick={onHistory}>{t("View all readings", "সব মাপ দেখুন")}</button>

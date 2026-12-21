@@ -74,7 +74,7 @@ export function LifelineBar({ stage, weeks = 0, days = 0, joinedWeek, dueDatePas
 export function AreaGrid({ children, rail, health = false }: { children: ReactNode; rail: ReactNode; health?: boolean }) {
   return <div className={health ? "jr-grid jr-health-area" : "jr-grid"}>
     <div className="jr-main-column">{children}</div>
-    {health ? <aside className="jr-health-related">{rail}</aside> : <aside aria-label="পাশের তথ্য" className="jr-rail">{rail}</aside>}
+    {rail && (health ? <aside className="jr-health-related">{rail}</aside> : <aside aria-label="পাশের তথ্য" className="jr-rail">{rail}</aside>)}
   </div>;
 }
 

@@ -93,7 +93,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     dayNotes?: { id: string; occurred_at: string; note: string }[];
     feelingEntry?: { day: string; feeling: string } | null;
     feelingEntries?: readonly { day: string; feeling: string }[];
-    initialEditor?: "sleep" | "steps";
+    initialEditor?: "sleep" | "steps" | "pulse";
 }) {
     const t = useL();
     const id = useId();
