@@ -26,6 +26,7 @@ import {
 import { bartaRelay, peekVoiceHandoff, sayAloud, subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { createPortal } from "react-dom";
 import { BartaEducationChat, type BartaSlots } from "./BartaEducationChat";
+import { handleBartaQuestionKeyDown } from "./barta-composer";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
 import workspaceStyles from "./barta-workspace.module.css";
@@ -626,6 +627,7 @@ export function BartaChatStarter({
               setQuestion(event.currentTarget.value);
               setState({ status: "idle" });
             }}
+            onKeyDown={handleBartaQuestionKeyDown}
             maxLength={1200}
             required
           />

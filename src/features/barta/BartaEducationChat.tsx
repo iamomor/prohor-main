@@ -54,6 +54,7 @@ import {
 import { createPortal } from "react-dom";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
+import { handleBartaQuestionKeyDown } from "./barta-composer";
 import { BartaLogo } from "./BartaLogo";
 import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
 import { BartaAudioFile } from "./BartaAudioFile";
@@ -1132,6 +1133,7 @@ export function BartaEducationChat({
                 placeholder={phone ? (formLanguage === "bn" ? "প্রশ্ন লিখুন…" : "Write your question…") : (formLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?")}
                 aria-describedby="barta-privacy"
                 onChange={(event) => onQuestion(event.currentTarget.value)}
+                onKeyDown={handleBartaQuestionKeyDown}
                 readOnly={!ready || busy}
                 maxLength={1200}
                 aria-required="true"
