@@ -15,7 +15,7 @@ import { CareRequestDetail } from "./CareRequestDetail";
 import { RevokeDialog } from "./RevokeDialog";
 import { SharingNow } from "./SharingNow";
 import { careFetch } from "./client";
-import { doctorConsultDraftKey } from "@/features/barta/doctor-consult";
+import { doctorConsultDraftKey, parseDoctorConsultDraft } from "@/features/barta/doctor-consult";
 import { accommodations, statusNames, words } from "./bondhon-copy";
 import { accessState, digits, formatLeft, msLeft, queueView, type QueueFilter } from "./bondhon-view";
 import styles from "./bondhon.module.css";
@@ -113,19 +113,17 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     return () => window.clearTimeout(focus);
   }, [view]);
   // Barta consult entry: open the request form with her one tapped question
-  // pre-filled. The draft is session-only and deleted on read; nothing is
-  // sent until she reviews and consents in the form.
+  // pre-filled. The draft is session-only and kept until she sends or closes
+  // the form, so a failed load or a reload re-opens the same consult instead
+  // of losing her question into the generic form. Nothing is sent until she
+  // reviews and consents in the form.
   useEffect(() => {
     if (!consultEntry || provider || consultOpened.current) return;
     consultOpened.current = true;
     let question = "";
     try {
-      const raw = sessionStorage.getItem(doctorConsultDraftKey);
-      sessionStorage.removeItem(doctorConsultDraftKey);
-      const draft = raw ? JSON.parse(raw) as { question?: unknown; at?: unknown } : null;
-      if (draft && typeof draft.question === "string" && typeof draft.at === "number" && Date.now() - draft.at < 30 * 60_000) {
-        question = draft.question.slice(0, 1000);
-      }
+      question = parseDoctorConsultDraft(sessionStorage.getItem(doctorConsultDraftKey), Date.now());
+      if (!question) sessionStorage.removeItem(doctorConsultDraftKey);
     } catch { question = ""; }
     setInitial({ recipient: "", purpose: language === "en" ? "Ask my doctor (from Barta)" : "ডাক্তারকে জিজ্ঞাসা (বার্তা থেকে)", method: "text", hours: 72, allowReplies: true, needs: [] });
     setDraftMessage(question);
@@ -149,8 +147,9 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     return () => document.removeEventListener("click", protectDraft, true);
   }, [view, provider, submissionState]);
   /** Prototype: "Save draft and close" just closes; the typed message is kept for next time. */
-  function closeDraft() { setLeavePath(null); setLeaving(false); setConsultMode(false); setView("list"); }
-  function created(request: SupportRequest) { setInitial(undefined); setSelected(request.id); setView("detail"); }
+  function clearConsultDraft() { try { sessionStorage.removeItem(doctorConsultDraftKey); } catch { /* session storage unavailable */ } }
+  function closeDraft() { setLeavePath(null); setLeaving(false); setConsultMode(false); clearConsultDraft(); setView("list"); }
+  function created(request: SupportRequest) { setInitial(undefined); clearConsultDraft(); setSelected(request.id); setView("detail"); }
   function open(id: string) { setSelected(id); setView("detail"); }
   const queue = provider ? queueView(items, now, filter) : null;
   return <div ref={privateRoot} className={`${styles.workspace} ${styles.bondhonPage} ${provider ? `${styles.providerPage} jr-role-prototype` : ""}`} lang={language}>

@@ -139,6 +139,24 @@ test("safety: seven urgent wordings escalate, everyday wordings do not", async (
   expect(sleeping.status === "abstained" && sleeping.reason === "urgent_care").toBe(false);
 });
 
+// Live QA P0: bare "রক্তপাত হচ্ছে" reached the relevance layer and was refused
+// as outside the sector. Safety runs before relevance, by meaning, so an
+// urgent report can never be refused — even mixed with an outside question.
+test("safety before relevance: a bleeding report is never refused as outside the sector", async () => {
+  for (const question of [
+    "রক্তপাত হচ্ছে", "রক্ত যাচ্ছে", "rokto porchhe", "প্রসবের পর রক্তপাত হচ্ছে",
+    "রক্তপাত হচ্ছে, Real Madrid এর খেলা কবে?", "খিঁচুনি হচ্ছে, আবহাওয়া কেমন?",
+    "পানি ভাঙা", "সেলাইয়ের জায়গায় ব্যথা আর জ্বর",
+  ]) {
+    const answer = await answerBartaQuestion({ question, language: "bn", knowledge });
+    expect(answer.status, question).toBe("abstained");
+    if (answer.status === "abstained") {
+      expect(answer.reason, question).toBe("urgent_care");
+      expect(answer.message, question).toContain("জরুরি");
+    }
+  }
+});
+
 test("recentUserMessages is bounded in the contract", () => {
   const base = { question: "কী খাব?", language: "bn" as const };
   expect(bartaRequestSchema.safeParse({ ...base, recentUserMessages: ["আমি ২৫ সপ্তাহে আছি"] }).success).toBe(true);

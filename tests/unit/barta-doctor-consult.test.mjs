@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadTs } from "../../src/features/voice/load-ts.mjs";
 
-const { doctorConsultEligible } = await loadTs(new URL("../../src/features/barta/doctor-consult.ts", import.meta.url));
+const { doctorConsultEligible, parseDoctorConsultDraft } = await loadTs(new URL("../../src/features/barta/doctor-consult.ts", import.meta.url));
 const { bartaActions } = await loadTs(new URL("../../src/features/barta/barta-actions.ts", import.meta.url));
 
 test("middle tier: unanswered safety concern gets the consult CTA", () => {
@@ -32,6 +32,22 @@ test("consult destination is the fixed Bondhon entry, labelled simulated", () =>
   assert.equal(bartaActions.doctorConsult.href, "/app/bondhon?entry=barta-consult");
   assert.match(bartaActions.doctorConsult.label.bn, /সিমুলেটেড/u);
   assert.match(bartaActions.doctorConsult.label.en, /simulated/u);
+});
+
+// Live QA: the consult page failed to load and a reload lost her question
+// into the generic 5-step form, because the draft was deleted on first read.
+// The draft now survives a reload and is cleared only on send/close.
+test("consult draft survives a reload; stale or malformed drafts are ignored", () => {
+  const now = 1_700_000_000_000;
+  const raw = JSON.stringify({ question: "পেট কামড়ায়, কী করব?", at: now - 60_000 });
+  assert.equal(parseDoctorConsultDraft(raw, now), "পেট কামড়ায়, কী করব?");
+  assert.equal(parseDoctorConsultDraft(raw, now + 31 * 60_000), "");
+  assert.equal(parseDoctorConsultDraft("{broken", now), "");
+  assert.equal(parseDoctorConsultDraft(null, now), "");
+  const workspace = readFileSync("src/features/bondhon/BondhonWorkspace.tsx", "utf8");
+  assert.match(workspace, /parseDoctorConsultDraft\(sessionStorage\.getItem\(doctorConsultDraftKey\)/u);
+  assert.match(workspace, /function closeDraft\(\) \{[^}]*clearConsultDraft\(\)/u);
+  assert.match(workspace, /function created\(request: SupportRequest\) \{[^}]*clearConsultDraft\(\)/u);
 });
 
 test("question never travels in a URL; draft is session-only and deleted on read", () => {
