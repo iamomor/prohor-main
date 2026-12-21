@@ -188,13 +188,13 @@ test("all three themes and independent contrast preserve an editable draft", asy
   await expect(input).toBeEditable();
   await input.fill('পছন্দ বদলালেও এই প্রশ্ন থাকবে');
   for (const [theme, name] of [['quiet-garden', 'Quiet Garden'], ['original-rose', 'Original Rose'], ['morning-mist', 'Morning Mist']]) {
-    await page.getByRole('button', { name: /Adjust how you use PROHOR/ }).click();
+    await page.getByRole('button', { name: /সহজে ব্যবহার/ }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('radio', { name, exact: true }).check();
     await dialog.locator('input[value="more"]').check();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('html')).toHaveAttribute('data-contrast', 'more');
-    await dialog.getByRole('button', { name: 'Close settings' }).click();
+    await dialog.getByRole('button', { name: 'বন্ধ করুন' }).click();
     await expect(input).toHaveValue('পছন্দ বদলালেও এই প্রশ্ন থাকবে');
     await expect(input).toBeEditable();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);

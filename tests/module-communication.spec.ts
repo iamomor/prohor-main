@@ -126,12 +126,12 @@ test("Barta workspace keeps topics inside the main page without the communicatio
 test("tapping the backdrop closes scrolled Barta preferences and returns focus", async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 640 });
   await page.goto("/ask");
-  const trigger = page.getByRole("button", { name: "Adjust how you use PROHOR" });
+  const trigger = page.getByRole("button", { name: /সহজে ব্যবহার/ });
   await trigger.click();
   const settings = page.getByRole("dialog");
   await expect(settings).toBeVisible();
   await settings.evaluate(element => { element.scrollTop = element.scrollHeight; });
-  await expect(settings.getByRole("button", { name: "Close settings" })).toBeInViewport();
+  await expect(settings.getByRole("button", { name: "বন্ধ করুন" })).toBeInViewport();
   await page.mouse.click(3, 320);
   await expect(settings).toBeHidden();
   await expect(trigger).toBeFocused();

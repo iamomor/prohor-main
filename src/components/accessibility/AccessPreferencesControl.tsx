@@ -1,41 +1,59 @@
 "use client";
-import { useId, useRef } from "react";
+
+/**
+ * The one accessibility entry used on every module: icon + visible label
+ * ("সহজে ব্যবহার / Accessibility", ≥44px) opening the unified panel as a
+ * sheet over the page, so a chat, form or review underneath stays mounted
+ * and unsaved work is not lost.
+ */
+import { useId, useState } from "react";
+import { Accessibility } from "lucide-react";
+import { AppDialog } from "@/components/ui/AppDialog";
+import { useLanguage } from "@/i18n/use-language";
 import { AccessPreferencesPanel } from "./AccessPreferencesPanel";
+import "./access-panel.css";
 
-/** Adjust in place so a chat, medical-entry form or review stays mounted. */
-export function AccessPreferencesControl({ compact = false }: { compact?: boolean } = {}) {
+export function AccessPreferencesControl(
+  // Kept for existing call sites; the entry looks the same everywhere now.
+  { compact = false }: { compact?: boolean } = {},
+) {
   const titleId = useId();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const pressedOutside = useRef(false);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const open = trigger !== null;
+  const { language, t } = useLanguage();
 
-  function isOutside(element: HTMLDialogElement, x: number, y: number) {
-    const rect = element.getBoundingClientRect();
-    return x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom;
-  }
-  return <>
-    <button ref={trigger} type="button" className={`pro-btn pro-btn-secondary min-w-0 max-w-full whitespace-normal! ${compact ? "!min-h-11 !rounded-field !px-2 !py-1 !text-sm" : ""}`}
-      aria-label={compact ? "পছন্দ · Adjust how you use PROHOR" : undefined}
-      aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>{compact ? "☷ পছন্দ" : "Adjust how you use PROHOR"}</button>
-    <dialog ref={dialog} aria-labelledby={titleId}
-      onClose={() => {
-        pressedOutside.current = false;
-        trigger.current?.focus();
-      }}
-      onPointerDown={event => {
-        pressedOutside.current = event.isPrimary && event.target === event.currentTarget &&
-          isOutside(event.currentTarget, event.clientX, event.clientY);
-      }}
-      onPointerCancel={() => { pressedOutside.current = false; }}
-      onClick={event => {
-        const dismiss = pressedOutside.current && event.target === event.currentTarget &&
-          isOutside(event.currentTarget, event.clientX, event.clientY);
-        pressedOutside.current = false;
-        if (dismiss) event.currentTarget.close();
-      }}
-      className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border border-pro-border bg-pro-bg p-4 text-pro-text backdrop:bg-pro-text/40">
-      <div className="sticky top-0 z-10 mb-4 flex justify-end border-b border-pro-border bg-pro-bg py-2"><button type="button" className="pro-btn pro-btn-secondary" onClick={() => dialog.current?.close()}>Close settings</button></div>
-      <AccessPreferencesPanel titleId={titleId} />
-    </dialog>
-  </>;
+  return (
+    <>
+      <button
+        type="button"
+        data-pro-access-entry=""
+        data-compact={compact || undefined}
+        className="pro-access-entry"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(event) => setTrigger(event.currentTarget)}
+      >
+        <Accessibility size={18} aria-hidden="true" />
+        <span>{t({ bn: "সহজে ব্যবহার", en: "Accessibility" })}</span>
+        <span className="pro-access-entry-small" lang={language === "bn" ? "en" : "bn"}>
+          {language === "bn" ? "Accessibility" : "সহজে ব্যবহার"}
+        </span>
+      </button>
+      {open && (
+        <AppDialog
+          bare
+          open
+          onClose={() => setTrigger(null)}
+          labelledBy={titleId}
+          returnFocusTo={trigger}
+          className="pro-access-sheet"
+        >
+          <AccessPreferencesPanel
+            titleId={titleId}
+            onClose={() => setTrigger(null)}
+          />
+        </AppDialog>
+      )}
+    </>
+  );
 }

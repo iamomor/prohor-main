@@ -43,6 +43,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -53,6 +54,8 @@ import {
 import { createPortal } from "react-dom";
 import { educationCopy, type Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
+import { handleBartaQuestionKeyDown } from "./barta-composer";
+import { BartaLogo } from "./BartaLogo";
 import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
 import { BartaAudioFile } from "./BartaAudioFile";
 import { BartaLearningResources } from "./BartaLearningResources";
@@ -152,25 +155,56 @@ function SpeakerSwitch({
   cue?: boolean;
 }) {
   const copy = educationCopy[locale];
+  const [tipPosition, setTipPosition] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const tipId = useId();
+
+  function showTip(button: HTMLButtonElement) {
+    const bounds = button.getBoundingClientRect();
+    const width = Math.min(264, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(bounds.left, window.innerWidth - width - 12));
+    const verticalPosition = bounds.bottom + 180 < window.innerHeight
+      ? { top: bounds.bottom + 12 }
+      : { bottom: window.innerHeight - bounds.top + 12 };
+    setTipPosition({ left, ...verticalPosition });
+  }
+
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={enabled}
-      aria-label={copy.speaker}
-      className={styles.read}
-      data-cue={cue || undefined}
-      lang={locale}
-      disabled={disabled}
-      onClick={onToggle}
-    >
-      {enabled ? (
-        <Volume2 size={16} aria-hidden="true" />
-      ) : (
-        <VolumeX size={16} aria-hidden="true" />
+    <>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label={copy.speaker}
+        aria-describedby={tipId}
+        className={styles.read}
+        data-cue={cue || undefined}
+        lang={locale}
+        disabled={disabled}
+        onClick={onToggle}
+        onMouseEnter={(event) => showTip(event.currentTarget)}
+        onMouseLeave={() => setTipPosition(null)}
+        onFocus={(event) => {
+          if (!event.currentTarget.matches(":focus-visible")) return;
+          showTip(event.currentTarget);
+        }}
+        onBlur={() => setTipPosition(null)}
+      >
+        {enabled ? (
+          <Volume2 size={16} aria-hidden="true" />
+        ) : (
+          <VolumeX size={16} aria-hidden="true" />
+        )}
+        <span aria-hidden="true">{locale === "bn" ? (enabled ? "পড়ে শোনাবে" : "পড়ে শোনাবে না") : (enabled ? "Read aloud on" : "Read aloud off")}</span>
+      </button>
+      <span id={tipId} className="sr-only" lang={locale}>{copy.speakerPress}</span>
+      {tipPosition && createPortal(
+        <div className={styles.speakerTip} lang={locale} aria-hidden="true" style={tipPosition}>
+          <span className={styles.speakerTipIcon}><Volume2 size={20} aria-hidden="true" /></span>
+          <span><strong>{copy.readAloud}</strong><span>{copy.speakerPress}</span></span>
+        </div>,
+        document.body,
       )}
-      <span aria-hidden="true">{locale === "bn" ? (enabled ? "পড়ে শোনাবে" : "পড়ে শোনাবে না") : (enabled ? "Read aloud on" : "Read aloud off")}</span>
-    </button>
+    </>
   );
 }
 
@@ -835,7 +869,7 @@ export function BartaEducationChat({
         <div className={styles.wHead} lang={formLanguage}>
           <div className={styles.wWho}>
             <span className={styles.wAva} aria-hidden="true">
-              {formLanguage === "bn" ? "ব" : "B"}
+              <BartaLogo />
             </span>
             <div>
               <b>{formLanguage === "bn" ? "বার্তা" : "Barta"}</b>
@@ -1021,7 +1055,7 @@ export function BartaEducationChat({
             </div>
           ) : (
             <div className={styles.wWelcome} lang={formLanguage}>
-              <span className={styles.wAva} aria-hidden="true">{formLanguage === "bn" ? "ব" : "B"}</span>
+              <span className={styles.wAva} aria-hidden="true"><BartaLogo /></span>
               <h2>{phone ? (formLanguage === "bn" ? "আজ কী জানতে চান?" : "What would you like to know today?") : formLanguage === "bn" ? <>আমি <em>বার্তা</em>। আজ কী জানতে চান?</> : <>I’m <em>Barta</em>. What would you like to know today?</>}</h2>
               <p>{formLanguage === "bn" ? "নিজের ভাষায় জিজ্ঞেস করুন — লিখে, বলে, বা ছবি দিয়ে। প্রতিটি উত্তরের সঙ্গে থাকবে তথ্যের উৎস।" : "Ask in your own words — type, speak or use pictures. Every answer includes its sources."}</p>
               {phone && onOpenPictures && <button type="button" className={styles.mobilePictures} onClick={event => onOpenPictures(event.currentTarget)} disabled={!ready}><LayoutGrid size={22} aria-hidden="true" /><span>{formLanguage === "bn" ? "ছবি দিয়ে বলুন" : "Say it with pictures"}<small>{formLanguage === "bn" ? "লিখতে বা বলতে অসুবিধা হলে" : "If writing or speaking is difficult"}</small></span><ChevronRight size={16} aria-hidden="true" /></button>}
@@ -1099,6 +1133,7 @@ export function BartaEducationChat({
                 placeholder={phone ? (formLanguage === "bn" ? "প্রশ্ন লিখুন…" : "Write your question…") : (formLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?")}
                 aria-describedby="barta-privacy"
                 onChange={(event) => onQuestion(event.currentTarget.value)}
+                onKeyDown={handleBartaQuestionKeyDown}
                 readOnly={!ready || busy}
                 maxLength={1200}
                 aria-required="true"

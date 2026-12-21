@@ -101,7 +101,7 @@ test("auth form works with keyboard, retains input across preferences, and annou
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
   await page.keyboard.type("Synthetic-passphrase-123!");
-  await page.getByText("Adjust how you use PROHOR", { exact: true }).first().click();
+  await page.getByRole("button", { name: /সহজে ব্যবহার/ }).first().click();
   await expect(email).toHaveValue("ayesha-rls@example.invalid");
   await page.getByLabel("Password", { exact: true }).focus();
   await page.keyboard.press("Tab");
@@ -139,12 +139,15 @@ test("existing homepage dialog links to the real sign-in screen", async ({ page 
 test("changing appearance preserves the language selected outside the access panel", async ({ page }) => {
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "English", exact: true }).click();
-  await page.locator("summary").click();
-  await page.getByRole("radio", { name: "Original Rose", exact: true }).check();
+  await page.getByRole("button", { name: /Accessibility/ }).first().click();
+  await page.getByRole("radio", { name: /Original Rose/ }).check();
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-access-preferences-v1")!).language)).toBe("en");
-  await page.getByRole("button", { name: "Restore default preferences", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "সাইন ইন", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Restore defaults", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, restore", exact: true }).click();
+  // Restore keeps the chosen language instead of silently resetting it.
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-access-preferences-v1")!).language)).toBe("en");
 });
 
 test("MVP sign-in does not offer an email-only action that requires SMTP", async ({ page }) => {
@@ -166,8 +169,8 @@ for (const mode of ["blocked", "quota-exceeded"] as const) {
     await page.getByRole("button", { name: "English", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
     await page.locator("#email").fill("ayesha-rls@example.invalid");
-    await page.locator("summary").click();
-    await page.getByRole("radio", { name: "Original Rose", exact: true }).check();
+    await page.getByRole("button", { name: /Accessibility/ }).first().click();
+    await page.getByRole("radio", { name: /Original Rose/ }).check();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "original-rose");
     await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
     await expect(page.locator("#email")).toHaveValue("ayesha-rls@example.invalid");
@@ -187,14 +190,14 @@ test("large-text, contrast and theme combinations preserve the auth form at 320p
   await page.goto("/sign-in");
   await page.getByRole("button", { name: "English", exact: true }).click();
   await page.locator("#email").fill("ayesha-rls@example.invalid");
-  await page.locator("summary").click();
-  await page.getByRole("combobox", { name: /^Text size/ }).selectOption("extra-large");
-  await page.getByLabel("More space between controls", { exact: true }).check();
-  await page.getByLabel("Reduce animation", { exact: true }).check();
+  await page.getByRole("button", { name: /Accessibility/ }).first().click();
+  await page.getByRole("radio", { name: /Extra large/ }).check();
+  await page.getByRole("switch", { name: /More space/ }).click();
+  await page.getByRole("switch", { name: /Reduce animation/ }).click();
   for (const theme of ["Quiet Garden", "Original Rose", "Morning Mist"]) {
-    await page.getByRole("radio", { name: theme, exact: true }).check();
+    await page.getByRole("radio", { name: new RegExp(theme) }).check();
     for (const contrast of [false, true]) {
-      await page.getByRole("radio", { name: contrast ? "Higher contrast" : "Standard contrast", exact: true }).check();
+      await page.getByRole("radio", { name: contrast ? /^Higher/ : /^Standard/ }).check();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${theme}, contrast=${contrast}`).toBe(true);
       await expect(page.locator("#email")).toHaveValue("ayesha-rls@example.invalid");
       expect((await new AxeBuilder({ page }).analyze()).violations, `${theme}, contrast=${contrast}`).toEqual([]);
