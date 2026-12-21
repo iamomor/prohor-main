@@ -1,6 +1,6 @@
 "use client";
 
-import { ReadAloudButton } from "@/features/adapt";
+import { ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 import { AppDialog } from "@/components/ui/AppDialog";
 import Link from "next/link";
 
@@ -597,7 +597,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const sortedVisits = [...(records?.visits ?? [])].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
   const maternalMeasures = activeObservations.filter((item) => item.subject === "mother" && (!selectedPregnancy || !item.pregnancy_id || item.pregnancy_id === selectedPregnancy.id));
   const maternalVisits = sortedVisits.filter((visit) => visit.subject === "mother" && (!selectedPregnancy || visit.pregnancy_id === selectedPregnancy.id));
-  const recentVisit = maternalVisits[0] ?? null;
+  const upcomingVisit = maternalVisits.findLast(visit => localDateIn(Date.parse(visit.occurred_at)) > deviceDay);
+  const recentVisit = maternalVisits.find(visit => localDateIn(Date.parse(visit.occurred_at)) <= deviceDay);
   const pressurePoints = series(maternalMeasures, "bp");
   const bpPoint = pressurePoints[0];
   const latestBp = bpPoint ? { value: bpPoint.values.join("/"), at: bpPoint.at } : null;
@@ -934,6 +935,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     <span className={ui.hint}>{composer === "sym" ? "যেমন: সন্ধ্যায় কোমরে ব্যথা, বাঁ কাতে শুলে কমে" : composer === "feel" ? "শুধু আপনি দেখবেন। চাইলে সুস্থতার ডায়েরিতেও লেখা যায়।" : "যেমন: থাইরয়েড, ২০২৪ থেকে ওষুধ খাচ্ছি — এটা রোগনির্ণয় নয়, আপনার নোট"}</span>
                     <textarea ref={composerInput} name="text" required maxLength={composer === "cond" ? 300 : 2000} value={composerText} onChange={event => setComposerText(event.target.value)} className={`${ui.input} min-h-24`} />
                   </label>
+                  {composer !== "cond" && <VoiceDictationButton compact language={L.bn ? "bn" : "en"} value={composerText}
+                    maxLength={2000} onChange={setComposerText} focusTargetRef={composerInput} disabled={busy} />}
                   <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className={`${ui.primary} ${ui.small}`}>{busy ? "সংরক্ষণ হচ্ছে…" : "নোট রাখুন"}</button><button type="button" disabled={busy} onClick={() => { closeComposer(); requestAnimationFrame(() => composerButton.current?.focus()); }} className={ui.link}>বাতিল</button>
                     <button type="button" disabled={busy} onClick={openDatedNote} className={`${ui.link} text-sm`}>তারিখ বা গর্ভকাল বদলে লিখুন</button></div>
                 </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button><span className="text-sm text-pro-muted">শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।</span></div>}
@@ -1042,20 +1045,20 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
 
   const writeDialog = writeTrigger && <AppDialog bare open labelledBy="jr-write-title" returnFocusTo={writeTrigger}
         onClose={() => setWriteTrigger(null)} className="jr-write-dialog">
-        <header className="flex items-start justify-between gap-3">
+        <header lang={L("en", "bn")} className="flex items-start justify-between gap-3">
           <div><h2 id="jr-write-title">{L("Write something down", "কী লিখবেন?")}</h2><p className="text-pro-muted">{L("Choose what to add to your records.", "নথিতে কী যোগ করবেন, বেছে নিন।")}</p></div>
           <button type="button" className={ui.secondary} aria-label={L("Close", "বন্ধ করুন")} onClick={() => setWriteTrigger(null)}><X size={20} aria-hidden="true" /></button>
         </header>
-        <div className="jr-write-options">
+        <div className="jr-write-options" lang={L("en", "bn")}>
           {([
-            [WriteGauge, "রক্তচাপ", "মেশিনে যা দেখায়", () => addBloodPressure(deviceDay)],
-            [WriteScale, "ওজন", "kg", () => addWeightOn(deviceDay)],
-            [WriteMoon, "ঘুম", "কত ঘণ্টা", () => editDailyMetric("sleep")],
-            [WriteWalk, "হাঁটা", "কত পা", () => editDailyMetric("steps")],
-            [WriteNote, "শরীরে কেমন লাগছে", "উপসর্গ বা অনুভূতি", openNote],
-            [WriteVisit, "ডাক্তার দেখিয়েছি", "ভিজিট লিখুন", openMaternalVisit],
-            [WritePill, "ওষুধ", "কী খাচ্ছেন", addMedicine],
-            [WriteOther, "অন্য মাপ", "তাপমাত্রা, হিমোগ্লোবিন, গ্লুকোজ, শিশুর হৃদস্পন্দন", addForMother],
+            [WriteGauge, L("Blood pressure", "রক্তচাপ"), L("Two numbers from your monitor", "মেশিনের দুটি মান"), () => addBloodPressure(deviceDay)],
+            [WriteScale, L("Weight", "ওজন"), "kg", () => addWeightOn(deviceDay)],
+            [WriteMoon, L("Sleep", "ঘুম"), L("Time asleep", "কতক্ষণ ঘুমিয়েছেন"), () => editDailyMetric("sleep")],
+            [WriteWalk, L("Steps", "পদক্ষেপ"), L("Daily step count", "দিনে কত পা"), () => editDailyMetric("steps")],
+            [WriteNote, L("Note or feeling", "নোট বা অনুভূতি"), L("Write in your own words", "নিজের ভাষায় লিখুন"), openNote],
+            [WriteVisit, L("Visit", "ভিজিট"), L("Record a visit", "ভিজিট লিখুন"), openMaternalVisit],
+            [WritePill, L("Medicine", "ওষুধ"), L("What you are taking", "যে ওষুধ খাচ্ছেন"), addMedicine],
+            [WriteOther, L("Other measurements", "অন্য মাপ"), L("Temperature, hemoglobin, glucose, fetal heart rate", "তাপমাত্রা, হিমোগ্লোবিন, গ্লুকোজ, শিশুর হৃদস্পন্দন"), addForMother],
           ] as const).map(([Icon, title, hint, action]) => <button key={title} type="button" className="jr-action-row" onClick={() => { setWriteTrigger(null); action(); }}>
             <span className="jr-row-icon"><Icon size={20} aria-hidden="true" /></span><span><b>{title}</b><small>{hint}</small></span>
           </button>)}
@@ -1196,7 +1199,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             {inWorkspace && (onBabyPage
               ? <BabyPanel key={`${shownBabyId}:${babyLog ?? ""}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} />
               : <>
-              <AreaGrid health={area === "wellbeing"} rail={<>
+              <AreaGrid health={area === "wellbeing" || area === "today"} rail={<>
                 {area !== "wellbeing" && <section className="jr-v4-rail-block grid gap-2" aria-label="Google Health">
                   <h2 lang="en">Google Health</h2>
                   <span className="jr-google-state"><i aria-hidden="true" />{connectedWellbeing ? googleConnectionLabel || "পরীক্ষা হচ্ছে…" : "এখন চালু নেই"}</span>
@@ -1240,7 +1243,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                         onSave={(form, record) => { void save({ type: "pregnancy", record }, form, "গর্ভকালের নথি", "profiles"); }} />} /></>
                     : <>
                 {journey && !(previewing && guideSelection)
-                  ? <>{records.pregnancies.length > 1 && <label className="grid max-w-sm gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন<select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}<TodayHero weeks={journey.weeks} pressure={latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? latestBp.value : null} feelingSaved={feelingEntry?.day === deviceDay} topic={heroCare?.title ?? null}
+                  ? <>{records.pregnancies.length > 1 && <label className="grid max-w-sm gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন<select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}<TodayHero weeks={journey.weeks} pressure={latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? latestBp.value : null} topic={heroCare?.title ?? null}
                     onExplore={() => { changeArea("journey"); requestAnimationFrame(() => homeHeading.current?.focus()); }} onAddReading={() => addBloodPressure(deviceDay)} onAddNote={openNote}
                     feeling={<FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}>{todayTracker}</TodayHero></>
                   : <PregnancyHero pregnancy={selectedPregnancy ?? null} preview={previewing && guideSelection ? { week: guideSelection.week, day: guideSelection.day } : null} onAddDates={() => openTask("pregnancy")} onExplore={() => changeArea("journey")} message={heroMessage}
@@ -1268,6 +1271,14 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")}>{todayTracker}</RecoveryPanel>
                 </div> : !showTodayStage && records.pregnancies.length ? todayTracker : null}
                 {shellStage === "pregnancy" && !showTodayStage && <FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}
+                {(() => {
+                  const note = records.symptomNotes.find(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !/^(মনের অবস্থা:|Feeling:)/u.test(note.note));
+                  return note && <section className="jr-today-journal" aria-labelledby="jr-today-note">
+                    <h2 id="jr-today-note">{L("Latest note", "সর্বশেষ নোট")}</h2>
+                    <p className="line-clamp-2 break-words">{note.note}</p>
+                    <button type="button" className={ui.link} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>{L("Open notes", "নোট খুলুন")}</button>
+                  </section>;
+                })()}
                 {!stageNow?.dueDatePassedWithoutBirthRecord && pregnancyDetails}
                 {shellStage === "pregnancy" && <section aria-labelledby="together-title" className="jr-week-card grid gap-3">
                   <h2 id="together-title" className="text-xl font-semibold">{L("This week, together", "এই সপ্তাহ, একসাথে")}</h2>
@@ -1278,9 +1289,13 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                       <button type="button" onClick={() => changeArea("journey")} className={`${ui.secondary} ${ui.small}`} aria-label="এই সপ্তাহের যত্ন ও বিকাশ দেখুন">দেখুন</button>
                     </li>}
                     <li className="jr-plain-row">
-                      <small className="text-pro-muted">সামনের যত্ন</small>
-                      <span><b className="[overflow-wrap:anywhere]">{recentVisit ? `সর্বশেষ নিজের লেখা ভিজিট: ${formatBnDate(recentVisit.occurred_at)}` : "এখনও ভিজিট লেখা নেই"}</b><small className="block text-pro-muted">পরের ভিজিটের আগে প্রশ্ন ও মাপ সাজিয়ে নিন</small></span>
-                      <button type="button" onClick={() => changeArea("care")} className={`${ui.secondary} ${ui.small}`} aria-label="পরের ভিজিটের জন্য প্রস্তুত হন">প্রস্তুত হন</button>
+                      <small className="text-pro-muted">{L("Visits", "ভিজিট")}</small>
+                      <span>
+                        <b>{upcomingVisit ? L("Next recorded visit", "পরের লেখা ভিজিট") : L("No upcoming visit recorded", "পরের ভিজিট লেখা নেই")}</b>
+                        {upcomingVisit && <time className="block text-pro-muted" dateTime={upcomingVisit.occurred_at}>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(upcomingVisit.occurred_at))}</time>}
+                        {!upcomingVisit && recentVisit && <small className="block text-pro-muted">{L("Last recorded visit", "সর্বশেষ লেখা ভিজিট")} · <time dateTime={recentVisit.occurred_at}>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(recentVisit.occurred_at))}</time></small>}
+                      </span>
+                      <button type="button" onClick={() => openPreparation("pack")} className={`${ui.secondary} ${ui.small}`}>{L("Prepare visit summary", "ভিজিটের সারাংশ তৈরি করুন")}</button>
                     </li>
                   </ul>
                 </section>}
@@ -1431,18 +1446,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
 
               <HealthHistory key={selectedPregnancy?.id ?? "none"} accountId={accountId} pregnancy={selectedPregnancy ?? undefined}
                 birth={records.babies.find(baby => baby.pregnancy_id === selectedPregnancy?.id)?.birth_date}
-                revision={googleReadRevision} day={deviceDay} onAdd={addForMother}
+                revision={googleReadRevision} day={deviceDay}
                 phoneEnabled={phoneSyncEnabled} onConnections={() => revealHealthCard("phone-sync")}
                 onWatch={smartwatchEnabled ? () => revealHealthCard("smartwatch") : undefined} />
-              <details ref={connectionDetails} className="jr-health-panel jr-health-connections" open={(googleFocusRequest > 0 || phoneFocusRequest > 0 || watchFocusRequest > 0
-                || (typeof window !== "undefined" && ["#phone-sync", "#google-health", "#smartwatch"].includes(window.location.hash))) || undefined}>
-                <summary>{L("Connected Health and privacy", "সংযুক্ত স্বাস্থ্য ও গোপনীয়তা")}</summary>
-                <div className="mt-3 grid gap-3">
-              <GoogleHealthSection focusRequest={googleFocusRequest} focusOnArrival={!googlePermissionRequest}>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest} onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
-              {phoneSyncEnabled && <PhoneSync focusRequest={phoneFocusRequest} onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
-              {smartwatchEnabled && <SmartwatchCard key={accountId} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} />}
-                </div>
-              </details>
               <details className="jr-health-panel jr-health-manual-log" open={Boolean(dailyEntry) || undefined}>
                 <summary className={ui.link}>{L("Daily log and manual entry", "দৈনিক হিসাব ও নিজের লেখা")}</summary>
                 <section className="jr-daily-log mt-3 grid gap-5" aria-label={L("Manual daily log", "নিজে লেখা দৈনিক হিসাব")}>
@@ -1481,6 +1487,15 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   ]}
                   dayNotes={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !note.note.startsWith("মনের অবস্থা:"))}
                   feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
+              <details ref={connectionDetails} className="jr-health-panel jr-health-connections jr-atlas-providers" open={(googleFocusRequest > 0 || phoneFocusRequest > 0 || watchFocusRequest > 0
+                || (typeof window !== "undefined" && ["#phone-sync", "#google-health", "#smartwatch"].includes(window.location.hash))) || undefined}>
+                <summary>{L("Connected Health and privacy", "সংযুক্ত স্বাস্থ্য ও গোপনীয়তা")}</summary>
+                <div className="mt-3 grid gap-3">
+              <GoogleHealthSection focusRequest={googleFocusRequest} focusOnArrival={!googlePermissionRequest}>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest} onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
+              {phoneSyncEnabled && <PhoneSync focusRequest={phoneFocusRequest} onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
+              {smartwatchEnabled && <SmartwatchCard key={accountId} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} />}
+                </div>
+              </details>
               </div>)}
               {area === "history" && <div className="grid gap-4">
                 <div className="grid gap-0.5">

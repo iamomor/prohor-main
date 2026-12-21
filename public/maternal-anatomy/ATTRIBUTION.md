@@ -1,0 +1,6 @@
+﻿# Jibonrekha educational artwork
+
+- Heart geometry © Kristen Browne and Heidi Schlehlein, Human Reference Atlas / HuBMAP. [Heart, female v1.3](https://doi.org/10.48539/HBM449.SHRV.225). Source GLB retrieved from https://cdn.humanatlas.io/digital-objects/ref-organ/heart-female/v1.3/assets/3d-vh-f-heart.glb. PROHOR simplified the mesh and applied its own lighting and material palette.
+- Lung geometry © Kristen Browne, Heidi Schlehlein and Gloria Pryhuber, Human Reference Atlas / HuBMAP. [Lung, female v1.3](https://doi.org/10.48539/HBM994.HXJP.575). Source GLB retrieved from https://cdn.humanatlas.io/digital-objects/ref-organ/lung-female/v1.3/assets/3d-vh-f-lung.glb. PROHOR omitted high-resolution airway-cartilage meshes to keep mobile transfers small. The remaining segments and airway meshes retain their source geometry. PROHOR changed lighting and materials.
+- Both adapted models and their still views are distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Human Reference Atlas 3D Reference Library](https://humanatlas.io/3d-reference-library)
+- The clothed maternal view is an original generated product illustration. It is independent of the user's pregnancy dates and measurements.

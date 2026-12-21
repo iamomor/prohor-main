@@ -876,3 +876,42 @@ div:has(> .jr-record-heading) > p { display:none; }
 .jr-datepicker-grid .rdp-today:not(.rdp-selected) button { box-shadow:inset 0 0 0 1.5px var(--pro-primary); font-weight:700; background:transparent; }
 .jr-datepicker-grid .rdp-disabled button { opacity:.35; cursor:not-allowed; }
 .jr-datepicker-note { padding:.6rem .85rem .85rem; border-top:1px solid var(--jr-line); color:var(--pro-muted); font-size:.82rem; }
+
+/* Keep the existing communication tools reachable without covering health controls. */
+.jr-prototype:has(.jr-health-area) { max-width: 82rem; }
+.jr-health-area .jr-area-stack { gap: clamp(1.1rem, 3vw, 2rem); }
+.jr-today-journal {
+  display: grid;
+  gap: .45rem;
+  justify-items: start;
+  padding: 1rem;
+  border-inline-start: .2rem solid var(--pro-border);
+  background: var(--pro-surface);
+  border-radius: var(--pro-radius-card);
+}
+.jr-today-premium .jr-feeling-card, .jr-today-premium .jr-action-row {
+  background: var(--pro-surface);
+  border-color: transparent;
+}
+@media (min-width: 960px) {
+  .jr-health-area .jr-today-premium { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); }
+}
+.jr-health-area .jr-today-premium > .jr-today-stage { position: static; }
+@media (min-width: 1024px) {
+  .jr-shell-communication:not(:has(button[aria-expanded="true"])) {
+    position: static;
+    inline-size: auto;
+    max-inline-size: 100%;
+    transform: none;
+    padding: .75rem 1rem 1.2rem;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .jr-prototype:has(.jr-health-area) .jr-add-slot {
+    position: static;
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  .jr-prototype:has(.jr-health-area) .jr-add-trigger { min-height: 3rem; }
+}
