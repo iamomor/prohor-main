@@ -210,8 +210,14 @@ test("history grouping cannot chain beyond a minute or combine receipt versions"
   assert.deepEqual(plain(v.auditTimeline(events).map(e => e.count)), [2, 1, 1]);
 });
 test("unsupported expiry choices cannot create unbounded permission windows", () => {
-  for (const hours of [0, -1, 721, 999999, NaN, Infinity]) assert.throws(() => v.expiryAt(hours, NOW));
+  for (const hours of [0, -1, 72, 721, 999999, NaN, Infinity]) assert.throws(() => v.expiryAt(hours, NOW));
   assert.throws(() => v.expiryAt(24, NaN));
+});
+test("Barta consult initial duration is a supported DURATIONS value (72 crashed the form)", () => {
+  const workspace = readFileSync(new URL("../../src/features/bondhon/BondhonWorkspace.tsx", import.meta.url), "utf8");
+  const match = workspace.match(/ডাক্তারকে জিজ্ঞাসা \(বার্তা থেকে\)"[^}]*hours: (\d+)/);
+  assert.ok(match, "consult initial hours found");
+  assert.ok(v.DURATIONS.some(option => option.hours === Number(match[1])), `hours ${match[1]} supported`);
 });
 
 test("shared measurement, date and provenance read as words", () => {

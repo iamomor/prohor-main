@@ -45,6 +45,13 @@ export function subjectOf(text: string): (typeof subjectPatterns)[number] | unde
       foundAt = match.index;
     }
   }
+  // "বুকের দুধ খাওয়াতে ব্যথা" is about breastfeeding, not generic pain:
+  // a specific subject beats the generic pain subject in the same message.
+  if (found?.id === "pain") {
+    const specific = subjectPatterns.find((subject) =>
+      (subject.id === "breastfeeding" || subject.id === "postpartum") && subject.pattern.test(normalized));
+    if (specific) return specific;
+  }
   return found;
 }
 
@@ -52,6 +59,7 @@ export type BartaContext = {
   weeks?: number;
   firstTimeMother: boolean;
   pregnant: boolean;
+  postpartum: boolean;
   lastSubject?: BartaSubject;
 };
 
@@ -60,6 +68,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
   let weeks: number | undefined;
   let firstTimeMother = false;
   let pregnant = false;
+  let postpartum = false;
   let lastSubject: BartaSubject | undefined;
   for (const message of messages) {
     const text = toAsciiDigits(message.normalize("NFKC"));
@@ -71,10 +80,15 @@ export function extractBartaContext(messages: string[]): BartaContext {
     }
     if (/প্রথমবার মা|প্রথম মা|প্রথম সন্তান|first (?:time )?(?:mother|baby|pregnancy)|prothombar ma/iu.test(text)) firstTimeMother = true;
     if (weeks !== undefined || /গর্ভবতী|গর্ভাবস্থা|pregnant|pregnancy|gorbhoboti|মা হব/iu.test(text)) pregnant = true;
+    // "বাচ্চার বয়স ১০ দিন" / "প্রসবের পর" — she has given birth; pregnancy
+    // wording and pregnancy topics must not be used for her afterwards.
+    if (/প্রসবের পর|সিজারের পর|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old/iu.test(text)) {
+      postpartum = true; pregnant = false; weeks = undefined;
+    }
     const subject = subjectOf(text);
     if (subject) lastSubject = subject.id;
   }
-  return { weeks, firstTimeMother, pregnant, lastSubject };
+  return { weeks, firstTimeMother, pregnant, postpartum, lastSubject };
 }
 
 /** One fixed context line used as the opener of a grounded/clarifying reply. */

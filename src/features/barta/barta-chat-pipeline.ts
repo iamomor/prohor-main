@@ -67,7 +67,12 @@ export async function answerBartaQuestion(
       : undefined);
   if (safetyResponse?.status === "abstained"
     && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
-    return safetyResponse;
+    const slot = context.weeks !== undefined
+      ? language === "bn" ? `আপনি ${context.weeks} সপ্তাহে আছেন বলে বলেছেন, আর এখন যা বললেন তা জরুরি। ` : `You told me you are ${context.weeks} weeks along, and what you just described is urgent. `
+      : context.postpartum
+        ? language === "bn" ? "প্রসবের পরের এই সময়ে যা বললেন তা জরুরি। " : "After birth, what you just described is urgent. "
+        : "";
+    return slot ? { ...safetyResponse, message: slot + safetyResponse.message } : safetyResponse;
   }
   // Urgency carries into her next message. After "বাচ্চা কম নড়ছে" she asks
   // "তাহলে আজ কী কী করব?" / "তাহলে কি আজই ডাক্তারকে জানাব?" — that is
@@ -87,6 +92,36 @@ export async function answerBartaQuestion(
         };
       }
     }
+  }
+  // Sticky urgency: a new symptom, fear, or thanks right after an urgent
+  // report is still the same emergency. She must not be handed irrelevant
+  // chips or a plain thanks while reduced movement is unresolved.
+  const stickyWords = /ব্যথা|টান|কামড়|জ্বর|বমি|ভয়|চিন্তা|ধন্যবাদ|সাহস|পাশে|স্বাভাবিক|pain|cramp|fever|scared|worried|thank/iu;
+  if (recentUserMessages.length > 0 && stickyWords.test(question.normalize("NFKC"))) {
+    for (const previous of [...recentUserMessages].reverse().slice(0, 3)) {
+      const previousSafety = getBankSafety(previous, language) ?? getBartaSafetyResponse(previous, language);
+      if (previousSafety?.status === "abstained"
+        && (previousSafety.reason === "urgent_care" || previousSafety.reason === "crisis_support")) {
+        return {
+          ...previousSafety,
+          message: language === "bn"
+            ? `আপনার কথা শুনছি — কিন্তু আগের জরুরি লক্ষণটার জন্য আজই, এখনই চিকিৎসা নিন। অপেক্ষা করবেন না। ${previousSafety.message}`
+            : `I hear you — but for the urgent sign you just told me about, please get care today, right now. Do not wait. ${previousSafety.message}`,
+        };
+      }
+    }
+  }
+  // Postpartum decision follow-up: "কালই ডাক্তারের কাছে যাব নাকি বাসায়
+  // দেখব?" after birth/breastfeeding pain is a see-a-provider question,
+  // never a pregnancy headache warning. Honest fixed guidance + consult.
+  if (context.postpartum && /ডাক্তার|বাসায় দেখব|যাব নাকি|আরাম পাব|doctor|see a doctor/iu.test(question.normalize("NFKC"))) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "প্রসবের পরের এই সময়ে নিজে সিদ্ধান্ত নিয়ে বাসায় অপেক্ষা না করে ডাক্তার বা মিডওয়াইফকে জানানোই নিরাপদ — নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করতে পারেন। জ্বর, বুকে লালচে ভাব বা ফোলা, তীব্র ব্যথা, বা বাচ্চা দুধ খেতে না পারলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "After birth, rather than deciding alone and waiting at home, it is safer to tell a doctor or midwife — you can ask your doctor in Bondhon below. With fever, a red or swollen breast, severe pain, or a baby who cannot feed, go to hospital or call 999 without waiting.",
+      suggestions: [educationTopics.postnatal[language], educationTopics.breastfeeding[language]],
+    };
   }
   const hasPreviousAnswer = Boolean(input.previousChunkId);
   const coverage = getBartaCoverage(question, { hasPreviousAnswer });

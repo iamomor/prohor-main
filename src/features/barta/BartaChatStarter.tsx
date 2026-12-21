@@ -140,6 +140,37 @@ export function BartaChatStarter({
     return () => { window.clearTimeout(timer); unsubscribe(); };
   }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
+  // The thread survives a trip to Bondhon and back in this tab only
+  // (session storage, never the URL or account history): returning from a
+  // doctor consult must not erase the conversation she was in.
+  const threadKey = "prohor:barta-thread";
+  const threadRestored = useRef(false);
+  useEffect(() => {
+    if (demo || threadRestored.current) return;
+    threadRestored.current = true;
+    try {
+      const raw = sessionStorage.getItem(threadKey);
+      const parsed = raw ? JSON.parse(raw) as unknown : null;
+      if (Array.isArray(parsed)) {
+        const restored = parsed.slice(-12).flatMap((item) => {
+          if (!item || typeof item !== "object") return [];
+          const turn = item as { question?: unknown; result?: unknown; language?: unknown };
+          const result = bartaAnswerSchema.safeParse(turn.result);
+          return typeof turn.question === "string" && result.success
+            ? [{ question: turn.question.slice(0, 1200), result: result.data, language: turn.language === "en" ? "en" as const : "bn" as const }]
+            : [];
+        });
+        if (restored.length) window.setTimeout(() => setTurns(restored), 0);
+      }
+    } catch { /* session storage unavailable: start fresh */ }
+  }, [demo]);
+  useEffect(() => {
+    if (demo || !threadRestored.current) return;
+    try {
+      if (turns.length) sessionStorage.setItem(threadKey, JSON.stringify(turns.slice(-12)));
+      else sessionStorage.removeItem(threadKey);
+    } catch { /* session storage unavailable */ }
+  }, [demo, turns]);
   // A handed-off question explains itself once; after she sends or clears,
   // the note must not linger over an empty composer.
   const [prefillDone, setPrefillDone] = useState(false);
@@ -333,6 +364,7 @@ export function BartaChatStarter({
     setPrefillDone(true);
     setState({ status: "idle" });
     setTurns([]);
+    try { sessionStorage.removeItem("prohor:barta-thread"); } catch { /* unavailable */ }
     setPendingQuestion(undefined);
     setPreviousChunkId(undefined);
     conversation.current = null;

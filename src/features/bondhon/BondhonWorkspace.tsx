@@ -128,9 +128,12 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     // lost (failed load, reload, error recovery), her question still opens
     // the 3-step consult instead of the generic 5-step form.
     if (!consultEntry && !question) return;
-    consultOpened.current = true;
+    // The opened flag is set inside the timer, not before it: setting it
+    // first meant a StrictMode effect cleanup cancelled the timer while
+    // the flag blocked the second effect, so consult never opened.
     const timer = window.setTimeout(() => {
-      setInitial({ recipient: "", purpose: language === "en" ? "Ask my doctor (from Barta)" : "ডাক্তারকে জিজ্ঞাসা (বার্তা থেকে)", method: "text", hours: 72, allowReplies: true, needs: [] });
+      consultOpened.current = true;
+      setInitial({ recipient: "", purpose: language === "en" ? "Ask my doctor (from Barta)" : "ডাক্তারকে জিজ্ঞাসা (বার্তা থেকে)", method: "text", hours: 168, allowReplies: true, needs: [] });
       setDraftMessage(question);
       setConsultMode(true);
       setView("new");
@@ -179,7 +182,13 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       <p>{t(words("Demo data (synthetic) · care coordination with synthetic information only. This is not a staffed medical or emergency service.", "ডেমো সেবা সমন্বয় · শুধু নমুনা তথ্য। এটি কর্মরত চিকিৎসা বা জরুরি সেবা নয়।"))}</p>
       <Link className="underline inline-flex min-h-12 items-center" href="/poth#poth-sos" target="_blank" rel="noopener noreferrer">{t(words("Open emergency and care information (new tab)", "জরুরি ও সেবার তথ্য খুলুন (নতুন ট্যাব)"))}</Link>
     </aside>}
-    {view === "new" && !provider && <AppDialog bare open className={`${styles.sheet} ${styles.sheetDialog}`} labelledBy="bondhon-new-title"
+    {view === "new" && !provider && consultMode && <section aria-labelledby="bondhon-new-title" className={styles.pane}>
+      <h2 id="bondhon-new-title" className={styles.heading}>{t(words("Ask my doctor", "আমার ডাক্তারকে জিজ্ঞেস করুন"))}</h2>
+      <CareRequestForm key={profile.user_id} account={profile.user_id} mode="doctor-consult" onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
+      {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
+      <p><Link href="/app/ask">{t(words("Back to Barta", "বার্তায় ফিরে যান"))}</Link></p>
+    </section>}
+    {view === "new" && !provider && !consultMode && <AppDialog bare open className={`${styles.sheet} ${styles.sheetDialog}`} labelledBy="bondhon-new-title"
       onClose={() => { if (submissionState === "idle") closeDraft(); }}>
       <h2 id="bondhon-new-title" className="sr-only">{t(words("New request", "নতুন অনুরোধ"))}</h2>
       <div className={styles.pane}>
