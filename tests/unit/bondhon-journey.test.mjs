@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 const source = stripTypeScriptTypes(readFileSync(new URL('../../src/features/bondhon/bondhon-journey.ts', import.meta.url), 'utf8'));
-const { composeIssue, recordDescription, reconcileSelection } = await import('data:text/javascript,' + encodeURIComponent(source));
+const { composeIssue, consultRecipients, recordDescription, reconcileSelection } = await import('data:text/javascript,' + encodeURIComponent(source));
 const record = (id, fields, type = 'maternal_observation') => ({ record: { type, id, fields } });
 test('whitespace-only messages cannot leave the compose step', () => {
   assert.equal(composeIssue(0, { purpose: ' \n ', message: 'hello', recipient: '' }, []), 'message');
@@ -36,4 +36,14 @@ test('labels remain source text; no sample patient or measurement is fabricated'
   assert.equal(recordDescription(record('a', { label: 'My chosen label' }, 'pregnancy_record').record, 'en'), 'My chosen label');
   assert.equal(recordDescription(record('a', {}).record, 'bn'), null);
   assert.deepEqual(reconcileSelection({}, [record('a', { measurement: {} })]), {});
+});
+
+test("consult recipients: doctor-kind first, legacy absent field falls back, present-but-none stays empty", () => {
+  const doc = { id: "d", canReceiveRecords: true };
+  const chw = { id: "c", canReceiveRecords: false };
+  const legacy = { id: "l" };
+  assert.deepEqual(consultRecipients([chw, doc]).map(p => p.id), ["d"]);
+  assert.deepEqual(consultRecipients([legacy]).map(p => p.id), ["l"]);
+  assert.deepEqual(consultRecipients([chw]), []);
+  assert.deepEqual(consultRecipients([]), []);
 });

@@ -148,6 +148,9 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     if (!link || link.target === "_blank" || link.hasAttribute("download") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
     const destination = new URL(link.href, window.location.href);
     if (destination.origin !== window.location.origin || destination.hash && destination.pathname === window.location.pathname) return;
+    // Back to Barta is always allowed: her chat thread is kept in session,
+    // and intercepting this link left it clipped and dead in consult view.
+    if (destination.pathname === "/app/ask") return;
     event.preventDefault(); event.stopPropagation();
     if (submissionState !== "idle") return;
     setLeavePath(destination.pathname + destination.search + destination.hash); setLeaving(true);
@@ -186,7 +189,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       <h2 id="bondhon-new-title" className={styles.heading}>{t(words("Ask my doctor", "আমার ডাক্তারকে জিজ্ঞেস করুন"))}</h2>
       <CareRequestForm key={profile.user_id} account={profile.user_id} mode="doctor-consult" onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
       {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
-      <p><Link href="/app/ask">{t(words("Back to Barta", "বার্তায় ফিরে যান"))}</Link></p>
+      <p style={{ marginTop: "1rem", paddingBottom: "2rem" }}><Link className="pro-btn pro-btn-secondary" href="/app/ask">{t(words("Back to Barta", "বার্তায় ফিরে যান"))}</Link></p>
     </section>}
     {view === "new" && !provider && !consultMode && <AppDialog bare open className={`${styles.sheet} ${styles.sheetDialog}`} labelledBy="bondhon-new-title"
       onClose={() => { if (submissionState === "idle") closeDraft(); }}>

@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 
 // Barta -> Bondhon consult entry must really open: question pre-filled,
 // doctor pre-selected, 3 steps, consent required. APIs are mocked; the
-// visual fixture is development-only, like the signed-in page's workspace.
+// visual fixture is development-only. Recipient mock omits
+// canReceiveRecords (legacy hosted RPC) to prove the list still loads.
 test("consult entry opens inline with her question and a pre-selected doctor", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
@@ -11,7 +12,7 @@ test("consult entry opens inline with her question and a pre-selected doctor", a
   });
   await page.route("**/api/care-recipients", (route) => route.fulfill({
     contentType: "application/json",
-    body: envelope([{ id: "00000000-0000-4000-8000-0000000000d1", displayName: "Dr. Demo (simulated provider)", providerMode: "simulated", canReceiveRecords: true }]),
+    body: envelope([{ id: "00000000-0000-4000-8000-0000000000d1", displayName: "Dr. Demo (simulated provider)", providerMode: "simulated" }]),
   }));
   await page.route("**/api/care-records", (route) => route.fulfill({ contentType: "application/json", body: envelope([]) }));
   await page.route("**/api/care-requests*", (route) => route.fulfill({
