@@ -42,7 +42,7 @@ const audioText = nonEmptyText(4000).optional();
 const audioClipUrl = z.string().regex(/^\/barta-voice\/[a-f0-9]{64}\.mp3$/u).optional();
 
 /** Ids from Barta's action registry (src/features/barta/barta-actions.ts). Never a route or URL. */
-export const bartaActionIdSchema = z.enum(["journey", "visitPrep", "carePlan", "records", "reports", "poth", "safety", "careRequest", "wellbeing"]);
+export const bartaActionIdSchema = z.enum(["journey", "visitPrep", "carePlan", "records", "reports", "poth", "safety", "doctorConsult", "careRequest", "wellbeing"]);
 
 const decisionFields = {
   actions: z.array(bartaActionIdSchema).max(2).optional(),
