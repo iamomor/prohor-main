@@ -10,7 +10,10 @@ export const measurementStyle: Partial<Record<HealthMetric, { icon: LucideIcon; 
     blood_pressure: { icon: Activity, tone: "pressure", wide: true },
     oxygen_saturation: { icon: Waves, tone: "oxygen" },
     exercise: { icon: Activity, tone: "activity" },
-    distance: { icon: Route, tone: "activity" },
+    distance: { icon: Route, tone: "distance" },
+    hemoglobin: { icon: Activity, tone: "pressure" },
+    glucose_mg: { icon: Waves, tone: "oxygen" },
+    glucose_mmol: { icon: Waves, tone: "oxygen" },
     weight: { icon: Scale, tone: "maternal" },
 };
 

@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight, Plus } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import { accountSourceLabel } from "./account-provenance";
 import { measureSeries, type MeasureReading, type Point } from "./measure-series";
 import { maternalRecordMetric, resolveHealthDays, shiftHealthDate } from "./health-history";
@@ -41,15 +41,11 @@ export function RecentMeasures({ readings, onAdd, onHistory }: { readings: Measu
   return (
     <section className="jr-measures grid gap-3" aria-labelledby="recent-measures-title">
       {header}
-      <ul className="jr-rowcards">
+      <ul className="jr-health-journal-list">
         {ROWS.map(([kind, en, bangla, unit, Icon]) => {
           const name = t(en, bangla);
           const [latest, ...previous] = series(readings, kind, t.bn);
-          if (!latest) return <li key={kind}><button type="button" className="jr-rowcard is-empty" onClick={onAdd}>
-            <span className="jr-rowcard-icon"><Icon size={22} aria-hidden="true" /></span>
-            <span className="jr-rowcard-text"><b>{name}</b><small>{t("Not recorded", "এখনো লেখা হয়নি")}</small></span>
-            <span className="jr-rowcard-add"><Plus size={18} aria-hidden="true" />{t("Add", "লিখুন")}<span className="sr-only"> · {name}</span></span>
-          </button></li>;
+          if (!latest) return null;
           const diff = change(latest, previous.find(point => point.unit === latest.unit), t, number, date);
           const metric = maternalRecordMetric(kind, latest.unit);
           const source = readings.some(reading => reading.observed_at === latest.at &&
@@ -60,14 +56,14 @@ export function RecentMeasures({ readings, onAdd, onHistory }: { readings: Measu
             .map(point => ({ date: localDateIn(Date.parse(point.at)), metric, value: point.values[0],
               second: point.values[1], measuredAt: point.at, source: "manual" as const }))
             .filter(point => point.date >= week.from)) : [];
-          return <li key={kind}><button type="button" className="jr-rowcard" onClick={onHistory}>
-            <span className="jr-rowcard-icon"><Icon size={22} aria-hidden="true" /></span>
+          return <li key={kind} className="jr-health-saved-line"><button type="button" className="jr-health-saved-reading" onClick={onHistory}>
+            <Icon size={18} aria-hidden="true" />
             <span className="jr-rowcard-text">
               <b>{name} · <span className="tabular-nums">{latest.values.map(value => number.format(value)).join("/")}</span> <span className="jr-rowcard-unit">{latest.unit ?? unit}</span></b>
               <small>{date.format(new Date(latest.at))} · {diff.Icon && <diff.Icon className="inline size-4 align-[-3px] text-pro-primary" aria-hidden="true" />} {diff.text}</small>
-              <span className="jr-source-chip">{latest.source}</span>
+              <small>{latest.source}</small>
             </span>
-            <ChevronRight className="jr-rowcard-chevron" size={20} aria-hidden="true" /><span className="sr-only">{t("View history", "ইতিহাস দেখুন")} · {name}</span>
+            <span className="sr-only">{t("View history", "ইতিহাস দেখুন")} · {name}</span>
           </button>{metric && <div className="jr-track-trend">
             <MaternalHealthChart days={days} metric={metric} range={week} compact unit={latest.unit ?? unit}
               format={value => number.format(value)} date={value => date.format(new Date(value + "T12:00:00+06:00"))} />
@@ -77,6 +73,7 @@ export function RecentMeasures({ readings, onAdd, onHistory }: { readings: Measu
           </div>}</li>;
         })}
       </ul>
+      <button type="button" className={`${ui.link} w-fit`} onClick={onHistory}>{t("View all readings", "সব মাপ দেখুন")}</button>
       {note}
     </section>
   );

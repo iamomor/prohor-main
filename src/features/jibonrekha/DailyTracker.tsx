@@ -67,7 +67,7 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ accountId, weights, googleConfigured, onGoogleConnect, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [], dayNotes = [] }: {
+export function DailyTracker({ accountId, weights, googleConfigured, onGoogleConnect, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [], dayNotes = [], manualHistory = [] }: {
     accountId: string;
     weights: ManualWeight[];
     googleConfigured: boolean;
@@ -81,7 +81,8 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     /** Today summary: at most six tiles, no stage extras, a link to the full Wellbeing area. */
     compact?: boolean;
     /** Mother's paired readings, newest first. The tracker takes the selected day's latest entry. */
-    bloodPressure?: readonly { value: string; at: string }[];
+    bloodPressure?: readonly { value: string; at: string; source?: string }[];
+    manualHistory?: { label: string; readings: { at: string; values: number[]; unit: string | null; source: string }[] }[];
     onAddReading?: (date: string) => void;
     onMore?: () => void;
     onGoogleConnect: () => void;
@@ -389,13 +390,22 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 {point.source === "phone" && point.origin && <p className="break-all">{point.origin}</p>}</details>;
         };
         const rowTitle = (Icon: LucideIcon, title: string) => <span className="jr-health-record-label"><Icon size={18} aria-hidden="true" />{title}</span>;
-        return <section className="jr-day-history jr-health-records grid gap-3" aria-labelledby={id} lang={t("en", "bn")}>
-            <h2 id={id}>{t("Daily records", "দিনের নথি")}</h2>
+        const shortDay = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: DEFAULT_TIME_ZONE });
+        const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: DEFAULT_TIME_ZONE });
+        return <section className="jr-health-panel jr-day-history jr-health-records grid gap-3" aria-labelledby={id} lang={t("en", "bn")}>
+            <header className="jr-sec-h"><h2 id={id}>{t("Daily summary", "দিনের সারাংশ")}</h2>
+                <time dateTime={date} className={ui.hint}>{dayName.format(new Date(date))}</time></header>
             <div className="jr-daystrip" role="group" aria-label={t('Choose a day', 'দিন বাছুন')}>
-                {Array.from({ length: 7 }, (_, index) => shiftDate(today, -index)).map(day => <button key={day} type="button" aria-pressed={date === day} onClick={() => setDate(day)}>{day === today ? t('Today', 'আজ') : new Intl.DateTimeFormat(t.bn ? 'bn-BD' : 'en', {weekday:'short',timeZone:'Asia/Dhaka'}).format(new Date(day+'T12:00:00+06:00'))}<small>{new Intl.DateTimeFormat(t.bn ? 'bn-BD' : 'en', {day:'numeric',month:'long',timeZone:'Asia/Dhaka'}).format(new Date(day+'T12:00:00+06:00'))}</small></button>)}
+                {Array.from({ length: 7 }, (_, index) => shiftDate(today, -index)).map(day => {
+                    const local = new Date(day + "T12:00:00+06:00");
+                    return <button key={day} type="button" aria-pressed={date === day} aria-label={fullDate.format(local)} onClick={() => setDate(day)}>
+                        <span>{day === today ? t("Today", "আজ") : shortDay.format(local)}</span>
+                        <b>{number.format(Number(day.slice(-2)))}</b>
+                    </button>;
+                })}
             </div>
             <table className="jr-health-record-table">
-                <caption><time dateTime={date}>{dayName.format(new Date(date))}</time></caption>
+                <caption className="sr-only">{dayName.format(new Date(date))}</caption>
                 <thead><tr><th scope="col">{t("Measurement", "মাপ")}</th><th scope="col">{t("Value and source", "মান ও উৎস")}</th></tr></thead>
                 <tbody>
                     {dayRows.map(row => <tr key={row.key}><th scope="row">{rowTitle(row.icon, row.label)}</th><td>
@@ -409,8 +419,17 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                     </td></tr>)}
                     <tr><th scope="row">{rowTitle(Activity, t("Blood pressure", "রক্তচাপ"))}</th><td>{pressure ? <div className="jr-health-record-value">
                         <strong>{t.bn ? pressure.value.replace(/\d/g, digit => "০১২৩৪৫৬৭৮৯"[Number(digit)]) : pressure.value} mmHg</strong>
-                        <span>{t("Self entered", "নিজে লেখা")} · <time dateTime={pressure.at}>{timestamp.format(new Date(pressure.at))}</time></span>
+                        <span>{pressure.source ?? t("Self entered", "নিজে লেখা")} · <time dateTime={pressure.at}>{timestamp.format(new Date(pressure.at))}</time></span>
                     </div> : absent}</td></tr>
+                    {manualHistory.map(({ label, readings }) => {
+                        const dayReadings = readings.filter(item => localDateIn(Date.parse(item.at)) === date);
+                        return <tr key={label}><th scope="row">{rowTitle(Activity, label)}</th><td>
+                            {dayReadings.length ? dayReadings.map((item, index) => <div className="jr-health-record-value" key={index}>
+                                <strong>{item.values.map(value => number.format(value)).join(" / ")} {item.unit}</strong>
+                                <span>{item.source} · <time dateTime={item.at}>{timestamp.format(new Date(item.at))}</time></span>
+                            </div>) : absent}
+                        </td></tr>;
+                    })}
                     <tr><th scope="row">{rowTitle(Heart, t("Mood", "মন"))}</th><td>{feelingEntry?.day === date ? feelingEntry.feeling : feelingEntries.find(entry => entry.day === date)?.feeling ?? absent}</td></tr>
                 </tbody>
             </table>

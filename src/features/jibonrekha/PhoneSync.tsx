@@ -107,7 +107,7 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
         }
     }
 
-    return <section id="phone-sync" aria-labelledby={title} className={`${ui.card} grid min-w-0 gap-3 scroll-mt-20`}>
+    return <section id="phone-sync" aria-labelledby={title} className="jr-health-provider grid min-w-0 gap-2 scroll-mt-20">
         <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold">{t("Phone sync", "ফোন সিঙ্ক")}</h2>
         <div className="grid gap-3 text-sm">
             {configured === null && !checkFailed && <p role="status">{t("Checking phone sync…", "ফোন সিঙ্ক যাচাই হচ্ছে…")}</p>}
@@ -115,9 +115,14 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
                 <button type="button" className={ui.link} onClick={() => setCheck(value => value + 1)}>{t("Try again", "আবার চেষ্টা করুন")}</button></p>}
             {configured === false && <p role="status">{t("Phone linking is unavailable on this site.", "এই সাইটে ফোন যুক্ত করা এখন চালু নেই।")}</p>}
             {configured && <>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {connection && <p role="status" className={ui.tag}>{connection.state === "linked" ? t("Phone linked", "ফোন যুক্ত আছে")
                     : connection.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") : t("Phone unlinked", "ফোন যুক্ত নেই")}</p>}
                 {lastSaved && <p>{t("Last imported", "শেষ আমদানি")} <time dateTime={connection?.lastSavedAt}>{lastSaved}</time></p>}
+                </div>
+                <details className="jr-history-detail-disclosure">
+                <summary>{connection?.state === "linked" ? t("Manage phone", "ফোন সংযোগ পরিচালনা") : t("Set up phone sync", "ফোন সিঙ্ক চালু করুন")}</summary>
+                <div className="grid gap-3">
                 {savedTypes.length > 0 && <p>{t("Saved measurements", "সংরক্ষিত মাপ")} · {savedTypes.join(t(", ", ", "))}</p>}
                 {connection?.state !== "linked" && <ol className="grid list-decimal gap-1 ps-5">
                     <li>{t("In PROHOR Sync on Android, enter the one-time code below.", "অ্যান্ড্রয়েডের প্রহর সিঙ্কে নিচের একবারের কোড দিন।")}</li>
@@ -154,6 +159,8 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
                         <button type="button" className={ui.secondary} disabled={busy} onClick={() => setConfirmDelete(false)}>{t("Cancel", "বাতিল করুন")}</button>
                     </div>
                 </div>}
+                </details>
+                </div>
                 </details>
             </>}
             {result && <p role={result === "error" ? "alert" : "status"}>{result === "error"

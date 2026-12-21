@@ -1434,16 +1434,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 revision={googleReadRevision} day={deviceDay} onAdd={addForMother}
                 phoneEnabled={phoneSyncEnabled} onConnections={() => revealHealthCard("phone-sync")}
                 onWatch={smartwatchEnabled ? () => revealHealthCard("smartwatch") : undefined} />
-              <details ref={connectionDetails} className={ui.card} open={(googleFocusRequest > 0 || phoneFocusRequest > 0 || watchFocusRequest > 0
+              <details ref={connectionDetails} className="jr-health-panel jr-health-connections" open={(googleFocusRequest > 0 || phoneFocusRequest > 0 || watchFocusRequest > 0
                 || (typeof window !== "undefined" && ["#phone-sync", "#google-health", "#smartwatch"].includes(window.location.hash))) || undefined}>
-                <summary className={ui.link}>{L("Connected Health and privacy", "সংযুক্ত স্বাস্থ্য ও গোপনীয়তা")}</summary>
+                <summary>{L("Connected Health and privacy", "সংযুক্ত স্বাস্থ্য ও গোপনীয়তা")}</summary>
                 <div className="mt-3 grid gap-3">
               <GoogleHealthSection focusRequest={googleFocusRequest} focusOnArrival={!googlePermissionRequest}>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest} onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
               {phoneSyncEnabled && <PhoneSync focusRequest={phoneFocusRequest} onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
               {smartwatchEnabled && <SmartwatchCard key={accountId} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} />}
                 </div>
               </details>
-              <details open={Boolean(dailyEntry) || undefined}>
+              <details className="jr-health-panel jr-health-manual-log" open={Boolean(dailyEntry) || undefined}>
                 <summary className={ui.link}>{L("Daily log and manual entry", "দৈনিক হিসাব ও নিজের লেখা")}</summary>
                 <section className="jr-daily-log mt-3 grid gap-5" aria-label={L("Manual daily log", "নিজে লেখা দৈনিক হিসাব")}>
                   <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} onGoogleConnect={reconnectGoogle} googleConfigured={googleConfigured} googleReadRevision={googleReadRevision} onAddWeight={addWeightOn} onWeekProgress={setWeekProgress}
@@ -1454,26 +1454,31 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     weights={maternalMeasures.filter((item) => item.kind === "weight")} />
                 </section>
               </details>
-                <div className="jr-health-journal">
+                <div className="jr-health-journal" lang={L("en", "bn")}>
                   <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
                 {(() => {
                   const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id);
                   return <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
                     <header className="jr-sec-h"><h2 id="jr-health-notes-title">{L("Notes", "নোট")}</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />{L("Write a note", "নোট লিখুন")}</button></header>
-                    {notes.length ? <ul className="jr-rowcards">{notes.slice(0, 5).map(note => {
+                    {notes.length ? <ul className="jr-health-journal-list">{notes.slice(0, 3).map(note => {
                       const mood = note.note.startsWith("মনের অবস্থা:");
-                      return <li key={note.id}><details><summary className="jr-rowcard">
+                      return <li key={note.id}><details><summary className="jr-health-note">
                         <span className="jr-rowcard-icon">{mood ? <RecordSmile size={22} aria-hidden="true" /> : <RecordNote size={22} aria-hidden="true" />}</span>
                         <span className="jr-rowcard-text"><b className="line-clamp-2">{note.note.replace(/^মনের অবস্থা:\s*/, "")}</b><small>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(new Date(note.occurred_at))} · {mood ? L("Mood", "মন") : L("Body", "শরীর")}</small></span>
-                        <ChevronRight className="jr-rowcard-chevron" size={20} aria-hidden="true" />
+                        <ChevronRight className="jr-health-disclosure-icon" size={18} aria-hidden="true" />
                       </summary><p className="whitespace-pre-wrap break-words p-3">{note.note.replace(/^মনের অবস্থা:\s*/, "")}</p></details></li>;
                     })}</ul>
                       : <div className="jr-empty-measures"><b>{L("No notes yet", "এখনো কোনো নোট নেই")}</b><p>{L("Write how your body feels or how you are doing. You can refer to your notes at a visit.", "শরীরে কী হচ্ছে বা মন কেমন, নিজের ভাষায় লিখে রাখুন। ডাক্তারকে বলার সময় কাজে লাগবে।")}</p><div className="flex justify-center"><button type="button" className={ui.primary} onClick={openNote}><Plus size={18} aria-hidden="true" />{L("Write your first note", "প্রথম নোট লিখুন")}</button></div></div>}
-                    {notes.length > 5 && <button type="button" className={`${ui.link} w-fit`} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>{L(`View all ${notes.length} notes`, `সব ${bengaliNumber(notes.length)}টি নোট দেখুন`)}</button>}
+                    {notes.length > 0 && <button type="button" className={`${ui.link} w-fit`} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>{L(`View all ${notes.length} notes`, `সব ${bengaliNumber(notes.length)}টি নোট দেখুন`)}</button>}
                   </section>;
                 })()}
                 </div>
-                {area === "wellbeing" && <DailyTracker historyOnly onGoogleConnect={reconnectGoogle} googleReadRevision={googleReadRevision} weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={pressurePoints.map(point => ({value:point.values.join("/"),at:point.at}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry}
+                {area === "wellbeing" && <DailyTracker historyOnly onGoogleConnect={reconnectGoogle} googleReadRevision={googleReadRevision} weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={series(maternalMeasures, "bp", L.bn).map(point => ({value:point.values.join("/"),at:point.at,source:point.source}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry}
+                  manualHistory={[
+                    { label: L("Weight", "ওজন"), readings: series(maternalMeasures, "weight", L.bn) },
+                    { label: L("Hemoglobin", "হিমোগ্লোবিন"), readings: series(maternalMeasures, "hemoglobin", L.bn) },
+                    { label: L("Glucose", "গ্লুকোজ"), readings: series(maternalMeasures, "glucose", L.bn) },
+                  ]}
                   dayNotes={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !note.note.startsWith("মনের অবস্থা:"))}
                   feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
               </div>)}

@@ -7,11 +7,6 @@
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 64rem) {
-  .jr-grid.jr-health-area { grid-template-columns: minmax(0, 1fr) minmax(0, 12.25rem); gap: 1.25rem; }
-  :root[data-simplified-layout="true"] .jr-grid.jr-health-area { grid-template-columns: minmax(0, 1fr); }
-}
-
 .jr-history-header, .jr-history-sync, .jr-history-coverage, .jr-health-range-controls,
 .jr-history-detail-heading, .jr-history-inspect, .jr-history-legend {
   display: flex;
@@ -46,25 +41,98 @@
   gap: .75rem;
 }
 .jr-history-grid { gap: .85rem; }
+.jr-history-toolbar, .jr-health-saved-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  min-inline-size: 0;
+}
+.jr-health-panel, .jr-health-journal > :is(.jr-measures, .jr-health-notes) {
+  min-inline-size: 0;
+  padding: clamp(.85rem, 2.6cqi, 1.35rem);
+  border: 1px solid var(--pro-border);
+  border-radius: 1.25rem;
+  background: var(--pro-elevated);
+}
+.jr-health-panel > summary, .jr-history-detail-disclosure > summary {
+  min-block-size: 2.75rem;
+  align-content: center;
+  cursor: pointer;
+  color: var(--pro-primary);
+  font-weight: 650;
+}
+.jr-health-panel[open] > summary, .jr-history-detail-disclosure[open] > summary {
+  margin-block-end: .6rem;
+}
+.jr-history-detail-disclosure { border-block-start: 1px solid var(--pro-border); }
+.jr-health-provider {
+  padding: .85rem 1rem;
+  border: 1px solid var(--pro-border);
+  border-radius: .9rem;
+  background: var(--pro-surface);
+}
+.jr-health-panel :is(summary, button, a):focus-visible,
+.jr-history-detail-disclosure summary:focus-visible {
+  outline: 3px solid var(--pro-focus);
+  outline-offset: 2px;
+}
 .jr-health-journal {
   display: grid;
   gap: 1rem;
   align-items: start;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.jr-health-journal-list { display: grid; min-inline-size: 0; }
+.jr-health-journal-list > li { padding-block: .5rem; border-block-start: 1px solid var(--pro-border); }
+.jr-health-saved-reading, .jr-health-note {
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.jr-health-saved-reading { flex: 1 1 13rem; }
+.jr-health-note { cursor: pointer; }
+.jr-health-saved-reading svg, .jr-health-note svg { flex-shrink: 0; color: var(--pro-primary); }
+.jr-health-disclosure-icon { margin-inline-start: auto; }
+.jr-health-journal-list details[open] .jr-health-disclosure-icon { transform: rotate(90deg); }
+.jr-health-saved-line .jr-track-trend { padding-block: 0; justify-items: end; }
+.jr-health-saved-line .jr-track-trend .jr-history-spark { inline-size: 5rem; }
+.jr-health-records .jr-daystrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: visible;
+}
+.jr-health-records .jr-daystrip > button {
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding-inline: .1rem;
+  font-size: .78rem;
+  overflow-wrap: anywhere;
+}
+.jr-health-records .jr-daystrip b { font-size: 1rem; }
+.jr-health-records .jr-health-record-table { background: transparent; }
+@container (max-width: 24rem) {
+  .jr-health-records .jr-daystrip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .jr-track-trend { display: grid; justify-items: start; gap: .25rem; padding-block: .4rem; }
 .jr-track-trend .jr-history-spark { max-block-size: 1.75rem; color: var(--pro-primary); }
 .jr-track-trend button { scroll-margin-block-end: 7rem; }
 @container (min-width: 19rem) {
   .jr-history-grid, .jr-history-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .jr-history-measure[data-wide] { grid-column: span 2; }
 }
-@container (min-width: 32rem) {
+@container (min-width: 19rem) and (max-width: 38.99rem) {
+  .jr-history-dashboard > .jr-history-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container (min-width: 39rem) {
   .jr-history-grid, .jr-history-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .jr-history-measure[data-wide] { grid-column: auto; }
 }
 .jr-history-dashboard [data-tone="sleep"] { --history-ink: var(--pro-jibonrekha-sleep-accent); }
-.jr-history-dashboard [data-tone="oxygen"] { --history-ink: var(--pro-info); }
+.jr-history-dashboard :is([data-tone="oxygen"], [data-tone="distance"]) { --history-ink: var(--pro-info); }
 .jr-history-dashboard [data-tone="pressure"], .jr-history-dashboard [data-tone="heart"] {
   --history-ink: var(--pro-jibonrekha-clay);
 }
@@ -77,9 +145,9 @@
   gap: .4rem;
   min-inline-size: 0;
   text-align: start;
-  padding: .85rem;
+  padding: clamp(.7rem, 1.7cqi, 1rem);
   border: 1px solid color-mix(in srgb, var(--pro-control-border) 29%, transparent);
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   color: var(--pro-text);
   background: color-mix(in srgb, var(--history-ink, var(--pro-primary)) 9%, var(--pro-elevated));
   cursor: pointer;
@@ -92,8 +160,8 @@
   }
 }
 .jr-history-measure[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--pro-primary);
-  border-color: var(--pro-primary);
+  box-shadow: inset 0 0 0 1px var(--history-ink, var(--pro-primary));
+  border-color: var(--history-ink, var(--pro-primary));
 }
 .jr-history-measure:focus-visible, .jr-history-inspect select:focus-visible {
   outline: 2px solid var(--pro-primary);
@@ -135,7 +203,7 @@
 }
 .jr-history-meta time { white-space: nowrap; }
 .jr-history-meta { padding-block-start: .15rem; font-size: .85rem; }
-.jr-history-spark, .jr-history-empty-plot { display: block; inline-size: 100%; block-size: 2rem; }
+.jr-history-spark, .jr-history-empty-plot { display: block; inline-size: 100%; block-size: 2.5rem; }
 .jr-history-spark, .jr-history-empty-plot { margin-block-start: auto; }
 .jr-history-empty-plot { border-block-end: 1px dashed var(--pro-control-border); }
 
@@ -146,7 +214,7 @@
   gap: 1rem;
   padding: clamp(.8rem, 4cqi, 1.4rem);
   border: 1px solid color-mix(in srgb, var(--pro-control-border) 30%, transparent);
-  border-radius: 1rem;
+  border-radius: 1.25rem;
   background: var(--pro-elevated);
   overflow-wrap: anywhere;
 }

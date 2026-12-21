@@ -262,7 +262,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
     </div>;
 
     return (
-        <section aria-labelledby={id} aria-busy={busy} className={`grid min-w-0 gap-5 ${connection === null && !manage ? "jr-google-disconnected" : ""}`}>
+        <section aria-labelledby={id} aria-busy={busy} className={`grid min-w-0 ${managementOnly ? "gap-3" : "gap-5"} ${connection === null && !manage && !managementOnly ? "jr-google-disconnected" : ""}`}>
             <GoogleHealthHeader id={id} tone={syncProblem || connectionUnknown ? "error" : connection ? missingGroups ? "warning" : "success" : undefined}
                 status={connectionLabel} lastSync={connection?.last_sync_at ? dateTime.format(new Date(connection.last_sync_at)) : undefined}>
                 {connection && <div className="flex flex-wrap gap-2"><button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy} onClick={() => void submit("sync")}><RefreshCw className="size-4" aria-hidden="true" />{t("Sync now", "এখন সিঙ্ক করুন")}</button><button type="button" className={`${ui.link} text-sm`} onClick={() => { if (management.current) { management.current.open = true; management.current.querySelector("summary")?.focus(); } }}>{t("Manage", "ব্যবস্থা")}</button></div>}
@@ -282,7 +282,10 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
             </p>}
             {reconnect && connection === null && !statusText && <p role="status" className="rounded-field border border-pro-warning bg-pro-warning-soft p-3">{t("Google stopped sharing with PROHOR (access was removed or expired). Your imported records are kept. Connect again to resume.",
                 "Google প্রহরের সঙ্গে তথ্য শেয়ার বন্ধ করেছে (অনুমতি সরানো হয়েছে বা মেয়াদ শেষ)। আমদানি করা রেকর্ড রাখা আছে। আবার চালু করতে আবার সংযুক্ত করুন।")}</p>}
-            {connection === null && !manage && <div className="jr-google-overview">
+            {connection === null && !manage && managementOnly && <button type="button" data-google-connect className={`${ui.secondary} w-fit`} onClick={changePermissions}>
+                <Watch size={18} aria-hidden="true" />{t("Connect Google Health", "Google Health যুক্ত করুন")}
+            </button>}
+            {connection === null && !manage && !managementOnly && <div className="jr-google-overview">
                 <p>{t("With Google Health on your phone or watch, these readings can arrive automatically:", "ফোন বা ঘড়িতে Google Health থাকলে এগুলো প্রতিদিন নিজে থেকে এখানে আসবে:")}</p>
                 <div className="jr-google-gets">
                     {([
