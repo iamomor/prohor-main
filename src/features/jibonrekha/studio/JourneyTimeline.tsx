@@ -43,7 +43,7 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth, onAd
   return (
     <section aria-labelledby="journey-title" className="jr-prototype-timeline grid gap-4">
       <div className="grid gap-1">
-        <h2 id="journey-title" className="font-[family-name:var(--pro-font-heading)] text-2xl font-semibold">{t("Your journey", "আপনার যাত্রা")}</h2>
+        <h2 id="journey-title" className="text-2xl font-semibold">{t("Your journey", "আপনার যাত্রা")}</h2>
         <p className="text-sm text-pro-muted">{t("“General” means a usual milestone. “You recorded” comes from your own visits. The due date is an estimate from your record.",
           "“সবার জন্য” মানে সাধারণ ধাপ। “আপনার লেখা” এসেছে আপনার নিজের ভিজিট থেকে। সম্ভাব্য প্রসবের তারিখ আপনার নথি থেকে হিসাব করা।")}</p>
       </div>

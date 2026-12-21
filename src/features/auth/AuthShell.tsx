@@ -232,7 +232,8 @@ export function AuthShell({
   const brand = (href: string) => (
     <Link
       href={href}
-      className="auth-brand"    >
+      className="auth-brand"
+    >
       <ProhorSymbol />
       <span lang="en">PROHOR</span>
       <span className="auth-brand-divider" aria-hidden="true">
@@ -352,7 +353,7 @@ export function AuthShell({
           </ul>
         </div>
         <div className="mt-auto grid gap-2">
-          <div className="grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
+          <div className="prohor-secondary-panel grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
             <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-pro-surface px-2 py-0.5 text-xs font-semibold text-pro-primary">
               <ShieldCheck size={13} aria-hidden="true" />
               {t({ en: "Private by design", bn: "গোপনীয়তা সুরক্ষিত" })}
@@ -507,7 +508,8 @@ export function AuthShell({
               {languageToggle}
               {accessPanel()}
               <Link
-                href="/app/account"                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
+                href="/app/account"
+                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
                 className="account-chip"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>

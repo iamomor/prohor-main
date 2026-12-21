@@ -10,7 +10,7 @@
 .sv6 *{box-sizing:border-box;min-width:0}
 .sv6{scroll-behavior:smooth;scroll-padding-top:80px}
 .sv6{margin:0;background:var(--bg);color:var(--tx);font:var(--fz)/1.6 var(--body);overflow-x:clip}
-.sv6:lang(bn),.sv6 :lang(bn){font-family:"Noto Sans Bengali",var(--body)}
+.sv6:lang(bn),.sv6 :lang(bn){line-height:var(--pro-leading-body-bn);letter-spacing:0}
 .sv6 h1,.sv6 h2,.sv6 h3{font-family:var(--head);margin:0;line-height:1.2;color:var(--tx);font-weight:700}
 .sv6 h1{font-size:1.82em}.sv6 h2{font-size:1.2em}.sv6 h3{font-size:1.02em}
 .sv6 p{margin:0}.sv6 a{color:var(--pr)}.sv6 button,.sv6 input,.sv6 select,.sv6 textarea{font:inherit;color:inherit}.sv6 button{cursor:pointer}
@@ -23,7 +23,7 @@
 .sv6 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .sv6 .chip{min-height:44px;padding:0 15px;border-radius:999px;border:1.5px solid var(--bd2);background:var(--bg);font-weight:500;display:inline-flex;align-items:center;gap:8px;font-size:.94em}
 .sv6 .chip[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:var(--on)}
-.sv6 input,.sv6 select,.sv6 textarea{min-height:46px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--bd2);background:var(--bg);font-size:16px}
+.sv6 input,.sv6 select,.sv6 textarea{min-height:46px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--bd2);background:var(--bg);font-size:1rem}
 .sv6 textarea{width:100%;min-height:100px;resize:vertical}
 .sv6 label.f{display:grid;gap:6px;font-weight:600;font-size:.88em}
 .sv6 .tag{display:inline-flex;align-items:center;gap:6px;font-size:.76em;font-weight:600;color:var(--pr);background:var(--sf);border-radius:999px;padding:2px 10px;white-space:nowrap}
@@ -148,10 +148,10 @@
 .sv6 .paper{background:#fffdf6;border-radius:6px 16px 16px 6px;box-shadow:0 1px 0 var(--bd),0 18px 30px -22px #0005;padding:22px 26px 18px 46px;position:relative;color:#2d2a24}
 .sv6 .paper::before{content:"";position:absolute;left:30px;top:0;bottom:0;width:1.5px;background:#e9a9a9}
 .sv6 .paper .date{font-family:"Caveat",var(--head);font-size:1.7em;color:#6b4b3a;line-height:1}
-.sv6 .paper textarea{width:100%;border:0;border-radius:0;background:transparent repeating-linear-gradient(to bottom,transparent 0 31px,#cfdde3 31px 32px);line-height:32px;min-height:224px;padding:0;margin-top:10px;font-family:"Noto Serif","Noto Sans Bengali",serif;font-size:17px;resize:vertical;color:inherit}
+.sv6 .paper textarea{width:100%;border:0;border-radius:0;background:transparent repeating-linear-gradient(to bottom,transparent 0 31px,#cfdde3 31px 32px);line-height:32px;min-height:224px;padding:0;margin-top:10px;font-family:var(--body);font-size:1.0625rem;resize:vertical;color:inherit}
 .sv6 .paper .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:.8em;color:#7a7265}
 .sv6 .pages{display:grid;gap:10px}
-.sv6 .pg{border:0;text-align:start;background:#fffdf6;border-radius:4px 10px 10px 4px;padding:12px 14px;box-shadow:0 1px 0 var(--bd),3px 3px 0 -1px #f3eee2,3px 3px 0 0 var(--bd);font-family:"Noto Serif",serif;font-size:.88em;color:#2d2a24}
+.sv6 .pg{border:0;text-align:start;background:#fffdf6;border-radius:4px 10px 10px 4px;padding:12px 14px;box-shadow:0 1px 0 var(--bd),3px 3px 0 -1px #f3eee2,3px 3px 0 0 var(--bd);font-family:var(--head);font-size:.88em;color:#2d2a24}
 .sv6 .pg b{font-family:"Caveat",serif;font-size:1.3em;color:#6b4b3a;display:block;font-weight:600}
 /* sharing */
 .sv6 .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
@@ -174,7 +174,7 @@
 .sv6 .ai{display:inline-flex;align-items:center;gap:5px;font-size:.72em;font-weight:700;border-radius:999px;padding:2px 9px;background:#efe7fb;color:#5b3f8f;white-space:nowrap}
 .sv6 .ai::before{content:"✦"}
 .sv6 .aicard{border:1.5px dashed #c9b6ea;border-radius:16px;padding:16px 18px;display:grid;gap:8px;background:color-mix(in srgb,#efe7fb 35%,var(--bg))}
-.sv6 .pbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;font-size:13px;padding:6px 12px;background:#16302a;color:#fff}
+.sv6 .pbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;font-size:0.8125rem;padding:6px 12px;background:#16302a;color:#fff}
 .sv6 .pbar button{border:1px solid #fff6;background:none;color:#fff;border-radius:999px;min-height:32px;padding:0 12px;font-weight:600}
 .sv6 .pbar button[aria-pressed=true]{background:#f4c96b;color:#2a1d10;border-color:#f4c96b}
 .sv6 .pbar a{color:#f4c96b;font-weight:600}
@@ -183,7 +183,7 @@
 .sv6 [data-oneq=on] #ext{display:block;border:0;padding-top:0}
 .sv6 [data-oneq=on] #ext>div{display:none}.sv6 [data-oneq=on] #ext>div.cur{display:block}
 .sv6 [data-oneq=on] [data-q]:not(.cur){display:none}
-.sv6 .symr{display:flex;gap:2px}.sv6 .symr button{border:0;background:none;width:40px;height:40px;border-radius:10px;font-size:18px}.sv6 .symr button[aria-pressed=true]{background:var(--bg);box-shadow:inset 0 0 0 2px var(--pr)}
+.sv6 .symr{display:flex;gap:2px}.sv6 .symr button{border:0;background:none;width:40px;height:40px;border-radius:10px;font-size:1.125rem}.sv6 .symr button[aria-pressed=true]{background:var(--bg);box-shadow:inset 0 0 0 2px var(--pr)}
 .sv6 .hhist{font-size:.8em;color:var(--mu);padding:4px 0 8px 42px}
 .sv6 details.more summary{list-style:none;cursor:pointer;color:var(--pr);font-weight:600;font-size:.8em;min-height:32px;display:inline-flex;align-items:center}
 .sv6 details.more summary::-webkit-details-marker{display:none}
@@ -265,7 +265,7 @@
 .sv6 .ck[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:var(--on)}
 .sv6 .hadd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding:6px;border:1px solid var(--bd2);border-radius:16px;background:var(--pro-surface,#fff)}
 .sv6 .hadd .symr{display:flex;gap:0;padding-right:6px;border-right:1px solid var(--bd)}
-.sv6 .hadd .symr button{width:34px;height:34px;font-size:16px}
+.sv6 .hadd .symr button{width:34px;height:34px;font-size:1rem}
 .sv6 .hadd input{flex:1;min-width:10em;border:0;background:transparent;outline:none;min-height:38px;padding:0 6px}
 .sv6 .hadd .btn{min-height:38px;border-radius:12px;display:inline-flex;align-items:center;gap:6px}
 .sv6 .hadd:focus-within{border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 18%,transparent)}

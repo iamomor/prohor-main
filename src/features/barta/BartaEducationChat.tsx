@@ -575,7 +575,8 @@ export function BartaEducationChat({
   const audioAllowed = adaptPrefs.readAloud !== false;
   const [speakerOn, setSpeakerEnabled] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
-  const speakerEnabled = speakerOn && audioAllowed;
+  // Quiet mode: PROHOR never speaks on its own, even if the speaker was left on.
+  const speakerEnabled = speakerOn && audioAllowed && !adaptPrefs.quietMode;
   const delivered = useRef<BartaAnswer | string | undefined>(undefined);
   const spokenGuide = useMemo(
     () => getBartaSpokenGuide(formLanguage),

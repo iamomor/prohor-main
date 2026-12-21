@@ -107,8 +107,10 @@ html:not([data-motion="reduce"]) dialog.pro-access-sheet[open] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: auto;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  aspect-ratio: 1;
   border: 1px solid var(--pro-control-border);
   border-radius: 50%;
   background: var(--pro-elevated);
@@ -172,7 +174,7 @@ html:not([data-motion="reduce"]) .pro-access-body > section {
   position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-auto-columns: minmax(0, 1fr);
   padding: 0.25rem;
   border: 1px solid var(--pro-control-border);
   border-radius: var(--pro-radius-pill);
@@ -309,11 +311,12 @@ html:not([data-motion="reduce"]) .pro-access-body > section {
 /* Theme swatches */
 .pro-access-themes {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.6rem;
 }
 .pro-access-theme {
   position: relative;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -372,6 +375,75 @@ html:not([data-motion="reduce"]) .pro-access-body > section {
   .pro-access-themes { grid-template-columns: 1fr; }
   .pro-access-theme { flex-direction: row; align-items: center; }
 }
+
+/* Typeface cards: each preview is set in its own stack, so the choice is
+   visible before she picks it. 2x2 keeps long names from wrapping messily. */
+.pro-access-fonts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.pro-access-font {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--pro-control-border);
+  border-radius: var(--pro-radius-card);
+  background: var(--pro-elevated);
+  cursor: pointer;
+  transition: border-color var(--pro-duration-fast) var(--pro-ease),
+    background-color var(--pro-duration-fast) var(--pro-ease);
+}
+.pro-access-font input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.pro-access-font:has(input:focus-visible) {
+  outline: 3px solid var(--pro-focus);
+  outline-offset: 2px;
+}
+.pro-access-font:has(input:checked) {
+  border: 2px solid var(--pro-primary);
+  background: var(--pro-surface);
+  padding: calc(0.65rem - 1px) calc(0.75rem - 1px);
+}
+.pro-access-font:has(input:checked) .pro-access-theme-check { opacity: 1; }
+.pro-access-font-preview {
+  font-size: 1.15rem;
+  font-weight: 650;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--pro-text);
+}
+.pro-access-font-name { font-weight: 650; font-size: 0.92rem; line-height: 1.3; overflow-wrap: anywhere; }
+.pro-access-font-name small {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 550;
+  color: var(--pro-muted);
+}
+@media (max-width: 22rem) {
+  .pro-access-fonts { grid-template-columns: 1fr; }
+}
+
+/* Largest settings together (125% text + large targets + spacious) must
+   wrap, never clip: labels break, segmented cells shrink, switch word
+   drops below the knob instead of squeezing the label. */
+.pro-access-panel { min-width: 0; overflow-wrap: break-word; }
+.pro-access-segmented label { min-width: 0; overflow-wrap: anywhere; }
+.pro-access-switch-label { overflow-wrap: anywhere; }
+.pro-access-theme-name { overflow-wrap: anywhere; }
+html[data-large-controls="true"] .pro-access-switch-side {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+html[data-large-controls="true"] .pro-access-switch { min-height: 3.75rem; }
 
 /* Expandable groups (আরো সাজানো / আমার দরকার / অ্যাকাউন্ট / tools) */
 .pro-access-expand > summary {

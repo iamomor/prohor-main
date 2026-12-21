@@ -312,7 +312,7 @@ export function AACComposer({
       {selected.some(item => item.dangerSign) && <p role="note" className="text-sm text-pro-danger">{bn ? "জরুরি লক্ষণ হলে চ্যাটের উত্তরের অপেক্ষা করবেন না। ৯৯৯-এ কল করুন বা কাছের জরুরি সেবায় যান। (চিকিৎসকের পর্যালোচনা বাকি।)" : "For urgent signs, do not wait for chat. Call 999 or seek nearby emergency care. (Clinical review pending.)"}</p>}
       <div data-aac="sentence-actions" className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={handleUndo} disabled={!undoStack.length} aria-label={bn ? "শেষটা মুছুন" : "Undo last selection change"} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "শেষটা মুছুন" : "Undo"}</button>
-        <ReadAloudButton compact text={currentMessageText} language={language} label={bn ? "শুনুন" : "Listen"} />
+        <ReadAloudButton ownVoice compact text={currentMessageText} language={language} label={bn ? "শুনুন" : "Listen"} />
         <button type="button" onClick={handleInsert} disabled={!currentMessageText.trim()} className="ms-auto inline-flex min-h-11 items-center gap-2 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary disabled:bg-pro-surface disabled:text-pro-muted"><Check size={16} aria-hidden="true" />{targetLabel ?? (bn ? "প্রশ্নে বসান" : "Use in question")}</button>
       </div>
     </div>
@@ -433,7 +433,7 @@ export function AACComposer({
               {targetLabel ?? (bn ? "বার্তায় যুক্ত করুন" : "Insert into message")}
             </AppButton>
             {currentMessageText && (
-              <ReadAloudButton text={currentMessageText} language={language} label={bn ? "পড়ে শুনুন" : "Listen aloud"} />
+              <ReadAloudButton ownVoice text={currentMessageText} language={language} label={bn ? "পড়ে শুনুন" : "Listen aloud"} />
             )}
           </div>
         </div>

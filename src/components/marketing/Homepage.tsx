@@ -33,11 +33,22 @@ export function Homepage({ fontVariables }: { fontVariables: string }) {
     document.documentElement.lang = chosen;
     const timer = setTimeout(() => { if (!languageChosen.current) setLocaleState(chosen); setOffline(!navigator.onLine); }, 0);
     const updateOnline = () => setOffline(!navigator.onLine);
+    const syncLocale = () => {
+      const storedPrefs = (() => { try { return localStorage.getItem("prohor-access-preferences-v1"); } catch { return null; } })();
+      if (!storedPrefs) return;
+      const next = readLocalPreferences().language;
+      setLocaleState(next);
+      document.documentElement.lang = next;
+    };
+    window.addEventListener("storage", syncLocale);
+    window.addEventListener("prohor-preferences-change", syncLocale);
     window.addEventListener("online", updateOnline);
     window.addEventListener("offline", updateOnline);
     return () => {
       clearTimeout(timer);
       if (previewFocusFrame.current !== null) cancelAnimationFrame(previewFocusFrame.current);
+      window.removeEventListener("storage", syncLocale);
+      window.removeEventListener("prohor-preferences-change", syncLocale);
       window.removeEventListener("online", updateOnline);
       window.removeEventListener("offline", updateOnline);
       if (initialLanguage.current) document.documentElement.lang = initialLanguage.current;

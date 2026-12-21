@@ -1,7 +1,7 @@
 "use client";
 
 import { VoiceDictationButton } from "@/features/adapt/components/VoiceDictationButton";
-import { AACComposer, HeldAacText, mergeAacText } from "@/features/adapt";
+import { AACComposer, HeldAacText, mergeAacText, useAdaptPreferences } from "@/features/adapt";
 import { ACCESS_NEEDS } from "@/features/adapt/lib/access-card";
 import { educationCopy } from "@/features/barta/barta-education-copy";
 import { maxSpeechText } from "@/features/barta/barta-spoken-text";
@@ -264,7 +264,11 @@ function CommunicationTools({
   onSignToggle: (open: boolean) => void;
 }) {
   const toolsRoot = useRef<HTMLDivElement>(null);
-  const [speechLanguage, setSpeechLanguage] = useState<"en" | "bn">(language);
+  const [speechOverride, setSpeechOverride] = useState<"en" | "bn" | null>(null);
+  const [prevLanguage, setPrevLanguage] = useState(language);
+  if (prevLanguage !== language) { setPrevLanguage(language); setSpeechOverride(null); }
+  const speechLanguage = speechOverride ?? language;
+  const setSpeechLanguage = setSpeechOverride;
   const [readLanguage, setReadLanguage] = useState<"auto" | "bn" | "en">(
     "auto",
   );
@@ -272,6 +276,8 @@ function CommunicationTools({
   const [heldAac, setHeldAac] = useState("");
   const [status, setStatus] = useState("");
   const audio = useBartaAudio();
+  const { prefs } = useAdaptPreferences();
+  const aacChosen = prefs.communication === "aac";
   const labels = copy[language];
   const speech = educationCopy[language];
   const settings = authenticated ? "/app/accessibility" : "/accessibility";
@@ -461,7 +467,7 @@ function CommunicationTools({
             )}
           </p>
         )}
-        {modulePath === "/poth" && <>
+        {(aacChosen || modulePath === "/poth") && <>
           <AACComposer initialLanguage={language} targetLabel={language === "bn" ? "যোগাযোগের খসড়ায় যোগ করুন" : "Add to communication draft"}
             onInsert={phrase => {
               const next = mergeAacText(draft, phrase);
@@ -486,14 +492,16 @@ function CommunicationTools({
           uiLanguage={language}
         />
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={audio.listening || !draft.trim()}
-            onClick={readDraft}
-          >
-            {audio.speaking ? labels.silence : labels.read}
-          </button>
+          {(prefs.readAloud !== false || audio.speaking) && (
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={audio.listening || !draft.trim()}
+              onClick={readDraft}
+            >
+              {audio.speaking ? labels.silence : labels.read}
+            </button>
+          )}
           <button
             type="button"
             className={buttonClass}

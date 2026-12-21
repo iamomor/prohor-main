@@ -98,7 +98,7 @@ export function PlaceRow({ place, number, t, language, evidence, needs, saved, o
         {place.hours === "24/7" && <span className={styles.factWarn}>{t("24-hour tag · confirm", "২৪ ঘণ্টা ট্যাগ · নিশ্চিত করুন")}</span>}
       </p>
       {needs.length > 0 && <ul className={styles.accessMatches}>{needs.map(key => <li key={key}>{accessNames[key][language]} · {accessText(place, key, t, evidence?.[key])}</li>)}</ul>}
-      {prefs.readAloud && <ReadAloudButton language={language} text={[name, kindNames[place.kind][language], distance, area, sourceName(place, t)].filter(Boolean).join(". ")} />}
+      {prefs.readAloud !== false && <ReadAloudButton language={language} text={[name, kindNames[place.kind][language], distance, area, sourceName(place, t)].filter(Boolean).join(". ")} />}
     </div>
     <div className={styles.placeActions}>
       <button type="button" className={styles.iconButton} aria-pressed={saved} onClick={onSave}>
@@ -157,7 +157,7 @@ export function PlaceDetail({ place, t, language, evidence, needs, plan, onSetRo
       {directions && <a href={directions} target="_blank" rel="noreferrer" className={styles.detailSecondary}><ExternalLink size={17} aria-hidden="true" />{t("Directions (new tab)", "পথ দেখুন (নতুন ট্যাব)")}</a>}
       <button type="button" className={styles.detailSecondary} aria-pressed={saved} onClick={onSave}><Heart size={17} aria-hidden="true" fill={saved ? "currentColor" : "none"} />{saved ? t("✓ Saved", "✓ রাখা হয়েছে") : t("Save place", "জায়গা রাখুন")}</button>
     </div>
-    {prefs.readAloud && <ReadAloudButton language={language} text={[name, ...facts.map(fact => `${fact.label}: ${fact.value}`)].join(". ")} />}
+    {prefs.readAloud !== false && <ReadAloudButton language={language} text={[name, ...facts.map(fact => `${fact.label}: ${fact.value}`)].join(". ")} />}
     {facts.length > 0 && <section className={styles.detailBlock} aria-labelledby="poth-facts-title">
       <h3 id="poth-facts-title" className={styles.detailHeading}>{t("Contact and location", "যোগাযোগ ও অবস্থান")}</h3>
       <dl className={styles.factList}>{facts.map(fact => <div key={fact.key} className={styles.factItem}>
