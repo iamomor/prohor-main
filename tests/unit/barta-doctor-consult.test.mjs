@@ -60,11 +60,15 @@ test("question never travels in a URL; draft is session-only and deleted on read
   assert.match(page, /params\.entry === "barta-consult"/u);
 });
 
-test("consult form: doctor-only, pre-selected, consent still required", () => {
+test("consult lands on the existing Bondhon box, then the normal form", () => {
+  const workspace = readFileSync("src/features/bondhon/BondhonWorkspace.tsx", "utf8");
+  assert.match(workspace, /setNeedMessage\(question\)/u);
+  assert.match(workspace, /<NeedComposer initialMessage=\{needMessage\}/u);
+  assert.doesNotMatch(workspace, /consultPane|mode="doctor-consult"/u);
   const form = readFileSync("src/features/bondhon/CareRequestForm.tsx", "utf8");
-  assert.match(form, /consultRecipients\(people\)/u);
+  assert.doesNotMatch(form, /mode\?: "doctor-consult"/u);
   assert.match(form, /disabled=\{!confirmed/u);
-  assert.match(form, /step < \(consult \? 1 : 3\)/u);
+  assert.match(form, /step < 3/u);
 });
 
 // Live QA 2026-12-22: consult tap crashed on client navigation and the

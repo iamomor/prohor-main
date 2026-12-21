@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, ChevronRight, Eye, Hand, Lock, MessageSquare, Package, Route } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
@@ -16,12 +16,24 @@ const RECENT_COUNT = 3;
 export const QA_PURPOSE = /^(synthetic\b|showcase v\d|qa\b|test\b)/i;
 
 /** "What do you need today?": one place to start a care request, plus three shortcuts that each lead somewhere different. */
-export function NeedComposer({ empty, onStart, onVisit, onFamily }: {
-  empty: boolean; onStart: (message: string) => void; onVisit: () => void; onFamily: () => void;
+export function NeedComposer({ empty, initialMessage = "", onStart, onVisit, onFamily }: {
+  empty: boolean; initialMessage?: string; onStart: (message: string) => void; onVisit: () => void; onFamily: () => void;
 }) {
   const { t } = useLanguage();
   const id = useId();
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(initialMessage);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Arriving from Barta's consult CTA lands her right here, her exact
+  // question already written in this box; she just presses Continue.
+  useEffect(() => {
+    if (!initialMessage) return;
+    setMessage(initialMessage);
+    const timer = window.setTimeout(() => {
+      box.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      box.current?.focus({ preventScroll: true });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [initialMessage]);
   const scrollTo = (target: string) => document.getElementById(target)?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   const shortcuts = [
     { icon: CalendarDays, title: words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি নিন"), hint: words("Questions and access needs", "প্রশ্ন ও সুবিধার চাহিদা"), run: onVisit, accent: false },
@@ -35,7 +47,7 @@ export function NeedComposer({ empty, onStart, onVisit, onFamily }: {
     <p className={styles.meta}>{t(words("Ask a doctor or health worker in your own words.", "নিজের ভাষায় ডাক্তার বা স্বাস্থ্যকর্মীর কাছে জানতে চান।"))}</p>
     <form className={styles.compose} onSubmit={event => { event.preventDefault(); onStart(message.trim()); }}>
       <label htmlFor={`${id}-msg`} className="sr-only">{t(words("Your message", "আপনার বার্তা"))}</label>
-      <textarea id={`${id}-msg`} rows={2} maxLength={MESSAGE_LIMIT} value={message} onChange={event => setMessage(event.target.value)}
+      <textarea id={`${id}-msg`} ref={box} rows={2} maxLength={MESSAGE_LIMIT} value={message} onChange={event => setMessage(event.target.value)}
         placeholder={t(words("Tell us in your own words…", "নিজের ভাষায় লিখুন…"))} />
       <div className={styles.composeBar}>
         <span className={styles.meta}><Lock size={16} aria-hidden="true" /> {t(words("Next you choose who gets it and what they see. Nothing is sent yet.", "এরপর আপনি বাছবেন কে পাবেন ও কী দেখবেন। এখনও কিছু পাঠানো হয়নি।"))}</span>
