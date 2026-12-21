@@ -12,6 +12,7 @@ import { getSyntheticBartaAnswer } from "@/features/barta/synthetic-demo";
 import { expandCareGraph } from "@/features/barta/care-graph";
 import { pickWarmOpener } from "@/features/barta/warm-opener";
 import { matchBartaActions } from "@/features/barta/barta-actions";
+import { doctorConsultEligible } from "@/features/barta/doctor-consult";
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { bartaAnswerSchema, bartaRequestSchema, type BartaAnswer, type BartaRequest } from "@/lib/contracts/barta";
@@ -50,14 +51,20 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
   const audio = { audioText, audioTicket, audioClipUrl };
   // Fixed-rule links to her own PROHOR pages. Urgent and crisis replies keep only their emergency steps.
   const urgentReply = answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support");
-  const actions = question && !urgentReply ? matchBartaActions(question) : [];
+  // Middle tier only: a non-urgent concern Barta could not answer (or an
+  // explicit ask) may go to her doctor in Bondhon. Urgent never queues.
+  const consult = Boolean(question) && !urgentReply && doctorConsultEligible(question as string, answer);
+  const matched = question && !urgentReply ? matchBartaActions(question) : [];
+  const actions = consult
+    ? ["doctorConsult" as const, ...matched.filter(id => id !== "doctorConsult")].slice(0, 2)
+    : matched.filter(id => id !== "doctorConsult");
   const extras = { ...(opener && { opener }), ...(careLinks && { careLinks }), ...(actions.length > 0 && { actions }) };
   if (answer.status === "grounded") {
     return jsonNoStore(bartaAnswerSchema.parse({
       ...answer,
       ...audio,
       ...extras,
-      action_level: "info",
+      action_level: consult ? "see_provider" : "info",
       abstained: false,
       confidence: "high",
       [language === "bn" ? "answer_bn" : "answer_en"]: answer.answer,
@@ -71,7 +78,7 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
       ...answer,
       ...audio,
       ...extras,
-      action_level: urgent ? "urgent" : seeProvider ? "see_provider" : "info",
+      action_level: urgent ? "urgent" : seeProvider || consult ? "see_provider" : "info",
       abstained: true, confidence: "low",
     }), status);
   }
@@ -80,7 +87,7 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
       ...answer,
       ...audio,
       ...extras,
-      action_level: "info", abstained: true, confidence: "low",
+      action_level: consult ? "see_provider" : "info", abstained: true, confidence: "low",
     }), status);
   }
   return jsonNoStore({ ...answer, ...audio, ...(answer.status === "conversation" && actions.length > 0 && { actions }) }, status);

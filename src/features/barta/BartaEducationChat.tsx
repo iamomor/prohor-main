@@ -414,7 +414,7 @@ const Answer = memo(function Answer({
         </p>
       )}
       {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
-      {!urgent && result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} />}
+      {!urgent && result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} question={question} />}
       {careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
           {urgent && (

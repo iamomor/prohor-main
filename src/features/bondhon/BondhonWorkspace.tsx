@@ -15,6 +15,7 @@ import { CareRequestDetail } from "./CareRequestDetail";
 import { RevokeDialog } from "./RevokeDialog";
 import { SharingNow } from "./SharingNow";
 import { careFetch } from "./client";
+import { doctorConsultDraftKey } from "@/features/barta/doctor-consult";
 import { accommodations, statusNames, words } from "./bondhon-copy";
 import { accessState, digits, formatLeft, msLeft, queueView, type QueueFilter } from "./bondhon-view";
 import styles from "./bondhon.module.css";
@@ -25,10 +26,10 @@ const filterNames: Record<QueueFilter, { en: string; bn: string }> = {
   new: words("New", "নতুন"), progress: words("In progress", "চলছে"), replied: words("Replied", "উত্তর দেওয়া"), all: words("All open", "সব খোলা"),
 };
 
-export function BondhonWorkspace({ profile }: { profile: OwnProfile }) {
-  return <BondhonSession key={`${profile.user_id}:${profile.role}`} profile={profile} />;
+export function BondhonWorkspace({ profile, consultEntry = false }: { profile: OwnProfile; consultEntry?: boolean }) {
+  return <BondhonSession key={`${profile.user_id}:${profile.role}`} profile={profile} consultEntry={consultEntry} />;
 }
-function BondhonSession({ profile }: { profile: OwnProfile }) {
+function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consultEntry: boolean }) {
   const { language, t } = useLanguage();
   const router = useRouter();
   const privateRoot = useBondhonPageGuard();
@@ -54,6 +55,8 @@ function BondhonSession({ profile }: { profile: OwnProfile }) {
   const loadedPages = useRef(1);
   const [checked, setChecked] = useState(false);
   const [askFamily, setAskFamily] = useState(0);
+  const [consultMode, setConsultMode] = useState(false);
+  const consultOpened = useRef(false);
   const [stopSlot, setStopSlot] = useState<HTMLDivElement | null>(null);
   const names = useRecipientNames(profile.user_id);
   const load = useCallback(async (after?: string) => {
@@ -109,6 +112,27 @@ function BondhonSession({ profile }: { profile: OwnProfile }) {
     const focus = window.setTimeout(() => heading.current?.focus(), 0);
     return () => window.clearTimeout(focus);
   }, [view]);
+  // Barta consult entry: open the request form with her one tapped question
+  // pre-filled. The draft is session-only and deleted on read; nothing is
+  // sent until she reviews and consents in the form.
+  useEffect(() => {
+    if (!consultEntry || provider || consultOpened.current) return;
+    consultOpened.current = true;
+    let question = "";
+    try {
+      const raw = sessionStorage.getItem(doctorConsultDraftKey);
+      sessionStorage.removeItem(doctorConsultDraftKey);
+      const draft = raw ? JSON.parse(raw) as { question?: unknown; at?: unknown } : null;
+      if (draft && typeof draft.question === "string" && typeof draft.at === "number" && Date.now() - draft.at < 30 * 60_000) {
+        question = draft.question.slice(0, 1000);
+      }
+    } catch { question = ""; }
+    setInitial({ recipient: "", purpose: language === "en" ? "Ask my doctor (from Barta)" : "ডাক্তারকে জিজ্ঞাসা (বার্তা থেকে)", method: "text", hours: 72, allowReplies: true, needs: [] });
+    setDraftMessage(question);
+    setConsultMode(true);
+    setView("new");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consultEntry, provider]);
   useEffect(() => {
     function protectDraft(event: MouseEvent) {
     if (view !== "new" || provider || !(event.target instanceof Element)) return;
@@ -125,7 +149,7 @@ function BondhonSession({ profile }: { profile: OwnProfile }) {
     return () => document.removeEventListener("click", protectDraft, true);
   }, [view, provider, submissionState]);
   /** Prototype: "Save draft and close" just closes; the typed message is kept for next time. */
-  function closeDraft() { setLeavePath(null); setLeaving(false); setView("list"); }
+  function closeDraft() { setLeavePath(null); setLeaving(false); setConsultMode(false); setView("list"); }
   function created(request: SupportRequest) { setInitial(undefined); setSelected(request.id); setView("detail"); }
   function open(id: string) { setSelected(id); setView("detail"); }
   const queue = provider ? queueView(items, now, filter) : null;
@@ -153,7 +177,7 @@ function BondhonSession({ profile }: { profile: OwnProfile }) {
       onClose={() => { if (submissionState === "idle") closeDraft(); }}>
       <h2 id="bondhon-new-title" className="sr-only">{t(words("New request", "নতুন অনুরোধ"))}</h2>
       <div className={styles.pane}>
-        <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
+        <CareRequestForm key={profile.user_id} account={profile.user_id} mode={consultMode ? "doctor-consult" : undefined} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
         {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
       </div>
       {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { setLeaving(false); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
@@ -217,6 +241,7 @@ function BondhonSession({ profile }: { profile: OwnProfile }) {
       onKeyDown={event => { if (event.key === "Escape") { setView("list"); setRefresh(value => value + 1); } }}
       onClick={event => { if (event.target === event.currentTarget) { setView("list"); setRefresh(value => value + 1); } }}>
       <div className={`${styles.pane} ${styles.detailSheet}`}>
+        {consultMode && <p className={styles.meta}>{t(words("Your request is saved above with its status. This is a simulated demo, so no real doctor will reply and no reply time is promised.", "আপনার অনুরোধ ওপরে status-সহ রাখা আছে। এটি সিমুলেটেড ডেমো, তাই আসল ডাক্তার উত্তর দেবেন না এবং উত্তরের সময়ের প্রতিশ্রুতি নেই।"))} <Link href="/app/ask">{t(words("Back to Barta", "বার্তায় ফিরে যান"))}</Link></p>}
         <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={false}
           onShareAgain={next => { setInitial(next); setView("new"); }} onBack={() => { setView("list"); setRefresh(value => value + 1); }} />
       </div>
