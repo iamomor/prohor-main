@@ -89,3 +89,23 @@ test("postpartum follow-ups keep postpartum context, never pregnancy warning", a
     }
   }
 });
+
+test("postpartum in her own phrasing: বাচ্চা হওয়ার ১০ দিন হয়েছে", async () => {
+  const first = await ask("বাচ্চা হওয়ার ১০ দিন হয়েছে। আজ রাতে আরামের জন্য কী করতে পারি?");
+  expect(first.status).toBe("clarification");
+  if (first.status === "clarification") {
+    expect(first.message).toContain("প্রসবের পর");
+    expect(first.message).not.toContain("বিষয়ের বাইরে");
+  }
+  const recent = ["বাচ্চা হওয়ার ১০ দিন হয়েছে। আজ রাতে আরামের জন্য কী করতে পারি?"];
+  const next = await ask("কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?", recent);
+  expect(next.status).toBe("clarification");
+  if (next.status === "clarification") {
+    expect(next.message).toContain("প্রসবের পর");
+    expect(next.message).not.toContain("মাথাব্যথা");
+    for (const chip of next.suggestions ?? []) {
+      expect(chip).not.toContain("ANC");
+      expect(chip).not.toContain("ডায়রিয়া");
+    }
+  }
+});

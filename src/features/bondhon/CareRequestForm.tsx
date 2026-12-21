@@ -192,12 +192,12 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   ];
   const sheet = !!onClose;
   const shownStep = consult ? (review ? 2 : step) : review ? 4 : step;
-  const chosenTo = recipients.find(item => item.id === recipient)?.displayName;
+  const chosenTo = recipients.find(item => item.id === recipient)?.displayName ?? (consult ? shownRecipients[0]?.displayName : undefined);
   const chosenMethod = replyMethods.find(item => item.key === method);
   const until = review ? formatWhen(review.body.coordination.expiresAt, language, clock) : Number.isFinite(clock) ? formatWhen(expiryAt(Number(hours), clock), language, clock) : "";
   const live: Array<[{ en: string; bn: string }, string]> = [
     [words("To", "প্রাপক"), chosenTo ?? t(words("Not chosen", "বাছা হয়নি"))],
-    [words("About", "বিষয়"), purpose || t(words("Not chosen", "বাছা হয়নি"))],
+    [words("About", "বিষয়"), purpose || (consult ? t(words("Ask my doctor (from Barta)", "ডাক্তারকে জিজ্ঞাসা (বার্তা থেকে)")) : t(words("Not chosen", "বাছা হয়নি")))],
     [words("Message", "বার্তা"), message.trim() || t(words("Empty", "খালি"))],
     [words("Answer by", "উত্তরের উপায়"), chosenMethod ? t(chosenMethod.short) : ""],
     [words("Asks for", "চাওয়া সুবিধা"), needs.length ? needs.map(item => t(accommodations[item])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
@@ -211,7 +211,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
         ? t(words(`Ask my doctor · step ${review ? 3 : step + 1} of 3`, `ডাক্তারকে জিজ্ঞাসা · ধাপ ${digits(review ? 3 : step + 1, "bn")} / ৩`))
         : t(words(`New request · step ${shownStep + 1} of 5`, `নতুন অনুরোধ · ধাপ ${digits(shownStep + 1, "bn")} / ৫`))}</span>
       <button type="button" className="pro-btn pro-btn-secondary" disabled={closeDisabled || busy} onClick={onClose}>{t(words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
-    </div> : <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(shownStep + 1, language)}/{digits(5, language)} · {t(stepNames[shownStep])}</p>}
+    </div> : <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(shownStep + 1, language)}/{digits(stepNames.length, language)} · {t(stepNames[shownStep])}</p>}
     <ol className={styles.progress} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} data-done={index <= shownStep ? "true" : undefined} aria-current={index === shownStep ? "step" : undefined}><span className="sr-only">{digits(index + 1, language)}. {t(name)}</span></li>)}</ol>
   </>;
   const aside = <aside className={styles.livePreview} aria-label={t(words("What they will get", "তিনি যা পাবেন"))}>
@@ -233,7 +233,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       </div>)}
     </details> : <p className={styles.meta}>{t(words("No health-record fields selected. Only your message, purpose, how to answer and the help you asked for are shared.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি। শুধু বার্তা, উদ্দেশ্য, উত্তরের উপায় ও চাওয়া সুবিধা শেয়ার হবে।"))}</p>}
     <div className={styles.readRow}><ReadAloudButton text={summary} language={language} label={t(words("Read it to me", "আমাকে পড়ে শোনান"))} /></div>
-    {consult && <p className={styles.meta}>{t(words("After sending, the status stays in Bondhon under your requests. Because this is simulated, no reply time is promised. If it becomes urgent, call 999 or go to hospital — do not wait for a reply.", "পাঠানোর পর status বন্ধনে আপনার অনুরোধে থাকবে। সিমুলেটেড বলে উত্তরের সময়ের প্রতিশ্রুতি নেই। জরুরি হয়ে গেলে ৯৯৯-এ কল করুন বা হাসপাতালে যান — উত্তরের অপেক্ষা করবেন না।"))}</p>}
+    {consult && <p className={styles.meta}>{t(words("After sending, the status stays in Bondhon under your requests. Because this is simulated, no reply time is promised. If it becomes urgent, call 999 or go to hospital — do not wait for a reply.", "পাঠানোর পর অনুরোধের অবস্থা বন্ধনে আপনার অনুরোধের তালিকায় থাকবে। এটি সিমুলেটেড ডেমো, তাই উত্তরের সময়ের প্রতিশ্রুতি নেই। জরুরি হয়ে গেলে ৯৯৯-এ কল করুন বা হাসপাতালে যান — উত্তরের অপেক্ষা করবেন না।"))}</p>}
     <div className={styles.noteBox}><ShieldCheck size={22} aria-hidden="true" /><span>{t(words("You can stop sharing later. What was already seen or copied cannot be taken back. Your diary, AI chats and files are never included. The receipt and history stay after you stop.", "পরে শেয়ার বন্ধ করতে পারবেন। যা আগে দেখা বা কপি হয়েছে তা ফেরানো যায় না। ডায়েরি, এআই কথোপকথন ও ফাইল কখনও যায় না। বন্ধ করার পরও রসিদ ও ইতিহাস থাকে।"))}</span></div>
     {reviewExpired && <p role="alert" className={styles.error}>{t(words("The reviewed permission time has ended. Return to edit and review a new end time before sending. If submission was unconfirmed, retry the same request to reconcile its saved result.", "পর্যালোচিত অনুমতির সময় শেষ হয়েছে। সম্পাদনায় ফিরে নতুন শেষ সময় পর্যালোচনা করুন। জমা নিশ্চিত না হলে একই অনুরোধ আবার চেষ্টা করে সংরক্ষিত ফল যাচাই করুন।"))}</p>}
     <label className={`${styles.check} ${styles.approve}`}>
@@ -256,10 +256,10 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       <p role="alert">{t(words("The recipient directory is unavailable. Check your connection and account configuration.", "প্রাপকের তালিকা পাওয়া যাচ্ছে না। সংযোগ ও অ্যাকাউন্টের সেটিং দেখুন।"))}</p>
       <button type="button" className="pro-btn pro-btn-secondary" onClick={retry}>{t(words("Retry loading", "আবার আনুন"))}</button>
     </div>}
-    {!loading && !failed && consult && recipients.length > 0 && !shownRecipients.length && <p className={styles.notice} role="alert">{t(words("No approved doctor is available for this consult yet. Your question is kept here — please try again later, or call 999 / go to hospital if it is urgent.", "এই consult-এর জন্য এখনো অনুমোদিত ডাক্তার পাওয়া যাচ্ছে না। আপনার প্রশ্ন এখানেই রাখা আছে — পরে আবার চেষ্টা করুন, জরুরি হলে ৯৯৯-এ কল করুন বা হাসপাতালে যান।"))}</p>}
+    {!loading && !failed && consult && recipients.length > 0 && !shownRecipients.length && <p className={styles.notice} role="alert">{t(words("No approved doctor is available for this consult yet. Your question is kept here — please try again later, or call 999 / go to hospital if it is urgent.", "এই জিজ্ঞাসার জন্য এখনো অনুমোদিত ডাক্তার পাওয়া যাচ্ছে না। আপনার প্রশ্ন এখানেই রাখা আছে — পরে আবার চেষ্টা করুন, জরুরি হলে ৯৯৯-এ কল করুন বা হাসপাতালে যান।"))}</p>}
     {!loading && !failed && !recipients.length && <p className={styles.notice}>{t(words("No approved demo provider is available. An administrator must approve a demo provider account before you can send.", "অনুমোদিত ডেমো সেবাদাতা নেই। পাঠানোর আগে প্রশাসককে একটি ডেমো সেবাদাতার অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
     {step === 0 && <>
-    {consult && <div className={styles.noteBox}><ShieldCheck size={22} aria-hidden="true" /><span>{t(words("Your question from Barta is written below. Edit it if you like. Only this question goes to your doctor — not your chat, diary or records — and only after you approve on the last step. This is a simulated demo: no real doctor will reply yet.", "বার্তা থেকে আপনার প্রশ্নটি নিচে লেখা আছে। চাইলে বদলাতে পারেন। শুধু এই প্রশ্নটাই ডাক্তারের কাছে যাবে — আপনার chat, ডায়েরি বা রেকর্ড নয় — তাও শেষ ধাপে আপনার অনুমতির পর। এটি সিমুলেটেড ডেমো: এখনো আসল ডাক্তার উত্তর দেবেন না।"))}</span></div>}
+    {consult && <div className={styles.noteBox}><ShieldCheck size={22} aria-hidden="true" /><span>{t(words("Your question from Barta is written below. Edit it if you like. Only this question goes to your doctor — not your chat, diary or records — and only after you approve on the last step. This is a simulated demo: no real doctor will reply yet.", "বার্তা থেকে আপনার প্রশ্নটি নিচে লেখা আছে। চাইলে বদলাতে পারেন। শুধু এই প্রশ্নটাই ডাক্তারের কাছে যাবে — আপনার কথোপকথন, ডায়েরি বা রেকর্ড নয় — তাও শেষ ধাপে আপনার অনুমতির পর। এটি সিমুলেটেড ডেমো: এখনো আসল ডাক্তার উত্তর দেবেন না।"))}</span></div>}
     <div className={`${styles.noteBox} ${styles.noteDanger}`}><Siren size={22} aria-hidden="true" /><span><strong>{t(words("Something wrong right now?", "এখনই সমস্যা হচ্ছে?"))}</strong> {t(words("Bleeding, severe pain, fits or less baby movement: use Urgent help at the top.", "রক্তপাত, তীব্র ব্যথা, খিঁচুনি বা শিশুর নড়াচড়া কম: ওপরের জরুরি সাহায্য ব্যবহার করুন।"))}</span></div>
     {!consult && <fieldset className={styles.choices}>
       <legend className="sr-only">{t(QUESTIONS[0])}</legend>

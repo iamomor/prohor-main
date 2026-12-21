@@ -30,7 +30,7 @@ const subjectPatterns: { id: BartaSubject; pattern: RegExp; topic: EducationTopi
   { id: "pain", pattern: /ব্যথা|কামড়ায়|কামড়াচ্ছে|টান ধরে|হালকা টান|পেটে টান|pain|betha|cramp/iu, topic: "warningSigns", label: { bn: "ব্যথা", en: "pain" } },
   { id: "fever", pattern: /জ্বর|গা গরম|fever|jor\b/iu, topic: "warningSigns", label: { bn: "জ্বর", en: "the fever" } },
   { id: "movement", pattern: /নড়াচড়া|কম নড়ছে|চুপচাপ|movement|norachora/iu, topic: "warningSigns", label: { bn: "বাচ্চার নড়াচড়া", en: "the baby's movement" } },
-  { id: "postpartum", pattern: /প্রসবের পর|সিজারের পর|সেলাই|ডেলিভারির পর|postpartum|after birth/iu, topic: "postnatal", label: { bn: "প্রসবের পরের যত্ন", en: "care after birth" } },
+  { id: "postpartum", pattern: /প্রসবের পর|সিজারের পর|সেলাই|ডেলিভারির পর|বাচ্চা হওয়ার|বাচ্চা হবার|সন্তান হওয়ার|জন্মের পর|postpartum|after birth/iu, topic: "postnatal", label: { bn: "প্রসবের পরের যত্ন", en: "care after birth" } },
 ];
 
 export function subjectOf(text: string): (typeof subjectPatterns)[number] | undefined {
@@ -82,7 +82,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
     if (weeks !== undefined || /গর্ভবতী|গর্ভাবস্থা|pregnant|pregnancy|gorbhoboti|মা হব/iu.test(text)) pregnant = true;
     // "বাচ্চার বয়স ১০ দিন" / "প্রসবের পর" — she has given birth; pregnancy
     // wording and pregnancy topics must not be used for her afterwards.
-    if (/প্রসবের পর|সিজারের পর|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old/iu.test(text)) {
+    if (/প্রসবের পর|সিজারের পর|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চা হওয়ার|বাচ্চা হবার|সন্তান হয়েছে|সন্তান হওয়ার|প্রসব হয়েছে|ডেলিভারি হয়েছে|মা হয়েছি|জন্মের \d+ দিন|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old|gave birth|delivered \d+ days/iu.test(text)) {
       postpartum = true; pregnant = false; weeks = undefined;
     }
     const subject = subjectOf(text);

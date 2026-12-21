@@ -68,7 +68,7 @@ export async function answerBartaQuestion(
   if (safetyResponse?.status === "abstained"
     && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
     const slot = context.weeks !== undefined
-      ? language === "bn" ? `আপনি ${String(context.weeks).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)])} সপ্তাহে আছেন বলে বলেছেন, আর এখন যা বললেন তা জরুরি। ` : `You told me you are ${context.weeks} weeks along, and what you just described is urgent. `
+      ? language === "bn" ? `আপনার ${String(context.weeks).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)])} সপ্তাহ চলছে, আর এখন যা বললেন তা জরুরি — আমি আপনার পাশে আছি। ` : `You are ${context.weeks} weeks along, and what you just described is urgent — I am with you. `
       : context.postpartum
         ? language === "bn" ? "প্রসবের পরের এই সময়ে যা বললেন তা জরুরি। " : "After birth, what you just described is urgent. "
         : "";
@@ -114,8 +114,8 @@ export async function answerBartaQuestion(
   // Postpartum decision follow-up: "কালই ডাক্তারের কাছে যাব নাকি বাসায়
   // দেখব?" after birth/breastfeeding pain is a see-a-provider question,
   // never a pregnancy headache warning. Honest fixed guidance + consult.
-  if (context.postpartum && /ডাক্তার|বাসায় দেখব|যাব নাকি|আরাম পাব|doctor|see a doctor/iu.test(question.normalize("NFKC"))) {
-    const tonight = /আজ রাতে|আরাম|tonight|relief/iu.test(question.normalize("NFKC"));
+  if (context.postpartum && /ডাক্তার|বাসায়|যাব নাকি|আরাম|কী করতে পারি|কী করব|doctor|see a doctor|stay home|relief/iu.test(question.normalize("NFKC"))) {
+    const tonight = /আজ রাতে|রাতে|আরাম|tonight|relief/iu.test(question.normalize("NFKC")) && !/কাল|tomorrow/iu.test(question.normalize("NFKC"));
     return {
       status: "clarification", answer: null, citations: [],
       message: language === "bn"
