@@ -12,7 +12,7 @@ import { careFetch, CareError } from "./client";
 import { DURATIONS, PACKS, countSelection, digits, displayField, expiryAt, formatWhen, packSelection, togglePack } from "./bondhon-view";
 import { accommodations, fieldNames, recordNames, words } from "./bondhon-copy";
 import { RecordPicker } from "./RecordPicker";
-import { composeIssue, reconcileSelection } from "./bondhon-journey";
+import { composeIssue, consultRecipients, reconcileSelection } from "./bondhon-journey";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import Link from "next/link";
 import { Accessibility, Baby, CalendarDays, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
@@ -87,21 +87,23 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.allSettled([
-      careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal }),
-      careFetch("/api/care-records", z.array(availableRecordSchema).max(100), account, { signal: controller.signal }),
-    ]).then(([people, items]) => {
-      if (controller.signal.aborted) return;
-      if (people.status === "fulfilled") {
-        setRecipients(people.value);
-        if (consult) setRecipient(previous => previous || people.value.find(item => item.canReceiveRecords === true)?.id || "");
-      } else setFailed(true);
-      if (items.status === "fulfilled") {
-        setRecords(items.value);
-        setSelection(previous => reconcileSelection(previous, items.value));
-      } else { setRecords([]); setSelection({}); setRecordError(true); }
-      setLoading(false);
-    });
+    // Recipients load on their own: a slow records call must never leave
+    // the doctor list (and the whole consult) waiting behind it.
+    void careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
+      .then(people => {
+        if (controller.signal.aborted) return;
+        setRecipients(people);
+        if (consult) setRecipient(previous => previous || consultRecipients(people)[0]?.id || "");
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    void careFetch("/api/care-records", z.array(availableRecordSchema).max(100), account, { signal: controller.signal })
+      .then(items => {
+        if (controller.signal.aborted) return;
+        setRecords(items);
+        setSelection(previous => reconcileSelection(previous, items));
+      })
+      .catch(() => { if (!controller.signal.aborted) { setRecords([]); setSelection({}); setRecordError(true); } });
     return () => controller.abort();
   }, [account, retryLoad, consult]);
   useEffect(() => {
@@ -115,7 +117,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     const timer = window.setTimeout(() => composeHeading.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, []);
-  const shownRecipients = consult ? recipients.filter(item => item.canReceiveRecords === true) : recipients;
+  const shownRecipients = consult ? consultRecipients(recipients) : recipients;
   const receiver = recipients.find(item => item.id === recipient);
   const canReceiveRecords = receiver?.canReceiveRecords !== false;
   const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
@@ -177,7 +179,9 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     t(words("Permission expires", "অনুমতির মেয়াদ শেষ")), formatWhen(review.body.coordination.expiresAt, language, clock),
     ...selected.flatMap(item => Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key))
       .map(([key, value]) => `${t(fieldNames[key] ?? words(key, key))} ${displayField(key, value, language)}`))].join(". ") : "";
-  const stepNames = [words("What you need", "কী সহায়তা চান"), words("Who", "কার কাছে"), words("Reply and access", "উত্তর ও সুবিধা"), words("Information and time", "তথ্য ও সময়"), words("Review and approve", "পর্যালোচনা ও অনুমতি")];
+  const stepNames = consult
+    ? [words("Your question", "আপনার প্রশ্ন"), words("Who", "কার কাছে"), words("Review and approve", "পর্যালোচনা ও অনুমতি")]
+    : [words("What you need", "কী সহায়তা চান"), words("Who", "কার কাছে"), words("Reply and access", "উত্তর ও সুবিধা"), words("Information and time", "তথ্য ও সময়"), words("Review and approve", "পর্যালোচনা ও অনুমতি")];
   const quickRequests = [
     words("I would like help preparing for a routine pregnancy visit.", "গর্ভকালীন সাধারণ সাক্ষাতের প্রস্তুতিতে সহায়তা চাই।"),
     words("I would like to discuss care after childbirth.", "প্রসবের পরের সেবা নিয়ে আলোচনা করতে চাই।"),
@@ -187,7 +191,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     words("I would like to discuss access arrangements before my visit.", "সাক্ষাতের আগে প্রবেশ ও ব্যবহারের সুবিধা নিয়ে আলোচনা করতে চাই।"),
   ];
   const sheet = !!onClose;
-  const shownStep = review ? 4 : step;
+  const shownStep = consult ? (review ? 2 : step) : review ? 4 : step;
   const chosenTo = recipients.find(item => item.id === recipient)?.displayName;
   const chosenMethod = replyMethods.find(item => item.key === method);
   const until = review ? formatWhen(review.body.coordination.expiresAt, language, clock) : Number.isFinite(clock) ? formatWhen(expiryAt(Number(hours), clock), language, clock) : "";
@@ -252,6 +256,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       <p role="alert">{t(words("The recipient directory is unavailable. Check your connection and account configuration.", "প্রাপকের তালিকা পাওয়া যাচ্ছে না। সংযোগ ও অ্যাকাউন্টের সেটিং দেখুন।"))}</p>
       <button type="button" className="pro-btn pro-btn-secondary" onClick={retry}>{t(words("Retry loading", "আবার আনুন"))}</button>
     </div>}
+    {!loading && !failed && consult && recipients.length > 0 && !shownRecipients.length && <p className={styles.notice} role="alert">{t(words("No approved doctor is available for this consult yet. Your question is kept here — please try again later, or call 999 / go to hospital if it is urgent.", "এই consult-এর জন্য এখনো অনুমোদিত ডাক্তার পাওয়া যাচ্ছে না। আপনার প্রশ্ন এখানেই রাখা আছে — পরে আবার চেষ্টা করুন, জরুরি হলে ৯৯৯-এ কল করুন বা হাসপাতালে যান।"))}</p>}
     {!loading && !failed && !recipients.length && <p className={styles.notice}>{t(words("No approved demo provider is available. An administrator must approve a demo provider account before you can send.", "অনুমোদিত ডেমো সেবাদাতা নেই। পাঠানোর আগে প্রশাসককে একটি ডেমো সেবাদাতার অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
     {step === 0 && <>
     {consult && <div className={styles.noteBox}><ShieldCheck size={22} aria-hidden="true" /><span>{t(words("Your question from Barta is written below. Edit it if you like. Only this question goes to your doctor — not your chat, diary or records — and only after you approve on the last step. This is a simulated demo: no real doctor will reply yet.", "বার্তা থেকে আপনার প্রশ্নটি নিচে লেখা আছে। চাইলে বদলাতে পারেন। শুধু এই প্রশ্নটাই ডাক্তারের কাছে যাবে — আপনার chat, ডায়েরি বা রেকর্ড নয় — তাও শেষ ধাপে আপনার অনুমতির পর। এটি সিমুলেটেড ডেমো: এখনো আসল ডাক্তার উত্তর দেবেন না।"))}</span></div>}
@@ -373,7 +378,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     </>}
     <div className={styles.wzFoot}>
       {step > 0 && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setStep(value => value - 1); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back", "ফিরে যান"))}</button>}
-      <button className="pro-btn pro-btn-primary" disabled={step === 0 ? !purpose.trim() || !message.trim() : loading || failed || !recipients.length}>{t(consult && step === 1 ? words("Review and approve", "দেখে অনুমতি দিন") : words("Continue", "এগিয়ে যান"))}</button>
+      <button className="pro-btn pro-btn-primary" disabled={step === 0 ? !purpose.trim() || !message.trim() : loading || failed || !shownRecipients.length || !recipient}>{t(consult && step === 1 ? words("Review and approve", "দেখে অনুমতি দিন") : words("Continue", "এগিয়ে যান"))}</button>
     </div>
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
   </form>

@@ -30,3 +30,18 @@ export function composeIssue(step: number, draft: { purpose: string; message: st
   if (step === 1 && !recipients.some(person => person.id === draft.recipient)) return "recipient";
   return null;
 }
+
+/**
+ * Doctor-consult recipients. Doctor-kind is signalled by canReceiveRecords.
+ * Hosted databases that have not yet applied the migration returning that
+ * field send it absent for everyone; filtering on === true then emptied the
+ * list and dead-ended the consult. Only in that legacy case fall back to the
+ * approved simulated recipients (no records are shared in consult anyway).
+ * When the field is present and nobody is a doctor, the list stays empty
+ * and the form shows an honest empty state instead of loading forever.
+ */
+export function consultRecipients<T extends { canReceiveRecords?: boolean }>(people: readonly T[]): T[] {
+  const doctors = people.filter(item => item.canReceiveRecords === true);
+  if (doctors.length) return doctors;
+  return people.every(item => item.canReceiveRecords === undefined) ? [...people] : [];
+}

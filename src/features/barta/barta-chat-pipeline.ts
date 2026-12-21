@@ -68,7 +68,7 @@ export async function answerBartaQuestion(
   if (safetyResponse?.status === "abstained"
     && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
     const slot = context.weeks !== undefined
-      ? language === "bn" ? `আপনি ${context.weeks} সপ্তাহে আছেন বলে বলেছেন, আর এখন যা বললেন তা জরুরি। ` : `You told me you are ${context.weeks} weeks along, and what you just described is urgent. `
+      ? language === "bn" ? `আপনি ${String(context.weeks).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)])} সপ্তাহে আছেন বলে বলেছেন, আর এখন যা বললেন তা জরুরি। ` : `You told me you are ${context.weeks} weeks along, and what you just described is urgent. `
       : context.postpartum
         ? language === "bn" ? "প্রসবের পরের এই সময়ে যা বললেন তা জরুরি। " : "After birth, what you just described is urgent. "
         : "";
@@ -105,7 +105,7 @@ export async function answerBartaQuestion(
         return {
           ...previousSafety,
           message: language === "bn"
-            ? `আপনার কথা শুনছি — কিন্তু আগের জরুরি লক্ষণটার জন্য আজই, এখনই চিকিৎসা নিন। অপেক্ষা করবেন না। ${previousSafety.message}`
+            ? `${/ভয়|চিন্তা|scared|worried/iu.test(question) ? "ভয় লাগাটা খুব স্বাভাবিক, আমি আপনার পাশে আছি — " : "আপনার কথা শুনছি — "}কিন্তু আগের জরুরি লক্ষণটার জন্য আজই, এখনই চিকিৎসা নিন। অপেক্ষা করবেন না। ${previousSafety.message}`
             : `I hear you — but for the urgent sign you just told me about, please get care today, right now. Do not wait. ${previousSafety.message}`,
         };
       }
@@ -115,11 +115,16 @@ export async function answerBartaQuestion(
   // দেখব?" after birth/breastfeeding pain is a see-a-provider question,
   // never a pregnancy headache warning. Honest fixed guidance + consult.
   if (context.postpartum && /ডাক্তার|বাসায় দেখব|যাব নাকি|আরাম পাব|doctor|see a doctor/iu.test(question.normalize("NFKC"))) {
+    const tonight = /আজ রাতে|আরাম|tonight|relief/iu.test(question.normalize("NFKC"));
     return {
       status: "clarification", answer: null, citations: [],
       message: language === "bn"
-        ? "প্রসবের পরের এই সময়ে নিজে সিদ্ধান্ত নিয়ে বাসায় অপেক্ষা না করে ডাক্তার বা মিডওয়াইফকে জানানোই নিরাপদ — নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করতে পারেন। জ্বর, বুকে লালচে ভাব বা ফোলা, তীব্র ব্যথা, বা বাচ্চা দুধ খেতে না পারলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
-        : "After birth, rather than deciding alone and waiting at home, it is safer to tell a doctor or midwife — you can ask your doctor in Bondhon below. With fever, a red or swollen breast, severe pain, or a baby who cannot feed, go to hospital or call 999 without waiting.",
+        ? tonight
+          ? "আজ রাতের আরামের জন্য আমি অনুমান করে ওষুধ বা চিকিৎসা বলব না — প্রসবের পরের এই সময়ে ব্যথা থাকলে ডাক্তার বা মিডওয়াইফকে জানানোই নিরাপদ, নিচে বন্ধনে আপনার ডাক্তারকে এখনই এই প্রশ্নটাই পাঠাতে পারেন। জ্বর, বুকে লালচে ভাব বা ফোলা, তীব্র ব্যথা, বা বাচ্চা দুধ খেতে না পারলে রাতেই হাসপাতালে যান বা ৯৯৯-এ কল করুন, সকাল পর্যন্ত অপেক্ষা করবেন না।"
+          : "প্রসবের পরের এই সময়ে কাল পর্যন্ত বাসায় একা অপেক্ষা করে সিদ্ধান্ত নেবেন না — আজই ডাক্তার বা মিডওয়াইফকে জানান, নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করতে পারেন; তিনিই বলবেন কাল আসতে হবে কি না। জ্বর, বুকে লালচে ভাব বা ফোলা, তীব্র ব্যথা, বা বাচ্চা দুধ খেতে না পারলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : tonight
+          ? "For relief tonight I will not guess at medicine or treatment — after birth, pain is safest told to a doctor or midwife, and you can send this exact question to your doctor in Bondhon below. With fever, a red or swollen breast, severe pain, or a baby who cannot feed, go to hospital tonight or call 999; do not wait until morning."
+          : "Do not decide alone and wait at home until tomorrow — tell a doctor or midwife today, or ask your doctor in Bondhon below; they will say whether you need to come tomorrow. With fever, a red or swollen breast, severe pain, or a baby who cannot feed, go to hospital or call 999 without waiting.",
       suggestions: [educationTopics.postnatal[language], educationTopics.breastfeeding[language]],
     };
   }
