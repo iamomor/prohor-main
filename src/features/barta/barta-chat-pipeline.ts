@@ -69,6 +69,25 @@ export async function answerBartaQuestion(
     && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
     return safetyResponse;
   }
+  // Urgency carries into her next message. After "বাচ্চা কম নড়ছে" she asks
+  // "তাহলে আজ কী কী করব?" / "তাহলে কি আজই ডাক্তারকে জানাব?" — that is
+  // still the same emergency, never an out-of-scope refusal or a chip menu.
+  const followUpAction = /তাহলে|কী কী করব|কী করব|জানাব|যাব নাকি|বাসায় দেখব|অপেক্ষা|আজই|আজ রাতে|কী করলে|what should i do|should i (?:go|tell|wait)/iu
+    .test(question.normalize("NFKC"));
+  if (followUpAction && recentUserMessages.length > 0) {
+    for (const previous of [...recentUserMessages].reverse().slice(0, 3)) {
+      const previousSafety = getBankSafety(previous, language) ?? getBartaSafetyResponse(previous, language);
+      if (previousSafety?.status === "abstained"
+        && (previousSafety.reason === "urgent_care" || previousSafety.reason === "crisis_support")) {
+        return {
+          ...previousSafety,
+          message: language === "bn"
+            ? `হ্যাঁ — আজই, এখনই। অপেক্ষা করবেন না। ${previousSafety.message}`
+            : `Yes — today, right now. Please do not wait. ${previousSafety.message}`,
+        };
+      }
+    }
+  }
   const hasPreviousAnswer = Boolean(input.previousChunkId);
   const coverage = getBartaCoverage(question, { hasPreviousAnswer });
   if (coverage?.type === "route") {
@@ -103,6 +122,22 @@ export async function answerBartaQuestion(
   }
   const symptomContext = getBartaSymptomContext(questionWithoutGreeting, coverage?.type === "reply" && coverage.id === "symptom_context");
   if (symptomContext) return askBartaSymptomStage(symptomContext, language);
+
+  // Fever triage: a fever report Barta cannot answer from reviewed sources
+  // asks the two things a clinician would ask first — how high, how long —
+  // instead of only "write it down for the next check-up". The consult card
+  // rides along (clarification + safety concern), above the chips.
+  const feverReport = /জ্বর|গা গরম|fever|\bjor\b/iu.test(questionWithoutGreeting)
+    && !/কেন হয়|কীভাবে হয়|why|causes/iu.test(questionWithoutGreeting);
+  if (feverReport && !/\d{2,3}|[০-৯]{2,3}/u.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "জ্বর শুনে চিন্তা হচ্ছে। তাপমাত্রা মেপেছেন কি — কত উঠেছে? আর কতক্ষণ ধরে জ্বর আছে? গর্ভাবস্থায় বা প্রসবের পর জ্বর গুরুত্বপূর্ণ হতে পারে, তাই অনুমান করে বলছি না — নিচে বন্ধনে ডাক্তারকে এখনই জিজ্ঞেস করতে পারেন। জ্বর বেশি হলে, কাঁপুনি, পেটে ব্যথা, প্রস্রাবে জ্বালা বা বাচ্চার নড়াচড়া কম হলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "I am sorry you have a fever. Have you measured it — how high is it, and how long have you had it? Fever in pregnancy or after birth can matter, so I will not guess — you can ask your doctor in Bondhon below. If the fever is high, or you have shivering, belly pain, burning when passing urine, or your baby is moving less, go to hospital or call 999 without waiting.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
 
   // Conversation understanding before generic coverage replies: a greeting
   // carrying her stage, thanks with আপা, a correction, a follow-up that
@@ -153,7 +188,10 @@ export async function answerBartaQuestion(
     if (answer.status === "abstained" && answer.reason !== "insufficient_evidence") return answer;
     const parts = [acknowledgement, answer.opener]
       .filter((part, index, all) => part && all.indexOf(part) === index) as string[];
-    const stage = contextOpener(context, language);
+    // Her week is not a mechanical header on every answer: only when she is
+    // asking about this stage / now / today does the opener name it.
+    const stageRelevant = /এই সময়|এখন|আজ|সপ্তাহ|এই বয়সে|this (?:stage|week|time)|\bnow\b|today/iu.test(question);
+    const stage = stageRelevant ? contextOpener(context, language) : undefined;
     if (stage && [...parts, stage].join(" ").length <= 200) parts.push(stage);
     if (!parts.length) return answer;
     const opener = parts.join(" ").slice(0, 200);

@@ -31,11 +31,14 @@ export function BartaActionLinks({ ids, locale, question }: { ids: unknown; loca
               ? "বার্তা নিশ্চিত উত্তর দিতে পারছে না। বন্ধনে আপনার ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন — পাঠানোর আগে আপনি দেখে অনুমতি দেবেন। এখন এটি সিমুলেটেড ডেমো, আসল ডাক্তার উত্তর দেবেন না।"
               : "Barta cannot answer this with certainty. You can send this question to your doctor in Bondhon — you review and approve before anything is sent. This is currently a simulated demo; no real doctor will reply."}
           </p>
-          <Link href={bartaActions.doctorConsult.href} onClick={keepDraft}
+          {/* Plain anchor on purpose: a full navigation cannot die on a
+              stale client bundle after a deploy the way client-side routing
+              did live ("This page couldn't load"). */}
+          <a href={bartaActions.doctorConsult.href} onClick={keepDraft}
             className="pro-btn pro-btn-primary mt-3 inline-flex min-h-11 items-center gap-1.5 no-underline">
             <Stethoscope size={16} aria-hidden="true" />
             {bartaActions.doctorConsult.label[locale]} <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+          </a>
         </div>
       )}
       {rest.length > 0 && (

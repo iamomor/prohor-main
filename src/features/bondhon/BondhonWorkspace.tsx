@@ -118,17 +118,24 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   // of losing her question into the generic form. Nothing is sent until she
   // reviews and consents in the form.
   useEffect(() => {
-    if (!consultEntry || provider || consultOpened.current) return;
-    consultOpened.current = true;
+    if (provider || consultOpened.current) return;
     let question = "";
     try {
       question = parseDoctorConsultDraft(sessionStorage.getItem(doctorConsultDraftKey), Date.now());
       if (!question) sessionStorage.removeItem(doctorConsultDraftKey);
     } catch { question = ""; }
-    setInitial({ recipient: "", purpose: language === "en" ? "Ask my doctor (from Barta)" : "ডাক্তারকে জিজ্ঞাসা (বার্তা থেকে)", method: "text", hours: 72, allowReplies: true, needs: [] });
-    setDraftMessage(question);
-    setConsultMode(true);
-    setView("new");
+    // A fresh draft is itself the consult intent: if the ?entry flag was
+    // lost (failed load, reload, error recovery), her question still opens
+    // the 3-step consult instead of the generic 5-step form.
+    if (!consultEntry && !question) return;
+    consultOpened.current = true;
+    const timer = window.setTimeout(() => {
+      setInitial({ recipient: "", purpose: language === "en" ? "Ask my doctor (from Barta)" : "ডাক্তারকে জিজ্ঞাসা (বার্তা থেকে)", method: "text", hours: 72, allowReplies: true, needs: [] });
+      setDraftMessage(question);
+      setConsultMode(true);
+      setView("new");
+    }, 0);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consultEntry, provider]);
   useEffect(() => {
