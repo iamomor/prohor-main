@@ -12,8 +12,8 @@
   --err: var(--pro-danger);
   --line: color-mix(in srgb, var(--pro-border) 42%, transparent);
   --ease: cubic-bezier(.16,1,.3,1);
-  --font: "Hind Siliguri", var(--pro-font-body);
-  --head: "Noto Serif Bengali", Georgia, serif;
+  --font: var(--pro-font-body);
+  --head: var(--pro-font-display);
   --t: 44px;
   font-family: var(--font);
   color: var(--ink);
@@ -148,7 +148,7 @@ html[data-motion="reduce"] .bujhi-ui *{animation:none!important;transition:none!
 .kit-screen:has(.flow-top) fieldset {min-width:0}
 
 .bujhi-ui .hub-grid :lang(bn):not(h1, h2) {font-family:inherit;line-height:inherit}
-.bujhi-ui .hub-grid {font-family:"Hind Siliguri",system-ui,sans-serif;line-height:1.6}
+.bujhi-ui .hub-grid {font-family:var(--pro-font-body);line-height:1.6}
 .app-module .bujhi-ui h1.h-xl {font-size:clamp(2rem,1.4rem + 2vw,2.9rem);line-height:1.2;letter-spacing:normal}
 .app-module .bujhi-ui .eyeline + h1.h-xl {margin-top:.3rem}
 @media(max-width:640px){.app-module .bujhi-ui h1.h-xl{font-size:1.75rem}}

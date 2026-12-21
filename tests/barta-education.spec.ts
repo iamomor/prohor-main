@@ -72,6 +72,7 @@ test("Barta preserves the cited turn and its context when switching answer langu
   expect(requests[1]).toEqual({
     question: "নমুনা প্রশ্ন",
     language: "bn",
+    recentUserMessages: ["Synthetic question"],
     previousChunkId: "3d9f44f9-a23e-4aaf-8a42-a60cf39a3559",
     retention: { mode: "ephemeral" },
   });

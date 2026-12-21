@@ -80,7 +80,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     if (index < 0) return;
     setGi(index);
     setStep(0);
-    document.getElementById("calm")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("calm")?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
   function next() {
     if (step < guide.steps.length - 1) { setStep(step + 1); return; }

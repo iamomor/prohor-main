@@ -20,7 +20,7 @@ export function CloudSyncSection() {
   // Re-read durability when either device store changes, including guest edits.
   useAdaptPreferences();
   const { language, t } = useLanguage();
-  const { state, refresh, save, applySaved, disable } = usePreferenceSync();
+  const { state, refresh, save, applySaved, disable, enable } = usePreferenceSync();
   const [review, setReview] = useState(false);
   const busy = state.phase === "loading" || state.phase === "saving";
   const hasDiff = Object.keys(state.patch).length > 0;
@@ -70,8 +70,8 @@ export function CloudSyncSection() {
       ) : null}
       <p className="pro-access-account-note">
         {t({
-          bn: "কিছু পছন্দ শুধু এই ডিভাইসেই থাকে — সংক্ষিপ্ত বিন্যাস, বাড়তি সাজসজ্জা কমানো, অক্ষরের ধরন আর ডিভাইস অনুযায়ী স্পষ্টতা। বাকিগুলো অ্যাকাউন্টে রাখা যায়।",
-          en: "Some choices stay on this device only — compact layout, fewer distractions, typeface and follow-device contrast. The rest can be kept in your account.",
+          bn: "কিছু পছন্দ শুধু এই ডিভাইসেই থাকে — সংক্ষিপ্ত বিন্যাস, বাড়তি সাজসজ্জা কমানো, অক্ষরের ধরন, ডিভাইস অনুযায়ী স্পষ্টতা, শব্দ বন্ধ রাখা আর আমার-দরকারের পছন্দ। বাকিগুলো অ্যাকাউন্টে রাখা যায়।",
+          en: "Some choices stay on this device only — compact layout, fewer distractions, typeface, follow-device contrast, keep sounds off and my-needs choices. The rest can be kept in your account.",
         })}
       </p>
       {state.updatedAt && (
@@ -83,7 +83,7 @@ export function CloudSyncSection() {
         </p>
       )}
       <div className="pro-access-actions">
-        {state.account && hasDiff && (
+        {state.account && hasDiff && !state.syncOff && (
           <button
             type="button"
             className="pro-access-btn pro-access-btn-primary"
@@ -101,9 +101,27 @@ export function CloudSyncSection() {
             void refresh();
           }}
         >
-          {t({ bn: "অ্যাকাউন্ট থেকে আবার আনুন", en: "Reload from account" })}
+          {t({ bn: "অ্যাকাউন্ট আবার যাচাই করুন", en: "Check account again" })}
         </button>
-        {state.enabled && (
+        {state.account && hasDiff && !state.syncOff && (
+          <button
+            type="button"
+            className="pro-access-btn"
+            disabled={busy || !state.etag}
+            onClick={() => { applySaved(); }}
+          >
+            {t({ bn: "অ্যাকাউন্টের পছন্দ নিন", en: "Use account choices" })}
+          </button>
+        )}
+        {state.syncOff && (
+          <button type="button" className="pro-access-btn" onClick={enable}>
+            {t({
+              bn: "অ্যাকাউন্টে রাখা আবার চালু করুন",
+              en: "Turn account saving back on",
+            })}
+          </button>
+        )}
+        {state.enabled && !state.syncOff && (
           <button type="button" className="pro-access-btn" onClick={disable}>
             {t({
               bn: "এই ডিভাইসে অ্যাকাউন্টে রাখা বন্ধ করুন",

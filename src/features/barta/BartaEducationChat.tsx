@@ -575,7 +575,8 @@ export function BartaEducationChat({
   const audioAllowed = adaptPrefs.readAloud !== false;
   const [speakerOn, setSpeakerEnabled] = useState(false);
   const [voiceListening, setVoiceListening] = useState(false);
-  const speakerEnabled = speakerOn && audioAllowed;
+  // Quiet mode: PROHOR never speaks on its own, even if the speaker was left on.
+  const speakerEnabled = speakerOn && audioAllowed && !adaptPrefs.quietMode;
   const delivered = useRef<BartaAnswer | string | undefined>(undefined);
   const spokenGuide = useMemo(
     () => getBartaSpokenGuide(formLanguage),
@@ -894,7 +895,6 @@ export function BartaEducationChat({
               />
             )}
             <button type="button" className={styles.wToggle} disabled={!ready || busy} aria-label={formLanguage === "bn" ? "নতুন কথা" : "New conversation"} onClick={() => {
-              if ((turns.length || question.trim()) && !window.confirm(formLanguage === "bn" ? "বর্তমান কথোপকথন থেকে নতুন কথা শুরু করবেন?" : "Start a new conversation and clear the current draft?")) return;
               audio.resetAudio(); onClear();
             }}><Plus size={16} aria-hidden="true" /><span>{formLanguage === "bn" ? "নতুন কথা" : "New conversation"}</span></button>
             <div ref={settings} className={styles.settings} data-open={settingsOpen || undefined} onKeyDown={event => { if (event.key === "Escape" && settingsOpen) { event.preventDefault(); setSettingsOpen(false); settings.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}>

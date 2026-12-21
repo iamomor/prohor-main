@@ -13,7 +13,7 @@ import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOvervie
 function Listen({ parts }: { parts: string[] }) {
   const { prefs } = useAdaptPreferences();
   const { language } = useLanguage();
-  if (prefs.readAloud !== true) return null;
+  if (prefs.readAloud === false) return null;
   return <ReadAloudButton text={parts.join(" ")} language={language} label={language === "bn" ? "পড়ে শুনুন" : "Listen"} />;
 }
 

@@ -45,6 +45,18 @@ const concepts: Concept[] = [
   { id: "vision", pattern: rx("blind|low vision|cannot see|cant see|chokhe dekhi na|chokhe kom dekhi", "দৃষ্টিপ্রতিবন্ধী|অন্ধ|চোখে দেখি না|চোখে কম দেখি"), topics: ["accessVision", "accessEasyRead"] },
   { id: "disability", pattern: rx("disab\\w*|protibondh\\w*|special needs|accessib\\w*", "প্রতিবন্ধ|প্রবেশগম্য"), topics: ["accessVisit", "accessBirthPlan", "accessSupportPerson"] },
   { id: "supportPerson", pattern: rx("bring (?:someone|somebody|my (?:husband|mother|sister|family))|support person|companion|(?:with me|stay|be there|be present) during (?:delivery|labou?r|birth)|husband (?:stay|be there|come)|ke thakte|sathe ke|shathe ke", "সঙ্গে কে|সাথে কে"), topics: ["birthCompanion", "accessSupportPerson"] },
+  // Expressed-milk storage time is not in the reviewed corpus; name it honestly
+  // instead of serving the general breastfeeding passage as if it answered.
+  { id: "milkStorage", pattern: rx("stored (?:breast )?milk|express(?:ed|ing)? milk.*(?:how long|store|keep)|how long.*(?:breast )?milk.*(?:keep|last|store)|dudh ber kore.*(?:kotokkhon|kotodin|rakha)", "দুধ বের করে.*(?:কতক্ষণ|কতদিন|রাখলে|ভালো থাকে)|বের করা দুধ|দুধের মেয়াদ|দুধ কতক্ষণ"), topics: ["feedingAtWork", "breastfeeding"], missing: { en: "how long expressed breast milk keeps", bn: "বের করে রাখা বুকের দুধ কতক্ষণ ভালো থাকে" } },
+  // Myths: the corpus does not verify the claim itself, so say so and offer
+  // the reviewed food-safety information instead of inventing a verdict.
+  { id: "myth", pattern: rx("is it true|myth|people say|i heard that|shunechi|oneke bole", "অনেকে বলে|শুনেছি|এটা কি সত্যি|সত্যি কি|সত্যি নাকি"), topics: ["foodSafety", "balancedMeals"], missing: { en: "whether that saying is true", bn: "এই কথাটি সত্যি কি না" } },
+  { id: "checkupBring", pattern: rx("check ?up.*(?:bring|take with)|what (?:to|should i) bring", "চেকআপে?.*কী নিয়ে|কী নিয়ে যাব"), topics: ["ancCard", "ancVisits"] },
+  { id: "checkupPrep", pattern: rx("check ?up.*(?:prepare|preparation|what happens)|prepare.*check ?up", "চেকআপে?.*(?:প্রস্তুতি|কী হবে|কী হয়|যাওয়ার আগে)|চেকআপের দিন"), topics: ["ancVisits", "ancCard"] },
+  // Specific medicines and doses are a clinical decision, not education:
+  // name the gap honestly so a near wording ("can I take a pregnancy test")
+  // never becomes a menu for "can I take paracetamol?".
+  { id: "medicine", pattern: rx("paracetamol|acetaminophen|ibuprofen|aspirin|antibiotic\\w*|medicine\\w*|medication\\w*|dosage|dose|oshudh|oushodh", "ওষুধ|ঔষধ|প্যারাসিটামল|অ্যান্টিবায়োটিক|ডোজ"), topics: ["ancVisits", "warningSigns"], missing: { en: "whether a specific medicine is right for you", bn: "নির্দিষ্ট ওষুধ আপনার জন্য ঠিক কি না" } },
   { id: "ancCard", pattern: rx("anc card|antenatal card|pregnancy card|health card|maa card|ma card", "এএনসি কার্ড|গর্ভকালীন কার্ড|কার্ড"), topics: ["ancCard"] },
   { id: "pregnancyTest", pattern: rx("pregnancy test|preg(?:nancy)? kit|test kit|hcg", "প্রেগন্যান্সি টেস্ট|গর্ভধারণ পরীক্ষা"), topics: ["pregnancyTest"] },
   { id: "ultrasound", pattern: rx("ultra ?sound\\w*|ultra ?sono\\w*|usg|scan\\w*", "আল্ট্রা"), topics: ["ultrasound"] },
@@ -71,7 +83,7 @@ const concepts: Concept[] = [
   { id: "appetite", pattern: rx("no appetite|lost (?:my )?appetite|ruchi nai|ruchi nei|khuda nai|khide nai", "রুচি নেই|রুচি নাই|ক্ষুধা নেই|ক্ষুধা নাই|খেতে ইচ্ছে করে না|খেতে ইচ্ছা করে না"), topics: ["balancedMeals", "nutrition", "morningSickness"] },
   { id: "backache", pattern: rx("back ?(?:pain|ache|hurts?)|backache|lower back|komor\\w*|kumor|pith ?e? ?betha|pithe ?betha", "কোমর|পিঠে ব্যথা|পিঠ ব্যথা"), topics: ["pregnancyBackache"] },
   { id: "nausea", pattern: rx("nause\\w*|vomit\\w*|morning sickness|sick in the morning|throw(?:ing)? up|bomi\\w*", "বমি"), topics: ["morningSickness"] },
-  { id: "heartburn", pattern: rx("heart ?burn|acidity|acid reflux|reflux|gastric|gastrik|buk ?jol\\w*|buk ?jala|ombol", "বুক জ্বাল|অম্বল|গ্যাস্ট্রিক"), topics: ["pregnancyHeartburn"] },
+  { id: "heartburn", pattern: rx("heart ?burn|acidity|acid reflux|reflux|gastric|gastrik|gas|buk ?jol\\w*|buk ?jala|ombol|pete gas", "বুক জ্বাল|অম্বল|গ্যাস্ট্রিক|পেটে গ্যাস|গ্যাস হচ্ছে"), topics: ["pregnancyHeartburn"] },
   { id: "looseStools", pattern: looseStools, topics: ["looseStools"] },
   { id: "constipation", pattern: hardStools, topics: ["pregnancyConstipation"] },
   { id: "tired", pattern: rx("tired|exhaust\\w*|fatigue\\w*|weak|weakness|klanto|durbol", "ক্লান্ত|দুর্বল"), topics: ["everydayWellbeing", "ironFolate", "pregnancySleep"] },
@@ -85,7 +97,7 @@ const concepts: Concept[] = [
   { id: "food", pattern: rx("eat|eating|food|foods|diet|meals?|khabo|khabar|khawa|khaoa|khete|nutrition|pushti", "খাব|খাওয়া|খাবার|পুষ্টি"), topics: ["balancedMeals", "foodSafety", "nutrition"], babyTopics: ["solidFood", "breastfeeding"] },
   { id: "babySleepOrPregnancySleep", pattern: rx("sleep\\w*|insomnia|ghum\\w*|shoyabo|shoyano|rest", "ঘুম|শোয়াব|শোয়ানো|বিশ্রাম"), topics: ["pregnancySleep", "everydayWellbeing"], babyTopics: ["babySleep", "homeSafety"] },
   { id: "exercise", pattern: rx("exercis\\w*|workout|yoga|walk\\w*|hata|hanta|hatahati|byayam|beam", "ব্যায়াম|হাঁটা|হাঁটাহাঁটি"), topics: ["exercise", "everydayWellbeing"] },
-  { id: "travel", pattern: rx("travel\\w*|journey|trip|bus|train|plane|fly|flying|flight|jatra|bhromon|seat ?belt|rickshaw", "ভ্রমণ|যাত্রা|বাসে|ট্রেন|সিটবেল্ট"), topics: ["pregnancyTravel"] },
+  { id: "travel", pattern: rx("travel\\w*|journey|trip|bus|train|plane|fly|flying|flight|jatra|bhromon|seat ?belt|rickshaw|berate|ghurte", "ভ্রমণ|যাত্রা|বাসে|ট্রেন|সিটবেল্ট|বেড়াতে|ঘুরতে"), topics: ["pregnancyTravel"] },
   { id: "birthPlan", pattern: rx("birth plan|delivery plan|prepar\\w*|prostuti|pack\\w*|hospital bag|ki niye jabo|what to bring", "প্রস্তুতি|ব্যাগ|কী নিয়ে যাব"), topics: ["birthPlan", "birthCompanion"] },
   { id: "bath", pattern: rx("bath\\w*|bathe|gosol\\w*|shower", "গোসল|স্নান"), topics: ["babyBath", "babyHygiene"] },
   { id: "cord", pattern: rx("cord|umbilical|navel|belly button|nabhi\\w*|nabi", "নাভি"), topics: ["cordCare"] },
@@ -102,17 +114,22 @@ const concepts: Concept[] = [
   { id: "newborn", pattern: rx("newborn|new born|nobojatok|infant", "নবজাতক"), topics: ["newborn", "babyHygiene", "cordCare"] },
 ];
 
-export type BartaConceptMatch = { topics: EducationTopic[]; missing?: Record<Language, string> };
+export type BartaConceptMatch = { id: string; topics: EducationTopic[]; missing?: Record<Language, string> };
 
-/** Reviewed topics that fit the wording, best first; undefined when nothing fits. */
-export function findBartaConcepts(question: string): BartaConceptMatch | undefined {
+/**
+ * Reviewed topics that fit the wording, best first; undefined when nothing fits.
+ * `stageHint` carries what she already told us this tab (e.g. 25 weeks): a
+ * pregnant mother asking about food for her baby's health means her own
+ * meals, not the baby's solid food.
+ */
+export function findBartaConcepts(question: string, stageHint?: "pregnancy" | "baby"): BartaConceptMatch | undefined {
   const text = normalizeBartaText(question);
   if (!text) return undefined;
-  const baby = babyWords.test(text) && !pregnancyWords.test(text);
+  const baby = stageHint === "baby" || (stageHint !== "pregnancy" && babyWords.test(text) && !pregnancyWords.test(text));
   const hits = concepts.filter((concept) => concept.pattern.test(text) && (!concept.requires || concept.requires.test(text)));
   if (!hits.length) return undefined;
   const topics = [...new Set(hits.flatMap((hit) => (baby && hit.babyTopics) || hit.topics))];
-  return { topics, missing: hits.find((hit) => hit.missing)?.missing };
+  return { id: hits[0].id, topics, missing: hits.find((hit) => hit.missing)?.missing };
 }
 
 type Reply = { id: string; en: string; bn: string; topics?: EducationTopic[] };

@@ -232,7 +232,8 @@ export function AuthShell({
   const brand = (href: string) => (
     <Link
       href={href}
-      className="auth-brand"    >
+      className="auth-brand"
+    >
       <ProhorSymbol />
       <span lang="en">PROHOR</span>
       <span className="auth-brand-divider" aria-hidden="true">
@@ -352,7 +353,7 @@ export function AuthShell({
           </ul>
         </div>
         <div className="mt-auto grid gap-2">
-          <div className="grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
+          <div className="prohor-secondary-panel grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
             <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-pro-surface px-2 py-0.5 text-xs font-semibold text-pro-primary">
               <ShieldCheck size={13} aria-hidden="true" />
               {t({ en: "Private by design", bn: "গোপনীয়তা সুরক্ষিত" })}
@@ -416,9 +417,9 @@ export function AuthShell({
           {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
         </a>
 
-        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
-          <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-4 py-6"}`}>
-            <div className="px-2">{brand("/app")}</div>
+        <div className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
+          <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-5 py-6"}`}>
+            <div className="auth-sidebar-brand px-2">{brand("/app")}</div>
             {sidebar()}
           </aside>
         </div>
@@ -507,7 +508,8 @@ export function AuthShell({
               {languageToggle}
               {accessPanel()}
               <Link
-                href="/app/account"                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
+                href="/app/account"
+                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
                 className="account-chip"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>

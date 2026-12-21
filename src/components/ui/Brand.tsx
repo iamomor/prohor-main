@@ -13,12 +13,12 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-none">
           <span
-            className={`font-serif font-extrabold tracking-tight text-pro-text ${
+            className={`font-extrabold tracking-tight text-pro-text ${
               compact ? "text-lg" : "text-xl"
             }`}
             style={{
               fontFamily:
-                'var(--font-roboto-slab, "Roboto Slab"), Georgia, serif',
+                'var(--pro-font-display)',
             }}
           >
             PROHOR
@@ -28,13 +28,13 @@ export function Brand({ compact = false }: { compact?: boolean }) {
             className="text-xs font-normal text-pro-muted"
             style={{
               fontFamily:
-                'var(--font-noto-sans-bn, "Noto Sans Bengali"), sans-serif',
+                'var(--pro-font-body)',
             }}
           >
             প্রহর
           </span>
         </div>
-        <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-pro-muted mt-1 leading-none">
+        <span className="font-mono text-[0.5625rem] uppercase tracking-[0.2em] text-pro-muted mt-1 leading-none">
           Bangla AI Maternal Care
         </span>
       </div>

@@ -68,11 +68,11 @@
 .ringNode { fill: var(--pro-elevated); stroke: var(--pro-success); stroke-width: 2; }
 .ringNodeSoon { stroke: var(--pro-warning); }
 .ringInitial { fill: var(--pro-text); font: 700 20px var(--font-display); }
-.ringName { fill: var(--pro-text); font-size: 13px; font-weight: 600; stroke: var(--pro-bg); stroke-width: 4px; paint-order: stroke; }
+.ringName { fill: var(--pro-text); font-size: 0.8125rem; font-weight: 600; stroke: var(--pro-bg); stroke-width: 4px; paint-order: stroke; }
 .ringLock { fill: var(--pro-bg); stroke: var(--pro-control-border); stroke-width: 2; stroke-dasharray: 5 5; }
 .ringLockLine { stroke: var(--pro-control-border); stroke-width: 2; stroke-dasharray: 3 6; }
 .ringLockIcon { fill: none; stroke: var(--pro-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ringLockText { fill: var(--pro-muted); font-size: 13px; font-weight: 600; }
+.ringLockText { fill: var(--pro-muted); font-size: 0.8125rem; font-weight: 600; }
 @media (forced-colors: active) { .ringTrack, .ringLine, .ringArc, .ringNode, .ringLock, .ringLockLine, .ringLockIcon { stroke: CanvasText; } .ringMother { fill: CanvasText; } .ringMotherText { fill: Canvas; } .ringInitial, .ringName, .ringLockText { fill: CanvasText; } }
 
 .shareCard { display: grid; gap: .75rem; border: 1px solid var(--pro-border); background: var(--pro-elevated); border-radius: var(--pro-radius-card, 1rem); padding: 1rem; min-width: 0; overflow-wrap: anywhere; }
@@ -663,12 +663,12 @@
 .ringLine, .ringArc { stroke: var(--pro-primary); }
 .ringNode { stroke: var(--pro-primary); }
 .ringLineSoon { stroke-dasharray: 5 5; }
-.ringName { fill: var(--pro-muted); font-size: 12px; stroke: none; }
+.ringName { fill: var(--pro-muted); font-size: 0.75rem; stroke: none; }
 .ringMotherText { font: 400 20px var(--font-display); }
 .ringInitial { font: 600 20px var(--font-display); }
 .ringLockLine { stroke: var(--pro-muted); stroke-dasharray: 3 5; }
 .ringLock { fill: var(--pro-elevated, var(--pro-bg)); stroke: var(--pro-muted); stroke-dasharray: 4 4; stroke-width: 1.5; }
-.ringLockText { font-size: 12px; }
+.ringLockText { font-size: 0.75rem; }
 .connectedRing { width: min(100%, 20.625rem); }
 @media (min-width: 45rem) { .connectedBody { grid-template-columns: minmax(13.75rem, 20.625rem) minmax(0, 1fr); gap: 1.75rem; align-items: center; } }
 

@@ -3,7 +3,7 @@
    EVERYTHING visual is a user preference resolved to attributes on <html>:
      data-theme      quiet-garden | original-rose | morning-mist
      data-contrast   more                (absent = standard)
-     data-font       default | rubik | google-sans | noto-serif | roboto-slab
+     data-font       default | rubik | noto-serif | roboto-slab
      data-text-scale large | extra-large (absent = 100%)
      data-text-spacing relaxed           (absent = standard)
      data-layout     compact | spacious  (absent = comfortable)
@@ -12,11 +12,15 @@
    Components use only --pro-* tokens / Tailwind aliases — never hex, never a font name. */
 
 :root {
+  --font-manrope: "Manrope";
+  --font-rubik: "Rubik";
+  --font-hind-siliguri: "Hind Siliguri";
+  --font-roboto-slab: "Roboto Slab";
   --font-noto-serif: "Noto Serif Bengali";
   --font-noto-serif-bengali: "Noto Serif Bengali";
   --font-noto-sans-bengali: "Noto Sans Bengali";
-  --pro-barta-font-body: "Rubik", "Hind Siliguri", system-ui, sans-serif;
-  --pro-barta-font-display: "Roboto Slab", "Noto Serif Bengali", Georgia, serif;
+  --pro-barta-font-body: var(--pro-font-body);
+  --pro-barta-font-display: var(--pro-font-display);
   --pro-barta-canvas: color-mix(in srgb, var(--pro-surface) 46%, var(--pro-bg));
   --pro-barta-orb-light: color-mix(in srgb, var(--pro-primary) 60%, var(--pro-elevated));
   --pro-barta-orb-shade: color-mix(in srgb, var(--pro-primary) 75%, var(--pro-text));
@@ -126,38 +130,38 @@
   --pro-danger-soft: #f8e1df;
   --pro-info: #1b5e86;
   --pro-info-soft: #e0eef6;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: var(--pro-bg);
+  --foreground: var(--pro-text);
+  --card: var(--pro-elevated);
+  --card-foreground: var(--pro-text);
+  --popover: var(--pro-elevated);
+  --popover-foreground: var(--pro-text);
+  --primary: var(--pro-primary);
+  --primary-foreground: var(--pro-on-primary);
+  --secondary: var(--pro-surface);
+  --secondary-foreground: var(--pro-text);
+  --muted: var(--pro-surface);
+  --muted-foreground: var(--pro-muted);
+  --accent: var(--pro-surface);
+  --accent-foreground: var(--pro-text);
+  --destructive: var(--pro-danger);
+  --border: var(--pro-border);
+  --input: var(--pro-control-border);
+  --ring: var(--pro-focus);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--pro-surface);
+  --sidebar-foreground: var(--pro-text);
+  --sidebar-primary: var(--pro-primary);
+  --sidebar-primary-foreground: var(--pro-on-primary);
+  --sidebar-accent: var(--pro-surface-2);
+  --sidebar-accent-foreground: var(--pro-text);
+  --sidebar-border: var(--pro-border);
+  --sidebar-ring: var(--pro-focus);
 }
 
 :root {
@@ -261,77 +265,39 @@
   --pro-shadow-rgb: 12 36 39;
 }
 
-/* ── 4. Typeface presets (user choice). Families come from next/font variables.
+/* ── 4. Typeface presets (user choice). Families load via the Google Fonts
+      import in globals.css; stacks are literal names, never undefined vars.
       Every stack ends in a Bengali family so Bangla glyphs fall back per character. */
-:root[data-font]:not([data-font="default"]) {
-  --pro-barta-font-body: var(--pro-font-body);
-  --pro-barta-font-display: var(--pro-font-display);
-}
+/* Bangla differs per preset too (Hind Siliguri / Noto Sans Bengali /
+   Noto Serif Bengali), so the choice is visible in Bangla, not only Latin. */
 :root,
 :root[data-font="default"] {
-  --pro-font-display:
-    var(--font-noto-serif), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-heading:
-    var(--font-manrope), var(--font-noto-sans-bengali), system-ui, sans-serif;
-  --pro-font-body:
-    var(--font-manrope), var(--font-noto-sans-bengali), system-ui, sans-serif;
-  --pro-font-control:
-    var(--font-manrope), var(--font-noto-sans-bengali), system-ui, sans-serif;
-  --pro-font-record:
-    var(--font-roboto-slab), var(--font-noto-serif-bengali), Georgia, serif;
+  --pro-font-display: "Noto Serif Bengali", Georgia, serif;
+  --pro-font-heading: "Manrope", "Hind Siliguri", system-ui, sans-serif;
+  --pro-font-body: "Manrope", "Hind Siliguri", system-ui, sans-serif;
+  --pro-font-control: "Manrope", "Hind Siliguri", system-ui, sans-serif;
+  --pro-font-record: "Roboto Slab", "Noto Serif Bengali", Georgia, serif;
 }
 :root[data-font="rubik"] {
-  --pro-font-display:
-    var(--font-rubik), var(--font-noto-sans-bengali), system-ui, sans-serif;
-  --pro-font-heading:
-    var(--font-rubik), var(--font-noto-sans-bengali), system-ui, sans-serif;
-  --pro-font-body:
-    var(--font-rubik), var(--font-noto-sans-bengali), system-ui, sans-serif;
-  --pro-font-control:
-    var(--font-rubik), var(--font-noto-sans-bengali), system-ui, sans-serif;
-  --pro-font-record:
-    var(--font-rubik), var(--font-noto-sans-bengali), system-ui, sans-serif;
-}
-:root[data-font="google-sans"] {
-  --pro-font-display:
-    var(--font-google-sans), var(--font-noto-sans-bengali), system-ui,
-    sans-serif;
-  --pro-font-heading:
-    var(--font-google-sans), var(--font-noto-sans-bengali), system-ui,
-    sans-serif;
-  --pro-font-body:
-    var(--font-google-sans), var(--font-noto-sans-bengali), system-ui,
-    sans-serif;
-  --pro-font-control:
-    var(--font-google-sans), var(--font-noto-sans-bengali), system-ui,
-    sans-serif;
-  --pro-font-record:
-    var(--font-google-sans), var(--font-noto-sans-bengali), system-ui,
-    sans-serif;
+  --pro-font-display: "Rubik", "Noto Sans Bengali", system-ui, sans-serif;
+  --pro-font-heading: "Rubik", "Noto Sans Bengali", system-ui, sans-serif;
+  --pro-font-body: "Rubik", "Noto Sans Bengali", system-ui, sans-serif;
+  --pro-font-control: "Rubik", "Noto Sans Bengali", system-ui, sans-serif;
+  --pro-font-record: "Rubik", "Noto Sans Bengali", system-ui, sans-serif;
 }
 :root[data-font="noto-serif"] {
-  --pro-font-display:
-    var(--font-noto-serif), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-heading:
-    var(--font-noto-serif), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-body:
-    var(--font-noto-serif), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-control:
-    var(--font-noto-serif), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-record:
-    var(--font-noto-serif), var(--font-noto-serif-bengali), Georgia, serif;
+  --pro-font-display: "Noto Serif Bengali", Georgia, serif;
+  --pro-font-heading: "Noto Serif Bengali", Georgia, serif;
+  --pro-font-body: "Noto Serif Bengali", Georgia, serif;
+  --pro-font-control: "Noto Serif Bengali", Georgia, serif;
+  --pro-font-record: "Noto Serif Bengali", Georgia, serif;
 }
 :root[data-font="roboto-slab"] {
-  --pro-font-display:
-    var(--font-roboto-slab), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-heading:
-    var(--font-roboto-slab), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-body:
-    var(--font-roboto-slab), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-control:
-    var(--font-roboto-slab), var(--font-noto-serif-bengali), Georgia, serif;
-  --pro-font-record:
-    var(--font-roboto-slab), var(--font-noto-serif-bengali), Georgia, serif;
+  --pro-font-display: "Roboto Slab", "Noto Serif Bengali", Georgia, serif;
+  --pro-font-heading: "Roboto Slab", "Noto Serif Bengali", Georgia, serif;
+  --pro-font-body: "Roboto Slab", "Noto Serif Bengali", Georgia, serif;
+  --pro-font-control: "Roboto Slab", "Noto Serif Bengali", Georgia, serif;
+  --pro-font-record: "Roboto Slab", "Noto Serif Bengali", Georgia, serif;
 }
 
 /* ── 5. Text size, text spacing, layout density (independent) ────── */
@@ -395,7 +361,7 @@ html[data-text-scale="extra-large"] {
   --color-pro-info: var(--pro-info);
   --color-pro-info-soft: var(--pro-info-soft);
   --font-display: var(--pro-font-display);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--pro-font-heading);
   --font-body: var(--pro-font-body);
   --font-control: var(--pro-font-control);
   --font-record: var(--pro-font-record);
@@ -412,7 +378,7 @@ html[data-text-scale="extra-large"] {
   --text-display--line-height: 1.1;
   --text-headline: clamp(1.875rem, 1.6rem + 1vw, 2.5rem);
   --text-headline--line-height: 1.2;
-  --font-sans: var(--font-sans);
+  --font-sans: var(--pro-font-body);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -464,7 +430,9 @@ html[data-text-scale="extra-large"] {
     word-spacing: var(--pro-word-spacing);
     letter-spacing: var(--pro-letter-spacing);
     font-synthesis: none;
-    @apply bg-background text-foreground;
+  }
+  :where(button, input, select, textarea, summary) {
+    font-family: inherit;
   }
   :lang(bn) {
     line-height: var(--pro-leading-body-bn);
@@ -503,31 +471,37 @@ html[data-text-scale="extra-large"] {
     min-block-size: var(--pro-control-h);
   }
   * {
-    @apply border-border outline-ring/50;
+    border-color: var(--pro-border);
   }
   html {
-    @apply font-sans;
+    font-family: var(--pro-font-body);
   }
 }
 
 /* ── 8. Motion: OS signal OR user choice; either one reduces ─────── */
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
   *,
   *::before,
   *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
   }
 }
+:root[data-motion="reduce"] { scroll-behavior: auto !important; }
 :root[data-motion="reduce"] *,
 :root[data-motion="reduce"] *::before,
 :root[data-motion="reduce"] *::after {
   scroll-behavior: auto !important;
   animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0ms !important;
 }
 
 /* ── 9. Forced colors (Windows High Contrast): system palette owns the UI.
@@ -552,6 +526,61 @@ html[data-text-scale="extra-large"] {
 :root[data-focused="true"] .prohor-marketing-flourish {
   display: none !important;
 }
+
+/* ── 11. Preference consumers that must work in EVERY module ──────
+   Module CSS may style its own surfaces, but these choices are global:
+   a mother who turns them on in one module gets them in all of them. */
+/* Larger touch targets + spacious density grow real controls everywhere,
+   not only in the panel / Jibonrekha. Checkbox/radio keep their own size. */
+/* Density reaches real controls in every module: compact keeps the 44px
+   floor, comfortable 3rem, spacious 3.5rem. Specificity beats single-class
+   module min-heights (min-h-11, px heights) without !important. */
+html[data-layout] :where(button, [role="button"], summary, a.pro-btn, a.module-chip,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select, textarea),
+html:not([data-layout]) :where(button, [role="button"], summary, a.pro-btn, a.module-chip,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select, textarea) {
+  min-block-size: var(--pro-control-h);
+}
+html[data-large-controls="true"] :where(button, [role="button"], summary,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select, textarea) {
+  min-block-size: 3.75rem;
+}
+/* Relaxed text spacing reaches module paragraphs/lists, Bangla included. */
+html[data-text-spacing="relaxed"] :is(p, li, dd, dt, td, th) {
+  line-height: var(--pro-leading-body);
+  word-spacing: var(--pro-word-spacing);
+}
+html[data-text-spacing="relaxed"] :lang(bn) :is(p, li, dd, dt, td, th),
+html[data-text-spacing="relaxed"] :is(p, li, dd, dt, td, th):lang(bn) {
+  line-height: var(--pro-leading-body-bn);
+  letter-spacing: 0;
+}
+/* Visual alerts: status/alert regions get a visible edge everywhere. */
+html[data-visual-alerts="true"] :is([role="status"], [role="alert"]) {
+  border-inline-start: 4px solid var(--pro-primary);
+  padding-inline-start: 0.6rem;
+}
+/* Screen-reader summaries: hidden until she asks to see them. */
+.pro-screen-summary {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+html[data-screen-reader-summaries="true"] .pro-screen-summary {
+  position: static; width: auto; height: auto; overflow: visible;
+  clip: auto; clip-path: none; white-space: normal;
+  margin-block-end: 1rem; padding: 0.75rem;
+  border: 1px solid var(--pro-border); border-radius: var(--pro-radius-card);
+}
+/* Simpler view / focused view hide only opt-in secondary/decorative parts. */
+html[data-simplified-layout="true"] :is(.prohor-secondary-panel, [data-secondary]) {
+  display: none !important;
+}
+html[data-focused="true"] [data-decorative] { display: none !important; }
+/* Quiet mode has no visual consumer by design: ProhorVoice reads
+   html[data-quiet] and never speaks on its own while it is on. */
 
 /* ── Logo colours (official PROHOR logo collection, one pair per theme) ── */
 :root,

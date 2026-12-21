@@ -35,8 +35,8 @@ test("Barta clarifies a vague worry while continuing to answer cited education",
   const worry = await request.post("/api/ai/chat", { data: { question: "i am getting worried", language: "en" } });
   expect(worry.status()).toBe(200);
   expect(await worry.json()).toMatchObject({
-    status: "clarification", message: expect.stringContaining("What are you worried about?"),
-    citations: [], suggestions: expect.arrayContaining(["What does ANC mean?"]),
+    status: "clarification", message: expect.stringContaining("What worries you most?"),
+    citations: [], suggestions: expect.arrayContaining(["Can I talk about emotional well-being at a pregnancy visit?"]),
   });
 
   const education = await request.post("/api/ai/chat", { data: { question: "Hello, what does ANC mean?", language: "en" } });
@@ -82,8 +82,10 @@ test("Barta clarifies symbols, preserves explicit safety disclosures, and answer
       status: "grounded", citations: expect.arrayContaining([expect.objectContaining({ chunkId: expect.any(String) })]),
     } },
     { question: "Who painted the Mona Lisa?", language: "en", expected: {
-      status: "abstained", reason: "insufficient_evidence", citations: [],
-      suggestions: expect.arrayContaining(["What does ANC mean?"]),
+      // Outside the sector: warmly prevented with a bridge back, never answered.
+      status: "clarification", citations: [],
+      message: expect.stringContaining("I cannot help with that one"),
+      suggestions: expect.arrayContaining(["What foods make a balanced diet during pregnancy?"]),
     } },
   ];
 

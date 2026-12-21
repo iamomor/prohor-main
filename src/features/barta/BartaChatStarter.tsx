@@ -140,6 +140,9 @@ export function BartaChatStarter({
     return () => { window.clearTimeout(timer); unsubscribe(); };
   }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
+  // A handed-off question explains itself once; after she sends or clears,
+  // the note must not linger over an empty composer.
+  const [prefillDone, setPrefillDone] = useState(false);
   const [saveHistory, setSaveHistory] = useState(false);
   useEffect(() => {
     onHistoryChange?.(saveHistory);
@@ -318,16 +321,19 @@ export function BartaChatStarter({
     [],
   );
 
-  const fillQuestion = useCallback((text: string) => {
-    setQuestion(text);
-    onTopicPicked?.();
-    window.setTimeout(() => questionInput.current?.focus(), 0);
-  }, [onTopicPicked]);
-
   function clearConversation() {
+    // Truly clear: thread, draft, held AAC text, prefill note and saved-thread
+    // pointers. No confirmation dialog — she tapped "নতুন কথা" on purpose, and
+    // a dialog she does not notice reads as the button doing nothing.
+    pendingRequest.current?.abort();
+    pendingRequest.current = null;
     setQuestion("");
+    setIncoming("");
+    setSymbolsOpen(false);
+    setPrefillDone(true);
     setState({ status: "idle" });
     setTurns([]);
+    setPendingQuestion(undefined);
     setPreviousChunkId(undefined);
     conversation.current = null;
     savedRequest.current = null;
@@ -374,6 +380,11 @@ export function BartaChatStarter({
                 question: text,
                 language: requestedLanguage,
                 retention: retaining ? { mode: "saved", confirmed: true, conversationId: conversation.current } : { mode: "ephemeral" },
+                // Her own last messages, so Barta can use the stage/topic she
+                // already gave instead of asking again. Bounded by contract.
+                ...(turns.length && {
+                  recentUserMessages: turns.slice(-6).map((turn) => turn.question.slice(0, 300)),
+                }),
                 ...(previousChunkId && { previousChunkId }),
                 ...(followUpContext && { followUpContext }),
               },
@@ -411,8 +422,9 @@ export function BartaChatStarter({
         const replyText =
           result.status === "grounded" ? result.answer : result.message;
         if (!demo) {
-          // Keep the thread in memory for this tab. Send only the current
-          // question, an optional public chunk ID and a fixed follow-up code.
+          // Keep the thread in memory for this tab. Send the current
+          // question, her last few messages for context, an optional public
+          // chunk ID and a fixed follow-up code.
           const questionLanguage = /[\u0980-\u09ff]/u.test(text)
             ? "bn"
             : detected === "bn"
@@ -480,6 +492,17 @@ export function BartaChatStarter({
   }
 
   useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
+
+  // A chip/suggestion label is the full question she is choosing, so one tap
+  // sends it — no fill-then-send second step. An accidental tap only asks a
+  // reviewed question; nothing is saved or acted on, and she can ask again.
+  const sendQuestion = useCallback((text: string) => {
+    onTopicPicked?.();
+    setPrefillDone(true);
+    void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text);
+    // submit is re-created each render; the latest closure is what we want.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account]);
 
   const historyToggle = account ? (
     <button
@@ -564,7 +587,7 @@ export function BartaChatStarter({
           onShowHistory={onShowHistory}
           languageChoice={answerLanguage}
           formLanguage={formLanguage}
-          hasPrefill={Boolean(initialQuestion)}
+          hasPrefill={Boolean(initialQuestion) && !prefillDone}
           question={question}
           questionInput={questionInput}
           turns={turns}
@@ -574,7 +597,7 @@ export function BartaChatStarter({
           busy={busy}
           onLanguage={setAnswerLanguage}
           onQuestion={setQuestion}
-          onSelect={fillQuestion}
+          onSelect={sendQuestion}
           onClear={clearConversation}
           onSubmit={submit}
           slots={slots}

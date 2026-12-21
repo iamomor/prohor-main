@@ -24,6 +24,10 @@ export type BartaFollowUp = z.infer<typeof bartaFollowUpSchema>;
 
 export const bartaRequestSchema = z.strictObject({
   question: nonEmptyText(1200), language: languageSchema,
+  // Her own last few messages in this tab, so Barta can use the context she
+  // already gave (weeks, topic) instead of asking again. Bounded, ephemeral:
+  // the server reads slots from it and never stores or logs the raw text.
+  recentUserMessages: z.array(nonEmptyText(300)).max(6).optional(),
   previousChunkId: idSchema.optional(),
   followUpContext: bartaFollowUpSchema.optional(),
   retention: z.discriminatedUnion("mode", [

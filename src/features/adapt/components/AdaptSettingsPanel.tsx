@@ -61,9 +61,9 @@ import { translations } from "@/i18n/translations";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 
 const THEME_OPTIONS: { id: ProhorTheme; label: string; labelBn: string; swatch: string }[] = [
-  { id: "quiet-garden", label: "Quiet Garden", labelBn: "শান্ত বাগান", swatch: "var(--pro-primary)" },
-  { id: "original-rose", label: "Original Rose", labelBn: "প্রারম্ভিক গোলাপ", swatch: "var(--pro-primary)" },
-  { id: "morning-mist", label: "Morning Mist", labelBn: "সকালের কুয়াশা", swatch: "var(--pro-primary)" },
+  { id: "quiet-garden", label: "Quiet Garden", labelBn: "শান্ত বাগান", swatch: "var(--pro-swatch-garden)" },
+  { id: "original-rose", label: "Original Rose", labelBn: "গোলাপি", swatch: "var(--pro-swatch-rose)" },
+  { id: "morning-mist", label: "Morning Mist", labelBn: "সকালের কুয়াশা", swatch: "var(--pro-swatch-mist)" },
 ];
 
 /**
@@ -149,6 +149,7 @@ export function AdaptSettingsPanel() {
   const { language, setLanguage, t } = useLanguage();
   const [announcement, setAnnouncement] = useState("");
   const [cartesiaConsent, setCartesiaConsent] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const uid = useId();
   useEffect(() => { const timer = window.setTimeout(() => setCartesiaConsent(localStorage.getItem("prohor-cartesia-cloud-consent-v1") === "yes"), 0); return () => window.clearTimeout(timer); }, []);
 
@@ -163,8 +164,11 @@ export function AdaptSettingsPanel() {
   }
 
   function handleReset() {
+    const keep = language;
     resetAll();
-    announce(language === "bn" ? "সব পছন্দ মূল অবস্থায় ফিরেছে।" : "All preferences restored to defaults.");
+    setLanguage(keep);
+    setConfirmReset(false);
+    announce(language === "bn" ? "সব পছন্দ মূল অবস্থায় ফিরেছে। আপনার ভাষা একই আছে।" : "All preferences restored to defaults. Your language stayed the same.");
   }
 
   const deviceOnly = (
@@ -375,7 +379,7 @@ export function AdaptSettingsPanel() {
                   />
                   <span
                     className="shrink-0 text-lg font-semibold text-pro-primary"
-                    style={{ fontFamily: id === "default" ? "var(--font-noto-serif), var(--font-manrope), serif" : id === "rubik" ? "var(--font-rubik), sans-serif" : id === "noto-serif" ? "var(--font-noto-serif), serif" : "var(--font-roboto-slab), serif" }}
+                    style={{ fontFamily: id === "default" ? "\"Manrope\", \"Hind Siliguri\", sans-serif" : id === "rubik" ? "\"Rubik\", \"Noto Sans Bengali\", sans-serif" : id === "noto-serif" ? "\"Noto Serif Bengali\", Georgia, serif" : "\"Roboto Slab\", \"Noto Serif Bengali\", Georgia, serif" }}
                     aria-hidden="true"
                   >
                     {preview}
@@ -388,7 +392,7 @@ export function AdaptSettingsPanel() {
               ))}
             </div>
             <p className="mt-2 text-xs text-pro-muted">
-              {language === "bn" ? "Google Sans ব্যবহারের আগে লাইসেন্স যাচাই বাকি।" : "Google Sans is planned and pending licence verification."}
+              {language === "bn" ? "বাছাই করা ধরন সব মডিউলে বাংলা ও ইংরেজি দুই লেখাতেই কাজ করবে।" : "Your chosen typeface applies to Bangla and English text in every module."}
             </p>
             {deviceOnly}
           </fieldset>
@@ -520,6 +524,37 @@ export function AdaptSettingsPanel() {
           </label>
           {deviceOnly}
         </SettingsSection>
+
+        {/* My-needs modes: same switches as the সহজে ব্যবহার panel, so both agree. */}
+        <SettingsSection
+          id={`${uid}-needs`}
+          icon={<Focus size={18} />}
+          titleEn="What I need"
+          titleBn="আমার দরকার"
+        >
+          <div className="grid gap-3">
+            {([
+              ["screenReaderSummaries", "স্ক্রিন রিডার ব্যবহার করি", "I use a screen reader", "প্রতিটি অংশের শুরুতে ছোট সারাংশ দেখা যাবে।", "Short summaries appear at the start of sections."],
+              ["visualAlerts", "শুনতে কষ্ট হয়", "Hearing is hard for me", "শব্দের বদলে চোখে দেখার সংকেত জোরালো হবে।", "Visual notices stand out instead of sound."],
+              ["simplifiedLayout", "সহজ করে দেখান", "Show a simpler view", "শুধু মূল কাজগুলো সামনে, বাড়তি অংশ লুকানো।", "Main tasks first, extra sections hidden."],
+            ] as const).map(([key, bn, en, helpBn, helpEn]) => (
+              <label key={key} className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
+                <input
+                  type="checkbox"
+                  checked={prefs[key] === true}
+                  onChange={(e) => handleUpdate(key, e.target.checked,
+                    language === "bn" ? (e.target.checked ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : (e.target.checked ? "Turned on." : "Turned off."))}
+                  className="mt-0.5 accent-pro-primary"
+                />
+                <div>
+                  <span className="font-semibold text-pro-text" lang={language}>{language === "bn" ? bn : en}</span>
+                  <p className="mt-0.5 text-sm text-pro-muted" lang={language}>{language === "bn" ? helpBn : helpEn}</p>
+                </div>
+              </label>
+            ))}
+          </div>
+          {deviceOnly}
+        </SettingsSection>
       </SettingsGroup>
 
       <SettingsGroup id={`${uid}-g-listening`} titleEn="Listening and voice" titleBn="শোনা ও কণ্ঠ" hintEn="Read aloud, voice, language and how you communicate" hintBn="পড়ে শোনানো, কণ্ঠ, ভাষা ও যোগাযোগের ধরন">
@@ -533,7 +568,7 @@ export function AdaptSettingsPanel() {
           <label className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
             <input
               type="checkbox"
-              checked={prefs.readAloud === true}
+              checked={prefs.readAloud !== false}
               onChange={(e) =>
                 handleUpdate(
                   "readAloud",
@@ -727,6 +762,35 @@ export function AdaptSettingsPanel() {
             </div>
           </label>
         </SettingsSection>
+
+        <SettingsSection
+          id={`${uid}-touch`}
+          icon={<Zap size={18} />}
+          titleEn="Touch and sounds"
+          titleBn="ছোঁয়া ও শব্দ"
+        >
+          <div className="grid gap-3">
+            {([
+              ["largeControls", "বড় ছোঁয়ার জায়গা", "Larger touch targets", "বোতামগুলো আরো বড় হবে, চাপ দিতে সুবিধা হবে।", "Buttons become bigger and easier to press."],
+              ["quietMode", "শব্দ বন্ধ রাখুন", "Keep sounds off", "প্রহর নিজে থেকে কোনো শব্দ বাজাবে না।", "PROHOR will not play sounds on its own."],
+            ] as const).map(([key, bn, en, helpBn, helpEn]) => (
+              <label key={key} className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
+                <input
+                  type="checkbox"
+                  checked={prefs[key] === true}
+                  onChange={(e) => handleUpdate(key, e.target.checked,
+                    language === "bn" ? (e.target.checked ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : (e.target.checked ? "Turned on." : "Turned off."))}
+                  className="mt-0.5 accent-pro-primary"
+                />
+                <div>
+                  <span className="font-semibold text-pro-text" lang={language}>{language === "bn" ? bn : en}</span>
+                  <p className="mt-0.5 text-sm text-pro-muted" lang={language}>{language === "bn" ? helpBn : helpEn}</p>
+                </div>
+              </label>
+            ))}
+          </div>
+          {deviceOnly}
+        </SettingsSection>
       </SettingsGroup>
 
       {/* Reset */}
@@ -734,10 +798,24 @@ export function AdaptSettingsPanel() {
         <div>
           <p className="text-sm font-semibold text-pro-text" lang={language}>{t(translations.adapt.resetToDefaults)}</p>
         </div>
-        <AppButton variant="secondary" size="sm" onClick={handleReset}>
-          <RotateCcw size={15} aria-hidden="true" />
-          <span lang={language}>{t(translations.adapt.restoreDefaults)}</span>
-        </AppButton>
+        {!confirmReset ? (
+          <AppButton variant="secondary" size="sm" onClick={() => setConfirmReset(true)}>
+            <RotateCcw size={15} aria-hidden="true" />
+            <span lang={language}>{t(translations.adapt.restoreDefaults)}</span>
+          </AppButton>
+        ) : (
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-pro-muted" lang={language}>
+              {language === "bn" ? "সব পছন্দ আগের মতো হবে, ভাষা বদলাবে না।" : "Everything returns to defaults; your language stays."}
+            </span>
+            <AppButton variant="primary" size="sm" onClick={handleReset}>
+              <span lang={language}>{language === "bn" ? "হ্যাঁ, আগের মতো করুন" : "Yes, restore"}</span>
+            </AppButton>
+            <AppButton variant="secondary" size="sm" onClick={() => setConfirmReset(false)}>
+              <span lang={language}>{language === "bn" ? "না, থাক" : "No, keep mine"}</span>
+            </AppButton>
+          </span>
+        )}
       </div>
 
       <p className="text-xs text-pro-muted" lang={language}>{t(translations.adapt.storageNote)}</p>

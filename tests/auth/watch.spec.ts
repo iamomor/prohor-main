@@ -120,6 +120,34 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
+test("Jibonrekha accessibility entry keeps its label visible in the themed header", async ({ page }) => {
+  await page.goto("/app/jibonrekha");
+  const entry = page.locator(".jr-shell-pills > [data-pro-access-entry]");
+  await expect(entry).toBeVisible();
+  await expect(entry).toContainText(/Accessibility|সহজে ব্যবহার/);
+
+  const colors = await entry.evaluate((element) => {
+    const expected = document.createElement("span");
+    expected.style.color = "var(--pro-on-primary)";
+    expected.style.backgroundColor = "var(--pro-primary)";
+    document.body.append(expected);
+    const expectedStyle = getComputedStyle(expected);
+    const actualStyle = getComputedStyle(element);
+    const result = {
+      color: actualStyle.color,
+      background: actualStyle.backgroundColor,
+      expectedColor: expectedStyle.color,
+      expectedBackground: expectedStyle.backgroundColor,
+      minHeight: actualStyle.minHeight,
+    };
+    expected.remove();
+    return result;
+  });
+  expect(colors.color).toBe(colors.expectedColor);
+  expect(colors.background).toBe(colors.expectedBackground);
+  expect(colors.minHeight).toBe("44px");
+});
+
 async function english(page: import("@playwright/test").Page) {
   await page.evaluate(() => {
     const key = "prohor-access-preferences-v1";

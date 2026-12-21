@@ -14,7 +14,7 @@ test("the question box has one reachable send button and keeps multiline drafts"
   await expect(send).toBeHidden();
   await expect(box.locator("[data-dictation-start]")).toBeVisible();
   await question.fill("What does ANC mean?");
-  await question.press("Enter");
+  await question.press("Shift+Enter");
   await expect(question).toHaveValue("What does ANC mean?\n");
   await expect(send).toBeEnabled();
   await expect(send).toBeInViewport();
@@ -25,5 +25,5 @@ test("the question box has one reachable send button and keeps multiline drafts"
     send.press("Enter"),
   ]);
   expect(request.postDataJSON().question).toBe("What does ANC mean?");
-  await expect(page.getByText("ANC stands for antenatal care.", { exact: false })).toBeVisible();
+  await expect(page.getByText("ANC stands for antenatal care.", { exact: false }).first()).toBeVisible();
 });

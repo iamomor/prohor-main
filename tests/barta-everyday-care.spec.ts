@@ -20,7 +20,8 @@ test("Auto changes the reply language per typed turn and remains available in se
   };
 
   expect(await send("tumi kmn aso")).toMatchObject({ language: "bn" });
-  await expect(page.getByText("জিজ্ঞেস করার জন্য ধন্যবাদ।", { exact: false })).toBeVisible();
+  // First chat turn also compiles the route in dev; allow for that.
+  await expect(page.getByText("জিজ্ঞেস করার জন্য ধন্যবাদ।", { exact: false })).toBeVisible({ timeout: 30_000 });
   expect(await send("What does exclusive breastfeeding mean?")).toMatchObject({ language: "en" });
   await expect(page.getByText("Exclusive breastfeeding means", { exact: false })).toBeVisible();
   await expect(page.getByText("tumi kmn aso", { exact: true })).toBeVisible();
@@ -30,6 +31,7 @@ test("Auto changes the reply language per typed turn and remains available in se
   await expect(page.getByText("বাচ্চার বয়স কত?", { exact: false })).toBeVisible();
   await page.getByRole("region", { name: "একটি বাক্য বা প্রশ্ন বেছে নিন" })
     .getByRole("button", { name: "শিশুর নিরাপদ ঘুমের জায়গা কীভাবে তৈরি করব?" }).press("Enter");
-  await expect(draft).toHaveValue("শিশুর নিরাপদ ঘুমের জায়গা কীভাবে তৈরি করব?");
+  await expect(page.getByText("চিত করে শক্ত ও সমতল গদিতে", { exact: false }).first()).toBeVisible();
+  await expect(draft).toHaveValue("");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
