@@ -48,11 +48,11 @@ function stripBartaCourtesy(question: string) {
 }
 
 const ironMention = /আয়রন|আয়রন|\b(?:iron|ayron)\b/iu;
-const ironSymptoms = /কালো পায়খানা|পায়খানা কালো|কোষ্ঠকাঠিন্য|শক্ত পায়খানা|black stools?|constipat/iu;
+const ironSymptoms = /কালো পায়খানা|পায়খানা কালো|কোষ্ঠকাঠিন্য|শক্ত পায়খানা|পায়খানা শক্ত|black stools?|constipat|koshtho\w*|paykhana shokto|shokto paykhana/iu;
 const diabetesMention = /ডায়াবেটিস|ডায়াবিটিস|\bdiabetes\b/iu;
 const movementQuestion = /(?:নড়াচড়া|movement).{0,20}(?:কম|less|decreas)/iu;
 const feedingSupplement = /ফর্মুলা|\bformula\b/iu;
-const foodQuestion = /কী খাব|কি খাব|কী খেতে|what (?:can|should) i eat/iu;
+const foodQuestion = /কী খাব|কি খাব|কী খেতে|কী খাওয়া উচিত|খাওয়া দাওয়া|what (?:can|should) i eat|\bki (?:khabo|khawa|khete)\b|khawa dawa/iu;
 const bloodPressure = /(?:রক্তচাপ|প্রেশার|প্রেসার|বিপি|blood pressure|\bbp)\s*[:=]?\s*([০-৯\d]{2,3}\s*\/\s*[০-৯\d]{2,3})/iu;
 const feedingDecision = /(?:দুধ|বুকের দুধ).{0,24}(?:খাওয়াব|দেব|দিয়ে যাব|বন্ধ)|(?:continue|keep|stop).{0,20}(?:breastfeeding|nursing)|(?:breastfeed|nurse).{0,16}(?:or stop|still)/iu;
 
@@ -127,8 +127,18 @@ async function answerBartaQuestionTurn(
     && /(কীভাবে|কিভাবে|kivabe|how|add|invite|আনতে|যোগ|পাঠাতে|pathate|চাই|chai)/iu.test(rawText)) {
     return { status: "clarification", answer: null, citations: [],
       message: language === "bn"
-        ? "আপনার নিজের ডাক্তারকে বন্ধন থেকে আমন্ত্রণ জানাতে পারবেন — ডাক্তার নিজে সম্মতি দিয়ে যোগ দিলে ও যাচাই হলে তবেই তিনি আপনার প্রশ্ন পাবেন। আপনার রেকর্ড বা চ্যাট আপনার অনুমতি ছাড়া যাবে না; শুধু যে প্রশ্নটি পাঠাতে চান সেটাই যাবে। বন্ধনে গিয়ে ডাক্তার যোগ করার পথটি দেখুন।"
-        : "Invite your own doctor through Bondhon — they receive your question only after accepting and being verified. Nothing is shared without your consent.",
+        ? "আপনার নিজের ডাক্তারকে বন্ধন থেকে আমন্ত্রণ জানান: বন্ধনে গিয়ে ডাক্তার যোগ করার পথে আমন্ত্রণ পাঠান, ডাক্তার নিজে সম্মতি দিয়ে যোগ দিলে ও যাচাই হলে তবেই তিনি আপনার প্রশ্ন পাবেন। প্রতিবার শুধু যে প্রশ্নটি পাঠাতে চান সেটাই যাবে — আপনার রেকর্ড বা এই চ্যাট আপনার অনুমতি ছাড়া যাবে না।"
+        : "Invite your own doctor through Bondhon: send the invitation there, and they receive your question only after accepting and being verified. Each time, only the question you choose is sent — your records and this chat are never shared without your consent.",
+      suggestions: [educationTopics.accessConsent[language]] };
+  }
+  // Confidentiality, often from a young mother who has told no one: answer
+  // the privacy question itself, warmly, never a pregnancy-test passage.
+  if (/(গোপন|gopon|confidential|privacy|কেউ জানে না|keu jane na|বাসায় জান|bashay jan|পরিবার জান|poribar jan)/iu.test(rawText)
+    && /(থাকবে|thakbe|জানবে|janbe|পাঠানো|pathano|share|শেয়ার|বলবেন|bolben)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "আপনার কথা আপনারই আপা — এই চ্যাট বা আপনার রেকর্ড আপনার অনুমতি ছাড়া ডাক্তার বা পরিবারের কাছে পাঠানো হয় না। বন্ধনে প্রশ্ন পাঠালে শুধু সেই প্রশ্নটাই যাবে, তাও আপনার সম্মতিতে। তবে নিজের নিরাপত্তার জন্য বিশ্বাস করেন এমন একজন বড় মানুষ বা স্বাস্থ্যকর্মীকে জানানো ভালো — একা সব সামলাতে হবে না। চেকআপের জন্য নিরাপদ জায়গা খুঁজতে চাইলে বলুন, সাহায্য করছি।"
+        : "Your words are yours — this chat and your records are not sent to a doctor or your family without your permission. If you send a question in Bondhon, only that question goes, with your consent. For your own safety, telling one trusted adult or health worker can help — you do not have to carry this alone.",
       suggestions: [educationTopics.ancVisits[language], educationTopics.warningSigns[language]] };
   }
   // Resolved-symptom correction: she says it is better now. Acknowledge
@@ -228,7 +238,7 @@ async function answerBartaQuestionTurn(
   // Urgency carries into her next message. After "বাচ্চা কম নড়ছে" she asks
   // "তাহলে আজ কী কী করব?" / "তাহলে কি আজই ডাক্তারকে জানাব?" — that is
   // still the same emergency, never an out-of-scope refusal or a chip menu.
-  const followUpAction = /তাহলে|কী কী করব|কী করব|জানাব|যাব নাকি|বাসায় দেখব|অপেক্ষা|আজই|আজ রাতে|কী করলে|what should i do|should i (?:go|tell|wait)/iu
+  const followUpAction = /তাহলে|কী কী করব|কী করব|জানাব|যাব নাকি|বাসায় দেখব|অপেক্ষা|আজই|আজ রাতে|কী করলে|what should i do|should i (?:go|tell|wait)|\btahole\b|opekkha|bashay (?:dekhbo|thakbo|opekkha)|norlei|hobe to\b|ki korbo|janabo|jabo naki/iu
     .test(question.normalize("NFKC"));
   // The last safety state she is in, however she reached it: a safety-gate
   // urgent/crisis reply, the consult-first cluster, OR a danger answer she
@@ -307,18 +317,22 @@ async function answerBartaQuestionTurn(
   // e.g. her previous turn errored, so recent messages carry no postpartum
   // slot. Without this it fell through to knowledge chips about work,
   // ANC and loose stools, none of which she asked about.
-  const doctorVsHomePattern = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or/iu;
-  const educationRequest = /টিকা|vaccin|immuni[sz]|জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|বোঁটায়|nipple|কতবার (?:দুধ )?খাওয়াব|কত ঘন|how often.{0,25}(?:feed|nurse)/iu;
-  const noSymptoms = /^(?:কোনোটাই নেই|কোনোটা নেই|none of these|no symptoms)[।.!?\s]*$/iu.test(question);
+  const doctorVsHomePattern = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or|doctor er kache jabo|bashay (?:thakbo|dekhbo)|jabo naki/iu;
+  const educationRequest = /টিকা|vaccin|immuni[sz]|জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|বোঁটায়|nipple|কতবার (?:দুধ )?খাওয়াব|কত ঘন|how often.{0,25}(?:feed|nurse)|আয়রন|\b(?:iron|ayron)\b|কোষ্ঠকাঠিন্য|koshtho|মাথা ঘুর|matha ghur/iu;
+  const noSymptoms = /^(?:কোনোটাই নেই|কোনোটা নেই|none of these|no symptoms|konotai nei|kono tai nei|kichui nei)[।.!?\s]*$/iu.test(question);
   const original = noSymptoms ? recentUserMessages.findLast(turn => educationRequest.test(turn.normalize("NFKC"))) : undefined;
   const educationQuestion = normalizeBartaQuestion(original ?? question);
   const hasSecondIntent = /(?:আর|এবং|\band\b)[^?।]{8,60}(?:কী|কখন|কত|খাব|লাগবে|আয়রন|iron|চেকআপ|checkup|what|when|how)/iu.test(educationQuestion);
   if (educationRequest.test(educationQuestion) && !hasSecondIntent
+    && (original !== undefined || /টিকা|vaccin|immuni[sz]|জন্ম ?নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|nipple|কতবার (?:দুধ )?খাওয়াব/iu.test(educationQuestion))
+    && (original !== undefined || !(/মাথা ঘুর|matha ghur/iu.test(educationQuestion) && /আয়রন|\b(?:iron|ayron)\b/iu.test(educationQuestion)))
+    && (original !== undefined || !(/আয়রন|\b(?:iron|ayron)\b/iu.test(educationQuestion) && /কখন|কতদিন|when|kokhon|kotodin/iu.test(educationQuestion)))
     && !/জ্বর (?:আছে|হয়েছে)|\b(?:has|have) (?:a )?fever\b/iu.test(presentConcerns)) {
     const planning = /জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control/iu.test(educationQuestion);
     const vaccine = /টিকা|vaccin|immuni[sz]/iu.test(educationQuestion);
     const nipple = /বোঁটা|বোঁটায়|nipple/iu.test(educationQuestion);
-    const topic = vaccine || planning ? "postnatalVisits" : nipple ? "breastfeedingPosition" : "breastfeeding";
+    const ironTopic = /আয়রন|\b(?:iron|ayron)\b|কোষ্ঠকাঠিন্য|koshtho/iu.test(educationQuestion);
+    const topic = vaccine || planning ? "postnatalVisits" : nipple ? "breastfeedingPosition" : ironTopic ? "ironFolate" : "breastfeeding";
     const reviewed = getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
     const limit = planning
       ? language === "bn" ? "স্তন্যপানের সময় কোন জন্মনিয়ন্ত্রণ পদ্ধতি আপনার জন্য ঠিক হবে, আমার যাচাই করা তথ্যে সেই নির্দিষ্ট উত্তর নেই। সেবাদানকারী দলের সঙ্গে পদ্ধতি নিয়ে কথা বলুন।"
@@ -326,7 +340,10 @@ async function answerBartaQuestionTurn(
       : vaccine
         ? language === "bn" ? "টিকার নির্দিষ্ট সময়সূচি বা টিকার পর জ্বরের চিকিৎসার যাচাই করা উত্তর নেই। শিশুর টিকার কার্ড নিয়ে টিকাকেন্দ্রে মিলিয়ে নিন।"
           : "My reviewed information does not give the vaccination schedule or fever treatment after a vaccine. Check the baby's vaccination card with the vaccination clinic."
-        : undefined;
+        : ironTopic && /মাথা ঘুর|matha ghur/iu.test(educationQuestion)
+          ? language === "bn" ? "আগের মূল প্রশ্নে ফিরে এলাম — মাথা ঘোরা আর আয়রনে কোষ্ঠকাঠিন্যের কথা বলেছিলেন। মাথা ঘুরলে বসে বা শুয়ে বিশ্রাম নিন; বারবার হলে বা চোখ ঝাপসা এলে হাসপাতালে যান।"
+            : "Returning to your original question about dizziness and iron constipation. Sit or lie down when dizzy; if it keeps happening or vision blurs, go to hospital."
+          : undefined;
     if (reviewed.status === "grounded") {
       const blocked = await input.onBeforeKnowledge?.();
       if (blocked) return blocked;
@@ -348,7 +365,7 @@ async function answerBartaQuestionTurn(
   const symptomAskContext = recentUserMessages.some(message => doctorVsHomePattern.test(message.normalize("NFKC"))
     || /প্রসবের পর.*(?:দুর্বল|ব্যথা|অস্বস্তি)|দুর্বল লাগছে|সেলাই.*ব্যথা|দুধ কম|বুকের দুধ কম|postpartum.*(?:weak|pain)|low (?:breast )?milk/iu.test(message.normalize("NFKC")));
   if (symptomAskContext && !/কেন হয়|কীভাবে বুঝব|why|causes/iu.test(question.normalize("NFKC"))) {
-    const noneAnswer = /কোনোটাই নেই|কোনোটা.*নেই|কিছুই নেই|কোনো লক্ষণ নেই|none of these|no symptoms/iu
+    const noneAnswer = /কোনোটাই নেই|কোনোটা.*নেই|কিছুই নেই|কোনো লক্ষণ নেই|none of these|no symptoms|konotai nei|kono tai nei|kichui nei/iu
       .test(question.normalize("NFKC"));
     const dangerAnswer = /জ্বর (আছে|হয়েছে|উঠেছে)|রক্তপাত হচ্ছে|(তীব্র|প্রচণ্ড) ব্যথা|বুকে লালচে|বুক ফুলে|দুধ খেতে পারছে না|নড়াচড়া কম|i have (a fever|severe pain)|bleeding|breast is red|baby cannot feed|moving less/iu
       .test(question.normalize("NFKC"));
@@ -451,9 +468,9 @@ async function answerBartaQuestionTurn(
   // Multi-intent: every part she asked gets its own answer, however she
   // joins them ("…, আর …", "… এবং …", two questions, comma clauses).
   // Context-only clauses (her age/week) are not separate questions.
-  const questionish = /কী|কি|কখন|কত|কেন|কীভাবে|কোথায়|খাব|লাগবে|হবে|যাবে|ব্যথা|জ্বর|দুধ|বোঁটা|চেকআপ|আয়রন|ডিম|what|when|how|can|should|pain|fever|iron|checkup|khabo|lagbe|hobe|jabe|dudh|bota|\bhb\b|pet|betha|jor|khaite|khacche/iu;
+  const questionish = /কী|কি|কখন|কত|কেন|কীভাবে|কোথায়|খাব|লাগবে|হবে|যাবে|ব্যথা|জ্বর|দুধ|বোঁটা|চেকআপ|আয়রন|ডিম|মাথা ঘুর|what|when|how|can|should|pain|fever|iron|checkup|khabo|lagbe|hobe|jabe|dudh|bota|\bhb\b|pet|betha|jor|khaite|khacche|matha ghur|koshtho/iu;
   const parts = normalized.replace(/[?।!]+\s*$/u, "")
-    .split(/\?\s*(?:আর\s+|এবং\s+|and\s+)?|[,،]\s*(?:আর|এবং|and)\s+|\s+(?:আর|এবং)\s+(?=[^,،]{10,})|[,،]\s+(?=[^,،]{12,})/iu)
+    .split(/\?\s*(?:আর\s+|এবং\s+|and\s+|ar\s+)?|[,،]\s*(?:আর|এবং|and|ar)\s+|\s+(?:আর|এবং|ar|and)\s+(?=[^,،]{10,})|[,،]\s+(?=[^,،]{12,})/iu)
     .map(part => part.trim())
     .filter(part => part.length >= 8 && questionish.test(part)
       && !/^(?:আমার বয়স [০-৯\d]+|বয়স [০-৯\d]+|[০-৯\d]+ সপ্তাহ চলছে|আমার [০-৯\d]+ সপ্তাহ(?: চলছে)?|amar boyosh \d+|\d+ soptaho cholche)$/iu.test(part));
@@ -479,11 +496,11 @@ async function answerBartaQuestionTurn(
         combinedAnswer = combineBartaEvidence(combinedAnswer, partAnswer, language) ?? combinedAnswer;
       } else if (combinedAnswer.status === "grounded" && "message" in partAnswer) {
         // Second part has an honest limit: keep it visible, never drop it.
-        const note = partAnswer.message.split(/(?<=[।.])\s/u)[0].slice(0, 180);
+        const note = partAnswer.message.split(/(?<=[।.])\s/u).slice(0, 2).join(" ").slice(0, 260);
         combinedAnswer = { ...combinedAnswer,
           limitations: [...new Set([...combinedAnswer.limitations, note])].slice(0, 10) };
       } else if (partAnswer.status === "grounded" && "message" in combinedAnswer) {
-        const note = combinedAnswer.message.split(/(?<=[।.])\s/u)[0].slice(0, 180);
+        const note = combinedAnswer.message.split(/(?<=[।.])\s/u).slice(0, 2).join(" ").slice(0, 260);
         combinedAnswer = { ...partAnswer, opener: [note, partAnswer.opener].filter(Boolean).join(" ").slice(0, 200) };
       }
     }
@@ -530,7 +547,7 @@ async function answerBartaQuestionTurn(
     }
     return { status: "abstained", reason: "insufficient_evidence", answer: null, citations: [], actions: ["doctorConsult"], message: limit };
   }
-  if (foodQuestion.test(normalized) && context.pregnant) {
+  if (foodQuestion.test(normalized) && (context.pregnant || /গর্ভ|gorvabostha|pregnan/iu.test(normalized))) {
     const evidence = reviewed("balancedMeals");
     const nextVisit = /(?:পরের|পরবর্তী).{0,20}(?:anc|চেক\s?আপ|ভিজিট).{0,15}(?:কবে|কখন)|(?:anc|চেক\s?আপ|ভিজিট).{0,14}(?:কবে|কখন)|when.{0,30}next.{0,12}(?:anc|antenatal|check.?up|visit)/iu.test(normalized);
     if (nextVisit && evidence.status === "grounded") {
@@ -539,6 +556,18 @@ async function answerBartaQuestionTurn(
         : "Check your ANC card or contact your clinic for the next appointment date. See the reviewed food guidance below." };
     }
     if (/স্বাভাবিক [নল]ড়|moving normally/iu.test(normalized) && evidence.status === "grounded") return evidence;
+    // A plain food question gets the reviewed food answer directly.
+    if (evidence.status === "grounded" && context.details.length === 0
+      && !/বাচ্চা|শিশু|baby|newborn|এড়িয়ে|খাওয়া যাবে না|jabe na|avoid/iu.test(normalized)) {
+      const age = /(?:বয়স|boyosh)\s*([০-৯\d]{1,2})/iu.exec([...recentUserMessages, question].join(" "))?.[1];
+      const ageValue = age ? Number(age.replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
+      const opener = language !== "bn" || evidence.opener ? evidence.opener
+        : context.aboutOther ? "আপনার প্রিয়জনের জন্যই বলছি।"
+        : ageValue !== undefined && ageValue <= 19 ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, একটা একটা করে বলছি।"
+        : ageValue !== undefined && ageValue >= 35 ? "আপনার বয়সের কথা মাথায় রেখেই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।"
+        : undefined;
+      return opener ? { ...evidence, opener } : evidence;
+    }
   }
   if (/দুধ কম|কম দুধ|দুধ বাড়া|low (?:breast )?milk|not enough milk|milk supply/iu.test(normalized)
     && (feedingSupplement.test(normalized) || /বাড়|increase|supply/iu.test(normalized))) {
@@ -571,10 +600,10 @@ async function answerBartaQuestionTurn(
     };
   }
   const supplement = /আয়রন|ফলিক|\b(?:iron|folic acid|ayron)\b/iu;
-  const timing = /কখন|কতদিন|কত দিন|কোন সময়|আগে না পরে|\b(?:when|how long|kokhon|kotodin)\b/iu;
+  const timing = /কখন|কতদিন|কত দিন|কোন সময়|আগে না পরে|কবে থেকে|সকালে|রাতে|\b(?:when|how long|kokhon|kotodin|kobe theke|sokale|rate)\b/iu;
   if (timing.test(normalized) && (supplement.test(normalized)
     || (supplement.test(recentUserMessages.at(-1)?.normalize("NFKC") ?? "")
-      && /^(?:তাহলে )?(?:কখন|কতদিন|কত দিন) খাব[?।! ]*$/u.test(normalized)))
+      && /^(?:তাহলে |tahole )?(?:কখন|কতদিন|কত দিন|কবে|সকালে|রাতে|kotodin|kokhon|kobe|sokale|rate)[^?।!]{0,24}(?:খাব|khabo)[?।! ]*$/iu.test(normalized)))
     && getBartaKnowledgeAnswer(knowledge, questionWithoutGreeting, language).status !== "grounded") {
     logBartaReviewGap("missing_concept", "ironFolate");
     return {
@@ -760,7 +789,7 @@ async function answerBartaQuestionTurn(
   // got vision-disability chips or an abstention. With vision change the
   // safety gate already escalated; alone it is a middle-tier concern:
   // sit/lie down, danger signs, answer chips she can tap, consult path.
-  const dizzyReport = /মাথা (?:ঘুরছে|ঘুরলে|ঘোরা|ঘুরায়|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে)|ঘুরঘুর|matha (?:ghur|gur)(?:che|tese|teche)|matha (?:ghora|gora)|feel(?:ing)? dizzy|dizziness/iu
+  const dizzyReport = /মাথা (?:ঘুরছে|ঘুরলে|ঘোরা|ঘুরায়|ঘুরে|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে)|ঘুরঘুর|matha (?:ghur|gur)(?:che|tese|teche|e)|matha (?:ghora|gora)|feel(?:ing)? dizzy|dizziness/iu
     .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
   const dizzyContext = recentUserMessages.some(message => /মাথা (?:ঘুর|গুর)|dizzy/iu.test(message.normalize("NFKC")));
   if (dizzyContext && /শুধু হালকা|হালকা মাথা ঘুর|just a little dizzy|only mild/iu.test(questionWithoutGreeting)) {
@@ -995,7 +1024,7 @@ async function answerBartaQuestionTurn(
     const ageMatch = /(?:বয়স|boyosh|age)\s*[:]?\s*([০-৯\d]{1,2})|([০-৯\d]{1,2})\s*(?:বছর|bochor|years? old)/iu.exec(allText);
     const age = ageMatch ? Number((ageMatch[1] ?? ageMatch[2]).replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
     const persona = language !== "bn" ? undefined
-      : context.aboutOther || /(বোনের|মেয়ের|স্ত্রীর|ভাবির|boner|meyer|strir)/iu.test(allText)
+      : context.aboutOther || /(বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর|boner|meyer|strir|khalar|amar (?:bon|khala|fupu|bhabi|stri|meye)\b)/iu.test(allText)
         ? "আপনার প্রিয়জনের জন্যই বলছি।"
         : age !== undefined && age <= 19
           ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, একটা একটা করে বলছি।"
