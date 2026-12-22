@@ -125,7 +125,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       setConsultFlow(true);
       setDraftMessage(question);
       window.history.replaceState(window.history.state, "", window.location.pathname);
-      setView("new");
+      setView("list");
     }, 0);
     return () => window.clearTimeout(timer);
   }, [consultEntry, provider, profile.user_id]);
@@ -187,9 +187,9 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       {busy && !items.length && <p role="status">{t(words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…"))}</p>}
       {failed && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
       {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} names={names} ready={checked} complete={cursor === null} stopSlot={stopSlot} onOpen={open}
-        onNew={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
+        onNew={() => { clearConsultDraft(); setInitial(undefined); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
       {/* Her sharing circle first; practical help from a supporter comes next. */}
-      {!provider && !failed && <NeedComposer onFamily={() => setAskFamily(value => value + 1)} empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
+      {!provider && !failed && <NeedComposer key={consultFlow ? "consult" : "general"} initialMessage={consultFlow ? draftMessage : ""} onFamily={() => { clearConsultDraft(); setAskFamily(value => value + 1); }} empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { clearConsultDraft(); setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
       {!provider && !failed && <RequestList items={items as SupportRequest[]} now={now} names={names} busy={busy} more={!!cursor} onOpen={open}
         onRefresh={() => void load()} onMore={() => { if (cursor) void load(cursor); }} />}
       {!provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" openRequest={askFamily} /></div>}

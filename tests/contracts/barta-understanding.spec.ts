@@ -82,7 +82,13 @@ async function grade(c: Case) {
 for (const file of ["cases.json", "holdout.json"]) {
   test(`every Barta eval case in ${file} gets a fitting reply`, async () => {
     const failures: string[] = [];
-    for (const c of load(file)) if (!(await grade(c))) failures.push(`[${c.e}] ${c.q}`);
+    const results = { bn: { pass: 0, total: 0 }, en: { pass: 0, total: 0 } };
+    for (const c of load(file)) {
+      results[c.l].total++;
+      if (await grade(c)) results[c.l].pass++;
+      else failures.push(`[${c.e}] ${c.q}`);
+    }
+    console.log(JSON.stringify({ fixture: file, ...results }));
     expect(failures).toEqual([]);
   });
 }
