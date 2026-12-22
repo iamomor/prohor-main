@@ -1718,6 +1718,10 @@
   animation: screen-enter var(--pro-duration-normal) var(--pro-ease) both;
 }
 :root[data-contrast="more"] .sot { --sot-burgundy: #5f0d18; --sot-cream: #fff; --sot-gold: #7a4d00; }
+/* Signed-in shell already provides the common module column + padding;
+   align safety content with the breadcrumb and every other module.
+   Public /safety keeps the centred measure above. */
+:global(.app-module) .sot { width: 100%; margin-inline: 0; padding-inline: 0; }
 .sotHero { display: flex; gap: clamp(1rem, 4vw, 2.5rem); align-items: center; }
 .sotHeroText { flex: 1.35; min-width: 0; }
 .sotHeroArt { flex: 1; max-width: 23rem; margin-inline-start: auto; }

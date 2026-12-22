@@ -102,7 +102,7 @@ test("marked fixes: choice buttons, need chips, guidance visuals, account summar
   await expect(page.locator(".restore-zone")).toBeVisible();
 });
 
-test("last marked round: full-width wrap, animated rail with icons and progress", async ({ page }) => {
+test("marked round: wrap aligns with nav, animated rail with icons and progress", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/accessibility");
   await expect(page.locator(".rail-icon svg")).toHaveCount(6);
