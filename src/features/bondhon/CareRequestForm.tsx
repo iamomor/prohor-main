@@ -12,7 +12,7 @@ import { careFetch, CareError } from "./client";
 import { DURATIONS, PACKS, countSelection, digits, displayField, expiryAt, formatWhen, packSelection, togglePack } from "./bondhon-view";
 import { accommodations, fieldNames, recordNames, words } from "./bondhon-copy";
 import { RecordPicker } from "./RecordPicker";
-import { composeIssue, reconcileSelection } from "./bondhon-journey";
+import { composeIssue, consultRecipients, reconcileSelection } from "./bondhon-journey";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import Link from "next/link";
 import { Accessibility, Baby, CalendarDays, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
@@ -30,8 +30,9 @@ const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text
   { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("This demo places no calls", "এই ডেমো কল করে না") }] as const;
 const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
   words("What can they see, and for how long?", "তাঁরা কী দেখবেন, আর কতক্ষণ?"), words("Check it, then approve", "দেখে নিন, তারপর অনুমতি দিন")];
-export function CareRequestForm({ account, onCreated, onClose, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange }: {
+export function CareRequestForm({ account, onCreated, onClose, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", consult = false, onDraftChange, onSubmissionStateChange }: {
   account: string; onCreated: (request: SupportRequest) => void; initial?: FormInitial;
+  /** Barta doctor consult: doctor-kind recipients only, replies on by default. */ consult?: boolean;
   /** Bondhon sheet: shows the prototype header with "Save draft and close". Shonket leaves it out. */ onClose?: () => void; closeDisabled?: boolean;
   initialMessage?: string; initialMethod?: "text" | "aac" | "call";
   onSubmissionStateChange?: (state: "idle" | "sending" | "unconfirmed") => void;
@@ -52,7 +53,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   // An unsupported initial duration must never reach expiryAt (it throws
   // in render and dead-ends the whole form); fall back to 24 hours.
   const [hours, setHours] = useState(String(DURATIONS.some(option => option.hours === initial?.hours) ? initial!.hours : 24));
-  const [allowReplies, setAllowReplies] = useState(initial?.allowReplies ?? false);
+  const [allowReplies, setAllowReplies] = useState(initial?.allowReplies ?? consult);
   const [needs, setNeeds] = useState<Accommodation[]>(initial?.needs ?? []);
   const [clock, setClock] = useState(Number.NaN); // NaN until mounted: formatWhen then simply omits the year
   const purposeInput = useRef<HTMLInputElement>(null);
@@ -90,6 +91,10 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       .then(people => {
         if (controller.signal.aborted) return;
         setRecipients(people);
+        // Consult with exactly one doctor: she came to ask her doctor, so
+        // that doctor is chosen; with several she picks the named doctor
+        // whose inbox will receive it.
+        if (consult) { const doctors = consultRecipients(people); if (doctors.length === 1) setRecipient(previous => previous || doctors[0].id); }
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -101,7 +106,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       })
       .catch(() => { if (!controller.signal.aborted) { setRecords([]); setSelection({}); setRecordError(true); } });
     return () => controller.abort();
-  }, [account, retryLoad]);
+  }, [account, retryLoad, consult]);
   useEffect(() => {
     function warn(event: BeforeUnloadEvent) {
       if (message || purpose || recipient || needs.length || Object.values(selection).some(fields => fields.length) || uncertain) { event.preventDefault(); }
@@ -113,13 +118,13 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     const timer = window.setTimeout(() => composeHeading.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, []);
-  const shownRecipients = recipients;
+  const shownRecipients = consult ? consultRecipients(recipients) : recipients;
   const receiver = recipients.find(item => item.id === recipient);
   const canReceiveRecords = receiver?.canReceiveRecords !== false;
   const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
   function preview(event: FormEvent<HTMLFormElement>, reviewedAt: number) {
     event.preventDefault(); setError("");
-    const issue = composeIssue(step, { purpose, message, recipient }, recipients);
+    const issue = composeIssue(step, { purpose, message, recipient }, shownRecipients);
     if (issue) {
       setError(t(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available demo recipient before continuing.", "এগোনোর আগে উপলব্ধ ডেমো প্রাপক বাছুন।")));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
@@ -140,7 +145,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     const parsed = createSupportRequestRequestSchema.safeParse({ recipientUserId: recipient, purpose, message, method,
       consentGrantIds: [], reviewConfirmed: true,
       coordination: { termsVersion: bondhonTermsVersion, expiresAt: expiryAt(Number(hours), reviewedAt),
-        allowReplies, language, accommodations: needs, records: chosen } });
+        allowReplies, language, accommodations: needs, records: chosen, ...(consult ? { consult: true as const } : {}) } });
     if (!parsed.success || !parsed.data.coordination) {
       setError(t(words("Choose a recipient and enter a purpose and message before reviewing.", "পর্যালোচনার আগে প্রাপক বাছুন এবং উদ্দেশ্য ও বার্তা লিখুন।")));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
@@ -312,10 +317,11 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       {shownRecipients.map(item => <label key={item.id} className={styles.personCard}>
         <input type="radio" name="recipient" required value={item.id} checked={recipient === item.id} onChange={() => setRecipient(item.id)} disabled={loading || failed} />
         <span aria-hidden="true" className={styles.av}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
-        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</small></span>
+        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(consult ? words("Doctor · simulated", "ডাক্তার · সিমুলেটেড") : words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</small></span>
       </label>)}
     </fieldset>
-    <p className={styles.meta}>{t(words("Only approved demo accounts are listed. They see only what you choose next.", "শুধু অনুমোদিত ডেমো অ্যাকাউন্ট দেখানো হয়। পরের ধাপে আপনি যা বাছবেন, তাঁরা শুধু সেটুকু দেখবেন।"))}</p>
+    <p className={styles.meta}>{t(consult ? words("Only doctors are listed. Your question goes to the doctor you choose here, and only that doctor sees it.", "শুধু ডাক্তারদের দেখানো হয়। আপনার প্রশ্ন এখানে বাছা ডাক্তারের কাছেই যাবে, শুধু তিনিই দেখবেন।") : words("Only approved demo accounts are listed. They see only what you choose next.", "শুধু অনুমোদিত ডেমো অ্যাকাউন্ট দেখানো হয়। পরের ধাপে আপনি যা বাছবেন, তাঁরা শুধু সেটুকু দেখবেন।"))}</p>
+    {consult && !loading && !failed && !shownRecipients.length && <p role="alert" className={styles.error}>{t(words("No doctor is available right now. Please try again later.", "এখন কোনো ডাক্তার পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।"))}</p>}
     </>}
     {step === 2 && <>
     <fieldset className={styles.choices}>

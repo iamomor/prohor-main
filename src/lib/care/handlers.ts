@@ -189,8 +189,27 @@ export async function handleCare(
         const value = parsed.data;
         if (value.consentGrantIds.length > 0)
           return fail("invalid_request", 400, "Review selected records in this request instead of reusing grants.");
+        // Doctor consult routing: the chosen recipient must be a doctor-kind
+        // provider, verified server-side against the approved recipient list
+        // so the question lands in that doctor's inbox, nobody else's.
+        // Legacy hosted databases omit canReceiveRecords for everyone; only
+        // then is kind unverifiable here (migration 20261218193000 adds it).
+        let payload: typeof value = value;
+        if (value.coordination?.consult) {
+          const listed = await client.rpc("mvp_care_recipients", {});
+          if (listed.error) return unavailable();
+          const people = careRecipientsSchema.safeParse(listed.data);
+          if (!people.success) return unavailable();
+          const chosen = people.data.find(person => person.id === value.recipientUserId);
+          if (!chosen) return fail("forbidden", 403, "Choose an available doctor for this consult.");
+          if (chosen.canReceiveRecords === false)
+            return fail("forbidden", 403, "Choose an available doctor for this consult.");
+          const { consult: _consult, ...coordination } = value.coordination;
+          void _consult;
+          payload = { ...value, coordination };
+        }
         rpcName = "mvp_care_create_coordinated_request";
-        params = { p_payload: value, p_idempotency_key: retryKey };
+        params = { p_payload: payload, p_idempotency_key: retryKey };
         responseSchema = supportRequestSchema.refine(stored => stored.ownerUserId === actorId &&
           stored.recipientUserId === value.recipientUserId && stored.message === value.message &&
           stored.method === value.method && stored.purpose === value.purpose && !!stored.coordination &&
