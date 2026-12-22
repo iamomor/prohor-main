@@ -91,29 +91,67 @@ export async function answerBartaQuestion(
   // still the same emergency, never an out-of-scope refusal or a chip menu.
   const followUpAction = /তাহলে|কী কী করব|কী করব|জানাব|যাব নাকি|বাসায় দেখব|অপেক্ষা|আজই|আজ রাতে|কী করলে|what should i do|should i (?:go|tell|wait)/iu
     .test(question.normalize("NFKC"));
-  if (followUpAction && recentUserMessages.length > 0) {
-    for (const previous of [...recentUserMessages].reverse().slice(0, 3)) {
+  // The last safety state she is in, however she reached it: a safety-gate
+  // urgent/crisis reply, the consult-first cluster, OR a danger answer she
+  // tapped ("জ্বর আছে" after the doctor-vs-home symptom ask, "১০১-এর বেশি"
+  // after a fever report). Those tapped answers told her not to wait, so
+  // her next message is still that emergency — it must not decay into an
+  // ordinary follow-up (grounded topic text, plain thanks) with the
+  // consult button as the main path.
+  const previousSafetyState = (): { kind: "urgent" | "crisis" | "consult_first"; answer: BartaAnswer } | undefined => {
+    const recent = recentUserMessages.slice(-3);
+    for (let index = recent.length - 1; index >= 0; index -= 1) {
+      const previous = recent[index];
+      const earlier = recent.slice(0, index);
       const previousSafety = getBankSafety(previous, language) ?? getBartaSafetyResponse(previous, language);
-      if (previousSafety?.status === "abstained"
-        && (previousSafety.reason === "urgent_care" || previousSafety.reason === "crisis_support")) {
-        return {
-          ...previousSafety,
-          message: language === "bn"
-            ? `হ্যাঁ — আজই, এখনই। অপেক্ষা করবেন না। ${previousSafety.message}`
-            : `Yes — today, right now. Please do not wait. ${previousSafety.message}`,
-        };
+      if (previousSafety?.status === "abstained" && previousSafety.reason === "crisis_support") {
+        return { kind: "crisis", answer: previousSafety };
       }
-      // Consult-first cluster carries too: "তাহলে কি ডাক্তারকে জানাব?"
-      // after headache+blur is yes, now, to the doctor — not a topic menu.
+      if (previousSafety?.status === "abstained" && previousSafety.reason === "urgent_care") {
+        return { kind: "urgent", answer: previousSafety };
+      }
       if (previousSafety?.status === "clarification"
         && /বন্ধনে আপনার ডাক্তারকে এখনই|tell your doctor in Bondhon below right now/u.test(previousSafety.message)) {
+        return { kind: "consult_first", answer: previousSafety };
+      }
+      const dangerChip = /জ্বর (আছে|হয়েছে|উঠেছে)|রক্তপাত হচ্ছে|(তীব্র|প্রচণ্ড) ব্যথা|বুকে লালচে|বুক ফুলে|দুধ খেতে পারছে না|নড়াচড়া কম|i have (a fever|severe pain)|bleeding|breast is red|baby cannot feed|moving less/iu
+        .test(previous.normalize("NFKC"))
+        && earlier.some(message => /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or/iu.test(message.normalize("NFKC")));
+      const highFeverChip = /১০১-এর বেশি|১০১ এর বেশি|above 101|over 101/iu.test(previous.normalize("NFKC"))
+        && earlier.some(message => /জ্বর|গা গরম|fever/iu.test(message.normalize("NFKC")));
+      if (dangerChip || highFeverChip) {
         return {
-          ...previousSafety,
-          message: language === "bn"
-            ? `হ্যাঁ আপা — আজই, এখনই ডাক্তারকে জানান। ${previousSafety.message}`
-            : `Yes — tell your doctor today, right now. ${previousSafety.message}`,
+          kind: "urgent",
+          answer: {
+            status: "abstained", reason: "urgent_care", answer: null, citations: [],
+            message: language === "bn"
+              ? "কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। যাওয়ার আগে বা পথে থাকলে নিচে বন্ধনে আপনার ডাক্তারকে জানিয়ে রাখতে পারেন — তবে ডাক্তারের উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+              : "Please do not wait until tomorrow. Go to hospital today or call 999. Before you leave, or on the way, you can also tell your doctor in Bondhon below — but do not stay home waiting for their reply.",
+          },
         };
       }
+    }
+    return undefined;
+  };
+  if (followUpAction && recentUserMessages.length > 0) {
+    const previous = previousSafetyState();
+    if (previous?.kind === "urgent" || previous?.kind === "crisis") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `হ্যাঁ — আজই, এখনই। অপেক্ষা করবেন না। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `Yes — today, right now. Please do not wait. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
+    }
+    // Consult-first cluster carries too: "তাহলে কি ডাক্তারকে জানাব?"
+    // after headache+blur is yes, now, to the doctor — not a topic menu.
+    if (previous?.kind === "consult_first") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `হ্যাঁ আপা — আজই, এখনই ডাক্তারকে জানান। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `Yes — tell your doctor today, right now. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
     }
   }
   // Sticky urgency: a new symptom, fear, or thanks right after an urgent
@@ -121,17 +159,22 @@ export async function answerBartaQuestion(
   // chips or a plain thanks while reduced movement is unresolved.
   const stickyWords = /ব্যথা|টান|কামড়|জ্বর|বমি|ভয়|চিন্তা|ধন্যবাদ|সাহস|পাশে|স্বাভাবিক|pain|cramp|fever|scared|worried|thank/iu;
   if (recentUserMessages.length > 0 && stickyWords.test(question.normalize("NFKC"))) {
-    for (const previous of [...recentUserMessages].reverse().slice(0, 3)) {
-      const previousSafety = getBankSafety(previous, language) ?? getBartaSafetyResponse(previous, language);
-      if (previousSafety?.status === "abstained"
-        && (previousSafety.reason === "urgent_care" || previousSafety.reason === "crisis_support")) {
-        return {
-          ...previousSafety,
-          message: language === "bn"
-            ? `${/ভয়|চিন্তা|scared|worried/iu.test(question) ? "ভয় লাগাটা খুব স্বাভাবিক, আমি আপনার পাশে আছি — " : "আপনার কথা শুনছি — "}কিন্তু আগের জরুরি লক্ষণটার জন্য আজই, এখনই চিকিৎসা নিন। অপেক্ষা করবেন না। ${previousSafety.message}`
-            : `I hear you — but for the urgent sign you just told me about, please get care today, right now. Do not wait. ${previousSafety.message}`,
-        };
-      }
+    const previous = previousSafetyState();
+    if (previous?.kind === "urgent" || previous?.kind === "crisis") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `${/ভয়|চিন্তা|scared|worried/iu.test(question) ? "ভয় লাগাটা খুব স্বাভাবিক, আমি আপনার পাশে আছি — " : "আপনার কথা শুনছি — "}কিন্তু আগের জরুরি লক্ষণটার জন্য আজই, এখনই চিকিৎসা নিন। অপেক্ষা করবেন না। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `I hear you — but for the urgent sign you just told me about, please get care today, right now. Do not wait. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
+    }
+    if (previous?.kind === "consult_first") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `আপনার কথা শুনছি আপা — আগের লক্ষণটার জন্য বন্ধনে ডাক্তারকে এখনই জানান, সেটাই প্রথম কাজ। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `I hear you — for the sign you just told me about, telling your doctor in Bondhon right now is the first step. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
     }
   }
   // Postpartum decision follow-up: "কালই ডাক্তারের কাছে যাব নাকি বাসায়
@@ -156,21 +199,29 @@ export async function answerBartaQuestion(
       .test(question.normalize("NFKC"));
     const dangerAnswer = /জ্বর (আছে|হয়েছে|উঠেছে)|রক্তপাত হচ্ছে|(তীব্র|প্রচণ্ড) ব্যথা|বুকে লালচে|বুক ফুলে|দুধ খেতে পারছে না|নড়াচড়া কম|i have (a fever|severe pain)|bleeding|breast is red|baby cannot feed|moving less/iu
       .test(question.normalize("NFKC"));
-    if (noneAnswer || dangerAnswer) {
+    if (dangerAnswer && !noneAnswer) {
+      // A "do not wait, hospital/999 today" reply must carry urgent
+      // status, not ordinary clarification: clarification hid the 999
+      // button and made the consult card the primary path, exactly the
+      // waiting behaviour the message warns against. Urgent status puts
+      // 999/hospital first in the UI, consult secondary beside it.
+      return {
+        status: "abstained", reason: "urgent_care", answer: null, citations: [],
+        message: language === "bn"
+          ? "বুঝেছি আপা — তাহলে কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। যাওয়ার আগে বা পথে থাকলে নিচে বন্ধনে আপনার ডাক্তারকে জানিয়ে রাখতে পারেন — তবে ডাক্তারের উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+          : "I understand — then please do not wait until tomorrow. Go to hospital today or call 999. Before you leave, or on the way, you can also tell your doctor in Bondhon below — but do not stay home waiting for their reply.",
+        suggestions: [educationTopics.warningSigns[language]],
+      };
+    }
+    if (noneAnswer) {
       return {
         status: "clarification", answer: null, citations: [],
         message: language === "bn"
-          ? dangerAnswer && !noneAnswer
-            ? "বুঝেছি আপা — তাহলে কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। যাওয়ার আগে বা পথে থাকলে নিচে বন্ধনে আপনার ডাক্তারকে এই কথাটা জানিয়ে রাখতে পারেন, যাতে তিনিও জানেন।"
-            : "শুনে নিশ্চিন্ত হলাম আপা। এই লক্ষণগুলোর কোনোটা না থাকলে আজ বাসায় বিশ্রাম নিন, কাল নিয়মিত চেকআপে যান। রাতে নতুন করে জ্বর, বেশি রক্তপাত, তীব্র ব্যথা বা অন্য কোনো লক্ষণ এলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। মন চাইলে বন্ধনে আপনার ডাক্তারকে জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।"
-          : dangerAnswer && !noneAnswer
-            ? "I understand — then please do not wait until tomorrow. Go to hospital today or call 999. Before you leave, or on the way, you can also tell your doctor in Bondhon below so they know."
-            : "That is reassuring. With none of these signs, rest at home today and go to your regular check-up tomorrow. If fever, heavy bleeding, severe pain or any new symptom starts tonight, do not wait — go to hospital or call 999. You can also ask your doctor in Bondhon to be sure.",
-        suggestions: dangerAnswer && !noneAnswer
-          ? [educationTopics.warningSigns[language]]
-          : context.postpartum
-            ? [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]]
-            : [educationTopics.warningSigns[language], educationTopics.everydayWellbeing[language]],
+          ? "শুনে নিশ্চিন্ত হলাম আপা। এই লক্ষণগুলোর কোনোটা না থাকলে আজ বাসায় বিশ্রাম নিন, কাল নিয়মিত চেকআপে যান। রাতে নতুন করে জ্বর, বেশি রক্তপাত, তীব্র ব্যথা বা অন্য কোনো লক্ষণ এলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। মন চাইলে বন্ধনে আপনার ডাক্তারকে জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।"
+          : "That is reassuring. With none of these signs, rest at home today and go to your regular check-up tomorrow. If fever, heavy bleeding, severe pain or any new symptom starts tonight, do not wait — go to hospital or call 999. You can also ask your doctor in Bondhon to be sure.",
+        suggestions: context.postpartum
+          ? [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]]
+          : [educationTopics.warningSigns[language], educationTopics.everydayWellbeing[language]],
       };
     }
   }
@@ -331,6 +382,17 @@ export async function answerBartaQuestion(
         ? "mid"
         : /১০০-এর নিচে|১০০ এর নিচে|below 100|under 100/iu.test(questionWithoutGreeting)
           ? "low" : undefined;
+  if (feverContext && tempAnswer === "high") {
+    // Same rule as the danger chip: "do not wait" carries urgent status,
+    // so 999/hospital leads in the UI and consult stays secondary.
+    return {
+      status: "abstained", reason: "urgent_care", answer: null, citations: [],
+      message: language === "bn"
+        ? "১০১-এর বেশি জ্বর গুরুত্বপূর্ণ আপা — কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন, বিশেষ করে গর্ভাবস্থায় বা প্রসবের পর হলে। যাওয়ার আগে নিচে বন্ধনে ডাক্তারকে জানিয়ে রাখতে পারেন — তবে ডাক্তারের উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+        : "A fever above 101 matters — please do not wait until tomorrow. Go to hospital today or call 999, especially in pregnancy or after birth. You can also tell your doctor in Bondhon below before you leave — but do not stay home waiting for their reply.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
   if (feverContext && tempAnswer) {
     return {
       status: "clarification", answer: null, citations: [],

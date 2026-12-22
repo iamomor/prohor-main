@@ -88,3 +88,26 @@ test("consult opens by full navigation; composer starts empty; draft reopens con
   assert.equal(doctorConsultEligible("আজ রাতে আরামের জন্য কী করতে পারি?", { status: "clarification" }), false);
   assert.equal(doctorConsultEligible("আরাম পাচ্ছি না, জ্বরও আছে", { status: "clarification" }), true);
 });
+
+// Safety claim check 2026-12-22: "do not wait" replies must not present
+// the consult button as the main path. Crisis/safeguarding: no button.
+// Urgent: 999/find-care renders before the consult card, secondary
+// wording says telling the doctor is alongside, never waiting for a reply.
+test("crisis and safeguarding never get the consult button", () => {
+  assert.equal(doctorConsultEligible("আমি মরে যেতে চাই, ডাক্তারকে জিজ্ঞেস করতে চাই", { status: "abstained", reason: "crisis_support" }), false);
+  assert.equal(doctorConsultEligible("আমার স্বামী আমাকে মারধর করে, ডাক্তারকে জিজ্ঞেস করতে চাই", { status: "abstained", reason: "outside_education_scope" }), false);
+  // Middle-tier wording the pipeline itself promises a Bondhon path for.
+  assert.equal(doctorConsultEligible("মাথা ঘুরছে", { status: "clarification" }), true);
+  assert.equal(doctorConsultEligible("১০০-১০১", { status: "clarification" }), true);
+});
+
+test("urgent reply: 999 before consult, consult wording forbids waiting", () => {
+  const chat = readFileSync(new URL("../../src/features/barta/BartaEducationChat.tsx", import.meta.url), "utf8");
+  const urgentBlock = chat.indexOf("{urgent && careHandoff && (");
+  const consultBlock = chat.indexOf("<BartaActionLinks");
+  assert.ok(urgentBlock > -1 && consultBlock > urgentBlock, "999/find-care must render before the consult card on urgent replies");
+  const links = readFileSync(new URL("../../src/features/barta/BartaActionLinks.tsx", import.meta.url), "utf8");
+  assert.match(links, /আগে ৯৯৯-এ কল করুন বা হাসপাতালে যান/u);
+  assert.match(links, /উত্তরের অপেক্ষা করে বাসায় থাকবেন না/u);
+  assert.match(links, /secondary \? "pro-btn" : "pro-btn pro-btn-primary"/u);
+});
