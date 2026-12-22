@@ -1,13 +1,16 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { bartaAnswerSchema, type BartaFollowUp } from "../../src/lib/contracts/barta";
-import { prepareBartaKnowledge, type BartaCorpus } from "../../src/features/barta/approved-knowledge";
+import { prepareBartaKnowledge, questionKey, type BartaCorpus } from "../../src/features/barta/approved-knowledge";
+import additions from "../../data/barta/additions.json";
 import { detectBartaLanguage } from "../../src/features/barta/chat-language";
 import { educationTopics, type EducationTopic } from "../../src/features/barta/education-topics";
+import { rankSemanticMatches } from "../../src/features/barta/semantic-matching";
 
-type Case = { q: string; l: "bn" | "en"; e: string };
+type Case = { q: string; l: "bn" | "en"; e: string; group?: string };
 const load = (name: string): Case[] =>
   JSON.parse(fs.readFileSync(path.join(__dirname, "../fixtures/barta-eval", name), "utf8"));
 let post: typeof import("../../src/app/api/ai/chat/route").POST;
@@ -50,6 +53,47 @@ test("each approved dataset chunk is in the current language index with its sour
       expect(indexed, passage.chunkId).toBeUndefined();
     }
   }
+});
+
+test("dataset additions cannot introduce conflicting approved aliases or unversioned sources", () => {
+  const extraIds = new Set<string>(additions.passages.map((p: { chunkId: string }) => p.chunkId));
+  const sources = new Map(corpus.sources.map(source => [source.id, source]));
+  for (const passage of corpus.passages.filter(p => extraIds.has(p.chunkId))) {
+    expect(sources.get(passage.sourceId)?.version, passage.chunkId).toBe(passage.sourceVersion);
+    if (passage.reviewStatus !== "approved") continue;
+    expect(passage.topic && passage.stage && passage.audience, passage.chunkId).toBeTruthy();
+    for (const alias of passage.questions) {
+      expect(knowledge?.index.get(questionKey(passage.language, alias))?.citation.chunkId, passage.chunkId)
+        .toBe(passage.chunkId);
+    }
+  }
+});
+
+test("exports the approved dataset and fixed retrieval probes for the embedding pipeline", () => {
+  const output = process.env.BARTA_RETRIEVAL_INPUT;
+  test.skip(!output, "Embedding pipeline export only");
+  if (!output || !knowledge?.available) throw new Error("Approved Barta corpus is unavailable");
+  const normalize = (value: string) => value.normalize("NFKC").toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  const documents = corpus.passages
+    .filter(p => knowledge?.semantic[p.language].byChunk.has(p.chunkId))
+    .map(p => ({
+      id: p.chunkId, language: p.language, topic: p.topic, stage: p.stage, audience: p.audience,
+      aliases: [...new Set([...p.questions, ...(p.topic ? [educationTopics[p.topic][p.language]] : [])])]
+        .filter(alias => knowledge?.index.get(questionKey(p.language, alias)) !== null),
+      sourceId: p.sourceId, sourceVersion: p.sourceVersion,
+    }));
+  const aliases = new Set(documents.flatMap(p => p.aliases.map(normalize)));
+  const probes = load("retrieval.json").map(({ q, l, e, group }) => {
+    const sparse = rankSemanticMatches(knowledge!.semantic[l].index, q, 5).map(hit => hit.id);
+    return { question: q, language: l, topic: e.slice(6), group, sparse, exactOverlap: aliases.has(normalize(q)) };
+  });
+  expect(probes.length).toBeGreaterThan(0);
+  fs.writeFileSync(output, JSON.stringify({
+    revision: createHash("sha256").update(JSON.stringify(corpus)).digest("hex"),
+    documents,
+    probes,
+  }));
 });
 
 test.afterAll(() => {

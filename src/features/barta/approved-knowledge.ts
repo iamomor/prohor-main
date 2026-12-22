@@ -101,7 +101,7 @@ const abstentions = {
   },
 };
 
-function questionKey(language: Language, question: string): string {
+export function questionKey(language: Language, question: string): string {
   const normalized = question.normalize("NFKC").toLowerCase().trim()
     .replace(/[‘’]/gu, "'")
     // Bangla digits and the common বেথা typo must not split one question into two keys.
