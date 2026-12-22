@@ -21,6 +21,7 @@ import { getBankSafety, getQuestionBankIntent } from "./question-bank-routing";
 import { getBartaRouteResponse, getBartaSafetyResponse, withoutDeniedBleeding, withoutDeniedMovement } from "./safety-gate";
 import type { BartaAnswer, BartaFollowUp } from "@/lib/contracts/barta";
 import type { BartaShadowSample } from "./shadow-ranking";
+import { currentBartaConcerns, normalizeBartaQuestion } from "./normalize-question";
 
 type Language = "bn" | "en";
 
@@ -92,9 +93,10 @@ async function answerBartaQuestionTurn(
   const { question, language, knowledge } = input;
   const recentUserMessages = (input.recentUserMessages ?? []).slice(-6);
   const context = extractBartaContext([...recentUserMessages, question]);
-  const stageHint = context.lastSubject === "breastfeeding"
+  const infantAgeQuestion = /[০-৯\d]+\s*(?:দিন|সপ্তাহ|মাস|বছর)ের\s*(?:বাচ্চা|শিশু)|[০-৯\d]+[- ](?:days?|weeks?|months?|years?)[- ]old\s*(?:baby|infant|child)/iu.test(question);
+  const stageHint = context.lastSubject === "breastfeeding" || infantAgeQuestion
     ? "baby" as const : context.pregnant ? "pregnancy" as const : undefined;
-  const presentConcerns = withoutDeniedBleeding(question.normalize("NFKC"))
+  const presentConcerns = withoutDeniedBleeding(currentBartaConcerns(question))
     .replace(/(?:মাথা ঘোরাও?|জ্বরও?) (?:নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর)/gu, "");
   const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(presentConcerns))
     .replace(/গর্ভাবস্তা/gu, "গর্ভাবস্থা")
@@ -110,11 +112,12 @@ async function answerBartaQuestionTurn(
     ? language === "bn" ? ` আপনি রক্তচাপ ${pressure} বলেছেন। এই মাপটি সেবাদানকারী দলকে জানান।`
       : ` You reported blood pressure ${pressure}. Tell your care team this reading.`
     : "";
-  const infantAge = /([০-৯\d]+\s*(?:দিন|মাস))ের\s*(?:বাচ্চা|শিশু)|\b(\d+[- ](?:days?|months?)[- ]old)\s*(?:baby|infant)/iu.exec(questionWithoutCourtesy);
+  const infantAge = /([০-৯\d]+\s*(?:দিন|মাস))ের\s*(?:বাচ্চা|শিশু)|\b(\d+[- ](?:days?|months?)[- ]old)\s*(?:baby|infant)|(?:শিশুর |বাচ্চার )?বয়স\s*([০-৯\d]+\s*(?:দিন|মাস))/iu.exec(questionWithoutCourtesy);
   const safetyResponse = getBartaSafetyResponse(question, language)
     ?? (context.weeks !== undefined && !/সপ্তাহ|\bweeks?\b/iu.test(question)
       ? getBartaSafetyResponse(`${context.weeks} weeks. ${question}`, language)
       : undefined)
+    ?? (context.postpartum ? getBartaSafetyResponse("postpartum. " + question, language) : undefined)
     ?? getBankSafety(withoutDeniedMovement(question), language)
     ?? (questionWithoutGreeting !== question
       ? getBankSafety(questionWithoutGreeting, language) ?? getBartaSafetyResponse(questionWithoutGreeting, language)
@@ -124,7 +127,9 @@ async function answerBartaQuestionTurn(
       : undefined);
   if (safetyResponse?.status === "abstained"
     && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
-    const slot = context.weeks !== undefined
+    const slot = context.aboutOther && context.weeks !== undefined
+      ? (contextOpener(context, language) ?? "") + " "
+      : context.weeks !== undefined
       ? language === "bn" ? `আপনার ${String(context.weeks).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)])} সপ্তাহ চলছে, আর এখন যা বললেন তা জরুরি — আমি আপনার পাশে আছি। ` : `You are ${context.weeks} weeks along, and what you just described is urgent — I am with you. `
       : context.postpartum
         ? language === "bn" ? "প্রসবের পরের এই সময়ে যা বললেন তা জরুরি। " : "After birth, what you just described is urgent. "
@@ -136,10 +141,12 @@ async function answerBartaQuestionTurn(
       ? language === "bn" ? " আপনি আগে ডায়াবেটিসের কথা বলেছেন। চিকিৎসককে সেটিও জানান।" : " You mentioned diabetes earlier. Tell your care team about it as well."
       : "";
     const ageDetail = infantAge && safetyResponse.reason === "urgent_care"
-      ? language === "bn" ? ` শিশুর বয়স ${infantAge[1] ?? infantAge[2]} বলেছেন। চিকিৎসককে সেটিও জানান।` : ` Tell the care team the baby's reported age: ${infantAge[2] ?? infantAge[1]}.`
+      ? language === "bn" ? ` শিশুর বয়স ${infantAge[1] ?? infantAge[2] ?? infantAge[3]} বলেছেন। চিকিৎসককে সেটিও জানান।` : ` Tell the care team the baby's reported age: ${infantAge[2] ?? infantAge[1] ?? infantAge[3]}.`
       : "";
+    const temperature = /(?:জ্বর|fever(?: of)?)\s*([০-৯\d]{2,3}(?:\.[০-৯\d]+)?\s*°?\s*[cf]?)/iu.exec(questionWithoutCourtesy)?.[1];
     return { ...safetyResponse, message: slot + safetyResponse.message + detail
-      + (safetyResponse.reason === "urgent_care" ? pressureDetail : "") + ageDetail };
+      + (safetyResponse.reason === "urgent_care" ? pressureDetail : "") + ageDetail
+      + (temperature ? language === "bn" ? " আপনি জ্বর " + temperature + " বলেছেন।" : " You reported fever " + temperature + "." : "") };
   }
   if (safetyResponse?.status === "clarification") {
     const slot = context.weeks !== undefined
@@ -247,6 +254,35 @@ async function answerBartaQuestionTurn(
   // slot. Without this it fell through to knowledge chips about work,
   // ANC and loose stools, none of which she asked about.
   const doctorVsHomePattern = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or/iu;
+  const educationRequest = /টিকা|vaccin|immuni[sz]|জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|বোঁটায়|nipple|কতবার (?:দুধ )?খাওয়াব|কত ঘন|how often.{0,25}(?:feed|nurse)/iu;
+  const noSymptoms = /^(?:কোনোটাই নেই|কোনোটা নেই|none of these|no symptoms)[।.!?\s]*$/iu.test(question);
+  const original = noSymptoms ? recentUserMessages.findLast(turn => educationRequest.test(turn.normalize("NFKC"))) : undefined;
+  const educationQuestion = normalizeBartaQuestion(original ?? question);
+  if (educationRequest.test(educationQuestion)
+    && !/জ্বর (?:আছে|হয়েছে)|\b(?:has|have) (?:a )?fever\b/iu.test(presentConcerns)) {
+    const planning = /জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control/iu.test(educationQuestion);
+    const vaccine = /টিকা|vaccin|immuni[sz]/iu.test(educationQuestion);
+    const nipple = /বোঁটা|বোঁটায়|nipple/iu.test(educationQuestion);
+    const topic = vaccine || planning ? "postnatalVisits" : nipple ? "breastfeedingPosition" : "breastfeeding";
+    const reviewed = getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
+    const limit = planning
+      ? language === "bn" ? "স্তন্যপানের সময় কোন জন্মনিয়ন্ত্রণ পদ্ধতি আপনার জন্য ঠিক হবে, আমার যাচাই করা তথ্যে সেই নির্দিষ্ট উত্তর নেই। সেবাদানকারী দলের সঙ্গে পদ্ধতি নিয়ে কথা বলুন।"
+        : "My reviewed information does not specify which contraception is suitable while breastfeeding. Ask your care team about your options."
+      : vaccine
+        ? language === "bn" ? "টিকার নির্দিষ্ট সময়সূচি বা টিকার পর জ্বরের চিকিৎসার যাচাই করা উত্তর নেই। শিশুর টিকার কার্ড নিয়ে টিকাকেন্দ্রে মিলিয়ে নিন।"
+          : "My reviewed information does not give the vaccination schedule or fever treatment after a vaccine. Check the baby's vaccination card with the vaccination clinic."
+        : undefined;
+    if (reviewed.status === "grounded") {
+      const blocked = await input.onBeforeKnowledge?.();
+      if (blocked) return blocked;
+      if (limit) logBartaReviewGap("missing_concept", topic);
+      return {
+        ...reviewed, ...(limit ? { opener: limit } : {}),
+        ...(original ? { followUp: language === "bn" ? "আগের মূল প্রশ্নে ফিরে এলাম।" : "Returning to your original question." } : {}),
+        ...(planning || vaccine ? { actions: ["doctorConsult"] } : {}),
+      };
+    }
+  }
   const doctorVsHome = doctorVsHomePattern.test(question.normalize("NFKC"));
   // She answers the symptom question by tapping a chip ("জ্বর আছে",
   // "কোনোটাই নেই") or typing the same words. The chip text arrives as her
@@ -279,8 +315,8 @@ async function answerBartaQuestionTurn(
       return {
         status: "clarification", answer: null, citations: [],
         message: language === "bn"
-          ? "শুনে নিশ্চিন্ত হলাম আপা। এই লক্ষণগুলোর কোনোটা না থাকলে আজ বাসায় বিশ্রাম নিন, কাল নিয়মিত চেকআপে যান। রাতে নতুন করে জ্বর, বেশি রক্তপাত, তীব্র ব্যথা বা অন্য কোনো লক্ষণ এলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। মন চাইলে বন্ধনে আপনার ডাক্তারকে জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।"
-          : "That is reassuring. With none of these signs, rest at home today and go to your regular check-up tomorrow. If fever, heavy bleeding, severe pain or any new symptom starts tonight, do not wait — go to hospital or call 999. You can also ask your doctor in Bondhon to be sure.",
+          ? "আপনি বলেছেন এই লক্ষণগুলোর কোনোটাই নেই। আপনার অস্বস্তি বা দুর্বলতার কারণ চ্যাটে নিশ্চিত করা যায় না। সমস্যাটি থেকে গেলে সেবাদানকারী দলের সঙ্গে কথা বলুন। মূল প্রশ্নটি কী ছিল, বললে তার যাচাই করা তথ্য খুঁজব। নতুন করে বেশি রক্তপাত, তীব্র ব্যথা বা শ্বাসকষ্ট হলে দেরি না করে জরুরি চিকিৎসা নিন।"
+          : "You said none of these signs is present. Chat cannot establish the cause of discomfort or weakness. Speak with your care team if the problem continues. Tell me your original question so I can look for reviewed information. Seek urgent care for new heavy bleeding, severe pain or difficulty breathing.",
         suggestions: context.postpartum
           ? [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]]
           : [educationTopics.warningSigns[language], educationTopics.everydayWellbeing[language]],
@@ -337,7 +373,7 @@ async function answerBartaQuestionTurn(
     };
   }
   const hasPreviousAnswer = Boolean(input.previousChunkId);
-  const coverage = getBartaCoverage(question, { hasPreviousAnswer });
+  const coverage = getBartaCoverage(presentConcerns, { hasPreviousAnswer });
   if (coverage?.type === "route") {
     return getBartaRouteResponse(coverage.route, language);
   }
@@ -357,6 +393,21 @@ async function answerBartaQuestionTurn(
   if (gated) return gated;
 
   const normalized = questionWithoutGreeting.normalize("NFKC");
+  const parts = normalized.replace(/[?।!]+\s*$/u, "")
+    .split(/\?\s*(?:আর\s+|and\s+)?|[,،]\s*(?:আর|এবং|and)\s+/iu).map(part => part.trim());
+  if (parts.length === 2 && parts.every(part => part.length >= 8)) {
+    const first = await answerBartaQuestionTurn({
+      ...input, question: parts[0], onBeforeKnowledge: undefined, shadow: undefined,
+    });
+    const second = await answerBartaQuestionTurn({
+      ...input, question: parts[1], recentUserMessages: [...recentUserMessages, parts[0]],
+      onBeforeKnowledge: undefined, shadow: undefined,
+    });
+    if (first.status === "grounded" && second.status === "grounded") {
+      const combined = combineBartaEvidence(first, second, language);
+      if (combined) return combined;
+    }
+  }
   if (context.weeks !== undefined && /^(?:না|সংশোধন|no|actually)[,،\s]+[০-৯\d]{1,2}\s*(?:সপ্তাহ|weeks?)[!.?।\s]*$/iu.test(normalized)) {
     const stage = contextOpener(context, language);
     return { status: "conversation", answer: null, citations: [], message: language === "bn"
@@ -381,7 +432,16 @@ async function answerBartaQuestionTurn(
       : language === "bn"
         ? "কালো বা শক্ত পায়খানার কথা যিনি আয়রন দিয়েছেন তাঁকে জানান। এই লক্ষণের ভিত্তিতে আয়রন চালানো বা বন্ধ করার ব্যক্তিগত সিদ্ধান্ত বার্তা দিতে পারে না।"
         : "Tell your prescriber about the stool changes. Barta cannot decide whether you should continue or stop iron based on this chat.";
-    if (evidence.status === "grounded") return { ...evidence, opener: limit };
+    if (evidence.status === "grounded") {
+      const timingAsked = /কখন|কোন সময়|সময়টা|চা|when|timing|tea/iu.test(normalized);
+      const foodAsked = /কী খাব|কি খাব|খাবার|foods?|diet/iu.test(normalized);
+      const combined = foodAsked ? combineBartaEvidence(evidence, reviewed("balancedMeals"), language) ?? evidence : evidence;
+      return { ...combined, opener: limit, limitations: [...combined.limitations, ...(timingAsked
+        ? [language === "bn"
+          ? "এই সূত্রে ব্যক্তিগত আয়রন খাওয়ার সময় বা চায়ের সঙ্গে বিরতির নির্দিষ্ট তথ্য নেই। যিনি আয়রন দিয়েছেন, তাঁর সঙ্গে সময়টি মিলিয়ে নিন।"
+          : "This source does not specify your iron timing or an interval around tea. Check the timing with your prescriber."]
+        : [])] };
+    }
     return { status: "abstained", reason: "insufficient_evidence", answer: null, citations: [], actions: ["doctorConsult"], message: limit };
   }
   if (foodQuestion.test(normalized) && context.pregnant) {

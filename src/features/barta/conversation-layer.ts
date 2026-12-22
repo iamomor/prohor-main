@@ -57,6 +57,7 @@ export function subjectOf(text: string): (typeof subjectPatterns)[number] | unde
 
 export type BartaContext = {
   weeks?: number;
+  aboutOther?: boolean;
   firstTimeMother: boolean;
   pregnant: boolean;
   postpartum: boolean;
@@ -70,6 +71,7 @@ const detailPattern = /[^।.!?,]{0,40}(?:কম খাই|খাই না|খ�
 /** Slots she already told us in this tab: weeks (Bangla digits too), first baby, last topic. */
 export function extractBartaContext(messages: string[]): BartaContext {
   let weeks: number | undefined;
+  let aboutOther = false;
   let firstTimeMother = false;
   let pregnant = false;
   let postpartum = false;
@@ -77,9 +79,13 @@ export function extractBartaContext(messages: string[]): BartaContext {
   const details: string[] = [];
   for (const message of messages) {
     const text = toAsciiDigits(message.normalize("NFKC"));
+    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|রোগী)|my (?:sister|wife|patient|niece|nephew)/iu.test(text)) aboutOther = true;
+    if (/এবার আমার নিজের|আমি নিজে|now about me|my own pregnancy/iu.test(text)) aboutOther = false;
     const weekMatch = /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(text)
       ?? /(?:সপ্তাহ|week)\s*(\d{1,2})/iu.exec(text);
-    if (weekMatch) {
+    const infantAge = /\d+\s*সপ্তাহের\s*(?:বাচ্চা|শিশু)|\d+[- ]weeks?[- ]old\s*(?:baby|infant)/iu.test(text);
+    if (infantAge) { weeks = undefined; pregnant = false; }
+    if (weekMatch && !infantAge) {
       const value = Number(weekMatch[1]);
       if (value >= 1 && value <= 45) weeks = value;
     }
@@ -87,7 +93,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
     if (weeks !== undefined || /গর্ভবতী|গর্ভাবস্থা|pregnant|pregnancy|gorbhoboti|মা হব/iu.test(text)) pregnant = true;
     // "বাচ্চার বয়স ১০ দিন" / "প্রসবের পর" — she has given birth; pregnancy
     // wording and pregnancy topics must not be used for her afterwards.
-    if (/প্রসবের পর|সিজারের (?:পর|\d+ দিন হলো)|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চা হওয়ার|বাচ্চা হবার|সন্তান হয়েছে|সন্তান হওয়ার|প্রসব হয়েছে|ডেলিভারি হয়েছে|মা হয়েছি|জন্মের \d+ দিন|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old|gave birth|delivered \d+ days/iu.test(text)) {
+    if (/প্রসবের (?:পর|\d+ দিন)|সিজারের (?:পর|\d+ দিন হলো)|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চা হওয়ার|বাচ্চা হবার|সন্তান হয়েছে|সন্তান হওয়ার|প্রসব হয়েছে|ডেলিভারি হয়েছে|মা হয়েছি|জন্মের \d+ দিন|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old|gave birth|delivered \d+ days/iu.test(text)) {
       postpartum = true; pregnant = false; weeks = undefined;
     }
     const subject = subjectOf(text);
@@ -97,12 +103,15 @@ export function extractBartaContext(messages: string[]): BartaContext {
       if (detail && detail.length >= 4 && !details.includes(detail)) details.push(detail);
     }
   }
-  return { weeks, firstTimeMother, pregnant, postpartum, lastSubject, details };
+  return { weeks, aboutOther, firstTimeMother, pregnant, postpartum, lastSubject, details };
 }
 
 /** One fixed context line used as the opener of a grounded/clarifying reply. */
 export function contextOpener(context: BartaContext, language: Language): string | undefined {
   if (context.weeks === undefined) return undefined;
+  if (context.aboutOther) return language === "bn"
+    ? toBanglaDigits(context.weeks) + " সপ্তাহের কথা বলেছেন — সেই প্রসঙ্গে বলছি।"
+    : "You mentioned " + context.weeks + " weeks — I will keep that context in mind.";
   return language === "bn"
     ? `আপনার ${toBanglaDigits(context.weeks)} সপ্তাহ চলছে — সেই সময়ের কথা মাথায় রেখে বলছি।`
     : `You are ${context.weeks} weeks along, so I will keep that stage in mind.`;

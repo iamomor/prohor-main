@@ -214,9 +214,9 @@ test("social replies still work right after an answer, and a bare stage word get
 test("subjects without reviewed sources are named honestly with related topics", async () => {
   const reply = await ask("baby vaccine schedule", "en");
   expect(reply).toMatchObject({
-    status: "clarification",
-    message: expect.stringMatching(/don’t have reviewed information about the vaccination schedule/u),
-    citations: [],
+    status: "grounded",
+    opener: expect.stringContaining("does not give the vaccination schedule"),
+    citations: [expect.objectContaining({ publisher: "World Health Organization" })],
   });
 });
 

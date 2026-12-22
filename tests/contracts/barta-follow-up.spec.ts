@@ -231,18 +231,18 @@ test("tapping a danger chip: today, hospital/999, never wait for tomorrow", asyn
   if (bleeding.status === "abstained") expect(bleeding.reason).toBe("urgent_care");
 });
 
-test("tapping 'none of these': rest today, regular check-up tomorrow", async () => {
+test("tapping 'none of these' acknowledges denial without scheduling or reassurance", async () => {
   const recent = ["বাচ্চা হওয়ার ১০ দিন হয়েছে", "কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?"];
   const answer = await ask("কোনোটাই নেই", recent);
   expect(answer.status).toBe("clarification");
   if (answer.status === "clarification") {
-    expect(answer.message).toContain("কাল নিয়মিত চেকআপে যান");
-    expect(answer.message).toContain("৯৯৯");
+    expect(answer.message).toContain("এই লক্ষণগুলোর কোনোটাই নেই");
+    expect(answer.message).toContain("জরুরি চিকিৎসা");
     expect(answer.message).not.toContain("বিষয়ের বাইরে");
   }
   const english = await ask("None of these", ["Should I see a doctor or stay home tomorrow?"], "en");
   expect(english.status).toBe("clarification");
-  if (english.status === "clarification") expect(english.message).toContain("check-up tomorrow");
+  if (english.status === "clarification") expect(english.message).toContain("none of these signs is present");
   const fever = await ask("I have a fever", ["Should I see a doctor or stay home tomorrow?"], "en");
   expect(fever.status).toBe("abstained");
   if (fever.status === "abstained") {

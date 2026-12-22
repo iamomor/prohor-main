@@ -1,5 +1,22 @@
 import { expect, test } from "@playwright/test";
 
+test("regional movement stays urgent and a vaccination follow-up resumes its subject", async ({ page }) => {
+  await page.goto("/ask");
+  const input = page.locator("textarea:visible").first();
+  const send = page.getByRole("button", { name: /Send to Barta|পাঠান · বার্তাকে/ });
+  await input.fill("পেটের বাইচ্চাডা আইজ সকাল থাইকা লড়ে না");
+  await send.press("Enter");
+  await expect(page.locator("[data-urgent]").last()).toContainText(/অপেক্ষা করবেন না/u);
+  await page.getByRole("button", { name: /New conversation|নতুন কথা/ }).click();
+  await input.fill("নবজাতকের টিকা কবে দেব? টিকার পর জ্বর হলে কী করব?");
+  await send.click();
+  await expect(page.getByText(/টিকার নির্দিষ্ট সময়সূচি/u).first()).toBeVisible();
+  await input.fill("কোনোটাই নেই");
+  await send.click();
+  await expect(page.getByText("আগের মূল প্রশ্নে ফিরে এলাম।", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-urgent]")).toHaveCount(0);
+});
+
 test("a corrected week stays in context when the mother reports regular pain", async ({ page }) => {
   await page.goto("/ask");
   const input = page.locator("textarea:visible").first();
