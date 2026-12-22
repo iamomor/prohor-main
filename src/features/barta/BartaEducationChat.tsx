@@ -611,7 +611,7 @@ export function BartaEducationChat({
   const [voiceLanguage, setVoiceLanguage] = useState<Language | "auto">("auto");
   const micLanguage =
     voiceLanguage === "auto"
-      ? (detectBartaLanguage(question) ?? "en")
+      ? (detectBartaLanguage(question) ?? formLanguage)
       : voiceLanguage;
   const voiceHint =
     voiceLanguage === "auto" ? (
@@ -852,7 +852,7 @@ export function BartaEducationChat({
       {phone && (
         <div className={styles.mobileMenuLinks}>
           {([
-            [BookOpen, formLanguage === "bn" ? "সব বিষয়" : "All topics", onShowTopics, formLanguage === "bn" ? "৫৮টি" : "58 topics"],
+            [BookOpen, formLanguage === "bn" ? "সব বিষয়" : "All topics", onShowTopics, formLanguage === "bn" ? `${formatCount(topicCount)}টি` : `${formatCount(topicCount)} topics`],
             [Stethoscope, formLanguage === "bn" ? "ডাক্তারকে জিজ্ঞাসা" : "Questions for my doctor", onShowVisit, formLanguage === "bn" ? "সংরক্ষিত প্রশ্ন" : "Saved questions"],
             [History, formLanguage === "bn" ? "আগের কথোপকথন" : "Saved conversations", onShowHistory],
             [Info, formLanguage === "bn" ? "বার্তা কীভাবে কাজ করে" : "How Barta works", onShowHow],
@@ -1090,10 +1090,10 @@ export function BartaEducationChat({
               <ul className={styles.wChips}>
                 {(phone ? welcomeTopics.slice(0, 3) : welcomeTopics).map(topic => { const label = starterLabels[topic]; const Icon = label?.Icon ?? BookOpen; return <li key={topic}><button type="button" className={styles.wChip} disabled={!ready || busy} onClick={() => onSelect(educationTopics[topic][formLanguage])}><Icon size={20} aria-hidden="true" />{label?.[formLanguage] ?? educationTopics[topic][formLanguage]}{phone && <ChevronRight size={16} aria-hidden="true" />}</button></li>; })}
               </ul>
-              {phone && onShowTopics ? <button type="button" className={styles.wLink} onClick={onShowTopics}>{formLanguage === "bn" ? "সব ৫৮টি বিষয় দেখুন" : "See all 58 topics"}</button> : <button type="button" className={styles.wLink} aria-expanded={moreQuestions} aria-controls="barta-more-starters" onClick={() => setMoreQuestions(value => !value)}>{formLanguage === "bn" ? (moreQuestions ? "কম প্রশ্ন দেখুন" : "আরও প্রশ্ন দেখুন") : (moreQuestions ? "Show fewer questions" : "See more questions")}</button>}
+              {phone && onShowTopics ? <button type="button" className={styles.wLink} onClick={onShowTopics}>{formLanguage === "bn" ? "সব বিষয় দেখুন" : "See all topics"}</button> : <button type="button" className={styles.wLink} aria-expanded={moreQuestions} aria-controls="barta-more-starters" onClick={() => setMoreQuestions(value => !value)}>{formLanguage === "bn" ? (moreQuestions ? "কম প্রশ্ন দেখুন" : "আরও প্রশ্ন দেখুন") : (moreQuestions ? "Show fewer questions" : "See more questions")}</button>}
               <ul id="barta-more-starters" className={styles.wChips} hidden={!moreQuestions}>
                 {(["accessVisit", "accessCommunication"] as const).map(topic => <li key={topic}><button type="button" className={styles.wChip} disabled={!ready || busy} onClick={() => onSelect(educationTopics[topic][formLanguage])}><Hand size={20} aria-hidden="true" />{educationTopics[topic][formLanguage]}</button></li>)}
-                {onShowTopics && <li><button type="button" className={styles.wChip} onClick={onShowTopics}><BookOpen size={20} aria-hidden="true" />{formLanguage === "bn" ? "সব ৫৮টি বিষয়" : "All 58 topics"}</button></li>}
+                {onShowTopics && <li><button type="button" className={styles.wChip} onClick={onShowTopics}><BookOpen size={20} aria-hidden="true" />{formLanguage === "bn" ? "সব বিষয়" : "All topics"}</button></li>}
               </ul>
               <p className={styles.wTrace}>
                 {sharedStage

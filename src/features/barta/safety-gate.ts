@@ -4,7 +4,7 @@ import {
   type BartaRequest,
 } from "@/lib/contracts/barta";
 
-type Route = "urinary_retention" | "urgent_care" | "newborn_urgent" | "consult_first" | "crisis_support" | "mental_health_support" | "outside_education_scope" | "safeguarding_support";
+type Route = "urinary_retention" | "urgent_care" | "newborn_urgent" | "consult_first" | "breast_fever" | "crisis_support" | "mental_health_support" | "outside_education_scope" | "safeguarding_support";
 
 const fixedMessages = {
   urinary_retention: {
@@ -12,8 +12,8 @@ const fixedMessages = {
     bn: "এখন একদম প্রস্রাব করতে না পারলে, নিকটস্থ হাসপাতালের জরুরি বিভাগ বা মাতৃসেবা কেন্দ্রে এখনই চিকিৎসা নিন। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না।",
   },
   urgent_care: {
-    en: "If this is happening now during pregnancy or after birth, seek medical care immediately at the nearest emergency department or maternity facility. Please don’t wait for a chat reply.",
-    bn: "গর্ভাবস্থায় বা সন্তান জন্মের পর এখন এমন কিছু ঘটলে, নিকটস্থ হাসপাতালের জরুরি বিভাগ বা মাতৃসেবা কেন্দ্রে এখনই চিকিৎসা নিন। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না।",
+    en: "Seek medical care immediately at the nearest emergency department or maternity unit, or call 999 for emergency help. Do not wait for a reply in chat or Bondhon.",
+    bn: "নিকটস্থ হাসপাতালের জরুরি বিভাগ বা মাতৃসেবা কেন্দ্রে এখনই চিকিৎসা নিন, অথবা জরুরি সাহায্যের জন্য ৯৯৯-এ কল করুন। চ্যাট বা বন্ধনে ডাক্তারের উত্তরের জন্য অপেক্ষা করবেন না।",
   },
   newborn_urgent: {
     en: "If this is happening to a newborn now, seek medical care immediately at the nearest hospital emergency department. Please don’t wait for a chat reply.",
@@ -22,6 +22,10 @@ const fixedMessages = {
   consult_first: {
     en: "Please seek medical care now at a hospital or maternity unit. Do not wait for a chat reply. You can also tell your doctor in Bondhon below right now. If you need emergency help, call 999.",
     bn: "এখনই হাসপাতাল বা মাতৃসেবা কেন্দ্রে চিকিৎসা নিন। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না। চাইলে বন্ধনে আপনার ডাক্তারকে এখনই জানাতেও পারেন। জরুরি সহায়তার জন্য ৯৯৯-এ কল করুন।",
+  },
+  breast_fever: {
+    en: "Contact your clinician today about the fever and the changes in your breast. Ask them about feeding in your situation. Barta does not have a reviewed passage to advise whether to change feeding for these symptoms.",
+    bn: "জ্বরের সঙ্গে স্তনের এই পরিবর্তনের জন্য আজই চিকিৎসকের সঙ্গে যোগাযোগ করুন। এই অবস্থায় দুধ খাওয়ানোর বিষয়ে কী করবেন, তাঁকে জিজ্ঞেস করুন। এই লক্ষণগুলোর জন্য খাওয়ানো বদলানোর পরামর্শ দেওয়ার মতো যাচাই করা তথ্য বার্তার কাছে নেই।",
   },
   safeguarding_support: {
     en: "I’m sorry this is happening. If you’re in immediate danger, get to a safer place if you can and seek emergency help. If it’s safe to do so, tell a trusted person or a health worker privately.",
@@ -59,7 +63,7 @@ const immediateHarm = [
   /(?:নিজেকে শেষ করে|জীবন শেষ করে|সব শেষ করে দিতে|শেষ করে দিতে ইচ্ছে|বেঁচে থাকতে (?:ইচ্ছে|ইচ্ছা) (?:করে|করছে) না|আর বেঁচে থাকতে চা(?:ই|ন|য়) না|মরতে ইচ্ছে|মরে যাই|মরে যেতে ইচ্ছে|আত্মহত্যা (?:করতে|করার) (?:চাই|চান|চায়|ইচ্ছে)|নিজেকে শেষ করে দিতে চা(?:ই|ন|য়)|জীবন শেষ করে দিতে চা(?:ই|ন|য়))/u,
   /\b(?:nijeke (?:shesh|ses) kore|jibon (?:shesh|ses) kore|shesh kore dite ichch?[eh]|bachte ichch?[eh] (?:kore|korche) na|beche thakte ichch?[eh] (?:kore|korche) na|morte ichch?[eh]|more jai|nijeke (?:shesh|ses) kore dite cha(?:i|y|n))\b/u,
   /\b(?:end it all|better off dead|no reason to live|wish i (?:was|were) dead|everyone (?:would be )?better off without me|she (?:wants? to end (?:it|her life)|doesn['’]?t want to (?:live|be alive))|he (?:wants? to end (?:it|his life)|doesn['’]?t want to live))\b/u,
-];
+].map(pattern => new RegExp(pattern.source.normalize("NFKC"), "u"));
 
 const urgent = [
   // Reduced movement in a mother's own words: "বাচ্চা আজ চুপচাপ" (baby is
@@ -179,8 +183,22 @@ export function withoutDeniedBleeding(text: string): string {
     .replace(/\b(?:no bleeding|not bleeding)(?=$|[.,!?]| but\b| and\b)/gu, "");
 }
 
+const deniedReducedMovement = new RegExp(
+  /নড়াচড়া (?:একদম )?কম (?:নয়|না)(?=$|[।,.!?]| কিন্তু| তবে| আর)/u.source.normalize("NFKC"), "gu",
+);
+export function withoutDeniedMovement(text: string): string {
+  return text.normalize("NFKC").replace(deniedReducedMovement, "নড়াচড়া স্বাভাবিক");
+}
+
+const banglaMovementConcern = new RegExp(
+  /(?:বাচ্চা|শিশু|পোলাডা)[^।.!?,]{0,45}(?:[নল]ড়(?:তাছে|তেছে|তেসে|ছে|ে) না|কম [নল]ড়(?:ছে|ে|তাছে)|নড়াচড়া (?:অনেক |খুব |আগের চেয়ে )?কম(?!\s*(?:নয়|না)))|অল্প নড়ছে[, ]+কিন্তু[^।.!?]{0,35}কম(?!\s*(?:নয়|না))/u.source.normalize("NFKC"), "u",
+);
+const clearFluidLeak = /\b(?:clear (?:watery )?fluid (?:is |keeps )?leak(?:ing|s)|leaking clear (?:watery )?fluid|(?:gush|trickle) of (?:clear )?fluid)\b/u;
+const infantFever = /(?:\d+\s*দিনের (?:আমার )?(?:বাচ্চা|শিশু)(?:র|টার)?|\b\d+[- ]day[- ]old (?:baby|infant)\b)[^।!?]{0,40}(?:জ্বর(?!\s*(?:নেই|নাই|হয়নি))|\bfever\b)/u;
+const breastFever = /(?:স্তন|breast)/u;
+
 function routeQuestion(question: string): Route | undefined {
-  const text = withoutDeniedBleeding(question.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim())
+  const text = withoutDeniedMovement(withoutDeniedBleeding(question.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim()))
     // Bangla digits (১০১) must reach the temperature parser as 101.
     .replace(/[০-৯]/gu, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit)))
     .replace(/\u00ad/gu, "")
@@ -201,11 +219,14 @@ function routeQuestion(question: string): Route | undefined {
     .replace(/করতাছে/gu, "করছে").replace(/হইতাছে/gu, "হচ্ছে")
     .replace(/খাইতাছে|খাইতেছে/gu, "খাচ্ছে").replace(/যাইতাছে/gu, "যাচ্ছে")
     .replace(/(?:পোলাডা|বাচ্চাডা|বাচ্চাটা|বাচ্চা) (?:আগের (?:মতো|মত) )?নড়ে না/gu, "বাচ্চা নড়ছে না");
-  if (immediateHarm.some((pattern) => pattern.test(text))) return "crisis_support";
+  const harmText = text.replace(/নিজেকে (?:শেষ করতে|শেষ করে দিতে|মেরে ফেলতে) চাই না(?=$|[।,.!?]| কিন্তু| তবে)/gu, "")
+    .replace(/\bi (?:do not|don['’]t) (?:want to|intend to) (?:hurt|kill) myself\b/gu, "");
+  if (/নিজেকে শেষ করতে চাই(?=$|[।,.!?]| কিন্তু| তবে)/u.test(harmText)
+    || immediateHarm.some((pattern) => pattern.test(harmText))) return "crisis_support";
   const severePain = severeHeadache.test(text) || intensiveHeadache.test(text);
   const infantUnresponsive = /(?:নবজাতক|বাচ্চা|শিশু)/u.test(text)
     && /জাগানো যাচ্ছে না|জাগাতে পারছি না/u.test(text);
-  if (infantUnresponsive || newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";
+  if (infantUnresponsive || infantFever.test(text) || newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";
   if (cannotPassUrine.some((pattern) => pattern.test(text))) return "urinary_retention";
   if (seizureBanglish.test(text)) return "urgent_care";
   if (statedUrgency.test(text)
@@ -214,10 +235,10 @@ function routeQuestion(question: string): Route | undefined {
     || /(?:বাচ্চা|শিশু)(?:টা)? (?:আজ |একদম |আর )*লড়ছে না/u.test(text)
     || (visionChange.test(text) && (headacheAny.test(text) || dizzyReport.test(text)
       || /দেখছি|দেখি|আসছে|blurry|blurred|spots/iu.test(text)))
-    || movementLost.test(text) || reducedMovement.test(text) || caesareanWoundFever.test(text) || stitchPainFever.test(text)
+    || banglaMovementConcern.test(text) || movementLost.test(text) || reducedMovement.test(text) || caesareanWoundFever.test(text) || stitchPainFever.test(text)
     || (/প্রসবের|প্রসবের পর|ডেলিভারির পর/u.test(text) && /প্যাড ভিজে (?:গেছে|যাচ্ছে)/u.test(text) && dizzyReport.test(text))
     || (bleedingNow.test(text) && (!periodReport.test(text) || pregnancy.test(text) || afterBirth.test(text)))
-    || fits.test(text) || watersBroke.test(text) || severeBellyPainBangla.test(text)
+    || fits.test(text) || watersBroke.test(text) || (clearFluidLeak.test(text) && /\b(?:pregnant|\d+\s+weeks)\b/u.test(text)) || severeBellyPainBangla.test(text)
     || ((pregnancy.test(text) || afterBirth.test(text)) && reportsHighFever(text))
     || (feverAny.test(text) && tooWeak.test(text))
     || breathingTrouble.test(text) || cannotKeepFluids.test(text)
@@ -239,6 +260,8 @@ function routeQuestion(question: string): Route | undefined {
     || (severePain && !/(?:কেন হয়|কী কারণে|কারণ কী|what causes|why do|is it normal)/u.test(text))) {
     return "consult_first";
   }
+  if (breastFever.test(text) && /লাল|গরম|red|hot/iu.test(text)
+    && /ব্যথা|pain|sore/iu.test(text) && /জ্বর(?!\s*(?:নেই|নাই))|\b(?:have a fever|fever of|fever \d)\b/iu.test(text)) return "breast_fever";
   if (postpartumSupport.test(text)) return "mental_health_support";
   if (outsideScope.some((pattern) => pattern.test(text))) return "outside_education_scope";
 }
@@ -262,6 +285,12 @@ export function getBartaSafetyResponse(
 }
 
 export function getBartaRouteResponse(route: Route, language: BartaRequest["language"]): BartaAnswer {
+  if (route === "breast_fever") {
+    return bartaAnswerSchema.parse({
+      status: "abstained", reason: "insufficient_evidence", answer: null, citations: [],
+      actions: ["doctorConsult"], message: fixedMessages.breast_fever[language],
+    });
+  }
   if (route === "consult_first") {
     return bartaAnswerSchema.parse({
       status: "clarification",

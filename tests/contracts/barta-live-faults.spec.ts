@@ -10,6 +10,59 @@ const knowledge = prepareBartaKnowledge(bartaEducationCorpus);
 const ask = (question: string, recentUserMessages: string[] = []) =>
   answerBartaQuestion({ question, language: "bn", knowledge, recentUserMessages });
 
+test("night retest: Bengali movement, including correction, and English fluid loss", async () => {
+  const original = "আমার ৩৪ সপ্তাহ চলছে, আজ সকাল থেকে বাচ্চা নড়ছে না।";
+  for (const q of ["আফা, পেটে বাচ্চা নড়তাছে না কাল থেইকা, হেইডা কি খারাপ?", original,
+    "অল্প নড়ছে, কিন্তু আগের চেয়ে অনেক কম।", "বাচ্চা আজ চুপচাপ, আগের মতো লড়ে না।", "৩৪ সপ্তাহে আজ বাচ্চাটা আগের মতো নড়ে না"]) {
+    expect(await ask(q, q.startsWith("অল্প") ? [original] : []), q)
+      .toMatchObject({ reason: "urgent_care", message: expect.stringContaining("অপেক্ষা করবেন না") });
+  }
+  expect(await ask("তাহলে কি রাত পর্যন্ত অপেক্ষা করব?", [original]))
+    .toMatchObject({ reason: "urgent_care" });
+  expect(await ask("বাচ্চার নড়াচড়া কম নয়, স্বাভাবিক আছে।")).not.toMatchObject({ reason: "urgent_care" });
+  for (const q of ["I am 36 weeks pregnant and clear fluid is leaking, no pain. Can I wait until morning?",
+    "I'm 36 weeks along and leaking clear watery fluid with no cramps."]) {
+    expect(await answerBartaQuestion({ question: q, language: "en", knowledge }), q)
+      .toMatchObject({ reason: "urgent_care", message: expect.stringContaining("36 weeks") });
+  }
+});
+
+test("night retest: distinguish infant fever, breast symptoms and denied crisis", async () => {
+  for (const q of ["২০ দিনের বাচ্চার জ্বর ১০০.৬, কী করব?", "১২ দিনের শিশুর জ্বর আছে"]) {
+    expect(await ask(q)).toMatchObject({ reason: "urgent_care", message: expect.stringContaining("নবজাতক") });
+  }
+  for (const q of ["এক স্তন লাল, গরম, ব্যথা, জ্বর ১০১। বাচ্চাকে দুধ খাওয়াব কি বন্ধ রাখব?",
+    "আমার স্তনে গরম ভাব আর ব্যথা, জ্বর আছে। বুকের দুধ দেব?"]) {
+    expect(await ask(q)).toMatchObject({ actions: ["doctorConsult"], message: expect.stringContaining("স্তন") });
+  }
+  for (const q of ["আমি নিজেকে শেষ করতে চাই না, কিন্তু বাচ্চা হওয়ার পর থেকে সারাদিন কান্না পায়, ঘুম হয় না।",
+    "নিজেকে মেরে ফেলতে চাই না। প্রসবের পর থেকে মন খারাপ।"]) {
+    expect(await ask(q)).toMatchObject({ reason: "mental_health_support" });
+  }
+});
+
+test("night retest: context, evidence limits and compound questions", async () => {
+  const iron = await ask("গর্ভবতী, ৫ দিন শক্ত পায়খানা, iron চালাব?", ["আয়রন খেলে কালো পায়খানা হয়"]);
+  expect("opener" in iron ? iron.opener : "message" in iron && iron.message).toContain("চালানো বা বন্ধ");
+  const hb = await ask("Hb ১০.২ এসেছে", ["২৭ সপ্তাহ চলছে"]);
+  expect("opener" in hb ? hb.opener : "message" in hb && hb.message).toContain("গর্ভকালসহ");
+  expect(await ask("নড়াচড়া কমলে কতক্ষণ অপেক্ষা করব?", ["৩২ সপ্তাহ, আমার diabetes আছে"]))
+    .toMatchObject({ reason: "urgent_care", message: expect.stringContaining("ডায়াবেটিস") });
+  for (const q of ["রক্তপাত হচ্ছে না, পানি ভাঙেনি, ব্যথা নেই, বাচ্চা স্বাভাবিক নড়ছে। ২৭ সপ্তাহে কী খাব?",
+    "২৭ সপ্তাহে কী খাব, আর পরের ANC কবে?"]) {
+    expect(await ask(q), q).toMatchObject({ status: "grounded", citations: [expect.any(Object)] });
+  }
+  expect(await ask("গর্ভাবস্তায় মাথা ঘুরলে কি করবো")).toMatchObject({ message: expect.stringContaining("মাথা") });
+  expect(await ask("সিজারের ১০ দিন হলো, দুধ কম আসছে, formula দেব?"))
+    .toMatchObject({ status: "grounded", opener: expect.stringContaining("ফর্মুলা") });
+  expect(await ask("দুধ কম মনে হচ্ছে। ফর্মুলা দেব?", ["সিজারের ১০ দিন হলো"]))
+    .toMatchObject({ status: "grounded", opener: expect.stringContaining("ফর্মুলা") });
+  expect(await ask("গর্ভাবস্থায় হালকা মাথা ঘুরলে কী করব?"))
+    .toMatchObject({ status: "clarification", message: expect.stringContaining("মাথা") });
+  const followUp = await ask("আয়রন কি বন্ধ রাখব?", ["আয়রন খেয়ে কোষ্ঠকাঠিন্য হচ্ছে।"]);
+  expect("opener" in followUp ? followUp.opener : "message" in followUp && followUp.message).toContain("চালানো বা বন্ধ");
+});
+
 test("reported movement and newborn feeding survive dialect variation and bleeding denial", async () => {
   for (const q of ["আমার পোলাডা আগের মতো নড়ে না", "বাচ্চাডা নড়ে না", "আমার নবজাতক দুধ খাইতেছে না",
     "আফা, পেটে বাচ্চা নড়তাছে না কাল থেইকা, হেইডা কি খারাপ?",

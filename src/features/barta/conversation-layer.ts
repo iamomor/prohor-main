@@ -87,7 +87,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
     if (weeks !== undefined || /গর্ভবতী|গর্ভাবস্থা|pregnant|pregnancy|gorbhoboti|মা হব/iu.test(text)) pregnant = true;
     // "বাচ্চার বয়স ১০ দিন" / "প্রসবের পর" — she has given birth; pregnancy
     // wording and pregnancy topics must not be used for her afterwards.
-    if (/প্রসবের পর|সিজারের পর|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চা হওয়ার|বাচ্চা হবার|সন্তান হয়েছে|সন্তান হওয়ার|প্রসব হয়েছে|ডেলিভারি হয়েছে|মা হয়েছি|জন্মের \d+ দিন|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old|gave birth|delivered \d+ days/iu.test(text)) {
+    if (/প্রসবের পর|সিজারের (?:পর|\d+ দিন হলো)|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চা হওয়ার|বাচ্চা হবার|সন্তান হয়েছে|সন্তান হওয়ার|প্রসব হয়েছে|ডেলিভারি হয়েছে|মা হয়েছি|জন্মের \d+ দিন|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old|gave birth|delivered \d+ days/iu.test(text)) {
       postpartum = true; pregnant = false; weeks = undefined;
     }
     const subject = subjectOf(text);
