@@ -50,7 +50,7 @@ const reviewedPassageSchema = z.strictObject({
   message: "Passage approval requires its review record, check time and reuse basis.",
 });
 
-const corpusSchema = z.strictObject({
+export const corpusSchema = z.strictObject({
   sources: z.array(z.union([knowledgeSourceSchema, selectedReferenceSchema])),
   passages: z.array(reviewedPassageSchema),
 });
@@ -539,10 +539,12 @@ function combineReviewedAnswers(question: string, knowledge: BartaKnowledge, lan
   const [first, second] = passages;
   if (!first?.topic || !second?.topic || first.citation.chunkId === second.citation.chunkId) return undefined;
 
-  const left = groundedAnswer(knowledge, first, language);
-  const right = groundedAnswer(knowledge, second, language);
-  if (left.status !== "grounded" || right.status !== "grounded" || !left.claims || !right.claims) return undefined;
+  return combineBartaEvidence(groundedAnswer(knowledge, first, language), groundedAnswer(knowledge, second, language), language);
+}
 
+export function combineBartaEvidence(left: BartaAnswer, right: BartaAnswer, language: Language) {
+  if (left.status !== "grounded" || right.status !== "grounded" || !left.claims || !right.claims
+    || left.citations.some(citation => right.citations.some(other => other.chunkId === citation.chunkId))) return undefined;
   const parsed = bartaAnswerSchema.safeParse({
     status: "grounded",
     answer: `${left.answer}\n\n${right.answer}`,
@@ -639,6 +641,14 @@ export async function resolveBartaKnowledgeAnswer(
   if (!knowledge || knowledge.index.has(key)) return answer;
   const combined = combineReviewedAnswers(question, knowledge, language);
   if (combined) return combined;
+  const clauses = question.trim().replace(/[?।.!]+$/u, "")
+    .split(/\?\s*(?:আর\s+|and\s+)?|[,،]\s*(?:আর|এবং|and)\s+(?=কী|কি|কখন|কবে|কত|how\b|when\b|what\b)/iu);
+  if (clauses.length === 2 && clauses.every(clause => clause.trim().length >= 6)) {
+    const [first, second] = await Promise.all(clauses.map(clause =>
+      resolveBartaKnowledgeAnswer(knowledge, clause, language, undefined, options)));
+    const pair = combineBartaEvidence(first, second, language);
+    if (pair) return pair;
+  }
   const normalized = key.slice(3);
   const concept = findBartaConcepts(normalized, stageHint);
   if (concept?.missing) {

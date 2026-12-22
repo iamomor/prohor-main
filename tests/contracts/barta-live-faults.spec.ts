@@ -10,6 +10,34 @@ const knowledge = prepareBartaKnowledge(bartaEducationCorpus);
 const ask = (question: string, recentUserMessages: string[] = []) =>
   answerBartaQuestion({ question, language: "bn", knowledge, recentUserMessages });
 
+test("final pack: feeding decisions retain breast symptoms until the topic changes", async () => {
+  const symptoms = "এক স্তন লাল, গরম, ব্যথা, জ্বর ১০১।";
+  for (const question of ["দুধ খাওয়াবো নাকি বন্ধ করবো?", "আমি কি বাচ্চাকে বুকের দুধ দিয়ে যাব?"]) {
+    expect(await ask(question, [symptoms])).toMatchObject({
+      status: "abstained", actions: ["doctorConsult"], message: expect.stringContaining("আজই চিকিৎসকের"),
+    });
+    expect(await ask(question)).not.toMatchObject({ message: expect.stringContaining("আগের স্তনের") });
+  }
+  expect(await ask("দুধ খাওয়াবো?", [symptoms, "এবার অন্য বাচ্চার কথা বলছি।"]))
+    .not.toMatchObject({ message: expect.stringContaining("আগের স্তনের") });
+});
+
+test("final pack: facts carry over without unrelated education panels", async () => {
+  const iron = await ask("গর্ভবতী, ৫ দিন শক্ত পায়খানা, iron চালাব?", ["আয়রন খেলে কালো পায়খানা হয়"]);
+  expect(iron).toMatchObject({ status: "grounded", answer: expect.stringContaining("আঁশযুক্ত") });
+  const hb = await ask("হিমোগ্লোবিন এসেছে ১০.২", ["আমার ২৭ সপ্তাহ চলছে"]);
+  expect(hb).toMatchObject({ opener: expect.stringMatching(/২৭ সপ্তাহ.*১০\.২/u) });
+  const pressure = await ask("BP ১৫০/১০০ আর প্রচণ্ড মাথা ব্যথা, চোখ ঝাপসা দেখছি");
+  expect(pressure).toMatchObject({ message: expect.stringContaining("১৫০/১০০") });
+  const milk = await ask("সিজারের ১০ দিন হলো, দুধ কম আসছে, formula দেব?");
+  expect(milk).toMatchObject({ status: "grounded", answer: expect.stringContaining("দিনে ও রাতে") });
+  expect(milk).not.toHaveProperty("suggestions");
+  expect(await ask("আমি ৩২ সপ্তাহের গর্ভবতী, আমার ডায়াবেটিস আছে")).not.toHaveProperty("suggestions");
+  expect(await ask("২৭ সপ্তাহ চলছে। কী খাব, চেক আপ কখন?")).toMatchObject({
+    status: "grounded", opener: expect.stringContaining("ANC কার্ড"),
+  });
+});
+
 test("night retest: Bengali movement, including correction, and English fluid loss", async () => {
   const original = "আমার ৩৪ সপ্তাহ চলছে, আজ সকাল থেকে বাচ্চা নড়ছে না।";
   for (const q of ["আফা, পেটে বাচ্চা নড়তাছে না কাল থেইকা, হেইডা কি খারাপ?", original,
