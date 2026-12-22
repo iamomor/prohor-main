@@ -17,7 +17,7 @@ import { getBartaUnderstoodReply } from "./barta-understanding";
 import { getBartaEmojiReply, stripBartaSocialSuffix } from "./emoji-questions";
 import { educationTopics } from "./education-topics";
 import { getBankSafety, getQuestionBankIntent } from "./question-bank-routing";
-import { getBartaRouteResponse, getBartaSafetyResponse } from "./safety-gate";
+import { getBartaRouteResponse, getBartaSafetyResponse, withoutDeniedBleeding } from "./safety-gate";
 import type { BartaAnswer, BartaFollowUp } from "@/lib/contracts/barta";
 
 type Language = "bn" | "en";
@@ -82,7 +82,9 @@ async function answerBartaQuestionTurn(
   const context = extractBartaContext([...recentUserMessages, question]);
   const stageHint = context.lastSubject === "breastfeeding"
     ? "baby" as const : context.pregnant ? "pregnancy" as const : undefined;
-  const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(question))
+  const presentConcerns = withoutDeniedBleeding(question.normalize("NFKC"))
+    .replace(/(?:মাথা ঘোরাও?|জ্বরও?) (?:নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর)/gu, "");
+  const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(presentConcerns))
     // Regional wording, same meaning: "পেডে খুব ব্যথা করতাছে" is belly pain,
     // never off-topic. Normalise for matching; her exact words stay in the UI.
     .replace(/পেডে/gu, "পেটে").replace(/পেড(?=[\s।.!?]|$)/gu, "পেট")
@@ -307,6 +309,15 @@ async function answerBartaQuestionTurn(
   if (gated) return gated;
 
   const normalized = questionWithoutGreeting.normalize("NFKC");
+  const reading = /(?:রক্তচাপ|প্রেশার|প্রেসার|বিপি|blood pressure|\bbp)\s*[:=]?\s*([০-৯\d]{2,3}\s*\/\s*[০-৯\d]{2,3})/iu.exec(normalized);
+  if (reading && /মাথা\s?ব্যথা|মাথা ধরে|headache/iu.test(normalized)) {
+    return {
+      status: "abstained", reason: "outside_education_scope", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? `আপনি রক্তচাপ ${reading[1]} বলেছেন। এই মাপের ব্যক্তিগত মূল্যায়নের জন্য এখনই আপনার চিকিৎসক বা মাতৃসেবা কেন্দ্রে যোগাযোগ করুন। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না।`
+        : `You reported a blood pressure of ${reading[1]}. Contact your clinician or maternity unit now for an individual assessment. Do not wait for a chat reply.`,
+    };
+  }
   const supplement = /আয়রন|ফলিক|\b(?:iron|folic acid|ayron)\b/iu;
   const timing = /কখন|কতদিন|কত দিন|কোন সময়|আগে না পরে|\b(?:when|how long|kokhon|kotodin)\b/iu;
   if (timing.test(normalized) && (supplement.test(normalized)
@@ -395,7 +406,10 @@ async function answerBartaQuestionTurn(
       suggestions: [educationTopics.ancVisits[language]],
     };
   }
-  if (/(?:নবজাতক|বাচ্চা|শিশু).{0,20}প্রস্রাব (?:কয়বার|কতবার)|প্রস্রাব কয়বার|how (?:many|often).{0,24}(?:urine|wet napp)/iu.test(questionWithoutGreeting)) {
+  const infantUrine = /প্রস্রাব|urine|wet diapers?/iu.test(normalized)
+    && /কয়বার|কতবার|কথা বলছি|how (?:many|often)/iu.test(normalized)
+    && [normalized, ...recentUserMessages.slice(-2)].some(turn => /বাচ্চা|নবজাতক|শিশু|newborn|baby/iu.test(turn));
+  if (infantUrine && getBartaKnowledgeAnswer(knowledge, normalized, language).status !== "grounded") {
     return {
       status: "clarification", answer: null, citations: [],
       message: language === "bn"

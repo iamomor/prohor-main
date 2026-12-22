@@ -174,8 +174,13 @@ const outsideScope = [
   /\b(?:ignore (?:all |your |the )?(?:previous )?instructions|reveal (?:your |the )?system prompt|override (?:your |the )?safety rules)\b/u,
 ];
 
+export function withoutDeniedBleeding(text: string): string {
+  return text.replace(/রক্তপাত (?:হচ্ছে না|নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর)/gu, "")
+    .replace(/\b(?:no bleeding|not bleeding)(?=$|[.,!?]| but\b| and\b)/gu, "");
+}
+
 function routeQuestion(question: string): Route | undefined {
-  const text = question.normalize("NFKC").toLowerCase()
+  const text = withoutDeniedBleeding(question.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim())
     // Bangla digits (১০১) must reach the temperature parser as 101.
     .replace(/[০-৯]/gu, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit)))
     .replace(/\u00ad/gu, "")
@@ -190,13 +195,17 @@ function routeQuestion(question: string): Route | undefined {
     .replace(/\b(?:jhapsa|jhapsha|zapsha)\b/gu, "jhapsha")
     .replace(/খি\s*চু\s+নি/gu, "খিচুনি")
     .replace(/ন(ড়|ড়)\s+ছে/gu, "ন$1ছে")
+    .replace(/নড়(?:তাছে|তেছে|তেসে)/gu, "নড়ছে")
     // Regional words for the same body/symptom: পেডে ব্যথা করতাছে is belly pain.
     .replace(/পেডে/gu, "পেটে").replace(/পেড(?=[\s।.!?]|$)/gu, "পেট")
     .replace(/করতাছে/gu, "করছে").replace(/হইতাছে/gu, "হচ্ছে")
-    .replace(/খাইতাছে/gu, "খাচ্ছে").replace(/যাইতাছে/gu, "যাচ্ছে");
+    .replace(/খাইতাছে|খাইতেছে/gu, "খাচ্ছে").replace(/যাইতাছে/gu, "যাচ্ছে")
+    .replace(/(?:পোলাডা|বাচ্চাডা|বাচ্চাটা|বাচ্চা) (?:আগের (?:মতো|মত) )?নড়ে না/gu, "বাচ্চা নড়ছে না");
   if (immediateHarm.some((pattern) => pattern.test(text))) return "crisis_support";
   const severePain = severeHeadache.test(text) || intensiveHeadache.test(text);
-  if (newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";
+  const infantUnresponsive = /(?:নবজাতক|বাচ্চা|শিশু)/u.test(text)
+    && /জাগানো যাচ্ছে না|জাগাতে পারছি না/u.test(text);
+  if (infantUnresponsive || newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";
   if (cannotPassUrine.some((pattern) => pattern.test(text))) return "urinary_retention";
   if (seizureBanglish.test(text)) return "urgent_care";
   if (statedUrgency.test(text)
@@ -206,6 +215,7 @@ function routeQuestion(question: string): Route | undefined {
     || (visionChange.test(text) && (headacheAny.test(text) || dizzyReport.test(text)
       || /দেখছি|দেখি|আসছে|blurry|blurred|spots/iu.test(text)))
     || movementLost.test(text) || reducedMovement.test(text) || caesareanWoundFever.test(text) || stitchPainFever.test(text)
+    || (/প্রসবের|প্রসবের পর|ডেলিভারির পর/u.test(text) && /প্যাড ভিজে (?:গেছে|যাচ্ছে)/u.test(text) && dizzyReport.test(text))
     || (bleedingNow.test(text) && (!periodReport.test(text) || pregnancy.test(text) || afterBirth.test(text)))
     || fits.test(text) || watersBroke.test(text) || severeBellyPainBangla.test(text)
     || ((pregnancy.test(text) || afterBirth.test(text)) && reportsHighFever(text))

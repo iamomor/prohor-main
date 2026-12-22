@@ -1,6 +1,6 @@
 import { bartaAnswerSchema, type BartaAnswer, type BartaRequest } from "@/lib/contracts/barta";
 import { educationTopics } from "./education-topics";
-import { getBartaRouteResponse } from "./safety-gate";
+import { getBartaRouteResponse, withoutDeniedBleeding } from "./safety-gate";
 
 const pregnancyStatement = {
   en: "I may be pregnant and I am bleeding",
@@ -29,7 +29,7 @@ export function getBartaBleedingClarification(question: string, language: BartaR
 }
 
 function clarifyBleeding(question: string, language: BartaRequest["language"]): BartaAnswer | undefined {
-  const text = question.normalize("NFKC").toLowerCase().replace(/[’‘]/gu, "'").replace(/\s+/gu, " ").trim();
+  const text = withoutDeniedBleeding(question.normalize("NFKC").toLowerCase().replace(/[’‘]/gu, "'").replace(/\s+/gu, " ").trim());
   const bleeding = currentBleeding.test(text) || plainBleedingReport.test(text);
   if (!period.test(text) && !bleeding) return undefined;
 
@@ -61,7 +61,7 @@ function clarifyBleeding(question: string, language: BartaRequest["language"]): 
 
 
 export function getUsualPeriodQuestion(question: string, language: BartaRequest["language"]): string | undefined {
-  const text = question.normalize("NFKC").toLowerCase().trim();
+  const text = withoutDeniedBleeding(question.normalize("NFKC").toLowerCase().trim());
   if (ordinaryPeriod.test(text)
     && /(?:\b(?:cramps?|ease|what should i do|what can i do)\b|ব্যথা|ক[িী] কর)/u.test(text)
     && !/(?:\b(?:heavy|heavier|late|missed|faint|severe|longer|worse)\b|বেশি রক্ত|তীব্র|অনেক দিন|দেরি|অজ্ঞান)/u.test(text)) {

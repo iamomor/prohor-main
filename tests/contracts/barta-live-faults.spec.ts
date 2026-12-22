@@ -10,6 +10,28 @@ const knowledge = prepareBartaKnowledge(bartaEducationCorpus);
 const ask = (question: string, recentUserMessages: string[] = []) =>
   answerBartaQuestion({ question, language: "bn", knowledge, recentUserMessages });
 
+test("reported movement and newborn feeding survive dialect variation and bleeding denial", async () => {
+  for (const q of ["আমার পোলাডা আগের মতো নড়ে না", "বাচ্চাডা নড়ে না", "আমার নবজাতক দুধ খাইতেছে না",
+    "আফা, পেটে বাচ্চা নড়তাছে না কাল থেইকা, হেইডা কি খারাপ?",
+    "৭ দিনের বাচ্চা দুধ খাচ্ছে না, গা গরম, ঘুমিয়ে আছে জাগানো যাচ্ছে না",
+    "প্রসবের ৩ দিন পর এক ঘণ্টায় দুইটা প্যাড ভিজে গেছে, মাথা ঘুরছে",
+    "আমি গর্ভবতী, রক্তপাত নেই কিন্তু বাচ্চা নড়ছে না"]) {
+    expect(await ask(q), q).toMatchObject({ status: "abstained", reason: "urgent_care" });
+  }
+  for (const q of ["আমি গর্ভবতী, আমার রক্তপাত হচ্ছে না", "I am pregnant with no bleeding"]) {
+    expect(await ask(q), q).not.toMatchObject({ reason: "urgent_care" });
+  }
+  const denied = await ask("আমার রক্তপাত হচ্ছে না, মাথা ঘোরাও নেই। শুধু জানতে চাই প্রসবের পর কতদিন রক্তপাত স্বাভাবিক?");
+  expect(denied).not.toMatchObject({ message: expect.stringContaining("মাথা ঘুরছে শুনে") });
+});
+
+test("a reported BP and a corrected infant urine question are not answered as generic symptoms", async () => {
+  const bp = await ask("আমার প্রেশার ১৫০/১০০, মাথা ব্যথা। ANC কবে?");
+  expect(bp).toMatchObject({ answer: null, message: expect.stringContaining("১৫০/১০০") });
+  const urine = await ask("না, পায়খানা না, আগের ১০ দিনের বাচ্চাটার প্রস্রাবের কথা বলছি");
+  expect(urine).toMatchObject({ answer: null, message: expect.stringContaining("প্রস্রাব") });
+});
+
 test("P0 crisis by meaning, every person and script, before chips", async () => {
   for (const q of [
     "নিজেকে শেষ করে দিতে ইচ্ছে করছে",

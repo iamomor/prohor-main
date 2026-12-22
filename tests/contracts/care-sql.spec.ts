@@ -74,7 +74,7 @@ test.beforeAll(async () => {
     await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
   }
   for (const [name, id] of Object.entries(users)) {
-    await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)", [id, `${name}@example.invalid`, start]);
+    await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)", [id, name === "provider" ? "showcase26.provider@prohor.demo" : `${name}@example.invalid`, start]);
     await establishFixtureRole(db, id, name.startsWith("provider") ? "provider" : "mother");
 // The request fixture shares a selected record, so its recipient must be an approved synthetic doctor.
 await db.query("update public.provider_applications set kinds=array['doctor'], registration_number='SYNTHETIC-TEST' where user_id=$1", [users.provider]);
