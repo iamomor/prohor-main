@@ -250,8 +250,8 @@ export function getConversationTurn(
       const item = language === "bn" ? specificFood : specificFood.toLowerCase();
       return clarifyWith(
         language === "bn"
-          ? `ভালো প্রশ্ন আপা। আমার যাচাই করা সূত্রে ${item} ঠিক কতটুকু বা প্রতিদিন কয়টা খেতে হবে, এমন নির্দিষ্ট পরিমাণ বলা নেই — অনুমান করে সংখ্যা বলব না। সূত্রে যা আছে: নানা ধরনের খাবার খাওয়া, ${context.details.some(detail => /মাছ/iu.test(detail) && /কম|খাই না|পারি না/iu.test(detail)) ? "আপনার পছন্দ অনুযায়ী ডিম, ডালসহ যেগুলো খেতে পারেন সেগুলো রাখা" : "খাবারে মাছ বা ডিম রাখা"}, আর নিরাপদ পানি পান করা। আপনার অবস্থা অনুযায়ী নির্দিষ্ট পরিমাণ জানতে চাইলে প্রশ্নটা ডাক্তারের জন্য সংরক্ষণ করে রাখতে পারেন, অথবা নিচের খাবারের বিষয়টা দেখুন।`
-          : `Good question. My reviewed sources do not state an exact amount of ${item} per day, so I will not invent a number. What they do say: eat a variety of foods, include fish or egg, and drink safe water. For an amount that fits you, save this question for your doctor, or open the food topic below.`,
+          ? `আমার যাচাই করা তথ্যে আপনার জন্য প্রতিদিন ${item} নেওয়া ঠিক হবে কি না বা এর নির্দিষ্ট পরিমাণ বলা নেই। আপনার পছন্দ ও প্রয়োজন অনুযায়ী পরিমাণ জানতে চিকিৎসককে জিজ্ঞেস করুন। সাধারণ তথ্য ও সূত্র দেখতে নিচের খাবারের প্রশ্নটি বেছে নিতে পারেন।`
+          : `My reviewed sources do not say whether ${item} is right for you every day or specify an amount for you. Ask your clinician about your needs and preferences. Select the food question below for general information and sources.`,
         ["balancedMeals"],
         language,
       );
