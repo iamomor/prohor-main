@@ -83,7 +83,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
     if (/এবার আমার নিজের|আমি নিজে|now about me|my own pregnancy/iu.test(text)) aboutOther = false;
     const weekMatch = /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(text)
       ?? /(?:সপ্তাহ|week)\s*(\d{1,2})/iu.exec(text);
-    const infantAge = /\d+\s*সপ্তাহের\s*(?:বাচ্চা|শিশু)|\d+[- ]weeks?[- ]old\s*(?:baby|infant)/iu.test(text);
+    const infantAge = /\d+\s*সপ্তাহের\s*(?:বাচ্চা|শিশু)|\d+[- ]weeks?[- ]old\s*(?:baby|infant)|\d+\s*সপ্তাহে জন্ম|born at \d+ weeks|বাচ্চার বয়স|baby(?:'s)? age/iu.test(text);
     if (infantAge) { weeks = undefined; pregnant = false; }
     if (weekMatch && !infantAge) {
       const value = Number(weekMatch[1]);
@@ -222,6 +222,54 @@ export function getConversationTurn(
       ["balancedMeals", "ancVisits"],
       language,
     );
+  }
+
+  if (/free|premium|ফ্রি|প্রিমিয়াম/iu.test(text) && /পার্থক্য|parthokko|difference|safety|জরুরি/iu.test(text)) {
+    return clarifyWith(language === "bn"
+      ? "জরুরি সাহায্য, সতর্কতার তথ্য আর accessibility সবসময় ফ্রি — নিরাপত্তা কখনো টাকার পেছনে নয়। প্রিমিয়াম শুধু সুবিধার জন্য, যেমন বেশি সাজানো কথোপকথন বা রিপোর্ট। ফ্রি-তেও বার্তার যাচাই করা তথ্য ও জরুরি পথ পাবেন।"
+      : "Urgent help, warning information and accessibility are always free — safety is never paywalled. Premium only adds convenience, such as more organised conversations or reports.",
+      ["warningSigns", "ancVisits"], language);
+  }
+  if (/নিজের ডাক্তার|own doctor|invite.*doctor|ডাক্তারকে.*invite/iu.test(text)) {
+    return clarifyWith(language === "bn"
+      ? "আপনার নিজের ডাক্তারকে বন্ধন থেকে আমন্ত্রণ জানাতে পারবেন — ডাক্তার নিজে সম্মতি দিয়ে যোগ দিলে ও যাচাই হলে তবেই তিনি আপনার প্রশ্ন পাবেন। আপনার রেকর্ড আপনার অনুমতি ছাড়া যাবে না। বন্ধনে গিয়ে ডাক্তার যোগ করার পথটি দেখুন।"
+      : "You can invite your own doctor through Bondhon — they only receive your questions after they accept and are verified. Your records are never shared without your consent.",
+      ["ancVisits", "warningSigns"], language);
+  }
+  if (/গর্ভবতী না|not pregnant/iu.test(text) && /বাচ্চার বয়স|baby.*(?:age|months|days)/iu.test(text)) {
+    return clarifyWith(language === "bn"
+      ? "বুঝেছি আপা, দুঃখিত — আপনি গর্ভবতী নন, আপনার বাচ্চা আছে, এই কথোপকথনে সেটাই মনে রাখলাম। বাচ্চার যত্ন নিয়ে কী জানতে চান?"
+      : "Understood, sorry — you are not pregnant; you have a baby. I will keep that in this conversation. What would you like to know about baby care?",
+      ["breastfeeding", "postnatal", "warningSigns"], language);
+  }
+
+  // Week correction: "না আপু, ৩২ না, আমার ২২ সপ্তাহ চলছে" — acknowledge
+  // the corrected stage, never abstain as if she asked something foreign.
+  const weekCorrection = /(?:না|not)[^।.!?]{0,24}?(\d{1,2})\s*(?:সপ্তাহ|weeks?)/iu.exec(toAsciiDigits(text));
+  if (weekCorrection && /না|not/iu.test(text) && recentUserMessages.length > 0) {
+    const weeks = Number(weekCorrection[1]);
+    return clarifyWith(
+      language === "bn"
+        ? `বুঝেছি আপা, দুঃখিত — আপনার ${toBanglaDigits(weeks)} সপ্তাহ চলছে, এই কথোপকথনে সেটাই মনে রাখলাম। এই সময়ে কী জানতে চান?`
+        : `Understood, sorry — you are ${weeks} weeks along, and I will keep that in this conversation. What would you like to know?`,
+      ["balancedMeals", "ancVisits", "warningSigns"], language);
+  }
+  // Any mother, any age, asking for a relative: route to the reviewed
+  // topic with her context acknowledged instead of a chip menu.
+  if (/চেকআপ|check ?up/iu.test(text) && /কী কী|কি কি|লাগবে|কতবার|কখন/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.ancVisits[language],
+      acknowledgement: language === "bn" ? "চেকআপের কথাই বলছি আপা।" : "About check-ups:" };
+  }
+  if (/বয়স\s*(?:৪০|40)|৪০ বছর|40 years/iu.test(toAsciiDigits(text)) && /সতর্কতা|গর্ভাবস্থা/iu.test(text)) {
+    return clarifyWith(
+      language === "bn"
+        ? "৪০ বছর বয়সে গর্ভাবস্থায় বাড়তি যত্নের বিষয়ে আমার যাচাই করা তথ্যে বয়সভিত্তিক আলাদা নির্দেশনা নেই, তাই অনুমান করে বলব না। নিয়মিত গর্ভকালীন চেকআপে আপনার বয়স ও আগের স্বাস্থ্যের কথা জানিয়ে ব্যক্তিগত পরামর্শ নিন। সাধারণ সতর্কতার লক্ষণ নিচে দেখতে পারেন।"
+        : "My reviewed sources do not give separate age-based guidance for pregnancy at 40, so I will not guess. Tell your antenatal care team your age and health history for personal advice.",
+      ["ancVisits", "warningSigns"], language);
+  }
+  if (/বোন|স্ত্রী|ভাবি|sister|wife/iu.test(text) && /খাবার|খেতে|food|diet/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.balancedMeals[language],
+      acknowledgement: language === "bn" ? "আপনার প্রিয়জনের জন্যই বলছি আপা।" : "For your loved one:" };
   }
 
   // Correction: "না, প্রসবের দিন না, চেকআপের দিনের কথা বলছি" — acknowledge
