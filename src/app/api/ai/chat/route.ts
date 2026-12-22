@@ -51,9 +51,11 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
   const audio = { audioText, audioTicket, audioClipUrl };
   // Fixed-rule links to her own PROHOR pages. Urgent and crisis replies keep only their emergency steps.
   const urgentReply = answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support");
-  // Middle tier only: a non-urgent concern Barta could not answer (or an
-  // explicit ask) may go to her doctor in Bondhon. Urgent never queues.
-  const consult = Boolean(question) && !urgentReply && doctorConsultEligible(question as string, answer);
+  // Safety concerns go to her doctor first (consult-first tier); a true
+  // immediate emergency keeps 999/hospital primary with the consult
+  // option beside it. Crisis keeps only its own emergency steps.
+  const crisisReply = answer.status === "abstained" && answer.reason === "crisis_support";
+  const consult = Boolean(question) && !crisisReply && doctorConsultEligible(question as string, answer);
   const matched = question && !urgentReply ? matchBartaActions(question) : [];
   const actions = consult
     ? ["doctorConsult" as const, ...matched.filter(id => id !== "doctorConsult")].slice(0, 2)

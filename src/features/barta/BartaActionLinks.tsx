@@ -6,7 +6,7 @@ import { bartaActions, safeBartaActions } from "./barta-actions";
 import { doctorConsultDraftKey } from "./doctor-consult";
 
 /** Links to her own PROHOR pages, built only from the registry. Opening a page needs no confirm step. */
-export function BartaActionLinks({ ids, locale, question }: { ids: unknown; locale: Language; question?: string }) {
+export function BartaActionLinks({ ids, locale, question, secondary = false }: { ids: unknown; locale: Language; question?: string; secondary?: boolean }) {
   const actions = safeBartaActions(ids);
   if (actions.length === 0) return null;
   const consult = actions.includes("doctorConsult");
@@ -24,7 +24,9 @@ export function BartaActionLinks({ ids, locale, question }: { ids: unknown; loca
       {consult && (
         <div className="mt-3 rounded-2xl border border-pro-control-border bg-pro-elevated p-4">
           <p className="text-sm font-semibold text-pro-primary">
-            {locale === "bn" ? "এটা ডাক্তারকে জিজ্ঞেস করে নেওয়া ভালো" : "This is worth asking your doctor"}
+            {secondary
+              ? (locale === "bn" ? "পাশাপাশি আপনার ডাক্তারকেও জানিয়ে রাখতে পারেন" : "You can also tell your doctor alongside")
+              : (locale === "bn" ? "এটা ডাক্তারকে জিজ্ঞেস করে নেওয়া ভালো" : "This is worth asking your doctor")}
           </p>
           <p className="mt-1 text-sm text-pro-muted">
             {locale === "bn"
@@ -35,7 +37,7 @@ export function BartaActionLinks({ ids, locale, question }: { ids: unknown; loca
               stale client bundle after a deploy the way client-side routing
               did live ("This page couldn't load"). */}
           <a href={bartaActions.doctorConsult.href} onClick={keepDraft}
-            className="pro-btn pro-btn-primary mt-3 inline-flex min-h-11 items-center gap-1.5 no-underline">
+            className={`${secondary ? "pro-btn" : "pro-btn pro-btn-primary"} mt-3 inline-flex min-h-11 items-center gap-1.5 no-underline`}>
             <Stethoscope size={16} aria-hidden="true" />
             {bartaActions.doctorConsult.label[locale]} <ArrowRight size={16} aria-hidden="true" />
           </a>

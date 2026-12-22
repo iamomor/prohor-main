@@ -14,9 +14,9 @@ test("middle tier: unanswered safety concern gets the consult CTA", () => {
   assert.equal(doctorConsultEligible("আমি ডাক্তারকে জিজ্ঞেস করতে চাই", { status: "grounded" }), true);
 });
 
-test("urgent and crisis never get the consult CTA", () => {
-  assert.equal(doctorConsultEligible("রক্তপাত হচ্ছে, পেট ব্যথা", { status: "abstained", reason: "urgent_care" }), false);
-  assert.equal(doctorConsultEligible("ডাক্তারকে জিজ্ঞেস করব, রক্তপাত হচ্ছে", { status: "abstained", reason: "urgent_care" }), false);
+test("true emergency: 999 primary, consult option beside; crisis keeps own path", () => {
+  assert.equal(doctorConsultEligible("রক্তপাত হচ্ছে, পেট ব্যথা", { status: "abstained", reason: "urgent_care" }), true);
+  assert.equal(doctorConsultEligible("প্রচণ্ড মাথা ব্যথা আর চোখ ঝাপসা", { status: "clarification" }), true);
   assert.equal(doctorConsultEligible("পেট ব্যথা", { status: "abstained", reason: "crisis_support" }), false);
 });
 
@@ -82,5 +82,9 @@ test("consult opens by full navigation; composer starts empty; draft reopens con
   assert.match(bondhon, /if \(!consultEntry && !question\) return;/u);
   const chat = readFileSync(new URL("../../src/features/barta/BartaEducationChat.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(chat, /পাঁচ মিনিট নিজের জন্য, আর কারো সাথে/u);
-  assert.equal(doctorConsultEligible("কালই ডাক্তারের কাছে যাব নাকি বাসায় দেখব?", { status: "clarification" }), true);
+  // Decision she is still weighing: no premature consult CTA before symptoms.
+  assert.equal(doctorConsultEligible("কালই ডাক্তারের কাছে যাব নাকি বাসায় দেখব?", { status: "clarification" }), false);
+  // Comfort question answered with comfort guidance: no over-escalation.
+  assert.equal(doctorConsultEligible("আজ রাতে আরামের জন্য কী করতে পারি?", { status: "clarification" }), false);
+  assert.equal(doctorConsultEligible("আরাম পাচ্ছি না, জ্বরও আছে", { status: "clarification" }), true);
 });

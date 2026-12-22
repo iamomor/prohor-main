@@ -57,6 +57,7 @@ import styles from "./barta-education.module.css";
 import { handleBartaQuestionKeyDown } from "./barta-composer";
 import { BartaLogo } from "./BartaLogo";
 import { buildBartaSpeechText, getBartaSpokenGuide } from "./barta-spoken-text";
+import { isOutsideSectorQuestion } from "./conversation-layer";
 import { BartaAudioFile } from "./BartaAudioFile";
 import { BartaLearningResources } from "./BartaLearningResources";
 import { UrgentHelpers } from "@/features/shonket/FirstDayWatch";
@@ -415,7 +416,7 @@ const Answer = memo(function Answer({
       )}
       {/* The doctor-consult card comes first, right under her answer, so it
           is never buried below the fold behind care steps and chips. */}
-      {!urgent && result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} question={question} />}
+      {result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} question={question} secondary={urgent} />}
       {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
       {careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -430,7 +431,9 @@ const Answer = memo(function Answer({
           </Link>
         </div>
       )}
-      {(result.status === "grounded" || (!urgent && (result.status === "abstained" || result.status === "clarification"))) && question && (
+      {(result.status === "grounded" || (!urgent && (result.status === "clarification"
+        || (result.status === "abstained" && result.reason !== "outside_education_scope"))))
+        && question && !isOutsideSectorQuestion(question) && (
         <div className={styles.visitSave}>
           <div className="flex flex-wrap gap-2">
             <button
@@ -925,7 +928,7 @@ export function BartaEducationChat({
           hidden={symbolsOpen && !phone}
           onScroll={(event) => {
             const box = event.currentTarget;
-            setAwayFromLatest(box.scrollHeight - box.scrollTop - box.clientHeight > 240);
+            setAwayFromLatest(box.scrollHeight - box.scrollTop - box.clientHeight > 640);
           }}
           tabIndex={0}
           role="region"
@@ -1051,7 +1054,7 @@ export function BartaEducationChat({
                   </button>
                 </div>
               )}
-              {awayFromLatest && (
+              {awayFromLatest && !busy && (
                 <button type="button" className={styles.wLatest} onClick={() => scrollToLatest(true)}>
                   <ArrowDown size={16} aria-hidden="true" />
                   {formLanguage === "bn" ? "সর্বশেষ উত্তরে যান" : "Go to the latest answer"}
@@ -1160,6 +1163,7 @@ export function BartaEducationChat({
                       }
                       uiLanguage={formLanguage}
                       helpLabel={copy.voiceHelp}
+                      helpOnHover={false}
                       hideCounter
                       hideLanguageSelect
                       disabled={!ready || busy}

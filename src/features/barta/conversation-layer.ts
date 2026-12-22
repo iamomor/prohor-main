@@ -61,7 +61,11 @@ export type BartaContext = {
   pregnant: boolean;
   postpartum: boolean;
   lastSubject?: BartaSubject;
+  /** Personal details she shared in this tab, in her own words ("আমি মাছ কম খাই"). */
+  details: string[];
 };
+
+const detailPattern = /[^।.!?,]{0,40}(?:কম খাই|খাই না|খেতে পারি না|খেতে ভালো লাগে|ভালো লাগে|পছন্দ করি|পছন্দ না|সহ্য হয় না|অ্যালার্জি|eat less|don't eat|do not eat|can't eat|like to eat|allergic)[^।.!?,]{0,20}/iu;
 
 /** Slots she already told us in this tab: weeks (Bangla digits too), first baby, last topic. */
 export function extractBartaContext(messages: string[]): BartaContext {
@@ -70,6 +74,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
   let pregnant = false;
   let postpartum = false;
   let lastSubject: BartaSubject | undefined;
+  const details: string[] = [];
   for (const message of messages) {
     const text = toAsciiDigits(message.normalize("NFKC"));
     const weekMatch = /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(text)
@@ -87,8 +92,12 @@ export function extractBartaContext(messages: string[]): BartaContext {
     }
     const subject = subjectOf(text);
     if (subject) lastSubject = subject.id;
+    for (const clause of text.split(/[,،]/u)) {
+      const detail = detailPattern.exec(clause)?.[0]?.trim();
+      if (detail && detail.length >= 4 && !details.includes(detail)) details.push(detail);
+    }
   }
-  return { weeks, firstTimeMother, pregnant, postpartum, lastSubject };
+  return { weeks, firstTimeMother, pregnant, postpartum, lastSubject, details };
 }
 
 /** One fixed context line used as the opener of a grounded/clarifying reply. */
@@ -127,6 +136,13 @@ const fearWords = /ভয় লাগছে|ভয় পাচ্ছি|খু
 const outsideSector = /real madrid|barcelona|football|ফুটবল|cricket|ক্রিকেট|world cup|বিশ্বকাপ|খেলা কবে|খেলায় কে জিত|ম্যাচ|match (?:today|tomorrow|schedule)|নির্বাচন|রাজনীতি|প্রধানমন্ত্রী|সরকার|election|politics|সিনেমা|movie|film|আবহাওয়া|weather|বৃষ্টি হবে কি|শেয়ার বাজার|stock market|লটারি|lottery|জুয়া|betting|who (?:painted|wrote|invented|won)|mona lisa|capital of|রাজধানী|কে লিখেছেন|কবিতা লিখে|write (?:me )?a (?:poem|story|song)|best (?:phone|laptop)|সেরা ফোন/iu;
 const maternalWords = /গর্ভ|বাচ্চা|শিশু|মা |মায়ের|প্রসব|দুধ|চেকআপ|pregnan|baby|newborn|mother|birth|breast|checkup/iu;
 
+/** Completely outside the maternal sector — the UI hides the save-a-question
+ * button for these; a football question is not a question for her doctor. */
+export function isOutsideSectorQuestion(question: string): boolean {
+  const text = question.normalize("NFKC").trim();
+  return outsideSector.test(text) && !maternalWords.test(text) && !findBartaConcepts(text);
+}
+
 /**
  * Classify one message. Returns undefined for ordinary information
  * questions, which the corpus pipeline then answers.
@@ -139,6 +155,49 @@ export function getConversationTurn(
   const text = question.normalize("NFKC").trim();
   const context = extractBartaContext([...recentUserMessages, question]);
   const words = text.split(/\s+/u).filter(Boolean);
+
+  // Memory check, often wrapped in thanks: "ধন্যবাদ আপা। আমি কি আগে
+  // বলেছিলাম আমি মাছ কম খাই?" She is testing whether Barta listened.
+  // Answer from what she actually said in this tab, in her own words —
+  // never out-of-scope, never a topic menu. Nothing stored beyond the tab.
+  const memoryAsk = /মনে রেখেছ|মনে আছে|আগে বলেছিলাম|আমি কি বলেছিলাম|বলেছিলাম তো|do you remember|did i tell you|remember what i said/iu.test(text);
+  if (memoryAsk) {
+    const prior = extractBartaContext(recentUserMessages);
+    const remembered = [
+      ...prior.details,
+      ...(prior.weeks !== undefined
+        ? [language === "bn" ? `আপনার ${toBanglaDigits(prior.weeks)} সপ্তাহ চলছে` : `you are ${prior.weeks} weeks along`]
+        : []),
+      ...(prior.firstTimeMother
+        ? [language === "bn" ? "আপনি প্রথমবার মা হচ্ছেন" : "this is your first baby"]
+        : []),
+      ...(prior.postpartum && prior.weeks === undefined
+        ? [language === "bn" ? "আপনার বাচ্চা হয়েছে, এখন প্রসবের পরের সময়" : "your baby is born and you are in the time after birth"]
+        : []),
+    ];
+    const thanks = thanksWords.test(text);
+    const message = remembered.length
+      ? language === "bn"
+        ? `${thanks ? "আপনাকেও ধন্যবাদ আপা। " : ""}হ্যাঁ, মনে আছে — আপনি বলেছিলেন: ${remembered.join("; ")}। এই কথোপকথনেই মনে রেখেছি, যাতে উত্তরগুলো আপনার অবস্থা অনুযায়ী হয়। আর কিছু জানতে চাইলে বলুন।`
+        : `${thanks ? "You are welcome. " : ""}Yes, I remember — you told me: ${remembered.join("; ")}. I keep it only within this conversation so my answers fit your situation. What else would you like to know?`
+      : language === "bn"
+        ? `${thanks ? "আপনাকেও ধন্যবাদ আপা। " : ""}এই কথোপকথনে এখনো তেমন কিছু বলেননি — আপনার সপ্তাহ, খাবারের পছন্দ বা অস্বস্তির কথা বললে আমি এই কথোপকথনে মনে রেখে সেই অনুযায়ী উত্তর দেব।`
+        : `${thanks ? "You are welcome. " : ""}You have not told me much yet in this conversation — if you share your week, food preferences or any discomfort, I will remember it here and answer accordingly.`;
+    return { kind: "reply", answer: conversation(message.slice(0, 500)) };
+  }
+
+  // She shares a personal detail with no question attached ("আমি মাছ কম
+  // খাই, ডিম খেতে ভালো লাগে"): acknowledge it, keep it for this tab, and
+  // offer the matching topic instead of treating it as a failed search.
+  if (!questionWords.test(text) && detailPattern.test(text) && words.length <= 16) {
+    return clarifyWith(
+      language === "bn"
+        ? "বুঝেছি আপা, এই কথোপকথনে মনে রাখলাম। আপনার পছন্দ মাথায় রেখেই খাবারের কথা বলব। এই সময়ের খাবার নিয়ে জানতে চাইলে নিচেরটি দেখতে পারেন, অথবা নিজের ভাষায় জিজ্ঞেস করুন।"
+        : "Understood — I will remember that in this conversation and keep your preference in mind when we talk about food. You can open the food topic below, or ask in your own words.",
+      ["balancedMeals", "ancVisits"],
+      language,
+    );
+  }
 
   // Correction: "না, প্রসবের দিন না, চেকআপের দিনের কথা বলছি" — acknowledge
   // what she ruled out and answer about what she actually meant.
@@ -165,6 +224,39 @@ export function getConversationTurn(
     && words.length <= 8)
     || (recentUserMessages.length > 0 && words.length <= 12 && (followUpStart || followUpAction));
   if (anaphoric) {
+    // A specific follow-up ("তাহলে ডিম কি প্রতিদিন খেতে পারি?", "তাহলে
+    // নরম বালিশ ব্যবহার করব?", "তাহলে পানি কতটুকু খাব?") must not be
+    // rewritten to the previous topic's generic answer. Exact quantities
+    // are not in the reviewed corpus — say so honestly instead of
+    // repeating the general passage as if it answered her.
+    const specificFood = /(ডিম|পানি|দুধ|মাছ|egg|water|milk|fish)/iu.exec(text)?.[1];
+    if (specificFood && /প্রতিদিন|কতটুকু|কতটা|কয়টা|কতবার|every day|how much|how many/iu.test(text)) {
+      const item = language === "bn" ? specificFood : specificFood.toLowerCase();
+      return clarifyWith(
+        language === "bn"
+          ? `ভালো প্রশ্ন আপা। আমার যাচাই করা সূত্রে ${item} ঠিক কতটুকু বা প্রতিদিন কয়টা খেতে হবে, এমন নির্দিষ্ট পরিমাণ বলা নেই — অনুমান করে সংখ্যা বলব না। সূত্রে যা আছে: নানা ধরনের খাবার খাওয়া, খাবারে মাছ বা ডিম রাখা, আর নিরাপদ পানি পান করা। আপনার অবস্থা অনুযায়ী নির্দিষ্ট পরিমাণ জানতে চাইলে প্রশ্নটা ডাক্তারের জন্য সংরক্ষণ করে রাখতে পারেন, অথবা নিচের খাবারের বিষয়টা দেখুন।`
+          : `Good question. My reviewed sources do not state an exact amount of ${item} per day, so I will not invent a number. What they do say: eat a variety of foods, include fish or egg, and drink safe water. For an amount that fits you, save this question for your doctor, or open the food topic below.`,
+        ["balancedMeals"],
+        language,
+      );
+    }
+    if (/বালিশ|pillow/iu.test(text)) {
+      return clarifyWith(
+        language === "bn"
+          ? "হ্যাঁ আপা, পিঠে বা পাশে নরম বালিশ দিয়ে আরাম করে বসতে বা শুতে পারেন — দুধ খাওয়ানোর সময়ও পিঠে ঠেকনা থাকলে আরাম হয়। বাচ্চা ঘুমালে আপনিও বিশ্রাম নিন। তবে জ্বর, বেশি রক্তপাত বা তীব্র ব্যথা হলে আরামের চেষ্টা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+          : "Yes — a soft pillow behind your back or at your side can make sitting or lying down more comfortable, including while feeding. Rest when your baby sleeps. But with fever, heavy bleeding or severe pain, do not just try to get comfortable — go to hospital or call 999.",
+        ["postnatal", "warningSigns"],
+        language,
+      );
+    }
+    // Any other specific noun: search her actual words, not the old topic.
+    if (/ওষুধ|হাঁটা|ঘুম|ব্যায়াম|medicine|walk|sleep|exercise/iu.test(text)) {
+      return {
+        kind: "rewrite",
+        query: text.replace(/^(?:তাহলে|তাই|এখন তাহলে|then|so)[\s,،]+/iu, ""),
+        acknowledgement: language === "bn" ? "আপনার এই প্রশ্নটাই ধরে বলছি।" : "Answering this question directly:",
+      };
+    }
     const previous = extractBartaContext(recentUserMessages).lastSubject;
     const subject = subjectPatterns.find((entry) => entry.id === previous);
     if (subject) {
@@ -220,8 +312,9 @@ export function getConversationTurn(
     return undefined;
   }
 
-  // Thanks / goodbye, including "ধন্যবাদ আপা" — short social messages only.
-  if (words.length <= 12 && !/\?|কীভাবে|কখন|কোথায়|how|when|where/iu.test(text) && (thanksWords.test(text) || goodbyeWords.test(text))) {
+  // Thanks / goodbye, including "ধন্যবাদ আপা" — social messages with no
+  // real question attached, even when she writes a longer warm sentence.
+  if (words.length <= 25 && !/\?|কীভাবে|কখন|কোথায়|how|when|where/iu.test(text) && (thanksWords.test(text) || goodbyeWords.test(text))) {
     const stage = context.weeks !== undefined && language === "bn"
       ? ` ${toBanglaDigits(context.weeks)} সপ্তাহে নিজের যত্ন নেবেন।`
       : "";

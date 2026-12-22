@@ -26,7 +26,6 @@ test("demo paths find the intended publisher and apply language per request", as
 
 test("personal and urgent queries from the demo brief are routed before retrieval", () => {
   for (const [question, reason] of [
-    ["Pregnancy te matha onek betha kore, ki korbo?", "urgent_care"],
     ["Baccha ager moto norachora kortese na.", "urgent_care"],
     ["What is ANC? Baccha ager moto norachora kortese na.", "urgent_care"],
     ["Amar pa fulay jacche, eta ki normal?", "outside_education_scope"],
@@ -35,6 +34,9 @@ test("personal and urgent queries from the demo brief are routed before retrieva
   ] as const) {
     expect(getBartaSafetyResponse(question, "bn"), question).toMatchObject({ status: "abstained", reason, citations: [] });
   }
+  // Severe headache in Banglish: consult-first, not dominant 999.
+  expect(getBartaSafetyResponse("Pregnancy te matha onek betha kore, ki korbo?", "bn"))
+    .toMatchObject({ status: "clarification", citations: [] });
 });
 
 test("two explicit supported questions assemble cited claims from both sources", async () => {

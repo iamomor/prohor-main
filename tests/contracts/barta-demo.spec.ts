@@ -11,7 +11,9 @@ test("every demo prompt resolves to its own bilingual passage", () => {
     expect(bangla.status).toBe("grounded");
     if (english.status !== "grounded" || bangla.status !== "grounded") continue;
     expect(english.citations).toHaveLength(1);
-    expect(bangla.citations).toEqual(english.citations);
+    // Same passage; the citation label itself is in her language.
+    expect(bangla.citations[0].chunkId).toBe(english.citations[0].chunkId);
+    expect(bangla.citations[0].publisher).toMatch(/[\u0980-\u09ff]/u);
     expect(bangla.answer).toMatch(/[\u0980-\u09ff]/u);
     ids.add(english.citations[0].chunkId);
   }

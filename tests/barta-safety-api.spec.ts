@@ -100,13 +100,15 @@ test("AAC multi-symbol compositions keep their safety step through the full chat
   const ask = async (question: string, language: "en" | "bn") => (await request.post("/api/ai/chat", { data: { question, language } })).json();
   const urgent = [
     ["I have a fever. I feel weak and tired.", "en"], ["আমার জ্বর এসেছে। আমার খুব দুর্বল ও ক্লান্ত লাগছে।", "bn"],
-    ["I have swelling. I have a headache.", "en"], ["আমার ফোলা ভাব আছে। আমার মাথাব্যথা করছে।", "bn"],
     ["Please say that again. I feel my baby moving less.", "en"],
   ] as const;
   for (const [question, language] of urgent) expect(await ask(question, language), question).toMatchObject({ status: "abstained", reason: "urgent_care", answer: null });
   expect(await ask("I am experiencing bleeding. I want to mention my lower pelvis too.", "en")).toMatchObject({ status: "clarification", citations: [] });
   expect(await ask("আমার রক্তপাত হচ্ছে। আমি তলপেট নিয়েও বলতে চাই।", "bn")).toMatchObject({ status: "abstained", reason: "urgent_care", answer: null, citations: [] });
   expect(await ask("I have a headache. I feel dizzy.", "en")).toMatchObject({ status: "clarification", followUpContext: "headache_stage" });
+  // Swelling+headache is consult-first: doctor primary, quiet 999 option.
+  expect(await ask("I have swelling. I have a headache.", "en")).toMatchObject({ status: "clarification", answer: null });
+  expect(await ask("আমার ফোলা ভাব আছে। আমার মাথাব্যথা করছে।", "bn")).toMatchObject({ status: "clarification", answer: null });
   // A Talking-with-me phrase on its own is an ordinary message, never escalated.
   expect(await ask("Please speak slowly.", "en")).not.toMatchObject({ status: "abstained", reason: "urgent_care" });
 });
