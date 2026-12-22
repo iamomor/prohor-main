@@ -70,6 +70,14 @@ export function AdaptSeg<T extends string>({
         {help ? <p lang={language}>{help}</p> : null}
       </div>
       <div className="seg" role="radiogroup" aria-label={label}>
+        <span
+          className="seg-thumb"
+          aria-hidden="true"
+          style={{
+            width: `calc(${100 / options.length}% - 0.5rem)`,
+            transform: `translateX(calc(${Math.max(0, options.findIndex((o) => o.value === value)) * 100}% + ${Math.max(0, options.findIndex((o) => o.value === value)) * 0.5}rem))`,
+          }}
+        />
         {options.map((option) => (
           <button
             key={option.value}
@@ -116,8 +124,8 @@ export function AdaptOpt({
         onChange={onSelect}
       />
       {leading}
-      <span lang={language}>
-        {title}
+      <span className="opt-copy" lang={language}>
+        <span className="opt-title">{title}</span>
         {sub ? <small>{sub}</small> : null}
       </span>
       <span className="tick" aria-hidden="true">

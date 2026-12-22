@@ -99,6 +99,7 @@ export function AdaptReadingChapter() {
             checked={prefs.highContrast === null}
             title={L("ডিভাইস অনুযায়ী", "Follow device")}
             sub={L("আপনার ফোন যা বলবে", "Whatever your phone prefers")}
+            leading={<span className="contrast-sample device" aria-hidden="true">অ</span>}
             onSelect={() => {
               updatePref("highContrast", null);
               announce(L("কনট্রাস্ট এখন ডিভাইস অনুযায়ী হবে।", "Contrast now follows your device."));
@@ -109,6 +110,7 @@ export function AdaptReadingChapter() {
             value="standard"
             checked={prefs.highContrast === false}
             title={L("সাধারণ", "Standard")}
+            leading={<span className="contrast-sample standard" aria-hidden="true">অ</span>}
             onSelect={() => {
               updatePref("highContrast", false);
               announce(L("সাধারণ কনট্রাস্ট বেছে নেওয়া হয়েছে।", "Standard contrast selected."));
@@ -120,6 +122,7 @@ export function AdaptReadingChapter() {
             checked={prefs.highContrast === true}
             title={L("বেশি স্পষ্ট", "Higher contrast")}
             sub={L("গাঢ় লেখা, স্পষ্ট ধার", "Darker text, clearer edges")}
+            leading={<span className="contrast-sample more" aria-hidden="true">অ</span>}
             onSelect={() => {
               updatePref("highContrast", true);
               announce(L("বেশি কনট্রাস্ট চালু হয়েছে।", "Higher contrast enabled."));
@@ -152,7 +155,14 @@ export function AdaptReadingChapter() {
               value={theme.id}
               checked={prefs.theme === theme.id}
               title={bn ? theme.bn : theme.en}
-              leading={<span className="dot" style={{ background: theme.dot }} aria-hidden="true" />}
+              leading={
+                <span className="theme-preview" aria-hidden="true">
+                  <span className="theme-bar" style={{ background: theme.dot }} />
+                  <span className="theme-line wide" />
+                  <span className="theme-line" />
+                  <span className="theme-dot" style={{ background: theme.dot }} />
+                </span>
+              }
               onSelect={() => {
                 updatePref("theme", theme.id);
                 announce(bn ? `${theme.bn} থিম নির্বাচন করা হয়েছে।` : `Theme changed to ${theme.en}.`);
@@ -410,6 +420,47 @@ export function AdaptListeningChapter() {
   );
 }
 
+
+function GuideArt({ kind }: { kind: "keyboard" | "voice" | "reader" | "sign" }) {
+  const common = { viewBox: "0 0 160 110", role: "img" as const, "aria-hidden": true };
+  if (kind === "keyboard") return (
+    <svg {...common} className="guide-art">
+      <rect x="18" y="34" width="124" height="52" rx="10" className="ga-paper ga-stroke" />
+      <rect x="30" y="46" width="34" height="26" rx="6" className="ga-key ga-tab" />
+      <text x="47" y="63" textAnchor="middle" className="ga-text">Tab</text>
+      <rect x="72" y="46" width="26" height="26" rx="6" className="ga-key" />
+      <rect x="104" y="46" width="26" height="26" rx="6" className="ga-key ga-focus" />
+      <path d="M64 59h34" className="ga-arrow" /><path d="m92 52 8 7-8 7" className="ga-arrow" />
+      <circle cx="117" cy="59" r="4" className="ga-fill" />
+    </svg>);
+  if (kind === "voice") return (
+    <svg {...common} className="guide-art">
+      <rect x="26" y="12" width="108" height="44" rx="22" className="ga-paper ga-stroke ga-bubble" />
+      <path d="M62 54l-4 14 20-12" className="ga-paper ga-stroke" />
+      <text x="80" y="41" textAnchor="middle" className="ga-text big">হে প্রহর</text>
+      <path d="M58 74a26 26 0 0 0 44 0M46 82a42 42 0 0 0 68 0" className="ga-wave" />
+      <circle cx="80" cy="72" r="5" className="ga-fill" />
+    </svg>);
+  if (kind === "reader") return (
+    <svg {...common} className="guide-art">
+      <rect x="24" y="16" width="78" height="78" rx="8" className="ga-paper ga-stroke" />
+      <rect x="34" y="28" width="58" height="10" rx="5" className="ga-readline" />
+      <rect x="34" y="46" width="58" height="7" rx="3.5" className="ga-line" />
+      <rect x="34" y="60" width="44" height="7" rx="3.5" className="ga-line" />
+      <path d="M112 42a18 18 0 0 1 0 26M122 34a30 30 0 0 1 0 42" className="ga-wave" />
+      {[0,1,2].map(r=>[0,1].map(c=><circle key={`${r}-${c}`} cx={122+c*13} cy={80+r*9} r="3" className={(r+c)%2? "ga-dot-off":"ga-fill"} />))}
+    </svg>);
+  return (
+    <svg {...common} className="guide-art">
+      <circle cx="80" cy="34" r="15" className="ga-skin" />
+      <path d="M58 94c3-24 12-34 22-34s19 10 22 34" className="ga-body" />
+      <path d="M64 68c-14-4-22-14-24-28M96 68c14-4 22-14 24-28" className="ga-arm ga-arm-l" />
+      <circle cx="38" cy="34" r="9" className="ga-skin ga-hand" /><circle cx="122" cy="34" r="9" className="ga-skin ga-hand" />
+      <path d="M34 28v-8M44 28v-8M116 28v-8M126 28v-8" className="ga-finger" />
+      <path d="M52 22a34 34 0 0 1 56 0" className="ga-wave" />
+    </svg>);
+}
+
 /* ── Chapter 4: চলাফেরা ও নড়াচড়া ─────────────────────────────── */
 export function AdaptNavigationChapter() {
   const { prefs, updatePref } = useAdaptPreferences();
@@ -417,14 +468,17 @@ export function AdaptNavigationChapter() {
   const bn = language === "bn";
   const { announcement, announce } = useAnnounce();
   const L = (b: string, e: string) => (bn ? b : e);
-  const guide = (title: string, items: string[]) => (
+  const guide = (kind: "keyboard" | "voice" | "reader" | "sign", title: string, items: string[]) => (
     <div className="guide">
-      <h3 lang={language}>{title}</h3>
-      <ul lang={language}>
-        {items.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
+      <GuideArt kind={kind} />
+      <div className="guide-copy">
+        <h3 lang={language}>{title}</h3>
+        <ul lang={language}>
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
   const status: [string, "now" | "lim" | "plan"][] = [
@@ -494,7 +548,7 @@ export function AdaptNavigationChapter() {
 
       <section className="blk" aria-labelledby="adapt-moving">
         <h2 id="adapt-moving" lang={language}>{L("কীভাবে চলবেন", "Moving around")}</h2>
-        {guide(L("কিবোর্ড", "Keyboard"), [
+        {guide("keyboard", L("কিবোর্ড", "Keyboard"), [
           L(
             "Tab দিয়ে পরের বোতামে, Shift+Tab দিয়ে আগেরটিতে যান। Enter বা Space বেছে নেয়, Esc খোলা জানালা বন্ধ করে।",
             "Tab moves forward, Shift+Tab back. Enter or Space chooses, Esc closes open windows.",
@@ -505,7 +559,7 @@ export function AdaptNavigationChapter() {
           ),
           L("যেটা বেছে আছেন তার চারপাশে সবসময় স্পষ্ট দাগ থাকে।", "What you have chosen always has a clear outline."),
         ])}
-        {guide(L("কণ্ঠ দিয়ে", "By voice"), [
+        {guide("voice", L("কণ্ঠ দিয়ে", "By voice"), [
           L(
             "ভয়েস বোতাম চাপুন, অথবা চালু করে থাকলে বলুন “হে প্রহর”। তারপর যেমন: “বার্তা খোলো”, “পথ খোলো”, “জীবনরেখা খোলো”, “এই অংশ পড়ে শোনাও”, “শোনা বন্ধ করো”।",
             "Press the voice button, or say “Hey Prohor” if turned on. Then e.g. “open Barta”, “open Poth”, “open Jibonrekha”, “read this section”, “stop listening”.",
@@ -519,7 +573,7 @@ export function AdaptNavigationChapter() {
             "“Hey Prohor” only listens when enabled and this page is in front. It stops on tab switch or phone lock. It is not a phone-wide assistant.",
           ),
         ])}
-        {guide(L("স্ক্রিন রিডার ও ব্রেইল", "Screen readers and Braille"), [
+        {guide("reader", L("স্ক্রিন রিডার ও ব্রেইল", "Screen readers and Braille"), [
           L(
             "প্রহরে সাধারণ শিরোনাম, লেবেল ও ঘোষণা আছে — TalkBack, VoiceOver বা NVDA দিয়ে পড়া যায়।",
             "PROHOR uses standard headings, labels and announcements — readable with TalkBack, VoiceOver or NVDA.",
@@ -529,7 +583,7 @@ export function AdaptNavigationChapter() {
             "A refreshable Braille display may work through a compatible screen reader; PROHOR does not connect to Braille devices directly, and device testing is not finished.",
           ),
         ])}
-        {guide(L("বাংলা ইশারা ভাষা", "Bangla Sign Language"), [
+        {guide("sign", L("বাংলা ইশারা ভাষা", "Bangla Sign Language"), [
           L(
             "এখনো কোনো বাংলা ইশারা ভাষার ভিডিও প্রকাশিত হয়নি। প্রহর এআই-তৈরি ইশারা ব্যবহার করে না। জরুরি তথ্য লেখা ও ছবিতে পাওয়া যায়; জরুরি অবস্থায় ৯৯৯-এ কল করুন।",
             "No Bangla Sign Language videos have been published yet. PROHOR does not use AI-generated signing. Essential safety information is in text and pictures; call 999 in an emergency.",
@@ -541,6 +595,7 @@ export function AdaptNavigationChapter() {
         <h2 id="adapt-status" lang={language}>{L("এই অংশে কী কী করা যায়", "What works here")}</h2>
         {status.map(([text, kind]) => (
           <div className="status" key={text}>
+            <span className={`status-dot ${kind}`} aria-hidden="true">{kind === "now" ? "✓" : kind === "lim" ? "◐" : "○"}</span>
             <span lang={language}>{text}</span>
             <span className={`chip${kind === "lim" ? " lim" : kind === "plan" ? " plan" : ""}`} lang={language}>
               {kind === "now" ? L("এখন চালু", "Works now") : kind === "lim" ? L("সীমিতভাবে চালু", "Works with limits") : L("পরিকল্পনায়", "Planned")}
@@ -580,16 +635,23 @@ export function AdaptRestoreSection() {
   }
 
   return (
-    <section className="blk" aria-labelledby="adapt-restore">
+    <section className="blk restore-zone" aria-labelledby="adapt-restore">
       <InlineLiveRegion message={announcement} />
-      <h2 id="adapt-restore" lang={language}>{L("মূল পছন্দে ফিরে যান", "Back to defaults")}</h2>
-      <p className="sub" lang={language}>{t(translations.adapt.storageNote)}</p>
+      <div className="restore-head">
+        <span className="restore-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 6M4 16v-6h6" /></svg>
+        </span>
+        <div>
+          <h2 id="adapt-restore" lang={language}>{L("মূল পছন্দে ফিরে যান", "Back to defaults")}</h2>
+          <p className="sub" lang={language}>{t(translations.adapt.storageNote)}</p>
+        </div>
+      </div>
       {!confirmReset ? (
-        <button type="button" className="btn plain" onClick={() => setConfirmReset(true)} lang={language}>
+        <button type="button" className="btn danger-ghost" onClick={() => setConfirmReset(true)} lang={language}>
           {L("মূল পছন্দে ফিরে যান", "Restore defaults")}
         </button>
       ) : (
-        <div className="diff">
+        <div className="diff restore-confirm">
           <b lang={language}>
             {L("সব পছন্দ আগের মতো হবে, ভাষা বদলাবে না।", "Everything returns to defaults; your language stays.")}
           </b>
