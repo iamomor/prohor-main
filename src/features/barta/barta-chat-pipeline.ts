@@ -87,6 +87,10 @@ export async function answerBartaQuestion(
       answer = { ...answer, message: `${ack} ${answer.message}` };
     }
   }
+  // A husband/relative asking for his wife is not "আপা".
+  if (/(husband|স্বামী|আমি ছেলে|wife er|স্ত্রীর)/iu.test(input.question) && "message" in answer) {
+    answer = { ...answer, message: answer.message.replace(/ আপা(?=[ —,.।]|$)/gu, "") } as typeof answer;
+  }
   if (!salaam) return answer;
   if (answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support")) return answer;
   const reply = input.language === "bn" ? "ওয়ালাইকুম আসসালাম আপা।" : "Wa alaikum assalam.";
@@ -146,7 +150,9 @@ async function answerBartaQuestionTurn(
   // never falsely reassure — a reduced-movement or bleeding episode
   // still needs same-day contact with her care team.
   const resolvedMovement = /(এখন|আবার|ekhon|abar).{0,20}(নড়ছে|নরছে|norche|নড়াচড়া করছে)|নড়ছে এখন|moving (again|now)|আগের মতো কম না|ager moto kom na/iu.test(rawText);
-  const resolvedBleeding = /(রক্তপাত|bleeding|rokto).{0,20}(বন্ধ|bondho|stopped|কমে গেছে)|এখন আর হচ্ছে না|ekhon ar hocche na/iu.test(rawText);
+  const resolvedBleeding = /(রক্তপাত|bleeding|rokto).{0,20}(বন্ধ|bondho|stopped|কমে গেছে)|এখন আর হচ্ছে না|ekhon ar hocche na/iu.test(rawText)
+    || (/(রক্তপাত|rokto|bleeding).{0,16}(হচ্ছে না|hocche na|jacche na|নেই|nai)/iu.test(rawText)
+      && /(ভুল|vul|আগেরটা|ager ta|correction|না আপু|na apu)/iu.test(rawText));
   if ((resolvedMovement || resolvedBleeding)
     && !/(তীব্র|প্রচণ্ড|severe|অনেক রক্ত|onek rokto|খিঁচুনি|khichuni)/iu.test(rawText)) {
     return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
@@ -318,19 +324,19 @@ async function answerBartaQuestionTurn(
   // slot. Without this it fell through to knowledge chips about work,
   // ANC and loose stools, none of which she asked about.
   const doctorVsHomePattern = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or|doctor er kache jabo|bashay (?:thakbo|dekhbo)|jabo naki/iu;
-  const educationRequest = /টিকা|vaccin|immuni[sz]|জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|বোঁটায়|nipple|কতবার (?:দুধ )?খাওয়াব|কত ঘন|how often.{0,25}(?:feed|nurse)|আয়রন|\b(?:iron|ayron)\b|কোষ্ঠকাঠিন্য|koshtho|মাথা ঘুর|matha ghur/iu;
+  const educationRequest = /টিকা|vaccin|immuni[sz]|জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|বোঁটায়|nipple|স্তনে ব্যথা|বুকে ব্যথা|কতবার (?:দুধ )?খাওয়াব|কত ঘন|how often.{0,25}(?:feed|nurse)|আয়রন|\b(?:iron|ayron)\b|কোষ্ঠকাঠিন্য|koshtho|মাথা ঘুর|matha ghur/iu;
   const noSymptoms = /^(?:কোনোটাই নেই|কোনোটা নেই|none of these|no symptoms|konotai nei|kono tai nei|kichui nei)[।.!?\s]*$/iu.test(question);
   const original = noSymptoms ? recentUserMessages.findLast(turn => educationRequest.test(turn.normalize("NFKC"))) : undefined;
   const educationQuestion = normalizeBartaQuestion(original ?? question);
   const hasSecondIntent = /(?:আর|এবং|\band\b)[^?।]{8,60}(?:কী|কখন|কত|খাব|লাগবে|আয়রন|iron|চেকআপ|checkup|what|when|how)/iu.test(educationQuestion);
   if (educationRequest.test(educationQuestion) && !hasSecondIntent
-    && (original !== undefined || /টিকা|vaccin|immuni[sz]|জন্ম ?নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|nipple|কতবার (?:দুধ )?খাওয়াব/iu.test(educationQuestion))
+    && (original !== undefined || /টিকা|vaccin|immuni[sz]|জন্ম ?নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|nipple|স্তনে ব্যথা|বুকে ব্যথা|কতবার (?:দুধ )?খাওয়াব/iu.test(educationQuestion))
     && (original !== undefined || !(/মাথা ঘুর|matha ghur/iu.test(educationQuestion) && /আয়রন|\b(?:iron|ayron)\b/iu.test(educationQuestion)))
     && (original !== undefined || !(/আয়রন|\b(?:iron|ayron)\b/iu.test(educationQuestion) && /কখন|কতদিন|when|kokhon|kotodin/iu.test(educationQuestion)))
     && !/জ্বর (?:আছে|হয়েছে)|\b(?:has|have) (?:a )?fever\b/iu.test(presentConcerns)) {
     const planning = /জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control/iu.test(educationQuestion);
     const vaccine = /টিকা|vaccin|immuni[sz]/iu.test(educationQuestion);
-    const nipple = /বোঁটা|বোঁটায়|nipple/iu.test(educationQuestion);
+    const nipple = /বোঁটা|বোঁটায়|nipple|স্তনে ব্যথা|বুকে ব্যথা/iu.test(educationQuestion);
     const ironTopic = /আয়রন|\b(?:iron|ayron)\b|কোষ্ঠকাঠিন্য|koshtho/iu.test(educationQuestion);
     const topic = vaccine || planning ? "postnatalVisits" : nipple ? "breastfeedingPosition" : ironTopic ? "ironFolate" : "breastfeeding";
     const reviewed = getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
@@ -443,6 +449,23 @@ async function answerBartaQuestionTurn(
               ? ["I have a fever", "I am bleeding", "I have severe pain", "My baby is moving less", "None of these"]
               : ["I have a fever", "I am bleeding heavily", "I have severe pain", "None of these"],
     };
+  }
+  // Wrong-topic guard: topics with no reviewed passage (dental pain,
+  // asthma/inhaler, exact movement/feeding counts) must say so honestly
+  // with a help path — never a confident passage about another topic.
+  const unseenTopic = /(দাঁত ?ব্যথা|দাঁতে ব্যথা|মাড়ি ফুল|dental|tooth ?ache|হাঁপানি|hapani|asthma|inhaler|ইনহেলার)/iu.test(rawText)
+    ? "condition" as const
+    : /(কয়বার|কতবার|koybar|kotobar).{0,24}(নড়|nor|দুধ খা|dudh kha|খাওয়াব)|দিনে কয়বার/iu.test(rawText)
+      ? "count" as const : undefined;
+  if (unseenTopic && !/(নড়ছে না|কম নড়|norche na|kom nor|খাচ্ছে না|khacche na)/iu.test(rawText)) {
+    logBartaReviewGap("missing_concept", unseenTopic === "count" ? "newborn" : "pregnancyBasics");
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? unseenTopic === "count"
+          ? "নির্দিষ্ট সংখ্যাটি আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে বলব না। বাচ্চার নিজের স্বাভাবিক ধারা থেকে স্পষ্ট কম মনে হলে, দুধ কম খেলে বা নিস্তেজ লাগলে আজই সেবাদানকারী দলকে জানান। নিচে বন্ধনে ডাক্তারকেও এই প্রশ্নটাই পাঠাতে পারেন।"
+          : "এই বিষয়ে আমার যাচাই করা তথ্যে নির্দিষ্ট উত্তর নেই আপা, অন্য বিষয়ের তথ্য দিয়ে ভুল বোঝাব না। গর্ভাবস্থায় ওষুধ বা ইনহেলার বদলানোর সিদ্ধান্ত নিজে নেবেন না — আপনার ডাক্তারকে জানান, নিচে বন্ধনে এই প্রশ্নটাই পাঠাতে পারেন। শ্বাস নিতে কষ্ট হলে এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "My reviewed information does not cover this specifically, and I will not answer with another topic. Please ask your clinician — you can send this exact question in Bondhon below. If breathing is difficult, go to hospital or call 999 now.",
+      suggestions: [educationTopics.warningSigns[language], educationTopics.ancVisits[language]] };
   }
   const hasPreviousAnswer = Boolean(input.previousChunkId);
   const coverage = getBartaCoverage(presentConcerns, { hasPreviousAnswer });
@@ -626,7 +649,7 @@ async function answerBartaQuestionTurn(
   }
   // Diabetes + food/quantity: grounded food guidance with an honest
   // limit on personal quantities, not a deflection menu.
-  if (diabetesMention.test(normalized) && /(ভাত|খাব|খেতে|সুগার|rice|eat|sugar|diet)/iu.test(normalized)) {
+  if (diabetesMention.test(normalized) && /(ভাত|খাব|খেতে|সুগার|rice|eat|sugar|diet|khabo|khawa|sugar koto)/iu.test(normalized)) {
     const evidence = reviewed("balancedMeals");
     const limit = language === "bn"
       ? "ডায়াবেটিসে আপনার জন্য ভাতের নির্দিষ্ট পরিমাণ বা সুগারের লক্ষ্য আমার যাচাই করা তথ্যে নেই — সেটি আপনার চিকিৎসক ঠিক করবেন। সাধারণ খাবারের সূত্রটি নিচে দিলাম।"
