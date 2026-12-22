@@ -705,15 +705,15 @@ export function BartaChatStarter({
           type="submit"
           className="pro-btn pro-btn-primary w-fit"
           disabled={busy || !question.trim()}
-          lang="en"
+          lang={formLanguage}
         >
-          {busy ? "Checking…" : "Ask PROHOR"}
+          {busy ? (formLanguage === "bn" ? "দেখা হচ্ছে…" : "Checking…") : (formLanguage === "bn" ? "প্রহরকে জিজ্ঞেস করুন" : "Ask PROHOR")}
         </button>
       </form>
       <div role="status" aria-atomic="true">
         {busy && (
-          <p lang="en" className="mt-6 text-pro-muted">
-            Checking the demo source…
+          <p lang={formLanguage} className="mt-6 text-pro-muted">
+            {formLanguage === "bn" ? "নমুনা সূত্র দেখা হচ্ছে…" : "Checking the demo source…"}
           </p>
         )}
         {state.status === "error" && (
@@ -728,12 +728,12 @@ export function BartaChatStarter({
         )}
         {reply?.status === "grounded" && (
           <div className="mt-6 space-y-3 border-t border-pro-border pt-5">
-            <h2 lang="en" className="text-lg font-semibold">
-              Sample answer
+            <h2 lang={formLanguage} className="text-lg font-semibold">
+              {formLanguage === "bn" ? "নমুনা উত্তর" : "Sample answer"}
             </h2>
             <p lang={language}>{reply.answer}</p>
-            <h3 lang="en" className="font-semibold">
-              Synthetic source
+            <h3 lang={formLanguage} className="font-semibold">
+              {formLanguage === "bn" ? "নমুনা সূত্র (ডেমো)" : "Synthetic source"}
             </h3>
             <ul className="list-disc space-y-1 ps-5">
               {reply.citations.map((citation) => (

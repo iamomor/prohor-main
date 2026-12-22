@@ -249,6 +249,11 @@ const Answer = memo(function Answer({
   const [saveStatus, setSaveStatus] =
     useState<ReturnType<typeof saveVisitQuestion>>();
   const urgent = isUrgent(result);
+  // Consult-first safety cluster (headache+vision): doctor first, and a
+  // quiet 999 button as an option — present, never dominant, never the
+  // repeated push she asked us to stop.
+  const consultFirst = result.status === "clarification"
+    && /বন্ধনে আপনার ডাক্তারকে এখনই|tell your doctor in Bondhon below right now/u.test(result.message);
   // Never empty-handed: every non-urgent "I can't answer" still ends in care and a saved question.
   const careHandoff = urgent || result.status === "abstained";
   const extras = result.status === "grounded" || result.status === "abstained" || result.status === "clarification" ? result : undefined;
@@ -416,8 +421,9 @@ const Answer = memo(function Answer({
       )}
       {/* Order is triage: on an urgent reply 999/find-care comes before
           the consult card, so nothing pulls her attention toward waiting
-          for a doctor's reply. Otherwise the consult card comes first,
-          right under her answer, never buried below care steps/chips. */}
+          for a doctor's reply. Her answer chips come before the consult
+          box — she answers the symptom question first ("পেট ব্যথা" chips
+          were buried under the consult card live), then decides. */}
       {urgent && careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
           <a href="tel:999" className={styles.read}>
@@ -429,7 +435,30 @@ const Answer = memo(function Answer({
           </Link>
         </div>
       )}
+      {options.length > 0 && (
+        <section className={styles.next} aria-label={optionHeading}>
+          <h3>{optionHeading}</h3>
+          <ul>
+            {options.map((prompt) => (
+              <li key={prompt}>
+                <QuestionOption
+                  prompt={prompt}
+                  onSelect={onSelect}
+                  disabled={!ready || busy}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} question={question} secondary={urgent} />}
+      {consultFirst && (
+        <div className="mt-3">
+          <a href="tel:999" className={styles.read}>
+            {locale === "bn" ? "খুব খারাপ লাগলে ৯৯৯-এ কল করুন" : "If you feel very unwell, call 999"}
+          </a>
+        </div>
+      )}
       {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
       {!urgent && careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -439,7 +468,8 @@ const Answer = memo(function Answer({
         </div>
       )}
       {(result.status === "grounded" || (!urgent && (result.status === "clarification"
-        || (result.status === "abstained" && result.reason !== "outside_education_scope"))))
+        || (result.status === "abstained" && result.reason !== "outside_education_scope"
+          && result.reason !== "crisis_support" && result.reason !== "urgent_care"))))
         && question && !isOutsideSectorQuestion(question) && (
         <div className={styles.visitSave}>
           <div className="flex flex-wrap gap-2">
@@ -463,22 +493,6 @@ const Answer = memo(function Answer({
             {saveStatus && copy.visitQuestionStatus[saveStatus]}
           </p>
         </div>
-      )}
-      {options.length > 0 && (
-        <section className={styles.next} aria-label={optionHeading}>
-          <h3>{optionHeading}</h3>
-          <ul>
-            {options.map((prompt) => (
-              <li key={prompt}>
-                <QuestionOption
-                  prompt={prompt}
-                  onSelect={onSelect}
-                  disabled={!ready || busy}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
     </div>
   );

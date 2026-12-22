@@ -234,13 +234,23 @@ export function getConversationTurn(
       const item = language === "bn" ? specificFood : specificFood.toLowerCase();
       return clarifyWith(
         language === "bn"
-          ? `ভালো প্রশ্ন আপা। আমার যাচাই করা সূত্রে ${item} ঠিক কতটুকু বা প্রতিদিন কয়টা খেতে হবে, এমন নির্দিষ্ট পরিমাণ বলা নেই — অনুমান করে সংখ্যা বলব না। সূত্রে যা আছে: নানা ধরনের খাবার খাওয়া, খাবারে মাছ বা ডিম রাখা, আর নিরাপদ পানি পান করা। আপনার অবস্থা অনুযায়ী নির্দিষ্ট পরিমাণ জানতে চাইলে প্রশ্নটা ডাক্তারের জন্য সংরক্ষণ করে রাখতে পারেন, অথবা নিচের খাবারের বিষয়টা দেখুন।`
+          ? `ভালো প্রশ্ন আপা। আমার যাচাই করা সূত্রে ${item} ঠিক কতটুকু বা প্রতিদিন কয়টা খেতে হবে, এমন নির্দিষ্ট পরিমাণ বলা নেই — অনুমান করে সংখ্যা বলব না। সূত্রে যা আছে: নানা ধরনের খাবার খাওয়া, ${context.details.some(detail => /মাছ/iu.test(detail) && /কম|খাই না|পারি না/iu.test(detail)) ? "আপনি মাছ কম খান বলে ডিম, ডালসহ যেগুলো খেতে পারেন সেগুলো রাখা" : "খাবারে মাছ বা ডিম রাখা"}, আর নিরাপদ পানি পান করা। আপনার অবস্থা অনুযায়ী নির্দিষ্ট পরিমাণ জানতে চাইলে প্রশ্নটা ডাক্তারের জন্য সংরক্ষণ করে রাখতে পারেন, অথবা নিচের খাবারের বিষয়টা দেখুন।`
           : `Good question. My reviewed sources do not state an exact amount of ${item} per day, so I will not invent a number. What they do say: eat a variety of foods, include fish or egg, and drink safe water. For an amount that fits you, save this question for your doctor, or open the food topic below.`,
         ["balancedMeals"],
         language,
       );
     }
     if (/বালিশ|pillow/iu.test(text)) {
+      const stitchContext = recentUserMessages.some(message => /সেলাই|কাটা জায়গা|stitch/iu.test(message.normalize("NFKC")));
+      if (stitchContext) {
+        return clarifyWith(
+          language === "bn"
+            ? "হ্যাঁ আপা, সেলাইয়ের জায়গায় চাপ কমাতে নরম বালিশে হেলান দিয়ে বসতে পারেন, অথবা পাশ ফিরে শুয়ে দুধ খাওয়াতে পারেন — যেভাবে অস্বস্তি কম লাগে। জায়গাটা পরিষ্কার ও শুকনো রাখুন। জ্বর, লাল বা ফুলে যাওয়া, পুঁজ বা সেলাই খুলে গেলে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+            : "Yes — lean on a soft pillow so the stitch takes less pressure, or feed lying on your side, whichever feels easier. Keep the area clean and dry. With fever, redness or swelling, pus, or the stitch opening, go to hospital or call 999.",
+          ["postnatal", "warningSigns"],
+          language,
+        );
+      }
       return clarifyWith(
         language === "bn"
           ? "হ্যাঁ আপা, পিঠে বা পাশে নরম বালিশ দিয়ে আরাম করে বসতে বা শুতে পারেন — দুধ খাওয়ানোর সময়ও পিঠে ঠেকনা থাকলে আরাম হয়। বাচ্চা ঘুমালে আপনিও বিশ্রাম নিন। তবে জ্বর, বেশি রক্তপাত বা তীব্র ব্যথা হলে আরামের চেষ্টা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"

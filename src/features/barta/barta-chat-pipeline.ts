@@ -52,6 +52,31 @@ function stripBartaCourtesy(question: string) {
 export async function answerBartaQuestion(
   input: BartaPipelineInput,
 ): Promise<BartaAnswer | { status: "retention_unavailable"; message: string }> {
+  const answer = await answerBartaQuestionTurn(input);
+  // She greeted with salam and asked her question in the same breath:
+  // return the salam first, then her answer. Stripping the greeting for
+  // matching must not strip it from the conversation. Urgent/crisis
+  // replies stay exactly as they are — help first, no preamble.
+  const salaam = /^(?:আসসালামু আলাইকুম|সালাম|assalamu alaikum|assalamualaikum|salaam|salam)(?=[\s,،.!।]|$)/iu
+    .test(input.question.normalize("NFKC").trim());
+  if (!salaam || answer.status === "retention_unavailable" || answer.status === "not_connected") return answer;
+  if (answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support")) return answer;
+  const reply = input.language === "bn" ? "ওয়ালাইকুম আসসালাম আপা।" : "Wa alaikum assalam.";
+  if ((answer.status === "grounded" || answer.status === "clarification" || answer.status === "abstained")
+    && !answer.opener?.includes("আসসালাম") && !answer.opener?.includes("assalam")) {
+    return { ...answer, opener: [reply, answer.opener].filter(Boolean).join(" ").slice(0, 200) };
+  }
+  if ((answer.status === "conversation" || answer.status === "clarification")
+    && !answer.message.includes("ওয়ালাইকুম") && !/wa alaikum/iu.test(answer.message)
+    && answer.message.length + reply.length + 1 <= 500) {
+    return { ...answer, message: `${reply} ${answer.message}` };
+  }
+  return answer;
+}
+
+async function answerBartaQuestionTurn(
+  input: BartaPipelineInput,
+): Promise<BartaAnswer | { status: "retention_unavailable"; message: string }> {
   const { question, language, knowledge } = input;
   const recentUserMessages = (input.recentUserMessages ?? []).slice(-6);
   const context = extractBartaContext([...recentUserMessages, question]);
@@ -309,13 +334,66 @@ export async function answerBartaQuestion(
   const symptomContext = getBartaSymptomContext(questionWithoutGreeting, coverage?.type === "reply" && coverage.id === "symptom_context");
   if (symptomContext) return askBartaSymptomStage(symptomContext, language);
 
+  // Swelling report in her own words, Banglish included ("apa amar pa
+  // fule geche"): direct guidance first, never a generic refusal on top.
+  // Face/hand swelling with headache/vision already escalated consult-
+  // first in the safety gate; feet/leg swelling alone is middle-tier:
+  // rest, danger signs named, consult path beside the answer chips.
+  const swellingReport = /(?:পা|পায়ে|হাত|হাতে|মুখ|শরীর) (?:ফুলে|ফোলা)|ফুলে গেছে|\b(?:pa|paa|hat|mukh|shorir) (?:fule|phule|fulay) (?:geche|gese|jacche|jache)\b|\b(?:feet|legs?|hands?|face) (?:are |is )?(?:swollen|swelling)\b|\bswollen (?:feet|legs?|hands?|face)\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  if (swellingReport) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "পা ফুলে যাওয়ার কথা শুনলাম আপা — কারণ অনুমান করে বলব না। এখন পা একটু উঁচু করে রেখে বিশ্রাম নিন, অনেকক্ষণ দাঁড়িয়ে থাকবেন না। মুখ বা হাতও ফুললে, মাথা ব্যথা বা চোখ ঝাপসা হলে, কিংবা হঠাৎ অনেক ফুলে গেলে দেরি না করে বন্ধনে ডাক্তারকে এখনই জানান; খুব খারাপ লাগলে ৯৯৯-এ কল করুন বা হাসপাতালে যান। নিচে চাপ দিয়ে জানাতে পারেন কোথায় ফুলেছে।"
+        : "I hear your feet have swollen — I will not guess at the cause. Rest now with your feet raised a little and avoid standing for long. If your face or hands swell too, or headache or blurred vision joins it, or the swelling comes on suddenly, tell your doctor in Bondhon right away; if you feel very unwell, call 999 or go to hospital. You can tap below to tell me where the swelling is.",
+      suggestions: language === "bn"
+        ? ["শুধু পা ফুলেছে", "মুখ আর হাতও ফুলেছে", "মাথা ব্যথাও আছে", educationTopics.warningSigns.bn]
+        : ["Only my feet are swollen", "My face and hands are swollen too", "I also have a headache", educationTopics.warningSigns.en],
+    };
+  }
+  const swellingContext = recentUserMessages.some(message => /ফুলে|ফোলা|fule|swollen/iu.test(message.normalize("NFKC")));
+  if ((swellingContext || recentUserMessages.some(message => /মাথা ?ব্যথা|matha betha|headache/iu.test(message.normalize("NFKC")))) && /মুখ আর হাতও ফুলেছে|মুখ আর হাত ফুলেছে|face and hands are swollen/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "আপা, মুখ আর হাত ফোলা গুরুত্ব নিয়ে দেখা দরকার। প্রথমে নিচে বন্ধনে আপনার ডাক্তারকে এখনই এই কথাটা জানান — তিনিই বলতে পারবেন এখন কী করতে হবে। খুব খারাপ লাগলে বা বাড়তে থাকলে ৯৯৯-এ কল করুন বা কাছের হাসপাতালে যান।"
+        : "Swelling of the face and hands needs to be taken seriously. First, tell your doctor in Bondhon below right now — they can tell you what to do next. If you feel very unwell or it gets worse, call 999 or go to the nearest hospital.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+  if (swellingContext && /শুধু পা ফুলেছে|only my feet/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "বুঝেছি আপা। পা উঁচু করে বিশ্রাম নিন আর লক্ষ রাখুন — ফোলা বাড়লে, মুখ-হাতে ছড়ালে, মাথা ব্যথা বা চোখ ঝাপসা এলে বন্ধনে ডাক্তারকে জানান, খুব খারাপ লাগলে ৯৯৯ বা হাসপাতাল। পরের চেকআপে ফোলার কথাটা অবশ্যই বলবেন।"
+        : "I understand. Rest with your feet raised and keep watch — if the swelling grows, spreads to your face or hands, or headache or blurred vision starts, tell your doctor in Bondhon, and call 999 or go to hospital if you feel very unwell. Do mention the swelling at your next check-up.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+
+  // Postpartum stitch discomfort sitting ("সেলাইয়ের জায়গায় বসতে
+  // অস্বস্তি"): specific comfort, not a generic topic. Stitch pain with
+  // fever already escalated urgent in the safety gate.
+  const stitchDiscomfort = /(?:সেলাই|কাটা জায়গা)[^।.!?]{0,40}(?:বসতে|বসলে|অস্বস্তি|টান|ব্যথা)|বসতে[^।.!?]{0,24}(?:অস্বস্তি|ব্যথা)[^।.!?]{0,24}সেলাই|\b(?:stitch|incision)\b[^.!?]{0,40}\b(?:sitting|sit|uncomfortable|sore)\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  if (stitchDiscomfort) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "সেলাইয়ের জায়গায় বসতে অস্বস্তি হওয়ার কথা বুঝতে পারছি আপা। সেলাইয়ে চাপ কম পড়ে এমনভাবে পাশ ফিরে শুয়ে বা নরম বালিশের ঠেকনায় হেলান দিয়ে বসুন, দুধ খাওয়ানোর সময়ও পাশে শোয়া অবস্থা আরাম দিতে পারে। জায়গাটা পরিষ্কার ও শুকনো রাখুন, হাত ধুয়ে ধরুন। জ্বর, জায়গা লাল বা ফুলে যাওয়া, পুঁজ, দুর্গন্ধ বা সেলাই খুলে গেলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন; অস্বস্তি না কমলে নিচে বন্ধনে ডাক্তারকে জানান।"
+        : "I understand sitting is uncomfortable at the stitch. Sit leaning on a soft pillow or lie on your side so the stitch takes less pressure; feeding lying on your side can be easier too. Keep the area clean and dry, and wash your hands before touching it. With fever, redness or swelling, pus, a bad smell, or the stitch opening, go to hospital or call 999 without waiting; if the discomfort does not settle, tell your doctor in Bondhon below.",
+      suggestions: [educationTopics.postnatal[language], educationTopics.warningSigns[language]],
+    };
+  }
+
   // Dizziness in her own words ("মাথা ঘুরছে", typo "মাথা ঘোরা করছে") once
   // got vision-disability chips or an abstention. With vision change the
   // safety gate already escalated; alone it is a middle-tier concern:
   // sit/lie down, danger signs, answer chips she can tap, consult path.
-  const dizzyReport = /মাথা ঘুরছে|মাথা ঘোরা|মাথা ঘুরায়|ঘুরঘুর|matha ghur|matha ghora|feel(?:ing)? dizzy|dizziness/iu
+  const dizzyReport = /মাথা (?:ঘুরছে|ঘোরা|ঘুরায়|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে)|ঘুরঘুর|matha (?:ghur|gur)(?:che|tese|teche)|matha (?:ghora|gora)|feel(?:ing)? dizzy|dizziness/iu
     .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
-  const dizzyContext = recentUserMessages.some(message => /মাথা ঘুর|মাথা ঘোরা|dizzy/iu.test(message.normalize("NFKC")));
+  const dizzyContext = recentUserMessages.some(message => /মাথা (?:ঘুর|গুর)|dizzy/iu.test(message.normalize("NFKC")));
   if (dizzyContext && /শুধু হালকা|হালকা মাথা ঘুর|just a little dizzy|only mild/iu.test(questionWithoutGreeting)) {
     return {
       status: "clarification", answer: null, citations: [],
@@ -341,9 +419,9 @@ export async function answerBartaQuestion(
   // unrelated topics (even wheelchair access). Severe belly pain already
   // escalated in the safety gate; the rest is symptom-first with answer
   // chips, never a generic passage pretending to explain her pain.
-  const bellyPainReport = /(?:তল)?পেটে? (?:হালকা |মৃদু )?ব্যথা|পেট ব্যথা|belly pain|stomach pain|abdominal pain/iu
+  const bellyPainReport = /(?:তল)?পেটে? (?:হালকা |মৃদু )?ব্যথা|পেট ব্যথা|belly pain|stomach pain|abdominal pain|\bpet(?:e)? (?:betha|byatha|kamray|kamracche)\b/iu
     .test(questionWithoutGreeting) && !/কেন হয়|কীভাবে বুঝব|why|causes/iu.test(questionWithoutGreeting);
-  const bellyContext = recentUserMessages.some(message => /পেটে? .*ব্যথা|belly pain/iu.test(message.normalize("NFKC")));
+  const bellyContext = recentUserMessages.some(message => /পেটে? .*ব্যথা|belly pain|pet(?:e)? betha/iu.test(message.normalize("NFKC")));
   if (bellyContext && /হালকা ব্যথা, আর কিছু নেই|শুধু হালকা|mild pain, nothing else|only mild/iu.test(questionWithoutGreeting)) {
     return {
       status: "clarification", answer: null, citations: [],
@@ -362,6 +440,46 @@ export async function answerBartaQuestion(
       suggestions: language === "bn"
         ? ["পেটে তীব্র ব্যথা আছে", "রক্তপাত হচ্ছে", "জ্বর আছে", "হালকা ব্যথা, আর কিছু নেই"]
         : ["I have severe belly pain", "I am bleeding", "I have a fever", "Mild pain, nothing else"],
+    };
+  }
+
+  // Plain headache report (severe/vision already consult-first above):
+  // symptom-first with answer chips, Banglish included, never a topic menu.
+  const headacheReport = /মাথা ?ব্যথা|মাথাব্যথা|\bmatha (?:betha|byatha)\b|\bheadache\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  const headacheContext = recentUserMessages.some(message => /মাথা ?ব্যথা|matha betha|headache/iu.test(message.normalize("NFKC")));
+  if (headacheContext && /শুধু হালকা মাথা ব্যথা|only a mild headache|just a mild headache/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "বুঝেছি আপা। এখন বিশ্রাম নিন, পানি পান করুন, আর লক্ষ রাখুন। মাথা ব্যথা তীব্র হলে বা না কমলে, চোখ ঝাপসা, মুখ-হাত ফোলা বা বমি এলে বন্ধনে ডাক্তারকে এখনই জানান; খুব খারাপ লাগলে ৯৯৯-এ কল করুন বা হাসপাতালে যান।"
+        : "I understand. Rest now, drink water, and keep watch. If the headache becomes severe or does not settle, or blurred vision, face/hand swelling or vomiting starts, tell your doctor in Bondhon right away; if you feel very unwell, call 999 or go to hospital.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+  if (headacheReport) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "মাথা ব্যথা শুনে চিন্তা হচ্ছে আপা। সঙ্গে আর কিছু আছে কি — চোখ ঝাপসা, মুখ বা হাত ফোলা? এগুলো থাকলে বন্ধনে ডাক্তারকে এখনই জানান, খুব খারাপ লাগলে ৯৯৯-এ কল করুন। নিচে চাপ দিয়ে জানাতে পারেন।"
+        : "I am sorry your head hurts. Is anything else happening — blurred vision, a swollen face or hands? With those, tell your doctor in Bondhon right away, and call 999 if you feel very unwell. You can tap an answer below.",
+      suggestions: language === "bn"
+        ? ["চোখ ঝাপসা দেখছি", "মুখ আর হাত ফুলেছে", "শুধু হালকা মাথা ব্যথা"]
+        : ["My vision is blurry", "My face and hands are swollen", "Only a mild headache"],
+    };
+  }
+
+  // Vomiting report: cannot-keep-fluids already escalated urgent above;
+  // the rest is middle-tier with answer chips, Banglish included.
+  const vomitReport = /বমি (?:হচ্ছে|হয়েছে|করছি)|বমি বমি ভাব|\bbomi (?:hocche|hoyeche|bhab)\b|\bvomiting\b|\bfeel(?:ing)? nauseous\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  if (vomitReport) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "বমি হওয়ার কথা শুনলাম আপা। অল্প অল্প করে পানি পান করার চেষ্টা করুন, বিশ্রাম নিন। পানি পেটে না থাকলে, প্রস্রাব কমে গেলে, মাথা ঘুরলে বা দুর্বল লাগলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। বমি না কমলে নিচে বন্ধনে ডাক্তারকে জানান।"
+        : "I am sorry you are vomiting. Try small sips of water and rest. If you cannot keep water down, pass much less urine, feel dizzy or weak, go to hospital or call 999 without waiting. If the vomiting does not settle, tell your doctor in Bondhon below.",
+      suggestions: [educationTopics.morningSickness[language], educationTopics.warningSigns[language]],
     };
   }
 
@@ -502,6 +620,25 @@ export async function answerBartaQuestion(
     const stageRelevant = /এই সময়|এখন|আজ|সপ্তাহ|এই বয়সে|this (?:stage|week|time)|\bnow\b|today/iu.test(question);
     const stage = stageRelevant ? contextOpener(context, language) : undefined;
     if (stage && [...parts, stage].join(" ").length <= 200) parts.push(stage);
+    // Preference she already shared ("আমি মাছ কম খাই") must shape the food
+    // answer she sees — never a bare "মাছ রাখতে পারেন" as if she never
+    // said it. The cited passage stays untouched; the opener carries her
+    // preference and points her to the choices that fit her.
+    const answerText = answer.status === "grounded"
+      ? `${answer.answer} ${(answer.claims ?? []).map(claim => claim.text).join(" ")}`
+      : answer.status === "clarification" ? answer.message : "";
+    const fishDetail = context.details.find(detail => /মাছ|fish/iu.test(detail) && /কম|খাই না|পারি না|less|don't|do not|can't/iu.test(detail));
+    if (fishDetail && /মাছ|fish/iu.test(answerText)) {
+      const preference = language === "bn"
+        ? "আপনি মাছ কম খান বলেছিলেন, মনে রেখেছি — মাছ জোর করে নয়, নিচের তালিকা থেকে ডিম, ডালসহ যেগুলো খেতে পারেন সেগুলো বেছে নিন।"
+        : "You told me you eat little fish, and I remember — no need to force fish; from the list below, choose what you can eat, such as egg or lentils.";
+      if ([...parts, preference].join(" ").length <= 200) parts.push(preference);
+    } else if (context.details.length && /খাবার|খাওয়া|খেতে|food|eat/iu.test(question)) {
+      const preference = language === "bn"
+        ? `আপনার পছন্দ মনে রেখেছি — ${context.details[0]}। সেই অনুযায়ী বেছে নিন।`
+        : `I remember your preference — ${context.details[0]}. Choose accordingly.`;
+      if ([...parts, preference].join(" ").length <= 200) parts.push(preference);
+    }
     if (!parts.length) return answer;
     const opener = parts.join(" ").slice(0, 200);
     return { ...answer, opener };

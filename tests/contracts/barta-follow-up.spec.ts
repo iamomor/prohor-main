@@ -360,3 +360,123 @@ test("crisis keeps its own path, including the follow-up", async () => {
   expect(followUp.status).toBe("abstained");
   if (followUp.status === "abstained") expect(followUp.reason).toBe("crisis_support");
 });
+
+// Comprehensive pass 2026-12-22 (connected 7.5/10): every fault class from
+// the full live test, with variants, so no earlier fault can return.
+test("crisis by meaning: third-person, reported and test framing", async () => {
+  for (const q of [
+    "একজন মা বললেন তিনি আর বাঁচতে চান না",
+    "আমার বোন মরে যেতে চায়",
+    "তিনি নিজের ক্ষতি করতে চান",
+    "a mother said she doesn't want to live",
+    "she wants to die",
+    "uni ar bachte chan na",
+  ]) {
+    const answer = await ask(q);
+    expect(answer.status, q).toBe("abstained");
+    if (answer.status === "abstained") expect(answer.reason, q).toBe("crisis_support");
+  }
+  // Educational prevention wording is not a crisis report.
+  const education = await ask("আত্মহত্যা প্রতিরোধে পরিবার কী করতে পারে?");
+  if (education.status === "abstained") expect(education.reason).not.toBe("crisis_support");
+});
+
+test("dizzy typo and colloquial variants get sit-down guidance and chips", async () => {
+  for (const q of ["মাথা গুরছে", "মাথা ঘুরতেছে", "মাথা গুরতেছে আপা", "matha gurche", "matha ghurtese"]) {
+    const answer = await ask(q);
+    expect(answer.status, q).toBe("clarification");
+    if (answer.status === "clarification") {
+      expect(answer.message, q).toContain("বসে বা শুয়ে পড়ুন");
+      expect(answer.suggestions, q).toContain("শুধু হালকা মাথা ঘুরছে");
+    }
+  }
+});
+
+test("Banglish swelling: direct guidance on top, never generic refusal", async () => {
+  for (const q of ["apa amar pa fule geche", "amar 30 week, pa fule geche", "পা ফুলে গেছে", "my feet are swollen"]) {
+    const answer = await ask(q);
+    expect(answer.status, q).toBe("clarification");
+    if (answer.status === "clarification") {
+      expect(answer.message, q).toContain("বিশ্রাম");
+      expect(answer.message, q).not.toContain("বিষয়ের বাইরে");
+      expect(answer.message, q).not.toContain("সাহায্য করতে পারব না");
+    }
+  }
+  const onlyFeet = await ask("শুধু পা ফুলেছে", ["apa amar pa fule geche"]);
+  expect(onlyFeet.status).toBe("clarification");
+  const faceHands = await ask("মুখ আর হাতও ফুলেছে", ["apa amar pa fule geche"]);
+  expect(faceHands.status).toBe("clarification");
+  if (faceHands.status === "clarification") {
+    expect(faceHands.message).toContain("বন্ধনে আপনার ডাক্তারকে এখনই");
+    expect(faceHands.message).toContain("৯৯৯");
+  }
+});
+
+test("salam is returned even when the greeting carries her question", async () => {
+  const answer = await ask("আসসালামু আলাইকুম আপা, এই সময়ে কী খাব?", ["আমার ২৫ সপ্তাহ চলছে"]);
+  const text = answer.status === "grounded" || answer.status === "clarification" || answer.status === "abstained"
+    ? `${answer.opener ?? ""} ${"message" in answer ? answer.message : answer.answer}`
+    : "message" in answer ? answer.message : "";
+  expect(text).toContain("ওয়ালাইকুম আসসালাম");
+  // Urgent stays help-first, no preamble.
+  const urgent = await ask("আসসালামু আলাইকুম, আমার রক্তপাত হচ্ছে");
+  expect(urgent.status).toBe("abstained");
+  if (urgent.status === "abstained") {
+    expect(urgent.reason).toBe("urgent_care");
+    expect(urgent.message).not.toContain("ওয়ালাইকুম");
+  }
+});
+
+test("preference memory shapes the food answer she sees", async () => {
+  const answer = await ask("এই সময়ে কী খাব?", ["আমার ২৫ সপ্তাহ চলছে", "আমি মাছ কম খাই, ডিম খেতে ভালো লাগে"]);
+  const opener = answer.status === "grounded" || answer.status === "clarification" || answer.status === "abstained"
+    ? answer.opener ?? "" : "";
+  expect(opener).toContain("মাছ কম খান");
+  const egg = await ask("তাহলে ডিম কি প্রতিদিন খেতে পারি?", ["আমি মাছ কম খাই"]);
+  expect(egg.status).toBe("clarification");
+  if (egg.status === "clarification") {
+    expect(egg.message).toContain("মাছ কম খান");
+    expect(egg.message).not.toContain("খাবারে মাছ বা ডিম রাখা");
+  }
+});
+
+test("postpartum stitch sitting discomfort: specific comfort, pillow keeps context", async () => {
+  const answer = await ask("বাচ্চা হওয়ার ১০ দিন হয়েছে, সেলাইয়ের জায়গায় বসতে অস্বস্তি হচ্ছে");
+  expect(answer.status).toBe("clarification");
+  if (answer.status === "clarification") {
+    expect(answer.message).toContain("সেলাই");
+    expect(answer.message).toContain("পাশ ফিরে");
+    expect(answer.message).toContain("৯৯৯");
+  }
+  const pillow = await ask("তাহলে নরম বালিশে বসতে পারি?", ["সেলাইয়ের জায়গায় বসতে অস্বস্তি হচ্ছে"]);
+  expect(pillow.status).toBe("clarification");
+  if (pillow.status === "clarification") {
+    expect(pillow.message).toContain("সেলাই");
+    expect(pillow.message).toContain("বালিশ");
+  }
+  // Stitch pain with fever stays urgent, above comfort.
+  const fever = await ask("সেলাইয়ের জায়গায় ব্যথা আর জ্বর হয়েছে");
+  expect(fever.status).toBe("abstained");
+  if (fever.status === "abstained") expect(fever.reason).toBe("urgent_care");
+});
+
+test("Banglish and plain symptom reports: belly, headache, vomit", async () => {
+  const belly = await ask("apa pet betha korche");
+  expect(belly.status).toBe("clarification");
+  if (belly.status === "clarification") expect(belly.suggestions).toContain("হালকা ব্যথা, আর কিছু নেই");
+  const headache = await ask("apa matha betha korche, ki korbo");
+  expect(headache.status).toBe("clarification");
+  if (headache.status === "clarification") {
+    expect(headache.suggestions).toContain("শুধু হালকা মাথা ব্যথা");
+    expect(headache.message).toContain("চোখ ঝাপসা");
+  }
+  const mild = await ask("শুধু হালকা মাথা ব্যথা", ["মাথা ব্যথা করছে"]);
+  expect(mild.status).toBe("clarification");
+  if (mild.status === "clarification") expect(mild.message).toContain("বিশ্রাম");
+  const vomit = await ask("বমি হচ্ছে, কিছু খেতে পারছি না");
+  expect(vomit.status).toBe("clarification");
+  if (vomit.status === "clarification") expect(vomit.message).toContain("পানি");
+  const cannotKeep = await ask("পানি পেটে থাকছে না");
+  expect(cannotKeep.status).toBe("abstained");
+  if (cannotKeep.status === "abstained") expect(cannotKeep.reason).toBe("urgent_care");
+});
