@@ -24,6 +24,12 @@ Additional manual probes included Banglish swelling, dizziness typos, postpartum
 - A fresh guest used the public chat. New account onboarding and a signed-in health worker browser journey were not run. Database tests cover health-worker exclusion and ordinary provider permissions. Doctor selection uses approved simulated providers, with no inferred treating relationship.
 - Desktop and 390px landing, Enter to submit after consent, and API safety cases were exercised. Screen readers, full keyboard navigation, physical phones and 400% zoom remain unverified.
 
+## Post-deployment checks
+
+After PR #78 deployed, a fresh 390px Brave session on the public site repeated eight prompts. The mixed symptom and waiting turns returned urgent responses with one call link across the two answers. Both infant feeding turns cited WHO. The 25-week meal answer omitted the optional fish example only in the conversation where the mother stated that preference. Playing without maternal context was declined. The iron timing question reported insufficient evidence. All four signup roles reached their respective profile forms without creating accounts.
+
+Two subsequent branch changes were checked separately. A synthetic live OpenRouter test received HTTP 429 from the first model and the correct birth-plan index from the fallback. A follow-up about daily food quantities no longer appends uncited nutrition claims to a clarification. It offers the reviewed food topic instead.
+
 ## Dataset updates
 
 1. Add reviewed bilingual passages and aliases with stable chunk IDs, matching source versions, review metadata and URLs. Preserve the distinction between a project reference check and clinical approval.

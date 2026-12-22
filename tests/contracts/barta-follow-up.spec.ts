@@ -456,6 +456,8 @@ test("preference memory shapes the food answer she sees", async () => {
   expect(egg.status).toBe("clarification");
   if (egg.status === "clarification") {
     expect(egg.message).toContain("আপনার পছন্দ");
+    expect(egg.message).not.toContain("সূত্রে যা আছে");
+    expect(egg.suggestions).toHaveLength(1);
     expect(egg.message).not.toContain("খাবারে মাছ বা ডিম রাখা");
   }
 });
