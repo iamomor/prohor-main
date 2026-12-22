@@ -63,7 +63,7 @@ test("question never travels in a URL; draft is session-only and deleted on read
 test("consult lands on the existing Bondhon box, then the normal form", () => {
   const workspace = readFileSync("src/features/bondhon/BondhonWorkspace.tsx", "utf8");
   assert.match(workspace, /setNeedMessage\(question\)/u);
-  assert.match(workspace, /<NeedComposer initialMessage=\{needMessage\}/u);
+  assert.match(workspace, /<NeedComposer key=\{needMessage\} initialMessage=\{needMessage\}/u);
   assert.doesNotMatch(workspace, /consultPane|mode="doctor-consult"/u);
   const form = readFileSync("src/features/bondhon/CareRequestForm.tsx", "utf8");
   assert.doesNotMatch(form, /mode\?: "doctor-consult"/u);
