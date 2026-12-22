@@ -70,6 +70,7 @@ test("a preset is previewed, applied and undone by keyboard, keeping language an
 
 test("the visit card shows only chosen needs, validates the phone and prints", async ({ page }) => {
   await page.goto("/accessibility");
+  await page.getByRole("tab", { name: /My info & card/ }).click();
   const make = page.getByRole("button", { name: "Make my card" });
   await make.click();
   await expect(page.getByRole("alert").filter({ hasText: "Choose at least one thing that helps you." })).toBeFocused();
@@ -101,6 +102,8 @@ test("a change in another tab updates this tab without a reload", async ({ conte
   await page.goto("/accessibility");
   const other = await context.newPage();
   await other.goto("/accessibility");
+  await page.getByRole("tab", { name: /See & read/ }).click();
+  await other.getByRole("tab", { name: /See & read/ }).click();
   await other.getByRole("radio", { name: "Extra large" }).check();
   await expect.poll(() => html(page, "data-text-scale")).toBe("extra-large");
   await expect(page.getByRole("radio", { name: "Extra large" })).toBeChecked();

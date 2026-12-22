@@ -14,7 +14,6 @@ import {
   ChevronRight,
   FolderOpen,
   HandHeart,
-  Heart,
   Leaf,
   Lock,
   MapPin,
@@ -186,7 +185,13 @@ const requestLabel: Record<SupportRequest["status"], Text> = {
 let lastRecords: Records | undefined;
 let lastCheckIns: CheckIn[] | undefined;
 
-export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
+export function MotherDashboard({
+  profile,
+  demoAccount,
+}: {
+  profile?: OwnProfile;
+  demoAccount: boolean;
+}) {
   const { t, language } = useLanguage();
   const [records, setRecords] = useState<Load<Records>>(() =>
     lastRecords ? { state: "ready", data: lastRecords } : { state: "loading" },
@@ -313,12 +318,6 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
               })}
             </p>
           </div>
-          {dating?.kind === "dated" && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-pill bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
-              <Heart size={14} aria-hidden="true" />
-              {num(dating.weeks)} {t({ en: "weeks", bn: "সপ্তাহ" })}
-            </span>
-          )}
         </header>
 
         <JourneyCard
@@ -448,12 +447,14 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
           </a>
         </section>
 
-        <p className="rounded-field bg-pro-surface/70 px-4 py-3 text-sm leading-relaxed text-pro-muted">
-          {t({
-            en: "Demo: use fictional information only. Care providers are demo accounts; no diagnosis or emergency response is connected.",
-            bn: "ডেমো: শুধু কাল্পনিক তথ্য ব্যবহার করুন। সেবাদাতারা ডেমো; কোনো রোগ নির্ণয় বা জরুরি সেবা যুক্ত নেই।",
-          })}
-        </p>
+        {demoAccount && (
+          <p className="rounded-field bg-pro-surface/70 px-4 py-3 text-sm leading-relaxed text-pro-muted">
+            {t({
+              en: "Demo: use fictional information only. Care providers are demo accounts; no diagnosis or emergency response is connected.",
+              bn: "ডেমো: শুধু কাল্পনিক তথ্য ব্যবহার করুন। সেবাদাতারা ডেমো; কোনো রোগ নির্ণয় বা জরুরি সেবা যুক্ত নেই।",
+            })}
+          </p>
+        )}
       </div>
     </div>
   );

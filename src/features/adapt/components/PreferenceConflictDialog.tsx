@@ -60,20 +60,22 @@ export function PreferenceConflictDialog({
   onClose,
   onSave,
   onUseAccount,
+  adapt = false,
 }: {
   state: SyncState;
   onClose(): void;
   onSave(): void;
   onUseAccount(): void;
+  adapt?: boolean;
 }) {
   const id = useId();
   const { language, t } = useLanguage();
   const pending = state.phase === "saving" || state.phase === "loading";
   const keys = accountKeys.filter((key) => state.patch[key] !== undefined);
   return (
-    <AppDialog open onClose={onClose} labelledBy={id}>
-      <div className="grid gap-4 p-5" lang={language}>
-        <h2 id={id} className="text-xl font-semibold">
+    <AppDialog open onClose={onClose} labelledBy={id} className={adapt ? "adapt-dialog" : undefined}>
+      <div className={adapt ? "adapt-dialog-body" : "grid gap-4 p-5"} lang={language}>
+        <h2 id={id} className={adapt ? undefined : "text-xl font-semibold"}>
           {t({ bn: "পছন্দ মিলিয়ে নিন", en: "Review your choices" })}
         </h2>
         <p>
@@ -115,7 +117,7 @@ export function PreferenceConflictDialog({
         </p>
         <button
           type="button"
-          className="pro-access-btn pro-access-btn-primary"
+          className={adapt ? "btn" : "pro-access-btn pro-access-btn-primary"}
           disabled={pending || !state.etag}
           onClick={onSave}
         >
@@ -126,7 +128,7 @@ export function PreferenceConflictDialog({
         </button>
         <button
           type="button"
-          className="pro-access-btn"
+          className={adapt ? "btn plain" : "pro-access-btn"}
           disabled={pending || !state.etag || state.phase === "error"}
           onClick={onUseAccount}
         >
@@ -135,7 +137,7 @@ export function PreferenceConflictDialog({
             en: "Use account choices on this device",
           })}
         </button>
-        <button type="button" className="pro-access-btn" onClick={onClose}>
+        <button type="button" className={adapt ? "btn plain" : "pro-access-btn"} onClick={onClose}>
           {t({ bn: "বাতিল", en: "Cancel" })}
         </button>
       </div>

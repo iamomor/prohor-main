@@ -30,11 +30,13 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -50,6 +52,21 @@ type NavItem = {
   icon: LucideIcon;
   module?: string;
 };
+
+const brandLogos = [
+  {
+    theme: "quiet-garden",
+    src: "/brand/PROHOR_Gold_Dot_quiet-garden.svg",
+  },
+  {
+    theme: "original-rose",
+    src: "/brand/PROHOR_Gold_Dot_original-rose.svg",
+  },
+  {
+    theme: "morning-mist",
+    src: "/brand/PROHOR_Gold_Dot_morning-mist.svg",
+  },
+] as const;
 
 /** Primary jobs first; everything else under Explore. One destination per item. */
 const careNav: NavItem[] = [
@@ -164,6 +181,17 @@ export function AuthShell({
     applyPreferences(readLocalPreferences());
   }, []);
 
+  // Every dashboard place starts from the very top. The shell layout persists
+  // across client-side navigations, so the window keeps the previous page's
+  // scroll position; reset it on pathname change. Hash deep links (e.g.
+  // /app/accessibility#context-wallet) keep their anchor target, and
+  // query-only tab changes (same pathname) never scroll.
+  useLayoutEffect(() => {
+    if (window.location.hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.getElementById("auth-main")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [routePath]);
+
   // Drawer is a modal dialog: focus moves in on open and back to the menu button on close.
   useEffect(() => {
     if (menuOpen)
@@ -229,20 +257,43 @@ export function AuthShell({
     </div>
   );
 
-  const brand = (href: string) => (
+  const brand = (href: string, useThemeLogo = false) => (
     <Link
       href={href}
-      className="auth-brand"
+      aria-label={
+        useThemeLogo
+          ? t({ en: "PROHOR home", bn: "প্রহর — প্রথম পাতা" })
+          : undefined
+      }
+      className={`auth-brand${useThemeLogo ? " auth-brand-lockup-link" : ""}`}
     >
-      <ProhorSymbol />
-      <span lang="en">PROHOR</span>
-      <span className="auth-brand-divider" aria-hidden="true">
-        |
-      </span>
-      <span className="auth-brand-bn" lang="bn">
-        প্রহর
-      </span>
-      <span className="sr-only">{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
+      {useThemeLogo ? (
+        <span className="auth-brand-lockup" aria-hidden="true">
+          {brandLogos.map(({ theme, src }) => (
+            <Image
+              key={theme}
+              src={src}
+              alt=""
+              width={1846}
+              height={345}
+              unoptimized
+              data-brand-theme={theme}
+            />
+          ))}
+        </span>
+      ) : (
+        <>
+          <ProhorSymbol />
+          <span lang="en">PROHOR</span>
+          <span className="auth-brand-divider" aria-hidden="true">
+            |
+          </span>
+          <span className="auth-brand-bn" lang="bn">
+            প্রহর
+          </span>
+          <span className="sr-only">{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
+        </>
+      )}
     </Link>
   );
 
@@ -278,6 +329,7 @@ export function AuthShell({
 
   if (nav === "mother") {
     const jibonrekha = pathname === "/app/jibonrekha";
+    const adaptPage = pathname === "/app/accessibility" || pathname === "/app/adapt";
     const eyebrow =
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
     const navLink = (item: NavItem, onNavigate?: () => void) => {
@@ -419,7 +471,7 @@ export function AuthShell({
 
         <div className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
           <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-5 py-6"}`}>
-            <div className="auth-sidebar-brand px-2">{brand("/app")}</div>
+            <div className="auth-sidebar-brand px-2">{brand("/app", true)}</div>
             {sidebar()}
           </aside>
         </div>
@@ -439,8 +491,8 @@ export function AuthShell({
               onKeyDown={trapFocus}
               className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-pro-bg px-4 py-4 shadow-pro-3"
             >
-              <div className="flex items-center justify-between gap-2 px-2">
-                {brand("/app")}
+              <div className="auth-mobile-brand flex items-center justify-between gap-2">
+                {brand("/app", true)}
                 <button
                   type="button"
                   onClick={closeMenu}
@@ -523,10 +575,10 @@ export function AuthShell({
           <main
             id="auth-main"
             tabIndex={-1}
-            className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${jibonrekha ? "jr-shell-main" : ""}`}
+            className={`app-module mx-auto w-full flex-1 px-4 sm:px-6 lg:px-10 ${jibonrekha ? "pb-28 pt-4 lg:pb-12 lg:pt-4 jr-shell-main" : "pb-28 pt-6 lg:pb-12 lg:pt-8"} ${adaptPage ? "max-w-none" : "max-w-[1200px]"}`}
           >
             {moduleItem && !jibonrekha && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className={`${adaptPage ? "mb-1" : "mb-5"} flex flex-wrap items-center justify-between gap-3`}>
                 {/* One back path: on a sub-page (e.g. /app/bujhi/kit) it goes up to the module, not Home. */}
                 <Link
                   href={subPage ? moduleItem.href : "/app"}
@@ -535,13 +587,13 @@ export function AuthShell({
                   <ArrowLeft size={16} aria-hidden="true" />
                   {subPage ? t(moduleItem) : t({ en: "Home", bn: "হোম" })}
                 </Link>
-                <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
+                {!adaptPage && moduleItem.module !== "Jibonrekha" && moduleItem.module !== "Bondhon" && moduleItem.module !== "Bujhi" && (<span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
                   <moduleItem.icon size={15} aria-hidden="true" />
                   <span lang="en">{moduleItem.module}</span>
                   <span className="min-w-0 font-normal text-pro-muted [overflow-wrap:anywhere]">
                     · {t(moduleItem)}
                   </span>
-                </span>
+                </span>)}
               </div>
             )}
             {children}
