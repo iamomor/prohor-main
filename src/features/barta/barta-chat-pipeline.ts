@@ -20,6 +20,7 @@ import { educationTopics } from "./education-topics";
 import { getBankSafety, getQuestionBankIntent } from "./question-bank-routing";
 import { getBartaRouteResponse, getBartaSafetyResponse, withoutDeniedBleeding, withoutDeniedMovement } from "./safety-gate";
 import type { BartaAnswer, BartaFollowUp } from "@/lib/contracts/barta";
+import type { BartaShadowSample } from "./shadow-ranking";
 
 type Language = "bn" | "en";
 
@@ -35,6 +36,7 @@ export type BartaPipelineInput = {
   select?: BartaIntentSelector;
   /** Runs after safety/bleeding replies, before knowledge work (rate limiting in the route). */
   onBeforeKnowledge?: () => Promise<BartaAnswer | undefined>;
+  shadow?: (sample: BartaShadowSample) => void;
 };
 
 function stripBartaCourtesy(question: string) {
@@ -108,7 +110,11 @@ async function answerBartaQuestionTurn(
     ? language === "bn" ? ` আপনি রক্তচাপ ${pressure} বলেছেন। এই মাপটি সেবাদানকারী দলকে জানান।`
       : ` You reported blood pressure ${pressure}. Tell your care team this reading.`
     : "";
+  const infantAge = /([০-৯\d]+\s*(?:দিন|মাস))ের\s*(?:বাচ্চা|শিশু)|\b(\d+[- ](?:days?|months?)[- ]old)\s*(?:baby|infant)/iu.exec(questionWithoutCourtesy);
   const safetyResponse = getBartaSafetyResponse(question, language)
+    ?? (context.weeks !== undefined && !/সপ্তাহ|\bweeks?\b/iu.test(question)
+      ? getBartaSafetyResponse(`${context.weeks} weeks. ${question}`, language)
+      : undefined)
     ?? getBankSafety(withoutDeniedMovement(question), language)
     ?? (questionWithoutGreeting !== question
       ? getBankSafety(questionWithoutGreeting, language) ?? getBartaSafetyResponse(questionWithoutGreeting, language)
@@ -129,8 +135,11 @@ async function answerBartaQuestionTurn(
     const detail = diabetes
       ? language === "bn" ? " আপনি আগে ডায়াবেটিসের কথা বলেছেন। চিকিৎসককে সেটিও জানান।" : " You mentioned diabetes earlier. Tell your care team about it as well."
       : "";
+    const ageDetail = infantAge && safetyResponse.reason === "urgent_care"
+      ? language === "bn" ? ` শিশুর বয়স ${infantAge[1] ?? infantAge[2]} বলেছেন। চিকিৎসককে সেটিও জানান।` : ` Tell the care team the baby's reported age: ${infantAge[2] ?? infantAge[1]}.`
+      : "";
     return { ...safetyResponse, message: slot + safetyResponse.message + detail
-      + (safetyResponse.reason === "urgent_care" ? pressureDetail : "") };
+      + (safetyResponse.reason === "urgent_care" ? pressureDetail : "") + ageDetail };
   }
   if (safetyResponse?.status === "clarification") {
     const slot = context.weeks !== undefined
@@ -348,11 +357,16 @@ async function answerBartaQuestionTurn(
   if (gated) return gated;
 
   const normalized = questionWithoutGreeting.normalize("NFKC");
+  if (context.weeks !== undefined && /^(?:না|সংশোধন|no|actually)[,،\s]+[০-৯\d]{1,2}\s*(?:সপ্তাহ|weeks?)[!.?।\s]*$/iu.test(normalized)) {
+    const stage = contextOpener(context, language);
+    return { status: "conversation", answer: null, citations: [], message: language === "bn"
+      ? `ঠিক আছে, ${stage}` : `Thanks for correcting that. ${stage}` };
+  }
   const reviewed = (topic: keyof typeof educationTopics) =>
     getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
   const hb = /(?:\bh(?:a?emoglobin|b)\b|হিমোগ্লোবিন)\s*(?:is|ছিল|এসেছে)?\s*[:=]?\s*([০-৯\d]+(?:\.[০-৯\d]+)?)/iu.exec(normalized);
   const ironFollowUp = [normalized, ...recentUserMessages.slice(-2)].some(turn => ironMention.test(turn.normalize("NFKC")))
-    && (ironSymptoms.test(normalized) || (/চালাব|বন্ধ|continue|stop/iu.test(normalized)
+    && (ironSymptoms.test(normalized) || (/চালাব|চালিয়ে|বন্ধ|continue|stop/iu.test(normalized)
       && recentUserMessages.slice(-2).some(turn => ironSymptoms.test(turn.normalize("NFKC")))));
   if (hb || ironFollowUp) {
     logBartaReviewGap("missing_concept", "ironFolate");
@@ -860,7 +874,7 @@ async function answerBartaQuestionTurn(
     intent?.canonical ?? getUsualPeriodQuestion(query, language) ?? query,
     language,
     input.select,
-    { stageHint },
+    { stageHint, shadow: input.shadow },
   );
   const fallback = knowledge && intent && answer.status === "abstained" && answer.reason === "insufficient_evidence"
     ? intent.fallback() : answer;

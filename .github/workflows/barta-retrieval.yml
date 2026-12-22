@@ -1,0 +1,100 @@
+name: Barta retrieval dataset
+on:
+  push:
+    branches: [develop, main, fix/barta-answer-unblock]
+    paths: &retrieval-paths
+      - 'data/barta/**'
+      - 'src/features/barta/**'
+      - 'src/app/api/ai/chat/**'
+      - 'src/lib/contracts/barta.ts'
+      - 'src/lib/contracts/common.ts'
+      - 'tests/contracts/barta*.spec.ts'
+      - 'tests/fixtures/barta-eval/**'
+      - 'tools/barta-retrieval/**'
+      - '.github/workflows/barta-retrieval.yml'
+      - 'package-lock.json'
+  pull_request:
+    branches: [develop, main]
+    paths: *retrieval-paths
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retrieval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/barta-retrieval/package-lock.json
+      - name: Set build paths
+        run: |
+          echo "BARTA_RETRIEVAL_INPUT=$RUNNER_TEMP/barta-retrieval-input.json" >> "$GITHUB_ENV"
+          echo "BARTA_MODEL_CACHE=$RUNNER_TEMP/barta-models" >> "$GITHUB_ENV"
+      - name: Load the previous good snapshot
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prior=$(gh run list --workflow barta-retrieval.yml --event push --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)
+          if [[ -n "$prior" ]]; then
+            if gh run download "$prior" --name barta-retrieval-snapshot --dir "$RUNNER_TEMP/barta-rollback"; then
+              echo "BARTA_PREVIOUS_SNAPSHOT=$RUNNER_TEMP/barta-rollback" >> "$GITHUB_ENV"
+              echo "Using last good snapshot from run $prior." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Previous artifact unavailable. Using the committed regression baseline." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.BARTA_MODEL_CACHE }}
+          key: barta-e5-q8-${{ hashFiles('tools/barta-retrieval/embeddings.mjs') }}
+      - run: npm ci
+      - run: npm ci --prefix tools/barta-retrieval
+      - run: node --test tools/barta-retrieval/publish.test.mjs
+      - run: npm run test:contracts -- 'barta-' --workers=1
+      - name: Embed approved passages and benchmark the reranker
+        run: node tools/barta-retrieval/embeddings.mjs "$BARTA_RETRIEVAL_INPUT" "$RUNNER_TEMP/barta-candidate" e5
+      - name: Validate and publish a versioned snapshot
+        run: node tools/barta-retrieval/publish.mjs "$RUNNER_TEMP/barta-candidate" "$RUNNER_TEMP/barta-published" tests/fixtures/barta-eval/retrieval-baseline.json "$BARTA_PREVIOUS_SNAPSHOT"
+      - name: Verify shadow mode with the built snapshot
+        run: |
+          export BARTA_E5_SHADOW_PORT=3019
+          export BARTA_SHADOW_TEST_REVISION="$(node -p 'require(process.env.BARTA_RETRIEVAL_INPUT).revision')"
+          log="$RUNNER_TEMP/barta-shadow.log"
+          node tools/barta-retrieval/shadow-server.mjs "$RUNNER_TEMP/barta-published" "$BARTA_E5_SHADOW_PORT" > "$log" 2>&1 &
+          worker=$!
+          trap 'kill "$worker" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if grep -q 'ranker ready' "$log"; then break; fi
+            if ! kill -0 "$worker" 2>/dev/null; then cat "$log"; exit 1; fi
+            sleep 1
+          done
+          grep -q 'ranker ready' "$log" || { cat "$log"; exit 1; }
+          npm run test:contracts -- barta-shadow --workers=1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barta-retrieval-snapshot
+          path: ${{ runner.temp }}/barta-published
+          if-no-files-found: error
+          retention-days: 90
+      - name: Report rollback when the candidate fails
+        if: failure() && github.event_name == 'push'
+        run: |
+          if [[ -n "$BARTA_PREVIOUS_SNAPSHOT" ]]; then
+            echo "Candidate rejected. Keeping the last good snapshot." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Candidate rejected. No previous snapshot was available to restore." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure() && env.BARTA_PREVIOUS_SNAPSHOT != ''
+        with:
+          name: barta-retrieval-rollback
+          path: ${{ runner.temp }}/barta-rollback
+          if-no-files-found: error
+          retention-days: 90

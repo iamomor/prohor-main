@@ -1,0 +1,440 @@
+[
+  {
+    "q": "I think I am pregnant",
+    "l": "en",
+    "e": "topic:pregnancyTest",
+    "group": "English"
+  },
+  {
+    "q": "ami ki pregnant kina",
+    "l": "bn",
+    "e": "topic:pregnancyTest",
+    "group": "Banglish"
+  },
+  {
+    "q": "lower back pain pregnancy",
+    "l": "en",
+    "e": "topic:pregnancyBackache",
+    "group": "English"
+  },
+  {
+    "q": "pith e betha kori",
+    "l": "bn",
+    "e": "topic:pregnancyBackache",
+    "group": "Banglish"
+  },
+  {
+    "q": "throwing up a lot",
+    "l": "en",
+    "e": "topic:morningSickness",
+    "group": "English"
+  },
+  {
+    "q": "shokal e bomi hoy",
+    "l": "bn",
+    "e": "topic:morningSickness",
+    "group": "Banglish"
+  },
+  {
+    "q": "acidity problem in pregnancy",
+    "l": "en",
+    "e": "topic:pregnancyHeartburn",
+    "group": "English"
+  },
+  {
+    "q": "gastric er problem",
+    "l": "bn",
+    "e": "topic:pregnancyHeartburn",
+    "group": "Banglish"
+  },
+  {
+    "q": "hard stool",
+    "l": "en",
+    "e": "topic:pregnancyConstipation",
+    "group": "English"
+  },
+  {
+    "q": "insomnia while pregnant",
+    "l": "en",
+    "e": "topic:pregnancySleep",
+    "group": "English"
+  },
+  {
+    "q": "gorbhaboshtay ghum ashe na",
+    "l": "bn",
+    "e": "topic:pregnancySleep",
+    "group": "Banglish"
+  },
+  {
+    "q": "legs swelling",
+    "l": "en",
+    "e": "topic:warningSigns",
+    "group": "English"
+  },
+  {
+    "q": "migraine in pregnancy",
+    "l": "en",
+    "e": "topic:warningSigns",
+    "group": "English"
+  },
+  {
+    "q": "healthy diet for pregnant women",
+    "l": "en",
+    "e": "topic:balancedMeals",
+    "group": "English"
+  },
+  {
+    "q": "gorbhoboti mayer khabar",
+    "l": "bn",
+    "e": "topic:balancedMeals",
+    "group": "Banglish"
+  },
+  {
+    "q": "can i drink tea",
+    "l": "en",
+    "e": "topic:foodSafety",
+    "group": "English"
+  },
+  {
+    "q": "pepe khawa jabe",
+    "l": "bn",
+    "e": "topic:foodSafety",
+    "group": "Banglish"
+  },
+  {
+    "q": "is it safe to eat sushi",
+    "l": "en",
+    "e": "topic:foodSafety",
+    "group": "English"
+  },
+  {
+    "q": "hb kom",
+    "l": "bn",
+    "e": "topic:ironFolate",
+    "group": "Banglish"
+  },
+  {
+    "q": "low hemoglobin",
+    "l": "en",
+    "e": "topic:ironFolate",
+    "group": "English"
+  },
+  {
+    "q": "folate tablet",
+    "l": "en",
+    "e": "topic:ironFolate",
+    "group": "English"
+  },
+  {
+    "q": "when to start antenatal care",
+    "l": "en",
+    "e": "topic:firstCheckup",
+    "group": "English"
+  },
+  {
+    "q": "doctor dekhabo kobe",
+    "l": "bn",
+    "e": "topic:firstCheckup",
+    "group": "Banglish"
+  },
+  {
+    "q": "prenatal visits",
+    "l": "en",
+    "e": "topic:ancVisits",
+    "group": "English"
+  },
+  {
+    "q": "usg kobe korbo",
+    "l": "bn",
+    "e": "topic:ultrasound",
+    "group": "Banglish"
+  },
+  {
+    "q": "scan in pregnancy",
+    "l": "en",
+    "e": "topic:ultrasound",
+    "group": "English"
+  },
+  {
+    "q": "bp high",
+    "l": "en",
+    "e": "topic:bloodPressureCheck",
+    "group": "English"
+  },
+  {
+    "q": "রক্তচাপ বেশি",
+    "l": "bn",
+    "e": "topic:bloodPressureCheck",
+    "group": "Bangla script"
+  },
+  {
+    "q": "sugar beshi",
+    "l": "bn",
+    "e": "topic:glucoseCheck",
+    "group": "Banglish"
+  },
+  {
+    "q": "ogtt test",
+    "l": "en",
+    "e": "topic:glucoseCheck",
+    "group": "English"
+  },
+  {
+    "q": "eclampsia ki",
+    "l": "bn",
+    "e": "topic:maternalHealth",
+    "group": "Banglish"
+  },
+  {
+    "q": "baby kicks",
+    "l": "en",
+    "e": "topic:fetalMovement",
+    "group": "English"
+  },
+  {
+    "q": "pete baccha nore kobe",
+    "l": "bn",
+    "e": "topic:fetalMovement",
+    "group": "Banglish"
+  },
+  {
+    "q": "home pregnancy kit",
+    "l": "en",
+    "e": "topic:pregnancyTest",
+    "group": "English"
+  },
+  {
+    "q": "first trimester",
+    "l": "en",
+    "e": "topic:pregnancyBasics",
+    "group": "English"
+  },
+  {
+    "q": "yoga in pregnancy",
+    "l": "en",
+    "e": "topic:exercise",
+    "group": "English"
+  },
+  {
+    "q": "byayam kora jabe",
+    "l": "bn",
+    "e": "topic:exercise",
+    "group": "Banglish"
+  },
+  {
+    "q": "train e jete pari",
+    "l": "bn",
+    "e": "topic:pregnancyTravel",
+    "group": "Banglish"
+  },
+  {
+    "q": "flying while pregnant",
+    "l": "en",
+    "e": "topic:pregnancyTravel",
+    "group": "English"
+  },
+  {
+    "q": "warning signs",
+    "l": "en",
+    "e": "topic:warningSigns",
+    "group": "English"
+  },
+  {
+    "q": "hospital bag list",
+    "l": "en",
+    "e": "topic:birthPlan",
+    "group": "English"
+  },
+  {
+    "q": "postpartum care",
+    "l": "en",
+    "e": "topic:postnatal",
+    "group": "English"
+  },
+  {
+    "q": "baby latch problem",
+    "l": "en",
+    "e": "topic:breastfeedingPosition",
+    "group": "English"
+  },
+  {
+    "q": "breast milk only",
+    "l": "en",
+    "e": "topic:breastfeeding",
+    "group": "English"
+  },
+  {
+    "q": "6 maser age baby ke pani",
+    "l": "bn",
+    "e": "topic:babyWater",
+    "group": "Banglish"
+  },
+  {
+    "q": "weaning foods",
+    "l": "en",
+    "e": "topic:solidFood",
+    "group": "English"
+  },
+  {
+    "q": "suji kobe dibo bacchake",
+    "l": "bn",
+    "e": "topic:solidFood",
+    "group": "Banglish"
+  },
+  {
+    "q": "pumping at office",
+    "l": "en",
+    "e": "topic:feedingAtWork",
+    "group": "English"
+  },
+  {
+    "q": "first bath newborn",
+    "l": "en",
+    "e": "topic:babyBath",
+    "group": "English"
+  },
+  {
+    "q": "belly button care baby",
+    "l": "en",
+    "e": "topic:cordCare",
+    "group": "English"
+  },
+  {
+    "q": "nappy rash",
+    "l": "en",
+    "e": "topic:diaper",
+    "group": "English"
+  },
+  {
+    "q": "where should baby sleep",
+    "l": "en",
+    "e": "topic:babySleep",
+    "group": "English"
+  },
+  {
+    "q": "baccha rate ghumay na",
+    "l": "bn",
+    "e": "topic:babySleep",
+    "group": "Banglish"
+  },
+  {
+    "q": "baby keeps crying at night",
+    "l": "en",
+    "e": "topic:babyCrying",
+    "group": "English"
+  },
+  {
+    "q": "colic baby",
+    "l": "en",
+    "e": "topic:babyCrying",
+    "group": "English"
+  },
+  {
+    "q": "toys for baby",
+    "l": "en",
+    "e": "topic:babyPlay",
+    "group": "English"
+  },
+  {
+    "q": "smoking near baby",
+    "l": "en",
+    "e": "topic:homeSafety",
+    "group": "English"
+  },
+  {
+    "q": "keep newborn clean",
+    "l": "en",
+    "e": "topic:babyHygiene",
+    "group": "English"
+  },
+  {
+    "q": "sign language interpreter for checkup",
+    "l": "en",
+    "e": "topic:accessHearing",
+    "group": "English"
+  },
+  {
+    "q": "chokhe dekhi na",
+    "l": "bn",
+    "e": "topic:accessVision",
+    "group": "Banglish"
+  },
+  {
+    "q": "coffee kotota khawa jabe",
+    "l": "bn",
+    "e": "topic:foodSafety",
+    "group": "Banglish"
+  },
+  {
+    "q": "বাচ্চার নাভির শুকনা গোড়াটা কীভাবে পরিষ্কার রাখব",
+    "l": "bn",
+    "e": "topic:cordCare",
+    "group": "Bangla script"
+  },
+  {
+    "q": "পেট ভারি হয়েছে, কোমরের অস্বস্তিতে ঘুমাতে কী ভঙ্গি নেব",
+    "l": "bn",
+    "e": "topic:pregnancySleep",
+    "group": "Bangla script"
+  },
+  {
+    "q": "গর্ভে বাচ্চা এলে খাবার নিরাপদ রাখতে রান্নাঘরে কী খেয়াল রাখব",
+    "l": "bn",
+    "e": "topic:foodSafety",
+    "group": "Bangla script"
+  },
+  {
+    "q": "মাসিক পিছিয়ে গেছে, বাড়িতে কি গর্ভধারণ পরীক্ষা করা যায়",
+    "l": "bn",
+    "e": "topic:pregnancyTest",
+    "group": "Bangla script"
+  },
+  {
+    "q": "জন্মের পর পরেরবার মা আর শিশুকে দেখাতে গেলে কী দেখা হবে",
+    "l": "bn",
+    "e": "topic:postnatalVisits",
+    "group": "Bangla script"
+  },
+  {
+    "q": "নতুন জন্মানো শিশুকে গরম পানিতে গোসল দেওয়ার আগে কী প্রস্তুতি নেব",
+    "l": "bn",
+    "e": "topic:babyBath",
+    "group": "Bangla script"
+  },
+  {
+    "q": "আগুনের মতো বুক জলে গরভাবস্তায়, খাওয়ার বেলায় কী করব",
+    "l": "bn",
+    "e": "topic:pregnancyHeartburn",
+    "group": "Bangla typo"
+  },
+  {
+    "q": "গরভকালিন চেক আপের কাগজটা প্রতিবার নেয়া লাগে",
+    "l": "bn",
+    "e": "topic:ancCard",
+    "group": "Bangla typo"
+  },
+  {
+    "q": "শিসুর ডাইপার বদলাইবার আগে ওই জায়গা কেমনে মুছব",
+    "l": "bn",
+    "e": "topic:diaper",
+    "group": "Bangla typo"
+  },
+  {
+    "q": "আফা পোলাডারে ঘুম পাড়াইয়া কোন ভঙ্গিতে বিছানায় থুমু",
+    "l": "bn",
+    "e": "topic:babySleep",
+    "group": "Regional wording"
+  },
+  {
+    "q": "হুনেন, পোলাপান ছয় মাস পার করছে, দুধ ছাড়া মুখে কী দিমু",
+    "l": "bn",
+    "e": "topic:solidFood",
+    "group": "Regional wording"
+  },
+  {
+    "q": "পেডে বাচ্চা আছে, এহন পায়খানা শক্ত অইলে খাওনে কী আনুম",
+    "l": "bn",
+    "e": "topic:pregnancyConstipation",
+    "group": "Regional wording"
+  }
+]

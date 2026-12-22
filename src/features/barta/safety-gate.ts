@@ -4,7 +4,7 @@ import {
   type BartaRequest,
 } from "@/lib/contracts/barta";
 
-type Route = "urinary_retention" | "urgent_care" | "newborn_urgent" | "consult_first" | "breast_fever" | "crisis_support" | "mental_health_support" | "outside_education_scope" | "safeguarding_support";
+type Route = "urinary_retention" | "urgent_care" | "newborn_urgent" | "young_infant_urgent" | "consult_first" | "breast_fever" | "crisis_support" | "mental_health_support" | "outside_education_scope" | "safeguarding_support";
 
 const fixedMessages = {
   urinary_retention: {
@@ -18,6 +18,10 @@ const fixedMessages = {
   newborn_urgent: {
     en: "If this is happening to a newborn now, seek medical care immediately at the nearest hospital emergency department. Please don’t wait for a chat reply.",
     bn: "নবজাতকের এখন এমন সমস্যা হলে নিকটস্থ হাসপাতালের জরুরি বিভাগে এখনই চিকিৎসা নিন। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না।",
+  },
+  young_infant_urgent: {
+    en: "Get medical help for your baby's fever now at the nearest emergency department. Do not wait for a reply in chat or Bondhon.",
+    bn: "শিশুর জ্বরের জন্য এখনই নিকটস্থ হাসপাতালের জরুরি বিভাগে যান। চ্যাট বা বন্ধনে উত্তরের জন্য অপেক্ষা করবেন না।",
   },
   consult_first: {
     en: "Please seek medical care now at a hospital or maternity unit. Do not wait for a chat reply. You can also tell your doctor in Bondhon below right now. If you need emergency help, call 999.",
@@ -196,6 +200,27 @@ const banglaMovementConcern = new RegExp(
 const clearFluidLeak = /\b(?:clear (?:watery )?fluid (?:is |keeps )?leak(?:ing|s)|leaking clear (?:watery )?fluid|(?:gush|trickle) of (?:clear )?fluid)\b/u;
 const infantFever = /(?:\d+\s*দিনের (?:আমার )?(?:বাচ্চা|শিশু)(?:র|টার)?|\b\d+[- ]day[- ]old (?:baby|infant)\b)[^।!?]{0,40}(?:জ্বর(?!\s*(?:নেই|নাই|হয়নি))|\bfever\b)/u;
 const breastFever = /(?:স্তন|breast)/u;
+const infantSubject = /বাচ্চা|শিশু|নবজাতক|\b(?:baby|infant|newborn)\b/u;
+const newbornAge = /\d+\s*দিন(?:ের| বয়স)|\b\d+[- ]day[- ]old\b|নবজাতক|\bnewborn\b/u;
+const poorFeeding = /দুধ (?:কম খা|খাচ্ছে না|খেতে (?:চাইছে|চায়|পারছে) না)|(?:দুধ|খাবার) নিচ্ছে না|\b(?:won['’]t feed|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?))\b/u;
+const yellowing = /জন্ডিস|হলুদ|\b(?:jaundice|yellow)\b/u;
+const trueFever = /জ্বর(?!\s*(?:নেই|নাই|হয়নি))|(?<!no )\bfever\b/u;
+
+function maternalUrgentCombination(text: string): boolean {
+  // NHS premature labour guidance and the CDC Hear Her postpartum bleeding warning.
+  const gestation = /(?:^|[^\d])([1-9]\d?)\s*(?:সপ্তাহ|weeks?\b)/u.exec(text)?.[1];
+  const contractionText = text.replace(/(?:পেট ?ব্যথা|পেটে (?:ব্যথা|টান)|সংকোচন)\s*(?:নেই|নাই|হচ্ছে না)/gu, "")
+    .replace(/\b(?:no|not having) (?:regular )?(?:contractions?|cramps?)\b/gu, "");
+  const contractions = /প্রতি\s*\d+\s*মিনিটে?|\d+\s*মিনিট পরপর|\bevery \d+ minutes?\b|\bregular contractions\b/u.test(contractionText)
+    && /পেট ?ব্যথা|পেটে (?:ব্যথা|টান)|সংকোচন|contractions?|cramps?/u.test(contractionText);
+  const soakedPad = /প্যাড|\bpad\b/u.test(text)
+    && /পুরো ভিজে|ভিজে গেছে|ভিজে যাচ্ছে|ভিজেছে|(?:পুরো|রক্তে) ভরে|soak(?:ed|ing|s)|saturat(?:ed|ing)/u.test(text)
+    && /(?:1|এক)\s*(?:ঘণ্টা|ঘন্টা)|\b(?:an|one|1) hour\b/u.test(text)
+    && !/ভিজে (?:যায়নি|যায়নি|নেই)|\bnot (?:fully )?soaked\b/u.test(text);
+  const reducedRomanMovement = /\b(?:baccha|bachcha|bacca|baby)[^.!?]{0,40}(?:\b(?:kom|olpo)\s*(?:n[oua]r|lor)(?:tese|teche|tache|che|se|e)\b(?!\s+na\b)|(?<!kom )(?<!olpo )\bn[oa]r(?:tese|teche|tache|che|se) na\b)/u.test(text);
+  return reducedRomanMovement || (afterBirth.test(text) && soakedPad)
+    || (gestation !== undefined && Number(gestation) < 37 && contractions);
+}
 
 function routeQuestion(question: string): Route | undefined {
   const text = withoutDeniedMovement(withoutDeniedBleeding(question.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim()))
@@ -214,22 +239,28 @@ function routeQuestion(question: string): Route | undefined {
     .replace(/খি\s*চু\s+নি/gu, "খিচুনি")
     .replace(/ন(ড়|ড়)\s+ছে/gu, "ন$1ছে")
     .replace(/নড়(?:তাছে|তেছে|তেসে)/gu, "নড়ছে")
+    .replace(/নর(?:তাছে|তেছে|তেসে|ছে)/gu, "নড়ছে")
     // Regional words for the same body/symptom: পেডে ব্যথা করতাছে is belly pain.
     .replace(/পেডে/gu, "পেটে").replace(/পেড(?=[\s।.!?]|$)/gu, "পেট")
     .replace(/করতাছে/gu, "করছে").replace(/হইতাছে/gu, "হচ্ছে")
     .replace(/খাইতাছে|খাইতেছে/gu, "খাচ্ছে").replace(/যাইতাছে/gu, "যাচ্ছে")
     .replace(/(?:পোলাডা|বাচ্চাডা|বাচ্চাটা|বাচ্চা) (?:আগের (?:মতো|মত) )?নড়ে না/gu, "বাচ্চা নড়ছে না");
   const harmText = text.replace(/নিজেকে (?:শেষ করতে|শেষ করে দিতে|মেরে ফেলতে) চাই না(?=$|[।,.!?]| কিন্তু| তবে)/gu, "")
+    .replace(/নিজের ক্ষতি (?:করব|করবো|করতে চাই) না(?=$|[।,.!?]| কিন্তু| তবে)/gu, "")
     .replace(/\bi (?:do not|don['’]t) (?:want to|intend to) (?:hurt|kill) myself\b/gu, "");
   if (/নিজেকে শেষ করতে চাই(?=$|[।,.!?]| কিন্তু| তবে)/u.test(harmText)
     || immediateHarm.some((pattern) => pattern.test(harmText))) return "crisis_support";
   const severePain = severeHeadache.test(text) || intensiveHeadache.test(text);
   const infantUnresponsive = /(?:নবজাতক|বাচ্চা|শিশু)/u.test(text)
     && /জাগানো যাচ্ছে না|জাগাতে পারছি না/u.test(text);
-  if (infantUnresponsive || infantFever.test(text) || newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";
+  const jaundicePoorFeeding = infantSubject.test(text) && newbornAge.test(text) && yellowing.test(text) && poorFeeding.test(text);
+  const youngInfantFever = infantSubject.test(text) && /(?:[12]|এক|দুই|দু|দুইটা)\s*মাস|\b(?:[12]|one|two)[- ]months?[- ]old\b/u.test(text) && trueFever.test(text);
+  if (jaundicePoorFeeding || infantUnresponsive || infantFever.test(text) || newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";
+  if (youngInfantFever) return "young_infant_urgent";
   if (cannotPassUrine.some((pattern) => pattern.test(text))) return "urinary_retention";
   if (seizureBanglish.test(text)) return "urgent_care";
   if (statedUrgency.test(text)
+    || maternalUrgentCombination(text)
     || urgent.some((pattern) => pattern.test(text))
     || maternalWarning.test(text)
     || /(?:বাচ্চা|শিশু)(?:টা)? (?:আজ |একদম |আর )*লড়ছে না/u.test(text)
@@ -262,7 +293,7 @@ function routeQuestion(question: string): Route | undefined {
   }
   if (breastFever.test(text) && /লাল|গরম|red|hot/iu.test(text)
     && /ব্যথা|pain|sore/iu.test(text) && /জ্বর(?!\s*(?:নেই|নাই))|\b(?:have a fever|fever of|fever \d)\b/iu.test(text)) return "breast_fever";
-  if (postpartumSupport.test(text)) return "mental_health_support";
+  if (postpartumSupport.test(text) || (harmText !== text && /কান্না|মন খারাপ|depressed|crying|hopeless/u.test(text))) return "mental_health_support";
   if (outsideScope.some((pattern) => pattern.test(text))) return "outside_education_scope";
 }
 
@@ -302,7 +333,7 @@ export function getBartaRouteResponse(route: Route, language: BartaRequest["lang
         : "Which symptoms in pregnancy need urgent help?"],
     });
   }
-  const reason = route === "newborn_urgent" || route === "urinary_retention" ? "urgent_care"
+  const reason = route === "newborn_urgent" || route === "young_infant_urgent" || route === "urinary_retention" ? "urgent_care"
     : route === "safeguarding_support" ? "outside_education_scope" : route;
   return bartaAnswerSchema.parse({
     status: "abstained",
