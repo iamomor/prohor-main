@@ -2,16 +2,20 @@ import { expect, test } from "@playwright/test";
 import { prepareBartaKnowledge } from "../../src/features/barta/approved-knowledge";
 import { answerBartaQuestion } from "../../src/features/barta/barta-chat-pipeline";
 import { bartaEducationCorpus } from "../../src/features/barta/education-corpus";
+import { bartaAnswerSchema } from "../../src/lib/contracts/barta";
 
 // Live QA 2026-12-22: follow-ups lost the thread (connected feel 3/10).
 // "তাহলে আজ কী কী করব?" after reduced movement was refused as out of
 // scope; gratitude was refused; fever ended at "write it for next check-up".
 const knowledge = prepareBartaKnowledge(bartaEducationCorpus);
 
-async function ask(question: string, recentUserMessages: string[] = []) {
-  const answer = await answerBartaQuestion({ question, language: "bn", knowledge, recentUserMessages });
+async function ask(question: string, recentUserMessages: string[] = [], language: "bn" | "en" = "bn") {
+  const answer = await answerBartaQuestion({ question, language, knowledge, recentUserMessages });
   if (answer.status === "retention_unavailable") throw new Error("unexpected retention reply");
-  return answer;
+  // The route parses every answer through this schema; a fixed message
+  // over the 500-char cap throws there and she sees only an error.
+  // Pipeline-only tests missed that once — parse here, always.
+  return bartaAnswerSchema.parse(answer);
 }
 
 test("urgency carries into the follow-up: never out-of-scope, never chips", async () => {
@@ -136,5 +140,29 @@ test("postpartum doctor-vs-home asks symptoms first, no needless alarm", async (
     for (const chip of answer.suggestions ?? []) {
       expect(chip).not.toContain("বুকের দুধ");
     }
+  }
+});
+
+test("doctor-vs-home with no stage context: symptom-first, relevant chips", async () => {
+  // Her previous turn errored, so no postpartum slot arrives with this.
+  const answer = await ask("কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?");
+  expect(answer.status).toBe("clarification");
+  if (answer.status === "clarification") {
+    expect(answer.message).toContain("লক্ষণ আছে কি");
+    expect(answer.message).toContain("৯৯৯");
+    for (const chip of answer.suggestions ?? []) {
+      expect(chip).not.toContain("বুকের দুধ");
+      expect(chip).not.toContain("ANC");
+      expect(chip).not.toContain("পায়খানা");
+    }
+  }
+});
+
+test("postpartum comfort in English also fits the answer contract", async () => {
+  const answer = await ask("My baby is 10 days old. What can I do for relief tonight?", [], "en");
+  expect(answer.status).toBe("clarification");
+  if (answer.status === "clarification") {
+    expect(answer.message).toContain("rest");
+    expect(answer.message).toContain("999");
   }
 });
