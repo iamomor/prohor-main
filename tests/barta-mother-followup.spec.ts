@@ -1,5 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+test("a mother can ask about feeding after reporting breast pain and fever", async ({ page }) => {
+  await page.goto("/ask");
+  const input = page.locator("textarea:visible").first();
+  const send = page.getByRole("button", { name: /Send to Barta|পাঠান · বার্তাকে/ });
+  await input.fill("আপা, এক স্তন লাল, গরম, ব্যথা, জ্বর ১০১।");
+  await send.click();
+  await expect(page.getByText("আজই চিকিৎসকের", { exact: false }).first()).toBeVisible();
+  await input.fill("দুধ খাওয়াবো নাকি বন্ধ করবো?");
+  await send.click();
+  await expect(page.getByText("আগের স্তনের ব্যথা ও জ্বরের", { exact: false })).toBeVisible();
+  await expect(page.locator("[data-barta-sources]")).toHaveCount(0);
+});
+
 test("mixed symptoms take priority, follow-up keeps one call action and a new chat resets", async ({ page }) => {
   await page.goto("/ask");
   const input = page.locator("textarea:visible").first();
