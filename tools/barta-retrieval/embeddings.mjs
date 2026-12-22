@@ -2,9 +2,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { e5Model, fuseBartaRanks } from "../../src/features/barta/hybrid-ranking.mjs";
 
 const models = {
-  e5: { id: "Xenova/multilingual-e5-small", revision: "761b726dd34fb83930e26aab4e9ac3899aa1fa78", prefixes: true },
+  e5: e5Model,
   minilm: { id: "Xenova/paraphrase-multilingual-MiniLM-L12-v2", revision: "2c4055b12046f11709e9df2c122e59ffbdc2f900" },
 };
 
@@ -12,14 +13,6 @@ function dot(left, right) {
   let total = 0;
   for (let i = 0; i < left.length; i++) total += left[i] * right[i];
   return total;
-}
-
-function fuse(sparse, dense) {
-  const scores = new Map();
-  for (const ranking of [sparse, dense.slice(0, 5)]) {
-    ranking.forEach((id, rank) => scores.set(id, (scores.get(id) ?? 0) + 1 / (10 + rank)));
-  }
-  return [...scores].sort((a, b) => b[1] - a[1]).map(([id]) => id);
 }
 
 function measure(probes, rankings, topics) {
@@ -94,7 +87,7 @@ for (const name of names) {
     totalMs: Math.round(performance.now() - start),
     queryBatchMs: Math.round(performance.now() - queryStart),
     dense: measure(probes, ranked, topics),
-    hybrid: measure(probes, ranked.map((ids, i) => fuse(probes[i].sparse, ids)), topics),
+    hybrid: measure(probes, ranked.map((ids, i) => fuseBartaRanks(probes[i].sparse, ids)), topics),
   };
   const width = vectors[0].length;
   const packed = Buffer.alloc(aliases.length * width * 4);

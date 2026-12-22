@@ -5,6 +5,7 @@ on:
     paths: &retrieval-paths
       - 'data/barta/**'
       - 'src/features/barta/**'
+      - 'src/app/api/ai/chat/**'
       - 'src/lib/contracts/barta.ts'
       - 'src/lib/contracts/common.ts'
       - 'tests/contracts/barta*.spec.ts'
@@ -61,6 +62,21 @@ jobs:
         run: node tools/barta-retrieval/embeddings.mjs "$BARTA_RETRIEVAL_INPUT" "$RUNNER_TEMP/barta-candidate" e5
       - name: Validate and publish a versioned snapshot
         run: node tools/barta-retrieval/publish.mjs "$RUNNER_TEMP/barta-candidate" "$RUNNER_TEMP/barta-published" tests/fixtures/barta-eval/retrieval-baseline.json "$BARTA_PREVIOUS_SNAPSHOT"
+      - name: Verify shadow mode with the built snapshot
+        run: |
+          export BARTA_E5_SHADOW_PORT=3019
+          export BARTA_SHADOW_TEST_REVISION="$(node -p 'require(process.env.BARTA_RETRIEVAL_INPUT).revision')"
+          log="$RUNNER_TEMP/barta-shadow.log"
+          node tools/barta-retrieval/shadow-server.mjs "$RUNNER_TEMP/barta-published" "$BARTA_E5_SHADOW_PORT" > "$log" 2>&1 &
+          worker=$!
+          trap 'kill "$worker" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if grep -q 'ranker ready' "$log"; then break; fi
+            if ! kill -0 "$worker" 2>/dev/null; then cat "$log"; exit 1; fi
+            sleep 1
+          done
+          grep -q 'ranker ready' "$log" || { cat "$log"; exit 1; }
+          npm run test:contracts -- barta-shadow --workers=1
       - uses: actions/upload-artifact@v4
         with:
           name: barta-retrieval-snapshot

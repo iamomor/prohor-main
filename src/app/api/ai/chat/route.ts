@@ -17,11 +17,15 @@ import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { bartaAnswerSchema, bartaRequestSchema, type BartaAnswer, type BartaRequest } from "@/lib/contracts/barta";
 import { withSavedBartaHistory } from "@/features/barta/save-chat-response";
+import { createHash } from "node:crypto";
+import { after } from "next/server";
+import { getBartaShadowObserver } from "@/features/barta/shadow-ranking";
 
 // The sample form still sends only a question.
 const starterRequestSchema = bartaRequestSchema.pick({ question: true });
 let preparedKnowledge: ReturnType<typeof prepareBartaKnowledge> = null;
 let preparedOn = "";
+const corpusRevision = createHash("sha256").update(JSON.stringify(approvedBartaCorpus)).digest("hex");
 
 function getKnowledge() {
   const now = new Date();
@@ -120,6 +124,7 @@ async function answerRequest(request: Request) {
       knowledge,
       retentionMode: retention.mode,
       select: getBartaOpenRouterSelector(),
+      shadow: retention.mode === "ephemeral" ? getBartaShadowObserver(corpusRevision, after) : undefined,
       onBeforeKnowledge: async () => {
         const retryAfter = await getBartaChatRetryAfter(request);
         if (!retryAfter) return undefined;

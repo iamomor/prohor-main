@@ -7,6 +7,7 @@ import {
 } from "@/lib/contracts/barta";
 import { isMinorBartaTypo } from "./question-matching";
 import { buildSemanticIndex, rankSemanticMatches, type SemanticIndex } from "./semantic-matching";
+import type { BartaShadowSample } from "./shadow-ranking";
 import { findBartaConcepts } from "./barta-understanding";
 import { educationTopicIds, educationTopics, starterTopicLabels, type EducationTopic } from "./education-topics";
 import { dateSchema, idSchema, languageSchema, nonEmptyText, timestampSchema } from "@/lib/contracts/common";
@@ -633,7 +634,7 @@ export async function resolveBartaKnowledgeAnswer(
   question: string,
   language: Language,
   select?: BartaIntentSelector,
-  options?: { stageHint?: "pregnancy" | "baby" },
+  options?: { stageHint?: "pregnancy" | "baby"; shadow?: (sample: BartaShadowSample) => void },
 ): Promise<BartaAnswer> {
   const stageHint = options?.stageHint;
   const answer = getBartaKnowledgeAnswer(knowledge, question, language);
@@ -645,7 +646,7 @@ export async function resolveBartaKnowledgeAnswer(
     .split(/\?\s*(?:আর\s+|and\s+)?|[,،]\s*(?:আর|এবং|and)\s+(?=কী|কি|কখন|কবে|কত|how\b|when\b|what\b)/iu);
   if (clauses.length === 2 && clauses.every(clause => clause.trim().length >= 6)) {
     const [first, second] = await Promise.all(clauses.map(clause =>
-      resolveBartaKnowledgeAnswer(knowledge, clause, language, undefined, options)));
+      resolveBartaKnowledgeAnswer(knowledge, clause, language, undefined, { stageHint })));
     const pair = combineBartaEvidence(first, second, language);
     if (pair) return pair;
   }
@@ -718,6 +719,13 @@ export async function resolveBartaKnowledgeAnswer(
   const [semanticTop, semanticRunnerUp] = semantic;
   const semanticMargin = semanticTop ? semanticTop.score - (semanticRunnerUp?.score ?? 0) : 0;
   const compound = Boolean(question.replace(/[?.!।]+$/u, "").match(/[?।!]/u));
+  if (options?.shadow && !compound && !specificConcerns.test(question)) {
+    const eligible = new Set([...knowledge.semantic[language].byChunk]
+      .filter(([, passage]) => passage.topic && compatible(passage)).map(([id]) => id));
+    try {
+      options.shadow({ question, language, stage: stageHint, sparse: semantic.slice(0, 5).map(hit => hit.id), eligible });
+    } catch { /* Shadow evaluation cannot affect the live decision. */ }
+  }
   // The meaning layer vetoes a vector winner on a different topic: "is fish
   // safe" is lexically closest to balanced meals, but she asked about food
   // safety, so that match clarifies instead of answering the wrong question.

@@ -20,7 +20,7 @@ This engineering set has 73 topic-labelled probes, 116 approved passages and 507
 | Multilingual MiniLM q8 | 29/73 | 47/73 | 0.4822 |
 | Multilingual MiniLM q8 + TF-IDF | 33/73 | 55/73 | 0.5797 |
 
-E5 with rank fusion improved Banglish Top-1 from 10/20 to 11/20, while dense E5 alone scored 6/20. The three-example regional slice did not improve. The active chat keeps its existing retrieval and evidence gates. The built snapshots are candidates for evaluation, with no model calls on real chat text.
+E5 with rank fusion improved Banglish Top-1 from 10/20 to 11/20, while dense E5 alone scored 6/20. The three-example regional slice did not improve.
 
 The table is the Windows x64 benchmark. The pinned q8 model on the GitHub Linux x64 runner produced hybrid Top-1 38/73, Top-5 61/73 and MRR@5 0.6358. One Bangla-script top rank changed. The Linux gate uses that observed platform floor, and subsequent pushes also compare against the last good artifact on the same platform.
 
@@ -34,5 +34,18 @@ node tools/barta-retrieval/publish.mjs test-results/barta-candidate test-results
 ```
 
 Use a path outside the contract runner's output directory. The model runs locally; the first run downloads the pinned model files.
+
+## Chat shadow mode
+
+Download a passing `barta-retrieval-snapshot` artifact for the same corpus as the running app. Run the worker on the same host as the chat server:
+
+```sh
+npm ci --prefix tools/barta-retrieval
+node tools/barta-retrieval/shadow-server.mjs /path/to/unpacked-snapshot 3019
+```
+
+Set `BARTA_E5_SHADOW_PORT=3019` on the chat server to opt in. Leave it unset to turn shadow off. Restart the worker when switching datasets. A mismatched corpus revision fails closed. The worker binds to loopback and runs the pinned E5 model locally. A deployment needs a host that can run the worker alongside Next.js.
+
+For eligible ephemeral requests, the shadow comparison runs after the response. It reuses the sparse rankings, checks the dense IDs against the live approved language and stage, and emits `barta_shadow_rank` with candidate IDs, elapsed time and top-rank agreement. It does not log text, account identifiers or history. Safety replies, exact matches and routes that bypass semantic retrieval do not enter shadow. The existing retrieval and evidence gate still select all user-facing answers. Worker errors, saturation and timeouts leave the chat response unaffected.
 
 A source entry identifies a reviewed reference. Finding a publisher URL does not establish that a passage has passed review. Keep discovery candidates in the review workflow until the source and passage are checked.

@@ -20,6 +20,7 @@ import { educationTopics } from "./education-topics";
 import { getBankSafety, getQuestionBankIntent } from "./question-bank-routing";
 import { getBartaRouteResponse, getBartaSafetyResponse, withoutDeniedBleeding, withoutDeniedMovement } from "./safety-gate";
 import type { BartaAnswer, BartaFollowUp } from "@/lib/contracts/barta";
+import type { BartaShadowSample } from "./shadow-ranking";
 
 type Language = "bn" | "en";
 
@@ -35,6 +36,7 @@ export type BartaPipelineInput = {
   select?: BartaIntentSelector;
   /** Runs after safety/bleeding replies, before knowledge work (rate limiting in the route). */
   onBeforeKnowledge?: () => Promise<BartaAnswer | undefined>;
+  shadow?: (sample: BartaShadowSample) => void;
 };
 
 function stripBartaCourtesy(question: string) {
@@ -872,7 +874,7 @@ async function answerBartaQuestionTurn(
     intent?.canonical ?? getUsualPeriodQuestion(query, language) ?? query,
     language,
     input.select,
-    { stageHint },
+    { stageHint, shadow: input.shadow },
   );
   const fallback = knowledge && intent && answer.status === "abstained" && answer.reason === "insufficient_evidence"
     ? intent.fallback() : answer;
