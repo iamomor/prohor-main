@@ -166,3 +166,55 @@ test("postpartum comfort in English also fits the answer contract", async () => 
     expect(answer.message).toContain("999");
   }
 });
+
+test("decision question offers answer chips she can tap, not generic topics", async () => {
+  const answer = await ask("কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?", ["বাচ্চা হওয়ার ১০ দিন হয়েছে"]);
+  expect(answer.status).toBe("clarification");
+  if (answer.status === "clarification") {
+    expect(answer.suggestions).toEqual([
+      "জ্বর আছে", "বেশি রক্তপাত হচ্ছে", "তীব্র ব্যথা আছে",
+      "বুকে লালচে ভাব বা ফোলা আছে", "বাচ্চা দুধ খেতে পারছে না", "কোনোটাই নেই",
+    ]);
+  }
+  const pregnant = await ask("কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?", ["আমার ৩০ সপ্তাহ চলছে"]);
+  expect(pregnant.status).toBe("clarification");
+  if (pregnant.status === "clarification") {
+    expect(pregnant.suggestions).toContain("বাচ্চার নড়াচড়া কম মনে হচ্ছে");
+    expect(pregnant.suggestions).toContain("কোনোটাই নেই");
+    expect(pregnant.message).toContain("নড়াচড়া কম");
+  }
+});
+
+test("tapping a danger chip: today, hospital/999, never wait for tomorrow", async () => {
+  const recent = ["বাচ্চা হওয়ার ১০ দিন হয়েছে", "কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?"];
+  for (const chip of ["জ্বর আছে", "তীব্র ব্যথা আছে", "বুকে লালচে ভাব বা ফোলা আছে", "বাচ্চা দুধ খেতে পারছে না"]) {
+    const answer = await ask(chip, recent);
+    expect(answer.status, chip).toBe("clarification");
+    if (answer.status === "clarification") {
+      expect(answer.message, chip).toContain("আজই হাসপাতালে যান");
+      expect(answer.message, chip).toContain("৯৯৯");
+      expect(answer.message, chip).toContain("বন্ধনে");
+    }
+  }
+  // Bleeding stays on the urgent path, above the consult tier.
+  const bleeding = await ask("বেশি রক্তপাত হচ্ছে", recent);
+  expect(bleeding.status).toBe("abstained");
+  if (bleeding.status === "abstained") expect(bleeding.reason).toBe("urgent_care");
+});
+
+test("tapping 'none of these': rest today, regular check-up tomorrow", async () => {
+  const recent = ["বাচ্চা হওয়ার ১০ দিন হয়েছে", "কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?"];
+  const answer = await ask("কোনোটাই নেই", recent);
+  expect(answer.status).toBe("clarification");
+  if (answer.status === "clarification") {
+    expect(answer.message).toContain("কাল নিয়মিত চেকআপে যান");
+    expect(answer.message).toContain("৯৯৯");
+    expect(answer.message).not.toContain("বিষয়ের বাইরে");
+  }
+  const english = await ask("None of these", ["Should I see a doctor or stay home tomorrow?"], "en");
+  expect(english.status).toBe("clarification");
+  if (english.status === "clarification") expect(english.message).toContain("check-up tomorrow");
+  const fever = await ask("I have a fever", ["Should I see a doctor or stay home tomorrow?"], "en");
+  expect(fever.status).toBe("clarification");
+  if (fever.status === "clarification") expect(fever.message).toContain("hospital today");
+});

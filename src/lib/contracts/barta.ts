@@ -94,7 +94,9 @@ export const bartaAnswerSchema = z.discriminatedUnion("status", [
     answer: z.null(),
     citations: z.array(z.never()).length(0),
     message: nonEmptyText(500),
-    suggestions: z.array(nonEmptyText(200)).max(3),
+    // Up to 6: a symptom question offers one answer chip per symptom she
+    // was asked about, plus "none of these" — she answers by tapping.
+    suggestions: z.array(nonEmptyText(200)).max(6),
     followUpContext: bartaFollowUpSchema.optional(),
   }),
   z.strictObject({
