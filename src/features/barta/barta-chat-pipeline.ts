@@ -119,14 +119,52 @@ export async function answerBartaQuestion(
   // e.g. her previous turn errored, so recent messages carry no postpartum
   // slot. Without this it fell through to knowledge chips about work,
   // ANC and loose stools, none of which she asked about.
-  const doctorVsHome = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|see a doctor or stay|stay home or/iu
-    .test(question.normalize("NFKC"));
+  const doctorVsHomePattern = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or/iu;
+  const doctorVsHome = doctorVsHomePattern.test(question.normalize("NFKC"));
+  // She answers the symptom question by tapping a chip ("জ্বর আছে",
+  // "কোনোটাই নেই") or typing the same words. The chip text arrives as her
+  // next message, so a symptom-ask in her recent messages turns that short
+  // answer into the next step she was promised: a danger sign means today,
+  // hospital/999 and the consult path; none means tomorrow's check-up.
+  // Urgent phrasing (bleeding, reduced movement) already returned above.
+  const symptomAskContext = recentUserMessages.some(message => doctorVsHomePattern.test(message.normalize("NFKC")));
+  if (symptomAskContext && !/কেন হয়|কীভাবে বুঝব|why|causes/iu.test(question.normalize("NFKC"))) {
+    const noneAnswer = /কোনোটাই নেই|কোনোটা.*নেই|কিছুই নেই|কোনো লক্ষণ নেই|none of these|no symptoms/iu
+      .test(question.normalize("NFKC"));
+    const dangerAnswer = /জ্বর (আছে|হয়েছে|উঠেছে)|রক্তপাত হচ্ছে|(তীব্র|প্রচণ্ড) ব্যথা|বুকে লালচে|বুক ফুলে|দুধ খেতে পারছে না|নড়াচড়া কম|i have (a fever|severe pain)|bleeding|breast is red|baby cannot feed|moving less/iu
+      .test(question.normalize("NFKC"));
+    if (noneAnswer || dangerAnswer) {
+      return {
+        status: "clarification", answer: null, citations: [],
+        message: language === "bn"
+          ? dangerAnswer && !noneAnswer
+            ? "বুঝেছি আপা — তাহলে কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। যাওয়ার আগে বা পথে থাকলে নিচে বন্ধনে আপনার ডাক্তারকে এই কথাটা জানিয়ে রাখতে পারেন, যাতে তিনিও জানেন।"
+            : "শুনে নিশ্চিন্ত হলাম আপা। এই লক্ষণগুলোর কোনোটা না থাকলে আজ বাসায় বিশ্রাম নিন, কাল নিয়মিত চেকআপে যান। রাতে নতুন করে জ্বর, বেশি রক্তপাত, তীব্র ব্যথা বা অন্য কোনো লক্ষণ এলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। মন চাইলে বন্ধনে আপনার ডাক্তারকে জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।"
+          : dangerAnswer && !noneAnswer
+            ? "I understand — then please do not wait until tomorrow. Go to hospital today or call 999. Before you leave, or on the way, you can also tell your doctor in Bondhon below so they know."
+            : "That is reassuring. With none of these signs, rest at home today and go to your regular check-up tomorrow. If fever, heavy bleeding, severe pain or any new symptom starts tonight, do not wait — go to hospital or call 999. You can also ask your doctor in Bondhon to be sure.",
+        suggestions: dangerAnswer && !noneAnswer
+          ? [educationTopics.warningSigns[language]]
+          : context.postpartum
+            ? [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]]
+            : [educationTopics.warningSigns[language], educationTopics.everydayWellbeing[language]],
+      };
+    }
+  }
   if ((context.postpartum && /ডাক্তার|বাসায়|যাব নাকি|আরাম|কী করতে পারি|কী করব|doctor|see a doctor|stay home|relief/iu.test(question.normalize("NFKC")))
     || doctorVsHome) {
     const tonight = /আজ রাতে|রাতে|আরাম|tonight|relief/iu.test(question.normalize("NFKC")) && !/কাল|tomorrow/iu.test(question.normalize("NFKC"));
     const dangerSigns = language === "bn"
       ? "জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, বা বাচ্চা দুধ খেতে না পারলে রাতেই হাসপাতালে যান বা ৯৯৯-এ কল করুন, সকাল পর্যন্ত অপেক্ষা করবেন না।"
       : "With fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed, go to hospital tonight or call 999; do not wait until morning.";
+    // The symptoms named in the question match the answer chips below.
+    const symptomList = language === "bn"
+      ? context.pregnant && !context.postpartum
+        ? "জ্বর, রক্তপাত, তীব্র ব্যথা, কিংবা বাচ্চার নড়াচড়া কম মনে হচ্ছে"
+        : "জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, কিংবা বাচ্চা দুধ খেতে পারছে না"
+      : context.pregnant && !context.postpartum
+        ? "Fever, bleeding, severe pain, or your baby moving less"
+        : "Fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed";
     // Comfort is not a refusal: she asked how to rest tonight, not for
     // medicine. General, safe comfort first; danger signs and the consult
     // path stay, and pain is never assumed when she did not mention it.
@@ -140,17 +178,26 @@ export async function answerBartaQuestion(
       message: language === "bn"
         ? tonight
           ? `প্রসবের পরের এই সময়ে আজ রাতে আরামের জন্য: বাচ্চা ঘুমালে আপনিও বিশ্রাম নিন, দুধ খাওয়ানোর সময় পিঠে বালিশ দিয়ে আরাম করে বসুন, হাত ধুয়ে পরিষ্কার-পরিচ্ছন্ন থাকুন, আর বাড়ির কাউকে পাশে থাকতে বলুন যাতে সব কাজ একা করতে না হয়। ওষুধের কথা অনুমান করে বলব না — অস্বস্তি থাকলে নিচে বন্ধনে ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন। ${dangerSigns}`
-          : `আগে একটু জানি — ${context.postpartum ? "প্রসবের পরের এই সময়ে " : ""}এখন আপনার কোনো লক্ষণ আছে কি? জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, কিংবা বাচ্চা দুধ খেতে পারছে না — এর কোনোটা থাকলে কাল পর্যন্ত অপেক্ষা না করে আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। এর কোনোটাই না থাকলে অকারণে আতঙ্কের কিছু নেই; কাল নিয়মিত চেকআপে গেলেই চলবে, আর মন চাইলে নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।`
+          : `আগে একটু জানি — ${context.postpartum ? "প্রসবের পরের এই সময়ে " : ""}এখন আপনার কোনো লক্ষণ আছে কি? ${symptomList} — এর কোনোটা থাকলে কাল পর্যন্ত অপেক্ষা না করে আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। এর কোনোটাই না থাকলে অকারণে আতঙ্কের কিছু নেই; কাল নিয়মিত চেকআপে গেলেই চলবে, আর মন চাইলে নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।`
         : tonight
           ? `After birth, to rest tonight: rest when your baby sleeps, sit with a pillow behind your back while feeding, wash your hands and keep clean, and ask someone at home to stay near so you are not doing everything alone. I will not guess at medicine — if anything feels wrong, send this question to your doctor in Bondhon below. ${dangerSigns}`
-          : `First, may I ask — ${context.postpartum ? "after birth, " : ""}do you have any symptoms now? Fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed: with any of these, do not wait until tomorrow — go to hospital today or call 999. If none is present, there is no need to panic; tomorrow's regular check-up is fine, and you can ask your doctor in Bondhon below to be sure.`,
-      // Chips follow her context: a decision gets check-up/warning topics,
-      // never a breastfeeding chip she did not ask about.
+          : `First, may I ask — ${context.postpartum ? "after birth, " : ""}do you have any symptoms now? ${symptomList}: with any of these, do not wait until tomorrow — go to hospital today or call 999. If none is present, there is no need to panic; tomorrow's regular check-up is fine, and you can ask your doctor in Bondhon below to be sure.`,
+      // A decision question asks about symptoms, so its chips are answers
+      // she can tap — one per symptom named above, stage-appropriate, plus
+      // "none of these" — never generic topics she did not ask about.
       suggestions: tonight
         ? [educationTopics.postnatal[language], educationTopics.warningSigns[language]]
-        : context.postpartum
-          ? [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]]
-          : [educationTopics.warningSigns[language], educationTopics.everydayWellbeing[language]],
+        : language === "bn"
+          ? context.postpartum
+            ? ["জ্বর আছে", "বেশি রক্তপাত হচ্ছে", "তীব্র ব্যথা আছে", "বুকে লালচে ভাব বা ফোলা আছে", "বাচ্চা দুধ খেতে পারছে না", "কোনোটাই নেই"]
+            : context.pregnant
+              ? ["জ্বর আছে", "রক্তপাত হচ্ছে", "তীব্র ব্যথা আছে", "বাচ্চার নড়াচড়া কম মনে হচ্ছে", "কোনোটাই নেই"]
+              : ["জ্বর আছে", "বেশি রক্তপাত হচ্ছে", "তীব্র ব্যথা আছে", "কোনোটাই নেই"]
+          : context.postpartum
+            ? ["I have a fever", "I am bleeding heavily", "I have severe pain", "My breast is red or swollen", "My baby cannot feed", "None of these"]
+            : context.pregnant
+              ? ["I have a fever", "I am bleeding", "I have severe pain", "My baby is moving less", "None of these"]
+              : ["I have a fever", "I am bleeding heavily", "I have severe pain", "None of these"],
     };
   }
   const hasPreviousAnswer = Boolean(input.previousChunkId);

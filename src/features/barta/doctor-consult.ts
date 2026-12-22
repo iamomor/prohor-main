@@ -25,7 +25,7 @@ const explicitAsk = /ask (?:a |my |the )?doctor|talk to (?:a |my )?doctor|doctor
 // Non-urgent bodily concerns. Urgent phrasing is caught earlier by the
 // safety gate and excluded by status below, so this list only decides
 // whether an unanswered question deserves a human, not whether it is urgent.
-const safetyConcern = /ব্যথা|কামড়|মোচড়|জ্বর|গা গরম|বমি|মাথা ঘোর|চুলকানি|ফোলা|স্রাব|অস্বস্তি|জ্বালা|টান ধরে|শ্বাসকষ্ট|দুর্বল লাগ|খেতে পারছি না|ঘুম হচ্ছে না|betha|byatha|jor\b|bomi|matha ghor|chulkani|fola|srab|pain|ache|fever|vomit|nausea|dizzy|itching|swelling|discharge|burning|cramp|discomfort|breathless|weakness/iu;
+const safetyConcern = /ব্যথা|কামড়|মোচড়|জ্বর|গা গরম|বমি|মাথা ঘোর|চুলকানি|ফোলা|স্রাব|অস্বস্তি|জ্বালা|টান ধরে|শ্বাসকষ্ট|দুর্বল লাগ|খেতে পারছি না|দুধ খেতে পারছে না|ঘুম হচ্ছে না|betha|byatha|jor\b|bomi|matha ghor|chulkani|fola|srab|pain|ache|fever|vomit|nausea|dizzy|itching|swelling|discharge|burning|cramp|discomfort|breathless|weakness/iu;
 
 export type ConsultReply = {
   status: string;
