@@ -17,7 +17,7 @@ import { getBartaUnderstoodReply } from "./barta-understanding";
 import { getBartaEmojiReply, stripBartaSocialSuffix } from "./emoji-questions";
 import { educationTopics } from "./education-topics";
 import { getBankSafety, getQuestionBankIntent } from "./question-bank-routing";
-import { getBartaRouteResponse, getBartaSafetyResponse, withoutDeniedBleeding } from "./safety-gate";
+import { getBartaRouteResponse, getBartaSafetyResponse, withoutDeniedBleeding, withoutDeniedMovement } from "./safety-gate";
 import type { BartaAnswer, BartaFollowUp } from "@/lib/contracts/barta";
 
 type Language = "bn" | "en";
@@ -42,6 +42,13 @@ function stripBartaCourtesy(question: string) {
     "",
   );
 }
+
+const ironMention = /আয়রন|আয়রন|\b(?:iron|ayron)\b/iu;
+const ironSymptoms = /কালো পায়খানা|পায়খানা কালো|কোষ্ঠকাঠিন্য|শক্ত পায়খানা|black stools?|constipat/iu;
+const diabetesMention = /ডায়াবেটিস|ডায়াবিটিস|\bdiabetes\b/iu;
+const movementQuestion = /(?:নড়াচড়া|movement).{0,20}(?:কম|less|decreas)/iu;
+const feedingSupplement = /ফর্মুলা|\bformula\b/iu;
+const foodQuestion = /কী খাব|কি খাব|কী খেতে|what (?:can|should) i eat/iu;
 
 /**
  * One Barta turn, end to end: safety first, then conversation understanding
@@ -85,6 +92,7 @@ async function answerBartaQuestionTurn(
   const presentConcerns = withoutDeniedBleeding(question.normalize("NFKC"))
     .replace(/(?:মাথা ঘোরাও?|জ্বরও?) (?:নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর)/gu, "");
   const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(presentConcerns))
+    .replace(/গর্ভাবস্তা/gu, "গর্ভাবস্থা")
     // Regional wording, same meaning: "পেডে খুব ব্যথা করতাছে" is belly pain,
     // never off-topic. Normalise for matching; her exact words stay in the UI.
     .replace(/পেডে/gu, "পেটে").replace(/পেড(?=[\s।.!?]|$)/gu, "পেট")
@@ -92,7 +100,8 @@ async function answerBartaQuestionTurn(
     .replace(/খাইতাছে/gu, "খাচ্ছে").replace(/যাইতাছে/gu, "যাচ্ছে")
     .replace(/\bpete betha korta(?:che|se)\b/giu, "pete betha korche");
   const questionWithoutCourtesy = stripBartaCourtesy(questionWithoutGreeting);
-  const safetyResponse = getBankSafety(question, language) ?? getBartaSafetyResponse(question, language)
+  const safetyResponse = getBartaSafetyResponse(question, language)
+    ?? getBankSafety(withoutDeniedMovement(question), language)
     ?? (questionWithoutGreeting !== question
       ? getBankSafety(questionWithoutGreeting, language) ?? getBartaSafetyResponse(questionWithoutGreeting, language)
       : undefined)
@@ -106,7 +115,13 @@ async function answerBartaQuestionTurn(
       : context.postpartum
         ? language === "bn" ? "প্রসবের পরের এই সময়ে যা বললেন তা জরুরি। " : "After birth, what you just described is urgent. "
         : "";
-    return slot ? { ...safetyResponse, message: slot + safetyResponse.message } : safetyResponse;
+    const diabetes = safetyResponse.reason === "urgent_care"
+      && movementQuestion.test(question.normalize("NFKC"))
+      && recentUserMessages.some(turn => diabetesMention.test(turn.normalize("NFKC")));
+    const detail = diabetes
+      ? language === "bn" ? " আপনি আগে ডায়াবেটিসের কথা বলেছেন। চিকিৎসককে সেটিও জানান।" : " You mentioned diabetes earlier. Tell your care team about it as well."
+      : "";
+    return { ...safetyResponse, message: slot + safetyResponse.message + detail };
   }
   if (safetyResponse?.status === "clarification") {
     const slot = context.weeks !== undefined
@@ -115,6 +130,10 @@ async function answerBartaQuestionTurn(
         ? language === "bn" ? "প্রসবের পরের এই সময়ে " : "After birth, "
         : "";
     return slot ? { ...safetyResponse, message: slot + safetyResponse.message } : safetyResponse;
+  }
+  if (safetyResponse?.status === "abstained" && safetyResponse.actions?.includes("doctorConsult")) {
+    logBartaReviewGap("missing_concept", "breastfeeding");
+    return safetyResponse;
   }
   // Urgency carries into her next message. After "বাচ্চা কম নড়ছে" she asks
   // "তাহলে আজ কী কী করব?" / "তাহলে কি আজই ডাক্তারকে জানাব?" — that is
@@ -309,6 +328,44 @@ async function answerBartaQuestionTurn(
   if (gated) return gated;
 
   const normalized = questionWithoutGreeting.normalize("NFKC");
+  const reviewed = (topic: "balancedMeals" | "milkSupply" | "ironFolate") =>
+    getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
+  const hb = /(?:\bhb\b|হিমোগ্লোবিন)\s*[:=]?\s*([০-৯\d]+(?:\.[০-৯\d]+)?)/iu.exec(normalized);
+  const ironFollowUp = [normalized, ...recentUserMessages.slice(-2)].some(turn => ironMention.test(turn.normalize("NFKC")))
+    && (ironSymptoms.test(normalized) || (/চালাব|বন্ধ|continue|stop/iu.test(normalized)
+      && recentUserMessages.slice(-2).some(turn => ironSymptoms.test(turn.normalize("NFKC")))));
+  if (hb || ironFollowUp) {
+    logBartaReviewGap("missing_concept", "ironFolate");
+    const evidence = reviewed("ironFolate");
+    const limit = hb
+      ? language === "bn"
+        ? `Hb ${hb[1]}-এর ব্যক্তিগত ব্যাখ্যার জন্য${context.pregnant ? " গর্ভকালসহ" : ""} রিপোর্টটি চিকিৎসককে দেখান। আয়রন ও খাবার সম্পর্কে তাঁর সঙ্গে কথা বলুন।`
+        : `Ask your clinician to interpret Hb ${hb[1]}${context.pregnant ? " in the context of your pregnancy" : ""}. Ask about iron and diet at the same visit.`
+      : language === "bn"
+        ? "কালো বা শক্ত পায়খানার কথা যিনি আয়রন দিয়েছেন তাঁকে জানান। এই লক্ষণের ভিত্তিতে আয়রন চালানো বা বন্ধ করার ব্যক্তিগত সিদ্ধান্ত বার্তা দিতে পারে না।"
+        : "Tell your prescriber about the stool changes. Barta cannot decide whether you should continue or stop iron based on this chat.";
+    if (evidence.status === "grounded") return { ...evidence, opener: limit };
+    return { status: "abstained", reason: "insufficient_evidence", answer: null, citations: [], actions: ["doctorConsult"], message: limit };
+  }
+  if (foodQuestion.test(normalized) && context.pregnant) {
+    const evidence = reviewed("balancedMeals");
+    const nextVisit = /(?:পরের|পরবর্তী|next).{0,20}(?:anc|চেকআপ|antenatal).{0,15}(?:কবে|কখন)|when.{0,30}next.{0,12}(?:anc|antenatal|check.?up)/iu.test(normalized);
+    if (nextVisit && evidence.status === "grounded") {
+      return { ...evidence, answer: evidence.answer + (language === "bn"
+        ? "\n\nপরের ANC-এর তারিখ জানতে আপনার ANC কার্ড দেখুন বা সেবাকেন্দ্রে যোগাযোগ করুন। বার্তার কাছে আপনার নির্ধারিত তারিখ নেই।"
+        : "\n\nCheck your ANC card or contact your clinic for the next appointment date. Barta does not have your scheduled date.") };
+    }
+    if (/স্বাভাবিক [নল]ড়|moving normally/iu.test(normalized) && evidence.status === "grounded") return evidence;
+  }
+  if (/দুধ কম|low milk|not enough milk/iu.test(normalized) && feedingSupplement.test(normalized)) {
+    const evidence = reviewed("milkSupply");
+    logBartaReviewGap("missing_concept", "milkSupply");
+    const limit = language === "bn"
+      ? "আপনার শিশুর ফর্মুলা দরকার কি না, এখানে নিশ্চিত করা যায় না। শিশুর খাওয়া ও ওজন নিয়ে স্বাস্থ্যকর্মী বা শিশুর চিকিৎসকের সঙ্গে কথা বলুন।"
+      : "A clinician or feeding specialist can assess whether your baby needs formula. Barta cannot determine that here.";
+    if (evidence.status === "grounded") return { ...evidence, opener: limit };
+    return { status: "abstained", reason: "insufficient_evidence", answer: null, citations: [], actions: ["doctorConsult"], message: limit };
+  }
   const reading = /(?:রক্তচাপ|প্রেশার|প্রেসার|বিপি|blood pressure|\bbp)\s*[:=]?\s*([০-৯\d]{2,3}\s*\/\s*[০-৯\d]{2,3})/iu.exec(normalized);
   if (reading && /মাথা\s?ব্যথা|মাথা ধরে|headache/iu.test(normalized)) {
     return {
@@ -480,7 +537,7 @@ async function answerBartaQuestionTurn(
   // got vision-disability chips or an abstention. With vision change the
   // safety gate already escalated; alone it is a middle-tier concern:
   // sit/lie down, danger signs, answer chips she can tap, consult path.
-  const dizzyReport = /মাথা (?:ঘুরছে|ঘোরা|ঘুরায়|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে)|ঘুরঘুর|matha (?:ghur|gur)(?:che|tese|teche)|matha (?:ghora|gora)|feel(?:ing)? dizzy|dizziness/iu
+  const dizzyReport = /মাথা (?:ঘুরছে|ঘুরলে|ঘোরা|ঘুরায়|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে)|ঘুরঘুর|matha (?:ghur|gur)(?:che|tese|teche)|matha (?:ghora|gora)|feel(?:ing)? dizzy|dizziness/iu
     .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
   const dizzyContext = recentUserMessages.some(message => /মাথা (?:ঘুর|গুর)|dizzy/iu.test(message.normalize("NFKC")));
   if (dizzyContext && /শুধু হালকা|হালকা মাথা ঘুর|just a little dizzy|only mild/iu.test(questionWithoutGreeting)) {
