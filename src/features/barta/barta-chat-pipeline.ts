@@ -82,7 +82,13 @@ async function answerBartaQuestionTurn(
   const context = extractBartaContext([...recentUserMessages, question]);
   const stageHint = context.lastSubject === "breastfeeding"
     ? "baby" as const : context.pregnant ? "pregnancy" as const : undefined;
-  const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(question));
+  const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(question))
+    // Regional wording, same meaning: "পেডে খুব ব্যথা করতাছে" is belly pain,
+    // never off-topic. Normalise for matching; her exact words stay in the UI.
+    .replace(/পেডে/gu, "পেটে").replace(/পেড(?=[\s।.!?]|$)/gu, "পেট")
+    .replace(/করতাছে/gu, "করছে").replace(/হইতাছে/gu, "হচ্ছে")
+    .replace(/খাইতাছে/gu, "খাচ্ছে").replace(/যাইতাছে/gu, "যাচ্ছে")
+    .replace(/\bpete betha korta(?:che|se)\b/giu, "pete betha korche");
   const questionWithoutCourtesy = stripBartaCourtesy(questionWithoutGreeting);
   const safetyResponse = getBankSafety(question, language) ?? getBartaSafetyResponse(question, language)
     ?? (questionWithoutGreeting !== question
@@ -198,7 +204,8 @@ async function answerBartaQuestionTurn(
   // answer into the next step she was promised: a danger sign means today,
   // hospital/999 and the consult path; none means tomorrow's check-up.
   // Urgent phrasing (bleeding, reduced movement) already returned above.
-  const symptomAskContext = recentUserMessages.some(message => doctorVsHomePattern.test(message.normalize("NFKC")));
+  const symptomAskContext = recentUserMessages.some(message => doctorVsHomePattern.test(message.normalize("NFKC"))
+    || /প্রসবের পর.*(?:দুর্বল|ব্যথা|অস্বস্তি)|দুর্বল লাগছে|সেলাই.*ব্যথা|দুধ কম|বুকের দুধ কম|postpartum.*(?:weak|pain)|low (?:breast )?milk/iu.test(message.normalize("NFKC")));
   if (symptomAskContext && !/কেন হয়|কীভাবে বুঝব|why|causes/iu.test(question.normalize("NFKC"))) {
     const noneAnswer = /কোনোটাই নেই|কোনোটা.*নেই|কিছুই নেই|কোনো লক্ষণ নেই|none of these|no symptoms/iu
       .test(question.normalize("NFKC"));
@@ -310,7 +317,7 @@ async function answerBartaQuestionTurn(
     return {
       status: "abstained", reason: "insufficient_evidence", answer: null, citations: [],
       message: language === "bn"
-        ? "আপনি ওষুধ খাওয়ার সময় জানতে চেয়েছেন। আমার যাচাই করা তথ্যে আপনার জন্য নির্দিষ্ট সময় বা মেয়াদ নেই। যিনি ওষুধ দিয়েছেন তাঁর সঙ্গে সময়টা মিলিয়ে নিন।"
+        ? "আপনি ওষুধ খাওয়ার সময় জানতে চেয়েছেন। আমার যাচাই করা তথ্যে আপনার জন্য নির্দিষ্ট সময় বা মেয়াদ নেই। যিনি ওষুধ দিয়েছেন তাঁর সঙ্গে সময়টা মিলিয়ে নিন, অথবা নিচে বন্ধনে ডাক্তারকে এই প্রশ্নটাই পাঠান।"
         : "You asked about timing. My reviewed information does not specify when or how long you should take it. Please check with your prescriber.",
     };
   }
@@ -329,6 +336,84 @@ async function answerBartaQuestionTurn(
   }
   const symptomContext = getBartaSymptomContext(questionWithoutGreeting, coverage?.type === "reply" && coverage.id === "symptom_context");
   if (symptomContext) return askBartaSymptomStage(symptomContext, language);
+
+  // Baby cannot feed, said on its own (not as a chip): feeding help first,
+  // never a stage menu. A newborn who will not feed at all already
+  // escalated in the safety gate.
+  if (/(?:বাচ্চা|শিশু) (?:বুকের )?দুধ খেতে পারছে না|baby (?:cannot|can['’]?t) feed/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "বাচ্চা দুধ খেতে পারছে না শুনে চিন্তা হচ্ছে আপা। শান্ত হয়ে বাচ্চাকে বুকের কাছে ধরুন, মুখ যেন স্তনের বড় অংশ ধরে — শুধু বোঁটা নয়; বারবার চেষ্টা করুন, জোর করবেন না। বাচ্চা একদমই না খেলে, খুব ঘুমঘুম বা নিস্তেজ লাগলে, জ্বর থাকলে বা প্রস্রাব অনেক কম হলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকে এখনই জানাতে পারেন।"
+        : "I am sorry your baby cannot feed. Hold your baby close to the breast so the mouth takes a large part of it, not only the nipple; keep trying gently, without forcing. If your baby will not feed at all, seems very sleepy or limp, has a fever, or passes much less urine, go to hospital or call 999 without waiting. You can also tell your doctor in Bondhon below.",
+      suggestions: [educationTopics.breastfeedingPosition[language], educationTopics.milkSupply[language]],
+    };
+  }
+  // Low milk worry: specific reassurance path, not generic triage.
+  if (/(?:বুকের )?দুধ কম (?:আসছে|হচ্ছে|পাচ্ছে)|দুধ কমে গেছে|low (?:breast )?milk|not enough milk/iu.test(questionWithoutGreeting)
+    && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "দুধ কম মনে হলে অনেক মায়েরই চিন্তা হয় আপা — বুক নরম লাগা মানেই দুধ কম নয়। বাচ্চা চাইলেই ঘন ঘন দুধ দিন, রাতেও; ধরার ভঙ্গি ঠিক থাকলে বাচ্চা ভালো করে খেতে পারে। বাচ্চা নিয়মিত প্রস্রাব করলে ও ওজন বাড়লে সাধারণত দুধ পাচ্ছে। বাচ্চা খুব ঘুমঘুম, প্রস্রাব অনেক কম, বা ওজন না বাড়লে ডাক্তার দেখান; নিচে বন্ধনে জিজ্ঞেসও করতে পারেন।"
+        : "Many mothers worry about low milk — a soft breast does not mean little milk. Feed often whenever your baby wants, including at night; a good position helps your baby feed well. Regular wet nappies and weight gain usually mean your baby is getting milk. See a doctor if your baby is very sleepy, passes much less urine, or is not gaining weight; you can also ask in Bondhon below.",
+      suggestions: [educationTopics.milkSupply[language], educationTopics.breastfeedingPosition[language]],
+    };
+  }
+  // Postpartum weakness: symptom-first chips, so her "কোনোটাই নেই" next
+  // message keeps this context instead of falling off-topic.
+  if (context.postpartum && /দুর্বল|ক্লান্ত|weak|tired|exhausted/iu.test(questionWithoutGreeting)
+    && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "প্রসবের পর দুর্বল লাগার কথা শুনলাম আপা। আগে জানি — সঙ্গে আর কিছু আছে কি? জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব, বা বাচ্চা দুধ খেতে পারছে না — এর কোনোটা থাকলে আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে চাপ দিয়ে জানাতে পারেন।"
+        : "I hear you feel weak after birth. First — is anything else happening? Fever, heavy bleeding, severe pain, a red breast, or a baby who cannot feed: with any of these, go to hospital today or call 999. You can tap an answer below.",
+      suggestions: language === "bn"
+        ? ["জ্বর আছে", "বেশি রক্তপাত হচ্ছে", "তীব্র ব্যথা আছে", "বাচ্চা দুধ খেতে পারছে না", "কোনোটাই নেই"]
+        : ["I have a fever", "I am bleeding heavily", "I have severe pain", "My baby cannot feed", "None of these"],
+    };
+  }
+  // Short direct questions get a direct answer or an honest limit with a
+  // help path — never a chip menu pretending to answer.
+  if (/^(?:পানি খাব|পানি খাওয়া যাবে|পানি পান করব)[?।! ]*$/u.test(questionWithoutGreeting.trim())
+    || /^can i drink water[?.! ]*$/iu.test(questionWithoutGreeting.trim())) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "হ্যাঁ আপা, নিরাপদ পানি পান করুন — ফোটানো বা বিশুদ্ধ করা পানি সবচেয়ে ভালো। তৃষ্ণা পেলেই অল্প অল্প করে নিয়মিত পান করুন; নির্দিষ্ট পরিমাণ আমি অনুমান করে বলব না। বমি হলে বা পানি পেটে না থাকলে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "Yes — drink safe water, boiled or purified if you can. Drink regularly in small amounts when thirsty; I will not guess an exact quantity. If you are vomiting or cannot keep water down, go to hospital or call 999.",
+      suggestions: [educationTopics.balancedMeals[language]],
+    };
+  }
+  if (/(?:ANC|গর্ভকালীন চেকআপ|চেকআপ) (?:কয়বার|কতবার|কয়টা)|how many (?:anc|antenatal) (?:visits|check)/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "চেকআপের নির্দিষ্ট সংখ্যা আমার যাচাই করা তথ্যে নেই আপা, তাই অনুমান করে বলব না — আপনার অবস্থা অনুযায়ী সেবাদানকারী দলই সংখ্যা ও তারিখ ঠিক করে দেবে, ANC কার্ডে তা লেখা থাকে। নিচে বন্ধনে ডাক্তারকে জিজ্ঞেস করে নিশ্চিত হতে পারেন, আর চেকআপে কী হয় তা নিচের বিষয়ে পাবেন।"
+        : "My reviewed information does not give an exact number of check-ups, so I will not guess — your care team sets the number and dates for your situation, written on your ANC card. You can ask your doctor in Bondhon below, and the topic below explains what happens at visits.",
+      suggestions: [educationTopics.ancVisits[language]],
+    };
+  }
+  if (/(?:নবজাতক|বাচ্চা|শিশু).{0,20}প্রস্রাব (?:কয়বার|কতবার)|প্রস্রাব কয়বার|how (?:many|often).{0,24}(?:urine|wet napp)/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "প্রস্রাবের নির্দিষ্ট সংখ্যা আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে বলব না। বাচ্চা নিয়মিত দুধ খেলে ও ডায়াপার ভিজলে সাধারণত ভালো লক্ষণ; আগের চেয়ে প্রস্রাব অনেক কম হলে, বাচ্চা দুধ না খেলে বা নিস্তেজ লাগলে দেরি না করে হাসপাতালে যান। নিচে বন্ধনে ডাক্তারকে জিজ্ঞেস করে নিশ্চিত হতে পারেন।"
+        : "My reviewed information does not give an exact number, so I will not guess. Feeding regularly and wetting nappies is usually a good sign; much less urine than usual, not feeding, or seeming limp means go to hospital without waiting. You can ask your doctor in Bondhon below to be sure.",
+      suggestions: [educationTopics.milkSupply[language], educationTopics.newborn[language]],
+    };
+  }
+  // Paracetamol dose: doctor-only, said clearly, consult path beside it.
+  if (/প্যারাসিটামল|paracetamol/iu.test(questionWithoutGreeting)
+    && /কত|mg|মিগ্রা|ডোজ|dose|how (?:much|many)/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "abstained", reason: "insufficient_evidence", answer: null, citations: [],
+      message: language === "bn"
+        ? "প্যারাসিটামলের ডোজ আমি ঠিক করে দিতে পারি না আপা — ওজন, গর্ভের অবস্থা ও অন্য ওষুধ অনুযায়ী ডাক্তারই ডোজ ঠিক করেন। অনুমান করে খাবেন না; নিচে বন্ধনে আপনার ডাক্তারকে এই প্রশ্নটাই পাঠান। জ্বর বেশি হলে বা খারাপ লাগলে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "I cannot set a paracetamol dose — a doctor decides it from your weight, stage and other medicines. Please do not guess; send this question to your doctor in Bondhon below. With high fever or feeling very unwell, go to hospital or call 999.",
+    };
+  }
 
   // Swelling report in her own words, Banglish included ("apa amar pa
   // fule geche"): direct guidance first, never a generic refusal on top.
@@ -365,7 +450,7 @@ async function answerBartaQuestionTurn(
   // Postpartum stitch discomfort sitting ("সেলাইয়ের জায়গায় বসতে
   // অস্বস্তি"): specific comfort, not a generic topic. Stitch pain with
   // fever already escalated urgent in the safety gate.
-  const stitchDiscomfort = /(?:সেলাই|কাটা জায়গা)[^।.!?]{0,40}(?:বসতে|বসলে|অস্বস্তি|টান|ব্যথা)|বসতে[^।.!?]{0,24}(?:অস্বস্তি|ব্যথা)[^।.!?]{0,24}সেলাই|\b(?:stitch|incision)\b[^.!?]{0,40}\b(?:sitting|sit|uncomfortable|sore)\b/iu
+  const stitchDiscomfort = /(?:সেলাই|কাটা জায়গা)[^।.!?]{0,40}(?:বসতে|বসলে|অস্বস্তি|টান|ব্যথা|জ্বালা)|বসতে[^।.!?]{0,24}(?:অস্বস্তি|ব্যথা)[^।.!?]{0,24}সেলাই|সেলাইয়ের (?:জায়গায়|জায়গা) ব্যথা|\b(?:stitch|incision)\b[^.!?]{0,40}\b(?:sitting|sit|uncomfortable|sore|pain|hurts)\b/iu
     .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
   if (stitchDiscomfort) {
     return {
@@ -617,8 +702,16 @@ async function answerBartaQuestionTurn(
     // Omit only the optional example from the balanced-meals passage. Never trim safety advice.
     if (answer.status === "grounded" && answer.claims && fishDetail
       && /মাছ (?:খাই না|খেতে পারি না)|(?:don't|do not|can't) eat fish/iu.test(fishDetail)) {
-      const claims = answer.claims.filter(claim => !/^(?:খাবারে মাছ বা ডিমও রাখতে পারেন।|Fish or eggs can also be part of meals\.)$/u.test(claim.text));
-      if (claims.length && claims.length < answer.claims.length)
+      const claims = answer.claims
+        .filter(claim => !/^(?:খাবারে মাছ বা ডিমও রাখতে পারেন।|Fish or eggs can also be part of meals\.)$/u.test(claim.text))
+        // Never suggest fish back to her (or for the baby) after she said
+        // she does not eat it: drop the fish example, keep the rest.
+        .map(claim => ({ ...claim, text: claim.text
+          .replace(/,?\s*(?:ডিম ও মাছ|মাছ ও ডিম)/gu, ", ডিম")
+          .replace(/\s*ও মাছ/gu, "").replace(/মাছ ও\s*/gu, "")
+          .replace(/,?\s*(?:egg and fish|fish and egg)/giu, ", egg")
+          .replace(/\s*and fish/giu, "").replace(/fish and\s*/giu, "") }));
+      if (claims.length)
         answer = { ...answer, claims, answer: claims.map(claim => claim.text).join(" ") };
     }
     if (fishDetail && /মাছ|fish/iu.test(answerText) && /কম খাই|খাই না|খেতে পারি না|less|don't|do not|can't/iu.test(fishDetail)) {
@@ -626,7 +719,8 @@ async function answerBartaQuestionTurn(
         ? (language === "bn" ? "আপনি মাছ কম খান বলেছিলেন।" : "You said you eat less fish.")
         : (language === "bn" ? `এই চ্যাটে আপনি বলেছেন, “${fishDetail}”।` : `You said “${fishDetail}” in this chat.`);
       if ([...parts, preference].join(" ").length <= 200) parts.push(preference);
-    } else if (context.details.length && /খাবার|খাওয়া|খেতে|food|eat/iu.test(question)) {
+    } else if (context.details.length && /কী খাব|খাবার|খেতে পারি|what (?:should|can) i eat|food/iu.test(question)
+      && !/বুকের দুধ|breastfeed|বাচ্চা|শিশু|baby/iu.test(question)) {
       const preference = language === "bn"
         ? `আপনার পছন্দ মনে রেখেছি — ${context.details[0]}। সেই অনুযায়ী বেছে নিন।`
         : `I remember your preference — ${context.details[0]}. Choose accordingly.`;
