@@ -414,18 +414,25 @@ const Answer = memo(function Answer({
           {result.message}
         </p>
       )}
-      {/* The doctor-consult card comes first, right under her answer, so it
-          is never buried below the fold behind care steps and chips. */}
+      {/* Order is triage: on an urgent reply 999/find-care comes before
+          the consult card, so nothing pulls her attention toward waiting
+          for a doctor's reply. Otherwise the consult card comes first,
+          right under her answer, never buried below care steps/chips. */}
+      {urgent && careHandoff && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a href="tel:999" className={styles.read}>
+            {copy.callEmergency}
+          </a>
+          <UrgentHelpers />
+          <Link href="/find-care" className={styles.read}>
+            {copy.findCare}
+          </Link>
+        </div>
+      )}
       {result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} question={question} secondary={urgent} />}
       {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
-      {careHandoff && (
+      {!urgent && careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {urgent && (
-            <a href="tel:999" className={styles.read}>
-              {copy.callEmergency}
-            </a>
-          )}
-          {urgent && <UrgentHelpers />}
           <Link href="/find-care" className={styles.read}>
             {copy.findCare}
           </Link>

@@ -29,9 +29,13 @@ export function BartaActionLinks({ ids, locale, question, secondary = false }: {
               : (locale === "bn" ? "এটা ডাক্তারকে জিজ্ঞেস করে নেওয়া ভালো" : "This is worth asking your doctor")}
           </p>
           <p className="mt-1 text-sm text-pro-muted">
-            {locale === "bn"
-              ? "বার্তা নিশ্চিত উত্তর দিতে পারছে না। বন্ধনে আপনার ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন — পাঠানোর আগে আপনি দেখে অনুমতি দেবেন। এখন এটি সিমুলেটেড ডেমো, আসল ডাক্তার উত্তর দেবেন না।"
-              : "Barta cannot answer this with certainty. You can send this question to your doctor in Bondhon — you review and approve before anything is sent. This is currently a simulated demo; no real doctor will reply."}
+            {secondary
+              ? (locale === "bn"
+                ? "আগে ৯৯৯-এ কল করুন বা হাসপাতালে যান — সেটাই প্রথম কাজ। ডাক্তারকে জানানো শুধু পাশাপাশি; তাঁর উত্তরের অপেক্ষা করে বাসায় থাকবেন না। পাঠানোর আগে আপনি দেখে অনুমতি দেবেন। এখন এটি সিমুলেটেড ডেমো, আসল ডাক্তার উত্তর দেবেন না।"
+                : "Call 999 or go to hospital first — that is the first step. Telling your doctor is only alongside; do not stay home waiting for their reply. You review and approve before anything is sent. This is currently a simulated demo; no real doctor will reply.")
+              : (locale === "bn"
+                ? "বার্তা নিশ্চিত উত্তর দিতে পারছে না। বন্ধনে আপনার ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন — পাঠানোর আগে আপনি দেখে অনুমতি দেবেন। এখন এটি সিমুলেটেড ডেমো, আসল ডাক্তার উত্তর দেবেন না।"
+                : "Barta cannot answer this with certainty. You can send this question to your doctor in Bondhon — you review and approve before anything is sent. This is currently a simulated demo; no real doctor will reply.")}
           </p>
           {/* Plain anchor on purpose: a full navigation cannot die on a
               stale client bundle after a deploy the way client-side routing
