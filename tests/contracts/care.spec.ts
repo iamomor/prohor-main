@@ -220,3 +220,26 @@ test("bounded JSON and strict body validation prevent a care RPC on malformed or
     expect(setup.calls).toHaveLength(0);
   }
 });
+
+test("doctor consult verifies doctor-kind recipient server-side and strips the flag", async () => {
+  const stored = { ...ownerRequest, consentGrantIds: [], coordination: { termsVersion: coordination.termsVersion,
+    expiresAt: coordination.expiresAt, allowReplies: true, language: "en", accommodations: [],
+    approvedAt: stamp, revokedAt: null, version: 1 } };
+  const consultInput = { ...requestInput, coordination: { ...coordination, records: [], consult: true } };
+  const withRecipients = (people: unknown) => {
+    const setup = fixture({ result: stored });
+    const original = setup.client.rpc.bind(setup.client);
+    setup.client.rpc = (async (name: string, params: Record<string, unknown>) =>
+      name === "mvp_care_recipients" ? { data: people, error: null } : original(name, params)) as unknown as typeof setup.client.rpc;
+    return setup;
+  };
+  const doctor = withRecipients([{ id: provider, displayName: "Doctor", providerMode: "simulated", canReceiveRecords: true }]);
+  expect((await run("create-request", consultInput, doctor)).status).toBe(201);
+  const created = doctor.calls.find(call => call.name === "mvp_care_create_coordinated_request");
+  expect((created?.params.p_payload as { coordination: Record<string, unknown> }).coordination.consult).toBeUndefined();
+  const chw = withRecipients([{ id: provider, displayName: "Health worker", providerMode: "simulated", canReceiveRecords: false }]);
+  expect((await run("create-request", consultInput, chw)).status).toBe(403);
+  expect(chw.calls.some(call => call.name === "mvp_care_create_coordinated_request")).toBe(false);
+  const unknown = withRecipients([]);
+  expect((await run("create-request", consultInput, unknown)).status).toBe(403);
+});

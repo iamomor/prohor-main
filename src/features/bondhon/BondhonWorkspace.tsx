@@ -56,6 +56,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   const [checked, setChecked] = useState(false);
   const [askFamily, setAskFamily] = useState(0);
   const [needMessage, setNeedMessage] = useState("");
+  const [consultFlow, setConsultFlow] = useState(false);
   const consultOpened = useRef(false);
   const [stopSlot, setStopSlot] = useState<HTMLDivElement | null>(null);
   const names = useRecipientNames(profile.user_id);
@@ -126,6 +127,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     if (!consultEntry && !question) return;
     const timer = window.setTimeout(() => {
       consultOpened.current = true;
+      setConsultFlow(true);
       setNeedMessage(question);
       setView("list");
     }, 0);
@@ -151,7 +153,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   }, [view, provider, submissionState]);
   /** Prototype: "Save draft and close" just closes; the typed message is kept for next time. */
   function clearConsultDraft() { try { sessionStorage.removeItem(doctorConsultDraftKey); } catch { /* session storage unavailable */ } }
-  function closeDraft() { setLeavePath(null); setLeaving(false); clearConsultDraft(); setView("list"); }
+  function closeDraft() { setLeavePath(null); setLeaving(false); setConsultFlow(false); clearConsultDraft(); setView("list"); }
   function created(request: SupportRequest) { setInitial(undefined); clearConsultDraft(); setSelected(request.id); setView("detail"); }
   function open(id: string) { setSelected(id); setView("detail"); }
   const queue = provider ? queueView(items, now, filter) : null;
@@ -179,7 +181,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       onClose={() => { if (submissionState === "idle") closeDraft(); }}>
       <h2 id="bondhon-new-title" className="sr-only">{t(words("New request", "নতুন অনুরোধ"))}</h2>
       <div className={styles.pane}>
-        <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
+        <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} consult={consultFlow} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
         {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
       </div>
       {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { setLeaving(false); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
@@ -189,9 +191,9 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       {busy && !items.length && <p role="status">{t(words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…"))}</p>}
       {failed && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
       {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} names={names} ready={checked} complete={cursor === null} stopSlot={stopSlot} onOpen={open}
-        onNew={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
+        onNew={() => { setInitial(undefined); setConsultFlow(false); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
       {/* Her sharing circle first; practical help from a supporter comes next. */}
-      {!provider && !failed && <NeedComposer key={needMessage} initialMessage={needMessage} onFamily={() => setAskFamily(value => value + 1)} empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
+      {!provider && !failed && <NeedComposer key={needMessage} initialMessage={needMessage} onFamily={() => setAskFamily(value => value + 1)} empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setConsultFlow(false); setDraftMessage(""); setView("new"); }} />}
       {!provider && !failed && <RequestList items={items as SupportRequest[]} now={now} names={names} busy={busy} more={!!cursor} onOpen={open}
         onRefresh={() => void load()} onMore={() => { if (cursor) void load(cursor); }} />}
       {!provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" openRequest={askFamily} /></div>}
