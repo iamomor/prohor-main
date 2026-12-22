@@ -36,6 +36,7 @@ import { usePathname } from "next/navigation";
 import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -179,6 +180,17 @@ export function AuthShell({
   useEffect(() => {
     applyPreferences(readLocalPreferences());
   }, []);
+
+  // Every dashboard place starts from the very top. The shell layout persists
+  // across client-side navigations, so the window keeps the previous page's
+  // scroll position; reset it on pathname change. Hash deep links (e.g.
+  // /app/accessibility#context-wallet) keep their anchor target, and
+  // query-only tab changes (same pathname) never scroll.
+  useLayoutEffect(() => {
+    if (window.location.hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.getElementById("auth-main")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [routePath]);
 
   // Drawer is a modal dialog: focus moves in on open and back to the menu button on close.
   useEffect(() => {

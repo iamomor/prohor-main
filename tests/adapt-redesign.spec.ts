@@ -123,3 +123,18 @@ test("last marked round: full-width wrap, animated rail with icons and progress"
   await page.locator("#adapt-tab-3").press("ArrowDown");
   await expect(page.locator("#adapt-tab-4")).toHaveAttribute("aria-selected", "true");
 });
+
+test("hero heading and lede are big editorial type", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/accessibility");
+  const sizes = await page.evaluate(() => {
+    const h1 = document.querySelector(".adapt-page .hero h1");
+    const lede = document.querySelector(".adapt-page .hero .lede");
+    return {
+      h1: h1 ? parseFloat(getComputedStyle(h1).fontSize) : 0,
+      lede: lede ? parseFloat(getComputedStyle(lede).fontSize) : 0,
+    };
+  });
+  expect(sizes.h1).toBeGreaterThanOrEqual(56);
+  expect(sizes.lede).toBeGreaterThanOrEqual(19);
+});

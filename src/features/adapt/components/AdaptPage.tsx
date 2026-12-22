@@ -188,7 +188,7 @@ export function AdaptPage() {
                 ? "সব সুবিধা পাওয়া যাবে। এখানে যা বদলাবেন, তা শুধু দেখার ও ব্যবহারের ধরন বদলায় — আপনার স্বাস্থ্যসেবার অধিকার নয়। বদলালেই সঙ্গে সঙ্গে দেখতে পাবেন কেমন হলো।"
                 : "Every feature stays available. What you change here changes how you read, see and interact — not what care you can access. Every change shows itself right away."}
             </p>
-            <p className="lede" lang={language}>
+            <p className="lede lede-sample" lang={language}>
               {bn
                 ? "নিচের নমুনাটা দেখুন — আপনার সাজানো অনুযায়ী প্রহরের পাতা এমন দেখাবে।"
                 : "Watch the sample below — this is how PROHOR pages will look with your choices."}
