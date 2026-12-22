@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 
 const source = readFileSync(new URL("../../src/features/barta/safety-gate.ts", import.meta.url), "utf8")
+  .replace('import { currentBartaConcerns } from "./normalize-question";', readFileSync(new URL("../../src/features/barta/normalize-question.ts", import.meta.url), "utf8"))
   .replace(/import \{[^}]*\} from "@\/lib\/contracts\/barta";/u, "const bartaAnswerSchema = { parse: (value) => value };");
 const { getBartaSafetyResponse } = await import(`data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString("base64")}`);
 const route = (q, lang = "en") => {

@@ -48,4 +48,14 @@ Set `BARTA_E5_SHADOW_PORT=3019` on the chat server to opt in. Leave it unset to 
 
 For eligible ephemeral requests, the shadow comparison runs after the response. It reuses the sparse rankings, checks the dense IDs against the live approved language and stage, and emits `barta_shadow_rank` with candidate IDs, elapsed time and top-rank agreement. It does not log text, account identifiers or history. Safety replies, exact matches and routes that bypass semantic retrieval do not enter shadow. The existing retrieval and evidence gate still select all user-facing answers. Worker errors, saturation and timeouts leave the chat response unaffected.
 
+## Coverage review
+
+Set BARTA_REVIEW_QUEUE_FILE to an absolute JSONL path on persistent server storage to retain review gaps. Each request contributes deduplicated category/topic metadata and the corpus revision after its response. Raw questions, account IDs, clinical measurements and conversation history are excluded. Storage errors emit a categorical failure event.
+
+An operator can use the source discovery command to retrieve passages from a direct approved publisher URL for review:
+
+    node tools/barta-retrieval/discover-source.mjs https://www.nhs.uk/vaccinations/vaccination-tips-for-parents/ postnatalVisits /private/pending-source-passages.jsonl
+
+The importer validates every redirect against exact approved publisher hosts, bounds the response size, and stores source text as pending. Review the original location, applicability, translation and reuse basis before adding an entry to additions.json. The clinical reviewer must complete the existing source/passage approval metadata. Discovery never approves or publishes a passage.
+
 A source entry identifies a reviewed reference. Finding a publisher URL does not establish that a passage has passed review. Keep discovery candidates in the review workflow until the source and passage are checked.

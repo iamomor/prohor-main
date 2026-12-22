@@ -201,7 +201,7 @@ export function BartaChatStarter({
   const [pendingQuestion, setPendingQuestion] = useState<string>();
   const formLanguage =
     answerLanguage === "auto"
-      ? (turns.at(-1)?.language ?? siteLanguage)
+      ? siteLanguage
       : answerLanguage;
   const [previousChunkId, setPreviousChunkId] = useState<string>();
   const [state, setState] = useState<ChatState>({ status: "idle" });

@@ -11,6 +11,7 @@ test("Auto changes the reply language per typed turn and remains available in se
   await expect(language).toHaveValue("auto");
   await page.keyboard.press("Escape");
   const draft = composer.locator("#barta-question");
+  const originalPlaceholder = await draft.getAttribute("placeholder");
   const submit = composer.getByRole("button", { name: /Send to Barta|বার্তাকে জিজ্ঞেস করুন/ });
   const send = async (text: string) => {
     await draft.fill(text);
@@ -24,6 +25,7 @@ test("Auto changes the reply language per typed turn and remains available in se
   await expect(page.getByText("জিজ্ঞেস করার জন্য ধন্যবাদ।", { exact: false })).toBeVisible({ timeout: 30_000 });
   expect(await send("What does exclusive breastfeeding mean?")).toMatchObject({ language: "en" });
   await expect(page.getByText("Exclusive breastfeeding means", { exact: false })).toBeVisible();
+  await expect(draft).toHaveAttribute("placeholder", originalPlaceholder ?? "");
   await expect(page.getByText("tumi kmn aso", { exact: true })).toBeVisible();
   await expect(language).toHaveValue("auto");
 

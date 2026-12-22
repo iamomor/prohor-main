@@ -8,6 +8,7 @@ import { loadTs } from "../../src/features/voice/load-ts.mjs";
 
 const { parseVoiceCommand, isQuestion } = await loadTs(new URL("../../src/features/voice/voice-commands.ts", import.meta.url));
 const gateSource = readFileSync(new URL("../../src/features/barta/safety-gate.ts", import.meta.url), "utf8")
+  .replace('import { currentBartaConcerns } from "./normalize-question";', readFileSync(new URL("../../src/features/barta/normalize-question.ts", import.meta.url), "utf8"))
   .replace(/import \{[^}]*\} from "@\/lib\/contracts\/barta";/u, "const bartaAnswerSchema = { parse: (value) => value };");
 const { getBartaSafetyResponse } = await import(`data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(gateSource)).toString("base64")}`);
 

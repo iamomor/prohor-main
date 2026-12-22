@@ -1,0 +1,44 @@
+/**
+ * Normalize language variants before interpreting symptoms. Never rewrite the
+ * mother's displayed words or a retrieved passage.
+ */
+const variants: [RegExp, string][] = [
+  [/বাইচ্চাডা|বাইচ্চাটা|বাইচ্চা|বাচ্চাডা|পোলাডা/gu, "বাচ্চা"],
+  [/আইজকা|আইজকে|আইজ/gu, "আজ"],
+  [/থাইকা|থেইকা/gu, "থেকে"],
+  [/নরাচরা|নরাচড়া|নড়াচরা|লড়াচড়া/gu, "নড়াচড়া"],
+  [/লড়ে|নরে/gu, "নড়ে"],
+  [/নর(?=তেছে|তাছে|তেসে|ছে)/gu, "নড়"],
+  [/নড়(?:তেছে|তাছে|তেসে)/gu, "নড়ছে"],
+  [/গর্ভাবস্তা/gu, "গর্ভাবস্থা"],
+  [/পেডে/gu, "পেটে"],
+  [/করতাছে|করতেছে/gu, "করছে"],
+  [/খাইতাছে|খাইতেছে/gu, "খাচ্ছে"],
+  [/\b(?:baccha|bachcha|bacca|bacha|bacchada)\b/gu, "বাচ্চা"],
+  [/\bpet\s*e\b|\bpete\b/gu, "পেটে"],
+  [/\b(?:norachora|norachara|narachara|noracora)\b/gu, "নড়াচড়া"],
+  [/\b(?:nortese|nortache|norteche|nortase|nartese|nartache|norche|norchhe)\b/gu, "নড়ছে"],
+  [/\b(?:nore|nare|lore)\b/gu, "নড়ে"],
+];
+
+export function normalizeBartaQuestion(question: string): string {
+  let text = question.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim();
+  text = text.replace(/\b(baby|infant) has stopped moving\b/gu, "$1 stopped moving");
+  for (const [pattern, replacement] of variants) {
+    text = text.replace(new RegExp(pattern.source.normalize("NFKC"), pattern.flags), replacement.normalize("NFKC"));
+  }
+  if (/নড়/u.test(text)) text = text.replace(/\bbaby\b/gu, "বাচ্চা");
+  return text.replace(/\bkom\b/gu, "কম").replace(/\bolpo\b/gu, "অল্প")
+    .replace(/\bekdom\b/gu, "একদম").replace(/(নড়ে|নড়ছে) na\b/gu, "$1 না")
+    .replace(/নড়াচড়া (?:kortese|korche|kore) na/gu, "নড়াচড়া করছে না");
+}
+
+/** Symptom clauses the speaker explicitly denies or asks about hypothetically. */
+export function currentBartaConcerns(question: string): string {
+  return normalizeBartaQuestion(question)
+    .replace(/(?:কম|অল্প)\s*নড়ছে\s*না(?=$|[।,.!?]|\s)/gu, "স্বাভাবিক নড়ছে ")
+    .replace(/(?:ব্যথা|জ্বর|রক্তপাত|বমি|মাথা ঘোরা)(?:ও)?\s*(?:হচ্ছে না|হয়নি|নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর| এবং| শুধু| কত)/gu, "")
+    .replace(/জ্বর\s*(?:হলে|আসলে|উঠলে)(?=$|[।,.!?]|\s)/gu, "ওই পরিস্থিতিতে")
+    .replace(/\b(?:no|without) (?:pain|fever|bleeding|vomiting)\b/gu, "")
+    .replace(/\b(?:if|in case) (?:the baby |my baby |i )?(?:gets?|has|have) (?:a )?fever\b/gu, "in that situation");
+}

@@ -8,6 +8,7 @@ import {
 import { isMinorBartaTypo } from "./question-matching";
 import { buildSemanticIndex, rankSemanticMatches, type SemanticIndex } from "./semantic-matching";
 import type { BartaShadowSample } from "./shadow-ranking";
+import { collectBartaReviewGap } from "./review-queue";
 import { findBartaConcepts } from "./barta-understanding";
 import { educationTopicIds, educationTopics, starterTopicLabels, type EducationTopic } from "./education-topics";
 import { dateSchema, idSchema, languageSchema, nonEmptyText, timestampSchema } from "@/lib/contracts/common";
@@ -75,6 +76,7 @@ export type BartaKnowledge = {
  * private chat text leaving the request.
  */
 export function logBartaReviewGap(category: "near_match" | "missing_concept" | "no_match", topic?: EducationTopic): void {
+  collectBartaReviewGap({ category, topic });
   console.info(JSON.stringify({ event: "barta_review_gap", category, ...(topic && { topic }) }));
 }
 
@@ -543,7 +545,9 @@ function combineReviewedAnswers(question: string, knowledge: BartaKnowledge, lan
   return combineBartaEvidence(groundedAnswer(knowledge, first, language), groundedAnswer(knowledge, second, language), language);
 }
 
-export function combineBartaEvidence(left: BartaAnswer, right: BartaAnswer, language: Language) {
+export function combineBartaEvidence(
+  left: BartaAnswer, right: BartaAnswer, language: Language,
+): Extract<BartaAnswer, { status: "grounded" }> | undefined {
   if (left.status !== "grounded" || right.status !== "grounded" || !left.claims || !right.claims
     || left.citations.some(citation => right.citations.some(other => other.chunkId === citation.chunkId))) return undefined;
   const parsed = bartaAnswerSchema.safeParse({
@@ -551,11 +555,11 @@ export function combineBartaEvidence(left: BartaAnswer, right: BartaAnswer, lang
     answer: `${left.answer}\n\n${right.answer}`,
     citations: [...left.citations, ...right.citations],
     claims: [...left.claims, ...right.claims],
-    limitations: [limitations[language]],
+    limitations: [...new Set([...left.limitations, ...right.limitations, limitations[language]])].slice(0, 10),
     confidence: "source_supported",
     actionLevel: "education",
   });
-  return parsed.success ? parsed.data : undefined;
+  return parsed.success && parsed.data.status === "grounded" ? parsed.data : undefined;
 }
 
 const searchStopwords = new Set(["what", "is", "are", "can", "how", "the", "a", "i", "do", "does", "at", "about", "কি", "কী"]);

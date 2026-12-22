@@ -194,7 +194,7 @@ test("P1 follow-up chips keep context", async () => {
   expect(weak.status).toBe("clarification");
   const none = await ask("কোনোটাই নেই", ["প্রসবের পর খুব দুর্বল লাগছে"]);
   expect(none.status).toBe("clarification");
-  if (none.status === "clarification") expect(none.message).toContain("নিশ্চিন্ত");
+  if (none.status === "clarification") expect(none.message).toContain("এই লক্ষণগুলোর কোনোটাই নেই");
   const feed = await ask("বাচ্চা দুধ খেতে পারছে না");
   expect(feed.status).toBe("clarification");
   if (feed.status === "clarification") expect(feed.message).toContain("বুকের কাছে");
