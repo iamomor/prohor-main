@@ -30,6 +30,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
@@ -50,6 +51,21 @@ type NavItem = {
   icon: LucideIcon;
   module?: string;
 };
+
+const brandLogos = [
+  {
+    theme: "quiet-garden",
+    src: "/brand/PROHOR_Gold_Dot_quiet-garden.svg",
+  },
+  {
+    theme: "original-rose",
+    src: "/brand/PROHOR_Gold_Dot_original-rose.svg",
+  },
+  {
+    theme: "morning-mist",
+    src: "/brand/PROHOR_Gold_Dot_morning-mist.svg",
+  },
+] as const;
 
 /** Primary jobs first; everything else under Explore. One destination per item. */
 const careNav: NavItem[] = [
@@ -229,20 +245,43 @@ export function AuthShell({
     </div>
   );
 
-  const brand = (href: string) => (
+  const brand = (href: string, useThemeLogo = false) => (
     <Link
       href={href}
-      className="auth-brand"
+      aria-label={
+        useThemeLogo
+          ? t({ en: "PROHOR home", bn: "প্রহর — প্রথম পাতা" })
+          : undefined
+      }
+      className={`auth-brand${useThemeLogo ? " auth-brand-lockup-link" : ""}`}
     >
-      <ProhorSymbol />
-      <span lang="en">PROHOR</span>
-      <span className="auth-brand-divider" aria-hidden="true">
-        |
-      </span>
-      <span className="auth-brand-bn" lang="bn">
-        প্রহর
-      </span>
-      <span className="sr-only">{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
+      {useThemeLogo ? (
+        <span className="auth-brand-lockup" aria-hidden="true">
+          {brandLogos.map(({ theme, src }) => (
+            <Image
+              key={theme}
+              src={src}
+              alt=""
+              width={1846}
+              height={345}
+              unoptimized
+              data-brand-theme={theme}
+            />
+          ))}
+        </span>
+      ) : (
+        <>
+          <ProhorSymbol />
+          <span lang="en">PROHOR</span>
+          <span className="auth-brand-divider" aria-hidden="true">
+            |
+          </span>
+          <span className="auth-brand-bn" lang="bn">
+            প্রহর
+          </span>
+          <span className="sr-only">{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
+        </>
+      )}
     </Link>
   );
 
@@ -419,7 +458,7 @@ export function AuthShell({
 
         <div className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
           <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-5 py-6"}`}>
-            <div className="auth-sidebar-brand px-2">{brand("/app")}</div>
+            <div className="auth-sidebar-brand px-2">{brand("/app", true)}</div>
             {sidebar()}
           </aside>
         </div>
@@ -439,8 +478,8 @@ export function AuthShell({
               onKeyDown={trapFocus}
               className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-pro-bg px-4 py-4 shadow-pro-3"
             >
-              <div className="flex items-center justify-between gap-2 px-2">
-                {brand("/app")}
+              <div className="auth-mobile-brand flex items-center justify-between gap-2">
+                {brand("/app", true)}
                 <button
                   type="button"
                   onClick={closeMenu}
