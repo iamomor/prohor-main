@@ -79,7 +79,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
   const details: string[] = [];
   for (const message of messages) {
     const text = toAsciiDigits(message.normalize("NFKC"));
-    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|রোগী)|my (?:sister|wife|patient|niece|nephew)/iu.test(text)) aboutOther = true;
+    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|রোগী|মেয়ে)|(?:বোনের|মেয়ের|স্ত্রীর|ভাবির) (?:বাচ্চা|গর্ভ|সন্তান)|আমি মামা|আমি চাচা|my (?:sister|wife|patient|niece|nephew|daughter)|boner baccha|meyer baccha/iu.test(text)) aboutOther = true;
     if (/এবার আমার নিজের|আমি নিজে|now about me|my own pregnancy/iu.test(text)) aboutOther = false;
     const weekMatch = /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(text)
       ?? /(?:সপ্তাহ|week)\s*(\d{1,2})/iu.exec(text);
@@ -256,7 +256,7 @@ export function getConversationTurn(
   }
   // Any mother, any age, asking for a relative: route to the reviewed
   // topic with her context acknowledged instead of a chip menu.
-  if (/চেকআপ|check ?up/iu.test(text) && /কী কী|কি কি|লাগবে|কতবার|কখন/iu.test(text)) {
+  if (/চেকআপ|check ?up/iu.test(text) && /কী কী|কি কি|লাগবে|কতবার|কখন|কোথায়|কী হবে|porikkha|ki ki|kothay/iu.test(text)) {
     return { kind: "rewrite", query: educationTopics.ancVisits[language],
       acknowledgement: language === "bn" ? "চেকআপের কথাই বলছি আপা।" : "About check-ups:" };
   }
@@ -267,11 +267,20 @@ export function getConversationTurn(
         : "My reviewed sources do not give separate age-based guidance for pregnancy at 40, so I will not guess. Tell your antenatal care team your age and health history for personal advice.",
       ["ancVisits", "warningSigns"], language);
   }
-  if (/বোন|স্ত্রী|ভাবি|sister|wife/iu.test(text) && /খাবার|খেতে|food|diet/iu.test(text)) {
+  if (/(জন্মেছে|jonmeche|born at|সপ্তাহে জন্ম)/iu.test(text) && /(যত্ন|jotno|care|বাসায়|bashay|home)/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.newborn[language],
+      acknowledgement: language === "bn" ? "আপনার প্রিয়জনের বাচ্চার জন্যই বলছি।" : "For your loved one's baby:" };
+  }
+  if (/বোন|স্ত্রী|ভাবি|মেয়ে|sister|wife|daughter|boner|meyer/iu.test(text) && /খাবার|খেতে|food|diet|khabar/iu.test(text)) {
     return { kind: "rewrite", query: educationTopics.balancedMeals[language],
       acknowledgement: language === "bn" ? "আপনার প্রিয়জনের জন্যই বলছি আপা।" : "For your loved one:" };
   }
 
+  if (/(সতর্কতা|সাবধানতা|precaution)/iu.test(text) && /(নেব|নিতে|লাগবে|কী|কি|what)/iu.test(text)
+    && /(গর্ভ|সপ্তাহ|বয়স|pregnan|weeks)/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.warningSigns[language],
+      acknowledgement: language === "bn" ? "সতর্কতার লক্ষণগুলোই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।" : "Here are the warning signs; confirm personal precautions at your check-up." };
+  }
   // Correction: "না, প্রসবের দিন না, চেকআপের দিনের কথা বলছি" — acknowledge
   // what she ruled out and answer about what she actually meant.
   const correction = /(?:^|[,،\s])না[,،]?\s*(.+?)\s*না[,،]?\s*(.+?)(?:কথা বলছি|বলছি|জানতে চাই|mean)/iu.exec(text)
@@ -421,6 +430,11 @@ export function getConversationTurn(
   // Fear or low mood without a specific symptom question: acknowledge first,
   // then offer the reviewed well-being and warning-sign topics. (Safety
   // routing for crisis/postpartum support runs before this layer.)
+  if (fearWords.test(text) && /(কী খাব|কী খেতে|খাবার|চেকআপ|কী করব|what (?:can|should) i eat|check ?up)/iu.test(text)) {
+    const topic: EducationTopic = /চেকআপ|check ?up/iu.test(text) ? "ancVisits" : "balancedMeals";
+    return { kind: "rewrite", query: educationTopics[topic][language],
+      acknowledgement: language === "bn" ? "ভয় লাগাটা খুব স্বাভাবিক, আমি পাশে আছি। আপনার প্রশ্নের উত্তরটাই দিচ্ছি।" : "It is natural to feel afraid; I am with you. Answering your question:" };
+  }
   if (fearWords.test(text)) {
     const conceptTopics = (findBartaConcepts(text)?.topics ?? [])
       .filter((topic) => topic !== "mentalWellbeing" && topic !== "everydayWellbeing")

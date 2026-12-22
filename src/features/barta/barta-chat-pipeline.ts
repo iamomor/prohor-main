@@ -65,14 +65,29 @@ const feedingDecision = /(?:দুধ|বুকের দুধ).{0,24}(?:খা
 export async function answerBartaQuestion(
   input: BartaPipelineInput,
 ): Promise<BartaAnswer | { status: "retention_unavailable"; message: string }> {
-  const answer = await answerBartaQuestionTurn(input);
+  let answer = await answerBartaQuestionTurn(input);
   // She greeted with salam and asked her question in the same breath:
   // return the salam first, then her answer. Stripping the greeting for
   // matching must not strip it from the conversation. Urgent/crisis
   // replies stay exactly as they are — help first, no preamble.
   const salaam = /^(?:আসসালামু আলাইকুম|সালাম|assalamu alaikum|assalamualaikum|salaam|salam)(?=[\s,،.!।]|$)/iu
     .test(input.question.normalize("NFKC").trim());
-  if (!salaam || answer.status === "retention_unavailable" || answer.status === "not_connected") return answer;
+  if (answer.status === "retention_unavailable" || answer.status === "not_connected") return answer;
+  // Language mirroring: she wrote Banglish, so acknowledge in Banglish
+  // even though the reviewed passage itself is in Bangla script.
+  const banglishInput = input.language === "bn" && !/[\u0980-\u09ff]/u.test(input.question)
+    && /\b(ami|amar|apu|bhaiya|bhai|kivabe|khabo|soptaho|baccha|checkup|koybar|prosrab|doctor|free|premium)\b/iu.test(input.question);
+  if (banglishInput && !(answer.status === "abstained"
+    && (answer.reason === "urgent_care" || answer.reason === "crisis_support"))) {
+    const ack = "Apnar kotha bujhlam — uttor ta niche dilam.";
+    if (answer.status === "grounded" && !answer.opener?.includes("bujhlam")) {
+      answer = { ...answer, opener: [ack, answer.opener].filter(Boolean).join(" ").slice(0, 200) };
+    } else if ((answer.status === "clarification" || answer.status === "conversation")
+      && answer.message.length + ack.length + 1 <= 500) {
+      answer = { ...answer, message: `${ack} ${answer.message}` };
+    }
+  }
+  if (!salaam) return answer;
   if (answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support")) return answer;
   const reply = input.language === "bn" ? "ওয়ালাইকুম আসসালাম আপা।" : "Wa alaikum assalam.";
   if ((answer.status === "grounded" || answer.status === "clarification" || answer.status === "abstained")
@@ -93,6 +108,45 @@ async function answerBartaQuestionTurn(
   const { question, language, knowledge } = input;
   const recentUserMessages = (input.recentUserMessages ?? []).slice(-6);
   const context = extractBartaContext([...recentUserMessages, question]);
+  const rawText = question.normalize("NFKC");
+  // Business question about access, not a current symptom report: a
+  // hypothetical ("premium nile ki norachora kom hole answer pabo?") must
+  // never escalate as if the symptom were happening now. Safety is free.
+  const businessAsk = /(premium|প্রিমিয়াম|\bfree\b|ফ্রি|টাকা লাগ|taka lag|paywall|charge lag)/iu.test(rawText)
+    && /(পাব|pabo|লাগবে|lagbe|answer|উত্তর|doctor|ডাক্তার|question|প্রশ্ন|pathano|পাঠানো|difference|পার্থক্য|ব্যবহার|use)/iu.test(rawText)
+    && !/(এখন|ekhon|আজ|ajke).{0,30}(কম নড়|kom nor|রক্তপাত হচ্ছে|rokto jacche)/iu.test(rawText);
+  if (businessAsk) {
+    return { status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "জরুরি সাহায্য, সতর্কতার তথ্য আর ডাক্তারকে প্রশ্ন পাঠানোর পথ সবসময় ফ্রি — নিরাপত্তা কখনো টাকার পেছনে নয়, প্রিমিয়াম না থাকলেও জরুরি উত্তর পাবেন। প্রিমিয়াম শুধু সুবিধার জন্য, যেমন সাজানো কথোপকথন বা রিপোর্ট।"
+        : "Urgent help, warning information and asking your doctor are always free — safety is never paywalled. Premium only adds convenience.",
+      suggestions: [educationTopics.warningSigns[language], educationTopics.ancVisits[language]] };
+  }
+  // Bring-your-own-doctor, however she phrases it.
+  if (/(নিজের|পরিচিত|আমার)\s*(ডাক্তার|doctor)|nijer doctor|porichito doctor|doctor\s*(add|invite)|add korbo|ডাক্তারকে\s*(আনতে|যোগ|add|invite)/iu.test(rawText)
+    && /(কীভাবে|কিভাবে|kivabe|how|add|invite|আনতে|যোগ|পাঠাতে|pathate|চাই|chai)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "আপনার নিজের ডাক্তারকে বন্ধন থেকে আমন্ত্রণ জানাতে পারবেন — ডাক্তার নিজে সম্মতি দিয়ে যোগ দিলে ও যাচাই হলে তবেই তিনি আপনার প্রশ্ন পাবেন। আপনার রেকর্ড বা চ্যাট আপনার অনুমতি ছাড়া যাবে না; শুধু যে প্রশ্নটি পাঠাতে চান সেটাই যাবে। বন্ধনে গিয়ে ডাক্তার যোগ করার পথটি দেখুন।"
+        : "Invite your own doctor through Bondhon — they receive your question only after accepting and being verified. Nothing is shared without your consent.",
+      suggestions: [educationTopics.ancVisits[language], educationTopics.warningSigns[language]] };
+  }
+  // Resolved-symptom correction: she says it is better now. Acknowledge
+  // the change, never repeat the emergency as if nothing changed, and
+  // never falsely reassure — a reduced-movement or bleeding episode
+  // still needs same-day contact with her care team.
+  const resolvedMovement = /(এখন|আবার|ekhon|abar).{0,20}(নড়ছে|নরছে|norche|নড়াচড়া করছে)|নড়ছে এখন|moving (again|now)|আগের মতো কম না|ager moto kom na/iu.test(rawText);
+  const resolvedBleeding = /(রক্তপাত|bleeding|rokto).{0,20}(বন্ধ|bondho|stopped|কমে গেছে)|এখন আর হচ্ছে না|ekhon ar hocche na/iu.test(rawText);
+  if ((resolvedMovement || resolvedBleeding)
+    && !/(তীব্র|প্রচণ্ড|severe|অনেক রক্ত|onek rokto|খিঁচুনি|khichuni)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? resolvedMovement
+          ? "শুনে ভালো লাগল যে এখন বাচ্চা নড়ছে — আপনার কথাটাই ধরলাম। তবু নড়াচড়া কমেছিল বলে আজই আপনার মাতৃসেবা দলকে জানান, শুধু এই চ্যাটে নিশ্চিন্ত হবেন না। আবার কম মনে হলে বা বন্ধ হলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকেও জানাতে পারেন।"
+          : "রক্তপাত বন্ধ হয়েছে শুনলাম — আপনার কথাটাই ধরলাম। তবু আজই আপনার সেবাদানকারী দলকে জানান, কারণ কারণটা চ্যাটে বোঝা যায় না। আবার বেশি রক্তপাত, বড় দলা, মাথা ঘোরা বা তীব্র ব্যথা হলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "Thank you for telling me it has eased — I am going by what you just said. Still tell your care team today; if it returns, go to hospital or call 999 without waiting.",
+      suggestions: [educationTopics.warningSigns[language]] };
+  }
   const infantAgeQuestion = /[০-৯\d]+\s*(?:দিন|সপ্তাহ|মাস|বছর)ের\s*(?:বাচ্চা|শিশু)|[০-৯\d]+[- ](?:days?|weeks?|months?|years?)[- ]old\s*(?:baby|infant|child)/iu.test(question);
   const stageHint = context.lastSubject === "breastfeeding" || infantAgeQuestion
     ? "baby" as const : context.pregnant ? "pregnancy" as const : undefined;
@@ -258,7 +312,8 @@ async function answerBartaQuestionTurn(
   const noSymptoms = /^(?:কোনোটাই নেই|কোনোটা নেই|none of these|no symptoms)[।.!?\s]*$/iu.test(question);
   const original = noSymptoms ? recentUserMessages.findLast(turn => educationRequest.test(turn.normalize("NFKC"))) : undefined;
   const educationQuestion = normalizeBartaQuestion(original ?? question);
-  if (educationRequest.test(educationQuestion)
+  const hasSecondIntent = /(?:আর|এবং|\band\b)[^?।]{8,60}(?:কী|কখন|কত|খাব|লাগবে|আয়রন|iron|চেকআপ|checkup|what|when|how)/iu.test(educationQuestion);
+  if (educationRequest.test(educationQuestion) && !hasSecondIntent
     && !/জ্বর (?:আছে|হয়েছে)|\b(?:has|have) (?:a )?fever\b/iu.test(presentConcerns)) {
     const planning = /জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control/iu.test(educationQuestion);
     const vaccine = /টিকা|vaccin|immuni[sz]/iu.test(educationQuestion);
@@ -393,19 +448,50 @@ async function answerBartaQuestionTurn(
   if (gated) return gated;
 
   const normalized = questionWithoutGreeting.normalize("NFKC");
+  // Multi-intent: every part she asked gets its own answer, however she
+  // joins them ("…, আর …", "… এবং …", two questions, comma clauses).
+  // Context-only clauses (her age/week) are not separate questions.
+  const questionish = /কী|কি|কখন|কত|কেন|কীভাবে|কোথায়|খাব|লাগবে|হবে|যাবে|ব্যথা|জ্বর|দুধ|বোঁটা|চেকআপ|আয়রন|ডিম|what|when|how|can|should|pain|fever|iron|checkup|khabo|lagbe|hobe|jabe|dudh|bota|\bhb\b|pet|betha|jor|khaite|khacche/iu;
   const parts = normalized.replace(/[?।!]+\s*$/u, "")
-    .split(/\?\s*(?:আর\s+|and\s+)?|[,،]\s*(?:আর|এবং|and)\s+/iu).map(part => part.trim());
-  if (parts.length === 2 && parts.every(part => part.length >= 8)) {
-    const first = await answerBartaQuestionTurn({
-      ...input, question: parts[0], onBeforeKnowledge: undefined, shadow: undefined,
-    });
-    const second = await answerBartaQuestionTurn({
-      ...input, question: parts[1], recentUserMessages: [...recentUserMessages, parts[0]],
-      onBeforeKnowledge: undefined, shadow: undefined,
-    });
-    if (first.status === "grounded" && second.status === "grounded") {
-      const combined = combineBartaEvidence(first, second, language);
-      if (combined) return combined;
+    .split(/\?\s*(?:আর\s+|এবং\s+|and\s+)?|[,،]\s*(?:আর|এবং|and)\s+|\s+(?:আর|এবং)\s+(?=[^,،]{10,})|[,،]\s+(?=[^,،]{12,})/iu)
+    .map(part => part.trim())
+    .filter(part => part.length >= 8 && questionish.test(part)
+      && !/^(?:আমার বয়স [০-৯\d]+|বয়স [০-৯\d]+|[০-৯\d]+ সপ্তাহ চলছে|আমার [০-৯\d]+ সপ্তাহ(?: চলছে)?|amar boyosh \d+|\d+ soptaho cholche)$/iu.test(part));
+  if (parts.length >= 2 && parts.length <= 4 && !diabetesMention.test(normalized)
+    && !parts.some(part => /(কিছু নেই|কোনোটাই নেই|none of these|nothing else)/iu.test(part))) {
+    const answers: BartaAnswer[] = [];
+    for (const [index, part] of parts.entries()) {
+      const partAnswer = await answerBartaQuestionTurn({
+        ...input, question: part,
+        recentUserMessages: [...recentUserMessages, ...parts.slice(0, index)],
+        onBeforeKnowledge: undefined, shadow: undefined,
+      });
+      if (partAnswer.status === "retention_unavailable") return partAnswer;
+      answers.push(partAnswer);
+    }
+    const urgentPart = answers.find(a => a.status === "abstained"
+      && (a.reason === "urgent_care" || a.reason === "crisis_support"));
+    if (urgentPart) return urgentPart;
+    let combinedAnswer: BartaAnswer | undefined;
+    for (const partAnswer of answers) {
+      if (!combinedAnswer) { combinedAnswer = partAnswer; continue; }
+      if (combinedAnswer.status === "grounded" && partAnswer.status === "grounded") {
+        combinedAnswer = combineBartaEvidence(combinedAnswer, partAnswer, language) ?? combinedAnswer;
+      } else if (combinedAnswer.status === "grounded" && "message" in partAnswer) {
+        // Second part has an honest limit: keep it visible, never drop it.
+        const note = partAnswer.message.split(/(?<=[।.])\s/u)[0].slice(0, 180);
+        combinedAnswer = { ...combinedAnswer,
+          limitations: [...new Set([...combinedAnswer.limitations, note])].slice(0, 10) };
+      } else if (partAnswer.status === "grounded" && "message" in combinedAnswer) {
+        const note = combinedAnswer.message.split(/(?<=[।.])\s/u)[0].slice(0, 180);
+        combinedAnswer = { ...partAnswer, opener: [note, partAnswer.opener].filter(Boolean).join(" ").slice(0, 200) };
+      }
+    }
+    if (combinedAnswer && answers.some(a => a.status === "grounded")) {
+      let firstOpener: string | undefined;
+      for (const a of answers) if (a.status === "grounded" && a.opener) { firstOpener = a.opener; break; }
+      return combinedAnswer.status === "grounded" && firstOpener && !combinedAnswer.opener
+        ? { ...combinedAnswer, opener: firstOpener } : combinedAnswer;
     }
   }
   if (context.weeks !== undefined && /^(?:না|সংশোধন|no|actually)[,،\s]+[০-৯\d]{1,2}\s*(?:সপ্তাহ|weeks?)[!.?।\s]*$/iu.test(normalized)) {
@@ -475,7 +561,7 @@ async function answerBartaQuestionTurn(
         : `You reported a blood pressure of ${reading[1]}. Contact your clinician or maternity unit now for an individual assessment. Do not wait for a chat reply.`,
     };
   }
-  if (context.pregnant && /(?:আমার (?:আগে থেকেই )?ডায়াবেটিস আছে|i (?:already )?have diabetes)/iu.test(normalized)
+  if (context.pregnant && !/(ভাত|খাব|সুগার|rice|sugar)/iu.test(normalized) && /(?:আমার (?:আগে থেকেই )?ডায়াবেটিস আছে|i (?:already )?have diabetes)/iu.test(normalized)
     && !/gtt|ogtt|(?:গ্লুকোজ|সুগার) (?:পরীক্ষা|টেস্ট)|glucose test/iu.test(normalized)) {
     return {
       status: "conversation", answer: null, citations: [],
@@ -499,6 +585,34 @@ async function answerBartaQuestionTurn(
     };
   }
 
+  // Newborn yellowing without poor feeding: same-day assessment, and a
+  // sunlight question gets an honest limit, never a generic menu.
+  if (/(হলুদ|জন্ডিস|holud|jaundice)/iu.test(normalized)
+    && /([০-৯\d]+\s*দিনের?\s*(বাচ্চা|শিশু)|\b\d+\s*din\b|নবজাতক|newborn)/iu.test(normalized)) {
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? "নবজাতকের গায়ে হলুদ ভাব থাকলে আজই স্বাস্থ্যকর্মী বা শিশুর ডাক্তারকে দেখান — রোদে রাখলেই ঠিক হবে কি না, আমার যাচাই করা তথ্যে সেই উত্তর নেই, তাই অপেক্ষা করে দেখবেন না। বাচ্চা দুধ কম খেলে, খুব ঘুমঘুম বা নিস্তেজ লাগলে, জ্বর থাকলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "A newborn with yellowing should be seen today. I have no reviewed answer that sunlight fixes it, so please do not wait and see. Poor feeding, sleepiness or fever means hospital or 999 now.",
+      suggestions: [educationTopics.newborn[language], educationTopics.warningSigns[language]] };
+  }
+  // Diabetes + food/quantity: grounded food guidance with an honest
+  // limit on personal quantities, not a deflection menu.
+  if (diabetesMention.test(normalized) && /(ভাত|খাব|খেতে|সুগার|rice|eat|sugar|diet)/iu.test(normalized)) {
+    const evidence = reviewed("balancedMeals");
+    const limit = language === "bn"
+      ? "ডায়াবেটিসে আপনার জন্য ভাতের নির্দিষ্ট পরিমাণ বা সুগারের লক্ষ্য আমার যাচাই করা তথ্যে নেই — সেটি আপনার চিকিৎসক ঠিক করবেন। সাধারণ খাবারের সূত্রটি নিচে দিলাম।"
+      : "My reviewed sources do not set your personal rice amount or sugar target — your clinician does. General food guidance is below.";
+    if (evidence.status === "grounded") return { ...evidence, opener: limit };
+    return { status: "abstained", reason: "insufficient_evidence", answer: null, citations: [], actions: ["doctorConsult"], message: limit };
+  }
+  // Next-checkup date follow-up: honest limit, not a repeated passage.
+  if (/(পরের|পরবর্তী|next).{0,24}(চেকআপ|anc|ভিজিট|check.?up|visit).{0,16}(কবে|কখন|when)|তাহলে পরের চেকআপ/iu.test(normalized)) {
+    const evidence = reviewed("ancVisits");
+    const limit = language === "bn"
+      ? "পরের চেকআপের নির্দিষ্ট তারিখ আমি জানি না আপা — ANC কার্ডে পরের তারিখ লেখা থাকে, না থাকলে সেবাকেন্দ্রে জিজ্ঞেস করে নিন। চেকআপে কী হয় তা নিচে দিলাম।"
+      : "I do not know your next appointment date — it is written on your ANC card; ask your clinic if it is not. What happens at visits is below.";
+    if (evidence.status === "grounded") return { ...evidence, opener: limit };
+  }
   const emojiReply = getBartaEmojiReply(question, language);
   if (emojiReply) return emojiReply;
 
@@ -572,8 +686,8 @@ async function answerBartaQuestionTurn(
       suggestions: [educationTopics.ancVisits[language]],
     };
   }
-  const infantUrine = /প্রস্রাব|urine|wet diapers?/iu.test(normalized)
-    && /কয়বার|কতবার|কথা বলছি|how (?:many|often)/iu.test(normalized)
+  const infantUrine = /প্রস্রাব|prosrab|peshab|urine|wet diapers?/iu.test(normalized)
+    && /কয়বার|কতবার|koybar|kotobar|কথা বলছি|how (?:many|often)/iu.test(normalized)
     && [normalized, ...recentUserMessages.slice(-2)].some(turn => /বাচ্চা|নবজাতক|শিশু|newborn|baby/iu.test(turn));
   if (infantUrine && getBartaKnowledgeAnswer(knowledge, normalized, language).status !== "grounded") {
     return {
@@ -606,7 +720,7 @@ async function answerBartaQuestionTurn(
     return {
       status: "clarification", answer: null, citations: [],
       message: language === "bn"
-        ? "পা ফুলে যাওয়ার কথা শুনলাম আপা — কারণ অনুমান করে বলব না। এখন পা একটু উঁচু করে রেখে বিশ্রাম নিন, অনেকক্ষণ দাঁড়িয়ে থাকবেন না। মুখ বা হাতও ফুললে, মাথা ব্যথা বা চোখ ঝাপসা হলে, কিংবা হঠাৎ অনেক ফুলে গেলে এখনই হাসপাতালে যান। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না। নিচে চাপ দিয়ে জানাতে পারেন কোথায় ফুলেছে।"
+        ? (context.aboutOther ? "আপনার প্রিয়জনের পা ফুলে যাওয়ার কথা শুনলাম — কারণ অনুমান করে বলব না।" : "পা ফুলে যাওয়ার কথা শুনলাম আপা — কারণ অনুমান করে বলব না।") + " এখন পা একটু উঁচু করে রেখে বিশ্রাম নিন, অনেকক্ষণ দাঁড়িয়ে থাকবেন না। মুখ বা হাতও ফুললে, মাথা ব্যথা বা চোখ ঝাপসা হলে, কিংবা হঠাৎ অনেক ফুলে গেলে এখনই হাসপাতালে যান। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না। নিচে চাপ দিয়ে জানাতে পারেন কোথায় ফুলেছে।"
         : "I hear your feet have swollen — I will not guess at the cause. Rest now with your feet raised a little and avoid standing for long. If your face or hands swell too, or headache or blurred vision joins it, or the swelling comes on suddenly, go to hospital now. Do not wait for a chat reply. You can tap below to tell me where the swelling is.",
       suggestions: language === "bn"
         ? ["শুধু পা ফুলেছে", "মুখ আর হাতও ফুলেছে", "মাথা ব্যথাও আছে", educationTopics.warningSigns.bn]
@@ -875,6 +989,20 @@ async function answerBartaQuestionTurn(
     const stageRelevant = /এই সময়|এখন|আজ|সপ্তাহ|এই বয়সে|this (?:stage|week|time)|\bnow\b|today/iu.test(question);
     const stage = stageRelevant ? contextOpener(context, language) : undefined;
     if (stage && [...parts, stage].join(" ").length <= 200) parts.push(stage);
+    // Persona acknowledgement: teen mother, older mother, or asking for a
+    // loved one — she is seen as herself, not a generic user.
+    const allText = [...recentUserMessages, question].join(" ");
+    const ageMatch = /(?:বয়স|boyosh|age)\s*[:]?\s*([০-৯\d]{1,2})|([০-৯\d]{1,2})\s*(?:বছর|bochor|years? old)/iu.exec(allText);
+    const age = ageMatch ? Number((ageMatch[1] ?? ageMatch[2]).replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
+    const persona = language !== "bn" ? undefined
+      : context.aboutOther || /(বোনের|মেয়ের|স্ত্রীর|ভাবির|boner|meyer|strir)/iu.test(allText)
+        ? "আপনার প্রিয়জনের জন্যই বলছি।"
+        : age !== undefined && age <= 19
+          ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, একটা একটা করে বলছি।"
+          : age !== undefined && age >= 35
+            ? "আপনার বয়সের কথা মাথায় রেখেই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।"
+            : undefined;
+    if (persona && [...parts, persona].join(" ").length <= 200) parts.unshift(persona);
     const answerText = answer.status === "grounded"
       ? `${answer.answer} ${(answer.claims ?? []).map(claim => claim.text).join(" ")}`
       : answer.status === "clarification" ? answer.message : "";
