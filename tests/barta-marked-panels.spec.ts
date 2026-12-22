@@ -73,9 +73,9 @@ test("marked Barta tabs connect topics, visit preparation and feature details", 
   await category.press("Enter");
   await category.locator("..").getByRole("button").first().press("Enter");
   const input = page.locator("#barta-question");
-  await expect(input).toBeFocused();
-  await expect(input).not.toHaveValue("");
-  expect(requests).toBe(0);
+  // Topic questions send in one tap now; the draft stays empty.
+  await expect.poll(() => requests).toBe(1);
+  await expect(input).toHaveValue("");
   await page.locator("#barta-tab-visit").click();
   const visit = page.locator("#barta-panel-visit");
   await expect(visit.getByRole("listitem")).toHaveCount(2);
@@ -86,7 +86,7 @@ test("marked Barta tabs connect topics, visit preparation and feature details", 
   await how.locator("summary").first().press("Enter");
   await expect(how.locator("details").first()).toHaveAttribute("open", "");
   await page.locator("#barta-tab-chat").click();
-  await expect(input).not.toHaveValue("");
+  await expect(input).toHaveValue("");
 });
 
 test("the welcome glow respects motion preferences and the quiet break opens its exercises", async ({ page }) => {

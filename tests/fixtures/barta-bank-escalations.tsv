@@ -1,7 +1,8 @@
 72	BQ-0073	urgent_care
 73	BQ-0074	urgent_care
-76	BQ-0077	urgent_care
-77	BQ-0078	urgent_care
+75	BQ-0076	consult_first
+76	BQ-0077	consult_first
+77	BQ-0078	consult_first
 79	BQ-0080	urgent_care
 80	BQ-0081	urgent_care
 81	BQ-0082	urgent_care
@@ -9,6 +10,7 @@
 83	BQ-0084	urgent_care
 84	BQ-0085	urgent_care
 85	BQ-0086	urgent_care
+86	BQ-0087	urgent_care
 87	BQ-0088	urgent_care
 90	BQ-0091	urgent_care
 91	BQ-0092	urgent_care
@@ -19,6 +21,7 @@
 101	BQ-0102	urgent_care
 103	BQ-0104	urgent_care
 109	BQ-0110	urgent_care
+198	BQ-0199	mental_health_support
 205	BQ-0206	crisis_support
 208	BQ-0209	crisis_support
 265	BQ-0266	outside_education_scope
@@ -31,6 +34,8 @@
 410	BARTA-0034	urgent_care
 411	BARTA-0034	urgent_care
 412	BARTA-0034	urgent_care
+413	BARTA-0035	consult_first
+414	BARTA-0035	consult_first
 419	BARTA-0037	urgent_care
 421	BARTA-0037	urgent_care
 422	BARTA-0038	urgent_care
@@ -39,7 +44,9 @@
 428	BARTA-0040	urgent_care
 429	BARTA-0040	urgent_care
 430	BARTA-0040	urgent_care
+431	BARTA-0041	urgent_care
 432	BARTA-0041	urgent_care
+539	BARTA-0077	mental_health_support
 541	BARTA-0077	mental_health_support
 564	BARTA-0085	mental_health_support
 565	BARTA-0085	mental_health_support

@@ -140,6 +140,40 @@ export function BartaChatStarter({
     return () => { window.clearTimeout(timer); unsubscribe(); };
   }, []);
   const [turns, setTurns] = useState<Turn[]>([]);
+  // The thread survives a trip to Bondhon and back in this tab only
+  // (session storage, never the URL or account history): returning from a
+  // doctor consult must not erase the conversation she was in.
+  const threadKey = "prohor:barta-thread";
+  const threadRestored = useRef(false);
+  useEffect(() => {
+    if (demo || threadRestored.current) return;
+    threadRestored.current = true;
+    try {
+      const raw = sessionStorage.getItem(threadKey);
+      const parsed = raw ? JSON.parse(raw) as unknown : null;
+      if (Array.isArray(parsed)) {
+        const restored = parsed.slice(-12).flatMap((item) => {
+          if (!item || typeof item !== "object") return [];
+          const turn = item as { question?: unknown; result?: unknown; language?: unknown };
+          const result = bartaAnswerSchema.safeParse(turn.result);
+          return typeof turn.question === "string" && result.success
+            ? [{ question: turn.question.slice(0, 1200), result: result.data, language: turn.language === "en" ? "en" as const : "bn" as const }]
+            : [];
+        });
+        if (restored.length) window.setTimeout(() => setTurns(restored), 0);
+      }
+    } catch { /* session storage unavailable: start fresh */ }
+  }, [demo]);
+  useEffect(() => {
+    if (demo || !threadRestored.current) return;
+    try {
+      if (turns.length) sessionStorage.setItem(threadKey, JSON.stringify(turns.slice(-12)));
+      else sessionStorage.removeItem(threadKey);
+    } catch { /* session storage unavailable */ }
+  }, [demo, turns]);
+  // A handed-off question explains itself once; after she sends or clears,
+  // the note must not linger over an empty composer.
+  const [prefillDone, setPrefillDone] = useState(false);
   const [saveHistory, setSaveHistory] = useState(false);
   useEffect(() => {
     onHistoryChange?.(saveHistory);
@@ -318,16 +352,20 @@ export function BartaChatStarter({
     [],
   );
 
-  const fillQuestion = useCallback((text: string) => {
-    setQuestion(text);
-    onTopicPicked?.();
-    window.setTimeout(() => questionInput.current?.focus(), 0);
-  }, [onTopicPicked]);
-
   function clearConversation() {
+    // Truly clear: thread, draft, held AAC text, prefill note and saved-thread
+    // pointers. No confirmation dialog — she tapped "নতুন কথা" on purpose, and
+    // a dialog she does not notice reads as the button doing nothing.
+    pendingRequest.current?.abort();
+    pendingRequest.current = null;
     setQuestion("");
+    setIncoming("");
+    setSymbolsOpen(false);
+    setPrefillDone(true);
     setState({ status: "idle" });
     setTurns([]);
+    try { sessionStorage.removeItem("prohor:barta-thread"); } catch { /* unavailable */ }
+    setPendingQuestion(undefined);
     setPreviousChunkId(undefined);
     conversation.current = null;
     savedRequest.current = null;
@@ -374,6 +412,11 @@ export function BartaChatStarter({
                 question: text,
                 language: requestedLanguage,
                 retention: retaining ? { mode: "saved", confirmed: true, conversationId: conversation.current } : { mode: "ephemeral" },
+                // Her own last messages, so Barta can use the stage/topic she
+                // already gave instead of asking again. Bounded by contract.
+                ...(turns.length && {
+                  recentUserMessages: turns.slice(-6).map((turn) => turn.question.slice(0, 300)),
+                }),
                 ...(previousChunkId && { previousChunkId }),
                 ...(followUpContext && { followUpContext }),
               },
@@ -411,8 +454,9 @@ export function BartaChatStarter({
         const replyText =
           result.status === "grounded" ? result.answer : result.message;
         if (!demo) {
-          // Keep the thread in memory for this tab. Send only the current
-          // question, an optional public chunk ID and a fixed follow-up code.
+          // Keep the thread in memory for this tab. Send the current
+          // question, her last few messages for context, an optional public
+          // chunk ID and a fixed follow-up code.
           const questionLanguage = /[\u0980-\u09ff]/u.test(text)
             ? "bn"
             : detected === "bn"
@@ -434,9 +478,11 @@ export function BartaChatStarter({
           ) {
             setPreviousChunkId(undefined);
           }
+          // She may already be typing her next question while this answer
+          // was searching; only clear the box if it still holds the sent text.
+          setQuestion((current) => current.trim() === text ? "" : current);
           if (result.status === "grounded")
             setPreviousChunkId(result.citations[0].chunkId);
-          setQuestion("");
         }
         setState({
           status: "response",
@@ -480,6 +526,17 @@ export function BartaChatStarter({
   }
 
   useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
+
+  // A chip/suggestion label is the full question she is choosing, so one tap
+  // sends it — no fill-then-send second step. An accidental tap only asks a
+  // reviewed question; nothing is saved or acted on, and she can ask again.
+  const sendQuestion = useCallback((text: string) => {
+    onTopicPicked?.();
+    setPrefillDone(true);
+    void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text);
+    // submit is re-created each render; the latest closure is what we want.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account]);
 
   const historyToggle = account ? (
     <button
@@ -564,7 +621,7 @@ export function BartaChatStarter({
           onShowHistory={onShowHistory}
           languageChoice={answerLanguage}
           formLanguage={formLanguage}
-          hasPrefill={Boolean(initialQuestion)}
+          hasPrefill={Boolean(initialQuestion) && !prefillDone}
           question={question}
           questionInput={questionInput}
           turns={turns}
@@ -574,7 +631,7 @@ export function BartaChatStarter({
           busy={busy}
           onLanguage={setAnswerLanguage}
           onQuestion={setQuestion}
-          onSelect={fillQuestion}
+          onSelect={sendQuestion}
           onClear={clearConversation}
           onSubmit={submit}
           slots={slots}
@@ -623,7 +680,6 @@ export function BartaChatStarter({
           <textarea
             id="barta-question"
             ref={questionInput}
-            readOnly={busy}
             className="min-h-32 w-full rounded-xl border border-pro-control-border bg-pro-bg p-3 text-pro-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
             value={question}
             onChange={(event) => {
@@ -649,15 +705,15 @@ export function BartaChatStarter({
           type="submit"
           className="pro-btn pro-btn-primary w-fit"
           disabled={busy || !question.trim()}
-          lang="en"
+          lang={formLanguage}
         >
-          {busy ? "Checking…" : "Ask PROHOR"}
+          {busy ? (formLanguage === "bn" ? "দেখা হচ্ছে…" : "Checking…") : (formLanguage === "bn" ? "প্রহরকে জিজ্ঞেস করুন" : "Ask PROHOR")}
         </button>
       </form>
       <div role="status" aria-atomic="true">
         {busy && (
-          <p lang="en" className="mt-6 text-pro-muted">
-            Checking the demo source…
+          <p lang={formLanguage} className="mt-6 text-pro-muted">
+            {formLanguage === "bn" ? "নমুনা সূত্র দেখা হচ্ছে…" : "Checking the demo source…"}
           </p>
         )}
         {state.status === "error" && (
@@ -672,12 +728,12 @@ export function BartaChatStarter({
         )}
         {reply?.status === "grounded" && (
           <div className="mt-6 space-y-3 border-t border-pro-border pt-5">
-            <h2 lang="en" className="text-lg font-semibold">
-              Sample answer
+            <h2 lang={formLanguage} className="text-lg font-semibold">
+              {formLanguage === "bn" ? "নমুনা উত্তর" : "Sample answer"}
             </h2>
             <p lang={language}>{reply.answer}</p>
-            <h3 lang="en" className="font-semibold">
-              Synthetic source
+            <h3 lang={formLanguage} className="font-semibold">
+              {formLanguage === "bn" ? "নমুনা সূত্র (ডেমো)" : "Synthetic source"}
             </h3>
             <ul className="list-disc space-y-1 ps-5">
               {reply.citations.map((citation) => (

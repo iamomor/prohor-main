@@ -65,7 +65,21 @@ export class PreferenceSyncController {
     }) });
   };
   refresh = async (): Promise<void> => {
-    if (this.state.phase === "saving") return;
+    if (this.state.phase === "saving") {
+      // A same-account refresh (e.g. window focus) must not interrupt the save,
+      // but an identity change must: a delayed save for the previous account
+      // may not land on the new account's metadata or preferences. Probe the
+      // identity without touching the in-flight save; only a changed identity
+      // invalidates it.
+      const savingGeneration = this.generation;
+      let identity: AccountIdentity | null;
+      try { identity = await this.deps.identity(new AbortController().signal); }
+      catch { return; }
+      if (!this.current(savingGeneration) || this.state.phase !== "saving") return this.refresh();
+      if (identity?.id === this.state.identity?.id) return;
+      this.invalidate();
+      return this.loadIdentity(identity);
+    }
     this.invalidate(); const generation = this.generation;
     const request = new AbortController(); this.request = request;
     // Keep the last-known account and diff visible while reloading; a transient
@@ -74,6 +88,17 @@ export class PreferenceSyncController {
     try {
       const identity = await this.deps.identity(request.signal);
       if (!this.current(generation)) return;
+      await this.loadIdentity(identity, generation, request);
+    } catch {
+      if (this.current(generation)) this.publish({ phase: "error",
+        message: "Account settings could not be loaded. Device settings remain available. Retry; no save was confirmed." });
+    } finally { if (this.current(generation)) this.request = null; }
+  };
+  private loadIdentity = async (identity: AccountIdentity | null,
+    generation: number = this.generation, request: AbortController = new AbortController()): Promise<void> => {
+    this.request = request;
+    this.publish({ phase: "loading", message: "Loading account settings…" });
+    try {
       this.transition(identity);
       if (!identity) { this.publish({ ...initialState, message: "Signed out. Settings are applied on this device only." }); return; }
       const sameAccount = this.state.identity?.id === identity.id;

@@ -93,7 +93,7 @@ async function changePreferences(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.textScale)).toBe("extra-large");
 }
 const DRAFTS = [
-  { module: "Adapt (visit card)", path: "/accessibility", field: (p: Page) => p.locator('input[name="name"]'), value: "Rina Akter" },
+  { module: "Adapt (visit card)", path: "/accessibility", field: (p: Page) => p.locator('input[name="name"]'), value: "Rina Akter", setup: async (p: Page) => { await p.getByRole("tab", { name: /My info & card/ }).click(); } },
   { module: "Barta", path: "/ask", field: (p: Page) => p.locator("#barta-question"), value: "How much water should I drink?" },
   { module: "Jibonrekha", path: "/demo/jibonrekha/records", field: (p: Page) => p.getByLabel(/মান বা লেখা/), value: "58.5" },
   { module: "Poth", path: "/poth", field: (p: Page) => p.locator('input[type="search"]'), value: "Mohammadpur" },
@@ -101,6 +101,7 @@ const DRAFTS = [
 for (const d of DRAFTS) {
   test(`${d.module}: what she typed survives a preference and language change`, async ({ page }) => {
     await open(page, d.path);
+    if ("setup" in d) await d.setup(page);
     const field = d.field(page);
     await field.fill(d.value);
     await field.evaluate(el => { (el as HTMLElement & { __same?: boolean }).__same = true; });

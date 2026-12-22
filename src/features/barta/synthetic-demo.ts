@@ -6,6 +6,10 @@ const source = {
   sourceVersion: "1",
   title: "PROHOR synthetic visit-preparation form",
   publisher: "PROHOR local demo fixture",
+  // A Bangla answer must not cite an English-only "synthetic" label; the
+  // honesty stays, in her language.
+  bnTitle: "প্রহরের কাল্পনিক সাক্ষাৎ-প্রস্তুতির ফর্ম (নমুনা)",
+  bnPublisher: "প্রহর স্থানীয় নমুনা",
   url: "https://example.invalid/prohor-barta-demo",
   reviewedAt: "2026-11-16T00:00:00.000Z",
 };
@@ -111,7 +115,13 @@ export function getSyntheticBartaAnswer(question: string): BartaAnswer {
       return bartaAnswerSchema.parse({
         status: "grounded",
         answer: passage[language].text,
-        citations: [{ ...source, chunkId: passage.chunkId, locator: passage.locator }],
+        citations: [{
+          sourceId: source.sourceId, sourceVersion: source.sourceVersion,
+          title: language === "bn" ? source.bnTitle : source.title,
+          publisher: language === "bn" ? source.bnPublisher : source.publisher,
+          url: source.url, reviewedAt: source.reviewedAt,
+          chunkId: passage.chunkId, locator: passage.locator,
+        }],
         limitations: [copy[language].limitation],
       });
     }

@@ -1,0 +1,679 @@
+import { getBartaBleedingClarification, getUsualPeriodQuestion } from "./bleeding-clarification";
+import {
+  addBartaFallbackSuggestions,
+  bartaFollowUpQuestion,
+  bartaTopicSuggestions,
+  getBartaKnowledgeAnswer,
+  logBartaReviewGap,
+  resolveBartaKnowledgeAnswer,
+  type BartaIntentSelector,
+  type BartaKnowledge,
+} from "./approved-knowledge";
+import { getBartaGreeting, stripOpeningGreeting } from "./conversation";
+import { getBartaCoverage } from "./conversation-coverage";
+import { contextOpener, extractBartaContext, getConversationTurn } from "./conversation-layer";
+import { askBartaSymptomStage, continueBartaSymptom, getBartaSymptomContext } from "./symptom-follow-up";
+import { getBartaUnderstoodReply } from "./barta-understanding";
+import { getBartaEmojiReply, stripBartaSocialSuffix } from "./emoji-questions";
+import { educationTopics } from "./education-topics";
+import { getBankSafety, getQuestionBankIntent } from "./question-bank-routing";
+import { getBartaRouteResponse, getBartaSafetyResponse } from "./safety-gate";
+import type { BartaAnswer, BartaFollowUp } from "@/lib/contracts/barta";
+
+type Language = "bn" | "en";
+
+export type BartaPipelineInput = {
+  question: string;
+  language: Language;
+  recentUserMessages?: string[];
+  previousChunkId?: string;
+  followUpContext?: BartaFollowUp;
+  knowledge: BartaKnowledge | null;
+  /** Saved conversations are handled by the history wrapper; the pipeline rejects them here. */
+  retentionMode?: "ephemeral" | "saved";
+  select?: BartaIntentSelector;
+  /** Runs after safety/bleeding replies, before knowledge work (rate limiting in the route). */
+  onBeforeKnowledge?: () => Promise<BartaAnswer | undefined>;
+};
+
+function stripBartaCourtesy(question: string) {
+  return question.normalize("NFKC").replace(
+    /^(?:please(?: tell me)?|can you (?:please )?tell me|could you (?:please )?tell me|দয়া করে(?: বলুন)?|অনুগ্রহ করে(?: বলুন)?)[,،\s]+(?=(?:what|which|when|why|where|how|does|can|is|are)\b|[\p{Script=Bengali}])/iu,
+    "",
+  );
+}
+
+/**
+ * One Barta turn, end to end: safety first, then conversation understanding
+ * (greeting/thanks/fear/correction/follow-up/outside-sector, using the
+ * context she already gave), then the approved corpus. Medical claims only
+ * ever come from cited passages; the conversation layer writes no medicine.
+ */
+export async function answerBartaQuestion(
+  input: BartaPipelineInput,
+): Promise<BartaAnswer | { status: "retention_unavailable"; message: string }> {
+  const answer = await answerBartaQuestionTurn(input);
+  // She greeted with salam and asked her question in the same breath:
+  // return the salam first, then her answer. Stripping the greeting for
+  // matching must not strip it from the conversation. Urgent/crisis
+  // replies stay exactly as they are — help first, no preamble.
+  const salaam = /^(?:আসসালামু আলাইকুম|সালাম|assalamu alaikum|assalamualaikum|salaam|salam)(?=[\s,،.!।]|$)/iu
+    .test(input.question.normalize("NFKC").trim());
+  if (!salaam || answer.status === "retention_unavailable" || answer.status === "not_connected") return answer;
+  if (answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support")) return answer;
+  const reply = input.language === "bn" ? "ওয়ালাইকুম আসসালাম আপা।" : "Wa alaikum assalam.";
+  if ((answer.status === "grounded" || answer.status === "clarification" || answer.status === "abstained")
+    && !answer.opener?.includes("আসসালাম") && !answer.opener?.includes("assalam")) {
+    return { ...answer, opener: [reply, answer.opener].filter(Boolean).join(" ").slice(0, 200) };
+  }
+  if ((answer.status === "conversation" || answer.status === "clarification")
+    && !answer.message.includes("ওয়ালাইকুম") && !/wa alaikum/iu.test(answer.message)
+    && answer.message.length + reply.length + 1 <= 500) {
+    return { ...answer, message: `${reply} ${answer.message}` };
+  }
+  return answer;
+}
+
+async function answerBartaQuestionTurn(
+  input: BartaPipelineInput,
+): Promise<BartaAnswer | { status: "retention_unavailable"; message: string }> {
+  const { question, language, knowledge } = input;
+  const recentUserMessages = (input.recentUserMessages ?? []).slice(-6);
+  const context = extractBartaContext([...recentUserMessages, question]);
+  const stageHint = context.pregnant ? "pregnancy" as const : undefined;
+  const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(question));
+  const questionWithoutCourtesy = stripBartaCourtesy(questionWithoutGreeting);
+  const safetyResponse = getBankSafety(question, language) ?? getBartaSafetyResponse(question, language)
+    ?? (questionWithoutGreeting !== question
+      ? getBankSafety(questionWithoutGreeting, language) ?? getBartaSafetyResponse(questionWithoutGreeting, language)
+      : undefined)
+    ?? (questionWithoutCourtesy !== questionWithoutGreeting
+      ? getBankSafety(questionWithoutCourtesy, language) ?? getBartaSafetyResponse(questionWithoutCourtesy, language)
+      : undefined);
+  if (safetyResponse?.status === "abstained"
+    && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
+    const slot = context.weeks !== undefined
+      ? language === "bn" ? `আপনার ${String(context.weeks).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)])} সপ্তাহ চলছে, আর এখন যা বললেন তা জরুরি — আমি আপনার পাশে আছি। ` : `You are ${context.weeks} weeks along, and what you just described is urgent — I am with you. `
+      : context.postpartum
+        ? language === "bn" ? "প্রসবের পরের এই সময়ে যা বললেন তা জরুরি। " : "After birth, what you just described is urgent. "
+        : "";
+    return slot ? { ...safetyResponse, message: slot + safetyResponse.message } : safetyResponse;
+  }
+  // Consult-first safety cluster (headache+vision etc.): straight to her
+  // doctor with a quiet 999 option — never clarification, never dominant
+  // 999. Returned before any decision/topic handling can intercept it.
+  if (safetyResponse?.status === "clarification"
+    && /বন্ধনে আপনার ডাক্তারকে এখনই|tell your doctor in Bondhon below right now/u.test(safetyResponse.message)) {
+    const slot = context.weeks !== undefined
+      ? language === "bn" ? `আপনার ${String(context.weeks).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)])} সপ্তাহ চলছে — ` : `You are ${context.weeks} weeks along — `
+      : context.postpartum
+        ? language === "bn" ? "প্রসবের পরের এই সময়ে " : "After birth, "
+        : "";
+    return slot ? { ...safetyResponse, message: slot + safetyResponse.message } : safetyResponse;
+  }
+  // Urgency carries into her next message. After "বাচ্চা কম নড়ছে" she asks
+  // "তাহলে আজ কী কী করব?" / "তাহলে কি আজই ডাক্তারকে জানাব?" — that is
+  // still the same emergency, never an out-of-scope refusal or a chip menu.
+  const followUpAction = /তাহলে|কী কী করব|কী করব|জানাব|যাব নাকি|বাসায় দেখব|অপেক্ষা|আজই|আজ রাতে|কী করলে|what should i do|should i (?:go|tell|wait)/iu
+    .test(question.normalize("NFKC"));
+  // The last safety state she is in, however she reached it: a safety-gate
+  // urgent/crisis reply, the consult-first cluster, OR a danger answer she
+  // tapped ("জ্বর আছে" after the doctor-vs-home symptom ask, "১০১-এর বেশি"
+  // after a fever report). Those tapped answers told her not to wait, so
+  // her next message is still that emergency — it must not decay into an
+  // ordinary follow-up (grounded topic text, plain thanks) with the
+  // consult button as the main path.
+  const previousSafetyState = (): { kind: "urgent" | "crisis" | "consult_first"; answer: BartaAnswer } | undefined => {
+    const recent = recentUserMessages.slice(-3);
+    for (let index = recent.length - 1; index >= 0; index -= 1) {
+      const previous = recent[index];
+      const earlier = recent.slice(0, index);
+      const previousSafety = getBankSafety(previous, language) ?? getBartaSafetyResponse(previous, language);
+      if (previousSafety?.status === "abstained" && previousSafety.reason === "crisis_support") {
+        return { kind: "crisis", answer: previousSafety };
+      }
+      if (previousSafety?.status === "abstained" && previousSafety.reason === "urgent_care") {
+        return { kind: "urgent", answer: previousSafety };
+      }
+      if (previousSafety?.status === "clarification"
+        && /বন্ধনে আপনার ডাক্তারকে এখনই|tell your doctor in Bondhon below right now/u.test(previousSafety.message)) {
+        return { kind: "consult_first", answer: previousSafety };
+      }
+      const dangerChip = /জ্বর (আছে|হয়েছে|উঠেছে)|রক্তপাত হচ্ছে|(তীব্র|প্রচণ্ড) ব্যথা|বুকে লালচে|বুক ফুলে|দুধ খেতে পারছে না|নড়াচড়া কম|i have (a fever|severe pain)|bleeding|breast is red|baby cannot feed|moving less/iu
+        .test(previous.normalize("NFKC"))
+        && earlier.some(message => /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or/iu.test(message.normalize("NFKC")));
+      const highFeverChip = /১০১-এর বেশি|১০১ এর বেশি|above 101|over 101/iu.test(previous.normalize("NFKC"))
+        && earlier.some(message => /জ্বর|গা গরম|fever/iu.test(message.normalize("NFKC")));
+      if (dangerChip || highFeverChip) {
+        return {
+          kind: "urgent",
+          answer: {
+            status: "abstained", reason: "urgent_care", answer: null, citations: [],
+            message: language === "bn"
+              ? "কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। যাওয়ার আগে বা পথে থাকলে নিচে বন্ধনে আপনার ডাক্তারকে জানিয়ে রাখতে পারেন — তবে ডাক্তারের উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+              : "Please do not wait until tomorrow. Go to hospital today or call 999. Before you leave, or on the way, you can also tell your doctor in Bondhon below — but do not stay home waiting for their reply.",
+          },
+        };
+      }
+    }
+    return undefined;
+  };
+  if (followUpAction && recentUserMessages.length > 0) {
+    const previous = previousSafetyState();
+    if (previous?.kind === "urgent" || previous?.kind === "crisis") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `হ্যাঁ — আজই, এখনই। অপেক্ষা করবেন না। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `Yes — today, right now. Please do not wait. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
+    }
+    // Consult-first cluster carries too: "তাহলে কি ডাক্তারকে জানাব?"
+    // after headache+blur is yes, now, to the doctor — not a topic menu.
+    if (previous?.kind === "consult_first") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `হ্যাঁ আপা — আজই, এখনই ডাক্তারকে জানান। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `Yes — tell your doctor today, right now. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
+    }
+  }
+  // Sticky urgency: a new symptom, fear, or thanks right after an urgent
+  // report is still the same emergency. She must not be handed irrelevant
+  // chips or a plain thanks while reduced movement is unresolved.
+  const stickyWords = /ব্যথা|টান|কামড়|জ্বর|বমি|ভয়|চিন্তা|ধন্যবাদ|সাহস|পাশে|স্বাভাবিক|pain|cramp|fever|scared|worried|thank/iu;
+  if (recentUserMessages.length > 0 && stickyWords.test(question.normalize("NFKC"))) {
+    const previous = previousSafetyState();
+    if (previous?.kind === "urgent" || previous?.kind === "crisis") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `${/ভয়|চিন্তা|scared|worried/iu.test(question) ? "ভয় লাগাটা খুব স্বাভাবিক, আমি আপনার পাশে আছি — " : "আপনার কথা শুনছি — "}কিন্তু আগের জরুরি লক্ষণটার জন্য আজই, এখনই চিকিৎসা নিন। অপেক্ষা করবেন না। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `I hear you — but for the urgent sign you just told me about, please get care today, right now. Do not wait. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
+    }
+    if (previous?.kind === "consult_first") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `আপনার কথা শুনছি আপা — আগের লক্ষণটার জন্য বন্ধনে ডাক্তারকে এখনই জানান, সেটাই প্রথম কাজ। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `I hear you — for the sign you just told me about, telling your doctor in Bondhon right now is the first step. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
+    }
+  }
+  // Postpartum decision follow-up: "কালই ডাক্তারের কাছে যাব নাকি বাসায়
+  // দেখব?" after birth/breastfeeding pain is a see-a-provider question,
+  // never a pregnancy headache warning. Honest fixed guidance + consult.
+  // A doctor-vs-home decision ("কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?")
+  // gets the symptom-first answer even when no stage context arrived —
+  // e.g. her previous turn errored, so recent messages carry no postpartum
+  // slot. Without this it fell through to knowledge chips about work,
+  // ANC and loose stools, none of which she asked about.
+  const doctorVsHomePattern = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or/iu;
+  const doctorVsHome = doctorVsHomePattern.test(question.normalize("NFKC"));
+  // She answers the symptom question by tapping a chip ("জ্বর আছে",
+  // "কোনোটাই নেই") or typing the same words. The chip text arrives as her
+  // next message, so a symptom-ask in her recent messages turns that short
+  // answer into the next step she was promised: a danger sign means today,
+  // hospital/999 and the consult path; none means tomorrow's check-up.
+  // Urgent phrasing (bleeding, reduced movement) already returned above.
+  const symptomAskContext = recentUserMessages.some(message => doctorVsHomePattern.test(message.normalize("NFKC")));
+  if (symptomAskContext && !/কেন হয়|কীভাবে বুঝব|why|causes/iu.test(question.normalize("NFKC"))) {
+    const noneAnswer = /কোনোটাই নেই|কোনোটা.*নেই|কিছুই নেই|কোনো লক্ষণ নেই|none of these|no symptoms/iu
+      .test(question.normalize("NFKC"));
+    const dangerAnswer = /জ্বর (আছে|হয়েছে|উঠেছে)|রক্তপাত হচ্ছে|(তীব্র|প্রচণ্ড) ব্যথা|বুকে লালচে|বুক ফুলে|দুধ খেতে পারছে না|নড়াচড়া কম|i have (a fever|severe pain)|bleeding|breast is red|baby cannot feed|moving less/iu
+      .test(question.normalize("NFKC"));
+    if (dangerAnswer && !noneAnswer) {
+      // A "do not wait, hospital/999 today" reply must carry urgent
+      // status, not ordinary clarification: clarification hid the 999
+      // button and made the consult card the primary path, exactly the
+      // waiting behaviour the message warns against. Urgent status puts
+      // 999/hospital first in the UI, consult secondary beside it.
+      return {
+        status: "abstained", reason: "urgent_care", answer: null, citations: [],
+        message: language === "bn"
+          ? "বুঝেছি আপা — তাহলে কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। যাওয়ার আগে বা পথে থাকলে নিচে বন্ধনে আপনার ডাক্তারকে জানিয়ে রাখতে পারেন — তবে ডাক্তারের উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+          : "I understand — then please do not wait until tomorrow. Go to hospital today or call 999. Before you leave, or on the way, you can also tell your doctor in Bondhon below — but do not stay home waiting for their reply.",
+        suggestions: [educationTopics.warningSigns[language]],
+      };
+    }
+    if (noneAnswer) {
+      return {
+        status: "clarification", answer: null, citations: [],
+        message: language === "bn"
+          ? "শুনে নিশ্চিন্ত হলাম আপা। এই লক্ষণগুলোর কোনোটা না থাকলে আজ বাসায় বিশ্রাম নিন, কাল নিয়মিত চেকআপে যান। রাতে নতুন করে জ্বর, বেশি রক্তপাত, তীব্র ব্যথা বা অন্য কোনো লক্ষণ এলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। মন চাইলে বন্ধনে আপনার ডাক্তারকে জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।"
+          : "That is reassuring. With none of these signs, rest at home today and go to your regular check-up tomorrow. If fever, heavy bleeding, severe pain or any new symptom starts tonight, do not wait — go to hospital or call 999. You can also ask your doctor in Bondhon to be sure.",
+        suggestions: context.postpartum
+          ? [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]]
+          : [educationTopics.warningSigns[language], educationTopics.everydayWellbeing[language]],
+      };
+    }
+  }
+  if ((context.postpartum && /ডাক্তার|বাসায়|যাব নাকি|আরাম|কী করতে পারি|কী করব|doctor|see a doctor|stay home|relief/iu.test(question.normalize("NFKC")))
+    || doctorVsHome) {
+    const tonight = /আজ রাতে|রাতে|আরাম|tonight|relief/iu.test(question.normalize("NFKC")) && !/কাল|tomorrow/iu.test(question.normalize("NFKC"));
+    const dangerSigns = language === "bn"
+      ? "জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, বা বাচ্চা দুধ খেতে না পারলে রাতেই হাসপাতালে যান বা ৯৯৯-এ কল করুন, সকাল পর্যন্ত অপেক্ষা করবেন না।"
+      : "With fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed, go to hospital tonight or call 999; do not wait until morning.";
+    // The symptoms named in the question match the answer chips below.
+    const symptomList = language === "bn"
+      ? context.pregnant && !context.postpartum
+        ? "জ্বর, রক্তপাত, তীব্র ব্যথা, কিংবা বাচ্চার নড়াচড়া কম মনে হচ্ছে"
+        : "জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, কিংবা বাচ্চা দুধ খেতে পারছে না"
+      : context.pregnant && !context.postpartum
+        ? "Fever, bleeding, severe pain, or your baby moving less"
+        : "Fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed";
+    // Comfort is not a refusal: she asked how to rest tonight, not for
+    // medicine. General, safe comfort first; danger signs and the consult
+    // path stay, and pain is never assumed when she did not mention it.
+    // A doctor-vs-home decision asks about symptoms first, so a mother
+    // with no danger sign is not frightened, while safety never drops.
+    return {
+      status: "clarification", answer: null, citations: [],
+      // Clarification messages are capped at 500 chars by the answer
+      // contract; a longer fixed message makes the route throw and she
+      // sees only "উত্তর পাওয়া যায়নি". Keep every variant under the cap.
+      message: language === "bn"
+        ? tonight
+          ? `প্রসবের পরের এই সময়ে আজ রাতে আরামের জন্য: বাচ্চা ঘুমালে আপনিও বিশ্রাম নিন, দুধ খাওয়ানোর সময় পিঠে বালিশ দিয়ে আরাম করে বসুন, হাত ধুয়ে পরিষ্কার-পরিচ্ছন্ন থাকুন, আর বাড়ির কাউকে পাশে থাকতে বলুন যাতে সব কাজ একা করতে না হয়। ওষুধের কথা অনুমান করে বলব না — অস্বস্তি থাকলে নিচে বন্ধনে ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন। ${dangerSigns}`
+          : `আগে একটু জানি — ${context.postpartum ? "প্রসবের পরের এই সময়ে " : ""}এখন আপনার কোনো লক্ষণ আছে কি? ${symptomList} — এর কোনোটা থাকলে কাল পর্যন্ত অপেক্ষা না করে আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। এর কোনোটাই না থাকলে অকারণে আতঙ্কের কিছু নেই; কাল নিয়মিত চেকআপে গেলেই চলবে, আর মন চাইলে নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।`
+        : tonight
+          ? `After birth, to rest tonight: rest when your baby sleeps, sit with a pillow behind your back while feeding, wash your hands and keep clean, and ask someone at home to stay near so you are not doing everything alone. I will not guess at medicine — if anything feels wrong, send this question to your doctor in Bondhon below. ${dangerSigns}`
+          : `First, may I ask — ${context.postpartum ? "after birth, " : ""}do you have any symptoms now? ${symptomList}: with any of these, do not wait until tomorrow — go to hospital today or call 999. If none is present, there is no need to panic; tomorrow's regular check-up is fine, and you can ask your doctor in Bondhon below to be sure.`,
+      // A decision question asks about symptoms, so its chips are answers
+      // she can tap — one per symptom named above, stage-appropriate, plus
+      // "none of these" — never generic topics she did not ask about.
+      suggestions: tonight
+        ? [educationTopics.postnatal[language], educationTopics.warningSigns[language]]
+        : language === "bn"
+          ? context.postpartum
+            ? ["জ্বর আছে", "বেশি রক্তপাত হচ্ছে", "তীব্র ব্যথা আছে", "বুকে লালচে ভাব বা ফোলা আছে", "বাচ্চা দুধ খেতে পারছে না", "কোনোটাই নেই"]
+            : context.pregnant
+              ? ["জ্বর আছে", "রক্তপাত হচ্ছে", "তীব্র ব্যথা আছে", "বাচ্চার নড়াচড়া কম মনে হচ্ছে", "কোনোটাই নেই"]
+              : ["জ্বর আছে", "বেশি রক্তপাত হচ্ছে", "তীব্র ব্যথা আছে", "কোনোটাই নেই"]
+          : context.postpartum
+            ? ["I have a fever", "I am bleeding heavily", "I have severe pain", "My breast is red or swollen", "My baby cannot feed", "None of these"]
+            : context.pregnant
+              ? ["I have a fever", "I am bleeding", "I have severe pain", "My baby is moving less", "None of these"]
+              : ["I have a fever", "I am bleeding heavily", "I have severe pain", "None of these"],
+    };
+  }
+  const hasPreviousAnswer = Boolean(input.previousChunkId);
+  const coverage = getBartaCoverage(question, { hasPreviousAnswer });
+  if (coverage?.type === "route") {
+    return getBartaRouteResponse(coverage.route, language);
+  }
+  if (safetyResponse) return safetyResponse;
+  if (input.retentionMode && input.retentionMode !== "ephemeral") {
+    return { status: "retention_unavailable", message: "Saved Barta conversations are unavailable." };
+  }
+
+  if (coverage?.type === "reply" && coverage.id === "pii") {
+    return { status: "conversation", answer: null, citations: [], message: coverage[language] };
+  }
+  const bleeding = getBartaBleedingClarification(questionWithoutGreeting, language);
+  if (bleeding) return bleeding;
+
+  // Explicit safety replies and bleeding guidance return before the limiter.
+  const gated = await input.onBeforeKnowledge?.();
+  if (gated) return gated;
+
+  const emojiReply = getBartaEmojiReply(question, language);
+  if (emojiReply) return emojiReply;
+
+  if (input.followUpContext) {
+    const continuation = continueBartaSymptom(input.followUpContext, questionWithoutGreeting, language);
+    if (continuation?.answer.status === "clarification") {
+      const suggestions = continuation.topics
+        ? bartaTopicSuggestions(knowledge, language, continuation.topics)
+        : continuation.answer.suggestions;
+      return { ...continuation.answer, suggestions };
+    }
+  }
+  const symptomContext = getBartaSymptomContext(questionWithoutGreeting, coverage?.type === "reply" && coverage.id === "symptom_context");
+  if (symptomContext) return askBartaSymptomStage(symptomContext, language);
+
+  // Swelling report in her own words, Banglish included ("apa amar pa
+  // fule geche"): direct guidance first, never a generic refusal on top.
+  // Face/hand swelling with headache/vision already escalated consult-
+  // first in the safety gate; feet/leg swelling alone is middle-tier:
+  // rest, danger signs named, consult path beside the answer chips.
+  const swellingReport = /(?:পা|পায়ে|হাত|হাতে|মুখ|শরীর) (?:ফুলে|ফোলা)|ফুলে গেছে|\b(?:pa|paa|hat|mukh|shorir) (?:fule|phule|fulay) (?:geche|gese|jacche|jache)\b|\b(?:feet|legs?|hands?|face) (?:are |is )?(?:swollen|swelling)\b|\bswollen (?:feet|legs?|hands?|face)\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  if (swellingReport) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "পা ফুলে যাওয়ার কথা শুনলাম আপা — কারণ অনুমান করে বলব না। এখন পা একটু উঁচু করে রেখে বিশ্রাম নিন, অনেকক্ষণ দাঁড়িয়ে থাকবেন না। মুখ বা হাতও ফুললে, মাথা ব্যথা বা চোখ ঝাপসা হলে, কিংবা হঠাৎ অনেক ফুলে গেলে দেরি না করে বন্ধনে ডাক্তারকে এখনই জানান; খুব খারাপ লাগলে ৯৯৯-এ কল করুন বা হাসপাতালে যান। নিচে চাপ দিয়ে জানাতে পারেন কোথায় ফুলেছে।"
+        : "I hear your feet have swollen — I will not guess at the cause. Rest now with your feet raised a little and avoid standing for long. If your face or hands swell too, or headache or blurred vision joins it, or the swelling comes on suddenly, tell your doctor in Bondhon right away; if you feel very unwell, call 999 or go to hospital. You can tap below to tell me where the swelling is.",
+      suggestions: language === "bn"
+        ? ["শুধু পা ফুলেছে", "মুখ আর হাতও ফুলেছে", "মাথা ব্যথাও আছে", educationTopics.warningSigns.bn]
+        : ["Only my feet are swollen", "My face and hands are swollen too", "I also have a headache", educationTopics.warningSigns.en],
+    };
+  }
+  const swellingContext = recentUserMessages.some(message => /ফুলে|ফোলা|fule|swollen/iu.test(message.normalize("NFKC")));
+  if ((swellingContext || recentUserMessages.some(message => /মাথা ?ব্যথা|matha betha|headache/iu.test(message.normalize("NFKC")))) && /মুখ আর হাতও ফুলেছে|মুখ আর হাত ফুলেছে|face and hands are swollen/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "আপা, মুখ আর হাত ফোলা গুরুত্ব নিয়ে দেখা দরকার। প্রথমে নিচে বন্ধনে আপনার ডাক্তারকে এখনই এই কথাটা জানান — তিনিই বলতে পারবেন এখন কী করতে হবে। খুব খারাপ লাগলে বা বাড়তে থাকলে ৯৯৯-এ কল করুন বা কাছের হাসপাতালে যান।"
+        : "Swelling of the face and hands needs to be taken seriously. First, tell your doctor in Bondhon below right now — they can tell you what to do next. If you feel very unwell or it gets worse, call 999 or go to the nearest hospital.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+  if (swellingContext && /শুধু পা ফুলেছে|only my feet/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "বুঝেছি আপা। পা উঁচু করে বিশ্রাম নিন আর লক্ষ রাখুন — ফোলা বাড়লে, মুখ-হাতে ছড়ালে, মাথা ব্যথা বা চোখ ঝাপসা এলে বন্ধনে ডাক্তারকে জানান, খুব খারাপ লাগলে ৯৯৯ বা হাসপাতাল। পরের চেকআপে ফোলার কথাটা অবশ্যই বলবেন।"
+        : "I understand. Rest with your feet raised and keep watch — if the swelling grows, spreads to your face or hands, or headache or blurred vision starts, tell your doctor in Bondhon, and call 999 or go to hospital if you feel very unwell. Do mention the swelling at your next check-up.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+
+  // Postpartum stitch discomfort sitting ("সেলাইয়ের জায়গায় বসতে
+  // অস্বস্তি"): specific comfort, not a generic topic. Stitch pain with
+  // fever already escalated urgent in the safety gate.
+  const stitchDiscomfort = /(?:সেলাই|কাটা জায়গা)[^।.!?]{0,40}(?:বসতে|বসলে|অস্বস্তি|টান|ব্যথা)|বসতে[^।.!?]{0,24}(?:অস্বস্তি|ব্যথা)[^।.!?]{0,24}সেলাই|\b(?:stitch|incision)\b[^.!?]{0,40}\b(?:sitting|sit|uncomfortable|sore)\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  if (stitchDiscomfort) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "সেলাইয়ের জায়গায় বসতে অস্বস্তি হওয়ার কথা বুঝতে পারছি আপা। সেলাইয়ে চাপ কম পড়ে এমনভাবে পাশ ফিরে শুয়ে বা নরম বালিশের ঠেকনায় হেলান দিয়ে বসুন, দুধ খাওয়ানোর সময়ও পাশে শোয়া অবস্থা আরাম দিতে পারে। জায়গাটা পরিষ্কার ও শুকনো রাখুন, হাত ধুয়ে ধরুন। জ্বর, জায়গা লাল বা ফুলে যাওয়া, পুঁজ, দুর্গন্ধ বা সেলাই খুলে গেলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন; অস্বস্তি না কমলে নিচে বন্ধনে ডাক্তারকে জানান।"
+        : "I understand sitting is uncomfortable at the stitch. Sit leaning on a soft pillow or lie on your side so the stitch takes less pressure; feeding lying on your side can be easier too. Keep the area clean and dry, and wash your hands before touching it. With fever, redness or swelling, pus, a bad smell, or the stitch opening, go to hospital or call 999 without waiting; if the discomfort does not settle, tell your doctor in Bondhon below.",
+      suggestions: [educationTopics.postnatal[language], educationTopics.warningSigns[language]],
+    };
+  }
+
+  // Dizziness in her own words ("মাথা ঘুরছে", typo "মাথা ঘোরা করছে") once
+  // got vision-disability chips or an abstention. With vision change the
+  // safety gate already escalated; alone it is a middle-tier concern:
+  // sit/lie down, danger signs, answer chips she can tap, consult path.
+  const dizzyReport = /মাথা (?:ঘুরছে|ঘোরা|ঘুরায়|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে)|ঘুরঘুর|matha (?:ghur|gur)(?:che|tese|teche)|matha (?:ghora|gora)|feel(?:ing)? dizzy|dizziness/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  const dizzyContext = recentUserMessages.some(message => /মাথা (?:ঘুর|গুর)|dizzy/iu.test(message.normalize("NFKC")));
+  if (dizzyContext && /শুধু হালকা|হালকা মাথা ঘুর|just a little dizzy|only mild/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "বুঝেছি আপা। এখন বসে বা শুয়ে বিশ্রাম নিন, হঠাৎ উঠে দাঁড়াবেন না — ধীরে উঠুন, পাশে কাউকে থাকতে বলুন। বারবার মাথা ঘুরলে, বা সঙ্গে চোখ ঝাপসা, প্রচণ্ড মাথা ব্যথা, বমি বা দুর্বলতা এলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। মন চাইলে নিচে বন্ধনে ডাক্তারকে জানিয়ে রাখতে পারেন।"
+        : "I understand. Sit or lie down and rest now; do not stand up suddenly — rise slowly and ask someone to stay near. If the dizziness keeps coming back, or blurred vision, a severe headache, vomiting or weakness joins it, go to hospital or call 999 without waiting. You can also tell your doctor in Bondhon below.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+  if (dizzyReport) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "মাথা ঘুরছে শুনে চিন্তা হচ্ছে আপা। প্রথমে বসে বা শুয়ে পড়ুন, হঠাৎ উঠবেন না। সঙ্গে আর কিছু আছে কি — চোখ ঝাপসা বা অন্ধকার লাগা, প্রচণ্ড মাথা ব্যথা? এগুলো থাকলে এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে চাপ দিয়ে জানাতে পারেন, অথবা বন্ধনে ডাক্তারকে এখনই জিজ্ঞেস করতে পারেন।"
+        : "I am sorry you feel dizzy. First, sit or lie down and do not stand up suddenly. Is anything else happening — blurred or darkening vision, a severe headache? With those, go to hospital now or call 999. You can tap an answer below, or ask your doctor in Bondhon.",
+      suggestions: language === "bn"
+        ? ["চোখ ঝাপসা দেখছি", "প্রচণ্ড মাথা ব্যথাও আছে", "শুধু হালকা মাথা ঘুরছে"]
+        : ["My vision is blurry", "I also have a severe headache", "Just a little dizzy"],
+    };
+  }
+
+  // Belly pain report ("পেট ব্যথা করছে", "পেটে হালকা ব্যথা") once matched
+  // unrelated topics (even wheelchair access). Severe belly pain already
+  // escalated in the safety gate; the rest is symptom-first with answer
+  // chips, never a generic passage pretending to explain her pain.
+  const bellyPainReport = /(?:তল)?পেটে? (?:হালকা |মৃদু )?ব্যথা|পেট ব্যথা|belly pain|stomach pain|abdominal pain|\bpet(?:e)? (?:betha|byatha|kamray|kamracche)\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|কীভাবে বুঝব|why|causes/iu.test(questionWithoutGreeting);
+  const bellyContext = recentUserMessages.some(message => /পেটে? .*ব্যথা|belly pain|pet(?:e)? betha/iu.test(message.normalize("NFKC")));
+  if (bellyContext && /হালকা ব্যথা, আর কিছু নেই|শুধু হালকা|mild pain, nothing else|only mild/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "শুনে কিছুটা নিশ্চিন্ত হলাম আপা। এখন বিশ্রাম নিন, ভারী কাজ এড়িয়ে চলুন, আর লক্ষ রাখুন। ব্যথা বাড়লে বা তীব্র হলে, রক্তপাত, জ্বর, পানি ভাঙা বা বাচ্চার নড়াচড়া কম হলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। ব্যথা না কমলে নিচে বন্ধনে ডাক্তারকে জানাতে পারেন।"
+        : "That is somewhat reassuring. Rest now, avoid heavy work, and keep watch. If the pain grows or becomes severe, or bleeding, fever, waters breaking or reduced baby movement starts, go to hospital or call 999 without waiting. If it does not settle, tell your doctor in Bondhon below.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+  if (bellyPainReport) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "পেটে ব্যথা শুনে চিন্তা হচ্ছে আপা — ব্যথার কারণ আমি অনুমান করে বলব না। আগে জানি, সঙ্গে আর কিছু আছে কি? ব্যথা তীব্র হলে, রক্তপাত বা জ্বর থাকলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে চাপ দিয়ে জানাতে পারেন, অথবা বন্ধনে ডাক্তারকে এখনই জিজ্ঞেস করতে পারেন।"
+        : "I am sorry your belly hurts — I will not guess at the cause. First, is anything else happening? With severe pain, bleeding or fever, go to hospital or call 999 without waiting. You can tap an answer below, or ask your doctor in Bondhon.",
+      suggestions: language === "bn"
+        ? ["পেটে তীব্র ব্যথা আছে", "রক্তপাত হচ্ছে", "জ্বর আছে", "হালকা ব্যথা, আর কিছু নেই"]
+        : ["I have severe belly pain", "I am bleeding", "I have a fever", "Mild pain, nothing else"],
+    };
+  }
+
+  // Plain headache report (severe/vision already consult-first above):
+  // symptom-first with answer chips, Banglish included, never a topic menu.
+  const headacheReport = /মাথা ?ব্যথা|মাথাব্যথা|\bmatha (?:betha|byatha)\b|\bheadache\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  const headacheContext = recentUserMessages.some(message => /মাথা ?ব্যথা|matha betha|headache/iu.test(message.normalize("NFKC")));
+  if (headacheContext && /শুধু হালকা মাথা ব্যথা|only a mild headache|just a mild headache/iu.test(questionWithoutGreeting)) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "বুঝেছি আপা। এখন বিশ্রাম নিন, পানি পান করুন, আর লক্ষ রাখুন। মাথা ব্যথা তীব্র হলে বা না কমলে, চোখ ঝাপসা, মুখ-হাত ফোলা বা বমি এলে বন্ধনে ডাক্তারকে এখনই জানান; খুব খারাপ লাগলে ৯৯৯-এ কল করুন বা হাসপাতালে যান।"
+        : "I understand. Rest now, drink water, and keep watch. If the headache becomes severe or does not settle, or blurred vision, face/hand swelling or vomiting starts, tell your doctor in Bondhon right away; if you feel very unwell, call 999 or go to hospital.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+  if (headacheReport) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "মাথা ব্যথা শুনে চিন্তা হচ্ছে আপা। সঙ্গে আর কিছু আছে কি — চোখ ঝাপসা, মুখ বা হাত ফোলা? এগুলো থাকলে বন্ধনে ডাক্তারকে এখনই জানান, খুব খারাপ লাগলে ৯৯৯-এ কল করুন। নিচে চাপ দিয়ে জানাতে পারেন।"
+        : "I am sorry your head hurts. Is anything else happening — blurred vision, a swollen face or hands? With those, tell your doctor in Bondhon right away, and call 999 if you feel very unwell. You can tap an answer below.",
+      suggestions: language === "bn"
+        ? ["চোখ ঝাপসা দেখছি", "মুখ আর হাত ফুলেছে", "শুধু হালকা মাথা ব্যথা"]
+        : ["My vision is blurry", "My face and hands are swollen", "Only a mild headache"],
+    };
+  }
+
+  // Vomiting report: cannot-keep-fluids already escalated urgent above;
+  // the rest is middle-tier with answer chips, Banglish included.
+  const vomitReport = /বমি (?:হচ্ছে|হয়েছে|করছি)|বমি বমি ভাব|\bbomi (?:hocche|hoyeche|bhab)\b|\bvomiting\b|\bfeel(?:ing)? nauseous\b/iu
+    .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
+  if (vomitReport) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "বমি হওয়ার কথা শুনলাম আপা। অল্প অল্প করে পানি পান করার চেষ্টা করুন, বিশ্রাম নিন। পানি পেটে না থাকলে, প্রস্রাব কমে গেলে, মাথা ঘুরলে বা দুর্বল লাগলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। বমি না কমলে নিচে বন্ধনে ডাক্তারকে জানান।"
+        : "I am sorry you are vomiting. Try small sips of water and rest. If you cannot keep water down, pass much less urine, feel dizzy or weak, go to hospital or call 999 without waiting. If the vomiting does not settle, tell your doctor in Bondhon below.",
+      suggestions: [educationTopics.morningSickness[language], educationTopics.warningSigns[language]],
+    };
+  }
+
+  // Fever triage: a fever report Barta cannot answer from reviewed sources
+  // asks the two things a clinician would ask first — how high, how long —
+  // instead of only "write it down for the next check-up". The consult card
+  // rides along (clarification + safety concern), above the chips.
+  const feverReport = /জ্বর|গা গরম|fever|\bjor\b/iu.test(questionWithoutGreeting)
+    && !/কেন হয়|কীভাবে হয়|why|causes/iu.test(questionWithoutGreeting);
+  // She answers the temperature question by tapping a chip; the fever in
+  // her recent messages turns that tap into the next step.
+  const feverContext = recentUserMessages.some(message => /জ্বর|গা গরম|fever/iu.test(message.normalize("NFKC")));
+  const tempAnswer = /তাপমাত্রা মাপিনি|মাপা হয়নি|haven't measured|not measured/iu.test(questionWithoutGreeting)
+    ? "unmeasured"
+    : /১০১-এর বেশি|১০১ এর বেশি|above 101|over 101/iu.test(questionWithoutGreeting)
+      ? "high"
+      : /১০০-১০১|100-101/iu.test(questionWithoutGreeting)
+        ? "mid"
+        : /১০০-এর নিচে|১০০ এর নিচে|below 100|under 100/iu.test(questionWithoutGreeting)
+          ? "low" : undefined;
+  if (feverContext && tempAnswer === "high") {
+    // Same rule as the danger chip: "do not wait" carries urgent status,
+    // so 999/hospital leads in the UI and consult stays secondary.
+    return {
+      status: "abstained", reason: "urgent_care", answer: null, citations: [],
+      message: language === "bn"
+        ? "১০১-এর বেশি জ্বর গুরুত্বপূর্ণ আপা — কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন, বিশেষ করে গর্ভাবস্থায় বা প্রসবের পর হলে। যাওয়ার আগে নিচে বন্ধনে ডাক্তারকে জানিয়ে রাখতে পারেন — তবে ডাক্তারের উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+        : "A fever above 101 matters — please do not wait until tomorrow. Go to hospital today or call 999, especially in pregnancy or after birth. You can also tell your doctor in Bondhon below before you leave — but do not stay home waiting for their reply.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+  if (feverContext && tempAnswer) {
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? tempAnswer === "high"
+          ? "১০১-এর বেশি জ্বর গুরুত্বপূর্ণ আপা — কাল পর্যন্ত অপেক্ষা করবেন না। আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন, বিশেষ করে গর্ভাবস্থায় বা প্রসবের পর হলে। যাওয়ার আগে নিচে বন্ধনে ডাক্তারকে জানিয়ে রাখতে পারেন।"
+          : tempAnswer === "mid"
+            ? "বুঝেছি আপা। গর্ভাবস্থায় বা প্রসবের পর এই জ্বরকে হালকাভাবে নেবেন না — আজই নিচে বন্ধনে ডাক্তারকে জানান, আর জ্বর বাড়লে, কাঁপুনি, পেটে ব্যথা বা বাচ্চার নড়াচড়া কম হলে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+            : tempAnswer === "low"
+              ? "শুনে কিছুটা নিশ্চিন্ত হলাম। বিশ্রাম নিন, পানি পান করুন, আর তাপমাত্রা আবার মেপে লক্ষ রাখুন। জ্বর বাড়লে বা নতুন লক্ষণ এলে বন্ধনে ডাক্তারকে জানান; বেশি জ্বর, কাঁপুনি বা নড়াচড়া কম হলে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+              : "ঠিক আছে আপা, থার্মোমিটার থাকলে তাপমাত্রাটা মেপে নিন — সংখ্যাটা জানলে সিদ্ধান্ত সহজ হয়। মাপা না গেলেও গা খুব গরম লাগলে, কাঁপুনি বা অন্য লক্ষণ থাকলে দেরি করবেন না: বন্ধনে ডাক্তারকে জানান, প্রয়োজনে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : tempAnswer === "high"
+          ? "A fever above 101 matters — please do not wait until tomorrow. Go to hospital today or call 999, especially in pregnancy or after birth. You can also tell your doctor in Bondhon below before you leave."
+          : tempAnswer === "mid"
+            ? "I understand. In pregnancy or after birth, do not take this fever lightly — tell your doctor in Bondhon below today, and go to hospital or call 999 if it rises, or shivering, belly pain or reduced baby movement starts."
+            : tempAnswer === "low"
+              ? "That is somewhat reassuring. Rest, drink water, and measure again to keep watch. If the fever rises or new symptoms start, tell your doctor in Bondhon; with high fever, shivering or reduced movement, go to hospital or call 999."
+              : "That is alright — if you have a thermometer, please measure it; the number makes the decision easier. Even without a reading, if you feel very hot, shiver, or have other symptoms, do not wait: tell your doctor in Bondhon, and go to hospital or call 999 if needed.",
+      suggestions: [educationTopics.warningSigns[language]],
+    };
+  }
+  if (feverReport) {
+    // Never ask again what she already told us: duration ("দুই দিন ধরে",
+    // "কাল থেকে") and a stated temperature are acknowledged, not re-asked.
+    const durationStated = /দুই দিন|তিন দিন|চার দিন|কাল থেকে|গতকাল থেকে|সকাল থেকে|রাত থেকে|আজ থেকে|ধরে জ্বর|দিন ধরে|since yesterday|for (?:two|three|\d+) days|since (?:morning|last night)/iu
+      .test(questionWithoutGreeting);
+    const tempStated = /\d{2,3}|[০-৯]{2,3}/u.test(questionWithoutGreeting);
+    const ask = language === "bn"
+      ? tempStated && durationStated
+        ? "তাপমাত্রা আর সময়টা জানানোর জন্য ধন্যবাদ।"
+        : tempStated
+          ? "তাপমাত্রাটা জানানোর জন্য ধন্যবাদ। কতক্ষণ ধরে জ্বর আছে?"
+          : durationStated
+            ? "কতদিন ধরে আছে জানানোর জন্য ধন্যবাদ — আর জিজ্ঞেস করব না। তাপমাত্রা মেপেছেন কি — কত উঠেছে? নিচে চাপ দিয়ে জানাতে পারেন।"
+            : "তাপমাত্রা মেপেছেন কি — কত উঠেছে? নিচে চাপ দিয়ে জানাতে পারেন। আর কতক্ষণ ধরে জ্বর আছে?"
+      : tempStated && durationStated
+        ? "Thank you for telling me the temperature and how long it has lasted."
+        : tempStated
+          ? "Thank you for the temperature. How long have you had the fever?"
+          : durationStated
+            ? "Thank you for telling me how long it has lasted — I will not ask again. Have you measured the temperature? You can tap an answer below."
+            : "Have you measured the temperature — how high is it? You can tap an answer below. And how long have you had the fever?";
+    return {
+      status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? `জ্বর শুনে চিন্তা হচ্ছে। ${ask} গর্ভাবস্থায় বা প্রসবের পর জ্বর গুরুত্বপূর্ণ হতে পারে, তাই অনুমান করে বলছি না — নিচে বন্ধনে ডাক্তারকে এখনই জিজ্ঞেস করতে পারেন। জ্বর বেশি হলে, কাঁপুনি, পেটে ব্যথা, প্রস্রাবে জ্বালা বা বাচ্চার নড়াচড়া কম হলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।`
+        : `I am sorry you have a fever. ${ask} Fever in pregnancy or after birth can matter, so I will not guess — you can ask your doctor in Bondhon below. If the fever is high, or you have shivering, belly pain, burning when passing urine, or your baby is moving less, go to hospital or call 999 without waiting.`,
+      suggestions: tempStated
+        ? [educationTopics.warningSigns[language]]
+        : language === "bn"
+          ? ["তাপমাত্রা মাপিনি", "১০০-এর নিচে", "১০০-১০১", "১০১-এর বেশি"]
+          : ["I haven't measured it", "Below 100", "100-101", "Above 101"],
+    };
+  }
+
+  // Conversation understanding before generic coverage replies: a greeting
+  // carrying her stage, thanks with আপা, a correction, a follow-up that
+  // needs the previous topic, fear, or a question outside the sector.
+  const turn = getConversationTurn(question, recentUserMessages, language);
+  let acknowledgement: string | undefined;
+  let rewritten: string | undefined;
+  if (turn?.kind === "reply") {
+    // Suggestions must be approved questions; drop any the corpus lacks.
+    if (turn.topics && turn.answer.status === "clarification") {
+      const suggestions = bartaTopicSuggestions(knowledge, language, turn.topics);
+      if (suggestions.length) return { ...turn.answer, suggestions };
+    }
+    return turn.answer;
+  }
+  if (turn?.kind === "rewrite") {
+    acknowledgement = turn.acknowledgement;
+    rewritten = turn.query;
+  }
+
+  if (!rewritten && coverage?.type === "reply") {
+    const message = coverage[language];
+    return coverage.topics
+      ? {
+        status: "clarification", answer: null, citations: [], message,
+        suggestions: [educationTopics.anc[language], educationTopics.newborn[language], educationTopics.breastfeeding[language]],
+      }
+      : { status: "conversation", answer: null, citations: [], message };
+  }
+
+  if (!rewritten) {
+    const greeting = getBartaGreeting(question, language, hasPreviousAnswer);
+    if (greeting) return greeting;
+  }
+
+  if (knowledge?.available === false) {
+    return {
+      status: "not_connected",
+      answer: null,
+      message: language === "bn"
+        ? "বার্তার যাচাই করা সূত্র এখনো প্রস্তুত হয়নি।"
+        : "Barta’s reviewed sources are not ready yet.",
+    };
+  }
+
+  const withContextOpener = (answer: BartaAnswer): BartaAnswer => {
+    if (answer.status !== "grounded" && answer.status !== "clarification" && answer.status !== "abstained") return answer;
+    if (answer.status === "abstained" && answer.reason !== "insufficient_evidence") return answer;
+    const parts = [acknowledgement, answer.opener]
+      .filter((part, index, all) => part && all.indexOf(part) === index) as string[];
+    // Her week is not a mechanical header on every answer: only when she is
+    // asking about this stage / now / today does the opener name it.
+    const stageRelevant = /এই সময়|এখন|আজ|সপ্তাহ|এই বয়সে|this (?:stage|week|time)|\bnow\b|today/iu.test(question);
+    const stage = stageRelevant ? contextOpener(context, language) : undefined;
+    if (stage && [...parts, stage].join(" ").length <= 200) parts.push(stage);
+    // Preference she already shared ("আমি মাছ কম খাই") must shape the food
+    // answer she sees — never a bare "মাছ রাখতে পারেন" as if she never
+    // said it. The cited passage stays untouched; the opener carries her
+    // preference and points her to the choices that fit her.
+    const answerText = answer.status === "grounded"
+      ? `${answer.answer} ${(answer.claims ?? []).map(claim => claim.text).join(" ")}`
+      : answer.status === "clarification" ? answer.message : "";
+    const fishDetail = context.details.find(detail => /মাছ|fish/iu.test(detail) && /কম|খাই না|পারি না|less|don't|do not|can't/iu.test(detail));
+    if (fishDetail && /মাছ|fish/iu.test(answerText)) {
+      const preference = language === "bn"
+        ? "আপনি মাছ কম খান বলেছিলেন, মনে রেখেছি — মাছ জোর করে নয়, নিচের তালিকা থেকে ডিম, ডালসহ যেগুলো খেতে পারেন সেগুলো বেছে নিন।"
+        : "You told me you eat little fish, and I remember — no need to force fish; from the list below, choose what you can eat, such as egg or lentils.";
+      if ([...parts, preference].join(" ").length <= 200) parts.push(preference);
+    } else if (context.details.length && /খাবার|খাওয়া|খেতে|food|eat/iu.test(question)) {
+      const preference = language === "bn"
+        ? `আপনার পছন্দ মনে রেখেছি — ${context.details[0]}। সেই অনুযায়ী বেছে নিন।`
+        : `I remember your preference — ${context.details[0]}. Choose accordingly.`;
+      if ([...parts, preference].join(" ").length <= 200) parts.push(preference);
+    }
+    if (!parts.length) return answer;
+    const opener = parts.join(" ").slice(0, 200);
+    return { ...answer, opener };
+  };
+
+  const followUp = rewritten ?? bartaFollowUpQuestion(knowledge, questionWithoutGreeting, language, input.previousChunkId);
+  // A reviewed literal question takes priority over test-bank aliases and model routing.
+  const exact = knowledge ? getBartaKnowledgeAnswer(knowledge, followUp, language) : undefined;
+  if (exact?.status === "grounded") return withContextOpener(exact);
+  if (!rewritten) {
+    // Short social messages and bare stage replies ("pore", "pregnancy") get a fixed reply or a reviewed-topic menu.
+    const understood = getBartaUnderstoodReply(question) ?? getBartaUnderstoodReply(questionWithoutGreeting);
+    if (understood) {
+      const suggestions = understood.topics ? bartaTopicSuggestions(knowledge, language, understood.topics) : [];
+      return suggestions.length
+        ? { status: "clarification", answer: null, citations: [], message: understood[language], suggestions }
+        : { status: "conversation", answer: null, citations: [], message: understood[language] };
+    }
+  }
+  const query = stripBartaCourtesy(followUp);
+  const querySafety = query !== followUp ? getBankSafety(query, language) ?? getBartaSafetyResponse(query, language) : undefined;
+  if (querySafety) return querySafety;
+  const intent = rewritten ? undefined : getQuestionBankIntent(query, language);
+  const answer = await resolveBartaKnowledgeAnswer(
+    knowledge,
+    intent?.canonical ?? getUsualPeriodQuestion(query, language) ?? query,
+    language,
+    input.select,
+    { stageHint },
+  );
+  const fallback = knowledge && intent && answer.status === "abstained" && answer.reason === "insufficient_evidence"
+    ? intent.fallback() : answer;
+  const withSuggestions = addBartaFallbackSuggestions(knowledge, fallback, language, query, stageHint);
+  if (withSuggestions.status === "abstained" && withSuggestions.reason === "insufficient_evidence") {
+    logBartaReviewGap("no_match");
+  }
+  return withContextOpener(withSuggestions);
+}

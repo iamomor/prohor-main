@@ -41,6 +41,7 @@ import {
   type AACCategory,
 } from "../lib/aac-phrases";
 import { dispatchAacInsert } from "../lib/aac-events";
+import { AacPictogram } from "./AacPictogram";
 
 export type AACComposerProps = {
   /** Custom label for the insert action button */
@@ -59,6 +60,8 @@ export type AACComposerProps = {
   pictureBoard?: boolean;
   /** Optional Barta-only icon renderer; returning null keeps the existing icon fallback. */
   renderPictureIcon?: (item: AACPhraseItem) => ReactNode;
+  /** Adapt page board: prototype pictogram cells + sticky sentence strip. */
+  adaptBoard?: boolean;
 };
 
 const pictureIcons: Partial<Record<string, typeof Activity>> = {
@@ -79,6 +82,7 @@ export function AACComposer({
   sentenceFirst = false,
   pictureBoard = false,
   renderPictureIcon,
+  adaptBoard = false,
 }: AACComposerProps) {
   const { prefs } = useAdaptPreferences();
 
@@ -312,7 +316,7 @@ export function AACComposer({
       {selected.some(item => item.dangerSign) && <p role="note" className="text-sm text-pro-danger">{bn ? "জরুরি লক্ষণ হলে চ্যাটের উত্তরের অপেক্ষা করবেন না। ৯৯৯-এ কল করুন বা কাছের জরুরি সেবায় যান। (চিকিৎসকের পর্যালোচনা বাকি।)" : "For urgent signs, do not wait for chat. Call 999 or seek nearby emergency care. (Clinical review pending.)"}</p>}
       <div data-aac="sentence-actions" className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={handleUndo} disabled={!undoStack.length} aria-label={bn ? "শেষটা মুছুন" : "Undo last selection change"} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "শেষটা মুছুন" : "Undo"}</button>
-        <ReadAloudButton ownVoice compact text={currentMessageText} language={language} label={bn ? "শুনুন" : "Listen"} />
+        <ReadAloudButton ownVoice compact text={currentMessageText} language={language} label={bn ? "পড়ে শুনুন" : "Listen aloud"} />
         <button type="button" onClick={handleInsert} disabled={!currentMessageText.trim()} className="ms-auto inline-flex min-h-11 items-center gap-2 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary disabled:bg-pro-surface disabled:text-pro-muted"><Check size={16} aria-hidden="true" />{targetLabel ?? (bn ? "প্রশ্নে বসান" : "Use in question")}</button>
       </div>
     </div>
@@ -438,6 +442,144 @@ export function AACComposer({
           </div>
         </div>
       );
+
+
+  if (adaptBoard) {
+    return (
+      <section className="blk" aria-labelledby={`${composerId}-aac-title`}>
+        <h2 id={`${composerId}-aac-title`} className="sr-only" lang={language}>{bn ? "ছবি দিয়ে বলুন" : "Say it with pictures"}</h2>
+        <div className="aac-strip" data-aac="sentence">
+          <div style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
+            <b lang={language}>{bn ? "ছবি দিয়ে বলুন" : "Say it with pictures"}</b>
+            <div className="seg" role="group" aria-label="Sentence language / বাক্যের ভাষা">
+              {(["bn", "en"] as const).map((code) => (
+                <button key={code} type="button" lang={code} role="radio" aria-checked={language === code}
+                  onClick={() => setUserLanguageOverride(code)}>
+                  {code === "bn" ? "বাংলা" : "English"}
+                </button>
+              ))}
+            </div>
+          </div>
+          {selected.length > 0 ? (
+            <div className="chips" aria-label={bn ? "বাছাই করা ছবি, ক্রমানুসারে" : "Picked pictures, in order"}>
+              {selected.map((item, index) => (
+                <span key={`${item.id}-${index}`} className="chip2">
+                  <span aria-hidden="true">{index + 1}. </span>
+                  <span lang={language}>{bn ? item.labelBn : item.labelEn}</span>
+                  <button type="button" onClick={() => moveItem(index, "earlier")} disabled={index === 0}
+                    aria-label={bn ? `${item.labelBn} আগে নিন` : `Move ${item.labelEn} earlier`}>‹</button>
+                  <button type="button" onClick={() => moveItem(index, "later")} disabled={index === selected.length - 1}
+                    aria-label={bn ? `${item.labelBn} পরে নিন` : `Move ${item.labelEn} later`}>›</button>
+                  <button type="button" onClick={() => removeItem(index)}
+                    aria-label={bn ? `${item.labelBn} সরান` : `Remove ${item.labelEn}`}>×</button>
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <label className="sr-only" htmlFor={textareaId} lang={language}>{bn ? "আপনার বাক্য" : "Your sentence"}</label>
+          <textarea
+            id={textareaId}
+            rows={2}
+            value={currentMessageText}
+            aria-describedby={`${textareaId}-hint`}
+            placeholder={bn ? "একটি ছবিতে চাপ দিয়ে শুরু করুন।" : "Tap a picture to start your sentence."}
+            onChange={(e) => { setIsCustomEdited(true); setCustomText(e.target.value); }}
+          />
+          <p id={`${textareaId}-hint`} className="devonly" lang={language}>
+            {isCustomEdited
+              ? (bn ? "আপনি বাক্যটি বদলেছেন। ঠিক যেমন লিখেছেন তেমনই যাবে।" : "You changed this sentence. It will be added exactly as written.")
+              : (bn ? "পাঠানোর আগে শব্দ বদলাতে পারেন।" : "You can change the words before adding them.")}
+            {isCustomEdited && (
+              <> <button type="button" className="btn plain" onClick={handleResetToPhrase} lang={language}>
+                {bn ? "ছবির বাক্য ফিরিয়ে আনুন" : "Use the picture wording again"}
+              </button></>
+            )}
+          </p>
+          {selected.some((item) => item.dangerSign) && (
+            <p role="note" className="danger-note" lang={language}>
+              {bn
+                ? "এটি জরুরি লক্ষণ হতে পারে। এখনই ৯৯৯ নম্বরে কল করুন বা কাছের জরুরি সেবায় যান। প্রশ্ন পাঠানোর জন্য অপেক্ষা করবেন না। (এই শব্দচয়ন চিকিৎসক-পর্যালোচনার অপেক্ষায়।)"
+                : "This may be an urgent sign. Call 999 or go to the nearest emergency care now; do not wait for an answer here. (This wording is pending clinician review.)"}
+            </p>
+          )}
+          <div style={{ display: "flex", gap: "0.625rem", flexWrap: "wrap", marginTop: "0.625rem" }}>
+            <button type="button" className="btn" onClick={handleInsert} disabled={!currentMessageText.trim()} lang={language}>
+              {targetLabel ?? (bn ? "বার্তার জন্য রাখুন" : "Keep for Barta")}
+            </button>
+            {currentMessageText && (
+              <ReadAloudButton ownVoice compact text={currentMessageText} language={language} label={bn ? "পড়ে শুনুন" : "Listen aloud"} />
+            )}
+            <button type="button" className="btn plain" onClick={handleUndo} disabled={undoStack.length === 0}
+              aria-label={bn ? "শেষ পরিবর্তন ফেরান" : "Undo last selection change"} lang={language}>
+              {bn ? "শেষটা ফেরান" : "Undo"}
+            </button>
+            <button type="button" className="btn plain" onClick={handleClearAll} disabled={selected.length === 0}
+              aria-label={bn ? "সব বাছাই মুছুন" : "Clear all selected items"} lang={language}>
+              {bn ? "সব মুছুন" : "Clear all"}
+            </button>
+          </div>
+          <p className="devonly" lang={language}>
+            {bn
+              ? "এটি এই ট্যাবেই থাকে, বার্তায় বসিয়ে দেখে নিতে পারবেন। নিজে থেকে কখনো পাঠানো হয় না।"
+              : "This stays in this tab; you can review it in Barta. It is never sent by itself."}
+          </p>
+        </div>
+
+        <div role="tablist" aria-label={bn ? "ছবির দল" : "Picture groups"} onKeyDown={onTabKeyDown} className="aac-tabs">
+          {catalog.map((cat) => {
+            const isActive = cat.id === activeCategory;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                id={`${composerId}-tab-${cat.id}`}
+                aria-selected={isActive}
+                tabIndex={isActive ? 0 : -1}
+                aria-controls={`${composerId}-panel-${cat.id}`}
+                onClick={() => setActiveCategory(cat.id)}
+              >
+                <span lang={language}>{bn ? cat.labelBn : cat.labelEn}</span>
+                <small lang={bn ? "en" : "bn"}>{bn ? cat.labelEn : cat.labelBn}</small>
+              </button>
+            );
+          })}
+        </div>
+        <p className="sub" style={{ marginTop: "0.5rem" }} lang={language}>{bn ? activeCatalog.descriptionBn : activeCatalog.descriptionEn}</p>
+        <div
+          role="tabpanel"
+          id={`${composerId}-panel-${activeCategory}`}
+          aria-labelledby={`${composerId}-tab-${activeCategory}`}
+          data-aac="tiles"
+          className="aac-grid"
+        >
+          {activeCatalog.items.map((item) => {
+            const order = selectedOrder.get(item.id);
+            const isSelected = order !== undefined;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="aac-cell"
+                aria-pressed={isSelected}
+                aria-describedby={`${composerId}-phrase-help`}
+                onClick={() => toggleItem(item)}
+              >
+                {isSelected && <span className="ord" aria-hidden="true">{order}</span>}
+                <AacPictogram id={item.id} />
+                <b lang="bn">{item.labelBn}</b>
+                <small lang="en">{item.labelEn}</small>
+              </button>
+            );
+          })}
+        </div>
+        <p id={`${composerId}-phrase-help`} className="sr-only" lang={language}>
+          {bn ? "বাক্যে যোগ করতে বাছুন। আবার বাছলে বাক্য থেকে বাদ যাবে।" : "Select to add this phrase. Select it again to remove it from the sentence."}
+        </p>
+        <InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />
+      </section>
+    );
+  }
 
   return (
     <section

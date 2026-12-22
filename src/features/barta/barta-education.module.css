@@ -1374,16 +1374,18 @@ details.sources[open] > summary {
 .wThread[hidden] {
   display: none;
 }
-/* Back to the newest answer after scrolling up to read older ones. */
+/* Back to the newest answer after scrolling far up. Small and in the
+   corner so it never sits over the answer she is reading. */
 .wLatest {
   position: sticky;
   bottom: 0.4rem;
-  align-self: center;
+  align-self: flex-end;
+  margin-inline-end: 0.4rem;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 40px;
-  padding: 0 1rem;
+  min-height: 36px;
+  padding: 0 0.8rem;
   border: 1px solid var(--w-line);
   border-radius: var(--pro-radius-pill);
   background: var(--pro-elevated);
@@ -2147,7 +2149,9 @@ details.sources[open] > summary {
 /* Render the supplied Barta prototype with the shared appearance tokens. */
 .wChat {
   --w-canvas: var(--pro-barta-canvas);
-  height: clamp(620px, calc(100svh - 96px), 900px);
+  /* Header, tabs and shell sit above the card: leave room for them so the
+     composer is on the first screen, not below the fold. */
+  height: clamp(480px, calc(100svh - 320px), 900px);
   border-radius: 24px;
   box-shadow: var(--pro-shadow-1), 0 18px 48px -24px color-mix(in srgb,var(--pro-text) 28%,transparent);
 }
@@ -2374,7 +2378,7 @@ details.sources[open] > summary {
 .mobileSheet :is([data-aac="sentence-actions"], [data-aac="categories"]) button:focus-visible { outline-offset: -2px; }
 
 @media (max-width: 640px) {
-  .wChat { height: max(540px, calc(100svh - 5rem)); }
+  .wChat { height: max(420px, calc(100svh - 9rem)); }
   .wHead { padding-inline: .75rem; }
   .wActions { gap: .15rem; }
   .mobileUrgent { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-height: 44px; padding-inline: .55rem; border: 1px solid var(--pro-danger); border-radius: 999px; color: var(--pro-danger); font-size: .85rem; font-weight: 600; }

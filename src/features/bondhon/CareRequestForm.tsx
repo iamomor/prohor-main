@@ -49,7 +49,9 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   const [purpose, setPurpose] = useState(initial?.purpose ?? "");
   const [message, setMessage] = useState(initialMessage);
   const [method, setMethod] = useState<"text" | "aac" | "call">(initial?.method ?? initialMethod);
-  const [hours, setHours] = useState(String(initial?.hours ?? 24));
+  // An unsupported initial duration must never reach expiryAt (it throws
+  // in render and dead-ends the whole form); fall back to 24 hours.
+  const [hours, setHours] = useState(String(DURATIONS.some(option => option.hours === initial?.hours) ? initial!.hours : 24));
   const [allowReplies, setAllowReplies] = useState(initial?.allowReplies ?? false);
   const [needs, setNeeds] = useState<Accommodation[]>(initial?.needs ?? []);
   const [clock, setClock] = useState(Number.NaN); // NaN until mounted: formatWhen then simply omits the year
@@ -82,18 +84,22 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   }, []);
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.allSettled([
-      careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal }),
-      careFetch("/api/care-records", z.array(availableRecordSchema).max(100), account, { signal: controller.signal }),
-    ]).then(([people, items]) => {
-      if (controller.signal.aborted) return;
-      if (people.status === "fulfilled") setRecipients(people.value); else setFailed(true);
-      if (items.status === "fulfilled") {
-        setRecords(items.value);
-        setSelection(previous => reconcileSelection(previous, items.value));
-      } else { setRecords([]); setSelection({}); setRecordError(true); }
-      setLoading(false);
-    });
+    // Recipients load on their own: a slow records call must never leave
+    // the recipient list waiting behind it.
+    void careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
+      .then(people => {
+        if (controller.signal.aborted) return;
+        setRecipients(people);
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    void careFetch("/api/care-records", z.array(availableRecordSchema).max(100), account, { signal: controller.signal })
+      .then(items => {
+        if (controller.signal.aborted) return;
+        setRecords(items);
+        setSelection(previous => reconcileSelection(previous, items));
+      })
+      .catch(() => { if (!controller.signal.aborted) { setRecords([]); setSelection({}); setRecordError(true); } });
     return () => controller.abort();
   }, [account, retryLoad]);
   useEffect(() => {
@@ -107,6 +113,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     const timer = window.setTimeout(() => composeHeading.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, []);
+  const shownRecipients = recipients;
   const receiver = recipients.find(item => item.id === recipient);
   const canReceiveRecords = receiver?.canReceiveRecords !== false;
   const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
@@ -196,7 +203,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     {sheet ? <div className={styles.wzHead}>
       <span className={styles.meta} role="status">{t(words(`New request · step ${shownStep + 1} of 5`, `নতুন অনুরোধ · ধাপ ${digits(shownStep + 1, "bn")} / ৫`))}</span>
       <button type="button" className="pro-btn pro-btn-secondary" disabled={closeDisabled || busy} onClick={onClose}>{t(words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
-    </div> : <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(shownStep + 1, language)}/{digits(5, language)} · {t(stepNames[shownStep])}</p>}
+    </div> : <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(shownStep + 1, language)}/{digits(stepNames.length, language)} · {t(stepNames[shownStep])}</p>}
     <ol className={styles.progress} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} data-done={index <= shownStep ? "true" : undefined} aria-current={index === shownStep ? "step" : undefined}><span className="sr-only">{digits(index + 1, language)}. {t(name)}</span></li>)}</ol>
   </>;
   const aside = <aside className={styles.livePreview} aria-label={t(words("What they will get", "তিনি যা পাবেন"))}>
@@ -302,7 +309,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     {step === 1 && <>
     <fieldset className={styles.choices}>
       <legend className="sr-only">{t(QUESTIONS[1])}</legend>
-      {recipients.map(item => <label key={item.id} className={styles.personCard}>
+      {shownRecipients.map(item => <label key={item.id} className={styles.personCard}>
         <input type="radio" name="recipient" required value={item.id} checked={recipient === item.id} onChange={() => setRecipient(item.id)} disabled={loading || failed} />
         <span aria-hidden="true" className={styles.av}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
         <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</small></span>
@@ -360,7 +367,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     </>}
     <div className={styles.wzFoot}>
       {step > 0 && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setStep(value => value - 1); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back", "ফিরে যান"))}</button>}
-      <button className="pro-btn pro-btn-primary" disabled={step === 0 ? !purpose.trim() || !message.trim() : loading || failed || !recipients.length}>{t(words("Continue", "এগিয়ে যান"))}</button>
+      <button className="pro-btn pro-btn-primary" disabled={step === 0 ? !purpose.trim() || !message.trim() : loading || failed || !shownRecipients.length || !recipient}>{t(words("Continue", "এগিয়ে যান"))}</button>
     </div>
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
   </form>

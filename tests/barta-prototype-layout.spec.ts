@@ -40,7 +40,7 @@ for (const [width, height] of [[320, 568], [360, 844], [390, 844], [430, 932], [
   });
 }
 
-test("welcome suggestions fill the editable draft without sending", async ({ page }) => {
+test("welcome suggestion sends in one tap and clears the draft", async ({ page }) => {
   let posts = 0;
   page.on("request", request => {
     if (request.url().endsWith("/api/ai/chat") && request.method() === "POST") posts++;
@@ -50,11 +50,12 @@ test("welcome suggestions fill the editable draft without sending", async ({ pag
   await settings.click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
   await settings.click();
-  await page.getByRole("button", { name: "What is ANC?", exact: true }).click();
-  await expect(page.locator("#barta-question")).toHaveValue("What does ANC mean?");
-  expect(posts).toBe(0);
   await page.getByRole("button", { name: "See more questions" }).press("Enter");
   await expect(page.locator("#barta-more-starters")).toBeVisible();
+  await page.getByRole("button", { name: "What is ANC?", exact: true }).click();
+  await expect(page.getByText("ANC stands for antenatal care.", { exact: false }).first()).toBeVisible();
+  await expect(page.locator("#barta-question")).toHaveValue("");
+  expect(posts).toBe(1);
 });
 
 test("phone menu opens a modal and picture selections survive switching to desktop and back", async ({ page }) => {
@@ -105,7 +106,10 @@ test("desktop chat dimensions and typography match the supplied prototype", asyn
   await page.evaluate(() => document.fonts.ready);
   const actual = await page.locator('[class*="wChat"]').boundingBox();
   expect(actual!.width).toBeCloseTo(expected!.width, 0);
-  expect(actual!.height).toBeCloseTo(expected!.height, 0);
+  // Shorter than the prototype card on purpose: header and tabs sit above it,
+  // and the composer must be on the first screen.
+  expect(actual!.height).toBeLessThan(expected!.height);
+  await expect(page.locator("#barta-question")).toBeInViewport();
   expect(actual!.x).toBeCloseTo(expected!.x, 0);
   const actualHeading = await page.locator('[class*="wWelcome"] h2').evaluate(el => {
     const style = getComputedStyle(el);
@@ -190,7 +194,7 @@ test("all three themes and independent contrast preserve an editable draft", asy
   for (const [theme, name] of [['quiet-garden', 'Quiet Garden'], ['original-rose', 'Original Rose'], ['morning-mist', 'Morning Mist']]) {
     await page.getByRole('button', { name: /সহজে ব্যবহার/ }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('radio', { name, exact: true }).check();
+    await dialog.getByRole('radio', { name: new RegExp(name) }).check();
     await dialog.locator('input[value="more"]').check();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('html')).toHaveAttribute('data-contrast', 'more');

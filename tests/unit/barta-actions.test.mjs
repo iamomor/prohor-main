@@ -17,7 +17,7 @@ test("brief examples map to existing pages, in English and Bangla", () => {
 });
 
 test("every destination is a fixed in-app path; at most two distinct pages", () => {
-  for (const id of bartaActionIds) assert.match(bartaActions[id].href, /^\/(?:app\/[a-z]+(?:\?area=[a-z]+)?|safety)$/u, id);
+  for (const id of bartaActionIds) assert.match(bartaActions[id].href, /^\/(?:app\/[a-z]+(?:\?(?:area|entry)=[a-z-]+)?|safety)$/u, id);
   const many = matchBartaActions("prepare for my next visit, my care plan, find a hospital near me, warning signs");
   assert.equal(many.length, 2);
   assert.equal(new Set(many.map(id => bartaActions[id].href)).size, 2);
@@ -29,13 +29,14 @@ test("invalid or model-made action output never becomes a link", () => {
   assert.deepEqual(safeBartaActions(["poth", "safety", "journey"]), ["poth", "safety"]);
 });
 
-test("contract enum equals the registry, and urgent replies carry no extra links", () => {
+test("contract enum equals the registry, and urgent replies carry only the consult beside 999", () => {
   const contract = readFileSync("src/lib/contracts/barta.ts", "utf8");
   const ids = JSON.parse(contract.match(/bartaActionIdSchema = z\.enum\((\[[^\]]+\])\)/u)[1]);
   assert.deepEqual([...ids].sort(), [...bartaActionIds].sort());
   const route = readFileSync("src/app/api/ai/chat/route.ts", "utf8");
-  assert.match(route, /const actions = question && !urgentReply \? matchBartaActions\(question\) : \[\];/);
+  assert.match(route, /const matched = question && !urgentReply \? matchBartaActions\(question\) : \[\];/);
+  assert.match(route, /doctorConsultEligible/);
   const chat = readFileSync("src/features/barta/BartaEducationChat.tsx", "utf8");
-  assert.match(chat, /!urgent && result\.status !== "not_connected" && <BartaActionLinks/);
+  assert.match(chat, /secondary=\{urgent\}/);
   assert.match(chat, /enabled\.life_stage \? lifeStage : null/, "suggestions use the stage only when she shared it");
 });

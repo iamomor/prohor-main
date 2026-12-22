@@ -346,8 +346,8 @@
 
 /* Request form: segmented progress, three ways to write, live "what they will get" panel. */
 .wizard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; width: 100%; max-width: 1240px; margin-inline: auto; }
-@media (min-width: 62rem) { .wizard { grid-template-columns: minmax(0, 1fr) 21rem; } .wizard > .formPanel { max-width: none; } .livePreview { position: sticky; top: 6rem; } }
-.progress { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; padding: 0; margin: 0; list-style: none; }
+@media (min-width: 72rem) { .wizard { grid-template-columns: minmax(0, 1fr) 21rem; } .wizard > .formPanel { max-width: none; min-width: 0; } .livePreview { position: sticky; top: 6rem; min-width: 0; } }
+.progress { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .4rem; padding: 0; margin: 0; list-style: none; }
 .progress li { height: .4rem; border-radius: 999px; background: var(--pro-surface-2); }
 .progress li[data-done="true"] { background: var(--pro-primary); }
 .formPanel .composerTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-radius: 1.1rem; overflow: hidden; background: var(--pro-surface); border: 1px solid color-mix(in srgb, var(--pro-border) 60%, transparent); }
@@ -818,3 +818,8 @@
 .askDialog :is(.pill, .optRow):has(input:focus-visible) { outline: 3px solid var(--pro-focus); outline-offset: 3px; }
 .askDialog :is(button, textarea):focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 3px; }
 @media (forced-colors: active) { .sheetDialog .pane { border: 1px solid CanvasText; } }
+
+.wizard .wzFoot { position: relative; z-index: 1; flex-wrap: wrap; }
+.wizard .wzFoot > button { flex: 0 1 auto; }
+.livePreview { min-width: 0; overflow-wrap: anywhere; }
+

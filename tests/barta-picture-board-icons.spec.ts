@@ -51,6 +51,7 @@ const extraCommunicationIcons = [
 ];
 
 test("Barta maps all supplied icons to their existing communication choices", async ({ page }) => {
+  test.setTimeout(90_000); // dozens of tiles, each clicked and asserted
   await page.goto("/ask");
   await page.locator("#barta-symbol-toggle").click();
 
@@ -65,6 +66,7 @@ test("Barta maps all supplied icons to their existing communication choices", as
       name: new RegExp(item.label, "i"),
     });
     await expect(tile.locator(`svg use[href="#barta-icon-${item.symbol}"]`)).toHaveCount(1);
+    await tile.scrollIntoViewIfNeeded();
     await tile.click();
     await expect(tile).toHaveAttribute("aria-pressed", "true");
   }
@@ -75,6 +77,7 @@ test("Barta maps all supplied icons to their existing communication choices", as
       name: new RegExp(item.label, "i"),
     });
     await expect(tile.locator(`svg use[href="#barta-icon-${item.symbol}"]`)).toHaveCount(1);
+    await tile.scrollIntoViewIfNeeded();
     await tile.click();
     await expect(tile).toHaveAttribute("aria-pressed", "true");
   }

@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState } from "react";
-import { AppCard } from "@/components/ui/AppCard";
 import { InlineLiveRegion } from "@/components/accessibility/LiveRegion";
 import { useLanguage } from "@/i18n/use-language";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
@@ -23,7 +22,7 @@ const VALUE_NAMES: Record<string, Copy> = {
   text: { en: "Text", bn: "লেখা" }, aac: { en: "Pictures and text", bn: "ছবি ও লেখা" },
   true: { en: "On", bn: "চালু" }, false: { en: "Off", bn: "বন্ধ" }, null: { en: "Follow my device", bn: "ডিভাইস অনুসরণ" },
 };
-const btn = "pro-btn pro-btn-secondary max-w-full whitespace-normal!";
+const btn = "btn ghost";
 const contrastValue: Record<string, Copy> = { true: { en: "More", bn: "বেশি" }, false: { en: "Standard", bn: "সাধারণ" } };
 
 /** Preview → Apply → Undo for setting bundles. Saves through the same path as every other setting. */
@@ -55,70 +54,73 @@ export function AccessPresets() {
   }
 
   return (
-    <AppCard as="section" aria-labelledby="access-presets-title">
-      <h2 id="access-presets-title" className="text-base font-semibold text-pro-text" lang={language}>
-        {language === "bn" ? "একসঙ্গে কয়েকটি পরিবর্তন" : "Quick setting bundles"}
+    <section className="blk" aria-labelledby="access-presets-title">
+      <h2 id="access-presets-title" lang={language}>
+        {language === "bn" ? "একসঙ্গে কয়েকটি পরিবর্তন" : "Change a few things together"}
       </h2>
-      <p className="mt-1 max-w-prose text-sm text-pro-muted" lang={language}>
+      <p className="sub" lang={language}>
         {language === "bn"
-          ? "প্রতিটি বান্ডেল কয়েকটি সেটিং একসঙ্গে বদলায়। আগে দেখে নিন, তারপর চালু করুন। ভাষা ও থিম বদলায় না।"
-          : "Each bundle changes a few settings together. Preview first, then apply. Your language and theme stay the same."}
+          ? "প্রতিটি বান্ডেল কয়েকটি সেটিং একসঙ্গে বদলায়। আগে দেখে নিন কী বদলাবে, তারপর চালু করুন। ভাষা ও রং বদলায় না।"
+          : "Each bundle changes a few settings together. See what will change first, then apply. Language and colour stay the same."}
       </p>
       <InlineLiveRegion message={message} />
       {undo && (
-        <button type="button" className={`${btn} mt-2`} onClick={restore}>
-          <span lang={language}>{language === "bn" ? `${undoName} বাতিল করে আগের অবস্থায় ফেরান` : `Undo ${undoName}`}</span>
+        <button type="button" className="btn plain" onClick={restore}
+          aria-label={language === "bn" ? `${undoName} বাতিল করে আগের অবস্থায় ফেরান` : `Undo ${undoName}`}>
+          <span lang={language}>{language === "bn" ? "আগের অবস্থায় ফেরান" : "Undo"}</span>
         </button>
       )}
-      <ul className="mt-4 grid gap-3">
-        {ACCESS_PRESETS.map(preset => {
-          const copy = preset[language];
-          const changes = presetChanges(prefs, preset.id);
-          const open = previewing === preset.id;
-          const panelId = `access-preset-${preset.id}`;
-          return (
-            <li key={preset.id} className="rounded-field border border-pro-control-border p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-pro-text" lang={language}>{copy.name}</h3>
-                  <p className="text-sm text-pro-muted" lang={language}>{copy.hint}</p>
+      {ACCESS_PRESETS.map(preset => {
+        const copy = preset[language];
+        const changes = presetChanges(prefs, preset.id);
+        const open = previewing === preset.id;
+        const panelId = `access-preset-${preset.id}`;
+        return (
+          <div key={preset.id}>
+            <div className="preset">
+              <div>
+                <h3 lang={language}>
+                  {copy.name}{" "}
                   {active.includes(preset.id) && (
-                    <p className="mt-1 text-sm font-semibold text-pro-primary" lang={language}>{language === "bn" ? "✓ এখন চালু" : "✓ In use now"}</p>
+                    <span className="inuse" lang={language}>{language === "bn" ? "✓ এখন চালু" : "✓ In use now"}</span>
                   )}
-                </div>
-                <button
-                  ref={node => { buttons.current[preset.id] = node; }}
-                  type="button" className={btn} aria-expanded={open} aria-controls={panelId}
-                  onClick={() => setPreviewing(open ? null : preset.id)}
-                >
-                  <span lang={language}>{language === "bn" ? `${copy.name}: দেখুন কী বদলাবে` : `Preview ${copy.name}`}</span>
-                </button>
+                </h3>
+                <p lang={language}>{copy.hint}</p>
               </div>
-              {open && (
-                <div id={panelId} className="mt-3 border-t border-pro-border pt-3">
-                  {changes.length ? (
-                    <>
-                      <p className="text-sm font-semibold text-pro-text" lang={language}>{language === "bn" ? "যা বদলাবে:" : "What will change:"}</p>
-                      <ul className="mt-1 list-disc ps-5 text-sm text-pro-text">
-                        {changes.map(key => (
-                          <li key={key} lang={language}>
-                            {pick(SETTING_NAMES[key] ?? { en: key, bn: key })}: {valueName(key, prefs[key])} → {valueName(key, preset.patch[key as keyof typeof preset.patch])}
-                          </li>
-                        ))}
-                      </ul>
-                      <button type="button" className="pro-btn pro-btn-primary mt-3 max-w-full whitespace-normal!" onClick={() => apply(preset.id, copy.name)}>
-                        <span lang={language}>{language === "bn" ? `${copy.name} চালু করুন` : `Apply ${copy.name}`}</span>
-                      </button>
-                    </>
-                  ) : (
-                    <p className="text-sm text-pro-muted" lang={language}>{language === "bn" ? "এই সেটিংসগুলো আগেই চালু আছে।" : "These settings are already in use."}</p>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </AppCard>
+              <button
+                ref={node => { buttons.current[preset.id] = node; }}
+                type="button" className={btn} aria-expanded={open} aria-controls={panelId}
+                aria-label={language === "bn" ? `${copy.name}: দেখুন কী বদলাবে` : `Preview ${copy.name}`}
+                onClick={() => setPreviewing(open ? null : preset.id)}
+              >
+                <span lang={language}>{language === "bn" ? "দেখুন কী বদলাবে" : "Preview"}</span>
+              </button>
+            </div>
+            {open && (
+              <div id={panelId} className="diff">
+                {changes.length ? (
+                  <>
+                    <b lang={language}>{language === "bn" ? "যা বদলাবে:" : "What will change:"}</b>
+                    <ul>
+                      {changes.map(key => (
+                        <li key={key} lang={language}>
+                          {pick(SETTING_NAMES[key] ?? { en: key, bn: key })}: {valueName(key, prefs[key])} → <b>{valueName(key, preset.patch[key as keyof typeof preset.patch])}</b>
+                        </li>
+                      ))}
+                    </ul>
+                    <button type="button" className="btn" onClick={() => apply(preset.id, copy.name)}
+                      aria-label={language === "bn" ? `${copy.name} চালু করুন` : `Apply ${copy.name}`}>
+                      <span lang={language}>{language === "bn" ? "চালু করুন" : "Apply"}</span>
+                    </button>
+                  </>
+                ) : (
+                  <b lang={language}>{language === "bn" ? "এই সেটিংসগুলো আগেই চালু আছে।" : "These settings are already in use."}</b>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </section>
   );
 }
