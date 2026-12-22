@@ -563,7 +563,7 @@ export function AuthShell({
           <main
             id="auth-main"
             tabIndex={-1}
-            className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${jibonrekha ? "jr-shell-main" : ""}`}
+            className={`app-module mx-auto w-full flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${adaptPage ? "max-w-none" : "max-w-[1200px]"} ${jibonrekha ? "jr-shell-main" : ""}`}
           >
             {moduleItem && !jibonrekha && (
               <div className={`${adaptPage ? "mb-1" : "mb-5"} flex flex-wrap items-center justify-between gap-3`}>

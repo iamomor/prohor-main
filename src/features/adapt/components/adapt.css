@@ -195,3 +195,54 @@
 .adapt-page .opts:has(> .opt:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:640px){.adapt-page .opts:has(> .opt:nth-child(4)){grid-template-columns:1fr}}
 .adapt-page .sync-icon{width:1.25rem;height:1.25rem;fill:none;stroke:var(--primary);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-0.2rem;margin-right:0.375rem}
+
+/* ── Last marked round (2026-12-22): use shell width, animated chapter rail ── */
+/* Content fills the shell column: no centred narrow wrap, left edge aligns
+   with the topbar breadcrumb (signed-in) / nav links (public). */
+.adapt-page .wrap{max-width:none;margin:0}
+.adapt-page .hero{grid-template-columns:minmax(0,1fr) minmax(20rem,34rem)}
+.adapt-page .hero-art{justify-self:end;width:100%}
+.adapt-page .chapters{gap:2.25rem}
+
+/* Chapter rail: editorial list, sliding active wash, progress line */
+.adapt-page .rail{flex:none;width:16.75rem;min-width:0}
+.adapt-page .rail-head{display:flex;justify-content:space-between;align-items:baseline;padding:0 0.25rem 0.5rem;color:var(--muted);font-size:.86em;font-weight:700;letter-spacing:.04em}
+.adapt-page .rail-count{color:var(--primary);font-family:var(--font-display)}
+.adapt-page .rail-progress{height:0.1875rem;border-radius:62.44rem;background:var(--surface);overflow:hidden;margin:0 0.25rem 0.75rem}
+.adapt-page .rail-progress span{display:block;height:100%;background:var(--primary);border-radius:62.44rem;transform-origin:left;transition:transform .45s cubic-bezier(.2,0,0,1)}
+.adapt-page .rail-list{position:relative;display:grid;gap:0.25rem}
+.adapt-page .rail-indicator{position:absolute;top:0;left:0;background:var(--surface);border-radius:1rem;box-shadow:inset 0.1875rem 0 0 var(--primary);transition:transform .38s cubic-bezier(.2,0,0,1),width .38s cubic-bezier(.2,0,0,1),height .38s cubic-bezier(.2,0,0,1),opacity .2s;pointer-events:none}
+.adapt-page .rail button{position:relative;z-index:1;display:flex;gap:0.8125rem;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:1rem;padding:0.8125rem 0.875rem;cursor:pointer;color:var(--muted);min-height:var(--ctl);transition:color .2s,transform .18s}
+.adapt-page .rail button:hover{color:var(--text);transform:translateX(0.25rem)}
+.adapt-page .rail button:active{transform:translateX(0.25rem) scale(.99)}
+.adapt-page .rail-icon{position:relative;flex:none;width:2.625rem;height:2.625rem;border-radius:50%;background:var(--paper);border:0.0625rem solid var(--line);display:grid;place-items:center;color:var(--primary);transition:background .25s,color .25s,border-color .25s,transform .25s}
+.adapt-page .rail-icon svg{width:1.375rem;height:1.375rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.adapt-page .rail-seen{position:absolute;top:-0.25rem;right:-0.25rem;width:1.125rem;height:1.125rem;border-radius:50%;background:var(--primary);color:var(--primary-ink);font-size:.68em;font-weight:800;display:grid;place-items:center;animation:railpop .3s cubic-bezier(.2,0,0,1)}
+@keyframes railpop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.adapt-page .rail-copy{display:grid;gap:0.0625rem;min-width:0}
+.adapt-page .rail button b{display:block;color:var(--text);font-size:1em;transition:color .2s}
+.adapt-page .rail button .no{font-family:var(--font-display);color:var(--primary);margin-right:0.1875rem}
+.adapt-page .rail button small{display:block}
+.adapt-page .rail-arrow{margin-left:auto;flex:none;font-size:1.35em;line-height:1;color:var(--primary);opacity:0;transform:translateX(-0.375rem);transition:opacity .2s,transform .2s}
+.adapt-page .rail button:hover .rail-arrow,.adapt-page .rail button[aria-selected=true] .rail-arrow{opacity:1;transform:none}
+.adapt-page .rail button[aria-selected=true]{color:var(--text)}
+.adapt-page .rail button[aria-selected=true] b{color:var(--primary)}
+.adapt-page .rail button[aria-selected=true] .rail-icon{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);transform:scale(1.06)}
+.adapt-page .panel:not([hidden]){animation:panelin .38s cubic-bezier(.2,0,0,1)}
+@keyframes panelin{from{opacity:0;transform:translateX(0.625rem)}to{opacity:1;transform:none}}
+@media(max-width:900px){
+  .adapt-page .rail{width:100%}
+  .adapt-page .rail-head{padding-inline:0.125rem}
+  .adapt-page .rail-progress{margin-inline:0.125rem}
+  .adapt-page .rail-list{display:flex;overflow-x:auto;max-width:100%;padding-bottom:0.375rem;scrollbar-width:none}
+  .adapt-page .rail-list::-webkit-scrollbar{display:none}
+  .adapt-page .rail-indicator{border-radius:62.44rem;box-shadow:inset 0 -0.1875rem 0 var(--primary)}
+  .adapt-page .rail button{flex:none;width:auto;padding:0.625rem 0.875rem;white-space:nowrap}
+  .adapt-page .rail button:hover{transform:none}
+  .adapt-page .rail button small{display:none}
+  .adapt-page .rail-arrow{display:none}
+  .adapt-page .rail-icon{width:2.25rem;height:2.25rem}
+  .adapt-page .hero{grid-template-columns:1fr}
+  .adapt-page .hero-art{justify-self:center}
+}
+@media(max-width:900px){.adapt-page .rail{display:block;position:static}}

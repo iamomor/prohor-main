@@ -101,3 +101,25 @@ test("marked fixes: choice buttons, need chips, guidance visuals, account summar
   await expect(page.locator(".sync-where")).toBeVisible();
   await expect(page.locator(".restore-zone")).toBeVisible();
 });
+
+test("last marked round: full-width wrap, animated rail with icons and progress", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/accessibility");
+  await expect(page.locator(".rail-icon svg")).toHaveCount(6);
+  await expect(page.locator(".rail-indicator")).toBeVisible();
+  await expect(page.locator(".rail-progress span")).toBeVisible();
+  // Wrap left edge aligns with the page nav links (no centred dead gutter).
+  const nav = await page.locator("nav[aria-label='Settings navigation']").boundingBox();
+  const wrap = await page.locator(".adapt-page .wrap").boundingBox();
+  expect(Math.abs((wrap?.x ?? 0) - (nav?.x ?? 0))).toBeLessThanOrEqual(2);
+  // Indicator glides to the newly selected chapter and progress fills.
+  const before = await page.locator(".rail-indicator").evaluate((el) => getComputedStyle(el).transform);
+  await page.getByRole("tab", { name: /Move around/ }).click();
+  await page.waitForTimeout(500);
+  const after = await page.locator(".rail-indicator").evaluate((el) => getComputedStyle(el).transform);
+  expect(after).not.toBe(before);
+  await expect(page.locator(".rail-seen")).toHaveCount(1);
+  // Keyboard: arrow moves selection.
+  await page.locator("#adapt-tab-3").press("ArrowDown");
+  await expect(page.locator("#adapt-tab-4")).toHaveAttribute("aria-selected", "true");
+});
