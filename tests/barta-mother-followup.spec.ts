@@ -1,0 +1,25 @@
+import { expect, test } from "@playwright/test";
+
+test("mixed symptoms take priority, follow-up keeps one call action and a new chat resets", async ({ page }) => {
+  await page.goto("/ask");
+  const input = page.locator("textarea:visible").first();
+  const send = page.getByRole("button", { name: /Send to Barta|পাঠান · বার্তাকে/ });
+  const urgent = page.locator("[data-urgent]");
+  await input.fill("আমার পেট ব্যথা হয়, আমার বাচ্চা লড়ছে না");
+  await send.click();
+  await expect(urgent).toHaveCount(1, { timeout: 15000 });
+  await input.fill("তাহলে কাল পর্যন্ত অপেক্ষা করব?");
+  await send.click();
+  await expect(urgent).toHaveCount(2);
+  await expect(urgent.last()).toContainText(/অপেক্ষা করবেন না|Do not wait/i);
+  await expect(urgent.locator('a[href="tel:999"]')).toHaveCount(1);
+  await page.getByRole("button", { name: /New conversation|নতুন কথা/ }).click();
+  await expect(urgent).toHaveCount(0);
+  await input.fill("বাচ্চাকে শুধু বুকের দুধ কত মাস খাওয়াব?");
+  await send.click();
+  await expect(page.locator("[data-barta-sources]")).toHaveCount(1);
+  await input.fill("তাহলে ছয় মাস পরে কী দেব?");
+  await send.click();
+  await expect(page.locator("[data-barta-sources]")).toHaveCount(2);
+  await expect(urgent).toHaveCount(0);
+});

@@ -44,7 +44,7 @@ export const bartaActions = {
   },
   doctorConsult: {
     href: "/app/bondhon?entry=barta-consult",
-    label: { en: "Ask my doctor in Bondhon (simulated)", bn: "বন্ধনে আমার ডাক্তারকে জিজ্ঞেস করুন (সিমুলেটেড)" },
+    label: { en: "Choose a doctor in Bondhon (simulated)", bn: "বন্ধনে ডাক্তার বেছে নিন (সিমুলেটেড)" },
     match: /ask (?:a |my |the )?doctor|talk to (?:a |my )?doctor|ডাক্তার(?:কে|ের কাছে)? (?:জিজ্ঞেস|জিজ্ঞাসা|দেখাতে|পরামর্শ)|ডাক্তারের (?:পরামর্শ|মতামত)/iu,
   },
   careRequest: {

@@ -143,7 +143,7 @@ export function BartaChatStarter({
   // The thread survives a trip to Bondhon and back in this tab only
   // (session storage, never the URL or account history): returning from a
   // doctor consult must not erase the conversation she was in.
-  const threadKey = "prohor:barta-thread";
+  const threadKey = `prohor:barta-thread:${account ?? "guest"}`;
   const threadRestored = useRef(false);
   useEffect(() => {
     if (demo || threadRestored.current) return;
@@ -163,14 +163,14 @@ export function BartaChatStarter({
         if (restored.length) window.setTimeout(() => setTurns(restored), 0);
       }
     } catch { /* session storage unavailable: start fresh */ }
-  }, [demo]);
+  }, [demo, threadKey]);
   useEffect(() => {
     if (demo || !threadRestored.current) return;
     try {
       if (turns.length) sessionStorage.setItem(threadKey, JSON.stringify(turns.slice(-12)));
       else sessionStorage.removeItem(threadKey);
     } catch { /* session storage unavailable */ }
-  }, [demo, turns]);
+  }, [demo, turns, threadKey]);
   // A handed-off question explains itself once; after she sends or clears,
   // the note must not linger over an empty composer.
   const [prefillDone, setPrefillDone] = useState(false);
@@ -364,7 +364,7 @@ export function BartaChatStarter({
     setPrefillDone(true);
     setState({ status: "idle" });
     setTurns([]);
-    try { sessionStorage.removeItem("prohor:barta-thread"); } catch { /* unavailable */ }
+    try { sessionStorage.removeItem(threadKey); } catch { /* unavailable */ }
     setPendingQuestion(undefined);
     setPreviousChunkId(undefined);
     conversation.current = null;
@@ -604,7 +604,7 @@ export function BartaChatStarter({
       <div className={styles.workspace}>
         <NetworkStatus message={educationCopy[formLanguage].offline} />
         {historyPanel && (slots?.history ? createPortal(historyPanel, slots.history) : historyPanel)}
-        <BartaEducationChat
+        <BartaEducationChat account={account}
           symbolPanel={(
             <AppDialog bare inline={!sheetBoard} open={symbolsOpen} onClose={closeSymbols} labelledBy="barta-symbol-title" className={sheetBoard ? styles.mobileSheet : styles.inlineBoard}>
               {aacSection}

@@ -38,12 +38,12 @@ test('labels remain source text; no sample patient or measurement is fabricated'
   assert.deepEqual(reconcileSelection({}, [record('a', { measurement: {} })]), {});
 });
 
-test("consult recipients: doctor-kind first, legacy absent field falls back, present-but-none stays empty", () => {
+test("consult recipients require explicit doctor eligibility, including on legacy deployments", () => {
   const doc = { id: "d", canReceiveRecords: true };
   const chw = { id: "c", canReceiveRecords: false };
   const legacy = { id: "l" };
   assert.deepEqual(consultRecipients([chw, doc]).map(p => p.id), ["d"]);
-  assert.deepEqual(consultRecipients([legacy]).map(p => p.id), ["l"]);
+  assert.deepEqual(consultRecipients([legacy]).map(p => p.id), []);
   assert.deepEqual(consultRecipients([chw]), []);
   assert.deepEqual(consultRecipients([]), []);
 });

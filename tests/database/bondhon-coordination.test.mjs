@@ -60,6 +60,21 @@ before(async () => {
 });
 after(async () => { await db.close(); });
 
+test("Barta consult is message-only and checks the approved doctor at submit", async () => {
+  const doctors = await rpc("mother", "mvp_barta_doctors");
+  assert.deepEqual(doctors.map(person => person.id), [users.provider]);
+  const send = (input, who = "mother") => rpc(who, "mvp_barta_doctor_consult", {
+    p_payload: input, p_idempotency_key: randomUUID(),
+  });
+  for (const recipientUserId of [users.foreignProvider, users.pendingProvider, users.supporter])
+    await assert.rejects(send({ ...payload(), recipientUserId }), { code: "42501" });
+  await assert.rejects(send(payload(), "supporter"));
+  await assert.rejects(send(payload({ records: [{ type: "pregnancy_record", id: recordId, fields: ["label"] }] })), { code: "22023" });
+  const request = await send(payload());
+  assert.equal(request.recipientUserId, users.provider);
+  assert.deepEqual((await detail("provider", request)).request.consentedRecords, []);
+});
+
 test("permission-free creation is denied to every application role while historical reads and closure survive", async () => {
   const signature = "public.mvp_care_create_request(uuid,text,text,text,uuid[],boolean,uuid)";
   for (const role of ["anon", "authenticated", "service_role"])

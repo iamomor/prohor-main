@@ -217,6 +217,7 @@ function isUrgent(result: BartaAnswer) {
 }
 
 const Answer = memo(function Answer({
+  account,
   result,
   locale,
   question,
@@ -233,6 +234,7 @@ const Answer = memo(function Answer({
   result: BartaAnswer;
   locale: Language;
   question?: string;
+  account?: string;
   turnId: string;
   showOptions: boolean;
   onSelect: (question: string) => void;
@@ -288,11 +290,6 @@ const Answer = memo(function Answer({
         </strong>
         {urgent && (
           <strong className={styles.urgentLabel}>{copy.urgent}</strong>
-        )}
-        {urgent && (
-          <a href="tel:999" className="pro-btn pro-btn-primary inline-flex min-h-11 items-center no-underline">
-            {copy.callEmergency}
-          </a>
         )}
         {allowAudio && (
           <SpeakerSwitch
@@ -402,8 +399,8 @@ const Answer = memo(function Answer({
             <Lock size={14} aria-hidden="true" />
             <span>
             {locale === "bn"
-              ? "এই উত্তরে আপনার কোনো ব্যক্তিগত তথ্য ব্যবহার হয়নি, শুধু আপনার বেছে নেওয়া উত্তরের ভাষা। "
-              : "This answer used none of your personal information, only the answer language you chose. "}
+              ? "এই চ্যাটে আপনার লেখা ও বেছে নেওয়া ভাষা উত্তর দিতে ব্যবহার হতে পারে। "
+              : "Your messages in this chat and chosen language may inform this answer. "}
             <a href="/accessibility#context-wallet" className="underline">
               {locale === "bn" ? "আমার তথ্য" : "My information"}
             </a>
@@ -424,7 +421,7 @@ const Answer = memo(function Answer({
           for a doctor's reply. Her answer chips come before the consult
           box — she answers the symptom question first ("পেট ব্যথা" chips
           were buried under the consult card live), then decides. */}
-      {urgent && careHandoff && (
+      {urgent && careHandoff && showOptions && (
         <div className="mt-3 flex flex-wrap gap-2">
           <a href="tel:999" className={styles.read}>
             {copy.callEmergency}
@@ -451,8 +448,8 @@ const Answer = memo(function Answer({
           </ul>
         </section>
       )}
-      {result.status !== "not_connected" && <BartaActionLinks ids={result.actions} locale={locale} question={question} secondary={urgent} />}
-      {consultFirst && (
+      {(!urgent || showOptions) && result.status !== "not_connected" && <BartaActionLinks account={account} ids={result.actions} locale={locale} question={question} secondary={urgent} />}
+      {showOptions && consultFirst && (
         <div className="mt-3">
           <a href="tel:999" className={styles.read}>
             {locale === "bn" ? "খুব খারাপ লাগলে ৯৯৯-এ কল করুন" : "If you feel very unwell, call 999"}
@@ -506,6 +503,7 @@ export type BartaSlots = {
 };
 
 export function BartaEducationChat({
+  account,
   slots,
   languageChoice,
   formLanguage,
@@ -535,6 +533,7 @@ export function BartaEducationChat({
 }: {
   languageChoice: Language | "auto";
   formLanguage: Language;
+  account?: string;
   hasPrefill: boolean;
   question: string;
   questionInput: RefObject<HTMLTextAreaElement | null>;
@@ -976,7 +975,7 @@ export function BartaEducationChat({
                     <span>{educationCopy[turn.language].you}</span>
                     <p lang={turn.questionLanguage}>{turn.question}</p>
                   </div>
-                  <Answer
+                  <Answer account={account}
                     result={turn.result}
                     locale={turn.language}
                     question={turn.question}
@@ -996,7 +995,7 @@ export function BartaEducationChat({
               ))}
               {transient && (
                 <div ref={latest}>
-                  <Answer
+                  <Answer account={account}
                     result={transient.result}
                     locale={transient.language}
                     turnId="barta-current"
@@ -1086,7 +1085,7 @@ export function BartaEducationChat({
             <div className={styles.wWelcome} lang={formLanguage}>
               <span className={styles.wAva} aria-hidden="true"><BartaLogo /></span>
               <h2>{phone ? (formLanguage === "bn" ? "আজ কী জানতে চান?" : "What would you like to know today?") : formLanguage === "bn" ? <>আমি <em>বার্তা</em>। আজ কী জানতে চান?</> : <>I’m <em>Barta</em>. What would you like to know today?</>}</h2>
-              <p>{formLanguage === "bn" ? "নিজের ভাষায় জিজ্ঞেস করুন — লিখে, বলে, বা ছবি দিয়ে। প্রতিটি উত্তরের সঙ্গে থাকবে তথ্যের উৎস।" : "Ask in your own words — type, speak or use pictures. Every answer includes its sources."}</p>
+              <p>{formLanguage === "bn" ? "নিজের ভাষায় জিজ্ঞেস করুন — লিখে, বলে, বা ছবি দিয়ে। তথ্যভিত্তিক উত্তরের সঙ্গে সূত্র দেখুন।" : "Ask in your own words — type, speak or use pictures. Educational answers include sources."}</p>
               {phone && onOpenPictures && <button type="button" className={styles.mobilePictures} onClick={event => onOpenPictures(event.currentTarget)} disabled={!ready}><LayoutGrid size={22} aria-hidden="true" /><span>{formLanguage === "bn" ? "ছবি দিয়ে বলুন" : "Say it with pictures"}<small>{formLanguage === "bn" ? "লিখতে বা বলতে অসুবিধা হলে" : "If writing or speaking is difficult"}</small></span><ChevronRight size={16} aria-hidden="true" /></button>}
               <ul className={styles.wChips}>
                 {(phone ? welcomeTopics.slice(0, 3) : welcomeTopics).map(topic => { const label = starterLabels[topic]; const Icon = label?.Icon ?? BookOpen; return <li key={topic}><button type="button" className={styles.wChip} disabled={!ready || busy} onClick={() => onSelect(educationTopics[topic][formLanguage])}><Icon size={20} aria-hidden="true" />{label?.[formLanguage] ?? educationTopics[topic][formLanguage]}{phone && <ChevronRight size={16} aria-hidden="true" />}</button></li>; })}

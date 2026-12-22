@@ -1,6 +1,6 @@
 // Barta → Bondhon doctor consult: eligibility is a fixed rule on the reply
 // status plus her own words, never model output. Triage design
-// (2026-12-22): safety concerns go to her assigned doctor first, 999 is a
+// (2026-12-22): safety concerns go to her selected demo doctor first, 999 is a
 // quiet option; only true immediate emergencies keep 999/hospital
 // primary, with the consult option beside it. Crisis keeps its own path.
 
@@ -9,10 +9,10 @@
  * cannot lose her question; a stale draft is ignored. */
 export const doctorConsultDraftKey = "prohor:barta-doctor-consult-draft";
 
-export function parseDoctorConsultDraft(raw: string | null, now: number): string {
+export function parseDoctorConsultDraft(raw: string | null, now: number, account: string): string {
   try {
-    const draft = raw ? JSON.parse(raw) as { question?: unknown; at?: unknown } : null;
-    if (draft && typeof draft.question === "string" && typeof draft.at === "number"
+    const draft = raw ? JSON.parse(raw) as { account?: unknown; question?: unknown; at?: unknown } : null;
+    if (draft && draft.account === account && typeof draft.question === "string" && typeof draft.at === "number"
       && now - draft.at >= 0 && now - draft.at < 30 * 60_000) {
       return draft.question.slice(0, 1000);
     }
@@ -57,8 +57,10 @@ export function doctorConsultEligible(question: string, reply: ConsultReply): bo
   if (safeguarding.test(text)) return false;
   if (comfortAsk.test(text) && !realConcern.test(text) && !explicitAsk.test(text)) return false;
   if (explicitAsk.test(text)) return true;
+  const medicine = /ওষুধ|ট্যাবলেট|প্যারাসিটামল|আয়রন|ফলিক|paracetamol|medicine|\biron\b|folic acid/iu.test(text.normalize("NFKC"));
+  if (medicine && /কত\s*(?:mg|মিগ্রা|মিলিগ্রাম)|how many mg/iu.test(text)) return true;
   if (reply.status === "abstained" && reply.reason === "mental_health_support") return true;
   const unanswered = (reply.status === "abstained" && reply.reason === "insufficient_evidence")
     || reply.status === "clarification";
-  return unanswered && safetyConcern.test(text);
+  return unanswered && (medicine || safetyConcern.test(text));
 }

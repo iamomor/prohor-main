@@ -6,16 +6,16 @@ import { bartaActions, safeBartaActions } from "./barta-actions";
 import { doctorConsultDraftKey } from "./doctor-consult";
 
 /** Links to her own PROHOR pages, built only from the registry. Opening a page needs no confirm step. */
-export function BartaActionLinks({ ids, locale, question, secondary = false }: { ids: unknown; locale: Language; question?: string; secondary?: boolean }) {
+export function BartaActionLinks({ account, ids, locale, question, secondary = false }: { account?: string; ids: unknown; locale: Language; question?: string; secondary?: boolean }) {
   const actions = safeBartaActions(ids);
   if (actions.length === 0) return null;
   const consult = actions.includes("doctorConsult");
   const rest = actions.filter(id => id !== "doctorConsult");
   // Only the one question she taps with travels, session-only, and Bondhon
-  // deletes it on read. Nothing is sent until she reviews and consents there.
+  // clears it on send or close. Nothing is sent until she reviews and consents there.
   const keepDraft = () => {
     try {
-      if (question?.trim()) sessionStorage.setItem(doctorConsultDraftKey, JSON.stringify({ question: question.trim().slice(0, 1000), at: Date.now() }));
+      if (question?.trim()) sessionStorage.setItem(doctorConsultDraftKey, JSON.stringify({ account, question: question.trim().slice(0, 1000), at: Date.now() }));
       else sessionStorage.removeItem(doctorConsultDraftKey);
     } catch { /* storage unavailable: the form simply opens blank */ }
   };
@@ -31,8 +31,8 @@ export function BartaActionLinks({ ids, locale, question, secondary = false }: {
           <p className="mt-1 text-sm text-pro-muted">
             {secondary
               ? (locale === "bn"
-                ? "আগে ৯৯৯-এ কল করুন বা হাসপাতালে যান — সেটাই প্রথম কাজ। ডাক্তারকে জানানো শুধু পাশাপাশি; তাঁর উত্তরের অপেক্ষা করে বাসায় থাকবেন না। পাঠানোর আগে আপনি দেখে অনুমতি দেবেন। এখন এটি সিমুলেটেড ডেমো, আসল ডাক্তার উত্তর দেবেন না।"
-                : "Call 999 or go to hospital first — that is the first step. Telling your doctor is only alongside; do not stay home waiting for their reply. You review and approve before anything is sent. This is currently a simulated demo; no real doctor will reply.")
+                ? "ডাক্তারকে জানানো শুধু পাশাপাশি; তাঁর উত্তরের অপেক্ষা করে বাসায় থাকবেন না। পাঠানোর আগে আপনি দেখে অনুমতি দেবেন। এখন এটি সিমুলেটেড ডেমো, আসল ডাক্তার উত্তর দেবেন না।"
+                : "Telling your doctor is only alongside; do not stay home waiting for their reply. You review and approve before anything is sent. This is currently a simulated demo; no real doctor will reply.")
               : (locale === "bn"
                 ? "বার্তা নিশ্চিত উত্তর দিতে পারছে না। বন্ধনে আপনার ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন — পাঠানোর আগে আপনি দেখে অনুমতি দেবেন। এখন এটি সিমুলেটেড ডেমো, আসল ডাক্তার উত্তর দেবেন না।"
                 : "Barta cannot answer this with certainty. You can send this question to your doctor in Bondhon — you review and approve before anything is sent. This is currently a simulated demo; no real doctor will reply.")}
