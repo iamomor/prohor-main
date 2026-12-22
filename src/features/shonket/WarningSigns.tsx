@@ -27,7 +27,7 @@ export function WarningSigns() {
       <Link href={`/safety/information/${slug}`} className={styles.textLink}>{t(copy.warningList.viewStatus)} <ArrowRight size={16} aria-hidden="true" /></Link>
     </AppCard>)}</div>
     <aside className={styles.provenanceAside} aria-labelledby="provenance-title"><p className={styles.eyebrow}>{t(copy.warningList.sourcesEyebrow)}</p><h2 id="provenance-title" className={styles.subheading}>{t(copy.warningList.sourcesTitle)}</h2><p className={styles.cardText}>{t(copy.warningList.sourcesDescription)}</p></aside>
-    <div className={styles.noticeBox}><Info size={18} aria-hidden="true" /><p>{t(copy.warningList.pendingNotice)}</p></div>
+    <div className={styles.noticeBox}><Info size={18} aria-hidden="true" /><p>{t(copy.emergency.immediate)}</p></div>
     <Link href="/safety" className={styles.backLink}><ArrowRight size={16} aria-hidden="true" /> {t(copy.warningList.backHome)}</Link>
   </div>;
 }

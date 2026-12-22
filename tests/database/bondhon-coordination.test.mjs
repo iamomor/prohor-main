@@ -465,6 +465,15 @@ test("request evidence trigger keeps SECURITY DEFINER after the Shonket migratio
   assert.equal(row.prosecdef, true);
 });
 
+test("anonymous sessions cannot read or write a first-day safety card", async () => {
+  await assert.rejects(() => asUser("", tx => tx.query(
+    "select public.prohor_shonket_safety_cards()",
+  ), "anon"), { code: "42501" });
+  await assert.rejects(() => asUser("", tx => tx.query(
+    "select public.prohor_shonket_share_safety_card($1, null)", [randomUUID()],
+  ), "anon"), { code: "42501" });
+});
+
 test("a first-day safety card shares only the chosen plan with its active emergency supporter", async () => {
   const invite = async (scopes) => rpc("mother", "prohor_invite_supporter", {
     p_supporter: users.supporter, p_scopes: scopes, p_expires: new Date(Date.now() + 3600000).toISOString(),
