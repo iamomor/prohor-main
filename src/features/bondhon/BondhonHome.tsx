@@ -21,13 +21,14 @@ export function NeedComposer({ empty, initialMessage = "", onStart, onVisit, onF
 }) {
   const { t } = useLanguage();
   const id = useId();
+  // The initial value is the message: arriving from Barta's consult CTA
+  // remounts this composer (keyed by the question in the workspace), so
+  // her exact question is already written in this box on first render.
   const [message, setMessage] = useState(initialMessage);
   const box = useRef<HTMLTextAreaElement>(null);
-  // Arriving from Barta's consult CTA lands her right here, her exact
-  // question already written in this box; she just presses Continue.
+  // Land her right here; she just presses Continue.
   useEffect(() => {
     if (!initialMessage) return;
-    setMessage(initialMessage);
     const timer = window.setTimeout(() => {
       box.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
       box.current?.focus({ preventScroll: true });

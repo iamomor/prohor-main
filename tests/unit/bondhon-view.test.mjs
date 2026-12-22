@@ -213,11 +213,13 @@ test("unsupported expiry choices cannot create unbounded permission windows", ()
   for (const hours of [0, -1, 72, 721, 999999, NaN, Infinity]) assert.throws(() => v.expiryAt(hours, NOW));
   assert.throws(() => v.expiryAt(24, NaN));
 });
-test("Barta consult initial duration is a supported DURATIONS value (72 crashed the form)", () => {
+test("Barta consult sets no unsupported initial duration (72 crashed the form)", () => {
+  // Consult now lands on the existing Bondhon box and the normal form
+  // picks its own supported default; if an initial duration is ever
+  // set again it must be a supported DURATIONS value.
   const workspace = readFileSync(new URL("../../src/features/bondhon/BondhonWorkspace.tsx", import.meta.url), "utf8");
   const match = workspace.match(/ডাক্তারকে জিজ্ঞাসা \(বার্তা থেকে\)"[^}]*hours: (\d+)/);
-  assert.ok(match, "consult initial hours found");
-  assert.ok(v.DURATIONS.some(option => option.hours === Number(match[1])), `hours ${match[1]} supported`);
+  if (match) assert.ok(v.DURATIONS.some(option => option.hours === Number(match[1])), `hours ${match[1]} supported`);
 });
 
 test("shared measurement, date and provenance read as words", () => {
