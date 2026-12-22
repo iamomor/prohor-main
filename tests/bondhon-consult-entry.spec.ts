@@ -40,6 +40,12 @@ test("consult opens with the exact question, doctor-only audience and explicit c
   await expect(send).toBeDisabled();
   await dialog.getByRole("checkbox").check();
   await expect(send).toBeEnabled();
+  const sent = page.waitForRequest(req => req.method() === "POST" && req.url().endsWith("/api/care-requests"));
+  await send.press("Enter");
+  expect((await sent).postDataJSON()).toMatchObject({
+    message: "আমার জ্বর হয়েছে, কী করব?", reviewConfirmed: true, consentGrantIds: [],
+    coordination: { consult: true, allowReplies: true, records: [] },
+  });
   expect(errors).toEqual([]);
 });
 

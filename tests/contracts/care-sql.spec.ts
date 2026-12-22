@@ -98,6 +98,18 @@ test("SQL-backed recipient directory contains only safe approved simulated recip
   ]);
 });
 
+test("consult flag routes through SQL doctor validation even if the recipient is changed", async () => {
+  const input = { recipientUserId: users.providerQ, message: "Synthetic question", method: "text",
+    purpose: "Demo doctor", consentGrantIds: [], reviewConfirmed: true, coordination: {
+      consult: true, termsVersion: "bondhon-demo-2026-11-19", expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      allowReplies: true, language: "en", accommodations: [], records: [],
+    } };
+  expect((await call(users.mother, "create-request", input, undefined, randomUUID())).status).toBe(403);
+  const created = await call(users.mother, "create-request", { ...input, recipientUserId: users.provider }, undefined, randomUUID());
+  expect(created.status).toBe(201);
+  expect((await created.json()).data).toMatchObject({ recipientUserId: users.provider, consentGrantIds: [], coordination: { allowReplies: true } });
+});
+
 test("SQL-to-adapter care journey validates existing DTOs, acknowledgement, mother status and grant revocation", async () => {
   const { grant, request } = await createFlow();
   expect(request.status).toBe("delivered");
