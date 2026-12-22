@@ -35,7 +35,7 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
   const btnPrimary = adapt ? "btn" : "pro-access-btn pro-access-btn-primary";
   const Heading = adapt ? "h2" : "h3";
   return (
-    <section aria-labelledby={id} lang={language} className={adapt ? "blk" : undefined}>
+    <section aria-labelledby={id} lang={language} className={adapt ? "blk account-zone" : undefined}>
       <Heading id={id} style={adapt ? undefined : { margin: "0 0 0.35rem", fontSize: "1.05rem" }}>
         {t({ bn: "অ্যাকাউন্টের পছন্দ", en: "Account preferences" })}
       </Heading>
@@ -54,17 +54,41 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
         </p>
       )}
       <p
-        className={status}
+        className={adapt ? `${status} account-status` : status}
         role={state.phase === "error" ? "alert" : "status"}
       >
-        {syncMessage(state.message, language)}
+        {adapt && (
+          <span
+            className={`account-dot${busy ? " busy" : state.phase === "error" ? " error" : ""}`}
+            aria-hidden="true"
+          />
+        )}
+        <span>{syncMessage(state.message, language)}</span>
       </p>
       {state.identity ? (
-        <p className={note}>
-          {t({ bn: "অ্যাকাউন্ট", en: "Account" })}:{" "}
-          {state.identity.displayName ||
-            t({ bn: "আপনার অ্যাকাউন্ট", en: "Your account" })}
-        </p>
+        adapt ? (
+          <div className="account-who">
+            <span className="account-avatar" aria-hidden="true">
+              {(state.identity.displayName || "•").trim().charAt(0)}
+            </span>
+            <span>
+              <b>{state.identity.displayName || t({ bn: "আপনার অ্যাকাউন্ট", en: "Your account" })}</b>
+              <small>{t({ bn: "এই অ্যাকাউন্টেই পছন্দ রাখা যাবে", en: "Choices can be kept in this account" })}</small>
+            </span>
+            {state.updatedAt && !(adapt && state.identity) && (
+              <span className="account-saved">
+                <small>{t({ bn: "শেষ সেভ", en: "Last saved" })}</small>
+                <time dateTime={state.updatedAt}>{humanDate(state.updatedAt, language)}</time>
+              </span>
+            )}
+          </div>
+        ) : (
+          <p className={note}>
+            {t({ bn: "অ্যাকাউন্ট", en: "Account" })}:{" "}
+            {state.identity.displayName ||
+              t({ bn: "আপনার অ্যাকাউন্ট", en: "Your account" })}
+          </p>
+        )
       ) : state.phase === "guest" ? (
         <Link className={btn} href="/sign-in">
           {t({
@@ -73,13 +97,26 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
           })}
         </Link>
       ) : null}
-      <p className={note}>
-        {t({
-          bn: "কিছু পছন্দ শুধু এই ডিভাইসেই থাকে — সংক্ষিপ্ত বিন্যাস, বাড়তি সাজসজ্জা কমানো, অক্ষরের ধরন, ডিভাইস অনুযায়ী স্পষ্টতা, শব্দ বন্ধ রাখা আর আমার-দরকারের পছন্দ। বাকিগুলো অ্যাকাউন্টে রাখা যায়।",
-          en: "Some choices stay on this device only — compact layout, fewer distractions, typeface, follow-device contrast, keep sounds off and my-needs choices. The rest can be kept in your account.",
-        })}
-      </p>
-      {state.updatedAt && (
+      {adapt ? (
+        <div className="sync-where">
+          <div>
+            <h3><svg className="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.2 8.6 4.5 4.5 0 0 0 7 18Z"/></svg> {t({ bn: "অ্যাকাউন্টে থাকে", en: "Kept in your account" })}</h3>
+            <p>{t({ bn: "থিম, লেখার আকার, স্পষ্টতা, ভাষা, শোনা ও বাকি মূল পছন্দ — অন্য ফোনেও পাবেন।", en: "Theme, text size, contrast, language, listening and the other main choices — on another phone too." })}</p>
+          </div>
+          <div>
+            <h3><svg className="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg> {t({ bn: "শুধু এই ডিভাইসে", en: "Only on this device" })}</h3>
+            <p>{t({ bn: "সংক্ষিপ্ত বিন্যাস, অক্ষরের ধরন, ডিভাইস অনুযায়ী স্পষ্টতা, শব্দ বন্ধ আর আমার-দরকারের পছন্দ।", en: "Compact layout, typeface, follow-device contrast, keep sounds off and my-needs choices." })}</p>
+          </div>
+        </div>
+      ) : (
+        <p className={note}>
+          {t({
+            bn: "কিছু পছন্দ শুধু এই ডিভাইসেই থাকে — সংক্ষিপ্ত বিন্যাস, বাড়তি সাজসজ্জা কমানো, অক্ষরের ধরন, ডিভাইস অনুযায়ী স্পষ্টতা, শব্দ বন্ধ রাখা আর আমার-দরকারের পছন্দ। বাকিগুলো অ্যাকাউন্টে রাখা যায়।",
+            en: "Some choices stay on this device only — compact layout, fewer distractions, typeface, follow-device contrast, keep sounds off and my-needs choices. The rest can be kept in your account.",
+          })}
+        </p>
+      )}
+      {state.updatedAt && !(adapt && state.identity) && (
         <p className={note}>
           {t({ bn: "অ্যাকাউন্টে শেষ রাখা হয়েছে", en: "Last saved to account" })}:{" "}
           <time dateTime={state.updatedAt}>
@@ -95,7 +132,7 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
             disabled={busy || !state.etag}
             onClick={() => setReview(true)}
           >
-            {t({ bn: "পার্থক্য দেখে সেভ করুন", en: "Review and save" })}
+            {adapt && <span aria-hidden="true">✓ </span>}{t({ bn: "পার্থক্য দেখে সেভ করুন", en: "Review and save" })}
           </button>
         )}
         <button
@@ -106,7 +143,7 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
             void refresh();
           }}
         >
-          {t({ bn: "অ্যাকাউন্ট আবার যাচাই করুন", en: "Check account again" })}
+          {adapt && <span aria-hidden="true">↻ </span>}{t({ bn: "অ্যাকাউন্ট আবার যাচাই করুন", en: "Check account again" })}
         </button>
         {state.account && hasDiff && !state.syncOff && (
           <button
@@ -115,7 +152,7 @@ export function CloudSyncSection({ adapt = false }: { adapt?: boolean } = {}) {
             disabled={busy || !state.etag}
             onClick={() => { applySaved(); }}
           >
-            {t({ bn: "অ্যাকাউন্টের পছন্দ নিন", en: "Use account choices" })}
+            {adapt && <span aria-hidden="true">↓ </span>}{t({ bn: "অ্যাকাউন্টের পছন্দ নিন", en: "Use account choices" })}
           </button>
         )}
         {state.syncOff && (

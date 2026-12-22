@@ -278,6 +278,7 @@ export function AuthShell({
 
   if (nav === "mother") {
     const jibonrekha = pathname === "/app/jibonrekha";
+    const adaptPage = pathname === "/app/accessibility" || pathname === "/app/adapt";
     const eyebrow =
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
     const navLink = (item: NavItem, onNavigate?: () => void) => {
@@ -526,7 +527,7 @@ export function AuthShell({
             className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${jibonrekha ? "jr-shell-main" : ""}`}
           >
             {moduleItem && !jibonrekha && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className={`${adaptPage ? "mb-1" : "mb-5"} flex flex-wrap items-center justify-between gap-3`}>
                 {/* One back path: on a sub-page (e.g. /app/bujhi/kit) it goes up to the module, not Home. */}
                 <Link
                   href={subPage ? moduleItem.href : "/app"}
@@ -535,13 +536,13 @@ export function AuthShell({
                   <ArrowLeft size={16} aria-hidden="true" />
                   {subPage ? t(moduleItem) : t({ en: "Home", bn: "হোম" })}
                 </Link>
-                <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
+                {!adaptPage && (<span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
                   <moduleItem.icon size={15} aria-hidden="true" />
                   <span lang="en">{moduleItem.module}</span>
                   <span className="min-w-0 font-normal text-pro-muted [overflow-wrap:anywhere]">
                     · {t(moduleItem)}
                   </span>
-                </span>
+                </span>)}
               </div>
             )}
             {children}

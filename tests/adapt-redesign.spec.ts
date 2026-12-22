@@ -77,3 +77,27 @@ test("no horizontal overflow at largest settings, desktop and mobile", async ({ 
     }
   }
 });
+
+test("marked fixes: choice buttons, need chips, guidance visuals, account summary", async ({ page }) => {
+  await page.goto("/accessibility");
+  await expect(page.locator(".adapt-page")).not.toContainText("Adapt ·");
+  await page.getByRole("tab", { name: /See & read/ }).click();
+  // Choice-button system: every option group has preview + tick, seg has sliding thumb.
+  await expect(page.locator("#adapt-panel-1 .opt .tick").first()).toBeVisible();
+  await expect(page.locator("#adapt-panel-1 .theme-preview")).toHaveCount(3);
+  await expect(page.locator("#adapt-panel-1 .contrast-sample")).toHaveCount(3);
+  await expect(page.locator("#adapt-panel-1 .seg-thumb").first()).toBeVisible();
+  await page.getByRole("tab", { name: /Move around/ }).click();
+  await expect(page.locator(".guide-art")).toHaveCount(4);
+  await expect(page.locator(".status-dot")).toHaveCount(5);
+  await page.getByRole("tab", { name: /My info & card/ }).click();
+  const chips = page.locator(".need-chip");
+  await expect(chips).toHaveCount(18); // 14 needs + 3 urgent stage + cannot-hear
+  await chips.first().click();
+  await expect(page.locator(".need-count")).toContainText("1 chosen");
+  await page.getByRole("button", { name: "Make my card" }).click();
+  await expect(page.locator(".card-preview")).toBeVisible();
+  await page.getByRole("tab", { name: /Account & reset/ }).click();
+  await expect(page.locator(".sync-where")).toBeVisible();
+  await expect(page.locator(".restore-zone")).toBeVisible();
+});
