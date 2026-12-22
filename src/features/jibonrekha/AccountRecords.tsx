@@ -1113,6 +1113,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
 
   const moduleRow = <div className="jr-module-row">
     <Link href="/app" className={ui.link}><ArrowLeft size={18} aria-hidden="true" />{L("Home", "হোম")}</Link>
+    {area === "today" && <p className="jr-header-date">{L("Today", "আজ")} {new Intl.DateTimeFormat(L.bn ? "bn-BD" : "en-GB", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka",
+    }).format(new Date(`${deviceDay}T12:00:00+06:00`))}{userName && <span className="sr-only"> · {userName}</span>}</p>}
   </div>;
 
   if (task === "home" && area === "today" && records && !dismissedSetup &&
@@ -1149,9 +1152,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
       {inWorkspace ? <div className="jr-workspace-header">
         {(!records || !healthArea) && moduleRow}
         {records ? <header className={`jr-v4-header ${healthArea ? "jr-health-masthead" : ""} ${area === "care" && planTab !== null ? "jr-detail-header" : ""}`}>
-          {area === "today" && <p className="font-semibold text-pro-muted">{L("Today", "আজ")} {new Intl.DateTimeFormat(L.bn ? "bn-BD" : "en-GB", {
-            weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka",
-          }).format(new Date(`${deviceDay}T12:00:00+06:00`))}{userName && <span className="sr-only"> · {userName}</span>}</p>}
+          <div className="jr-header-title">
           <h1 ref={homeHeading} tabIndex={-1}>
             {area === "care" ? L("Preparation", "প্রস্তুতি")
               : area === "history" || area === "wellbeing" ? L("My health", "আমার স্বাস্থ্য")
@@ -1161,12 +1162,15 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               : afterBirth ? L("Mother and baby today", "মা ও শিশুর আজ")
               : L("Preparing for a baby", "শিশুর জন্য প্রস্তুতি")}
           </h1>
+          {area === "today" && journey && shellStage === "pregnancy" && daysToDue !== null && daysToDue >= 0 &&
+            <ReadAloudButton compact language="bn" text={`${heroWeeksLabel}। ${trimesterName}। শিশু আসতে আনুমানিক ${bengaliNumber(daysToDue)} দিন।`} label="শুনুন" sensitive />}
+          </div>
           {healthArea && <div className="jr-health-add"><button type="button" className={ui.primary} disabled={busy} aria-haspopup="dialog"
                 onClick={event => setWriteTrigger(event.currentTarget)}><Plus size={20} aria-hidden="true" />{L("Add reading", "মাপ যোগ করুন")}</button></div>}
           {area === "today" && <>
             <div className="flex w-full flex-wrap items-start justify-between gap-x-3 gap-y-2 text-pro-muted">
               {journey && shellStage === "pregnancy" && daysToDue !== null && daysToDue >= 0
-                ? <><p className="min-w-0 flex-1">{trimesterName} · শিশু আসতে আনুমানিক <b>{bengaliNumber(daysToDue)} দিন</b></p><ReadAloudButton compact className="shrink-0" language="bn" text={`${heroWeeksLabel}। ${trimesterName}। শিশু আসতে আনুমানিক ${bengaliNumber(daysToDue)} দিন।`} label="শুনুন" sensitive /></>
+                ? <p className="min-w-0 flex-1">{trimesterName} · শিশু আসতে আনুমানিক <b>{bengaliNumber(daysToDue)} দিন</b></p>
                 : <p className="min-w-0 flex-1">{headerLede}</p>}
             </div>
             {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0}

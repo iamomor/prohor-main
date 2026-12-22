@@ -881,3 +881,16 @@ div:has(> .jr-record-heading) > p { display:none; }
   }
   .jr-prototype:has(.jr-health-area) .jr-add-trigger { min-height: 3rem; }
 }
+
+/* Compact Jibonrekha header: home + date on one row, week + listen together. */
+.jr-prototype .jr-module-row { margin-bottom: .3rem; }
+.jr-header-date { margin: 0; font-size: .92rem; font-weight: 600; color: var(--pro-muted); text-align: end; }
+.jr-v4-header { padding-bottom: .8rem; }
+.jr-header-title { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1rem; }
+.jr-v4-header .jr-lifeline { margin-block-start: .95rem; }
+.jr-v4-header .jr-trimester { margin: .8rem 0 .2rem; }
+.jr-detail-header { padding-bottom: .6rem; }
+.jr-detail-header .jr-header-title h1 { font-size: .95rem; font-weight: 600; color: var(--pro-primary); }
+@media (max-width: 47.99rem) {
+  .jr-header-date { font-size: .85rem; }
+}
