@@ -33,6 +33,19 @@ const corpus: BartaCorpus = {
 };
 
 const translationGroup = "616de971-1b33-44eb-bf9f-e0de6678f3ae";
+
+test("an unseen education question can use reviewed source text, never model-written claims", async () => {
+  const source = { ...corpus.sources[0], publisher: "World Health Organization", url: "https://www.who.int/" };
+  const passage = { ...corpus.passages[0], topic: "ironFolate" as const, text: "Synthetic anaemia education leaflet." };
+  const knowledge = prepareBartaKnowledge({ sources: [source], passages: [passage] });
+  const question = "Anaemia education leaflet?";
+  const result = await resolveBartaKnowledgeAnswer(knowledge, question, "en", async (_, options) =>
+    options.find(option => option.evidence === passage.text)?.id ?? null);
+  expect(result).toMatchObject({ status: "grounded", answer: passage.text, opener: expect.stringContaining("related"),
+    citations: [{ chunkId: passage.chunkId, url: source.url }] });
+  const invalid = await resolveBartaKnowledgeAnswer(knowledge, question, "en", async () => "invented");
+  expect(invalid.status).not.toBe("grounded");
+});
 const bilingualEnglish = { ...corpus.passages[0], translationGroup };
 const bilingualBangla: BartaCorpus["passages"][number] = {
   ...bilingualEnglish,

@@ -39,18 +39,19 @@ test("consult destination is the fixed Bondhon entry, labelled simulated", () =>
 // The draft now survives a reload and is cleared only on send/close.
 test("consult draft survives a reload; stale or malformed drafts are ignored", () => {
   const now = 1_700_000_000_000;
-  const raw = JSON.stringify({ question: "পেট কামড়ায়, কী করব?", at: now - 60_000 });
-  assert.equal(parseDoctorConsultDraft(raw, now), "পেট কামড়ায়, কী করব?");
-  assert.equal(parseDoctorConsultDraft(raw, now + 31 * 60_000), "");
-  assert.equal(parseDoctorConsultDraft("{broken", now), "");
-  assert.equal(parseDoctorConsultDraft(null, now), "");
+  const raw = JSON.stringify({ account: "mother", question: "পেট কামড়ায়, কী করব?", at: now - 60_000 });
+  assert.equal(parseDoctorConsultDraft(raw, now, "mother"), "পেট কামড়ায়, কী করব?");
+  assert.equal(parseDoctorConsultDraft(raw, now + 31 * 60_000, "mother"), "");
+  assert.equal(parseDoctorConsultDraft("{broken", now, "mother"), "");
+  assert.equal(parseDoctorConsultDraft(raw, now, "other"), "");
+  assert.equal(parseDoctorConsultDraft(null, now, "mother"), "");
   const workspace = readFileSync("src/features/bondhon/BondhonWorkspace.tsx", "utf8");
   assert.match(workspace, /parseDoctorConsultDraft\(sessionStorage\.getItem\(doctorConsultDraftKey\)/u);
   assert.match(workspace, /function closeDraft\(\) \{[^}]*clearConsultDraft\(\)/u);
   assert.match(workspace, /function created\(request: SupportRequest\) \{[^}]*clearConsultDraft\(\)/u);
 });
 
-test("question never travels in a URL; draft is session-only and deleted on read", () => {
+test("question never travels in a URL; draft is session-only and cleared on close", () => {
   const links = readFileSync("src/features/barta/BartaActionLinks.tsx", "utf8");
   assert.match(links, /sessionStorage\.setItem\(doctorConsultDraftKey/u);
   assert.doesNotMatch(links, /entry=barta-consult&/u);
@@ -60,10 +61,10 @@ test("question never travels in a URL; draft is session-only and deleted on read
   assert.match(page, /params\.entry === "barta-consult"/u);
 });
 
-test("consult lands on the existing Bondhon box, then the normal form", () => {
+test("consult opens the existing form directly in doctor mode", () => {
   const workspace = readFileSync("src/features/bondhon/BondhonWorkspace.tsx", "utf8");
-  assert.match(workspace, /setNeedMessage\(question\)/u);
-  assert.match(workspace, /<NeedComposer key=\{needMessage\} initialMessage=\{needMessage\}/u);
+  assert.match(workspace, /setDraftMessage\(question\)/u);
+  assert.match(workspace, /<CareRequestForm consult=\{consultFlow\}/u);
   assert.doesNotMatch(workspace, /consultPane|mode="doctor-consult"/u);
   const form = readFileSync("src/features/bondhon/CareRequestForm.tsx", "utf8");
   assert.doesNotMatch(form, /mode\?: "doctor-consult"/u);
@@ -103,11 +104,11 @@ test("crisis and safeguarding never get the consult button", () => {
 
 test("urgent reply: 999 before consult, consult wording forbids waiting", () => {
   const chat = readFileSync(new URL("../../src/features/barta/BartaEducationChat.tsx", import.meta.url), "utf8");
-  const urgentBlock = chat.indexOf("{urgent && careHandoff && (");
+  const urgentBlock = chat.indexOf("{urgent && careHandoff && showOptions && (");
   const consultBlock = chat.indexOf("<BartaActionLinks");
   assert.ok(urgentBlock > -1 && consultBlock > urgentBlock, "999/find-care must render before the consult card on urgent replies");
   const links = readFileSync(new URL("../../src/features/barta/BartaActionLinks.tsx", import.meta.url), "utf8");
-  assert.match(links, /আগে ৯৯৯-এ কল করুন বা হাসপাতালে যান/u);
+  assert.doesNotMatch(links, /৯৯৯|999/u);
   assert.match(links, /উত্তরের অপেক্ষা করে বাসায় থাকবেন না/u);
   assert.match(links, /secondary \? "pro-btn" : "pro-btn pro-btn-primary"/u);
 });

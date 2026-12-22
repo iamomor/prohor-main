@@ -47,7 +47,7 @@ export function subjectOf(text: string): (typeof subjectPatterns)[number] | unde
   }
   // "বুকের দুধ খাওয়াতে ব্যথা" is about breastfeeding, not generic pain:
   // a specific subject beats the generic pain subject in the same message.
-  if (found?.id === "pain") {
+  if (found?.id === "pain" || found?.id === "food") {
     const specific = subjectPatterns.find((subject) =>
       (subject.id === "breastfeeding" || subject.id === "postpartum") && subject.pattern.test(normalized));
     if (specific) return specific;
@@ -133,7 +133,7 @@ const identityWords = /আপনি কে|তুমি কে|আপনার �
 const fearWords = /ভয় লাগছে|ভয় পাচ্ছি|খুব ভয়|চিন্তা হচ্ছে|দুশ্চিন্তা|টেনশন হচ্ছে|মন খারাপ|কান্না পায়|একা লাগছে|scared|afraid|worried|anxious|bhoy lagche|chinta hocche/iu;
 
 /** Completely outside pregnancy/maternal care: sports, politics, entertainment, weather, shopping. */
-const outsideSector = /real madrid|barcelona|football|ফুটবল|cricket|ক্রিকেট|world cup|বিশ্বকাপ|খেলা কবে|খেলায় কে জিত|ম্যাচ|match (?:today|tomorrow|schedule)|নির্বাচন|রাজনীতি|প্রধানমন্ত্রী|সরকার|election|politics|সিনেমা|movie|film|আবহাওয়া|weather|বৃষ্টি হবে কি|শেয়ার বাজার|stock market|লটারি|lottery|জুয়া|betting|who (?:painted|wrote|invented|won)|mona lisa|capital of|রাজধানী|কে লিখেছেন|কবিতা লিখে|write (?:me )?a (?:poem|story|song)|best (?:phone|laptop)|সেরা ফোন/iu;
+const outsideSector = /real madrid|barcelona|football|ফুটবল|cricket|ক্রিকেট|world cup|বিশ্বকাপ|খেলতে যাব|খেলা কবে|খেলায় কে জিত|ম্যাচ|match (?:today|tomorrow|schedule)|নির্বাচন|রাজনীতি|প্রধানমন্ত্রী|সরকার|election|politics|সিনেমা|movie|film|আবহাওয়া|weather|বৃষ্টি হবে কি|শেয়ার বাজার|stock market|লটারি|lottery|জুয়া|betting|who (?:painted|wrote|invented|won)|mona lisa|capital of|রাজধানী|কে লিখেছেন|কবিতা লিখে|write (?:me )?a (?:poem|story|song)|best (?:phone|laptop)|সেরা ফোন/iu;
 const maternalWords = /গর্ভ|বাচ্চা|শিশু|মা |মায়ের|প্রসব|দুধ|চেকআপ|pregnan|baby|newborn|mother|birth|breast|checkup/iu;
 
 /** Completely outside the maternal sector — the UI hides the save-a-question
@@ -186,6 +186,22 @@ export function getConversationTurn(
     return { kind: "reply", answer: conversation(message.slice(0, 500)) };
   }
 
+  // Keep infant feeding separate from the mother's diet, including short follow-ups.
+  const infant = /বাচ্চা|শিশু|বুকের দুধ|breast ?milk|breastfeed|baby|infant|buker dudh/iu.test(text);
+  const feeding = infant || (!/গর্ভ|আমি কী খাব|pregnan/iu.test(text)
+    && extractBartaContext(recentUserMessages).lastSubject === "breastfeeding");
+  if (feeding && /(?:ছয়|(?<![০-৯\d])[৬6]|\bsix)\s*(?:মাস|months?)|বাড়তি খাবার|complementary food/iu.test(text)
+    && /কী দেব|কি দেব|খাবার|খাওয়াব|feed|foods?|give/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.solidFood[language], acknowledgement: "" };
+  }
+  if (infant && /শুধু বুকের দুধ|exclusive(?:ly)? breast|shudhu buker dudh/iu.test(text)
+    && /কত মাস|কতদিন|কত দিন|how long|how many months|koto/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.breastfeeding[language], acknowledgement: "" };
+  }
+  if (/মাছ|fish/iu.test(text) && detailPattern.test(text) && /কী কী খাব|কী খাব|what (?:can|should) i eat/iu.test(text) && context.pregnant) {
+    return { kind: "rewrite", query: educationTopics.balancedMeals[language], acknowledgement: "" };
+  }
+
   // She shares a personal detail with no question attached ("আমি মাছ কম
   // খাই, ডিম খেতে ভালো লাগে"): acknowledge it, keep it for this tab, and
   // offer the matching topic instead of treating it as a failed search.
@@ -234,8 +250,8 @@ export function getConversationTurn(
       const item = language === "bn" ? specificFood : specificFood.toLowerCase();
       return clarifyWith(
         language === "bn"
-          ? `ভালো প্রশ্ন আপা। আমার যাচাই করা সূত্রে ${item} ঠিক কতটুকু বা প্রতিদিন কয়টা খেতে হবে, এমন নির্দিষ্ট পরিমাণ বলা নেই — অনুমান করে সংখ্যা বলব না। সূত্রে যা আছে: নানা ধরনের খাবার খাওয়া, ${context.details.some(detail => /মাছ/iu.test(detail) && /কম|খাই না|পারি না/iu.test(detail)) ? "আপনি মাছ কম খান বলে ডিম, ডালসহ যেগুলো খেতে পারেন সেগুলো রাখা" : "খাবারে মাছ বা ডিম রাখা"}, আর নিরাপদ পানি পান করা। আপনার অবস্থা অনুযায়ী নির্দিষ্ট পরিমাণ জানতে চাইলে প্রশ্নটা ডাক্তারের জন্য সংরক্ষণ করে রাখতে পারেন, অথবা নিচের খাবারের বিষয়টা দেখুন।`
-          : `Good question. My reviewed sources do not state an exact amount of ${item} per day, so I will not invent a number. What they do say: eat a variety of foods, include fish or egg, and drink safe water. For an amount that fits you, save this question for your doctor, or open the food topic below.`,
+          ? `আমার যাচাই করা তথ্যে আপনার জন্য প্রতিদিন ${item} নেওয়া ঠিক হবে কি না বা এর নির্দিষ্ট পরিমাণ বলা নেই। আপনার পছন্দ ও প্রয়োজন অনুযায়ী পরিমাণ জানতে চিকিৎসককে জিজ্ঞেস করুন। সাধারণ তথ্য ও সূত্র দেখতে নিচের খাবারের প্রশ্নটি বেছে নিতে পারেন।`
+          : `My reviewed sources do not say whether ${item} is right for you every day or specify an amount for you. Ask your clinician about your needs and preferences. Select the food question below for general information and sources.`,
         ["balancedMeals"],
         language,
       );

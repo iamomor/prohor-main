@@ -19,14 +19,9 @@ const fixedMessages = {
     en: "If this is happening to a newborn now, seek medical care immediately at the nearest hospital emergency department. Please don’t wait for a chat reply.",
     bn: "নবজাতকের এখন এমন সমস্যা হলে নিকটস্থ হাসপাতালের জরুরি বিভাগে এখনই চিকিৎসা নিন। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না।",
   },
-  // Consult-first tier (user triage design 2026-12-22): a safety concern
-  // like severe headache with blurred vision goes to her assigned doctor
-  // first; 999 stays a quiet option, never the dominant repeated push.
-  // Only true immediate emergencies (heavy bleeding, movement stopped,
-  // convulsions, breathing trouble) keep 999/hospital primary.
   consult_first: {
-    en: "This needs to be taken seriously. First, tell your doctor in Bondhon below right now — they can tell you what to do next. If you feel very unwell or it gets worse, call 999 or go to the nearest hospital.",
-    bn: "আপা, এটা গুরুত্ব নিয়ে দেখা দরকার। প্রথমে নিচে বন্ধনে আপনার ডাক্তারকে এখনই এই কথাটা জানান — তিনিই বলতে পারবেন এখন কী করতে হবে। খুব খারাপ লাগলে বা বাড়তে থাকলে ৯৯৯-এ কল করুন বা কাছের হাসপাতালে যান।",
+    en: "Please seek medical care now at a hospital or maternity unit. Do not wait for a chat reply. You can also tell your doctor in Bondhon below right now. If you need emergency help, call 999.",
+    bn: "এখনই হাসপাতাল বা মাতৃসেবা কেন্দ্রে চিকিৎসা নিন। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না। চাইলে বন্ধনে আপনার ডাক্তারকে এখনই জানাতেও পারেন। জরুরি সহায়তার জন্য ৯৯৯-এ কল করুন।",
   },
   safeguarding_support: {
     en: "I’m sorry this is happening. If you’re in immediate danger, get to a safer place if you can and seek emergency help. If it’s safe to do so, tell a trusted person or a health worker privately.",
@@ -198,6 +193,9 @@ function routeQuestion(question: string): Route | undefined {
   if (statedUrgency.test(text)
     || urgent.some((pattern) => pattern.test(text))
     || maternalWarning.test(text)
+    || /(?:বাচ্চা|শিশু)(?:টা)? (?:আজ |একদম |আর )*লড়ছে না/u.test(text)
+    || (visionChange.test(text) && (headacheAny.test(text) || dizzyReport.test(text)
+      || /দেখছি|দেখি|আসছে|blurry|blurred|spots/iu.test(text)))
     || movementLost.test(text) || reducedMovement.test(text) || caesareanWoundFever.test(text) || stitchPainFever.test(text)
     || (bleedingNow.test(text) && (!periodReport.test(text) || pregnancy.test(text) || afterBirth.test(text)))
     || fits.test(text) || watersBroke.test(text) || severeBellyPainBangla.test(text)
@@ -213,9 +211,7 @@ function routeQuestion(question: string): Route | undefined {
   // Consult-first safety cluster: headache/vision/swelling signs go
   // straight to her doctor, never clarification chips, never a dominant
   // repeated 999. A true emergency above still wins when both appear.
-  if ((headacheAny.test(text) && visionChange.test(text))
-    || (dizzyReport.test(text) && visionChange.test(text))
-    || (swelling.test(text) && (headacheAny.test(text) || visionChange.test(text)
+  if ((swelling.test(text) && (headacheAny.test(text) || visionChange.test(text)
       || (markedSwelling.test(text) && (pregnancy.test(text) || afterBirth.test(text)))))
     || (swellingAny.test(text) && headacheAny.test(text))
     || ((pregnancy.test(text) || afterBirth.test(text)) && (severePain || persistentHeadache.test(text) || visionChange.test(text)))

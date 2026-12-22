@@ -38,12 +38,22 @@ test('labels remain source text; no sample patient or measurement is fabricated'
   assert.deepEqual(reconcileSelection({}, [record('a', { measurement: {} })]), {});
 });
 
-test("consult recipients: doctor-kind first, legacy absent field falls back, present-but-none stays empty", () => {
+test("consult recipients require explicit doctor eligibility, including on legacy deployments", () => {
   const doc = { id: "d", canReceiveRecords: true };
   const chw = { id: "c", canReceiveRecords: false };
   const legacy = { id: "l" };
   assert.deepEqual(consultRecipients([chw, doc]).map(p => p.id), ["d"]);
-  assert.deepEqual(consultRecipients([legacy]).map(p => p.id), ["l"]);
+  assert.deepEqual(consultRecipients([legacy]).map(p => p.id), []);
   assert.deepEqual(consultRecipients([chw]), []);
   assert.deepEqual(consultRecipients([]), []);
+});
+
+test('consult form is wired doctor-only with replies on by default', () => {
+  const form = readFileSync(new URL('../../src/features/bondhon/CareRequestForm.tsx', import.meta.url), 'utf8');
+  const workspace = readFileSync(new URL('../../src/features/bondhon/BondhonWorkspace.tsx', import.meta.url), 'utf8');
+  assert.match(form, /consult \? consultRecipients\(recipients\) : recipients/u);
+  assert.match(form, /useState\(initial\?\.allowReplies \?\? consult\)/u);
+  assert.match(form, /consult \? \{ consult: true as const \}/u);
+  assert.match(workspace, /consult=\{consultFlow\}/u);
+  assert.match(workspace, /setConsultFlow\(true\)/u);
 });

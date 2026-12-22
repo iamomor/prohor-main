@@ -55,7 +55,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   const loadedPages = useRef(1);
   const [checked, setChecked] = useState(false);
   const [askFamily, setAskFamily] = useState(0);
-  const [needMessage, setNeedMessage] = useState("");
+  const [consultFlow, setConsultFlow] = useState(false);
   const consultOpened = useRef(false);
   const [stopSlot, setStopSlot] = useState<HTMLDivElement | null>(null);
   const names = useRecipientNames(profile.user_id);
@@ -112,25 +112,23 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     const focus = window.setTimeout(() => heading.current?.focus(), 0);
     return () => window.clearTimeout(focus);
   }, [view]);
-  // Barta consult entry: land her on the existing "What do you need
-  // today?" box with her exact question already written in it. No new
-  // UI: she presses Continue and the normal new-request form follows,
-  // question still there. Nothing is sent until she reviews and consents.
   useEffect(() => {
     if (provider || consultOpened.current) return;
     let question = "";
     try {
-      question = parseDoctorConsultDraft(sessionStorage.getItem(doctorConsultDraftKey), Date.now());
+      question = parseDoctorConsultDraft(sessionStorage.getItem(doctorConsultDraftKey), Date.now(), profile.user_id);
       if (!question) sessionStorage.removeItem(doctorConsultDraftKey);
     } catch { question = ""; }
     if (!consultEntry && !question) return;
     const timer = window.setTimeout(() => {
       consultOpened.current = true;
-      setNeedMessage(question);
-      setView("list");
+      setConsultFlow(true);
+      setDraftMessage(question);
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      setView("new");
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [consultEntry, provider]);
+  }, [consultEntry, provider, profile.user_id]);
   useEffect(() => {
     function protectDraft(event: MouseEvent) {
     if (view !== "new" || provider || !(event.target instanceof Element)) return;
@@ -150,7 +148,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     return () => document.removeEventListener("click", protectDraft, true);
   }, [view, provider, submissionState]);
   /** Prototype: "Save draft and close" just closes; the typed message is kept for next time. */
-  function clearConsultDraft() { try { sessionStorage.removeItem(doctorConsultDraftKey); } catch { /* session storage unavailable */ } }
+  function clearConsultDraft() { setConsultFlow(false); try { sessionStorage.removeItem(doctorConsultDraftKey); } catch { /* session storage unavailable */ } }
   function closeDraft() { setLeavePath(null); setLeaving(false); clearConsultDraft(); setView("list"); }
   function created(request: SupportRequest) { setInitial(undefined); clearConsultDraft(); setSelected(request.id); setView("detail"); }
   function open(id: string) { setSelected(id); setView("detail"); }
@@ -179,10 +177,10 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       onClose={() => { if (submissionState === "idle") closeDraft(); }}>
       <h2 id="bondhon-new-title" className="sr-only">{t(words("New request", "নতুন অনুরোধ"))}</h2>
       <div className={styles.pane}>
-        <CareRequestForm key={profile.user_id} account={profile.user_id} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
+        <CareRequestForm consult={consultFlow} key={profile.user_id} account={profile.user_id} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
         {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
       </div>
-      {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { setLeaving(false); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
+      {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { clearConsultDraft(); setLeaving(false); clearConsultDraft(); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
     </AppDialog>}
     <div className={provider ? styles.providerSplit : styles.workspace}>
     {<div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
@@ -191,7 +189,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       {!provider && !failed && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} names={names} ready={checked} complete={cursor === null} stopSlot={stopSlot} onOpen={open}
         onNew={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
       {/* Her sharing circle first; practical help from a supporter comes next. */}
-      {!provider && !failed && <NeedComposer key={needMessage} initialMessage={needMessage} onFamily={() => setAskFamily(value => value + 1)} empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
+      {!provider && !failed && <NeedComposer onFamily={() => setAskFamily(value => value + 1)} empty={checked && !items.length} onStart={message => { setInitial(undefined); setDraftMessage(message); setView("new"); }} onVisit={() => { setInitial(undefined); setDraftMessage(""); setView("new"); }} />}
       {!provider && !failed && <RequestList items={items as SupportRequest[]} now={now} names={names} busy={busy} more={!!cursor} onOpen={open}
         onRefresh={() => void load()} onMore={() => { if (cursor) void load(cursor); }} />}
       {!provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" openRequest={askFamily} /></div>}

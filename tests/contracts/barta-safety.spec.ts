@@ -20,12 +20,11 @@ test("explicit urgent warning signs use fixed care messages in the chosen langua
   }
 });
 
-test("headache with vision change is consult-first, quiet 999 option", () => {
+test("headache with vision change requires immediate care", () => {
   expect(getBartaSafetyResponse("I have blurry vision and a severe headache", "bn")).toMatchObject({
-    status: "clarification",
+    status: "abstained", reason: "urgent_care",
     answer: null,
     citations: [],
-    message: expect.stringContaining("বন্ধনে আপনার ডাক্তারকে এখনই"),
   });
 });
 

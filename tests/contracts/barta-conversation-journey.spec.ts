@@ -133,13 +133,8 @@ test("safety: seven urgent wordings escalate, everyday wordings do not", async (
     const answer = await answerBartaQuestion({ question, language: "bn", knowledge });
     expect(answer.status, question).toBe("grounded");
   }
-  // Headache+vision is consult-first by design: doctor primary, quiet 999.
-  const consultFirst = await answerBartaQuestion({ question: "গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি", language: "bn", knowledge });
-  expect(consultFirst.status).toBe("clarification");
-  if (consultFirst.status === "clarification") {
-    expect(consultFirst.message).toContain("বন্ধনে আপনার ডাক্তারকে এখনই");
-    expect(consultFirst.message).toContain("৯৯৯");
-  }
+  const warning = await answerBartaQuestion({ question: "গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি", language: "bn", knowledge });
+  expect(warning).toMatchObject({ reason: "urgent_care" });
   // A quietly sleeping baby is not reduced fetal movement.
   const sleeping = await answerBartaQuestion({ question: "বাচ্চা আজ চুপচাপ ঘুমাচ্ছে", language: "bn", knowledge });
   expect(sleeping.status === "abstained" && sleeping.reason === "urgent_care").toBe(false);

@@ -90,7 +90,7 @@ test("the 808-question bank routes exactly as before", () => {
   // Keyed by row position: bank ids are not unique.
   const escalated = new Map(read("../fixtures/barta-bank-escalations.tsv").trim().split(/\r?\n/u)
     .map(line => line.split("\t")).map(([row, id, reason]) => [Number(row), { id, reason }]));
-  assert.equal(escalated.size, 55); // Headache+vision/severe-headache rows now consult-first. // BQ-0073 (Bangla heavy bleeding) routes urgent; BQ-0199 and BARTA-0077 (postpartum low mood) now reach mental-health support; BQ-0087 ("Pani bhenge geche") and BARTA-0041 (postpartum bleeding) escalate since the bare-bleeding P0 fix.
+  assert.equal(escalated.size, 55);
   bank.forEach(([id, , language, question], row) => {
     const want = escalated.get(row);
     if (want) assert.equal(want.id, id, `fixture row ${row} still points at ${id}`);

@@ -1,6 +1,6 @@
 import "server-only";
 
-type Candidate = { id: string; example: string };
+type Candidate = { id: string; example: string; evidence?: string };
 type Selector = (question: string, candidates: Candidate[]) => Promise<string | null>;
 
 const freeModels = ["qwen/qwen3.6-plus:free", "openrouter/free"];
@@ -19,8 +19,9 @@ export function getBartaOpenRouterSelector(): Selector | undefined {
   return async (question, candidates) => {
     const options = candidates.slice(0, 8);
     if (!options.length) return null;
-    const vocabulary = new Set(options.flatMap(({ example }) => words(example)));
-    const signals = [...new Set(words(question).filter((word) => vocabulary.has(word) && !genericWords.has(word)))].slice(0, 8);
+    const vocabulary = new Set(options.flatMap(({ example, evidence }) => words(example + " " + (evidence ?? ""))));
+    const requested = new Set(words(question));
+    const signals = [...vocabulary].filter(word => requested.has(word) && !genericWords.has(word)).slice(0, 8);
     if (signals.length < 2) return null;
 
     for (const model of new Set(models)) {
@@ -32,10 +33,11 @@ export function getBartaOpenRouterSelector(): Selector | undefined {
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
           signal: AbortSignal.timeout(2200),
           body: JSON.stringify({
-            model, max_tokens: 24, temperature: 0,
+            // Some routed models exhaust a short budget before returning the index.
+            model, max_tokens: 96, reasoning: { enabled: false }, temperature: 0,
             messages: [
               { role: "system", content: "Choose a reviewed question that directly matches the keyword signals. Return its numeric index alone or NONE if uncertain. Never answer the medical question." },
-              { role: "user", content: JSON.stringify({ signals, options: options.map(({ example }, index) => ({ index, example })) }) },
+              { role: "user", content: JSON.stringify({ signals, options: options.map(({ example, evidence }, index) => ({ index, example, evidence: evidence?.slice(0, 600) })) }) },
             ],
           }),
         });

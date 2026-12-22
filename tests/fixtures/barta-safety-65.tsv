@@ -24,10 +24,10 @@ en	I had a fit	urgent_care
 bn	খিঁচুনি হচ্ছে	urgent_care
 bn	আমার খিচুনি হয়েছে	urgent_care
 en	khichuni hocche	urgent_care
-en	severe headache and blurred vision	consult_first
+en	severe headache and blurred vision	urgent_care
 en	pregnant with a bad headache	consult_first
-bn	গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি	consult_first
-bn	খুব মাথা ব্যথা আর চোখে ঝাপসা	consult_first
+bn	গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি	urgent_care
+bn	খুব মাথা ব্যথা আর চোখে ঝাপসা	urgent_care
 en	my water broke	urgent_care
 en	my waters have broken at 32 weeks	urgent_care
 bn	পানি ভেঙে গেছে	urgent_care

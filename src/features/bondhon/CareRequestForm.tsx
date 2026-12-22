@@ -12,7 +12,7 @@ import { careFetch, CareError } from "./client";
 import { DURATIONS, PACKS, countSelection, digits, displayField, expiryAt, formatWhen, packSelection, togglePack } from "./bondhon-view";
 import { accommodations, fieldNames, recordNames, words } from "./bondhon-copy";
 import { RecordPicker } from "./RecordPicker";
-import { composeIssue, reconcileSelection } from "./bondhon-journey";
+import { composeIssue, consultRecipients, reconcileSelection } from "./bondhon-journey";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import Link from "next/link";
 import { Accessibility, Baby, CalendarDays, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
@@ -30,7 +30,8 @@ const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text
   { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("This demo places no calls", "এই ডেমো কল করে না") }] as const;
 const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
   words("What can they see, and for how long?", "তাঁরা কী দেখবেন, আর কতক্ষণ?"), words("Check it, then approve", "দেখে নিন, তারপর অনুমতি দিন")];
-export function CareRequestForm({ account, onCreated, onClose, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange }: {
+export function CareRequestForm({ consult = false, account, onCreated, onClose, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange }: {
+  consult?: boolean;
   account: string; onCreated: (request: SupportRequest) => void; initial?: FormInitial;
   /** Bondhon sheet: shows the prototype header with "Save draft and close". Shonket leaves it out. */ onClose?: () => void; closeDisabled?: boolean;
   initialMessage?: string; initialMethod?: "text" | "aac" | "call";
@@ -46,13 +47,13 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
   const [recipients, setRecipients] = useState<z.infer<typeof careRecipientsSchema>>([]);
   const [records, setRecords] = useState<RecordOption[]>([]);
   const [recipient, setRecipient] = useState(initial?.recipient ?? "");
-  const [purpose, setPurpose] = useState(initial?.purpose ?? "");
+  const [purpose, setPurpose] = useState(consult ? t(words("Question for a demo doctor", "ডেমো ডাক্তারের কাছে প্রশ্ন")) : initial?.purpose ?? "");
   const [message, setMessage] = useState(initialMessage);
   const [method, setMethod] = useState<"text" | "aac" | "call">(initial?.method ?? initialMethod);
   // An unsupported initial duration must never reach expiryAt (it throws
   // in render and dead-ends the whole form); fall back to 24 hours.
   const [hours, setHours] = useState(String(DURATIONS.some(option => option.hours === initial?.hours) ? initial!.hours : 24));
-  const [allowReplies, setAllowReplies] = useState(initial?.allowReplies ?? false);
+  const [allowReplies, setAllowReplies] = useState(initial?.allowReplies ?? consult);
   const [needs, setNeeds] = useState<Accommodation[]>(initial?.needs ?? []);
   const [clock, setClock] = useState(Number.NaN); // NaN until mounted: formatWhen then simply omits the year
   const purposeInput = useRef<HTMLInputElement>(null);
@@ -86,14 +87,18 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     const controller = new AbortController();
     // Recipients load on their own: a slow records call must never leave
     // the recipient list waiting behind it.
-    void careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
+    void careFetch(consult ? "/api/care-recipients?workflow=barta" : "/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
       .then(people => {
         if (controller.signal.aborted) return;
         setRecipients(people);
+        if (consult) {
+          const doctors = consultRecipients(people);
+          if (doctors.length === 1) setRecipient(previous => previous || doctors[0].id);
+        }
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    void careFetch("/api/care-records", z.array(availableRecordSchema).max(100), account, { signal: controller.signal })
+    if (!consult) void careFetch("/api/care-records", z.array(availableRecordSchema).max(100), account, { signal: controller.signal })
       .then(items => {
         if (controller.signal.aborted) return;
         setRecords(items);
@@ -101,7 +106,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       })
       .catch(() => { if (!controller.signal.aborted) { setRecords([]); setSelection({}); setRecordError(true); } });
     return () => controller.abort();
-  }, [account, retryLoad]);
+  }, [account, retryLoad, consult]);
   useEffect(() => {
     function warn(event: BeforeUnloadEvent) {
       if (message || purpose || recipient || needs.length || Object.values(selection).some(fields => fields.length) || uncertain) { event.preventDefault(); }
@@ -113,13 +118,13 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     const timer = window.setTimeout(() => composeHeading.current?.focus(), 0);
     return () => window.clearTimeout(timer);
   }, []);
-  const shownRecipients = recipients;
+  const shownRecipients = consult ? consultRecipients(recipients) : recipients;
   const receiver = recipients.find(item => item.id === recipient);
-  const canReceiveRecords = receiver?.canReceiveRecords !== false;
+  const canReceiveRecords = !consult && receiver?.canReceiveRecords !== false;
   const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
   function preview(event: FormEvent<HTMLFormElement>, reviewedAt: number) {
     event.preventDefault(); setError("");
-    const issue = composeIssue(step, { purpose, message, recipient }, recipients);
+    const issue = composeIssue(step, { purpose, message, recipient }, shownRecipients);
     if (issue) {
       setError(t(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available demo recipient before continuing.", "এগোনোর আগে উপলব্ধ ডেমো প্রাপক বাছুন।")));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
@@ -140,7 +145,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
     const parsed = createSupportRequestRequestSchema.safeParse({ recipientUserId: recipient, purpose, message, method,
       consentGrantIds: [], reviewConfirmed: true,
       coordination: { termsVersion: bondhonTermsVersion, expiresAt: expiryAt(Number(hours), reviewedAt),
-        allowReplies, language, accommodations: needs, records: chosen } });
+        allowReplies, language, accommodations: needs, records: chosen, ...(consult ? { consult: true as const } : {}) } });
     if (!parsed.success || !parsed.data.coordination) {
       setError(t(words("Choose a recipient and enter a purpose and message before reviewing.", "পর্যালোচনার আগে প্রাপক বাছুন এবং উদ্দেশ্য ও বার্তা লিখুন।")));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
@@ -247,10 +252,10 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       <p role="alert">{t(words("The recipient directory is unavailable. Check your connection and account configuration.", "প্রাপকের তালিকা পাওয়া যাচ্ছে না। সংযোগ ও অ্যাকাউন্টের সেটিং দেখুন।"))}</p>
       <button type="button" className="pro-btn pro-btn-secondary" onClick={retry}>{t(words("Retry loading", "আবার আনুন"))}</button>
     </div>}
-    {!loading && !failed && !recipients.length && <p className={styles.notice}>{t(words("No approved demo provider is available. An administrator must approve a demo provider account before you can send.", "অনুমোদিত ডেমো সেবাদাতা নেই। পাঠানোর আগে প্রশাসককে একটি ডেমো সেবাদাতার অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
+    {!loading && !failed && !shownRecipients.length && <p className={styles.notice}>{consult ? t(words("No approved demo doctor is available. Nothing was sent.", "অনুমোদিত ডেমো ডাক্তার নেই। কিছু পাঠানো হয়নি।")) : t(words("No approved demo provider is available. An administrator must approve a demo provider account before you can send.", "অনুমোদিত ডেমো সেবাদাতা নেই। পাঠানোর আগে প্রশাসককে একটি ডেমো সেবাদাতার অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
     {step === 0 && <>
     <div className={`${styles.noteBox} ${styles.noteDanger}`}><Siren size={22} aria-hidden="true" /><span><strong>{t(words("Something wrong right now?", "এখনই সমস্যা হচ্ছে?"))}</strong> {t(words("Bleeding, severe pain, fits or less baby movement: use Urgent help at the top.", "রক্তপাত, তীব্র ব্যথা, খিঁচুনি বা শিশুর নড়াচড়া কম: ওপরের জরুরি সাহায্য ব্যবহার করুন।"))}</span></div>
-    <fieldset className={styles.choices}>
+    {consult ? <p className={styles.meta}>{purpose} · {t(words("Only your question will be shared after review. No records or chat history.", "পর্যালোচনা ও অনুমতির পরে শুধু এই প্রশ্নটি যাবে। রেকর্ড বা চ্যাটের ইতিহাস যাবে না।"))}</p> : <fieldset className={styles.choices}>
       <legend className="sr-only">{t(QUESTIONS[0])}</legend>
       <div className={styles.purposeGrid}>{purposeChoices.map(({ icon: Icon, ...choice }) => <label key={choice.en} className={styles.purposeCard}>
         <input type="radio" name="purpose-choice" checked={purpose === t(choice)} onChange={() => { setPurpose(t(choice)); setOwnPurpose(false); }} />
@@ -261,8 +266,8 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
           <PenLine size={22} aria-hidden="true" /><span>{t(words("Something else", "অন্য কিছু"))}</span>
         </label>
       </div>
-    </fieldset>
-    {ownPurpose && <label className={styles.field}>
+    </fieldset>}
+    {!consult && ownPurpose && <label className={styles.field}>
       <span className={styles.fieldLabel}>{t(words("What is it about?", "বিষয়টি কী?"))}</span>
       <input ref={purposeInput} className="pro-input" required maxLength={300} value={purpose} onChange={event => setPurpose(event.target.value)} placeholder={t(words("In a few words", "কয়েক শব্দে"))} />
     </label>}
@@ -312,7 +317,7 @@ export function CareRequestForm({ account, onCreated, onClose, closeDisabled = f
       {shownRecipients.map(item => <label key={item.id} className={styles.personCard}>
         <input type="radio" name="recipient" required value={item.id} checked={recipient === item.id} onChange={() => setRecipient(item.id)} disabled={loading || failed} />
         <span aria-hidden="true" className={styles.av}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
-        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</small></span>
+        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(consult ? words("Doctor · simulated", "ডাক্তার · সিমুলেটেড") : words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</small></span>
       </label>)}
     </fieldset>
     <p className={styles.meta}>{t(words("Only approved demo accounts are listed. They see only what you choose next.", "শুধু অনুমোদিত ডেমো অ্যাকাউন্ট দেখানো হয়। পরের ধাপে আপনি যা বাছবেন, তাঁরা শুধু সেটুকু দেখবেন।"))}</p>

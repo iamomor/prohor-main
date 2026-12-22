@@ -1,7 +1,8 @@
 /* Public offline shell only. Never cache health, auth, API or Next.js bundles. */
 const CACHE_PREFIX = "prohor-public-shell-";
 
-const CACHE = `${CACHE_PREFIX}v8`;
+// Retire cached safety topic drafts when this worker activates.
+const CACHE = `${CACHE_PREFIX}v9`;
 const SAFETY_TEXT = "/offline-safety.txt";
 const PUBLIC_ASSETS = [SAFETY_TEXT, "/offline", "/icon-192.png", "/icon-512.png"];
 

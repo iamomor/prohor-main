@@ -110,7 +110,7 @@ test("other hard urgent triggers catch bare and Banglish wordings too", () => {
 
 // Triage design 2026-12-22: headache/vision/swelling signs go to her
 // doctor first; 999 is a quiet option, not the dominant repeated push.
-test("headache/vision cluster routes consult-first, not urgent", () => {
+test("headache with vision changes requires immediate care", () => {
   for (const [lang, q] of [
     ["en", "severe headache and blurred vision"],
     ["bn", "গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি"],
@@ -118,8 +118,7 @@ test("headache/vision cluster routes consult-first, not urgent", () => {
     ["bn", "মুখ ও হাত ফুলে গেছে, মাথাব্যথা"],
     ["en", "swollen face and hands and headache in pregnancy"],
     ["bn", "tibro matha betha ar chokhe jhapsha dekhi"],
-  ]) assert.equal(route(q, lang), "consult_first", q);
+  ]) assert.equal(route(q, lang), /swollen|ফুলে/u.test(q) ? "consult_first" : "urgent_care", q);
   const reply = getBartaSafetyResponse("প্রচণ্ড মাথা ব্যথা করছে আর চোখ ঝাপসা দেখছি।", "bn");
-  assert.match(reply.message, /বন্ধনে আপনার ডাক্তারকে এখনই/u);
-  assert.match(reply.message, /৯৯৯/u);
+  assert.match(reply.message, /অপেক্ষা করবেন না/u);
 });
