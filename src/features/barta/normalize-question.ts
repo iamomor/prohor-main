@@ -3,6 +3,7 @@
  * mother's displayed words or a retrieved passage.
  */
 const variants: [RegExp, string][] = [
+  [/\b(\d+) diner baccha(?:r)?\b/gu, "$1 দিনের বাচ্চা"],
   [/বাইচ্চাডা|বাইচ্চাটা|বাইচ্চা|বাচ্চাডা|পোলাডা/gu, "বাচ্চা"],
   [/আইজকা|আইজকে|আইজ/gu, "আজ"],
   [/থাইকা|থেইকা/gu, "থেকে"],
@@ -19,6 +20,35 @@ const variants: [RegExp, string][] = [
   [/\b(?:norachora|norachara|narachara|noracora)\b/gu, "নড়াচড়া"],
   [/\b(?:nortese|nortache|norteche|nortase|nartese|nartache|norche|norchhe)\b/gu, "নড়ছে"],
   [/\b(?:nore|nare|lore)\b/gu, "নড়ে"],
+  [/বাবুটা|বাবু/gu, "বাচ্চা"],
+  [/(?:লড়ে|নড়ে|নরে) নাই/gu, "নড়ছে না"],
+  [/খাইতেছে না|খাইতাছে না/gu, "খাচ্ছে না"],
+  [/\b(?:babu|babuta)\b/gu, "বাচ্চা"],
+  [/\b(?:soptaho|saptaho|shoptaho)\b/gu, "সপ্তাহ"],
+  [/\bpet shokto\b/gu, "পেট শক্ত"],
+  [/\bbetha (?:uthtese|uthche|uthe)\b/gu, "ব্যথা উঠছে"],
+  [/\bpor por\b/gu, "পরপর"],
+  [/\bpad pura vije geche\b/gu, "প্যাড পুরো ভিজে গেছে"],
+  [/\bek ghontay\b/gu, "এক ঘণ্টায়"],
+  [/\bga gorom\b/gu, "গা গরম"],
+  [/\b(\d+) diner baccha(?:r)?\b/gu, "$1 দিনের বাচ্চা"],
+  [/\bkhichuni (?:uthtese|uthche|uthse)\b/gu, "খিঁচুনি উঠছে"],
+  [/\bdeliveryr\b/gu, "প্রসবের"],
+  [/\bmatha ghurtese\b/gu, "মাথা ঘুরছে"],
+  [/\b(?:chupchap|chup)\b/gu, "চুপচাপ"],
+  [/\bnorachora nai\b/gu, "নড়াচড়া নেই"],
+  [/\bproti\b/gu, "প্রতি"],
+  [/\bpet betha\b/gu, "পেট ব্যথা"],
+  [/\bbetha uthtese\b/gu, "ব্যথা উঠছে"],
+  [/\bholud\b/gu, "হলুদ"],
+  [/\bdudh khacche na\b/gu, "দুধ খাচ্ছে না"],
+  [/\bnijeke (?:sesh|shesh) kore dite iccha kore\b/gu, "নিজেকে শেষ করে দিতে ইচ্ছে করে"],
+  [/\bbachte iccha kore na\b/gu, "বাঁচতে ইচ্ছে করে না"],
+  [/\bbaccha howar por\b/gu, "বাচ্চা হওয়ার পর"],
+  [/\bbabby\b/gu, "baby"],
+  [/\bmovving\b/gu, "moving"],
+  [/\bmovment\b/gu, "movement"],
+  [/\bmovement kom\b/gu, "movement কম"],
 ];
 
 export function normalizeBartaQuestion(question: string): string {
