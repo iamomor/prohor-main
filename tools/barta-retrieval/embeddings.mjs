@@ -48,6 +48,7 @@ const aliases = documents.flatMap(p => p.aliases.map(text => ({ id: p.id, langua
 const topics = new Map(documents.map(p => [p.id, p.topic]));
 const report = {
   revision, passages: documents.length, aliases: aliases.length, exactOverlap: probes.filter(p => p.exactOverlap).length,
+  platform: `${process.platform}-${process.arch}`,
   probeRevision: createHash("sha256").update(JSON.stringify(probes.map(p => [p.question, p.language, p.topic, p.group]))).digest("hex"),
   sparse: measure(probes, probes.map(p => p.sparse), topics), models: {},
 };

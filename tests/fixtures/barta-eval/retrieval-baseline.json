@@ -205,5 +205,45 @@
     }
   },
   "exactOverlap": 0,
-  "probeRevision": "866e91c538a19015a9d53d872df0983df58671d7091c7f2f3d93ae4e1757d611"
+  "probeRevision": "866e91c538a19015a9d53d872df0983df58671d7091c7f2f3d93ae4e1757d611",
+  "platformFloors": {
+    "linux-x64": {
+      "all": {
+        "n": 73,
+        "top1": 38,
+        "top5": 61,
+        "mrr5": 0.6358
+      },
+      "English": {
+        "n": 40,
+        "top1": 21,
+        "top5": 35,
+        "mrr5": 0.6492
+      },
+      "Banglish": {
+        "n": 20,
+        "top1": 11,
+        "top5": 15,
+        "mrr5": 0.625
+      },
+      "Bangla script": {
+        "n": 7,
+        "top1": 3,
+        "top5": 7,
+        "mrr5": 0.6714
+      },
+      "Bangla typo": {
+        "n": 3,
+        "top1": 1,
+        "top5": 2,
+        "mrr5": 0.4167
+      },
+      "Regional wording": {
+        "n": 3,
+        "top1": 2,
+        "top5": 2,
+        "mrr5": 0.6667
+      }
+    }
+  }
 }

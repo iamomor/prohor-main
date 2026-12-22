@@ -22,6 +22,8 @@ This engineering set has 73 topic-labelled probes, 116 approved passages and 507
 
 E5 with rank fusion improved Banglish Top-1 from 10/20 to 11/20, while dense E5 alone scored 6/20. The three-example regional slice did not improve. The active chat keeps its existing retrieval and evidence gates. The built snapshots are candidates for evaluation, with no model calls on real chat text.
 
+The table is the Windows x64 benchmark. The pinned q8 model on the GitHub Linux x64 runner produced hybrid Top-1 38/73, Top-5 61/73 and MRR@5 0.6358. One Bangla-script top rank changed. The Linux gate uses that observed platform floor, and subsequent pushes also compare against the last good artifact on the same platform.
+
 To reproduce from the repository root in a POSIX shell:
 
 ```sh

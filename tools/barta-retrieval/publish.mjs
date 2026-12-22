@@ -9,7 +9,8 @@ const readJson = async file => JSON.parse(await readFile(file, "utf8"));
 
 export function checkRegression(report, baseline) {
   const observed = [report.sparse, report.models?.e5?.hybrid];
-  const floors = [baseline.sparse, baseline.models.e5.hybrid];
+  const platformFloor = baseline.platformFloors?.[report.platform];
+  const floors = [baseline.sparse, platformFloor ?? baseline.models.e5.hybrid];
   if (report.models?.e5?.revision !== baseline.models.e5.revision) throw new Error("E5 revision has not been benchmarked");
   if (report.probeRevision !== baseline.probeRevision) throw new Error("Retrieval probes have not been benchmarked");
   if (report.exactOverlap > (baseline.exactOverlap ?? 0)) {
@@ -31,7 +32,9 @@ export async function publishSnapshot(candidate, state, baseline, previousState)
     const { snapshot: previous } = await readJson(path.join(previousState, "current.json"));
     if (!/^[a-f0-9]{64}$/u.test(previous)) throw new Error("Invalid last good snapshot reference");
     const previousReport = await readJson(path.join(previousState, "snapshots", previous, "report.json"));
-    if (previousReport.probeRevision === report.probeRevision) checkRegression(report, previousReport);
+    if (previousReport.probeRevision === report.probeRevision && previousReport.platform === report.platform) {
+      checkRegression(report, previousReport);
+    }
   }
   const index = await readJson(path.join(candidate, "e5.index.json"));
   const vectors = await readFile(path.join(candidate, "e5.f32"));
