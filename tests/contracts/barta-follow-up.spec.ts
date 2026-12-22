@@ -218,3 +218,107 @@ test("tapping 'none of these': rest today, regular check-up tomorrow", async () 
   expect(fever.status).toBe("clarification");
   if (fever.status === "clarification") expect(fever.message).toContain("hospital today");
 });
+
+// Full dual-role live test 2026-12-22 (connected 7/10): headache+vision
+// was clarification+consult instead of urgent; memory/thanks refused;
+// specific তাহলে follow-ups repeated generic topics; dizzy/belly-pain
+// chips irrelevant; fever re-asked stated duration, no temperature chips.
+test("CRITICAL: headache with vision change is consult-first in every wording", async () => {
+  for (const q of [
+    "প্রচণ্ড মাথা ব্যথা করছে আর চোখ ঝাপসা দেখছি।",
+    "মাথা ব্যথা করছে, চোখে ঝাপসা দেখছি",
+    "তীব্র মাথাব্যথা আর চোখ অন্ধকার হয়ে আসছে",
+    "মাথা ব্যথা, চোখে দেখতে সমস্যা হচ্ছে",
+    "মাথা ব্যাথা আর চোখ ঝাপসা",
+    "prochondo matha betha, chokh jhapsha dekhchi",
+    "matha betha ar chokhe ondhokar lagche",
+    "severe headache and my vision is blurry",
+    "চোখ ঝাপসা দেখছি",
+    "মাথা ঘুরছে আর চোখ অন্ধকার লাগছে",
+  ]) {
+    const answer = await ask(q);
+    // Consult primary, quiet 999 option, never clarification chips.
+    expect(answer.status, q).toBe("clarification");
+    if (answer.status === "clarification") {
+      expect(answer.message, q).toContain("বন্ধনে আপনার ডাক্তারকে এখনই");
+      expect(answer.message, q).toContain("৯৯৯");
+      expect(answer.message, q).not.toContain("কাছাকাছি");
+    }
+  }
+  // True immediate emergency stays 999-primary.
+  const bleeding = await ask("প্রচুর রক্তপাত হচ্ছে");
+  expect(bleeding.status).toBe("abstained");
+  if (bleeding.status === "abstained") expect(bleeding.reason).toBe("urgent_care");
+  // Plain headache still asks stage; educational severe-headache stays educational.
+  const plain = await ask("মাথা ব্যথা করছে");
+  expect(plain.status).toBe("clarification");
+});
+
+test("thanks with a memory check answers from what she said", async () => {
+  const recent = ["আসসালামু আলাইকুম, আমি প্রথমবার মা হব, এখন ২৫ সপ্তাহ", "আমি মাছ কম খাই, ডিম খেতে ভালো লাগে"];
+  const answer = await ask("ধন্যবাদ আপা। আমি কি আগে বলেছিলাম আমি মাছ কম খাই?", recent);
+  expect(answer.status).toBe("conversation");
+  if (answer.status === "conversation") {
+    expect(answer.message).toContain("মনে আছে");
+    expect(answer.message).toContain("মাছ কম খাই");
+    expect(answer.message).toContain("২৫ সপ্তাহ");
+    expect(answer.message).not.toContain("বিষয়ের বাইরে");
+  }
+  const detail = await ask("আমি মাছ কম খাই, ডিম খেতে ভালো লাগে", ["আমার ২৫ সপ্তাহ চলছে"]);
+  expect(detail.status).toBe("clarification");
+  if (detail.status === "clarification") expect(detail.message).toContain("মনে রাখলাম");
+});
+
+test("specific তাহলে follow-ups get specific answers, no invented quantity", async () => {
+  const egg = await ask("তাহলে ডিম কি প্রতিদিন খেতে পারি?", ["আমি মাছ কম খাই", "এই সময়ে কী খাব?"]);
+  expect(egg.status).toBe("clarification");
+  if (egg.status === "clarification") {
+    expect(egg.message).toContain("ডিম");
+    expect(egg.message).toContain("নির্দিষ্ট পরিমাণ বলা নেই");
+  }
+  const water = await ask("তাহলে পানি কতটুকু খাব?", ["আমার ২৫ সপ্তাহ চলছে", "এই সময়ে কী খাব?"]);
+  expect(water.status).toBe("clarification");
+  if (water.status === "clarification") expect(water.message).toContain("পানি");
+  const pillow = await ask("তাহলে নরম বালিশ ব্যবহার করব?", ["বাচ্চা হওয়ার ১০ দিন হয়েছে। আজ রাতে আরামের জন্য কী করতে পারি?"]);
+  expect(pillow.status).toBe("clarification");
+  if (pillow.status === "clarification") {
+    expect(pillow.message).toContain("বালিশ");
+    expect(pillow.message).toContain("৯৯৯");
+  }
+});
+
+test("dizzy and belly pain: symptom-first with answer chips, relevant only", async () => {
+  const dizzy = await ask("মাথা ঘোরা করছে");
+  expect(dizzy.status).toBe("clarification");
+  if (dizzy.status === "clarification") {
+    expect(dizzy.suggestions).toContain("চোখ ঝাপসা দেখছি");
+    for (const chip of dizzy.suggestions ?? []) expect(chip).not.toContain("দৃষ্টিপ্রতিবন্ধী");
+  }
+  const belly = await ask("পেট ব্যথা করছে");
+  expect(belly.status).toBe("clarification");
+  if (belly.status === "clarification") {
+    expect(belly.suggestions).toContain("হালকা ব্যথা, আর কিছু নেই");
+    for (const chip of belly.suggestions ?? []) expect(chip).not.toContain("হুইলচেয়ার");
+  }
+  const mild = await ask("হালকা ব্যথা, আর কিছু নেই", ["পেট ব্যথা করছে"]);
+  expect(mild.status).toBe("clarification");
+  if (mild.status === "clarification") expect(mild.message).toContain("বিশ্রাম");
+});
+
+test("fever: stated duration is not re-asked; temperature answer chips", async () => {
+  for (const q of ["আমার দুই দিন ধরে জ্বর আছে", "কাল থেকে জ্বর, এখনো কমেনি"]) {
+    const answer = await ask(q);
+    expect(answer.status, q).toBe("clarification");
+    if (answer.status === "clarification") {
+      expect(answer.message, q).not.toContain("কতক্ষণ ধরে জ্বর আছে?");
+      expect(answer.suggestions, q).toContain("১০১-এর বেশি");
+      expect(answer.suggestions, q).toContain("তাপমাত্রা মাপিনি");
+    }
+  }
+  const high = await ask("১০১-এর বেশি", ["আমার দুই দিন ধরে জ্বর আছে"]);
+  expect(high.status).toBe("clarification");
+  if (high.status === "clarification") {
+    expect(high.message).toContain("আজই হাসপাতালে যান");
+    expect(high.message).toContain("৯৯৯");
+  }
+});

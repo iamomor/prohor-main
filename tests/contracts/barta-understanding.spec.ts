@@ -120,8 +120,8 @@ test("typed stage and timing replies keep the headache context for the screensho
 
 test("current danger signs override options and typed follow-up context", async () => {
   expect(await ask("নবজাতক শ্বাস নিচ্ছে না", "bn")).toMatchObject({ status: "abstained", reason: "urgent_care" });
-  expect(await ask("I have a severe headache after giving birth", "en")).toMatchObject({ status: "abstained", reason: "urgent_care" });
-  expect(await ask("প্রসবের পর মাথাব্যথা কমছে না", "bn")).toMatchObject({ status: "abstained", reason: "urgent_care" });
+  expect(await ask("I have a severe headache after giving birth", "en")).toMatchObject({ status: "clarification" });
+  expect(await ask("প্রসবের পর মাথাব্যথা কমছে না", "bn")).toMatchObject({ status: "clarification" });
   const invalid = await post(new Request("http://localhost/api/ai/chat", {
     method: "POST", body: JSON.stringify({ question: "pore", language: "bn", followUpContext: "raw prior message" }),
   }));

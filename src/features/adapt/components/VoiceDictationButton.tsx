@@ -55,6 +55,9 @@ type Props = {
   iconOnlyStart?: boolean;
   helpLabel?: string;
   helpContent?: ReactNode;
+  /** When false, the help panel opens only on click/focus — never by itself
+   * on hover, so it cannot cover a conversation she is reading (Barta). */
+  helpOnHover?: boolean;
   hideLanguageSelect?: boolean;
   disabled?: boolean;
   onListeningChange?: (listening: boolean) => void;
@@ -204,6 +207,7 @@ export function VoiceDictationButton({
   className = "",
   explicitStop = false,
   mixedLanguage = false,
+  helpOnHover = true,
 }: Props) {
   const { prefs } = useAdaptPreferences();
   const hydrated = useHydrated();
@@ -610,7 +614,7 @@ export function VoiceDictationButton({
               else openHelp(true);
             }}
             onPointerEnter={(event) => {
-              if (event.pointerType !== "mouse" || helpOpen) {
+              if (!helpOnHover || event.pointerType !== "mouse" || helpOpen) {
                 window.clearTimeout(closeTimer.current);
                 return;
               }

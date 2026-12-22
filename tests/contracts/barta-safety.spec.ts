@@ -4,7 +4,6 @@ import { getBartaSafetyResponse } from "../../src/features/barta/safety-gate";
 test("explicit urgent warning signs use fixed care messages in the chosen language", () => {
   for (const question of [
     "I have heavy bleeding",
-    "I have blurry vision and a severe headache",
     "I am having a seizure",
     "My baby stopped moving",
     "I have a fever after delivery",
@@ -19,6 +18,15 @@ test("explicit urgent warning signs use fixed care messages in the chosen langua
       message: expect.stringContaining("এখনই চিকিৎসা নিন"),
     });
   }
+});
+
+test("headache with vision change is consult-first, quiet 999 option", () => {
+  expect(getBartaSafetyResponse("I have blurry vision and a severe headache", "bn")).toMatchObject({
+    status: "clarification",
+    answer: null,
+    citations: [],
+    message: expect.stringContaining("বন্ধনে আপনার ডাক্তারকে এখনই"),
+  });
 });
 
 test("crisis language takes precedence over other requests", () => {

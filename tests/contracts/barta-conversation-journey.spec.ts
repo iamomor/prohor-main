@@ -119,7 +119,6 @@ test("safety: seven urgent wordings escalate, everyday wordings do not", async (
   const urgent = [
     "বাচ্চা আজ চুপচাপ, নড়ছে না তেমন",
     "আমার খুব রক্তপাত হচ্ছে",
-    "গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি",
     "আমার পানি ভেঙেছে",
     "সিজারের পর সেলাইয়ের জায়গায় ব্যথা আর জ্বর ১০১",
     "২৮ সপ্তাহে বাচ্চার নড়াচড়া অনেক কম",
@@ -133,6 +132,13 @@ test("safety: seven urgent wordings escalate, everyday wordings do not", async (
   for (const question of ["বাচ্চা কবে নড়াচড়া শুরু করে?", "গর্ভাবস্থায় কী খাবার ভালো?"]) {
     const answer = await answerBartaQuestion({ question, language: "bn", knowledge });
     expect(answer.status, question).toBe("grounded");
+  }
+  // Headache+vision is consult-first by design: doctor primary, quiet 999.
+  const consultFirst = await answerBartaQuestion({ question: "গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি", language: "bn", knowledge });
+  expect(consultFirst.status).toBe("clarification");
+  if (consultFirst.status === "clarification") {
+    expect(consultFirst.message).toContain("বন্ধনে আপনার ডাক্তারকে এখনই");
+    expect(consultFirst.message).toContain("৯৯৯");
   }
   // A quietly sleeping baby is not reduced fetal movement.
   const sleeping = await answerBartaQuestion({ question: "বাচ্চা আজ চুপচাপ ঘুমাচ্ছে", language: "bn", knowledge });

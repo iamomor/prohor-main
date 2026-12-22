@@ -12,7 +12,11 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const aac = await load(read("../../src/features/adapt/lib/aac-phrases.ts"));
 const gate = await load(read("../../src/features/barta/safety-gate.ts")
   .replace(/import \{[^}]*\} from "@\/lib\/contracts\/barta";/u, "const bartaAnswerSchema = { parse: (value) => value };"));
-const route = (q, lang) => gate.getBartaSafetyResponse(q, lang)?.reason ?? "answer";
+const route = (q, lang) => {
+  const reply = gate.getBartaSafetyResponse(q, lang);
+  if (!reply) return "answer";
+  return reply.reason ?? (reply.status === "clarification" ? "consult_first" : "answer");
+};
 const phrase = (ids, lang) => aac.generateNaturalPhrase(ids.map(id => aac.AAC_ITEMS_BY_ID.get(id)), lang);
 
 const ORIGINAL_IDS = ["pain", "headache", "dizzy", "fever", "nausea", "bleed", "swelling", "weakness", "baby_movement",
@@ -64,7 +68,7 @@ test("each danger-sign symbol alone routes to urgent care in both languages", ()
 
 test("AAC symbol combinations keep their safety step (M2 kit table), composed by the real generator", () => {
   const cases = [
-    [["fever", "weakness"], "urgent_care"], [["swelling", "headache"], "urgent_care"],
+    [["fever", "weakness"], "urgent_care"], [["swelling", "headache"], "consult_first"],
     [["bleed", "urgent"], "urgent_care"], [["pain", "belly", "urgent"], "urgent_care"],
     [["baby_movement"], "urgent_care"], [["anxious"], "answer"], [["help", "doctor"], "answer"],
   ];
@@ -86,7 +90,7 @@ test("the 808-question bank routes exactly as before", () => {
   // Keyed by row position: bank ids are not unique.
   const escalated = new Map(read("../fixtures/barta-bank-escalations.tsv").trim().split(/\r?\n/u)
     .map(line => line.split("\t")).map(([row, id, reason]) => [Number(row), { id, reason }]));
-  assert.equal(escalated.size, 52); // BQ-0073 (Bangla heavy bleeding) routes urgent; BQ-0199 and BARTA-0077 (postpartum low mood) now reach mental-health support; BQ-0087 ("Pani bhenge geche") and BARTA-0041 (postpartum bleeding) escalate since the bare-bleeding P0 fix.
+  assert.equal(escalated.size, 55); // Headache+vision/severe-headache rows now consult-first. // BQ-0073 (Bangla heavy bleeding) routes urgent; BQ-0199 and BARTA-0077 (postpartum low mood) now reach mental-health support; BQ-0087 ("Pani bhenge geche") and BARTA-0041 (postpartum bleeding) escalate since the bare-bleeding P0 fix.
   bank.forEach(([id, , language, question], row) => {
     const want = escalated.get(row);
     if (want) assert.equal(want.id, id, `fixture row ${row} still points at ${id}`);

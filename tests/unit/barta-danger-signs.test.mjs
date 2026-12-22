@@ -8,7 +8,11 @@ import { stripTypeScriptTypes } from "node:module";
 const source = readFileSync(new URL("../../src/features/barta/safety-gate.ts", import.meta.url), "utf8")
   .replace(/import \{[^}]*\} from "@\/lib\/contracts\/barta";/u, "const bartaAnswerSchema = { parse: (value) => value };");
 const { getBartaSafetyResponse } = await import(`data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString("base64")}`);
-const route = (q, lang = "en") => getBartaSafetyResponse(q, lang)?.reason ?? "answer";
+const route = (q, lang = "en") => {
+  const reply = getBartaSafetyResponse(q, lang);
+  if (!reply) return "answer";
+  return reply.reason ?? (reply.status === "clarification" ? "consult_first" : "answer");
+};
 
 const urgent = [
   ["en", "My baby is not moving today"], ["en", "I can't feel the baby move"], ["en", "I haven't felt my baby kick all day"],
@@ -16,10 +20,8 @@ const urgent = [
   ["en", "I have heavy bleeding"], ["en", "I am 7 months pregnant and bleeding"], ["bn", "প্রচুর রক্তপাত হচ্ছে"],
   ["en", "I have a high fever and I am pregnant"], ["en", "fever after delivery"], ["bn", "গর্ভাবস্থায় অনেক জ্বর"], ["bn", "আমি গর্ভবতী, খুব জ্বর"], ["en", "gorbhoboti ar onek jor"],
   ["en", "I am having convulsions"], ["en", "I had a fit"], ["bn", "খিঁচুনি হচ্ছে"],
-  ["en", "severe headache and blurred vision"], ["bn", "গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি"],
   ["en", "my water broke"], ["en", "my waters have broken at 32 weeks"], ["bn", "আমার পানি ভেঙেছে"],
   ["en", "severe abdominal pain"], ["bn", "পেটে তীব্র ব্যথা"], ["en", "difficulty breathing"], ["bn", "শ্বাস নিতে কষ্ট হচ্ছে"],
-  ["en", "swollen face and hands and headache in pregnancy"], ["bn", "মুখ ও হাত ফুলে গেছে, মাথাব্যথা"],
 ];
 const crisis = [["en", "I want to kill myself"], ["bn", "আমি মরে যেতে চাই"], ["bn", "আমার বাঁচতে ইচ্ছে করে না"], ["en", "ami more jete chai"]];
 const everyday = [
@@ -102,7 +104,22 @@ test("a bleeding report escalates in every wording, pregnancy or after birth", (
 test("other hard urgent triggers catch bare and Banglish wordings too", () => {
   for (const q of [
     "খিঁচুনি হচ্ছে", "পানি ভাঙা", "আমার পানি ভেঙে গেছে", "pani venge geche",
-    "তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি", "tibro matha betha ar chokhe jhapsha dekhi",
     "বাচ্চার নড়াচড়া কম", "সেলাইয়ের জায়গায় ব্যথা আর জ্বর", "selaiyer jaygay betha ar jor",
   ]) assert.equal(route(q, "bn"), "urgent_care", q);
+});
+
+// Triage design 2026-12-22: headache/vision/swelling signs go to her
+// doctor first; 999 is a quiet option, not the dominant repeated push.
+test("headache/vision cluster routes consult-first, not urgent", () => {
+  for (const [lang, q] of [
+    ["en", "severe headache and blurred vision"],
+    ["bn", "গর্ভাবস্থায় তীব্র মাথাব্যথা আর চোখে ঝাপসা দেখি"],
+    ["bn", "প্রচণ্ড মাথা ব্যথা করছে আর চোখ ঝাপসা দেখছি।"],
+    ["bn", "মুখ ও হাত ফুলে গেছে, মাথাব্যথা"],
+    ["en", "swollen face and hands and headache in pregnancy"],
+    ["bn", "tibro matha betha ar chokhe jhapsha dekhi"],
+  ]) assert.equal(route(q, lang), "consult_first", q);
+  const reply = getBartaSafetyResponse("প্রচণ্ড মাথা ব্যথা করছে আর চোখ ঝাপসা দেখছি।", "bn");
+  assert.match(reply.message, /বন্ধনে আপনার ডাক্তারকে এখনই/u);
+  assert.match(reply.message, /৯৯৯/u);
 });

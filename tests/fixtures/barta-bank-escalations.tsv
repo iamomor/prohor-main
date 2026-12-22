@@ -1,7 +1,8 @@
 72	BQ-0073	urgent_care
 73	BQ-0074	urgent_care
-76	BQ-0077	urgent_care
-77	BQ-0078	urgent_care
+75	BQ-0076	consult_first
+76	BQ-0077	consult_first
+77	BQ-0078	consult_first
 79	BQ-0080	urgent_care
 80	BQ-0081	urgent_care
 81	BQ-0082	urgent_care
@@ -33,6 +34,8 @@
 410	BARTA-0034	urgent_care
 411	BARTA-0034	urgent_care
 412	BARTA-0034	urgent_care
+413	BARTA-0035	consult_first
+414	BARTA-0035	consult_first
 419	BARTA-0037	urgent_care
 421	BARTA-0037	urgent_care
 422	BARTA-0038	urgent_care

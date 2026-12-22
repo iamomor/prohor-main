@@ -4,9 +4,9 @@ import { BartaWorkspace } from "@/features/barta/BartaWorkspace";
 import { requireWorkspace } from "@/lib/auth/require-workspace";
 
 export const metadata: Metadata = {
-  title: "Ask PROHOR | Barta",
+  title: "বার্তা | Barta — PROHOR",
   description:
-    "Ask a maternal-health education question in Bangla or English and see the sources.",
+    "বাংলা বা ইংরেজিতে মাতৃস্বাস্থ্যের প্রশ্ন করুন, উত্তরের সঙ্গে সূত্র দেখুন। Ask a maternal-health question in Bangla or English and see the sources.",
 };
 
 /** Barta inside the signed-in shell. The public /ask page stays available without sign-in. */

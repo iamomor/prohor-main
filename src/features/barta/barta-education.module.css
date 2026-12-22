@@ -1374,16 +1374,18 @@ details.sources[open] > summary {
 .wThread[hidden] {
   display: none;
 }
-/* Back to the newest answer after scrolling up to read older ones. */
+/* Back to the newest answer after scrolling far up. Small and in the
+   corner so it never sits over the answer she is reading. */
 .wLatest {
   position: sticky;
   bottom: 0.4rem;
-  align-self: center;
+  align-self: flex-end;
+  margin-inline-end: 0.4rem;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 40px;
-  padding: 0 1rem;
+  min-height: 36px;
+  padding: 0 0.8rem;
   border: 1px solid var(--w-line);
   border-radius: var(--pro-radius-pill);
   background: var(--pro-elevated);
