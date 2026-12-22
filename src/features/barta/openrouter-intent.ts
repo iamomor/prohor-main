@@ -33,7 +33,8 @@ export function getBartaOpenRouterSelector(): Selector | undefined {
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
           signal: AbortSignal.timeout(2200),
           body: JSON.stringify({
-            model, max_tokens: 24, temperature: 0,
+            // Some routed models exhaust a short budget before returning the index.
+            model, max_tokens: 96, reasoning: { enabled: false }, temperature: 0,
             messages: [
               { role: "system", content: "Choose a reviewed question that directly matches the keyword signals. Return its numeric index alone or NONE if uncertain. Never answer the medical question." },
               { role: "user", content: JSON.stringify({ signals, options: options.map(({ example, evidence }, index) => ({ index, example, evidence: evidence?.slice(0, 600) })) }) },
