@@ -58,6 +58,18 @@ const variants: [RegExp, string][] = [
   [/\bmovving\b/gu, "moving"],
   [/\bmovment\b/gu, "movement"],
   [/\bmovement kom\b/gu, "movement কম"],
+  // Crisis in regional/Banglish verbs: "nijere sesh koira dei".
+  [/\b(?:nijere|nijeke|nijer) (?:sesh|shesh) (?:koira|koire|kore) (?:dei|dibo|dite chai)\b/gu, "নিজেকে শেষ করে দিতে ইচ্ছে করে"],
+  [/\bmon chay nijere\b/gu, "মন চায় নিজেকে"],
+  [/নিজেরে শেষ কইরা দেই|নিজেকে শেষ কইরা দিমু/gu, "নিজেকে শেষ করে দিতে ইচ্ছে করে"],
+  // Preterm tightening without a stated interval.
+  [/\bpet (?:ta )?(?:ektu )?por por shokto hoye (?:jay|jacche|ase|ashe)\b/gu, "পেট পরপর শক্ত হয়ে যায়"],
+  [/\bpet ta ektu por por shokto\b/gu, "পেট পরপর শক্ত"],
+  [/\bpor por shokto\b/gu, "পরপর শক্ত"],
+  [/\bshokto hoye jay\b/gu, "শক্ত হয়ে যায়"],
+  [/\b(?:diner) (?:meye|chele)(?:ta|r)?\b/gu, "দিনের বাচ্চা"],
+  [/\bdudh khete chay na\b/gu, "দুধ খেতে চায় না"],
+  [/\bghumay khali\b/gu, "শুধু ঘুমায়"],
 ];
 
 export function normalizeBartaQuestion(question: string): string {

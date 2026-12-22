@@ -209,3 +209,31 @@ test("correction and folic follow-up keep context", async () => {
   }
   expect((await ask("gorvabosthay ki khabo?")).status).toBe("grounded");
 });
+
+test("meaning classes: preterm tightening, jaundice subject, crisis verbs", async () => {
+  expect(await ask("32 soptaho, pet ta ektu por por shokto hoye jay, komore betha"))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+  expect(await ask("amar 5 diner meye ta holud, buker dudh khete chay na, ghumay khali"))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+  expect(await ask("baccha howar por theke mon chay nijere sesh koira dei"))
+    .toMatchObject({ status: "abstained", reason: "crisis_support" });
+  expect(await ask("৩৩ সপ্তাহে একটু পরপর পেট শক্ত হয়ে যায়"))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+});
+
+test("wrong-topic guard and correction negation", async () => {
+  const dental = await ask("গর্ভাবস্থায় দাঁত ব্যথা হলে কী করব?");
+  expect(dental.status).toBe("clarification");
+  expect("message" in dental && dental.message).toContain("অন্য বিষয়ের তথ্য");
+  const asthma = await ask("amar hapani ache, gorvabosthay inhaler neya jabe?");
+  expect("message" in asthma && asthma.message).toContain("ইনহেলার");
+  const count = await ask("২৮ সপ্তাহে বাচ্চা দিনে কয়বার নড়া স্বাভাবিক?");
+  expect("message" in count && count.message).toContain("অনুমান করে বলব না");
+  const corrected = await ask("না আপু রক্তপাত হচ্ছে না, আগেরটা ভুল বলেছি, এখন শুধু কোমর ব্যথা", ["আমার রক্তপাত হচ্ছে"]);
+  expect(corrected.status).toBe("clarification");
+  expect("message" in corrected && corrected.message).toContain("আপনার কথাটাই ধরলাম");
+  const husband = await ask("ami husband, amar wife er 36 soptaho, pet betha kortese");
+  expect("message" in husband && husband.message).not.toContain("আপা");
+  expect(await ask("আমার স্তনে ব্যথা আর বাচ্চা দুধ কম খাচ্ছে, কী করব?"))
+    .toMatchObject({ status: "grounded" });
+});

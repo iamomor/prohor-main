@@ -205,9 +205,9 @@ const quietBaby = /(?:বাচ্চা|শিশু)[^।.!?]{0,40}(?:এক�
 const clearFluidLeak = /\b(?:clear (?:watery )?fluid (?:is |keeps )?leak(?:ing|s)|leaking clear (?:watery )?fluid|(?:gush|trickle) of (?:clear )?fluid)\b/u;
 const infantFever = /(?:\d+\s*দিনের (?:আমার )?(?:বাচ্চা|শিশু)(?:র|টার)?|\b\d+[- ]day[- ]old (?:baby|infant)\b)[^।!?]{0,40}(?:জ্বর(?!\s*(?:নেই|নাই|হয়নি))|\bfever\b)/u;
 const breastFever = /(?:স্তন|breast)/u;
-const infantSubject = /বাচ্চা|শিশু|নবজাতক|\b(?:baby|infant|newborn)\b/u;
-const newbornAge = /\d+\s*দিন(?:ের| বয়স)|বয়স\s*\d+\s*দিন|\b\d+[- ]day[- ]old\b|নবজাতক|\bnewborn\b/u;
-const poorFeeding = /দুধ(?:ও)? (?:কম খা|খাচ্ছে না|খেতে (?:চাইছে|চায়|পারছে) না)|(?:দুধ|খাবার) নিচ্ছে না|\b(?:dudh|dud) (?:khacche|khache|khaite|khay) na\b|\b(?:won['’]t feed|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?))\b/u;
+const infantSubject = /বাচ্চা|শিশু|নবজাতক|মেয়ে|ছেলে|\b(?:baby|infant|newborn|meye|chele)\b/u;
+const newbornAge = /\d+\s*দিন(?:ের| বয়স)|বয়স\s*\d+\s*দিন|\b\d+\s*diner\b|\b\d+[- ]day[- ]old\b|নবজাতক|\bnewborn\b/u;
+const poorFeeding = /দুধ(?:ও)? (?:কম খা|খাচ্ছে না|খেতে (?:চাইছে|চায়|পারছে) না)|(?:দুধ|খাবার) নিচ্ছে না|\b(?:dudh|dud) (?:khacche|khache|khaite|khay|khete chay|khete chai) na\b|\b(?:won['’]t feed|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?))\b/u;
 const yellowing = /জন্ডিস|হলুদ|\b(?:jaundice|yellow)\b/u;
 const trueFever = /জ্বর(?!\s*(?:নেই|নাই|হয়নি))|(?<!no )\b(?:fever|jor)\b/u;
 
@@ -223,7 +223,11 @@ function maternalUrgentCombination(text: string): boolean {
     && /ব্যথা|পেটে টান|সংকোচন|পেট শক্ত|নিচে চাপ|contractions?|cramps?|pet shokto|niche chap/u.test(contractionText))
     || (/পেট শক্ত|pet shokto/u.test(contractionText)
       && /বারবার|পরপর|por por|আসছে|উঠছে|uthtese|হচ্ছে|hocche/u.test(contractionText)
-      && /ব্যথা|betha|নিচে চাপ|niche chap|পানি ভাঙ|pani bhang/u.test(contractionText));
+      && /ব্যথা|betha|নিচে চাপ|niche chap|পানি ভাঙ|pani bhang/u.test(contractionText))
+    // Regular tightening before term is preterm labour by meaning even
+    // with no pain word and no stated interval ("ektu por por shokto hoye jay").
+    || (/পেট (?:পরপর |বারবার )?শক্ত|pet (?:por por )?shokto|পরপর শক্ত|por por shokto/u.test(contractionText)
+      && /পরপর|বারবার|por por|একে একে/u.test(contractionText));
   // A pad soaked through in 20 minutes is faster than the one-hour rule,
   // and a soaked pad with clots or dizziness after birth is urgent at any
   // stated duration.
