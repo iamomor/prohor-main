@@ -87,7 +87,7 @@ for (const name of names) {
     totalMs: Math.round(performance.now() - start),
     queryBatchMs: Math.round(performance.now() - queryStart),
     dense: measure(probes, ranked, topics),
-    hybrid: measure(probes, ranked.map((ids, i) => fuseBartaRanks(probes[i].sparse, ids)), topics),
+    hybrid: measure(probes, ranked.map((ids, i) => fuseBartaRanks(probes[i].sparse, ids, probes[i].question)), topics),
   };
   const width = vectors[0].length;
   const packed = Buffer.alloc(aliases.length * width * 4);

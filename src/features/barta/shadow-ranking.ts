@@ -34,7 +34,7 @@ export function getBartaShadowObserver(
           throw new Error("Invalid shadow ranking");
         }
         const dense = [...new Set(ids.filter(id => eligible.has(id)))];
-        const hybrid = fuseBartaRanks(sparse, dense).slice(0, 5);
+        const hybrid = fuseBartaRanks(sparse, dense, question).slice(0, 5);
         console.info(JSON.stringify({
           event: "barta_shadow_rank", language, stage, ms: Math.round(performance.now() - start),
           sparse, hybrid, top1Changed: sparse[0] !== hybrid[0], corpusRevision,
