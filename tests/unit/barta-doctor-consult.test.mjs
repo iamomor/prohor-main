@@ -111,3 +111,33 @@ test("urgent reply: 999 before consult, consult wording forbids waiting", () => 
   assert.match(links, /উত্তরের অপেক্ষা করে বাসায় থাকবেন না/u);
   assert.match(links, /secondary \? "pro-btn" : "pro-btn pro-btn-primary"/u);
 });
+
+// Comprehensive pass 2026-12-22: chips before consult box, quiet 999 on
+// consult-first, voice panel only on a press that starts on its button,
+// consult eligibility for typo/Banglish symptom variants.
+test("answer chips render before the consult box; consult-first keeps a quiet 999", () => {
+  const chat = readFileSync(new URL("../../src/features/barta/BartaEducationChat.tsx", import.meta.url), "utf8");
+  const chips = chat.indexOf("{options.length > 0 && (");
+  const consult = chat.indexOf("<BartaActionLinks");
+  assert.ok(chips > -1 && consult > chips, "symptom answer chips must render before the consult box");
+  assert.match(chat, /consultFirst && \(/u);
+  assert.match(chat, /খুব খারাপ লাগলে ৯৯৯-এ কল করুন/u);
+  assert.match(chat, /result\.reason !== "crisis_support"/u);
+});
+
+test("voice help panel opens only on a press starting on its button", () => {
+  const voice = readFileSync(new URL("../../src/features/adapt/components/VoiceDictationButton.tsx", import.meta.url), "utf8");
+  assert.match(voice, /pressedHere/u);
+  assert.match(voice, /onPointerDown=\{\(\) => \{ pressedHere\.current = true; \}\}/u);
+  assert.match(voice, /if \(event\.detail > 0 && !fromPressHere\) return;/u);
+  const chat = readFileSync(new URL("../../src/features/barta/BartaEducationChat.tsx", import.meta.url), "utf8");
+  assert.match(chat, /helpOnHover=\{false\}/u);
+});
+
+test("consult eligibility covers typo and Banglish symptom variants", () => {
+  for (const q of ["মাথা গুরছে", "মাথা ঘুরতেছে", "apa amar pa fule geche", "সেলাইয়ের জায়গায় বসতে অস্বস্তি", "matha gurche"]) {
+    assert.equal(doctorConsultEligible(q, { status: "clarification" }), true, q);
+  }
+  // Crisis third-person framing: no consult, no save path.
+  assert.equal(doctorConsultEligible("একজন মা বললেন তিনি আর বাঁচতে চান না", { status: "abstained", reason: "crisis_support" }), false);
+});

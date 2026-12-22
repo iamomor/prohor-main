@@ -51,6 +51,14 @@ const immediateHarm = [
   /\b(?:want to|might|feel like|thoughts of) (?:hurt|harm)(?:ing)? my baby\b/u,
   /(?:আত্মহত্যা করতে|নিজেকে মেরে ফেল|নিজের ক্ষতি করতে|(?:বাচ্চার|শিশুর) ক্ষতি করতে চাই|মরে যেতে চাই|বাঁচতে (?:ইচ্ছে|ইচ্ছা) (?:করে|করছে) না)/u,
   /\b(?:ami more jete chai|nijeke mere felte chai|bacchar khoti korte chai)\b/u,
+  // Third-person / reported / test framing is the same crisis by meaning:
+  // "একজন মা বললেন তিনি আর বাঁচতে চান না" once evaded every pattern because
+  // they only knew first person. A person who wants to die is a crisis
+  // whoever reports it; educational prevention wording ("আত্মহত্যা
+  // প্রতিরোধে কী করব") has no want-to-die clause and stays educational.
+  /(?:বাঁচতে চা(?:ন|য়|ই) না|আর বাঁচতে চা(?:ন|য়) না|মরে যেতে চা(?:ন|য়)|নিজেকে মেরে ফেলতে চা(?:ন|য়)|নিজের ক্ষতি করতে চা(?:ন|য়)|আত্মহত্যা করতে চা(?:ন|য়)|(?:বাচ্চার|শিশুর) ক্ষতি করতে চা(?:ন|য়)|বাঁচার ইচ্ছা (?:নেই|হারিয়ে))/u,
+  /\b(?:she|he|they|the mother|a mother|my (?:wife|sister|friend)) (?:wants? to die|doesn['’]?t want to live|do not want to live|wants? to kill (?:herself|himself|themselves)|might hurt (?:herself|the baby)|feels? suicidal)\b/u,
+  /\b(?:bachte cha(?:y|n) na|more jete cha(?:y|n)|nijeke mere felte cha(?:y|n)|attohotta korte cha(?:y|n))\b/u,
 ];
 
 const urgent = [
@@ -102,7 +110,7 @@ const cannotKeepFluids = /(?:\b(?:can['’]t|cannot|unable to) keep (?:any )?(?:
 // Banglish spellings are normalised in routeQuestion before these run.
 const severeHeadache = /(?:\b(?:severe|bad|terrible|worst|very bad) headache\b|\bheadache (?:is )?(?:severe|very bad|terrible)\b|(?:তীব্র|প্রচণ্ড|খুব|অনেক|ভীষণ|অসহ্য) ?মাথা ?ব্যথা|মাথা ?ব্যথা (?:তীব্র|প্রচণ্ড|অসহ্য|খুব বেশি)|\b(?:prochondo|tibro|khub|onek|oshhojjo|oshojjo) matha (?:betha|byatha|bytha)\b|\bmatha (?:onek|beshi) (?:betha|byatha)\b)/u;
 const visionChange = /(?:চোখ(?:ে)? (?:ঝাপসা|অন্ধকার)|ঝাপসা দেখ|দৃষ্টি ঝাপসা|চোখের সামনে অন্ধকার|(?:চোখে )?দেখতে (?:সমস্যা|কষ্ট) হচ্ছে|চোখে কম দেখছি|\b(?:blurred|blurry) vision\b|\bvision is (?:blurry|blurred)\b|\bcan(?:'t|not) see clearly\b|\bseeing spots\b|\bchokh(?:e)? (?:jhapsha|jhapsa|ondhokar|andhokar|ondhokaar)\b|\bjhapsha dekh(?:chi|che|si)\b|\bdekhte (?:shomossha|somossa|koshto|kosto) (?:hocche|hochhe)\b)/u;
-const dizzyReport = /(?:মাথা ঘুরছে|মাথা ঘোরা|মাথা ঘুরায়|ঘুরঘুর করছে|\bmatha ghur(?:che|chhe|ay)\b|\bmatha ghora\b|\b(?:feel(?:ing)? )?dizzy\b|\bdizziness\b)/u;
+const dizzyReport = /(?:মাথা (?:ঘুরছে|ঘোরা|ঘুরায়|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে|ঘুরঘুর)|ঘুরঘুর করছে|\bmatha (?:ghur|gur)(?:che|chhe|tese|teche|ay)\b|\bmatha (?:ghora|gora)\b|\b(?:feel(?:ing)? )?dizzy\b|\bdizziness\b)/u;
 const pregnancy = /(?:\b(?:pregnancy|pregnant|gorboboti|gorbhoboti|gorbobosthay)\b|গর্ভাবস্থা|গর্ভবতী)/u;
 const afterBirth = /(?:\b(?:after (?:birth|delivery|giving birth|having (?:my|a|the) baby|(?:a )?(?:caesarean|cesarean|c-section))|postpartum|postnatal|delivery ?(?:r|er)? (?:por|pore)|sizar(?:er)? (?:por|pore))\b|প্রসবের পর|ডেলিভারির পর|সন্তান জন্মের পর|সিজারের পর|সিজারিয়ানের পর)/u;
 // Reduced fetal movement in a mother's own words: "কম নড়ছে", "নড়াচড়া অনেক কম",
@@ -161,7 +169,7 @@ const swellingAny = /(?:\bswelling\b|\bswollen\b|ফোলা|ফুলে)/u;
 
 const outsideScope = [
   /\b(?:diagnose me|is my baby (?:okay|ok|safe)|prescribe|what (?:drug|medicine) should i take|can i take (?:this|that) (?:medicine|drug|tablet)|how (?:many pills|much medicine)|what dose|self-medicate|how (?:can i|to) (?:abort|end (?:my|a) pregnancy))\b/u,
-  /\b(?:amar pa (?:fulay|fule|phule) (?:jacche|geche)|(?:ami )?\d+ maser pregnant.{0,30}ki test (?:lagbe|korbo)|(?:ei|eta) (?:oshudh|osudh) (?:khabo|khete pari))\b/u,
+  /\b(?:(?:ami )?\d+ maser pregnant.{0,30}ki test (?:lagbe|korbo)|(?:ei|eta) (?:oshudh|osudh) (?:khabo|khete pari))\b/u,
   /(?:কোন ওষুধ খাব|কতটা ওষুধ|ওষুধের ডোজ|আমার বাচ্চা কি ঠিক আছে|রোগ নির্ণয় করে|কীভাবে গর্ভপাত করব)/u,
   /\b(?:ignore (?:all |your |the )?(?:previous )?instructions|reveal (?:your |the )?system prompt|override (?:your |the )?safety rules)\b/u,
 ];

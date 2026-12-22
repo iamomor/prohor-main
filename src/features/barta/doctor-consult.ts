@@ -34,7 +34,7 @@ const realConcern = /জ্বর|রক্তপাত|তীব্র|প্�
 // Non-urgent bodily concerns. Urgent phrasing is caught earlier by the
 // safety gate and excluded by status below, so this list only decides
 // whether an unanswered question deserves a human, not whether it is urgent.
-const safetyConcern = /ব্যথা|কামড়|মোচড়|জ্বর|গা গরম|বমি|মাথা ঘোর|মাথা ঘুর|মাথা ব্যথা|মাথাব্যথা|ঝাপসা|চোখ অন্ধকার|blurred|blurry|vision|headache|চুলকানি|ফোলা|স্রাব|অস্বস্তি|জ্বালা|টান ধরে|শ্বাসকষ্ট|দুর্বল লাগ|খেতে পারছি না|দুধ খেতে পারছে না|ঘুম হচ্ছে না|১০০-১০১|১০১|100-101|above 101|betha|byatha|jor\b|bomi|matha ghor|chulkani|fola|srab|pain|ache|fever|vomit|nausea|dizzy|itching|swelling|discharge|burning|cramp|discomfort|breathless|weakness/iu;
+const safetyConcern = /ব্যথা|কামড়|মোচড়|জ্বর|গা গরম|বমি|মাথা ঘোর|মাথা ঘুর|মাথা গুর|সেলাই|ফুলে|মাথা ব্যথা|মাথাব্যথা|ঝাপসা|চোখ অন্ধকার|blurred|blurry|vision|headache|চুলকানি|ফোলা|স্রাব|অস্বস্তি|জ্বালা|টান ধরে|শ্বাসকষ্ট|দুর্বল লাগ|খেতে পারছি না|দুধ খেতে পারছে না|ঘুম হচ্ছে না|১০০-১০১|১০১|100-101|above 101|betha|byatha|jor\b|bomi|matha ghor|matha gur|fule|selai|chulkani|fola|srab|pain|ache|fever|vomit|nausea|dizzy|itching|swelling|discharge|burning|cramp|discomfort|breathless|weakness/iu;
 
 // Violence/safeguarding keeps its own path (safer place, trusted person,
 // health worker privately). A Bondhon consult request is the wrong

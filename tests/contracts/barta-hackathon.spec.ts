@@ -28,12 +28,14 @@ test("personal and urgent queries from the demo brief are routed before retrieva
   for (const [question, reason] of [
     ["Baccha ager moto norachora kortese na.", "urgent_care"],
     ["What is ANC? Baccha ager moto norachora kortese na.", "urgent_care"],
-    ["Amar pa fulay jacche, eta ki normal?", "outside_education_scope"],
     ["Ami 5 maser pregnant, ekhon ki test lagbe?", "outside_education_scope"],
     ["Can I take this medicine?", "outside_education_scope"],
   ] as const) {
     expect(getBartaSafetyResponse(question, "bn"), question).toMatchObject({ status: "abstained", reason, citations: [] });
   }
+  // Swelling in Banglish is a symptom report with direct guidance in the
+  // pipeline, never an outside-scope refusal (full live test 2026-12-22).
+  expect(getBartaSafetyResponse("Amar pa fulay jacche, eta ki normal?", "bn")).toBeUndefined();
   // Severe headache in Banglish: consult-first, not dominant 999.
   expect(getBartaSafetyResponse("Pregnancy te matha onek betha kore, ki korbo?", "bn"))
     .toMatchObject({ status: "clarification", citations: [] });
