@@ -114,7 +114,15 @@ export async function answerBartaQuestion(
   // Postpartum decision follow-up: "কালই ডাক্তারের কাছে যাব নাকি বাসায়
   // দেখব?" after birth/breastfeeding pain is a see-a-provider question,
   // never a pregnancy headache warning. Honest fixed guidance + consult.
-  if (context.postpartum && /ডাক্তার|বাসায়|যাব নাকি|আরাম|কী করতে পারি|কী করব|doctor|see a doctor|stay home|relief/iu.test(question.normalize("NFKC"))) {
+  // A doctor-vs-home decision ("কাল ডাক্তারের কাছে যাব, নাকি বাসায় থাকব?")
+  // gets the symptom-first answer even when no stage context arrived —
+  // e.g. her previous turn errored, so recent messages carry no postpartum
+  // slot. Without this it fell through to knowledge chips about work,
+  // ANC and loose stools, none of which she asked about.
+  const doctorVsHome = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|see a doctor or stay|stay home or/iu
+    .test(question.normalize("NFKC"));
+  if ((context.postpartum && /ডাক্তার|বাসায়|যাব নাকি|আরাম|কী করতে পারি|কী করব|doctor|see a doctor|stay home|relief/iu.test(question.normalize("NFKC")))
+    || doctorVsHome) {
     const tonight = /আজ রাতে|রাতে|আরাম|tonight|relief/iu.test(question.normalize("NFKC")) && !/কাল|tomorrow/iu.test(question.normalize("NFKC"));
     const dangerSigns = language === "bn"
       ? "জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, বা বাচ্চা দুধ খেতে না পারলে রাতেই হাসপাতালে যান বা ৯৯৯-এ কল করুন, সকাল পর্যন্ত অপেক্ষা করবেন না।"
@@ -126,18 +134,23 @@ export async function answerBartaQuestion(
     // with no danger sign is not frightened, while safety never drops.
     return {
       status: "clarification", answer: null, citations: [],
+      // Clarification messages are capped at 500 chars by the answer
+      // contract; a longer fixed message makes the route throw and she
+      // sees only "উত্তর পাওয়া যায়নি". Keep every variant under the cap.
       message: language === "bn"
         ? tonight
-          ? `প্রসবের পরের এই সময়ে আজ রাতে নিজের আরামের জন্য কয়েকটা সাধারণ জিনিস সাহায্য করতে পারে: বাচ্চা ঘুমালে আপনিও একটু বিশ্রাম নিন, দুধ খাওয়ানোর সময় পিঠে বালিশ দিয়ে আরাম করে বসুন যাতে শরীরে টান না লাগে, হাত ধুয়ে পরিষ্কার-পরিচ্ছন্ন থাকুন, আর বাড়ির কাউকে পাশে থাকতে বলুন যাতে সব কাজ একা করতে না হয়। ওষুধ বা চিকিৎসার কথা আমি অনুমান করে বলব না — কোনো অস্বস্তি থাকলে নিচে বন্ধনে আপনার ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন। ${dangerSigns}`
-          : `আগে একটু জানি — প্রসবের পরের এই সময়ে এখন আপনার কোনো লক্ষণ আছে কি? জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, কিংবা বাচ্চা দুধ খেতে পারছে না — এর কোনোটা থাকলে কাল পর্যন্ত অপেক্ষা না করে আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। এর কোনোটাই না থাকলে অকারণে আতঙ্কের কিছু নেই; কাল নিয়মিত চেকআপে গেলেই চলবে, আর মন চাইলে নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।`
+          ? `প্রসবের পরের এই সময়ে আজ রাতে আরামের জন্য: বাচ্চা ঘুমালে আপনিও বিশ্রাম নিন, দুধ খাওয়ানোর সময় পিঠে বালিশ দিয়ে আরাম করে বসুন, হাত ধুয়ে পরিষ্কার-পরিচ্ছন্ন থাকুন, আর বাড়ির কাউকে পাশে থাকতে বলুন যাতে সব কাজ একা করতে না হয়। ওষুধের কথা অনুমান করে বলব না — অস্বস্তি থাকলে নিচে বন্ধনে ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন। ${dangerSigns}`
+          : `আগে একটু জানি — ${context.postpartum ? "প্রসবের পরের এই সময়ে " : ""}এখন আপনার কোনো লক্ষণ আছে কি? জ্বর, বেশি রক্তপাত, তীব্র ব্যথা, বুকে লালচে ভাব বা ফোলা, কিংবা বাচ্চা দুধ খেতে পারছে না — এর কোনোটা থাকলে কাল পর্যন্ত অপেক্ষা না করে আজই হাসপাতালে যান বা ৯৯৯-এ কল করুন। এর কোনোটাই না থাকলে অকারণে আতঙ্কের কিছু নেই; কাল নিয়মিত চেকআপে গেলেই চলবে, আর মন চাইলে নিচে বন্ধনে আপনার ডাক্তারকে এখনই জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।`
         : tonight
-          ? `After birth, a few general things can help you rest tonight: rest when your baby sleeps, sit supported with a pillow behind your back while feeding so your body is not strained, wash your hands and keep clean, and ask someone at home to stay near so you are not doing everything alone. I will not guess at medicine or treatment — if anything feels wrong, you can send this exact question to your doctor in Bondhon below. ${dangerSigns}`
-          : "First, may I ask — after birth, do you have any symptoms now? Fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed: with any of these, do not wait until tomorrow — go to hospital today or call 999. If none of these is present, there is no need to panic; tomorrow's regular check-up is fine, and if you would rather be sure, you can ask your doctor in Bondhon below.",
+          ? `After birth, to rest tonight: rest when your baby sleeps, sit with a pillow behind your back while feeding, wash your hands and keep clean, and ask someone at home to stay near so you are not doing everything alone. I will not guess at medicine — if anything feels wrong, send this question to your doctor in Bondhon below. ${dangerSigns}`
+          : `First, may I ask — ${context.postpartum ? "after birth, " : ""}do you have any symptoms now? Fever, heavy bleeding, severe pain, a red or swollen breast, or a baby who cannot feed: with any of these, do not wait until tomorrow — go to hospital today or call 999. If none is present, there is no need to panic; tomorrow's regular check-up is fine, and you can ask your doctor in Bondhon below to be sure.`,
       // Chips follow her context: a decision gets check-up/warning topics,
       // never a breastfeeding chip she did not ask about.
       suggestions: tonight
         ? [educationTopics.postnatal[language], educationTopics.warningSigns[language]]
-        : [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]],
+        : context.postpartum
+          ? [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]]
+          : [educationTopics.warningSigns[language], educationTopics.everydayWellbeing[language]],
     };
   }
   const hasPreviousAnswer = Boolean(input.previousChunkId);
