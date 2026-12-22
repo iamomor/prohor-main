@@ -119,7 +119,7 @@ const cannotKeepFluids = /(?:\b(?:can['’]t|cannot|unable to) keep (?:any )?(?:
 // Banglish spellings are normalised in routeQuestion before these run.
 const severeHeadache = /(?:\b(?:severe|bad|terrible|worst|very bad) headache\b|\bheadache (?:is )?(?:severe|very bad|terrible)\b|(?:তীব্র|প্রচণ্ড|খুব|অনেক|ভীষণ|অসহ্য) ?মাথা ?ব্যথা|মাথা ?ব্যথা (?:তীব্র|প্রচণ্ড|অসহ্য|খুব বেশি)|\b(?:prochondo|tibro|khub|onek|oshhojjo|oshojjo) matha (?:betha|byatha|bytha)\b|\bmatha (?:onek|beshi) (?:betha|byatha)\b)/u;
 const visionChange = /(?:চোখ(?:ে)? (?:ঝাপসা|অন্ধকার)|ঝাপসা দেখ|দৃষ্টি ঝাপসা|চোখের সামনে অন্ধকার|(?:চোখে )?দেখতে (?:সমস্যা|কষ্ট) হচ্ছে|চোখে কম দেখছি|\b(?:blurred|blurry) vision\b|\bvision is (?:blurry|blurred)\b|\bcan(?:'t|not) see clearly\b|\bseeing spots\b|\bchokh(?:e)? (?:jhapsha|jhapsa|ondhokar|andhokar|ondhokaar)\b|\bjhapsha dekh(?:chi|che|si)\b|\bdekhte (?:shomossha|somossa|koshto|kosto) (?:hocche|hochhe)\b)/u;
-const dizzyReport = /(?:মাথা (?:ঘুরছে|ঘোরা|ঘুরায়|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে|ঘুরঘুর)|ঘুরঘুর করছে|\bmatha (?:ghur|gur)(?:che|chhe|tese|teche|ay)\b|\bmatha (?:ghora|gora)\b|\b(?:feel(?:ing)? )?dizzy\b|\bdizziness\b)/u;
+const dizzyReport = /(?:মাথা (?:ঘুরছে|ঘোরা|ঘুরায়|ঘুরে|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে|ঘুরঘুর)|ঘুরঘুর করছে|\bmatha (?:ghur|gur)(?:che|chhe|tese|teche|ay|e)\b|\bmatha (?:ghora|gora)\b|\b(?:feel(?:ing)? )?dizzy\b|\bdizziness\b)/u;
 const pregnancy = /(?:\b(?:pregnancy|pregnant|gorboboti|gorbhoboti|gorbobosthay)\b|গর্ভাবস্থা|গর্ভবতী)/u;
 const afterBirth = /(?:\b(?:after (?:birth|delivery|giving birth|having (?:my|a|the) baby|(?:a )?(?:caesarean|cesarean|c-section))|postpartum|postnatal|delivery ?(?:r|er)? (?:por|pore)|sizar(?:er)? (?:por|pore))\b|প্রসবের পর|ডেলিভারির পর|সন্তান জন্মের পর|সিজারের পর|সিজারিয়ানের পর)/u;
 // Reduced fetal movement in a mother's own words: "কম নড়ছে", "নড়াচড়া অনেক কম",
@@ -161,7 +161,7 @@ function reportsHighFever(text: string): boolean {
 }
 
 const fits = /\b(?:had|having|have|got) (?:a )?fits?\b|\b(?:i am|i[’\x27]m|she is|she[’\x27]s) fitting(?=$|[.!?]| (?:right now|now)\b)/u;
-const watersBroke = new RegExp(String.raw`\b(?:my )?waters? (?:broke|has broken|have broken|is leaking|are leaking|leaking)\b|\bleaking (?:fluid|water) from (?:my )?vagina\b|পানি ভে(?:ঙে|ঙ্গে)(?:ছে| গেছে)|পানি ভাঙ(?:ছে|লো|ল|া)|\b(?:pani|jol) (?:venge|bhenge|vange) (?:geche|gese)\b|\bpani (?:bhangche|vangche)\b`, "u");
+const watersBroke = new RegExp(String.raw`\b(?:my )?waters? (?:broke|has broken|have broken|is leaking|are leaking|leaking)\b|\bleaking (?:fluid|water) from (?:my )?vagina\b|পানি ভে(?:ঙে|ঙ্গে)(?:ছে| গেছে)|পানি ভাঙ(?:ছে|লো|ল|া)|\b(?:pani|jol) (?:(?:venge|bhenge|vange) (?:geche|gese)|bhangse|bhangche|vangse|vangche)\b`, "u");
 // Stitch/wound pain with fever after birth, even when she never says "সিজার".
 const stitchPainFever = /(?:(?:সেলাই|কাটা জায়গা)[^।.!?]{0,30}(?:ব্যথা|বেথা)[^।.!?]{0,40}জ্বর|জ্বর[^।.!?]{0,40}(?:সেলাই|কাটা জায়গা)[^।.!?]{0,30}(?:ব্যথা|বেথা)|\bselai(?:er|yer)? (?:jaygay )?(?:betha|byatha)\b[^.!?]{0,40}\bjor\b|\bjor\b[^.!?]{0,40}\bselai(?:er|yer)? (?:jaygay )?(?:betha|byatha)\b)/u;
 const severeBellyPainBangla = /(?:তল)?পেটে (?:তীব্র|প্রচণ্ড|খুব|অনেক|ভীষণ) ব্যথা|(?:তীব্র|প্রচণ্ড) পেট ?ব্যথা|\bsevere stomach pain\b/u;
@@ -216,13 +216,23 @@ function maternalUrgentCombination(text: string): boolean {
   const gestation = /(?:^|[^\d])([1-9]\d?)\s*(?:সপ্তাহ|soptaho|saptaho|weeks?\b)/u.exec(text)?.[1];
   const contractionText = text.replace(/(?:পেট ?ব্যথা|পেটে (?:ব্যথা|টান)|সংকোচন)\s*(?:নেই|নাই|হচ্ছে না)/gu, "")
     .replace(/\b(?:no|not having) (?:regular )?(?:contractions?|cramps?)\b/gu, "");
+  // Regular tightening is a contraction however she names it: pain, a hard
+  // belly ("pet shokto hocche"), pelvic pressure ("niche chap"), at a
+  // stated interval — she does not have to say the word "ব্যথা".
   const contractions = (/প্রতি\s*\d+\s*(?:মিনিটে?|minute)|\d+\s*(?:মিনিট|minute) পরপর|\d+\s*minute por por|\bevery \d+ minutes?\b|\bregular contractions\b/u.test(contractionText)
-    && /ব্যথা|পেটে টান|সংকোচন|contractions?|cramps?/u.test(contractionText))
-    || (/পেট শক্ত|pet shokto/u.test(contractionText) && /ব্যথা|betha/u.test(contractionText)
-      && /বারবার|পরপর|por por|আসছে|উঠছে|uthtese/u.test(contractionText));
+    && /ব্যথা|পেটে টান|সংকোচন|পেট শক্ত|নিচে চাপ|contractions?|cramps?|pet shokto|niche chap/u.test(contractionText))
+    || (/পেট শক্ত|pet shokto/u.test(contractionText)
+      && /বারবার|পরপর|por por|আসছে|উঠছে|uthtese|হচ্ছে|hocche/u.test(contractionText)
+      && /ব্যথা|betha|নিচে চাপ|niche chap|পানি ভাঙ|pani bhang/u.test(contractionText));
+  // A pad soaked through in 20 minutes is faster than the one-hour rule,
+  // and a soaked pad with clots or dizziness after birth is urgent at any
+  // stated duration.
+  const soakMinutes = /(\d{1,3})\s*(?:মিনিট|minute)/u.exec(text)?.[1];
   const soakedPad = /প্যাড|\bpad\b/u.test(text)
-    && /পুরো ভিজে|পুরা ভিজে|ভিজে গেছে|ভিজে যাচ্ছে|ভিজেছে|(?:পুরো|পুরা|রক্তে) ভরে|pura vije|soak(?:ed|ing|s)|saturat(?:ed|ing)/u.test(text)
-    && /(?:1|এক)\s*(?:ঘণ্টা|ঘন্টা)|এক ঘণ্টায়|ek ghontay|\b(?:an|one|1) hour\b/u.test(text)
+    && /পুরো ভিজে|পুরা ভিজে|ভিজে গেছে|ভিজে যাচ্ছে|ভিজেছে|(?:পুরো|পুরা|রক্তে) ভরে|pura vije|(?:bhije|vije) (?:geche|gese)|soak(?:ed|ing|s)|saturat(?:ed|ing)/u.test(text)
+    && (/(?:1|এক)\s*(?:ঘণ্টা|ঘন্টা)|এক ঘণ্টায়|ek ghontay|\b(?:an|one|1) hour\b/u.test(text)
+      || (soakMinutes !== undefined && Number(soakMinutes) <= 60)
+      || /দলা|dola|মাথা ঘুর|matha ghur/u.test(text))
     && !/ভিজে (?:যায়নি|যায়নি|নেই)|\bnot (?:fully )?soaked\b/u.test(text);
   const reducedRomanMovement = /\b(?:baccha|bachcha|bacca|baby)[^.!?]{0,40}(?:\b(?:kom|olpo)\s*(?:n[oua]r|lor)(?:tese|teche|tache|che|se|e)\b(?!\s+na\b)|(?<!kom )(?<!olpo )\bn[oa]r(?:tese|teche|tache|che|se) na\b)/u.test(text);
   return reducedRomanMovement || ((afterBirth.test(text) || /প্রসবের|deliveryr/u.test(text)) && soakedPad)

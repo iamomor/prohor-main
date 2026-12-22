@@ -79,7 +79,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
   const details: string[] = [];
   for (const message of messages) {
     const text = toAsciiDigits(message.normalize("NFKC"));
-    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|রোগী|মেয়ে)|(?:বোনের|মেয়ের|স্ত্রীর|ভাবির) (?:বাচ্চা|গর্ভ|সন্তান)|আমি মামা|আমি চাচা|my (?:sister|wife|patient|niece|nephew|daughter)|boner baccha|meyer baccha/iu.test(text)) aboutOther = true;
+    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|ফুপু|মামি|চাচি|রোগী|মেয়ে)|(?:বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর) (?:বাচ্চা|গর্ভ|সন্তান)|আমি মামা|আমি চাচা|my (?:sister|wife|patient|niece|nephew|daughter|aunt)|boner baccha|meyer baccha|amar (?:bon|khala|fupu|mami|chachi|bhabi|stri|meye)\b/iu.test(text)) aboutOther = true;
     if (/এবার আমার নিজের|আমি নিজে|now about me|my own pregnancy/iu.test(text)) aboutOther = false;
     const weekMatch = /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(text)
       ?? /(?:সপ্তাহ|week)\s*(\d{1,2})/iu.exec(text);
@@ -245,9 +245,14 @@ export function getConversationTurn(
 
   // Week correction: "না আপু, ৩২ না, আমার ২২ সপ্তাহ চলছে" — acknowledge
   // the corrected stage, never abstain as if she asked something foreign.
-  const weekCorrection = /(?:না|not)[^।.!?]{0,24}?(\d{1,2})\s*(?:সপ্তাহ|weeks?)/iu.exec(toAsciiDigits(text));
-  if (weekCorrection && /না|not/iu.test(text) && recentUserMessages.length > 0) {
-    const weeks = Number(weekCorrection[1]);
+  const asciiText = toAsciiDigits(text);
+  // "না আপু ২০ না, ১২ সপ্তাহ" / "na apu 20 na, 12 soptaho": the corrected
+  // week is the second number, in either script.
+  const twoNumberCorrection = /(\d{1,2})\s*(?:না|na)\b[,،\s]+(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(asciiText)
+    ?? /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)[^।.!?]{0,16}?(\d{1,2})\s*(?:না|na)\b/iu.exec(asciiText);
+  const weekCorrection = /(?:না|not|na)[^।.!?]{0,24}?(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(asciiText);
+  if ((twoNumberCorrection || weekCorrection) && /না|\bna\b|not/iu.test(text) && recentUserMessages.length > 0) {
+    const weeks = Number(twoNumberCorrection ? twoNumberCorrection[2] === twoNumberCorrection[1] ? twoNumberCorrection[1] : (/(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.test(asciiText.slice(asciiText.indexOf(twoNumberCorrection[2]))) && asciiText.indexOf(twoNumberCorrection[2]) > asciiText.indexOf(twoNumberCorrection[1]) ? twoNumberCorrection[2] : twoNumberCorrection[1]) : weekCorrection![1]);
     return clarifyWith(
       language === "bn"
         ? `বুঝেছি আপা, দুঃখিত — আপনার ${toBanglaDigits(weeks)} সপ্তাহ চলছে, এই কথোপকথনে সেটাই মনে রাখলাম। এই সময়ে কী জানতে চান?`
@@ -276,8 +281,8 @@ export function getConversationTurn(
       acknowledgement: language === "bn" ? "আপনার প্রিয়জনের জন্যই বলছি আপা।" : "For your loved one:" };
   }
 
-  if (/(সতর্কতা|সাবধানতা|precaution)/iu.test(text) && /(নেব|নিতে|লাগবে|কী|কি|what)/iu.test(text)
-    && /(গর্ভ|সপ্তাহ|বয়স|pregnan|weeks)/iu.test(text)) {
+  if (/(সতর্কতা|সাবধানতা|precaution|sotorkota|sotorko)/iu.test(text) && /(নেব|নিতে|লাগবে|কী|কি|what|nibo|lagbe)/iu.test(text)
+    && /(গর্ভ|সপ্তাহ|বয়স|pregnan|weeks|soptaho|boyosh)/iu.test(text)) {
     return { kind: "rewrite", query: educationTopics.warningSigns[language],
       acknowledgement: language === "bn" ? "সতর্কতার লক্ষণগুলোই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।" : "Here are the warning signs; confirm personal precautions at your check-up." };
   }

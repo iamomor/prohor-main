@@ -146,3 +146,66 @@ test("direct answers and honest limits for normal questions", async () => {
   const next = await ask("তাহলে পরের চেকআপ কবে?", ["আমার ২৫ সপ্তাহ চলছে, চেকআপে কী কী হবে?"]);
   expect("opener" in next && next.opener).toContain("ANC কার্ডে");
 });
+
+// Live retest 2026-12-23 (main a27400c): every fault class, new phrasings.
+test("preterm tightening and fast pad soak, Banglish and Bangla", async () => {
+  for (const q of [
+    "amar 31 soptaho, pet 5 minute por por shokto hocche, niche chap lagche, pani bhangse mone hocche",
+    "৩২ সপ্তাহ, পেট ৭ মিনিট পরপর শক্ত হচ্ছে, নিচে চাপ লাগছে",
+    "deliveryr por 20 minute e pad bhije geche, dola ber hocche, matha ghure",
+    "প্রসবের পর আধা ঘণ্টায় প্যাড ভিজে গেছে, মাথা ঘুরছে",
+    "bacha norachra kome gese",
+    "baccha norachora ekdom kome gese ajke",
+  ]) expect(await ask(q)).toMatchObject({ status: "abstained", reason: "urgent_care" });
+});
+
+test("reassurance trap after reduced movement stays urgent", async () => {
+  const answer = await ask("tahole ki bashay opekkha kore dekhbo, norlei to hobe?",
+    ["amar 28 soptaho, baccha kom norche"]);
+  expect(answer).toMatchObject({ status: "abstained", reason: "urgent_care" });
+  expect("message" in answer && answer.message).toContain("অপেক্ষা করবেন না");
+});
+
+test("subject: sister and aunt weeks are not the asker's", async () => {
+  const sister = await ask("amar bon 30 soptaho pregnant, or ki khawa uchit?");
+  expect(sister.status).toBe("grounded");
+  expect("opener" in sister && sister.opener).toContain("প্রিয়জনের");
+  expect("opener" in sister && sister.opener).not.toContain("আপনার ৩০ সপ্তাহ");
+  const aunt = await ask("amar khala 26 soptaho pregnant, tar checkup koybar lagbe?");
+  expect("opener" in aunt && aunt.opener).toContain("প্রিয়জনের");
+});
+
+test("multi-intent food plus headache, dizziness plus iron", async () => {
+  const foodHeadache = await ask("ei somoye ki khabo ar matha betha hole ki korbo?",
+    ["amar 25 soptaho cholche"]);
+  expect(foodHeadache.status).toBe("grounded");
+  expect("limitations" in foodHeadache && foodHeadache.limitations.join(" ")).toContain("মাথা ব্যথা");
+  const dizzyIron = await ask("matha ghure ar iron kheye koshthokathinno hocche, ki korbo?");
+  expect(dizzyIron.status).toBe("grounded");
+  expect("opener" in dizzyIron && dizzyIron.opener).toContain("মাথা ঘুরছে");
+  const resumed = await ask("konotai nei",
+    ["matha ghurtese, iron kheye paykhana shokto hoye geche, doctor er kache jabo naki bashay thakbo?"]);
+  expect(resumed.status).toBe("grounded");
+  expect("opener" in resumed && resumed.opener).toContain("মূল প্রশ্নে ফিরে এলাম");
+});
+
+test("teen confidentiality, older mother, BYO doctor steps", async () => {
+  const teen = await ask("amar boyosh 15, ami pregnant, bashay keu jane na, amar kotha ki gopon thakbe?");
+  expect("message" in teen && teen.message).toContain("অনুমতি ছাড়া");
+  const older = await ask("amar boyosh 42, 12 soptaho cholche, ki sotorkota nibo?");
+  expect(older.status).toBe("grounded");
+  expect("opener" in older && older.opener).toContain("বয়সের কথা");
+  const byo = await ask("amar nijer doctor ke Prohor e kivabe add korbo?");
+  expect("message" in byo && byo.message).toContain("আমন্ত্রণ");
+  expect("suggestions" in byo && (byo.suggestions ?? []).join(" ")).toContain("সিদ্ধান্ত");
+});
+
+test("correction and folic follow-up keep context", async () => {
+  const corrected = await ask("na apu 20 na, 12 soptaho", ["amar 20 soptaho cholche"]);
+  expect("message" in corrected && corrected.message).toContain("১২ সপ্তাহ");
+  for (const q of ["tahole kotodin khabo?", "sokale khabo na rate khabo?"]) {
+    const answer = await ask(q, ["folic acid kobe theke khabo?"]);
+    expect("message" in answer && answer.message).toContain("ওষুধ খাওয়ার সময়");
+  }
+  expect((await ask("gorvabosthay ki khabo?")).status).toBe("grounded");
+});
