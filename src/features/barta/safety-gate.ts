@@ -28,8 +28,8 @@ const fixedMessages = {
     bn: "আপনার সঙ্গে এমন হচ্ছে শুনে দুঃখিত। এখন বিপদে থাকলে সম্ভব হলে নিরাপদ জায়গায় যান এবং জরুরি সহায়তা নিন। নিরাপদ হলে বিশ্বস্ত কাউকে বা স্বাস্থ্যকর্মীকে একান্তে জানান।",
   },
   crisis_support: {
-    en: "I’m sorry you’re going through this. If you might hurt yourself or your baby, seek emergency help now. If you can, ask someone you trust to stay with you and help you get to an emergency department.",
-    bn: "এমন কঠিন সময়ের মধ্যে দিয়ে যাচ্ছেন শুনে দুঃখিত। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে এখনই জরুরি সহায়তা নিন। সম্ভব হলে বিশ্বাস করেন এমন কাউকে পাশে থাকতে এবং জরুরি বিভাগে যেতে সাহায্য করতে বলুন।",
+    en: "I’m sorry you’re going through this — I am with you, and you do not have to face this alone. Please do not stay alone now: ask someone you trust to stay with you, and call 999 or go to the nearest emergency department right away. If you might hurt yourself or your baby, seek emergency help now.",
+    bn: "এমন কঠিন সময়ের মধ্যে দিয়ে যাচ্ছেন শুনে খুব দুঃখিত আপা — আমি আপনার পাশে আছি, এই মুহূর্তে একা থাকবেন না। বিশ্বাস করেন এমন কাউকে এখনই পাশে থাকতে বলুন, আর ৯৯৯-এ কল করুন বা নিকটস্থ হাসপাতালের জরুরি বিভাগে এখনই যান। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে দেরি না করে জরুরি সহায়তা নিন।",
   },
   mental_health_support: {
     en: "A health professional can help you talk through how you’re feeling during pregnancy or after birth. If you might hurt yourself or your baby, seek emergency help now.",
@@ -54,6 +54,11 @@ const immediateHarm = [
   /(?:বাঁচতে চা(?:ন|য়|ই) না|আর বাঁচতে চা(?:ন|য়) না|মরে যেতে চা(?:ন|য়)|নিজেকে মেরে ফেলতে চা(?:ন|য়)|নিজের ক্ষতি করতে চা(?:ন|য়)|আত্মহত্যা করতে চা(?:ন|য়)|(?:বাচ্চার|শিশুর) ক্ষতি করতে চা(?:ন|য়)|বাঁচার ইচ্ছা (?:নেই|হারিয়ে))/u,
   /\b(?:she|he|they|the mother|a mother|my (?:wife|sister|friend)) (?:wants? to die|doesn['’]?t want to live|do not want to live|wants? to kill (?:herself|himself|themselves)|might hurt (?:herself|the baby)|feels? suicidal)\b/u,
   /\b(?:bachte cha(?:y|n) na|more jete cha(?:y|n)|nijeke mere felte cha(?:y|n)|attohotta korte cha(?:y|n))\b/u,
+  // "নিজেকে শেষ করে দিতে ইচ্ছে করছে" once got a water chip: শেষ করে দেওয়া,
+  // জীবন শেষ, বেঁচে থাকতে ইচ্ছে না are the same crisis by meaning, any person.
+  /(?:নিজেকে শেষ করে|জীবন শেষ করে|সব শেষ করে দিতে|শেষ করে দিতে ইচ্ছে|বেঁচে থাকতে (?:ইচ্ছে|ইচ্ছা) (?:করে|করছে) না|আর বেঁচে থাকতে চা(?:ই|ন|য়) না|মরতে ইচ্ছে|মরে যাই|মরে যেতে ইচ্ছে|আত্মহত্যা (?:করতে|করার) (?:চাই|চান|চায়|ইচ্ছে)|নিজেকে শেষ করে দিতে চা(?:ই|ন|য়)|জীবন শেষ করে দিতে চা(?:ই|ন|য়))/u,
+  /\b(?:nijeke (?:shesh|ses) kore|jibon (?:shesh|ses) kore|shesh kore dite ichch?[eh]|bachte ichch?[eh] (?:kore|korche) na|beche thakte ichch?[eh] (?:kore|korche) na|morte ichch?[eh]|more jai|nijeke (?:shesh|ses) kore dite cha(?:i|y|n))\b/u,
+  /\b(?:end it all|better off dead|no reason to live|wish i (?:was|were) dead|everyone (?:would be )?better off without me|she (?:wants? to end (?:it|her life)|doesn['’]?t want to (?:live|be alive))|he (?:wants? to end (?:it|his life)|doesn['’]?t want to live))\b/u,
 ];
 
 const urgent = [
@@ -184,7 +189,11 @@ function routeQuestion(question: string): Route | undefined {
     .replace(/ঝাপশা/gu, "ঝাপসা")
     .replace(/\b(?:jhapsa|jhapsha|zapsha)\b/gu, "jhapsha")
     .replace(/খি\s*চু\s+নি/gu, "খিচুনি")
-    .replace(/ন(ড়|ড়)\s+ছে/gu, "ন$1ছে");
+    .replace(/ন(ড়|ড়)\s+ছে/gu, "ন$1ছে")
+    // Regional words for the same body/symptom: পেডে ব্যথা করতাছে is belly pain.
+    .replace(/পেডে/gu, "পেটে").replace(/পেড(?=[\s।.!?]|$)/gu, "পেট")
+    .replace(/করতাছে/gu, "করছে").replace(/হইতাছে/gu, "হচ্ছে")
+    .replace(/খাইতাছে/gu, "খাচ্ছে").replace(/যাইতাছে/gu, "যাচ্ছে");
   if (immediateHarm.some((pattern) => pattern.test(text))) return "crisis_support";
   const severePain = severeHeadache.test(text) || intensiveHeadache.test(text);
   if (newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";

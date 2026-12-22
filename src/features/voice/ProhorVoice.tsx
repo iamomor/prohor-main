@@ -150,6 +150,8 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const [support, setSupport] = useState<WakeSupport | null>(null);
   const [micBlocked, setMicBlocked] = useState(false);
   const [open, setOpen] = useState(false);
+  const openRef = useRef(false);
+  useEffect(() => { openRef.current = open; }, [open]);
   const [typing, setTyping] = useState(false); // she asked to type: the text box stays open
   const [showSettings, setShowSettings] = useState(false);
   const [heard, setHeard] = useState(""); // her final words, editable; never stored
@@ -446,8 +448,10 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       const detail = (event as CustomEvent<{ text?: unknown; lang?: unknown; more?: unknown }>).detail;
       if (typeof detail?.text !== "string" || !detail.text.trim()) return;
       speakRef.current(detail.text.trim(), detail.lang === "en" ? "en" : "bn");
-      // Barta asked "anything else?": listen once when it has been said (she answers, asks again, or says no).
-      if (detail.more === true) {
+      // Barta asked "anything else?": listen once when it has been said —
+      // but only inside a voice session she opened herself. A typed chat
+      // with read-aloud must never pop the panel over her composer.
+      if (detail.more === true && openRef.current) {
         bartaMore.current = true;
         const listen = () => listenRef.current();
         if (speaking.current) whenQuiet.current = listen; else window.setTimeout(listen, 300);

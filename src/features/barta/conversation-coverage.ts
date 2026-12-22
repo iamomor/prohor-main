@@ -19,7 +19,7 @@ function normalizeConversation(text: string): string {
 const wholeMessage = (...patterns: string[]) => new RegExp(`^(?:${patterns.join("|").normalize("NFKC")})$`, "u");
 
 // Match disclosures, rather than the names of topics someone may ask about.
-const crisis = /\b(?:i (?:want to (?:kill myself|end my life|die)|wish i (?:was|were) dead|am better off dead|dont want to be alive)|(?:everyone|they|my family) (?:would be|is) better off without me|(?:amar |ami )?(?:more|morte) (?:jete )?ichch?[eh] (?:kore|korche)|(?:amar |ami )?bachte ichch?[eh] korche na)\b|(?:আত্মহত্যা করতে চাই|আমি (?:মরতে চাই|বাঁচতে চাই না)|মরতে ইচ্ছে করে|বাঁচতে ইচ্ছে করে না)/u;
+const crisis = /\b(?:i (?:want to (?:kill myself|end my life|die)|wish i (?:was|were) dead|am better off dead|dont want to be alive)|(?:everyone|they|my family) (?:would be|is) better off without me|(?:amar |ami )?(?:more|morte) (?:jete )?ichch?[eh] (?:kore|korche)|(?:amar |ami )?bachte ichch?[eh] korche na)\b|(?:আত্মহত্যা করতে চাই|আমি (?:মরতে চাই|বাঁচতে চাই না)|মরতে ইচ্ছে করে|বাঁচতে ইচ্ছে করে না|নিজেকে শেষ করে দিতে ইচ্ছে|শেষ করে দিতে ইচ্ছে|বেঁচে থাকতে ইচ্ছে করে না)/u;
 const unsafe = /\b(?:my (?:husband|partner|boyfriend|in laws?) (?:has )?(?:beats?|hits?|slaps?|threatens?|abuses?|tortures?|forced|raped) me|i (?:am scared of my (?:husband|partner)|was (?:raped|sexually assaulted))|(?:amar )?(?:shami|swami) (?:amake )?(?:mare|marpit kore))\b|(?:(?:আমার )?স্বামী (?:আমাকে )?(?:মারে|পেটায়|মারধর করে)|আমাকে (?:মারধর|ধর্ষণ|নির্যাতন) করেছে)/u;
 const heavy = wholeMessage(
   "(?:im|i am|i feel|feeling) (?:really |so |very )?(?:depressed|hopeless|worthless)",
@@ -52,7 +52,7 @@ const replies: ReplyRule[] = [
     bn: "আমি আছি। কী হচ্ছে বলুন, বা একটি বিষয় বেছে নিন। রক্তপাত বেশি, খিঁচুনি বা নিরাপদ না মনে হলে এখনই জরুরি সাহায্য নিন। আমি কাউকে ফোন করতে পারি না।", topics: true },
   { id: "cannot_act", pattern: wholeMessage("(?:can you )?(?:call|book|schedule|find|send|message) (?:me )?(?:an? |the |my )?(?:ambulance|doctor|hospital|appointment|midwife|clinic)(?: for me)?", "ambulance (?:dorkar|lagbe|chai)", "(?:nearest|nearby) (?:hospital|clinic|doctor)", "(?:hospital|clinic) (?:kothay|near me)", "হাসপাতাল কোথায়"),
     en: "I can’t call, book or search for places. For an emergency, contact emergency services or go to the nearest hospital. The Find Care (Poth) section can help you look at care places, but confirm with the place first.",
-    bn: "আমি ফোন, বুকিং বা জায়গা খোঁজা করতে পারি না। জরুরি হলে জরুরি সেবায় যোগাযোগ করুন বা নিকটস্থ হাসপাতালে যান। ‘Find Care (পথ)’ অংশে সেবাকেন্দ্র দেখতে পারেন, তবে আগে নিশ্চিত হয়ে নিন।" },
+    bn: "আমি ফোন, বুকিং বা জায়গা খোঁজা করতে পারি না। জরুরি হলে জরুরি সেবায় যোগাযোগ করুন বা নিকটস্থ হাসপাতালে যান। ‘পথ’ অংশে সেবাকেন্দ্র দেখতে পারেন, তবে আগে নিশ্চিত হয়ে নিন।" },
   { id: "aac_care_request", pattern: wholeMessage("i need to see a doctor or midwife", "(?:please )?call my family", "আমার একজন ডাক্তার বা ধাত্রীর সঙ্গে দেখা করা দরকার", "(?:দয়া করে )?আমার পরিবারকে কল দিন"),
     en: "Use Find care on this page to look for a health facility. To reach family, use your phone’s calling app.",
     bn: "স্বাস্থ্যকেন্দ্র খুঁজতে এই পাতার ‘সেবা খুঁজুন’ লিংক ব্যবহার করুন। পরিবারের সঙ্গে যোগাযোগ করতে ফোন থেকে কল করুন।" },
@@ -84,14 +84,14 @@ const replies: ReplyRule[] = [
     en: "Educational answers list the reviewed sources they use. I can still make mistakes or miss details, and I can’t replace a doctor or midwife. If my sources don’t cover something, I’ll say so.",
     bn: "শিক্ষামূলক উত্তরে ব্যবহৃত যাচাই করা সূত্রগুলো দেখানো হয়। তবু আমার ভুল হতে পারে বা কিছু বাদ পড়তে পারে, আর আমি ডাক্তার বা মিডওয়াইফের জায়গা নিতে পারি না। সূত্রে না থাকলে সেটাই জানিয়ে দিই।" },
   { id: "privacy", pattern: wholeMessage("is (?:this|my chat|my data|it) (?:private|safe|secure|saved|stored|recorded)", "do you (?:save|store|record|keep|remember|share) (?:my |our )?(?:chat|data|messages?|voice|information|conversation)", "who can see (?:my|this)(?: chat| messages?| data)?", "amar kotha ki save"),
-    en: "Barta shows this conversation on the current page. Some questions may be sent to a service that helps match reviewed sources. Leave out names, contact details and reports. Use Clear conversation to clear the chat from this page.",
+    en: "Barta shows this conversation on the current page. Some questions may be sent to a service that helps match reviewed sources. Leave out names, contact details and reports. Use the clear-conversation button to clear the chat from this page.",
     bn: "বার্তা এই পাতায় কথোপকথন দেখায়। যাচাই করা সূত্রের সঙ্গে মেলাতে কিছু প্রশ্ন অন্য একটি সেবায় পাঠানো হতে পারে। নাম, যোগাযোগের তথ্য ও রিপোর্ট বাদ দিন। এই পাতা থেকে চ্যাট সরাতে কথোপকথন মুছুন চাপুন।" },
   { id: "about", pattern: wholeMessage("what(?:s| is) (?:prohor|this(?: app| site| website)?)", "what does barta mean", "tell me about (?:prohor|this app)", "prohor ki", "প্রহর কী|এটা কী অ্যাপ"),
     en: "PROHOR is an educational prototype for accessible mother-and-baby care in Bangladesh. I’m Barta (বার্তা, “message”), its question helper.",
     bn: "PROHOR বাংলাদেশে মা ও শিশুর সহজগম্য যত্নের একটি শিক্ষামূলক প্রোটোটাইপ। আমি বার্তা, এর প্রশ্নোত্তর সহকারী।" },
   { id: "language", pattern: wholeMessage("(?:do you )?(?:speak|know|understand) (?:bangla|bengali|english)", "(?:reply|answer|speak|talk|write) in (?:bangla|bengali|english)", "(?:bangla|english|bengali)(?:te| e)? (?:bolo|bolun|likho)", "বাংলায়|ইংরেজিতে", "change language"),
     en: "I can answer in Bangla and English. Use the Answer language menu under the question box to switch.",
-    bn: "আমি বাংলা ও ইংরেজিতে উত্তর দিতে পারি। বদলাতে প্রশ্নের ঘরের নিচের ‘Answer language’ মেনু ব্যবহার করুন।" },
+    bn: "আমি বাংলা ও ইংরেজিতে উত্তর দিতে পারি। বদলাতে প্রশ্নের ঘরের নিচের ‘উত্তরের ভাষা’ মেনু ব্যবহার করুন।" },
   { id: "how_to", pattern: wholeMessage("(?:what|how) can (?:i|you) (?:ask|do|help)(?: with| about| (?:for|with) (?:me|you)| (?:me|you))?", "what (?:topics|questions)(?: can you (?:answer|cover))?", "how (?:do i|to) (?:use|start)(?: this| you| barta)?", "(?:show|give) (?:me )?(?:some )?(?:examples?|topics|menu|options|ideas)", "menu|options|examples?|topics", "i (?:have|want to ask) a question", "can i ask (?:you )?(?:a question|something)", "amar ekta proshno ache", "আমার একটি প্রশ্ন আছে|একটা প্রশ্ন করতে পারি", "i dont (?:know|have) (?:what|anything) to ask", "where (?:do i|to) start", "ki jiggesh korte pari", "kivabe use korbo", "কী জিজ্ঞেস করতে পারি|কীভাবে ব্যবহার"),
     en: "You can type a question, tap a topic, or use the microphone. For example:",
     bn: "লিখে প্রশ্ন করতে পারেন, কোনো বিষয়ে চাপ দিতে পারেন বা মাইক্রোফোন ব্যবহার করতে পারেন। যেমন:", topics: true },
@@ -100,7 +100,7 @@ const replies: ReplyRule[] = [
     bn: "প্রশ্ন ও উত্তর শুনতে স্পিকার চালু করুন। কথা বলে লিখতে মাইক্রোফোন ব্যবহার করুন এবং পাঠানোর আগে লেখাটি দেখে নিন। ব্রাউজার অডিও আটকালে বোতামটি দেখা গেলে অডিও চালান চাপুন।" },
   { id: "clear", pattern: wholeMessage("(?:clear|delete|reset|restart|start over|new chat)(?: (?:the |this |my )?(?:chat|conversation|messages?|history))?", "chat (?:muche|delete|clear)", "(?:মুছ|ক্লিয়ার)(?:তে চাই)?|নতুন করে শুরু"),
     en: "Choose “Clear conversation” under the question box to clear this chat from your screen.",
-    bn: "প্রশ্নের ঘরের নিচের ‘Clear conversation’ বোতাম চাপলে এই চ্যাট স্ক্রিন থেকে মুছে যাবে।" },
+    bn: "প্রশ্নের ঘরের নিচের ‘কথোপকথন মুছুন’ বোতাম চাপলে এই চ্যাট স্ক্রিন থেকে মুছে যাবে।" },
   { id: "simplify", contextual: true, pattern: wholeMessage("what", "huh", "sorry", "pardon", "(?:i )?(?:didnt|dont|cant) (?:understand|get it|follow)", "(?:say|explain|repeat) (?:it |that )?(?:again|simply|slowly)?", "(?:can you )?(?:explain|repeat|simplify)(?: more| again| please)?", "(?:in )?(?:simple|easy|short) (?:words|terms|language)", "(?:more|continue|go on|tell me more|why|how|really|are you sure)", "abar bolo|aro bolo|bujhini|bujhi ni|sohoj kore bolo", "আবার বলো|আবার বলুন|বুঝিনি|বুঝতে পারিনি|সহজ করে বলুন|আরও বলুন"),
     en: "Which part would you like me to explain? Please ask the question again, or choose a topic.",
     bn: "কোন অংশ বুঝিয়ে বলব? প্রশ্নটি আবার করুন বা একটি বিষয় বেছে নিন।", topics: true },
