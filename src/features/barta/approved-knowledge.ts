@@ -550,16 +550,22 @@ export function combineBartaEvidence(
 ): Extract<BartaAnswer, { status: "grounded" }> | undefined {
   if (left.status !== "grounded" || right.status !== "grounded" || !left.claims || !right.claims
     || left.citations.some(citation => right.citations.some(other => other.chunkId === citation.chunkId))) return undefined;
-  const parsed = bartaAnswerSchema.safeParse({
-    status: "grounded",
-    answer: `${left.answer}\n\n${right.answer}`,
-    citations: [...left.citations, ...right.citations],
-    claims: [...left.claims, ...right.claims],
-    limitations: [...new Set([...left.limitations, ...right.limitations, limitations[language]])].slice(0, 10),
-    confidence: "source_supported",
-    actionLevel: "education",
-  });
-  return parsed.success && parsed.data.status === "grounded" ? parsed.data : undefined;
+  // Two full passages can exceed the answer contract; trim claims from
+  // both sides equally rather than dropping her second question entirely.
+  for (const keep of [99, 3, 2, 1]) {
+    const claims = [...left.claims.slice(0, keep), ...right.claims.slice(0, keep)];
+    const parsed = bartaAnswerSchema.safeParse({
+      status: "grounded",
+      answer: claims.map(claim => claim.text).join(" "),
+      citations: [...left.citations, ...right.citations],
+      claims,
+      limitations: [...new Set([...left.limitations, ...right.limitations, limitations[language]])].slice(0, 10),
+      confidence: "source_supported",
+      actionLevel: "education",
+    });
+    if (parsed.success && parsed.data.status === "grounded") return parsed.data;
+  }
+  return undefined;
 }
 
 const searchStopwords = new Set(["what", "is", "are", "can", "how", "the", "a", "i", "do", "does", "at", "about", "কি", "কী"]);

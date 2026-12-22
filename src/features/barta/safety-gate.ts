@@ -201,13 +201,13 @@ const banglaMovementConcern = new RegExp(
 const movementChange = new RegExp(
   /(?:বাচ্চা|শিশু)(?:র|টা|টার)?[^।!?]{0,55}(?:নড়ে না|নড়ছে না|নড়াচড়া[^।!?]{0,25}(?:কমে গেছে|কমে গিয়েছে|কম(?!\s*(?:না|নয়)))|(?:কম|অল্প)\s*নড়ছে(?!\s*না))/.source.normalize("NFKC"), "u",
 );
-const quietBaby = /(?:বাচ্চা|শিশু)[^।.!?]{0,40}(?:একদম চুপচাপ|একদম চুপ|চুপচাপ|নড়াচড়া (?:নেই|নাই)|norachora nai)/u;
+const quietBaby = /(?:বাচ্চা|শিশু)[^।.!?]{0,40}(?:একদম চুপচাপ|একদম চুপ|চুপচাপ(?![^।.!?]{0,16}(?:ঘুমাচ্ছে|ঘুমিয়ে|ঘুমায়|ঘুমায়))|নড়াচড়া (?:নেই|নাই)|norachora nai)/u;
 const clearFluidLeak = /\b(?:clear (?:watery )?fluid (?:is |keeps )?leak(?:ing|s)|leaking clear (?:watery )?fluid|(?:gush|trickle) of (?:clear )?fluid)\b/u;
 const infantFever = /(?:\d+\s*দিনের (?:আমার )?(?:বাচ্চা|শিশু)(?:র|টার)?|\b\d+[- ]day[- ]old (?:baby|infant)\b)[^।!?]{0,40}(?:জ্বর(?!\s*(?:নেই|নাই|হয়নি))|\bfever\b)/u;
 const breastFever = /(?:স্তন|breast)/u;
 const infantSubject = /বাচ্চা|শিশু|নবজাতক|\b(?:baby|infant|newborn)\b/u;
 const newbornAge = /\d+\s*দিন(?:ের| বয়স)|বয়স\s*\d+\s*দিন|\b\d+[- ]day[- ]old\b|নবজাতক|\bnewborn\b/u;
-const poorFeeding = /দুধ(?:ও)? (?:কম খা|খাচ্ছে না|খেতে (?:চাইছে|চায়|পারছে) না)|(?:দুধ|খাবার) নিচ্ছে না|\b(?:won['’]t feed|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?))\b/u;
+const poorFeeding = /দুধ(?:ও)? (?:কম খা|খাচ্ছে না|খেতে (?:চাইছে|চায়|পারছে) না)|(?:দুধ|খাবার) নিচ্ছে না|\b(?:dudh|dud) (?:khacche|khache|khaite|khay) na\b|\b(?:won['’]t feed|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?))\b/u;
 const yellowing = /জন্ডিস|হলুদ|\b(?:jaundice|yellow)\b/u;
 const trueFever = /জ্বর(?!\s*(?:নেই|নাই|হয়নি))|(?<!no )\b(?:fever|jor)\b/u;
 
@@ -261,9 +261,10 @@ function routeQuestion(question: string): Route | undefined {
   const infantUnresponsive = /(?:নবজাতক|বাচ্চা|শিশু)/u.test(text)
     && /জাগানো যাচ্ছে না|জাগাতে পারছি না/u.test(text);
   const jaundicePoorFeeding = infantSubject.test(text) && newbornAge.test(text) && yellowing.test(text) && poorFeeding.test(text);
+  const newbornNotFeeding = /নবজাতক|\bnewborn\b/u.test(text) && poorFeeding.test(text);
   const infantHot = infantSubject.test(text) && newbornAge.test(text) && /গা গরম|ga gorom/u.test(text);
   const youngInfantFever = infantSubject.test(text) && /(?:[12]|এক|দুই|দু|দুইটা)\s*মাস|\b(?:[12]|one|two)[- ]months?[- ]old\b/u.test(text) && trueFever.test(text);
-  if (infantHot || jaundicePoorFeeding || (infantSubject.test(text) && newbornAge.test(text) && trueFever.test(text))
+  if (infantHot || jaundicePoorFeeding || newbornNotFeeding || (infantSubject.test(text) && newbornAge.test(text) && trueFever.test(text))
     || infantUnresponsive || infantFever.test(text) || newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";
   if (youngInfantFever) return "young_infant_urgent";
   if (cannotPassUrine.some((pattern) => pattern.test(text))) return "urinary_retention";
