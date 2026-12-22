@@ -19,8 +19,22 @@ test("warning topics expose direct emergency, human and editable Barta actions",
     await expect(page.getByRole("link", { name: "Call 999 now" })).toHaveAttribute("href", "tel:999");
     await expect(page.getByRole("link", { name: "Ask a person for help" })).toHaveAttribute("href", "/app/care/new");
     await expect(page.getByRole("link", { name: "Read about this in Barta" })).toHaveAttribute("href", `/ask?q=${encodeURIComponent(question)}`);
-    await expect(page.getByText("SOURCE-LINKED DRAFT · NOT CLINICIAN-REVIEWED")).toBeVisible();
+    await expect(page.getByText("Clinician-reviewed information is not available yet.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Waiting for reviewed content" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Warning signs from the WHO guide" })).toHaveCount(0);
   }
+});
+
+test("the emergency dialer link is reachable with the keyboard on a phone viewport", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/safety/information/pregnancy");
+  const call = page.getByRole("link", { name: "Call 999 now" });
+  for (let step = 0; step < 25; step++) {
+    if (await call.evaluate(link => link === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(call).toBeFocused();
+  await expect(call).toHaveAttribute("href", "tel:999");
 });
 
 test("unknown warning topic is not found", async ({ page }) => {
@@ -50,6 +64,9 @@ test("Shonket pages render in Bangla and reflow at required widths", async ({ pa
   for (const [path, title] of paths) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    if (path.startsWith("/safety/information/")) {
+      await expect(page.getByText("চিকিৎসক-পর্যালোচিত তথ্য এখনো পাওয়া যাচ্ছে না।")).toBeVisible();
+    }
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} at ${width}px`).toBeLessThanOrEqual(width);

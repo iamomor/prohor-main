@@ -14,7 +14,7 @@ function worker(fetchImpl = async () => new Response("Synthetic public asset")) 
     skipWaiting: async () => {}, registration: { showNotification: async (...args) => { notifications.push(args); } },
     clients: { claim: async () => {}, openWindow: async url => { opened.push(url); } } };
   runInNewContext(source, { self, URL, Response, caches: {
-    open: async () => cache, keys: async () => ["prohor-public-shell-v1", "prohor-public-shell-v2", "unrelated-user-cache"],
+    open: async () => cache, keys: async () => ["prohor-public-shell-v1", "prohor-public-shell-v8", "prohor-public-shell-v9", "unrelated-user-cache"],
     delete: async key => { deletes.push(key); return true; }, match: async () => new Response("Synthetic public offline shell"),
   }, fetch: async (request, init) => { fetches.push({ request, init }); return fetchImpl(request, init); } });
   return { writes, deletes, fetches, records, notifications, opened, async lifecycle(name, event = {}) {
@@ -138,6 +138,8 @@ test("install/upgrade only needs emergency text and deletes only owned old shell
   assert.deepEqual(state.fetches.map(row => row.request), ["/offline-safety.txt"]);
   assert(state.fetches.every(row => row.init.credentials === "omit" && row.init.cache === "no-store"));
   await state.lifecycle("activate");
+  assert.ok(state.deletes.includes("prohor-public-shell-v8"));
+  assert.equal(state.deletes.includes("prohor-public-shell-v9"), false);
   assert.equal(state.deletes.includes("unrelated-user-cache"), false);
   assert(state.deletes.every(key => key.startsWith("prohor-public-shell-")));
 });
