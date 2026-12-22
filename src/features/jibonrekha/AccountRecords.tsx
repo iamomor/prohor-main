@@ -5,7 +5,7 @@ import { AppDialog } from "@/components/ui/AppDialog";
 import Link from "next/link";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, ShieldCheck, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
+import { ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, ShieldCheck, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
 import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
 import { AccountSetup } from "./studio/AccountSetup";
@@ -1113,7 +1113,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
 
   const moduleRow = <div className="jr-module-row">
     <Link href="/app" className={ui.link}><ArrowLeft size={18} aria-hidden="true" />{L("Home", "হোম")}</Link>
-    <span className="jr-module-badge"><Activity size={15} aria-hidden="true" /><span lang="en">Jibonrekha</span><span className="text-pro-muted">· {L("My pregnancy", "আমার গর্ভাবস্থা")}</span></span>
   </div>;
 
   if (task === "home" && area === "today" && records && !dismissedSetup &&
@@ -1121,7 +1120,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
       !records.visits.length && !records.conditions.length && !records.symptomNotes.length))) {
     return <div className="jr-prototype" lang="bn">
       {moduleRow}
-      <div className="jr-setup-eyebrow"><p>আমার গর্ভাবস্থা <span>· Jibonrekha</span></p></div>
       <AreaNav area="today" afterBirth={false} busy={busy} onAdd={healthArea ? undefined : setWriteTrigger} onChange={next => { if (!savingRequest.current) changeArea(next); }} />
       {recordFeedback}
       {writeDialog}
@@ -1151,7 +1149,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
       {inWorkspace ? <div className="jr-workspace-header">
         {(!records || !healthArea) && moduleRow}
         {records ? <header className={`jr-v4-header ${healthArea ? "jr-health-masthead" : ""} ${area === "care" && planTab !== null ? "jr-detail-header" : ""}`}>
-          {!healthArea && <p className="text-sm font-semibold text-pro-primary">{L("My pregnancy", "আমার গর্ভাবস্থা")} <span lang="en" className="font-normal text-pro-muted">· Jibonrekha</span></p>}
           {area === "today" && <p className="font-semibold text-pro-muted">{L("Today", "আজ")} {new Intl.DateTimeFormat(L.bn ? "bn-BD" : "en-GB", {
             weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka",
           }).format(new Date(`${deviceDay}T12:00:00+06:00`))}{userName && <span className="sr-only"> · {userName}</span>}</p>}
@@ -1167,10 +1164,10 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
           {healthArea && <div className="jr-health-add"><button type="button" className={ui.primary} disabled={busy} aria-haspopup="dialog"
                 onClick={event => setWriteTrigger(event.currentTarget)}><Plus size={20} aria-hidden="true" />{L("Add reading", "মাপ যোগ করুন")}</button></div>}
           {area === "today" && <>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-pro-muted">
+            <div className="flex w-full flex-wrap items-start justify-between gap-x-3 gap-y-2 text-pro-muted">
               {journey && shellStage === "pregnancy" && daysToDue !== null && daysToDue >= 0
-                ? <><p>{trimesterName} · শিশু আসতে আনুমানিক <b>{bengaliNumber(daysToDue)} দিন</b></p><ReadAloudButton compact language="bn" text={`${heroWeeksLabel}। ${trimesterName}। শিশু আসতে আনুমানিক ${bengaliNumber(daysToDue)} দিন।`} label="শুনুন" sensitive /></>
-                : <p>{headerLede}</p>}
+                ? <><p className="min-w-0 flex-1">{trimesterName} · শিশু আসতে আনুমানিক <b>{bengaliNumber(daysToDue)} দিন</b></p><ReadAloudButton compact className="shrink-0" language="bn" text={`${heroWeeksLabel}। ${trimesterName}। শিশু আসতে আনুমানিক ${bengaliNumber(daysToDue)} দিন।`} label="শুনুন" sensitive /></>
+                : <p className="min-w-0 flex-1">{headerLede}</p>}
             </div>
             {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0}
               joinedWeek={joinedJourney?.weeks} dueDatePassed={stageNow?.dueDatePassedWithoutBirthRecord} />}
@@ -1201,7 +1198,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
           {area === "journey" && !onBabyPage && <p className="text-pro-muted">{journey && !afterBirth
             ? L(`You are in week ${journey.weeks}. You can look at other weeks too.`, `আপনি এখন ${bengaliNumber(journey.weeks)} সপ্তাহে। অন্য সপ্তাহও দেখতে পারেন।`)
             : L("Browse any week. Add a pregnancy date to see your own week here.", "গর্ভকালের তারিখ দিলে আপনার সপ্তাহ নিজে থেকে দেখাবে। এখন যেকোনো সপ্তাহ দেখুন।")}</p>}
-        </header> : <div className="jr-setup-eyebrow"><p>আমার গর্ভাবস্থা <span>· Jibonrekha</span></p></div>}
+        </header> : null}
         {records && <AreaNav area={area} afterBirth={afterBirth} busy={busy} onAdd={healthArea ? undefined : setWriteTrigger} onChange={(next) => {
           if (savingRequest.current) return;
           if (task === "observation") openTask("home");

@@ -575,7 +575,7 @@ export function AuthShell({
           <main
             id="auth-main"
             tabIndex={-1}
-            className={`app-module mx-auto w-full flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${adaptPage ? "max-w-none" : "max-w-[1200px]"} ${jibonrekha ? "jr-shell-main" : ""}`}
+            className={`app-module mx-auto w-full flex-1 px-4 sm:px-6 lg:px-10 ${jibonrekha ? "pb-28 pt-4 lg:pb-12 lg:pt-4 jr-shell-main" : "pb-28 pt-6 lg:pb-12 lg:pt-8"} ${adaptPage ? "max-w-none" : "max-w-[1200px]"}`}
           >
             {moduleItem && !jibonrekha && (
               <div className={`${adaptPage ? "mb-1" : "mb-5"} flex flex-wrap items-center justify-between gap-3`}>
@@ -587,7 +587,7 @@ export function AuthShell({
                   <ArrowLeft size={16} aria-hidden="true" />
                   {subPage ? t(moduleItem) : t({ en: "Home", bn: "হোম" })}
                 </Link>
-                {!adaptPage && (<span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
+                {!adaptPage && moduleItem.module !== "Jibonrekha" && moduleItem.module !== "Bondhon" && (<span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
                   <moduleItem.icon size={15} aria-hidden="true" />
                   <span lang="en">{moduleItem.module}</span>
                   <span className="min-w-0 font-normal text-pro-muted [overflow-wrap:anywhere]">
