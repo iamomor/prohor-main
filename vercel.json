@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "fix/barta-answer-unblock": false
+    }
+  },
   "crons": [
     { "path": "/api/google-health/scheduler", "schedule": "0 21 * * *" }
   ]

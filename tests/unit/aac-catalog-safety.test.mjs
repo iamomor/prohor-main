@@ -84,13 +84,13 @@ test("the 65-phrase safety run is unchanged (gate stage)", () => {
   }
 });
 
-test("the 808-question bank routes exactly as before", () => {
+test("the 808-question bank matches the expected safety routing fixture", () => {
   const bank = JSON.parse(read("../../src/features/barta/question-bank-prompts.json"));
   assert.equal(bank.length, 808);
   // Keyed by row position: bank ids are not unique.
   const escalated = new Map(read("../fixtures/barta-bank-escalations.tsv").trim().split(/\r?\n/u)
     .map(line => line.split("\t")).map(([row, id, reason]) => [Number(row), { id, reason }]));
-  assert.equal(escalated.size, 56); // +BQ-0205 বেঁচে থাকতে ইচ্ছা করছে না: crisis by meaning (2026-12-22 live P0)
+  assert.equal(escalated.size, 57);
   bank.forEach(([id, , language, question], row) => {
     const want = escalated.get(row);
     if (want) assert.equal(want.id, id, `fixture row ${row} still points at ${id}`);

@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
 
+test("a corrected week stays in context when the mother reports regular pain", async ({ page }) => {
+  await page.goto("/ask");
+  const input = page.locator("textarea:visible").first();
+  const send = page.getByRole("button", { name: /Send to Barta|পাঠান · বার্তাকে/ });
+  for (const question of ["আসসালামু আলাইকুম, আমার ৩২ সপ্তাহ চলছে", "না, ৩৩ সপ্তাহ", "৮ মিনিট পরপর পেটে টান ধরছে"]) {
+    await input.fill(question);
+    await send.click();
+    if (question.startsWith("আসসালামু")) await expect(page.getByText(/ওয়ালাইকুম আসসালাম/u).first()).toBeVisible();
+    if (question.startsWith("না")) await expect(page.getByText(/ঠিক আছে, আপনার ৩৩ সপ্তাহ/u)).toBeVisible();
+  }
+  const urgent = page.locator("[data-urgent]").last();
+  await expect(urgent).toContainText(/৩৩ সপ্তাহ/u);
+  await expect(urgent.locator('a[href="tel:999"]')).toBeVisible();
+});
+
 test("a mother can ask about feeding after reporting breast pain and fever", async ({ page }) => {
   await page.goto("/ask");
   const input = page.locator("textarea:visible").first();
