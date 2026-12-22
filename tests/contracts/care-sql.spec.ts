@@ -31,7 +31,7 @@ function clientFor(userId: string): SupabaseClient {
       return { data: result.rows[0] ?? null, error: null };
     } }) }) }),
     rpc: async (name: string, params: Record<string, unknown> = {}) => {
-      expect(name).toMatch(/^(mvp_(care|shonket)_[a-z_]+|prohor_account_access)$/);
+      expect(name).toMatch(/^(mvp_(care|shonket|barta)_[a-z_]+|prohor_account_access)$/);
       const entries = Object.entries(params);
       try {
         const data = await asUser(userId, async tx => (await tx.query<{ data: unknown }>(
@@ -92,6 +92,10 @@ test("SQL-backed recipient directory contains only safe approved simulated recip
     id, displayName: "Synthetic provider", providerMode: "simulated", canReceiveRecords: id === users.provider,
 })));
   expect((await call(users.provider, "recipients")).status).toBe(403);
+  const doctors = await call(users.mother, "recipients", undefined, undefined, randomUUID(), "?workflow=barta");
+  expect((await doctors.json()).data).toEqual([
+    { id: users.provider, displayName: "Synthetic provider", providerMode: "simulated", canReceiveRecords: true },
+  ]);
 });
 
 test("SQL-to-adapter care journey validates existing DTOs, acknowledgement, mother status and grant revocation", async () => {

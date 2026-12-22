@@ -58,7 +58,7 @@ const corpusSchema = z.strictObject({
 export type BartaCorpus = z.input<typeof corpusSchema>;
 type Language = z.output<typeof languageSchema>;
 type Citation = z.output<typeof citationSchema>;
-type Passage = { text: string; citation: Citation; topic?: EducationTopic };
+type Passage = Pick<BartaCorpus["passages"][number], "audience" | "stage"> & { text: string; citation: Citation; topic?: EducationTopic };
 type IndexedPassage = Passage & { language: Language; questions: string[] };
 export type BartaKnowledge = {
   available: boolean;
@@ -177,6 +177,8 @@ export function prepareBartaKnowledge(input: unknown, now = new Date()): BartaKn
       : "publicationYear" in source ? source.publicationYear : undefined;
     const entry: IndexedPassage = {
       topic: passage.topic,
+      audience: passage.audience,
+      stage: passage.stage,
       language: passage.language,
       questions: passage.questions,
       text: passage.text,
@@ -245,6 +247,7 @@ export function prepareBartaKnowledge(input: unknown, now = new Date()): BartaKn
         if (entry.language !== language) continue;
         semantic[language].byChunk.set(entry.citation.chunkId, entry);
         for (const wording of [...entry.questions, ...(entry.topic ? [educationTopics[entry.topic][language]] : [])]) {
+          if (index.get(questionKey(language, wording)) === null) continue;
           documents.push({ id: entry.citation.chunkId, text: wording });
         }
       }
@@ -695,10 +698,12 @@ export async function resolveBartaKnowledgeAnswer(
   // a direct answer needs the vector winner and the meaning layer's first
   // topic to agree, or a near-duplicate wording. A mid-band match becomes a
   // labelled clarification, never a confident wrong-topic answer.
+  const compatible = (passage: Passage) => !(stageHint === "baby" && passage.stage === "pregnancy"
+    || stageHint === "pregnancy" && passage.audience === "newborn");
   const semantic = rankSemanticMatches(knowledge.semantic[language].index, question, 8)
     .flatMap((match) => {
       const passage = knowledge.semantic[language].byChunk.get(match.id);
-      return passage?.topic ? [{ ...match, passage, topic: passage.topic }] : [];
+      return passage?.topic && compatible(passage) ? [{ ...match, passage, topic: passage.topic }] : [];
     });
   const [semanticTop, semanticRunnerUp] = semantic;
   const semanticMargin = semanticTop ? semanticTop.score - (semanticRunnerUp?.score ?? 0) : 0;
@@ -743,7 +748,7 @@ export async function resolveBartaKnowledgeAnswer(
   const prefix = `${language}:`;
   const candidates = new Map<string, { option: BartaIntentOption; passage: Passage; aliases: string[] }>();
   for (const [key, passage] of knowledge.index) {
-    if (!passage || !key.startsWith(prefix)) continue;
+    if (!passage || !key.startsWith(prefix) || !compatible(passage)) continue;
     const id = passage.citation.chunkId;
     const alias = key.slice(prefix.length);
     const candidate = candidates.get(id);
@@ -759,6 +764,33 @@ export async function resolveBartaKnowledgeAnswer(
     return groundedAnswer(knowledge, shortlist[0].candidate.passage, language);
   }
 
+  // For an unseen wording, search the reviewed source text too. A model may
+  // select an existing passage, never supply a clinical claim or a URL.
+  if (select && concept?.topics.length === 1 && !compound && !specificConcerns.test(question)) {
+    const terms = new Set(searchTerms(normalized).filter(term => term.length >= 3));
+    const evidence = [...candidates.values()].filter(({ passage, aliases }) => {
+      if (!passage.topic || !concept.topics.includes(passage.topic)
+        || !isApprovedPublisher(passage.citation.publisher, passage.citation.url)) return false;
+      // Preserve clarification when a known question already matches part of the request.
+      if (aliases.some(alias => searchTerms(alias).some(term => terms.has(term)))) return false;
+      const body = new Set(searchTerms(passage.text));
+      const overlap = [...terms].filter(term => body.has(term)).length;
+      return overlap >= 3 && overlap / terms.size >= 0.6;
+    });
+    if (evidence.length && evidence.length <= 8) {
+      try {
+        const selected = await select(question, evidence.map(({ option }) => option));
+        const match = evidence.find(item => item.option.id === selected);
+        if (match?.passage.topic) {
+          logBartaReviewGap("near_match", match.passage.topic);
+          return groundedAnswer(knowledge, match.passage, language, language === "bn"
+            ? "হুবহু এই প্রশ্নের উত্তর পাইনি। কাছাকাছি বিষয়ে যাচাই করা সূত্রে যা আছে তা দেখাচ্ছি।"
+            : "I found related information in a reviewed source, but not an exact answer.");
+        }
+      } catch { /* Local reviewed suggestions remain available. */ }
+      return nearMatch() ?? answer;
+    }
+  }
   const nearby = nearbyCare(knowledge, normalized, language, !select, stageHint);
   if (nearby || !select || !shortlist.length) return nearby ?? nearMatch() ?? answer;
 

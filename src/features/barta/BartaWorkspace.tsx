@@ -31,7 +31,7 @@ const copy = {
     eyebrow: "Barta",
     eyebrowNote: "answers from reviewed sources",
     title: "Ask PROHOR",
-    lede: "Ask about pregnancy, birth or newborn care in your own words. Every answer shows where it comes from.",
+    lede: "Ask about pregnancy, birth or newborn care in your own words. Educational answers include sources.",
     languages: "Bangla & English",
     ways: "type, speak or use pictures",
     topics: "known topics",
@@ -63,7 +63,7 @@ const copy = {
     eyebrow: "বার্তা",
     eyebrowNote: "যাচাই করা উৎস থেকে উত্তর",
     title: "প্রহরকে জিজ্ঞাসা করুন",
-    lede: "গর্ভাবস্থা, প্রসব আর নবজাতকের যত্ন নিয়ে যেকোনো প্রশ্ন করুন। প্রতিটি উত্তর যাচাই করা উৎস থেকে আসে।",
+    lede: "গর্ভাবস্থা, প্রসব আর নবজাতকের যত্ন নিয়ে যেকোনো প্রশ্ন করুন। তথ্যভিত্তিক উত্তরের সঙ্গে সূত্র দেখুন।",
     languages: "বাংলা ও English",
     ways: "লিখে, বলে বা ছবি দিয়ে",
     topics: "পরিচিত বিষয়",
@@ -174,7 +174,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
         <div className={styles.main}>
           {/* Panels stay mounted so the conversation survives tab switches. */}
           <div id="barta-panel-chat" hidden={tab !== "chat"}>
-            <BartaChatStarter
+            <BartaChatStarter key={account ?? "guest"}
               mode="education"
               account={account}
               initialQuestion={initialQuestion}
