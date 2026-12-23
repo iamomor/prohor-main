@@ -28,6 +28,8 @@ import {
   Phone,
   ShieldCheck,
   Sprout,
+  UserRound,
+  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -43,102 +45,17 @@ import {
 } from "react";
 import "./auth.css";
 import { SignOutButton } from "./SignOutButton";
+import { shellNavFor, shellNavItems, type ShellNavItem, type ShellRole } from "./shell-nav";
 import * as PrototypeIcons from "@/features/jibonrekha/studio/PrototypeIcons";
 
-type NavItem = {
-  href: string;
-  en: string;
-  bn: string;
-  icon: LucideIcon;
-  module?: string;
+const NAV_ICONS: Record<string, LucideIcon> = {
+  Accessibility, Activity, FolderOpen, HandHeart, House, MapPin,
+  MessageCircle, ShieldCheck, Sprout, UserRound, Users,
 };
 
-/** Primary jobs first; everything else under Explore. One destination per item. */
-const careNav: NavItem[] = [
-  { href: "/app", en: "Overview", bn: "সংক্ষিপ্ত বিবরণ", icon: House },
-  {
-    href: "/app/jibonrekha",
-    en: "My pregnancy",
-    bn: "আমার গর্ভাবস্থা",
-    icon: Activity,
-    module: "Jibonrekha",
-  },
-  {
-    href: "/app/ask",
-    en: "Ask PROHOR",
-    bn: "প্রহরকে জিজ্ঞাসা",
-    icon: MessageCircle,
-    module: "Barta",
-  },
-  {
-    href: "/app/care",
-    en: "Care & support",
-    bn: "সেবা ও সহায়তা",
-    icon: HandHeart,
-    module: "Shonket",
-  },
-];
-const exploreNav: NavItem[] = [
-  {
-    href: "/app/bondhon",
-    en: "Sharing & supporters",
-    bn: "শেয়ার ও সহায়ক",
-    icon: HandHeart,
-    module: "Bondhon",
-  },
-  {
-    href: "/app/bujhi",
-    en: "Reports",
-    bn: "রিপোর্ট",
-    icon: FolderOpen,
-    module: "Bujhi",
-  },
-  {
-    href: "/app/wellbeing",
-    en: "Wellbeing & diary",
-    bn: "সুস্থতা ও ডায়েরি",
-    icon: Sprout,
-    module: "Shusthota",
-  },
-  {
-    href: "/app/poth",
-    en: "Find care",
-    bn: "সেবা খুঁজুন",
-    icon: MapPin,
-    module: "Poth",
-  },
-  // Same reviewed content as public /safety; an expired session lands on sign-in, which links to /safety.
-  {
-    href: "/app/safety",
-    en: "Warning signs",
-    bn: "সতর্কতার লক্ষণ",
-    icon: ShieldCheck,
-  },
-  {
-    href: "/app/accessibility",
-    en: "Accessibility",
-    bn: "অ্যাক্সেসিবিলিটি",
-    icon: Accessibility,
-    module: "Adapt",
-  },
-];
-const mobileNav: NavItem[] = [
-  { href: "/app", en: "Home", bn: "হোম", icon: House },
-  { href: "/app/jibonrekha", en: "Journey", bn: "সফর", icon: Activity },
-  { href: "/app/ask", en: "Ask", bn: "জিজ্ঞাসা", icon: MessageCircle },
-  { href: "/app/care", en: "Care", bn: "সেবা", icon: HandHeart },
-];
-const titles: { prefix: string; en: string; bn: string }[] = [
-  ...[...careNav, ...exploreNav]
-    .filter((item) => item.href !== "/app")
-    .map((item) => ({ prefix: item.href, en: item.en, bn: item.bn })),
-  { prefix: "/app/adapt", en: "Accessibility", bn: "অ্যাক্সেসিবিলিটি" },
-  { prefix: "/app/account", en: "Account", bn: "অ্যাকাউন্ট" },
-];
-
-const isCurrent = (pathname: string | null, href: string) =>
-  href === "/app"
-    ? pathname === "/app"
+const isCurrent = (pathname: string | null, href: string, exact = false) =>
+  exact
+    ? pathname === href
     : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
 
 // Shusthota lives at /app/shusthota, but its nav entry points at the older
@@ -159,7 +76,7 @@ export function AuthShell({
 }: {
   children: React.ReactNode;
   entry?: boolean;
-  nav?: "mother";
+  nav?: ShellRole;
   userName?: string | null;
   previewPath?: "/app/jibonrekha" | "/app/bujhi" | "/app/bujhi/kit" | "/app/bujhi/library";
 }) {
@@ -311,15 +228,17 @@ export function AuthShell({
     );
   }
 
-  if (nav === "mother") {
+  if (nav) {
+    const roleNav = shellNavFor(nav);
+    const mother = nav === "mother";
     const jibonrekha = pathname === "/app/jibonrekha";
     const adaptPage = pathname === "/app/accessibility" || pathname === "/app/adapt";
     const eyebrow =
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
-    const navLink = (item: NavItem, onNavigate?: () => void) => {
-      const current = isCurrent(pathname, item.href);
+    const navLink = (item: ShellNavItem, onNavigate?: () => void) => {
+      const current = isCurrent(pathname, item.href, item.exact);
       const prototypeIcons = { "/app": PrototypeIcons.House, "/app/jibonrekha": PrototypeIcons.Activity, "/app/ask": PrototypeIcons.MessageCircle, "/app/care": PrototypeIcons.HandHeart, "/app/bondhon": PrototypeIcons.HandHeart, "/app/bujhi": PrototypeIcons.FolderOpen, "/app/wellbeing": PrototypeIcons.Sprout, "/app/poth": PrototypeIcons.MapPin, "/app/safety": PrototypeIcons.ShieldCheck, "/app/accessibility": PrototypeIcons.Accessibility };
-      const Icon = jibonrekha ? prototypeIcons[item.href as keyof typeof prototypeIcons] ?? item.icon : item.icon;
+      const Icon = jibonrekha ? prototypeIcons[item.href as keyof typeof prototypeIcons] ?? NAV_ICONS[item.icon] ?? House : NAV_ICONS[item.icon] ?? House;
       return (
         <Link
           href={item.href}
@@ -358,9 +277,9 @@ export function AuthShell({
       >
         {/* Account lives at the top, where people look for "who am I signed in as". */}
         <Link
-          href="/app/account"
+          href={roleNav.accountHref}
           onClick={onNavigate}
-          aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
+          aria-current={isCurrent(pathname, roleNav.accountHref) ? "page" : undefined}
           className="side-account"
         >
           <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
@@ -370,24 +289,16 @@ export function AuthShell({
           </span>
           <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
         </Link>
-        <div className="grid gap-2">
-          <h2 className={eyebrow}>
-            {t({ en: "Your care, your way", bn: "আপনার যত্ন, আপনার মতো" })}
-          </h2>
-          <ul className="grid gap-0.5">
-            {careNav.map((item) => (
-              <li key={item.href}>{navLink(item, onNavigate)}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="grid gap-2">
-          <h2 className={eyebrow}>{t({ en: "Explore", bn: "আরও দেখুন" })}</h2>
-          <ul className="grid gap-0.5">
-            {exploreNav.map((item) => (
-              <li key={item.href}>{navLink(item, onNavigate)}</li>
-            ))}
-          </ul>
-        </div>
+        {roleNav.sections.map((section) => (
+          <div key={section.en} className="grid gap-2">
+            <h2 className={eyebrow}>{t(section)}</h2>
+            <ul className="grid gap-0.5">
+              {section.items.map((item) => (
+                <li key={item.href}>{navLink(item, onNavigate)}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
         <div className="mt-auto grid gap-2">
           <div className="prohor-secondary-panel grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
             <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-pro-surface px-2 py-0.5 text-xs font-semibold text-pro-primary">
@@ -401,17 +312,24 @@ export function AuthShell({
               })}
             </p>
             <p className="text-sm leading-relaxed text-pro-muted">
-              {t({
-                en: "Your diary stays private. You choose what to share.",
-                bn: "ডায়েরি গোপন থাকে। কী শেয়ার করবেন, আপনিই ঠিক করেন।",
-              })}
+              {mother
+                ? t({
+                    en: "Your diary stays private. You choose what to share.",
+                    bn: "ডায়েরি গোপন থাকে। কী শেয়ার করবেন, আপনিই ঠিক করেন।",
+                  })
+                : t({
+                    en: "You only see what a mother chooses to share with you.",
+                    bn: "মা যা শেয়ার করতে চান, শুধু সেটাই আপনি দেখতে পান।",
+                  })}
             </p>
             <Link
-              href="/app/care"
+              href={mother ? "/app/care" : roleNav.accountHref}
               onClick={onNavigate}
               className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary hover:underline"
             >
-              {t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })}
+              {mother
+                ? t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })
+                : t({ en: "Account and roles", bn: "অ্যাকাউন্ট ও পরিচয়" })}
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
@@ -420,19 +338,25 @@ export function AuthShell({
       </nav>
     );
 
+    const titleItems = [
+      ...shellNavItems(nav).filter((item) => !item.exact),
+      { href: roleNav.accountHref, en: "Account", bn: "অ্যাকাউন্ট" },
+      ...(mother ? [{ href: "/app/adapt", en: "Accessibility", bn: "অ্যাক্সেসিবিলিটি" }] : []),
+    ];
     const current =
-      pathname === "/app"
+      pathname === roleNav.home
         ? { en: "Home", bn: "প্রথম পাতা" }
-        : (titles.find((item) => pathname?.startsWith(item.prefix)) ?? {
+        : (titleItems.find((item) => pathname?.startsWith(item.href)) ?? {
             en: "Home",
             bn: "প্রথম পাতা",
           });
     const initial = userName?.trim().charAt(0).toUpperCase();
     // Every module page gets the same frame: back to Home + which PROHOR module you are in.
-    const moduleItem =
-      pathname === "/app"
+    const moduleItem = !mother
+      ? undefined
+      : pathname === "/app"
         ? undefined
-        : [...careNav, ...exploreNav].find(
+        : shellNavItems(nav).find(
             (item) =>
               item.module &&
               (isCurrent(pathname, item.href) ||
@@ -455,7 +379,7 @@ export function AuthShell({
 
         <div className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
           <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-5 py-6"}`}>
-            <div className="auth-sidebar-brand px-2">{brand("/app", true)}</div>
+            <div className="auth-sidebar-brand px-2">{brand(roleNav.home, true)}</div>
             {sidebar()}
           </aside>
         </div>
@@ -476,7 +400,7 @@ export function AuthShell({
               className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-pro-bg px-4 py-4 shadow-pro-3"
             >
               <div className="auth-mobile-brand flex items-center justify-between gap-2">
-                {brand("/app", true)}
+                {brand(roleNav.home, true)}
                 <button
                   type="button"
                   onClick={closeMenu}
@@ -517,7 +441,7 @@ export function AuthShell({
               </div>
             </div>
             <div className={`flex min-w-0 max-w-full flex-wrap items-center ${jibonrekha ? "jr-shell-pills gap-2" : "gap-1.5 sm:gap-2.5"}`}>
-              {pathname === "/app/poth" || pathname?.startsWith("/app/care") ? <Link href="/app/safety" aria-haspopup="dialog"
+              {mother && (pathname === "/app/poth" || pathname?.startsWith("/app/care")) ? <Link href="/app/safety" aria-haspopup="dialog"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -527,7 +451,7 @@ export function AuthShell({
                 <LifeBuoy size={16} aria-hidden="true" />
                 {t({ en: "Emergency", bn: "জরুরি" })}
               </Link> : <Link
-                href="/app/safety"
+                href={roleNav.urgentHref}
                 aria-haspopup={jibonrekha ? "dialog" : undefined}
                 onClick={jibonrekha ? event => {
                   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -544,8 +468,8 @@ export function AuthShell({
               {languageToggle}
               {accessPanel()}
               <Link
-                href="/app/account"
-                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
+                href={roleNav.accountHref}
+                aria-current={isCurrent(pathname, roleNav.accountHref) ? "page" : undefined}
                 className="account-chip"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>
@@ -572,7 +496,7 @@ export function AuthShell({
                   {subPage ? t(moduleItem) : t({ en: "Home", bn: "হোম" })}
                 </Link>
                 {!adaptPage && moduleItem.module !== "Jibonrekha" && moduleItem.module !== "Bondhon" && moduleItem.module !== "Bujhi" && moduleItem.module !== "Poth" && moduleItem.module !== "Shusthota" && moduleItem.module !== "Shonket" && moduleItem.module !== "Barta" && (<span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
-                  <moduleItem.icon size={15} aria-hidden="true" />
+                  {(() => { const ModuleIcon = NAV_ICONS[moduleItem.icon] ?? House; return <ModuleIcon size={15} aria-hidden="true" />; })()}
                   <span lang="en">{moduleItem.module}</span>
                   <span className="min-w-0 font-normal text-pro-muted [overflow-wrap:anywhere]">
                     · {t(moduleItem)}
@@ -611,10 +535,10 @@ export function AuthShell({
             aria-label={t({ en: "Quick navigation", bn: "দ্রুত নেভিগেশন" })}
             className="voice-bottom-bar fixed inset-x-0 bottom-0 z-40 border-t border-pro-border bg-pro-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
           >
-            <ul className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5">
-              {mobileNav.map((item) => {
-                const active = isCurrent(pathname, item.href);
-                const Icon = item.icon;
+            <ul className="mx-auto grid max-w-lg gap-1 px-2 py-1.5" style={{ gridTemplateColumns: `repeat(${roleNav.mobile.length}, minmax(0, 1fr))` }}>
+              {roleNav.mobile.map((item) => {
+                const active = isCurrent(pathname, item.href, item.exact);
+                const Icon = NAV_ICONS[item.icon] ?? House;
                 return (
                   <li key={item.href}>
                     <Link
@@ -635,7 +559,7 @@ export function AuthShell({
     );
   }
 
-  // Provider, supporter and account shells
+  // Signed-out / denied shell only: every signed-in role passes nav and gets the sidebar above.
   return (
     <div lang={language} className="min-h-dvh bg-pro-bg text-pro-text">
       <a

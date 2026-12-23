@@ -79,7 +79,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   const w = (words: Words) => t(words);
   const [gi, setGi] = useState(0);
   const [step, setStep] = useState(-1);
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<string | null>(null);
   const [result, setResult] = useState<{
@@ -290,7 +290,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   return (
     <section className="sec" id="calm" lang={language}>
       <div className="sh"><div><h2>{t({ en: "Five minutes for me", bn: "পাঁচ মিনিট নিজের জন্য" })}</h2><p>{t({ en: "Stop any time. Nothing to count or hold.", bn: "যেকোনো সময় থামুন। গোনার বা ধরে রাখার কিছু নেই।" })}</p></div>
-        <span className="src" aria-live="polite">{`${count.toLocaleString(language === "bn" ? "bn-BD" : "en-BD")} ${count === 1 ? t({ en: "time", bn: "বার" }) : t({ en: "times", bn: "বার" })} ${t({ en: "this week", bn: "এই সপ্তাহে" })}`}</span></div>
+        <span className="src" aria-live="polite">{count === null ? t({ en: "Loading this week's count…", bn: "এই সপ্তাহের হিসাব আনা হচ্ছে…" }) : `${count.toLocaleString(language === "bn" ? "bn-BD" : "en-BD")} ${count === 1 ? t({ en: "time", bn: "বার" }) : t({ en: "times", bn: "বার" })} ${t({ en: "this week", bn: "এই সপ্তাহে" })}`}</span></div>
       <div className="player">
         <div className={`breath${step >= 0 ? " go" : ""}`} aria-hidden="true" style={{ textAlign: "center", padding: 12 }}>{guide.id !== "breathing" ? w(guide.label) : step < 0 ? t({ en: "breathe", bn: "শ্বাস" }) : inhale ? t({ en: "breathe in", bn: "শ্বাস নিন" }) : t({ en: "breathe out", bn: "শ্বাস ছাড়ুন" })}</div>
         <div>
@@ -325,7 +325,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
           <button type="submit" className="btn p">{t({ en: "Find", bn: "খুঁজুন" })}</button>
         </form>
         <div className="opts" role="group" aria-label={t({ en: "Topic", bn: "বিষয়" })} style={{ marginTop: 4 }}>
-          {topics.map(item => { const searching = result?.kind === "loading" && topic === item.id; return <button key={item.id} type="button" className="opt topic-chip" aria-pressed={topic === item.id} aria-busy={searching || undefined} disabled={result?.kind === "loading"} onClick={() => { setTopic(item.id); void runFinder(item.id, item.id); }}>{searching ? t({ en: "Looking…", bn: "খোঁজা হচ্ছে…" }) : w(item.label)}</button>; })}
+          {topics.map(item => { const searching = result?.kind === "loading" && topic === item.id; return <button key={item.id} type="button" className="opt topic-chip" aria-pressed={topic === item.id} aria-busy={searching || undefined} disabled={result?.kind === "loading"} onClick={() => { setTopic(item.id); setQuery(""); void runFinder(item.id, item.id); }}>{searching ? t({ en: "Looking…", bn: "খোঁজা হচ্ছে…" }) : w(item.label)}</button>; })}
         </div>
         {!ai.enabled.finder && <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "AI search is off, so Find will ask before turning it on. Only a guide category and language are sent, never your words. All guides below work without AI.", bn: "এআই খোঁজা বন্ধ আছে, তাই ‘খুঁজুন’ চাপলে চালু করার আগে জিজ্ঞাসা করা হবে। শুধু গাইডের বিভাগ ও ভাষা পাঠানো হয়, আপনার লেখা কখনো নয়। নিচের সব গাইড এআই ছাড়াই চলে।" })}</p>}
         <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "Or try: ", bn: "অথবা চেষ্টা করুন: " })}{tryWords.map((word, index) => <span key={word}>{index > 0 && " · "}<button type="button" className="link plain xs" style={{ minHeight: 28 }} onClick={() => { setQuery(word); setTopic(null); void runFinder(word, null); }}>{word}</button></span>)}</p>
