@@ -55,6 +55,9 @@ type Props = {
   iconOnlyStart?: boolean;
   helpLabel?: string;
   helpContent?: ReactNode;
+  /** When false, the help panel opens only on click/focus — never by itself
+   * on hover, so it cannot cover a conversation she is reading (Barta). */
+  helpOnHover?: boolean;
   hideLanguageSelect?: boolean;
   disabled?: boolean;
   onListeningChange?: (listening: boolean) => void;
@@ -204,6 +207,7 @@ export function VoiceDictationButton({
   className = "",
   explicitStop = false,
   mixedLanguage = false,
+  helpOnHover = true,
 }: Props) {
   const { prefs } = useAdaptPreferences();
   const hydrated = useHydrated();
@@ -230,6 +234,12 @@ export function VoiceDictationButton({
   const hoverTimer = useRef<number | undefined>(undefined);
   const closeTimer = useRef<number | undefined>(undefined);
   const pinned = useRef(false);
+  // Click-through guard: after a send/chip tap the composer shifts and a
+  // click whose pointerdown landed elsewhere can arrive on this button,
+  // opening the help panel by itself (seen live three times). Only a
+  // press that starts on this button — or a keyboard activation
+  // (detail 0) — may open it.
+  const pressedHere = useRef(false);
 
   function closeHelp() {
     window.clearTimeout(hoverTimer.current);
@@ -605,12 +615,16 @@ export function VoiceDictationButton({
             aria-expanded={helpOpen}
             aria-label={helpTitle}
             aria-controls={helpOpen ? helpId : undefined}
-            onClick={() => {
+            onPointerDown={() => { pressedHere.current = true; }}
+            onClick={(event) => {
+              const fromPressHere = pressedHere.current;
+              pressedHere.current = false;
+              if (event.detail > 0 && !fromPressHere) return;
               if (helpOpen && pinned.current) closeHelp();
               else openHelp(true);
             }}
             onPointerEnter={(event) => {
-              if (event.pointerType !== "mouse" || helpOpen) {
+              if (!helpOnHover || event.pointerType !== "mouse" || helpOpen) {
                 window.clearTimeout(closeTimer.current);
                 return;
               }

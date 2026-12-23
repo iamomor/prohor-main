@@ -16,7 +16,7 @@ const serverReady = () => false;
 const modes = [
   { id: "touch", icon: MessageCircle, label: copy("Touch & text", "স্পর্শ ও লেখা"), who: copy("The default. Any mother, any phone.", "মূল ধরন। যেকোনো মা, যেকোনো ফোন।") },
   { id: "larger", icon: Contrast, label: copy("Large text + high contrast", "বড় লেখা ও বেশি কনট্রাস্ট"), who: copy("For low vision, tired eyes or bright sunlight.", "চোখে কম দেখা, ক্লান্ত চোখ বা কড়া রোদের জন্য।") },
-  { id: "picture", icon: Hand, label: copy("Picture cards (AAC)", "ছবির কার্ড (এএসি)"), who: copy("For Deaf mothers, speech differences or less reading.", "শ্রবণপ্রতিবন্ধী মা, কথা বলায় ভিন্নতা বা কম পড়ার জন্য।") },
+  { id: "picture", icon: Hand, label: copy("Talking board", "কথা বলার বোর্ড"), who: copy("For Deaf mothers, speech differences or less reading.", "শ্রবণপ্রতিবন্ধী মা, কথা বলায় ভিন্নতা বা কম পড়ার জন্য।") },
 ] as const;
 type Mode = (typeof modes)[number]["id"];
 

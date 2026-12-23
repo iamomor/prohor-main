@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { BabyGrowthVisual } from "../BabyGrowthVisual";
 import { DateField } from "../DateField";
 import { accountJourney, type PregnancyDateRecord } from "../account-journey";
@@ -55,7 +55,7 @@ export function PregnancyDatesInline({ today, busy, onSave, onMore }: {
   </form>;
 }
 
-export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth, wizard = false }: {
+export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth, wizard = false, nativeDateFields = false }: {
   previous?: PregnancyDateRecord & { label: string };
   today: string;
   busy: boolean;
@@ -63,12 +63,14 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
   onBack: () => void;
   onBirth: () => void;
   wizard?: boolean;
+  nativeDateFields?: boolean;
 }) {
   const [method, setMethod] = useState<(typeof methods)[number][0]>(previous?.last_menstrual_period_date && !previous.estimated_due_date ? "lmp" : "edd");
   const [due, setDue] = useState(previous?.estimated_due_date ?? "");
   const [period, setPeriod] = useState(previous?.last_menstrual_period_date ?? "");
   const [month, setMonth] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const dateErrorId = useId();
   const dueCalendarEnd = `${Math.max(Number(today.slice(0, 4)) + 1, Number(due.slice(0, 4)))}-12-31`;
   const monthDate = month === null ? null : new Date(Date.parse(today) + (280 - Math.round(month * 30.4)) * 86_400_000).toISOString().slice(0, 10);
   const dates: Dates = {
@@ -78,12 +80,19 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
   const hasDate = method === "month" ? Boolean(monthDate) : method === "lmp" ? Boolean(period) : Boolean(due);
   const preview = hasDate ? accountJourney({ estimated_due_date: dates.estimatedDueDate, last_menstrual_period_date: dates.lastMenstrualPeriodDate }, today) : null;
 
+  const dateError = wizard && hasDate && !preview
+    ? method === "edd"
+      ? due < today ? "প্রসবের সম্ভাব্য তারিখ আজ বা তার পরে দিন।" : "প্রসবের সম্ভাব্য তারিখ আজ থেকে ২৮০ দিনের মধ্যে দিন।"
+      : "শেষ মাসিকের প্রথম দিন আজ বা গত ২৮০ দিনের মধ্যে দিন।"
+    : "";
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!hasDate) {
       setError("সংরক্ষণের আগে এই পদ্ধতিতে একটি তারিখ বা মাস বেছে নিন।");
       return;
     }
+    if (dateError) return;
     const form = event.currentTarget;
     onSave(form, { ...dates, label: String(new FormData(form).get("label") ?? "").trim() });
   }
@@ -117,10 +126,11 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
           <span className={ui.hint}>কার্ডে বা রিপোর্টে লেখা থাকে</span>
           <input type="date" required className={ui.input} value={method === "edd" ? due : period}
             min={method === "edd" ? today : undefined} max={method === "lmp" ? today : undefined}
+            aria-invalid={dateError ? true : undefined} aria-describedby={dateError ? dateErrorId : undefined}
             onChange={event => { (method === "edd" ? setDue : setPeriod)(event.target.value); setError(""); }} />
         </label> : null}
-        {!wizard && method === "edd" && <DateField key="due" name="due" label="প্রসবের সম্ভাব্য তারিখ" defaultValue={due} min={previous ? undefined : today} endMonth={dueCalendarEnd} onChange={(value) => { setDue(value); setError(""); }} />}
-        {!wizard && method === "lmp" && <DateField key="period" name="period" label="শেষ মাসিকের প্রথম দিন"
+        {!wizard && method === "edd" && <DateField native={nativeDateFields} key="due" name="due" label="প্রসবের সম্ভাব্য তারিখ" defaultValue={due} min={previous ? undefined : today} endMonth={dueCalendarEnd} onChange={(value) => { setDue(value); setError(""); }} />}
+        {!wizard && method === "lmp" && <DateField native={nativeDateFields} key="period" name="period" label="শেষ মাসিকের প্রথম দিন"
           hint={previous?.estimated_due_date ? "সংরক্ষণ করলে আগের সম্ভাব্য তারিখের বদলে শেষ মাসিকের তারিখ ধরে হিসাব হবে।" : undefined}
           defaultValue={period} max={today} onChange={(value) => { setPeriod(value); setError(""); }} />}
         {method === "month" && <>
@@ -142,7 +152,7 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
           {!previous && !wizard && saveButton}
         </div>
       </div>)}
-      {error && <p role="alert" className="font-semibold text-pro-danger">{error}</p>}
+      {(dateError || error) && <p id={dateErrorId} role="alert" className="font-semibold text-pro-danger">{dateError || error}</p>}
       <div className="flex flex-wrap gap-3">
         {wizard && <button type="button" disabled={busy} onClick={onBack} className={ui.link}>← পেছনে</button>}
         {wizard ? <button type="submit" disabled={busy || !preview} className={`${ui.primary} jr-clay-button`}>এগিয়ে যান →</button> : <>

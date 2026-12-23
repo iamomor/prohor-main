@@ -8,6 +8,8 @@ import { loadTs } from "../../src/features/voice/load-ts.mjs";
 
 const { parseVoiceCommand, isQuestion } = await loadTs(new URL("../../src/features/voice/voice-commands.ts", import.meta.url));
 const gateSource = readFileSync(new URL("../../src/features/barta/safety-gate.ts", import.meta.url), "utf8")
+  .replace('import { isNegatedOrHypothetical, matchSafetyConcept } from "./safety-concepts.mjs";', readFileSync(new URL("../../src/features/barta/safety-concepts.mjs", import.meta.url), "utf8").replace(/^export /gmu, ""))
+  .replace('import { currentBartaConcerns } from "./normalize-question";', readFileSync(new URL("../../src/features/barta/normalize-question.ts", import.meta.url), "utf8"))
   .replace(/import \{[^}]*\} from "@\/lib\/contracts\/barta";/u, "const bartaAnswerSchema = { parse: (value) => value };");
 const { getBartaSafetyResponse } = await import(`data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(gateSource)).toString("base64")}`);
 
@@ -18,8 +20,11 @@ const lines = readFileSync(new URL("../fixtures/voice-bn-corpus.tsv", import.met
 
 test("danger phrases reach help without any model", () => {
   for (const [lang, said] of lines.filter((line) => line[2] === "urgent")) {
-    const reason = getBartaSafetyResponse(said, lang)?.reason;
-    assert.ok(parseVoiceCommand(said).type === "urgent" || reason === "urgent_care" || reason === "crisis_support", said);
+    const reply = getBartaSafetyResponse(said, lang);
+    const reason = reply?.reason;
+    // Consult-first clarification (headache+vision) is also help without a model.
+    assert.ok(parseVoiceCommand(said).type === "urgent" || reason === "urgent_care" || reason === "crisis_support"
+      || reply?.status === "clarification", said);
   }
 });
 

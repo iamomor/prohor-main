@@ -30,7 +30,7 @@ type RecordOption = z.infer<typeof availableRecordSchema>;
 const copy = translations.shonket.values;
 const METHODS: { key: Method; icon: IconName; title: { en: string; bn: string }; sub: { en: string; bn: string } }[] = [
   { key: "text", icon: "pen", title: w("I'll write it", "লিখে জানাব"), sub: w("Easiest. Writing always works.", "সবচেয়ে সহজ। লেখা সবসময় কাজ করে।") },
-  { key: "aac", icon: "img", title: w("With pictures and ready phrases (AAC)", "ছবি ও তৈরি বাক্য দিয়ে (AAC)"), sub: w("When speaking or writing is hard.", "কথা বলা বা লেখা কঠিন হলে।") },
+  { key: "aac", icon: "img", title: w("Talking board", "কথা বলার বোর্ড"), sub: w("Picture and sentence board — when speaking or writing is hard.", "ছবি ও বাক্য দিয়ে কথা বলুন — কথা বলা বা লেখা কঠিন হলে।") },
   { key: "call", icon: "phone", title: w("I'd like them to call me", "আমাকে ফোন করুক, এটা চাই"), sub: w("Only your preference is shared. This demo places no calls.", "শুধু পছন্দ জানানো হবে। এই ডেমো কল করে না।") },
 ];
 const SHORTCUTS = [w("I need help.", "আমার সাহায্য দরকার।"), w("I can't talk right now.", "আমি এখন কথা বলতে পারছি না।"), w("Please contact me.", "দয়া করে আমার সঙ্গে যোগাযোগ করুন।")];

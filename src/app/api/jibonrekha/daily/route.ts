@@ -3,10 +3,18 @@ import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { dailyEntrySchema, dailyRangeSchema, dailySaveSchema } from "@/lib/contracts/jibonrekha-current";
+import { savedPhoneMetric, savedPhoneStep } from "@/lib/contracts/jibonrekha-phone";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { DEFAULT_TIME_ZONE, localDateIn, saveAllowed } from "@/features/jibonrekha/day-status";
 
 const entrySchema = dailyEntrySchema.extend({ value: z.coerce.number() });
+const phoneEntrySchema = z.preprocess(row => {
+    if (row && typeof row === "object" && "value" in row &&
+        typeof row.value === "string" && /^\d+(?:\.\d+)?$/u.test(row.value)) {
+        return { ...row, value: Number(row.value) };
+    }
+    return row;
+}, savedPhoneMetric);
 
 async function motherDb() {
     const db = await createServerSupabase();
@@ -26,7 +34,22 @@ export async function GET(request: Request) {
     const { data, error } = await auth.db.from("jibonrekha_daily_entries").select("local_date,metric,value,revision,updated_at")
         .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(500);
     if (error) return jsonNoStore({ code: "unavailable" }, 503);
-    return jsonNoStore({ entries: z.array(entrySchema).parse(data) }, 200);
+    const entries = z.array(entrySchema).parse(data);
+    if (process.env.PROHOR_WEARABLE_ENABLED !== "true") return jsonNoStore({ entries }, 200);
+    const [phone, metricResult] = await Promise.all([
+        auth.db.from("jibonrekha_phone_steps").select("local_date,steps,origin_package,read_at,received_at")
+            .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(62),
+        auth.db.from("jibonrekha_phone_metrics").select("local_date,metric,value,origin_package,measured_at,read_at,received_at")
+            .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(372),
+    ]);
+    const parsed = z.array(savedPhoneStep).safeParse(phone.data);
+    const metrics = z.array(phoneEntrySchema).safeParse(metricResult.data);
+    return jsonNoStore({
+        entries,
+        phoneStatus: phone.error || !parsed.success || metricResult.error || !metrics.success ? "error" : "ready",
+        ...(!phone.error && parsed.success && { phoneSteps: parsed.data }),
+        ...(!metricResult.error && metrics.success && { phoneMetrics: metrics.data }),
+    }, 200);
 }
 
 /** Saves or clears one field. A stale revision returns 409 with the stored value. */

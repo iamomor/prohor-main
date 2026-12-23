@@ -54,7 +54,7 @@ export const educationCopy = {
     speakerOff: "off",
     speakerHint: "Turn on to hear questions and replies automatically.",
     speakerPress:
-      "Press Speaker to hear every question and reply read aloud. Press it again to turn it off.",
+      "Press this button to hear Barta read questions and answers. Press it again to turn sound off.",
     voiceHelp: "Voice help",
     voiceSteps: "Tap mic → Speak → Stop → Review or edit → Send",
     voicePermission:
@@ -155,7 +155,7 @@ export const educationCopy = {
     speakerOff: "বন্ধ",
     speakerHint: "প্রশ্ন ও উত্তর স্বয়ংক্রিয়ভাবে শুনতে স্পিকার চালু করুন।",
     speakerPress:
-      "প্রতিটি প্রশ্ন ও উত্তর পড়ে শুনতে স্পিকার চাপুন। বন্ধ করতে আবার চাপুন।",
+      "এই বোতাম চাপলে বার্তার প্রশ্ন ও উত্তর শুনতে পারবেন। আবার চাপলে শব্দ বন্ধ হবে।",
     voiceHelp: "ভয়েস সহায়তা",
     voiceSteps: "মাইক্রোফোন চাপুন → বলুন → থামান → লেখা দেখে ঠিক করুন → পাঠান",
     voicePermission:

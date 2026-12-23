@@ -18,11 +18,11 @@ test("homepage opens public Barta; keyboard settings and help preserve the conve
   const answer = page.getByText("ANC stands for antenatal care.", { exact: false });
   await expect(answer).toBeVisible();
   await draft.fill("Keep my unfinished question");
-  const adjust = page.getByRole("button", { name: /Adjust how you use PROHOR/ });
+  const adjust = page.getByRole("button", { name: /সহজে ব্যবহার/ });
   await adjust.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Adjust how you use PROHOR" });
+  const dialog = page.getByRole("dialog", { name: /সহজে ব্যবহার/ });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("radio", { name: "Original Rose", exact: true }).check();
+  await dialog.getByRole("radio", { name: /Original Rose/ }).check();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "original-rose");
   await page.keyboard.press("Escape");
   await expect(adjust).toBeFocused();

@@ -1,0 +1,249 @@
+{
+  "revision": "0865aecab003c491e1f1a02a550c3309ef63f9e68566f9206b25aa7c93381ef4",
+  "passages": 116,
+  "aliases": 507,
+  "sparse": {
+    "all": {
+      "n": 73,
+      "top1": 33,
+      "top5": 51,
+      "mrr5": 0.5438
+    },
+    "English": {
+      "n": 40,
+      "top1": 17,
+      "top5": 28,
+      "mrr5": 0.5237
+    },
+    "Banglish": {
+      "n": 20,
+      "top1": 10,
+      "top5": 14,
+      "mrr5": 0.5792
+    },
+    "Bangla script": {
+      "n": 7,
+      "top1": 3,
+      "top5": 6,
+      "mrr5": 0.5952
+    },
+    "Bangla typo": {
+      "n": 3,
+      "top1": 1,
+      "top5": 1,
+      "mrr5": 0.3333
+    },
+    "Regional wording": {
+      "n": 3,
+      "top1": 2,
+      "top5": 2,
+      "mrr5": 0.6667
+    }
+  },
+  "models": {
+    "e5": {
+      "id": "Xenova/multilingual-e5-small",
+      "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+      "dtype": "q8",
+      "dense": {
+        "all": {
+          "n": 73,
+          "top1": 39,
+          "top5": 60,
+          "mrr5": 0.6546
+        },
+        "English": {
+          "n": 40,
+          "top1": 25,
+          "top5": 35,
+          "mrr5": 0.7292
+        },
+        "Banglish": {
+          "n": 20,
+          "top1": 6,
+          "top5": 14,
+          "mrr5": 0.4792
+        },
+        "Bangla script": {
+          "n": 7,
+          "top1": 4,
+          "top5": 7,
+          "mrr5": 0.719
+        },
+        "Bangla typo": {
+          "n": 3,
+          "top1": 2,
+          "top5": 2,
+          "mrr5": 0.6667
+        },
+        "Regional wording": {
+          "n": 3,
+          "top1": 2,
+          "top5": 2,
+          "mrr5": 0.6667
+        }
+      },
+      "hybrid": {
+        "all": {
+          "n": 73,
+          "top1": 39,
+          "top5": 61,
+          "mrr5": 0.6427
+        },
+        "English": {
+          "n": 40,
+          "top1": 21,
+          "top5": 35,
+          "mrr5": 0.6492
+        },
+        "Banglish": {
+          "n": 20,
+          "top1": 11,
+          "top5": 15,
+          "mrr5": 0.625
+        },
+        "Bangla script": {
+          "n": 7,
+          "top1": 4,
+          "top5": 7,
+          "mrr5": 0.7429
+        },
+        "Bangla typo": {
+          "n": 3,
+          "top1": 1,
+          "top5": 2,
+          "mrr5": 0.4167
+        },
+        "Regional wording": {
+          "n": 3,
+          "top1": 2,
+          "top5": 2,
+          "mrr5": 0.6667
+        }
+      }
+    },
+    "minilm": {
+      "id": "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+      "revision": "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+      "dtype": "q8",
+      "dense": {
+        "all": {
+          "n": 73,
+          "top1": 29,
+          "top5": 47,
+          "mrr5": 0.4822
+        },
+        "English": {
+          "n": 40,
+          "top1": 23,
+          "top5": 33,
+          "mrr5": 0.6692
+        },
+        "Banglish": {
+          "n": 20,
+          "top1": 4,
+          "top5": 10,
+          "mrr5": 0.2992
+        },
+        "Bangla script": {
+          "n": 7,
+          "top1": 2,
+          "top5": 2,
+          "mrr5": 0.2857
+        },
+        "Bangla typo": {
+          "n": 3,
+          "top1": 0,
+          "top5": 1,
+          "mrr5": 0.0667
+        },
+        "Regional wording": {
+          "n": 3,
+          "top1": 0,
+          "top5": 1,
+          "mrr5": 0.0833
+        }
+      },
+      "hybrid": {
+        "all": {
+          "n": 73,
+          "top1": 33,
+          "top5": 55,
+          "mrr5": 0.5797
+        },
+        "English": {
+          "n": 40,
+          "top1": 23,
+          "top5": 31,
+          "mrr5": 0.6529
+        },
+        "Banglish": {
+          "n": 20,
+          "top1": 8,
+          "top5": 15,
+          "mrr5": 0.5667
+        },
+        "Bangla script": {
+          "n": 7,
+          "top1": 1,
+          "top5": 6,
+          "mrr5": 0.4095
+        },
+        "Bangla typo": {
+          "n": 3,
+          "top1": 1,
+          "top5": 1,
+          "mrr5": 0.3333
+        },
+        "Regional wording": {
+          "n": 3,
+          "top1": 0,
+          "top5": 2,
+          "mrr5": 0.3333
+        }
+      }
+    }
+  },
+  "exactOverlap": 0,
+  "probeRevision": "866e91c538a19015a9d53d872df0983df58671d7091c7f2f3d93ae4e1757d611",
+  "platformFloors": {
+    "linux-x64": {
+      "all": {
+        "n": 73,
+        "top1": 38,
+        "top5": 61,
+        "mrr5": 0.6358
+      },
+      "English": {
+        "n": 40,
+        "top1": 21,
+        "top5": 35,
+        "mrr5": 0.6492
+      },
+      "Banglish": {
+        "n": 20,
+        "top1": 11,
+        "top5": 15,
+        "mrr5": 0.625
+      },
+      "Bangla script": {
+        "n": 7,
+        "top1": 3,
+        "top5": 7,
+        "mrr5": 0.6714
+      },
+      "Bangla typo": {
+        "n": 3,
+        "top1": 1,
+        "top5": 2,
+        "mrr5": 0.4167
+      },
+      "Regional wording": {
+        "n": 3,
+        "top1": 2,
+        "top5": 2,
+        "mrr5": 0.6667
+      }
+    }
+  }
+}

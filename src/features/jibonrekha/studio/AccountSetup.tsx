@@ -21,15 +21,16 @@ export type SetupRecord =
   | { type: "baby"; record: { label: string; birthDate: string; pregnancyId: null } };
 const number = new Intl.NumberFormat("bn-BD");
 
-export function AccountSetup({ today, busy, week, google, resumed, onSave, onAuthorize, onDone }: {
+export function AccountSetup({ today, busy, week, google, smartwatch, resumed, onSave, onAuthorize, onDone }: {
   today: string;
   busy: boolean;
   week: number | null;
   google?: { automatic: boolean; initialResult?: string };
+  smartwatch: boolean;
   resumed: boolean;
   onSave: (draft: SetupRecord) => Promise<boolean>;
   onAuthorize: () => void;
-  onDone: (area?: "today" | "journey") => void;
+  onDone: (area?: "today" | "journey" | "wellbeing") => void;
 }) {
   const [step, setStep] = useState(resumed ? 2 : 0);
   const [path, setPath] = useState<Path>(week !== null ? "pregnancy" : "pre");
@@ -37,6 +38,7 @@ export function AccountSetup({ today, busy, week, google, resumed, onSave, onAut
   const [birthDate, setBirthDate] = useState("");
   const [showConnect, setShowConnect] = useState(resumed);
   const [stored, setStored] = useState(resumed);
+  const recording = useRef<Promise<boolean> | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const preview = draft?.type === "pregnancy" ? accountJourney({
     estimated_due_date: draft.record.estimatedDueDate, last_menstrual_period_date: draft.record.lastMenstrualPeriodDate,
@@ -52,9 +54,15 @@ export function AccountSetup({ today, busy, week, google, resumed, onSave, onAut
 
   async function saveDraft() {
     if (stored || !draft) return true;
-    const saved = await onSave(draft);
-    if (saved) setStored(true);
-    return saved;
+    recording.current ??= onSave(draft).then(saved => {
+      if (saved) setStored(true);
+      else recording.current = null;
+      return saved;
+    }, () => {
+      recording.current = null;
+      return false;
+    });
+    return recording.current;
   }
 
   const back = <button type="button" className={`${ui.link} w-fit`} disabled={busy} onClick={() => {
@@ -86,15 +94,16 @@ export function AccountSetup({ today, busy, week, google, resumed, onSave, onAut
     <div hidden={step !== 1 || path !== "baby"}>
       <form className="grid gap-4" onSubmit={event => {
         event.preventDefault();
-        if (!birthDate) return;
+        if (!birthDate || birthDate > today) return;
         const label = String(new FormData(event.currentTarget).get("label") ?? "").trim() || "আমার শিশু";
         setDraft({ type: "baby", record: { label, birthDate, pregnancyId: null } });
         go(2);
       }}>
         <label className={ui.field}>শিশুর নাম (না দিলেও হবে)<input name="label" maxLength={100} placeholder="যেমন: মুনা" className={ui.input} /></label>
         <label className={ui.field}>জন্মের তারিখ
-          <input type="date" className={ui.input} max={today} required value={birthDate} onChange={event => setBirthDate(event.target.value)} />
+          <input type="date" className={ui.input} max={today} required aria-invalid={birthDate > today || undefined} aria-describedby={birthDate > today ? "jr-setup-birth-date-error" : undefined} value={birthDate} onChange={event => setBirthDate(event.target.value)} />
         </label>
+        {birthDate > today && <p id="jr-setup-birth-date-error" role="alert" className="text-pro-danger">জন্মের তারিখ আজ বা তার আগে দিন।</p>}
         <p className="text-sm text-pro-muted">যমজ হলে পরে আরেকজন যোগ করতে পারবেন।</p>
         <div className="flex flex-wrap gap-3">{back}<button type="submit" disabled={!birthDate || busy} className={`${ui.primary} jr-clay-button`}>এগিয়ে যান →</button></div>
       </form>
@@ -104,13 +113,17 @@ export function AccountSetup({ today, busy, week, google, resumed, onSave, onAut
       <ul className="grid gap-2">{["শুধু পড়া হয়, আপনার ফোনে কিছু বদলায় না", "কাউকে পাঠানো হয় না", "যখন খুশি বন্ধ করা যায়"].map(text =>
         <li key={text} className="flex items-start gap-2"><Check size={18} className="mt-0.5 shrink-0 text-pro-success" aria-hidden="true" />{text}</li>)}</ul>
       <div className="jr-setup-choices jr-setup-google-choices">
-        <button type="button" className="jr-action-row" disabled={!google || busy} aria-expanded={showConnect} onClick={() => setShowConnect(value => !value)}>
+        <button type="button" className="jr-action-row" disabled={busy} aria-expanded={showConnect} onClick={() => setShowConnect(value => !value)}>
           <span className="jr-row-icon"><Watch size={22} aria-hidden="true" /></span><span><b>হ্যাঁ, Google Health যুক্ত করুন</b><small>{google ? "এক মিনিট লাগবে" : "Google Health এই পরিবেশে চালু নেই"}</small></span>
         </button>
+        {smartwatch && <button type="button" className="jr-action-row" disabled={busy} onClick={() => void saveDraft().then(saved => { if (saved) onDone("wellbeing"); })}>
+          <span className="jr-row-icon"><Watch size={22} aria-hidden="true" /></span><b>স্মার্টওয়াচ সংযোগ করুন</b>
+        </button>}
         <button type="button" className="jr-action-row" disabled={busy} onClick={() => go(3)}>
           <span className="jr-row-icon"><PenLine size={22} aria-hidden="true" /></span><span><b>{resumed ? "এগিয়ে যান" : "এখন না, নিজে লিখব"}</b><small>পরে ‘স্বাস্থ্য’ পাতা থেকে যুক্ত করা যাবে</small></span>
         </button>
       </div>
+      {!google && showConnect && <p role="status">Google Health এখন যুক্ত করা যাচ্ছে না। ঘুম ও পদক্ষেপ নিজে লিখে রাখতে পারেন।</p>}
       {google && showConnect && <div className="jr-google-card grid gap-3">
         {!stored && draft && <p className="text-sm text-pro-muted">Google-এ যাওয়ার আগে আপনার দেওয়া তথ্য অ্যাকাউন্টে সংরক্ষণ হবে।</p>}
         <ConnectedWellbeing {...google} beforeAuthorize={async () => {
@@ -124,7 +137,7 @@ export function AccountSetup({ today, busy, week, google, resumed, onSave, onAut
     {step === 3 && <>
       <p className="text-pro-muted">{previewWeek === null ? "এখন থেকে আজকের পাতায় সব পাবেন।" : "আঙুল দিয়ে টেনে ঘোরান। প্রতি সপ্তাহে বদলাবে।"}</p>
       {previewWeek !== null && <BabyStage week={previewWeek} action={<button type="button" className="jr-stage-primary" disabled={busy} onClick={() => void saveDraft().then(saved => { if (saved) onDone("journey"); })}><Baby size={19} aria-hidden="true" />বড় করে দেখুন</button>} />}
-      <div className="jr-setup-finish flex flex-wrap gap-3">{back}<button type="button" disabled={busy} className={`${ui.primary} jr-clay-button flex-1`}
+      <div className="jr-setup-finish flex flex-wrap gap-3">{!stored && back}<button type="button" disabled={busy} className={`${ui.primary} jr-clay-button flex-1`}
         onClick={() => void saveDraft().then(saved => { if (saved) onDone(); })}><Check size={20} aria-hidden="true" />{busy ? "সংরক্ষণ হচ্ছে…" : "শুরু করুন"}</button></div>
     </>}
   </section>;

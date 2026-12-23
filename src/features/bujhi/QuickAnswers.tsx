@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { claimAudioSession, ownsAudioSession, releaseAudioSession } from "@/lib/audio-session";
 import { BookOpen, Volume2, VolumeX } from "lucide-react";
 import { abbreviationHelp } from "./ultrasound";
+import { useAdaptPreferences } from "@/features/adapt/hooks/useAdaptPreferences";
 import type { ExtractedReportField } from "./types";
 import { isHemoglobinLabel, parseNumeric } from "./validation";
 
@@ -37,6 +38,7 @@ export function QuickAnswers({ fields, language }: { fields: ExtractedReportFiel
   const [voice, setVoice] = useState<SpeechSynthesisVoice | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [audioError, setAudioError] = useState(false);
+  const { prefs } = useAdaptPreferences();
   const w = (bn: string, en: string) => words(language, bn, en);
   const field = fields.find((item) => item.id === fieldId) ?? fields[0];
   const comparison = field && printedComparison(field);
@@ -108,7 +110,7 @@ export function QuickAnswers({ fields, language }: { fields: ExtractedReportFiel
       <p className="!m-0 max-w-[65ch]" aria-live="polite">{answers[question]}</p>
       {isHb && question === "what" && <a className="w-fit text-pro-primary underline" href="https://medlineplus.gov/lab-tests/hemoglobin-test/">{w("তথ্যের উৎস", "Source")} · MedlinePlus</a>}
       <div className="flex flex-wrap items-center gap-2">
-        {voice ? <button type="button" onClick={listen} className="inline-flex min-h-12 items-center gap-2 rounded-control border border-pro-control-border px-3 text-pro-primary">
+        {prefs.readAloud === false ? null : voice ? <button type="button" onClick={listen} className="inline-flex min-h-12 items-center gap-2 rounded-control border border-pro-control-border px-3 text-pro-primary">
           {speaking ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}
           {speaking ? w("বন্ধ করুন", "Stop listening") : w("শুনুন", "Listen")}
         </button> : <p className="!m-0 text-pro-muted">{w("এই ভাষায় ডিভাইসে পড়ে শোনানোর সুবিধা নেই।", "This device has no local voice for this language.")}</p>}

@@ -220,3 +220,18 @@ test("bounded JSON and strict body validation prevent a care RPC on malformed or
     expect(setup.calls).toHaveLength(0);
   }
 });
+
+test("doctor consult verifies doctor-kind recipient server-side and strips the flag", async () => {
+  const stored = { ...ownerRequest, consentGrantIds: [], coordination: { termsVersion: coordination.termsVersion,
+    expiresAt: coordination.expiresAt, allowReplies: true, language: "en", accommodations: [],
+    approvedAt: stamp, revokedAt: null, version: 1 } };
+  const consultInput = { ...requestInput, coordination: { ...coordination, records: [], consult: true } };
+  const doctor = fixture({ result: stored });
+  expect((await run("create-request", consultInput, doctor)).status).toBe(201);
+  expect(doctor.calls.map(call => call.name)).toEqual(["mvp_barta_doctor_consult"]);
+  const payload = doctor.calls[0].params.p_payload as { coordination: Record<string, unknown> };
+  expect(payload.coordination.consult).toBeUndefined();
+  const records = fixture({ result: stored });
+  expect((await run("create-request", { ...requestInput, coordination: { ...coordination, consult: true } }, records)).status).toBe(400);
+  expect(records.calls).toHaveLength(0);
+});

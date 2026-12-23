@@ -10,7 +10,10 @@ export function PreferenceRuntime() {
     applyAllPreferences(readLocalPreferences(), readReadingPreferences());
     void accountPreferences.refresh();
     const refresh = () => { void accountPreferences.refresh(); };
-    const changed = () => accountPreferences.deviceChanged();
+    const changed = () => {
+      accountPreferences.deviceChanged();
+      if (readLocalPreferences().quietMode && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    };
     // Another tab changed settings: show them here too, but only mark the account as different — never auto-save.
     const storage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== ACCESS_PREFERENCES_KEY && event.key !== READING_PREFERENCES_KEY) return;

@@ -20,14 +20,14 @@ test("changing preferences mid-form keeps what she typed and does not remount th
   await search.fill("Mohammadpur maternity");
   await search.evaluate(node => { (node as HTMLInputElement & { __draftMarker?: number }).__draftMarker = 1; });
 
-  const trigger = page.getByRole("button", { name: "Adjust how you use PROHOR" });
+  const trigger = page.getByRole("button", { name: /সহজে ব্যবহার/ });
   await trigger.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Text size").selectOption("extra-large");
+  await dialog.getByRole("radio", { name: /আরো বড়/ }).check();
   await dialog.locator('input[value="more"]').check();
-  await dialog.getByLabel("More space between controls").check();
-  await dialog.getByLabel("Language").selectOption("bn");
-  await dialog.getByRole("button", { name: "Close settings" }).click();
+  await dialog.getByRole("switch", { name: /বেশি ফাঁক/ }).click();
+  await dialog.getByRole("radio", { name: "বাংলা", exact: true }).check();
+  await dialog.getByRole("button", { name: "বন্ধ করুন" }).click();
 
   await expect(trigger).toBeFocused();
   expect(await html(page, "data-text-scale")).toBe("extra-large");
@@ -70,6 +70,7 @@ test("a preset is previewed, applied and undone by keyboard, keeping language an
 
 test("the visit card shows only chosen needs, validates the phone and prints", async ({ page }) => {
   await page.goto("/accessibility");
+  await page.getByRole("tab", { name: /My info & card/ }).click();
   const make = page.getByRole("button", { name: "Make my card" });
   await make.click();
   await expect(page.getByRole("alert").filter({ hasText: "Choose at least one thing that helps you." })).toBeFocused();
@@ -101,6 +102,8 @@ test("a change in another tab updates this tab without a reload", async ({ conte
   await page.goto("/accessibility");
   const other = await context.newPage();
   await other.goto("/accessibility");
+  await page.getByRole("tab", { name: /See & read/ }).click();
+  await other.getByRole("tab", { name: /See & read/ }).click();
   await other.getByRole("radio", { name: "Extra large" }).check();
   await expect.poll(() => html(page, "data-text-scale")).toBe("extra-large");
   await expect(page.getByRole("radio", { name: "Extra large" })).toBeChecked();

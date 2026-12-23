@@ -1,5 +1,42 @@
 import { z } from "zod";
 import { sleepDaySchema } from "../../features/jibonrekha/google-health/sleep";
+import { healthRangeDays } from "../../features/jibonrekha/health-history";
+
+export const healthHistoryQuerySchema = z.object({
+  from: z.iso.date(), to: z.iso.date(), pregnancy: z.uuid().nullish(),
+}).refine(range => {
+  const days = healthRangeDays(range);
+  return days >= 1 && days <= 366;
+});
+export const bluetoothPulseRequest = z.strictObject({
+  consent: z.literal(true), bpm: z.number().int().min(20).max(250), at: z.iso.datetime({ offset: true }),
+});
+export const bluetoothPulseDeleteRequest = z.strictObject({ confirm: z.literal(true) });
+
+const historyDate = z.iso.date();
+const historyMetric = z.enum(["steps", "distance", "exercise", "active_minutes", "energy", "sleep", "oxygen_saturation",
+  "heart_average", "heart_latest", "heart_min", "heart_max", "resting_heart", "hrv", "hrv_deep", "pulse", "weight", "blood_pressure"]);
+const historyStageMinutes = z.record(z.string(), z.number());
+const historyInterval = { start: z.string(), end: z.string() };
+const historyPoint = z.strictObject({
+  date: historyDate, metric: historyMetric, value: z.number(), second: z.number().optional(),
+  source: z.enum(["google", "phone", "manual", "clinical", "bluetooth"]), writer: z.string().nullish(),
+  measuredAt: z.string().optional(), updatedAt: z.string().optional(),
+  start: z.string().optional(), end: z.string().optional(), synthetic: z.boolean().optional(),
+  stages: historyStageMinutes.optional(),
+  sessions: z.array(z.strictObject({ ...historyInterval, type: z.string(), minutes: z.number() })).optional(),
+  oxygenMethod: z.enum(["sleep-average", "spot"]).optional(),
+});
+export const healthHistoryResponse = z.strictObject({
+  days: z.array(z.strictObject({ date: historyDate, metric: historyMetric, primary: z.array(historyPoint), alternatives: z.array(historyPoint) })),
+  sessions: z.array(z.strictObject({
+    ...historyInterval, date: historyDate, source: z.enum(["phone", "google"]), metric: z.enum(["sleep", "exercise"]),
+    writer: z.string().optional(), exerciseType: z.number().optional(),
+    stages: z.array(z.strictObject({ ...historyInterval, stage: z.number() })).optional(), stageMinutes: historyStageMinutes.optional(),
+  })),
+  today: historyDate, synthetic: z.boolean(),
+  unavailable: z.array(z.enum(["phone", "google", "records", "connected-history"])),
+});
 
 const dailyMetric = z.enum(["sleep_minutes", "steps", "active_minutes", "pulse_bpm"]);
 

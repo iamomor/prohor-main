@@ -31,7 +31,7 @@ function clientFor(userId: string): SupabaseClient {
       return { data: result.rows[0] ?? null, error: null };
     } }) }) }),
     rpc: async (name: string, params: Record<string, unknown> = {}) => {
-      expect(name).toMatch(/^(mvp_(care|shonket)_[a-z_]+|prohor_account_access)$/);
+      expect(name).toMatch(/^(mvp_(care|shonket|barta)_[a-z_]+|prohor_account_access)$/);
       const entries = Object.entries(params);
       try {
         const data = await asUser(userId, async tx => (await tx.query<{ data: unknown }>(
@@ -74,8 +74,10 @@ test.beforeAll(async () => {
     await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
   }
   for (const [name, id] of Object.entries(users)) {
-    await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)", [id, `${name}@example.invalid`, start]);
+    await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)", [id, name === "provider" ? "showcase26.provider@prohor.demo" : `${name}@example.invalid`, start]);
     await establishFixtureRole(db, id, name.startsWith("provider") ? "provider" : "mother");
+// The request fixture shares a selected record, so its recipient must be an approved synthetic doctor.
+await db.query("update public.provider_applications set kinds=array['doctor'], registration_number='SYNTHETIC-TEST' where user_id=$1", [users.provider]);
   }
   recordId = await asUser(users.mother, async tx => (await tx.query<{ id: string }>(
     "insert into public.health_observations(kind,value,unit,observed_at,source_note) values('note','Synthetic note',null,now(),'PRIVATE_SOURCE_SENTINEL') returning id",
@@ -86,8 +88,26 @@ test.afterAll(async () => { await db.close(); });
 test("SQL-backed recipient directory contains only safe approved simulated recipients", async () => {
   const response = await call(users.mother, "recipients");
   expect(response.status).toBe(200);
-  expect((await response.json()).data).toEqual([users.provider, users.providerQ].sort().map(id => ({ id, displayName: "Synthetic provider", providerMode: "simulated" })));
+  expect((await response.json()).data).toEqual([users.provider, users.providerQ].sort().map(id => ({
+    id, displayName: "Synthetic provider", providerMode: "simulated", canReceiveRecords: id === users.provider,
+})));
   expect((await call(users.provider, "recipients")).status).toBe(403);
+  const doctors = await call(users.mother, "recipients", undefined, undefined, randomUUID(), "?workflow=barta");
+  expect((await doctors.json()).data).toEqual([
+    { id: users.provider, displayName: "Synthetic provider", providerMode: "simulated", canReceiveRecords: true },
+  ]);
+});
+
+test("consult flag routes through SQL doctor validation even if the recipient is changed", async () => {
+  const input = { recipientUserId: users.providerQ, message: "Synthetic question", method: "text",
+    purpose: "Demo doctor", consentGrantIds: [], reviewConfirmed: true, coordination: {
+      consult: true, termsVersion: "bondhon-demo-2026-11-19", expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      allowReplies: true, language: "en", accommodations: [], records: [],
+    } };
+  expect((await call(users.mother, "create-request", input, undefined, randomUUID())).status).toBe(403);
+  const created = await call(users.mother, "create-request", { ...input, recipientUserId: users.provider }, undefined, randomUUID());
+  expect(created.status).toBe(201);
+  expect((await created.json()).data).toMatchObject({ recipientUserId: users.provider, consentGrantIds: [], coordination: { allowReplies: true } });
 });
 
 test("SQL-to-adapter care journey validates existing DTOs, acknowledgement, mother status and grant revocation", async () => {

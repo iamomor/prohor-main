@@ -10,8 +10,8 @@ export const featureCatalog: Record<ModuleId, CatalogModule> = {
     name: "Adapt · অভিযোজন",
     features: [
       {
-        en: "Voice input and picture AAC",
-        bn: "কণ্ঠে লেখা ও ছবি-ভিত্তিক AAC",
+        en: "Voice input and the talking board",
+        bn: "কণ্ঠে লেখা ও কথা বলার বোর্ড",
         status: "available",
       },
       {
@@ -45,8 +45,8 @@ export const featureCatalog: Record<ModuleId, CatalogModule> = {
         status: "available",
       },
       {
-        en: "Voice dictation, AAC, emoji and text alternatives",
-        bn: "কণ্ঠে লেখা, AAC, ইমোজি ও লেখার বিকল্প",
+        en: "Voice dictation, talking board, emoji and text alternatives",
+        bn: "কণ্ঠে লেখা, কথা বলার বোর্ড, ইমোজি ও লেখার বিকল্প",
         status: "available",
       },
       {
@@ -70,8 +70,8 @@ export const featureCatalog: Record<ModuleId, CatalogModule> = {
         status: "available",
       },
       {
-        en: "AAC concern messages and Read Aloud",
-        bn: "AAC-তে উদ্বেগের বার্তা ও পড়ে শোনানো",
+        en: "Talking-board concern messages and Read Aloud",
+        bn: "কথা বলার বোর্ডে উদ্বেগের বার্তা ও পড়ে শোনানো",
         status: "available",
       },
       {
@@ -150,8 +150,8 @@ export const featureCatalog: Record<ModuleId, CatalogModule> = {
         status: "limited",
       },
       {
-        en: "AAC symbols in supported communication flows",
-        bn: "সমর্থিত যোগাযোগের পথে AAC প্রতীক",
+        en: "Talking-board pictures in supported communication flows",
+        bn: "সমর্থিত যোগাযোগের পথে কথা বলার বোর্ডের ছবি",
         status: "limited",
       },
       {
@@ -195,8 +195,8 @@ export const featureCatalog: Record<ModuleId, CatalogModule> = {
         status: "available",
       },
       {
-        en: "Voice dictation, AAC and Read Aloud in supported flows",
-        bn: "সমর্থিত পথে কণ্ঠে লেখা, AAC ও পড়ে শোনানো",
+        en: "Voice dictation, talking board and Read Aloud in supported flows",
+        bn: "সমর্থিত পথে কণ্ঠে লেখা, কথা বলার বোর্ড ও পড়ে শোনানো",
         status: "available",
       },
       {

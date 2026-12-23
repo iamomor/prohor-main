@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { careFetch, CareError } from "@/features/bondhon/client";
-import { accommodations } from "@/features/bondhon/bondhon-copy";
+import { accommodations, fieldNames, recordNames } from "@/features/bondhon/bondhon-copy";
+import { displayField } from "@/features/bondhon/bondhon-view";
 import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
 import { bondhonDetailSchema, type BondhonDetail } from "@/lib/contracts/bondhon-detail";
@@ -21,7 +22,7 @@ type Row = { id: string; kind: "coordinated" | "shonket"; status: SupportRequest
 type Filter = "new" | "ack" | "replied" | "all";
 const values = translations.shonket.values;
 const bucket = (status: SupportRequestStatus): Filter => status === "acknowledged" ? "ack" : status === "responded" ? "replied" : "new";
-const methodWords = { text: w("In writing", "লিখে"), aac: w("Pictures and text (AAC)", "ছবি ও লেখা (AAC)"), call: w("Phone call (mother's choice)", "ফোন কল (মায়ের পছন্দ)") };
+const methodWords = { text: w("In writing", "লিখে"), aac: w("Talking board", "কথা বলার বোর্ড"), call: w("Phone call (mother's choice)", "ফোন কল (মায়ের পছন্দ)") };
 const toRow = (r: Summary): Row => ({ id: r.id, kind: "coordinated", status: r.status, message: r.message, createdAt: r.createdAt, revision: r.revision, method: r.method,
   purpose: r.purpose, expiresAt: r.coordination?.expiresAt, allowReplies: r.coordination?.allowReplies, concerns: [], onset: null });
 const fromShonket = (r: ShonketRequest): Row => ({ id: r.id, kind: "shonket", status: r.status, message: r.message, createdAt: r.createdAt, revision: r.revision, method: r.method,
@@ -63,8 +64,9 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
   const current = (rows ?? []).find(r => r.id === selected) ?? list[0];
   const count = (f: Filter) => (rows ?? []).filter(r => bucket(r.status) === f).length;
 
-  const loadDetail = useCallback(async (row: Row) => {
-    setDetail(null); setReply(""); setWriting(false); setProblem("");
+  const loadDetail = useCallback(async (row: Row, keep = false) => {
+    if (!keep) { setDetail(null); setReply(""); setWriting(false); }
+    setProblem("");
     if (row.kind !== "coordinated") return;
     setDetailState("loading");
     try { setDetail(await careFetch(`/api/care-requests/${encodeURIComponent(row.id)}/coordination`, bondhonDetailSchema, account)); setDetailState("idle"); }
@@ -80,8 +82,13 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
       const response = await fetch(`/api/provider/requests/${encodeURIComponent(row.id)}/acknowledge`, { method: "POST", cache: "no-store", credentials: "same-origin",
         headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID(), "X-Prohor-Account": account }, body: JSON.stringify({ expectedRevision: revision }) });
       if (!response.ok) throw new CareError(response.status);
+      const updated = providerRequestSchema.safeParse(await response.json().catch(() => null));
+      const status = updated.success ? updated.data.status : "acknowledged" as const;
+      const nextRevision = updated.success ? updated.data.revision : row.revision + 1;
+      setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status, revision: nextRevision } : item) ?? previous);
+      if (updated.success) setDetail(previous => previous && previous.request.id === row.id ? { ...previous, request: updated.data } : previous);
       setNotice(t(w("Acknowledged. The mother now sees “Acknowledged”.", "প্রাপ্তি স্বীকার হয়েছে। মা এখন “প্রাপ্তি স্বীকার করা হয়েছে” দেখছেন।")));
-      await load(); await loadDetail({ ...row, status: "acknowledged" });
+      void load(); void loadDetail({ ...row, status }, true);
     } catch (cause) { setProblem(cause instanceof CareError && cause.status === 409 ? "changed" : "ack"); } finally { setBusy(""); }
   }
   async function openShonket(row: Row) {
@@ -89,7 +96,8 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     try {
       const response = await fetch(`/api/provider/requests/${encodeURIComponent(row.id)}/open`, { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Prohor-Account": account }, body: "{}" });
       if (!response.ok) throw new CareError(response.status);
-      await load();
+      setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status: "delivered" as const } : item) ?? previous);
+      void load();
     } catch { setProblem("open"); } finally { setBusy(""); }
   }
   async function sendReply(event: FormEvent<HTMLFormElement>, row: Row) {
@@ -99,11 +107,19 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     const first = detail.request.status === "acknowledged" && !detail.messages.some(m => m.sender === "provider");
     const body = { expectedRevision: detail.request.revision, message: reply.trim() };
     try {
-      if (first) await careFetch(`/api/provider/requests/${encodeURIComponent(row.id)}/respond`, providerRequestSchema, account, { post: true, key: crypto.randomUUID(), body });
-      else await careFetch(`/api/care-requests/${encodeURIComponent(row.id)}/messages`, bondhonDetailSchema, account, { post: true, key: crypto.randomUUID(), body });
+      if (first) {
+        const updated = await careFetch(`/api/provider/requests/${encodeURIComponent(row.id)}/respond`, providerRequestSchema, account, { post: true, key: crypto.randomUUID(), body });
+        setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status: updated.status, revision: updated.revision } : item) ?? previous);
+        setDetail(previous => previous ? { ...previous, request: updated,
+          messages: [...previous.messages, { id: `local-${updated.revision}`, sender: "provider" as const, message: body.message, sentAt: updated.updatedAt, simulated: true }] } : previous);
+      } else {
+        const updated = await careFetch(`/api/care-requests/${encodeURIComponent(row.id)}/messages`, bondhonDetailSchema, account, { post: true, key: crypto.randomUUID(), body });
+        setDetail(updated);
+        setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status: updated.request.status, revision: updated.request.revision } : item) ?? previous);
+      }
       setReply(""); setWriting(false);
       setNotice(t(w("Reply sent. The mother sees it on her request.", "উত্তর পাঠানো হয়েছে। মা তাঁর অনুরোধে এটা দেখবেন।")));
-      await load(); await loadDetail(row);
+      void load(); // background reconcile; counts/thread already updated above
     } catch (cause) { setProblem(cause instanceof CareError && cause.status === 409 ? "changed" : "send"); } finally { setBusy(""); }
   }
 
@@ -133,7 +149,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
           <button type="button" className="back qback" onClick={() => { setShowDetail(false); requestAnimationFrame(() => openItem.current?.focus()); }}><Icon name="arrowl" size="sm" />{t(w("All requests", "সব অনুরোধ"))}</button>
           <div className="row"><span className="av soft">{t(w("M", "মা"))}</span><div style={{ flex: 1 }}><b style={{ fontSize: "1.15rem" }}>{t(w("Mother", "মা"))} · #{current.id.slice(0, 6)}</b>
             <p className="small muted">{whenText(current.createdAt, language)} · {t(current.status === "submitted" ? w("Not opened yet", "এখনও খোলা হয়নি") : w("Delivered to your queue", "আপনার তালিকায় পৌঁছেছে"))}</p></div>
-            {current.expiresAt && <span className="tag n"><Icon name="clock" size="sm" />{t(w("Permission until ", "অনুমতি "))}{whenText(current.expiresAt, language)}{language === "bn" ? " পর্যন্ত" : ""}</span>}</div>
+            {(detail?.request.coordination?.expiresAt ?? current.expiresAt) && <span className="tag n"><Icon name="clock" size="sm" />{t(w("Permission until ", "অনুমতি "))}{whenText(detail?.request.coordination?.expiresAt ?? current.expiresAt!, language)}{language === "bn" ? " পর্যন্ত" : ""}</span>}</div>
           <div className="bubble" style={{ marginTop: "1.2rem", background: "var(--paper)", boxShadow: "none" }}>{current.message}</div>
           <dl className="facts">
             {current.kind === "shonket" ? <><div><dt>{t(w("About", "কী নিয়ে"))}</dt><dd>{current.concerns.map(c => t(values.concerns[c])).join(", ") || t(w("Not chosen", "বাছা হয়নি"))}</dd></div>
@@ -143,6 +159,26 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
             {detail?.request.coordination && <div><dt>{t(w("Support asked", "চাওয়া সুবিধা"))}</dt><dd>{detail.request.coordination.accommodations.map(a => t(accommodations[a])).join(", ") || t(w("None", "নেই"))}</dd></div>}
             {detail && "consentedRecords" in detail.request && <div><dt>{t(w("Records shared", "শেয়ার করা নথি"))}</dt><dd>{detail.request.consentedRecords.length ? n(detail.request.consentedRecords.length) : t(w("None", "নেই"))}</dd></div>}
           </dl>
+          {detail && "consentedRecords" in detail.request && (detail.request.consentedRecords.length > 0
+            ? <div style={{ marginTop: "1rem", overflowX: "auto" }} role="region" aria-label={t(w("Approved information table", "অনুমোদিত তথ্যের ছক"))}>
+              <p className="small muted">{t(w("Exactly what the mother shared with you", "মা ঠিক যা শেয়ার করেছেন"))}{detail.request.coordination?.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${whenText(detail.request.coordination.expiresAt, language)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</p>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".9rem" }}>
+                <thead><tr><th scope="col" style={{ textAlign: "start", padding: ".6rem" }}>{t(w("Approved information", "মা যা দেখার অনুমতি দিয়েছেন"))}</th><th scope="col" style={{ textAlign: "start", padding: ".6rem" }}>{t(w("Value", "মান"))}</th><th scope="col" style={{ textAlign: "start", padding: ".6rem" }}>{t(w("Date", "তারিখ"))}</th><th scope="col" style={{ textAlign: "start", padding: ".6rem" }}>{t(w("Source", "উৎস"))}</th></tr></thead>
+                <tbody>{detail.request.consentedRecords.map(record => {
+                  const fields = Object.entries(record.fields);
+                  const date = fields.find(([name]) => ["observedAt", "documentedAt", "occurredAt", "birthDate"].includes(name));
+                  const source = fields.find(([name]) => name === "provenance");
+                  const values = fields.filter(([name]) => name !== date?.[0] && name !== "provenance");
+                  return <tr key={record.id}><th scope="row" style={{ textAlign: "start", padding: ".6rem", verticalAlign: "top" }}>{t(recordNames[record.type])}</th>
+                    <td style={{ padding: ".6rem", verticalAlign: "top" }}>{values.length ? <dl>{values.map(([name, value]) => <div key={name}><dt className="small muted">{t(fieldNames[name] ?? w(name, name))}</dt><dd style={{ margin: 0 }}>{displayField(name, value, language)}</dd></div>)}</dl> : "—"}</td>
+                    <td style={{ padding: ".6rem", verticalAlign: "top" }}>{date ? displayField(date[0], date[1], language) : "—"}</td>
+                    <td style={{ padding: ".6rem", verticalAlign: "top" }}>{source ? displayField(source[0], source[1], language) : "—"}</td></tr>;
+                })}</tbody></table>
+              <p className="small muted">{t(w("Not shared with you: anything not listed above. To see more, the mother must send a new request.", "আপনার সঙ্গে শেয়ার হয়নি: ওপরে যা নেই তা। আরও দেখতে হলে মাকে নতুন অনুরোধ পাঠাতে হবে।"))}</p>
+            </div>
+            : <p className="small muted" style={{ marginTop: ".8rem" }}>{t(role === "health_worker"
+              ? w("Health records shared in Bondhon go to doctors only, so none are shown here.", "বন্ধনে শেয়ার করা স্বাস্থ্য রেকর্ড শুধু ডাক্তারের কাছে যায়, তাই এখানে দেখানো হয় না।")
+              : w("No health records were shared with this request — message only.", "এই অনুরোধে কোনো স্বাস্থ্য রেকর্ড শেয়ার হয়নি — শুধু বার্তা।"))}</p>)}
           <p className="note w" style={{ marginTop: "1.2rem" }}><Icon name="alert" size="sm" /><span>{t(w("If the message has a danger sign, tell the mother to call 999 now and go to hospital. This is not an emergency service.", "বার্তায় বিপদচিহ্ন থাকলে মাকে এখনই ৯৯৯-এ কল করে হাসপাতালে যেতে বলুন। এটা জরুরি সেবা নয়।"))}</span></p>
           {detailState === "loading" && <p className="small muted" role="status" style={{ marginTop: ".8rem" }}>{t(w("Checking current access…", "বর্তমান অনুমতি যাচাই হচ্ছে…"))}</p>}
           {detailState === "failed" && <p className="note e" role="status" style={{ marginTop: ".8rem" }}><Icon name="alert" size="sm" /><span>{t(w("Access ended or could not be checked. Refresh to verify.", "প্রবেশ শেষ বা যাচাই করা যায়নি। আবার দেখুন।"))}</span></p>}

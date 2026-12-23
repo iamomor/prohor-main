@@ -1,6 +1,9 @@
 import "server-only";
+import datasetAdditions from "../../../data/barta/additions.json";
 import { bartaEducationCorpus } from "./education-corpus";
-import type { BartaCorpus } from "./approved-knowledge";
+import { corpusSchema, type BartaCorpus } from "./approved-knowledge";
+
+const additions = corpusSchema.parse(datasetAdditions);
 
 const ancSourceId = "b1826b55-6646-495c-bd98-7852311f67d0";
 const ancVersion = "WHO/RHR/16.12";
@@ -22,7 +25,7 @@ const ancPassage = {
 
 // The project source check and scope are recorded in docs/PROHOR-Barta-ANC-Review.md.
 export const approvedBartaCorpus: BartaCorpus = {
-  sources: bartaEducationCorpus.sources,
+  sources: [...bartaEducationCorpus.sources, ...additions.sources],
   passages: [
     {
       ...ancPassage,
@@ -48,5 +51,6 @@ export const approvedBartaCorpus: BartaCorpus = {
       text: "ANC-এর পূর্ণরূপ antenatal care। এর অর্থ গর্ভাবস্থায় নেওয়া স্বাস্থ্যসেবা।",
     },
     ...bartaEducationCorpus.passages,
+    ...additions.passages,
   ],
 };

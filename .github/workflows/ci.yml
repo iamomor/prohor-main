@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [develop, main]
   push:
-    branches: [develop, main]
+    branches: [develop, main, fix/barta-answer-unblock]
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -20,4 +20,7 @@ jobs:
       - run: npm run test:contracts
       - run: npm run build
       - run: npm run check:contrast
+      - run: npx playwright install --with-deps chromium
+      - name: Barta and Bondhon browser regression
+        run: npm run test:e2e -- --workers=1 barta-mother-followup barta-safety-api bondhon-consult-entry barta-everyday-care
 # npm ci requires committed package-lock.json, produced on Day 1 after npm install.

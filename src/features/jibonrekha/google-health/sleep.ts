@@ -15,10 +15,14 @@ export const sleepDaySchema = z.object({
     start: instant,
     end: instant,
     stages: z.partialRecord(z.enum(["AWAKE", "LIGHT", "DEEP", "REM", "ASLEEP", "RESTLESS"]), z.number().nonnegative()).optional(),
+    sessions: z.array(z.object({
+        start: instant, end: instant, minutes: z.number().int().nonnegative(),
+        stages: z.record(z.string(), z.number().nonnegative()).optional(),
+    })).max(100).optional(),
 });
 export type SleepDay = z.infer<typeof sleepDaySchema>;
 
-export function sleepDays(points: unknown[]): SleepDay[] {
+export function sleepDays(points: unknown[], preserveSessions = false): SleepDay[] {
     const sessions = points.flatMap(point => {
         const parsed = session.safeParse(point);
         if (!parsed.success) return [];
@@ -66,5 +70,11 @@ export function sleepDays(points: unknown[]): SleepDay[] {
             });
         }
     }
-    return [...days.values()].filter(day => sleepDaySchema.safeParse(day).success);
+    return [...days.values()].map(day => {
+        if (!preserveSessions) return day;
+        const source = sessions.filter(session => session.date === day.date).sort((a, b) => a.start - b.start);
+        return { ...day, sessions: source.slice(0, 100).map(session => ({
+            start: new Date(session.start).toISOString(), end: new Date(session.end).toISOString(), minutes: session.minutes, stages: session.stages,
+        })) };
+    }).filter(day => sleepDaySchema.safeParse(day).success);
 }

@@ -18,7 +18,7 @@ const civilDate = z.object({ year: z.number().int().min(1000).max(9999), month: 
 
 const localDate = (time: string, offset: number) => new Date(Date.parse(time) + offset * 1000).toISOString().slice(0, 10);
 
-type ListedType = "heart-rate" | "daily-resting-heart-rate" | "daily-heart-rate-variability" | "exercise";
+type ListedType = "heart-rate" | "daily-resting-heart-rate" | "daily-heart-rate-variability" | "daily-oxygen-saturation" | "exercise";
 const pageSchema = z.object({
     dataPoints: z.array(z.record(z.string(), z.unknown())).max(1000).default([]),
     nextPageToken: z.string().max(8192).optional(),
@@ -70,6 +70,22 @@ export function normalizeResting(points: unknown[], from: string, until: string)
 export async function dailyRestingHeartRate(accessToken: string, from: string, until: string, request = fetch) {
     const filter = `daily_resting_heart_rate.date >= "${z.iso.date().parse(from)}" AND daily_resting_heart_rate.date < "${z.iso.date().parse(until)}"`;
     return normalizeResting(await listAll(accessToken, "daily-resting-heart-rate", filter, request), from, until);
+}
+
+const dailyOxygenPoint = z.object({ dailyOxygenSaturation: z.object({
+    date: civilDate, averagePercentage: z.number().min(0).max(100),
+}) });
+
+export async function dailyOxygenSaturation(accessToken: string, from: string, until: string, request = fetch) {
+    const filter = `daily_oxygen_saturation.date >= "${z.iso.date().parse(from)}" AND daily_oxygen_saturation.date < "${z.iso.date().parse(until)}"`;
+    const days = new Map<string, number>();
+    for (const point of await listAll(accessToken, "daily-oxygen-saturation", filter, request)) {
+        const parsed = dailyOxygenPoint.safeParse(point);
+        if (!parsed.success) continue;
+        const { date, averagePercentage } = parsed.data.dailyOxygenSaturation;
+        if (date >= from && date < until) days.set(date, averagePercentage);
+    }
+    return [...days].map(([date, percentage]) => ({ date, percentage }));
 }
 
 /* ---------- Heart rate variability (daily-heart-rate-variability, daily record) ---------- */

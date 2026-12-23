@@ -11,3 +11,4 @@ export { CloudSyncSection } from "./components/CloudSyncSection";
 export { applyAllPreferences, dispatchPreferenceChange } from "./lib/preference-helpers";
 export { AAC_INSERT_EVENT, AAC_DRAFT_STORAGE_KEY, dispatchAacInsert, getStoredAacDraft, clearStoredAacDraft, mergeAacText } from "./lib/aac-events";
 export { generateNaturalPhrase, AAC_CATALOG } from "./lib/aac-phrases";
+export { AdaptPage } from "./components/AdaptPage";

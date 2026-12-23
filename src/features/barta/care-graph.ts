@@ -80,6 +80,7 @@ export function expandCareGraph(question: string, language: "bn" | "en"): CareLi
   const text = question.normalize("NFKC");
   const topic = Object.keys(topics).find((id) => topics[id].test(text));
   if (!topic) return undefined;
+  if (topic === "caesarean" && /সিজারের (?:পর|[০-৯\d]+ দিন)|সিজার হয়েছে|postpartum|after (?:a |my )?(?:c.?section|caesarean|cesarean)|[০-৯\d]+ days? (?:after|since)/iu.test(text)) return undefined;
   const from = careGraphEdges.filter((edge) => edge.from_type === "topic" && edge.from_id === topic);
   // One hop, except topic -> sign -> action, which is how a sign reaches its action card.
   const signs = from.filter((edge) => edge.to_type === "sign").map((edge) => edge.to_id);

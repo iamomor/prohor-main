@@ -1,26 +1,34 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { outdoorResponseSchema, type OutdoorResponse } from "@/lib/contracts/outdoor";
-import { createHabit } from "../api";
+import { createHabit, getHabits, habitDisplayLabel, normalizeHabitLabel, type HabitRecord } from "../api";
 import { setAiFeature, useAiDemo } from "../ai-demo-store";
 import { StatusLabel } from "../V6Ui";
 import { HABITS_CHANGED } from "../WaterHabits";
 import { districtCentres, districtNames, isDistrictName, type DistrictName } from "./districts";
 import { readDistrict, saveDistrict, subscribeDistrict } from "./OutdoorConditions";
-import { OutdoorExplanation } from "./OutdoorExplanation";
+import { OutdoorExplanation, PlainExplanation } from "./OutdoorExplanation";
 import { DISTRICT_TIME_ZONE, isStale, isTodayInDhaka } from "./outdoor";
 
 /** v6 "Outside today": Sourced readings and an optional AI explanation. */
 export type OutsideSummary = { district: DistrictName; feels: number | null; aqi: number | null };
 
 // Sample ideas only. They are not reviewed advice, so they are labelled Future and are never shown as health guidance.
+// `habit` is the stored English canonical label; KNOWN_HABIT_LABELS in
+// ../api maps it (and its Bangla pair) to the display name per language,
+// and dedupe treats the pair as one habit.
+// Each idea carries its own habit icon (matching WaterHabits' symbols), so
+// added habits are not all the same leaf.
 const templates = [
-  { en: "A glass of water before going out", bn: "বাইরে যাওয়ার আগে এক গ্লাস পানি", habit: "Water before going out" },
-  { en: "Rest indoors in the hottest hours", bn: "সবচেয়ে গরম সময়ে ঘরে বিশ্রাম", habit: "Rest indoors in the hottest hours" },
-  { en: "Keep a damp cloth for your neck", bn: "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা", habit: "Damp cloth ready" },
+  { en: "A glass of water before going out", bn: "বাইরে যাওয়ার আগে এক গ্লাস পানি", habit: "Water before going out", icon: "water", mark: "💧" },
+  { en: "Rest indoors in the hottest hours", bn: "সবচেয়ে গরম সময়ে ঘরে বিশ্রাম", habit: "Rest indoors in the hottest hours", icon: "rest", mark: "🛏" },
+  { en: "Keep a damp cloth for your neck", bn: "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা", habit: "Damp cloth ready", icon: "custom", mark: "🌿" },
 ] as const;
+// Sample ideas only appear on a genuinely hot-feeling day, never as
+// everyday advice: feels-like at/above this, now or at today's peak.
+const HOT_FEELS_LIKE_C = 32;
 
 // US EPA AQI bands: a public scale, not advice.
 function aqiBand(aqi: number): { en: string; bn: string } {
@@ -40,6 +48,11 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
   const [result, setResult] = useState<{ key: string; data: OutdoorResponse | null } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [added, setAdded] = useState<string[]>([]);
+  const [adding, setAdding] = useState<string | null>(null);
+  const addingRef = useRef<string | null>(null);
+  // One stable retry key per heat-idea habit, reused on retry of the same
+  // add and dropped after success, so a double-tap cannot duplicate it.
+  const addAttempts = useRef(new Map<string, string>());
   const [addError, setAddError] = useState(false);
   const key = `${district}:${attempt}`;
   const loading = !district || result?.key !== key;
@@ -78,15 +91,52 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
   const names = [...districtNames].sort((a, b) => (language === "bn" ? districtCentres[a].bn.localeCompare(districtCentres[b].bn, "bn") : a.localeCompare(b)));
   const aqi = data?.air?.usAqi ?? null;
   const warnAir = aqi !== null && aqi > 100;
+  const hotDay = Boolean(data?.weather && (data.weather.feelsLikeC >= HOT_FEELS_LIKE_C || data.weather.maxFeelsLikeC >= HOT_FEELS_LIKE_C + 3));
 
-  async function addTemplate(habit: string) {
+  // An idea counts as added only when a matching active habit really exists,
+  // including after a page refresh, so it cannot be added twice.
+  useEffect(() => {
+    let active = true;
+    const syncAdded = () => {
+      void getHabits().then(habits => {
+        if (active) setAdded(templates.filter(item => habits.some(habit => normalizeHabitLabel(habit.label) === normalizeHabitLabel(item.habit))).map(item => item.habit));
+      }).catch(() => { /* habits list itself reports load errors */ });
+    };
+    syncAdded();
+    window.addEventListener(HABITS_CHANGED, syncAdded);
+    return () => { active = false; window.removeEventListener(HABITS_CHANGED, syncAdded); };
+  }, []);
+  async function addTemplate(habit: string, icon: HabitRecord["icon"]) {
+    if (added.includes(habit) || adding || addingRef.current) return;
+    addingRef.current = habit;
     setAddError(false);
+    setAdding(habit);
     try {
-      await createHabit(habit, "custom");
-      setAdded(list => [...list, habit]);
-      window.dispatchEvent(new Event(HABITS_CHANGED));
+      const matches = (item: HabitRecord) => normalizeHabitLabel(item.label) === normalizeHabitLabel(habit);
+      let record: Pick<HabitRecord, "id" | "label" | "icon"> | undefined = (await getHabits()).find(matches);
+      if (!record) {
+        if (!addAttempts.current.has(habit)) addAttempts.current.set(habit, crypto.randomUUID());
+        const created = await createHabit(habit, icon, { retryKey: addAttempts.current.get(habit) as string });
+        record = { id: created.id, label: habit, icon };
+        // Reconcile with the stored record when possible (a duplicate reply
+        // means her own label/icon may differ), but a failed or stale
+        // refetch must not hide a habit the server just confirmed.
+        try {
+          const after = await getHabits();
+          const stored = after.find(item => item.id === created.id) ?? after.find(matches);
+          if (stored) record = stored;
+        } catch { /* keep the confirmed created record */ }
+      }
+      addAttempts.current.delete(habit);
+      setAdded(list => (list.includes(habit) ? list : [...list, habit]));
+      // Carry the habit itself so the list below shows it immediately,
+      // without waiting for (or depending on) its background refetch.
+      window.dispatchEvent(new CustomEvent(HABITS_CHANGED, { detail: { id: record.id, label: record.label, icon: record.icon } }));
     } catch {
       setAddError(true);
+    } finally {
+      addingRef.current = null;
+      setAdding(null);
     }
   }
 
@@ -110,10 +160,16 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
       </p>
       {data && (
         <>
+          <p className="sm outside-summary" style={{ marginTop: 10, fontWeight: 600 }}>
+            {data.air
+              ? t({ en: `Air quality outside today is in the “${aqiBand(data.air.usAqi).en}” band.`, bn: `আজ বাইরে বাতাসের মান “${aqiBand(data.air.usAqi).bn}” ধাপে আছে।` })
+              : t({ en: "Air quality outside is not known right now.", bn: "বাইরের বাতাসের মান এখন জানা যাচ্ছে না।" })}
+            {data.weather && <> {t({ en: `It feels like ${number(data.weather.feelsLikeC)}° outside.`, bn: `বাইরে অনুভূত তাপমাত্রা ${number(data.weather.feelsLikeC)}°।` })}</>}
+          </p>
           <div className="wx" style={{ marginTop: 10 }}>
             <div><span className="xs mu">{t({ en: "Feels like", bn: "অনুভূত" })}</span><b>{data.weather ? `${number(data.weather.feelsLikeC)}°` : "—"}</b></div>
-            <div><span className="xs mu">{t({ en: "Air", bn: "বাতাস" })}</span><b>{data.weather ? `${number(data.weather.temperatureC)}°` : "—"}</b></div>
-            <div><span className="xs mu">{t({ en: "Hottest today", bn: "আজ সর্বোচ্চ" })}</span><b>{data.weather && isTodayInDhaka(data.weather.observedAt, now) ? `${number(data.weather.maxFeelsLikeC)}°` : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Air temperature", bn: "বাতাসের তাপমাত্রা" })}</span><b>{data.weather ? `${number(data.weather.temperatureC)}°` : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Today's highest feels-like", bn: "আজকের সর্বোচ্চ অনুভূত তাপমাত্রা" })}</span><b>{data.weather && isTodayInDhaka(data.weather.observedAt, now) ? `${number(data.weather.maxFeelsLikeC)}°` : "—"}</b></div>
             <div><span className="xs mu">{t({ en: "Air quality", bn: "বাতাসের মান" })}</span><b style={warnAir ? { color: "var(--warn)" } : undefined}>{data.air ? number(data.air.usAqi) : "—"}</b>{data.air && <span className="xs" style={warnAir ? { color: "var(--warn)" } : undefined}>{t(aqiBand(data.air.usAqi))}</span>}</div>
           </div>
           <p className="note" style={{ marginTop: 12 }}>
@@ -126,10 +182,12 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
         <div className="row sb"><b>{t({ en: "What this means today", bn: "আজ এর মানে কী" })}</b></div>
         <div aria-live="polite">
           {!ai.enabled.outdoor ? (
-            <><p className="sm mu">{t({ en: "Explanation is turned off. The numbers above are still correct and sourced.", bn: "ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
-              <button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn explanation on", bn: "ব্যাখ্যা চালু করুন" })}</button></>
+            <><p className="sm mu">{t({ en: "AI explanation is turned off. The numbers above are still correct and sourced.", bn: "এআই ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
+              <PlainExplanation facts={data?.weather && !data?.air ? ["current_temperature"] : ["us_aqi"]} />
+              <button type="button" className="link plain xs" style={{ minHeight: 44 }} onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn AI explanation on", bn: "এআই ব্যাখ্যা চালু করুন" })}</button></>
           ) : !data?.weather || !data.air ? (
-            <p className="sm mu">{t({ en: "The explanation needs both the temperature and the air quality, and one of them is not available right now.", bn: "ব্যাখ্যার জন্য তাপমাত্রা ও বাতাসের মান দুটোই লাগে, এখন একটি পাওয়া যাচ্ছে না।" })}</p>
+            <><p className="sm mu">{t({ en: "The AI explanation needs both the temperature and the air quality, and one of them is not available right now.", bn: "এআই ব্যাখ্যার জন্য তাপমাত্রা ও বাতাসের মান দুটোই লাগে, এখন একটি পাওয়া যাচ্ছে না।" })}</p>
+            <PlainExplanation facts={data?.weather && !data?.air ? ["current_temperature"] : ["us_aqi"]} /></>
           ) : (
             <>
               <p className="sm" style={{ marginTop: 6 }}>
@@ -144,14 +202,16 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           </>}
         </div>
         <p className="sm" style={{ marginTop: 12 }}><b>{t({ en: "Ideas for hot days", bn: "গরমের দিনের কিছু ধারণা" })}</b> <StatusLabel kind="future">{t({ en: "Future · needs approval", bn: "ভবিষ্যৎ · অনুমোদন লাগবে" })}</StatusLabel></p>
-        <div>
+        {hotDay ? <div>
           {templates.map((item, index) => (
             <div key={item.habit} className="tick" style={{ gridTemplateColumns: "minmax(0,1fr) auto", border: index === templates.length - 1 ? 0 : undefined }}>
-              <span className="sm">{t(item)}</span>
-              <button type="button" className="link plain sm" disabled={added.includes(item.habit)} onClick={() => void addTemplate(item.habit)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
+              <span className="sm"><span aria-hidden="true" style={{ marginInlineEnd: 8 }}>{item.mark}</span>{t(item)}</span>
+              <button type="button" className="link plain sm" style={{ minHeight: 44 }} aria-label={`${t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}: ${habitDisplayLabel(item.habit, language)}`} disabled={added.includes(item.habit) || adding !== null} onClick={() => void addTemplate(item.habit, item.icon)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : adding === item.habit ? t({ en: "Adding…", bn: "যোগ হচ্ছে…" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
             </div>
           ))}
-        </div>
+        </div> : <p className="sm mu" style={{ marginTop: 6 }}>{data?.weather
+          ? t({ en: `It does not feel that hot today (under ${HOT_FEELS_LIKE_C.toLocaleString(locale)}° feels-like), so the hot-day sample ideas stay hidden. They appear on hotter days.`, bn: `আজ তেমন গরম অনুভূত হচ্ছে না (অনুভূত তাপমাত্রা ${HOT_FEELS_LIKE_C.toLocaleString(locale)}°-এর কম), তাই গরমের দিনের নমুনা ধারণাগুলো লুকানো আছে। বেশি গরমের দিনে এগুলো দেখা যাবে।` })
+          : t({ en: "Hot-day sample ideas appear only when the temperature is known and it feels hot, so they are hidden right now.", bn: "তাপমাত্রা জানা থাকলে ও গরম অনুভূত হলেই কেবল গরমের দিনের নমুনা ধারণা দেখা যায়, তাই এখন এগুলো লুকানো আছে।" })}</p>}
         {addError && <p className="xs" role="alert" style={{ color: "var(--warn)" }}>{t({ en: "The habit could not be added. Try again.", bn: "অভ্যাসটি যোগ করা যায়নি। আবার চেষ্টা করুন।" })}</p>}
         <p className="xs mu">{t({ en: "Sample ideas, not reviewed advice. They would appear only after a midwife approves them, and AI would only pick which one fits the numbers.", bn: "নমুনা ধারণা, যাচাই করা পরামর্শ নয়। মিডওয়াইফ অনুমোদন দিলেই কেবল এগুলো দেখানো হবে, আর এআই শুধু বেছে নেবে সংখ্যার সাথে কোনটি মানায়।" })}</p>
       </div>

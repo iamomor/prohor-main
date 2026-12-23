@@ -14,7 +14,7 @@ export function ModuleHeader({ title, lede, meta, notice, headingRef, eyebrow = 
 }) {
   return <header className="jr-header">
     <p className="jr-eyebrow font-semibold text-pro-primary">{eyebrow} <span className="font-medium text-pro-muted">· জীবনরেখা</span></p>
-    <h1 ref={headingRef} tabIndex={-1} className="font-[family-name:var(--pro-font-heading)] text-3xl font-semibold leading-tight focus-visible:outline-3 focus-visible:outline-pro-focus sm:text-4xl">{title}</h1>
+    <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-semibold leading-tight focus-visible:outline-3 focus-visible:outline-pro-focus sm:text-4xl">{title}</h1>
     <p className="max-w-[65ch] text-pro-muted">{lede}</p>
     {meta && <div className="jr-meta flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[0.92rem]">{meta}</div>}
     {notice && <div className="jr-notice mt-4 border-l-4 py-1.5 pl-4">{notice}</div>}
@@ -71,10 +71,10 @@ export function LifelineBar({ stage, weeks = 0, days = 0, joinedWeek, dueDatePas
 }
 
 /** Main column plus a section-specific side rail; the rail drops below on narrow screens. */
-export function AreaGrid({ children, rail }: { children: ReactNode; rail: ReactNode }) {
-  return <div className="jr-grid">
+export function AreaGrid({ children, rail, health = false }: { children: ReactNode; rail: ReactNode; health?: boolean }) {
+  return <div className={health ? "jr-grid jr-health-area" : "jr-grid"}>
     <div className="jr-main-column">{children}</div>
-    <aside aria-label="পাশের তথ্য" className="jr-rail">{rail}</aside>
+    {rail && (health ? <aside className="jr-health-related">{rail}</aside> : <aside aria-label="পাশের তথ্য" className="jr-rail">{rail}</aside>)}
   </div>;
 }
 

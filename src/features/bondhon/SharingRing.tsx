@@ -5,12 +5,14 @@ import styles from "./bondhon.module.css";
 
 // Prototype geometry (Bondhon redesign prototype.html, orbit()): 330 × 330, you at (165, 160), people above, diary lock below.
 const SIZE = 330, CX = 165, CY = 160, ORBIT = 116, ARC = 2 * Math.PI * 34;
-const SPOTS: Record<number, Array<[number, number]>> = { 0: [], 1: [[165, 36]], 2: [[62, 72], [268, 72]], 3: [[62, 72], [165, 36], [268, 72]] };
+const SPOTS: Record<number, Array<[number, number]>> = { 0: [], 1: [[165, 36]], 2: [[62, 72], [268, 72]], 3: [[62, 72], [165, 36], [268, 72]],
+  4: [[52, 96], [112, 40], [218, 40], [278, 96]], 5: [[44, 112], [88, 52], [165, 34], [242, 52], [286, 112]],
+  6: [[40, 128], [66, 66], [128, 36], [202, 36], [264, 66], [290, 128]] };
 /** The bond ring: you in the middle, each person around you with a ring that drains as their access runs out, and a dashed lock for what can never be shared.
  *  Decorative: the parent must also give the same facts as text. */
 export function SharingRing({ nodes, label }: { nodes: readonly RingNode[]; label: string }) {
   const { language, t } = useLanguage();
-  const shown = nodes.slice(0, 3);
+  const shown = nodes.slice(0, 6);
   const spots = shown.map((node, i) => ({ node, x: SPOTS[shown.length][i][0], y: SPOTS[shown.length][i][1] }));
   const first = (name: string) => { const word = [...name.split(" ")[0]]; return word.length > 10 ? `${word.slice(0, 10).join("")}…` : word.join(""); };
   return <svg className={styles.ring} viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-label={label} focusable="false">

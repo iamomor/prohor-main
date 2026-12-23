@@ -42,6 +42,11 @@ export const bartaActions = {
     label: { en: "Open Shonket: warning signs and emergency help", bn: "সংকেত খুলুন: বিপদচিহ্ন ও জরুরি সাহায্য" },
     match: /warning signs?|danger signs?|emergency (?:help|number)|বিপদ(?:চিহ্ন|ের লক্ষণ)|সতর্ক(?:তার)? লক্ষণ|জরুরি (?:সাহায্য|নম্বর)|shonket|সংকেত/iu,
   },
+  doctorConsult: {
+    href: "/app/bondhon?entry=barta-consult",
+    label: { en: "Choose a doctor in Bondhon (simulated)", bn: "বন্ধনে ডাক্তার বেছে নিন (সিমুলেটেড)" },
+    match: /ask (?:a |my |the )?doctor|talk to (?:a |my )?doctor|ডাক্তার(?:কে|ের কাছে)? (?:জিজ্ঞেস|জিজ্ঞাসা|দেখাতে|পরামর্শ)|ডাক্তারের (?:পরামর্শ|মতামত)/iu,
+  },
   careRequest: {
     href: "/app/care",
     label: { en: "Ask a person for help (Bondhon)", bn: "মানুষের সাহায্য চান (বন্ধন)" },

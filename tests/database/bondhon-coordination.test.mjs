@@ -46,7 +46,7 @@ before(async () => {
   for (const file of (await readdir(directory)).filter(name => name.endsWith(".sql") && name < "20261119060000").sort())
     await db.exec(await readFile(new URL(file, directory), "utf8"));
   for (const [key, id] of Object.entries(users)) {
-    await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())", [id, `${key}@example.invalid`]);
+    await db.query("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())", [id, key === "provider" ? "showcase26.provider@prohor.demo" : `${key}@example.invalid`]);
     await establishFixtureRole(db, id, key.toLowerCase().includes("provider") ? "provider" : key.toLowerCase().includes("supporter") ? "supporter" : "mother", key !== "pendingProvider");
   }
   await db.query("update public.provider_applications set kinds=array['doctor'], registration_number='TEST' where user_id=$1", [users.provider]);
@@ -59,6 +59,29 @@ before(async () => {
     await db.exec(await readFile(new URL(file, directory), "utf8"));
 });
 after(async () => { await db.close(); });
+
+test("Barta consult is message-only and checks the approved doctor at submit", async () => {
+  const doctors = await rpc("mother", "mvp_barta_doctors");
+  assert.deepEqual(doctors.map(person => person.id), [users.provider]);
+  const send = (input, who = "mother") => rpc(who, "mvp_barta_doctor_consult", {
+    p_payload: input, p_idempotency_key: randomUUID(),
+  });
+  for (const recipientUserId of [users.foreignProvider, users.pendingProvider, users.supporter])
+    await assert.rejects(send({ ...payload(), recipientUserId }), { code: "42501" });
+  await assert.rejects(send(payload(), "supporter"));
+  const [previous] = (await db.query("select kinds, registration_number from public.provider_applications where user_id=$1", [users.foreignProvider])).rows;
+  await db.query("update public.provider_applications set kinds=array['doctor'], registration_number='TEST-OTHER' where user_id=$1", [users.foreignProvider]);
+  try {
+    assert.deepEqual((await rpc("mother", "mvp_barta_doctors")).map(person => person.id), [users.provider]);
+    await assert.rejects(send({ ...payload(), recipientUserId: users.foreignProvider }), { code: "42501" });
+  } finally {
+    await db.query("update public.provider_applications set kinds=$2, registration_number=$3 where user_id=$1", [users.foreignProvider, previous.kinds, previous.registration_number]);
+  }
+  await assert.rejects(send(payload({ records: [{ type: "pregnancy_record", id: recordId, fields: ["label"] }] })), { code: "22023" });
+  const request = await send(payload());
+  assert.equal(request.recipientUserId, users.provider);
+  assert.deepEqual((await detail("provider", request)).request.consentedRecords, []);
+});
 
 test("permission-free creation is denied to every application role while historical reads and closure survive", async () => {
   const signature = "public.mvp_care_create_request(uuid,text,text,text,uuid[],boolean,uuid)";
@@ -463,6 +486,15 @@ test("the migration can be applied twice without error", async () => {
 test("request evidence trigger keeps SECURITY DEFINER after the Shonket migrations", async () => {
   const row = (await db.query("select prosecdef from pg_proc where oid='prohor_care.check_request_evidence()'::regprocedure")).rows[0];
   assert.equal(row.prosecdef, true);
+});
+
+test("anonymous sessions cannot read or write a first-day safety card", async () => {
+  await assert.rejects(() => asUser("", tx => tx.query(
+    "select public.prohor_shonket_safety_cards()",
+  ), "anon"), { code: "42501" });
+  await assert.rejects(() => asUser("", tx => tx.query(
+    "select public.prohor_shonket_share_safety_card($1, null)", [randomUUID()],
+  ), "anon"), { code: "42501" });
 });
 
 test("a first-day safety card shares only the chosen plan with its active emergency supporter", async () => {

@@ -1,13 +1,14 @@
 "use client";
 
-import { ReadAloudButton } from "@/features/adapt";
+import { ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 import { AppDialog } from "@/components/ui/AppDialog";
 import Link from "next/link";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, ShieldCheck, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
+import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, Heart, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck, Smartphone, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
 import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
+import { Watch as HealthWatch, Activity as HealthPulse, Phone as HealthPhone, Edit as HealthEdit, Heart as HealthHeart, Baby as HealthBaby, Syringe as HealthSyringe } from "./studio/PrototypeIcons";
 import { AccountSetup } from "./studio/AccountSetup";
 import { BabyStudio } from "./studio/BabyStudio";
 import { PregnancyDatesInline, PregnancySetup } from "./studio/PregnancySetup";
@@ -18,12 +19,12 @@ import { VisitPrepPanel } from "./care-plan/VisitPrepPanel";
 import { CarePassportPanel } from "./care-plan/CarePassportPanel";
 import { PostpartumHero, PreparationHero } from "./studio/StageHeroes";
 import { RecoveryPanel } from "./RecoveryPanel";
-import { BabyPanel, type LogKind } from "./BabyPanel";
-import { babyDay } from "./newborn";
+import { BabyPanel, type BabyTab, type LogKind } from "./BabyPanel";
+import { babyDay, rowsFor } from "./newborn";
 import { localDateIn } from "./day-status";
 import { recoveryNoteStart, type RecoveryTopicId } from "./postpartum";
 import { stageOn } from "./life-stage";
-import { careForWeek } from "./care-guide-data";
+import { careForWeek, careGuideItems } from "./care-guide-data";
 
 import { PregnancyHero } from "./PregnancyHero";
 import { DateField } from "./DateField";
@@ -32,18 +33,19 @@ import { AreaGrid, LifelineBar, ModuleHeader, RailBlock, RailRow, RailSoft, Rail
 import { GoogleHealthSection, GoogleHealthNotSetUp } from "./google-health/GoogleHealthDrawer";
 import { ConnectedWellbeing } from "./google-health/ConnectedWellbeing";
 import { SmartwatchCard } from "./SmartwatchCard";
+import { PhoneSync } from "./PhoneSync";
 
 // On when the flag is "true", and by default on Vercel preview builds so the branch preview can be tried
 // without dashboard changes. Production never turns it on implicitly; an explicit "false" always turns it off.
-const smartwatchFlag = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST;
-const smartwatchEnabled = smartwatchFlag === "true" || (smartwatchFlag !== "false" && process.env.NEXT_PUBLIC_VERCEL_ENV === "preview");
-import type { ManualEntry } from "./daily-view";
+const smartwatchEnabled = process.env.NEXT_PUBLIC_JIBONREKHA_WATCH_TEST !== "false";
 import { RecentMeasures, series } from "./RecentMeasures";
-import { DailyTracker } from "./DailyTracker";
-import { SleepWeek } from "./SleepWeek";
+import { DailyTracker, type DailyEditor } from "./DailyTracker";
+import { HealthHistory } from "./MaternalHealthHistory";
 import { CareGuide } from "./CareGuide";
 import { AccountVisitPack } from "./AccountVisitPack";
 import "./studio/prototype-layout.css";
+import "./wellbeing.css";
+import { maternalRecordMetric, shiftHealthDate, type HealthMetric } from "./health-history";
 import { accountDueDate, accountJourney } from "./account-journey";
 import { filterAccountHistory } from "./account-history";
 import type { GuideSelection } from "./account-records-model";
@@ -196,7 +198,7 @@ function provenanceClass(item: Observation) {
   return ui.tag;
 }
 
-export function AccountRecords({ accountId, connectedWellbeing, userName }: { accountId: string; connectedWellbeing?: { automatic: boolean; initialResult?: string }; userName?: string }) {
+export function AccountRecords({ accountId, connectedWellbeing, userName, phoneSyncEnabled = false }: { accountId: string; connectedWellbeing?: { automatic: boolean; initialResult?: string }; userName?: string; phoneSyncEnabled?: boolean }) {
   const L = useL();
   const setupKey = `prohor:jibonrekha:setup:${accountId}`;
   const [resumedSetup] = useState(() => {
@@ -217,27 +219,67 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     const wanted = params.get("area");
     // Links to the Google Health card and the return from Google's sign-in land in Wellbeing.
     if (resumedSetup) return "today";
-    if (window.location.hash === "#google-health" || params.has("googleHealth")) return "wellbeing";
+    if (["#google-health", "#smartwatch", "#phone-sync"].includes(window.location.hash) || (!wanted && params.has("googleHealth"))) return "wellbeing";
     return wanted && (areas as readonly string[]).includes(wanted) ? wanted as Area : "today";
   });
-  const [dailyEntry, setDailyEntry] = useState<{ metric: "sleep" | "steps"; request: number } | null>(null);
+  const [dailyEntry, setDailyEntry] = useState<{ metric: DailyEditor; date: string; request: number; trigger: HTMLElement | null } | null>(null);
   const [googlePermissionRequest, setGooglePermissionRequest] = useState(0);
-  const changeArea = useCallback((next: Area) => {
+  const [googleFocusRequest, setGoogleFocusRequest] = useState(0);
+  const [watchFocusRequest, setWatchFocusRequest] = useState(0);
+  const [phoneFocusRequest, setPhoneFocusRequest] = useState(0);
+  const [showConnections, setShowConnections] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const url = new URL(window.location.href);
+    return url.searchParams.get("view") === "connections" || url.searchParams.has("googleHealth") ||
+      ["#google-health", "#smartwatch", "#phone-sync"].includes(url.hash);
+  });
+  const healthArea = area === "history" || area === "wellbeing";
+  const [babyLogRequest, setBabyLogRequest] = useState(0);
+  const [babyHistoryOffset, setBabyHistoryOffset] = useState(0);
+  const [healthBabyTab, setHealthBabyTab] = useState<BabyTab>("today");
+  const [newbornPreview, setNewbornPreview] = useState(false);
+  const [healthBabyStage, setHealthBabyStage] = useState<"pregnancy" | "born" | null>(null);
+  const [healthGuideTrigger, setHealthGuideTrigger] = useState<HTMLElement | null>(null);
+  const [healthGuideWeek, setHealthGuideWeek] = useState(12);
+  const [healthSubject, setHealthSubject] = useState<"mother" | "baby">("mother");
+  const [watchStatus, setWatchStatus] = useState("");
+  const [phoneStatus, setPhoneStatus] = useState("");
+  const isBabyHealth = healthSubject === "baby";
+  const maternalOverview = area === "wellbeing" && !showConnections && !isBabyHealth;
+  const changeArea = useCallback((next: Area, connections = false) => {
     setArea(next);
-    if (next !== "wellbeing") setGooglePermissionRequest(0);
+    setShowConnections(connections);
+    if (!connections) {
+      setGooglePermissionRequest(0);
+      setGoogleFocusRequest(0);
+      setWatchFocusRequest(0);
+    }
     if (next !== "wellbeing") setDailyEntry(null);
     const url = new URL(window.location.href);
     url.searchParams.set("area", next);
-    url.hash = next === "wellbeing" && window.location.hash === "#google-health" ? "#google-health" : "";
+    if (connections) url.searchParams.set("view", "connections");
+    else url.searchParams.delete("view");
+    url.hash = "";
     window.history.replaceState(null, "", url);
     window.scrollTo({ top: 0 });
   }, []);
   useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if ((event.target as Element | null)?.closest?.('a[href="#google-health"]')) setArea("wellbeing");
-    };
-    document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    function restoreArea() {
+      const url = new URL(window.location.href);
+      const wanted = url.searchParams.get("area");
+      const google = url.hash === "#google-health";
+      const watch = url.hash === "#smartwatch";
+      const phone = url.hash === "#phone-sync";
+      setShowConnections(google || watch || phone || url.searchParams.get("view") === "connections" || url.searchParams.has("googleHealth"));
+      setArea(google || watch || phone || (!wanted && url.searchParams.has("googleHealth")) ? "wellbeing"
+        : wanted && (areas as readonly string[]).includes(wanted) ? wanted as Area : "today");
+      setGooglePermissionRequest(0);
+      setGoogleFocusRequest(value => google ? value + 1 : 0);
+      setWatchFocusRequest(value => watch ? value + 1 : 0);
+      setPhoneFocusRequest(value => phone ? value + 1 : 0);
+    }
+    window.addEventListener("popstate", restoreArea);
+    return () => window.removeEventListener("popstate", restoreArea);
   }, []);
   const labels: Record<string, string> = Object.fromEntries([
     "weight", "temperature", "systolic_blood_pressure", "diastolic_blood_pressure", "hemoglobin", "glucose", "fetal_heart_rate", "note", "blood_pressure", "movement_note", "visit", "medicine", "ultrasound",
@@ -268,18 +310,25 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
   const [babyLog, setBabyLog] = useState<LogKind | null>(null);
   const [task, setTask] = useState<Task>("home");
   const [observationDate, setObservationDate] = useState("");
-  const [manualWellbeing, setManualWellbeing] = useState<ManualEntry[] | null>(null);
+  const [googleReadRevision, setGoogleReadRevision] = useState(0);
   const [weekProgress, setWeekProgress] = useState<{ written: number | null; skipped: number } | null>(null);
   const [googleConnectionLabel, setGoogleConnectionLabel] = useState("");
+  const [watchLinked, setWatchLinked] = useState(false);
+  const [phoneLinked, setPhoneLinked] = useState(false);
+  const [googleLinked, setGoogleLinked] = useState(false);
+  const reportWatch = useCallback((label: string, connected = false) => { setWatchStatus(label); setWatchLinked(connected); }, []);
+  const reportPhone = useCallback((label: string, connected = false) => { setPhoneStatus(label); setPhoneLinked(connected); }, []);
+  const reportGoogle = useCallback((label: string, connected = false) => { setGoogleConnectionLabel(label); setGoogleLinked(connected); }, []);
   const googleConfigured = Boolean(connectedWellbeing);
   const googleBangla = L.bn;
   useEffect(() => {
-    if (!googleConfigured || area === "wellbeing" || area === "history") return;
+    if (!googleConfigured || showConnections) return;
     const controller = new AbortController();
     void fetch("/api/google-health/connection", { cache: "no-store", signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error("Connection unavailable");
         const result = await response.json();
+        if (result.reconnect) return googleBangla ? "আবার সংযোগ প্রয়োজন" : "Reconnect required";
         if (!result.connection) return googleBangla ? "যুক্ত নয়" : "Not connected";
         const scopes: unknown = result.connection.granted_scopes;
         if (!Array.isArray(scopes)) throw new Error("Invalid connection");
@@ -290,7 +339,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
       .then(label => { if (!controller.signal.aborted) setGoogleConnectionLabel(label); })
       .catch(() => { if (!controller.signal.aborted) setGoogleConnectionLabel(googleBangla ? "সংযোগের অবস্থা জানা যাচ্ছে না" : "Connection status unavailable"); });
     return () => controller.abort();
-  }, [googleConfigured, area, googleBangla]);
+  }, [googleConfigured, showConnections, googleBangla]);
   const [todayProgress, setTodayProgress] = useState<{ written: number; total: number } | null>(null);
   const [feelingEntry, setFeelingEntry] = useState<{ feeling: string; date: string; day: string } | null>(null);
   const [planTab, setPlanTab] = useState<"birth" | "bag" | "visit" | "pass" | "pack" | null>(null);
@@ -318,6 +367,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     payload: unknown;
     form: HTMLFormElement;
     details: { label: string; value: string }[];
+    trend?: { metric: HealthMetric; date: string };
   } | null>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const [savedObservation, setSavedObservation] = useState<{ label: string; value: string }[] | null>(null);
@@ -388,7 +438,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasRecords]);
 
-  async function save(payload: unknown, form: HTMLFormElement | null, label: string, afterTab: RecordsTab, keepView = false) {
+  async function save(payload: unknown, form: HTMLFormElement | null, label: string, afterTab: RecordsTab, options: { keepView?: boolean; focusSaved?: boolean } = {}) {
     if (savingRequest.current) return false;
     savingRequest.current = true;
 
@@ -396,7 +446,6 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     setError("");
     setMessage("");
     try {
-      // A blood-pressure entry arrives as two records (upper and lower number); each keeps its own idempotency key so a retry never saves one twice.
       for (const item of Array.isArray(payload) ? payload : [payload]) {
         const body = JSON.stringify(item);
         const key = pendingRequests.current.get(body) ?? crypto.randomUUID();
@@ -428,8 +477,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
       setCorrectingId(null);
       historyDialog.current?.close();
       await load();
-      if (!keepView) openTask("records", afterTab);
-      requestAnimationFrame(() => statusFocus.current?.focus());
+      if (afterTab === "measures") window.dispatchEvent(new Event("prohor:daily-entry-saved"));
+      if (!options.keepView) openTask(healthArea ? "home" : "records", afterTab);
+      if (options.focusSaved !== false) requestAnimationFrame(() => statusFocus.current?.focus());
       return true;
     } catch (cause) {
       setError(
@@ -521,6 +571,14 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
   }));
 
   function addForMother() { selectSubject("mother"); openTask("observation"); }
+  function addMaternalReading(type: "hemoglobin" | "glucose" | "temperature") {
+    const choice = choices.mother.find(([name]) => name === type);
+    if (!choice) return;
+    selectSubject("mother");
+    setKind(type);
+    setUnit(choice[1]);
+    openTask("observation", undefined, deviceDay);
+  }
   function addBloodPressure(date: string) {
     selectSubject("mother");
     setKind("blood_pressure");
@@ -577,7 +635,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
   const sortedVisits = [...(records?.visits ?? [])].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
   const maternalMeasures = activeObservations.filter((item) => item.subject === "mother" && (!selectedPregnancy || !item.pregnancy_id || item.pregnancy_id === selectedPregnancy.id));
   const maternalVisits = sortedVisits.filter((visit) => visit.subject === "mother" && (!selectedPregnancy || visit.pregnancy_id === selectedPregnancy.id));
-  const recentVisit = maternalVisits[0] ?? null;
+  const upcomingVisit = maternalVisits.findLast(visit => localDateIn(Date.parse(visit.occurred_at)) > deviceDay);
+  const recentVisit = maternalVisits.find(visit => localDateIn(Date.parse(visit.occurred_at)) <= deviceDay);
   const pressurePoints = series(maternalMeasures, "bp");
   const bpPoint = pressurePoints[0];
   const latestBp = bpPoint ? { value: bpPoint.values.join("/"), at: bpPoint.at } : null;
@@ -630,7 +689,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     </select>
     {!visibleBabies.length && <span className={ui.hint}>এখনও শিশুর নথি নেই। <button type="button" onClick={() => openTask("baby")} className="font-semibold text-pro-primary underline underline-offset-4">আগে শিশুর নথি খুলুন</button></span>}
   </label>;
-  const dateField = (label: string) => <DateField name="date" label={label} defaultValue={today()} max={today()} required />;
+  const dateField = (label: string) => <DateField native={healthArea} name="date" label={label} defaultValue={today()} max={today()} required />;
   const formActions = (saveLabel: string, disabled = false) => <div className="flex flex-wrap items-center gap-3 border-t border-pro-border pt-4">
     <button type="submit" disabled={busy || disabled} className={`${ui.primary} max-sm:w-full`}>{busy ? "সংরক্ষণ হচ্ছে…" : saveLabel}</button>
     <button type="button" onClick={() => openTask("home")} className={`${ui.secondary} max-sm:w-full`}>বাতিল</button>
@@ -645,17 +704,36 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     ? Math.min(41, Math.max(1, timelineJourney?.weeks ?? 40))
     : daysToDue !== null && daysToDue < 0 ? Math.min(41, 40 + Math.floor(-daysToDue / 7)) : null;
   const viewingBaby = Boolean(records?.babies.length) && (afterBirthView === "baby" || (afterBirthView === null && afterBirth && area === "journey"));
-  const inWorkspace = task === "home" || task === "observation";
+  const healthTaskDialog = healthArea && ["baby", "visit", "note", "pregnancy"].includes(task);
+  const healthEntryCopy = task === "baby" || task === "visit" || task === "note" || task === "pregnancy" ? taskCopy[task] : null;
+  const inWorkspace = task === "home" || task === "observation" || healthTaskDialog;
   const onBabyPage = task === "home" && area === "journey" && viewingBaby;
   const shownBabyId = records?.babies.some(item => item.id === babyViewId) ? babyViewId : records?.babies[0]?.id ?? "";
-  function editDailyMetric(metric: "sleep" | "steps") {
+  const shownBaby = records?.babies.find(baby => baby.id === shownBabyId);
+  const bornBabyHealth = Boolean(shownBaby?.birth_date) && (healthBabyStage === "born" || (healthBabyStage === null && afterBirth));
+  const healthBabyAge = isBabyHealth && shownBaby?.birth_date
+    ? Math.max(0, Math.round((Date.parse(deviceDay) - Date.parse(shownBaby.birth_date.slice(0, 10))) / 86400000)) : daysSinceBirth;
+  function editDailyMetric(metric: DailyEditor, date = deviceDay) {
     if (task === "observation") openTask("home");
-    setDailyEntry(previous => ({ metric, request: (previous?.request ?? 0) + 1 }));
-    changeArea("wellbeing");
+    setHealthSubject("mother");
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDailyEntry(previous => ({ metric, date, request: (previous?.request ?? 0) + 1,
+      trigger: trigger?.closest(".jr-health-trend-dialog") ? document.querySelector<HTMLElement>(".jr-health-trends-header button") : trigger }));
+    if (area !== "history") changeArea("wellbeing");
     requestAnimationFrame(() => {
       const tracker = document.getElementById("jr-daily-tracker");
       if (tracker && !tracker.contains(document.activeElement)) tracker.focus();
     });
+  }
+  function openBabyHealthLog(log: LogKind) {
+    if (!shownBaby?.birth_date || !shownBabyId) { openTask("baby"); return; }
+    setHealthBabyStage("born");
+    setHealthBabyTab("today");
+    setBabyLogRequest(value => value + 1);
+    setBabyLog(log);
+    setHealthSubject("baby");
+    changeArea("wellbeing");
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".jr-health-baby")?.focus());
   }
   function switchRecord(nextBabyId: string | null, log: LogKind | null = null) {
     if (savingRequest.current) return;
@@ -706,13 +784,13 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
       ? [{ title: "আজকের তথ্য", hint: "ঘুম, পদক্ষেপ, নাড়ি, ওজন", state: "next" as const }, { title: "মাসিক বা উপসর্গ নোট", hint: "স্বাস্থ্য নোটে থাকে" }, { title: "গর্ভকালের তারিখ", hint: "দিলে পাতা নিজে বদলাবে" }]
       : shellStage === "after_birth"
         ? [{ title: "সেরে ওঠার নোট", hint: "ব্যথা, রক্তপাত, ঘুম", state: "next" as const }, { title: "শিশুর আজকের লগ", hint: "খাওয়ানো, ঘুম, ডায়াপার" }, { title: "ফলো-আপ ভিজিট", hint: "প্রশ্ন সাজান" }]
-        : [{ title: "আজকের রক্তচাপ", hint: latestBp ? `শেষ লেখা · ${latestBp.value}` : "এখনও লেখা নেই", state: latestBp && latestBp.at.slice(0, 10) === deviceDay ? "done" as const : "next" as const }, { title: "এই সপ্তাহের বিষয়", hint: heroCare?.title ?? "যত্নের পথে দেখুন" }, { title: "ঘুম ও পদক্ষেপ", hint: connectedWellbeing ? "Google Health থেকে আসে" : "নিজে লিখুন" }, { title: "প্রসবের প্রস্তুতি", hint: "যত্নের পরিকল্পনায়" }, { title: "পরের ভিজিটের প্রশ্ন", hint: "যত্নের পরিকল্পনায়" }];
+        : [{ title: "আজকের রক্তচাপ", hint: latestBp ? `শেষ লেখা · ${latestBp.value}` : "এখনও লেখা নেই", state: latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? "done" as const : "next" as const }, { title: "এই সপ্তাহের বিষয়", hint: heroCare?.title ?? "যত্নের পথে দেখুন" }, { title: "ঘুম ও পদক্ষেপ", hint: connectedWellbeing ? "Google Health থেকে আসে" : "নিজে লিখুন" }, { title: "প্রসবের প্রস্তুতি", hint: "যত্নের পরিকল্পনায়" }, { title: "পরের ভিজিটের প্রশ্ন", hint: "যত্নের পরিকল্পনায়" }];
     const counts = <RailBlock title="আপনার রাখা তথ্য">
       <RailRow label="মাপ" value={`${bengaliNumber(activeObservations.length)}টি`} />
       <RailRow label="নোট" value={`${bengaliNumber(notesCount)}টি`} />
       <RailRow label="ডাক্তার দেখানো" value={`${bengaliNumber(records?.visits.length ?? 0)} বার`} />
     </RailBlock>;
-    const notesToday = (records?.symptomNotes ?? []).filter((item) => item.occurred_at.slice(0, 10) === deviceDay).length;
+    const notesToday = (records?.symptomNotes ?? []).filter((item) => localDateIn(Date.parse(item.occurred_at)) === deviceDay).length;
     if (area === "today") return <>
       <RailBlock title="আজ এ পর্যন্ত">
         <RailRow label="মন" value={feelingEntry?.day === deviceDay ? feelingEntry.feeling
@@ -753,13 +831,24 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     </>;
   })();
 
-  const recordsBody = records ? <div className="jr-record-browser">
-              <details className="jr-record-tools" open={recordsTab !== "measures" ? true : undefined}><summary className="min-h-11 cursor-pointer text-pro-primary">নোট, ভিজিট ও প্রোফাইল</summary><ViewSwitch label="ইতিহাসের ধরন" value={recordsTab} onChange={setRecordsTab} options={[
+  const babyHistory = area === "history" && isBabyHealth;
+  const babyRows = rowsFor(activeObservations, shownBabyId);
+  const babyHistoryDate = shiftHealthDate(deviceDay, -babyHistoryOffset);
+  const babyDayRows = babyHistory ? babyRows.filter(row => localDateIn(Date.parse(row.observed_at)) === babyHistoryDate) : [];
+  const recordVisits = area !== "history" ? sortedVisits : isBabyHealth
+    ? sortedVisits.filter(visit => visit.subject === "baby" && visit.baby_id === shownBabyId) : maternalVisits;
+  const babyNotes = babyRows.filter(row => row.kind === "note");
+  const recordsSwitch = <ViewSwitch label="ইতিহাসের ধরন" value={recordsTab} onChange={setRecordsTab} options={[
                 { value: "measures", label: `মাপ ${bengaliNumber(activeObservations.length)}` },
                 { value: "notes", label: `নোট ${bengaliNumber(notesCount)}` },
-                { value: "visits", label: `ভিজিট ${bengaliNumber(records.visits.length)}` },
+                { value: "visits", label: `ভিজিট ${bengaliNumber(recordVisits.length)}` },
                 { value: "profiles", label: "গর্ভকাল ও শিশু" },
-              ]} /></details>
+              ]} />;
+  const recordsBody = records ? <div className="jr-record-browser">
+              {healthArea ? <div className="jr-health-record-tabs">{recordsSwitch}</div>
+                : <details className="jr-record-tools" open={recordsTab !== "measures" ? true : undefined}>
+                  <summary className="min-h-11 cursor-pointer text-pro-primary">নোট, ভিজিট ও প্রোফাইল</summary>{recordsSwitch}
+                </details>}
 
               {recordsTab === "measures" && <section className="grid gap-4" aria-label="মাপের ইতিহাস">
                 <div className="jr-history-filters">
@@ -892,7 +981,15 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 </div>
               </section>}
 
-              {recordsTab === "notes" && <section className="grid gap-5" aria-label="নোটের ইতিহাস">
+              {recordsTab === "notes" && babyHistory && <section aria-label={L("Baby notes", "শিশুর নোট")}>
+                {babyNotes.length ? <ul>{babyNotes.map(row => <li key={row.id}>{row.value} · {formatBnDate(row.observed_at)}</li>)}</ul>
+                  : <p>{L("No notes for this baby yet.", "এই শিশুর নথিতে এখনও নোট নেই।")}</p>}
+                <button type="button" className={ui.secondary} onClick={() => {
+                  if (!shownBabyId) { openTask("baby"); return; }
+                  addForBaby(shownBabyId); setKind("note"); setUnit("");
+                }}>{L("Write a baby note", "শিশুর নোট লিখুন")}</button>
+              </section>}
+              {recordsTab === "notes" && !babyHistory && <section className="grid gap-5" aria-label="নোটের ইতিহাস">
                 {composer ? <form className="jr-note-composer grid gap-4 rounded-card bg-pro-surface p-4" aria-label="নতুন নোট"
                   onSubmit={(event) => {
                     event.preventDefault();
@@ -902,8 +999,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                     const when = `${today()}T00:00:00+06:00`;
                     const pregnancy = selectedPregnancy?.id ?? null;
                     void (composer === "cond"
-                      ? save({ type: "condition", record: { pregnancyId: pregnancy, label: text, documentedAt: when, sourceNote: null } }, form, "আপনার লেখা অবস্থা", "notes", true)
-                      : save({ type: "symptom_note", record: { pregnancyId: pregnancy, note: composer === "feel" ? `মনের অবস্থা: ${text}` : text, occurredAt: when } }, form, "নোট", "notes", true)).then((saved) => { if (saved) closeComposer(); });
+                      ? save({ type: "condition", record: { pregnancyId: pregnancy, label: text, documentedAt: when, sourceNote: null } }, form, "আপনার লেখা অবস্থা", "notes", { keepView: true })
+                      : save({ type: "symptom_note", record: { pregnancyId: pregnancy, note: composer === "feel" ? `মনের অবস্থা: ${text}` : text, occurredAt: when } }, form, "নোট", "notes", { keepView: true })).then((saved) => { if (saved) closeComposer(); });
                   }}>
                   <b>নতুন নোট</b>
                   <div className="grid gap-1.5"><span className="font-semibold">কী নিয়ে লিখছেন?</span>
@@ -914,9 +1011,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                     <span className={ui.hint}>{composer === "sym" ? "যেমন: সন্ধ্যায় কোমরে ব্যথা, বাঁ কাতে শুলে কমে" : composer === "feel" ? "শুধু আপনি দেখবেন। চাইলে সুস্থতার ডায়েরিতেও লেখা যায়।" : "যেমন: থাইরয়েড, ২০২৪ থেকে ওষুধ খাচ্ছি — এটা রোগনির্ণয় নয়, আপনার নোট"}</span>
                     <textarea ref={composerInput} name="text" required maxLength={composer === "cond" ? 300 : 2000} value={composerText} onChange={event => setComposerText(event.target.value)} className={`${ui.input} min-h-24`} />
                   </label>
+                  {composer !== "cond" && <VoiceDictationButton compact language={L.bn ? "bn" : "en"} value={composerText}
+                    maxLength={2000} onChange={setComposerText} focusTargetRef={composerInput} disabled={busy} />}
                   <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className={`${ui.primary} ${ui.small}`}>{busy ? "সংরক্ষণ হচ্ছে…" : "নোট রাখুন"}</button><button type="button" disabled={busy} onClick={() => { closeComposer(); requestAnimationFrame(() => composerButton.current?.focus()); }} className={ui.link}>বাতিল</button>
                     <button type="button" disabled={busy} onClick={openDatedNote} className={`${ui.link} text-sm`}>তারিখ বা গর্ভকাল বদলে লিখুন</button></div>
-                </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button><span className="text-sm text-pro-muted">শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।</span></div>}
+                </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { if (healthArea) { openNote(); return; } setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button><span className="text-sm text-pro-muted">শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।</span></div>}
                 <div className="grid gap-5 lg:grid-cols-2">
                   <section className="grid content-start gap-2" aria-labelledby="symptom-list-title">
                     <h2 id="symptom-list-title" className="text-lg font-semibold">উপসর্গ ও অনুভূতি</h2>
@@ -937,8 +1036,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
               </section>}
 
               {recordsTab === "visits" && <section className="grid gap-4" aria-label="ভিজিটের ইতিহাস">
-                <div className="flex flex-wrap gap-3"><button type="button" onClick={() => openTask("visit")} className={`${ui.secondary} ${ui.small}`}><CalendarPlus className="size-4" aria-hidden="true" />নতুন ভিজিট লিখুন</button></div>
-                {sortedVisits.length ? <ol className="jr-history-visits">{sortedVisits.map((item) => <li key={item.id}>
+                <div className="flex flex-wrap gap-3"><button type="button" onClick={() => babyHistory ? (shownBabyId ? openBabyVisit(shownBabyId) : openTask("baby")) : openMaternalVisit()} className={`${ui.secondary} ${ui.small}`}><CalendarPlus className="size-4" aria-hidden="true" />নতুন ভিজিট লিখুন</button></div>
+                {recordVisits.length ? <ol className="jr-history-visits">{recordVisits.map((item) => <li key={item.id}>
                   <p className="text-sm text-pro-muted">{formatBnDate(item.occurred_at)} · {item.subject === "baby" ? records.babies.find(baby => baby.id === item.baby_id)?.label ?? "শিশু" : "মা"}</p>
                   <strong className="[overflow-wrap:anywhere]">{item.place_note || "স্থান লেখা নেই"}</strong>
                   {item.note && <p className="[overflow-wrap:anywhere]">{item.note}</p>}
@@ -946,7 +1045,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                 </li>)}</ol> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">এই অ্যাকাউন্টে এখনও ভিজিট লেখা নেই।</p>}
               </section>}
 
-              {recordsTab === "profiles" && <section className="grid gap-5 sm:grid-cols-2" aria-label="গর্ভকাল ও শিশুর নথি">
+              {recordsTab === "profiles" && <section className={`grid gap-5 sm:grid-cols-2 ${healthArea ? "jr-health-profiles" : ""}`} aria-label="গর্ভকাল ও শিশুর নথি">
                 <div className="grid content-start gap-2">
                   <h2 className="text-lg font-semibold">গর্ভকাল</h2>
                   {records.pregnancies.length ? <ul className="grid gap-2">{records.pregnancies.map((item) => <li key={item.id} className="jr-history-list-item"><p className="font-semibold [overflow-wrap:anywhere]">{item.label}</p>{item.estimated_due_date && <p className="text-sm text-pro-muted">লেখা সম্ভাব্য তারিখ: {formatBnDate(item.estimated_due_date)}</p>}<button type="button" onClick={() => editRecord("pregnancy", item.id)} className={`${ui.link} w-fit`}>বদলান<span className="sr-only"> · {item.label}</span></button></li>)}</ul> : <p className="text-pro-muted">এখনও কোনো গর্ভকালের নথি নেই।</p>}
@@ -958,7 +1057,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
                   <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}><Plus className="size-4" aria-hidden="true" />শিশুর নথি যোগ করুন</button>
                 </div>
               </section>}
-    <div className="jr-record-actions flex flex-wrap gap-2"><button type="button" onClick={() => openTask("share")} className={`${ui.secondary} ${ui.small}`}>বাছাই করে প্রিন্ট</button><button type="button" onClick={() => setRecordsTab("profiles")} className={`${ui.secondary} ${ui.small}`}>গর্ভকাল ও শিশু প্রোফাইল</button></div>
+    {!healthArea && <div className="jr-record-actions flex flex-wrap gap-2"><button type="button" onClick={() => openTask("share")} className={`${ui.secondary} ${ui.small}`}>বাছাই করে প্রিন্ট</button><button type="button" onClick={() => setRecordsTab("profiles")} className={`${ui.secondary} ${ui.small}`}>গর্ভকাল ও শিশু প্রোফাইল</button></div>}
   </div> : null;
 
   const pregnancyDetails = <section className="jr-week-card grid gap-2" aria-labelledby="jr-pregnancy-details-title">
@@ -966,13 +1065,54 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
     {headerMeta}{headerNotice}
     <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}>+ শিশুর নথি যোগ করুন</button>
   </section>;
-  const todayTracker = records && <DailyTracker accountId={accountId} compact onMore={() => changeArea("wellbeing")} onTodayProgress={setTodayProgress}
+  function revealHealthCard(card: "google-health" | "smartwatch" | "phone-sync", connect = false) {
+    if (savingRequest.current) return;
+    if (task === "observation") setTask("home");
+    setShowConnections(true);
+    setArea("wellbeing");
+    const url = new URL(window.location.href);
+    url.searchParams.set("area", "wellbeing");
+    url.searchParams.set("view", "connections");
+    url.hash = card;
+    if (window.location.href !== url.href) window.history.pushState(null, "", url);
+    if (card === "phone-sync") {
+      setGooglePermissionRequest(0);
+      setGoogleFocusRequest(0);
+      setWatchFocusRequest(0);
+      setPhoneFocusRequest(value => value + 1);
+    } else if (card === "smartwatch") {
+      setGooglePermissionRequest(0);
+      setGoogleFocusRequest(0);
+      setWatchFocusRequest(value => value + 1);
+    } else {
+      setWatchFocusRequest(0);
+      if (connect && connectedWellbeing) setGooglePermissionRequest(value => value + 1);
+      else {
+        setGooglePermissionRequest(0);
+        setGoogleFocusRequest(value => value + 1);
+      }
+    }
+  }
+
+  const reconnectGoogle = () => revealHealthCard("google-health", true);
+  const googleDisconnected = ["যুক্ত নয়", "Not connected", "Reconnect required", "আবার সংযোগ প্রয়োজন"].includes(googleConnectionLabel);
+  const todayTracker = records && <DailyTracker accountId={accountId} compact googleReadRevision={googleReadRevision} onGoogleConnect={reconnectGoogle} onMore={() => changeArea("wellbeing")} onTodayProgress={setTodayProgress}
     bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
     onAddReading={addBloodPressure}
     googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn}
     records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
     onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openMaternalVisit() : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
     weights={maternalMeasures.filter((item) => item.kind === "weight")} />;
+
+  const dailyLog = records && dailyEntry && <AppDialog open labelledBy="jr-daily-entry-title" returnFocusTo={dailyEntry.trigger} onClose={() => setDailyEntry(null)} className="jr-health-entry-dialog">
+    <header><h2 id="jr-daily-entry-title">{dailyEntry.metric === "sleep" ? L("Sleep", "ঘুম") : dailyEntry.metric === "steps" ? L("Steps", "পদক্ষেপ") : dailyEntry.metric === "active_minutes" ? L("Active minutes", "সক্রিয় মিনিট") : L("Pulse", "নাড়ি")}</h2><button type="button" aria-label={L("Close", "বন্ধ করুন")} onClick={() => setDailyEntry(null)}><X size={20} aria-hidden="true" /></button></header>
+                  <DailyTracker editorOnly key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} initialDate={dailyEntry.date} accountId={accountId} onGoogleConnect={reconnectGoogle} googleConfigured={googleConfigured} googleReadRevision={googleReadRevision} onAddWeight={addWeightOn} onWeekProgress={setWeekProgress}
+                    bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
+                    onAddReading={addBloodPressure}
+                    records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
+                    onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
+                    weights={maternalMeasures.filter((item) => item.kind === "weight")} />
+  </AppDialog>;
 
   const recordFeedback = <>
       {message && <p ref={statusFocus} tabIndex={-1} role="status" className="rounded-field border border-pro-success bg-pro-success-soft p-4 focus-visible:outline-3 focus-visible:outline-pro-focus">{message}</p>}
@@ -992,20 +1132,26 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
 
   const writeDialog = writeTrigger && <AppDialog bare open labelledBy="jr-write-title" returnFocusTo={writeTrigger}
         onClose={() => setWriteTrigger(null)} className="jr-write-dialog">
-        <header className="flex items-start justify-between gap-3">
+        <header lang={L("en", "bn")} className="flex items-start justify-between gap-3">
           <div><h2 id="jr-write-title">{L("Write something down", "কী লিখবেন?")}</h2><p className="text-pro-muted">{L("Choose what to add to your records.", "নথিতে কী যোগ করবেন, বেছে নিন।")}</p></div>
           <button type="button" className={ui.secondary} aria-label={L("Close", "বন্ধ করুন")} onClick={() => setWriteTrigger(null)}><X size={20} aria-hidden="true" /></button>
         </header>
-        <div className="jr-write-options">
+        <div className="jr-write-options" lang={L("en", "bn")}>
           {([
-            [WriteGauge, "রক্তচাপ", "মেশিনে যা দেখায়", () => addBloodPressure(deviceDay)],
-            [WriteScale, "ওজন", "kg", () => addWeightOn(deviceDay)],
-            [WriteMoon, "ঘুম", "কত ঘণ্টা", () => editDailyMetric("sleep")],
-            [WriteWalk, "হাঁটা", "কত পা", () => editDailyMetric("steps")],
-            [WriteNote, "শরীরে কেমন লাগছে", "উপসর্গ বা অনুভূতি", openNote],
-            [WriteVisit, "ডাক্তার দেখিয়েছি", "ভিজিট লিখুন", openMaternalVisit],
-            [WritePill, "ওষুধ", "কী খাচ্ছেন", addMedicine],
-            [WriteOther, "অন্য মাপ", "তাপমাত্রা, হিমোগ্লোবিন, গ্লুকোজ, শিশুর হৃদস্পন্দন", addForMother],
+            [WriteGauge, L("Blood pressure", "রক্তচাপ"), L("Two numbers from your monitor", "মেশিনের দুটি মান"), () => addBloodPressure(deviceDay)],
+            [WriteScale, L("Weight", "ওজন"), "kg", () => addWeightOn(deviceDay)],
+            ...(healthArea ? ([
+              [WriteOther, L("Glucose", "গ্লুকোজ"), L("From your meter or report", "মিটার বা রিপোর্ট থেকে"), () => addMaternalReading("glucose")],
+              [WriteOther, L("Hemoglobin", "হিমোগ্লোবিন"), "g/dL", () => addMaternalReading("hemoglobin")],
+              [WriteOther, L("Temperature", "তাপমাত্রা"), "°C", () => addMaternalReading("temperature")],
+              [WriteGauge, L("Pulse", "নাড়ি"), "BPM", () => editDailyMetric("pulse")],
+            ] as const) : []),
+            [WriteMoon, L("Sleep", "ঘুম"), L("Time asleep", "কতক্ষণ ঘুমিয়েছেন"), () => editDailyMetric("sleep")],
+            [WriteWalk, L("Steps", "পদক্ষেপ"), L("Daily step count", "দিনে কত পা"), () => editDailyMetric("steps")],
+            [WriteNote, L("Note or feeling", "নোট বা অনুভূতি"), L("Write in your own words", "নিজের ভাষায় লিখুন"), openNote],
+            [WriteVisit, L("Visit", "ভিজিট"), L("Record a visit", "ভিজিট লিখুন"), openMaternalVisit],
+            [WritePill, L("Medicine", "ওষুধ"), L("What you are taking", "যে ওষুধ খাচ্ছেন"), addMedicine],
+            [WriteOther, L("Other measurements", "অন্য মাপ"), L("Temperature, hemoglobin, glucose, fetal heart rate", "তাপমাত্রা, হিমোগ্লোবিন, গ্লুকোজ, শিশুর হৃদস্পন্দন"), addForMother],
           ] as const).map(([Icon, title, hint, action]) => <button key={title} type="button" className="jr-action-row" onClick={() => { setWriteTrigger(null); action(); }}>
             <span className="jr-row-icon"><Icon size={20} aria-hidden="true" /></span><span><b>{title}</b><small>{hint}</small></span>
           </button>)}
@@ -1014,445 +1160,65 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
           <h3 className="font-semibold [overflow-wrap:anywhere]">শিশুর জন্য · {records?.babies.find(baby => baby.id === shownBabyId)?.label}</h3>
           <div className="flex flex-wrap gap-2">
             {([["feeding-min", "খাওয়ানো"], ["sleep", "ঘুম"], ["diaper_wet", "ভেজা ডায়াপার"], ["diaper_dirty", "ময়লা ডায়াপার"]] as const).map(([log, label]) =>
-              <button key={log} type="button" className={ui.secondary} onClick={() => { setWriteTrigger(null); switchRecord(shownBabyId, log); }}><Baby size={18} aria-hidden="true" />{label}</button>)}
+              <button key={log} type="button" className={ui.secondary} onClick={() => { setWriteTrigger(null); if (healthArea) openBabyHealthLog(log); else switchRecord(shownBabyId, log); }}><Baby size={18} aria-hidden="true" />{label}</button>)}
             <button type="button" className={ui.secondary} onClick={() => { setWriteTrigger(null); openBabyVisit(shownBabyId); }}>শিশুর ভিজিট লিখুন</button>
           </div>
         </section>}
         <p className="jr-write-voice-hint"><WriteMic size={20} aria-hidden="true" />নোটের ঘরে মাইক্রোফোনে বলেও লেখা যায়।</p>
       </AppDialog>;
 
-  const moduleRow = <div className="jr-module-row">
-    <Link href="/app" className={ui.link}><ArrowLeft size={18} aria-hidden="true" />{L("Home", "হোম")}</Link>
-    <span className="jr-module-badge"><Activity size={15} aria-hidden="true" /><span lang="en">Jibonrekha</span><span className="text-pro-muted">· {L("My pregnancy", "আমার গর্ভাবস্থা")}</span></span>
+  const healthRail = <div className="jr-health-rail">
+    <section><h2>{L("Write it down today", "আজ লিখে রাখুন")}</h2>
+      {(isBabyHealth ? [
+        [Baby, L("Feeding", "খাওয়ানো"), () => openBabyHealthLog("feeding-min")],
+        [WriteMoon, L("Sleep", "ঘুম"), () => openBabyHealthLog("sleep")],
+        [Baby, L("Diaper", "ডায়াপার"), () => openBabyHealthLog("diaper_wet")],
+      ] as const : [
+        [WriteGauge, L("Blood pressure", "রক্তচাপ"), () => addBloodPressure(deviceDay)],
+        [WriteScale, L("Weight", "ওজন"), () => addWeightOn(deviceDay)],
+        [WriteMoon, L("Sleep", "ঘুম"), () => editDailyMetric("sleep")],
+      ] as const).map(([Icon, label, action]) => <button key={label} type="button" onClick={action}>
+        <span className="jr-health-rail-icon"><Icon size={16} aria-hidden="true" /></span>
+        <span>{label}<small>{L("Write if you want", "চাইলে লিখুন")}</small></span><ChevronRight size={16} aria-hidden="true" />
+      </button>)}
+    </section>
+    {!isBabyHealth && journey && !afterBirth && <section>
+      <h2>{L(`Discuss in week ${journey.weeks}`, `সপ্তাহ ${bengaliNumber(journey.weeks)}-এ আলোচনা`)}</h2>
+      {careForWeek(Math.max(1, Math.min(41, journey.weeks))).map(item => <p key={item.id} lang="bn">{item.title}</p>)}
+      <button type="button" className={ui.link} onClick={event => { setHealthGuideWeek(Math.max(1, Math.min(41, journey?.weeks ?? 12))); setHealthGuideTrigger(event.currentTarget); }}>{L("Open the care guide", "পুরো যত্নের গাইড")}</button>
+    </section>}
+    {isBabyHealth ? <section><h2>{L("Vaccines and visits", "টিকা ও ভিজিট")}</h2>
+      <button type="button" onClick={() => {
+        changeArea("wellbeing");
+        setHealthBabyTab("vax");
+        if (shownBaby?.birth_date) setHealthBabyStage("born"); else setNewbornPreview(true);
+      }}><span className="jr-health-rail-icon"><HealthSyringe size="1.35em" aria-hidden="true" /></span><span>{L("Vaccination card", "টিকার কার্ড")}<small>{L("From your card", "কার্ড দেখে লিখুন")}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
+      <button type="button" onClick={() => shownBabyId ? openBabyVisit(shownBabyId) : openTask("baby")}><span className="jr-health-rail-icon"><Stethoscope size={16} aria-hidden="true" /></span><span>{L("Baby’s visit", "শিশুর ভিজিট")}<small>{records?.babies.find(baby => baby.id === shownBabyId)?.label || L("Baby record", "শিশুর নথি")}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
+    </section> : <section><h2>{L("Before your visit", "ডাক্তার দেখানোর আগে")}</h2>
+      {visitQuestions.slice(0, 2).map(question => <p key={question}>• {question}</p>)}
+      <button type="button" onClick={() => openPreparation("visit")}><span className="jr-health-rail-icon"><FileText size={16} aria-hidden="true" /></span><span>{L("Prepare your questions", "প্রশ্ন গুছিয়ে নিন")}<small>{L(`${visitQuestions.length} questions`, `${bengaliNumber(visitQuestions.length)}টি প্রশ্ন`)}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
+      <button type="button" onClick={() => openTask("share")}><span className="jr-health-rail-icon"><Printer size={16} aria-hidden="true" /></span><span>{L("Print records", "রেকর্ড প্রিন্ট")}<small>{L("Choose what to include", "কী যাবে আপনি বাছবেন")}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
+    </section>}
+    <section><h2>{L("Feeling unwell?", "খারাপ লাগছে?")}</h2>
+      <Link href="/app/safety"><span className="jr-health-rail-icon"><ShieldCheck size={16} aria-hidden="true" /></span><span>{L("See warning signs", "বিপদচিহ্ন দেখুন")}<small>{isBabyHealth ? L("For baby", "শিশুর জন্য") : L("For mother", "মায়ের জন্য")}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+    </section>
   </div>;
 
-  if (task === "home" && area === "today" && records && !dismissedSetup &&
-    (pinnedSetup || resumedSetup || (!records.pregnancies.length && !records.babies.length && !records.observations.length &&
-      !records.visits.length && !records.conditions.length && !records.symptomNotes.length))) {
-    return <div className="jr-prototype" lang="bn">
-      {moduleRow}
-      <div className="jr-setup-eyebrow"><p>আমার গর্ভাবস্থা <span>· Jibonrekha</span></p></div>
-      <AreaNav area="today" afterBirth={false} busy={busy} onAdd={setWriteTrigger} onChange={next => { if (!savingRequest.current) changeArea(next); }} />
-      {recordFeedback}
-      {writeDialog}
-      <AccountSetup today={deviceDay} busy={busy} week={journey?.weeks ?? null} google={connectedWellbeing} resumed={resumedSetup}
-        onSave={draft => {
-          setPinnedSetup(true);
-          return save(draft, null, draft.type === "pregnancy" ? "গর্ভকালের নথি" : "শিশুর নথি", "profiles", true);
-        }}
-        onAuthorize={() => { try { sessionStorage.setItem(setupKey, "google"); } catch { /* the saved profile remains available after sign-in */ } }}
-        onDone={(next = "today") => {
-          setDismissedSetup(true);
-          try {
-            localStorage.setItem(setupKey, "done");
-            sessionStorage.removeItem(setupKey);
-          } catch { /* the overview is still available on this visit */ }
-          const url = new URL(window.location.href);
-          url.searchParams.delete("googleHealth");
-          window.history.replaceState(null, "", url);
-          changeArea(next);
-          requestAnimationFrame(() => homeHeading.current?.focus());
-        }} />
-    </div>;
-  }
+  const moduleRow = <div className="jr-module-row">
+    <Link href="/app" className={ui.link}><ArrowLeft size={18} aria-hidden="true" />{L("Home", "হোম")}</Link>
+    {records && healthArea && <span className="jr-health-module-name"><Activity size={15} aria-hidden="true" /><span lang="en">Jibonrekha</span><span>· {L("My pregnancy", "আমার গর্ভাবস্থা")}</span></span>}
+    {records && area === "today" && <p className="jr-header-date">{L("Today", "আজ")} {new Intl.DateTimeFormat(L.bn ? "bn-BD" : "en-GB", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka",
+    }).format(new Date(`${deviceDay}T12:00:00+06:00`))}{userName && <span className="sr-only"> · {userName}</span>}</p>}
+  </div>;
 
-  return (
-    <div className="jr-prototype" lang="bn">
-      {inWorkspace ? <div className="jr-workspace-header">
-        {moduleRow}
-        {records ? <header className={`jr-v4-header ${area === "care" && planTab !== null ? "jr-detail-header" : ""}`}>
-          <p className="text-sm font-semibold text-pro-primary">{L("My pregnancy", "আমার গর্ভাবস্থা")} <span lang="en" className="font-normal text-pro-muted">· Jibonrekha</span></p>
-          {area === "today" && <p className="font-semibold text-pro-muted">{L("Today", "আজ")} {new Intl.DateTimeFormat(L.bn ? "bn-BD" : "en-GB", {
-            weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka",
-          }).format(new Date(`${deviceDay}T12:00:00+06:00`))}{userName && <span className="sr-only"> · {userName}</span>}</p>}
-          <h1 ref={homeHeading} tabIndex={-1}>
-            {area === "care" ? L("Preparation", "প্রস্তুতি")
-              : area === "history" || area === "wellbeing" ? L("My health", "আমার স্বাস্থ্য")
-              : area === "journey" ? onBabyPage ? L("My baby", "আমার শিশু") : L("Baby growth", "শিশুর বৃদ্ধি")
-              : journey && shellStage === "pregnancy" ? <><strong className="jr-ink-clay">{bengaliNumber(journey.weeks)} সপ্তাহ</strong> <small>{bengaliNumber(journey.days)} দিন</small></>
-              : afterBirth && daysSinceBirth !== null ? <>{L("Baby's age", "শিশুর বয়স")} <strong className="jr-ink-clay">{bengaliNumber(daysSinceBirth)} দিন</strong></>
-              : afterBirth ? L("Mother and baby today", "মা ও শিশুর আজ")
-              : L("Preparing for a baby", "শিশুর জন্য প্রস্তুতি")}
-          </h1>
-          {area === "today" && <>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-pro-muted">
-              {journey && shellStage === "pregnancy" && daysToDue !== null && daysToDue >= 0
-                ? <><p>{trimesterName} · শিশু আসতে আনুমানিক <b>{bengaliNumber(daysToDue)} দিন</b></p><ReadAloudButton compact language="bn" text={`${heroWeeksLabel}। ${trimesterName}। শিশু আসতে আনুমানিক ${bengaliNumber(daysToDue)} দিন।`} label="শুনুন" sensitive /></>
-                : <p>{headerLede}</p>}
-            </div>
-            {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0}
-              joinedWeek={joinedJourney?.weeks} dueDatePassed={stageNow?.dueDatePassedWithoutBirthRecord} />}
-            {stageNow?.dueDatePassedWithoutBirthRecord && pregnancyDetails}
-          </>}
-          {(area === "history" || area === "wellbeing") && <>
-            <p className="text-pro-muted">{L("Device readings and the measurements you record, in one place.", "ফোন-ঘড়ির হিসাব আর নিজের লেখা মাপ, এক জায়গায়।")}</p>
-            <nav aria-label={L("Health views", "স্বাস্থ্যের অংশ")} className="jr-health-switch">
-              <a href="?area=wellbeing" aria-current={area === "wellbeing" ? "page" : undefined} onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); if (!savingRequest.current) { if (task === "observation") openTask("home"); changeArea("wellbeing"); } }}>{L("Summary", "সারাংশ")}</a>
-              <a href="?area=history" aria-current={area === "history" ? "page" : undefined} onClick={event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); if (!savingRequest.current) { if (task === "observation") openTask("home"); changeArea("history"); } }}>{L("All records", "সব রেকর্ড")}</a>
-            </nav>
-          </>}
-          {area === "care" && <p className="text-pro-muted">{L("Get ready for the hospital and your next visit.", "হাসপাতালে যাওয়া আর ডাক্তার দেখানোর আগে যা লাগবে।")}</p>}
-          {area === "journey" && !onBabyPage && <p className="text-pro-muted">{journey && !afterBirth
-            ? L(`You are in week ${journey.weeks}. You can look at other weeks too.`, `আপনি এখন ${bengaliNumber(journey.weeks)} সপ্তাহে। অন্য সপ্তাহও দেখতে পারেন।`)
-            : L("Browse any week. Add a pregnancy date to see your own week here.", "গর্ভকালের তারিখ দিলে আপনার সপ্তাহ নিজে থেকে দেখাবে। এখন যেকোনো সপ্তাহ দেখুন।")}</p>}
-        </header> : <div className="jr-setup-eyebrow"><p>আমার গর্ভাবস্থা <span>· Jibonrekha</span></p></div>}
-        {records && <AreaNav area={area} afterBirth={afterBirth} busy={busy} onAdd={setWriteTrigger} onChange={(next) => {
-          if (savingRequest.current) return;
-          if (task === "observation") openTask("home");
-          if (next === "journey" && afterBirth && shownBabyId) switchRecord(shownBabyId);
-          else {
-            setAfterBirthView("recovery");
-            if (next === "care") setPlanTab(null);
-            changeArea(next);
-          }
-          requestAnimationFrame(() => homeHeading.current?.focus({ preventScroll: true }));
-        }} />}
-        {records && (onBabyPage || (afterBirth && area === "today")) && <div role="group" aria-label="কার তথ্য দেখছেন" className="jr-subject flex flex-wrap items-center">
-          <span className="text-sm tracking-wide text-pro-muted">দেখছেন</span>
-          {[{ id: null, label: "আমার তথ্য" }, ...records.babies].map(({ id, label }) => {
-            const active = id === null ? !onBabyPage : onBabyPage && shownBabyId === id;
-            return <button key={id ?? "mother"} type="button" aria-pressed={active} onClick={() => switchRecord(id)}
-              className={`flex min-h-11 min-w-0 items-center gap-2 border-b-2 border-transparent py-1.5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus ${active ? "text-pro-text" : "text-pro-muted"}`}>
-              <span aria-hidden="true" className="jr-avatar grid size-[26px] shrink-0 place-items-center rounded-full bg-pro-surface text-[0.72rem] text-pro-primary">{id ? "শি" : "মা"}</span>
-              <span className="[overflow-wrap:anywhere]">{label}</span>
-            </button>;
-          })}
-          {!records.babies.length && <button type="button" onClick={() => openTask("baby")} className={ui.link}>+ শিশুর নথি</button>}
-        </div>}
-        {records && onBabyPage && <div className="jr-baby-picker" role="group" aria-label="শিশু বাছুন">
-          {records.babies.map(baby => <button key={baby.id} type="button" aria-pressed={shownBabyId === baby.id} onClick={() => switchRecord(baby.id)}>
-            <span aria-hidden="true" className="jr-baby-picker-icon">শি</span>
-            <span className="[overflow-wrap:anywhere]"><b>{baby.label}</b><small>{baby.birth_date ? `জন্ম ${formatBnDate(baby.birth_date)}` : "জন্মের তারিখ লেখা নেই"}</small></span>
-          </button>)}
-          <button type="button" onClick={() => openTask("baby")}>
-            <span aria-hidden="true" className="jr-baby-picker-icon">+</span>
-            <span><b>শিশুর নথি যোগ</b><small>জন্মের পর বা যমজ</small></span>
-          </button>
-          <button type="button" onClick={() => { setAfterBirthView("recovery"); requestAnimationFrame(() => homeHeading.current?.focus()); }}>আগের গর্ভকালের যাত্রা</button>
-        </div>}
-      </div>
-        : task === "pregnancy" && !editingPregnancy
-          ? <ModuleHeader headingRef={taskHeading} title={L("Welcome", "আপনাকে স্বাগতম")} eyebrow="My pregnancy"
-              lede={L("Start with one date. Your pregnancy week updates each day.", "শুরু করতে শুধু একটা তথ্য লাগবে। তারপর প্রতিদিন আপনার সপ্তাহ নিজে হিসাব হবে — আর কিছু করতে হবে না।")}
-              meta={<><b>গর্ভকালের নথি</b><span className="text-pro-muted">আজ {formatBnDate(deviceDay)}</span><span className="text-pro-muted">আপনার তথ্য শুধু আপনার অ্যাকাউন্টে থাকে</span></>} />
-          : task !== "guide" && task !== "share" && <SubviewHeader title={editCopy?.title ?? L(taskCopy[task].titleEn, taskCopy[task].title)} description={editCopy?.description ?? L(taskCopy[task].descriptionEn, taskCopy[task].description)} onBack={() => openTask("home")} headingRef={taskHeading} />}
-      {task !== "observation" && recordFeedback}
-      {loading ? (
-
-        <p role="status" className="text-pro-muted">নথি আনা হচ্ছে…</p>
-      ) : (
-        records && (
-          <>
-            {inWorkspace && (onBabyPage
-              ? <BabyPanel key={`${shownBabyId}:${babyLog ?? ""}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} />
-              : <>
-              <AreaGrid rail={<>
-                <section className="jr-v4-rail-block grid gap-2" aria-label="Google Health">
-                  <h2 lang="en">Google Health</h2>
-                  <span className="jr-google-state"><i aria-hidden="true" />{connectedWellbeing ? googleConnectionLabel || "পরীক্ষা হচ্ছে…" : "এখন চালু নেই"}</span>
-                  <p className="text-pro-muted">ঘুম, হাঁটা আর হৃদস্পন্দন ফোন থেকে আসবে।</p>
-                  <button type="button" className={ui.primary} onClick={() => {
-                    if (savingRequest.current) return;
-                    if (task === "observation") openTask("home");
-                    changeArea("wellbeing");
-                    if (googleConnectionLabel === "যুক্ত নয়" || googleConnectionLabel === "Not connected") setGooglePermissionRequest(request => request + 1);
-                    requestAnimationFrame(() => {
-                      const panel = document.getElementById("google-health");
-                      panel?.scrollIntoView({ block: "start" });
-                    });
-                  }}>{googleConnectionLabel === "যুক্ত নয়" || googleConnectionLabel === "Not connected" ? <><Watch size={18} aria-hidden="true" />{L("Connect", "যুক্ত করুন")}</> : <>Google Health দেখুন <ChevronRight size={16} aria-hidden="true" /></>}</button>
-                </section>
-                <nav className="jr-v4-rail-block jr-module-links" aria-label="প্রহরে যুক্ত">
-                  <p className="mb-2 text-sm font-semibold text-pro-muted">প্রহরে যুক্ত</p>
-                  {([["/app/safety", ShieldCheck, "সংকেত", "বিপদচিহ্ন ও জরুরি"], ["/app/bujhi", FileText, "বুঝি", "রিপোর্ট বুঝুন"], ["/app/bondhon", HeartHandshake, "বন্ধন", "পরিবার ও স্বাস্থ্যকর্মী"], ["/app/ask", MessageCircle, "বার্তা", "প্রশ্ন জিজ্ঞাসা"]] as const).map(([href, Icon, name, hint]) =>
-                    <Link key={href} href={href} className="jr-action-row"><span className="jr-row-icon"><Icon size={18} aria-hidden="true" /></span><span><b>{name}</b><small>{hint}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>)}
-                </nav>
-                <section className="jr-v4-rail-block grid gap-2" aria-label="গোপনীয়তা">
-                  <p className="text-sm font-semibold text-pro-muted">এখান থেকে শেয়ার হয় না</p>
-                  {["আপনার ডায়েরি", "এআই কথোপকথন", "মূল ফাইল"].map(label => <span key={label} className="flex items-center gap-2"><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
-                </section>
-                <details className="jr-v4-rail-block"><summary className="min-h-11 cursor-pointer font-semibold">নথির আরও তথ্য</summary><div className="grid gap-4">{rail}</div></details>
-              </>}>
-              {!(area === "today" && shellStage === "pregnancy") && <p className="jr-screen-summary sr-only" role="note">{areaSummary}</p>}
-              {area === "today" && <div className="jr-area-stack">
-                {shellStage === "pregnancy" && journey && daysToDue !== null && <p className="jr-screen-summary sr-only" role="note">{L(`Screen reader summary: pregnancy week ${journey.weeks} and ${journey.days} days, worked out from today's date. ${daysToDue >= 0 ? `${daysToDue} days to go.` : "The written due date has passed."}`, `স্ক্রিন রিডারের সারাংশ: গর্ভাবস্থা, সপ্তাহ ${bengaliNumber(journey.weeks)} এবং ${bengaliNumber(journey.days)} দিন, ${trimesterName}। আজকের তারিখ থেকে নিজে হিসাব হয়েছে। ${daysToDue >= 0 ? `আর ${bengaliNumber(daysToDue)} দিন।` : "সম্ভাব্য তারিখ পেরিয়েছে।"}`)}</p>}
-                {afterBirth
-                  ? null
-                  : !records.pregnancies.length
-                    ? <>{todayTracker}<PreparationHero onNote={openNote} onAddMedicine={addMedicine}
-                      onCondition={() => { changeArea("history"); setRecordsTab("notes"); setComposer("cond"); }} onVisit={openMaternalVisit}
-                      dates={<PregnancyDatesInline today={deviceDay} busy={busy} onMore={() => openTask("pregnancy")}
-                        onSave={(form, record) => { void save({ type: "pregnancy", record }, form, "গর্ভকালের নথি", "profiles"); }} />} /></>
-                    : <>
-                {journey && !(previewing && guideSelection)
-                  ? <>{records.pregnancies.length > 1 && <label className="grid max-w-sm gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন<select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}<TodayHero weeks={journey.weeks} pressure={latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? latestBp.value : null} feelingSaved={feelingEntry?.day === deviceDay} topic={heroCare?.title ?? null}
-                    onExplore={() => { changeArea("journey"); requestAnimationFrame(() => homeHeading.current?.focus()); }} onAddReading={() => addBloodPressure(deviceDay)} onAddNote={openNote}
-                    feeling={<FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}>{todayTracker}</TodayHero></>
-                  : <PregnancyHero pregnancy={selectedPregnancy ?? null} preview={previewing && guideSelection ? { week: guideSelection.week, day: guideSelection.day } : null} onAddDates={() => openTask("pregnancy")} onExplore={() => changeArea("journey")} message={heroMessage}
-                  selector={records.pregnancies.length > 1
-                      ? <label className="grid min-w-0 gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন
-                        <select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className="min-h-11 w-full min-w-0 max-w-full rounded-field border-0 bg-pro-elevated px-3 text-base font-semibold text-pro-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-on-primary">{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
-                      </label>
-                      : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy?.label ?? "আমার গর্ভকাল"}</p>} />}
-                    </>}
-                {afterBirth ? <div className="jr-v4-today">
-                  {recoveryBabyDay && latestBaby && <section className="grid min-w-0 gap-3">
-                    <h2 className="font-semibold [overflow-wrap:anywhere]">শিশুর আজ — {latestBaby.label}</h2>
-                    <div className="jr-track-grid">
-                      {([
-                        ["feeding-min", "খাওয়ানো", recoveryBabyDay.feedings?.entries ?? null, "বার"],
-                        ["sleep", "ঘুম", recoveryBabyDay.sleepMinutes, "মিনিট"],
-                        ["diaper_wet", "ভেজা ডায়াপার", recoveryBabyDay.wet, "টি"],
-                        ["diaper_dirty", "ময়লা ডায়াপার", recoveryBabyDay.dirty, "টি"],
-                      ] as const).map(([log, label, value, unit]) => <button key={log} type="button" className={`jr-track-tile ${value === null ? "" : "has"}`} onClick={() => switchRecord(latestBaby.id, log)}>
-                        <b>{label}</b><span>{value === null ? "লেখা হয়নি" : `${bengaliNumber(value)} ${unit}`}</span><span className="jr-track-add">+ লিখুন</span>
-                      </button>)}
-                    </div>
-                    <button type="button" onClick={() => { switchRecord(latestBaby.id); requestAnimationFrame(() => homeHeading.current?.focus()); }} className={`${ui.link} w-fit`}>শিশুর তথ্যে যান →</button>
-                  </section>}
-                  <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")}>{todayTracker}</RecoveryPanel>
-                </div> : !showTodayStage && records.pregnancies.length ? todayTracker : null}
-                {shellStage === "pregnancy" && !showTodayStage && <FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}
-                {!stageNow?.dueDatePassedWithoutBirthRecord && pregnancyDetails}
-                {shellStage === "pregnancy" && <section aria-labelledby="together-title" className="jr-week-card grid gap-3">
-                  <h2 id="together-title" className="text-xl font-semibold">{L("This week, together", "এই সপ্তাহ, একসাথে")}</h2>
-                  <ul className="jr-plain-list">
-                    {journey && <li className="jr-plain-row">
-                      <small className="text-pro-muted">সপ্তাহ {bengaliNumber(journey.weeks)}</small>
-                      <span><b>এই সপ্তাহের যত্ন ও বিকাশ</b><small className="block text-pro-muted">সাধারণত যে পরীক্ষা ও আলোচনা হয় · উৎসসহ</small></span>
-                      <button type="button" onClick={() => changeArea("journey")} className={`${ui.secondary} ${ui.small}`} aria-label="এই সপ্তাহের যত্ন ও বিকাশ দেখুন">দেখুন</button>
-                    </li>}
-                    <li className="jr-plain-row">
-                      <small className="text-pro-muted">সামনের যত্ন</small>
-                      <span><b className="[overflow-wrap:anywhere]">{recentVisit ? `সর্বশেষ নিজের লেখা ভিজিট: ${formatBnDate(recentVisit.occurred_at)}` : "এখনও ভিজিট লেখা নেই"}</b><small className="block text-pro-muted">পরের ভিজিটের আগে প্রশ্ন ও মাপ সাজিয়ে নিন</small></span>
-                      <button type="button" onClick={() => changeArea("care")} className={`${ui.secondary} ${ui.small}`} aria-label="পরের ভিজিটের জন্য প্রস্তুত হন">প্রস্তুত হন</button>
-                    </li>
-                  </ul>
-                </section>}
-                <p className="flex gap-2 text-sm text-pro-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("This information is only in your account. Nothing has been sent to anyone.", "এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।")}</p>
-              </div>}
-              {area === "journey" && <div className="jr-area-stack">
-                {afterBirth && <p className="rounded-field border border-pro-border bg-pro-surface p-4">{L("Your pregnancy journey is kept here as history, exactly as you recorded it. Your recovery is on Today; your baby has a separate record.",
-                  "আপনার গর্ভকালের যাত্রা এখানে ইতিহাস হিসেবে রাখা আছে, ঠিক যেমন আপনি লিখেছিলেন। সেরে ওঠার কথা ‘আজ’-এ; শিশুর আলাদা নথি আছে।")}</p>}
-                <BabyStudio
-                  currentWeek={afterBirth ? null : journey?.weeks ?? null}
-                  explored={guideSelection?.week ?? journeyReferenceWeek}
-                  onExplore={(week) => setGuideSelections((previous) => ({ ...previous, [guideKey]: week === null ? null : { week, day: 0 } }))}
-                  onOpenGuide={() => {
-                    if (!guideSelection && (journeyReferenceWeek !== null || !journey)) {
-                      setGuideSelections(previous => ({ ...previous, [guideKey]: { week: journeyReferenceWeek ?? 12, day: 0 } }));
-                    }
-                    openTask("guide");
-                  }} onWriteNote={() => openNote()} questions={visitQuestions} onAddQuestion={question => {
-                    setVisitQuestions(list => list.includes(question) ? list : [...list, question].slice(0, 15));
-                  }} />
-                  {shellStage === "pre" && <section aria-labelledby="journey-empty-title" className="grid justify-items-start gap-3 rounded-card border border-dashed border-pro-control-border bg-pro-surface p-5">
-                    <h2 id="journey-empty-title" className="text-xl font-semibold">{L("See how your baby develops each week", "প্রতি সপ্তাহে শিশুর বেড়ে ওঠা দেখুন")}</h2>
-                    <p className="text-pro-muted">{L("Add your pregnancy dates to see your week and estimated milestones.", "গর্ভকালের তারিখ দিলে বর্তমান সপ্তাহ আর আনুমানিক ধাপগুলো এখানে দেখবেন।")}</p>
-                    <button type="button" onClick={() => openTask("pregnancy")} className={ui.primary}>{L("Add pregnancy dates", "গর্ভকালের তারিখ দিন")}</button>
-                  </section>}
-                {timelineJourney && <JourneyTimeline onAddVisit={openMaternalVisit} dueDate={timelineJourney.dueDate} currentWeek={timelineJourney.weeks} afterBirth={afterBirth} visits={sortedVisits.filter(visit => visit.subject === "mother" && visit.pregnancy_id === selectedPregnancy?.id)} />}
-                <div className="jr-secondary-content"><MemoriesPanel /></div>
-              </div>}
-              {area === "wellbeing" && (task === "observation" ? <AppDialog bare open labelledBy="jr-observation-dialog-title" className="jr-write-dialog"
-                onClose={() => { if (!savingRequest.current) openTask("home"); }}>
-                <div className="jr-observation">
-                  <span id="jr-observation-dialog-title" className="sr-only">{L("Measurement entry", "মাপ লিখুন")}</span>
-                  {recordFeedback}
-                  {!pendingObservation && !savedObservation && <header className="grid max-w-[65ch] justify-items-start gap-1">
-                    <button type="button" disabled={busy} onClick={() => openTask("home")} className={ui.link}>‹ {L("Wellbeing", "সুস্থতা ও মাপ")}</button>
-                    <h2 ref={taskHeading} tabIndex={-1}>{L(taskCopy.observation.titleEn, taskCopy.observation.title)}</h2>
-                    <p className="text-pro-muted">{L(taskCopy.observation.descriptionEn, taskCopy.observation.description)}</p>
-                  </header>}
-                {savedObservation && <section className="grid gap-4" aria-label="সংরক্ষিত মাপ">
-                  <dl className="jr-history-detail">{savedObservation.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd className="font-semibold [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
-                  <div className="flex flex-wrap gap-3">
-                    <button type="button" onClick={() => { setMessage(""); openTask("observation"); }} className={ui.primary}>আরেকটি মাপ</button>
-                    <button type="button" onClick={() => { setMessage(""); setAfterBirthView("recovery"); openTask("home", "measures"); changeArea("history"); }} className={ui.secondary}>ইতিহাসে দেখুন</button>
-                    <button type="button" onClick={() => { setMessage(""); setAfterBirthView("recovery"); openTask("home"); }} className={ui.link}>সুস্থতা ও মাপে ফিরুন</button>
-                  </div>
-                </section>}
-                {!savedObservation && <section className="grid gap-4" aria-label="মাপ বা নোট">
-                  <Segmented legend="কার নথি?" name="observation-subject" value={subject} options={subjectOptions} onChange={selectSubject} disabled={pendingObservation !== null} />
-                  {subject === "mother"
-                    ? <label className={ui.field}>গর্ভকাল<span className={ui.hint}>ঐচ্ছিক</span><select value={pregnancyId} disabled={pendingObservation !== null} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}><option value="">কোনো গর্ভকাল বেছে নেওয়া নেই</option>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-                    : babySelect}
-                  <form
-                    className="grid gap-5"
-                    hidden={pendingObservation !== null}
-
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const form = event.currentTarget;
-                      const data = new FormData(form);
-                      const date = String(data.get("date"));
-                      const record = (measurementKind: string, value: unknown, measurementUnit: string | null) => ({
-                        type: "observation",
-                        record: {
-                          destination: subject === "mother" ? { subject, pregnancyId: pregnancyId || null } : { subject, babyId: selectedBabyId },
-                          measurement: { kind: measurementKind, value, unit: measurementUnit },
-                          observedAt: `${date}T00:00:00+06:00`,
-                          sourceNote: null,
-                        },
-                      });
-                      const isBp = kind === "blood_pressure";
-                      const payload = isBp
-                        ? [record("systolic_blood_pressure", data.get("systolic"), "mm[Hg]"), record("diastolic_blood_pressure", data.get("diastolic"), "mm[Hg]")]
-                        : record(kind, data.get("value"), kind === "note" ? null : unit);
-                      const shownValue = isBp ? `${String(data.get("systolic") ?? "")}/${String(data.get("diastolic") ?? "")}` : String(data.get("value") ?? "");
-                      const destination = subject === "mother"
-                        ? ["মায়ের নথি", records.pregnancies.find((item) => item.id === pregnancyId)?.label].filter(Boolean).join(" · ")
-                        : `শিশুর নথি · ${visibleBabies.find((item) => item.id === selectedBabyId)?.label ?? ""}`;
-                      setPendingObservation({
-                        payload, form, details: [
-                          { label: "কার নথি", value: destination },
-                          { label: "তথ্য", value: labels[kind] },
-                          { label: "মান", value: kind === "note" ? shownValue : `${shownValue} ${isBp ? "mmHg" : unit}` },
-                          { label: "তারিখ", value: formatBnDate(date) },
-                        ],
-                      });
-                      requestAnimationFrame(() => reviewHeading.current?.focus());
-                    }}
-                  >
-
-                    <label className={ui.field}>কী লিখবেন
-                      <select value={kind} onChange={(event) => { const selected = choices[subject].find((choice) => choice[0] === event.target.value); setKind(selected?.[0] ?? "weight"); setUnit(selected?.[1] ?? "kg"); }} className={ui.input}>
-                        {choices[subject].map(([value]) => <option key={value} value={value}>{labels[value]}</option>)}
-                      </select>
-                    </label>
-                    {kind === "blood_pressure" && <div className="grid gap-5 sm:grid-cols-2">
-                      <label className={ui.field}>ওপরের সংখ্যা (সিস্টোলিক)<span className={ui.hint}>যেমন ১১২ · mmHg</span><input name="systolic" required inputMode="numeric" pattern="[0-9]{2,3}" className={ui.input} /></label>
-                      <label className={ui.field}>নিচের সংখ্যা (ডায়াস্টোলিক)<span className={ui.hint}>যেমন ৭২ · mmHg</span><input name="diastolic" required inputMode="numeric" pattern="[0-9]{2,3}" className={ui.input} /></label>
-                    </div>}
-                    {kind !== "blood_pressure" && <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                      <label className={ui.field}>{kind === "note" ? "নোট" : `${labels[kind]}-এর মান`}
-                        {kind === "note"
-                          ? <textarea name="value" required maxLength={2000} className={`${ui.input} min-h-28`} />
-                          : <input name="value" required inputMode="decimal" pattern="-?[0-9]{1,9}(\.[0-9]{1,6})?" className={ui.input} />}
-                      </label>
-                      {kind !== "note" && (unitOptions[kind]
-                        ? <label className={ui.field}>একক<select value={unit} onChange={(event) => setUnit(event.target.value)} className={ui.input}>{unitOptions[kind].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-                        : <p className={ui.field}>একক<span className="flex min-h-12 items-center font-normal">{unit}</span></p>)}
-                    </div>}
-                    <DateField name="date" label="কবে মাপা হয়েছে" defaultValue={observationDate || deviceDay} max={deviceDay} required />
-                    <p className="flex gap-2 text-sm text-pro-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />রক্তচাপের উপরের ও নিচের সংখ্যা আলাদা করে রাখা হয়। যেমন লেখা আছে তেমনই লিখুন; কোনো রোগনির্ণয় বা ব্যাখ্যা দেওয়া হয় না।</p>
-                    <div className="flex flex-wrap gap-3">
-                      <button type="submit" disabled={busy || (subject === "baby" && !selectedBabyId)} className={ui.primary}>দেখে নিন →</button>
-                      <button type="button" onClick={() => openTask("home")} className={ui.link}>বাতিল</button>
-                    </div>
-                  </form>
-                  {pendingObservation && <section className="grid gap-3 rounded-field border-[1.5px] border-pro-primary bg-pro-surface p-4" aria-labelledby="observation-review-title">
-                    <h2 id="observation-review-title" ref={reviewHeading} tabIndex={-1} className="text-xl font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus">সংরক্ষণের আগে দেখুন</h2>
-                    <dl className="divide-y divide-pro-border border-y border-pro-border">
-                      {pendingObservation.details.map(({ label, value }) => <div key={label} className="grid gap-x-4 py-2 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                        <dt className="text-pro-muted">{label}</dt><dd className="font-semibold [overflow-wrap:anywhere]">{value}</dd>
-                      </div>)}
-                    </dl>
-                    <p className={ui.tag}>উৎস: আপনার লেখা · চিকিৎসক যাচাই করেননি</p>
-                    <div className="flex flex-wrap gap-3">
-                      <button type="button" disabled={busy} onClick={() => { void save(pendingObservation.payload, pendingObservation.form, "তথ্যটি", "measures", true).then((saved) => {
-                        if (!saved) return;
-                        setSavedObservation(pendingObservation.details);
-                        setPendingObservation(null);
-                      }); }} className={`${ui.primary} max-sm:w-full`}>{busy ? "সংরক্ষণ হচ্ছে…" : "অ্যাকাউন্টে সংরক্ষণ করুন"}</button>
-                      <button type="button" disabled={busy} onClick={() => {
-                        const form = pendingObservation.form;
-                        setPendingObservation(null);
-                        requestAnimationFrame(() => form.querySelector<HTMLElement>("select")?.focus());
-                      }} className={`${ui.secondary} max-sm:w-full`}>বদলাতে ফিরে যান</button>
-                      <button type="button" disabled={busy} onClick={() => openTask("home")} className={ui.link}>বাতিল</button>
-                    </div>
-
-                  </section>}
-                </section>}
-                </div>
-                </AppDialog> : <div className="jr-area-stack">
-
-              {/* Self-written daily log comes first: it is the main tool for anyone without a phone or watch, and Google values appear in the same tiles. */}
-              <section className="jr-daily-log grid gap-5" aria-label="নিজে লেখা দৈনিক হিসাব">
-                <DailyTracker key={dailyEntry?.request ?? 0} initialEditor={dailyEntry?.metric} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} onManualEntries={setManualWellbeing} onWeekProgress={setWeekProgress}
-                  bloodPressure={pressurePoints.map(point => ({ value: point.values.join("/"), at: point.at }))}
-                  onAddReading={addBloodPressure}
-                  records={{ pregnancies: records.pregnancies, babies: records.babies }} selectedPregnancyId={selectedPregnancy?.id ?? null}
-                  onOpen={(place) => place.type === "measurement" ? addForMother() : place.type === "note" ? openNote() : place.type === "visit" ? openTask("visit") : place.type === "baby" ? openTask(records.babies.length ? "records" : "baby", records.babies.length ? "profiles" : undefined) : openTask("records")}
-                  weights={maternalMeasures.filter((item) => item.kind === "weight")} />
-                <SleepWeek today={deviceDay} manual={manualWellbeing ?? []} google={[]} />
-              </section>
-              <GoogleHealthSection>{connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} permissionRequest={googlePermissionRequest} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}</GoogleHealthSection>
-              {smartwatchEnabled && <SmartwatchCard key={accountId} />}
-                  <RecentMeasures readings={maternalMeasures} onAdd={addForMother} onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} />
-                {(() => {
-                  const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id);
-                  return <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
-                    <header className="jr-sec-h"><h2 id="jr-health-notes-title">নোট</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />নোট লিখুন</button></header>
-                    {notes.length ? <ul className="jr-rowcards">{notes.slice(0, 5).map(note => {
-                      const mood = note.note.startsWith("মনের অবস্থা:");
-                      return <li key={note.id}><button type="button" className="jr-rowcard" onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>
-                        <span className="jr-rowcard-icon">{mood ? <RecordSmile size={22} aria-hidden="true" /> : <RecordNote size={22} aria-hidden="true" />}</span>
-                        <span className="jr-rowcard-text"><b className="line-clamp-2">{note.note.replace(/^মনের অবস্থা:\s*/, "")}</b><small>{new Intl.DateTimeFormat("bn-BD", { day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(new Date(note.occurred_at))} · {mood ? "মন" : "শরীর"}</small></span>
-                        <ChevronRight className="jr-rowcard-chevron" size={20} aria-hidden="true" />
-                      </button></li>;
-                    })}</ul>
-                      : <div className="jr-empty-measures"><b>এখনো কোনো নোট নেই</b><p>শরীরে কী হচ্ছে বা মন কেমন, নিজের ভাষায় লিখে রাখুন। ডাক্তারকে বলার সময় কাজে লাগবে।</p><div className="flex justify-center"><button type="button" className={ui.primary} onClick={openNote}><Plus size={18} aria-hidden="true" />প্রথম নোট লিখুন</button></div></div>}
-                    {notes.length > 5 && <button type="button" className={`${ui.link} w-fit`} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>সব {bengaliNumber(notes.length)}টি নোট দেখুন</button>}
-                  </section>;
-                })()}
-                {area === "wellbeing" && <DailyTracker historyOnly weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={pressurePoints.map(point => ({value:point.values.join("/"),at:point.at}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry} feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
-              </div>)}
-              {area === "history" && <div className="grid gap-4">
-                <div className="grid gap-0.5">
-                  <h2 className="jr-record-heading sr-only">{L("History", "ইতিহাস")}</h2>
-                  <p className="text-sm text-pro-muted">{L("Mother and baby records stay separate. Each value shows its source; a correction keeps the earlier value.", "মা ও শিশুর নথি আলাদা থাকে। প্রতিটি মানের উৎস দেখা যায়; সংশোধন করলে আগের মানও থেকে যায়।")}</p>
-                </div>
-                {recordsBody}
-              </div>}
-              <div hidden={area !== "care"}><div className="jr-area-stack jr-care-area">
-                {planTab === null ? <>
-                  <h2 ref={prepHeading} tabIndex={-1} className="sr-only focus:not-sr-only">প্রস্তুতির কাজ</h2>
-                  <ul className="jr-prep-list">
-                    {planTabs.map(([key, Icon, title, hint, count, total]) => <li key={key}><button type="button" className="jr-action-row" onClick={() => openPreparation(key)}>
-                      <span className="jr-row-icon"><Icon size={20} aria-hidden="true" /></span>
-                      <span><b>{title}</b><small>{hint}</small>
-                        {count !== undefined && total !== undefined && <progress aria-label={title} value={count} max={total} />}
-                      </span>
-                      <span className="jr-row-end">{count !== undefined && <small>{bengaliNumber(count)}{total !== undefined ? "/" + bengaliNumber(total) : "টি প্রশ্ন"}</small>}<ChevronRight size={18} aria-hidden="true" /></span>
-                    </button></li>)}
-                  </ul>
-                  <p className="flex items-start gap-2 text-sm text-pro-muted"><LockKeyhole size={17} className="mt-0.5 shrink-0" aria-hidden="true" />প্রিন্ট করার আগে আপনি বাছেন কী থাকবে। কাউকে পাঠাতে চাইলে বন্ধন ব্যবহার করুন।</p>
-                </> : <div className="grid justify-items-start gap-1">
-                  <button type="button" onClick={() => openPreparation(null)} className={ui.link}><ArrowLeft size={18} aria-hidden="true" />প্রস্তুতি</button>
-                </div>}
-                <div className="grid gap-6">
-                  <div hidden={planTab !== "birth" && planTab !== "bag"}><BirthPlanPanel onProgress={setPreparationProgress} bagOnly={planTab === "bag"} /></div>
-                  <div hidden={planTab !== "visit"}><VisitPrepPanel records={records} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} questions={visitQuestions} setQuestions={setVisitQuestions} /></div>
-                  <div hidden={planTab !== "pass"}><CarePassportPanel records={records} pregnancyId={selectedPregnancy?.id ?? null} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} /></div>
-                  <div hidden={planTab !== "pack"} className="jr-plan-panel rounded-[20px] border border-pro-border bg-pro-elevated"><AccountVisitPack inline headingRef={taskHeading} rows={printRows} onBack={() => openPreparation(null)} /></div>
-                </div>
-                {afterBirth && latestBaby && <PostpartumHero babyLabel={latestBaby.label} birthDate={latestBaby.birth_date}
-                  weeksSinceBirth={stageNow?.weeksSinceBirth ?? null} now={Date.parse(`${deviceDay}T12:00:00+06:00`)}
-                  onOpenCare={() => openPreparation("visit")} />}
-                <details className="jr-care-more" open={planTab === null ? true : undefined}><summary className="min-h-11 cursor-pointer font-semibold">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</summary>
-                <nav aria-labelledby="care-links-title" className="grid gap-3">
-                  <h2 id="care-links-title" className="sr-only">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</h2>
-                  <div className="jr-tiles jr-care-links">
-                    <ActionTile href="/app/safety" external icon={<ShieldCheck className="size-5" />} title={L("Warning signs (Shonket)", "বিপদচিহ্ন (সংকেত)")} hint={L("Reviewed information and urgent help", "যাচাই করা তথ্য ও জরুরি সাহায্য")} />
-                    <ActionTile href="/app/poth" external icon={<MapPin className="size-5" />} title={L("Find care (Poth)", "সেবা খুঁজুন (পথ)")} hint={L("Facilities and visit preparation", "সেবাকেন্দ্র ও ভিজিটের প্রস্তুতি")} />
-                    <ActionTile href="/app/ask" external icon={<MessageCircle className="size-5" />} title={L("Ask PROHOR (Barta)", "প্রহরকে জিজ্ঞাসা (বার্তা)")} hint={L("Answers from approved sources", "অনুমোদিত উৎস থেকে উত্তর")} />
-                    <ActionTile href="/app/bondhon" external icon={<HeartHandshake className="size-5" />} title={L("Supporters (Bondhon)", "সহায়ক (বন্ধন)")} hint={L("Share only what you choose", "শুধু যা বেছে নেন তা শেয়ার")} />
-                  </div>
-                </nav>
-                </details>
-              </div></div>
-              </AreaGrid>
-            </>)}
-
-
+  const taskForms = records && <>
             {task === "guide" && <CareGuide currentWeek={journey?.weeks ?? null} currentDay={journey?.days ?? 0} selection={guideSelection} onSelectionChange={(next) => setGuideSelections((previous) => ({ ...previous, [guideKey]: next }))} headingRef={taskHeading} onBack={() => openTask("home")} onAddNote={() => openNote()} bujhiHref="/app/bujhi" />}
             {task === "share" && <AccountVisitPack headingRef={taskHeading} rows={printRows} onBack={() => openTask("home")} />}
 
 
             {task === "pregnancy" && <PregnancySetup
-              key={editingPregnancy?.id ?? "new"} previous={editingPregnancy ?? undefined} today={deviceDay} busy={busy}
+              key={editingPregnancy?.id ?? "new"} previous={editingPregnancy ?? undefined} today={deviceDay} busy={busy} nativeDateFields={healthArea}
               onBack={() => openTask("home")} onBirth={() => openTask("baby")}
               onSave={(form, record) => {
                 void save(editingPregnancy ? { type: "edit_pregnancy", record: { ...record, id: editingPregnancy.id } } : { type: "pregnancy", record }, form, "গর্ভকালের নথি", "profiles");
@@ -1473,8 +1239,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
               <label className={ui.field}>শিশুর নথির নাম<span className={ui.hint}>যেমন: শিশু ক</span>
                 <input name="label" maxLength={100} required defaultValue={editingBaby?.label} className={ui.input} />
               </label>
-              <label className={ui.field}>কোন গর্ভকালের সঙ্গে<span className={ui.hint}>ঐচ্ছিক</span>{pregnancySelect("pregnancy", editingBaby?.pregnancy_id ?? "")}</label>
-              <DateField name="birth" label="জন্মের তারিখ" hint="ঐচ্ছিক" max={today()} defaultValue={editingBaby?.birth_date?.slice(0, 10) ?? ""} />
+              {healthArea ? <details><summary>কোন গর্ভকালের সঙ্গে · ঐচ্ছিক</summary><label className={ui.field}><span className="sr-only">গর্ভকাল</span>{pregnancySelect("pregnancy", editingBaby?.pregnancy_id ?? "")}</label></details> : <label className={ui.field}>কোন গর্ভকালের সঙ্গে<span className={ui.hint}>ঐচ্ছিক</span>{pregnancySelect("pregnancy", editingBaby?.pregnancy_id ?? "")}</label>}
+              <DateField native={healthArea} name="birth" label="জন্মের তারিখ" hint="ঐচ্ছিক" max={today()} defaultValue={editingBaby?.birth_date?.slice(0, 10) ?? ""} />
               {formActions(editingBaby ? "পরিবর্তন সংরক্ষণ করুন" : "শিশুর নথি সংরক্ষণ করুন")}
             </form>}
 
@@ -1543,12 +1309,617 @@ export function AccountRecords({ accountId, connectedWellbeing, userName }: { ac
             </form>}
 
             {task === "records" && <div className="grid gap-5">{recordsBody}</div>}
+  </>;
+
+  if (task === "home" && area === "today" && records && !dismissedSetup &&
+    (pinnedSetup || resumedSetup || (!records.pregnancies.length && !records.babies.length && !records.observations.length &&
+      !records.visits.length && !records.conditions.length && !records.symptomNotes.length))) {
+    return <div className="jr-prototype" lang="bn">
+      {moduleRow}
+      <AreaNav area="today" afterBirth={false} busy={busy} onAdd={healthArea ? undefined : setWriteTrigger} onChange={next => { if (!savingRequest.current) changeArea(next); }} />
+      {recordFeedback}
+      {writeDialog}
+      <AccountSetup today={deviceDay} busy={busy} week={journey?.weeks ?? null} google={connectedWellbeing} smartwatch={smartwatchEnabled} resumed={resumedSetup}
+        onSave={draft => {
+          setPinnedSetup(true);
+          return save(draft, null, draft.type === "pregnancy" ? "গর্ভকালের নথি" : "শিশুর নথি", "profiles", { keepView: true, focusSaved: false });
+        }}
+        onAuthorize={() => { try { sessionStorage.setItem(setupKey, "google"); } catch { /* the saved profile remains available after sign-in */ } }}
+        onDone={(next = "today") => {
+          setDismissedSetup(true);
+          try {
+            localStorage.setItem(setupKey, "done");
+            sessionStorage.removeItem(setupKey);
+          } catch { /* the overview is still available on this visit */ }
+          const url = new URL(window.location.href);
+          url.searchParams.delete("googleHealth");
+          window.history.replaceState(null, "", url);
+          changeArea(next);
+          requestAnimationFrame(() => homeHeading.current?.focus());
+        }} />
+    </div>;
+  }
+
+  return (
+    <div className={`jr-prototype${records && healthArea ? " jr-health-destination" : ""}`} lang={records && healthArea ? L("en", "bn") : "bn"}>
+      {inWorkspace ? <div className="jr-workspace-header">
+        {moduleRow}
+        {records ? <header className={`jr-v4-header ${healthArea ? "jr-health-masthead" : ""} ${area === "care" && planTab !== null ? "jr-detail-header" : ""}`}>
+          <div className="jr-header-title">
+          {healthArea && <p className="jr-eyebrow">{L("My pregnancy", "আমার গর্ভাবস্থা")} <span className="text-pro-muted" lang="en">· Jibonrekha</span></p>}
+          <h1 ref={homeHeading} tabIndex={-1}>
+            {area === "care" ? L("Preparation", "প্রস্তুতি")
+              : area === "history" || area === "wellbeing" ? (isBabyHealth ? L("Baby’s health", "শিশুর স্বাস্থ্য") : L("My health", "আমার স্বাস্থ্য"))
+              : area === "journey" ? onBabyPage ? L("My baby", "আমার শিশু") : L("Baby growth", "শিশুর বৃদ্ধি")
+              : journey && shellStage === "pregnancy" ? <><strong className="jr-ink-clay">{bengaliNumber(journey.weeks)} সপ্তাহ</strong> <small>{bengaliNumber(journey.days)} দিন</small></>
+              : afterBirth && daysSinceBirth !== null ? <>{L("Baby's age", "শিশুর বয়স")} <strong className="jr-ink-clay">{bengaliNumber(daysSinceBirth)} দিন</strong></>
+              : afterBirth ? L("Mother and baby today", "মা ও শিশুর আজ")
+              : L("Preparing for a baby", "শিশুর জন্য প্রস্তুতি")}
+          </h1>
+          {area === "today" && journey && shellStage === "pregnancy" && daysToDue !== null && daysToDue >= 0 &&
+            <ReadAloudButton compact language="bn" text={`${heroWeeksLabel}। ${trimesterName}। শিশু আসতে আনুমানিক ${bengaliNumber(daysToDue)} দিন।`} label="শুনুন" sensitive />}
+          </div>
+          {healthArea && <div className="jr-health-context">
+            <p className="text-pro-muted">{(isBabyHealth ? bornBabyHealth : afterBirth) && healthBabyAge !== null
+              ? L(`Baby's age: ${healthBabyAge} days`, `শিশুর বয়স ${bengaliNumber(healthBabyAge)} দিন`)
+              : journey ? L(`Pregnancy: ${journey.weeks} weeks, ${journey.days} days`, `গর্ভকাল ${bengaliNumber(journey.weeks)} সপ্তাহ ${bengaliNumber(journey.days)} দিন`)
+              : L("Before pregnancy", "গর্ভধারণের আগে")} · {new Intl.DateTimeFormat(L("en-GB", "bn-BD"), { dateStyle: "long", timeZone: "Asia/Dhaka" }).format(new Date(`${deviceDay}T12:00:00+06:00`))}</p>
+            <div className="jr-health-sources" role="group" aria-label={L("Measurement sources", "তথ্য কোথা থেকে আসছে")}>
+              {([
+                [HealthWatch, L("Watch", "ঘড়ি"), watchStatus || L("Not connected", "যুক্ত নয়"), () => revealHealthCard("smartwatch"), watchLinked],
+                [HealthPulse, "Google Health", googleConfigured ? googleConnectionLabel || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => revealHealthCard("google-health"), googleLinked],
+                [HealthPhone, L("Phone sync", "ফোন সিঙ্ক"), phoneSyncEnabled ? phoneStatus || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => phoneSyncEnabled ? revealHealthCard("phone-sync") : changeArea("wellbeing", true), phoneLinked],
+                [HealthEdit, L("Manual entry", "নিজে লেখা"), L("On", "চালু"), () => {
+                  changeArea("wellbeing", true);
+                  requestAnimationFrame(() => document.getElementById("jr-manual-source")?.focus());
+                }, true],
+              ] as const).map(([Icon, label, status, action, connected]) => <button type="button" key={label} onClick={action} data-connected={connected}
+                aria-label={Icon === HealthWatch && smartwatchEnabled ? L("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ") : undefined}>
+                <Icon size="1.35em" aria-hidden="true" /><span><b>{label}</b><small>{status}</small></span>
+              </button>)}
+            </div>
+          </div>}
+          {area === "today" && <>
+            <div className="flex w-full flex-wrap items-start justify-between gap-x-3 gap-y-2 text-pro-muted">
+              {journey && shellStage === "pregnancy" && daysToDue !== null && daysToDue >= 0
+                ? <p className="min-w-0 flex-1">{trimesterName} · শিশু আসতে আনুমানিক <b>{bengaliNumber(daysToDue)} দিন</b></p>
+                : <p className="min-w-0 flex-1">{headerLede}</p>}
+            </div>
+            {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0}
+              joinedWeek={joinedJourney?.weeks} dueDatePassed={stageNow?.dueDatePassedWithoutBirthRecord} />}
+            {stageNow?.dueDatePassedWithoutBirthRecord && pregnancyDetails}
+          </>}
+          {area === "care" && <p className="text-pro-muted">{L("Get ready for the hospital and your next visit.", "হাসপাতালে যাওয়া আর ডাক্তার দেখানোর আগে যা লাগবে।")}</p>}
+          {area === "journey" && !onBabyPage && <p className="text-pro-muted">{journey && !afterBirth
+            ? L(`You are in week ${journey.weeks}. You can look at other weeks too.`, `আপনি এখন ${bengaliNumber(journey.weeks)} সপ্তাহে। অন্য সপ্তাহও দেখতে পারেন।`)
+            : L("Browse any week. Add a pregnancy date to see your own week here.", "গর্ভকালের তারিখ দিলে আপনার সপ্তাহ নিজে থেকে দেখাবে। এখন যেকোনো সপ্তাহ দেখুন।")}</p>}
+        </header> : null}
+        {records && <AreaNav area={area} afterBirth={afterBirth} busy={busy} onAdd={setWriteTrigger} onChange={(next) => {
+          if (savingRequest.current) return;
+          if (task === "observation") openTask("home");
+          if (next === "journey" && afterBirth && shownBabyId) switchRecord(shownBabyId);
+          else {
+            setAfterBirthView("recovery");
+            if (next === "care") setPlanTab(null);
+            changeArea(next);
+          }
+          requestAnimationFrame(() => homeHeading.current?.focus({ preventScroll: true }));
+        }} />}
+
+
+        {records && (onBabyPage || (afterBirth && area === "today")) && <div role="group" aria-label="কার তথ্য দেখছেন" className="jr-subject flex flex-wrap items-center">
+          <span className="text-sm tracking-wide text-pro-muted">দেখছেন</span>
+          {[{ id: null, label: "আমার তথ্য" }, ...records.babies].map(({ id, label }) => {
+            const active = id === null ? !onBabyPage : onBabyPage && shownBabyId === id;
+            return <button key={id ?? "mother"} type="button" aria-pressed={active} onClick={() => switchRecord(id)}
+              className={`flex min-h-11 min-w-0 items-center gap-2 border-b-2 border-transparent py-1.5 font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus ${active ? "text-pro-text" : "text-pro-muted"}`}>
+              <span aria-hidden="true" className="jr-avatar grid size-[26px] shrink-0 place-items-center rounded-full bg-pro-surface text-[0.72rem] text-pro-primary">{id ? "শি" : "মা"}</span>
+              <span className="[overflow-wrap:anywhere]">{label}</span>
+            </button>;
+          })}
+          {!records.babies.length && <button type="button" onClick={() => openTask("baby")} className={ui.link}>+ শিশুর নথি</button>}
+        </div>}
+        {records && onBabyPage && <div className="jr-baby-picker" role="group" aria-label="শিশু বাছুন">
+          {records.babies.map(baby => <button key={baby.id} type="button" aria-pressed={shownBabyId === baby.id} onClick={() => switchRecord(baby.id)}>
+            <span aria-hidden="true" className="jr-baby-picker-icon">শি</span>
+            <span className="[overflow-wrap:anywhere]"><b>{baby.label}</b><small>{baby.birth_date ? `জন্ম ${formatBnDate(baby.birth_date)}` : "জন্মের তারিখ লেখা নেই"}</small></span>
+          </button>)}
+          <button type="button" onClick={() => openTask("baby")}>
+            <span aria-hidden="true" className="jr-baby-picker-icon">+</span>
+            <span><b>শিশুর নথি যোগ</b><small>জন্মের পর বা যমজ</small></span>
+          </button>
+          <button type="button" onClick={() => { setAfterBirthView("recovery"); requestAnimationFrame(() => homeHeading.current?.focus()); }}>আগের গর্ভকালের যাত্রা</button>
+        </div>}
+      </div>
+        : task === "pregnancy" && !editingPregnancy
+          ? <ModuleHeader headingRef={taskHeading} title={L("Welcome", "আপনাকে স্বাগতম")} eyebrow="My pregnancy"
+              lede={L("Start with one date. Your pregnancy week updates each day.", "শুরু করতে শুধু একটা তথ্য লাগবে। তারপর প্রতিদিন আপনার সপ্তাহ নিজে হিসাব হবে — আর কিছু করতে হবে না।")}
+              meta={<><b>গর্ভকালের নথি</b><span className="text-pro-muted">আজ {formatBnDate(deviceDay)}</span><span className="text-pro-muted">আপনার তথ্য শুধু আপনার অ্যাকাউন্টে থাকে</span></>} />
+          : task !== "guide" && task !== "share" && <SubviewHeader title={editCopy?.title ?? L(taskCopy[task].titleEn, taskCopy[task].title)} description={editCopy?.description ?? L(taskCopy[task].descriptionEn, taskCopy[task].description)} onBack={() => openTask("home")} headingRef={taskHeading} />}
+      {task !== "observation" && !healthTaskDialog && recordFeedback}
+      {loading ? (
+
+        <p role="status" className="text-pro-muted">নথি আনা হচ্ছে…</p>
+      ) : (
+        records && (
+          <>
+            {inWorkspace && (onBabyPage
+              ? <BabyPanel key={`${shownBabyId}:${babyLog ?? ""}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} />
+              : <>
+              <AreaGrid health={healthArea} rail={healthArea ? healthRail : <>
+                <section className="jr-v4-rail-block grid gap-2" aria-label="Google Health">
+                  <h2 lang="en">Google Health</h2>
+                  <span className="jr-google-state"><i aria-hidden="true" />{connectedWellbeing ? googleConnectionLabel || "পরীক্ষা হচ্ছে…" : "এখন চালু নেই"}</span>
+                  <p className="text-pro-muted">ঘুম, হাঁটা আর হৃদস্পন্দন ফোন থেকে আসবে।</p>
+                  <button type="button" className={ui.primary} onClick={() => revealHealthCard("google-health", googleDisconnected)}>{googleDisconnected ? <><Watch size={18} aria-hidden="true" />{L("Connect", "যুক্ত করুন")}</> : <>Google Health দেখুন <ChevronRight size={16} aria-hidden="true" /></>}</button>
+                </section>
+                {/* A watch link lives only while the Health page is open, so this entry never claims a connection. */}
+                {(phoneSyncEnabled || smartwatchEnabled) && <section className="jr-v4-rail-block jr-module-links"
+                  aria-label={L("Connected Health", "সংযুক্ত স্বাস্থ্য")}>
+                  {phoneSyncEnabled && <button type="button" className="jr-action-row" onClick={() => revealHealthCard("phone-sync")}>
+                    <span className="jr-row-icon"><Watch size={18} aria-hidden="true" /></span>
+                    <span><b>{L("Sync from Android", "অ্যান্ড্রয়েড থেকে সিঙ্ক করুন")}</b></span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>}
+                  {smartwatchEnabled && <button type="button" className="jr-action-row" data-smartwatch-glimpse onClick={() => revealHealthCard("smartwatch")}>
+                    <span className="jr-row-icon"><Watch size={18} aria-hidden="true" /></span>
+                    <span><b>{L("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ")}</b><small>{L("For compatible watches", "উপযুক্ত ঘড়ির জন্য")}</small></span>
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </button>}
+                </section>}
+                <nav className="jr-v4-rail-block jr-module-links" aria-label={L("Related PROHOR tools", "প্রহরে যুক্ত")}>
+                  <p className="mb-2 text-sm font-semibold text-pro-muted">{L("Related PROHOR tools", "প্রহরে যুক্ত")}</p>
+                  {([["/app/safety", ShieldCheck, L("Shonket", "সংকেত"), L("Warning signs and urgent help", "বিপদচিহ্ন ও জরুরি")], ["/app/bujhi", FileText, L("Bujhi", "বুঝি"), L("Understand a report", "রিপোর্ট বুঝুন")], ["/app/bondhon", HeartHandshake, L("Bondhon", "বন্ধন"), L("Family and care providers", "পরিবার ও স্বাস্থ্যকর্মী")], ["/app/ask", MessageCircle, L("Barta", "বার্তা"), L("Ask a question", "প্রশ্ন জিজ্ঞাসা")]] as const).map(([href, Icon, name, hint]) =>
+                    <Link key={href} href={href} className="jr-action-row"><span className="jr-row-icon"><Icon size={18} aria-hidden="true" /></span><span><b>{name}</b><small>{hint}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>)}
+                </nav>
+                <section className="jr-v4-rail-block grid gap-2" aria-label={L("Privacy", "গোপনীয়তা")}>
+                  <p className="text-sm font-semibold text-pro-muted">{L("Kept private", "এখান থেকে শেয়ার হয় না")}</p>
+                  {[L("Your diary", "আপনার ডায়েরি"), L("AI conversations", "এআই কথোপকথন"), L("Original files", "মূল ফাইল")].map(label => <span key={label} className="flex items-center gap-2"><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
+                </section>
+                <details className="jr-v4-rail-block"><summary className="min-h-11 cursor-pointer font-semibold">{L("More record information", "নথির আরও তথ্য")}</summary><div className="grid gap-4">{rail}</div></details>
+              </>}>
+          {records && healthArea && <div className="jr-health-viewbar">
+            <div className="jr-health-subject" role="group" aria-label={L("Whose health", "কার স্বাস্থ্য")}>
+              <button type="button" aria-pressed={!isBabyHealth} onClick={() => {
+                setHealthSubject("mother");
+                if (area === "history") { setHistorySubject("mother"); setHistoryBabyId(""); setHistoryLimit(pageSize); }
+              }}><HealthHeart size="1.35em" aria-hidden="true" />{L("Mother’s health", "মায়ের স্বাস্থ্য")}</button>
+              <button type="button" aria-pressed={isBabyHealth} onClick={() => {
+                setHealthSubject("baby");
+                if (area === "history") { setHistorySubject("baby"); setHistoryBabyId(shownBabyId); setHistoryLimit(pageSize); }
+              }}><HealthBaby size="1.35em" aria-hidden="true" />{L("Baby’s health", "শিশুর স্বাস্থ্য")}</button>
+            </div>
+            <div className="jr-health-actions">
+              <nav aria-label={L("Health views", "স্বাস্থ্যের অংশ")} className="jr-health-switch">
+                {([
+                  ["wellbeing", false, L("Overview", "সারাংশ")],
+                  ["history", false, L("History", "ইতিহাস")],
+                  ["wellbeing", true, L("Connections", "সংযোগ")],
+                ] as const).map(([destination, connections, label]) => <a key={label}
+                  href={`?area=${destination}${connections ? "&view=connections" : ""}`}
+                  aria-current={area === destination && showConnections === connections ? "page" : undefined}
+                  onClick={event => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    if (savingRequest.current) return;
+                    if (task === "observation") openTask("home");
+                    if (destination === "history") {
+                      setHistorySubject(isBabyHealth ? "baby" : "mother");
+                      setHistoryBabyId(isBabyHealth ? shownBabyId : "");
+                      setHistoryLimit(pageSize);
+                    }
+                    changeArea(destination, connections);
+                  }}>{label}</a>)}
+              </nav>
+
+            </div>
+          </div>}
+              {!(area === "today" && shellStage === "pregnancy") && <p className="jr-screen-summary sr-only" role="note">{areaSummary}</p>}
+              {area === "today" && <div className="jr-area-stack">
+                {shellStage === "pregnancy" && journey && daysToDue !== null && <p className="jr-screen-summary sr-only" role="note">{L(`Screen reader summary: pregnancy week ${journey.weeks} and ${journey.days} days, worked out from today's date. ${daysToDue >= 0 ? `${daysToDue} days to go.` : "The written due date has passed."}`, `স্ক্রিন রিডারের সারাংশ: গর্ভাবস্থা, সপ্তাহ ${bengaliNumber(journey.weeks)} এবং ${bengaliNumber(journey.days)} দিন, ${trimesterName}। আজকের তারিখ থেকে নিজে হিসাব হয়েছে। ${daysToDue >= 0 ? `আর ${bengaliNumber(daysToDue)} দিন।` : "সম্ভাব্য তারিখ পেরিয়েছে।"}`)}</p>}
+                {afterBirth
+                  ? null
+                  : !records.pregnancies.length
+                    ? <>{todayTracker}<PreparationHero onNote={openNote} onAddMedicine={addMedicine}
+                      onCondition={() => { changeArea("history"); setRecordsTab("notes"); setComposer("cond"); }} onVisit={openMaternalVisit}
+                      dates={<PregnancyDatesInline today={deviceDay} busy={busy} onMore={() => openTask("pregnancy")}
+                        onSave={(form, record) => { void save({ type: "pregnancy", record }, form, "গর্ভকালের নথি", "profiles"); }} />} /></>
+                    : <>
+                {journey && !(previewing && guideSelection)
+                  ? <>{records.pregnancies.length > 1 && <label className="grid max-w-sm gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন<select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}<TodayHero weeks={journey.weeks} pressure={latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? latestBp.value : null} topic={heroCare?.title ?? null}
+                    onExplore={() => { changeArea("journey"); requestAnimationFrame(() => homeHeading.current?.focus()); }} onAddReading={() => addBloodPressure(deviceDay)} onAddNote={openNote}
+                    feeling={<FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}>{todayTracker}</TodayHero></>
+                  : <PregnancyHero pregnancy={selectedPregnancy ?? null} preview={previewing && guideSelection ? { week: guideSelection.week, day: guideSelection.day } : null} onAddDates={() => openTask("pregnancy")} onExplore={() => changeArea("journey")} message={heroMessage}
+                  selector={records.pregnancies.length > 1
+                      ? <label className="grid min-w-0 gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন
+                        <select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className="min-h-11 w-full min-w-0 max-w-full rounded-field border-0 bg-pro-elevated px-3 text-base font-semibold text-pro-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-on-primary">{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
+                      </label>
+                      : <p className="font-semibold [overflow-wrap:anywhere]">{selectedPregnancy?.label ?? "আমার গর্ভকাল"}</p>} />}
+                    </>}
+                {afterBirth ? <div className="jr-v4-today">
+                  {recoveryBabyDay && latestBaby && <section className="grid min-w-0 gap-3">
+                    <h2 className="font-semibold [overflow-wrap:anywhere]">শিশুর আজ — {latestBaby.label}</h2>
+                    <div className="jr-track-grid">
+                      {([
+                        ["feeding-min", "খাওয়ানো", recoveryBabyDay.feedings?.entries ?? null, "বার"],
+                        ["sleep", "ঘুম", recoveryBabyDay.sleepMinutes, "মিনিট"],
+                        ["diaper_wet", "ভেজা ডায়াপার", recoveryBabyDay.wet, "টি"],
+                        ["diaper_dirty", "ময়লা ডায়াপার", recoveryBabyDay.dirty, "টি"],
+                      ] as const).map(([log, label, value, unit]) => <button key={log} type="button" className={`jr-track-tile ${value === null ? "" : "has"}`} onClick={() => switchRecord(latestBaby.id, log)}>
+                        <b>{label}</b><span>{value === null ? "লেখা হয়নি" : `${bengaliNumber(value)} ${unit}`}</span><span className="jr-track-add">+ লিখুন</span>
+                      </button>)}
+                    </div>
+                    <button type="button" onClick={() => { switchRecord(latestBaby.id); requestAnimationFrame(() => homeHeading.current?.focus()); }} className={`${ui.link} w-fit`}>শিশুর তথ্যে যান →</button>
+                  </section>}
+                  <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")}>{todayTracker}</RecoveryPanel>
+                </div> : !showTodayStage && records.pregnancies.length ? todayTracker : null}
+                {shellStage === "pregnancy" && !showTodayStage && <FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}
+                {(() => {
+                  const note = records.symptomNotes.find(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !/^(মনের অবস্থা:|Feeling:)/u.test(note.note));
+                  return note && <section className="jr-today-journal" aria-labelledby="jr-today-note">
+                    <h2 id="jr-today-note">{L("Latest note", "সর্বশেষ নোট")}</h2>
+                    <p className="line-clamp-2 break-words">{note.note}</p>
+                    <button type="button" className={ui.link} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>{L("Open notes", "নোট খুলুন")}</button>
+                  </section>;
+                })()}
+                {!stageNow?.dueDatePassedWithoutBirthRecord && pregnancyDetails}
+                {shellStage === "pregnancy" && <section aria-labelledby="together-title" className="jr-week-card grid gap-3">
+                  <h2 id="together-title" className="text-xl font-semibold">{L("This week, together", "এই সপ্তাহ, একসাথে")}</h2>
+                  <ul className="jr-plain-list">
+                    {journey && <li className="jr-plain-row">
+                      <small className="text-pro-muted">সপ্তাহ {bengaliNumber(journey.weeks)}</small>
+                      <span><b>এই সপ্তাহের যত্ন ও বিকাশ</b><small className="block text-pro-muted">সাধারণত যে পরীক্ষা ও আলোচনা হয় · উৎসসহ</small></span>
+                      <button type="button" onClick={() => changeArea("journey")} className={`${ui.secondary} ${ui.small}`} aria-label="এই সপ্তাহের যত্ন ও বিকাশ দেখুন">দেখুন</button>
+                    </li>}
+                    <li className="jr-plain-row">
+                      <small className="text-pro-muted">{L("Visits", "ভিজিট")}</small>
+                      <span>
+                        <b>{upcomingVisit ? L("Next recorded visit", "পরের লেখা ভিজিট") : L("No upcoming visit recorded", "পরের ভিজিট লেখা নেই")}</b>
+                        {upcomingVisit && <time className="block text-pro-muted" dateTime={upcomingVisit.occurred_at}>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(upcomingVisit.occurred_at))}</time>}
+                        {!upcomingVisit && recentVisit && <small className="block text-pro-muted">{L("Last recorded visit", "সর্বশেষ লেখা ভিজিট")} · <time dateTime={recentVisit.occurred_at}>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(recentVisit.occurred_at))}</time></small>}
+                      </span>
+                      <button type="button" onClick={() => openPreparation("pack")} className={`${ui.secondary} ${ui.small}`}>{L("Prepare visit summary", "ভিজিটের সারাংশ তৈরি করুন")}</button>
+                    </li>
+                  </ul>
+                </section>}
+                <p className="flex gap-2 text-sm text-pro-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("This information is only in your account. Nothing has been sent to anyone.", "এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।")}</p>
+              </div>}
+              {area === "journey" && <div className="jr-area-stack">
+                {afterBirth && <p className="rounded-field border border-pro-border bg-pro-surface p-4">{L("Your pregnancy journey is kept here as history, exactly as you recorded it. Your recovery is on Today; your baby has a separate record.",
+                  "আপনার গর্ভকালের যাত্রা এখানে ইতিহাস হিসেবে রাখা আছে, ঠিক যেমন আপনি লিখেছিলেন। সেরে ওঠার কথা ‘আজ’-এ; শিশুর আলাদা নথি আছে।")}</p>}
+                <BabyStudio
+                  currentWeek={afterBirth ? null : journey?.weeks ?? null}
+                  explored={guideSelection?.week ?? journeyReferenceWeek}
+                  onExplore={(week) => setGuideSelections((previous) => ({ ...previous, [guideKey]: week === null ? null : { week, day: 0 } }))}
+                  onOpenGuide={() => {
+                    if (!guideSelection && (journeyReferenceWeek !== null || !journey)) {
+                      setGuideSelections(previous => ({ ...previous, [guideKey]: { week: journeyReferenceWeek ?? 12, day: 0 } }));
+                    }
+                    openTask("guide");
+                  }} onWriteNote={() => openNote()} questions={visitQuestions} onAddQuestion={question => {
+                    setVisitQuestions(list => list.includes(question) ? list : [...list, question].slice(0, 15));
+                  }} />
+                  {shellStage === "pre" && <section aria-labelledby="journey-empty-title" className="grid justify-items-start gap-3 rounded-card border border-dashed border-pro-control-border bg-pro-surface p-5">
+                    <h2 id="journey-empty-title" className="text-xl font-semibold">{L("See how your baby develops each week", "প্রতি সপ্তাহে শিশুর বেড়ে ওঠা দেখুন")}</h2>
+                    <p className="text-pro-muted">{L("Add your pregnancy dates to see your week and estimated milestones.", "গর্ভকালের তারিখ দিলে বর্তমান সপ্তাহ আর আনুমানিক ধাপগুলো এখানে দেখবেন।")}</p>
+                    <button type="button" onClick={() => openTask("pregnancy")} className={ui.primary}>{L("Add pregnancy dates", "গর্ভকালের তারিখ দিন")}</button>
+                  </section>}
+                {timelineJourney && <JourneyTimeline onAddVisit={openMaternalVisit} dueDate={timelineJourney.dueDate} currentWeek={timelineJourney.weeks} afterBirth={afterBirth} visits={sortedVisits.filter(visit => visit.subject === "mother" && visit.pregnancy_id === selectedPregnancy?.id)} />}
+                <div className="jr-secondary-content"><MemoriesPanel /></div>
+              </div>}
+              {area === "wellbeing" && !showConnections && task === "observation" && <AppDialog bare open labelledBy="jr-observation-dialog-title" className="jr-write-dialog"
+                onClose={() => { if (!savingRequest.current) openTask("home"); }}>
+                <div className="jr-observation">
+                  <span id="jr-observation-dialog-title" className="sr-only">{L("Measurement entry", "মাপ লিখুন")}</span>
+                  {recordFeedback}
+                  {!pendingObservation && !savedObservation && <header className="grid max-w-[65ch] justify-items-start gap-1">
+                    <button type="button" disabled={busy} onClick={() => openTask("home")} className={ui.link}>‹ {L("Wellbeing", "সুস্থতা ও মাপ")}</button>
+                    <h2 ref={taskHeading} tabIndex={-1}>{L(taskCopy.observation.titleEn, taskCopy.observation.title)}</h2>
+                    <p className="text-pro-muted">{L(taskCopy.observation.descriptionEn, taskCopy.observation.description)}</p>
+                  </header>}
+                {savedObservation && <section className="grid gap-4" aria-label={L("Saved reading", "সংরক্ষিত মাপ")}>
+                  <dl className="jr-history-detail">{savedObservation.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd className="font-semibold [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
+                  <div className="flex flex-wrap gap-3">
+                    <button type="button" onClick={() => { setMessage(""); openTask("observation"); }} className={ui.primary}>{L("Add another reading", "আরেকটি মাপ")}</button>
+                    <button type="button" onClick={() => { setMessage(""); setAfterBirthView("recovery"); openTask("home", "measures"); changeArea("history"); }} className={ui.secondary}>{L("View in history", "ইতিহাসে দেখুন")}</button>
+                    <button type="button" onClick={() => { setMessage(""); setAfterBirthView("recovery"); openTask("home"); }} className={ui.link}>{L("Return to overview", "সুস্থতা ও মাপে ফিরুন")}</button>
+                  </div>
+                </section>}
+                {!savedObservation && <section className="grid gap-4" aria-label={L("Measurement or note", "মাপ বা নোট")}>
+                  <Segmented legend={L("Whose record?", "কার নথি?")} name="observation-subject" value={subject} options={subjectOptions} onChange={selectSubject} disabled={pendingObservation !== null} />
+                  {subject === "mother"
+                    ? <label className={ui.field}>{L("Pregnancy", "গর্ভকাল")}<span className={ui.hint}>{L("Optional", "ঐচ্ছিক")}</span><select value={pregnancyId} disabled={pendingObservation !== null} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}><option value="">{L("No pregnancy selected", "কোনো গর্ভকাল বেছে নেওয়া নেই")}</option>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+                    : babySelect}
+                  <form
+                    className="grid gap-5"
+                    hidden={pendingObservation !== null}
+
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const form = event.currentTarget;
+                      const data = new FormData(form);
+                      const date = String(data.get("date"));
+                      // Today: the actual entry time, so two readings on one day stay separate pairs. An earlier day keeps a date-only time.
+                      const observedAt = date === deviceDay ? new Date().toISOString() : `${date}T00:00:00+06:00`;
+                      const record = (measurementKind: string, value: unknown, measurementUnit: string | null) => ({
+                        type: "observation",
+                        record: {
+                          destination: subject === "mother" ? { subject, pregnancyId: pregnancyId || null } : { subject, babyId: selectedBabyId },
+                          measurement: { kind: measurementKind, value, unit: measurementUnit },
+                          observedAt,
+                          sourceNote: null,
+                        },
+                      });
+                      const isBp = kind === "blood_pressure";
+                      const payload = isBp
+                        ? { type: "blood_pressure_pair", record: { pregnancyId: pregnancyId || null, observedAt,
+                            systolic: Number(data.get("systolic")), diastolic: Number(data.get("diastolic")) } }
+                        : record(kind, data.get("value"), kind === "note" ? null : unit);
+                      const shownValue = isBp ? `${String(data.get("systolic") ?? "")}/${String(data.get("diastolic") ?? "")}` : String(data.get("value") ?? "");
+                      const destination = subject === "mother"
+                        ? [L("Maternal record", "মায়ের নথি"), records.pregnancies.find((item) => item.id === pregnancyId)?.label].filter(Boolean).join(" · ")
+                        : `${L("Baby record", "শিশুর নথি")} · ${visibleBabies.find((item) => item.id === selectedBabyId)?.label ?? ""}`;
+                      const trendMetric = subject === "mother" ? maternalRecordMetric(isBp ? "bp" : kind, unit) : undefined;
+                      setPendingObservation({
+                        trend: trendMetric ? { metric: trendMetric, date } : undefined,
+                        payload, form, details: [
+                          { label: L("Record", "কার নথি"), value: destination },
+                          { label: L("Measurement", "তথ্য"), value: labels[kind] },
+                          { label: L("Value", "মান"), value: kind === "note" ? shownValue : `${shownValue} ${isBp ? "mmHg" : unit}` },
+                          { label: L("Date", "তারিখ"), value: L.bn ? formatBnDate(date) : date },
+                        ],
+                      });
+                      requestAnimationFrame(() => reviewHeading.current?.focus());
+                    }}
+                  >
+
+                    <label className={ui.field}> {L("Measurement type", "কী লিখবেন")}
+                      <select value={kind} onChange={(event) => { const selected = choices[subject].find((choice) => choice[0] === event.target.value); setKind(selected?.[0] ?? "weight"); setUnit(selected?.[1] ?? "kg"); }} className={ui.input}>
+                        {choices[subject].map(([value]) => <option key={value} value={value}>{labels[value]}</option>)}
+                      </select>
+                    </label>
+                    {kind === "blood_pressure" && <div className="grid gap-5 sm:grid-cols-2">
+                      <label className={ui.field}>{L("Top number (systolic)", "ওপরের সংখ্যা (সিস্টোলিক)")}<span className={ui.hint}>{L("Example 112 mmHg", "যেমন ১১২ · mmHg")}</span><input name="systolic" required inputMode="numeric" pattern="[0-9]{2,3}" className={ui.input} /></label>
+                      <label className={ui.field}>{L("Bottom number (diastolic)", "নিচের সংখ্যা (ডায়াস্টোলিক)")}<span className={ui.hint}>{L("Example 72 mmHg", "যেমন ৭২ · mmHg")}</span><input name="diastolic" required inputMode="numeric" pattern="[0-9]{2,3}" className={ui.input} /></label>
+                    </div>}
+                    {kind !== "blood_pressure" && <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                      <label className={ui.field}>{kind === "note" ? L("Note", "নোট") : L(`${labels[kind]} value`, `${labels[kind]}-এর মান`)}
+                        {kind === "note"
+                          ? <textarea name="value" required maxLength={2000} className={`${ui.input} min-h-28`} />
+                          : <input name="value" required inputMode="decimal" pattern="-?[0-9]{1,9}(\.[0-9]{1,6})?" className={ui.input} />}
+                      </label>
+                      {kind !== "note" && (unitOptions[kind]
+                        ? <label className={ui.field}>{L("Unit", "একক")}<select value={unit} onChange={(event) => setUnit(event.target.value)} className={ui.input}>{unitOptions[kind].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+                        : <p className={ui.field}>{L("Unit", "একক")}<span className="flex min-h-12 items-center font-normal">{unit}</span></p>)}
+                    </div>}
+                    <DateField native={healthArea} name="date" label={L("Date measured", "কবে মাপা হয়েছে")} defaultValue={observationDate || deviceDay} max={deviceDay} required />
+                    {kind === "blood_pressure" && <p className="flex gap-2 text-sm text-pro-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("Enter both numbers exactly as shown on your monitor.", "মেশিনে যেমন দেখা যাচ্ছে, দুটি সংখ্যা তেমনই লিখুন।")}</p>}
+                    <div className="flex flex-wrap gap-3">
+                      <button type="submit" disabled={busy || (subject === "baby" && !selectedBabyId)} className={ui.primary}>{L("Review", "দেখে নিন")} →</button>
+                      <button type="button" onClick={() => openTask("home")} className={ui.link}>{L("Cancel", "বাতিল")}</button>
+                    </div>
+                  </form>
+                  {pendingObservation && <section className="grid gap-3 rounded-field border-[1.5px] border-pro-primary bg-pro-surface p-4" aria-labelledby="observation-review-title">
+                    <h2 id="observation-review-title" ref={reviewHeading} tabIndex={-1} className="text-xl font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus">{L("Review before saving", "সংরক্ষণের আগে দেখুন")}</h2>
+                    <dl className="divide-y divide-pro-border border-y border-pro-border">
+                      {pendingObservation.details.map(({ label, value }) => <div key={label} className="grid gap-x-4 py-2 sm:grid-cols-[8rem_minmax(0,1fr)]">
+                        <dt className="text-pro-muted">{label}</dt><dd className="font-semibold [overflow-wrap:anywhere]">{value}</dd>
+                      </div>)}
+                    </dl>
+                    <p className={ui.tag}>{L("Source: you entered this reading", "উৎস: আপনার লেখা · চিকিৎসক যাচাই করেননি")}</p>
+                    <div className="flex flex-wrap gap-3">
+                      <button type="button" disabled={busy} onClick={() => { void save(pendingObservation.payload, pendingObservation.form, "তথ্যটি", "measures", { keepView: true }).then((saved) => {
+                        if (!saved) return;
+                        if (pendingObservation.trend) window.dispatchEvent(new CustomEvent("prohor:daily-entry-saved", { detail: pendingObservation.trend }));
+                        setSavedObservation(pendingObservation.details);
+                        setPendingObservation(null);
+                      }); }} className={`${ui.primary} max-sm:w-full`}>{busy ? L("Saving…", "সংরক্ষণ হচ্ছে…") : L("Save to my records", "অ্যাকাউন্টে সংরক্ষণ করুন")}</button>
+                      <button type="button" disabled={busy} onClick={() => {
+                        const form = pendingObservation.form;
+                        setPendingObservation(null);
+                        requestAnimationFrame(() => form.querySelector<HTMLElement>("select")?.focus());
+                      }} className={`${ui.secondary} max-sm:w-full`}>{L("Back to edit", "বদলাতে ফিরে যান")}</button>
+                      <button type="button" disabled={busy} onClick={() => openTask("home")} className={ui.link}>{L("Cancel", "বাতিল")}</button>
+                    </div>
+
+                  </section>}
+                </section>}
+                </div>
+                </AppDialog>}
+              {healthArea && <div className={showConnections ? "jr-health-connection-list" : undefined}>
+                {area === "wellbeing" && showConnections && <GoogleHealthSection focusRequest={googleFocusRequest} focusOnArrival={!googlePermissionRequest}>
+                  {connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest}
+                    onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={reportGoogle} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
+                </GoogleHealthSection>}
+                {phoneSyncEnabled && <PhoneSync hidden={!showConnections || area !== "wellbeing"} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
+                  onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
+                {area === "wellbeing" && showConnections && !phoneSyncEnabled && <section className="jr-health-manual-source">
+                  <h2><Smartphone size={24} aria-hidden="true" />{L("Phone sync · Android", "ফোন সিঙ্ক · Android")} <small>{L("Not available", "চালু নেই")}</small></h2>
+                  <p>{L("Phone sync is not enabled here. You can still enter your measurements manually.", "এই সংস্করণে ফোন সিঙ্ক চালু নেই। মাপ নিজে লিখে রাখতে পারেন।")}</p>
+                </section>}
+                {area === "wellbeing" && (maternalOverview || showConnections) && <SmartwatchCard key={accountId}
+                    overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={reportWatch}
+                  onManage={() => revealHealthCard("smartwatch")} />}
+                {area === "wellbeing" && showConnections && <section className="jr-health-manual-source">
+                  <h2 id="jr-manual-source" tabIndex={-1}><PenLine size={20} aria-hidden="true" />{L("Manual entry", "নিজে লেখা")} <small>{L("Always on", "সব সময় চালু")}</small></h2>
+                  <p>{L("No connection needed. A correction keeps the earlier value.", "কোনো সংযোগ লাগে না। সংশোধন করলে আগের মান থাকে।")}</p>
+                </section>}
+              </div>}
+              {maternalOverview && <div className={task === "observation" ? "hidden" : "jr-area-stack"}>
+
+              {shellStage === "pre" && <div className="jr-health-pre">
+                <button type="button" onClick={() => openTask("pregnancy")}>{L("Add pregnancy dates", "গর্ভকালের তারিখ যোগ করুন")}</button>
+                <button type="button" onClick={() => { setNoteKind("symptom"); setNoteStart(L("Period: ", "মাসিক: ")); openTask("note"); }}>{L("Period note", "মাসিকের নোট")}</button>
+                <button type="button" onClick={addMedicine}>{L("Medication and vitamins", "ওষুধ ও ভিটামিন")}</button>
+                <button type="button" onClick={() => { setNoteKind("condition"); setNoteStart(""); openTask("note"); }}>{L("Previous health history", "আগের স্বাস্থ্য ইতিহাস")}</button>
+              </div>}
+              <HealthHistory latest={<RecentMeasures readings={maternalMeasures}
+                onHistory={() => { setRecordsTab("measures"); changeArea("history"); }} onAdd={addMaternalReading} onPressure={() => addBloodPressure(deviceDay)} onWeight={() => addWeightOn(deviceDay)} />}
+                key={selectedPregnancy?.id ?? "none"} accountId={accountId} pregnancy={selectedPregnancy ?? undefined}
+                birth={records.babies.find(baby => baby.pregnancy_id === selectedPregnancy?.id)?.birth_date}
+                revision={googleReadRevision} day={deviceDay} phoneEnabled={phoneSyncEnabled} onConnections={() => changeArea("wellbeing", true)}
+                onAddReading={metric => {
+                  if (metric === "sleep" || metric === "steps" || metric === "pulse" || metric === "active_minutes") editDailyMetric(metric);
+                  else if (metric === "weight") addWeightOn(deviceDay);
+                  else if (metric === "blood_pressure") addBloodPressure(deviceDay);
+                  else if (metric === "hemoglobin") addMaternalReading("hemoglobin");
+                  else if (metric === "glucose_mg" || metric === "glucose_mmol") addMaternalReading("glucose");
+                  else addForMother();
+                }} />
+
+
+                <div className="jr-health-journal" lang={L("en", "bn")}>
+
+                {(() => {
+                  const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id);
+                  return <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
+                    <header className="jr-sec-h"><h2 id="jr-health-notes-title">{L("Notes", "নোট")}</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />{L("Write a note", "নোট লিখুন")}</button></header>
+                    {notes.length ? <ul className="jr-health-journal-list">{notes.slice(0, 3).map(note => {
+                      const mood = note.note.startsWith("মনের অবস্থা:");
+                      return <li key={note.id}><details><summary className="jr-health-note">
+                        <span className="jr-rowcard-icon">{mood ? <RecordSmile size={22} aria-hidden="true" /> : <RecordNote size={22} aria-hidden="true" />}</span>
+                        <span className="jr-rowcard-text"><b>{mood ? L("Mood", "মনের অবস্থা") : L("How your body feels", "শরীরে কেমন লাগছে")}</b><small>{new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { day: "numeric", month: "long", timeZone: "Asia/Dhaka" }).format(new Date(note.occurred_at))} · {L("Mother · self entered", "মা · নিজের লেখা")}</small></span>
+                        <strong className="jr-health-note-value line-clamp-2">{note.note.replace(/^মনের অবস্থা:\s*/, "")}</strong>
+                        <ChevronRight className="jr-health-disclosure-icon" size={18} aria-hidden="true" />
+                      </summary><p className="whitespace-pre-wrap break-words p-3">{note.note.replace(/^মনের অবস্থা:\s*/, "")}</p></details></li>;
+                    })}</ul>
+                      : <div className="jr-empty-measures"><b>{L("No notes yet", "এখনো কোনো নোট নেই")}</b><p>{L("Write how your body feels or how you are doing. You can refer to your notes at a visit.", "শরীরে কী হচ্ছে বা মন কেমন, নিজের ভাষায় লিখে রাখুন। ডাক্তারকে বলার সময় কাজে লাগবে।")}</p><div className="flex justify-center"><button type="button" className={ui.primary} onClick={openNote}><Plus size={18} aria-hidden="true" />{L("Write your first note", "প্রথম নোট লিখুন")}</button></div></div>}
+                    {notes.length > 0 && <button type="button" className={`${ui.link} w-fit`} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>{L(`View all ${notes.length} notes`, `সব ${bengaliNumber(notes.length)}টি নোট দেখুন`)}</button>}
+                  </section>;
+                })()}
+                </div>
+                {afterBirth && <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => openPreparation("visit")} />}
+                <button type="button" className="jr-health-guide" onClick={event => { setHealthGuideWeek(Math.max(1, Math.min(41, journey?.weeks ?? 12))); setHealthGuideTrigger(event.currentTarget); }}><CalendarPlus size={20} aria-hidden="true" /><span><b>{L("Care guide", "যত্নের গাইড")}</b><small>{L("Visits and tests", "ভিজিট ও পরীক্ষার বিষয়")}</small></span><ChevronRight size={17} aria-hidden="true" /></button>
+              </div>}
+              {area === "wellbeing" && !showConnections && isBabyHealth && (task === "home" || healthTaskDialog) &&
+                <section className="jr-health-baby" tabIndex={-1} aria-label={L("Baby’s health", "শিশুর স্বাস্থ্য")}>
+                  {!afterBirth && journey && records.babies.some(baby => baby.birth_date) && <div className="jr-health-subject" role="group" aria-label={L("Baby stage", "কোন সময়")}>
+                    <button type="button" aria-pressed={!bornBabyHealth} onClick={() => { setHealthBabyStage("pregnancy"); setNewbornPreview(false); }}>{L("During pregnancy", "গর্ভে")}</button>
+                    <button type="button" aria-pressed={bornBabyHealth} onClick={() => { setHealthBabyStage("born"); if (!shownBaby?.birth_date) setBabyViewId(records.babies.find(baby => baby.birth_date)!.id); }}>{L("After birth", "জন্মের পর")}</button>
+                  </div>}
+                  {bornBabyHealth && shownBabyId ? <>
+                    <div className="jr-record-chips" role="group" aria-label={L("Choose a baby", "শিশু বাছুন")}>
+                      {records.babies.map(baby => <button type="button" key={baby.id} aria-pressed={shownBabyId === baby.id} onClick={() => { setBabyViewId(baby.id); setBabyLog(null); }}>{baby.label}</button>)}
+                    </div>
+                    <BabyPanel healthTab={healthBabyTab} onHealthTab={setHealthBabyTab} key={`health:${shownBabyId}:${babyLogRequest}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} onAddTemperature={id => { addForBaby(id); setKind("temperature"); setUnit("Cel"); }} />
+                  </> : <>
+                    {!records.babies.some(baby => baby.birth_date) && <div className="jr-health-subject" role="group" aria-label={L("Baby stage", "কোন সময়")}>
+                      <button type="button" aria-pressed={!newbornPreview} onClick={() => setNewbornPreview(false)}>{journey ? L("Now: pregnancy", "এখন: গর্ভে") : L("Now", "এখন")}</button>
+                      <button type="button" aria-pressed={newbornPreview} onClick={() => setNewbornPreview(true)}>{L("After birth", "জন্মের পর যা থাকবে")}</button>
+                    </div>}
+                    <button type="button" className={ui.link} onClick={() => openTask("baby")}>{L("Has your baby been born? Add the birth date", "শিশু জন্মেছে? জন্মতারিখ লিখুন")}</button>
+                    {newbornPreview ? <div className="jr-health-pre">
+                      <p>{L("Preview. Add a birth date to start keeping your baby’s records.", "নমুনা দেখছেন। জন্মের তারিখ দিলে আপনার শিশুর নথি রাখা শুরু হবে।")}</p>
+                      <nav aria-label={L("Baby sections", "শিশুর অংশ")} className="jr-areas"><ul>
+                        {([["today", "Today", "আজ"], ["growth", "Growth", "বৃদ্ধি"], ["vax", "Vaccines", "টিকা"], ["mile", "Milestones", "মাইলফলক"], ["visit", "Visits and learning", "ভিজিট ও জানা"]] as const).map(([tab, en, bn]) =>
+                          <li key={tab}><button type="button" className="jr-baby-tab" aria-current={healthBabyTab === tab ? "page" : undefined} onClick={() => setHealthBabyTab(tab)}>{L(en, bn)}</button></li>)}
+                      </ul></nav>
+                      <ul className={`jr-health-preview-list ${healthBabyTab === "today" ? "jr-health-preview-tiles" : healthBabyTab === "growth" ? "jr-health-preview-growth" : ""}`}>
+                        {(healthBabyTab === "today" ? [L("Feeding", "খাওয়ানো"), L("Sleep", "ঘুম"), L("Wet diapers", "ভেজা ডায়াপার"), L("Dirty diapers", "ময়লা ডায়াপার"), L("Temperature", "তাপমাত্রা")]
+                          : healthBabyTab === "growth" ? [L("Weight", "ওজন"), L("Length", "দৈর্ঘ্য"), L("Head circumference", "মাথার পরিধি")]
+                          : healthBabyTab === "vax" ? [L("Vaccination card", "টিকার কার্ড")]
+                          : healthBabyTab === "mile" ? [L("Milestones", "মাইলফলক")] : [L("Baby visits", "শিশুর ভিজিট")]).map(label =>
+                          <li key={label}><b>{label}</b><small>{L("Available after birth", "জন্মের পর লেখা যাবে")}</small></li>)}
+                      </ul>
+                    </div> : journey ? <div className="jr-health-pre">
+                      <button type="button" onClick={() => {
+                        if (!shownBabyId) { openTask("baby"); return; }
+                        selectSubject("baby"); setBabyId(shownBabyId); setKind("fetal_heart_rate"); setUnit("/min"); openTask("observation", undefined, deviceDay);
+                      }} className="jr-health-prenatal-row"><Heart size={22} aria-hidden="true" /><span><b>{L("Fetal heart rate", "শিশুর হৃদস্পন্দন")}</b><small>{L("Write what you were told at the visit", "ভিজিটে যা বলা হয়েছে লিখুন")}</small></span></button>
+                      <button type="button" className="jr-health-prenatal-row" onClick={() => shownBabyId ? openBabyVisit(shownBabyId) : openTask("baby")}><Stethoscope size={22} aria-hidden="true" /><span><b>{L("Visit and scan notes", "ভিজিট ও স্ক্যানের নোট")}</b><small>{L("Keep a note", "লিখে রাখুন")}</small></span></button>
+                      <p className="jr-health-prenatal-row"><Baby size={22} aria-hidden="true" /><span><b>{L("Baby movements", "শিশুর নড়াচড়া")}</b><small>{L("Awaiting professional review; not available yet", "পেশাগত পর্যালোচনা বাকি, এখনও চালু নেই")}</small></span></p>
+                    </div> : <p>{L("Add pregnancy or birth dates to see baby records.", "গর্ভকাল বা জন্মতারিখ যোগ করলে শিশুর নথি এখানে আসবে।")}</p>}
+                  </>}
+                </section>}
+              {area === "history" && <div className="grid gap-4">
+                {babyHistory ? <section className="jr-day-history">
+                  <h2>{L("Daily summary", "দিনের সারাংশ")} · {records.babies.find(baby => baby.id === shownBabyId)?.label || L("Baby", "শিশু")}</h2>
+                  <div className="jr-daystrip" role="group" aria-label={L("Choose a day", "দিন বাছুন")}>
+                    {Array.from({length: 7}, (_, offset) => {
+                      const day = shiftHealthDate(deviceDay, -offset);
+                      return <button key={day} type="button" aria-pressed={offset === babyHistoryOffset} onClick={() => setBabyHistoryOffset(offset)}>
+                        {offset ? formatBnDate(day) : L("Today", "আজ")}
+                      </button>;
+                    })}
+                  </div>
+                  {babyDayRows.length ? <ul>{babyDayRows.map(row => <li key={row.id}>{recordKindLabel(row.kind, L.bn)} · {row.value} {row.unit}</li>)}</ul>
+                    : <p>{L("No readings for this baby on this day.", "এই দিনে এই শিশুর মাপ নেই।")}</p>}
+                </section> : <DailyTracker historyOnly onEditDaily={editDailyMetric} onGoogleConnect={reconnectGoogle} googleReadRevision={googleReadRevision} weights={maternalMeasures.filter(item => item.kind === "weight")} records={{pregnancies:records.pregnancies,babies:records.babies}} selectedPregnancyId={selectedPregnancy?.id ?? null} onOpen={() => openTask("records")} accountId={accountId} googleConfigured={Boolean(connectedWellbeing)} onAddWeight={addWeightOn} bloodPressure={series(maternalMeasures, "bp", L.bn).map(point => ({value:point.values.join("/"),at:point.at,source:point.source}))} onAddReading={addBloodPressure} feelingEntry={feelingEntry}
+                  manualHistory={[
+                    { label: L("Weight", "ওজন"), readings: series(maternalMeasures, "weight", L.bn) },
+                    { label: L("Hemoglobin", "হিমোগ্লোবিন"), readings: series(maternalMeasures, "hemoglobin", L.bn) },
+                    { label: L("Glucose", "গ্লুকোজ"), readings: series(maternalMeasures, "glucose", L.bn) },
+                  ]}
+                  dayNotes={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !note.note.startsWith("মনের অবস্থা:"))}
+                  feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
+
+
+                <div className="grid gap-0.5">
+                  <h2 className="jr-record-heading sr-only">{L("History", "ইতিহাস")}</h2>
+                  <p className="text-sm text-pro-muted">{L("Mother and baby records stay separate. Each value shows its source; a correction keeps the earlier value.", "মা ও শিশুর নথি আলাদা থাকে। প্রতিটি মানের উৎস দেখা যায়; সংশোধন করলে আগের মানও থেকে যায়।")}</p>
+                </div>
+                {recordsBody}
+                <Link href="/app/bondhon" className={`${ui.secondary} w-fit`}><HeartHandshake size={18} aria-hidden="true" />{L("Share with a care professional in Bondhon", "বন্ধনে ডাক্তার বা স্বাস্থ্যকর্মীকে দেখান")}</Link>
+              </div>}
+              <div hidden={area !== "care"}><div className="jr-area-stack jr-care-area">
+                {planTab === null ? <>
+                  <h2 ref={prepHeading} tabIndex={-1} className="sr-only focus:not-sr-only">প্রস্তুতির কাজ</h2>
+                  <ul className="jr-prep-list">
+                    {planTabs.map(([key, Icon, title, hint, count, total]) => <li key={key}><button type="button" className="jr-action-row" onClick={() => openPreparation(key)}>
+                      <span className="jr-row-icon"><Icon size={20} aria-hidden="true" /></span>
+                      <span><b>{title}</b><small>{hint}</small>
+                        {count !== undefined && total !== undefined && <progress aria-label={title} value={count} max={total} />}
+                      </span>
+                      <span className="jr-row-end">{count !== undefined && <small>{bengaliNumber(count)}{total !== undefined ? "/" + bengaliNumber(total) : "টি প্রশ্ন"}</small>}<ChevronRight size={18} aria-hidden="true" /></span>
+                    </button></li>)}
+                  </ul>
+                  <p className="flex items-start gap-2 text-sm text-pro-muted"><LockKeyhole size={17} className="mt-0.5 shrink-0" aria-hidden="true" />প্রিন্ট করার আগে আপনি বাছেন কী থাকবে। কাউকে পাঠাতে চাইলে বন্ধন ব্যবহার করুন।</p>
+                </> : <div className="grid justify-items-start gap-1">
+                  <button type="button" onClick={() => openPreparation(null)} className={ui.link}><ArrowLeft size={18} aria-hidden="true" />প্রস্তুতি</button>
+                </div>}
+                <div className="grid gap-6">
+                  <div hidden={planTab !== "birth" && planTab !== "bag"}><BirthPlanPanel onProgress={setPreparationProgress} bagOnly={planTab === "bag"} /></div>
+                  <div hidden={planTab !== "visit"}><VisitPrepPanel records={records} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} questions={visitQuestions} setQuestions={setVisitQuestions} /></div>
+                  <div hidden={planTab !== "pass"}><CarePassportPanel records={records} pregnancyId={selectedPregnancy?.id ?? null} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} /></div>
+                  <div hidden={planTab !== "pack"} className="jr-plan-panel rounded-[20px] border border-pro-border bg-pro-elevated"><AccountVisitPack inline headingRef={taskHeading} rows={printRows} onBack={() => openPreparation(null)} /></div>
+                </div>
+                {afterBirth && latestBaby && <PostpartumHero babyLabel={latestBaby.label} birthDate={latestBaby.birth_date}
+                  weeksSinceBirth={stageNow?.weeksSinceBirth ?? null} now={Date.parse(`${deviceDay}T12:00:00+06:00`)}
+                  onOpenCare={() => openPreparation("visit")} />}
+                <details className="jr-care-more" open={planTab === null ? true : undefined}><summary className="min-h-11 cursor-pointer font-semibold">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</summary>
+                <nav aria-labelledby="care-links-title" className="grid gap-3">
+                  <h2 id="care-links-title" className="sr-only">{L("More help from PROHOR", "প্রহরের অন্য সাহায্য")}</h2>
+                  <div className="jr-tiles jr-care-links">
+                    <ActionTile href="/app/safety" external icon={<ShieldCheck className="size-5" />} title={L("Warning signs (Shonket)", "বিপদচিহ্ন (সংকেত)")} hint={L("Reviewed information and urgent help", "যাচাই করা তথ্য ও জরুরি সাহায্য")} />
+                    <ActionTile href="/app/poth" external icon={<MapPin className="size-5" />} title={L("Find care (Poth)", "সেবা খুঁজুন (পথ)")} hint={L("Facilities and visit preparation", "সেবাকেন্দ্র ও ভিজিটের প্রস্তুতি")} />
+                    <ActionTile href="/app/ask" external icon={<MessageCircle className="size-5" />} title={L("Ask PROHOR (Barta)", "প্রহরকে জিজ্ঞাসা (বার্তা)")} hint={L("Answers from approved sources", "অনুমোদিত উৎস থেকে উত্তর")} />
+                    <ActionTile href="/app/bondhon" external icon={<HeartHandshake className="size-5" />} title={L("Supporters (Bondhon)", "সহায়ক (বন্ধন)")} hint={L("Share only what you choose", "শুধু যা বেছে নেন তা শেয়ার")} />
+                  </div>
+                </nav>
+                </details>
+              </div></div>
+              </AreaGrid>
+            </>)}
+
+
+            {healthTaskDialog ? <AppDialog open onClose={() => { if (!savingRequest.current) openTask("home"); }} labelledBy="jr-health-entry-title" className="jr-health-entry-dialog">
+              <header><h2 id="jr-health-entry-title" ref={taskHeading} tabIndex={-1}>{task === "baby" ? L("Baby profile", "শিশুর প্রোফাইল") : task === "visit" ? L("Visit", "ভিজিট") : editCopy?.title ?? (healthEntryCopy ? L(healthEntryCopy.titleEn, healthEntryCopy.title) : "")}</h2><button type="button" aria-label={L("Close", "বন্ধ করুন")} disabled={busy} onClick={() => openTask("home")}><X size={20} aria-hidden="true" /></button></header>
+              {recordFeedback}{taskForms}
+            </AppDialog> : taskForms}
           </>
         )
       )}
 
       {writeDialog}
-      <p className="flex flex-wrap items-start gap-2 border-t border-pro-border pt-4 text-sm text-pro-muted"><span className={ui.limitedTag}>পরীক্ষামূলক</span><span className="min-w-0 flex-1">এই সংস্করণে শুধু নমুনা তথ্য লিখুন। এখানে লেখা তথ্য আপনার অ্যাকাউন্টে থাকে; ডেমোতে লেখা তথ্য এখানে আসে না।</span></p>
+      {dailyLog}
+      <AppDialog open={healthGuideTrigger !== null} onClose={() => setHealthGuideTrigger(null)} labelledBy="jr-health-guide-title" returnFocusTo={healthGuideTrigger} className="jr-health-guide-dialog">
+        <header><h2 id="jr-health-guide-title">সপ্তাহভিত্তিক যত্নের পথ</h2><button type="button" aria-label={L("Close", "বন্ধ করুন")} onClick={() => setHealthGuideTrigger(null)}><X size={20} aria-hidden="true" /></button></header>
+        <div className="jr-health-guide-week"><button type="button" aria-label="আগের সপ্তাহ" disabled={healthGuideWeek === 1} onClick={() => setHealthGuideWeek(value => value - 1)}><ArrowLeft size={18} aria-hidden="true" /></button><strong role="status">সপ্তাহ {bengaliNumber(healthGuideWeek)}</strong><button type="button" aria-label="পরের সপ্তাহ" disabled={healthGuideWeek === 41} onClick={() => setHealthGuideWeek(value => value + 1)}><ChevronRight size={18} aria-hidden="true" /></button></div>
+        {careForWeek(healthGuideWeek).length ? careForWeek(healthGuideWeek).map(item => <button type="button" className="jr-health-guide-topic" key={item.id} onClick={() => { setHealthGuideTrigger(null); setNoteStart(`${item.title}: `); setNoteKind("symptom"); openTask("note"); }}><CalendarPlus size={18} aria-hidden="true" /><span><b>{item.title}</b><small>সপ্তাহ {bengaliNumber(item.firstWeek)}–{bengaliNumber(item.lastWeek)}</small></span><ChevronRight size={18} aria-hidden="true" /></button>) : <p>এই সপ্তাহে আলাদা কোনো বিষয় নেই।</p>}
+        <details><summary>সব {bengaliNumber(careGuideItems.length)}টি বিষয়</summary>{careGuideItems.map(item => <button type="button" className="jr-health-guide-topic" key={item.id} onClick={() => setHealthGuideWeek(item.firstWeek)}><CalendarPlus size={18} aria-hidden="true" /><span><b>{item.title}</b><small>সপ্তাহ {bengaliNumber(item.firstWeek)}–{bengaliNumber(item.lastWeek)}</small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</details>
+        <p className="text-sm text-pro-muted">শিক্ষামূলক। পরীক্ষার সময় ও ফল চিকিৎসক ঠিক করবেন।</p>
+      </AppDialog>
+      <p className="flex flex-wrap items-start gap-2 border-t border-pro-border pt-4 text-sm text-pro-muted"><span className={ui.limitedTag}>{L("Preview", "পরীক্ষামূলক")}</span><span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">{L("Use sample information in this preview. Entries here stay in your account, separate from entries in the demo.", "এই সংস্করণে শুধু নমুনা তথ্য লিখুন। এখানে লেখা তথ্য আপনার অ্যাকাউন্টে থাকে; ডেমোতে লেখা তথ্য এখানে আসে না।")}</span></p>
       <nav className="jr-large-controls-dock" aria-label="বড় বোতামে দ্রুত কাজ">
         <button type="button" disabled={busy} onClick={() => viewingBaby && shownBabyId ? addForBaby(shownBabyId) : addForMother()} className={ui.primary}>+ মাপ</button>
         <button type="button" disabled={busy} onClick={() => {

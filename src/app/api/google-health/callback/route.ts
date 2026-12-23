@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { siteOrigin } from "@/lib/auth/validation";
 import { jsonNoStore } from "@/lib/api-response";
 import { decryptToken, encryptToken, exchangeCode, GoogleHealthOAuthError, hashState, identityHash, scopes } from "@/features/jibonrekha/google-health/oauth";
 import { readGoogleHealthIdentity } from "@/features/jibonrekha/google-health/provider";
@@ -10,13 +11,15 @@ export const maxDuration = 90;
 
 export async function GET(request: Request) {
     const config = googleHealthConfig();
-    if (!config) return jsonNoStore({ code: "unavailable" }, 503);
+    const origin = config?.origin ?? siteOrigin(process.env.NEXT_PUBLIC_SITE_URL);
+    if (!origin) return jsonNoStore({ code: "unavailable" }, 503);
     const redirect = (status: string) => {
-        const target = new URL("/app/jibonrekha", config.origin);
+        const target = new URL("/app/jibonrekha", origin);
         target.searchParams.set("googleHealth", status);
         target.hash = "google-health";
         return NextResponse.redirect(target, { headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
     };
+    if (!config) return redirect("configuration");
     const session = await googleHealthSession();
     if (!session) return redirect("session-expired");
     const params = new URL(request.url).searchParams;
@@ -54,6 +57,8 @@ export async function GET(request: Request) {
         if (!result.error && result.data === true) {
             const status = await syncGoogleHealthSleep(config, session.ownerId, "initial");
             if (status === "authorization-required") return redirect(status);
+            if (status === "empty") return redirect("connected-empty");
+            if (status === "permission-required") return redirect(status);
             if (status === "partial") return redirect("connected-import-partial");
             const partialConsent = granted.length < data.requested_scopes.length;
             if (status === "synced") return redirect(partialConsent ? "connected-partial-consent" : "connected");

@@ -21,6 +21,8 @@ test("caesarean returns questions only, never an action or advice", () => {
   assert.ok(links.caesareanQuestions.length >= 4 && links.caesareanQuestions.length <= 6);
   assert.ok(links.caesareanQuestions.every((q) => q.trim().endsWith("?")));
   assert.equal(expandCareGraph("সিজার কেন করা হয়?", "bn").caesareanQuestions.length, links.caesareanQuestions.length);
+  assert.equal(expandCareGraph("সিজারের ১০ দিন হলো, দুধ কম আসছে", "bn"), undefined);
+  assert.equal(expandCareGraph("low milk after my c-section", "en"), undefined);
 });
 
 test("limits hold: at most 1 action and 2 questions; unrelated questions get nothing", () => {

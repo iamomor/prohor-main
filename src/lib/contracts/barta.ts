@@ -24,6 +24,10 @@ export type BartaFollowUp = z.infer<typeof bartaFollowUpSchema>;
 
 export const bartaRequestSchema = z.strictObject({
   question: nonEmptyText(1200), language: languageSchema,
+  // Her own last few messages in this tab, so Barta can use the context she
+  // already gave (weeks, topic) instead of asking again. Bounded, ephemeral:
+  // the server reads slots from it and never stores or logs the raw text.
+  recentUserMessages: z.array(nonEmptyText(300)).max(6).optional(),
   previousChunkId: idSchema.optional(),
   followUpContext: bartaFollowUpSchema.optional(),
   retention: z.discriminatedUnion("mode", [
@@ -38,7 +42,7 @@ const audioText = nonEmptyText(4000).optional();
 const audioClipUrl = z.string().regex(/^\/barta-voice\/[a-f0-9]{64}\.mp3$/u).optional();
 
 /** Ids from Barta's action registry (src/features/barta/barta-actions.ts). Never a route or URL. */
-export const bartaActionIdSchema = z.enum(["journey", "visitPrep", "carePlan", "records", "reports", "poth", "safety", "careRequest", "wellbeing"]);
+export const bartaActionIdSchema = z.enum(["journey", "visitPrep", "carePlan", "records", "reports", "poth", "safety", "doctorConsult", "careRequest", "wellbeing"]);
 
 const decisionFields = {
   actions: z.array(bartaActionIdSchema).max(2).optional(),
@@ -90,7 +94,9 @@ export const bartaAnswerSchema = z.discriminatedUnion("status", [
     answer: z.null(),
     citations: z.array(z.never()).length(0),
     message: nonEmptyText(500),
-    suggestions: z.array(nonEmptyText(200)).max(3),
+    // Up to 6: a symptom question offers one answer chip per symptom she
+    // was asked about, plus "none of these" — she answers by tapping.
+    suggestions: z.array(nonEmptyText(200)).max(6),
     followUpContext: bartaFollowUpSchema.optional(),
   }),
   z.strictObject({

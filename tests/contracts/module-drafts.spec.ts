@@ -7,6 +7,11 @@ test("module drafts reject account injection, oversized questions and invalid re
   expect(moduleDraftSchema.safeParse({ module: "barta", user_id: crypto.randomUUID(), payload: { question: "Visit questions" } }).success).toBe(false);
   expect(moduleDraftSchema.safeParse({ module: "barta", payload: { question: "x".repeat(1201) } }).success).toBe(false);
   expect(moduleDraftSchema.safeParse({ module: "bujhi", payload: { label: "Fictional", value: "11.4", unit: "g/dL", observedOn: "2025-02-31" } }).success).toBe(false);
+  const bondhon = { module: "bondhon", payload: { version: 1, savedAt: "2026-12-24T00:00:00.000Z", step: 2,
+    purposeKey: "visit", purpose: "Prepare for a visit", ownPurpose: false, message: "Question",
+    recipient: "abc", method: "text", hours: 24, allowReplies: true, needs: [], selection: {}, consult: false } };
+  expect(moduleDraftSchema.safeParse(bondhon).success).toBe(true);
+  expect(moduleDraftSchema.safeParse({ ...bondhon, payload: { ...bondhon.payload, message: "x".repeat(1001) } }).success).toBe(false);
 });
 
 test("account visit plans validate selected facility identities and independently round-trip", () => {

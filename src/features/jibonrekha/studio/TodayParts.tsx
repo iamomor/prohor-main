@@ -9,12 +9,9 @@ import { BabyStage } from "./BabyStage";
 import { ui } from "../jibonrekha-ui";
 import { useL } from "../use-l";
 
-const bn = (n: number) => new Intl.NumberFormat("bn-BD").format(n);
-
 type TodayHeroProps = {
   weeks: number;
   pressure: string | null;
-  feelingSaved: boolean;
   topic: string | null;
   onExplore: () => void;
   onAddReading: () => void;
@@ -23,26 +20,27 @@ type TodayHeroProps = {
   children: ReactNode;
 };
 
-export function TodayHero({ weeks, pressure, feelingSaved, topic, onExplore, onAddReading, onAddNote, feeling, children }: TodayHeroProps) {
-  return <div className="jr-v4-today">
-    <BabyStage week={weeks} action={<button type="button" onClick={onExplore} className="jr-stage-primary"><Baby size={19} aria-hidden="true" />বড় করে দেখুন</button>} />
+export function TodayHero({ weeks, pressure, topic, onExplore, onAddReading, onAddNote, feeling, children }: TodayHeroProps) {
+  const t = useL();
+  return <div className="jr-v4-today jr-today-premium" lang={t("en", "bn")}>
+    <BabyStage week={weeks} action={<button type="button" onClick={onExplore} className="jr-stage-primary"><Baby size={19} aria-hidden="true" />{t("Explore baby growth", "শিশুর বৃদ্ধি দেখুন")}</button>} />
     <div className="grid min-w-0 gap-6">
       <section aria-labelledby="jr-today-tasks" className="grid gap-2.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="jr-today-tasks">আজ যা করবেন</h2><small className="text-pro-muted">{bn(Number(Boolean(pressure)) + Number(feelingSaved))}টি হয়েছে</small></div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="jr-today-tasks">{t("Today’s check-in", "আজকের খোঁজ")}</h2></div>
         <div className="jr-action-row">
           <span className="jr-row-icon">{pressure ? <Check size={20} aria-hidden="true" /> : <Gauge size={20} aria-hidden="true" />}</span>
-          <span><b>রক্তচাপ লিখুন</b><small>{pressure ? `লেখা হয়েছে · ${pressure}` : "মেশিনে যা দেখায়, তা লিখলেই হবে"}</small></span>
-          {pressure ? <span className={ui.tag}>হয়েছে</span> : <button type="button" onClick={onAddReading} className={ui.primary} aria-label="+ মাপ লিখুন">লিখুন</button>}
+          <span><b>{t("Blood pressure", "রক্তচাপ")}</b><small>{pressure ?? t("Use the two numbers on your monitor.", "মেশিনে দেখানো দুটি মান লিখুন।")}</small></span>
+          {pressure ? <span className={ui.tag}>{t("Saved", "সংরক্ষিত")}</span> : <button type="button" onClick={onAddReading} className={ui.primary} aria-label={t("Add blood pressure", "+ মাপ লিখুন")}>{t("Add", "লিখুন")}</button>}
         </div>
         {feeling}
         {topic && <div className="jr-action-row jr-weekly-audio">
           <span className="jr-row-icon"><Volume2 size={20} aria-hidden="true" /></span>
-          <div><b>এই সপ্তাহের কথা শুনুন</b><small>{topic}</small></div>
-          <ReadAloudButton compact text={`এই সময়ে সাধারণত যা নিয়ে কথা হয়। ${topic}`} language="bn" label="শুনুন" />
+          <div><b>{t("Listen to this week’s topic", "এই সপ্তাহের কথা শুনুন")}</b><small>{topic}</small></div>
+          <ReadAloudButton compact text={topic} language={t.bn ? "bn" : "en"} label={t("Listen", "শুনুন")} />
         </div>}
       </section>
       {children}
-      <button type="button" onClick={onAddNote} className={`${ui.link} w-fit`}>উপসর্গ বা নোট</button>
+      <button type="button" onClick={onAddNote} className={`${ui.link} w-fit`}>{t("Write a note", "নোট লিখুন")}</button>
     </div>
   </div>;
 }

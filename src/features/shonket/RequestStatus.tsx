@@ -10,7 +10,7 @@ import { supportRequestSchema, type SupportRequest } from "@/lib/contracts/bondh
 import { CareRequestEmpty } from "./CareRequestEmpty";
 import styles from "./shonket.module.css";
 
-const methodLabels = { text: "Text message", aac: "AAC-friendly", call: "Phone call (stated preference)" } as const;
+const methodLabels = { text: "Text message", aac: "Talking board", call: "Phone call (stated preference)" } as const;
 
 /** Shows only what the server returned for this account's request; never a local guess. */
 export function RequestStatus({ requestId }: { requestId?: string }) {

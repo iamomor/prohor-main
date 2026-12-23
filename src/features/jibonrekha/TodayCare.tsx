@@ -8,6 +8,7 @@ import { parseVisitQuestions, readVisitQuestionSnapshot, subscribeToVisitQuestio
 import { EMPTY_WATCH, readWatch, saveWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import type { LifeStage } from "@/lib/contracts/context-wallet";
 import { fortyDays, visitReadyDue, weeklyLetter } from "./weekly-letter";
+import { localDateIn } from "./day-status";
 
 const card = "rounded-card border border-pro-border bg-pro-surface p-5";
 const button = "min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 py-2 font-semibold text-pro-primary";
@@ -121,7 +122,7 @@ export function TodayCare({ weeks, nextVisit, asOf, lifeStage }: { weeks: number
           </div>
         </section>
       )}
-      {lifeStage !== "after_loss" && <LettersToBaby week={weeks} today={now ? now.toISOString().slice(0, 10) : asOf} />}
+      {lifeStage !== "after_loss" && <LettersToBaby week={weeks} today={now ? localDateIn(now) : asOf} />}
     </>
   );
 }

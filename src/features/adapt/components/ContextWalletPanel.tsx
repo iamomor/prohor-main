@@ -1,8 +1,6 @@
 "use client";
 
-import { WalletCards } from "lucide-react";
 import { useId, useState } from "react";
-import { AppCard } from "@/components/ui/AppCard";
 import { InlineLiveRegion } from "@/components/accessibility/LiveRegion";
 import { useLanguage } from "@/i18n/use-language";
 import { lifeStages, type LifeStage, type WalletKey } from "@/lib/contracts/context-wallet";
@@ -49,52 +47,55 @@ export function ContextWalletPanel() {
   };
 
   return (
-    <div id="context-wallet" className="scroll-mt-24"><AppCard as="section" aria-labelledby={`${id}-title`}>
-      <div className="mb-3 flex items-center gap-3">
-        <span className="prohor-decorative flex h-9 w-9 items-center justify-center rounded-control bg-pro-surface text-pro-primary" aria-hidden="true"><WalletCards size={18} /></span>
-        <h2 id={`${id}-title`} className="text-base font-semibold text-pro-text" tabIndex={-1}>{bn ? "আমার তথ্য, আমার হাতে" : "My information, in my hands"}</h2>
-      </div>
-      <p className="max-w-prose text-pro-muted">{bn ? "প্রহরের এআই শুধু এখানে চালু রাখা তথ্যই জানতে পারে। প্রতিটি বন্ধ করা যায়। এগুলো এই ডিভাইসে থাকে, কারো সাথে শেয়ার হয় না, এবং কখনো অনুমান করা হয় না।" : "PROHOR's AI may only know what is switched on here. Each item can be switched off. They stay on this device, are never shared, and are never guessed."}</p>
+    <section className="blk" id="context-wallet" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} tabIndex={-1} lang={language}>{bn ? "আমার তথ্য, আমার হাতে" : "My information, in my hands"}</h2>
+      <p className="sub" lang={language}>{bn ? "প্রহরের এআই শুধু এখানে চালু রাখা তথ্যই জানতে পারে। প্রতিটি বন্ধ করা যায়। এগুলো এই ডিভাইসে থাকে, কারো সাথে শেয়ার হয় না, কখনো অনুমান করা হয় না।" : "PROHOR's AI may only know what is switched on here. Each item can be switched off. They stay on this device, are never shared, and are never guessed."}</p>
 
-      <fieldset className="mt-4 grid gap-2">
-        <legend className="font-semibold">{bn ? "আমি এখন…" : "I am now…"}</legend>
+      <h3 lang={language}>{bn ? "আমি এখন…" : "I am now…"}</h3>
+      <fieldset className="sr-fieldset">
+        <legend className="sr-only" lang={language}>{bn ? "আমি এখন…" : "I am now…"}</legend>
         {lifeStages.map((stage) => (
-          <label key={stage} className="flex min-h-11 items-start gap-3 rounded-field border border-pro-control-border p-3">
-            <input type="radio" name={`${id}-stage`} className="mt-1 size-5 accent-pro-primary" checked={wallet.lifeStage === stage} onChange={() => update({ lifeStage: stage }, w({ en: `Now: ${lifeStageNames[stage].en}.`, bn: `এখন: ${lifeStageNames[stage].bn}।` }))} />
-            <span><span className="font-semibold">{w(lifeStageNames[stage])}</span><span className="block text-sm text-pro-muted">{w(lifeStageHelp[stage])}</span></span>
+          <label key={stage} className="check">
+            <input type="radio" name={`${id}-stage`} checked={wallet.lifeStage === stage} onChange={() => update({ lifeStage: stage }, w({ en: `Now: ${lifeStageNames[stage].en}.`, bn: `এখন: ${lifeStageNames[stage].bn}।` }))} />
+            <span lang={language}>{w(lifeStageNames[stage])}<small>{w(lifeStageHelp[stage])}</small></span>
           </label>
         ))}
-        <label className="flex min-h-11 items-center gap-3 rounded-field border border-pro-control-border p-3">
-          <input type="radio" name={`${id}-stage`} className="size-5 accent-pro-primary" checked={wallet.lifeStage === null} onChange={() => update({ lifeStage: null }, w({ en: "Life stage not set.", bn: "অবস্থা বেছে নেওয়া হয়নি।" }))} />
-          <span className="font-semibold">{w({ en: "Prefer not to say", bn: "বলতে চাই না" })}</span>
+        <label className="check">
+          <input type="radio" name={`${id}-stage`} checked={wallet.lifeStage === null} onChange={() => update({ lifeStage: null }, w({ en: "Life stage not set.", bn: "অবস্থা বেছে নেওয়া হয়নি।" }))} />
+          <span lang={language}>{w({ en: "Prefer not to say", bn: "বলতে চাই না" })}</span>
         </label>
       </fieldset>
 
-      <label className="mt-4 grid max-w-xs gap-1">
-        <span className="font-semibold">{bn ? "গর্ভের সপ্তাহ (চাইলে)" : "Pregnancy week (optional)"}</span>
-        <input type="number" inputMode="numeric" min={0} max={45} value={wallet.pregnancyWeek ?? ""} onChange={(event) => { const n = event.target.value === "" ? null : Number(event.target.value); update({ pregnancyWeek: n !== null && Number.isInteger(n) && n >= 0 && n <= 45 ? n : null }); }} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3 text-base" />
-      </label>
+      <label className="f" htmlFor={`${id}-week`} lang={language}>{bn ? "গর্ভের সপ্তাহ (চাইলে)" : "Pregnancy week (optional)"}</label>
+      <input id={`${id}-week`} type="number" inputMode="numeric" min={0} max={45} style={{ maxWidth: "13.75rem" }} value={wallet.pregnancyWeek ?? ""} onChange={(event) => { const n = event.target.value === "" ? null : Number(event.target.value); update({ pregnancyWeek: n !== null && Number.isInteger(n) && n >= 0 && n <= 45 ? n : null }); }} />
 
-      <table className="mt-4 w-full border-collapse text-left text-sm">
-        <caption className="sr-only">{bn ? "এআই যে তথ্য ব্যবহার করতে পারে" : "Information the AI may use"}</caption>
-        <thead><tr className="border-b border-pro-border"><th scope="col" className="py-2 pe-2">{bn ? "তথ্য" : "Item"}</th><th scope="col" className="py-2 pe-2">{bn ? "মান" : "Value"}</th><th scope="col" className="py-2 pe-2">{bn ? "এআই ব্যবহার করতে পারে" : "AI may use"}</th></tr></thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key} className="border-b border-pro-border align-top">
-              <th scope="row" className="py-2 pe-2 font-semibold">{w(row.label)}<span className="block text-xs font-normal text-pro-muted">{used(row.key)}</span></th>
-              <td className="py-2 pe-2">{value(row.key)}</td>
-              <td className="py-2"><label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" role="switch" className="size-5 accent-pro-primary" checked={wallet.enabled[row.key]} onChange={(event) => update({ enabled: { ...wallet.enabled, [row.key]: event.target.checked } }, `${w(row.label)}: ${event.target.checked ? w({ en: "on", bn: "চালু" }) : w({ en: "off", bn: "বন্ধ" })}`)} /><span>{wallet.enabled[row.key] ? w({ en: "On", bn: "চালু" }) : w({ en: "Off", bn: "বন্ধ" })}</span><span className="sr-only">{w(row.label)}</span></label></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h3 style={{ marginTop: "1.625rem" }} lang={language}>{bn ? "এআই যে তথ্য ব্যবহার করতে পারে" : "Information the AI may use"}</h3>
+      {rows.map((row) => (
+        <div className="ctlrow" key={row.key}>
+          <div>
+            <h3 lang={language}>{w(row.label)}</h3>
+            <p lang={language}>{value(row.key)} · {used(row.key)}</p>
+          </div>
+          <button
+            type="button"
+            className="switch"
+            role="switch"
+            aria-checked={wallet.enabled[row.key]}
+            aria-label={w(row.label)}
+            onClick={() => update({ enabled: { ...wallet.enabled, [row.key]: !wallet.enabled[row.key] } }, `${w(row.label)}: ${!wallet.enabled[row.key] ? w({ en: "on", bn: "চালু" }) : w({ en: "off", bn: "বন্ধ" })}`)}
+          >
+            <span className="st">{wallet.enabled[row.key] ? w({ en: "On", bn: "চালু" }) : w({ en: "Off", bn: "বন্ধ" })}</span>
+            <span className="knob" />
+          </button>
+        </div>
+      ))}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className="inline-flex min-h-11 items-center rounded-control border border-pro-control-border px-4 font-semibold text-pro-primary" onClick={() => { const before = wallet; saveWallet({ ...EMPTY_WALLET, enabled: { preferred_language: false, pregnancy_week: false, life_stage: false } }); setUndo(before); setMessage(w({ en: "Cleared. Everything is off.", bn: "মুছে ফেলা হয়েছে। সব বন্ধ।" })); }}>{bn ? "সব মুছুন" : "Clear all"}</button>
-        {undo && <button type="button" className="inline-flex min-h-11 items-center rounded-control border border-pro-control-border px-4 font-semibold text-pro-primary" onClick={() => { saveWallet(undo); setUndo(null); setMessage(w({ en: "Restored.", bn: "ফিরিয়ে আনা হয়েছে।" })); }}>{bn ? "ফিরিয়ে আনুন" : "Undo"}</button>}
+      <div className="row-actions">
+        <button type="button" className="btn plain" lang={language} onClick={() => { const before = wallet; saveWallet({ ...EMPTY_WALLET, enabled: { preferred_language: false, pregnancy_week: false, life_stage: false } }); setUndo(before); setMessage(w({ en: "Cleared. Everything is off.", bn: "মুছে ফেলা হয়েছে। সব বন্ধ।" })); }}>{bn ? "সব মুছুন" : "Clear all"}</button>
+        {undo && <button type="button" className="btn ghost" lang={language} onClick={() => { saveWallet(undo); setUndo(null); setMessage(w({ en: "Restored.", bn: "ফিরিয়ে আনা হয়েছে।" })); }}>{bn ? "ফিরিয়ে আনুন" : "Undo"}</button>}
       </div>
-      <p className="mt-4 text-sm text-pro-muted">{bn ? "এগুলো কখনো এআই-তে যায় না: ডায়েরি, বার্তার কথোপকথন, রিপোর্টের ছবি, অবস্থান, ফোন নম্বর, নাম, মনের অবস্থার এন্ট্রি।" : "Never sent to AI: diary, Barta chat history, report images, location, phone number, name, mood entries."}</p>
+      <p className="note" lang={language}>{bn ? "এগুলো কখনো এআই-তে যায় না: ডায়েরি, বার্তার কথোপকথন, রিপোর্টের ছবি, অবস্থান, ফোন নম্বর, নাম, মনের অবস্থার এন্ট্রি।" : "Never sent to AI: diary, Barta chat history, report images, location, phone number, name, mood entries."}</p>
       <InlineLiveRegion message={message} />
-    </AppCard></div>
+    </section>
   );
 }

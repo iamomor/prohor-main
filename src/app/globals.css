@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&family=Roboto+Slab:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&family=Roboto+Slab:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap');
 /* Existing token file is imported unchanged and owns Tailwind v4 import. */
 @import "../styles/prohor-tokens.css";
 
@@ -9,10 +9,10 @@
   --font-roboto-slab: "Roboto Slab", Georgia, serif;
   --font-noto-sans-bn: "Noto Sans Bengali", sans-serif;
   --font-noto-serif-bn: "Noto Serif Bengali", serif;
-  --font-latin: var(--font-rubik);
-  --font-display: var(--font-roboto-slab);
-  --font-bangla: var(--font-noto-sans-bn);
-  --font-bangla-serif: var(--font-noto-serif-bn);
+  --font-latin: var(--pro-font-body);
+  --font-display: var(--pro-font-display);
+  --font-bangla: var(--pro-font-body);
+  --font-bangla-serif: var(--pro-font-display);
 }
 
 * { box-sizing: border-box; }
@@ -21,19 +21,42 @@ body {
   min-height: 100dvh;
   background-color: var(--pro-bg);
   color: var(--pro-text);
-  font-family: var(--font-rubik), system-ui, sans-serif;
+  font-family: var(--pro-font-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 :lang(bn) {
-  font-family: var(--font-noto-sans-bn), sans-serif;
-  line-height: 1.7;
+  line-height: var(--pro-leading-body-bn);
+  letter-spacing: 0;
 }
 
 a { text-underline-offset: 0.18em; }
 button { cursor: pointer; }
 ::selection { background: var(--pro-surface); color: var(--pro-primary); }
+
+/* Centralized theme-aware brand lockup (toggled pre-paint via html[data-theme]). */
+.pro-brand-lockup {
+  display: block;
+  width: min(12.5rem, 100%);
+  line-height: 0;
+}
+.pro-brand-lockup img {
+  display: none;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+:root:not([data-theme="original-rose"]):not([data-theme="morning-mist"]) .pro-brand-lockup img[data-brand-theme="quiet-garden"],
+:root[data-theme="quiet-garden"] .pro-brand-lockup img[data-brand-theme="quiet-garden"] {
+  display: block;
+}
+:root[data-theme="original-rose"] .pro-brand-lockup img[data-brand-theme="original-rose"] {
+  display: block;
+}
+:root[data-theme="morning-mist"] .pro-brand-lockup img[data-brand-theme="morning-mist"] {
+  display: block;
+}
 
 /* Containers */
 .pro-shell {
@@ -82,7 +105,7 @@ button { cursor: pointer; }
 
 /* Typography styles */
 .pro-eyebrow {
-  font-family: var(--font-rubik), sans-serif;
+  font-family: var(--pro-font-control);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -94,18 +117,17 @@ button { cursor: pointer; }
 .pro-eyebrow:lang(bn) {
   letter-spacing: 0;
   text-transform: none;
-  font-family: var(--font-noto-sans-bn), sans-serif;
 }
 
 .pro-display {
-  font-family: var(--font-roboto-slab), Georgia, serif;
+  font-family: var(--pro-font-display);
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--pro-text);
 }
 
 .pro-editorial {
-  font-family: var(--font-roboto-slab), Georgia, serif;
+  font-family: var(--pro-font-display);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -133,7 +155,7 @@ button { cursor: pointer; }
 }
 
 .pro-hero-h1 {
-  font-family: var(--font-roboto-slab), Georgia, serif;
+  font-family: var(--pro-font-display);
   font-weight: 700;
   font-size: clamp(2.4rem, 4.4vw, 4.15rem);
   line-height: 1.06;
@@ -210,7 +232,7 @@ button { cursor: pointer; }
   padding: 0.8rem 1.75rem;
   font-weight: 600;
   font-size: 0.95rem;
-  font-family: var(--font-rubik), sans-serif;
+  font-family: var(--pro-font-control);
   border-radius: 9999px;
   transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   /* Long Bangla/English labels wrap instead of overflowing at 320px or large text sizes. */

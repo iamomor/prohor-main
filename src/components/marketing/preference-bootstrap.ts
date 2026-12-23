@@ -16,13 +16,11 @@ export const homepagePreferenceBootstrap = `(() => {
     const isMotherRoute = path === '/app' || path.startsWith('/app/') ||
       path === '/ask' || path.startsWith('/ask/') ||
       path === '/find-care' || path.startsWith('/find-care/');
-    if (isMotherRoute) {
-      root.lang = p && (p.language === 'en' || p.language === 'bn') ? p.language : 'bn';
-    } else if (path === '/') {
-      // The public homepage owns its locale through HomeContext; saved locale
-      // is safe to apply before that client context hydrates.
-      root.lang = p && (p.language === 'en' || p.language === 'bn') ? p.language : 'en';
-    }
+    // Language follows the saved choice on every route (screen readers read
+    // html lang); defaults: homepage English, everywhere else Bangla.
+    root.lang = p && (p.language === 'en' || p.language === 'bn')
+      ? p.language
+      : path === '/' ? 'en' : 'bn';
 
     // ── Contrast ──
     const contrastMedia = window.matchMedia?.('(prefers-contrast: more)');
@@ -91,11 +89,18 @@ export const homepagePreferenceBootstrap = `(() => {
       root.dataset.focused = 'true';
     }
 
+    // ── My-needs modes (pre-paint, so large controls/summaries don't flash) ──
+    if (p) {
+      if (p.screenReaderSummaries === true) root.dataset.screenReaderSummaries = 'true';
+      if (p.visualAlerts === true) root.dataset.visualAlerts = 'true';
+      if (p.largeControls === true) root.dataset.largeControls = 'true';
+      if (p.simplifiedLayout === true) root.dataset.simplifiedLayout = 'true';
+    }
+
     // ── Reading sub-preferences (font, text spacing, density from reading store) ──
     const r = JSON.parse(localStorage.getItem('prohor-home-reading-v1') || 'null');
     if (r && typeof r === 'object') {
-      if (['rubik','noto-serif','roboto-slab'].includes(r.font)) {
-        // Only write non-default font presets; absent = default.
+      if (['default','rubik','noto-serif','roboto-slab'].includes(r.font)) {
         root.dataset.font = r.font;
       }
       if (r.textSpacing === 'relaxed') root.dataset.textSpacing = 'relaxed';

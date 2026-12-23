@@ -49,7 +49,7 @@ export function PostpartumHero({ babyLabel, birthDate, weeksSinceBirth, now, onO
   return <section className={shell} aria-labelledby="pp-hero-title">
     <HeartHandshake className="size-10 text-pro-accent" aria-hidden="true" />
     <p className="text-pro-muted [overflow-wrap:anywhere]">{t(`After birth · ${babyLabel}`, `জন্মের পরে · ${babyLabel}`)}</p>
-    <h2 id="pp-hero-title" className="font-[family-name:var(--pro-font-heading)] text-[clamp(2.5rem,7vw,3.75rem)] leading-none text-pro-accent">
+    <h2 id="pp-hero-title" className="text-[clamp(2.5rem,7vw,3.75rem)] leading-none text-pro-accent">
       {forty ? t(`Day ${forty.day}`, `${forty.dayLabel} দিন`) : weeksSinceBirth !== null ? t(`${weeksSinceBirth} weeks`, `${number.format(weeksSinceBirth)} সপ্তাহ`) : t("Your recovery", "আপনার সেরে ওঠা")}</h2>
     <p className="max-w-[55ch] text-pro-muted">{t("Recovery takes time. Rest when you can, and keep your own health notes here alongside your baby's separate record.",
       "সেরে উঠতে সময় লাগে। সুযোগ পেলে বিশ্রাম নিন, আর শিশুর আলাদা নথির পাশে নিজের স্বাস্থ্য নোটও এখানে রাখুন।")}</p>

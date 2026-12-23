@@ -1,10 +1,8 @@
 ﻿/* Public homepage pass 1. All appearance comes from PROHOR semantic tokens. */
 .pro-home {
-  --pro-font-body: var(--font-latin), var(--font-bangla);
-  --pro-font-heading: var(--pro-font-body);
-  --pro-font-display: var(--font-display), var(--font-bangla-serif);
-  --pro-font-control: var(--pro-font-body);
-  --pro-font-record: var(--pro-font-display);
+  /* Font tokens come from prohor-tokens.css (html[data-font]); only the
+     default preset keeps the homepage's Fraunces/Manrope design exception
+     below. A chosen typeface must reach the homepage too. */
   color: var(--pro-text);
   background: var(--pro-bg);
   font-family: var(--pro-font-body);
@@ -16,8 +14,14 @@
   overflow-wrap: anywhere;
   container-type: inline-size;
 }
-html[data-font="rubik"] .pro-home { --pro-font-display: var(--pro-font-body); }
-html[data-font="roboto-slab"] .pro-home { --pro-font-body: var(--font-display), var(--font-bangla-serif); }
+html[data-font="rubik"] .pro-home,
+html[data-font="noto-serif"] .pro-home,
+html[data-font="roboto-slab"] .pro-home {
+  --font-prohor-manrope: var(--pro-font-body);
+  --font-prohor-bangla-sans: var(--pro-font-body);
+  --font-prohor-bangla-serif: var(--pro-font-display);
+  --font-prohor-fraunces: var(--pro-font-display);
+}
 .pro-home *, .pro-home *::before, .pro-home *::after { box-sizing: border-box; }
 .pro-home :where(h1,h2,h3,p,figure,ul) { margin: 0; }
 .pro-home :where(h1,h2,h3) { font-family: var(--pro-font-heading); font-weight: 600; color: inherit; text-wrap: balance; }
@@ -30,7 +34,9 @@ html[data-font="roboto-slab"] .pro-home { --pro-font-body: var(--font-display), 
 .pro-home svg { flex-shrink: 0; }
 .pro-home :where(a,button,input,textarea,select,[tabindex]):focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 4px; }
 .pro-home :where(section,[id],button,a,input,textarea,select) { scroll-margin-block: 11rem 2rem; }
-.pro-home :lang(bn) { --pro-font-body: var(--font-bangla); --pro-font-heading: var(--font-bangla); --pro-font-control: var(--font-bangla); font-family: var(--pro-font-body); letter-spacing: 0; line-height: var(--pro-leading-body-bn); }
+.pro-home :lang(bn) { letter-spacing: 0; line-height: var(--pro-leading-body-bn); }
+html:not([data-font]) .pro-home :lang(bn),
+html[data-font="default"] .pro-home :lang(bn) { --pro-font-body: var(--font-bangla); --pro-font-heading: var(--font-bangla); --pro-font-control: var(--font-bangla); font-family: var(--pro-font-body); }
 .pro-home [lang="bn"]:where(h1,h2,h3) { line-height: 1.4; }
 .pro-home :where(button,a) { transition: background-color var(--pro-duration-fast) var(--pro-ease), color var(--pro-duration-fast) var(--pro-ease); }
 .pro-home .home-container { width: 100%; max-width: 78rem; margin-inline: auto; padding-inline: 1.25rem; }

@@ -189,11 +189,23 @@ export function auditTimeline(audit: readonly AuditItem[], submittedAt?: string)
     entries.push({ key: "submitted", at: submittedAt, who: "you", count: 1, text: w("You sent this request", "আপনি এই অনুরোধ পাঠিয়েছেন") });
   return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || (a.key === "submitted" ? 1 : b.key === "submitted" ? -1 : 0));
 }
-/** The server logs every provider fetch. This says "opened", never "read": a fetch is not a person looking. */
+/** The server logs every provider fetch, including the provider page's own
+ * 30-second auto-refresh. Counting raw fetches told a mother "opened 47
+ * times" for one sitting, so fetches within 5 minutes of each other count
+ * as one opening. This says "opened", never "read": a fetch is not a
+ * person looking. */
 export function providerOpens(audit: readonly AuditItem[]): { count: number; lastAt: string | null; atLeast: boolean } {
-  const reads = audit.filter(item => item.action === "request.provider_read" && item.actor === "provider" && Number.isFinite(Date.parse(item.occurredAt)));
-  const lastAt = reads.reduce<string | null>((best, item) => !best || Date.parse(item.occurredAt) > Date.parse(best) ? item.occurredAt : best, null);
-  return { count: reads.length, lastAt, atLeast: audit.length >= 100 }; // the server returns at most 100 events
+  const reads = audit
+    .filter(item => item.action === "request.provider_read" && item.actor === "provider" && Number.isFinite(Date.parse(item.occurredAt)))
+    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+  const times = reads.map(item => Date.parse(item.occurredAt));
+  let count = 0, previous = Number.NEGATIVE_INFINITY;
+  for (const time of times) {
+    if (time - previous > 5 * MINUTE) count++;
+    previous = time;
+  }
+  const lastAt = reads.length ? reads[reads.length - 1].occurredAt : null;
+  return { count, lastAt, atLeast: audit.length >= 100 }; // the server returns at most 100 events
 }
 
 // ---------- visit packs (opt-in shortcuts; sensitive record types are never in a pack)
@@ -312,7 +324,7 @@ export function sharingOverview(items: readonly ListRequest[], now: number, read
 export function ringNodes(active: readonly ListRequest[], names: Readonly<Record<string, string>>, now: number): RingNode[] {
   const people = new Map<string, ListRequest[]>();
   for (const item of active) people.set(item.recipientUserId, [...(people.get(item.recipientUserId) ?? []), item]);
-  return [...people.entries()].slice(0, 3).map(([personId, requests]) => {
+  return [...people.entries()].sort((a, b) => Math.min(...a[1].map(item => item.coordination ? msLeft(item.coordination.expiresAt, now) : Infinity)) - Math.min(...b[1].map(item => item.coordination ? msLeft(item.coordination.expiresAt, now) : Infinity))).slice(0, 6).map(([personId, requests]) => {
     const name = (names[personId] ?? "").trim() || "?";
     return { id: personId, name, initial: [...name][0]?.toUpperCase() ?? "?",
       frac: Math.min(...requests.map(item => item.coordination ? fractionLeft(item.coordination, now) : 0)),

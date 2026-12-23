@@ -19,6 +19,11 @@ type ReadAloudButtonProps = {
   /** Ask for an additional, per-reading confirmation before sending private text to Cartesia. */
   sensitive?: boolean;
   compact?: boolean;
+  /** AAC speak-my-message: her own voice output, exempt from Listen off. */
+  ownVoice?: boolean;
+  /** Language for status text; defaults to content language. Bondhon passes
+   * the interface language so English mode never shows Bangla status. */
+  uiLanguage?: SpeechLanguage;
 };
 
 const statusCopy: Record<SpeechLanguage, Record<SpeechStatus, string>> = {
@@ -58,10 +63,12 @@ export function ReadAloudButton({
   className = "",
   sensitive = false,
   compact = false,
+  ownVoice = false,
+  uiLanguage,
 }: ReadAloudButtonProps) {
   const { prefs } = useAdaptPreferences();
   const language = contentLanguage ?? prefs.language;
-  const actions = actionCopy[language];
+  const actions = actionCopy[uiLanguage ?? language];
   const voiceId = useId();
   const rateId = useId();
   const speech = useSpeechSynthesis(text, language);
@@ -78,7 +85,7 @@ export function ReadAloudButton({
     const timer = window.setTimeout(() => setCloudConsent(localStorage.getItem("prohor-cartesia-cloud-consent-v1") === "yes"), 0);
     return () => { window.clearTimeout(timer); audioRef.current?.pause(); releaseSpeech(ownerId); if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current); };
   }, []);
-  useEffect(() => { if (prefs.readAloud === false) { audioRef.current?.pause(); releaseSpeech(audioOwner.current); stopSpeech(); } }, [prefs.readAloud, stopSpeech]);
+  useEffect(() => { if (prefs.readAloud === false && !ownVoice) { audioRef.current?.pause(); releaseSpeech(audioOwner.current); stopSpeech(); } }, [prefs.readAloud, ownVoice, stopSpeech]);
   const start = async () => {
     setCloudStatus(null);
     if (speech.matchingVoices.length) { speech.start(); return; }
@@ -102,7 +109,8 @@ export function ReadAloudButton({
   const resume = () => { if (audioRef.current) void audioRef.current.play().then(() => setCloudStatus("playing")).catch(() => setCloudStatus(language === "bn" ? "অডিও চালানো যায়নি।" : "Audio could not be played.")); else speech.resume(); };
 
   // An explicit "off" in Adapt hides every listen control; null (never chosen) leaves them available on request. Text is unaffected.
-  if (prefs.readAloud === false) return null;
+  // AAC "speak my message" is her own voice output, not a Listen extra: it stays.
+  if (prefs.readAloud === false && !ownVoice) return null;
 
   return (
     <div className={`inline-flex flex-col gap-2 ${compact ? "pro-read-compact" : ""} ${className}`}>
@@ -183,8 +191,8 @@ export function ReadAloudButton({
       )}
 
       </details>}
-      <p className={compact && !active && !cloudStatus && speech.status !== "failed" ? "sr-only" : "text-xs text-pro-muted"} role="status" aria-live="polite" aria-atomic="true" lang={language}>
-        {cloudStatus ?? statusCopy[language][speech.status]}
+      <p className={compact && !active && !cloudStatus && speech.status !== "failed" ? "sr-only" : "text-xs text-pro-muted"} role="status" aria-live="polite" aria-atomic="true" lang={uiLanguage ?? language}>
+        {cloudStatus ?? statusCopy[uiLanguage ?? language][speech.status]}
       </p>
     </div>
   );

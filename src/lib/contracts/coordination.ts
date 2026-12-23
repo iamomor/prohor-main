@@ -12,6 +12,9 @@ export const coordinationTermsSchema = z.strictObject({
   accommodations: z.array(z.enum(accommodationKeys)).max(6).refine(items => new Set(items).size === items.length),
 });
 export const coordinationApprovalSchema = coordinationTermsSchema.extend({
+  // Barta doctor consult: server verifies the recipient is a doctor-kind
+  // provider before creating; stripped before the database payload.
+  consult: z.literal(true).optional(),
   records: z.array(shareableRecordSchema).max(20).refine(items =>
     new Set(items.map(item => `${item.type}/${item.id}`)).size === items.length, "Select each record once."),
 });

@@ -30,3 +30,7 @@ export function composeIssue(step: number, draft: { purpose: string; message: st
   if (step === 1 && !recipients.some(person => person.id === draft.recipient)) return "recipient";
   return null;
 }
+
+export function consultRecipients<T extends { canReceiveRecords?: boolean }>(people: readonly T[]): T[] {
+  return people.filter(item => item.canReceiveRecords === true);
+}

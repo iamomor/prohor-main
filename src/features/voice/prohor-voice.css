@@ -18,16 +18,19 @@
   body:has(.voice-bottom-bar) .prohor-voice { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
 .prohor-voice-fab {
-  display: inline-grid;
-  place-items: center;
-  width: 4rem;
-  height: 4rem;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  width: auto;
+  max-width: calc(100vw - 2rem);
+  min-height: 4rem;
+  padding: .45rem 1.1rem .45rem .45rem;
   position: relative;
   border: 1px solid color-mix(in oklab, var(--pro-primary) 45%, transparent);
   border-radius: 999px;
   background: var(--pro-primary);
-  color: var(--pro-primary);
+  color: var(--pro-on-primary, #fff);
+  font: inherit;
   box-shadow: 0 10px 28px color-mix(in oklab, var(--pro-primary) 30%, transparent), 0 2px 6px rgb(0 0 0 / .12);
   cursor: pointer;
   isolation: isolate;
@@ -35,6 +38,10 @@
   touch-action: manipulation;
 }
 .prohor-voice-fab::after { content: ""; position: absolute; inset: -.5rem; border-radius: inherit; }
+.prohor-voice-fab .prohor-orb { position: relative; inset: auto; flex: none; width: 3rem; height: 3rem; }
+.prohor-voice-fab-label { font-weight: 700; font-size: 1rem; line-height: 1.25; text-align: start; overflow-wrap: anywhere; }
+.prohor-voice-send { width: auto; padding-inline: .8rem; gap: .4rem; font-weight: 700; }
+.prohor-voice-send:disabled { opacity: .55; cursor: not-allowed; }
 .prohor-voice-fab:focus-visible,
 .prohor-voice-panel :is(button, input, a, summary):focus-visible {
   outline: 3px solid var(--pro-focus, currentColor);

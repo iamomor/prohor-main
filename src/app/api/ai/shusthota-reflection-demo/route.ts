@@ -1,24 +1,31 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { reflectionArrangement, reflectionDemoRequest } from "@/lib/contracts/shusthota-reflection";
-import { isSameOriginRequest } from "@/lib/same-origin";
+import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { checkUserRateLimit } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
-import { getGeminiJson } from "@/features/shusthota/gemini-json";
+import { geminiServiceState, getGeminiJson } from "@/features/shusthota/gemini-json";
 import { reflectionTemplates, syntheticReflectionFacts } from "@/features/shusthota/wellness-reflection";
 
 export const runtime = "nodejs";
 export const maxDuration = 5;
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return jsonNoStore({ mode: "forbidden" }, 403);
+  if (!hasStrictSameOrigin(request)) return jsonNoStore({ mode: "forbidden", reason: "forbidden" }, 403);
   if (!reflectionDemoRequest.safeParse(await boundedJson(request, 32).catch(() => null)).success) {
     return jsonNoStore({ mode: "invalid" }, 400);
   }
 
+  // Fixed synthetic facts. Signed-out callers may try the demo; a signed-in
+  // mother with reflection consent OFF is blocked here too, direct request
+  // included, before any Gemini call.
+  const access = await aiRouteAccess(true, ["reflection"]);
+  if (!access.allowed) return jsonNoStore({ mode: "forbidden", reason: access.reason }, access.status);
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_REFLECTION_DEMO_AI, process.env.PROHOR_SHUSTHOTA_REFLECTION_DEMO_MODEL);
-  if (!generate) return jsonNoStore({ mode: "off" }, 200);
-  const retryAfter = await getRetryAfter(request, { name: "shusthota-reflection-demo", max: 6 })
-    || await getRetryAfter(request, { name: "shusthota-reflection-demo-total", max: 30, shared: true });
+  if (!generate) { const state = geminiServiceState(process.env.PROHOR_SHUSTHOTA_REFLECTION_DEMO_AI, process.env.PROHOR_SHUSTHOTA_REFLECTION_DEMO_MODEL); return jsonNoStore({ mode: "off", reason: state === "ready" ? "unavailable" : state }, 200); }
+  const demoBucket = access.bucket === "demo";
+  const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-reflection-demo" : "shusthota-reflection", max: demoBucket ? 3 : 6 })
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-reflection-demo-total" : "shusthota-reflection-total", max: demoBucket ? 60 : 300, shared: true });
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retryAfter));

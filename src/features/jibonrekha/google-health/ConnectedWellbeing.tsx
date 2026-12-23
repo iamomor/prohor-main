@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Activity, ArrowUpRight, ChevronDown, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch, Check } from "lucide-react";
+import { Activity, ArrowUpRight, ChevronDown, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch, Check, X } from "lucide-react";
 import { useL } from "../use-l";
 import { ui } from "../jibonrekha-ui";
 import type { SleepDay } from "./sleep";
@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import * as PrototypeIcons from "../studio/PrototypeIcons";
 import { ReadAloudButton } from "@/features/adapt";
 import { GoogleHealthHeader } from "./GoogleHealthDrawer";
+import { AppDialog } from "@/components/ui/AppDialog";
 
 type Connection = { granted_scopes: string[]; last_sync_at: string | null };
 
@@ -31,6 +32,8 @@ type Extra = {
 const emptyExtra: Extra = { resting: [], hrv: [], exercise: [], energy: [], latestHeart: null };
 
 const outcomes: Record<string, [string, string]> = {
+    "sync-not-ready": ["Sync is unavailable for this connection right now. Check its status and try again.", "এখন এই সংযোগের তথ্য সিঙ্ক করা যাচ্ছে না। সংযোগের অবস্থা দেখে আবার চেষ্টা করুন।"],
+    "connected-empty": ["Google Health connected. No records were available in the last seven days.", "Google Health যুক্ত হয়েছে। গত সাত দিনের কোনো রেকর্ড পাওয়া যায়নি।"],
     connected: ["Google Health was verified and the initial import finished.", "Google Health যাচাই হয়েছে এবং প্রথম আমদানি শেষ হয়েছে।"],
     "connected-import-pending": ["Google Health was verified. The initial import did not finish. Try Sync now.", "Google Health যাচাই হয়েছে। প্রথম আমদানি শেষ হয়নি। এখন সিঙ্ক করুন।"],
     "connected-import-partial": ["Google Health was verified. Some categories could not be imported.", "Google Health যাচাই হয়েছে। কিছু বিভাগের তথ্য আমদানি করা যায়নি।"],
@@ -50,12 +53,14 @@ const outcomes: Record<string, [string, string]> = {
     browser: ["Open PROHOR in your regular browser and try connecting again.", "প্রহর আপনার নিয়মিত ব্রাউজারে খুলে আবার সংযোগ করার চেষ্টা করুন।"],
 };
 
-export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel, beforeAuthorize, permissionRequest = 0 }: {
+export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel, onImportsChanged, beforeAuthorize, permissionRequest = 0, managementOnly = false }: {
     automatic: boolean;
     initialResult?: string;
-    onConnectionLabel?: (label: string) => void;
+    onConnectionLabel?: (label: string, connected?: boolean) => void;
+    onImportsChanged?: () => void;
     beforeAuthorize?: () => Promise<boolean>;
     permissionRequest?: number;
+    managementOnly?: boolean;
 }) {
     const t = useL();
     const id = useId();
@@ -80,6 +85,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
     const [openedAt] = useState(() => Date.now());
     const [working, setWorking] = useState<"connect" | "sync" | "disconnect" | "delete" | null>(null);
     const authorization = useRef<AbortController | null>(null);
+    const requestInProgress = useRef(false);
     const confirmRef = useRef<HTMLDivElement>(null);
     const confirmOpener = useRef<HTMLElement | null>(null);
     const management = useRef<HTMLDetailsElement>(null);
@@ -133,7 +139,9 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
         return () => controller.abort();
     }, [range, revision]);
 
-    async function submit(action: "connect" | "sync" | "disconnect" | "delete") {
+    async function submit(action: "connect" | "sync" | "disconnect" | "delete", history = false) {
+        if (requestInProgress.current) return;
+        requestInProgress.current = true;
         setBusy(true);
         setWorking(action);
         setMessage("");
@@ -164,16 +172,23 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 if (!request.signal.aborted) window.location.assign(target.href);
                 return;
             }
-            const result = await api(action === "disconnect" ? "connection" : "wellbeing",
+            const result = await api(action === "disconnect" ? "connection" : history ? "wellbeing?history=true" : "wellbeing",
                 { method: action === "sync" ? "POST" : "DELETE" });
             setMessage(action === "disconnect" && result.providerRevoked === false ? "revoke-failed"
-                : result.status === "partial" || result.status === "authorization-required" ? result.status : action);
+                : ["empty", "partial", "authorization-required", "permission-required"].includes(result.status) ? result.status : action);
             refresh(value => value + 1);
+            onImportsChanged?.();
         } catch (error) {
             if (action === "connect" && authorization.current?.signal.aborted) return;
             const status = (error as { status?: number }).status;
-            setMessage(status === 429 ? (action === "connect" ? "too-many-attempts" : "rate-limited") : "error");
+            if (status === 401) setMessage("session-expired");
+            else if (status === 403 && action === "connect") setMessage("configuration");
+            else if (status === 409 && action === "sync") { refresh(value => value + 1); setMessage("sync-not-ready"); }
+            else if (status === 503 && action === "connect") setMessage("unavailable");
+            else setMessage(status === 429 ? (action === "connect" ? "too-many-attempts" : "rate-limited") : "error");
         } finally {
+            requestInProgress.current = false;
+            authorization.current = null;
             setConfirm(null);
             setBusy(false);
             setWorking(null);
@@ -212,6 +227,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
         : message === "error" ? t("Google Health could not complete the request. Try again.", "Google Health অনুরোধটি সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন।")
         : message === "revoke-failed" ? t("Disconnected here. Remove access in your Google Account to finish revocation.", "এখানে সংযোগ বিচ্ছিন্ন হয়েছে। অনুমতি প্রত্যাহার সম্পন্ন করতে আপনার Google অ্যাকাউন্ট থেকে অ্যাক্সেস সরান।")
         : message === "partial" ? t("Some records synced. Unavailable categories kept their previous records.", "কিছু রেকর্ড সিঙ্ক হয়েছে। অনুপলব্ধ বিভাগের আগের রেকর্ড রাখা হয়েছে।")
+        : message === "empty" ? t("Google Health returned no records for the last seven days.", "Google Health-এ গত সাত দিনের কোনো রেকর্ড পাওয়া যায়নি।")
         : message === "sync" ? t("Sync finished.", "সিঙ্ক শেষ হয়েছে।")
         : message === "disconnect" ? t("Google Health is disconnected.", "Google Health বিচ্ছিন্ন হয়েছে।")
         : message === "delete" ? t("Imported records were deleted.", "আমদানি করা রেকর্ড মুছে ফেলা হয়েছে।")
@@ -230,7 +246,8 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
             ? t("Connected", "যুক্ত")
             : t("Connected · not synced yet", "যুক্ত · এখনও সিঙ্ক হয়নি")
         : connection === undefined ? t("Checking…", "পরীক্ষা হচ্ছে…") : t("Not connected", "যুক্ত নয়");
-    useEffect(() => { onConnectionLabel?.(connectionLabel); }, [connectionLabel, onConnectionLabel]);
+    const sourceConnected = Boolean(connection && !connectionUnknown && !syncProblem);
+    useEffect(() => { onConnectionLabel?.(connectionLabel, sourceConnected); }, [connectionLabel, onConnectionLabel, sourceConnected]);
     function changePermissions(event: React.MouseEvent<HTMLButtonElement>) {
         if (manage) { setManage(false); return; }
         permissionOpener.current = event.currentTarget;
@@ -247,11 +264,14 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
     </div>;
 
     return (
-        <section aria-labelledby={id} aria-busy={busy} className={`grid min-w-0 gap-5 ${connection === null && !manage ? "jr-google-disconnected" : ""}`}>
-            <GoogleHealthHeader id={id} tone={syncProblem || connectionUnknown ? "error" : connection ? missingGroups ? "warning" : "success" : undefined}
+        <section aria-labelledby={id} aria-busy={busy} className={`grid min-w-0 ${managementOnly ? "gap-3" : "gap-5"} ${connection === null && !manage && !managementOnly ? "jr-google-disconnected" : ""}`}>
+            <GoogleHealthHeader compact={managementOnly} id={id} tone={syncProblem || connectionUnknown ? "error" : connection ? missingGroups ? "warning" : "success" : undefined}
                 status={connectionLabel} lastSync={connection?.last_sync_at ? dateTime.format(new Date(connection.last_sync_at)) : undefined}>
                 {connection && <div className="flex flex-wrap gap-2"><button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy} onClick={() => void submit("sync")}><RefreshCw className="size-4" aria-hidden="true" />{t("Sync now", "এখন সিঙ্ক করুন")}</button><button type="button" className={`${ui.link} text-sm`} onClick={() => { if (management.current) { management.current.open = true; management.current.querySelector("summary")?.focus(); } }}>{t("Manage", "ব্যবস্থা")}</button></div>}
             </GoogleHealthHeader>
+            {connection && <button type="button" className={`${ui.link} w-fit`} disabled={busy} onClick={() => void submit("sync", true)}>
+                {t("Sync an earlier week", "আগের এক সপ্তাহ সিঙ্ক করুন")}
+            </button>}
 
             <p role={problem && !working ? "alert" : "status"} className={statusText ? `rounded-field border p-3 ${working ? "border-pro-border bg-pro-surface" : problem ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}` : "sr-only"}>{statusText}</p>
             {message === "profile-required" && <a className={ui.link} href="https://fitbit.google.com/auth/signup">
@@ -264,7 +284,10 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
             </p>}
             {reconnect && connection === null && !statusText && <p role="status" className="rounded-field border border-pro-warning bg-pro-warning-soft p-3">{t("Google stopped sharing with PROHOR (access was removed or expired). Your imported records are kept. Connect again to resume.",
                 "Google প্রহরের সঙ্গে তথ্য শেয়ার বন্ধ করেছে (অনুমতি সরানো হয়েছে বা মেয়াদ শেষ)। আমদানি করা রেকর্ড রাখা আছে। আবার চালু করতে আবার সংযুক্ত করুন।")}</p>}
-            {connection === null && !manage && <div className="jr-google-overview">
+            {connection === null && !manage && managementOnly && <button type="button" data-google-connect className={`${ui.secondary} w-fit`} onClick={changePermissions}>
+                <Watch size={18} aria-hidden="true" />{t("Connect Google Health", "Google Health যুক্ত করুন")}
+            </button>}
+            {connection === null && !manage && !managementOnly && <div className="jr-google-overview">
                 <p>{t("With Google Health on your phone or watch, these readings can arrive automatically:", "ফোন বা ঘড়িতে Google Health থাকলে এগুলো প্রতিদিন নিজে থেকে এখানে আসবে:")}</p>
                 <div className="jr-google-gets">
                     {([
@@ -283,7 +306,9 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 <div className="flex flex-wrap items-center gap-3"><button type="button" data-google-connect className={`${ui.primary} w-fit`} onClick={changePermissions}><Watch size={20} aria-hidden="true" />{t("Connect Google Health", "Google Health যুক্ত করুন")}</button><ReadAloudButton compact label={t("Listen", "শুনুন")} text="Google Health যুক্ত করলে ঘুম, হাঁটা, হৃদস্পন্দন, ব্যায়াম আর ওজন নিজে থেকে আসবে। শুধু পড়া হয়, কাউকে পাঠানো হয় না, যখন খুশি বন্ধ করা যায়।" /></div>
                 <p className="text-sm text-pro-muted">{t("Google Health is optional. You can enter readings below.", "Google Health না থাকলেও চলবে। নিচে নিজে লিখে রাখতে পারেন।")}</p>
             </div>}
-            {manage && <form ref={permissionForm} tabIndex={-1} aria-labelledby={`${id}-permission-title`} className="grid gap-4" noValidate onSubmit={event => { event.preventDefault(); void submit("connect"); }}>
+            {manage && <AppDialog open inline={!managementOnly} bare={!managementOnly} onClose={() => { if (!busy) setManage(false); }} labelledBy={`${id}-permission-title`} className={managementOnly ? "jr-health-entry-dialog jr-health-permission-dialog" : "contents"}>
+            {managementOnly && <header><h2>Google Health</h2><button type="button" disabled={busy} aria-label={t("Close", "বন্ধ করুন")} onClick={() => setManage(false)}><X size={20} aria-hidden="true" /></button></header>}
+            <form ref={permissionForm} tabIndex={-1} aria-labelledby={`${id}-permission-title`} className="grid gap-4" noValidate onSubmit={event => { event.preventDefault(); void submit("connect"); }}>
                 <fieldset className="grid gap-2">
                     <legend id={`${id}-permission-title`} className="mb-1 font-semibold">{t("What should PROHOR read?", "প্রহর কোন তথ্য পড়বে?")}</legend>
                     <p className="text-sm text-pro-muted">{t("Choose what you want. You can change it any time.", "যেটা চান সেটা চালু করুন। পরে যে কোনো সময় বদলাতে পারবেন।")}</p>
@@ -313,7 +338,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                     {manage && <button type="button" className={ui.secondary} disabled={busy} onClick={() => setManage(false)}>{t("Cancel", "বাতিল করুন")}</button>}
                     <span className={ui.hint}>{t("You will sign in on Google's own page.", "আপনি Google-এর নিজস্ব পাতায় সাইন ইন করবেন।")}</span>
                 </div>
-            </form>}
+            </form></AppDialog>}
 
             {confirm && <div ref={confirmRef} role="alertdialog" aria-modal="false" aria-labelledby={`${id}-confirm`} tabIndex={-1}
                 onKeyDown={event => { if (event.key === "Escape" && !busy) setConfirm(null); }}
@@ -327,7 +352,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 </div>
             </div>}
 
-            {(connection || hasImported) && <div className="grid gap-4">
+            {!managementOnly && (connection || hasImported) && <div className="grid gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">{rangeControls}<button type="button" className={ui.link} aria-pressed={asTable} onClick={() => setAsTable(value => !value)}>{asTable ? t("Show chart", "চার্টে দেখুন") : t("Show number table", "সংখ্যার তালিকায় দেখুন")}</button></div>
                 {range === "30" && connection && <p className="text-sm text-pro-muted">{t("Each sync imports the last 7 days. Earlier imports remain in the 30-day view.", "প্রতিবার সিঙ্কে শেষ ৭ দিনের তথ্য আসে। আগের আমদানি ৩০ দিনের হিসাবে থাকে।")}</p>}
                 {days === null && message !== "error" && <p role="status" className="text-pro-muted">{t("Loading…", "লোড হচ্ছে…")}</p>}

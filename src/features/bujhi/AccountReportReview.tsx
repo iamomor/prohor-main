@@ -12,6 +12,8 @@ import { SaveReportSummary } from "./SaveReportSummary";
 
 import { fileSha256 } from "./sha256";
 
+import { DateField } from "@/features/jibonrekha/DateField";
+import { dhakaToday } from "@/features/jibonrekha/records-model";
 import { SourcePreview } from "./SourcePreview";
 
 import type { ExtractedReport, ExtractedReportField } from "./types";
@@ -24,36 +26,14 @@ type Draft = { report: ExtractedReport; source: File; reportId: string };
 
 const digit = (n: number, language: string) => language === "bn" ? String(n).replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]) : String(n);
 
-/**
- * Guided three-step map. Each step says what happens in it and its state in words
- * ("Done", "You are here", "Next"), so progress never depends on colour alone.
- */
-function ReportSteps({ current }: { current: 0 | 1 | 2 | 3 }) {
+function ReportSteps({ current }: { current: number }) {
   const { t, language } = useLanguage();
-  const steps = [
-    { title: t({ en: "Add a photo", bn: "ছবি দিন" }), text: t({ en: "Take or choose a photo of your report.", bn: "রিপোর্টের ছবি তুলুন বা বাছুন।" }) },
-    { title: t({ en: "Check the values", bn: "মান মিলিয়ে নিন" }), text: t({ en: "Compare what was read with your paper report.", bn: "যা পড়া হয়েছে তা কাগজের রিপোর্টের সঙ্গে মেলান।" }) },
-    { title: t({ en: "Save", bn: "সংরক্ষণ করুন" }), text: t({ en: "Save it to your pregnancy record, if you want.", bn: "চাইলে গর্ভকালের রেকর্ডে রাখুন।" }) },
-  ];
-  const state = (at: number) => at < current ? t({ en: "Done", bn: "শেষ" }) : at === current ? t({ en: "You are here", bn: "আপনি এখানে" }) : t({ en: "Next", bn: "পরে" });
-  return (
-    <div className="grid min-w-0 gap-3">
-    <ol aria-label={t({ en: "Report steps", bn: "রিপোর্টের ধাপ" })} className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">
-      {steps.map((step, at) => {
-        const done = at < current, now = at === current;
-        return <li key={step.title} aria-current={now ? "step" : undefined} className={`grid min-w-0 content-start gap-2 rounded-card border-2 p-3 transition-colors duration-200 motion-reduce:transition-none sm:p-4 ${now ? "border-pro-primary bg-pro-surface" : "border-pro-border bg-pro-bg"}`}>
-          <span className="flex min-w-0 flex-wrap items-center gap-2">
-            <span aria-hidden="true" className={`grid size-8 shrink-0 place-items-center rounded-pill text-sm font-bold ${done || now ? "bg-pro-primary text-pro-on-primary" : "border-2 border-pro-control-border text-pro-muted"}`}>{done ? <Check className="size-4" /> : digit(at + 1, language)}</span>
-            <span className={`text-xs font-semibold uppercase tracking-wide ${now ? "text-pro-primary" : "text-pro-muted"}`}>{state(at)}</span>
-          </span>
-          <span className={`font-semibold leading-snug ${done || now ? "text-pro-text" : "text-pro-muted"}`}>{step.title}</span>
-          <span className="hidden text-sm text-pro-muted sm:block">{step.text}</span>
-        </li>;
-      })}
-    </ol>
-    {current < 3 && <p aria-hidden="true" className="rounded-field bg-pro-surface px-4 py-3 text-pro-text sm:hidden">{steps[current].text}</p>}
-    </div>
-  );
+  const steps = [t({ en: "Photo", bn: "ছবি" }), t({ en: "Read", bn: "পড়া" }), t({ en: "Check", bn: "মিলানো" }), t({ en: "Save", bn: "রাখা" })];
+  return <ol className="stepper" aria-label={t({ en: "Report steps", bn: "রিপোর্টের ধাপ" })}>
+    {steps.map((label, i) => <li key={label} className={i < current ? "done" : i === current ? "on" : ""} aria-current={i === current ? "step" : undefined}>
+      <span>{i < current && <Check aria-hidden="true" />}{digit(i + 1, language)}. {label}</span>
+    </li>)}
+  </ol>;
 }
 
 /** A lettered part of the check form, so a long form reads as a short checklist. */
@@ -72,6 +52,7 @@ export function AccountReportReview({
   sampleDraft?: { label: string; value: string; unit: string; observedOn: string };
 }) {
   const { language, t } = useLanguage();
+  const [reviewStage, setReviewStage] = useState<"check" | "save">("check");
   const [draft, setDraft] = useState<Draft>();
   const [fieldId, setFieldId] = useState("");
   const [value, setValue] = useState("");
@@ -86,7 +67,7 @@ export function AccountReportReview({
   const [saved, setSaved] = useState(false);
   const [locked, setLocked] = useState(false);
   const [rejected, setRejected] = useState(false);
-  const [summaryStage, setSummaryStage] = useState<"none" | "read" | "saved">("none");
+  const [summaryStage, setSummaryStage] = useState<"start" | "reading" | "read" | "saved">("start");
   const pending = useRef(false);
   const snapshot = useRef<string | undefined>(undefined);
   const reviewId = useRef<string | undefined>(undefined);
@@ -146,6 +127,7 @@ export function AccountReportReview({
       isHemoglobinLabel(field.label),
     );
 
+    setReviewStage("check");
     setDraft({ report, source: file, reportId: crypto.randomUUID() });
 
     setFieldId(supported.length === 1 ? supported[0].id : "");
@@ -239,7 +221,8 @@ export function AccountReportReview({
         reviewId.current = data.reviewId;
       }
       const response = await post("/api/reports/commit", { reviewId: reviewId.current, fieldId: review.fieldId, confirmSave: true });
-      if (response.ok) {
+      const receipt = response.ok ? await response.json().catch(() => null) : null;
+      if (receipt?.saved === true && typeof receipt.observationId === "string" && receipt.observationId) {
         setSaved(true);
         setFeedback(
           t({ en: "Saved to your account (not only this device). This measurement was reviewed by you, not a clinician. Open Jibonrekha to see it.", bn: "আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে (শুধু এই ডিভাইসে নয়)। এই মাপ আপনি নিজে যাচাই করেছেন, কোনো চিকিৎসক নন। দেখতে জীবনরেখা খুলুন।" }),
@@ -284,17 +267,17 @@ export function AccountReportReview({
     "min-h-12 w-full rounded-field border border-pro-control-border bg-pro-bg px-3 text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus";
 
   return (
-    <div className="grid w-full min-w-0 gap-6 py-6 text-pro-text [overflow-wrap:anywhere]">
+    <div data-review-stage={saved ? "done" : reviewStage} className="account-report grid w-full min-w-0 gap-6 py-6 text-pro-text [overflow-wrap:anywhere]">
       <header className="grid gap-5 border-b border-pro-border pb-6">
         <div className="grid gap-2">
           <h2 ref={uploadFocus} tabIndex={-1} className="text-2xl font-semibold sm:text-3xl">
-            {t({ en: "Check a medical report in 3 steps", bn: "৩টি ধাপে মেডিকেল রিপোর্ট যাচাই" })}
+            {t({ en: "Check your medical report", bn: "রিপোর্ট যাচাই" })}
           </h2>
           <p className="max-w-[65ch] text-pro-muted">
             {t({ en: "You don't need to know medical words. We guide you through each step, and nothing is saved unless you choose to save it.", bn: "চিকিৎসার শব্দ জানা লাগবে না। প্রতিটি ধাপে আমরা পথ দেখাব, আর আপনি না চাইলে কিছুই সংরক্ষণ হবে না।" })}
           </p>
         </div>
-        <ReportSteps current={saved && !rejected ? 3 : summaryStage === "saved" ? 3 : saved ? 2 : draft || summaryStage === "read" ? 1 : 0} />
+        <ReportSteps current={rejected ? 2 : saved || summaryStage === "saved" ? 4 : reviewStage === "save" ? 3 : draft || summaryStage === "read" ? 2 : summaryStage === "reading" ? 1 : 0} />
         <p className="max-w-[80ch] text-sm text-pro-muted">
           <span className="font-semibold text-pro-text">{t({ en: "What can be saved now:", bn: "এখন যা সংরক্ষণ করা যায়:" })}</span>{" "}
           {t({ en: "hemoglobin (g/dL) from a blood test. Other parts of a report are explained in simple words, but not saved.", bn: "রক্তপরীক্ষার হিমোগ্লোবিন (g/dL)। রিপোর্টের অন্য অংশ সহজ ভাষায় বোঝানো হয়, তবে সংরক্ষণ হয় না।" })}
@@ -302,7 +285,7 @@ export function AccountReportReview({
       </header>
       {!draft && sampleDraft && <button className="pro-btn pro-btn-secondary" onClick={() => void openSavedSample()}>{t({ en: "Review my saved fictional sample", bn: "অ্যাকাউন্টে রাখা কৃত্রিম নমুনা যাচাই করুন" })}</button>}
       {!draft && feedback && <p role="alert">{feedback}</p>}
-      {!draft && <ImageMedicalEntry onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={(stage) => setSummaryStage(stage === "read" ? "read" : "none")} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} />}
+      {!draft && <ImageMedicalEntry reference onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={setSummaryStage} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} />}
       {draft && (
         <section
           className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8"
@@ -315,15 +298,15 @@ export function AccountReportReview({
             tabIndex={-1}
             className="text-2xl font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
           >
-            {saved && !rejected ? t({ en: "Saved", bn: "সংরক্ষিত হয়েছে" }) : draft.report.inputMethod === "manual" ? t({ en: "Type the value from your report", bn: "রিপোর্ট দেখে মানটি লিখুন" }) : t({ en: "Check what was read", bn: "যা পড়া হয়েছে মিলিয়ে নিন" })}
+            {saved && !rejected ? t({ en: "Saved", bn: "সংরক্ষিত হয়েছে" }) : reviewStage === "save" ? t({en:"Keep this in your account?",bn:"অ্যাকাউন্টে রাখবেন?"}) : draft.report.inputMethod === "manual" ? t({ en: "Type the value from your report", bn: "রিপোর্ট দেখে মানটি লিখুন" }) : t({ en: "Check what was read", bn: "কাগজের সঙ্গে মিলিয়ে নিন" })}
           </h3>
           {!saved && <p className="max-w-[70ch] text-pro-muted">
-            {t({ en: "Keep your paper report next to you. Your photo is shown here so you can compare. Fill in or correct each part, then save.", bn: "কাগজের রিপোর্টটি পাশে রাখুন। মিলিয়ে দেখার জন্য আপনার ছবি এখানে দেখানো হচ্ছে। প্রতিটি অংশ পূরণ বা ঠিক করুন, তারপর সংরক্ষণ করুন।" })}
+            {t({ en: "Keep your paper report next to you. Your photo is shown here so you can compare. Fill in or correct each part, then save.", bn: "বাঁয়ে আপনার ছবি, হলুদ দাগ দেওয়া লাইন থেকে পড়া হয়েছে। প্রতিটি মান কাগজে দেখে নিশ্চিত করুন।" })}
           </p>}
           </div>
-          <div className="grid min-w-0 gap-4 lg:sticky lg:top-24">
+          <div hidden={reviewStage === "save" || saved} className="report-source grid min-w-0 gap-4 lg:sticky lg:top-24">
           {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "This value was entered manually. Compare it with the source image before confirming.", bn: "মানটি হাতে দেওয়া হয়েছে। নিশ্চিত করার আগে মূল ছবির সঙ্গে মিলিয়ে নিন।" })}</p>}
-          <SourcePreview source={draft.source} expanded />
+          <SourcePreview reference source={draft.source} location={field?.sourceLocation} expanded />
           {(draft.report.rawText ||
             draft.report.fields.some(
               (item) => !isHemoglobinLabel(item.label),
@@ -352,7 +335,7 @@ export function AccountReportReview({
             </details>
           )}
           </div>
-          <div className="grid min-w-0 gap-5 rounded-card border border-pro-border bg-pro-elevated p-4 sm:p-6">
+          <div className="report-fields grid min-w-0 gap-5 rounded-card border border-pro-border bg-pro-elevated p-4 sm:p-6">
           {!(saved && !rejected) && <p className="border-b border-pro-border pb-4 font-semibold text-pro-primary">{t({ en: "Your review · nothing saves until you confirm", bn: "আপনার যাচাই · নিশ্চিত না করা পর্যন্ত সংরক্ষণ হবে না" })}</p>}
           {saved && !rejected && <div className="grid gap-4 rounded-card border-2 border-pro-success bg-pro-success-soft p-5">
             <p className="flex items-center gap-3 text-xl font-semibold"><CircleCheckBig aria-hidden="true" className="size-7 shrink-0 text-pro-success" />{t({ en: "Saved to your pregnancy record", bn: "আপনার গর্ভকালের রেকর্ডে সংরক্ষিত হয়েছে" })}</p>
@@ -405,6 +388,7 @@ export function AccountReportReview({
               )}
               {field && (
                 <>
+                  <div hidden={reviewStage !== "check"} className="check-fields grid gap-4">
                   {field.parsingReliability !== "recognized" && (
                     <p className="font-semibold">
                       {draft.report.inputMethod === "manual" ? t({ en: "Enter the hemoglobin value printed on this image.", bn: "এই ছবিতে ছাপানো হিমোগ্লোবিনের মান লিখুন।" }) : t({ en: "The extracted digits are unclear. Enter the printed value from the image.", bn: "পড়া সংখ্যাগুলো অস্পষ্ট। ছবি থেকে ছাপানো মানটি লিখুন।" })}
@@ -416,7 +400,7 @@ export function AccountReportReview({
                   <ReadAloudButton sensitive language={language === "bn" ? "bn" : "en"} label={t({ en: "Read this value aloud", bn: "এই মান পড়ে শোনান" })} text={t({
                     en: `Hemoglobin, as you have entered it: ${value || "not entered yet"} ${unit}. Original text read from the image: ${field.rawValue || "nothing"}. Check it against the printed report before you save.`,
                     bn: `হিমোগ্লোবিন, আপনার লেখা মান: ${value || "এখনো লেখা হয়নি"} ${unit}। ছবি থেকে পড়া মূল লেখা: ${field.rawValue || "কিছু নেই"}। সংরক্ষণের আগে ছাপানো রিপোর্টের সঙ্গে মিলিয়ে নিন।` })} />
-                  <div className="grid gap-4 sm:grid-cols-2">
+
                   <Part letter={t({ en: "A", bn: "ক" })} title={t({ en: "Hemoglobin value and unit", bn: "হিমোগ্লোবিনের মান ও একক" })} hint={t({ en: "Copy the number and unit (for example g/dL) exactly as printed.", bn: "ছাপা সংখ্যা ও একক (যেমন g/dL) হুবহু লিখুন।" })} />
                   <label className="grid gap-2 font-semibold">
 
@@ -433,10 +417,10 @@ export function AccountReportReview({
                       inputMode="decimal"
                     />
                   </label>
-                  <div className="sm:col-span-2">
+                  <details className="sm:col-span-2"><summary className="tool">{t({en:"Voice entry",bn:"মুখে বলুন"})}</summary>
                     <VoiceDictationButton language={language === "bn" ? "bn" : "en"} value={value} maxLength={32} onChange={next => { setValue(next); setConfirmed(false); }} />
                     <p className="mt-1 text-sm text-pro-muted">{t({ en: "Voice input is an unverified draft. Check the printed report and confirm the value and unit before saving.", bn: "কণ্ঠে লেখা তথ্য যাচাইহীন খসড়া। সংরক্ষণের আগে ছাপানো রিপোর্টের সঙ্গে মান ও একক মিলিয়ে নিশ্চিত করুন।" })}</p>
-                  </div>
+                  </details>
                   <label className="grid gap-2 font-semibold">
 
                     {t({ en: "Printed unit", bn: "রিপোর্টে লেখা একক" })}
@@ -452,7 +436,7 @@ export function AccountReportReview({
                     />
                   </label>
                   <Part letter={t({ en: "B", bn: "খ" })} title={t({ en: "Date of the test", bn: "পরীক্ষার তারিখ" })} hint={t({ en: "The date printed on the report, not today's date.", bn: "রিপোর্টে ছাপা তারিখ, আজকের তারিখ নয়।" })} />
-                  <label className="grid gap-2 font-semibold sm:col-span-2">
+                  {language === "bn" ? <fieldset className="sm:col-span-2" disabled={locked || saved}><DateField name="observedOn" label="তথ্যের তারিখ" value={date} max={dhakaToday()} onChange={(next) => { setDate(next); setConfirmed(false); }} /></fieldset> : <label className="grid gap-2 font-semibold sm:col-span-2">
 
                     {t({ en: "Observation date", bn: "তথ্যের তারিখ" })}
 
@@ -467,11 +451,19 @@ export function AccountReportReview({
                         setConfirmed(false);
                       }}
                     />
-                  </label>
+                  </label>}
                   <p id="account-report-date-hint" className="-mt-2 text-pro-muted sm:col-span-2">
 
                     {t({ en: "If you can’t verify the date, leave this review unsaved.", bn: "তারিখ মিলিয়ে দেখতে না পারলে এই তথ্য সংরক্ষণ করবেন না।" })}
                   </p>
+                  <button type="button" className="btn s" onClick={() => { setFeedback(""); setReviewStage("save"); requestAnimationFrame(() => reviewFocus.current?.focus()); }}>{t({en:"Do not save this value",bn:"রাখব না"})}</button>
+                  <button type="button" className="btn p lg" onClick={() => {
+                    if (!validDate(date) || date > dhakaToday() || !/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(value) || unit.trim() !== "g/dL") { setFeedback(t({en:"Check the printed value, g/dL unit and test date.",bn:"ছাপা মান, g/dL একক ও তারিখ মিলিয়ে নিন।"})); return; }
+                    setFeedback(""); setReviewStage("save"); requestAnimationFrame(() => reviewFocus.current?.focus());
+                  }}>{t({en:"Continue to save",bn:"মিলেছে, পরের ধাপ"})}<ArrowRight /></button>
+                  </div>
+                  <div hidden={reviewStage !== "save"} className="save-fields grid gap-4">
+                  <div className="keepcard"><span className="small muted">{t({en:"What will be saved",bn:"যা রাখা হবে"})}</span><div className="keepval"><b>{value}</b><span>{unit} · {t({en:"Hemoglobin",bn:"হিমোগ্লোবিন"})}</span></div><div className="prov"><span className="tag">{date}</span><span className="tag hl">{draft.report.inputMethod === "manual" ? t({en:"Typed by you",bn:"নিজে লেখা"}) : t({en:"Read from photo",bn:"ছবি থেকে পড়া"})}</span><span className="tag ok">{t({en:"Reviewed by you",bn:"আপনি মিলিয়েছেন"})}</span></div></div>
                   <Part letter={t({ en: "C", bn: "গ" })} title={t({ en: "Where to keep it", bn: "কোথায় রাখবেন" })} hint={t({ en: "Choose the pregnancy this report belongs to.", bn: "রিপোর্টটি কোন গর্ভকালের, তা বেছে নিন।" })} />
                   <label className="grid gap-2 font-semibold sm:col-span-2">
                     {t({ en: "Pregnancy record", bn: "গর্ভকালের রেকর্ড" })}
@@ -495,7 +487,6 @@ export function AccountReportReview({
                       ))}
                     </select>
                   </label>
-                  </div>
                   <Part letter={t({ en: "D", bn: "ঘ" })} title={t({ en: "Confirm and save", bn: "নিশ্চিত করে সংরক্ষণ করুন" })} hint={t({ en: "Tick only if everything above matches your paper report.", bn: "ওপরের সব কাগজের রিপোর্টের সঙ্গে মিললে তবেই টিক দিন।" })} />
                   <label className="flex min-h-12 items-start gap-3 rounded-field bg-pro-surface p-3">
                     <input
@@ -530,6 +521,8 @@ export function AccountReportReview({
                           : t({ en: "Save reviewed hemoglobin", bn: "যাচাই করা হিমোগ্লোবিন সংরক্ষণ করুন" })}
                     </button>
                   )}
+                  <button type="button" className="btn g" disabled={saving || locked} onClick={() => setReviewStage("check")}>{t({en:"Return to values",bn:"মানে ফিরে যান"})}</button>
+                  </div>
                 </>
               )}
             </>
@@ -547,6 +540,7 @@ export function AccountReportReview({
               className="min-h-12 text-pro-primary underline disabled:opacity-60"
               onClick={() => {
                 setDraft(undefined);
+                setSaved(false); setRejected(false); setConfirmed(false); setReviewStage("check"); setSummaryStage("start");
                 requestAnimationFrame(() => uploadFocus.current?.focus());
               }}
             >

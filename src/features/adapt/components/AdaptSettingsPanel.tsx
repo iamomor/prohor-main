@@ -1,748 +1,682 @@
 "use client";
 
 /**
- * AdaptSettingsPanel — the full in-app settings panel for PROHOR Adapt.
- *
- * This is NOT the marketing homepage dialog (HomePreferences.tsx stays separate).
- * This panel renders in /app/adapt and can be embedded in any module.
- *
- * All preference groups (Phase 2 P1 complete):
- *   1. Appearance (theme)
- *   2. Contrast (independent, with OS-signal hint)
- *   3. Text scale
- *   4. Layout density + text spacing
- *   5. Motion
- *   6. Typeface preset
- *   7. Language
- *   8. Communication preference
- *   9. Read aloud (shows Listen buttons; never autoplays)
- *  10. Focused view (P1)
- * Easy Read (simplifiedContent) appears only when at least one human-approved entry exists (lib/easy-read.ts).
- *
- * Design rules:
- * - Only semantic form elements (fieldset/legend, label/input, label/select).
- * - Visible focus rings on every interactive control.
- * - Changing any control applies immediately (live preview).
- * - Announcement via InlineLiveRegion.
- * - No preference resets another preference.
- * - No preference reduces healthcare access.
- * - Every status uses icon + text, never colour alone.
+ * Adapt chapter sections — presentation ported exactly from the approved
+ * Adapt prototype; every control wires to the same preference store and
+ * semantics as before (instant apply, cross-tab, account sync unchanged).
+ * Chapters: ২ দেখা ও পড়া · ৩ শোনা ও বলা (controls) · ৪ চলাফেরা ও নড়াচড়া ·
+ * ৬ অ্যাকাউন্ট ও ফেরত (restore). Hero/preview/rail live in AdaptPage.
  */
-import { useState, useId, useEffect } from "react";
-import {
-  Check,
-  RotateCcw,
-  Palette,
-  Eye,
-  Type,
-  Layout,
-  Zap,
-  Languages,
-  MessageSquare,
-  TextCursor,
-  Focus,
-  Volume2,
-  ChevronDown,
-  Keyboard,
-  Mic,
-} from "lucide-react";
+import { useEffect, useState } from "react";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
-import { AccessPresets } from "./AccessPresets";
-import { TalkSetup } from "./TalkSetup";
-import { EasyRead } from "./EasyRead";
 import { hasApprovedEasyRead } from "../lib/easy-read";
 import { InlineLiveRegion } from "@/components/accessibility/LiveRegion";
-import { ContrastPreferenceControl } from "@/components/accessibility/ContrastPreferenceControl";
-import { AppButton } from "@/components/ui/AppButton";
-import { AppCard } from "@/components/ui/AppCard";
-import type { ProhorTheme } from "../types/adapt.types";
+import { useSystemContrastPreference } from "@/components/accessibility/ContrastPreferenceControl";
 import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
-import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
+import { AdaptOpt, AdaptSeg, AdaptSwitch } from "./AdaptControls";
+import type { ProhorTheme } from "../types/adapt.types";
 
-const THEME_OPTIONS: { id: ProhorTheme; label: string; labelBn: string; swatch: string }[] = [
-  { id: "quiet-garden", label: "Quiet Garden", labelBn: "শান্ত বাগান", swatch: "var(--pro-primary)" },
-  { id: "original-rose", label: "Original Rose", labelBn: "প্রারম্ভিক গোলাপ", swatch: "var(--pro-primary)" },
-  { id: "morning-mist", label: "Morning Mist", labelBn: "সকালের কুয়াশা", swatch: "var(--pro-primary)" },
-];
-
-/**
- * Typeface presets available in P0.
- * design.md §5.1: Default (Noto Serif + Manrope + Roboto Slab), Rubik, Noto Serif, Roboto Slab.
- * Google Sans is P1 pending licence verification.
- * Fonts are loaded at root layout level with canonical variable names.
- */
-const FONT_OPTIONS: { id: "default" | "rubik" | "noto-serif" | "roboto-slab"; label: string; labelBn: string; preview: string }[] = [
-  {
-    id: "default",
-    label: "Default",
-    labelBn: "সাধারণ",
-    preview: "Aa — আ",
-  },
-  {
-    id: "rubik",
-    label: "Rubik",
-    labelBn: "রুবিক",
-    preview: "Aa — আ",
-  },
-  {
-    id: "noto-serif",
-    label: "Noto Serif",
-    labelBn: "নোটো সেরিফ",
-    preview: "Aa — আ",
-  },
-  {
-    id: "roboto-slab",
-    label: "Roboto Slab",
-    labelBn: "রোবোটো স্ল্যাব",
-    preview: "Aa — আ",
-  },
-];
-
-type SectionProps = {
-  icon: React.ReactNode;
-  titleEn: string;
-  titleBn: string;
-  children: React.ReactNode;
-  id: string;
-};
-
-function SettingsSection({ icon, titleEn, titleBn, children, id }: SectionProps) {
-  const { language } = useLanguage();
-  return (
-    <AppCard as="section" aria-labelledby={id}>
-      <div className="mb-4 flex items-center gap-3">
-        <span className="prohor-decorative flex h-9 w-9 items-center justify-center rounded-control bg-pro-surface text-pro-primary" aria-hidden="true">
-          {icon}
-        </span>
-        <h3 id={id} className="text-base font-semibold text-pro-text">
-          <span lang={language}>{language === "bn" ? titleBn : titleEn}</span>
-        </h3>
-      </div>
-      {children}
-    </AppCard>
-  );
-}
-
-type GroupProps = { id: string; titleEn: string; titleBn: string; hintEn: string; hintBn: string; defaultOpen?: boolean; children: React.ReactNode };
-
-/** One of four plain-language groups. Closed groups keep every setting; nothing is removed. */
-function SettingsGroup({ id, titleEn, titleBn, hintEn, hintBn, defaultOpen = false, children }: GroupProps) {
-  const { language } = useLanguage();
-  const bn = language === "bn";
-  return (
-    <details open={defaultOpen || undefined} className="group rounded-card border border-pro-border bg-pro-elevated" aria-labelledby={id}>
-      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-card px-4 py-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus [&::-webkit-details-marker]:hidden">
-        <span className="grid min-w-0 flex-1 gap-0.5" lang={language}>
-          <h2 id={id} className="text-lg font-semibold text-pro-text">{bn ? titleBn : titleEn}</h2>
-          <span className="text-sm text-pro-muted">{bn ? hintBn : hintEn}</span>
-        </span>
-        <ChevronDown size={20} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-      </summary>
-      <div className="grid gap-4 px-3 pb-4 sm:px-4">{children}</div>
-    </details>
-  );
-}
-
-export function AdaptSettingsPanel() {
-  const { prefs, reading, updatePref, updateReading, resetAll } = useAdaptPreferences();
-  const { language, setLanguage, t } = useLanguage();
+function useAnnounce() {
   const [announcement, setAnnouncement] = useState("");
-  const [cartesiaConsent, setCartesiaConsent] = useState(false);
-  const uid = useId();
-  useEffect(() => { const timer = window.setTimeout(() => setCartesiaConsent(localStorage.getItem("prohor-cartesia-cloud-consent-v1") === "yes"), 0); return () => window.clearTimeout(timer); }, []);
-
-  function announce(msg: string) {
+  const announce = (msg: string) => {
     setAnnouncement("");
     setTimeout(() => setAnnouncement(msg), 20);
-  }
+  };
+  return { announcement, announce };
+}
 
-  function handleUpdate<K extends keyof typeof prefs>(key: K, value: typeof prefs[K], label: string) {
-    updatePref(key, value);
-    announce(label);
-  }
+const THEMES: { id: ProhorTheme; bn: string; en: string; dot: string }[] = [
+  { id: "quiet-garden", bn: "শান্ত বাগান", en: "Quiet Garden", dot: "var(--pro-swatch-garden)" },
+  { id: "original-rose", bn: "গোলাপি", en: "Original Rose", dot: "var(--pro-swatch-rose)" },
+  { id: "morning-mist", bn: "সকালের কুয়াশা", en: "Morning Mist", dot: "var(--pro-swatch-mist)" },
+];
 
-  function handleReset() {
-    resetAll();
-    announce(language === "bn" ? "সব পছন্দ মূল অবস্থায় ফিরেছে।" : "All preferences restored to defaults.");
-  }
+const FONTS = [
+  { id: "default", bn: "সাধারণ", en: "Default", stack: '"Manrope","Hind Siliguri",sans-serif' },
+  { id: "rubik", bn: "রুবিক", en: "Rubik", stack: '"Rubik","Noto Sans Bengali",sans-serif' },
+  { id: "noto-serif", bn: "নোটো সেরিফ", en: "Noto Serif", stack: '"Noto Serif Bengali",Georgia,serif' },
+  { id: "roboto-slab", bn: "রোবোটো স্ল্যাব", en: "Roboto Slab", stack: '"Roboto Slab","Noto Serif Bengali",serif' },
+] as const;
 
-  const deviceOnly = (
-    <p className="mt-2 text-xs text-pro-muted" lang={language}>
-      {language === "bn" ? "শুধু এই ডিভাইসে সংরক্ষিত।" : "Saved on this device only."}
-    </p>
-  );
+/* ── Chapter 2: দেখা ও পড়া ─────────────────────────────────────── */
+export function AdaptReadingChapter() {
+  const { prefs, reading, updatePref, updateReading } = useAdaptPreferences();
+  const { language, t } = useLanguage();
+  const bn = language === "bn";
+  const { announcement, announce } = useAnnounce();
+  const systemMore = useSystemContrastPreference();
+  const L = (b: string, e: string) => (bn ? b : e);
 
   return (
-    <div className="space-y-[var(--pro-gap-group)]">
-      {/* Page intro */}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold text-pro-text" lang={language}>
-          {t(translations.adapt.title)}
-        </h1>
-        <EasyRead id="adapt-settings-intro">
-          <p className="max-w-prose text-pro-muted" lang={language}>
-            {t(translations.adapt.intro)}
-          </p>
-        </EasyRead>
-        <p role="note" className="text-sm text-pro-muted" lang={language}>
-          {t(translations.adapt.translationStatus)}
-        </p>
-      </div>
-
+    <>
       <InlineLiveRegion message={announcement} />
-
-      <AccessPresets />
-
-      <TalkSetup />
-
-      <SettingsGroup id={`${uid}-g-reading`} titleEn="Reading and visibility" titleBn="পড়া ও দেখা" hintEn="Text size, contrast, colours, typeface and layout" hintBn="লেখার আকার, কনট্রাস্ট, রং, অক্ষরের ধরন ও বিন্যাস" defaultOpen>
-        {/* 3. Text Scale */}
-        <SettingsSection
-          id={`${uid}-text`}
-          icon={<Type size={18} />}
-          titleEn="Text size"
-          titleBn="লেখার আকার"
-        >
-          <fieldset>
-            <legend className="sr-only" lang={language}>
-              {language === "bn" ? "লেখার আকার বেছে নিন" : "Choose text size"}
-            </legend>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              {(
-                [
-                  { value: "default", label: "Default", labelBn: "সাধারণ", preview: "Aa" },
-                  { value: "large", label: "Large", labelBn: "বড়", preview: "Aa" },
-                  { value: "extra-large", label: "Extra large", labelBn: "আরও বড়", preview: "Aa" },
-                ] as const
-              ).map(({ value, label, labelBn, preview }) => (
-                <label
-                  key={value}
-                  className={[
-                    "flex flex-1 cursor-pointer items-center gap-3 rounded-field border p-3",
-                    "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus",
-                    prefs.textScale === value
-                      ? "border-pro-primary bg-pro-surface"
-                      : "border-pro-control-border hover:bg-pro-surface",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  <input
-                    type="radio"
-                    name="prohor-text-scale"
-                    value={value}
-                    checked={prefs.textScale === value}
-                    onChange={() =>
-                      handleUpdate("textScale", value, `Text size set to ${label}.`)
-                    }
-                    className="accent-pro-primary"
-                  />
-                  <span
-                    className="font-semibold text-pro-primary"
-                    style={{
-                      fontSize:
-                        value === "default"
-                          ? "1rem"
-                          : value === "large"
-                            ? "1.2rem"
-                            : "1.4rem",
-                    }}
-                    aria-hidden="true"
-                  >
-                    {preview}
-                  </span>
-                  <span className="text-sm font-medium" lang={language}>
-                    {language === "bn" ? labelBn : label}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </SettingsSection>
-
-        {/* 2. Contrast */}
-        <SettingsSection
-          id={`${uid}-contrast`}
-          icon={<Eye size={18} />}
-          titleEn="Contrast"
-          titleBn="কনট্রাস্ট"
-        >
-          <div className="space-y-3">
-            <ContrastPreferenceControl
-              value={prefs.highContrast}
-              onChange={value => handleUpdate(
-                "highContrast",
-                value,
-                value === null ? "Contrast now follows your device." : value ? "Higher contrast enabled." : "Standard contrast selected.",
-              )}
-            />
-            <p className="text-sm text-pro-muted" lang={language}>{t(translations.adapt.contrastHelp)}</p>
-            <p className="text-xs text-pro-muted" lang={language}>
-              {language === "bn"
-                ? "ডিভাইস অনুসরণ করার পছন্দ শুধু এই ডিভাইসে থাকে; বেশি বা সাধারণ কনট্রাস্ট অ্যাকাউন্টে রাখা যায়।"
-                : "Following your device is saved on this device only. More or standard contrast can be saved to your account."}
-            </p>
-          </div>
-        </SettingsSection>
-
-        {/* 1. Appearance / Theme */}
-        <SettingsSection
-          id={`${uid}-theme`}
-          icon={<Palette size={18} />}
-          titleEn="Appearance"
-          titleBn="রং ও চেহারা"
-        >
-          <fieldset>
-            <legend className="sr-only" lang={language}>
-              {language === "bn" ? "রঙের থিম বেছে নিন" : "Choose a colour theme"}
-            </legend>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {THEME_OPTIONS.map(({ id, label, labelBn, swatch }) => (
-                <label
-                  key={id}
-                  className={[
-                    "flex cursor-pointer items-center gap-3 rounded-field border p-3 transition-colors",
-                    "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus",
-                    prefs.theme === id
-                      ? "border-pro-primary bg-pro-surface"
-                      : "border-pro-control-border hover:bg-pro-surface",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  <input
-                    type="radio"
-                    name="prohor-theme"
-                    value={id}
-                    checked={prefs.theme === id}
-                    onChange={() => handleUpdate("theme", id, language === "bn" ? `${labelBn} থিম নির্বাচন করা হয়েছে।` : `Theme changed to ${label}.`)}
-                    className="accent-pro-primary"
-                  />
-                  <span
-                    className="h-5 w-5 shrink-0 rounded-full border border-pro-border"
-                    style={{ background: swatch }}
-                    aria-hidden="true"
-                  />
-                  <span className="text-sm font-medium" lang={language}>
-                    {language === "bn" ? labelBn : label}
-                  </span>
-                  {prefs.theme === id && (
-                    <Check size={16} className="ml-auto shrink-0 text-pro-primary" aria-hidden="true" />
-                  )}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        </SettingsSection>
-
-        {/* 6. Typeface preset — Phase 1 P0 (was missing, pref stored but no UI) */}
-        <SettingsSection
-          id={`${uid}-font`}
-          icon={<TextCursor size={18} />}
-          titleEn="Typeface"
-          titleBn="লেখার ধরন"
-        >
-          <fieldset>
-            <legend className="sr-only" lang={language}>
-              {language === "bn" ? "অক্ষরের ধরন বেছে নিন" : "Choose a typeface"}
-            </legend>
-            <p className="mb-3 text-sm text-pro-muted" lang={language}>{t(translations.adapt.typefaceHelp)}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {FONT_OPTIONS.map(({ id, label, labelBn, preview }) => (
-                <label
-                  key={id}
-                  className={[
-                    "flex cursor-pointer items-center gap-3 rounded-field border p-3 transition-colors",
-                    "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus",
-                    reading.font === id
-                      ? "border-pro-primary bg-pro-surface"
-                      : "border-pro-control-border hover:bg-pro-surface",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  <input
-                    type="radio"
-                    name="prohor-font"
-                    value={id}
-                    checked={reading.font === id}
-                    onChange={() => {
-                      updateReading("font", id);
-                      announce(`Typeface changed to ${label}.`);
-                    }}
-                    className="accent-pro-primary"
-                  />
-                  <span
-                    className="shrink-0 text-lg font-semibold text-pro-primary"
-                    style={{ fontFamily: id === "default" ? "var(--font-noto-serif), var(--font-manrope), serif" : id === "rubik" ? "var(--font-rubik), sans-serif" : id === "noto-serif" ? "var(--font-noto-serif), serif" : "var(--font-roboto-slab), serif" }}
-                    aria-hidden="true"
-                  >
-                    {preview}
-                  </span>
-                  <span className="text-sm font-medium" lang={language}>{language === "bn" ? labelBn : label}</span>
-                  {reading.font === id && (
-                    <Check size={16} className="ml-auto shrink-0 text-pro-primary" aria-hidden="true" />
-                  )}
-                </label>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-pro-muted">
-              {language === "bn" ? "Google Sans ব্যবহারের আগে লাইসেন্স যাচাই বাকি।" : "Google Sans is planned and pending licence verification."}
-            </p>
-            {deviceOnly}
-          </fieldset>
-        </SettingsSection>
-
-        {/* 4. Layout density + text spacing */}
-        <SettingsSection
-          id={`${uid}-layout`}
-          icon={<Layout size={18} />}
-          titleEn="Layout & spacing"
-          titleBn="বিন্যাস ও ফাঁকা জায়গা"
-        >
-          <div className="space-y-[var(--pro-gap-field)]">
-            <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-pro-text" lang={language}>
-                {t(translations.adapt.layoutDensity)}
-              </legend>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                {(
-                  [
-                    { value: "compact", label: translations.adapt.compact },
-                    { value: "comfortable", label: translations.adapt.comfortable },
-                    { value: "spacious", label: translations.adapt.spacious },
-                  ] as const
-                ).map(({ value, label }) => (
-                  <label
-                    key={value}
-                    className={[
-                      "flex flex-1 cursor-pointer items-center gap-2 rounded-field border p-3",
-                      "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus",
-                      reading.density === value
-                        ? "border-pro-primary bg-pro-surface"
-                        : "border-pro-control-border hover:bg-pro-surface",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
-                  >
-                    <input
-                      type="radio"
-                      name="prohor-layout"
-                      value={value}
-                      checked={reading.density === value}
-                      onChange={() => {
-                        updateReading("density", value);
-                        announce(language === "bn" ? `বিন্যাস ${t(label)} করা হয়েছে।` : `Layout set to ${t(label)}.`);
-                      }}
-                      className="accent-pro-primary"
-                    />
-                    <span className="text-sm font-medium" lang={language}>{t(label)}</span>
-                  </label>
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-pro-muted" lang={language}>
-                {language === "bn" ? "ঘন বিন্যাস শুধু এই ডিভাইসে সংরক্ষিত।" : "Compact is saved on this device only."}
-              </p>
-            </fieldset>
-
-            <label className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
-              <input
-                type="checkbox"
-                checked={reading.textSpacing === "relaxed"}
-                onChange={(e) => {
-                  updateReading("textSpacing", e.target.checked ? "relaxed" : "standard");
-                  announce(language === "bn"
-                    ? (e.target.checked ? "লেখার ফাঁক বাড়ানো হয়েছে।" : "লেখার স্বাভাবিক ফাঁক ফিরেছে।")
-                    : (e.target.checked ? "Relaxed text spacing enabled." : "Standard text spacing restored."));
-                }}
-                className="mt-0.5 accent-pro-primary"
-              />
-              <div>
-                <span className="font-semibold text-pro-text" lang={language}>{t(translations.adapt.textSpacing)}</span>
-                <p className="mt-0.5 text-sm text-pro-muted" lang={language}>{t(translations.adapt.textSpacingHelp)}</p>
-              </div>
-            </label>
-          </div>
-        </SettingsSection>
-
-        {/* Easy Read: shown only when an approved, human-reviewed entry exists, so the toggle never promises nothing. */}
-        {hasApprovedEasyRead() && (
-          <SettingsSection id={`${uid}-simple`} icon={<Type size={18} />} titleEn="Easy Read" titleBn="সহজ পাঠ">
-            <label className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
-              <input
-                type="checkbox"
-                checked={prefs.simplifiedContent}
-                onChange={(e) => handleUpdate("simplifiedContent", e.target.checked,
-                  language === "bn"
-                    ? (e.target.checked ? "পর্যালোচিত সহজ পাঠ যেখানে আছে সেখানে দেখানো হবে।" : "মূল লেখা দেখানো হবে।")
-                    : (e.target.checked ? "Easy Read shown where a reviewed version exists." : "Original text shown."))}
-                className="mt-0.5 accent-pro-primary"
-              />
-              <div>
-                <span className="font-semibold text-pro-text" lang={language}>{language === "bn" ? "সহজ পাঠ দেখান" : "Show Easy Read"}</span>
-                <p className="mt-0.5 text-sm text-pro-muted" lang={language}>
-                  {language === "bn"
-                    ? "মানুষের লেখা ও পর্যালোচিত সহজ পাঠ যেখানে আছে শুধু সেখানে দেখায়। মূল লেখা সবসময় দেখা যায়। স্বাস্থ্য ও জরুরি তথ্য বদলানো হয় না।"
-                    : "Shows human-written, reviewed Easy Read only where it exists. The original is always available. Health and emergency information is never changed."}
-                </p>
-              </div>
-            </label>
-          </SettingsSection>
-        )}
-
-        {/* 10. Focused view (P1) */}
-        <SettingsSection
-          id={`${uid}-focused`}
-          icon={<Focus size={18} />}
-          titleEn="Focused view"
-          titleBn="মনোযোগী দৃশ্য"
-        >
-          <label className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
-            <input
-              type="checkbox"
-              checked={prefs.focusedView}
-              onChange={(e) =>
-                handleUpdate(
-                  "focusedView",
-                  e.target.checked,
-                  e.target.checked
-                    ? "Focused view enabled. Decorative elements are reduced."
-                    : "Focused view disabled. Full interface restored.",
-                )
+      <section className="blk" aria-labelledby="adapt-text-size">
+        <h2 id="adapt-text-size" lang={language}>{L("লেখার আকার", "Text size")}</h2>
+        <p className="sub" lang={language}>
+          {L("বদলালেই উপরের নমুনা বড়-ছোট হবে।", "The sample above grows and shrinks as you choose.")}
+        </p>
+        <div className="opts" role="radiogroup" aria-label={L("লেখার আকার বেছে নিন", "Choose text size")}>
+          {(
+            [
+              { value: "default", title: L("সাধারণ", "Default"), size: "1em" },
+              { value: "large", title: L("বড়", "Large"), size: "1.2em" },
+              { value: "extra-large", title: L("আরও বড়", "Extra large"), size: "1.4em" },
+            ] as const
+          ).map((option) => (
+            <AdaptOpt
+              key={option.value}
+              name="prohor-text-scale"
+              value={option.value}
+              checked={prefs.textScale === option.value}
+              title={option.title}
+              leading={
+                <span className="aa" style={{ fontSize: option.size }} aria-hidden="true">
+                  Aa অ
+                </span>
               }
-              className="mt-0.5 accent-pro-primary"
+              onSelect={() => {
+                updatePref("textScale", option.value);
+                announce(L(`লেখার আকার ${option.title} করা হয়েছে।`, `Text size set to ${option.title}.`));
+              }}
             />
-            <div>
-              <span className="font-semibold text-pro-text" lang={language}>{t(translations.adapt.focused)}</span>
-              <p className="mt-0.5 text-sm text-pro-muted" lang={language}>{t(translations.adapt.focusedHelp)}</p>
-            </div>
-          </label>
-          {deviceOnly}
-        </SettingsSection>
-      </SettingsGroup>
-
-      <SettingsGroup id={`${uid}-g-listening`} titleEn="Listening and voice" titleBn="শোনা ও কণ্ঠ" hintEn="Read aloud, voice, language and how you communicate" hintBn="পড়ে শোনানো, কণ্ঠ, ভাষা ও যোগাযোগের ধরন">
-        {/* 9. Read aloud */}
-        <SettingsSection
-          id={`${uid}-read-aloud`}
-          icon={<Volume2 size={18} />}
-          titleEn="Read aloud"
-          titleBn="পড়ে শোনানো"
-        >
-          <label className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
-            <input
-              type="checkbox"
-              checked={prefs.readAloud === true}
-              onChange={(e) =>
-                handleUpdate(
-                  "readAloud",
-                  e.target.checked,
-                  language === "bn"
-                    ? (e.target.checked ? "শোনার বোতাম দেখানো হবে।" : "শোনার বোতাম সব জায়গায় লুকানো হবে। লেখা আগের মতোই থাকবে।")
-                    : (e.target.checked ? "Listen buttons will be shown." : "Listen buttons are hidden everywhere. All text stays available."),
-                )
-              }
-              className="mt-0.5 accent-pro-primary"
-            />
-            <div>
-              <span className="font-semibold text-pro-text" lang={language}>
-                {language === "bn" ? "শোনার বোতাম দেখান" : "Show Listen buttons"}
-              </span>
-              <p className="mt-0.5 text-sm text-pro-muted" lang={language}>
-                {language === "bn"
-                  ? "উত্তরের পাশে শোনার বোতাম দেখাবে। আপনি না চাপলে কোনো শব্দ বাজবে না।"
-                  : "Shows a Listen button next to answers. Audio only plays when you press Listen."}
-              </p>
-            </div>
-          </label>
-        </SettingsSection>
-
-        <SettingsSection id={`${uid}-cloud-voice`} icon={<Volume2 size={18} />} titleEn="Natural online voice" titleBn="স্বাভাবিক অনলাইন কণ্ঠ">
-          <label className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
-            <input type="checkbox" checked={cartesiaConsent} onChange={(event) => { const enabled = event.target.checked; setCartesiaConsent(enabled); if (enabled) localStorage.setItem("prohor-cartesia-cloud-consent-v1", "yes"); else localStorage.removeItem("prohor-cartesia-cloud-consent-v1"); }} className="mt-0.5 accent-pro-primary" />
-            <div><span className="font-semibold text-pro-text">{language === "bn" ? "Cartesia ক্লাউডে লেখা পাঠানোর অনুমতি" : "Allow text to be sent to Cartesia"}</span><p className="mt-0.5 text-sm text-pro-muted">{language === "bn" ? "শুধু শোনার বোতাম চাপলে নির্বাচিত লেখা Cartesia-তে যাবে। এটি এই ডিভাইসে সংরক্ষিত; যেকোনো সময় বন্ধ করা যায়।" : "Only the selected text is sent to Cartesia after you press Listen. This choice stays on this device and can be revoked any time."}</p></div>
-          </label>
-        </SettingsSection>
-
-        {/* 7. Language */}
-        <SettingsSection
-          id={`${uid}-language`}
-          icon={<Languages size={18} />}
-          titleEn="Language"
-          titleBn="ভাষা"
-        >
-          <div className="space-y-3">
-            <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-pro-text">
-                <span lang={language}>{t(translations.adapt.language)}</span>
-              </legend>
-              <div className="flex gap-3">
-                <label className={[
-                  "flex flex-1 cursor-pointer items-center gap-3 rounded-field border p-3",
-                  "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus",
-                  prefs.language === "bn" ? "border-pro-primary bg-pro-surface" : "border-pro-control-border hover:bg-pro-surface",
-                ].join(" ")}>
-                  <input
-                    type="radio"
-                    name="prohor-language"
-                    value="bn"
-                    checked={prefs.language === "bn"}
-                    onChange={() => {
-                      setLanguage("bn");
-                      announce("ভাষা বাংলা করা হয়েছে।");
-                    }}
-                    className="accent-pro-primary"
-                  />
-                  <span className="text-sm font-semibold" lang="bn">বাংলা</span>
-                </label>
-                <label className={[
-                  "flex flex-1 cursor-pointer items-center gap-3 rounded-field border p-3",
-                  "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus",
-                  prefs.language === "en" ? "border-pro-primary bg-pro-surface" : "border-pro-control-border hover:bg-pro-surface",
-                ].join(" ")}>
-                  <input
-                    type="radio"
-                    name="prohor-language"
-                    value="en"
-                    checked={prefs.language === "en"}
-                    onChange={() => {
-                      setLanguage("en");
-                      announce("Language set to English.");
-                    }}
-                    className="accent-pro-primary"
-                  />
-                  <span className="text-sm font-semibold" lang="en">English</span>
-                </label>
-              </div>
-            </fieldset>
-            <p className="rounded-field border border-pro-warning-soft bg-pro-warning-soft px-3 py-2 text-sm text-pro-warning" lang={language}>
-              {t(translations.adapt.languageHelp)}
-            </p>
-          </div>
-        </SettingsSection>
-
-        {/* 8. Communication */}
-        <SettingsSection
-          id={`${uid}-communication`}
-          icon={<MessageSquare size={18} />}
-          titleEn="Communication"
-          titleBn="যোগাযোগের ধরন"
-        >
-          <div className="space-y-3">
-            <p className="text-sm text-pro-muted" lang={language}>{t(translations.adapt.communicationHelp)}</p>
-            <fieldset>
-              <legend className="sr-only" lang={language}>
-                {language === "bn" ? "যোগাযোগের পছন্দ" : "Communication preference"}
-              </legend>
-              <div className="flex flex-col gap-2">
-                <label className={[
-                  "flex cursor-pointer items-start gap-3 rounded-field border p-4",
-                  "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus",
-                  prefs.communication === "text" ? "border-pro-primary bg-pro-surface" : "border-pro-control-border hover:bg-pro-surface",
-                ].join(" ")}>
-                  <input
-                    type="radio"
-                    name="prohor-communication"
-                    value="text"
-                    checked={prefs.communication === "text"}
-                    onChange={() => handleUpdate("communication", "text", "Text communication selected.")}
-                    className="mt-0.5 accent-pro-primary"
-                  />
-                  <div>
-                    <span className="font-semibold text-pro-text" lang={language}>{t(translations.adapt.textInput)}</span>
-                    <p className="mt-0.5 text-sm text-pro-muted" lang={language}>{t(translations.adapt.textInputHelp)}</p>
-                  </div>
-                </label>
-                <label className={[
-                  "flex cursor-pointer items-start gap-3 rounded-field border p-4",
-                  "focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus",
-                  prefs.communication === "aac" ? "border-pro-primary bg-pro-surface" : "border-pro-control-border hover:bg-pro-surface",
-                ].join(" ")}>
-                  <input
-                    type="radio"
-                    name="prohor-communication"
-                    value="aac"
-                    checked={prefs.communication === "aac"}
-                    onChange={() => handleUpdate("communication", "aac", "Picture-and-text AAC selected.")}
-                    className="mt-0.5 accent-pro-primary"
-                  />
-                  <div>
-                    <span className="font-semibold text-pro-text" lang={language}>{t(translations.adapt.pictureAAC)}</span>
-                    <p className="mt-0.5 text-sm text-pro-muted" lang={language}>{t(translations.adapt.pictureAACHelp)}</p>
-                  </div>
-                </label>
-              </div>
-            </fieldset>
-          </div>
-        </SettingsSection>
-      </SettingsGroup>
-
-      <SettingsGroup id={`${uid}-g-navigation`} titleEn="Navigation" titleBn="চলাফেরা" hintEn="Keyboard, voice commands and screen readers" hintBn="কিবোর্ড, কণ্ঠের নির্দেশ ও স্ক্রিন রিডার">
-        <SettingsSection id={`${uid}-keyboard`} icon={<Keyboard size={18} />} titleEn="Keyboard" titleBn="কিবোর্ড">
-          <ul className="grid list-disc gap-1.5 ps-5 text-sm" lang={language}>
-            <li>{language === "bn" ? "Tab দিয়ে পরের বোতাম বা ঘরে যান, Shift+Tab দিয়ে আগেরটিতে। Enter বা Space চাপলে বেছে নেওয়া হয়, Esc চাপলে খোলা জানালা বন্ধ হয়।" : "Tab moves to the next button or field, Shift+Tab to the previous one. Enter or Space chooses it; Esc closes an open panel."}</li>
-            <li>{language === "bn" ? "প্রতিটি পাতার শুরুতে প্রথম Tab চাপলে “মূল অংশে যান” লিংক আসে, এতে মেনু পার না করেই লেখায় যাওয়া যায়।" : "The first Tab on each page shows a “skip” link, so you can jump past the menu to the main content."}</li>
-            <li>{language === "bn" ? "যে জিনিসটি বেছে আছে তার চারপাশে সবসময় একটি স্পষ্ট দাগ থাকে।" : "The item you are on always has a clear outline around it."}</li>
-          </ul>
-        </SettingsSection>
-        <SettingsSection id={`${uid}-voice-nav`} icon={<Mic size={18} />} titleEn="Moving around by voice" titleBn="কণ্ঠ দিয়ে চলাফেরা">
-          <div className="grid gap-2 text-sm" lang={language}>
-            <p>{language === "bn" ? "ভয়েস বোতাম চাপুন, অথবা চালু করে থাকলে বলুন “হে প্রহর”। তারপর বলুন, যেমন: “বার্তা খোলো”, “পথ খোলো”, “জীবনরেখা খোলো”, “এই অংশ পড়ে শোনাও”, “শোনা বন্ধ করো”।" : "Press the voice button, or say “Hey Prohor” if you turned that on. Then say, for example: “open Barta”, “open Poth”, “open Jibonrekha”, “read this section”, “stop listening”."}</p>
-            <p>{language === "bn" ? "কোনো পাতা খোলা সঙ্গে সঙ্গে হয়। কিছু সংরক্ষণ, শেয়ার বা পাঠানোর আগে প্রহর পড়ে শোনায় এবং আপনার “হ্যাঁ”-র অপেক্ষা করে।" : "Opening a page happens straight away. Before saving, sharing or sending anything, PROHOR reads it back and waits for your “yes”."}</p>
-            <p className="text-pro-muted">{language === "bn" ? "“হে প্রহর” শুধু তখনই শোনে যখন আপনি চালু করেছেন এবং এই পাতা খোলা ও সামনে আছে। অন্য ট্যাবে গেলে বা ফোন লক হলে থেমে যায়। এটি ফোনের নিজস্ব সহকারীর মতো সবসময় শোনে না।" : "“Hey Prohor” listens only after you turn it on, and only while this page is open and in front. It stops when you switch tabs or lock the phone. It is not a phone-wide assistant."}</p>
-          </div>
-        </SettingsSection>
-        <SettingsSection id={`${uid}-screen-reader`} icon={<Eye size={18} />} titleEn="Screen readers" titleBn="স্ক্রিন রিডার">
-          <p className="text-sm" lang={language}>{language === "bn" ? "প্রহর সাধারণ শিরোনাম, লেবেল ও ঘোষণা ব্যবহার করে, তাই TalkBack, VoiceOver বা NVDA-র মতো স্ক্রিন রিডার দিয়ে পড়া যায়। এসব স্ক্রিন রিডারে যুক্ত রিফ্রেশযোগ্য ব্রেইল ডিসপ্লেতেও কাজ করতে পারে; প্রহর নিজে সরাসরি ব্রেইল যন্ত্রের সঙ্গে যুক্ত হয় না।" : "PROHOR uses standard headings, labels and announcements, so it can be read with screen readers such as TalkBack, VoiceOver or NVDA. A refreshable Braille display connected to one of them may also work; PROHOR does not connect to Braille devices directly."}</p>
-        </SettingsSection>
-      </SettingsGroup>
-
-      <SettingsGroup id={`${uid}-g-motion`} titleEn="Motion and interaction" titleBn="নড়াচড়া ও ব্যবহার" hintEn="Animation and movement on screen" hintBn="পর্দার অ্যানিমেশন ও নড়াচড়া">
-        {/* 5. Motion */}
-        <SettingsSection
-          id={`${uid}-motion`}
-          icon={<Zap size={18} />}
-          titleEn="Motion & animation"
-          titleBn="নড়াচড়া ও অ্যানিমেশন"
-        >
-          <label className="flex cursor-pointer items-start gap-3 rounded-field border border-pro-control-border p-4 hover:bg-pro-surface focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pro-focus">
-            <input
-              type="checkbox"
-              checked={prefs.reducedMotion}
-              onChange={(e) =>
-                handleUpdate(
-                  "reducedMotion",
-                  e.target.checked,
-                  language === "bn"
-                    ? (e.target.checked ? "নড়াচড়া কমানো হয়েছে।" : "নড়াচড়া স্বাভাবিক করা হয়েছে।")
-                    : (e.target.checked ? "Reduced motion enabled." : "Reduced motion disabled."),
-                )
-              }
-              className="mt-0.5 accent-pro-primary"
-            />
-            <div>
-              <span className="font-semibold text-pro-text" lang={language}>{t(translations.adapt.reducedMotion)}</span>
-              <p className="mt-0.5 text-sm text-pro-muted" lang={language}>{t(translations.adapt.motionHelp)}</p>
-            </div>
-          </label>
-        </SettingsSection>
-      </SettingsGroup>
-
-      {/* Reset */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-field border border-pro-border bg-pro-surface px-4 py-3">
-        <div>
-          <p className="text-sm font-semibold text-pro-text" lang={language}>{t(translations.adapt.resetToDefaults)}</p>
+          ))}
         </div>
-        <AppButton variant="secondary" size="sm" onClick={handleReset}>
-          <RotateCcw size={15} aria-hidden="true" />
-          <span lang={language}>{t(translations.adapt.restoreDefaults)}</span>
-        </AppButton>
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-contrast">
+        <h2 id="adapt-contrast" lang={language}>{L("লেখা কতটা স্পষ্ট", "How clear the text is")}</h2>
+        <p className="sub" lang={language}>
+          {L(
+            "রঙের থেকে আলাদা — কোন সেবা পাবেন তা বদলায় না।",
+            "Independent of colour — it does not change which care you can access.",
+          )}
+        </p>
+        <div className="opts" role="radiogroup" aria-label={L("কনট্রাস্ট বেছে নিন", "Choose contrast")}>
+          <AdaptOpt
+            name="prohor-contrast"
+            value="system"
+            checked={prefs.highContrast === null}
+            title={L("ডিভাইস অনুযায়ী", "Follow device")}
+            sub={L("আপনার ফোন যা বলবে", "Whatever your phone prefers")}
+            leading={<span className="contrast-sample device" aria-hidden="true">অ</span>}
+            onSelect={() => {
+              updatePref("highContrast", null);
+              announce(L("কনট্রাস্ট এখন ডিভাইস অনুযায়ী হবে।", "Contrast now follows your device."));
+            }}
+          />
+          <AdaptOpt
+            name="prohor-contrast"
+            value="standard"
+            checked={prefs.highContrast === false}
+            title={L("সাধারণ", "Standard")}
+            leading={<span className="contrast-sample standard" aria-hidden="true">অ</span>}
+            onSelect={() => {
+              updatePref("highContrast", false);
+              announce(L("সাধারণ কনট্রাস্ট বেছে নেওয়া হয়েছে।", "Standard contrast selected."));
+            }}
+          />
+          <AdaptOpt
+            name="prohor-contrast"
+            value="more"
+            checked={prefs.highContrast === true}
+            title={L("বেশি স্পষ্ট", "Higher contrast")}
+            sub={L("গাঢ় লেখা, স্পষ্ট ধার", "Darker text, clearer edges")}
+            leading={<span className="contrast-sample more" aria-hidden="true">অ</span>}
+            onSelect={() => {
+              updatePref("highContrast", true);
+              announce(L("বেশি কনট্রাস্ট চালু হয়েছে।", "Higher contrast enabled."));
+            }}
+          />
+        </div>
+        {prefs.highContrast === null && (
+          <p role="status" aria-live="polite" className="devonly" lang={language}>
+            {t(systemMore ? translations.adapt.systemMore : translations.adapt.systemStandard)}
+          </p>
+        )}
+        <p className="devonly" lang={language}>
+          {L(
+            "ডিভাইস অনুযায়ী পছন্দ শুধু এই ডিভাইসে থাকে; সাধারণ বা বেশি স্পষ্ট অ্যাকাউন্টে রাখা যায়।",
+            "Following your device stays on this device; standard or higher can be kept in your account.",
+          )}
+        </p>
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-theme">
+        <h2 id="adapt-theme" lang={language}>{L("রং ও চেহারা", "Colour and look")}</h2>
+        <p className="sub" lang={language}>
+          {L("পুরো পাতাটাই বদলে যাবে — দেখুন কোনটা চোখে আরাম।", "The whole page changes — pick what rests your eyes.")}
+        </p>
+        <div className="opts" role="radiogroup" aria-label={L("রঙের থিম বেছে নিন", "Choose a colour theme")}>
+          {THEMES.map((theme) => (
+            <AdaptOpt
+              key={theme.id}
+              name="prohor-theme"
+              value={theme.id}
+              checked={prefs.theme === theme.id}
+              title={bn ? theme.bn : theme.en}
+              leading={
+                <span className="theme-preview" aria-hidden="true">
+                  <span className="theme-bar" style={{ background: theme.dot }} />
+                  <span className="theme-line wide" />
+                  <span className="theme-line" />
+                  <span className="theme-dot" style={{ background: theme.dot }} />
+                </span>
+              }
+              onSelect={() => {
+                updatePref("theme", theme.id);
+                announce(bn ? `${theme.bn} থিম নির্বাচন করা হয়েছে।` : `Theme changed to ${theme.en}.`);
+              }}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-font">
+        <h2 id="adapt-font" lang={language}>{L("লেখার ধরন", "Typeface")}</h2>
+        <p className="sub" lang={language}>
+          {L(
+            "বাংলা ও ইংরেজি — সব মডিউলে একই অক্ষর। শুধু এই ডিভাইসে থাকে।",
+            "Bangla and English — the same letters in every module. Stays on this device.",
+          )}
+        </p>
+        <div className="opts" role="radiogroup" aria-label={L("অক্ষরের ধরন বেছে নিন", "Choose a typeface")}>
+          {FONTS.map((font) => (
+            <AdaptOpt
+              key={font.id}
+              name="prohor-font"
+              value={font.id}
+              checked={reading.font === font.id}
+              title={bn ? font.bn : font.en}
+              leading={
+                <span className="aa" style={{ fontFamily: font.stack }} aria-hidden="true">
+                  অ আ Aa
+                </span>
+              }
+              onSelect={() => {
+                updateReading("font", font.id);
+                announce(bn ? `লেখার ধরন ${font.bn} করা হয়েছে।` : `Typeface changed to ${font.en}.`);
+              }}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-layout">
+        <h2 id="adapt-layout" lang={language}>{L("বিন্যাস ও ফাঁকা জায়গা", "Layout and space")}</h2>
+        <AdaptSeg
+          value={reading.density}
+          label={L("কতটা ফাঁক থাকবে", "How much space")}
+          help={L("সংক্ষিপ্ত শুধু এই ডিভাইসে থাকে।", "Compact stays on this device.")}
+          options={[
+            { value: "compact", label: L("সংক্ষিপ্ত", "Compact") },
+            { value: "comfortable", label: L("স্বচ্ছন্দ", "Comfortable") },
+            { value: "spacious", label: L("খোলামেলা", "Spacious") },
+          ]}
+          onChange={(value) => {
+            updateReading("density", value);
+            announce(bn ? "বিন্যাস বদলে গেছে।" : "Layout changed.");
+          }}
+        />
+        <AdaptSwitch
+          checked={reading.textSpacing === "relaxed"}
+          label={L("লেখার মাঝে বেশি ফাঁক", "More space between lines")}
+          help={L("লাইনের উচ্চতা ও অক্ষরের ফাঁক বাড়ে — পড়তে সহজ।", "Taller lines and wider letters — easier to read.")}
+          onToggle={(next) => {
+            updateReading("textSpacing", next ? "relaxed" : "standard");
+            announce(
+              bn
+                ? next
+                  ? "লেখার ফাঁক বাড়ানো হয়েছে।"
+                  : "লেখার স্বাভাবিক ফাঁক ফিরেছে।"
+                : next
+                  ? "Relaxed text spacing enabled."
+                  : "Standard text spacing restored.",
+            );
+          }}
+        />
+        <AdaptSwitch
+          checked={prefs.focusedView}
+          label={L("মনোযোগী দৃশ্য", "Focused view")}
+          help={L(
+            "অপ্রয়োজনীয় সাজসজ্জা কমে; মূল কথা, সতর্কতা ও কাজ থাকে। নমুনায় দেখুন।",
+            "Less decoration; core content, warnings and actions stay. See the sample.",
+          )}
+          deviceOnly
+          onToggle={(next) => {
+            updatePref("focusedView", next);
+            announce(
+              next
+                ? "Focused view enabled. Decorative elements are reduced."
+                : "Focused view disabled. Full interface restored.",
+            );
+          }}
+        />
+        {hasApprovedEasyRead() && (
+          <AdaptSwitch
+            checked={prefs.simplifiedContent}
+            label={L("সহজ পাঠ দেখান", "Show Easy Read")}
+            help={L(
+              "মানুষের লেখা ও পর্যালোচিত সহজ পাঠ যেখানে আছে শুধু সেখানে দেখায়। মূল লেখা সবসময় দেখা যায়। স্বাস্থ্য ও জরুরি তথ্য বদলানো হয় না।",
+              "Shows human-written, reviewed Easy Read only where it exists. The original is always available. Health and emergency information is never changed.",
+            )}
+            onToggle={(next) => {
+              updatePref("simplifiedContent", next);
+              announce(
+                bn
+                  ? next
+                    ? "পর্যালোচিত সহজ পাঠ যেখানে আছে সেখানে দেখানো হবে।"
+                    : "মূল লেখা দেখানো হবে।"
+                  : next
+                    ? "Easy Read shown where a reviewed version exists."
+                    : "Original text shown.",
+              );
+            }}
+          />
+        )}
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-needs">
+        <h2 id="adapt-needs" lang={language}>{L("আমার দরকার", "What I need")}</h2>
+        <p className="sub" lang={language}>
+          {L("চাইলে চালু করুন, না চাইলে নয়। কাউকে জানানো হয় না।", "Only if you want. Nobody is told.")}
+        </p>
+        {(
+          [
+            ["screenReaderSummaries", "স্ক্রিন রিডার ব্যবহার করি", "I use a screen reader", "প্রতিটি অংশের শুরুতে ছোট সারাংশ আসবে।", "Short summaries at the start of sections."],
+            ["visualAlerts", "শুনতে কষ্ট হয়", "Hearing is hard for me", "শব্দের বদলে চোখে দেখার সংকেত জোরালো হবে।", "Visual notices stand out instead of sound."],
+            ["simplifiedLayout", "সহজ করে দেখান", "Show a simpler view", "শুধু মূল কাজ সামনে, বাড়তি অংশ লুকানো।", "Main tasks first, extra parts hidden."],
+          ] as const
+        ).map(([key, labelBn, labelEn, helpBn, helpEn]) => (
+          <AdaptSwitch
+            key={key}
+            checked={prefs[key] === true}
+            label={bn ? labelBn : labelEn}
+            help={bn ? helpBn : helpEn}
+            deviceOnly
+            onToggle={(next) => {
+              updatePref(key, next);
+              announce(bn ? (next ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : next ? "Turned on." : "Turned off.");
+            }}
+          />
+        ))}
+      </section>
+    </>
+  );
+}
+
+/* ── Chapter 3 controls: শোনা ও বলা (talking board rendered by AdaptPage) ── */
+export function AdaptListeningChapter() {
+  const { prefs, updatePref } = useAdaptPreferences();
+  const { language, setLanguage, t } = useLanguage();
+  const bn = language === "bn";
+  const { announcement, announce } = useAnnounce();
+  const [cartesiaConsent, setCartesiaConsent] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setCartesiaConsent(localStorage.getItem("prohor-cartesia-cloud-consent-v1") === "yes"),
+      0,
+    );
+    return () => window.clearTimeout(timer);
+  }, []);
+  const L = (b: string, e: string) => (bn ? b : e);
+
+  return (
+    <>
+      <InlineLiveRegion message={announcement} />
+      <section className="blk" aria-labelledby="adapt-listen">
+        <h2 id="adapt-listen" lang={language}>{L("শোনা", "Listening")}</h2>
+        <AdaptSwitch
+          checked={prefs.readAloud !== false}
+          label={L("শোনার বোতাম দেখান", "Show Listen buttons")}
+          help={L(
+            "উত্তরের পাশে শোনার বোতাম থাকবে। আপনি না চাপলে কোনো শব্দ বাজবে না।",
+            "A Listen button sits beside answers. Nothing plays unless you press it.",
+          )}
+          onToggle={(next) => {
+            updatePref("readAloud", next);
+            announce(
+              bn
+                ? next
+                  ? "শোনার বোতাম দেখানো হবে।"
+                  : "শোনার বোতাম সব জায়গায় লুকানো হবে। লেখা আগের মতোই থাকবে।"
+                : next
+                  ? "Listen buttons will be shown."
+                  : "Listen buttons are hidden everywhere. All text stays available.",
+            );
+          }}
+        />
+        <AdaptSwitch
+          checked={cartesiaConsent}
+          label={L("স্বাভাবিক অনলাইন কণ্ঠের অনুমতি", "Allow the natural online voice")}
+          help={L(
+            "শুধু শোনার বোতাম চাপলে বেছে নেওয়া লেখাটা অনলাইন কণ্ঠসেবায় (Cartesia) যাবে। এই ডিভাইসেই থাকে, যেকোনো সময় বন্ধ করা যায়।",
+            "Only when you press Listen, the chosen text goes to the online voice service (Cartesia). Kept on this device, revocable any time.",
+          )}
+          deviceOnly
+          onToggle={(next) => {
+            setCartesiaConsent(next);
+            if (next) localStorage.setItem("prohor-cartesia-cloud-consent-v1", "yes");
+            else localStorage.removeItem("prohor-cartesia-cloud-consent-v1");
+            announce(bn ? (next ? "অনুমতি দেওয়া হয়েছে।" : "অনুমতি তুলে নেওয়া হয়েছে।") : next ? "Consent given." : "Consent withdrawn.");
+          }}
+        />
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-language">
+        <h2 id="adapt-language" lang={language}>{L("ভাষা", "Language")}</h2>
+        <AdaptSeg
+          value={prefs.language === "en" ? "en" : "bn"}
+          label={L("প্রহরের ভাষা", "PROHOR language")}
+          help={t(translations.adapt.languageHelp)}
+          options={[
+            { value: "bn", label: "বাংলা" },
+            { value: "en", label: "English" },
+          ]}
+          onChange={(value) => {
+            setLanguage(value);
+            announce(value === "bn" ? "ভাষা বাংলা করা হয়েছে।" : "Language set to English.");
+          }}
+        />
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-communication">
+        <h2 id="adapt-communication" lang={language}>{L("কীভাবে কথা বলবেন", "How you talk")}</h2>
+        <div className="opts" role="radiogroup" aria-label={L("যোগাযোগের পছন্দ", "Communication preference")}>
+          <AdaptOpt
+            name="prohor-communication"
+            value="text"
+            checked={prefs.communication === "text"}
+            title={L("লিখে", "By typing")}
+            sub={L("কিবোর্ডে লিখুন — সব জায়গায় চলে।", "Type with a keyboard — works everywhere.")}
+            onSelect={() => {
+              updatePref("communication", "text");
+              announce(L("লিখে কথা বলা বাছাই করা হয়েছে।", "Typing selected."));
+            }}
+          />
+          <AdaptOpt
+            name="prohor-communication"
+            value="aac"
+            checked={prefs.communication === "aac"}
+            title={L("কথা বলার বোর্ড", "Talking board")}
+            sub={L(
+              "ছবি ও বাক্য দিয়ে কথা বলুন। ছবি বেছে বাক্য বানান, পাঠানোর আগে দেখে নেবেন।",
+              "Picture and sentence board. Pick pictures to build a sentence; you review before anything is sent.",
+            )}
+            onSelect={() => {
+              updatePref("communication", "aac");
+              announce(L("কথা বলার বোর্ড বাছাই করা হয়েছে।", "Talking board selected."));
+            }}
+          />
+        </div>
+        <p className="sub" style={{ marginTop: "1rem" }} lang={language}>
+          {L(
+            "ছবিতে চাপ দিন, আমরা একটি বাক্য বানিয়ে দেব। আপনি না চাইলে কিছুই পাঠানো হবে না।",
+            "Tap the pictures and we will write the sentence for you. Nothing is sent until you choose.",
+          )}
+        </p>
+      </section>
+    </>
+  );
+}
+
+
+function GuideArt({ kind }: { kind: "keyboard" | "voice" | "reader" | "sign" }) {
+  const common = { viewBox: "0 0 160 110", role: "img" as const, "aria-hidden": true };
+  if (kind === "keyboard") return (
+    <svg {...common} className="guide-art">
+      <rect x="18" y="34" width="124" height="52" rx="10" className="ga-paper ga-stroke" />
+      <rect x="30" y="46" width="34" height="26" rx="6" className="ga-key ga-tab" />
+      <text x="47" y="63" textAnchor="middle" className="ga-text">Tab</text>
+      <rect x="72" y="46" width="26" height="26" rx="6" className="ga-key" />
+      <rect x="104" y="46" width="26" height="26" rx="6" className="ga-key ga-focus" />
+      <path d="M64 59h34" className="ga-arrow" /><path d="m92 52 8 7-8 7" className="ga-arrow" />
+      <circle cx="117" cy="59" r="4" className="ga-fill" />
+    </svg>);
+  if (kind === "voice") return (
+    <svg {...common} className="guide-art">
+      <rect x="26" y="12" width="108" height="44" rx="22" className="ga-paper ga-stroke ga-bubble" />
+      <path d="M62 54l-4 14 20-12" className="ga-paper ga-stroke" />
+      <text x="80" y="41" textAnchor="middle" className="ga-text big">হে প্রহর</text>
+      <path d="M58 74a26 26 0 0 0 44 0M46 82a42 42 0 0 0 68 0" className="ga-wave" />
+      <circle cx="80" cy="72" r="5" className="ga-fill" />
+    </svg>);
+  if (kind === "reader") return (
+    <svg {...common} className="guide-art">
+      <rect x="24" y="16" width="78" height="78" rx="8" className="ga-paper ga-stroke" />
+      <rect x="34" y="28" width="58" height="10" rx="5" className="ga-readline" />
+      <rect x="34" y="46" width="58" height="7" rx="3.5" className="ga-line" />
+      <rect x="34" y="60" width="44" height="7" rx="3.5" className="ga-line" />
+      <path d="M112 42a18 18 0 0 1 0 26M122 34a30 30 0 0 1 0 42" className="ga-wave" />
+      {[0,1,2].map(r=>[0,1].map(c=><circle key={`${r}-${c}`} cx={122+c*13} cy={80+r*9} r="3" className={(r+c)%2? "ga-dot-off":"ga-fill"} />))}
+    </svg>);
+  return (
+    <svg {...common} className="guide-art">
+      <circle cx="80" cy="34" r="15" className="ga-skin" />
+      <path d="M58 94c3-24 12-34 22-34s19 10 22 34" className="ga-body" />
+      <path d="M64 68c-14-4-22-14-24-28M96 68c14-4 22-14 24-28" className="ga-arm ga-arm-l" />
+      <circle cx="38" cy="34" r="9" className="ga-skin ga-hand" /><circle cx="122" cy="34" r="9" className="ga-skin ga-hand" />
+      <path d="M34 28v-8M44 28v-8M116 28v-8M126 28v-8" className="ga-finger" />
+      <path d="M52 22a34 34 0 0 1 56 0" className="ga-wave" />
+    </svg>);
+}
+
+/* ── Chapter 4: চলাফেরা ও নড়াচড়া ─────────────────────────────── */
+export function AdaptNavigationChapter() {
+  const { prefs, updatePref } = useAdaptPreferences();
+  const { language } = useLanguage();
+  const bn = language === "bn";
+  const { announcement, announce } = useAnnounce();
+  const L = (b: string, e: string) => (bn ? b : e);
+  const guide = (kind: "keyboard" | "voice" | "reader" | "sign", title: string, items: string[]) => (
+    <div className="guide">
+      <GuideArt kind={kind} />
+      <div className="guide-copy">
+        <h3 lang={language}>{title}</h3>
+        <ul lang={language}>
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
       </div>
-
-      <p className="text-xs text-pro-muted" lang={language}>{t(translations.adapt.storageNote)}</p>
-
-      <ModuleFeatureOverview module="adapt" />
     </div>
+  );
+  const status: [string, "now" | "lim" | "plan"][] = [
+    [L("কণ্ঠে লেখা ও কথা বলার বোর্ড", "Voice typing and the talking board"), "now"],
+    [L("লেখার আকার, স্পষ্টতা, কম অ্যানিমেশন, কিবোর্ড", "Text size, contrast, less animation, keyboard"), "now"],
+    [
+      L(
+        "পড়ে শোনানো — অনলাইন কণ্ঠে আপনার অনুমতি ও ডিভাইসের সাপোর্ট লাগে",
+        "Read aloud — online voice needs your consent and device support",
+      ),
+      "lim",
+    ],
+    [
+      L(
+        "স্ক্রিন রিডারে চলা; ব্রেইল ডিসপ্লে স্ক্রিন রিডারের মাধ্যমে হতে পারে",
+        "Screen-reader navigation; Braille via screen reader may work",
+      ),
+      "lim",
+    ],
+    [
+      L(
+        "পর্যালোচিত সহজ পাঠ ও মানুষের তৈরি ইশারা ভাষার ভিডিও",
+        "Reviewed Easy Read and human-made sign-language videos",
+      ),
+      "plan",
+    ],
+  ];
+
+  return (
+    <>
+      <InlineLiveRegion message={announcement} />
+      <section className="blk" aria-labelledby="adapt-motion">
+        <h2 id="adapt-motion" lang={language}>{L("নড়াচড়া, ছোঁয়া ও শব্দ", "Motion, touch and sound")}</h2>
+        <AdaptSwitch
+          checked={prefs.reducedMotion}
+          label={L("নড়াচড়া কমান", "Reduce motion")}
+          help={L(
+            "এই পাতার সব অ্যানিমেশন থেমে যাবে — এখনই দেখুন। ফোনের পছন্দও মানা হয়।",
+            "All animation on this page stops — see it now. Your phone preference is respected too.",
+          )}
+          onToggle={(next) => {
+            updatePref("reducedMotion", next);
+            announce(bn ? (next ? "নড়াচড়া কমানো হয়েছে।" : "নড়াচড়া স্বাভাবিক করা হয়েছে।") : next ? "Reduced motion enabled." : "Reduced motion disabled.");
+          }}
+        />
+        <AdaptSwitch
+          checked={prefs.largeControls === true}
+          label={L("বড় ছোঁয়ার জায়গা", "Larger touch targets")}
+          help={L("বোতাম আর ছবির ঘর বড় হবে, চাপ দিতে সুবিধা হবে।", "Buttons and picture cells grow, easier to press.")}
+          deviceOnly
+          onToggle={(next) => {
+            updatePref("largeControls", next);
+            announce(bn ? (next ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : next ? "Turned on." : "Turned off.");
+          }}
+        />
+        <AdaptSwitch
+          checked={prefs.quietMode === true}
+          label={L("শব্দ বন্ধ রাখুন", "Keep sounds off")}
+          help={L("প্রহর নিজে থেকে কোনো শব্দ বাজাবে না।", "PROHOR will not play sounds on its own.")}
+          deviceOnly
+          onToggle={(next) => {
+            updatePref("quietMode", next);
+            announce(bn ? (next ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : next ? "Turned on." : "Turned off.");
+          }}
+        />
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-moving">
+        <h2 id="adapt-moving" lang={language}>{L("কীভাবে চলবেন", "Moving around")}</h2>
+        {guide("keyboard", L("কিবোর্ড", "Keyboard"), [
+          L(
+            "Tab দিয়ে পরের বোতামে, Shift+Tab দিয়ে আগেরটিতে যান। Enter বা Space বেছে নেয়, Esc খোলা জানালা বন্ধ করে।",
+            "Tab moves forward, Shift+Tab back. Enter or Space chooses, Esc closes open windows.",
+          ),
+          L(
+            "প্রতিটি পাতার শুরুতে প্রথম Tab-এ “মূল অংশে যান” আসে — মেনু পার না করেই লেখায় যাওয়া যায়।",
+            "The first Tab on each page offers “Skip to main content”.",
+          ),
+          L("যেটা বেছে আছেন তার চারপাশে সবসময় স্পষ্ট দাগ থাকে।", "What you have chosen always has a clear outline."),
+        ])}
+        {guide("voice", L("কণ্ঠ দিয়ে", "By voice"), [
+          L(
+            "ভয়েস বোতাম চাপুন, অথবা চালু করে থাকলে বলুন “হে প্রহর”। তারপর যেমন: “বার্তা খোলো”, “পথ খোলো”, “জীবনরেখা খোলো”, “এই অংশ পড়ে শোনাও”, “শোনা বন্ধ করো”।",
+            "Press the voice button, or say “Hey Prohor” if turned on. Then e.g. “open Barta”, “open Poth”, “open Jibonrekha”, “read this section”, “stop listening”.",
+          ),
+          L(
+            "পাতা খোলা সঙ্গে সঙ্গে হয়। কিছু সেভ, শেয়ার বা পাঠানোর আগে প্রহর পড়ে শোনায় এবং আপনার “হ্যাঁ”-র অপেক্ষা করে।",
+            "Opening pages is immediate. Before saving, sharing or sending, PROHOR reads back and waits for your “yes”.",
+          ),
+          L(
+            "“হে প্রহর” শুধু চালু থাকলে আর এই পাতা সামনে থাকলেই শোনে। অন্য ট্যাবে গেলে বা ফোন লক হলে থামে। এটি ফোনের নিজস্ব সহকারীর মতো সবসময় শোনে না।",
+            "“Hey Prohor” only listens when enabled and this page is in front. It stops on tab switch or phone lock. It is not a phone-wide assistant.",
+          ),
+        ])}
+        {guide("reader", L("স্ক্রিন রিডার ও ব্রেইল", "Screen readers and Braille"), [
+          L(
+            "প্রহরে সাধারণ শিরোনাম, লেবেল ও ঘোষণা আছে — TalkBack, VoiceOver বা NVDA দিয়ে পড়া যায়।",
+            "PROHOR uses standard headings, labels and announcements — readable with TalkBack, VoiceOver or NVDA.",
+          ),
+          L(
+            "এসব স্ক্রিন রিডারে যুক্ত ব্রেইল ডিসপ্লেতেও কাজ করতে পারে; প্রহর নিজে সরাসরি ব্রেইল যন্ত্রে যুক্ত হয় না, আর যন্ত্র দিয়ে পরীক্ষা এখনো শেষ হয়নি।",
+            "A refreshable Braille display may work through a compatible screen reader; PROHOR does not connect to Braille devices directly, and device testing is not finished.",
+          ),
+        ])}
+        {guide("sign", L("বাংলা ইশারা ভাষা", "Bangla Sign Language"), [
+          L(
+            "এখনো কোনো বাংলা ইশারা ভাষার ভিডিও প্রকাশিত হয়নি। প্রহর এআই-তৈরি ইশারা ব্যবহার করে না। জরুরি তথ্য লেখা ও ছবিতে পাওয়া যায়; জরুরি অবস্থায় ৯৯৯-এ কল করুন।",
+            "No Bangla Sign Language videos have been published yet. PROHOR does not use AI-generated signing. Essential safety information is in text and pictures; call 999 in an emergency.",
+          ),
+        ])}
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-status">
+        <h2 id="adapt-status" lang={language}>{L("এই অংশে কী কী করা যায়", "What works here")}</h2>
+        {status.map(([text, kind]) => (
+          <div className="status" key={text}>
+            <span className={`status-dot ${kind}`} aria-hidden="true">{kind === "now" ? "✓" : kind === "lim" ? "◐" : "○"}</span>
+            <span lang={language}>{text}</span>
+            <span className={`chip${kind === "lim" ? " lim" : kind === "plan" ? " plan" : ""}`} lang={language}>
+              {kind === "now" ? L("এখন চালু", "Works now") : kind === "lim" ? L("সীমিতভাবে চালু", "Works with limits") : L("পরিকল্পনায়", "Planned")}
+            </span>
+          </div>
+        ))}
+        <p className="devonly" lang={language}>
+          {L(
+            "সহজ পাঠ এখনো দেখানো হয় না — পর্যালোচিত লেখা তৈরি হলে এখানেই আসবে।",
+            "Easy Read is not shown yet — it will appear here when reviewed text exists.",
+          )}
+        </p>
+      </section>
+    </>
+  );
+}
+
+/* ── Chapter 6 restore: মূল পছন্দে ফিরে যান ─────────────────────── */
+export function AdaptRestoreSection() {
+  const { resetAll } = useAdaptPreferences();
+  const { language, setLanguage, t } = useLanguage();
+  const bn = language === "bn";
+  const { announcement, announce } = useAnnounce();
+  const [confirmReset, setConfirmReset] = useState(false);
+  const L = (b: string, e: string) => (bn ? b : e);
+
+  function handleReset() {
+    const keep = language;
+    resetAll();
+    setLanguage(keep);
+    setConfirmReset(false);
+    announce(
+      bn
+        ? "সব পছন্দ মূল অবস্থায় ফিরেছে। আপনার ভাষা একই আছে।"
+        : "All preferences restored to defaults. Your language stayed the same.",
+    );
+  }
+
+  return (
+    <section className="blk restore-zone" aria-labelledby="adapt-restore">
+      <InlineLiveRegion message={announcement} />
+      <div className="restore-head">
+        <span className="restore-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 6M4 16v-6h6" /></svg>
+        </span>
+        <div>
+          <h2 id="adapt-restore" lang={language}>{L("মূল পছন্দে ফিরে যান", "Back to defaults")}</h2>
+          <p className="sub" lang={language}>{t(translations.adapt.storageNote)}</p>
+        </div>
+      </div>
+      {!confirmReset ? (
+        <button type="button" className="btn danger-ghost" onClick={() => setConfirmReset(true)} lang={language}>
+          {L("মূল পছন্দে ফিরে যান", "Restore defaults")}
+        </button>
+      ) : (
+        <div className="diff restore-confirm">
+          <b lang={language}>
+            {L("সব পছন্দ আগের মতো হবে, ভাষা বদলাবে না।", "Everything returns to defaults; your language stays.")}
+          </b>
+          <div className="row-actions">
+            <button type="button" className="btn" onClick={handleReset} lang={language}>
+              {L("হ্যাঁ, আগের মতো করুন", "Yes, restore")}
+            </button>
+            <button type="button" className="btn plain" onClick={() => setConfirmReset(false)} lang={language}>
+              {L("না, থাক", "No, keep mine")}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Back-compat composition (Adapt page itself uses AdaptPage chapters). */
+export function AdaptSettingsPanel() {
+  return (
+    <>
+      <AdaptReadingChapter />
+      <AdaptListeningChapter />
+      <AdaptNavigationChapter />
+      <AdaptRestoreSection />
+    </>
   );
 }

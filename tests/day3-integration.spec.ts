@@ -35,8 +35,8 @@ async function accounts(page: Page) {
 
 test("compact panel saves through server identity, preserves readAloud and survives refresh", async ({ page }) => {
   const f = await accounts(page); await page.goto("/ask");
-  const trigger = page.getByRole("button", { name: "Adjust how you use PROHOR", exact: true });
-  await trigger.press("Enter"); const settings = page.getByRole("dialog").filter({ hasText: "Close settings" });
+  const trigger = page.getByRole("button", { name: /সহজে ব্যবহার/ });
+  await trigger.press("Enter"); const settings = page.getByRole("dialog").filter({ hasText: "সহজে ব্যবহার" });
   await expect(settings.getByText("Active account: Synthetic A")).toBeVisible();
   await settings.getByLabel(/Text size/).selectOption("large");
   await settings.getByRole("button", { name: "Review account differences" }).press("Enter");
@@ -46,15 +46,15 @@ test("compact panel saves through server identity, preserves readAloud and survi
   await expect(review).not.toBeVisible(); expect(f.writes).toHaveLength(1);
   expect(f.writes[0]).toEqual({ id: idA, patch: { textScale: "large" }, etag: JSON.stringify("2026-11-18T00:00:00.000001+00:00") });
   expect(f.saved[idA].readAloud).toBe(true);
-  await settings.getByRole("button", { name: "Close settings" }).click(); await expect(trigger).toBeFocused();
+  await settings.getByRole("button", { name: "বন্ধ করুন" }).click(); await expect(trigger).toBeFocused();
   await page.reload(); await trigger.click(); await expect(settings.getByLabel(/Text size/)).toHaveValue("large");
   await expect(settings.getByRole("button", { name: "Review account differences" })).toBeDisabled();
 });
 
 test("Cancel/Escape, repeated conflicts and failed saves preserve choices and report honestly", async ({ page }) => {
   const f = await accounts(page); await page.goto("/ask");
-  await page.getByRole("button", { name: "Adjust how you use PROHOR", exact: true }).click();
-  const settings = page.getByRole("dialog").filter({ hasText: "Close settings" });
+  await page.getByRole("button", { name: /সহজে ব্যবহার/ }).click();
+  const settings = page.getByRole("dialog").filter({ hasText: "সহজে ব্যবহার" });
   await expect(settings.getByText("Active account: Synthetic A")).toBeVisible();
   await settings.getByLabel(/Text size/).selectOption("extra-large");
   const open = settings.getByRole("button", { name: "Review account differences" });
@@ -76,8 +76,8 @@ test("Cancel/Escape, repeated conflicts and failed saves preserve choices and re
 
 test("sync-off then sign-out/sign-in restores anonymous choices for separate accounts", async ({ page }) => {
   const f = await accounts(page); f.saved[idA].language = "en";
-  await page.goto("/ask"); await page.getByRole("button", { name: "Adjust how you use PROHOR", exact: true }).click();
-  const settings = page.getByRole("dialog").filter({ hasText: "Close settings" });
+  await page.goto("/ask"); await page.getByRole("button", { name: /সহজে ব্যবহার/ }).click();
+  const settings = page.getByRole("dialog").filter({ hasText: "সহজে ব্যবহার" });
   await settings.getByRole("button", { name: "Review account differences" }).click();
   await page.getByRole("dialog", { name: /Review account and device choices/ }).getByRole("button", { name: /Use account choices/ }).click();
   await settings.getByLabel(/Text size/).selectOption("large");
@@ -95,7 +95,7 @@ test("sync-off then sign-out/sign-in restores anonymous choices for separate acc
 test("settings preserve Barta drafts, explicit standard contrast and keyboard focus", async ({ page }) => {
   const f = await accounts(page); f.setActive(null); await page.goto("/ask");
   await page.locator("#barta-question").fill("My unsent question");
-  const trigger = page.getByRole("button", { name: "Adjust how you use PROHOR", exact: true }); await trigger.press("Enter");
+  const trigger = page.getByRole("button", { name: /সহজে ব্যবহার/ }); await trigger.press("Enter");
   const settings = page.getByRole("dialog");
   await settings.locator('input[type="radio"][value="more"]').check();
   await expect(page.locator("html")).toHaveAttribute("data-contrast", "more");
@@ -109,7 +109,7 @@ test("denied browser storage keeps settings functional without React update loop
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await page.addInitScript(() => { Storage.prototype.getItem = () => { throw new Error("denied"); }; Storage.prototype.setItem = () => { throw new Error("denied"); }; });
   const f = await accounts(page); f.setActive(null); await page.goto("/ask");
-  await page.getByRole("button", { name: "Adjust how you use PROHOR", exact: true }).click();
+  await page.getByRole("button", { name: /সহজে ব্যবহার/ }).click();
   await page.getByRole("dialog").getByLabel(/Text size/).selectOption("large");
   await expect(page.getByRole("dialog").getByLabel(/Text size/)).toHaveValue("large");
   await expect(page.locator("html")).toHaveAttribute("data-text-scale", "large");
@@ -117,14 +117,14 @@ test("denied browser storage keeps settings functional without React update loop
   expect(errors).toEqual([]);
 });
 
-test("AAC inserts once without sending; over-limit incoming text remains available", async ({ page }) => {
+test("Talking board inserts once without sending; over-limit incoming text remains available", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 4 })));
   const f = await accounts(page); f.setActive(null); let sent = 0;
   page.on("request", request => { if (request.url().endsWith("/api/ai/chat")) sent++; });
   await page.goto("/ask"); await page.locator("#barta-question").fill("Existing question");
   await page.locator("#barta-symbol-toggle").click();
   await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
-  const aac = page.getByRole("region", { name: /Say it with pictures/ });
+  const aac = page.getByRole("region", { name: /Talking board/ });
   await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click();
   const output = aac.locator("textarea"); await output.fill("Synthetic AAC message");
   await aac.getByRole("button", { name: /Add to my question/ }).click();
@@ -144,14 +144,14 @@ test("public record/report modules mount at 320px and settings preserve an unfin
   await expect(page.getByRole("heading", { level: 1, name: "রিপোর্ট বুঝি" })).toBeVisible();
   await page.getByRole("button", { name: "নিজে লিখি" }).click();
   const editable = page.getByLabel(/Test or observation name \(required\)/).first(); await editable.fill("Synthetic unsaved entry");
-  await page.getByRole("button", { name: "Adjust how you use PROHOR", exact: true }).first().press("Enter");
+  await page.getByRole("button", { name: /সহজে ব্যবহার/ }).first().press("Enter");
   await page.keyboard.press("Escape"); await expect(editable).toHaveValue("Synthetic unsaved entry");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
 });
 
-test("AAC speech and Barta microphone/read-aloud stop the previous owner; dictation inserts once", async ({ page }) => {
+test("Talking-board speech and Barta microphone/read-aloud stop the previous owner; dictation inserts once", async ({ page }) => {
   const f = await accounts(page); f.setActive(null);
   await page.addInitScript(() => {
     localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 3 }));
@@ -188,7 +188,7 @@ test("AAC speech and Barta microphone/read-aloud stop the previous owner; dictat
   await expect(barta.getByText("Synthetic educational greeting.")).toBeVisible();
   await page.locator("#barta-symbol-toggle").click();
   await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
-  const aac = page.getByRole("region", { name: /Say it with pictures/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
+  const aac = page.getByRole("region", { name: /Talking board/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
   await aac.getByRole("button", { name: "Listen aloud", exact: true }).click();
   await expect(aac.getByRole("button", { name: "Stop reading", exact: true })).toBeVisible();
   await barta.getByRole("button", { name: "Start microphone" }).click();
@@ -229,7 +229,7 @@ test("Barta dictation inserts once and Adapt read-aloud stops microphone ownersh
   await expect(question).toHaveValue("Existing question\n\nSynthetic transcript");
   await page.locator("#barta-symbol-toggle").click();
   await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
-  const aac = page.getByRole("region", { name: /Say it with pictures/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
+  const aac = page.getByRole("region", { name: /Talking board/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
   await page.getByRole("button", { name: "Start microphone", exact: true }).click();
   await aac.getByRole("button", { name: "Listen aloud", exact: true }).click();
   await expect(page.getByRole("button", { name: "Start microphone", exact: true })).toBeVisible();

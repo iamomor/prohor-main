@@ -123,6 +123,16 @@ test("a delayed A save cannot update B metadata or preferences", async () => {
   expect(f.device().access.theme).toBe("quiet-garden");
 });
 
+test("a same-account refresh during a save does not cancel it", async () => {
+  const pending = deferred<AccountPreferences>(); const f = fixture({ save: () => pending.promise });
+  await f.controller.refresh(); const edited = deviceDefaults(); edited.access.theme = "original-rose"; f.setDevice(edited);
+  const save = f.controller.save(); await f.controller.refresh();
+  pending.resolve(snapshot({ ...defaults, theme: "original-rose" }));
+  expect((await save).status).toBe("saved");
+  expect(f.controller.getSnapshot().identity?.id).toBe(identityA.id);
+  expect(f.device().access.theme).toBe("original-rose");
+});
+
 test("edits made during a save remain unsaved after its successful completion", async () => {
   const pending = deferred<AccountPreferences>(); const f = fixture({ save: () => pending.promise });
   await f.controller.refresh(); const first = deviceDefaults(); first.access.textScale = "large"; f.setDevice(first);

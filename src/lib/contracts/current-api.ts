@@ -19,6 +19,7 @@ import { apiSuccessSchema, currentUserResponseSchema, pageSchema, paginationQuer
 import { directoryQuerySchema, directoryResponseSchema, nearbyQuerySchema, nearbyResponseSchema, pothErrorSchema } from "./poth-current";
 import { createDiaryEntryRequestSchema, createWellnessEntryRequestSchema } from "./wellness";
 import { shonketProviderQueueSchema, shonketRequestCreateSchema, shonketRequestListSchema, shonketRequestSchema } from "./shonket-requests";
+import { safetyCardsSchema, shareSafetyCardSchema } from "./shonket-safety-card";
 import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema } from "./health";
 import {
   activityPreferencesRequestSchema, activityPreferencesResponseSchema, createHabitRequestSchema,
@@ -31,9 +32,11 @@ import { reflectionDemoRequest, reflectionDemoResponse } from "./shusthota-refle
 import { outdoorExplanationRequest, outdoorExplanationResponse } from "./shusthota-outdoor";
 import { shusthotaEducationRequest, shusthotaEducationResponse } from "./shusthota-education";
 import {
+  bluetoothPulseDeleteRequest, bluetoothPulseRequest, healthHistoryQuerySchema, healthHistoryResponse,
   dailyEntrySchema, dailyRangeSchema, dailySaveSchema,
   googleHealthConsentSchema, googleHealthDaysSchema, googleHealthWellbeingSchema,
 } from "./jibonrekha-current";
+import { phoneBatch, phoneLinkRequest, phoneMetric, phoneSecret, savedPhoneMetric, savedPhoneStep } from "./jibonrekha-phone";
 
 // Derived from the existing feature schemas; no second domain validation system.
 export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: true });
@@ -63,7 +66,7 @@ type CurrentRoute = {
   source: string;
   status: "Implemented" | "Limited" | "Mock";
   owners: readonly string[];
-  auth: "confirmed-user" | "mother" | "request-participant" | "provider" | "scheduler-secret" | "session-only-stub" | "public-stub" | "public";
+  auth: "confirmed-user" | "mother" | "phone-token" | "mother-or-link-code" | "request-participant" | "provider" | "scheduler-secret" | "session-only-stub" | "public-stub" | "public";
   request: z.ZodType;
   responses: Readonly<Record<number, z.ZodType>>;
 };
@@ -86,6 +89,13 @@ const googleHealthConnection = z.strictObject({
   last_sync_at: z.iso.datetime({ offset: true }).nullable(),
 });
 const count = z.number().int().nonnegative();
+const wearableUnavailable = z.strictObject({ code: z.enum(["not-configured", "unavailable"]) });
+const phoneSessionRequired = z.strictObject({ code: z.literal("phone-session-required") });
+const pulseAccessErrors = {
+  401: sessionRequired,
+  403: z.strictObject({ code: z.enum(["denied", "disabled"]) }),
+  503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
+};
 const googleHealthSchedulerResponses = {
   200: z.strictObject({
     due: count, attempted: count, synced: count, partial: count,
@@ -132,7 +142,11 @@ export const currentApiContracts = {
   },
   "POST /api/demo/seed": {
     source: "src/app/api/demo/seed/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",
-    request: z.undefined(), responses: { 200: z.strictObject({ saved: z.literal(true), role: z.enum(["mother", "provider", "supporter", "member"]) }), 401: sessionRequired, 403: z.strictObject({ code: z.enum(["request-denied", "demo-account-required"]) }), 409: z.strictObject({ code: z.literal("sample-permission-expired") }), 503: z.strictObject({ code: z.enum(["session-required", "seed-unconfirmed", "preferences-unavailable", "preferences-unconfirmed", "request-unconfirmed"]) }) },
+    // Seeding can grant the demo-provider permission, so the client must send
+    // an explicit { confirm: true } after its confirmation dialog; anything
+    // else is 400 confirmation-required and nothing is seeded.
+    request: z.strictObject({ confirm: z.literal(true) }),
+    responses: { 200: z.strictObject({ saved: z.literal(true), role: z.enum(["mother", "provider", "supporter", "member"]) }), 400: z.strictObject({ code: z.literal("confirmation-required") }), 401: sessionRequired, 403: z.strictObject({ code: z.enum(["request-denied", "demo-account-required"]) }), 409: z.strictObject({ code: z.literal("sample-permission-expired") }), 503: z.strictObject({ code: z.enum(["session-required", "seed-unconfirmed", "preferences-unavailable", "preferences-unconfirmed", "request-unconfirmed"]) }) },
   },
   "GET /api/health": {
     source: "src/app/api/health/route.ts", status: "Mock", owners: ["Ifty", "Omor"], auth: "session-only-stub",
@@ -170,7 +184,12 @@ export const currentApiContracts = {
     source: "src/app/api/jibonrekha/daily/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
     request: dailyRangeSchema,
     responses: {
-      200: z.strictObject({ entries: z.array(dailyEntrySchema).max(500) }),
+      200: z.strictObject({
+        entries: z.array(dailyEntrySchema).max(500),
+        phoneStatus: z.enum(["ready", "error"]).optional(),
+        phoneSteps: z.array(savedPhoneStep).max(62).optional(),
+        phoneMetrics: z.array(savedPhoneMetric).max(372).optional(),
+      }),
       400: invalidRange, 401: sessionRequired, 403: sessionRequired,
       503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
     },
@@ -187,6 +206,71 @@ export const currentApiContracts = {
       ]),
       503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
     },
+  },
+  "GET /api/jibonrekha/health-history": {
+    source: "src/app/api/jibonrekha/health-history/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: healthHistoryQuerySchema,
+    responses: {
+      200: healthHistoryResponse, 400: invalidRange, 401: sessionRequired,
+      403: z.strictObject({ code: z.literal("mother-required") }),
+      404: z.strictObject({ code: z.literal("missing-pregnancy") }),
+      503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
+    },
+  },
+  "POST /api/jibonrekha/bluetooth-pulse": {
+    source: "src/app/api/jibonrekha/bluetooth-pulse/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: bluetoothPulseRequest,
+    responses: {
+      200: z.strictObject({ saved: z.literal(true) }),
+      400: z.strictObject({ code: z.enum(["invalid", "stale"]) }), ...pulseAccessErrors,
+    },
+  },
+  "DELETE /api/jibonrekha/bluetooth-pulse": {
+    source: "src/app/api/jibonrekha/bluetooth-pulse/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: bluetoothPulseDeleteRequest,
+    responses: {
+      200: z.strictObject({ deleted: z.literal(true) }),
+      400: z.strictObject({ code: z.literal("confirmation-required") }), ...pulseAccessErrors,
+    },
+  },
+  "GET /api/jibonrekha/phone-sync": {
+    source: "src/app/api/jibonrekha/phone-sync/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "public",
+    request: z.undefined(),
+    responses: {
+      200: z.discriminatedUnion("configured", [
+        z.strictObject({ configured: z.literal(false) }),
+        z.strictObject({ configured: z.literal(true), connection: z.strictObject({
+          state: z.enum(["linked", "unlinked", "expired"]), pending: z.boolean(),
+          lastSavedAt: z.iso.datetime({ offset: true }).nullable(), savedTypes: z.array(z.union([z.literal("steps"), phoneMetric.shape.metric])),
+        }).optional() }),
+      ]),
+    },
+  },
+  "POST /api/jibonrekha/phone-sync": {
+    source: "src/app/api/jibonrekha/phone-sync/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother-or-link-code",
+    request: phoneLinkRequest,
+    responses: {
+      200: z.union([z.strictObject({ linked: z.literal(true) }), z.strictObject({ revoked: z.literal(true) })]),
+      201: z.strictObject({ code: phoneSecret, expiresIn: z.literal(300) }), 400: invalidInput,
+      401: z.strictObject({ code: z.literal("invalid-or-expired-link") }),
+      403: z.strictObject({ code: z.literal("mother-session-required") }), 503: wearableUnavailable,
+    },
+  },
+  "PUT /api/jibonrekha/phone-sync": {
+    source: "src/app/api/jibonrekha/phone-sync/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "phone-token",
+    request: phoneBatch,
+    responses: {
+      200: z.strictObject({
+        status: z.literal("accepted"), processed: count, metricsProcessed: count.optional(), observationsProcessed: count.optional(),
+      }),
+      400: invalidInput, 401: phoneSessionRequired,
+      403: z.strictObject({ code: z.enum(["real-sync-disabled", "synthetic-review-only"]) }), 503: wearableUnavailable,
+    },
+  },
+  "DELETE /api/jibonrekha/phone-sync": {
+    source: "src/app/api/jibonrekha/phone-sync/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "phone-token",
+    request: z.undefined(),
+    responses: { 200: z.strictObject({ revoked: z.literal(true) }), 401: phoneSessionRequired, 503: wearableUnavailable },
   },
   "GET /api/google-health/connection": {
     source: "src/app/api/google-health/connection/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
@@ -310,28 +394,40 @@ export const currentApiContracts = {
         mood: createWellnessEntryRequestSchema.shape.mood, energy: createWellnessEntryRequestSchema.shape.energy,
         activity_note: z.string().nullable(), rest_note: z.string().nullable(),
       })).max(100) }),
-      401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema,
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema,
     },
   },
   "POST /api/wellness": {
     source: "src/app/api/wellness/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
     request: createWellnessEntryRequestSchema,
-    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 429: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "DELETE /api/wellness": {
+    source: "src/app/api/wellness/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    request: z.undefined(),
+    responses: { 200: z.strictObject({ deleted: z.literal(true), count: z.number().int().nonnegative() }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "GET /api/diary": {
     source: "src/app/api/diary/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
     request: z.undefined(), responses: {
+      // total is the exact count of all her pages (for "showing X of Y");
+      // optional so responses from before it existed still validate.
       200: z.strictObject({ entries: z.array(z.strictObject({
         id: z.uuid(), text: z.string(), privacy: z.literal("owner_only"),
         occurred_at: z.iso.datetime({ offset: true }), created_at: z.iso.datetime({ offset: true }),
-      })).max(100) }),
-      401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema,
+      })).max(100), total: z.number().int().nonnegative().optional() }),
+      400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema,
     },
   },
   "POST /api/diary": {
     source: "src/app/api/diary/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
     request: createDiaryEntryRequestSchema,
-    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 429: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "DELETE /api/diary": {
+    source: "src/app/api/diary/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    request: z.strictObject({ id: z.uuid() }),
+    responses: { 200: z.strictObject({ deleted: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "GET /api/hydration": {
     source: "src/app/api/hydration/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
@@ -339,23 +435,28 @@ export const currentApiContracts = {
   },
   "POST /api/hydration": {
     source: "src/app/api/hydration/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: hydrationRequestSchema,
-    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 429: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "DELETE /api/hydration": {
+    source: "src/app/api/hydration/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
+    request: z.strictObject({ id: z.uuid() }),
+    responses: { 200: z.strictObject({ deleted: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "GET /api/wellness-habits": {
     source: "src/app/api/wellness-habits/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
-    request: z.undefined(), responses: { 200: habitsResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    request: z.undefined(), responses: { 200: habitsResponseSchema, 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "POST /api/wellness-habits": {
     source: "src/app/api/wellness-habits/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: createHabitRequestSchema,
-    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    responses: { 200: z.strictObject({ saved: z.literal(true), id: z.uuid(), duplicate: z.literal(true) }), 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 429: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "GET /api/wellness-habits/:id/events": {
     source: "src/app/api/wellness-habits/[id]/events/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
-    request: z.undefined(), responses: { 200: habitEventsResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    request: z.undefined(), responses: { 200: habitEventsResponseSchema, 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "POST /api/wellness-habits/:id/events": {
     source: "src/app/api/wellness-habits/[id]/events/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: habitEventRequestSchema,
-    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 429: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "GET /api/wellness-habit-events": {
     source: "src/app/api/wellness-habit-events/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
@@ -417,8 +518,32 @@ export const currentApiContracts = {
   },
   "POST /api/ai/shusthota-education": {
     source: "src/app/api/ai/shusthota-education/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
+    // purpose ("finder" | "stage") names the one AI consent that authorises
+    // the call; optional only for older clients, which fall back to either.
     request: shusthotaEducationRequest,
     responses: { 200: shusthotaEducationResponse, 400: shusthotaEducationResponse, 403: shusthotaEducationResponse, 429: shusthotaEducationResponse },
+  },
+  "GET /api/ai/shusthota-consent": {
+    source: "src/app/api/ai/shusthota-consent/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    // Her persisted per-feature AI consent (the store the AI routes check
+    // server-side). A missing row reads as every feature OFF.
+    request: z.undefined(),
+    responses: {
+      200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }) }),
+      401: z.strictObject({ code: z.literal("forbidden") }), 403: z.strictObject({ code: z.literal("forbidden") }),
+      503: z.strictObject({ code: z.enum(["forbidden", "consent-unavailable"]) }),
+    },
+  },
+  "PUT /api/ai/shusthota-consent": {
+    source: "src/app/api/ai/shusthota-consent/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    request: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }) }),
+    responses: {
+      200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }) }),
+      400: z.strictObject({ code: z.literal("invalid") }),
+      401: z.strictObject({ code: z.literal("forbidden") }), 403: z.strictObject({ code: z.literal("forbidden") }),
+      429: z.strictObject({ code: z.literal("busy") }),
+      503: z.strictObject({ code: z.enum(["forbidden", "consent-unavailable"]) }),
+    },
   },
   "POST /api/tts/cartesia": {
     source: "src/app/api/tts/cartesia/route.ts", status: "Limited", owners: ["Iftee"], auth: "public",
@@ -436,6 +561,13 @@ export const currentApiContracts = {
   "GET /api/care-recipients": {
     source: "src/app/api/care-recipients/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
     request: z.undefined(), responses: { 200: apiSuccessSchema(careRecipientsSchema), ...careErrorResponses },
+  },
+  "GET /api/consents": {
+    source: "src/app/api/consents/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    // Her own currently-active grants only (not revoked, inside their
+    // start/expiry window), newest first, capped at 100. Same envelope and
+    // grant DTO as POST /api/consents, so clients parse both the same way.
+    request: z.undefined(), responses: { 200: apiSuccessSchema(z.array(consentGrantSchema).max(100)), ...careErrorResponses },
   },
   "POST /api/consents": {
     source: "src/app/api/consents/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
@@ -481,6 +613,25 @@ export const currentApiContracts = {
   "GET /api/care-requests/:id/events": {
     source: "src/app/api/care-requests/[id]/events/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "request-participant",
     request: z.undefined(), responses: { 200: apiSuccessSchema(pageSchema(supportRequestEventSummarySchema)), ...careErrorResponses },
+  },
+  "GET /api/shonket/safety-cards": {
+    source: "src/app/api/shonket/safety-cards/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: z.undefined(), responses: {
+      200: z.strictObject({ cards: safetyCardsSchema }),
+      401: z.strictObject({ code: z.literal("session-required") }),
+      403: z.strictObject({ code: z.literal("access-denied") }),
+      503: z.strictObject({ code: z.literal("unavailable") }),
+    },
+  },
+  "POST /api/shonket/safety-cards": {
+    source: "src/app/api/shonket/safety-cards/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: shareSafetyCardSchema, responses: {
+      200: z.strictObject({ saved: z.literal(true) }),
+      400: z.strictObject({ code: z.literal("invalid-input") }),
+      401: z.strictObject({ code: z.literal("session-required") }),
+      403: z.strictObject({ code: z.literal("access-denied") }),
+      503: z.strictObject({ code: z.literal("unavailable") }),
+    },
   },
   "GET /api/provider/requests": {
     source: "src/app/api/provider/requests/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "provider",

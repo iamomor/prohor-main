@@ -1,8 +1,9 @@
 "use client";
-import { AccessPreferencesPanel } from "@/components/accessibility/AccessPreferencesPanel";
+import { AccessPreferencesControl } from "@/components/accessibility/AccessPreferencesControl";
 import { ProhorSymbol } from "@/components/marketing/HomeBrand";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { useLanguage } from "@/i18n/use-language";
+import { ThemeBrandLockup } from "@/components/ui/ThemeBrandLockup";
 import {
   applyPreferences,
   readLocalPreferences,
@@ -26,7 +27,6 @@ import {
   MessageCircle,
   Phone,
   ShieldCheck,
-  SlidersHorizontal,
   Sprout,
   X,
   type LucideIcon,
@@ -36,6 +36,7 @@ import { usePathname } from "next/navigation";
 import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -43,7 +44,6 @@ import {
 import "./auth.css";
 import { SignOutButton } from "./SignOutButton";
 import * as PrototypeIcons from "@/features/jibonrekha/studio/PrototypeIcons";
-import { AccessDrawer } from "@/features/jibonrekha/studio/AccessDrawer";
 
 type NavItem = {
   href: string;
@@ -141,6 +141,15 @@ const isCurrent = (pathname: string | null, href: string) =>
     ? pathname === "/app"
     : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
 
+// Shusthota lives at /app/shusthota, but its nav entry points at the older
+// /app/wellbeing path (which redirects there). Alias the real path onto the
+// nav path so the current-page highlight, header title and module breadcrumb
+// recognise it; every other route is passed through unchanged.
+const normalizePathname = (pathname: string | null) =>
+  pathname && (pathname === "/app/shusthota" || pathname.startsWith("/app/shusthota/"))
+    ? `/app/wellbeing${pathname.slice("/app/shusthota".length)}`
+    : pathname;
+
 export function AuthShell({
   children,
   entry = false,
@@ -152,12 +161,13 @@ export function AuthShell({
   entry?: boolean;
   nav?: "mother";
   userName?: string | null;
-  previewPath?: "/app/jibonrekha";
+  previewPath?: "/app/jibonrekha" | "/app/bujhi" | "/app/bujhi/kit" | "/app/bujhi/library";
 }) {
   const { language, setLanguage, t } = useLanguage();
   const routePath = usePathname();
-  const pathname = process.env.NODE_ENV === "development" ? previewPath ?? routePath : routePath;
-  const accessDetails = useRef<HTMLDetailsElement>(null);
+  const pathname = normalizePathname(
+    process.env.NODE_ENV === "development" ? previewPath ?? routePath : routePath,
+  );
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -165,24 +175,18 @@ export function AuthShell({
 
   useEffect(() => {
     applyPreferences(readLocalPreferences());
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && accessDetails.current?.open)
-        accessDetails.current.removeAttribute("open");
-    }
-    function onClick(event: MouseEvent) {
-      if (
-        accessDetails.current?.open &&
-        !accessDetails.current.contains(event.target as Node)
-      )
-        accessDetails.current.removeAttribute("open");
-    }
-    window.addEventListener("keydown", onKeyDown);
-    document.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("click", onClick);
-    };
   }, []);
+
+  // Every dashboard place starts from the very top. The shell layout persists
+  // across client-side navigations, so the window keeps the previous page's
+  // scroll position; reset it on pathname change. Hash deep links (e.g.
+  // /app/accessibility#context-wallet) keep their anchor target, and
+  // query-only tab changes (same pathname) never scroll.
+  useLayoutEffect(() => {
+    if (window.location.hash) return;
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    document.getElementById("auth-main")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [routePath]);
 
   // Drawer is a modal dialog: focus moves in on open and back to the menu button on close.
   useEffect(() => {
@@ -214,53 +218,8 @@ export function AuthShell({
     }
   }
 
-  const accessPanel = (pill: boolean) => pathname === "/app/jibonrekha" && pill ? <AccessDrawer /> : (
-    <details className="auth-access" ref={accessDetails}>
-      <summary
-        className={
-          pill
-            ? "inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-pill border border-pro-border bg-pro-elevated px-3.5 text-sm font-semibold text-pro-text shadow-pro-1 hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
-            : "auth-access-btn"
-        }
-        aria-label={
-          pill
-            ? undefined
-            : t({
-                en: "Adjust how you use PROHOR",
-                bn: "প্রহর ব্যবহারের ধরন বদলান",
-              })
-        }
-      >
-        {pill ? (
-          <Accessibility size={16} aria-hidden="true" />
-        ) : (
-          <SlidersHorizontal size={18} aria-hidden="true" />
-        )}
-        {pill && (
-          <span className="sr-only sm:not-sr-only">
-            {t({ en: "Accessibility", bn: "অ্যাক্সেসিবিলিটি" })}
-          </span>
-        )}
-      </summary>
-      <div className="auth-access-panel">
-        <div className="auth-access-panel-header">
-          <h2 className="text-base font-semibold text-pro-text">
-            {t({
-              en: "Adjust how you use PROHOR",
-              bn: "প্রহর নিজের মতো সাজান",
-            })}
-          </h2>
-          <p className="mt-0.5 text-sm text-pro-muted">
-            {t({
-              en: "Theme, contrast, text size and spacing. Your unsaved work stays.",
-              bn: "থিম, কনট্রাস্ট, লেখার আকার ও ফাঁকা জায়গা। না-সংরক্ষিত লেখা হারাবে না।",
-            })}
-          </p>
-        </div>
-        <AccessPreferencesPanel />
-      </div>
-    </details>
-  );
+  // One identical accessibility entry + panel on every module, Jibonrekha included.
+  const accessPanel = () => <AccessPreferencesControl />;
 
   const languageToggle = (
     <div
@@ -294,19 +253,31 @@ export function AuthShell({
     </div>
   );
 
-  const brand = (href: string) => (
+  const brand = (href: string, useThemeLogo = false) => (
     <Link
       href={href}
-      className="auth-brand"    >
-      <ProhorSymbol />
-      <span lang="en">PROHOR</span>
-      <span className="auth-brand-divider" aria-hidden="true">
-        |
-      </span>
-      <span className="auth-brand-bn" lang="bn">
-        প্রহর
-      </span>
-      <span className="sr-only">{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
+      aria-label={
+        useThemeLogo
+          ? t({ en: "PROHOR — Home", bn: "প্রহর — প্রথম পাতা" })
+          : undefined
+      }
+      className={`auth-brand${useThemeLogo ? " auth-brand-lockup-link" : ""}`}
+    >
+      {useThemeLogo ? (
+        <ThemeBrandLockup />
+      ) : (
+        <>
+          <ProhorSymbol />
+          <span lang="en">PROHOR</span>
+          <span className="auth-brand-divider" aria-hidden="true">
+            |
+          </span>
+          <span className="auth-brand-bn" lang="bn">
+            প্রহর
+          </span>
+          <span className="sr-only">{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
+        </>
+      )}
     </Link>
   );
 
@@ -318,14 +289,14 @@ export function AuthShell({
         </a>
         <header className="auth-header">
           <div className="auth-header-inner">
-            {brand("/")}
+            {brand("/", true)}
             <div className="auth-header-actions">
               <Link href="/safety" className="inline-flex min-h-11 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                 <LifeBuoy size={17} aria-hidden="true" />
                 <span className="sr-only sm:not-sr-only">{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
               </Link>
               {languageToggle}
-              {accessPanel(false)}
+              {accessPanel()}
               <Link href="/" className="auth-home-btn">
                 <span>{t({ en: "Home", bn: "প্রথম পাতা" })}</span>
                 <ArrowUpRight size={16} aria-hidden="true" />
@@ -342,6 +313,7 @@ export function AuthShell({
 
   if (nav === "mother") {
     const jibonrekha = pathname === "/app/jibonrekha";
+    const adaptPage = pathname === "/app/accessibility" || pathname === "/app/adapt";
     const eyebrow =
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
     const navLink = (item: NavItem, onNavigate?: () => void) => {
@@ -417,7 +389,7 @@ export function AuthShell({
           </ul>
         </div>
         <div className="mt-auto grid gap-2">
-          <div className="grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
+          <div className="prohor-secondary-panel grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
             <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-pro-surface px-2 py-0.5 text-xs font-semibold text-pro-primary">
               <ShieldCheck size={13} aria-hidden="true" />
               {t({ en: "Private by design", bn: "গোপনীয়তা সুরক্ষিত" })}
@@ -481,15 +453,15 @@ export function AuthShell({
           {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
         </a>
 
-        <div className={`hidden w-64 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
-          <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-4 py-6"}`}>
-            <div className="px-2">{brand("/app")}</div>
+        <div className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
+          <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-y-auto px-5 py-6"}`}>
+            <div className="auth-sidebar-brand px-2">{brand("/app", true)}</div>
             {sidebar()}
           </aside>
         </div>
 
         {menuOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 z-[60] flex lg:hidden">
             <div
               className="fixed inset-0 bg-pro-text/40"
               onClick={closeMenu}
@@ -503,8 +475,8 @@ export function AuthShell({
               onKeyDown={trapFocus}
               className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-pro-bg px-4 py-4 shadow-pro-3"
             >
-              <div className="flex items-center justify-between gap-2 px-2">
-                {brand("/app")}
+              <div className="auth-mobile-brand flex items-center justify-between gap-2">
+                {brand("/app", true)}
                 <button
                   type="button"
                   onClick={closeMenu}
@@ -570,9 +542,10 @@ export function AuthShell({
                 </span>
               </Link>}
               {languageToggle}
-              {accessPanel(true)}
+              {accessPanel()}
               <Link
-                href="/app/account"                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
+                href="/app/account"
+                aria-current={isCurrent(pathname, "/app/account") ? "page" : undefined}
                 className="account-chip"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>
@@ -586,10 +559,10 @@ export function AuthShell({
           <main
             id="auth-main"
             tabIndex={-1}
-            className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ${jibonrekha ? "jr-shell-main" : ""}`}
+            className={`app-module mx-auto w-full max-w-[1200px] flex-1 px-4 sm:px-6 lg:px-10 ${jibonrekha ? "pb-28 pt-4 lg:pb-12 lg:pt-4 jr-shell-main" : "pb-28 pt-6 lg:pb-12 lg:pt-8"}`}
           >
             {moduleItem && !jibonrekha && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className={`${adaptPage ? "mb-1" : "mb-5"} flex flex-wrap items-center justify-between gap-3`}>
                 {/* One back path: on a sub-page (e.g. /app/bujhi/kit) it goes up to the module, not Home. */}
                 <Link
                   href={subPage ? moduleItem.href : "/app"}
@@ -598,13 +571,13 @@ export function AuthShell({
                   <ArrowLeft size={16} aria-hidden="true" />
                   {subPage ? t(moduleItem) : t({ en: "Home", bn: "হোম" })}
                 </Link>
-                <span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
+                {!adaptPage && moduleItem.module !== "Jibonrekha" && moduleItem.module !== "Bondhon" && moduleItem.module !== "Bujhi" && moduleItem.module !== "Poth" && moduleItem.module !== "Shusthota" && moduleItem.module !== "Shonket" && moduleItem.module !== "Barta" && (<span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
                   <moduleItem.icon size={15} aria-hidden="true" />
                   <span lang="en">{moduleItem.module}</span>
                   <span className="min-w-0 font-normal text-pro-muted [overflow-wrap:anywhere]">
                     · {t(moduleItem)}
                   </span>
-                </span>
+                </span>)}
               </div>
             )}
             {children}
@@ -683,7 +656,7 @@ export function AuthShell({
               {t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}
             </Link>
             {languageToggle}
-            {accessPanel(false)}
+            {accessPanel()}
           </div>
         </div>
       </header>

@@ -50,6 +50,7 @@ const stepRollupSchema = z.object({
             day: z.number().int().min(1).max(31),
         }) }),
         steps: z.object({ countSum: z.string().regex(/^\d{1,10}$/u) }).optional(),
+        distance: z.object({ millimetersSum: z.string().regex(/^\d{1,10}$/u) }).optional(),
         activeMinutes: z.object({
             activeMinutesRollupByActivityLevel: z.array(z.object({
                 activityLevel: z.enum(["ACTIVITY_LEVEL_UNSPECIFIED", "LIGHT", "MODERATE", "VIGOROUS"]),
@@ -111,7 +112,7 @@ export async function dailyHeartRate(accessToken: string, from: string, until: s
     throw new Error("Incomplete Google Health heart rate rollup");
 }
 
-async function dailyRollup(type: "steps" | "active-minutes", accessToken: string, from: string, until: string, request: typeof fetch) {
+async function dailyRollup(type: "steps" | "active-minutes" | "distance", accessToken: string, from: string, until: string, request: typeof fetch) {
     const span = Date.parse(until) - Date.parse(from);
     if (!(span > 0 && span <= 7 * 86400000)) throw new Error("Invalid step rollup range");
     const values = new Map<string, number>();
@@ -132,6 +133,7 @@ async function dailyRollup(type: "steps" | "active-minutes", accessToken: string
             if (date < from || date >= until || seen.has(date)) throw new Error("Invalid step rollup date");
             seen.add(date);
             if (type === "steps" && row.steps) values.set(date, Number(row.steps.countSum));
+            if (type === "distance" && row.distance) values.set(date, Number(row.distance.millimetersSum) / 1000);
             if (type === "active-minutes" && row.activeMinutes) {
                 const levels = row.activeMinutes.activeMinutesRollupByActivityLevel;
                 if (new Set(levels.map(level => level.activityLevel)).size !== levels.length)
@@ -149,6 +151,10 @@ async function dailyRollup(type: "steps" | "active-minutes", accessToken: string
 
 export async function dailySteps(accessToken: string, from: string, until: string, request = fetch) {
     return (await dailyRollup("steps", accessToken, from, until, request)).map(([date, steps]) => ({ date, steps }));
+}
+
+export async function dailyDistance(accessToken: string, from: string, until: string, request = fetch) {
+    return (await dailyRollup("distance", accessToken, from, until, request)).map(([date, meters]) => ({ date, meters }));
 }
 
 export async function dailyActiveMinutes(accessToken: string, from: string, until: string, request = fetch) {

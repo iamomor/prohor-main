@@ -10,7 +10,10 @@ test("actions accept only known kinds, uuids and short notes", () => {
   assert.equal(supportTaskActionSchema.safeParse({ action: "assign", connectionId: id, kind: "transport", note: "x".repeat(301) }).success, false);
   assert.equal(supportTaskActionSchema.safeParse({ action: "complete", taskId: "not-a-uuid" }).success, false);
   assert.equal(supportTaskActionSchema.safeParse({ action: "complete", taskId: id, supporterId: id }).success, false, "extra fields refused");
-  assert.equal(supportTaskActionSchema.safeParse({ action: "delete", taskId: id }).success, false);
+  assert.equal(supportTaskActionSchema.safeParse({ action: "delete", taskId: id }).success, true, "cancelled tasks can be deleted (QA fix round)");
+  assert.equal(supportTaskActionSchema.safeParse({ action: "restore", taskId: id }).success, true);
+  assert.equal(supportTaskActionSchema.safeParse({ action: "assign", connectionId: id, kind: "transport", clientKey: id, priority: "urgent" }).success, true);
+  assert.equal(supportTaskActionSchema.safeParse({ action: "assign", connectionId: id, kind: "transport", priority: "whenever" }).success, false);
 });
 test("list rejects unknown statuses and extra fields", () => {
   const row = { id, connectionId: id, kind: "hospital_bag", note: null, status: "assigned", createdAt: "2026-12-11T10:00:00Z", acknowledgedAt: null, completedAt: null, cancelledAt: null, mine: true, connectionActive: true };

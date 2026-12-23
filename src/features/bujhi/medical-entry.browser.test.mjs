@@ -5,7 +5,6 @@ import { AxeBuilder } from "@axe-core/playwright";
 const url = (process.env.PROHOR_TEST_URL ?? "http://127.0.0.1:3000") + "/demo/bujhi/legacy";
 const options = { channel: process.env.PLAYWRIGHT_CHANNEL ?? "msedge" };
 
-const reviewStatus = (page) => page.getByRole("status").last();
 async function openSave(page) {
   await page.getByRole("button", { name: "Explain it", exact: true }).click();
   await expect(page.getByRole("region", { name: "Quick Answers" })).toBeVisible();
@@ -42,7 +41,7 @@ test("manual results must be checked before explanation and save", async () => {
     await openSave(page);
     await page.getByLabel(/Specific baby record/).selectOption("demo-baby-001");
     await page.getByRole("button", { name: "Save Verified Information" }).click();
-    await expect(reviewStatus(page)).toContainText("1 verified field(s) saved");
+    await expect(page.getByRole("status").filter({ hasText: "1 verified field(s) saved" })).toBeVisible();
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-demo-health-v1")));
     expect(stored).toHaveLength(1);
     expect(stored[0]).toMatchObject({ recordType: "baby", recordId: "demo-baby-001", value: "2,745.39", rawValue: "2,745.39", normalizedValue: "2745.39", unit: "mIU/mL" });
@@ -60,9 +59,7 @@ test("real English OCR starts after consent and saves only checked synthetic fie
   try {
     const page = await browser.newPage();
     await page.goto(url);
-    const gallery = page.waitForEvent("filechooser");
-    await page.getByRole("button", { name: /Gallery/ }).click();
-    await (await gallery).setFiles([]);
+    await page.getByRole("button", { name: /Scan Report/ }).click();
     const image = page.getByTestId("bujhi-image-entry");
     const png = await page.evaluate(() => {
       const canvas = document.createElement("canvas"); canvas.width = 1200; canvas.height = 300;
@@ -79,14 +76,14 @@ test("real English OCR starts after consent and saves only checked synthetic fie
     const beta = page.getByRole("group", { name: "Beta-hCG", exact: true });
     await beta.getByText(/Edit field/).click();
     await beta.getByRole("button", { name: "Show source line" }).click();
-    await expect(page.getByText(/Highlighted OCR line/)).toBeVisible();
+    await expect(page.getByText(/Highlighted OCR line|ছবিতে .* লাইন চিহ্নিত/)).toBeVisible();
     await beta.getByLabel(/observation date/).fill("2026-11-16");
     await beta.getByRole("button", { name: "Mark Beta-hCG as checked" }).click();
     await page.getByRole("button", { name: "Exclude Hemoglobin", exact: true }).click();
     await openSave(page);
     await page.getByLabel(/Beta-hCG: record destination/).selectOption("mother");
     await page.getByRole("button", { name: "Save Verified Information", exact: true }).click();
-    await expect(reviewStatus(page)).toContainText("1 verified field(s) saved");
+    await expect(page.getByRole("status").filter({ hasText: "1 verified field(s) saved" })).toBeVisible();
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-demo-health-v1")));
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ source: "document_extracted", inputMethod: "image", recordId: "demo-mother-001", value: "2,745.39", rawValue: "2,745.39" });
@@ -139,7 +136,7 @@ test("browser speech provider produces an editable transcript without automatic 
     await expect(page.getByLabel("Speech language")).toHaveValue("en-US");
     await page.getByLabel("Speech language").selectOption("bn-BD"); await page.getByLabel("Speech language").selectOption("en-US");
     await page.getByRole("button", { name: "Start speech input" }).click();
-    await expect(page.getByRole("status")).toContainText("Listening");
+    await expect(page.getByRole("status").filter({ hasText: "Listening" })).toBeVisible();
     await page.evaluate(() => { window.recognitionForTest.onresult({ results: [[{ transcript: "My blood pressure is 120 over 80 today." }]] }); window.recognitionForTest.onend(); });
     await expect(page.getByLabel("Transcript — speech or manual fallback")).toHaveValue("My blood pressure is 120 over 80 today.");
     await page.getByRole("button", { name: "Create editable speech draft" }).click();
@@ -183,7 +180,7 @@ test("unsupported speech falls back to manual transcript; only three input metho
     for (const input of await page.locator('input[type="file"]').all()) {
       await expect(input).toHaveAttribute("accept", ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp");
     }
-    await expect(page.getByTestId("bujhi-image-entry").locator("#bujhi-photo-gallery")).toBeVisible();
+    await expect(page.getByTestId("bujhi-image-entry").getByRole("button", { name: /Gallery|গ্যালারি/ })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("prohor-demo-health-v1"))).toBe(null);
   } finally { await browser.close(); }
 });
@@ -231,12 +228,12 @@ test("maternal laboratory save recovers from storage failure and survives refres
     await page.evaluate(() => { window.originalSetItem = Storage.prototype.setItem; Storage.prototype.setItem = function(key, value) { if (key === "prohor-demo-health-v1") throw new Error("Synthetic quota failure"); return window.originalSetItem.call(this, key, value); }; });
     const save = page.getByRole("button", { name: "Save Verified Information", exact: true });
     await save.click();
-    await expect(reviewStatus(page)).toContainText("Information not saved");
+    await expect(page.getByRole("status").filter({ hasText: "Information not saved" })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("prohor-demo-health-v1"))).toBe(null);
     await expect(page.getByRole("region", { name: "Save reviewed information" })).toContainText("11.20");
     await page.evaluate(() => { Storage.prototype.setItem = window.originalSetItem; });
     await save.click();
-    await expect(reviewStatus(page)).toContainText("1 verified field(s) saved");
+    await expect(page.getByRole("status").filter({ hasText: "1 verified field(s) saved" })).toBeVisible();
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("prohor-demo-health-v1")));
     expect(stored).toHaveLength(1);
     expect(stored[0]).toMatchObject({ recordId: "demo-mother-001", recordType: "mother", value: "11.20", rawValue: "11.20", unit: "g/dL", observedAt: "2026-11-18", inputMethod: "manual", source: "self_reported", structuredResult: { type: "numeric", original: "11.20" } });
@@ -284,7 +281,7 @@ test("an explicitly kept draft restores corrections and exclusions after refresh
     await field.getByLabel(/extracted value/).fill("Corrected wording");
     await field.getByRole("button", { name: /Exclude Fictional draft/ }).click();
     await page.getByRole("button", { name: /Keep local draft/ }).click();
-    await expect(reviewStatus(page)).toContainText("Draft kept");
+    await expect(page.getByRole("status").filter({ hasText: "Draft kept" })).toBeVisible();
     await page.reload();
     await page.getByRole("button", { name: /Review current drafts/ }).click();
     await expect(field.locator("p").filter({ hasText: /^Corrected wording\s*$/ })).toBeVisible();
@@ -305,7 +302,7 @@ test("downloadable PNG goes through local OCR and keeps the original optional", 
     await expect(page.getByRole("heading", { name: "Bujhi · বুঝি" })).toBeFocused();
 
     const scanner = page.getByTestId("bujhi-image-entry");
-    const sample = scanner.getByRole("link", { name: "Download sample report (PNG)" });
+    const sample = scanner.locator('a[download][href="/bujhi/prohor-synthetic-lab-v1.png"]');
     const download = page.waitForEvent("download");
     await sample.focus();
     await page.keyboard.press("Enter");
@@ -323,11 +320,11 @@ test("downloadable PNG goes through local OCR and keeps the original optional", 
     const hemoglobin = page.getByRole("group", { name: "Hemoglobin", exact: true });
     await expect(hemoglobin).toContainText("11.2");
     await expect(hemoglobin).toContainText("g/dL");
-    const original = page.getByText(/View original/);
+    const original = page.getByText(/View original|আপনার রিপোর্টের ছবি/);
     await expect(original.locator("..")).not.toHaveAttribute("open", "");
     await original.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("img", { name: /Original uploaded report/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /Original uploaded report|আপনার আপলোড করা রিপোর্টের ছবি/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally { await browser.close(); }
 });

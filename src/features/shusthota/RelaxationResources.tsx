@@ -6,6 +6,9 @@ import { BookOpen, CheckCircle2, ChevronRight, CircleAlert, Sparkles, Wind } fro
 import { AppButton } from "@/components/ui/AppButton";
 import { useLanguage } from "@/i18n/use-language";
 import styles from "./ShusthotaOverview.module.css";
+import { SpeakButton } from "./voice/SpeakButton";
+import { CalmRecording } from "./CalmRecording";
+import { noteCalmSession } from "./weekly-recap";
 import {
   getPublishedReviewedResources, resourceCategories, type ResourceCategory, type ReviewedResource,
 } from "./reviewed-content";
@@ -43,7 +46,7 @@ const copy = {
     en: "Educational only; must never diagnose, prescribe, or replace individual medical care.",
     bn: "শুধুমাত্র শিক্ষামূলক; কখনোই রোগ নির্ণয়, ওষুধ প্রদান বা চিকিৎসকের বিকল্প হতে পারবে না।",
   },
-  viewDetails: { en: "View details", bn: "বিস্তারিত দেখুন" },
+  viewDetails: { en: "Read the full guide", bn: "পুরো গাইড পড়ুন" },
   closeDetails: { en: "Close details", bn: "বন্ধ করুন" },
   sourceAttribution: { en: "Source attribution", bn: "উৎস তথ্য" },
   reviewerRole: { en: "Reviewer role", bn: "পর্যালোচকের পদবি" },
@@ -58,6 +61,8 @@ export function RelaxationResources() {
   const id = useId();
   const [selectedCategory, setSelectedCategory] = useState<ResourceCategory | "all">("all");
   const [activeResource, setActiveResource] = useState<ReviewedResource | null>(null);
+  const [started, setStarted] = useState(false);
+  const [completedTitle, setCompletedTitle] = useState<string | null>(null);
   const dialogRef = useModalFocus<HTMLDivElement>(activeResource !== null, () => setActiveResource(null));
 
   const published = getPublishedReviewedResources(language === "bn" ? "bn" : "en");
@@ -138,7 +143,7 @@ export function RelaxationResources() {
                   type="button"
                   variant="ghost"
                   className="min-h-9 text-xs"
-                  onClick={() => setActiveResource(item)}
+                  onClick={() => { setCompletedTitle(null); setStarted(false); setActiveResource(item); }}
                 >
                   {t(copy.viewDetails)}
                   <ChevronRight size={14} className="ms-1" aria-hidden="true" />
@@ -226,11 +231,29 @@ export function RelaxationResources() {
               </div>
             </div>
 
-            <div className="flex justify-end">
+            {completedTitle === activeResource.title && (
+              <p role="status" className="rounded-control border border-pro-border bg-pro-elevated p-3 text-sm">
+                {t({ en: `Well done — you finished “${activeResource.title}”. This is counted only on this device; it does not appear in the calendar day detail and is not sent anywhere.`, bn: `ভালো করেছেন — “${activeResource.title}” শেষ করেছেন। এই হিসাব শুধু এই ডিভাইসেই থাকে; ক্যালেন্ডারের দিনের বিবরণে এটি দেখায় না এবং কোথাও পাঠানো হয় না।` })}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {activeResource.audio
+                ? <CalmRecording recording={activeResource.audio} />
+                : <SpeakButton text={activeResource.body} allowHosted label={t({ en: "Listen to the full guide", bn: "পুরো গাইড শুনুন" })} />}
+              {!started && completedTitle !== activeResource.title && (
+                <AppButton type="button" variant="primary" onClick={() => { setCompletedTitle(null); setStarted(true); }}>
+                  {t({ en: "Start this guide", bn: "এই গাইড শুরু করুন" })}
+                </AppButton>
+              )}
+              {started && (
+                <AppButton type="button" variant="primary" onClick={() => { noteCalmSession(); setStarted(false); setCompletedTitle(activeResource.title); }}>
+                  {t({ en: "Finish", bn: "শেষ করুন" })}
+                </AppButton>
+              )}
               <AppButton
                 type="button"
                 variant="secondary"
-                onClick={() => setActiveResource(null)}
+                onClick={() => { setStarted(false); setActiveResource(null); }}
               >
                 {t(copy.closeDetails)}
               </AppButton>

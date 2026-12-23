@@ -1,0 +1,223 @@
+[
+  {
+    "state": "kit-result-two",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 764.890625
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 824.765625
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-digital-unsure",
+    "width": 390,
+    "reference": {
+      "x": 0,
+      "y": 57,
+      "width": 390,
+      "height": 748.75
+    },
+    "implementation": {
+      "x": 0,
+      "y": 57,
+      "width": 390,
+      "height": 810.625
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-faint",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1005.140625
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1126.09375
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-one",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 979.546875
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1100.5
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-unsure",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 739.296875
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 799.171875
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-dpos",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 762.890625
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 832.765625
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-dneg",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 977.546875
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1108.5
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-digital-unsure",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 737.296875
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 807.171875
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-late",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1068.671875
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1189.625
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-early",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1043.078125
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1164.03125
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-irregular",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1064.625
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1195.578125
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-result-urgent",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 497.015625
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 567.03125
+    },
+    "overflow": false
+  },
+  {
+    "state": "kit-calendar",
+    "width": 1440,
+    "reference": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 979.546875
+    },
+    "implementation": {
+      "x": 256,
+      "y": 60.1875,
+      "width": 1184,
+      "height": 1100.5
+    },
+    "overflow": false
+  }
+]

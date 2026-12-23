@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { localDateIn } from "@/features/jibonrekha/day-status";
-import { loadWellnessEntries } from "./api";
+import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
 import { districtCentres } from "./weather/districts";
 import { useLanguage } from "@/i18n/use-language";
 import { CalmSupport } from "./CalmSupport";
-import { CheckIn } from "./CheckIn";
+import { CheckIn, type RecordedCheckIn } from "./CheckIn";
 import { DiaryPage } from "./DiaryPage";
 import { FoodMovement } from "./FoodMovement";
 import { LookingBack } from "./LookingBack";
@@ -17,6 +17,8 @@ import { GroupHeading } from "./V6Ui";
 import { WaterHabits } from "./WaterHabits";
 import { OutsideToday, type OutsideSummary } from "./weather/OutsideToday";
 import { useLifeStage } from "./useLifeStage";
+import { greetingAt } from "./greeting";
+import { loadMe } from "./me";
 import { DemoDataBar } from "./demo/DemoDataBar";
 import "./shusthota-v6.css";
 
@@ -31,16 +33,40 @@ const moodWords: Record<string, { en: string; bn: string }> = {
   difficult: { en: "Difficult", bn: "কঠিন" }, prefer_not_to_say: { en: "Prefer not to say", bn: "বলতে চাই না" },
 };
 
-const greeting = (now: number) => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dhaka" }).format(now)); return h < 12 ? { en: "Good morning", bn: "সুপ্রভাত" } : h < 17 ? { en: "Good afternoon", bn: "শুভ অপরাহ্ন" } : { en: "Good evening", bn: "শুভ সন্ধ্যা" }; };
+const greeting = greetingAt;
 function useFirstName() {
   const [name, setName] = useState("");
   useEffect(() => {
-    void fetch("/api/me", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then((body: { data?: { displayName?: string; display_name?: string } } | null) => {
-      const full = body?.data?.displayName ?? body?.data?.display_name ?? "";
-      setName(full.trim().split(/\s+/)[0] ?? "");
+    void loadMe().then(me => {
+      setName(me.displayName.trim().split(/\s+/)[0] ?? "");
     }).catch(() => { /* greeting without a name */ });
   }, []);
   return name;
+}
+
+/**
+ * Below-the-fold sections mount (and fetch) only when she scrolls near
+ * them, so first paint is not competing with ~5 extra API round-trips
+ * for food/share data she has not reached yet. A timeout fallback mounts
+ * them anyway, so nothing can stay hidden if observation never fires.
+ */
+function DeferredSection({ children }: { children: ReactNode }) {
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (show) return;
+    const node = ref.current;
+    const timer = window.setTimeout(() => setShow(true), 3000);
+    if (!node || typeof IntersectionObserver === "undefined") {
+      return () => window.clearTimeout(timer);
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setShow(true);
+    }, { rootMargin: "600px 0px" });
+    observer.observe(node);
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, [show]);
+  return <div ref={ref}>{show ? children : null}</div>;
 }
 
 export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: {
@@ -52,52 +78,134 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
   const [seedRevision, setSeedRevision] = useState(0);
   const stage = useLifeStage(seedRevision);
   const [revision, setRevision] = useState(0);
-  const [mood, setMood] = useState<string | null>(null);
+  // Today's saved check-in fields, kept whole so the check-in form can
+  // reflect the saved mood/energy/activity/rest, not just the rail's mood
+  // word. This is the latest entry exactly as saved: a field she cleared in
+  // that entry stays cleared, never resurrected from an earlier entry.
+  const [todayEntry, setTodayEntry] = useState<Pick<WellnessHistoryEntry, "mood" | "energy" | "activity_note" | "rest_note"> | null>(null);
+  // Whether today's entry is actually known yet. "loading" and "failed" must
+  // never look like "no entry today": CheckIn disables Save/Clear while
+  // loading and always confirms a clear unless the load succeeded.
+  const [todayState, setTodayState] = useState<"loading" | "loaded" | "failed">("loading");
+  const mood = todayEntry?.mood ?? null;
   const [water, setWater] = useState<{ ml: number | null; done: number | null; total: number }>({ ml: null, done: null, total: 0 });
   const [outside, setOutside] = useState<OutsideSummary | null>(null);
-  const [shares, setShares] = useState(0);
+  // Null until ShareSupport knows: the rail shows "—", not a false 0.
+  const [shares, setShares] = useState<number | null>(null);
   const bump = useCallback(() => setRevision(value => value + 1), []);
+  // A confirmed clear/save updates today's entry (and so the rail summary)
+  // immediately instead of waiting for the history reload, which can fail
+  // or race and leave the old mood on screen until a page reload. The epoch
+  // stops a history load that started before the clear/save from writing
+  // its stale result over the confirmed state; the bump below still
+  // reloads history for the calendar and day detail.
+  const checkInEpoch = useRef(0);
+  const handleCleared = useCallback(() => {
+    checkInEpoch.current += 1;
+    // Rail feeling clears in this same render (todayEntry is its source);
+    // LookingBack drops today's check-in items immediately and refetches,
+    // so history never lags behind a confirmed clear until a reload.
+    setTodayEntry(null);
+    try { window.dispatchEvent(new CustomEvent("prohor-shusthota-checkin-changed", { detail: { cleared: true } })); } catch { /* no window */ }
+    // The server confirmed the clear, so today's state is known again.
+    setTodayState("loaded");
+    bump();
+  }, [bump]);
+  const handleSaved = useCallback((saved: RecordedCheckIn) => {
+    checkInEpoch.current += 1;
+    setTodayState("loaded");
+    try { window.dispatchEvent(new CustomEvent("prohor-shusthota-checkin-changed", { detail: { cleared: false } })); } catch { /* no window */ }
+    // Replace, never merge: the just-saved entry is today's state, so a
+    // field she cleared in it (null) stays cleared instead of the previous
+    // entry's value reappearing in the form and rail.
+    const entry = {
+      mood: saved.mood, energy: saved.energy,
+      activity_note: saved.activityNote, rest_note: saved.restNote,
+    };
+    setTodayEntry(entry.mood || entry.energy || entry.activity_note || entry.rest_note ? entry : null);
+    bump();
+  }, [bump]);
   const name = useFirstName();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   useEffect(() => {
     const request = new AbortController();
+    const epoch = checkInEpoch.current;
     void loadWellnessEntries(request.signal).then(entries => {
-      if (request.signal.aborted) return;
+      if (request.signal.aborted || epoch !== checkInEpoch.current) return;
       const today = localDateIn(Date.now());
-      setMood(entries.find(entry => entry.mood !== null && localDateIn(new Date(entry.occurred_at)) === today)?.mood ?? null);
-    }).catch(() => { if (!request.signal.aborted) setMood(null); });
+      // Entries arrive newest first: today's state is the latest entry
+      // exactly as saved. Taking the newest non-null value per field would
+      // resurrect answers she cleared in a later save.
+      const latest = entries.find(entry => localDateIn(new Date(entry.occurred_at)) === today);
+      const entry = latest ? {
+        mood: latest.mood, energy: latest.energy,
+        activity_note: latest.activity_note, rest_note: latest.rest_note,
+      } : null;
+      setTodayEntry(entry && (entry.mood || entry.energy || entry.activity_note || entry.rest_note) ? entry : null);
+      setTodayState("loaded");
+    }).catch(() => {
+      if (request.signal.aborted || epoch !== checkInEpoch.current) return;
+      // Keep the last known entry: a failed refresh must not blank a saved
+      // check-in. But if nothing was ever loaded, say so — a failed first
+      // load is "unknown", not "no entry today".
+      setTodayState(previous => (previous === "loaded" ? "loaded" : "failed"));
+    });
     return () => request.abort();
   }, [revision]);
   const moodText = mood && moodWords[mood] ? t(moodWords[mood]) : null;
 
   return (
     <div className="sv6" lang={language}>
+      {/* Bottom safe spacing: the fixed communication bar must never cover
+          the last content on this long page. */}
       <div className="page">
       <div className="ph">
-        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি · Shusthota" })}</p><h1>{t(greeting(renderedAt))}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
+        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি · সুস্থতা" })}</p><h1>{t(greeting(renderedAt))}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
       </div>
       <nav className="ctx" aria-label={t({ en: "Connected facts", bn: "যুক্ত তথ্য" })}>
-        <Link href="/app/jibonrekha"><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week} · ` : ""}{t(stageLabel[stage.stage])}</b> <span>· Jibonrekha</span></Link>
+        <Link href="/app/jibonrekha">{stage.loaded
+          ? <><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week.toLocaleString(locale)} · ` : ""}{t(stageLabel[stage.stage])}</b> <span>· {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span></>
+          : <span role="status" aria-label={t({ en: "Loading your stage…", bn: "আপনার ধাপ আনা হচ্ছে…" })}><span className="wh-skeleton wh-skeleton-chip" aria-hidden="true" /></span>}</Link>
         {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? " " + outside.feels.toLocaleString(locale) + "°" : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
-        <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>
+        {demoAccount && <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>}
       </nav>
+      <nav className="shusthota-anchors" aria-label={t({ en: "On this page", bn: "এই পাতায়" })} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
+        {[
+          { href: "#checkin", label: { en: "Today's check-in", bn: "আজকের খোঁজখবর" } },
+          { href: "#history", label: { en: "Looking back", bn: "পেছনে ফিরে দেখা" } },
+          { href: "#calm", label: { en: "Calm and support", bn: "শান্ত থাকা ও সহায়তা" } },
+          { href: "#help", label: { en: "Someone to talk to", bn: "কারো সাথে কথা বলুন" } },
+          { href: "#share", label: { en: "Share and get support", bn: "শেয়ার করুন ও সহায়তা নিন" } },
+        ].map(link => <a key={link.href} href={link.href} className="chip" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>{t(link.label)}</a>)}
+      </nav>
+      {stage.loaded && !stage.fromRecords && (
+        <p className="xs mu" style={{ marginTop: 10 }}>{t({
+          en: "The stage shown above is a general starting point, not taken from your records. You can change it below, and adding your dates in Jibonrekha will set it from your own record.",
+          bn: "ওপরে দেখানো ধাপটি একটি সাধারণ শুরু মাত্র, আপনার রেকর্ড থেকে নেওয়া নয়। নিচে এটি বদলাতে পারবেন, আর জীবনরেখায় আপনার তারিখ যোগ করলে ধাপটি আপনার নিজের রেকর্ড থেকে ঠিক হবে।",
+        })}</p>
+      )}
       {demoAccount && <DemoDataBar showcaseAccount={showcaseAccount} onSeeded={() => { bump(); setSeedRevision(value => value + 1); }} />}
       <div className="body">
         <div>
           <GroupHeading title={t({ en: "Today", bn: "আজ" })} hint={t({ en: "check in, water, outside, a page for yourself", bn: "খোঁজখবর, পানি, বাইরের অবস্থা, নিজের জন্য একটি পাতা" })} />
-          <CheckIn stage={stage.stage} onSaved={bump} recordedMood={moodText} />
+          <CheckIn stage={stage.stage} onSaved={handleSaved} onCleared={handleCleared} recordedMood={moodText}
+            recordedLoaded={todayState === "loaded"} recordedLoadFailed={todayState === "failed"} demoAccount={demoAccount}
+            recorded={todayEntry ? { mood: todayEntry.mood, energy: todayEntry.energy, activityNote: todayEntry.activity_note, restNote: todayEntry.rest_note } : null} />
           <WaterHabits refreshVersion={seedRevision} onSaved={bump} onToday={setWater}><OutsideToday onSummary={setOutside} /></WaterHabits>
           <DiaryPage refreshVersion={seedRevision} renderedAt={renderedAt} />
           <GroupHeading title={t({ en: "My reflections", bn: "আমার প্রতিফলন" })} hint={t({ en: "your history and an optional reflection", bn: "আপনার ইতিহাস ও ঐচ্ছিক প্রতিফলন" })} />
           <LookingBack refreshVersion={revision} renderedAt={renderedAt} />
-          <GroupHeading title={t({ en: "Calm and support", bn: "শান্ত থাকা ও সহায়তা" })} hint={t({ en: "quiet guides and reviewed information", bn: "শান্ত গাইড ও যাচাই করা তথ্য" })} />
+          <GroupHeading title={t({ en: "Calm and support", bn: "শান্ত থাকা ও সহায়তা" })} hint={t({ en: "quiet guides and information — some samples still awaiting review", bn: "শান্ত গাইড ও তথ্য — কিছু নমুনা এখনও পর্যালোচনার অপেক্ষায়" })} />
           <CalmSupport onCount={bump} />
-          <FoodMovement stage={stage.stage} fromRecords={stage.fromRecords} refreshVersion={seedRevision} onSaved={bump} />
+          <DeferredSection><FoodMovement stage={stage.stage} stageLoaded={stage.loaded} fromRecords={stage.fromRecords} refreshVersion={seedRevision} onSaved={bump} /></DeferredSection>
           <GroupHeading title={t({ en: "Preferences and privacy", bn: "পছন্দ ও গোপনীয়তা" })} hint={t({ en: "sharing and reminders", bn: "শেয়ার ও রিমাইন্ডার" })} />
-          <ShareSupport onShares={setShares} />
+          <DeferredSection><ShareSupport onShares={setShares} /></DeferredSection>
           <p className="xs mu" style={{ marginTop: 28 }}>{t({ en: "Your diary is never sent to AI, Barta or providers. Control every AI feature in ", bn: "আপনার ডায়েরি কখনো এআই, বার্তা বা সেবাদাতার কাছে যায় না। সব এআই সুবিধা নিয়ন্ত্রণ করুন " })}<Link href="/app/account#ai">{t({ en: "Settings › AI and privacy", bn: "সেটিংস › এআই ও গোপনীয়তা" })}</Link>.</p>
         </div>
-        <ShusthotaRail today={{ mood: moodText, ml: water.ml, done: water.done, total: water.total, shares, week: stage.week }} hot={mood === "difficult"} />
+        {/* The rail uses the same loaded/null state as the main column:
+            until today's entry, sharing and stage are known it shows "—",
+            never a false "Not said" or 0. */}
+        <ShusthotaRail today={{ mood: moodText, moodKnown: todayState === "loaded", ml: water.ml, done: water.done, total: water.total, shares, week: stage.loaded ? stage.week : null }} hot={todayState === "loaded" && mood === "difficult"} />
       </div>
       </div>
     </div>

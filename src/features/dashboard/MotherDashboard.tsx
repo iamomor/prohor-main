@@ -14,7 +14,6 @@ import {
   ChevronRight,
   FolderOpen,
   HandHeart,
-  Heart,
   Leaf,
   Lock,
   MapPin,
@@ -186,7 +185,13 @@ const requestLabel: Record<SupportRequest["status"], Text> = {
 let lastRecords: Records | undefined;
 let lastCheckIns: CheckIn[] | undefined;
 
-export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
+export function MotherDashboard({
+  profile,
+  demoAccount,
+}: {
+  profile?: OwnProfile;
+  demoAccount: boolean;
+}) {
   const { t, language } = useLanguage();
   const [records, setRecords] = useState<Load<Records>>(() =>
     lastRecords ? { state: "ready", data: lastRecords } : { state: "loading" },
@@ -303,7 +308,7 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
           </span>
           <div className="grid min-w-0 flex-1 gap-0.5">
             <p className="text-sm text-pro-muted">{t(greeting)},</p>
-            <h1 className="[font-family:var(--font-roboto-slab),var(--font-noto-serif-bn),serif] text-2xl font-normal leading-tight text-pro-text sm:text-3xl">
+            <h1 className="font-display text-2xl font-normal leading-tight text-pro-text sm:text-3xl">
               {name ? name : t({ en: "Welcome", bn: "স্বাগতম" })}
             </h1>
             <p className="text-sm text-pro-muted">
@@ -313,12 +318,6 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
               })}
             </p>
           </div>
-          {dating?.kind === "dated" && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-pill bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
-              <Heart size={14} aria-hidden="true" />
-              {num(dating.weeks)} {t({ en: "weeks", bn: "সপ্তাহ" })}
-            </span>
-          )}
         </header>
 
         <JourneyCard
@@ -448,12 +447,14 @@ export function MotherDashboard({ profile }: { profile?: OwnProfile }) {
           </a>
         </section>
 
-        <p className="rounded-field bg-pro-surface/70 px-4 py-3 text-sm leading-relaxed text-pro-muted">
-          {t({
-            en: "Demo: use fictional information only. Care providers are demo accounts; no diagnosis or emergency response is connected.",
-            bn: "ডেমো: শুধু কাল্পনিক তথ্য ব্যবহার করুন। সেবাদাতারা ডেমো; কোনো রোগ নির্ণয় বা জরুরি সেবা যুক্ত নেই।",
-          })}
-        </p>
+        {demoAccount && (
+          <p className="rounded-field bg-pro-surface/70 px-4 py-3 text-sm leading-relaxed text-pro-muted">
+            {t({
+              en: "Demo: use fictional information only. Care providers are demo accounts; no diagnosis or emergency response is connected.",
+              bn: "ডেমো: শুধু কাল্পনিক তথ্য ব্যবহার করুন। সেবাদাতারা ডেমো; কোনো রোগ নির্ণয় বা জরুরি সেবা যুক্ত নেই।",
+            })}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -515,7 +516,7 @@ function JourneyCard({
       <div className="grid gap-5">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="flex items-center gap-4">
-            <span className="[font-family:var(--font-roboto-slab),var(--font-noto-serif-bn),serif] text-6xl leading-none text-pro-text">
+            <span className="font-display text-6xl leading-none text-pro-text">
               {num(dating.weeks)}
             </span>
             <span className="grid">

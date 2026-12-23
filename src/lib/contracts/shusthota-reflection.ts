@@ -16,5 +16,5 @@ const validArrangement = ({ items }: z.infer<z.ZodObject<typeof arrangementShape
 export const reflectionArrangement = z.strictObject(arrangementShape).refine(validArrangement);
 export const reflectionDemoResponse = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("demo"), ...arrangementShape }).refine(validArrangement),
-  z.strictObject({ mode: z.enum(["off", "unavailable", "busy", "invalid", "forbidden"]) }),
+  z.strictObject({ mode: z.enum(["off", "unavailable", "busy", "invalid", "forbidden"]), reason: z.enum(["consent_off", "forbidden", "unavailable", "flag_off", "key_missing", "model_invalid"]).optional() }),
 ]);

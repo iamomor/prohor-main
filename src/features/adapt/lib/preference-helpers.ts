@@ -21,6 +21,11 @@ export function applyAllPreferences(
   reading?: ReadingPreferences,
 ): void {
   applyPreferences(prefs);
+  if (typeof document !== "undefined") {
+    // Homepage defaults to English until a language is actually saved.
+    const stored = (() => { try { return localStorage.getItem("prohor-access-preferences-v1"); } catch { return null; } })();
+    if (stored || window.location.pathname !== "/") document.documentElement.lang = prefs.language;
+  }
   if (reading && typeof document !== "undefined") {
     const html = document.documentElement;
     html.dataset.font = reading.font;

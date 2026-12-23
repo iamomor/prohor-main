@@ -8,6 +8,7 @@ test("after checking a value, the doctor questions save to the visit list and sh
   await page.goto("/demo/bujhi");
   await page.getByRole("button", { name: "⇧ রিপোর্ট দিন" }).click();
   await page.getByRole("button", { name: /নমুনা PDF বাছুন/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: /prohor-synthetic-lab-v1.pdf/ })).toBeVisible();
   await page.getByRole("checkbox", { name: /কাল্পনিক.*নমুনা রিপোর্ট/ }).check();
   await page.getByRole("button", { name: /শুরু করুন$/ }).click();
   await page.locator("article#bujhi-glucose").getByRole("button", { name: "বাদ" }).click();

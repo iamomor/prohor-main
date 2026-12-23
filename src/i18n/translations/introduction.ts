@@ -30,7 +30,7 @@ export const hero = {
       subtitle: { en: "24 Weeks ANC Journey", bn: "২৪তম সপ্তাহ গর্ভকালীন সেবা" },
       modeStandard: { en: "Standard", bn: "স্বাভাবিক" },
       modeContrast: { en: "High Contrast", bn: "উচ্চ কনট্রাস্ট" },
-      modeAac: { en: "AAC Symbol", bn: "ছবি প্রতীক (AAC)" },
+      modeAac: { en: "Talking board", bn: "কথা বলার বোর্ড" },
       milestoneEyebrow: { en: "Maternal Milestone", bn: "মাতৃত্বকালীন মাইলফলক" },
       milestoneTitle: { en: "Week 24 • 2nd Trimester", bn: "২৪তম সপ্তাহ • দ্বিতীয় ত্রৈমাসিক" },
       verifiedBadge: { en: "Verified ANC 2", bn: "যাচাইকৃত ANC ২" },
@@ -85,8 +85,8 @@ export const taskStrip = {
       {
         title: { en: "Universal Inclusion", bn: "সার্বজনীন অন্তর্ভুক্তি" },
         desc: {
-          en: "Explore independent contrast, text scale, and AAC communication.",
-          bn: "উচ্চ কনট্রাস্ট, বড় লেখা এবং ছবির মাধ্যমে ভাব প্রকাশের সুবিধা।",
+          en: "Explore independent contrast, text scale, and the talking board.",
+          bn: "উচ্চ কনট্রাস্ট, বড় লেখা এবং কথা বলার বোর্ডের সুবিধা।",
         },
         badge: { en: "Zero Tiers", bn: "বৈষম্যহীন" },
       },

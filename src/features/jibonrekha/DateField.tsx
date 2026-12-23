@@ -12,8 +12,8 @@ const fromIso = (value: string) => { const [y, m, d] = value.split("-").map(Numb
 const show = (value: string) => new Intl.DateTimeFormat("bn-BD", { dateStyle: "long" }).format(fromIso(value));
 const MONTH_MS = 31 * 86400000;
 
-/** shadcn calendar in a popover. Posts its value as YYYY-MM-DD under `name`, so existing forms read it unchanged. */
-export function DateField({ name, label, hint, hideLabel = false, defaultValue = "", value: controlledValue, triggerRef, min, max, endMonth, required = false, onChange, quickDays = [], rangeNote }: {
+/** Health uses the prototype's native date control; other consumers keep their calendar. Both post YYYY-MM-DD. */
+export function DateField({ name, label, hint, hideLabel = false, defaultValue = "", value: controlledValue, triggerRef, inputRef, native = false, min, max, endMonth, required = false, onChange, quickDays = [], rangeNote }: {
   name: string;
   label: string;
   hint?: string;
@@ -21,6 +21,8 @@ export function DateField({ name, label, hint, hideLabel = false, defaultValue =
   defaultValue?: string;
   value?: string;
   triggerRef?: Ref<HTMLButtonElement>;
+  inputRef?: Ref<HTMLInputElement>;
+  native?: boolean;
   min?: string;
   max?: string;
   endMonth?: string;
@@ -35,19 +37,29 @@ export function DateField({ name, label, hint, hideLabel = false, defaultValue =
   const [localValue, setValue] = useState(defaultValue);
   const value = controlledValue ?? localValue;
   const [open, setOpen] = useState(false);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const disabled = [...(min ? [{ before: fromIso(min) }] : []), ...(max ? [{ after: fromIso(max) }] : [])];
   const lastMonth = endMonth ?? max;
   // Month/year dropdowns only help for long spans such as birth dates; short windows page with arrows.
   const longSpan = !min || !lastMonth || fromIso(lastMonth).getTime() - fromIso(min).getTime() > 3 * MONTH_MS;
   const pick = (next: string) => { setValue(next); onChange?.(next); setOpen(false); };
+  if (native) return <div className={`${ui.field} jr-health-date-field`}>
+    <label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</label>
+    {hint && <p id={`${id}-hint`} className={ui.hint}>{hint}</p>}
+    <input ref={inputRef} id={id} name={name} type="date" value={value} min={min} max={max} required={required}
+      aria-describedby={[hint && `${id}-hint`, rangeNote && `${id}-range`].filter(Boolean).join(" ") || undefined}
+      className={ui.input} onChange={event => pick(event.target.value)} />
+    {quickDays.length > 0 && <details className="jr-health-date-shortcuts"><summary>দ্রুত তারিখ বাছুন</summary><div role="group" aria-label="দ্রুত বাছুন">{quickDays.map(day => <button key={day.value} type="button" disabled={Boolean((min && day.value < min) || (max && day.value > max))} aria-pressed={value === day.value} onClick={() => pick(day.value)}>{day.label}</button>)}</div></details>}
+    {rangeNote && <p id={`${id}-range`} className={ui.hint}>{rangeNote}</p>}
+  </div>;
   return <div className={ui.field}>
     <span id={`${id}-label`} className={hideLabel ? "sr-only" : undefined}>{label}{hint && <span className={`${ui.hint} block`}>{hint}</span>}</span>
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={triggerRef} aria-labelledby={`${id}-label ${id}-value`} className={`${ui.input} flex items-center justify-between gap-2 text-left font-normal`}>
+      <PopoverTrigger ref={triggerRef} onClick={event => setPortalContainer(event.currentTarget.closest("dialog"))} aria-labelledby={`${id}-label ${id}-value`} className={`${ui.input} flex items-center justify-between gap-2 text-left font-normal`}>
         <span id={`${id}-value`} className={value ? "" : "text-pro-muted"}>{value ? show(value) : "তারিখ বাছুন"}</span>
         <CalendarDays className="size-5 shrink-0 text-pro-primary" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent className="jr-datepicker w-auto p-0" align="start">
+      <PopoverContent container={portalContainer} className="jr-datepicker w-auto p-0" align="start">
         {quickDays.length > 0 && <div className="jr-datepicker-quick" role="group" aria-label="দ্রুত বাছুন">
           {quickDays.map(day => <button key={day.value} type="button" aria-pressed={value === day.value} onClick={() => pick(day.value)}>{day.label}</button>)}
         </div>}
