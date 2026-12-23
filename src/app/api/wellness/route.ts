@@ -68,8 +68,14 @@ export async function POST(request: Request) {
   if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to save a check-in." }, auth.status);
   const { occurredAt, mood, energy, activityNote, restNote } = parsed.data;
   const entry = { occurred_at: occurredAt, mood, energy, activity_note: activityNote, rest_note: restNote };
+  // The generated Supabase types predate the retry_key column (migration
+  // 20261223180000), so type the payload with the column added locally and
+  // narrow-cast only this insert object to the generated entry shape. The
+  // runtime payload still carries retry_key when a key was supplied.
+  type WellnessEntryInsert = typeof entry & { retry_key?: string };
+  const payload: WellnessEntryInsert = retryKey === null ? entry : { ...entry, retry_key: retryKey };
   let result = await auth.db.from("wellness_entries")
-    .insert(retryKey === null ? entry : { ...entry, retry_key: retryKey })
+    .insert(payload as typeof entry)
     .select("id").single();
   if (result.error && retryKey !== null && isMissingRetryKeyColumn(result.error)) {
     // Migration not applied yet: the first insert definitely did not
