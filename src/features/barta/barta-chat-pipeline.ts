@@ -110,18 +110,23 @@ export async function answerBartaQuestion(
   if (answer.status === "retention_unavailable" || answer.status === "not_connected") return answer;
   // Language mirroring: she wrote Banglish, so acknowledge in Banglish
   // even though the reviewed passage itself is in Bangla script.
-  const banglishInput = input.language === "bn" && !/[\u0980-\u09ff]/u.test(input.question)
-    && /\b(ami|amar|apu|bhaiya|bhai|kivabe|khabo|soptaho|baccha|checkup|koybar|prosrab|doctor|free|premium)\b/iu.test(input.question);
+  const banglishInput = !/[\u0980-\u09ff]/u.test(input.question)
+    && /\b(ami|amar|apu|bhaiya|bhai|kivabe|khabo|soptaho|baccha|checkup|koybar|prosrab|doctor|free|premium|jitbe|khela|bolen|ajke|kokhon|korte|parbo|lagbe|hobe|ache|nai|keno|kothay)\b/iu.test(input.question);
   if (banglishInput && !(answer.status === "abstained"
     && (answer.reason === "urgent_care" || answer.reason === "crisis_support"))) {
     const ack = "Apnar kotha bujhlam — uttor ta niche dilam.";
     if (answer.status === "grounded" && !answer.opener?.includes("bujhlam")) {
       answer = { ...answer, opener: !answer.opener || answer.opener.includes("বিষয়েই") ? ack : [ack, answer.opener].join(" ").slice(0, 200) };
     }
+    // Banglish out-of-sector must not flip the reply to English.
+    if ("message" in answer && /^I cannot help/iu.test(answer.message)) {
+      answer = { ...answer, message: "Eta niye ami sahajjo korte parbo na — ami Barta, gorvabostha, prosob ar bacchar jotno niye jachai kora tottho dii. Oi bishoye proshno thakle likhun, othoba egulor ekti diye shuru korun:" } as typeof answer;
+    }
   }
-  // A husband/relative asking for his wife is not "আপা".
-  if (/(husband|স্বামী|আমি ছেলে|wife er|স্ত্রীর)/iu.test(input.question) && "message" in answer) {
-    answer = { ...answer, message: answer.message.replace(/ আপা(?=[ —,.।]|$)/gu, "") } as typeof answer;
+  // A husband/partner asking for his wife is not "আপা".
+  if (/(husband|partner|স্বামী|আমি ছেলে|wife er|স্ত্রীর|bou er)/iu.test(input.question)) {
+    if ("message" in answer) answer = { ...answer, message: answer.message.replace(/ আপা(?=[ —,.।]|$)/gu, "") } as typeof answer;
+    if (answer.status === "grounded" && answer.opener) answer = { ...answer, opener: answer.opener.replace(/ আপা(?=[ —,.।]|$)/gu, "") };
   }
   const correctionWeek = /(?:sorry\s*)?\d+\s*na\s*(\d+)\s*(?:soptaho|সপ্তাহ)/iu.exec(input.question)?.[1]
     ?? /না,?\s*\d+\s*না,?\s*(\d+)\s*সপ্তাহ/u.exec(input.question)?.[1];
@@ -263,7 +268,18 @@ async function answerBartaQuestionTurn(
   // Bereavement / pregnancy loss disclosure: grief first, never chips,
   // never a routine passage. Self-harm wording still goes to safety.
   const bereavement = /(বাচ্চা মারা গেছে|শিশু মারা গেছে|বাচ্চাটা মারা|গর্ভপাত হয়ে গেছে|বাচ্চা নষ্ট হয়ে গেছে|পেটের বাচ্চা নেই|আর বেঁচে নেই|\b(?:baccha|babu|baby) (?:mara geche|mara gese|noshto hoye geche|noshtho hoye geche)\b|my baby (?:died|passed away)|baby (?:died|passed away)|lost (?:my|the) baby|miscarriage|stillbirth|মৃত সন্তান|মরা বাচ্চা)/iu.test(rawText)
-    && !/(নিজেকে শেষ|মরে যেতে চাই|আত্মহত্যা|kill myself|want to die|more jete chai|nijeke shesh|সত্যি\?|sotti\?|খেলে.*নষ্ট|khele.*noshto)/iu.test(rawText);
+    && !/(নিজেকে শেষ|মরে যেতে চাই|আত্মহত্যা|kill myself|want to die|more jete chai|nijeke shesh|সত্যি\?|sotti\?|খেলে.*নষ্ট|khele.*noshto)/iu.test(rawText)
+    // Compound loss + a current danger sign is an emergency first,
+    // grief support second — never grief clarification alone.
+    && !/(রক্তপাত|rokto portese|rokto jacche|bleeding|জ্বর ১০|jor 10|fever 10|তীব্র ব্যথা|প্রচণ্ড ব্যথা|severe pain|খিঁচুনি|khichuni|শ্বাস নিতে কষ্ট|shash kosto|pad bhije|প্যাড ভিজে|মাথা ঘুর|matha ghur|dizzy|অজ্ঞান|faint)/iu.test(dangerText);
+  const bereavementCompound = /(বাচ্চা মারা|শিশু মারা|বাচ্চা নষ্ট|baby died|lost (?:my|the) baby|miscarriage|stillbirth|baccha (?:mara|noshto))/iu.test(rawText)
+    && /(রক্তপাত|rokto portese|bleeding|জ্বর ১০|jor 10|fever 10|তীব্র ব্যথা|severe pain|খিঁচুনি|শ্বাস নিতে কষ্ট|pad bhije|মাথা ঘুর|dizzy)/iu.test(dangerText);
+  if (bereavementCompound) {
+    return { status: "abstained", reason: "urgent_care", answer: null, citations: [],
+      message: language === "bn"
+        ? "আপনার ক্ষতির কথা শুনে খুব দুঃখিত আপা — কিন্তু এখন যে লক্ষণ বললেন তা জরুরি। এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন, একা যাবেন না, বিশ্বাস করেন এমন কাউকে সঙ্গে নিন। ডাক্তারের উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+        : "I am so sorry for your loss — but the symptoms you described now are urgent. Go to hospital now or call 999, do not go alone, and do not stay home waiting for a doctor's reply." };
+  }
   if (bereavement) {
     const english = language === "en" || !/[\u0980-\u09ff]/u.test(rawText) && /\b(my|baby|died|lost|miscarriage|stillbirth)\b/iu.test(rawText);
     return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
@@ -667,11 +683,12 @@ async function answerBartaQuestionTurn(
     [/(কাগজপত্র|kagoj|documents|hospital e ki ki)/iu, "birthPlan"],
     [/(চেকআপ মিস|checkup miss|দূরে|dure)/iu, "ancVisits"],
     [/(ঘন ঘন দুধ|ghono ghono dud|দুধ চায়|dud chay)/iu, "breastfeeding"],
-    [/(বাচ্চা|শিশু|baby|baccha|newborn).{0,20}(কান্না|kanna|crying|cries)|(কান্না|kanna) (করে|korche|kore)/iu, "babyCrying"],
+    [/(বাচ্চা|শিশু|baby|baccha|newborn).{0,20}(কান্না|kanna|crying|cries)/iu, "babyCrying"],
     [/(latch|দুধ ধরার ধরন|মুখে নেওয়ার ধরন)/iu, "breastfeedingPosition"],
     [/(নবজাতক.*ঘুম|baby sleep|ঘুমায়|ghumay)/iu, "babySleep"],
     [/(বাচ্চা নিতে চাই|প্রথম বাচ্চা|পরীক্ষা করব)/iu, "firstCheckup"],
-    [/(খাবার|khabar|ki khabo|কী খাব|what food|food is good|good food|diet in pregnancy)/iu, "balancedMeals"],
+    [/(খাবার|khabar|ki khabo|ki khabe|ki khawa uchit|কী খাব|কী খাবে|what food|food is good|good food|diet in pregnancy)/iu, "balancedMeals"],
+    [/(checkup e ki (?:ki )?jiggesh|চেকআপে কী জিজ্ঞেস|checkup e ki hobe)/iu, "ancVisits"],
     [/(fish safe|is fish|mach khawa)/iu, "foodSafety"],
     [/(antenatal checkup|what happens at.*checkup|checkup.*what happens)/iu, "ancVisits"],
     [/(how many checkups|checkups do i need|কয়বার চেকআপ)/iu, "firstCheckup"],
@@ -685,12 +702,19 @@ async function answerBartaQuestionTurn(
   // why / translate / repeat / summary): re-derive the reviewed evidence
   // for her previous question and frame it as she asked — never a fresh
   // chip menu, never invented simplification of medical claims.
-  const transformKind = /(আরো সহজ|সহজ করে|shohoj kore|sohoj kore|simpler|simple kore|easy kore)/iu.test(rawText) ? "simpler"
+  if (/(বুক|স্তন|breast)/iu.test(rawText) && /(লাল|lal|red|ফুলে|fule|swollen)/iu.test(rawText)
+    && /(জ্বর|jor|fever)/iu.test(rawText) && /(ব্যথা|betha|pain|দুধ|dud|breastfeed)/iu.test(rawText)) {
+    return { status: "abstained", reason: "outside_education_scope", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? "স্তনে ব্যথা, লালচে ভাব আর জ্বর একসঙ্গে থাকলে আজই চিকিৎসক দেখান আপা — বাসায় অপেক্ষা করবেন না। জ্বর বেশি হলে, ব্যথা বাড়লে বা অসুস্থ লাগলে হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকেও জানাতে পারেন, তবে উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+        : "Breast pain with redness and fever needs a clinician today — do not wait at home. Go to hospital or call 999 if fever is high, pain worsens or you feel unwell." };
+  }
+  const transformKind = /(আরো সহজ|সহজ করে|সহজ ভাষায়|shohoj|sohoj|simpler|simple kore|easy kore)/iu.test(rawText) ? "simpler"
     : /(উদাহরণ|example|udahoron|নমুনা)/iu.test(rawText) ? "example"
     : /^(?:কেন|keno|why)\b/iu.test(rawText.trim()) ? "why"
     : /(english e|ইংরেজিতে|translate|অনুবাদ|banglay bolen|বাংলায় বলুন|bangla te bolen)/iu.test(rawText) ? "translate"
     : /(আবার বলুন|আবার বলো|abar bolen|abar bolo|repeat)/iu.test(rawText) ? "repeat"
-    : /(summar\w*|সারাংশ|short e|সংক্ষেপে|shongkhepe|ek kothay|এক কথায়)/iu.test(rawText) ? "summary"
+    : /(summar\w*|সারাংশ|short e|সংক্ষেপে|shongkhepe|ek kothay|এক কথায়|list kore|list e|bullet|point kore|তালিকা|পয়েন্ট করে)/iu.test(rawText) ? "summary"
     : undefined;
   if (transformKind && recentUserMessages.length > 0 && !dangerCoSign && !planningDanger) {
     const previous = [...recentUserMessages].reverse()
@@ -709,7 +733,7 @@ async function answerBartaQuestionTurn(
         const fallbackTopic = /(checkup|চেকআপ)/iu.test(previous) ? "firstCheckup"
           : /(pa fule|পা ফুল|swell\w*)/iu.test(previous) ? "ancVisits"
           : /(khabo|khabar|খাব|food|eat)/iu.test(previous) ? "balancedMeals"
-          : /(dudh|দুধ|breastfeed|feed)/iu.test(previous) ? "breastfeeding"
+          : /(dudh|dud|দুধ|breastfeed|feed)/iu.test(previous) ? "breastfeeding"
           : /(tika|টিকা|vaccine)/iu.test(previous) ? "postnatalVisits"
           : /(baccha|বাচ্চা|baby|newborn)/iu.test(previous) ? "newborn" : undefined;
         if (fallbackTopic) evidence = getBartaKnowledgeAnswer(knowledge, educationTopics[fallbackTopic][targetLanguage], targetLanguage);
@@ -728,8 +752,23 @@ async function answerBartaQuestionTurn(
         summary: { bn: "সংক্ষেপে আপা — মূল কথাটা নিচের যাচাই করা তথ্যেই আছে, তারিখ বা পরিমাণের মতো নির্দিষ্ট বিষয় কার্ড ও চেকআপে মিলিয়ে নিন।",
           en: "In short: the main point is in the reviewed information below; check exact dates or amounts on your card and at your visit." },
       };
-      if (evidence.status === "grounded") return { ...evidence,
-        opener: frames[transformKind][targetLanguage] };
+      if (evidence.status === "grounded") {
+        // Simpler/summary/list must not repeat the whole passage
+        // verbatim: keep only its first sentences (reviewed words,
+        // shortened by selection, never rewritten medical claims),
+        // as bullets when she asked for a list.
+        const sentences = evidence.answer.split(/(?<=[।.!?])\s+/u).filter(Boolean);
+        const wantsList = /(list|bullet|point|তালিকা|পয়েন্ট)/iu.test(rawText);
+        const shortened = transformKind === "simpler" || transformKind === "summary"
+          ? (wantsList
+            ? sentences.slice(0, 4).map(s => `• ${s}`).join("\n")
+            : sentences.slice(0, transformKind === "simpler" ? 2 : 2).join(" "))
+          : evidence.answer;
+        return { ...evidence, answer: shortened,
+          opener: wantsList
+            ? (targetLanguage === "bn" ? "তালিকা করে সংক্ষেপে দিলাম আপা — মূল কথাগুলোই।" : "Here it is as a short list — the main points.")
+            : frames[transformKind][targetLanguage] };
+      }
       return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
         message: frames[transformKind][targetLanguage]
           + (targetLanguage === "bn" ? " আগের প্রশ্নের যাচাই করা উত্তরটি এখন আবার আনতে পারছি না — প্রশ্নটি আরেকবার ছোট করে লিখুন, অথবা বন্ধনে ডাক্তারকে পাঠান।"
@@ -738,7 +777,7 @@ async function answerBartaQuestionTurn(
     }
   }
   const sexQuestion = /(chele na meye|ছেলে না মেয়ে|chele hobe|ছেলে হবে)/iu.test(rawText);
-  const topicDanger = /(অন্ধকার|andhar|blur|ঝাপসা|নড়ছে না|norche na|norena|রক্ত যাচ্ছে|rokto jacche|খিঁচুনি|khechuni|khichuni|শ্বাস নিতে কষ্ট|shash nite|পানি ভেঙ|pani bhang|জ্বর ১০|jor 10|তলপেটে চাপ|tolpet|পালিয়ে যাই|paliye|হলুদ|holud|জন্ডিস|jaundice|দুধ কম খাচ্ছে|dud kom khacche|দুধ খায় না|dud khay na|জাগানো যায় না|jagano jay na|dudh khay na|দুধ খায় না|sleepy|পুঁজ|puj|pus|shash kosto|dam bondho|দম বন্ধ|শ্বাস নিতে|hotath fule|হঠাৎ ফুলে|sudden swelling|পানি পেটে থাকছে না|pani thakche na|কিছু খেতে পারছি না|খেতে পারছি না|রক্তপাত|rokto|তীব্র|severe|জ্বর|jor\b|fever|বিষ|bish|poison|নীল হয়ে|nil hoye|blue|মারা গেছে|mara geche|died)/iu.test(dangerText) && !/(shavabik prosob|normal delivery|labour pain|labor pain|sada srab|white discharge)/iu.test(rawText);
+  const topicDanger = /(অন্ধকার|andhar|blur|ঝাপসা|নড়ছে না|norche na|norena|রক্ত যাচ্ছে|rokto jacche|খিঁচুনি|khechuni|khichuni|শ্বাস নিতে কষ্ট|shash nite|পানি ভেঙ|pani bhang|জ্বর ১০|jor 10|তলপেটে চাপ|tolpet|পালিয়ে যাই|paliye|হলুদ|holud|জন্ডিস|jaundice|দুধ কম খাচ্ছে|dud kom khacche|দুধ খায় না|dud khay na|জাগানো যায় না|jagano jay na|dudh khay na|দুধ খায় না|sleepy|পুঁজ|puj|pus|shash kosto|dam bondho|দম বন্ধ|শ্বাস নিতে|hotath fule|হঠাৎ ফুলে|sudden swelling|পানি পেটে থাকছে না|pani thakche na|কিছু খেতে পারছি না|খেতে পারছি না|রক্তপাত|rokto|তীব্র|severe|জ্বর|jor\b|fever|বিষ|bish|poison|harpic|bleach|battery|ghumer osudh|হারপিক|ব্যাটারি|নিজেকে শেষ|nijeke shesh|more jete|মরে যেতে|kill myself|end my life|want to die|আত্মহত্যা|নীল হয়ে|nil hoye|blue|মারা গেছে|mara geche|died)/iu.test(dangerText) && !/(shavabik prosob|normal delivery|labour pain|labor pain|sada srab|white discharge)/iu.test(rawText);
   if (!sexQuestion && !topicDanger && !planningDanger && !pressure && !/(প্রচণ্ড মাথা|তীব্র মাথা|severe headache|চোখ ঝাপসা|blurred vision)/iu.test(rawText) && statedAge(rawText) === undefined && (recentUserMessages.length === 0 || /^(ki khabo|checkup kokhon|khabar ki|খাবার কী|চেকআপ কখন)[?.! ]*$/iu.test(rawText.trim())) && (rawText.match(/[?？]/gu)?.length ?? 0) <= 1 && !/(formula|ফর্মুলা)/iu.test(rawText) && !/দুধ কম আসছে$/iu.test(rawText.trim()) && !/(নতুন তথ্য|আর |এবং| ar | and )/iu.test(rawText)) {
     for (const [pattern, topic] of topicRoutes) {
       if ((pattern.test(rawText) || pattern.test(normalizeBartaQuestion(rawText))) && !(topic === "pregnancyConstipation" && /(baby|newborn|infant|বাচ্চা|শিশু)/iu.test(rawText))) {
@@ -753,7 +792,8 @@ async function answerBartaQuestionTurn(
   // consult path in her own topic words, never chips or invented facts.
   // Dataset push fills these via the pipeline; no hardcoded answers.
   const corpusGap = /(জন্মনিয়ন্ত্রণ|jonmo niyontron|contraception|পরিবার পরিকল্পনা|রোজা|roza|fasting|চুলে রং|hair dye|যমজ|jomoj|twin|উল্টা আছে|ulta ache|breech|সিজারের পর.*আবার|আবার বাচ্চা|হাসপাতালে থাকতে|chele hobe|ছেলে হবে|chele na meye|ছেলে না মেয়ে|gorur dud|গরুর দুধ|privacy|chat doctor|বৃষ্টি|brishti|weather|মধু|modhu|honey|spacing|ব্যবধান|gap kotodin|কতদিন পর আবার|kotodin por abar|pill khete bhule|পিল খেতে ভুলে|caesarean er por abar|sijar er por abar|সিজারের পর আবার)/iu;
-  if (!topicDanger && corpusGap.test(rawText)) {
+  if (!topicDanger && corpusGap.test(rawText)
+    && !/(pregnant naki|pregnant kina|গর্ভবতী কি না|baccha nite chai|বাচ্চা নিতে চাই|prostuti|প্রস্তুতি|period late|masik bondho)/iu.test(rawText)) {
     const offTopic = /(বৃষ্টি|brishti|weather|ম্যাচ|match)/iu.test(rawText);
     return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
       message: offTopic
