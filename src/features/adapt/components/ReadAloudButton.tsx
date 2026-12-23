@@ -21,6 +21,9 @@ type ReadAloudButtonProps = {
   compact?: boolean;
   /** AAC speak-my-message: her own voice output, exempt from Listen off. */
   ownVoice?: boolean;
+  /** Language for status text; defaults to content language. Bondhon passes
+   * the interface language so English mode never shows Bangla status. */
+  uiLanguage?: SpeechLanguage;
 };
 
 const statusCopy: Record<SpeechLanguage, Record<SpeechStatus, string>> = {
@@ -61,10 +64,11 @@ export function ReadAloudButton({
   sensitive = false,
   compact = false,
   ownVoice = false,
+  uiLanguage,
 }: ReadAloudButtonProps) {
   const { prefs } = useAdaptPreferences();
   const language = contentLanguage ?? prefs.language;
-  const actions = actionCopy[language];
+  const actions = actionCopy[uiLanguage ?? language];
   const voiceId = useId();
   const rateId = useId();
   const speech = useSpeechSynthesis(text, language);
@@ -187,8 +191,8 @@ export function ReadAloudButton({
       )}
 
       </details>}
-      <p className={compact && !active && !cloudStatus && speech.status !== "failed" ? "sr-only" : "text-xs text-pro-muted"} role="status" aria-live="polite" aria-atomic="true" lang={language}>
-        {cloudStatus ?? statusCopy[language][speech.status]}
+      <p className={compact && !active && !cloudStatus && speech.status !== "failed" ? "sr-only" : "text-xs text-pro-muted"} role="status" aria-live="polite" aria-atomic="true" lang={uiLanguage ?? language}>
+        {cloudStatus ?? statusCopy[uiLanguage ?? language][speech.status]}
       </p>
     </div>
   );

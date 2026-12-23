@@ -48,13 +48,33 @@ export async function POST(request: Request) {
     if (!client || identity.status !== 200) return respond({ code: "session-required" }, identity.status === 401 ? 401 : 503);
     const action = parsed.data;
     // Note visibility and reassignment need migration 20261211183350; without it the database answers PGRST202 (503).
+    // New actions need migration 20261224010000; without it the database
+    // answers PGRST202 and the UI says "not switched on yet" (503).
     const { data, error } = action.action === "assign"
-      ? action.noteVisible === undefined
-        ? await client.rpc("prohor_assign_support_task", { p_connection: action.connectionId, p_kind: action.kind, p_note: action.note || null })
-        : await client.rpc("prohor_assign_support_task", { p_connection: action.connectionId, p_kind: action.kind, p_note: action.note || null, p_note_visible: action.noteVisible })
+      ? action.clientKey || action.dueAt || action.priority
+        ? await client.rpc("prohor_assign_support_task_v2", { p_connection: action.connectionId, p_kind: action.kind, p_note: action.note || null,
+            p_note_visible: action.noteVisible ?? true, p_client_key: action.clientKey ?? null,
+            p_due_at: action.dueAt ?? null, p_priority: action.priority ?? null })
+        : action.noteVisible === undefined
+          ? await client.rpc("prohor_assign_support_task", { p_connection: action.connectionId, p_kind: action.kind, p_note: action.note || null })
+          : await client.rpc("prohor_assign_support_task", { p_connection: action.connectionId, p_kind: action.kind, p_note: action.note || null, p_note_visible: action.noteVisible })
       : action.action === "reassign"
         ? await client.rpc("prohor_reassign_support_task", { p_id: action.taskId, p_connection: action.connectionId })
-        : await client.rpc("prohor_update_support_task", { p_id: action.taskId, p_action: action.action });
+        : action.action === "edit"
+          ? await client.rpc("prohor_edit_support_task", { p_id: action.taskId, p_kind: action.kind, p_note: action.note || null,
+              p_note_visible: action.noteVisible ?? true, p_due_at: action.dueAt ?? null, p_priority: action.priority ?? null })
+          : action.action === "restore" || action.action === "delete" || action.action === "archive"
+            ? await client.rpc(`prohor_${action.action}_support_task`, { p_id: action.taskId })
+            : await client.rpc("prohor_update_support_task", { p_id: action.taskId, p_action: action.action });
+    if (error && action.action === "assign" && error.code === "PGRST202") {
+      // Migration not applied yet: fall back to the existing assign so
+      // asking family for help never breaks (idempotency/due/priority
+      // start working once the migration runs).
+      const fallback = await client.rpc("prohor_assign_support_task",
+        { p_connection: action.connectionId, p_kind: action.kind, p_note: action.note || null, p_note_visible: action.noteVisible ?? true });
+      if (fallback.error) return failure(fallback.error);
+      return respond({ id: fallback.data, status: "assigned", limited: true });
+    }
     if (error) return failure(error);
     return respond(action.action === "assign" ? { id: data, status: "assigned" } : { status: data });
   } catch { return respond({ code: "unavailable" }, 503); }
