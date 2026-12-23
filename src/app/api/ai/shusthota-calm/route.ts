@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const demoBucket = access.bucket === "demo";
   // Per-user bucket (not IP): mothers on shared Wi-Fi do not block each other.
   // The shared total is only a generous Gemini-quota guard.
-  const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-calm-demo" : "shusthota-calm", max: demoBucket ? 4 : 12 })
+  const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-calm-demo" : "shusthota-calm", max: demoBucket ? 4 : 20 })
     || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? 60 : 300, shared: true });
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);

@@ -26,6 +26,9 @@ export type AiDemoState = {
   /** Whether her latest toggle actually reached her account. "failed" must
    *  be shown honestly — never leave her believing ON saved when it did not. */
   consentSync: "idle" | "saving" | "saved" | "failed";
+  /** False until identity + account consent resolve: toggles must show
+   *  loading, never a false OFF that flips ON seconds later. */
+  consentLoaded: boolean;
 };
 
 const LEGACY_KEY = "prohor.shusthota.ai-demo";
@@ -34,6 +37,7 @@ const defaults: AiDemoState = {
   enabled: { reflection: false, finder: false, outdoor: false, stage: false, voice: false },
   log: [],
   consentSync: "idle",
+  consentLoaded: false,
 };
 
 let state: AiDemoState = defaults;
@@ -197,7 +201,9 @@ async function resolveIdentity() {
       // She already toggled something this visit: keep her choice, save it
       // under her own namespace and push it to her account.
       dirtyBeforeIdentity = false;
+      state = { ...state, consentLoaded: true };
       persist();
+      notify();
       void pushConsent();
       return;
     }
@@ -205,14 +211,14 @@ async function resolveIdentity() {
     // (it is what the server enforces); the per-account device cache is the
     // offline fallback. Drop log entries from the previous account.
     const local = readStored(nextOwner);
-    state = { enabled: local, log: firstResolve ? state.log : [], consentSync: "idle" };
+    state = { enabled: local, log: firstResolve ? state.log : [], consentSync: "idle", consentLoaded: !signedIn };
     notify();
     if (signedIn) {
       const server = await pullConsent();
       // Guard against an account switch while the request was in flight.
-      if (server && owner === nextOwner) {
-        state = { ...state, enabled: server };
-        persist();
+      if (owner === nextOwner) {
+        state = { ...state, ...(server ? { enabled: server } : {}), consentLoaded: true };
+        if (server) persist();
         notify();
       }
     }

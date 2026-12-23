@@ -31,11 +31,20 @@ const stageTopics: Record<"food" | "movement", Record<FoodStage, readonly string
   },
 };
 
+// Chip/category picks repeat (ঘুম → শ্বাস → ঘুম): cache this visit's model
+// pick per category+language so repeats never burn the rate limit or quota.
+// Consent is still checked by callers before this runs; toggling AI off
+// clears results in the UI and this cache is never consulted while off.
+const pickCache = new Map<string, { kind: "model"; match: Match }>();
+
 export async function selectPublicEducation(
   focus: EducationFocus, language: "bn" | "en", signal: AbortSignal,
   allowedTopics?: readonly string[],
   purpose: "stage" | "finder" = "stage",
 ) {
+  const cacheKey = `${purpose}:${focus}:${language}:${allowedTopics?.join(",") ?? ""}`;
+  const cached = pickCache.get(cacheKey);
+  if (cached) return cached;
   logAiDemo(
     language === "bn" ? "জনশিক্ষা বাছাই" : "Public education pick",
     language === "bn"
@@ -58,7 +67,7 @@ export async function selectPublicEducation(
   if (response.ok && result.mode === "model") {
     if (allowedTopics && !allowedTopics.includes(result.topic)) return { kind: "none" } as const;
     const match = publicEducationOptions(focus, language).find(item => item.topic === result.topic);
-    if (match) return { kind: "model", match } as const;
+    if (match) { const hit = { kind: "model", match } as const; pickCache.set(cacheKey, hit); return hit; }
   }
   return { kind: result.mode === "no_match" ? "none" : "unavailable" } as const;
 }

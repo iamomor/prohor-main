@@ -25,6 +25,9 @@ const CALM_KEY = "prohor-calm-sessions-v1";
 /** Fired after a session is counted, so every count on the page updates at once. */
 export const CALM_COUNT_CHANGED = "prohor-shusthota-calm-count-changed";
 const unverifiedSessions: string[] = [];
+// Sessions counted this visit, always included (deduped against storage)
+// so the visible count can never stay unchanged after a completion.
+const visitSessions: string[] = [];
 const recentOnly = (list: unknown, now: Date) =>
   (Array.isArray(list) ? list : []).filter((d): d is string => typeof d === "string" && Date.parse(d) > now.getTime() - 7 * 86_400_000);
 /**
@@ -47,6 +50,7 @@ export function noteCalmSession(now = new Date()): number {
       persisted = Array.isArray(readBack) && readBack.includes(stamp);
     } catch { persisted = false; }
   }
+  visitSessions.push(stamp);
   if (!persisted) unverifiedSessions.push(stamp);
   const count = calmSessionsThisWeek(now);
   try { window.dispatchEvent(new CustomEvent(CALM_COUNT_CHANGED, { detail: { count } })); } catch { /* no window */ }
@@ -55,11 +59,11 @@ export function noteCalmSession(now = new Date()): number {
 export function calmSessionsThisWeek(now = new Date()) {
   void ensureDeviceOwner();
   const key = deviceKey(CALM_KEY);
-  let stored = 0;
+  let stored: string[] = [];
   if (key) {
     try {
-      stored = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now).length;
-    } catch { stored = 0; }
+      stored = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now);
+    } catch { stored = []; }
   }
-  return stored + recentOnly(unverifiedSessions, now).length;
+  return new Set([...stored, ...recentOnly(visitSessions, now)]).size;
 }

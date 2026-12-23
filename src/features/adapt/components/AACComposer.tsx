@@ -580,7 +580,7 @@ export function AACComposer({
         <p id={`${composerId}-phrase-help`} className="sr-only" lang={language}>
           {bn ? "বাক্যে যোগ করতে বাছুন। আবার বাছলে বাক্য থেকে বাদ যাবে।" : "Select to add this phrase. Select it again to remove it from the sentence."}
         </p>
-        <InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />
+        <span className="inline-flex flex-wrap items-center gap-2"><InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />{undoStack.length > 0 && announcement && <button type="button" onClick={handleUndo} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "ফিরিয়ে আনুন" : "Undo"}</button>}</span>
       </section>
     );
   }
@@ -731,7 +731,7 @@ export function AACComposer({
 
       {/* Screen Reader Live Region */}
 
-      <InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />
+      <span className="inline-flex flex-wrap items-center gap-2"><InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />{undoStack.length > 0 && announcement && <button type="button" onClick={handleUndo} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "ফিরিয়ে আনুন" : "Undo"}</button>}</span>
     </section>
   );
 }
