@@ -133,6 +133,23 @@ end; $$;
 -- 5) Safety-card revoke state: stopping keeps an explicit revoked row (plan
 -- contents cleared) instead of deleting, so read-back can distinguish
 -- "stopped" from "never shared". List RPC hides revoked cards as before.
+-- Self-contained: 20261218194000 (table + action check) was never applied
+-- to prahor-mvp, so create/widen idempotently first; no-op where it ran.
+alter table public.account_access_events
+  drop constraint if exists account_access_events_action_check;
+alter table public.account_access_events
+  add constraint account_access_events_action_check check (action in (
+    'onboard','switch','provider_approved','provider_revoked','supporter_invited','supporter_accepted','supporter_revoked',
+    'safety_card_shared','safety_card_withdrawn'
+  ));
+create table if not exists public.shonket_supporter_safety_cards (
+  connection_id uuid primary key references public.supporter_connections(id) on delete cascade,
+  plan jsonb not null,
+  shared_at timestamptz not null default clock_timestamp()
+);
+alter table public.shonket_supporter_safety_cards enable row level security;
+revoke all on table public.shonket_supporter_safety_cards from public, anon, authenticated, service_role;
+
 alter table public.shonket_supporter_safety_cards
   add column if not exists revoked_at timestamptz,
   add column if not exists updated_at timestamptz not null default clock_timestamp();
