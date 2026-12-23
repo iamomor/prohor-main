@@ -68,6 +68,14 @@
 .sv6 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--bg);z-index:41;overflow:auto;padding:22px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px;border-inline-start:1px solid var(--bd)}
 .sv6 .drawer select,.sv6 .drawer input{max-width:100%}
 .sv6 .drawer h3{font-family:var(--body);font-size:.9em;margin-bottom:6px}
+/* Share dialog: portalled to <body> and centred in the viewport, so page layout,
+   scroll position and same-named global .drawer/.sheet rules cannot push it off screen. */
+.sv6.share-dialog-wrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:transparent;overflow:visible}
+.sv6.share-dialog-wrap .scrim{position:absolute;inset:0;z-index:0}
+.sv6 .drawer.share-dialog{position:relative;top:auto;right:auto;bottom:auto;left:auto;transform:none;visibility:visible;margin:0;width:min(560px,100%);max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--bd);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.28);z-index:1}
+.sv6 .share-dialog .row{flex-wrap:nowrap}
+.sv6 .share-dialog h2{min-width:0}
+.sv6 .share-dialog .row .btn{flex:none;white-space:nowrap}
 .sv6 [hidden]{display:none!important}
 @media(max-width:1279px){.sv6 .body{grid-template-columns:minmax(0,1fr) 280px;gap:32px}}
 @media(max-width:1023px){.sv6 .body{grid-template-columns:minmax(0,1fr)}.sv6 .rail{position:static}.sv6 .rail .tocw{display:none}}

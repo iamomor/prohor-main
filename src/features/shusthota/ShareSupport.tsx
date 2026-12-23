@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useModalFocus } from "@/components/accessibility/useModalFocus";
 import { useLanguage } from "@/i18n/use-language";
 import { consentGrantSchema, revokeConsentResponseSchema } from "@/lib/contracts/bondhon";
@@ -181,10 +182,10 @@ export function ShareSupport({ onShares }: { onShares?: (count: number) => void 
         <div className="sw"><span><b>{t({ en: "Reminders in this browser", bn: "এই ব্রাউজারে রিমাইন্ডার" })}</b><br /><span className="sm mu">{t({ en: "Only while this tab is open", bn: "শুধু এই ট্যাব খোলা থাকলে" })}</span>{browserNote && <><br /><span className="xs" role="status">{browserNote}</span></>}</span><Toggle on={browserOn} label={t({ en: "Browser reminders", bn: "ব্রাউজারে রিমাইন্ডার" })} onChange={next => void setBrowserReminders(next)} /></div>
         <div className="sw"><span><b>{t({ en: "Phone notifications", bn: "ফোনের নোটিফিকেশন" })}</b><br /><span className="sm mu">{t({ en: "Not available yet", bn: "এখনও পাওয়া যায় না" })}</span></span><Toggle on={false} disabled label={t({ en: "Phone notifications", bn: "ফোনের নোটিফিকেশন" })} onChange={() => undefined} /></div>
       </div>
-      {open && (
-        <>
+      {open && createPortal(
+        <div className="sv6 share-dialog-wrap" lang={language}>
           <div className="scrim" onClick={close} aria-hidden="true" />
-          <div className="drawer sheet" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={`${id}-sh`} tabIndex={-1}>
+          <div className="drawer sheet share-dialog" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={`${id}-sh`} tabIndex={-1}>
             <div className="row" style={{ justifyContent: "space-between" }}><h2 id={`${id}-sh`}>{t({ en: "Share a check-in", bn: "একটি খোঁজখবর শেয়ার করুন" })}</h2><button type="button" className="btn" onClick={close}>{t({ en: "Close", bn: "বন্ধ করুন" })}</button></div>
             {records.length === 0 ? <p className="note">{t({ en: "No check-ins saved yet. Save one first, then you can share it.", bn: "এখনও কোনো খোঁজখবর সংরক্ষিত নেই। আগে একটি সংরক্ষণ করুন, তারপর শেয়ার করতে পারবেন।" })}</p> : providers.length === 0 ? <p className="note">{t({ en: "No verified provider is connected. Sharing stays off until an approved provider relationship exists in Bondhon.", bn: "কোনো যাচাইকৃত সেবাদাতা সংযুক্ত নেই। বন্ধনে অনুমোদিত সম্পর্ক না হওয়া পর্যন্ত শেয়ার বন্ধ থাকবে।" })} <Link href="/app/bondhon">{t({ en: "Manage providers in Bondhon", bn: "বন্ধনে সেবাদাতা পরিচালনা করুন" })}</Link></p> : (
               <>
@@ -203,7 +204,8 @@ export function ShareSupport({ onShares }: { onShares?: (count: number) => void 
               </>
             )}
           </div>
-        </>
+        </div>,
+        document.body,
       )}
     </section>
   );
