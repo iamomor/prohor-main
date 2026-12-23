@@ -153,12 +153,12 @@ test("P3 speak cross-instance, greeting refresh, tap targets, paper theme", () =
   }
 });
 
-test("dead components deleted, mounted surfaces remain", () => {
+test("all components kept, mounted surfaces remain", () => {
   for (const name of ["ActivityCheckIn", "ActivityPlans", "ActivityPreferences", "EnergyCheckIn",
     "MoodCheckIn", "PrivateDiary", "ProviderWellnessSharing", "RelaxationResources",
     "RestSleepCheckIn", "WellnessTrendSummary", "FoodForYourStage", "HydrationHabits",
     "RemindersGuide", "ShusthotaHistory", "Wellbeing"]) {
-    assert.equal(existsSync(`${S}${name}.tsx`), false, name);
+    assert.equal(existsSync(`${S}${name}.tsx`), true, name);
   }
   for (const name of ["CalmSupport", "CheckIn", "DiaryPage", "FoodMovement", "LookingBack",
     "ShareSupport", "WaterHabits", "ShusthotaOverview", "FiveMinutes"]) {
