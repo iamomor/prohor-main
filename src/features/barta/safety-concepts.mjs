@@ -223,15 +223,47 @@ function cosine(a, b) {
   return dot;
 }
 
-const prototypeDocs = safetyConcepts.flatMap((concept) =>
-  concept.prototypes.map((text) => ({ concept: concept.id, tokens: safetyTokens(text) })));
-const tokenIdf = idfTable(prototypeDocs.map((d) => d.tokens));
-const gramIdf = idfTable(prototypeDocs.map((d) => grams(d.tokens)));
-const prototypeVectors = prototypeDocs.map((doc) => ({
-  concept: doc.concept,
-  tokens: vector(doc.tokens, tokenIdf),
-  grams: vector(grams(doc.tokens), gramIdf),
-}));
+/**
+ * Build a scorer for an explicit concept set. Additive: the production
+ * scorer below is this factory applied to the built-in concepts, so its
+ * behaviour is unchanged. The dataset pipeline
+ * (tools/barta-retrieval/dataset-pipeline.mjs) uses the factory to
+ * shadow-score candidate prototypes generated from dataset pushes
+ * against the current set before any promotion.
+ */
+export function createSafetyScorer(concepts) {
+  const prototypeDocs = concepts.flatMap((concept) =>
+    concept.prototypes.map((text) => ({ concept: concept.id, tokens: safetyTokens(text) })));
+  const tokenIdf = idfTable(prototypeDocs.map((d) => d.tokens));
+  const gramIdf = idfTable(prototypeDocs.map((d) => grams(d.tokens)));
+  const prototypeVectors = prototypeDocs.map((doc) => ({
+    concept: doc.concept,
+    tokens: vector(doc.tokens, tokenIdf),
+    grams: vector(grams(doc.tokens), gramIdf),
+  }));
+  return function scoreConcepts(question) {
+    const text = String(question).normalize("NFKC").toLowerCase();
+    const tokens = safetyTokens(text);
+    if (!tokens.length) return [];
+    const queryTokens = vector(tokens, tokenIdf);
+    const queryGrams = vector(grams(tokens), gramIdf);
+    const best = new Map();
+    for (const proto of prototypeVectors) {
+      const score = 0.6 * cosine(queryTokens, proto.tokens) + 0.4 * cosine(queryGrams, proto.grams);
+      if (score > (best.get(proto.concept) ?? 0)) best.set(proto.concept, score);
+    }
+    return concepts
+      .map((concept) => ({
+        id: concept.id,
+        route: concept.route,
+        score: best.get(concept.id) ?? 0,
+        anchored: concept.anchors.some((anchor) => text.includes(anchor)),
+      }))
+      .sort((a, b) => b.score - a.score);
+  };
+}
+
+const scoreCurrentConcepts = createSafetyScorer(safetyConcepts);
 
 /**
  * Score a question against every safety concept. Returns concepts sorted
@@ -241,24 +273,15 @@ const prototypeVectors = prototypeDocs.map((doc) => ({
  * escalation about the danger she actually named.
  */
 export function scoreSafetyConcepts(question) {
+  return scoreCurrentConcepts(question);
+}
+
+/** Match using an explicit scorer (dataset-pipeline shadow compare). */
+export function matchWithScorer(scoreConcepts, question, threshold = safetyConceptThreshold) {
   const text = String(question).normalize("NFKC").toLowerCase();
-  const tokens = safetyTokens(text);
-  if (!tokens.length) return [];
-  const queryTokens = vector(tokens, tokenIdf);
-  const queryGrams = vector(grams(tokens), gramIdf);
-  const best = new Map();
-  for (const proto of prototypeVectors) {
-    const score = 0.6 * cosine(queryTokens, proto.tokens) + 0.4 * cosine(queryGrams, proto.grams);
-    if (score > (best.get(proto.concept) ?? 0)) best.set(proto.concept, score);
-  }
-  return safetyConcepts
-    .map((concept) => ({
-      id: concept.id,
-      route: concept.route,
-      score: best.get(concept.id) ?? 0,
-      anchored: concept.anchors.some((anchor) => text.includes(anchor)),
-    }))
-    .sort((a, b) => b.score - a.score);
+  const top = scoreConcepts(question).find((concept) => concept.anchored
+    && (!conceptContext[concept.id] || conceptContext[concept.id].test(text)));
+  return top && top.score >= threshold ? top : undefined;
 }
 
 const conceptContext = {
@@ -276,10 +299,7 @@ const conceptContext = {
 };
 
 export function matchSafetyConcept(question, threshold = safetyConceptThreshold) {
-  const text = String(question).normalize("NFKC").toLowerCase();
-  const top = scoreSafetyConcepts(question).find((concept) => concept.anchored
-    && (!conceptContext[concept.id] || conceptContext[concept.id].test(text)));
-  return top && top.score >= threshold ? top : undefined;
+  return matchWithScorer(scoreCurrentConcepts, question, threshold);
 }
 
 /**
