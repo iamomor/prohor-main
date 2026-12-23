@@ -16,8 +16,10 @@ export function Workspace({ profile, children }: { profile: OwnProfile; children
         <div className="grid gap-1">
           <p className="w-fit rounded-pill border border-pro-border bg-pro-surface px-2.5 py-0.5 text-sm font-semibold text-pro-primary">
             {profile.role === "supporter"
-              ? t({ en: "Demo supporter portal (synthetic data)", bn: "ডেমো সহায়ক পোর্টাল" })
-              : t({ en: `Demo ${providerKindLabel(profile.providerKinds).en} portal (synthetic data)`, bn: `ডেমো ${providerKindLabel(profile.providerKinds).bn} পোর্টাল` })}
+              ? t({ en: "Demo supporter portal (synthetic data)", bn: "ডেমো সহায়তাকারী পোর্টাল" })
+              : profile.providerKinds?.includes("chw") && !profile.providerKinds.includes("doctor")
+                ? t({ en: "Demo CHW portal — community health worker (synthetic data)", bn: "ডেমো CHW পোর্টাল — কমিউনিটি স্বাস্থ্যকর্মী" })
+                : t({ en: `Demo ${providerKindLabel(profile.providerKinds).en} portal (synthetic data)`, bn: `ডেমো ${providerKindLabel(profile.providerKinds).bn} পোর্টাল` })}
           </p>
           <h1 className="pro-editorial text-2xl font-bold text-pro-text sm:text-3xl">
             {t({ en: "Care request queue", bn: "সহায়তা অনুরোধের তালিকা" })}
@@ -27,6 +29,9 @@ export function Workspace({ profile, children }: { profile: OwnProfile; children
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <Link href="/account/poth" className="pro-btn pro-btn-secondary">
+            <span>{t({ en: "Find care (Poth)", bn: "সেবা খুঁজুন (পথ)" })}</span>
+          </Link>
           <Link href="/account/poth" className="pro-btn pro-btn-secondary">
             <span>{t({ en: "Find care (Poth)", bn: "সেবা খুঁজুন (পথ)" })}</span>
           </Link>

@@ -54,7 +54,7 @@ export function parseBondhonDraft(value: unknown): BondhonDraft | null {
     version: 1,
     savedAt: str(raw.savedAt, 40) || new Date(0).toISOString(),
     step,
-    purposeKey: str(raw.purposeKey, 60),
+    purposeKey: ["visit","after_birth","feeding","access"].includes(str(raw.purposeKey, 60)) ? str(raw.purposeKey, 60) : "",
     purpose: str(raw.purpose, MAX_PURPOSE),
     ownPurpose: raw.ownPurpose === true,
     message: str(raw.message, MAX_MESSAGE),
@@ -63,7 +63,7 @@ export function parseBondhonDraft(value: unknown): BondhonDraft | null {
     hours,
     allowReplies: raw.allowReplies === true,
     needs: Array.isArray(raw.needs)
-      ? [...new Set(raw.needs.filter((n): n is string => typeof n === "string" && n.length <= 40))].slice(0, 12) : [],
+      ? [...new Set(raw.needs.filter((n): n is string => typeof n === "string" && ["written","interpreter","step_free","quiet","easy_read","support_person"].includes(n)))].slice(0, 12) : [],
     selection,
     consult: raw.consult === true,
   };

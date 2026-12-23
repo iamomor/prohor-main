@@ -1,7 +1,8 @@
-﻿import { z } from "zod";
+import { z } from "zod";
 import { directoryPlaceSchema } from "@/lib/contracts/poth-discovery";
 import { distanceInKm, type CarePlace, type GeoPoint } from "./nearbyCore";
 import type { DirectoryPlace } from "./directoryCore";
+import { truncateGraphemes } from "./poth-text";
 
 const resultSchema = directoryPlaceSchema.extend({
   distanceKm: z.number().nonnegative().nullable(),
@@ -33,8 +34,7 @@ export const planSchema = z.strictObject({
 }).refine(plan => {
   const ids = plan.places.map(place => place.id);
   const assigned = Object.values(plan.roles).filter(Boolean);
-  return new Set(ids).size === ids.length && new Set(assigned).size === assigned.length &&
-    assigned.every(id => ids.includes(id));
+  return new Set(ids).size === ids.length && assigned.every(id => ids.includes(id));
 });
 export type PothPlanData = z.infer<typeof planSchema>;
 export const emptyPlan: PothPlanData = {
@@ -42,12 +42,95 @@ export const emptyPlan: PothPlanData = {
   questions: [], nightNotes: [], transport: "", donor: "", bag: [], checklist: [false,false,false,false,false,false,false,false],
 };
 
+const textList = (value: unknown, maxItems: number, maxLength: number): string[] => {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") continue;
+    const text = truncateGraphemes(item.trim(), maxLength);
+    if (text && !out.includes(text)) out.push(text);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+};
+const shortText = (value: unknown, maxLength: number) =>
+  typeof value === "string" ? truncateGraphemes(value, maxLength) : "";
+
+/** Salvage one saved place: fill harmless defaults, drop it only if its identity is unusable. */
+function salvagePlace(value: unknown): ResultPlace | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  const accessibility = raw.accessibility && typeof raw.accessibility === "object" && !Array.isArray(raw.accessibility)
+    ? raw.accessibility as Record<string, unknown> : {};
+  const access = (key: string) => ["reported_available", "reported_limited", "reported_unavailable"].includes(String(accessibility[key]))
+    ? accessibility[key] : "unknown";
+  const candidate = {
+    id: raw.id, name: typeof raw.name === "string" && raw.name.trim() ? raw.name : raw.nameBn,
+    nameBn: typeof raw.nameBn === "string" && raw.nameBn.trim() ? raw.nameBn : null,
+    kind: raw.kind,
+    ...(Array.isArray(raw.alsoKinds) ? { alsoKinds: raw.alsoKinds.filter(kind => ["hospital", "clinic", "maternity", "midwife", "doctor", "pharmacy"].includes(String(kind))).slice(0, 3) } : {}),
+    ...(typeof raw.kindInferred === "boolean" ? { kindInferred: raw.kindInferred } : {}),
+    ...(typeof raw.districtEstimated === "boolean" ? { districtEstimated: raw.districtEstimated } : {}),
+    source: raw.source === "registry" ? "registry" : "community",
+    sourceUrl: typeof raw.sourceUrl === "string" && /^https?:\/\//.test(raw.sourceUrl) ? raw.sourceUrl : "https://www.openstreetmap.org/",
+    reviewedOn: typeof raw.reviewedOn === "string" ? raw.reviewedOn : null,
+    division: typeof raw.division === "string" ? raw.division : null,
+    district: typeof raw.district === "string" ? raw.district : null,
+    area: typeof raw.area === "string" ? raw.area : null,
+    phone: typeof raw.phone === "string" ? raw.phone : null,
+    email: typeof raw.email === "string" ? raw.email : null,
+    website: typeof raw.website === "string" && /^https?:\/\//.test(raw.website) ? raw.website : null,
+    hours: typeof raw.hours === "string" ? raw.hours : null,
+    lat: typeof raw.lat === "number" && Number.isFinite(raw.lat) ? raw.lat : null,
+    lon: typeof raw.lon === "number" && Number.isFinite(raw.lon) ? raw.lon : null,
+    accessibility: { wheelchair: access("wheelchair"), accessibleToilet: access("accessibleToilet"), hearingLoop: access("hearingLoop") },
+    distanceKm: typeof raw.distanceKm === "number" && Number.isFinite(raw.distanceKm) && raw.distanceKm >= 0 ? raw.distanceKm : null,
+    emergencyTagged: raw.emergencyTagged === true,
+  };
+  const result = resultSchema.safeParse(candidate);
+  return result.success ? result.data : null;
+}
+
+/**
+ * Recover as much of a stored plan as possible. One bad field, an old version
+ * number or an over-long list must never wipe the whole plan: valid parts are
+ * kept, invalid items dropped, lists trimmed to their limits.
+ */
+export function sanitizePlan(value: unknown): PothPlanData {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return emptyPlan;
+  const raw = value as Record<string, unknown>;
+  const places: ResultPlace[] = [];
+  if (Array.isArray(raw.places)) {
+    for (const item of raw.places) {
+      const place = salvagePlace(item);
+      if (place && !places.some(existing => existing.id === place.id)) places.push(place);
+      if (places.length >= maxSavedPlaces) break;
+    }
+  }
+  const rawRoles = raw.roles && typeof raw.roles === "object" && !Array.isArray(raw.roles)
+    ? raw.roles as Record<string, unknown> : {};
+  const roleId = (role: PlanRole) => typeof rawRoles[role] === "string" && places.some(place => place.id === rawRoles[role])
+    ? rawRoles[role] as string : "";
+  const rawChecklist = Array.isArray(raw.checklist) ? raw.checklist : null;
+  const checklist = rawChecklist
+    ? Array.from({ length: 8 }, (_, index) => rawChecklist[index] === true)
+    : [...emptyPlan.checklist];
+  return {
+    version: 1, places,
+    roles: { visit: roleId("visit"), birth: roleId("birth"), backup: roleId("backup") },
+    purpose: ["checkup", "scan", "birth", "after"].includes(String(raw.purpose)) ? raw.purpose as PothPlanData["purpose"] : "",
+    questions: textList(raw.questions, 20, 1500),
+    nightNotes: textList(raw.nightNotes, 20, 300),
+    transport: shortText(raw.transport, 300),
+    donor: shortText(raw.donor, 300),
+    bag: textList(raw.bag, 8, 60),
+    checklist,
+  };
+}
+
 export function parsePlan(raw: string | null): PothPlanData {
-  if (!raw || raw.length > 60_000) return emptyPlan;
-  try {
-    const result = planSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : emptyPlan;
-  } catch { return emptyPlan; }
+  if (!raw || raw.length > 1_000_000) return emptyPlan;
+  try { return sanitizePlan(JSON.parse(raw)); } catch { return emptyPlan; }
 }
 
 export function parseRecentPlace(raw: string | null, id: string): ResultPlace | null {
@@ -62,9 +145,8 @@ export function setPlanRole(plan: PothPlanData, role: PlanRole, place: ResultPla
   const id = place?.id ?? "";
   const places = place && !plan.places.some(item => item.id === id) ? [...plan.places, place] : plan.places;
   if (places.length > maxSavedPlaces) return null;
-  const nextRoles = { ...plan.roles };
-  for (const key of roles) if (nextRoles[key] === id) nextRoles[key] = "";
-  nextRoles[role] = id;
+  // One place may hold several roles at once; never clear another role silently.
+  const nextRoles = { ...plan.roles, [role]: id };
   return { ...plan, places, roles: nextRoles };
 }
 

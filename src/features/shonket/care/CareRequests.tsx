@@ -60,9 +60,10 @@ const notifyNote = w(
 
 export function MyRequests({ account, name }: { account: string; name: string }) {
   const { language, t } = useLanguage();
-  const { items, names, error, partial, reload } = useMyRequests(account);
-  const ready = useReadiness();
-  const [now] = useState(Date.now);
+  const { items, names, namesFailed, error, partial, reload } = useMyRequests(account);
+  const ready = useReadiness(account);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(id); }, []);
   const [busy, setBusy] = useState("");
   const [failed, setFailed] = useState("");
   const [confirming, setConfirming] = useState("");
@@ -87,19 +88,25 @@ export function MyRequests({ account, name }: { account: string; name: string })
     [item.message, item.purpose ?? "", shortRef(item.id), item.id].join(" ").toLowerCase().includes(needle))
     .sort((a, b) => sort === "new" ? Date.parse(b.createdAt) - Date.parse(a.createdAt)
       : Date.parse(a.createdAt) - Date.parse(b.createdAt));
-  const page = myRequestsPageState();
+  const page = myRequestsPageState(account);
   void pageTick;
   async function loadMore() {
     if (paging) return;
     setPaging(true);
-    try { setExtra(await loadMoreMyRequests(account)); }
+    try { const more = await loadMoreMyRequests(account); setExtra(more.items); if (more.partial) setFailed("page"); }
     catch { setFailed("page"); }
     finally { setPaging(false); setPageTick(value => value + 1); }
   }
   const open = list.find(item => isOpen(item));
-  const who = (item: CareItem) => (item.recipientId && names[item.recipientId]) || t(w("Demo provider", "ডেমো সেবাদাতা"));
+  const who = (item: CareItem) => (item.recipientId && names[item.recipientId]?.trim()) ||
+    t(namesFailed ? w("Recipient name could not be loaded", "প্রাপকের নাম আনা যায়নি") : w("Demo provider", "ডেমো সেবাদাতা"));
+  const sheet = motherSheet(name, list.length, ready.count, language);
+  // No false "0 requests" in the sheet while the list is still loading or failed.
+  if (items === null) sheet.here[0] = { ...sheet.here[0], sub: error ? w("Could not load", "আনা যায়নি") : w("Loading…", "আনা হচ্ছে…") };
+  if (ready.contact.kind === "loading") sheet.here[1] = { ...sheet.here[1], sub: w("Checking your saved plan…", "রাখা পরিকল্পনা দেখা হচ্ছে…") };
+  if (items !== null) sheet.here[0] = { ...sheet.here[0], sub: w(`${all.length} loaded requests`, `আনা ${all.length}টি অনুরোধ`) };
   return <CareFrame rail={<MotherRail open={open ? { id: open.id, label: who(open), sub: `${t(shortStatus(open.status))} · ${whenText(open.createdAt, language)}` } : null} />}
-    sheet={motherSheet(name, list.length, ready.count, language)}>
+    sheet={sheet}>
     <NetworkStatus message={t(translations.shonket.offline.care)} />
     <div className="sec-h"><div><h1 className="h-l" id="h1" tabIndex={-1}>{t(w("My requests", "আমার অনুরোধ"))}</h1>
       <p className="lead">{t(w("The saved status of each one, and who can still see what.", "প্রতিটির সংরক্ষিত অবস্থা, আর কে এখনও কী দেখতে পারেন।"))}</p></div>
@@ -159,14 +166,17 @@ export function MyRequests({ account, name }: { account: string; name: string })
         {t(paging ? w("Loading more…", "আরও আনা হচ্ছে…") : w("Show older requests", "আগের অনুরোধ দেখুন"))}</button>
         {failed === "page" && <span className="err" role="alert">{t(w("Older requests could not be loaded. Try again.", "আগের অনুরোধ আনা যায়নি। আবার চেষ্টা করুন।"))}</span>}</div>}
     <p className="small muted" style={{ marginTop: "1rem" }}>{t(notifyNote)}</p>
-    <p className="demo-note" style={{ marginTop: "1rem" }}>{t(w(`Providers: demo providers (synthetic). No real clinician is connected. ${n(all.length)} requests loaded.`, `সেবাদাতা: ডেমো সেবাদাতা (কাল্পনিক)। কোনো বাস্তব চিকিৎসক যুক্ত নেই। মোট ${n(all.length)}টি অনুরোধ আনা হয়েছে।`))}</p>
+    <p className="demo-note" style={{ marginTop: "1rem" }}>{items === null
+      ? t(error ? w("Providers: demo providers (synthetic). No real clinician is connected.", "সেবাদাতা: ডেমো সেবাদাতা (কাল্পনিক)। কোনো বাস্তব চিকিৎসক যুক্ত নেই।")
+        : w("Providers: demo providers (synthetic). No real clinician is connected. Loading your requests…", "সেবাদাতা: ডেমো সেবাদাতা (কাল্পনিক)। কোনো বাস্তব চিকিৎসক যুক্ত নেই। আপনার অনুরোধ আনা হচ্ছে…"))
+      : t(w(`Providers: demo providers (synthetic). No real clinician is connected. ${n(all.length)} requests loaded.`, `সেবাদাতা: ডেমো সেবাদাতা (কাল্পনিক)। কোনো বাস্তব চিকিৎসক যুক্ত নেই। মোট ${n(all.length)}টি অনুরোধ আনা হয়েছে।`))}</p>
   </CareFrame>;
 }
 
 export function RequestStatus({ account, name, requestId }: { account: string; name: string; requestId?: string }) {
   const { language, t } = useLanguage();
-  const { items, names, error, reload } = useMyRequests(account);
-  const ready = useReadiness();
+  const { items, names, namesFailed, error, reload } = useMyRequests(account);
+  const ready = useReadiness(account);
   const [fallbackId, setFallbackId] = useState<string | undefined>(undefined);
   useEffect(() => { if (!requestId) void Promise.resolve().then(() => setFallbackId(readRequestIds()[0])); }, [requestId]);
   const id = requestId ?? fallbackId;
@@ -174,27 +184,40 @@ export function RequestStatus({ account, name, requestId }: { account: string; n
   const [detail, setDetail] = useState<BondhonDetail | null>(null);
   const [detailState, setDetailState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   const [events, setEvents] = useState<{ status: SupportRequestStatus; occurredAt: string }[]>([]);
-  const [eventsState, setEventsState] = useState<"idle" | "ready" | "failed">("idle");
+  const [eventsState, setEventsState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
   const [busy, setBusy] = useState<"" | "close" | "stop" | "send">("");
   const [problem, setProblem] = useState("");
   const [confirming, setConfirming] = useState<"" | "close" | "stop">("");
   const [text, setText] = useState("");
+  const replyDraftKey = item ? `prohor-shonket-reply-draft:${account}:${item.id}` : "";
+  const [seenReplyKey, setSeenReplyKey] = useState("");
+  if (replyDraftKey && seenReplyKey !== replyDraftKey) {
+    setSeenReplyKey(replyDraftKey);
+    try { setText(sessionStorage.getItem(replyDraftKey) ?? ""); } catch { setText(""); }
+  }
   const closeKey = useRef<string | null>(null);
   const sendGuard = useRef(false);
   const sendKey = useRef<{ key: string; text: string } | null>(null);
+  const detailSeq = useRef(0);
   const loadDetail = useCallback(async (target: CareItem) => {
+    const seq = ++detailSeq.current;
+    // Clear the previous request's detail/events first: Close/reply must
+    // never act on another request's revision.
+    setDetail(null); setEvents([]); setConfirming(""); setProblem("");
     if (target.kind !== "coordinated") {
-      setDetail(null); setDetailState("idle");
+      setDetailState("idle");
       setEvents(target.events ?? []); setEventsState(target.events ? "ready" : "failed");
       return;
     }
-    setDetailState("loading");
+    setDetailState("loading"); setEventsState("loading");
     const [d, e] = await Promise.allSettled([
       careFetch(`/api/care-requests/${encodeURIComponent(target.id)}/coordination`, bondhonDetailSchema, account),
       careFetch(`/api/care-requests/${encodeURIComponent(target.id)}/events?limit=50`, pageSchema(supportRequestEventSummarySchema), account),
     ]);
-    setDetail(d.status === "fulfilled" ? d.value : null);
-    setDetailState(d.status === "fulfilled" ? "ready" : "failed");
+    if (seq !== detailSeq.current) return; // a newer request superseded this
+    const detailOk = d.status === "fulfilled" && d.value.request.id === target.id;
+    setDetail(detailOk ? d.value : null);
+    setDetailState(detailOk ? "ready" : "failed");
     setEvents(e.status === "fulfilled" ? e.value.items : []);
     setEventsState(e.status === "fulfilled" ? "ready" : "failed");
   }, [account]);
@@ -229,11 +252,12 @@ export function RequestStatus({ account, name, requestId }: { account: string; n
     try {
       const next = await careFetch(`/api/care-requests/${encodeURIComponent(item.id)}/messages`, bondhonDetailSchema, account, { post: true, key: sendKey.current.key, body: { expectedRevision: detail.request.revision, message: draft } });
       setDetail(next); setText(""); sendKey.current = null;
+      try { sessionStorage.removeItem(replyDraftKey); } catch { /* private mode */ }
     } catch { setProblem("send"); /* draft stays in the box for retry */ }
     finally { setBusy(""); sendGuard.current = false; }
   }
 
-  const who = item ? (item.recipientId && names[item.recipientId]) || t(w("the provider", "সেবাদাতা")) : "";
+  const who = item ? (item.recipientId && names[item.recipientId]?.trim()) || t(namesFailed ? w("the recipient (name could not be loaded)", "প্রাপক (নাম আনা যায়নি)") : w("the provider", "সেবাদাতা")) : "";
   const status = item?.status ?? "submitted";
   const reached = (s: SupportRequestStatus) => events.some(e => e.status === s);
   const activeShare = !!item && isOpen(item);
@@ -241,7 +265,7 @@ export function RequestStatus({ account, name, requestId }: { account: string; n
     : status === "closed" ? t(w("This request is closed.", "এই অনুরোধ বন্ধ।"))
     : status === "responded" ? t(w(`${who} replied`, `${who} উত্তর দিয়েছেন`))
     : status === "acknowledged" ? t(w(`${who} acknowledged it`, `${who} প্রাপ্তি স্বীকার করেছেন`))
-    : t(w(`${who} opened your message`, `${who} আপনার বার্তা খুলেছেন`));
+    : t(w(`Delivered to ${who}'s queue`, `${who}-এর তালিকায় পৌঁছেছে`));
   const steps = TIMELINE.filter(s => item?.kind === "coordinated" || s.status !== "responded");
   const canWrite = !!detail && activeShare && detail.request.coordination?.allowReplies;
 
@@ -253,9 +277,12 @@ export function RequestStatus({ account, name, requestId }: { account: string; n
         <p className="muted">{t(w("It may belong to another account or may no longer be available.", "এটি অন্য অ্যাকাউন্টের হতে পারে, বা আর পাওয়া যাচ্ছে না।"))}</p><Link className="btn p" href="/app/care/requests">{t(w("All requests", "সব অনুরোধ"))}</Link></div>
       : <>
         <p className="eyeline"><Icon name="inbox" size="sm" />{t(w("Request", "অনুরোধ"))} · {whenText(item.createdAt, language)}</p>
+        {!requestId && <p className="small muted" role="status">{t(w("Showing your most recent request.", "আপনার সর্বশেষ অনুরোধ দেখানো হচ্ছে।"))}</p>}
         <h1 className="h-l" id="h1" tabIndex={-1} style={{ marginTop: ".3rem" }}>{heading}</h1>
         <p className="lead">{status !== "closed" ? t(w("This shows only what PROHOR records. If you feel worse while waiting, don't wait: call 999.", "এখানে শুধু PROHOR যা রেকর্ড করে, সেটাই দেখায়। অপেক্ষার মধ্যে খারাপ লাগলে অপেক্ষা করবেন না: ৯৯৯-এ কল করুন।")) : t(w("No one can open it any more.", "আর কেউ এটা খুলতে পারবেন না।"))}</p>
-        {eventsState === "failed"
+        {eventsState === "loading" || eventsState === "idle"
+          ? <p className="muted" role="status">{t(w("Loading the step-by-step times…", "ধাপে ধাপে সময় আনা হচ্ছে…"))}</p>
+          : eventsState === "failed"
           ? <p className="note w" role="status"><Icon name="alert" size="sm" /><span>{t(w(
               "The step-by-step times could not be loaded, so they are unknown here — not guessed. Current saved status: ",
               "ধাপে ধাপে সময়গুলো আনা যায়নি, তাই এখানে তা জানা নেই — অনুমান করা হয়নি। বর্তমান সংরক্ষিত অবস্থা: "))}{t(shortStatus(status))}.{" "}
@@ -281,21 +308,26 @@ export function RequestStatus({ account, name, requestId }: { account: string; n
                 : detailState === "loading" || !detail ? t(w("Loading…", "আনা হচ্ছে…"))
                 : detail.grants.length === 0 ? t(w("None — message only.", "নেই — শুধু বার্তা।"))
                 : <ul>{detail.grants.map(grant => <li key={grant.id}>
-                    {t(recordNames[grant.record.type])}: {grant.record.fields.map(f => t(fieldNames[f] ?? w(f, f))).join(", ")}
+                    {t(recordNames[grant.record.type])}: {grant.record.fields.map(f => t(fieldNames[f] ?? w(f.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, c => c.toUpperCase()), "একটি তথ্য"))).join(", ")}
                     {" · "}{grant.revokedAt ? t(w("stopped", "বন্ধ করা হয়েছে"))
                       : `${t(w("until", "মেয়াদ"))} ${whenText(grant.expiresAt, language)}`}
                   </li>)}</ul>}</dd></div>
             <div><dt>{t(w("Reference", "রেফারেন্স"))}</dt><dd>{shortRef(item.id)} · {t(w("Demo provider", "ডেমো সেবাদাতা"))}</dd></div></dl></div>
         {item.kind === "coordinated" && <section className="sec" aria-labelledby="msgs-h" style={{ marginTop: "2rem" }}>
           <h2 className="h-m" id="msgs-h">{t(w("Replies", "উত্তর"))}</h2>
-          {!detail ? <p className="muted small" style={{ marginTop: ".6rem" }} role="status">{t(w("Replies could not be loaded right now. That does not mean there are none.", "এই মুহূর্তে উত্তর আনা যায়নি। এর মানে উত্তর নেই, তা নয়।"))} <button type="button" className="btn s" onClick={() => { if (item) void loadDetail(item); }}>{t(w("Try again", "আবার চেষ্টা করুন"))}</button></p>
+          {!detail ? detailState === "loading"
+            ? <p className="muted small" style={{ marginTop: ".6rem" }} role="status">{t(w("Loading replies…", "উত্তর আনা হচ্ছে…"))}</p>
+            : <p className="muted small" style={{ marginTop: ".6rem" }} role="status">{t(w("Replies could not be loaded right now. That does not mean there are none.", "এই মুহূর্তে উত্তর আনা যায়নি। এর মানে উত্তর নেই, তা নয়।"))} <button type="button" className="btn s" onClick={() => { if (item) void loadDetail(item); }}>{t(w("Try again", "আবার চেষ্টা করুন"))}</button></p>
             : detail.messages.length === 0 ? <p className="muted" style={{ marginTop: ".6rem" }}>{t(w("No reply yet. It shows here when the provider writes.", "এখনও উত্তর আসেনি। সেবাদাতা লিখলে এখানে দেখাবে।"))}</p>
             : <ol className="thread">{detail.messages.map(m => <li key={m.id} className={m.sender === "provider" ? "them" : "me"}>
               <small>{m.sender === "provider" ? `${who} · ${t(w("demo provider", "ডেমো সেবাদাতা"))}` : t(w("You", "আপনি"))} · {whenText(m.sentAt, language)}</small><div className="bubble">{m.message}</div></li>)}</ol>}
           {canWrite && <form className="composer" style={{ marginTop: "1rem" }} onSubmit={event => void sendMessage(event)}>
             <label className="sr" htmlFor="sk-reply">{t(w("Write back", "উত্তর লিখুন"))}</label>
-            <textarea id="sk-reply" maxLength={2000} value={text} onChange={event => setText(event.target.value)} style={{ minHeight: 90 }} placeholder={t(w("Write back to the provider", "সেবাদাতাকে উত্তর লিখুন"))} />
+            <textarea id="sk-reply" maxLength={2000} value={text} onChange={event => { setText(event.target.value); try { sessionStorage.setItem(replyDraftKey, event.target.value); } catch { /* private mode */ } }} style={{ minHeight: 90 }} placeholder={t(w("Write back to the provider", "সেবাদাতাকে উত্তর লিখুন"))} />
             <div className="tools"><span className="grow" /><button type="submit" className="btn p" disabled={!text.trim() || busy === "send"}><Icon name="send" size="sm" />{t(busy === "send" ? w("Sending…", "পাঠানো হচ্ছে…") : w("Send", "পাঠান"))}</button></div></form>}
+          {!canWrite && detail && <p className="small muted" style={{ marginTop: ".6rem" }} role="status">{t(!activeShare
+            ? w("You cannot write here now: sharing has ended or the request is closed.", "এখন এখানে লেখা যাবে না: শেয়ার শেষ বা অনুরোধ বন্ধ।")
+            : w("Replies are off for this request, so there is no writing box.", "এই অনুরোধে উত্তর বন্ধ, তাই লেখার বাক্স নেই।"))}</p>}
           {problem === "send" && <p className="err" role="alert"><Icon name="alert" size="sm" />{t(w("Your message was not confirmed. Check again, then retry.", "বার্তাটি নিশ্চিত হয়নি। আবার দেখে চেষ্টা করুন।"))}</p>}
         </section>}
         <div className="row" style={{ marginTop: "1.6rem" }}>

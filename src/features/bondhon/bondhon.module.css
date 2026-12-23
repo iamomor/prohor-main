@@ -878,3 +878,9 @@
 @container (min-width: 36rem) { .lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 64rem) { .lanes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .clockTime { white-space: nowrap; }
+
+/* Final round: sticky actions reachable, sticky panels scroll internally. */
+.wizard .wzFoot { position: sticky; bottom: 0; }
+.pane .livePreview { max-height: 100dvh; overflow-y: auto; }
+.askDialog .dialogFoot { position: sticky; bottom: -1.5rem; background: var(--pro-elevated, var(--pro-bg)); padding-block: .75rem; }
+.chip { white-space: normal; overflow-wrap: anywhere; }

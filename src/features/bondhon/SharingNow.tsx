@@ -9,12 +9,13 @@ import { fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
 import { createPortal } from "react-dom";
 import { accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, shortLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
 import { RevokeDialog } from "./RevokeDialog";
+import { recipientLabel, type RecipientNames } from "./BondhonHome";
 import { SharingRing } from "./SharingRing";
 import { BondhonGuide } from "./BondhonGuide";
 import styles from "./bondhon.module.css";
 
 function SeeList({ account, id, now }: { account: string; id: string; now: number }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [detail, setDetail] = useState<BondhonDetail | "loading" | "error" | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => { const current = controller; return () => current.current?.abort(); }, []);
@@ -35,14 +36,18 @@ function SeeList({ account, id, now }: { account: string; id: string; now: numbe
     {detail === "loading" && <p role="status">{t(words("Checking…", "যাচাই হচ্ছে…"))}</p>}
     {detail === "error" && <p role="alert">{t(words("Could not verify access. Close and reopen this section to retry.", "প্রবেশাধিকার নিশ্চিত হয়নি। আবার চেষ্টা করতে এই অংশ বন্ধ করে খুলুন।"))}</p>}
     {snapshot && (!verified ? <p>{t(words("Current access is not confirmed. Open the request to review its permission history.", "বর্তমান প্রবেশ নিশ্চিত নয়। অনুমতির ইতিহাস দেখতে অনুরোধ খুলুন।"))}</p> : <>
-      <p>{t(words("Message, purpose, communication preference and selected access requests. Only the health-record fields listed below are included.", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ। নিচে দেখানো স্বাস্থ্য রেকর্ডের তথ্যই অন্তর্ভুক্ত।"))}</p>
+      <p><strong>{t(words("Purpose:", "উদ্দেশ্য:"))}</strong> {snapshot.request.purpose}</p>
+      <p className="whitespace-pre-wrap"><strong>{t(words("Your message:", "আপনার বার্তা:"))}</strong> {snapshot.request.message}</p>
+      <p>{t(snapshot.request.coordination?.allowReplies ? words("They can view and reply about this request.", "তিনি দেখতে ও এই অনুরোধ নিয়ে উত্তর দিতে পারবেন।") : words("View only — no replies.", "শুধু দেখা — উত্তর নয়।"))}
+      {snapshot.request.coordination && <> {t(words("Until", "যতক্ষণ"))} {formatWhen(snapshot.request.coordination.expiresAt, language, now)}.</>}</p>
+      <p>{t(words("Only the health-record fields listed below are included.", "নিচে দেখানো স্বাস্থ্য রেকর্ডের তথ্যই অন্তর্ভুক্ত।"))}</p>
       {snapshot.grants.length ? <ul className={styles.chips}>{snapshot.grants.map(g => <li className={styles.chip} key={g.id}>{t(recordNames[g.record.type])}: {g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}</li>)}</ul> : <p>{t(words("No health-record fields selected.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি।"))}</p>}
     </>)}
   </details>;
 }
 
 export function SharingNow({ account, items, now, names, ready, complete, stopSlot, onOpen, onNew, onChanged, manageSignal = 0, fetchAllActive }: {
-  account: string; items: readonly SupportRequest[]; now: number; names: Record<string, string>; ready: boolean; complete: boolean; stopSlot: HTMLDivElement | null;
+  account: string; items: readonly SupportRequest[]; now: number; names: RecipientNames; ready: boolean; complete: boolean; stopSlot: HTMLDivElement | null;
   onOpen: (id: string) => void; onNew: () => void; onChanged: (stoppedIds?: string[]) => void;
   manageSignal?: number;
   fetchAllActive?: () => Promise<SupportRequest[]>;
@@ -57,8 +62,8 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
   const keys = useRef<Record<string, string>>({});
   const running = useRef(false);
   const { active } = splitSharing(items, now);
-  const nodes = ringNodes(active, names, now);
-  const who = (item: SupportRequest) => names[item.recipientUserId] ?? t(words("Demo recipient (name could not be loaded)", "ডেমো প্রাপক (নাম আনা যায়নি)"));
+  const nodes = ringNodes(active, names.names, now);
+  const who = (item: SupportRequest) => recipientLabel(names, item.recipientUserId, t);
   const count = active.length;
   const peopleRequests = new Map<string, SupportRequest[]>();
   for (const item of active) peopleRequests.set(item.recipientUserId, [...(peopleRequests.get(item.recipientUserId) ?? []), item]);
@@ -81,8 +86,8 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
         revoke: async (requestId, key) => (await careFetch(`/api/care-requests/${requestId}/revoke`, bondhonDetailSchema, account, { post: true, key })).request,
         read: async requestId => (await careFetch(`/api/care-requests/${requestId}/coordination`, bondhonDetailSchema, account)).request,
       });
-      setOutcome(previous => [...(previous ?? []).filter(old => !ids.includes(old.id)), ...results]);
-      setDialog(null); onChanged(ids);
+      setOutcome(results);
+      setDialog(null); onChanged(results.filter(r => r.state === "stopped" || r.state === "ended").map(r => r.id));
     } finally { running.current = false; setBusy(false); }
   }
   const summary = summariseStop(outcome ?? []);
@@ -149,7 +154,7 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
         <span aria-hidden="true" className={`${styles.av} ${firstSoon ? styles.avSoon : ""}`}>{[...person][0]?.toUpperCase()}</span>
         <div className={styles.personMain}>
           <p className={styles.personTop}><strong>{person}</strong> <span className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</span></p>
-          <p className={styles.personSees}><strong>{t(words("Sees:", "দেখেন:"))}</strong> {first.purpose}{requests.length > 1 && <span className={styles.meta}> {t(words(`+ ${requests.length - 1} more`, `+ আরও ${digits(requests.length - 1, "bn")}টি`))}</span>}</p>
+          <p className={styles.personSees}><strong>{t(words("About:", "বিষয়:"))}</strong> {first.purpose}{requests.length > 1 && <span className={styles.meta}> {t(words(`+ ${requests.length - 1} more`, `+ আরও ${digits(requests.length - 1, "bn")}টি`))}</span>}</p>
           {fc && <div aria-hidden="true" className={`${styles.bar} ${firstSoon ? styles.barSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(fc, now) * 100)}%` }} /></div>}
           {fc && <p className={`${styles.personLeft} ${firstSoon ? styles.personLeftSoon : ""}`}>{firstSoon ? t(words("Ends soon · ", "শিগগির শেষ · ")) : ""}{t(words(`${left} left`, `আর ${left}`))}</p>}
         </div>

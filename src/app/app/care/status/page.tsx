@@ -3,7 +3,7 @@ import { RequestStatus } from "@/features/shonket/care/CareRequests";
 import { requireWorkspace } from "@/lib/auth/require-workspace";
 
 export const metadata: Metadata = {
-  title: "Request status | Shonket",
+  title: "Request status · অনুরোধের অবস্থা | Shonket · সংকেত",
   description: "Status of your care request, as saved in PROHOR.",
 };
 

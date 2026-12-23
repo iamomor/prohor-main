@@ -16,6 +16,7 @@ import { legacyListSchema, legacyPageSchema, legacyRequestSchema, shortRef } fro
 import { whenText } from "../CareHub";
 import { CareFrame, bnDigits, w } from "./CareFrame";
 import { Icon } from "./Icon";
+import { SignOutButton } from "@/features/auth/SignOutButton";
 
 type Summary = z.infer<typeof providerRequestSummarySchema>;
 type Row = { id: string; kind: "coordinated" | "shonket"; status: SupportRequestStatus; message: string; createdAt: string; revision: number;
@@ -239,7 +240,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     settings: [{ href: "/accessibility", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
     <div className="sec-h"><div><h2 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
       <p className="lead">{t(w("Recent Shonket and Bondhon requests that mothers sent to you. Access depends on each mother’s permission.", "মায়েরা আপনাকে সংকেত ও বন্ধনে সম্প্রতি যে অনুরোধগুলো পাঠিয়েছেন। প্রতিটি মায়ের অনুমতি অনুযায়ী তা দেখা যাবে।"))}</p></div>
-      <span className="row"><button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button></span></div>
+      <span className="row"><button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button><SignOutButton className="btn s" /></span></div>
     <div className="chips" style={{ marginTop: "1rem" }}>{(["new", "ack", "replied", "closed", "all"] as const).map(f => <button type="button" className="chip" key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
       {t(lab[f][0])}{f !== "all" ? (rows === null ? " · …" : ` · ${n(count(f))}`) : ""}</button>)}
       {rows !== null && <span className="small muted">{t(w("counts are loaded requests only", "সংখ্যা শুধু আনা অনুরোধের"))}</span>}</div>

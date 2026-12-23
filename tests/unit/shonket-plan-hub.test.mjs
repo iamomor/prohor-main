@@ -71,7 +71,8 @@ test("3: counted readiness steps are contact, place+driver, donor — in that or
   assert.match(guides, /counted=\{false\}/, "care circle is shown but honestly not counted");
   assert.doesNotMatch(guides, /ok=\{false\} title=\{t\(w\("My care circle"/, "care circle is no longer a fake un-ticked counted step");
   const hub = read("src/features/shonket/CareHub.tsx");
-  assert.match(hub, /n\(ready\.count\)\}\/\{n\(3\)\}/, "hub ring is x/3 like the ready page");
+  assert.match(hub, /`\$\{n\(ready\.count\)\}\/\$\{n\(3\)\}`/, "hub ring is x/3 like the ready page");
+  assert.match(hub, /ready\.contact\.kind === "loading" \? "…"/, "ring shows … while the contact loads, never a false count");
 });
 
 test("4: print summary comes from the saved plan and print hides the form chrome", () => {
@@ -133,9 +134,9 @@ test("6: unsaved plan edits persist as a draft and restore; malformed drafts are
   assert.equal(f.parseWatchDraft("nope"), null);
   for (const file of ["src/features/shonket/care/CareGuides.tsx", "src/features/shonket/FirstDayWatch.tsx"]) {
     const src = read(file);
-    assert.match(src, /DRAFT_KEY/, `${file} persists its draft`);
+    assert.match(src, /DraftKey\(/, `${file} persists its account-scoped draft`);
     assert.match(src, /Not saved yet/, `${file} says the edit is not saved yet`);
-    assert.match(src, /removeItem\(.*DRAFT_KEY\)/, `${file} clears the draft on save`);
+    assert.match(src, /removeItem\(.*DraftKey\(/, `${file} clears the draft on save`);
   }
 });
 

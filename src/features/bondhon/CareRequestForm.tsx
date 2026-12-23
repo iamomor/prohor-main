@@ -57,6 +57,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const messageInput = useRef<HTMLTextAreaElement>(null);
   const [recipients, setRecipients] = useState<z.infer<typeof careRecipientsSchema>>([]);
   const [records, setRecords] = useState<RecordOption[]>([]);
+  const [recordsLoading, setRecordsLoading] = useState(!consult);
   const [recipient, setRecipient] = useState(resumeDraft?.recipient ?? initial?.recipient ?? "");
   const [purposeKey, setPurposeKey] = useState(resumeDraft?.purposeKey ?? purposeKeyOf(initial?.purpose));
   const [purposeText, setPurposeText] = useState(resumeDraft?.ownPurpose ? resumeDraft.purpose : purposeKeyOf(initial?.purpose) ? "" : initial?.purpose ?? "");
@@ -84,9 +85,11 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const [recordError, setRecordError] = useState(false);
   const [retryLoad, setRetryLoad] = useState(0);
   const [uncertain, setUncertain] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ en: string; bn: string } | null>(null);
   const [incoming, setIncoming] = useState("");
-  const [speechLanguage, setSpeechLanguage] = useState<"bn" | "en">(language === "en" ? "en" : "bn");
+  const [speechChoice, setSpeechChoice] = useState<{ ui: string; lang: "bn" | "en" } | null>(null);
+  const speechLanguage = speechChoice?.ui === language ? speechChoice.lang : language === "en" ? "en" : "bn";
+  const setSpeechLanguage = (lang: "bn" | "en") => setSpeechChoice({ ui: language, lang });
   const [ownPurpose, setOwnPurpose] = useState(() => resumeDraft ? resumeDraft.ownPurpose : Boolean(initial?.purpose) && !purposeKeyOf(initial?.purpose));
   const [closeAsk, setCloseAsk] = useState(false);
   const [cutNote, setCutNote] = useState("");
@@ -126,7 +129,8 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
         setRecords(items);
         setSelection(previous => reconcileSelection(previous, items));
       })
-      .catch(() => { if (!controller.signal.aborted) { setRecords([]); setSelection({}); setRecordError(true); } });
+      .catch(() => { if (!controller.signal.aborted) { setRecordError(true); } })
+      .finally(() => { if (!controller.signal.aborted) setRecordsLoading(false); });
     return () => controller.abort();
   }, [account, retryLoad, consult]);
   useEffect(() => {
@@ -190,15 +194,15 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const canReceiveRecords = !consult && receiver?.canReceiveRecords !== false;
   const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
   function preview(event: FormEvent<HTMLFormElement>, reviewedAt: number) {
-    event.preventDefault(); setError("");
+    event.preventDefault(); setError(null);
     const issue = composeIssue(step, { purpose, message, recipient }, shownRecipients);
     if (issue) {
-      setError(t(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available demo recipient before continuing.", "এগোনোর আগে উপলব্ধ ডেমো প্রাপক বাছুন।")));
+      setError(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available demo recipient before continuing.", "এগোনোর আগে উপলব্ধ ডেমো প্রাপক বাছুন।"));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
     if (step === 2 && !methodChosen) {
-      setError(t(words("Choose how they should answer before continuing.", "এগোনোর আগে উত্তর পাওয়ার উপায় বাছুন।")));
+      setError(words("Choose how they should answer before continuing.", "এগোনোর আগে উত্তর পাওয়ার উপায় বাছুন।"));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
@@ -208,12 +212,12 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       return;
     }
     if (!hoursChosen) {
-      setError(t(words("Choose how long they can see it before continuing.", "এগোনোর আগে কতক্ষণ দেখতে পারবেন তা বাছুন।")));
+      setError(words("Choose how long they can see it before continuing.", "এগোনোর আগে কতক্ষণ দেখতে পারবেন তা বাছুন।"));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
     if (selected.length > 20) {
-      setError(t(words("Choose fields from at most 20 records for one request.", "একটি অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের তথ্য বাছুন।")));
+      setError(words("Choose fields from at most 20 records for one request.", "একটি অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের তথ্য বাছুন।"));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
@@ -224,7 +228,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       coordination: { termsVersion: bondhonTermsVersion, expiresAt: expiryAt(Number(hours), reviewedAt),
         allowReplies, language, accommodations: needs, records: chosen, ...(consult ? { consult: true as const } : {}) } });
     if (!parsed.success || !parsed.data.coordination) {
-      setError(t(words("Choose a recipient and enter a purpose and message before reviewing.", "পর্যালোচনার আগে প্রাপক বাছুন এবং উদ্দেশ্য ও বার্তা লিখুন।")));
+      setError(words("Choose a recipient and enter a purpose and message before reviewing.", "পর্যালোচনার আগে প্রাপক বাছুন এবং উদ্দেশ্য ও বার্তা লিখুন।"));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
@@ -233,7 +237,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   }
   async function send() {
     if (!review || !confirmed || submitting.current || (Date.parse(review.body.coordination.expiresAt) <= Date.now() && !uncertain)) return;
-    submitting.current = true; setBusy(true); setError(""); onSubmissionStateChange?.("sending");
+    submitting.current = true; setBusy(true); setError(null); onSubmissionStateChange?.("sending");
     try {
       const result = await careFetch("/api/care-requests", supportRequestSchema, account, { post: true, key: review.key, body: review.body });
       setUncertain(false); setMessage(""); onSubmissionStateChange?.("idle"); onCreated(result);
@@ -246,9 +250,9 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
         setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1);
         window.requestAnimationFrame(() => composeHeading.current?.focus());
       }
-      setError(ambiguous ? t(words("Submission unconfirmed. Keep this page open and retry the same reviewed request. Your retry key is preserved.", "জমা দেওয়া নিশ্চিত হয়নি। এই পাতা খোলা রাখুন এবং একই পর্যালোচিত অনুরোধ আবার পাঠান। একই পুনঃচেষ্টার চাবি রাখা হয়েছে।")) :
-        cause instanceof CareError && cause.status === 401 ? t(words("Your session expired. Sign in again in another tab, then retry here.", "সেশনের মেয়াদ শেষ। অন্য ট্যাবে আবার সাইন ইন করে এখানে চেষ্টা করুন।")) :
-        t(words("This attempt was rejected. Review your account, recipient and expiry. Your text is kept here.", "এই চেষ্টা গ্রহণ করা হয়নি। অ্যাকাউন্ট, প্রাপক ও মেয়াদ দেখুন। আপনার লেখা এখানে রাখা আছে।")));
+      setError(ambiguous ? words("Submission unconfirmed. Keep this page open and retry the same reviewed request. Your retry key is preserved.", "জমা দেওয়া নিশ্চিত হয়নি। এই পাতা খোলা রাখুন এবং একই পর্যালোচিত অনুরোধ আবার পাঠান। একই পুনঃচেষ্টার চাবি রাখা হয়েছে।") :
+        cause instanceof CareError && cause.status === 401 ? words("Your session expired. Sign in again in another tab, then retry here.", "সেশনের মেয়াদ শেষ। অন্য ট্যাবে আবার সাইন ইন করে এখানে চেষ্টা করুন।") :
+        words("This attempt was rejected. Review your account, recipient and expiry. Your text is kept here.", "এই চেষ্টা গ্রহণ করা হয়নি। অ্যাকাউন্ট, প্রাপক ও মেয়াদ দেখুন। আপনার লেখা এখানে রাখা আছে।"));
     } finally { submitting.current = false; setBusy(false); window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus()); }
   }
   const reviewExpired = !!review && Number.isFinite(clock) && Date.parse(review.body.coordination.expiresAt) <= clock;
@@ -330,10 +334,10 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       <span>{t(words("I approve sharing exactly this until the time shown.", "দেখানো সময় পর্যন্ত ঠিক এটুকু শেয়ারে আমি অনুমতি দিচ্ছি।"))}</span>
     </label>
     <div className={styles.wzFoot}>
-      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || uncertain} onClick={() => { setReview(null); setConfirmed(false); setStep(0); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back to edit", "সম্পাদনায় ফিরুন"))}</button>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || uncertain} onClick={() => { setReview(null); setConfirmed(false); setStep(0); setError(null); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back to edit", "সম্পাদনায় ফিরুন"))}</button>
       <button type="button" className="pro-btn pro-btn-primary" disabled={!confirmed || busy || (reviewExpired && !uncertain)} onClick={() => void send()}>{t(busy ? words("Confirming submission…", "জমা নিশ্চিত হচ্ছে…") : uncertain ? words("Retry the same request", "একই অনুরোধ আবার পাঠান") : words("Approve and send", "অনুমতি দিয়ে পাঠান"))}</button>
     </div>
-    {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
+    {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{t(error)}</p>}
   </section>{aside}</div>;
   const retry = () => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); };
   return <div className={styles.wizard}><form onSubmit={event => preview(event, Date.now())} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
@@ -484,10 +488,11 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     </label>
     </>}
     <div className={styles.wzFoot}>
-      {step > 0 && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setStep(value => value - 1); setError(""); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back", "ফিরে যান"))}</button>}
-      <button className="pro-btn pro-btn-primary" disabled={step === 0 ? !purpose.trim() || !message.trim() : step === 1 ? loading || failed || !shownRecipients.some(item => item.id === recipient) : step === 2 ? !methodChosen : loading || failed || !shownRecipients.some(item => item.id === recipient)}>{t(step === 3 ? words("Review before sending", "পাঠানোর আগে দেখুন") : words("Continue", "এগিয়ে যান"))}</button>
+      {step > 0 && <button type="button" className="pro-btn pro-btn-secondary" onClick={() => { setStep(value => value - 1); setError(null); window.requestAnimationFrame(() => composeHeading.current?.focus()); }}>{t(words("Back", "ফিরে যান"))}</button>}
+      <span className={styles.meta} role="status">{t(step === 0 && !purpose.trim() && !message.trim() ? words("Choose a topic and write your message to continue.", "এগোতে বিষয় বাছুন ও বার্তা লিখুন।") : step === 0 && !purpose.trim() ? words("Choose a topic to continue.", "এগোতে বিষয় বাছুন।") : step === 0 && !message.trim() ? words("Write your message to continue.", "এগোতে বার্তা লিখুন।") : step === 1 && !shownRecipients.some(item => item.id === recipient) ? words("Choose who should get it to continue.", "এগোতে কে পাবেন তা বাছুন।") : step === 2 && !methodChosen ? words("Choose how they should answer to continue.", "এগোতে উত্তর পাওয়ার উপায় বাছুন।") : step === 3 && recordsLoading ? words("Loading your records…", "আপনার রেকর্ড আনা হচ্ছে…") : step === 3 && !hoursChosen ? words("Choose how long they can see it to continue.", "এগোতে কতক্ষণ দেখতে পারবেন তা বাছুন।") : step === 3 && selected.length > 20 ? words("Choose fields from at most 20 records.", "সর্বোচ্চ ২০টি রেকর্ডের তথ্য বাছুন।") : words("", ""))}</span>
+      <button className="pro-btn pro-btn-primary" disabled={step === 0 ? !purpose.trim() || !message.trim() : step === 1 ? loading || failed || !shownRecipients.some(item => item.id === recipient) : step === 2 ? !methodChosen : loading || failed || recordsLoading || !hoursChosen || selected.length > 20 || !shownRecipients.some(item => item.id === recipient)}>{t(step === 3 ? words("Review before sending", "পাঠানোর আগে দেখুন") : words("Continue", "এগিয়ে যান"))}</button>
     </div>
-    {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{error}</p>}
+    {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{t(error)}</p>}
   </form>
   {aside}</div>;
 }
