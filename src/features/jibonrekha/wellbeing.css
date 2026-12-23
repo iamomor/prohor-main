@@ -16,8 +16,7 @@ dialog.jr-health-entry-dialog { width: min(94vw, 640px); max-width: 640px; paddi
 .jr-health-sheet-statistics .jr-history-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 1rem; border-top: 1px solid var(--pro-border); padding-block: 1rem; }
 .jr-health-sheet-statistics .jr-history-stats > div { background: transparent; border: 0; border-radius: 0; padding: .6rem .4rem; }
 .jr-health-detail-add { margin-block: 1rem; }
-.jr-health-baby .jr-baby-hero { display: block; background: transparent; padding: 0; border: 0; border-radius: 0; }
-.jr-health-baby .jr-baby-age { display: none; }
+.jr-health-baby .jr-baby-hero { display: grid; background: transparent; padding: 0; border: 0; border-radius: 0; }
 .jr-health-baby .jr-baby-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 0; border-top: 1px solid var(--pro-border); }
 .jr-health-baby .jr-baby-counts > div { padding: .6rem .4rem; }
 .jr-health-baby .jr-baby-counts strong { font-size: 1.15rem; }
