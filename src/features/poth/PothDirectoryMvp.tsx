@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
-import { AlertTriangle, Check, ClipboardCheck, Heart, Phone, Search } from "lucide-react";
+import { AlertTriangle, Check, ClipboardCheck, Heart, Info, Phone, Search } from "lucide-react";
 import { AccessPreferencesControl } from "@/components/accessibility/AccessPreferencesControl";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { useLanguage } from "@/i18n/use-language";
@@ -13,8 +13,9 @@ import { readWatch, saveWatch } from "@/features/shonket/first-24h";
 import { PothFind, readNeeds, type UpdatePothUrl } from "./PothFind";
 import { CallScript, ComparePlaces, phoneHref, PlaceDetail, placeName, PlaceRow, RoleActions, usePothEvidence } from "./PothPlace";
 import { PothPlan, type PothPreviousVisit } from "./PothPlan";
+import { rememberBirthPlace } from "./PothBirthReady";
 import { pothEmergencyText, readPothEmergency } from "./PothEmergencySOS";
-import { emptyPlan, maxSavedPlaces, mergePlaces, parsePlan, parseRecentPlace, planKey, recentPlaceKey, removePlanPlace, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
+import { emptyPlan, maxSavedPlaces, mergePlaces, parsePlan, parseRecentPlace, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import type { PothNeed } from "./poth-intent";
 import styles from "./poth.module.css";
 
@@ -53,11 +54,17 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
   const { language, setLanguage } = useLanguage();
   const t = (en: string, bn: string) => language === "bn" ? bn : en;
   const [hash, setHash] = useState("");
-  const [plan, setPlan] = useState(initialPlan ?? emptyPlan);
+  const [plan, setPlan] = useState<PothPlanData>(() => initialPlan ? sanitizePlan(initialPlan) : emptyPlan);
   const [saved, setSaved] = useState(Boolean(initialPlan));
+  const [saving, setSaving] = useState(false);
   const pendingSave = useRef(Promise.resolve());
   const saveRevision = useRef(0);
-  const [status, setStatus] = useState<{ en: string; bn: string } | null>(null);
+  const planRef = useRef(plan);
+  const saveTimer = useRef<number | null>(null);
+  const failedSave = useRef(false);
+  const refreshedPlaces = useRef(new Set<string>());
+  type Status = { en: string; bn: string; kind?: "ok" | "error" | "info" };
+  const [status, setStatus] = useState<Status | null>(null);
   const [count, setCount] = useState(0);
   const [choice, setChoice] = useState<string[]>([]);
   const [compare, setCompare] = useState(false);
@@ -65,7 +72,8 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
   const [online, setOnline] = useState(true);
   const [reviewer, setReviewer] = useState(false);
   const [placeCache, setPlaceCache] = useState<ResultPlace | null>(null);
-  const [request, setRequest] = useState<{ id: string; place: ResultPlace | null }>({ id: "", place: null });
+  const [request, setRequest] = useState<{ id: string; place: ResultPlace | null; state: "loading" | "not-found" | "error" }>({ id: "", place: null, state: "loading" });
+  const [detailRetry, setDetailRetry] = useState(0);
   const [voiceNeeds, setVoiceNeeds] = useState<PothNeed[]>([]);
   const [overlay, setOverlay] = useState<"emergency" | null>(null);
   const [sos, setSos] = useState<ReturnType<typeof readPothEmergency> | null>(null);
@@ -85,15 +93,20 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
   const chosen = plan.places.filter(item => choice.includes(item.id));
   const evidence = usePothEvidence([...plan.places.map(item => item.id), ...(place ? [place.id] : [])]);
   const birth = plan.places.find(item => item.id === plan.roles.birth);
+  const displayName = (item: ResultPlace) => placeName(item, language).trim() || item.name;
   const currentNeeds = [...new Set([...readNeeds(params.get("need") ?? ""), ...voiceNeeds])];
 
   useEffect(() => {
     const syncHash = () => setHash(window.location.hash);
-    const syncOnline = () => setOnline(navigator.onLine);
+    const syncOnline = () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine && failedSave.current) save(planRef.current);
+    };
     const syncPlan = (event: StorageEvent) => {
       if (account) return;
       if (event.key !== planKey) return;
       const next = parsePlan(event.newValue);
+      planRef.current = next;
       setPlan(next);
       setSaved(Boolean(event.newValue && next !== emptyPlan));
     };
@@ -103,10 +116,11 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
         const raw = account ? null : localStorage.getItem(planKey);
         const stored = parsePlan(raw);
         if (!account) {
+          planRef.current = stored;
           setPlan(stored);
           setSaved(Boolean(raw && stored !== emptyPlan));
         }
-        if (window.location.hash === "#poth-sos" || window.location.hash === "#emergency") setSos(readPothEmergency());
+        if (window.location.hash === "#poth-sos" || window.location.hash === "#emergency") setSos(readPothEmergency(account));
       } catch { /* Device storage is optional. */ }
     }, 0);
     window.addEventListener("hashchange", syncHash);
@@ -122,6 +136,8 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
       window.removeEventListener("offline", syncOnline);
       window.removeEventListener("storage", syncPlan);
     };
+    // save reads only refs, state setters and `account` (already a dep).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account]);
 
   useEffect(() => {
@@ -136,21 +152,96 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
     return () => controller.abort();
   }, [embedded]);
 
+  // Detail by direct link: distinguish "no such place" from a failed load (with retry),
+  // and refresh a saved/cached snapshot from the API so phone/hours do not go stale.
   useEffect(() => {
-    if (!currentId || place || !/^(?:dghs|node|way|relation)\/[0-9]+$/.test(currentId)) return;
+    if (!currentId) return;
+    if (!/^(?:dghs|node|way|relation)\/[0-9]+$/.test(currentId)) {
+      if (!place) { const timer = window.setTimeout(() => setRequest({ id: currentId, place: null, state: "not-found" }), 0); return () => window.clearTimeout(timer); }
+      return;
+    }
+    if (place && refreshedPlaces.current.has(currentId)) return;
     const controller = new AbortController();
+    const known = place;
+    const loadingTimer = known ? null : window.setTimeout(() => setRequest({ id: currentId, place: null, state: "loading" }), 0);
     void (async () => {
-      let recent: ResultPlace | null = null;
-      try { recent = parseRecentPlace(sessionStorage.getItem(recentPlaceKey), currentId); } catch { /* Optional tab storage. */ }
-      if (recent) return recent;
+      if (!known) {
+        try {
+          const recent = parseRecentPlace(sessionStorage.getItem(recentPlaceKey), currentId);
+          if (recent) return recent;
+        } catch { /* Optional tab storage. */ }
+      }
       const response = await fetch("/api/poth/facilities?" + new URLSearchParams({ view: "discovery", id: currentId }), { signal: controller.signal });
-      if (!response.ok) throw new Error("Place unavailable");
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error("Place load failed");
       const parsed = directoryPlaceSchema.parse((await response.json()).place);
       return mergePlaces([parsed], [], null)[0];
-    })().then(record => { if (!controller.signal.aborted) setRequest({ id: currentId, place: record }); })
-      .catch(() => { if (!controller.signal.aborted) setRequest({ id: currentId, place: null }); });
+    })().then(record => {
+      if (controller.signal.aborted) return;
+      if (!record) {
+        if (!known) setRequest({ id: currentId, place: null, state: "not-found" });
+        return;
+      }
+      refreshedPlaces.current.add(currentId);
+      const fresh = { ...record, distanceKm: known?.distanceKm ?? record.distanceKm };
+      setPlaceCache(fresh);
+      setRequest({ id: currentId, place: fresh, state: "loading" });
+      const current = planRef.current;
+      if (current.places.some(item => item.id === currentId && JSON.stringify(item) !== JSON.stringify(fresh))) {
+        save({ ...current, places: current.places.map(item => item.id === currentId ? fresh : item) }, { quiet: true });
+      }
+    }).catch(() => {
+      if (controller.signal.aborted || known) return; // keep the saved snapshot on failure
+      setRequest({ id: currentId, place: null, state: "error" });
+    });
+    return () => { controller.abort(); if (loadingTimer !== null) window.clearTimeout(loadingTimer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentId, detailRetry]);
+
+  // Opening Choose refreshes saved snapshots once per session; failures keep the old data.
+  useEffect(() => {
+    if (tab !== "choose") return;
+    const stale = planRef.current.places.filter(item => !refreshedPlaces.current.has(item.id) && /^(?:dghs|node|way|relation)\/[0-9]+$/.test(item.id));
+    if (!stale.length) return;
+    stale.forEach(item => refreshedPlaces.current.add(item.id));
+    const controller = new AbortController();
+    void Promise.all(stale.map(async item => {
+      try {
+        const response = await fetch("/api/poth/facilities?" + new URLSearchParams({ view: "discovery", id: item.id }), { signal: controller.signal });
+        if (!response.ok) return null;
+        const parsed = directoryPlaceSchema.parse((await response.json()).place);
+        return { ...mergePlaces([parsed], [], null)[0], distanceKm: item.distanceKm };
+      } catch { return null; }
+    })).then(records => {
+      if (controller.signal.aborted) return;
+      const fresh = records.filter((record): record is ResultPlace => Boolean(record));
+      if (!fresh.length) return;
+      const current = planRef.current;
+      const nextPlaces = current.places.map(item => fresh.find(record => record.id === item.id) ?? item);
+      if (JSON.stringify(nextPlaces) !== JSON.stringify(current.places)) save({ ...current, places: nextPlaces }, { quiet: true });
+    });
     return () => controller.abort();
-  }, [currentId, place]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  // Emergency details are re-read fresh every time the dialog opens (hash or button).
+  useEffect(() => {
+    if (!emergencyOpen) return;
+    const timer = window.setTimeout(() => setSos(readPothEmergency(account)), 0);
+    return () => window.clearTimeout(timer);
+  }, [emergencyOpen, account]);
+
+  // Flush a pending debounced save when leaving, so the last typing is not lost.
+  useEffect(() => () => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current);
+      if (account) {
+        void fetch("/api/module-drafts", { method: "PUT", credentials: "same-origin", keepalive: true,
+          headers: { "Content-Type": "application/json", "X-Prohor-Account": account },
+          body: JSON.stringify({ module: "poth", payload: planRef.current }) }).catch(() => {});
+      }
+    }
+  }, [account]);
 
   useEffect(() => {
     if (!detailOpen && !emergencyOpen) return;
@@ -186,80 +277,116 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
     setHash("");
   }, []);
 
-  function save(next: PothPlanData) {
+  type SaveOptions = { success?: Status; quiet?: boolean };
+  /**
+   * Every plan change goes through here. Account mode PUTs to the account
+   * (queued in order, last revision wins the status); public mode writes
+   * localStorage. "Saved" is only claimed after the write is confirmed.
+   */
+  function save(next: PothPlanData, options: SaveOptions = {}) {
+    if (saveTimer.current !== null) { window.clearTimeout(saveTimer.current); saveTimer.current = null; }
+    planRef.current = next;
     setPlan(next);
     if (account) {
       const revision = ++saveRevision.current;
       setSaved(false);
-      setStatus({ en: "Saving your preparation…", bn: "আপনার প্রস্তুতি সংরক্ষণ হচ্ছে…" });
+      setSaving(true);
+      if (!options.quiet) setStatus({ en: "Saving your preparation…", bn: "আপনার প্রস্তুতি সংরক্ষণ হচ্ছে…", kind: "info" });
       pendingSave.current = pendingSave.current.then(async () => {
         try {
-          const response = await fetch("/api/module-drafts", { method: "PUT", credentials: "same-origin",
+          const response = await fetch("/api/module-drafts", { method: "PUT", credentials: "same-origin", keepalive: true,
             headers: { "Content-Type": "application/json", "X-Prohor-Account": account },
             body: JSON.stringify({ module: "poth", payload: next }) });
           if (!response.ok) throw new Error("Save not confirmed");
           if (revision !== saveRevision.current) return;
+          failedSave.current = false;
+          setSaving(false);
           setSaved(true);
-          setStatus({ en: "Preparation saved to your account.", bn: "প্রস্তুতি আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে।" });
+          if (!options.quiet) setStatus(options.success ?? { en: "Preparation saved to your account.", bn: "প্রস্তুতি আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে।", kind: "ok" });
         } catch {
           if (revision !== saveRevision.current) return;
+          failedSave.current = true;
+          setSaving(false);
           setSaved(false);
-          setStatus({ en: "Save could not be confirmed. Keep this draft open and try saving again.", bn: "সংরক্ষণ নিশ্চিত হয়নি। খসড়া খোলা রেখে আবার সংরক্ষণ করুন।" });
+          setStatus({ en: "Save could not be confirmed. Keep this draft open and try saving again.", bn: "সংরক্ষণ নিশ্চিত হয়নি। খসড়া খোলা রেখে আবার সংরক্ষণ করুন।", kind: "error" });
         }
       });
       return;
     }
     try {
       localStorage.setItem(planKey, JSON.stringify(next));
+      failedSave.current = false;
       setSaved(true);
-      setStatus({ en: "Saved on this device. Nothing was sent.", bn: "এই ডিভাইসে রাখা হয়েছে। কিছুই পাঠানো হয়নি।" });
+      if (!options.quiet) setStatus(options.success ?? { en: "Saved on this device. Nothing was sent.", bn: "এই ডিভাইসে রাখা হয়েছে। কিছুই পাঠানো হয়নি।", kind: "ok" });
     } catch {
+      failedSave.current = true;
       setSaved(false);
-      setStatus({ en: "Could not save on this device. Your draft is still open.", bn: "এই ডিভাইসে রাখা যায়নি। খসড়া এখনো খোলা আছে।" });
+      setStatus({ en: "Could not save on this device. Your draft is still open.", bn: "এই ডিভাইসে রাখা যায়নি। খসড়া এখনো খোলা আছে।", kind: "error" });
     }
   }
 
-  function changePlan(next: PothPlanData) {
-    if (account) { saveRevision.current++; setPlan(next); setSaved(false); }
-    else save(next);
+  /** Typing-frequency changes: coalesce into one save of the final state. */
+  function scheduleSave(next: PothPlanData) {
+    planRef.current = next;
+    setPlan(next);
+    setSaved(false);
+    setStatus({ en: "Unsaved changes — saving automatically…", bn: "অসংরক্ষিত বদল — নিজে থেকে সংরক্ষিত হচ্ছে…", kind: "info" });
+    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => { saveTimer.current = null; save(planRef.current); }, 800);
+  }
+
+  function changePlan(next: PothPlanData, options: { debounce?: boolean; success?: Status } = {}) {
+    let success = options.success;
     if (next.roles.birth !== plan.roles.birth) {
       const watch = readWatch();
       const facility = next.places.find(item => item.id === next.roles.birth);
-      if (!saveWatch({ ...watch, facilityName: facility ? placeName(facility, language) : undefined })) {
-        setStatus({ en: "Could not update the linked Shonket plan.", bn: "শঙ্কেতের পরিকল্পনা হালনাগাদ করা যায়নি।" });
+      const watchSaved = saveWatch({ ...watch, facilityName: facility ? displayName(facility) : undefined, facilityId: facility?.id });
+      const idSaved = rememberBirthPlace(facility ? facility.id : null, account);
+      if (!watchSaved || !idSaved) {
+        success = { en: "Your plan was saved, but the linked Shonket plan could not be updated on this device.", bn: "পরিকল্পনা সংরক্ষিত হয়েছে, কিন্তু শঙ্কেতের পরিকল্পনা এই ডিভাইসে হালনাগাদ করা যায়নি।", kind: "error" };
       }
     }
+    if (options.debounce && account) scheduleSave(next);
+    else save(next, { success });
   }
 
+  function flushSave() {
+    if (saveTimer.current !== null || !saving) save(planRef.current);
+  }
   function showLimit() {
-    setStatus({ en: "You can save up to six places. Remove a place to make room.", bn: "সর্বোচ্চ ছয়টি জায়গা রাখতে পারবেন। আরেকটি রাখতে একটি সরান।" });
+    setStatus({ en: `You can save up to ${maxSavedPlaces} places. Remove a place to make room.`, bn: "সর্বোচ্চ ছয়টি জায়গা রাখতে পারবেন। আরেকটি রাখতে একটি সরান।", kind: "error" });
   }
   function savePlace(item: ResultPlace) {
     if (plan.places.some(place => place.id === item.id)) {
-      changePlan(removePlanPlace(plan, item.id));
+      changePlan(removePlanPlace(plan, item.id), { success: { en: "Place removed from your preparation.", bn: "জায়গাটি প্রস্তুতি থেকে সরানো হয়েছে।", kind: "ok" } });
       setChoice(previous => previous.filter(id => id !== item.id));
     } else if (plan.places.length < maxSavedPlaces) save({ ...plan, places: [...plan.places, item] });
     else showLimit();
   }
-  function chooseRole(role: PlanRole, item: ResultPlace | null, goToPlan = false) {
+  function chooseRole(role: PlanRole, item: ResultPlace | null) {
     const next = setPlanRole(plan, role, item);
     if (!next) { showLimit(); return; }
-    changePlan(next);
-    if (goToPlan) {
-      tabAnchor.current = "plan";
-      update({ tab: "plan", place: "" });
-      if (tab === "plan") window.requestAnimationFrame(() => document.getElementById("poth-plan-heading")?.focus());
-    }
+    const label = roleNames[role][language === "en" ? 0 : 1];
+    changePlan(next, { success: item
+      ? { en: `${displayName(item)} is now your ${label.toLowerCase()}. Saved — you can keep browsing or open Prepare.`, bn: `${displayName(item)} এখন আপনার ${label}। সংরক্ষিত হয়েছে — খোঁজা চালিয়ে যেতে বা প্রস্তুতি খুলতে পারেন।`, kind: "ok" }
+      : { en: `${label} cleared. Saved.`, bn: `${label} সরানো হয়েছে। সংরক্ষিত হয়েছে।`, kind: "ok" } });
   }
   function addQuestion(input: string) {
     const text = input.trim();
     if (!text) return false;
-    if (plan.questions.includes(text)) return true;
-    if (plan.questions.length >= 20) {
-      setStatus({ en: "Remove a question before adding more.", bn: "আরও প্রশ্ন যোগ করতে একটি প্রশ্ন সরান।" });
+    if (text.length > 1500) {
+      setStatus({ en: "That question is longer than 1500 characters, so it was not added. Shorten it and try again.", bn: "প্রশ্নটি ১৫০০ অক্ষরের বেশি, তাই যোগ হয়নি। ছোট করে আবার চেষ্টা করুন।", kind: "error" });
       return false;
     }
-    save({ ...plan, questions: [...plan.questions, text.slice(0, 1500)] });
+    if (plan.questions.includes(text)) {
+      setStatus({ en: "That question is already in your plan, so it was not added again.", bn: "এই প্রশ্নটি ইতিমধ্যে পরিকল্পনায় আছে, তাই আবার যোগ হয়নি।", kind: "info" });
+      return true;
+    }
+    if (plan.questions.length >= 20) {
+      setStatus({ en: "Your question list is full. Remove a question before adding more.", bn: "প্রশ্নের তালিকা ভরে গেছে। আরও যোগ করতে একটি প্রশ্ন সরান।", kind: "error" });
+      return false;
+    }
+    save({ ...plan, questions: [...plan.questions, text] });
     return true;
   }
   function openPlace(item: ResultPlace, trigger: HTMLElement) {
@@ -270,10 +397,10 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
   }
   const openEmergency = useCallback((trigger: HTMLElement) => {
     setEmergencyOpener(trigger);
-    setSos(readPothEmergency());
+    setSos(readPothEmergency(account));
     setSosStatus("");
     setOverlay("emergency");
-  }, []);
+  }, [account]);
   useEffect(() => {
     if (!embedded) return;
     const receive = (event: Event) => {
@@ -300,11 +427,18 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
     tabAnchor.current = "plan";
     update({ tab: "plan", place: "" });
   };
+  const dockRole = (["birth", "visit", "backup"] as PlanRole[]).find(role => plan.places.some(item => item.id === plan.roles[role]));
+  const dockPlace = dockRole ? plan.places.find(item => item.id === plan.roles[dockRole]) : undefined;
+  const dockText = dockPlace && dockRole
+    ? `${roleNames[dockRole][language === "en" ? 0 : 1]} · ${displayName(dockPlace)}`
+    : plan.places.length
+      ? t(`${plan.places.length} place(s) saved · no role chosen yet`, `${plan.places.length.toLocaleString("bn-BD")}টি জায়গা রাখা · এখনো ভূমিকা বাছা হয়নি`)
+      : t("No place chosen yet", "কোনো জায়গা বাছা হয়নি");
   const planDock = <div className={styles.planDockInner} role="region" aria-label={t("Your visit preparation", "আপনার সাক্ষাতের প্রস্তুতি")}>
     <span className={styles.planDockDot} aria-hidden="true" />
     <p className={styles.planDockText}>
       <strong>{t("My preparation", "আমার প্রস্তুতি")}</strong>
-      <span>{birth ? placeName(birth, language) : t("No place chosen yet", "কোনো জায়গা বাছা হয়নি")} · {count.toLocaleString(language)}/{(8).toLocaleString(language)}</span>
+      <span>{dockText} · {Math.min(count, 8).toLocaleString(language)}/{(8).toLocaleString(language)}</span>
     </p>
     <Link className={styles.planDockButton} href={tabHref("plan")} scroll={false} onClick={openPlan}>{t("Open", "খুলুন")} <span aria-hidden="true">→</span></Link>
   </div>;
@@ -345,8 +479,12 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
           </nav>
         </div>
       </div>
-      {!online && <p role="status" className={styles.notice}>{t("Offline. Saved places and your plan are available on this device.", "অফলাইন। রাখা জায়গা ও পরিকল্পনা এই ডিভাইসে দেখা যাবে।")}</p>}
-      <p className={status ? styles.statusNote : styles.srStatus} role="status">{status && <><Check size={15} aria-hidden="true" />{t(status.en, status.bn)}</>}</p>
+      {!online && <p role="status" className={styles.notice}>{account
+        ? t("Offline. Your account plan shown here may be out of date; changes save when the connection returns.", "অফলাইন। এখানে দেখানো অ্যাকাউন্টের পরিকল্পনা পুরনো হতে পারে; সংযোগ ফিরলে বদল সংরক্ষিত হবে।")
+        : t("Offline. Saved places and your plan are available on this device.", "অফলাইন। রাখা জায়গা ও পরিকল্পনা এই ডিভাইসে দেখা যাবে।")}</p>}
+      <p className={status ? styles.statusNote : styles.srStatus} role="status">{status && <>{status.kind === "error"
+        ? <AlertTriangle size={15} aria-hidden="true" />
+        : status.kind === "info" ? <Info size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}{t(status.en, status.bn)}</>}</p>
       <PothFind params={params} update={update} t={t} language={language} visible={tab === "find"} saved={plan.places} onSave={savePlace} onOpen={openPlace} onVoiceNeeds={voice} mapKey={mapKey} />
       {tab === "find" && <p className={styles.meta}><a className={styles.attribution} href="tel:999">{t("Call 999 in an emergency", "এখনই বিপদ হলে ৯৯৯-এ কল করুন")}</a> · {t("Confirm service details directly with the facility.", "সেবার তথ্য সরাসরি প্রতিষ্ঠানে নিশ্চিত করুন।")}</p>}
 
@@ -369,12 +507,12 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
             <label className={styles.checkChip} data-on={choice.includes(item.id)}>
               <Checkbox checked={choice.includes(item.id)} disabled={choice.length >= 3 && !choice.includes(item.id)}
                 onCheckedChange={value => setChoice(previous => value === true ? [...previous, item.id] : previous.filter(id => id !== item.id))} />
-              {t("Include in comparison", "তুলনায় রাখুন")}<span className="sr-only"> {placeName(item, language)}</span>
+              {t("Include in comparison", "তুলনায় রাখুন")}<span className="sr-only"> {placeName(item, language)}</span>{choice.length >= 3 && !choice.includes(item.id) && <span> · {t("up to three places", "সর্বোচ্চ তিনটি জায়গা")}</span>}
             </label>
           </li>)}
         </ul>
         {!!plan.places.length && <div className={styles.actions}>
-          <button type="button" className={styles.button} disabled={chosen.length < 2} aria-expanded={compare && chosen.length >= 2} onClick={() => setCompare(!compare)}>{t("Compare selected places", "বাছা জায়গা তুলনা করুন")}</button>
+          <button type="button" className={styles.button} disabled={chosen.length < 2} aria-expanded={compare && chosen.length >= 2} onClick={() => setCompare(!compare)}>{compare && chosen.length >= 2 ? t("Hide comparison", "তুলনা লুকান") : t("Compare selected places", "বাছা জায়গা তুলনা করুন")}</button>
           <Link href={tabHref("plan")} className={`${styles.button} ${styles.primary}`}>{t("Go to preparation", "প্রস্তুতিতে যান")}</Link>
           <Link href={tabHref("find")} className={styles.textButton}>{t("Find more places", "আরও খুঁজুন")}</Link>
         </div>}
@@ -386,18 +524,22 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
       </div>
 
       <PothPlan visible={tab === "plan"} plan={plan} t={t} language={language} embedded={embedded} saved={saved} count={count} onProgress={setCount} previousVisit={previousVisit} accountSaved={Boolean(account)}
-        onChange={changePlan} onSave={() => save(plan)} onRole={chooseRole} onQuestion={addQuestion} chooseHref={tabHref("choose")} />
+        account={account} saving={saving}
+        onChange={changePlan} onSave={flushSave} onRole={chooseRole} onQuestion={addQuestion} chooseHref={tabHref("choose")} />
 
       {tab !== "plan" && <div className={styles.planDock}>{planDock}</div>}
 
       <AppDialog open={detailOpen} onClose={() => update({ place: "" }, true)} labelledBy="poth-place-title" className={styles.sheet} returnFocusTo={opener} bare>
         <button type="button" className={`${styles.button} ${styles.sheetClose}`} onClick={() => update({ place: "" }, true)}>{t("Close details", "বিবরণ বন্ধ করুন")}</button>
         {detailOpen && (place ? <PlaceDetail key={place.id} place={place} t={t} language={language} needs={currentNeeds} evidence={evidence[place.id]} plan={plan}
-          onSetRole={role => chooseRole(role, place, true)} onSave={() => savePlace(place)} onQuestion={addQuestion} /> : <>
+          onSetRole={role => chooseRole(role, plan.roles[role] === place.id ? null : place)} onSave={() => savePlace(place)} onQuestion={addQuestion} /> : <>
           <h2 id="poth-place-title" tabIndex={-1}>{t("Place details", "জায়গার বিবরণ")}</h2>
-          <p role="status">{request.id === currentId || !/^(?:dghs|node|way|relation)\/[0-9]+$/.test(currentId)
-            ? t("This place is unavailable here. Search again to find current map records.", "এই জায়গার তথ্য এখানে নেই। বর্তমান মানচিত্রের তথ্যের জন্য আবার খুঁজুন।")
-            : t("Loading place…", "জায়গার তথ্য আনা হচ্ছে…")}</p></>)}
+          {request.id === currentId && request.state === "error" ? <>
+            <p role="status">{t("This place could not be loaded — the connection or server failed. It may still exist.", "এই জায়গার তথ্য আনা যায়নি — সংযোগ বা সার্ভারে সমস্যা। জায়গাটি থাকতে পারে।")}</p>
+            <button type="button" className={styles.button} onClick={() => setDetailRetry(value => value + 1)}>{t("Try again", "আবার চেষ্টা করুন")}</button>
+          </> : <p role="status">{request.id === currentId && request.state === "not-found"
+            ? t("This place is not in the directory. Search again to find current map records.", "এই জায়গাটি তালিকায় নেই। বর্তমান মানচিত্রের তথ্যের জন্য আবার খুঁজুন।")
+            : t("Loading place…", "জায়গার তথ্য আনা হচ্ছে…")}</p>}</>)}
         {reviewer && place && <Link className={styles.textButton} href={"/app/poth/review?" + new URLSearchParams({ place: place.id })}>{t("Review access evidence", "প্রবেশের প্রমাণ পর্যালোচনা করুন")}</Link>}
         {detailOpen && status && <p role="status">{t(status.en, status.bn)}</p>}
       </AppDialog>
@@ -406,10 +548,16 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
         <h2 id="poth-emergency-title">{t("Emergency help", "জরুরি সহায়তা")}</h2>
         <a ref={firstCall} href="tel:999" className={styles.dangerButton}><Phone size={21} aria-hidden="true" />{t("Call 999", "৯৯৯-এ কল করুন")}</a>
         {personalPhone && <a href={personalPhone} className={styles.button}>{t("Call trusted contact", "বিশ্বস্ত মানুষকে কল করুন")}{sos?.contact.name && ` · ${sos.contact.name}`}</a>}
-        {birthPhone && birth && <a href={birthPhone} className={styles.button}>{t("Call birth place", "প্রসবের স্থানে কল করুন")} · {placeName(birth, language)}</a>}
+        {birthPhone && birth && <a href={birthPhone} className={styles.button}>{t("Call birth place", "প্রসবের স্থানে কল করুন")} · {displayName(birth)}</a>}
         {sos?.address && <p>{t("My address", "আমার ঠিকানা")} · {sos.address}</p>}
+        {sos?.contact.address && <p>{t("Contact address", "যোগাযোগের ঠিকানা")} · {sos.contact.address}</p>}
         <button type="button" className={styles.button} onClick={async () => {
-          const data = sos ?? readPothEmergency();
+          const data = readPothEmergency(account);
+          setSos(data);
+          if (!data.address.trim() && !data.contact.name.trim() && !data.contact.phone.trim() && !data.contact.address.trim()) {
+            setSosStatus(t("Nothing saved to copy yet. You can still call 999 above.", "কপি করার মতো এখনো কিছু রাখা হয়নি। ওপরে ৯৯৯-এ কল করতে পারবেন।"));
+            return;
+          }
           try { await navigator.clipboard.writeText(pothEmergencyText(data.address, data.contact)); setSosStatus(t("SOS text copied. Nothing was sent.", "জরুরি লেখা কপি হয়েছে। কিছুই পাঠানো হয়নি।")); }
           catch { setSosStatus(t("Could not copy. You can still use the call buttons.", "কপি করা যায়নি। কলের বোতাম ব্যবহার করতে পারবেন।")); }
         }}>{t("Copy SOS text", "জরুরি বার্তা কপি করুন")}</button>
