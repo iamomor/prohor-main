@@ -5,13 +5,21 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { useLanguage } from "@/i18n/use-language";
 import {
-  addHydration, createHabit, createHabitEvent, deleteHydration, getHabitEvents, getHabits, getHydration,
+  addHydration, createHabit, createHabitEvent, deleteHydration, getCombinedHabitEvents, getHabits, getHydration,
   habitDisplayLabel, normalizeHabitLabel,
   type HabitEventRecord, type HabitRecord, type HydrationRecord,
 } from "./api";
 
 /** v6 "Water and small habits". Pour glass + tick circles, on top of the existing hydration and habit APIs. */
 export const HABITS_CHANGED = "prohor-shusthota-habits-changed";
+/** Confirmed water add/remove, carried in the event detail so history and
+ * the calendar agree at once instead of lagging until the refetch lands.
+ * Detail: { added: { id, amount_ml, occurred_at } } or { removedId }. */
+export const WATER_CHANGED = "prohor-shusthota-water-changed";
+/** Optimistic habit tick/undo for history: detail { habitId, label,
+ * eventType, at } or { habitId, undoneToday: true } or { rollback: ... }.
+ * History applies it at once; the server write reconciles behind it. */
+export const HABIT_EVENT_CHANGED = "prohor-shusthota-habit-event-changed";
 type Habit = HabitRecord & { events: HabitEventRecord[]; done: boolean | null; busy: boolean };
 type Icon = HabitRecord["icon"];
 const symbols: { icon: Icon; mark: string; label: { en: string; bn: string } }[] = [
@@ -95,7 +103,9 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     const revision = ++loadRevision.current.value;
     setLoadError(false);
     try {
-      const [water, active] = await Promise.allSettled([getHydration("today"), getHabits()]);
+      // Parallel, not waterfall: habit events used to wait for the habit
+      // list, adding a whole round-trip before the circles could settle.
+      const [water, active, combined] = await Promise.allSettled([getHydration("today"), getHabits(), getCombinedHabitEvents()]);
       if (revision !== loadRevision.current.value) return;
       if (water.status === "fulfilled") {
         setWaterLoaded(true);
@@ -103,12 +113,16 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
         const missing = [...optimisticWater.current.values()].filter(entry => !known.has(entry.id) && !removedWater.current.has(entry.id));
         setEntries([...water.value.filter(entry => !removedWater.current.has(entry.id)), ...missing]);
       }
-      const withEvents = active.status === "fulfilled" ? await Promise.all(active.value.map(async habit => {
-        try {
-          const events = await getHabitEvents(habit.id);
-          return { ...habit, events, done: completionsToday(events).length > 0, busy: false };
-        } catch { return { ...habit, events: [], done: null, busy: false }; }
-      })) : [];
+      const withEvents = active.status === "fulfilled" ? active.value.map(habit => {
+        if (combined.status !== "fulfilled") return { ...habit, events: [], done: null, busy: false };
+        const events = combined.value
+          .filter(entry => entry.habit_id === habit.id)
+          .map(entry => ({
+            id: entry.id, habit_id: entry.habit_id, event_type: entry.event_type,
+            related_event_id: entry.related_event_id, occurred_at: entry.occurred_at, created_at: entry.created_at,
+          }));
+        return { ...habit, events, done: completionsToday(events).length > 0, busy: false };
+      }) : [];
       if (revision !== loadRevision.current.value) return;
       if (active.status === "fulfilled") {
         setHabitsLoaded(true);
@@ -186,21 +200,33 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       pourAttempt.current = { amount: raw, retryKey: crypto.randomUUID(), occurredAt: new Date().toISOString() };
     }
     const attempt = pourAttempt.current;
+    // Optimistic: the pour and the new total show the moment she taps;
+    // the server write reconciles behind it and a failure rolls back
+    // with an honest error. Waiting on the round-trip felt like a hang.
+    const tempId = `pending-${attempt.retryKey}`;
+    const tempEntry: HydrationRecord = { id: tempId, amount_ml: raw, occurred_at: attempt.occurredAt, created_at: new Date().toISOString() };
+    setEntries(list => (list.some(item => item.id === tempId) ? list : [...list, tempEntry]));
+    setWaterLoaded(true);
+    window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { added: { id: tempId, amount_ml: raw, occurred_at: attempt.occurredAt } } }));
     try {
       const savedPour = await addHydration(raw, { retryKey: attempt.retryKey, occurredAt: attempt.occurredAt });
       pourAttempt.current = null;
-      // Show the pour (and the new total) now, with the server-returned id;
-      // reconcile in the background without holding the button or input.
       const entry: HydrationRecord = { id: savedPour.id, amount_ml: raw, occurred_at: attempt.occurredAt, created_at: new Date().toISOString() };
       optimisticWater.current.set(entry.id, entry);
-      setEntries(list => (list.some(item => item.id === entry.id) ? list : [...list, entry]));
-      setWaterLoaded(true);
+      setEntries(list => {
+        const withoutTemp = list.filter(item => item.id !== tempId);
+        return withoutTemp.some(item => item.id === entry.id) ? withoutTemp : [...withoutTemp, entry];
+      });
       setLevel(0);
       window.setTimeout(() => setLevel(cup), 750);
       setCustom("");
+      window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { removedId: tempId } }));
+      window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { added: { id: entry.id, amount_ml: entry.amount_ml, occurred_at: entry.occurred_at } } }));
       onSaved?.();
       void load();
     } catch {
+      setEntries(list => list.filter(item => item.id !== tempId));
+      window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { removedId: tempId } }));
       setWaterError(t({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" }));
     } finally {
       submitting.current = false;
@@ -214,6 +240,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     removedWater.current.add(entry.id);
     optimisticWater.current.delete(entry.id);
     setEntries(list => list.filter(item => item.id !== entry.id));
+    window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { removedId: entry.id } }));
     setWaterError("");
     setWaterNotice("");
     // An entry without a server id (never confirmed) exists only on this
@@ -234,6 +261,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       removedWater.current.delete(entry.id);
       setEntries(list => (list.some(item => item.id === entry.id) ? list
         : [...list.slice(0, Math.max(0, index)), entry, ...list.slice(Math.max(0, index))]));
+      window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { added: { id: entry.id, amount_ml: entry.amount_ml, occurred_at: entry.occurred_at } } }));
       setWaterError(t({ en: "This water entry could not be removed. It is still in your list.", bn: "পানির এই হিসাবটি সরানো যায়নি। এটি এখনও আপনার তালিকায় আছে।" }));
     } finally {
       setRemovingWater(list => { const next = new Set(list); next.delete(entry.id); return next; });
@@ -295,7 +323,21 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     pending.current.add(habit.id);
     setHabitError("");
     setHabitNotice("");
-    setHabits(list => list.map(item => (item.id === habit.id ? { ...item, busy: true } : item)));
+    // Optimistic: the tick flips the moment she taps. Waiting for the
+    // server round-trip (then a full list reload) is what made the
+    // circle feel broken. A failure rolls back with an honest error;
+    // history hears about it at once via HABIT_EVENT_CHANGED.
+    const habitIndex = habits.findIndex(item => item.id === habit.id);
+    if (action === "archived") {
+      setHabits(list => list.filter(item => item.id !== habit.id));
+    } else {
+      setHabits(list => list.map(item => (item.id === habit.id ? { ...item, done: action === "completed" } : item)));
+      window.dispatchEvent(new CustomEvent(HABIT_EVENT_CHANGED, {
+        detail: action === "completed"
+          ? { habitId: habit.id, label: habit.label, eventType: "completed", at: new Date().toISOString() }
+          : { habitId: habit.id, undoneToday: true },
+      }));
+    }
     // Undo clears every standing completion of today, duplicates included,
     // so one tap really means "not done" and a reload cannot flip it back.
     // Tick/archive are single events. Each event keeps its own retry key,
@@ -351,8 +393,17 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
           ? { ...item, busy: false, done: completionsToday([...savedEvents, ...item.events]).length > 0, events: [...savedEvents, ...item.events.filter(existing => !savedEvents.some(saved => saved.id === existing.id))] }
           : item)));
         window.dispatchEvent(new Event(HABITS_CHANGED));
+      } else if (action === "archived") {
+        // Roll the optimistic removal back, in its original place.
+        setHabits(list => (list.some(item => item.id === habit.id) ? list
+          : [...list.slice(0, Math.max(0, habitIndex)), { ...habit, busy: false }, ...list.slice(Math.max(0, habitIndex))]));
       } else {
-        setHabits(list => list.map(item => (item.id === habit.id ? { ...item, busy: false } : item)));
+        setHabits(list => list.map(item => (item.id === habit.id ? { ...item, busy: false, done: habit.done } : item)));
+        window.dispatchEvent(new CustomEvent(HABIT_EVENT_CHANGED, {
+          detail: action === "completed"
+            ? { habitId: habit.id, undoneToday: true }
+            : { habitId: habit.id, label: habit.label, eventType: "completed", at: new Date().toISOString() },
+        }));
       }
       setHabitError(t({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" }));
       pending.current.delete(habit.id);
@@ -376,11 +427,15 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
         ? { ...item, done: action === "completed", busy: false, events: [...savedEvents, ...item.events.filter(existing => !savedEvents.some(saved => saved.id === existing.id))] }
         : item)));
     }
-    // Reload this list (via its own listener) and resync the weather
-    // heat-idea buttons, which listen for the same event. Archiving a
-    // heat-idea habit therefore re-enables its "Add as habit" button.
-    window.dispatchEvent(new Event(HABITS_CHANGED));
-    onSaved?.();
+    if (action === "archived") {
+      // Resync the weather heat-idea buttons, which listen for this
+      // event: archiving a heat-idea habit re-enables its "Add as
+      // habit" button. Tick/undo skip the full reload entirely — the
+      // optimistic state and history event already agree, and the
+      // reload was a second slow round-trip after every tap.
+      window.dispatchEvent(new Event(HABITS_CHANGED));
+      onSaved?.();
+    }
     pending.current.delete(habit.id);
   }
   // Archive cannot be undone from here yet (append-only events, no

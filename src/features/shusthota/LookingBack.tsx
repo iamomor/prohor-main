@@ -11,8 +11,8 @@ import { ReflectionDemo } from "./ReflectionDemo";
 import { projectWellnessReflection, reflectionFacts, reflectionMetrics, type WellnessReflection } from "./wellness-reflection";
 import { AiBadge, StatusLabel } from "./V6Ui";
 import { subscribeDeviceOwner } from "./device-prefs";
-import { calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
-import { HABITS_CHANGED } from "./WaterHabits";
+import { CALM_COUNT_CHANGED, calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
+import { HABITS_CHANGED, HABIT_EVENT_CHANGED, WATER_CHANGED } from "./WaterHabits";
 import { SpeakButton } from "./voice/SpeakButton";
 
 /** v6 "Looking back": calendar, timeline and this-week views over her own entries, plus the opt-in demo reflection. */
@@ -227,8 +227,11 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   useEffect(() => {
     const read = () => setCalm(calmSessionsThisWeek());
     void Promise.resolve().then(read);
-    // The calm count is namespaced per user; re-read once identity is verified.
-    return subscribeDeviceOwner(read);
+    // The calm count is namespaced per user; re-read once identity is
+    // verified, and the moment a session is counted.
+    const offOwner = subscribeDeviceOwner(read);
+    window.addEventListener(CALM_COUNT_CHANGED, read);
+    return () => { offOwner(); window.removeEventListener(CALM_COUNT_CHANGED, read); };
   }, [refreshVersion]);
 
   const word = (value: string) => (valueWords[value] ? t(valueWords[value]) : value);
@@ -299,10 +302,50 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
       }
       void load();
     };
+    // A confirmed pour/removal is applied to history and the reflection
+    // rows immediately; the refetch that follows reconciles with the
+    // server, so the day detail never lags behind the water panel.
+    const onWater = (event: Event) => {
+      const detail = (event as CustomEvent<{ added?: { id: string; amount_ml: number; occurred_at: string }; removedId?: string }>).detail;
+      if (detail?.added) {
+        const added = detail.added;
+        setItems(current => canonicalItems([...current, { id: added.id, cat: "hydration" as const, at: added.occurred_at, value: String(added.amount_ml) }]));
+        setReflectionRows(current => current?.water
+          ? { ...current, water: current.water.some(row => row.id === added.id) ? current.water : [...current.water, added] }
+          : current);
+      }
+      if (detail?.removedId) {
+        const removedId = detail.removedId;
+        setItems(current => current.filter(item => item.id !== removedId));
+        setReflectionRows(current => current?.water
+          ? { ...current, water: current.water.filter(row => row.id !== removedId) }
+          : current);
+      }
+      void load();
+    };
+    // Optimistic habit tick/undo: reflect in history at once, no refetch.
+    const onHabitEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ habitId?: string; label?: string; eventType?: string; at?: string; undoneToday?: boolean }>).detail;
+      if (!detail?.habitId) return;
+      if (detail.undoneToday) {
+        setItems(current => current.filter(item => !(item.cat === "habit" && item.habitId === detail.habitId
+          && item.eventType === "completed" && dayKey(item.at) === today)));
+      } else if (detail.eventType === "completed" && detail.at) {
+        const at = detail.at;
+        setItems(current => canonicalItems([...current, {
+          id: `optimistic-${detail.habitId}-${at}`, cat: "habit" as const, at,
+          value: `${detail.label ?? ""} · completed`, habitId: detail.habitId, eventType: "completed",
+        }]));
+      }
+    };
     window.addEventListener(HABITS_CHANGED, onHabits);
+    window.addEventListener(HABIT_EVENT_CHANGED, onHabitEvent);
+    window.addEventListener(WATER_CHANGED, onWater);
     window.addEventListener("prohor-shusthota-checkin-changed", onCheckIn);
     return () => {
       window.removeEventListener(HABITS_CHANGED, onHabits);
+      window.removeEventListener(HABIT_EVENT_CHANGED, onHabitEvent);
+      window.removeEventListener(WATER_CHANGED, onWater);
       window.removeEventListener("prohor-shusthota-checkin-changed", onCheckIn);
     };
   }, [load, today]);

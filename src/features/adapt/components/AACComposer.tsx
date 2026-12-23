@@ -451,7 +451,7 @@ export function AACComposer({
         <div className="aac-strip" data-aac="sentence">
           <div style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
             <b lang={language}>{bn ? "কথা বলার বোর্ড" : "Talking board"}</b>
-            <div className="seg" role="group" aria-label="Sentence language / বাক্যের ভাষা">
+            <div className="seg" role="group" aria-label={language === "bn" ? "বাক্যের ভাষা" : "Sentence language"}>
               {(["bn", "en"] as const).map((code) => (
                 <button key={code} type="button" lang={code} role="radio" aria-checked={language === code}
                   onClick={() => { setUserLanguageOverride(code); setAnnouncement(""); }}>
@@ -606,7 +606,7 @@ export function AACComposer({
               : "Picture and sentence board — tap the pictures that fit and we will write the sentence for you. Nothing is sent until you choose."}
           </p>
         </div>
-        <div className="flex items-center gap-2" role="group" aria-label="Sentence language / বাক্যের ভাষা">
+        <div className="flex items-center gap-2" role="group" aria-label={language === "bn" ? "বাক্যের ভাষা" : "Sentence language"}>
           <Languages size={16} className="text-pro-muted" aria-hidden="true" />
           <div className="inline-flex rounded-pill border border-pro-control-border bg-pro-elevated p-0.5">
             {(["bn", "en"] as const).map((code) => (

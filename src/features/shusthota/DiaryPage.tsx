@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AACComposer, HeldAacText, mergeAacText } from "@/features/adapt";
 import { useLanguage } from "@/i18n/use-language";
 import { deleteDiaryEntry, ShusthotaApiError, shusthotaErrorCopy, type DiaryHistoryEntry } from "./api";
+import { insertPastedText } from "./diary-text";
 import { StatusLabel } from "./V6Ui";
 import { MicButton } from "./voice/MicButton";
 import { SpeakButton } from "./voice/SpeakButton";
@@ -281,7 +282,20 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
           <div className="paper">
             <p className="date">{today}</p>
             <textarea value={text} maxLength={MAX} aria-label={t({ en: "Diary entry", bn: "ডায়েরির লেখা" })} placeholder={t({ en: "Dear diary…", bn: "প্রিয় ডায়েরি…" })} data-voice-target="shusthota"
-              onChange={event => { setText(event.target.value); touch(); }} />
+              onChange={event => { setText(event.target.value); touch(); }}
+              onPaste={event => {
+                // Paste her words exactly: line breaks and blank lines stay,
+                // so neighbouring lines never join into one word. Handling
+                // the paste ourselves keeps that true in every browser.
+                const pasted = event.clipboardData.getData("text/plain");
+                if (!pasted) return;
+                event.preventDefault();
+                const area = event.currentTarget;
+                const next = insertPastedText(text, pasted, area.selectionStart, area.selectionEnd, MAX);
+                setText(next.text);
+                touch();
+                requestAnimationFrame(() => area.setSelectionRange(next.caret, next.caret));
+              }} />
             <div className="foot">
               <span>🔒 {t({ en: "Only you · typed pages never sent to AI · pages can't be edited later, but you can delete one", bn: "শুধু আপনি · টাইপ করা পাতা এআই-তে যায় না · পাতা পরে বদলানো যায় না, তবে মুছে ফেলতে পারবেন" })} · {num(text.length)}/{num(MAX)}</span>
               <span className="row" style={{ gap: 6 }}>
