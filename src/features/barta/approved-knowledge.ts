@@ -662,6 +662,7 @@ export async function resolveBartaKnowledgeAnswer(
   }
   const normalized = key.slice(3);
   const concept = findBartaConcepts(normalized, stageHint);
+  let missingFallback: BartaAnswer | undefined;
   if (concept?.missing) {
     logBartaReviewGap("missing_concept", concept.topics[0]);
     // Two gaps have a reviewed passage that honestly covers the adjacent
@@ -687,18 +688,22 @@ export async function resolveBartaKnowledgeAnswer(
     if (concept.id === "medicine") {
       // A specific medicine is a clinical decision: keep the see-a-provider
       // next steps (find care, save the question) instead of a topic menu.
-      return bartaAnswerSchema.parse({
+      missingFallback = bartaAnswerSchema.parse({
         status: "abstained", reason: "outside_education_scope", answer: null, citations: [],
         message: fallbackCopy.missing[language](concept.missing[language]),
         suggestions: approvedSuggestions(knowledge, language, concept.topics),
       });
+    } else {
+      const labelled = adjacent[concept.id];
+      if (labelled) {
+        const passage = knowledge.index.get(questionKey(language, educationTopics[labelled.topic][language]));
+        if (passage) return groundedAnswer(knowledge, passage, language, labelled.opener[language]);
+      }
+      // Dataset-first, global second: a missing concept is exactly where
+      // the 60-70% tier and the global selector must get their chance.
+      // Only if they find nothing does the honest-limit fallback return.
+      missingFallback = answer;
     }
-    const labelled = adjacent[concept.id];
-    if (labelled) {
-      const passage = knowledge.index.get(questionKey(language, educationTopics[labelled.topic][language]));
-      if (passage) return groundedAnswer(knowledge, passage, language, labelled.opener[language]);
-    }
-    return answer;
   }
   const fragments = educationTopicIds.filter((topic) => topicFragments[topic]?.includes(normalized));
   if (fragments.length || vagueQuestions.test(normalized)) {
@@ -755,6 +760,21 @@ export async function resolveBartaKnowledgeAnswer(
       return groundedAnswer(knowledge, conceptMatch.passage, language);
     }
   }
+  const relatedAnswer = (): BartaAnswer | undefined => {
+    if (!semanticTop || compound || specificConcerns.test(question)) return undefined;
+    // Verified-source only: a related answer needs the meaning layer to
+    // agree on topic with a clear margin. No verified source = honest
+    // limit is acceptable; a wrong-topic health answer never is.
+    const midBand = semanticTop.score >= 0.2 && semanticTop.tokenScore >= 0.2
+      && semanticMargin >= 0.03 && !concept?.missing
+      && !/(jodi|যদি|hypothetical|jante chai|জানতে চাই|khele ki hoy|খেলে কী হয়)/iu.test(question);
+    const conceptAgrees = Boolean(concept && concept.topics.includes(semanticTop.topic));
+    if (!midBand || !conceptAgrees) return undefined;
+    logBartaReviewGap("near_match", semanticTop.topic);
+    return groundedAnswer(knowledge, semanticTop.passage, language, language === "bn"
+      ? "হুবহু এই প্রশ্নের উত্তর পাইনি আপা — কাছাকাছি বিষয়ে যাচাই করা সূত্রে যা আছে তা দিলাম, নিজের অবস্থার সঙ্গে মিলিয়ে নিন।"
+      : "I did not find an exact answer — here is the closest reviewed information, please check it against your own situation.");
+  };
   const nearMatch = (): BartaAnswer | undefined => {
     // Compound questions and symptom statements never get a near-match menu:
     // each part must be answered properly, and symptoms are not routine reading.
@@ -776,7 +796,7 @@ export async function resolveBartaKnowledgeAnswer(
   const prefix = `${language}:`;
   const candidates = new Map<string, { option: BartaIntentOption; passage: Passage; aliases: string[] }>();
   for (const [key, passage] of knowledge.index) {
-    if (!passage || !key.startsWith(prefix) || !compatible(passage)) continue;
+    if (!passage || !key.startsWith(prefix) || passage.language !== language || !compatible(passage)) continue;
     const id = passage.citation.chunkId;
     const alias = key.slice(prefix.length);
     const candidate = candidates.get(id);
@@ -794,7 +814,7 @@ export async function resolveBartaKnowledgeAnswer(
 
   // For an unseen wording, search the reviewed source text too. A model may
   // select an existing passage, never supply a clinical claim or a URL.
-  if (select && concept?.topics.length === 1 && !compound && !specificConcerns.test(question)) {
+  if (select && concept?.topics.length && !compound) {
     const terms = new Set(searchTerms(normalized).filter(term => term.length >= 3));
     const evidence = [...candidates.values()].filter(({ passage, aliases }) => {
       if (!passage.topic || !concept.topics.includes(passage.topic)
@@ -803,12 +823,13 @@ export async function resolveBartaKnowledgeAnswer(
       if (aliases.some(alias => searchTerms(alias).some(term => terms.has(term)))) return false;
       const body = new Set(searchTerms(passage.text));
       const overlap = [...terms].filter(term => body.has(term)).length;
-      return overlap >= 3 && overlap / terms.size >= 0.6;
+      return overlap >= 2 && overlap / terms.size >= 0.4;
     });
-    if (evidence.length && evidence.length <= 8) {
+    if (evidence.length) {
       try {
-        const selected = await select(question, evidence.map(({ option }) => option));
+        const selected = await select(question, evidence.slice(0, 12).map(({ option }) => option));
         const match = evidence.find(item => item.option.id === selected);
+        if (selected && !match) return missingFallback ?? answer;
         if (match?.passage.topic) {
           logBartaReviewGap("near_match", match.passage.topic);
           return groundedAnswer(knowledge, match.passage, language, language === "bn"
@@ -816,24 +837,46 @@ export async function resolveBartaKnowledgeAnswer(
             : "I found related information in a reviewed source, but not an exact answer.");
         }
       } catch { /* Local reviewed suggestions remain available. */ }
-      return nearMatch() ?? answer;
+      return missingFallback ?? relatedAnswer() ?? nearMatch() ?? answer;
     }
   }
+  if (missingFallback && concept?.id === "medicine") return missingFallback;
   const nearby = nearbyCare(knowledge, normalized, language, !select, stageHint);
-  if (nearby || !select || !shortlist.length) return nearby ?? nearMatch() ?? answer;
-
+  if (nearby) return nearby;
+  // Global tier candidates: lexical shortlist union semantic top, so a
+  // paraphrase/dialect question the keyword layer ranks low still reaches
+  // the model with the right passages in hand.
+  const union = new Map(shortlist.slice(0, 8).map(({ candidate }) => [candidate.option.id, candidate]));
+  for (const hit of semantic.slice(0, 6)) {
+    if (!union.has(hit.passage.citation.chunkId)) {
+      union.set(hit.passage.citation.chunkId, {
+        option: { id: hit.passage.citation.chunkId, example: hit.passage.questions?.[0] ?? hit.topic, evidence: hit.passage.text },
+        passage: hit.passage, aliases: hit.passage.questions ?? [],
+      });
+    }
+  }
+  const maternalMatch = Boolean(concept) || (semanticTop?.score ?? 0) >= 0.15
+    || (semanticTop?.tokenScore ?? 0) >= 0.2 || (shortlist[0]?.score ?? 0) >= 1;
+  if (!select || !union.size || !maternalMatch) {
+    return missingFallback ?? relatedAnswer() ?? nearMatch() ?? answer;
+  }
   try {
-    const selected = await select(question, shortlist.map(({ candidate }) => candidate.option));
-    if (!selected) return nearbyCare(knowledge, normalized, language, true, stageHint) ?? nearMatch() ?? answer;
-    const index = shortlist.findIndex(({ candidate }) => candidate.option.id === selected);
-    if (index === -1) return answer;
-    const match = shortlist[index].candidate;
-    // The model's pick still needs lexical evidence behind it; a weak or
-    // non-winning pick gets user confirmation instead of a confident answer.
-    return match.passage.topic && !isStrongMatch(shortlist, index, question, stageHint)
-      ? clarify(knowledge, language, [match.passage.topic])
-      : groundedAnswer(knowledge, match.passage, language);
+    const options = [...union.values()];
+    const selected = await select(question, options.map(({ option }) => option));
+    if (!selected) {
+      return nearbyCare(knowledge, normalized, language, true, stageHint)
+        ?? relatedAnswer() ?? nearMatch() ?? missingFallback ?? answer;
+    }
+    const match = options.find(({ option }) => option.id === selected);
+    if (!match) return missingFallback ?? answer;
+    // The model selected a reviewed passage; show it cited and labelled
+    // as the closest reviewed information. It never writes its own claim.
+    logBartaReviewGap("near_match", match.passage.topic);
+    return groundedAnswer(knowledge, match.passage, language, language === "bn"
+      ? "কাছাকাছি বিষয়ে যাচাই করা সূত্রে যা আছে তা দিলাম আপা — নিজের অবস্থার সঙ্গে মিলিয়ে নিন, সন্দেহ হলে ডাক্তারকে জিজ্ঞেস করুন।"
+      : "Here is the closest reviewed information — please check it against your own situation and ask your doctor if unsure.");
   } catch {
-    return nearbyCare(knowledge, normalized, language, true, stageHint) ?? nearMatch() ?? answer;
+    return nearbyCare(knowledge, normalized, language, true, stageHint)
+      ?? relatedAnswer() ?? nearMatch() ?? missingFallback ?? answer;
   }
 }

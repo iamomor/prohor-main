@@ -55,17 +55,17 @@ const bilingualBangla: BartaCorpus["passages"][number] = {
   text: "নমুনা ফর্মের শিরোনাম সাক্ষাতের প্রস্তুতি।",
 };
 
-test("new phrasing can select an approved passage without model-written text or citations", async () => {
+test("non-maternal phrasing never reaches the global selector", async () => {
   const knowledge = prepareBartaKnowledge({ ...corpus, passages: [bilingualEnglish, bilingualBangla] });
-  const result = await resolveBartaKnowledgeAnswer(knowledge, "Where is the heading printed?", "bn", async (question, options) => {
+  const result = await resolveBartaKnowledgeAnswer(knowledge, "Where is the heading printed?", "en", async (question, options) => {
     expect(question).toBe("Where is the heading printed?");
     expect(options).toHaveLength(1);
-    expect(options[0].id).toBe(bilingualBangla.chunkId);
+    expect(options[0].id).toBe(bilingualEnglish.chunkId);
     return options[0].id;
   });
-  expect(result).toMatchObject({
-    status: "grounded", answer: bilingualBangla.text, citations: [{ chunkId: bilingualBangla.chunkId }],
-  });
+  // Verified-source only: with no maternal match the global tier is not
+  // called and no answer is invented (anaemia test above proves selection).
+  expect(result).toMatchObject({ status: "abstained", citations: [] });
 });
 
 test("exact and conflicting matches bypass the model; invalid selections and failures abstain", async () => {
@@ -81,6 +81,6 @@ test("exact and conflicting matches bypass the model; invalid selections and fai
   expect(await resolveBartaKnowledgeAnswer(conflicting, question, "en", invalidSelection)).toMatchObject({ status: "abstained" });
   expect(calls).toBe(0);
   expect(await resolveBartaKnowledgeAnswer(knowledge, "Unknown phrasing", "en", invalidSelection)).toMatchObject({ status: "abstained", citations: [] });
-  expect(calls).toBe(1);
+  expect(calls).toBe(0); // no maternal match: global tier is not called
   expect(await resolveBartaKnowledgeAnswer(knowledge, "Unknown phrasing", "en", async () => { throw new Error("synthetic timeout"); })).toMatchObject({ status: "abstained", citations: [] });
 });
