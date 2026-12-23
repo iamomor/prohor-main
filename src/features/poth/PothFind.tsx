@@ -8,9 +8,9 @@ import { discoveryResponseSchema } from "@/lib/contracts/poth-discovery";
 import { nearbyResponseSchema } from "@/lib/contracts/poth-current";
 import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { bdDistricts, divisionNames, type Division } from "./bdDistricts";
-import { accessKeys, directoryKinds, normalizeSearch } from "./directoryCore";
+import { accessKeys, directoryKinds, normalizeSearch, SEARCH_SYNONYMS, type AccessFeature } from "./directoryCore";
 import { geoLabel } from "./geoLabels";
-import { ALLOWED_RADII, insideBangladesh, type CarePlace, type GeoPoint } from "./nearbyCore";
+import { ALLOWED_RADII, insideBangladesh, isSamePlace, type CarePlace, type GeoPoint } from "./nearbyCore";
 import { needQuestions, parsePothIntent, type PothNeed } from "./poth-intent";
 import { normalizeDigits, parseCoordinate } from "./poth-text";
 import { TileMap, pothMapCities } from "./PothNearbyMap";
@@ -18,7 +18,7 @@ import { centreFor } from "./districtCentres";
 import { PothMapLibre, type MapProvider } from "./PothMapLibre";
 import { PothMicButton } from "./PothMicButton";
 import { PothCareCoverage } from "./PothCareCoverage";
-import { accessNames, kindNames, PlaceRow, usePothEvidence, type PothCopy } from "./PothPlace";
+import { accessNames, kindNames, PlaceRow, usePothEvidence, type PlaceEvidence, type PothCopy } from "./PothPlace";
 import { mergePlaces, type ResultPlace } from "./poth-plan";
 import styles from "./poth.module.css";
 
@@ -59,27 +59,84 @@ function termVariants(term: string): string[] {
 }
 
 /**
- * The same place can arrive twice (Bangla + English card, same address).
- * Collapse exact name+area duplicates, keeping whichever copy has a phone
- * or a map point. Nothing is invented; one card simply stands for both.
+ * The same place can arrive twice from different sources (directory copy +
+ * live map copy under different ids). Collapse only a conservative
+ * same-place match — same kind, within 60 m, shared identity signal, the
+ * same rule the server uses. Same name in the same district is NOT enough:
+ * chains have branches, and a branch must never disappear into another.
+ * The kept card's own phone and map point are never overwritten.
  */
 function dedupePlaces(places: ResultPlace[]): ResultPlace[] {
-  const seen = new Map<string, ResultPlace>();
-  const order: string[] = [];
+  const kept: ResultPlace[] = [];
+  const fields = (place: ResultPlace) => place.lat === null || place.lon === null ? null : {
+    name: place.name, nameBn: place.nameBn, kind: place.kind, alsoKinds: place.alsoKinds,
+    lat: place.lat, lon: place.lon, phone: place.phone, address: place.area,
+  };
   for (const place of places) {
-    const key = normalizeSearch(place.name) + "|" + normalizeSearch(place.area ?? place.district ?? "");
-    const existing = seen.get(key);
-    if (!existing) { seen.set(key, place); order.push(key); continue; }
-    seen.set(key, {
-      ...existing,
-      phone: existing.phone ?? place.phone,
-      lat: existing.lat ?? place.lat,
-      lon: existing.lon ?? place.lon,
-      nameBn: existing.nameBn ?? place.nameBn,
-      distanceKm: existing.distanceKm ?? place.distanceKm,
-    });
+    const duplicate = kept.find(other => other.id === place.id ||
+      (place.aliasIds?.includes(other.id) ?? false) ||
+      (other.aliasIds?.includes(place.id) ?? false) ||
+      (() => { const a = fields(other); const b = fields(place); return Boolean(a && b && isSamePlace(a, b)); })());
+    if (!duplicate) { kept.push({ ...place }); continue; }
+    duplicate.phone ??= place.phone;
+    duplicate.website ??= place.website;
+    duplicate.hours ??= place.hours;
+    duplicate.area ??= place.area;
+    duplicate.nameBn ??= place.nameBn;
+    duplicate.lat ??= place.lat;
+    duplicate.lon ??= place.lon;
+    duplicate.distanceKm ??= place.distanceKm;
+    if (/^unnamed/i.test(duplicate.name) && !/^unnamed/i.test(place.name)) duplicate.name = place.name;
+    if (place.kindInferred) duplicate.kindInferred = true;
+    if (!place.specialtyOnly) delete duplicate.specialtyOnly;
+    duplicate.emergencyTagged = duplicate.emergencyTagged || place.emergencyTagged;
+    if (place.alsoKinds?.length) {
+      duplicate.alsoKinds = [...new Set([...(duplicate.alsoKinds ?? []), ...place.alsoKinds])]
+        .filter(k => k !== duplicate.kind);
+      if (!duplicate.alsoKinds.length) delete duplicate.alsoKinds;
+    }
+    duplicate.aliasIds = [...new Set([...(duplicate.aliasIds ?? []), place.id, ...(place.aliasIds ?? [])])]
+      .filter(id => id !== duplicate.id);
+    if (!duplicate.aliasIds.length) delete duplicate.aliasIds;
+    for (const key of accessKeys) {
+      if (duplicate.accessibility[key] === "unknown") duplicate.accessibility[key] = place.accessibility[key];
+    }
   }
-  return order.map(key => seen.get(key)!);
+  return kept;
+}
+
+/**
+ * mergePlaces (poth-plan) drops a nearby-only place's Bangla name, alsoKinds
+ * and kindInferred. Restore them from the nearby copy here so a maternity
+ * hospital found nearby keeps its cross-kind match and Bangla name on the
+ * card, in search, and in a saved snapshot.
+ */
+function enrichFromNearby(places: ResultPlace[], nearby: CarePlace[]): ResultPlace[] {
+  const byId = new Map(nearby.map(place => [place.id, place]));
+  return places.map(place => {
+    const copy = byId.get(place.id);
+    if (!copy) return place;
+    const alsoKinds = [...new Set([...(place.alsoKinds ?? []), ...(copy.alsoKinds ?? [])])]
+      .filter(k => k !== place.kind);
+    return {
+      ...place,
+      nameBn: place.nameBn ?? copy.nameBn ?? null,
+      ...(alsoKinds.length ? { alsoKinds } : {}),
+      ...(place.kindInferred || copy.kindInferred ? { kindInferred: true } : {}),
+      ...(place.specialtyOnly || copy.specialtyOnly ? { specialtyOnly: true } : {}),
+    };
+  });
+}
+
+/** A pin label is a place name or an honest "unnamed …", never coordinates. */
+function pinName(place: ResultPlace, language: "bn" | "en", t: PothCopy): string {
+  const name = (language === "bn" ? place.nameBn : null) ?? place.name;
+  const coordinateName = /^[\d০-৯]+(?:[.。,][\d০-৯]+)?\s*[, ]\s*[\d০-৯]+(?:[.。,][\d০-৯]+)?$/.test(name.trim());
+  if (coordinateName || /^unnamed/i.test(name.trim())) {
+    return t(`Unnamed ${kindNames[place.kind].en.toLowerCase()} (map point only)`,
+      `নামহীন ${kindNames[place.kind].bn} (শুধু মানচিত্রের বিন্দু)`);
+  }
+  return name;
 }
 
 /** Names that are really junk ("__", "(…", bare coordinates) sort last. */
@@ -145,6 +202,16 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [nearbyWindow, setNearbyWindow] = useState<{ key: string; limit: number }>({ key: "", limit: 10 });
   const [evidenceState, setEvidenceState] = useState<"loading" | "ready" | "error">("ready");
+  const [evidenceRetry, setEvidenceRetry] = useState(0);
+  // Which evidence request has settled, so "loading" is derived from the
+  // current candidate set instead of flashing an empty list before the
+  // evidence effect runs.
+  const [evidenceSettled, setEvidenceSettled] = useState<{ key: string; state: string }>({ key: "", state: "ready" });
+  const evidenceKeyRef = useRef("");
+  const privateFiltersRef = useRef<Record<string, string> | null>(null);
+  // One honest note when this device has no voice for the UI language,
+  // instead of a disabled "listen" button repeated on every card.
+  const [voiceUnavailable, setVoiceUnavailable] = useState(false);
   const [intentNotice, setIntentNotice] = useState<string[]>([]);
   const locationRevision = useRef(0);
   const areaButton = useRef<HTMLButtonElement>(null);
@@ -171,12 +238,42 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const effectiveRef = useRef<Record<string, string>>({});
   useEffect(() => {
     effectiveRef.current = Object.fromEntries(privateKeys.map(key => [key, get(key)]));
+    privateFiltersRef.current = privateFilters;
   });
+  useEffect(() => {
+    let cancelled = false;
+    const check = () => {
+      if (cancelled) return;
+      try {
+        if (window.localStorage.getItem("prohor-cartesia-cloud-consent-v1") === "yes") {
+          setVoiceUnavailable(false); return;
+        }
+        const synthesis = window.speechSynthesis;
+        if (!synthesis) { setVoiceUnavailable(true); return; }
+        const voices = synthesis.getVoices();
+        if (voices.length) {
+          setVoiceUnavailable(!voices.some(voice =>
+            voice.lang.toLowerCase().startsWith(language === "bn" ? "bn" : "en")));
+        }
+      } catch { /* voice note is best-effort */ }
+    };
+    check();
+    window.speechSynthesis?.addEventListener?.("voiceschanged", check);
+    const timer = window.setTimeout(check, 1500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      window.speechSynthesis?.removeEventListener?.("voiceschanged", check);
+    };
+  }, [language]);
 
   const directory = usePothSource<ReturnType<typeof discoveryResponseSchema.parse>>(
     "/api/poth/facilities?" + new URLSearchParams({ view: "discovery", q, division, district: area, kind, source: src, page,
       ...(get("h24") === "1" ? { h24: "1" } : {}), ...(get("emerg") === "1" ? { emerg: "1" } : {}),
       ...(verified ? { verified: "1" } : {}),
+      // Ticked access needs go to the server, which filters the whole
+      // directory before pagination — not just the loaded page.
+      ...(access.length ? { access: access.join(",") } : {}),
     }),
     discoveryResponseSchema.parse, retry,
   );
@@ -184,52 +281,151 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const nearbyUrl = centre && src !== "registry"
     ? "/api/poth/nearby?" + new URLSearchParams({
         lat: centre.lat.toFixed(3), lon: centre.lon.toFixed(3), radius: String(radius),
+        ...(kind ? { kind } : {}),
         mode: livePoint === pointKey ? "live" : "snapshot" })
     : "";
   const nearby = usePothSource(nearbyUrl, nearbyResponseSchema.parse, retry);
   const names = normalizeSearch(q).split(" ").filter(Boolean);
-  const nearbyPlaces: CarePlace[] = (nearby.data?.places ?? []).filter(place => (!kind || place.kind === kind) &&
-    names.every(term => termVariants(term).some(variant =>
-      normalizeSearch(place.name + " " + (place.address ?? "")).includes(variant))));
-  const nearbyWindowKey = [nearbyUrl, q, kind, get("h24"), get("emerg"), get("verified")].join("|");
+  // Nearby places obey the same filters as the directory: kind through
+  // alsoKinds (a maternity hospital matches "hospital"), Bangla name and
+  // synonyms in search, and the 24-hour / emergency tags — all before the
+  // window slice, so the window is never spent on places then filtered out.
+  const nearbyBase: CarePlace[] = (nearby.data?.places ?? []).filter(place =>
+    (!kind || place.kind === kind || (place.alsoKinds?.includes(kind) ?? false)) &&
+    (get("h24") !== "1" || place.hours?.trim().toLowerCase() === "24/7") &&
+    (get("emerg") !== "1" || place.emergencyTagged) &&
+    names.every(term => [...termVariants(term), ...(SEARCH_SYNONYMS[term] ?? [])].some(variant =>
+      normalizeSearch([place.name, place.nameBn ?? "", place.address ?? ""].join(" ")).includes(variant))));
+  const nearbyWindowKey = [nearbyUrl, q, kind, get("h24"), get("emerg"), get("verified"), access.join(",")].join("|");
   const nearbyLimit = nearbyWindow.key === nearbyWindowKey ? nearbyWindow.limit : 10;
-  const candidates = dedupePlaces(mergePlaces(directory.data?.places ?? [], nearbyPlaces.slice(0, nearbyLimit), centre));
-  const claims = usePothEvidence(candidates.map(place => place.id), setEvidenceState);
-  const filtered = candidates.filter(place => {
-    // "Verified only" means verified for the need she picked. With no need
-    // picked it means some verified access information exists — being in the
-    // DGHS list alone is not access verification.
-    const verifiedOk = !verified || (access.length
-      ? access.every(key => claims[place.id]?.[key]?.value === "reported_available")
-      : accessKeys.some(key => claims[place.id]?.[key]?.value === "reported_available"));
-    return verifiedOk &&
-      (get("h24") !== "1" || place.hours?.trim().toLowerCase() === "24/7") &&
-      (get("emerg") !== "1" || place.emergencyTagged);
+  const directoryPage = directory.data?.places ?? [];
+  // Evidence is fetched for the directory page plus, when an access or
+  // verified filter must judge nearby places too, every nearby match — the
+  // filter is applied before the window slice, not to a 10-place sample.
+  // Alias ids are included so evidence on a merged copy counts. A retry
+  // changes the id set (a harmless sentinel id), so Retry really refetches.
+  const evidenceIds = [...new Set([
+    ...directoryPage.flatMap(place => [place.id, ...(place.aliasIds ?? [])]),
+    ...(access.length || verified
+      ? nearbyBase.map(place => place.id)
+      : nearbyBase.slice(0, nearbyLimit).map(place => place.id)),
+    ...(retry + evidenceRetry > 0 ? [`dghs/retry-${retry}-${evidenceRetry}`] : []),
+  ])];
+  const evidenceKey = [...evidenceIds].sort().join(",");
+  useEffect(() => { evidenceKeyRef.current = evidenceKey; }, [evidenceKey]);
+  const rawClaims = usePothEvidence(evidenceIds, state => {
+    setEvidenceState(state);
+    if (state !== "loading") setEvidenceSettled({ key: evidenceKeyRef.current, state });
   });
+  const claims: Record<string, PlaceEvidence> = {};
+  for (const place of directoryPage) {
+    const merged: PlaceEvidence = {};
+    for (const id of [place.id, ...(place.aliasIds ?? [])]) Object.assign(merged, rawClaims[id]);
+    if (Object.keys(merged).length) claims[place.id] = merged;
+  }
+  for (const [id, evidence] of Object.entries(rawClaims)) claims[id] ??= evidence;
+  const evidencePending = (verified || access.length > 0) && evidenceIds.length > 0 &&
+    evidenceSettled.key !== evidenceKey;
+  const claimValue = (place: { id: string; aliasIds?: string[] }, key: AccessFeature) =>
+    claims[place.id]?.[key]?.value ??
+    place.aliasIds?.map(id => claims[id]?.[key]?.value).find(Boolean);
+  // Access/verified judgement for one place. While evidence is still
+  // loading the place is kept (list dimmed, "loading" shown) so the list
+  // never flashes empty and then refills; it settles once evidence lands.
+  const evidenceFailed = evidenceSettled.key === evidenceKey && evidenceSettled.state === "error";
+  const accessOk = (place: ResultPlace): boolean => {
+    // While evidence loads, or if it failed, do not re-judge places the
+    // server already filtered across the whole directory: an evidence
+    // outage must not turn a correct list into a false empty one. The
+    // loading/error note above the list says what is happening.
+    if (evidencePending || evidenceFailed) return true;
+    if (verified) {
+      return access.length
+        ? access.every(key => claimValue(place, key) === "reported_available")
+        : accessKeys.some(key => claimValue(place, key) === "reported_available");
+    }
+    return access.every(key => {
+      const value = claimValue(place, key) ?? place.accessibility[key];
+      return value === "reported_available" || value === "reported_limited";
+    });
+  };
+  const directoryById = new Map(directoryPage.flatMap(place =>
+    [[place.id, place], ...(place.aliasIds ?? []).map(id => [id, place] as const)] as const));
+  const nearbyFiltered = nearbyBase.filter(place => accessOk({
+    id: place.id,
+    accessibility: directoryById.get(place.id)?.accessibility ??
+      { wheelchair: "unknown", accessibleToilet: "unknown", hearingLoop: "unknown" },
+  } as ResultPlace));
+  // Default nearby window: care places before pharmacies (nearest first
+  // within each group), eye/dental/veterinary-only below general care,
+  // unless she asked for a type or searched that specialty herself.
+  const specialtyDemoted = (place: CarePlace) => place.specialtyOnly && kind !== "pharmacy" &&
+    !/eye|dental|veterinary|চক্ষু|ডেন্টাল|পশু/iu.test(q) ? 1 : 0;
+  const nearbyOrdered = [...nearbyFiltered].sort((a, b) =>
+    specialtyDemoted(a) - specialtyDemoted(b) ||
+    (!kind && a.kind === "pharmacy" ? 1 : 0) - (!kind && b.kind === "pharmacy" ? 1 : 0) ||
+    a.distanceKm - b.distanceKm || a.id.localeCompare(b.id));
+  const nearbyShown = nearbyOrdered.slice(0, nearbyLimit);
+  const nearbyShownIds = new Set(nearbyShown.map(place => place.id));
+  const onFirstPage = page === "1";
+  // Nearby places appear once, at the top of the first page. Later pages are
+  // directory-only and never repeat a card already shown as nearby, so
+  // paging forward always shows new places.
+  const candidates = onFirstPage
+    ? (() => {
+        const merged = enrichFromNearby(
+          dedupePlaces(mergePlaces(directoryPage, nearbyShown, centre)), nearbyShown);
+        const nearbyRank = new Map(nearbyShown.map((place, index) => [place.id, index]));
+        return merged
+          .map((place, index) => ({ place, index }))
+          .sort((a, b) => {
+            const rankA = nearbyRank.get(a.place.id) ??
+              a.place.aliasIds?.map(id => nearbyRank.get(id)).find(rank => rank !== undefined);
+            const rankB = nearbyRank.get(b.place.id) ??
+              b.place.aliasIds?.map(id => nearbyRank.get(id)).find(rank => rank !== undefined);
+            if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+            if (rankA !== undefined) return -1;
+            if (rankB !== undefined) return 1;
+            return a.index - b.index;
+          })
+          .map(entry => entry.place);
+      })()
+    : enrichFromNearby(dedupePlaces(mergePlaces(
+        directoryPage.filter(place => !nearbyShownIds.has(place.id) &&
+          !(place.aliasIds?.some(id => nearbyShownIds.has(id)) ?? false)),
+        [], centre)), nearbyShown);
+  const filtered = candidates.filter(place => accessOk(place) &&
+    (get("h24") !== "1" || place.hours?.trim().toLowerCase() === "24/7") &&
+    (get("emerg") !== "1" || place.emergencyTagged));
   const order = get("sort");
   const results = order === "name"
     ? [...filtered].sort((a, b) => junkScore(a.name) - junkScore(b.name) || a.name.localeCompare(b.name, language))
-    : order === "near" && centre ? [...filtered].sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity)) : filtered;
+    : order === "near" && centre
+      ? [...filtered].sort((a, b) =>
+          (a.specialtyOnly && kind !== "pharmacy" ? 1 : 0) - (b.specialtyOnly && kind !== "pharmacy" ? 1 : 0) ||
+          (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+      : filtered;
   const pins = results.flatMap((place, index) => place.lat === null || place.lon === null ? [] : [{
-    ...place, lat: place.lat, lon: place.lon, name: (language === "bn" ? place.nameBn : null) ?? place.name, number: index + 1, place,
+    ...place, lat: place.lat, lon: place.lon, name: pinName(place, language, t), number: index + 1, place,
   }]);
   const pinless = results.length - pins.length;
   const mapCentre = centre ?? pins[0];
   const busy = directory.busy || nearby.busy;
   const stale = directory.stale || nearby.stale;
-  const evidencePending = verified && evidenceState === "loading" && candidates.length > 0;
 
-  /** Write changes, keeping a private (voice) search off the URL. */
+  /** Write changes, keeping a private (voice) search off the URL. The page
+   *  number is part of the private search too: paging never writes the
+   *  private filters, or a page that only makes sense with them, to the URL. */
   const applyChanges = (changes: Record<string, string>) => {
     if (privateFilters) {
-      const nextPrivate = { ...privateFilters };
-      const urlChanges: Record<string, string> = { page: "" };
+      const nextPrivate: Record<string, string> = { ...privateFilters, page: changes.page ?? "" };
+      const urlChanges: Record<string, string> = {};
       for (const [key, value] of Object.entries(changes)) {
-        if (privateKeys.includes(key)) nextPrivate[key] = value;
+        if (privateKeys.includes(key) || key === "page") nextPrivate[key] = value;
         else urlChanges[key] = value;
       }
       setPrivateFilters(nextPrivate);
-      update(urlChanges);
+      if (Object.keys(urlChanges).length) update(urlChanges);
     } else {
       update({ ...changes, page: changes.page ?? "" });
     }
@@ -246,9 +442,17 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
     setFailedProviders([]);
   }, [searchKey]);
 
-  // Back/forward: the box and filters follow the URL again.
+  // Back/forward: the box and filters follow the URL again — unless a
+  // private (voice) search is active and the URL carries no search of its
+  // own, in which case paging/view changes must not throw the voice search
+  // away. Navigating to a link that does carry filters ends the private one.
   useEffect(() => {
-    const sync = () => { setDraft(null); setPrivateFilters(null); setIntentNotice([]); };
+    const sync = () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlHasSearch = privateKeys.some(key => urlParams.get(key));
+      if (privateFiltersRef.current && !urlHasSearch) return;
+      setDraft(null); setPrivateFilters(null); setIntentNotice([]);
+    };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
@@ -282,28 +486,38 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
     return [];
   });
 
+  /**
+   * A spoken search (voice handoff or the mic button) stays private: off the
+   * URL and out of browser history. Area/type/access she already chose are
+   * kept unless her words replace them, but refining toggles from an earlier
+   * search (verified, 24-hour, emergency, source, distance) are not silently
+   * inherited by the new spoken search.
+   */
+  function applyVoiceSearch(text: string, reveal = false) {
+    const { filters, needs: detected, matched } = parsePothIntent(text);
+    setDraft(text);
+    const base = effectiveRef.current;
+    setPrivateFilters({
+      q: filters.q,
+      division: filters.division || base.division || "",
+      area: filters.district || base.area || "",
+      kinds: filters.kind || base.kinds || "",
+      access: filters.access || base.access || "",
+      verified: "", h24: "", emerg: "", src: "", radius: "",
+      need: detected.join(","),
+      intent: "",
+      page: "",
+    });
+    setIntentNotice(noticeFor(matched));
+    onVoiceNeeds(detected, reveal);
+    window.requestAnimationFrame(() => searchField.current?.focus());
+  }
+
   useEffect(() => {
     function receive() {
       const handoff = takeVoiceHandoff("search_poth");
       if (!handoff) return;
-      const { filters, needs: detected, matched } = parsePothIntent(handoff.text);
-      setDraft(handoff.text);
-      // A voice search stays private (off the URL) and keeps the filters she
-      // already had unless her words replace them.
-      const base = effectiveRef.current;
-      setPrivateFilters({
-        ...base,
-        q: filters.q,
-        division: filters.division || base.division || "",
-        area: filters.district || base.area || "",
-        kinds: filters.kind || base.kinds || "",
-        access: filters.access || base.access || "",
-        need: detected.join(","),
-        intent: "",
-      });
-      setIntentNotice(noticeFor(matched));
-      onVoiceNeeds(detected, true);
-      window.requestAnimationFrame(() => searchField.current?.focus());
+      applyVoiceSearch(handoff.text, true);
     }
     const timer = window.setTimeout(receive, 0);
     const unsubscribe = subscribeVoiceHandoff(receive);
@@ -455,10 +669,13 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   }
 
   function clearFiltersNow() {
-    // Explicit clear applies at once, distance included, so the badge is 0.
+    // Clear only resets this dialog's draft, like every other change here:
+    // it applies on "Show results", and Cancel/Escape really does bring the
+    // previous filters back. Search words, area and call-ahead questions
+    // live outside this dialog and are not touched.
     setFilterDraft({ access: [], verified: false, h24: false, emerg: false, kind: "", src: "", radius: 5000 });
-    applyChanges({ access: "", verified: "", h24: "", emerg: "", kinds: "", src: "", radius: "", intent: "" });
-    setFilterNote(t("All filters cleared, including distance.", "দূরত্বসহ সব ফিল্টার মোছা হয়েছে।"));
+    setFilterNote(t("Filters in this dialog are cleared in the draft. Tap “Show results” to apply, or Cancel to keep your current filters.",
+      "এই ডায়ালগের ফিল্টার খসড়ায় মোছা হয়েছে। প্রয়োগ করতে “ফলাফল দেখুন” চাপুন, বা আগের ফিল্টার রাখতে “বাতিল করুন” চাপুন।"));
   }
 
   const savedIds = new Set(saved.map(place => place.id));
@@ -526,7 +743,7 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
 
   function pager(event: MouseEvent<HTMLButtonElement>, nextPage: number) {
     const button = event.currentTarget;
-    update({ page: String(nextPage) });
+    applyChanges({ page: String(nextPage) });
     // Keep focus on the pager; if this button becomes disabled at the end,
     // focus the results heading instead of losing it to the page body.
     window.requestAnimationFrame(() => {
@@ -546,7 +763,7 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
           <input id="poth-search" ref={searchField} type="search" value={draft ?? q} maxLength={120} onChange={event => setDraft(event.currentTarget.value)}
             placeholder={t("e.g. a maternity centre in Gazipur", "যেমন: গাজীপুরে প্রসবের জায়গা")} />
           <PothMicButton language={language} value={draft ?? q} onChange={setDraft} t={t} resetKey={searchKey}
-            onFinish={text => { setDraft(text); window.requestAnimationFrame(() => searchField.current?.form?.requestSubmit()); }} />
+            onFinish={text => applyVoiceSearch(text)} />
         </div>
         <button type="button" ref={areaButton} className={styles.areaButton} aria-haspopup="dialog" onClick={openArea}>
           <MapPin size={17} aria-hidden="true" /><span>{position ? t("Your location", "আপনার অবস্থান") : area || division ? geoLabel(area || division, language) : t("Choose area", "এলাকা বাছুন")}</span></button>
@@ -562,10 +779,11 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
       {position && !locationStatus && <p role="status" className={styles.meta}>{t("Showing nearby places from your location (rounded). Distances are from you.",
         "আপনার অবস্থান থেকে কাছের জায়গা দেখানো হচ্ছে (সংক্ষেপ করা)। দূরত্ব আপনার থেকে।")}</p>}
       {locationMessage && <p role="status" className={styles.meta}>{locationMessage}</p>}
-      {privateFilters && <p role="status" className={styles.meta}>{t("This voice search is only on this screen; it is not in the link or browser history.",
-        "এই কণ্ঠের খোঁজ শুধু এই পর্দায় আছে; লিংকে বা ব্রাউজারের ইতিহাসে যায়নি।")}
+      {privateFilters && <p role="status" className={styles.meta}>{t("This search is only on this screen; it is not in the link or browser history.",
+        "এই খোঁজ শুধু এই পর্দায় আছে; লিংকে বা ব্রাউজারের ইতিহাসে যায়নি।")}
         <button type="button" className={styles.linkButton} onClick={() => {
-          update({ ...Object.fromEntries(privateKeys.map(key => [key, privateFilters[key] ?? ""])), page: "" });
+          update({ ...Object.fromEntries(privateKeys.map(key => [key, privateFilters[key] ?? ""])),
+            page: privateFilters.page ?? "" });
           setPrivateFilters(null);
         }}>{t("Put it in the link", "লিংকে রাখুন")}</button></p>}
       {intentNotice.length > 0 && <div className={styles.understood} aria-label={t("What was understood", "যা বোঝা হয়েছে")}>
@@ -600,11 +818,18 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
             <SlidersHorizontal size={16} aria-hidden="true" />{t("More filters", "আরও ফিল্টার")}{moreCount ? <span className={styles.countBadge}>{moreCount.toLocaleString(language)}</span> : null}</button>
         </div>
       </div>
-      {(access.length > 0 || verified) && <p className={styles.meta}>{t("Your needs are marked on each card: matches, unknown, or does not match. Places with unknown access stay in the list so you can ask by phone; “verified only” keeps just places with verified information for your need.",
-        "প্রতিটি কার্ডে আপনার প্রয়োজনের মিল, অজানা বা অমিল চিহ্নিত আছে। অজানা সুবিধার জায়গা তালিকায় থাকে যাতে ফোনে জিজ্ঞেস করতে পারেন; “শুধু যাচাইকৃত” দিলে আপনার প্রয়োজনে যাচাই করা তথ্য আছে এমন জায়গাই থাকবে।")}</p>}
+      {(access.length > 0 || verified) && <p className={styles.meta}>{verified
+        ? t("“Verified only” keeps just places with reviewer-verified information for your need, searched across the whole directory. Places without verified information are removed, even if they may have the facility — remove this filter to see them and ask by phone.",
+            "“শুধু যাচাইকৃত” দিলে আপনার প্রয়োজনে পর্যালোচকের যাচাই করা তথ্য আছে এমন জায়গাই থাকবে, পুরো তালিকা জুড়ে খুঁজে। যাচাই করা তথ্য নেই এমন জায়গা বাদ যাবে, সুবিধা থাকলেও — সেগুলো দেখে ফোনে জিজ্ঞেস করতে ফিল্টারটি তুলুন।")
+        : t("Ticking a need keeps only places reported or verified to meet it (available or limited). Places where it is unknown or reported unavailable are removed — remove the tick to see them and ask by phone.",
+            "প্রয়োজনে টিক দিলে শুধু সেই সুবিধা আছে বা সীমিত বলে জানা/যাচাই করা জায়গাই থাকবে। অজানা বা নেই বলে জানা জায়গা বাদ যাবে — সেগুলো দেখে ফোনে জিজ্ঞেস করতে টিক তুলুন।")}</p>}
+      {kind === "midwife" && <p className={styles.meta}>{t("Midwife results are places the community map tags as midwife care; the name may be an organisation or centre, not one midwife. Confirm who will attend you by phone.",
+        "ধাত্রীর ফলাফলে কমিউনিটি মানচিত্রে ধাত্রীসেবা ট্যাগ দেওয়া জায়গা আসে; নামটি কোনো প্রতিষ্ঠান বা কেন্দ্রের হতে পারে, একজন ধাত্রীর নয়। কে আপনার পাশে থাকবেন, ফোনে নিশ্চিত করুন।")}</p>}
+      {kind === "maternity" && <p className={styles.meta}>{t("Maternity results come from map tags and, where marked on the card, a guess from the place name. Neither is verified — confirm delivery care by phone.",
+        "মাতৃসেবার ফলাফল মানচিত্রের ট্যাগ থেকে আসে, আর কার্ডে চিহ্নিত থাকলে নাম দেখে অনুমান থেকে। কোনোটিই যাচাই করা নয় — প্রসবের সেবা ফোনে নিশ্চিত করুন।")}</p>}
       {evidenceState === "error" && <p role="status" className={styles.meta}>{t("Verified access information could not be loaded, so cards may show “unknown” even where information exists. Try searching again.",
         "যাচাইকৃত প্রবেশ তথ্য আনা যায়নি, তাই তথ্য থাকলেও কার্ডে “জানা নেই” দেখাতে পারে। আবার খুঁজে দেখুন।")}
-        <button type="button" className={styles.linkButton} onClick={() => setRetry(value => value + 1)}>{t("Retry", "আবার চেষ্টা করুন")}</button></p>}
+        <button type="button" className={styles.linkButton} onClick={() => setEvidenceRetry(value => value + 1)}>{t("Retry", "আবার চেষ্টা করুন")}</button></p>}
       {!!needs.length && <div className={styles.understood} aria-label={t("Call-ahead questions understood", "ফোনের জন্য বোঝা প্রশ্ন")}>
         <span className={styles.aiTag}>{t("Understood from your words", "আপনার কথা থেকে বোঝা")}</span>
         {needs.map(need => <button key={need} type="button" className={styles.softChip} onClick={() => {
@@ -620,17 +845,23 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
     <section className={styles.findSplit} data-view={view} aria-labelledby="poth-directory-title">
       <div className={styles.listColumn}>
       <div className={styles.listHead}>
-        <h2 ref={heading} id="poth-directory-title" tabIndex={-1} aria-live="polite" className={styles.sectionTitle}>{busy ? t("Searching…", "খোঁজা হচ্ছে…")
+        <h2 ref={heading} id="poth-directory-title" tabIndex={-1} aria-live="polite" className={styles.sectionTitle}>{busy || evidencePending ? t("Searching…", "খোঁজা হচ্ছে…")
           : t(`${results.length.toLocaleString("en")} places shown`, `${results.length.toLocaleString("bn-BD")}টি জায়গা দেখানো হচ্ছে`)}</h2>
         <select className={styles.sortTrigger} aria-label={t("Sort", "সাজান")} value={order || "directory"} onChange={event => field("sort", event.target.value === "directory" ? "" : event.target.value)}>
-          <option value="directory">{t("Directory order", "তালিকার ক্রম")}</option>
+          <option value="directory">{t("Nearby first, then directory", "কাছেরটা আগে, তারপর তালিকা")}</option>
           <option value="near" disabled={!centre}>{t("Nearest first", "কাছেরটা আগে")}</option>
           <option value="name">{t("Name (A–Z)", "নাম অনুযায়ী")}</option>
         </select>
       </div>
-      {!busy && directory.data && <p className={styles.meta}>{t(
-        `Showing ${results.length.toLocaleString("en")} here (${registryShown} from the DGHS government list, ${communityShown} from the OpenStreetMap community map). The directory has ${directory.data.total.toLocaleString("en")} matching place(s)${directory.data.pages > 1 ? `, page ${directory.data.page} of ${directory.data.pages}` : ""}; ${nearbyPlaces.length} nearby map place(s) match${nearbyPlaces.length > nearbyLimit ? " — use “Show more nearby places” for the rest" : ""}. More places may exist than are shown.`,
-        `এখানে ${results.length.toLocaleString("bn-BD")}টি দেখানো হচ্ছে (DGHS সরকারি তালিকা থেকে ${registryShown.toLocaleString("bn-BD")}টি, OpenStreetMap কমিউনিটি মানচিত্র থেকে ${communityShown.toLocaleString("bn-BD")}টি)। তালিকায় মোট ${directory.data.total.toLocaleString("bn-BD")}টি মিল আছে${directory.data.pages > 1 ? `, পাতা ${directory.data.page.toLocaleString("bn-BD")}/${directory.data.pages.toLocaleString("bn-BD")}` : ""}; কাছের মানচিত্রে ${nearbyPlaces.length.toLocaleString("bn-BD")}টি মিলেছে${nearbyPlaces.length > nearbyLimit ? " — বাকিগুলোর জন্য “আরও কাছের জায়গা দেখুন” চাপুন" : ""}। দেখানোর চেয়ে আরও জায়গা থাকতে পারে।`)}</p>}
+      {!busy && !evidencePending && directory.data && <p className={styles.meta}>{t(
+        `Showing ${results.length.toLocaleString("en")} here (${registryShown} from the DGHS government list, ${communityShown} from the OpenStreetMap community map). The directory has ${directory.data.total.toLocaleString("en")} place(s) matching these filters${directory.data.pages > 1 ? `, page ${directory.data.page} of ${directory.data.pages}` : ""}. ${nearbyFiltered.length} nearby map place(s) match these filters${onFirstPage ? `; the first ${Math.min(nearbyShown.length, nearbyFiltered.length)} are at the top of this page${nearbyFiltered.length > nearbyLimit ? " — use “Show more nearby places” for the rest" : ""}` : "; nearby places are shown once on the first page and are not repeated here"}. More places may exist than are shown.`,
+        `এখানে ${results.length.toLocaleString("bn-BD")}টি দেখানো হচ্ছে (DGHS সরকারি তালিকা থেকে ${registryShown.toLocaleString("bn-BD")}টি, OpenStreetMap কমিউনিটি মানচিত্র থেকে ${communityShown.toLocaleString("bn-BD")}টি)। এই ফিল্টারে তালিকায় মোট ${directory.data.total.toLocaleString("bn-BD")}টি জায়গা মিলেছে${directory.data.pages > 1 ? `, পাতা ${directory.data.page.toLocaleString("bn-BD")}/${directory.data.pages.toLocaleString("bn-BD")}` : ""}। কাছের মানচিত্রে এই ফিল্টারে ${nearbyFiltered.length.toLocaleString("bn-BD")}টি মিলেছে${onFirstPage ? `; প্রথম ${Math.min(nearbyShown.length, nearbyFiltered.length).toLocaleString("bn-BD")}টি এই পাতার উপরে আছে${nearbyFiltered.length > nearbyLimit ? " — বাকিগুলোর জন্য “আরও কাছের জায়গা দেখুন” চাপুন" : ""}` : "; কাছের জায়গা প্রথম পাতায় একবারই দেখানো হয়, এখানে আবার আসে না"}। দেখানোর চেয়ে আরও জায়গা থাকতে পারে।`)}</p>}
+      {!busy && directory.data?.truncated && <p role="status" className={styles.meta}>{t("The verified-access list was too long to check completely, so some verified places may be missing here.",
+        "যাচাইকৃত প্রবেশ-তথ্যের তালিকা পুরোটা দেখা যায়নি, তাই যাচাই করা কিছু জায়গা এখানে বাদ পড়তে পারে।")}</p>}
+      {!busy && directory.data && directory.data.requestedPage !== undefined &&
+        directory.data.requestedPage > directory.data.page && <p role="status" className={styles.meta}>{t(
+        `Page ${directory.data.requestedPage} does not exist for this search, so the last page (${directory.data.page}) is shown.`,
+        `এই খোঁজে ${directory.data.requestedPage.toLocaleString("bn-BD")} নম্বর পাতা নেই, তাই শেষ পাতা (${directory.data.page.toLocaleString("bn-BD")}) দেখানো হচ্ছে।`)}</p>}
       {!busy && directory.data?.notice && <p role="status" className={styles.meta}>{language === "bn" ? directory.data.notice.bn : directory.data.notice.en}</p>}
       {activeChips.length > 0 && <div id="poth-active-filters" className={styles.activeRow} role="list" aria-label={t("Active search filters", "সক্রিয় খোঁজের ফিল্টার")}>
         <span className={styles.meta}>{t("Active filters:", "সক্রিয় ফিল্টার:")}</span>
@@ -659,19 +890,28 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
       {busy && results.length > 0 && <p role="status" className={styles.meta}>{t("New results are loading; the list below is the previous one.", "নতুন ফলাফল আসছে; নিচের তালিকা আগেরটা।")}
         <button type="button" className={styles.linkButton} onClick={() => setRetry(value => value + 1)}>{t("Restart loading", "আবার লোড করুন")}</button></p>}
       {evidencePending && <p role="status" className={styles.meta}>{t("Loading verified access information…", "যাচাইকৃত প্রবেশ তথ্য আনা হচ্ছে…")}</p>}
+      {voiceUnavailable && results.length > 0 && <p role="status" className={styles.meta}>{t("This device has no voice for reading aloud in this language, so the listen buttons on cards will not work here. The text remains available to read.",
+        "এই ডিভাইসে এই ভাষায় পড়ে শোনানোর কণ্ঠ নেই, তাই কার্ডের শুনুন বোতাম এখানে কাজ করবে না। লেখা পড়ার জন্য আছেই।")}</p>}
       {busy && !results.length && <div aria-hidden="true" className={styles.skeletonList}><span /><span /><span /></div>}
       {!busy && !evidencePending && !results.length && !directory.error && !nearby.error && <div className={styles.emptyState}>
-        <p className={styles.emptyTitle}>{verified
-          ? t("No verified access information yet for this search. That does not mean there is no care here — the information has not been verified. Remove “verified only” to see places and ask by phone.",
-              "এই খোঁজে এখনো যাচাই করা প্রবেশ তথ্য নেই। তার মানে এখানে সেবা নেই, তা নয় — তথ্য যাচাই হয়নি। “শুধু যাচাইকৃত” সরালে জায়গা দেখে ফোনে জিজ্ঞেস করতে পারবেন।")
-          : position && area
-            ? t("Nothing matches both your coordinates and the chosen district. Nearby places are searched around your coordinates, while the directory is limited to the district — clear one of them.",
-                "আপনার অবস্থান ও বাছা জেলা — দুটোতেই মেলে এমন কিছু নেই। কাছের জায়গা আপনার অবস্থানের আশপাশে খোঁজা হয়, আর তালিকা জেলায় সীমিত — যেকোনো একটি মুছুন।")
-            : nearbyPlaces.length > nearbyLimit
-              ? t("No matches among the places loaded so far.", "এখন পর্যন্ত আনা জায়গাগুলোতে মিল নেই।")
-              : t("No places match this search.", "এই খোঁজে কিছু পাওয়া যায়নি।")}</p>
+        <p className={styles.emptyTitle}>{evidenceState === "error" && (verified || access.length > 0)
+          ? t("Verified access information could not be loaded, so this empty list does not prove there is no verified place. Retry, or remove the access filter to see places and ask by phone.",
+              "যাচাইকৃত প্রবেশ তথ্য আনা যায়নি, তাই এই খালি তালিকা প্রমাণ করে না যে যাচাই করা জায়গা নেই। আবার চেষ্টা করুন, বা প্রবেশ-ফিল্টার তুলে জায়গা দেখে ফোনে জিজ্ঞেস করুন।")
+          : verified
+            ? t("No place matching these filters has verified access information for this search. That does not mean there is no care here — the information has not been verified. Remove “verified only” to see places and ask by phone.",
+                "এই ফিল্টারে মেলা কোনো জায়গার জন্যই এই খোঁজে যাচাই করা প্রবেশ তথ্য নেই। তার মানে এখানে সেবা নেই, তা নয় — তথ্য যাচাই হয়নি। “শুধু যাচাইকৃত” সরালে জায়গা দেখে ফোনে জিজ্ঞেস করতে পারবেন।")
+            : access.length > 0
+              ? t("No place matching these filters is reported or verified to meet your access need. Places where it is unknown were removed by this filter — remove the tick to see them and ask by phone.",
+                  "এই ফিল্টারে মেলা কোনো জায়গার জন্যই আপনার প্রবেশ-প্রয়োজন মেটে বলে জানা বা যাচাই করা নেই। অজানা জায়গাগুলো এই ফিল্টারে বাদ গেছে — টিক তুললে সেগুলো দেখে ফোনে জিজ্ঞেস করতে পারবেন।")
+              : position && area
+                ? t("Nothing matches both your coordinates and the chosen district. Nearby places are searched around your coordinates, while the directory is limited to the district — clear one of them.",
+                    "আপনার অবস্থান ও বাছা জেলা — দুটোতেই মেলে এমন কিছু নেই। কাছের জায়গা আপনার অবস্থানের আশপাশে খোঁজা হয়, আর তালিকা জেলায় সীমিত — যেকোনো একটি মুছুন।")
+                : t("No places match this search.", "এই খোঁজে কিছু পাওয়া যায়নি।")}</p>
         <div className={styles.actions}>
+          {evidenceState === "error" && (verified || access.length > 0) &&
+            <button type="button" className={styles.pillSoft} onClick={() => setEvidenceRetry(value => value + 1)}>{t("Retry verified information", "যাচাইকৃত তথ্য আবার আনুন")}</button>}
           {verified && <button type="button" className={styles.pillSoft} onClick={() => field("verified", "")}>{t("Show places without verified info", "যাচাই ছাড়া জায়গাও দেখুন")}</button>}
+          {access.length > 0 && <button type="button" className={styles.pillSoft} onClick={() => field("access", "")}>{t("Show places with unknown access", "অজানা সুবিধার জায়গাও দেখুন")}</button>}
           {position && area && <>
             <button type="button" className={styles.pillSoft} onClick={() => { locationRevision.current++; setPosition(null); }}>{t("Clear my coordinates", "আমার অবস্থান মুছুন")}</button>
             <button type="button" className={styles.pillSoft} onClick={() => field("area", "")}>{t("Clear the district", "জেলা মুছুন")}</button>
@@ -681,7 +921,8 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
         </div>
       </div>}
       <ol id="poth-facility-cards" className={styles.resultList} aria-busy={busy || evidencePending}
-        style={stale && results.length ? { opacity: 0.55 } : undefined}
+        inert={busy && stale && results.length > 0 ? true : undefined}
+        style={(stale || evidencePending) && results.length ? { opacity: 0.55 } : undefined}
         aria-label={t("Places (accessible alternative to the map)", "জায়গার তালিকা (মানচিত্রের বিকল্প)")}>
         {results.map((place, index) => <li key={place.id} data-active={highlighted === place.id ? "true" : undefined}
           onPointerEnter={() => setHighlighted(place.id)} onPointerLeave={() => setHighlighted(null)}
@@ -690,17 +931,21 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
           onOpen={trigger => onOpen(place, trigger)} /></li>)}
       </ol>
       {directory.data && directory.data.pages > 1 && <nav className={styles.pager} aria-label={t("Directory pages", "তালিকার পাতা")}>
-        <button type="button" className={styles.pillSoft} disabled={busy || directory.data.page <= 1}
+        <button type="button" className={styles.pillSoft} disabled={busy || evidencePending || directory.data.page <= 1}
           onClick={event => pager(event, directory.data!.page - 1)}>← {t("Previous", "আগের পাতা")}</button>
         <span>{directory.data.page.toLocaleString(language)} / {directory.data.pages.toLocaleString(language)}</span>
-        <button type="button" className={styles.pillSoft} disabled={busy || directory.data.page >= directory.data.pages}
+        <button type="button" className={styles.pillSoft} disabled={busy || evidencePending || directory.data.page >= directory.data.pages}
           onClick={event => pager(event, directory.data!.page + 1)}>{t("Next", "পরের পাতা")} →</button>
       </nav>}
       {nearbyUrl && <div className={styles.heroLinks}><button type="button" className={styles.linkButton} onClick={() => { setLivePoint(pointKey); setRetry(value => value + 1); }}>
         {t("Refresh nearby map records", "কাছের মানচিত্রের তথ্য আবার দেখুন")}</button>
-        {nearbyPlaces.length > nearbyLimit && <button type="button" className={styles.pillSoft} onClick={() =>
+        {onFirstPage && nearbyFiltered.length > nearbyLimit && <button type="button" className={styles.pillSoft}
+          disabled={busy || evidencePending} onClick={() =>
           setNearbyWindow({ key: nearbyWindowKey, limit: nearbyLimit + 10 })}>{t("Show more nearby places", "আরও কাছের জায়গা দেখুন")}</button>}
-      {nearby.data && <span className={styles.meta}>{nearby.data.dataMode === "live-plus-snapshot" ? t("Live and saved map records", "সরাসরি ও রাখা মানচিত্রের তথ্য") : t("Saved map snapshot", "রাখা মানচিত্রের তথ্য")}
+      {nearby.data && <span className={styles.meta}>{nearby.data.dataMode === "live-plus-snapshot"
+        ? t(`Live map records retrieved ${nearby.data.retrievedAt ? new Date(nearby.data.retrievedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "just now"}, plus the saved snapshot (its capture date is not recorded)`,
+            `সরাসরি মানচিত্রের তথ্য আনা হয়েছে ${nearby.data.retrievedAt ? new Date(nearby.data.retrievedAt).toLocaleTimeString("bn-BD", { hour: "2-digit", minute: "2-digit" }) : "এইমাত্র"}, সঙ্গে রাখা স্ন্যাপশট (এর ধারণের তারিখ লেখা নেই)`)
+        : t("Saved map snapshot (its capture date is not recorded)", "রাখা মানচিত্রের তথ্য (এর ধারণের তারিখ লেখা নেই)")}
         {nearby.data.truncated && t(" · some records may be omitted", " · কিছু তথ্য বাদ পড়তে পারে")}
         {nearby.data.partial && t(" · the live map answer was partial", " · সরাসরি মানচিত্রের উত্তর আংশিক ছিল")}
         {nearby.data.stale && t(" · live refresh failed, saved records shown", " · সরাসরি হালনাগাদ হয়নি, রাখা তথ্য দেখানো হচ্ছে")}</span>}
@@ -767,7 +1012,8 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
       <p className={styles.meta}>{t("Changes here apply only when you tap “Show results”. Closing or pressing Escape cancels them.",
         "এখানকার বদল “ফলাফল দেখুন” চাপলেই প্রয়োগ হবে। বন্ধ করলে বা Escape চাপলে বাতিল হবে।")}</p>
       <fieldset className={styles.stack}><legend>{t("My access needs", "আমার প্রবেশ ও যোগাযোগের প্রয়োজন")}</legend>
-        <p>{t("Used to mark matches on each card. Unknown facilities remain in the results.", "প্রতিটি কার্ডে মিল চিহ্নিত করতে ব্যবহার হয়। অজানা সুবিধার জায়গাও ফলাফলে থাকে।")}</p>
+        <p>{t("Ticking a need keeps only places reported or verified to meet it (available or limited). Unknown places are removed; remove the tick to see them and ask by phone.",
+          "প্রয়োজনে টিক দিলে শুধু সেই সুবিধা আছে বা সীমিত বলে জানা/যাচাই করা জায়গাই থাকবে। অজানা জায়গা বাদ যাবে; সেগুলো দেখে ফোনে জিজ্ঞেস করতে টিক তুলুন।")}</p>
         {accessKeys.map(key => <label className={styles.check} key={key}>
           <input type="checkbox" checked={filterDraft.access.includes(key)}
             onChange={event => setFilterDraft(draft => ({ ...draft, access: event.target.checked ? [...draft.access, key] : draft.access.filter(item => item !== key) }))} />

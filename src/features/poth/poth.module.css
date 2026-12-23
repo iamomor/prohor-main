@@ -510,6 +510,7 @@
 .micButton:focus-visible, .areaButton:focus-visible, .searchSubmit:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
 @keyframes micPulse { to { box-shadow: 0 0 0 10px transparent; } }
 .micStatus { flex-basis: 100%; padding: 0 0 .35rem 1.9rem; color: var(--pro-primary); font-size: .875rem; font-weight: 650; }
+.micHint { flex-basis: 100%; padding: 0 0 .35rem 1.9rem; color: var(--pro-muted); font-size: .8125rem; }
 .areaButton { display: inline-flex; align-items: center; gap: .45rem; min-height: 3rem; max-width: 15rem; padding: 0 1rem; border: 0; border-radius: var(--r-m); background: var(--pro-surface); color: var(--pro-text); font: inherit; font-weight: 650; cursor: pointer; }
 .areaButton span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .areaButton svg { flex: none; color: var(--pro-primary); }
@@ -755,11 +756,29 @@
 /* The old step style set uppercase + tracking; the explained steps read as normal words. */
 .step { text-transform: none; letter-spacing: normal; font-size: 1rem; }
 
-/* Sticky dock must never cover the last content (incl. the 999 line): keep
-   clearance below the page at every width, and never print the dock. */
-.root:has(.planDock) { padding-block-end: 8.5rem; }
+/* Sticky dock, map/list switch and the floating voice/chat pill must never
+   cover content or each other:
+   - desktop: dock and pill share the bottom row, dock leaves pill room;
+   - phones/tablets: bottom nav (signed-in shell), then dock, then the
+     switch/pill row above it;
+   - page clearance below matches the stack so the last content (incl. the
+     999 line) can always scroll clear. The dock never prints. */
+.planDock { z-index: 35; }
+.viewSwitch { z-index: 36; }
+.root:has(.planDock) { padding-block-end: 6.25rem; }
+@media (min-width: 64rem) {
+  .planDock { padding-inline-end: 13rem; }
+}
 @media (max-width: 63.99rem) {
-  .root:has(.planDock) { padding-block-end: 10rem; }
+  .root:has(.planDock) { padding-block-end: 9.75rem; }
+  .planDock { bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+  .viewSwitch { bottom: calc(5.1rem + env(safe-area-inset-bottom)); }
+  :global(body):has(.planDock) :global(.prohor-voice) { bottom: calc(5.1rem + env(safe-area-inset-bottom)); }
+  /* Signed-in shell adds a fixed bottom navigation under everything. */
+  :global(body:has(.voice-bottom-bar)) .planDock { bottom: calc(4.9rem + env(safe-area-inset-bottom)); }
+  :global(body:has(.voice-bottom-bar)) .viewSwitch { bottom: calc(9.25rem + env(safe-area-inset-bottom)); }
+  :global(body:has(.voice-bottom-bar)):has(.planDock) :global(.prohor-voice) { bottom: calc(9.25rem + env(safe-area-inset-bottom)); }
+  :global(body:has(.voice-bottom-bar)) .root:has(.planDock) { padding-block-end: 13.75rem; }
 }
 @media print {
   .planDock { display: none !important; }

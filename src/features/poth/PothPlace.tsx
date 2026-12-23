@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useId, useRef, useState } from "react";
 import { BadgeCheck, Check, ChevronRight, Clock3, ExternalLink, Heart, MapPin, Phone, PhoneOff, Users } from "lucide-react";
@@ -8,7 +8,7 @@ import { accessKeys, type AccessFeature } from "./directoryCore";
 import { geoLabel } from "./geoLabels";
 import { needQuestions, type PothNeed } from "./poth-intent";
 import { roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
-import { isPlausibleBdPhone, normalizeDigits, phoneDigits, truncateGraphemes } from "./poth-text";
+import { firstBdPhone, normalizeDigits, truncateGraphemes } from "./poth-text";
 import styles from "./poth.module.css";
 
 export type PothCopy = (en: string, bn: string) => string;
@@ -25,7 +25,7 @@ export const accessNames = {
 const values = z.enum(["reported_available", "reported_limited", "reported_unavailable", "unknown"]);
 const evidenceSchema = z.object({ claims: z.array(z.object({
   facility_id: z.string(), attribute: z.enum(accessKeys as [AccessFeature, ...AccessFeature[]]), value: values,
-  verification_source: z.string().nullable(), verified_on: z.string().nullable(),
+  verification_source: z.string().nullable().optional(), verified_on: z.string().nullable().optional(),
 })) });
 type Claim = z.infer<typeof evidenceSchema>["claims"][number];
 export type PlaceEvidence = Partial<Record<AccessFeature, Claim>>;
@@ -46,7 +46,8 @@ export function usePothEvidence(ids: string[], onState?: (state: "loading" | "re
     report.current?.("loading");
     const controller = new AbortController();
     const all = key.split(",");
-    const batches = Array.from({ length: Math.ceil(all.length / 20) }, (_, index) => all.slice(index * 20, index * 20 + 20));
+    const EVIDENCE_BATCH = 20;
+    const batches = Array.from({ length: Math.ceil(all.length / EVIDENCE_BATCH) }, (_, index) => all.slice(index * EVIDENCE_BATCH, index * EVIDENCE_BATCH + EVIDENCE_BATCH));
     void Promise.all(batches.map(async batch => {
       const params = new URLSearchParams(batch.map(id => ["facilityId", id]));
       const response = await fetch("/api/poth/access-evidence?" + params, { signal: controller.signal });
@@ -75,15 +76,8 @@ export function placeName(place: ResultPlace, language: Labels["language"]) {
  * numbers separated by "/" or ";" still gets a working call button.
  */
 export function phoneHref(phone: string | null) {
-  if (!phone) return undefined;
-  const cleaned = normalizeDigits(phone).replace(/\b(?:ext|extension|x)\.?\s*\d+\s*$/i, "");
-  for (const part of cleaned.split(/[;/,|]/)) {
-    const digits = phoneDigits(part);
-    if (isPlausibleBdPhone(digits)) return "tel:" + digits;
-  }
-  // Fall back to the whole string when it is one plain number.
-  const digits = phoneDigits(cleaned);
-  return isPlausibleBdPhone(digits) ? "tel:" + digits : undefined;
+  const digits = firstBdPhone(phone);
+  return digits ? "tel:" + digits : undefined;
 }
 /** Phone number shown in the UI language's digits. */
 export function displayPhone(phone: string, language: "bn" | "en") {
@@ -124,11 +118,52 @@ function sourceNameShort(place: ResultPlace, t: PothCopy) {
   return place.source === "registry" ? t("DGHS registry", "DGHS রেজিস্ট্রি") : t("OpenStreetMap · community", "OpenStreetMap · কমিউনিটি");
 }
 
+/**
+ * Whether a read-aloud voice exists for this language, checked once and
+ * shared by every card: cards never repeat a disabled button or flip
+ * between "loading" and "unavailable". While voices are still being
+ * discovered nothing is shown; when none exists the list shows one honest
+ * note (first card) instead of a dead button on every card. A consented
+ * cloud voice also counts, matching ReadAloudButton's own rule.
+ */
+const voiceCache = new Map<string, "available" | "unavailable">();
+function useVoiceAvailable(language: "bn" | "en"): "loading" | "available" | "unavailable" {
+  const [asyncState, setAsyncState] = useState<{ language: string; state: "available" | "unavailable" } | null>(null);
+  const state = voiceCache.get(language) === "available" ? "available"
+    : asyncState?.language === language ? asyncState.state
+    : voiceCache.get(language) ?? "loading";
+  useEffect(() => {
+    if (voiceCache.get(language) === "available") return;
+    let settled = false;
+    const settle = (next: "available" | "unavailable") => {
+      if (next === "available") voiceCache.set(language, "available");
+      else if (!settled) voiceCache.set(language, "unavailable");
+      settled = true;
+      setAsyncState({ language, state: next });
+    };
+    try {
+      if (localStorage.getItem("prohor-cartesia-cloud-consent-v1") === "yes") { settle("available"); return; }
+    } catch { /* consent storage is optional */ }
+    const synthesis = typeof window !== "undefined" ? window.speechSynthesis : undefined;
+    if (!synthesis || typeof synthesis.getVoices !== "function") { settle("unavailable"); return; }
+    const check = () => {
+      const prefix = language === "bn" ? "bn" : "en";
+      if (synthesis.getVoices().some(voice => voice.lang.toLowerCase().startsWith(prefix))) settle("available");
+    };
+    check();
+    synthesis.addEventListener?.("voiceschanged", check);
+    const timer = window.setTimeout(() => { if (!settled) settle("unavailable"); }, 1800);
+    return () => { window.clearTimeout(timer); synthesis.removeEventListener?.("voiceschanged", check); };
+  }, [language]);
+  return state;
+}
+
 export function PlaceRow({ place, number, t, language, evidence, needs, saved, onSave, onOpen }: Labels & {
   place: ResultPlace; number?: number; evidence?: PlaceEvidence; needs: AccessFeature[]; saved: boolean;
   onSave: () => void; onOpen: (trigger: HTMLElement) => void;
 }) {
   const { prefs } = useAdaptPreferences();
+  const voice = useVoiceAvailable(language);
   const name = placeName(place, language);
   const distance = place.distanceKm === null ? "" : `${place.distanceKm.toLocaleString(language, { maximumFractionDigits: 1 })} ${t("km", "কিমি")}`;
   const area = place.area ?? (place.district && (geoLabel(place.district, language) +
@@ -164,7 +199,9 @@ export function PlaceRow({ place, number, t, language, evidence, needs, saved, o
         {isOpen24(place.hours) && <span className={styles.factWarn}>{t("24-hour tag · confirm", "২৪ ঘণ্টা ট্যাগ · নিশ্চিত করুন")}</span>}
       </p>
       {needs.length > 0 && <ul className={styles.accessMatches}>{needs.map(matchBadge)}</ul>}
-      {prefs.readAloud !== false && <ReadAloudButton compact language={language} text={[shownName, kindNames[place.kind][language], distance, area, sourceNameShort(place, t)].filter(Boolean).join(". ")} />}
+      {prefs.readAloud !== false && voice === "available" && <ReadAloudButton compact language={language} text={[shownName, kindNames[place.kind][language], distance, area, sourceNameShort(place, t)].filter(Boolean).join(". ")} />}
+      {prefs.readAloud !== false && voice === "unavailable" && number === 1 &&
+        <p className={styles.meta}>{t("Read-aloud is unavailable: this browser has no matching voice. The card text above can still be read.", "পড়ে শোনানো যাচ্ছে না: এই ব্রাউজারে মেলার মতো কণ্ঠ নেই। কার্ডের লেখা ওপরে পড়তে পারবেন।")}</p>}
     </div>
     <div className={styles.placeActions}>
       <button type="button" className={styles.iconButton} aria-pressed={saved} onClick={onSave}>
@@ -188,7 +225,12 @@ function useLookedUpAddress(place: ResultPlace, language: "en" | "bn"):
     // The key includes the language, and a superseded request is aborted, so a
     // slow answer in the old language can never land after a language switch.
     fetch("/api/poth/address?" + new URLSearchParams({ lat: String(place.lat), lon: String(place.lon), lang: language }), { signal: controller.signal })
-      .then(response => response.ok ? response.json() : Promise.reject(new Error("address unavailable")))
+      // A 404 means this deployment has no address-lookup route: show no
+      // address row rather than an error on every detail. Other failures
+      // are reported honestly below.
+      .then(response => response.ok ? response.json()
+        : response.status === 404 ? { address: null }
+        : Promise.reject(new Error("address unavailable")))
       .then((body: unknown) => {
         if (controller.signal.aborted) return;
         const parsed = z.object({ address: z.string().nullable() }).safeParse(body);
@@ -210,21 +252,29 @@ function localDate(value: string | null | undefined, language: "bn" | "en") {
     : date.toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
-export function PlaceDetail({ place, t, language, evidence, needs, plan, onSetRole, onSave, onQuestion }: Labels & {
-  place: ResultPlace; evidence?: PlaceEvidence; needs: PothNeed[]; plan: PothPlanData;
-  onSetRole: (role: PlanRole) => void; onSave: () => void; onQuestion: (question: string) => boolean;
+export function PlaceDetail({ place, t, language, evidence, needs, plan, account, onSetRole, onSave, onQuestion }: Labels & {
+  place: ResultPlace; evidence?: PlaceEvidence; needs: PothNeed[]; plan: PothPlanData; account?: string;
+  onSetRole: (role: PlanRole) => void; onSave: () => void; onQuestion: (question: string) => boolean | "duplicate";
 }) {
   const { prefs } = useAdaptPreferences();
+  const voice = useVoiceAvailable(language);
   const name = placeName(place, language);
   const lookup = useLookedUpAddress(place, language);
-  const sourceArea = [place.area, place.district && geoLabel(place.district, language)].filter(Boolean).join(", ");
+  const districtLabel = place.district
+    ? geoLabel(place.district, language) + (place.districtEstimated
+      ? t(" (district estimated from the map point)", " (জেলা মানচিত্রের বিন্দু থেকে আনুমানিক)") : "")
+    : null;
+  const sourceArea = [place.area, districtLabel].filter(Boolean).join(", ");
   const hasPoint = place.lat !== null && place.lon !== null && !(place.lat === 0 && place.lon === 0)
     && place.lat >= 20.5 && place.lat <= 26.8 && place.lon >= 88 && place.lon <= 92.8;
-  // Name + address as the destination (not bare coordinates), so the map app
-  // can match the actual place; the point is only a fallback.
-  const destination = [name, sourceArea || lookup.address].filter(Boolean).join(", ");
-  const directions = hasPoint || destination
-    ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destination || `${place.lat},${place.lon}`) : "";
+  // With a mapped point, directions go to that exact pin (labelled with the
+  // name) — a name/address search can match a different branch. Without a
+  // point, name + area is the only destination there is.
+  const destination = hasPoint
+    ? `${place.lat},${place.lon} (${name})`
+    : [name, sourceArea || lookup.address].filter(Boolean).join(", ");
+  const directions = destination
+    ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destination) : "";
   const facts: { key: string; Icon: typeof MapPin; label: string; value: string; source: string }[] = [
     sourceArea ? { key: "address", Icon: MapPin, label: t("Address", "ঠিকানা"), value: sourceArea, source: sourceNameShort(place, t) }
       : lookup.address ? { key: "address", Icon: MapPin, label: t("Address (approximate, from the map)", "ঠিকানা (মানচিত্র থেকে, আনুমানিক)"), value: lookup.address, source: "OpenStreetMap Nominatim" }
@@ -245,10 +295,14 @@ export function PlaceDetail({ place, t, language, evidence, needs, plan, onSetRo
     <div className={styles.detailActions}>
       {phoneHref(place.phone) && <a className={styles.detailPrimary} href={phoneHref(place.phone)}><Phone size={17} aria-hidden="true" />{t("Call", "কল করুন")}</a>}
       {directions && <a href={directions} target="_blank" rel="noreferrer" className={styles.detailSecondary}><ExternalLink size={17} aria-hidden="true" />{t("Directions (new tab)", "পথ দেখুন (নতুন ট্যাব)")}</a>}
-      {directions && <span className={styles.meta}>{t("Directions go to the place name/address; the entrance itself is not verified.", "পথ জায়গার নাম/ঠিকানা অনুযায়ী; প্রবেশপথ যাচাই করা নয়।")}</span>}
+      {directions && <span className={styles.meta}>{hasPoint
+        ? t("Directions go to the mapped point for this place; the entrance itself is not verified.", "পথ এই জায়গার মানচিত্রের বিন্দুতে যাবে; প্রবেশপথ যাচাই করা নয়।")
+        : t("Directions search by the place name/address; the entrance itself is not verified.", "পথ জায়গার নাম/ঠিকানা খুঁজে যাবে; প্রবেশপথ যাচাই করা নয়।")}</span>}
       <button type="button" className={styles.detailSecondary} aria-pressed={saved} onClick={onSave}><Heart size={17} aria-hidden="true" fill={saved ? "currentColor" : "none"} />{saved ? t("✓ Saved", "✓ রাখা হয়েছে") : t("Save place", "জায়গা রাখুন")}</button>
     </div>
-    {prefs.readAloud !== false && <ReadAloudButton language={language} text={[name, ...facts.map(fact => `${fact.label}: ${fact.value}`)].join(". ")} />}
+    {prefs.readAloud !== false && voice === "available" && <ReadAloudButton language={language} text={[name, ...facts.map(fact => `${fact.label}: ${fact.value}`)].join(". ")} />}
+    {prefs.readAloud !== false && voice === "unavailable" &&
+      <p className={styles.meta}>{t("Read-aloud is unavailable: this browser has no matching voice. The details above can still be read.", "পড়ে শোনানো যাচ্ছে না: এই ব্রাউজারে মেলার মতো কণ্ঠ নেই। বিবরণ ওপরে পড়তে পারবেন।")}</p>}
     {facts.length > 0 && <section className={styles.detailBlock} aria-labelledby="poth-facts-title">
       <h3 id="poth-facts-title" className={styles.detailHeading}>{t("Contact and location", "যোগাযোগ ও অবস্থান")}</h3>
       <dl className={styles.factList}>{facts.map(fact => <div key={fact.key} className={styles.factItem}>
@@ -268,7 +322,7 @@ export function PlaceDetail({ place, t, language, evidence, needs, plan, onSetRo
     </section>}
     <p className={styles.detailNote}>{t("Only what the source lists is shown. Confirm services and the entrance by phone before you travel.", "উৎসে যা আছে শুধু তা-ই দেখানো হলো। যাওয়ার আগে সেবা ও প্রবেশপথ ফোনে নিশ্চিত করুন।")}</p>
     <RoleActions place={place} plan={plan} t={t} onSetRole={role => onSetRole(role)} />
-    <CallScript places={[place]} t={t} language={language} evidence={{ [place.id]: evidence ?? {} }} needs={needs} onQuestion={onQuestion} />
+    <CallScript places={[place]} t={t} language={language} evidence={{ [place.id]: evidence ?? {} }} needs={needs} account={account} existingQuestions={plan.questions} onQuestion={onQuestion} />
   </>;
 }
 
@@ -298,19 +352,38 @@ export function RoleActions({ place, plan, t, onSetRole }: {
 }
 
 const CALL_SCRIPT_LIMIT = 1500;
-const callDraftKey = (places: ResultPlace[]) => "prohor-poth-call-draft:" + places.map(place => place.id).sort().join(",");
+/**
+ * Drafts are account-namespaced: another account (or a guest) in the same
+ * tab never sees this account's draft. Sign-out cleanup already removes
+ * every "prohor-poth-call-draft" session key.
+ */
+const callDraftKey = (places: ResultPlace[], account?: string) =>
+  `prohor-poth-call-draft:${account ?? "public"}:` + places.map(place => place.id).sort().join(",");
+function readCallDraft(key: string): string | null {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
 
-export function CallScript({ places, t, language, evidence, needs, onQuestion }: Labels & {
+export function CallScript({ places, t, language, evidence, needs, account, existingQuestions = [], onQuestion }: Labels & {
   places: ResultPlace[]; evidence: Record<string, PlaceEvidence>; needs: PothNeed[];
-  onQuestion: (question: string) => boolean;
+  account?: string; existingQuestions?: string[];
+  onQuestion: (question: string) => boolean | "duplicate";
 }) {
-  const storageKey = callDraftKey(places);
+  const storageKey = callDraftKey(places, account);
   const countId = useId();
+  const voice = useVoiceAvailable(language);
   const namesLine = places.map(place => placeName(place, language)).join(" / ");
-  const [edited, setEditedState] = useState<string | null>(null);
-  const [restored, setRestored] = useState(false);
+  // Restored synchronously on first render, so typing immediately can never
+  // be overwritten by a late restore. When the place set changes, the draft
+  // for the new set is loaded — unless she has already typed for it.
+  const [edited, setEditedState] = useState<{ key: string; value: string } | null>(() => {
+    const saved = typeof window !== "undefined" ? readCallDraft(storageKey) : null;
+    return saved !== null ? { key: storageKey, value: saved } : null;
+  });
+  const [restored, setRestored] = useState(() => edited !== null);
+  const [clearedDraft, setClearedDraft] = useState<string | null>(null);
   const [held, setHeld] = useState("");
   const [status, setStatus] = useState("");
+  const addedHere = useRef<Set<string>>(new Set());
   const missing = accessKeys.filter(key => places.some(place => (evidence[place.id]?.[key]?.value ?? place.accessibility[key]) !== "reported_available"));
   const questions = [
     ...needs.map(key => needQuestions[key][language]),
@@ -318,48 +391,48 @@ export function CallScript({ places, t, language, evidence, needs, onQuestion }:
   ];
   const generated = [namesLine, ...questions].join("\n");
   const truncated = generated.length > CALL_SCRIPT_LIMIT;
-  const text = edited ?? truncateGraphemes(generated, CALL_SCRIPT_LIMIT);
+  const currentEdited = edited?.key === storageKey ? edited.value : null;
+  const text = currentEdited ?? truncateGraphemes(generated, CALL_SCRIPT_LIMIT);
 
-  // The draft survives closing the dialog (Escape included): it is kept in
-  // this tab's session storage per place set and restored on reopen. It is
-  // never sent anywhere by this component.
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const saved = sessionStorage.getItem(storageKey);
-        if (saved !== null) { setEditedState(saved); setRestored(true); }
-        else { setEditedState(null); setRestored(false); }
-      } catch { setEditedState(null); }
-      setStatus("");
-      setHeld("");
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [storageKey]);
+  // Place set / account changed: load that draft during render (React's
+  // adjust-state-on-prop-change pattern), before she can type into it.
+  const [lastKey, setLastKey] = useState(storageKey);
+  if (lastKey !== storageKey) {
+    setLastKey(storageKey);
+    const saved = readCallDraft(storageKey);
+    setEditedState(saved !== null ? { key: storageKey, value: saved } : null);
+    setRestored(saved !== null);
+    setStatus("");
+    setHeld("");
+    setClearedDraft(null);
+  }
   const setEdited = (value: string) => {
-    setEditedState(value);
+    setEditedState({ key: storageKey, value });
     setRestored(false);
+    setClearedDraft(null);
     setStatus("");
     try { sessionStorage.setItem(storageKey, value); } catch { /* Session storage is optional. */ }
   };
   const clearDraft = () => {
-    setEditedState("");
+    setClearedDraft(text);
+    setEditedState({ key: storageKey, value: "" });
     setRestored(false);
     setHeld("");
-    setStatus(t("Draft cleared.", "খসড়া মোছা হয়েছে।"));
+    setStatus(t("Draft cleared. You can undo, or regenerate the questions.", "খসড়া মোছা হয়েছে। ফিরিয়ে আনতে বা প্রশ্ন আবার তৈরি করতে পারবেন।"));
     try { sessionStorage.removeItem(storageKey); } catch { /* Session storage is optional. */ }
   };
   // If the compared places changed, a restored/edited draft may name a place
   // that is no longer in the set: say so and offer the fresh names line.
-  const staleNames = edited !== null && edited.trim() !== "" && !places.every(place => edited.includes(placeName(place, language)));
+  const staleNames = currentEdited !== null && currentEdited.trim() !== "" && !places.every(place => currentEdited.includes(placeName(place, language)));
   const refreshNames = () => {
-    const lines = (edited ?? "").split("\n");
+    const lines = (currentEdited ?? "").split("\n");
     setEdited([namesLine, ...lines.slice(1)].join("\n").slice(0, CALL_SCRIPT_LIMIT));
     setStatus(t("Place names in the draft were updated.", "খসড়ায় জায়গার নাম হালনাগাদ হয়েছে।"));
   };
 
   return <section className={`${styles.panel} ${styles.stack}`}>
     <h3>{t("Call-ahead draft", "ফোনে যা জিজ্ঞেস করবেন")}</h3>
-    <p>{t("Edit the questions before calling. Your draft is kept in this tab, so closing this view does not lose it.", "কলের আগে প্রশ্নগুলো বদলে নিন। খসড়া এই ট্যাবেই থাকে, এই পর্দা বন্ধ করলেও হারাবে না।")}</p>
+    <p>{t("Edit the questions before calling. Your draft is kept in this tab under your account, so closing this view does not lose it.", "কলের আগে প্রশ্নগুলো বদলে নিন। খসড়া এই ট্যাবে আপনার অ্যাকাউন্টের নামে থাকে, এই পর্দা বন্ধ করলেও হারাবে না।")}</p>
     {restored && <p role="status" className={styles.meta}>{t("Your earlier draft was restored.", "আপনার আগের খসড়া ফিরিয়ে আনা হয়েছে।")}</p>}
     {staleNames && <p role="status" className={styles.meta}>{t("The places changed since this draft was written; its names may be out of date.", "খসড়া লেখার পর জায়গা বদলেছে; নাম পুরনো হতে পারে।")}
       <button type="button" className={styles.textButton} onClick={refreshNames}>{t("Update names in draft", "খসড়ায় নাম হালনাগাদ করুন")}</button></p>}
@@ -370,7 +443,7 @@ export function CallScript({ places, t, language, evidence, needs, onQuestion }:
     <p id={countId} className={styles.meta} role="status">
       {t(`${text.length.toLocaleString("en")} / ${CALL_SCRIPT_LIMIT.toLocaleString("en")} characters`, `${text.length.toLocaleString("bn-BD")} / ${CALL_SCRIPT_LIMIT.toLocaleString("bn-BD")} অক্ষর`)}
       {text.length >= CALL_SCRIPT_LIMIT && <> · {t("The limit is reached; shorten the draft to add more.", "সীমা পূর্ণ হয়েছে; আরও যোগ করতে খসড়া ছোট করুন।")}</>}
-      {truncated && edited === null && <> · {t("Some generated questions did not fit and were left out; shorten or edit to include them.", "কিছু তৈরি প্রশ্ন জায়গা না পেয়ে বাদ পড়েছে; ছোট করে বা বদলে যোগ করুন।")}</>}
+      {truncated && currentEdited === null && <> · {t("Some generated questions did not fit and were left out; shorten or edit to include them.", "কিছু তৈরি প্রশ্ন জায়গা না পেয়ে বাদ পড়েছে; ছোট করে বা বদলে যোগ করুন।")}</>}
     </p>
     <div className={styles.actions}>
       <button type="button" className={styles.button} disabled={!text.trim()} onClick={async () => {
@@ -378,12 +451,28 @@ export function CallScript({ places, t, language, evidence, needs, onQuestion }:
         catch { setStatus(t("Copy unavailable. You can select the draft text.", "কপি করা যায়নি। খসড়ার লেখা বেছে নিতে পারবেন।")); }
       }}>{t("Copy draft", "খসড়া কপি করুন")}</button>
       <button type="button" className={styles.button} disabled={!text.trim()} onClick={() => {
-        // Never leave an old success message standing after a failed add.
-        setStatus(onQuestion(text)
-          ? t("Added to your plan.", "প্রস্তুতিতে যোগ হয়েছে।")
-          : t("Could not add: it may already be in your plan, or the plan is full.", "যোগ করা যায়নি: হয়তো আগেই প্রস্তুতিতে আছে, বা প্রস্তুতি পূর্ণ।"));
+        // Honest duplicate handling: never claim "added" for a question that
+        // is already in the plan or was just added from here.
+        const trimmed = text.trim();
+        if (existingQuestions.includes(trimmed) || addedHere.current.has(trimmed)) {
+          setStatus(t("This is already in your plan questions, so it was not added again.", "এটি ইতিমধ্যে প্রস্তুতির প্রশ্নে আছে, তাই আবার যোগ হয়নি।"));
+          return;
+        }
+        const result = onQuestion(text);
+        if (result === "duplicate") {
+          setStatus(t("This is already in your plan questions, so it was not added again.", "এটি ইতিমধ্যে প্রস্তুতির প্রশ্নে আছে, তাই আবার যোগ হয়নি।"));
+        } else if (result) {
+          addedHere.current.add(trimmed);
+          setStatus(t("Added to your plan.", "প্রস্তুতিতে যোগ হয়েছে।"));
+        } else {
+          setStatus(t("Could not add: the plan question list may be full.", "যোগ করা যায়নি: প্রস্তুতির প্রশ্নের তালিকা পূর্ণ হতে পারে।"));
+        }
       }}>{t("Add to plan questions", "প্রস্তুতির প্রশ্নে যোগ করুন")}</button>
       <button type="button" className={styles.textButton} onClick={clearDraft}>{t("Clear draft", "খসড়া মুছুন")}</button>
+      {clearedDraft !== null && <>
+        <button type="button" className={styles.textButton} onClick={() => { setEdited(clearedDraft); setStatus(t("Draft restored.", "খসড়া ফিরিয়ে আনা হয়েছে।")); }}>{t("Undo clear", "মোছা ফিরিয়ে আনুন")}</button>
+        <button type="button" className={styles.textButton} onClick={() => { setEdited(truncateGraphemes(generated, CALL_SCRIPT_LIMIT)); setStatus(t("Questions regenerated.", "প্রশ্ন আবার তৈরি হয়েছে।")); }}>{t("Regenerate questions", "প্রশ্ন আবার তৈরি করুন")}</button>
+      </>}
     </div>
     <VoiceDictationButton language={language} value={text} maxLength={CALL_SCRIPT_LIMIT} onChange={setEdited} />
     <AACComposer initialLanguage={language} targetLabel={t("Add to call-ahead script", "ফোনের কথায় যোগ করুন")} onInsert={phrase => {
@@ -391,7 +480,8 @@ export function CallScript({ places, t, language, evidence, needs, onQuestion }:
       if (next.length <= CALL_SCRIPT_LIMIT) { setEdited(next); setHeld(""); } else setHeld(phrase);
     }} />
     {held && <HeldAacText text={held} value={text} maxLength={CALL_SCRIPT_LIMIT} lang={language} onDismiss={() => setHeld("")} onAdd={next => { setEdited(next); setHeld(""); }} />}
-    <ReadAloudButton language={language} text={text} label={t("Read call-ahead script aloud", "ফোনের কথাগুলো পড়ে শুনুন")} />
+    {voice === "available" && <ReadAloudButton language={language} text={text} label={t("Read call-ahead script aloud", "ফোনের কথাগুলো পড়ে শুনুন")} />}
+    {voice === "unavailable" && <p className={styles.meta}>{t("Read-aloud is unavailable: this browser has no matching voice.", "পড়ে শোনানো যাচ্ছে না: এই ব্রাউজারে মেলার মতো কণ্ঠ নেই।")}</p>}
     <p role="status">{status}</p>
   </section>;
 }

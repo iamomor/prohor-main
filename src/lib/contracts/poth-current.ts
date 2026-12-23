@@ -34,6 +34,7 @@ export const nearbyResponseSchema = z.strictObject({
     id: z.string(), name: z.string(), nameBn: z.string().nullable().optional(), kind,
     alsoKinds: z.array(kind).max(3).optional(),
     kindInferred: z.boolean().optional(),
+    specialtyOnly: z.boolean().optional(),
     lat: z.number().finite(), lon: z.number().finite(), distanceKm: z.number().nonnegative(),
     osmUrl: z.url({ protocol: /^https$/ }),
     address: z.string().nullable(), phone: z.string().nullable(), website: web.nullable(), hours: z.string().nullable(),

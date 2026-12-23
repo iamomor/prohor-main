@@ -20,6 +20,14 @@ export function SignOutButton({ className }: { className?: string }) {
     } finally {
       clearFlowDrafts();
       clearPothDeviceStorageOnSignOut();
+      // BirthReady over-limit note drafts (session-only, account-namespaced)
+      // go too, so a shared device keeps nothing from this session.
+      try {
+        for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+          const key = window.sessionStorage.key(i);
+          if (key?.startsWith("prohor-poth-call-note-drafts:")) window.sessionStorage.removeItem(key);
+        }
+      } catch { /* storage blocked: nothing to clear */ }
       // Full navigation on purpose: drops all client state from the signed-in session.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/sign-in?status=signed-out");

@@ -78,3 +78,22 @@ test("negated type does not become the filter", () => {
   assert.equal(r.filters.kind, "hospital");
   assert.ok(r.matched.includes("not:kind:clinic"));
 });
+
+test("repeated words do not leak into the name search", () => {
+  assert.deepEqual(p("hospital hospital in Dhaka Dhaka").filters, { q: "", division: "Dhaka", district: "Dhaka", kind: "hospital", access: "" });
+  const r = p("delivery প্রসব hospital with ramp ramp");
+  assert.deepEqual(r.needs, ["delivery"]);
+  assert.equal(r.filters.q, "");
+  assert.equal(r.filters.access, "wheelchair");
+  assert.ok(!r.matched.includes("also:kind:hospital"));
+});
+test("facility names with generic words are not distorted", () => {
+  assert.equal(p("Mother and Child Hospital").filters.q, "mother child");
+  assert.equal(p("Mother and Child Hospital").filters.kind, "hospital");
+  assert.equal(p("Government Hospital Gazipur").filters.q, "government");
+  assert.equal(p("সরকারি হাসপাতাল গাজীপুরে").filters.q, "সরকারি");
+  assert.equal(p("মা ও শিশু হাসপাতাল").filters.q, "মা শিশু");
+  // Generic use still drops: no name is being searched.
+  assert.equal(p("find a good hospital near me").filters.q, "");
+  assert.equal(p("আমার বাসার কাছে ভালো হাসপাতাল কোথায়").filters.q, "");
+});

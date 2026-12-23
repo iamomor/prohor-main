@@ -9,6 +9,13 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // The snapshot has no recorded capture date in the repo, so no date is claimed for it.
 const directory = buildDirectory(registry as RegistryEntry[], community as OsmEntry[]);
 const byId = new Map(directory.map(place => [place.id, place]));
+// A place merged from two source copies (registry + community map, or a
+// Bangla + English double-map) answers to every one of its source ids, so a
+// saved place or reviewer claim naming the merged-away copy still resolves
+// to the one card instead of looking invented.
+for (const place of directory) {
+  for (const alias of place.aliasIds ?? []) if (!byId.has(alias)) byId.set(alias, place);
+}
 
 export function getPothDiscovery() { return directory; }
 
