@@ -49,14 +49,21 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
   const controller = useRef<AbortController | null>(null);
   const template = publishedOutdoorTemplates({ language, facts }).find(option => option.id === templateId);
   useEffect(() => () => controller.current?.abort(), []);
+  // Turning the explanation AI off stops any pending request and clears its
+  // result. Aborting is external cleanup (effect); clearing state adjusts
+  // during render when the toggle changes, per React's recommended pattern.
   useEffect(() => {
+    if (!ai.enabled.outdoor) controller.current?.abort();
+  }, [ai.enabled.outdoor]);
+  const [prevOutdoorEnabled, setPrevOutdoorEnabled] = useState(ai.enabled.outdoor);
+  if (ai.enabled.outdoor !== prevOutdoorEnabled) {
+    setPrevOutdoorEnabled(ai.enabled.outdoor);
     if (!ai.enabled.outdoor) {
-      controller.current?.abort();
       setStatus("idle");
       setTemplateId("");
       setHighlight(null);
     }
-  }, [ai.enabled.outdoor]);
+  }
 
   async function explain() {
     if (!ai.enabled.outdoor) return;

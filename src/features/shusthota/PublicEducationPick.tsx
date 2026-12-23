@@ -84,13 +84,19 @@ function EducationControl({ focus, stage }: { focus: "food" | "movement"; stage?
   const [loading, setLoading] = useState(false);
   useEffect(() => () => request.current?.abort(), []);
   // Turning the stage AI off stops any pending pick and clears its result.
+  // Aborting is external cleanup (effect); clearing state adjusts during
+  // render when the toggle changes, per React's recommended pattern.
   useEffect(() => {
+    if (!ai.enabled.stage) request.current?.abort();
+  }, [ai.enabled.stage]);
+  const [prevStageEnabled, setPrevStageEnabled] = useState(ai.enabled.stage);
+  if (ai.enabled.stage !== prevStageEnabled) {
+    setPrevStageEnabled(ai.enabled.stage);
     if (!ai.enabled.stage) {
-      request.current?.abort();
       setLoading(false);
       setResult(current => (current && current.kind !== "off" ? null : current));
     }
-  }, [ai.enabled.stage]);
+  }
 
   async function run() {
     if (!ai.enabled.stage) { setResult({ kind: "off" }); return; }

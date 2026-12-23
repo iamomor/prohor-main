@@ -1,7 +1,7 @@
 "use client";
 
 import { Mic, Square, Loader2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { transcribeTurn } from "@/features/voice/voice-whisper";
 import { useLanguage } from "@/i18n/use-language";
 import { logAiDemo, setAiFeature, useAiDemo } from "../ai-demo-store";
@@ -51,10 +51,12 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
     capTimer.current = null;
   }
   /** Abort without transcribing: unmount, or voice AI turned off mid-recording. */
-  function abortAll() {
+  const abortAll = useCallback(() => {
     generation.current += 1;
-    clearCap();
-    stopRecognition();
+    if (capTimer.current !== null) window.clearTimeout(capTimer.current);
+    capTimer.current = null;
+    try { recognition.current?.abort(); } catch { /* already stopped */ }
+    recognition.current = null;
     const media = recorder.current;
     recorder.current = null;
     if (media && media.state !== "inactive") {
@@ -62,17 +64,21 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       media.ondataavailable = null;
       try { media.stop(); } catch { /* already stopped */ }
     }
-    stopTracks();
-  }
-  useEffect(() => () => abortAll(), []);
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+  }, []);
+  useEffect(() => () => abortAll(), [abortAll]);
+  // Voice AI turned off mid-recording: abort the capture (external cleanup,
+  // in an effect) and return to idle (state adjusted during render when the
+  // toggle changes, per React's recommended pattern).
   useEffect(() => {
-    if (!voiceOn && state !== "idle") {
-      abortAll();
-      setState("idle");
-    }
-    // abortAll is stable enough for this guard; state is read for the check.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [voiceOn]);
+    if (!voiceOn) abortAll();
+  }, [voiceOn, abortAll]);
+  const [prevVoiceOn, setPrevVoiceOn] = useState(voiceOn);
+  if (voiceOn !== prevVoiceOn) {
+    setPrevVoiceOn(voiceOn);
+    if (!voiceOn && state !== "idle") setState("idle");
+  }
 
   async function start() {
     if (!voiceOn) {

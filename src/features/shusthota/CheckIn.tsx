@@ -96,7 +96,13 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
     return () => controller.abort();
   }, []);
 
-  const setMood = (next: Mood | null) => { setMoodState(next); onMood?.(next); };
+  const setMood = (next: Mood | null) => { setMoodState(next); };
+  // Notify the parent whenever the mood actually changes, whether by a tap,
+  // clearing, or reflecting the saved entry below.
+  const notifiedMood = useRef<Mood | null>(null);
+  useEffect(() => {
+    if (notifiedMood.current !== mood) { notifiedMood.current = mood; onMood?.(mood); }
+  }, [mood, onMood]);
   const hasAnswers = Boolean(mood || energy || activity || rest.trim());
   const answers: Answers = { mood, energy, activity, rest };
   const recordedAnswers = recorded ? answersOf(recorded) : null;
@@ -111,24 +117,28 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
   // a refresh after save/clear): the saved face shows pressed, with its
   // energy, activity and rest note. Unsaved edits are never overwritten, and
   // a recorded entry that disappears (cleared) empties an untouched form.
-  const formRef = useRef({ answers, baseline });
-  useEffect(() => { formRef.current = { answers, baseline }; });
   const recordedKey = recorded ? JSON.stringify(recorded) : null;
-  useEffect(() => {
+  // Adjust state during render when the recorded entry changes (React's
+  // recommended alternative to syncing props in an effect). The undefined
+  // sentinel makes the first render reflect an already-recorded entry too.
+  const [prevRecordedKey, setPrevRecordedKey] = useState<string | null | undefined>(undefined);
+  if (recordedKey !== prevRecordedKey) {
+    setPrevRecordedKey(recordedKey);
     const next = recordedKey ? answersOf(JSON.parse(recordedKey) as RecordedCheckIn) : null;
-    const { answers: current, baseline: base } = formRef.current;
-    if (next && sameAnswers(current, next)) { setBaseline(next); return; }
-    const untouched = base ? sameAnswers(current, base) : sameAnswers(current, emptyAnswers);
-    if (!untouched) return;
-    setBaseline(next);
-    setMood(next?.mood ?? null);
-    setEnergy(next?.energy ?? null);
-    setActivity(next?.activity ?? null);
-    setRest(next?.rest ?? "");
-    if (!next) setSaved(false);
-    // setMood is stable enough here: it only forwards to state and onMood.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recordedKey]);
+    if (next && sameAnswers(answers, next)) {
+      setBaseline(next);
+    } else {
+      const untouched = baseline ? sameAnswers(answers, baseline) : sameAnswers(answers, emptyAnswers);
+      if (untouched) {
+        setBaseline(next);
+        setMoodState(next?.mood ?? null);
+        setEnergy(next?.energy ?? null);
+        setActivity(next?.activity ?? null);
+        setRest(next?.rest ?? "");
+        if (!next) setSaved(false);
+      }
+    }
+  }
   const face = faces.find(item => item.value === mood);
   const energyLabel = energyBars.find(item => item.value === energy)?.label;
   const activityLabel = activities.find(item => item.value === activity)?.label;
