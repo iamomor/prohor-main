@@ -6,9 +6,13 @@ export type ContactState =
 
 export const smsBody = "Please call me as soon as you can. / যত তাড়াতাড়ি পারো আমাকে ফোন দাও।";
 
-/** Digits and a leading + only, so a tel:/sms: link can never carry anything else. */
+/** Bangla digits ০-৯ become ASCII 0-9 (same logic as Adapt's normalizePhone, copied locally). */
+export const toAsciiDigits = (value: string) => value.replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
+
+/** Digits and a leading + only, so a tel:/sms: link can never carry anything else.
+ *  A number saved in Bangla digits (০১৭…) dials exactly like its ASCII form. */
 export function dialable(phone: string): string {
-  const cleaned = phone.replace(/[^0-9+]/g, "");
+  const cleaned = toAsciiDigits(phone).replace(/[^0-9+]/g, "");
   return cleaned.replace(/(?!^)\+/g, "");
 }
 

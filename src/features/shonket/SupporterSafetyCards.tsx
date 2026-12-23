@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { ReadAloudButton } from "@/features/adapt";
 import type { SupporterConnection } from "@/lib/contracts/account";
@@ -32,6 +32,8 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
   const [preview, setPreview] = useState<SafetyCard["plan"] | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<"empty" | "shared" | "removed" | "failed" | null>(null);
+  const [confirmingStop, setConfirmingStop] = useState("");
+  const saveGuard = useRef(false);
 
   useEffect(() => {
     let pending: AbortController;
@@ -79,16 +81,29 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
   }
 
   async function save(connectionId: string, plan: SafetyCard["plan"] | null) {
+    if (saveGuard.current) return;
+    saveGuard.current = true;
     setBusy(true);
     setNotice(null);
     try {
       const response = await fetch("/api/shonket/safety-cards", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ connectionId, plan }) });
-      if (!response.ok) throw new Error("Could not confirm safety card change");
+      const body = await response.json().catch(() => null) as { verified?: unknown } | null;
+      if (!response.ok || body?.verified !== true) throw new Error("Could not confirm safety card change");
+      // Read back the list and check it matches what she reviewed before
+      // claiming success (shared card present with same plan, or gone).
+      const listResponse = await fetch("/api/shonket/safety-cards", { cache: "no-store" });
+      const parsed = safetyCardsSchema.safeParse(listResponse.ok ? (await listResponse.json()).cards : null);
+      if (!parsed.success) throw new Error("Could not confirm safety card change");
+      const stored = parsed.data.find(card => card.connectionId === connectionId);
+      const matches = plan === null ? stored === undefined
+        : stored !== undefined && JSON.stringify(stored.plan) === JSON.stringify(plan);
+      if (!matches) throw new Error("Could not confirm safety card change");
+      setCards(parsed.data); setState("ready");
       setNotice(plan ? "shared" : "removed");
-      setPreview(null);
+      setPreview(null); setConfirmingStop("");
     } catch { setNotice("failed"); }
-    finally { setRevision(value => value + 1); setBusy(false); }
+    finally { setRevision(value => value + 1); setBusy(false); saveGuard.current = false; }
   }
 
   const messages = {
@@ -117,6 +132,7 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
         {preview && recipient ? <div className="grid gap-3">
           <h3 className="acct-h3">{t({ en: `Share these details with ${recipient.supporterName} until ${until(recipient.expiresAt)}?`, bn: `${recipient.supporterName}-এর সঙ্গে ${until(recipient.expiresAt)} পর্যন্ত এই তথ্য শেয়ার করবেন?` })}</h3>
           <PlanDetails plan={preview} />
+          <p className="acct-hint">{t({ en: "Exactly this is shared: the facility and contacts above, nothing else. No SMS or phone notification is sent to the supporter.", bn: "ঠিক এটাই শেয়ার হবে: ওপরের সেবাকেন্দ্র ও যোগাযোগ, আর কিছু নয়। সহায়ককে কোনো SMS বা ফোন নোটিফিকেশন পাঠানো হয় না।" })}</p>
           <div className="acct-actions">
             <button type="button" className="acct-btn acct-btn-primary" disabled={busy} onClick={() => void save(recipient.id, preview)}>{t({ en: "Confirm and share", bn: "নিশ্চিত করে শেয়ার করুন" })}</button>
             <button type="button" className="acct-btn" disabled={busy} onClick={() => setPreview(null)}>{t({ en: "Cancel", bn: "বাতিল" })}</button>
@@ -129,7 +145,11 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
       <h3 className="acct-h3">{mother ? connections.find(c => c.id === card.connectionId)?.supporterName : card.motherName}</h3>
       <p className="acct-hint">{t({ en: "Shared until", bn: "শেয়ারের মেয়াদ" })} · {until(card.expiresAt)}</p>
       <PlanDetails plan={card.plan} />
-      {mother && <button type="button" className="acct-btn acct-btn-danger w-fit" disabled={busy} onClick={() => void save(card.connectionId, null)}>{t({ en: "Stop sharing this card", bn: "এই কার্ড শেয়ার বন্ধ করুন" })}</button>}
+      {mother && (confirmingStop === card.connectionId
+        ? <span className="acct-actions"><span>{t({ en: "Stop sharing this card? The supporter will no longer see it.", bn: "এই কার্ড শেয়ার বন্ধ করবেন? সহায়ক আর এটি দেখতে পাবেন না।" })}</span>
+            <button type="button" className="acct-btn acct-btn-danger w-fit" disabled={busy} onClick={() => void save(card.connectionId, null)}>{t(busy ? { en: "Stopping…", bn: "থামানো হচ্ছে…" } : { en: "Yes, stop sharing", bn: "হ্যাঁ, শেয়ার বন্ধ করুন" })}</button>
+            <button type="button" className="acct-btn w-fit" disabled={busy} onClick={() => setConfirmingStop("")}>{t({ en: "Keep sharing", bn: "শেয়ার রাখুন" })}</button></span>
+        : <button type="button" className="acct-btn acct-btn-danger w-fit" disabled={busy} onClick={() => setConfirmingStop(card.connectionId)}>{t({ en: "Stop sharing this card", bn: "এই কার্ড শেয়ার বন্ধ করুন" })}</button>)}
     </article>)}
     {!mother && cards.length > 0 && <div className="grid gap-2">
       <h3 className="acct-h3">{t(signs.title)}</h3>
