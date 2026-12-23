@@ -23,11 +23,13 @@ export function WarningSigns() {
     <header>
       <p className={styles.sotEyebrow}>{t(copy.warningList.eyebrow)}</p>
       <h1 id="shonket-screen-title" tabIndex={-1} className={styles.sotTitle}>{t(copy.warningList.title)}</h1>
-      <p className={styles.sotLead}>{t(copy.warningList.lead)}</p>
+      <p className={styles.sotLead}>{t({ en: "Choose a topic to see the warning signs from the WHO guide. Reading needs no sign-in.", bn: "ডব্লিউএইচও নির্দেশিকার সতর্কতার লক্ষণ দেখতে একটি বিষয় বাছুন। পড়তে সাইন ইন লাগে না।" })}</p>
     </header>
     <aside className={styles.sotNotice} aria-label={t(copy.nav.emergencyHelp)}>
       <strong>{t(copy.emergency.somethingWrong)}</strong>
-      <span><a href="tel:999">{t(copy.emergency.call)}</a> {bn ? "অথবা" : "or"} <Link href="/app/care/new">{t(copy.emergency.askPerson)}</Link>.</span>
+      <span><a href="tel:999">{t(copy.emergency.call)}</a> {bn ? "অথবা" : "or"} {base.startsWith("/app/")
+        ? <Link href="/app/care/new">{t(copy.emergency.askPerson)}</Link>
+        : <Link href="/sign-in?next=/app/care/new">{t({ en: "Ask a person for help (sign-in needed)", bn: "কোনো মানুষের সাহায্য চান (সাইন ইন লাগবে)" })}</Link>}.</span>
     </aside>
     <div>
       {categories.map(({ slug, title, description, Icon }, index) => (
@@ -37,7 +39,7 @@ export function WarningSigns() {
           <span className={styles.sotGrow}>
             <h2>{t(copy.warningList[title])}</h2>
             <p>{t(copy.warningList[description])}</p>
-            <p><Info size={15} aria-hidden="true" /> {t(copy.warningList.clinicianUnavailable)} · <strong>{t(copy.warningList.viewStatus)}</strong></p>
+            <p><Info size={15} aria-hidden="true" /> {t(copy.detail.draftNotice)} · <strong>{t({ en: "See the signs", bn: "লক্ষণগুলো দেখুন" })}</strong></p>
           </span>
           <span className={styles.sotArr} aria-hidden="true">→</span>
         </Link>

@@ -24,7 +24,8 @@ export async function POST(request: Request) {
   const rows = [
     { module: "barta", payload: { question: "গর্ভকালীন সাক্ষাতের আগে কী কী প্রশ্ন লিখে রাখতে পারি?" } },
     { module: "poth", payload: { ...emptyPlan, purpose: "checkup", questions: ["সাক্ষাতে কী কী কাগজ নিয়ে আসব?", "লিখিত ব্যাখ্যা ও বাড়তি সময় পাওয়া যাবে কি?"] } },
-    { module: "shonket", payload: { message: "নমুনা সাধারণ সাক্ষাতের প্রস্তুতিতে লিখিত যোগাযোগের সাহায্য চাই।" } },
+    // No shonket row: a seeded sample sentence must never sit in her account
+    // draft as if she wrote it. The wizard shows an example placeholder only.
     { module: "bujhi", payload: { label: "Fictional sample · Hemoglobin", value: "11.4", unit: "g/dL", observedOn: "2025-01-14" } },
   ].map(row => ({ user_id: identity.profile.user_id, ...moduleDraftSchema.parse(row) }));
   const result = await db.from("account_module_drafts").upsert(rows, { onConflict: "user_id,module", ignoreDuplicates: true });
@@ -35,8 +36,18 @@ export async function POST(request: Request) {
     try { await patchPreferences(db, DEFAULT_ACCESS_PREFERENCES, { check: true, updatedAt: null }); }
     catch { return jsonNoStore({ code: "preferences-unconfirmed" }, 503); }
   }
+  // Remove a sample sentence an older seed planted in her shonket draft, so
+  // it cannot resurrect in the wizard. Only the exact seeded text is removed.
+  const priorShonket = await db.from("account_module_drafts").select("payload")
+    .eq("user_id", identity.profile.user_id).eq("module", "shonket").maybeSingle();
+  if (!priorShonket.error && priorShonket.data &&
+      (priorShonket.data.payload as { message?: unknown } | null)?.message ===
+        "নমুনা সাধারণ সাক্ষাতের প্রস্তুতিতে লিখিত যোগাযোগের সাহায্য চাই।") {
+    await db.from("account_module_drafts").delete()
+      .eq("user_id", identity.profile.user_id).eq("module", "shonket");
+  }
   if (identity.profile.role === "mother") {
-    const stamp = await db.from("account_module_drafts").select("created_at").eq("user_id", identity.profile.user_id).eq("module", "shonket").single();
+    const stamp = await db.from("account_module_drafts").select("created_at").eq("user_id", identity.profile.user_id).eq("module", "barta").single();
     if (stamp.error) return jsonNoStore({ code: "seed-unconfirmed" }, 503);
     const expiresAt = new Date(Date.parse(stamp.data.created_at) + 29 * 86400000).toISOString();
     if (Date.parse(expiresAt) <= Date.now()) return jsonNoStore({ code: "sample-permission-expired" }, 409);
