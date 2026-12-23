@@ -25,6 +25,7 @@ type Props = {
   initialLogKind?: LogKind | null;
   onSaved: () => void;
   onRecordVisit: (babyId: string) => void;
+  onAddTemperature?: (babyId: string) => void;
 };
 
 export type LogKind = "feeding-min" | "feeding-mL" | "sleep" | "diaper_wet" | "diaper_dirty";
@@ -43,7 +44,7 @@ const babyTabs: readonly [BabyTab, string, string][] = [["today", "Today", "আ�
 const localInput =(now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** My Baby: the selected child's own record. It never shows the mother's or another child's measurements. */
-export function BabyPanel({ babies, babyId, observations, visits, now, healthTab, onHealthTab, initialLogKind = null, onSaved, onRecordVisit }: Props) {
+export function BabyPanel({ babies, babyId, observations, visits, now, healthTab, onHealthTab, initialLogKind = null, onSaved, onRecordVisit, onAddTemperature }: Props) {
   const t = useL();
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
   const dateText = (iso: string) => new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(iso));
@@ -83,9 +84,16 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
   const notLogged = t("Not logged", "লেখা হয়নি");
   const sources = new Map(rowsFor(observations, baby.id).map(row => [row.id, row.source ? accountSourceLabel({ source: row.source, verification: row.verification ?? "", source_note: row.source_note }, t.bn) : t("Source unavailable", "উৎস লেখা নেই")]));
   const lastFeed = todayLogs.find(row => row.kind === "feeding");
+  const temperature = rowsFor(observations, baby.id).filter(row => row.kind === "temperature" && localDateIn(Date.parse(row.observed_at)) === today).sort((a, b) => b.observed_at.localeCompare(a.observed_at))[0];
   function closeLog() {
     setLogKind(null);
     requestAnimationFrame(() => logTrigger.current?.focus());
+  }
+  function openLog(kind: LogKind, trigger: HTMLButtonElement) {
+    logTrigger.current = trigger;
+    setLogReturnFocus(trigger);
+    setLogKind(kind);
+    requestAnimationFrame(() => logForm.current?.querySelector<HTMLInputElement>('input[name="value"]')?.focus());
   }
 
   async function save(measurement: { kind: string; value: string; unit: string | null }, observedAt: string, sourceNote: string | null, form: HTMLFormElement, onSuccess?: () => void) {
@@ -206,23 +214,19 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
         <div className="grid min-w-0 gap-2">
           <h2 className="font-semibold [overflow-wrap:anywhere]">{t(`Today for ${baby.label}`, `${baby.label}-এর আজ`)}</h2>
           <p className="text-sm text-pro-muted">{baby.birth_date && <>{t("Born", "জন্ম")} {dateText(baby.birth_date)} · </>}{t(`Entries stay in ${baby.label}'s record.`, `এখানে যা লিখবেন, শুধু ${baby.label}-এর নামে থাকবে।`)}</p>
-          <dl className="jr-baby-counts">
+          {!healthTab && <dl className="jr-baby-counts">
             {summary.map((item, index) => <div key={item.label}>
               <dt>{item.label}</dt><dd>{index === 0 && day.feedings ? <><strong>{number.format(day.feedings.entries)}</strong> {t("times", "বার")}</> : item.value ? <strong>{item.value}</strong> : <span className="text-pro-muted">—<small>{notLogged}</small></span>}</dd></div>)}
-          </dl>
+          </dl>}
         </div>
       </div>
       <div className="grid gap-3">
-      <h3>{t("Log now", "এখন লিখুন")}</h3>
-      <div role="group" aria-label={t("Log now", "এখন লিখুন")} className="flex flex-wrap gap-2">
-        {(["feeding-min", "sleep", "diaper_wet", "diaper_dirty"] as const).map(key => <button key={key} type="button" disabled={busy} className={key === "feeding-min" ? `${ui.primary} jr-clay-button` : ui.secondary}
+      {!healthTab && <h3>{t("Log now", "এখন লিখুন")}</h3>}
+      <div role="group" aria-label={t("Log now", "এখন লিখুন")} className={healthTab ? "jr-health-baby-tiles" : "flex flex-wrap gap-2"}>
+        {(["feeding-min", "sleep", "diaper_wet", "diaper_dirty"] as const).map((key, index) => <button key={key} type="button" disabled={busy} className={healthTab ? undefined : key === "feeding-min" ? `${ui.primary} jr-clay-button` : ui.secondary}
           aria-expanded={key === logKind || (key === "feeding-min" && logKind === "feeding-mL")} aria-controls={`${baseId}-log`}
-          onClick={event => {
-            logTrigger.current = event.currentTarget;
-            setLogReturnFocus(event.currentTarget);
-            setLogKind(current => key === "feeding-min" && current === "feeding-mL" ? current : key);
-            requestAnimationFrame(() => logForm.current?.querySelector<HTMLInputElement>('input[name="value"]')?.focus());
-          }}><Plus className="size-4" aria-hidden="true" />{key === "feeding-min" ? t("Feeding", "খাওয়ানো") : key === "sleep" ? t("Sleep", "ঘুম") : t(...logKinds[key].label)}</button>)}
+          onClick={event => openLog(key === "feeding-min" && logKind === "feeding-mL" ? "feeding-mL" : key, event.currentTarget)}>{healthTab ? <><small>{summary[index].label}</small><b>{summary[index].value ?? notLogged}</b><span><Plus size={14} aria-hidden="true" />{t("Add", "যোগ করুন")}</span></> : <><Plus className="size-4" aria-hidden="true" />{key === "feeding-min" ? t("Feeding", "খাওয়ানো") : key === "sleep" ? t("Sleep", "ঘুম") : t(...logKinds[key].label)}</>}</button>)}
+        {healthTab && onAddTemperature && <button type="button" disabled={busy} onClick={() => onAddTemperature(baby.id)}><small>{t("Temperature", "তাপমাত্রা")}</small><b>{temperature ? `${temperature.value} ${temperature.unit === "Cel" ? "°C" : temperature.unit ?? ""}` : notLogged}</b><span><Plus size={14} aria-hidden="true" />{t("Add", "যোগ করুন")}</span></button>}
       </div>
       <div id={`${baseId}-log`}>
       {healthTab && logKind ? <AppDialog open labelledBy={`${baseId}-entry-title`} onClose={() => { if (!busy) closeLog(); }} returnFocusTo={logReturnFocus} className="jr-health-entry-dialog">
@@ -264,8 +268,16 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
         </form>}>
 
 
-        {growth.length > 0 ? <>
-          <WeightTrend rows={growth} caption={t("Recorded weight (kg)", "নথিতে লেখা ওজন (kg)")} format={number} />
+        {growth.length > 0 || healthTab ? <>
+          {healthTab ? <div className="jr-health-growth-cards">{Object.entries(growthKinds).map(([kind, item]) => {
+            const readings = growth.filter(row => row.kind === kind).slice(0, 6).reverse();
+            const values = readings.map(row => Number(row.value) / (row.unit === "g" ? 1000 : 1));
+            const maximum = Math.max(1, ...values);
+            const latest = readings.at(-1);
+            return <figure className="jr-health-growth-card" key={kind}><figcaption>{t(...item.label)}</figcaption><strong>{latest ? `${number.format(values.at(-1)!)} ${kind === "weight" ? "kg" : "cm"}` : notLogged}</strong>
+              {readings.length > 0 && <div className="jr-health-growth-bars" aria-label={t("Recorded measurements", "নথিতে লেখা মাপ")}>{readings.map((row, index) => <div key={row.id}><span>{number.format(values[index])}</span><i style={{ height: `${Math.max(2, values[index] / maximum * 100)}px` }} aria-hidden="true" /><time dateTime={row.observed_at}>{new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(row.observed_at))}</time></div>)}</div>}
+            </figure>;
+          })}</div> : <WeightTrend rows={growth} caption={t("Recorded weight (kg)", "নথিতে লেখা ওজন (kg)")} format={number} />}
           <table className="jr-baby-growth-table">
             <thead><tr>{[t("Date", "তারিখ"), t("Measurement", "মাপ"), t("Value", "মান"), t("Source", "উৎস")].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{growth.map(row => <tr key={row.id}><td>{dateText(row.observed_at)}</td><th scope="row">{t(...growthKinds[row.kind as keyof typeof growthKinds].label)}</th><td>{row.value} {row.unit}</td><td>{sources.get(row.id)}</td></tr>)}</tbody>
@@ -325,7 +337,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
         <RowList rows={babyVisits.map(visit => ({ id: visit.id, title: visit.place_note || t("Place not written", "স্থান লেখা নেই"), value: visit.note ?? "", date: dateText(visit.occurred_at) }))} empty={t("No visits recorded for this baby.", "এই শিশুর কোনো ভিজিট লেখা নেই।")} />
       </section>}
 
-      {tab === "visit" && <section className="mt-6 grid gap-3">
+      {tab === "visit" && <section className={`mt-6 grid gap-3 ${healthTab ? "jr-health-baby-learning" : ""}`}>
         <h2>{t("Want to learn more?", "জানতে চান?")}</h2>
         <p className="text-sm text-pro-muted">{t("Opens Barta. No baby record is sent.", "বার্তা খুলবে। শিশুর কোনো নথি পাঠানো হয় না।")}</p>
         <ul className="flex flex-wrap gap-2">{newbornQuestions.map(key => { const q = newbornQuestionHref(key, t.bn); return <li key={key}><Link href={q.href} className={`${ui.secondary} ${ui.small}`}>{q.text} ↗</Link></li>; })}</ul>

@@ -1790,7 +1790,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     <div className="jr-record-chips" role="group" aria-label={L("Choose a baby", "শিশু বাছুন")}>
                       {records.babies.map(baby => <button type="button" key={baby.id} aria-pressed={shownBabyId === baby.id} onClick={() => { setBabyViewId(baby.id); setBabyLog(null); }}>{baby.label}</button>)}
                     </div>
-                    <BabyPanel healthTab={healthBabyTab} onHealthTab={setHealthBabyTab} key={`health:${shownBabyId}:${babyLogRequest}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} />
+                    <BabyPanel healthTab={healthBabyTab} onHealthTab={setHealthBabyTab} key={`health:${shownBabyId}:${babyLogRequest}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} onAddTemperature={id => { addForBaby(id); setKind("temperature"); setUnit("Cel"); }} />
                   </> : <>
                     {!records.babies.some(baby => baby.birth_date) && <div className="jr-health-subject" role="group" aria-label={L("Baby stage", "কোন সময়")}>
                       <button type="button" aria-pressed={!newbornPreview} onClick={() => setNewbornPreview(false)}>{journey ? L("Now: pregnancy", "এখন: গর্ভে") : L("Now", "এখন")}</button>
