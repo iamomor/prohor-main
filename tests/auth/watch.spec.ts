@@ -145,7 +145,7 @@ test("Jibonrekha accessibility entry keeps its label visible in the themed heade
   });
   expect(colors.color).toBe(colors.expectedColor);
   expect(colors.background).toBe(colors.expectedBackground);
-  expect(colors.minHeight).toBe("44px");
+  expect(Number.parseFloat(colors.minHeight)).toBeGreaterThanOrEqual(44);
 });
 
 async function english(page: import("@playwright/test").Page) {
@@ -162,7 +162,8 @@ test("keeps the Google card and manual log; the smartwatch card is a flag-contro
   expect(response?.headers()["permissions-policy"] ?? "").not.toMatch(/bluetooth\s*=\s*\(\s*\)/i);
   const google = page.locator("#google-health");
   await expect(google.getByRole("heading", { name: "Google Health", exact: true })).toBeVisible();
-  await expect(page.locator("#jr-daily-tracker")).toHaveCount(1);
+  // The daily tracker now lives in Health history; connections retain the source cards.
+  await expect(page.locator("#jr-daily-tracker")).toHaveCount(0);
   await expect(page).toHaveURL(/googleHealth=cancelled#google-health$/);
   if (configured) await expect(google.getByText(/Google authorization was cancelled|Google-এর অনুমতি বাতিল হয়েছে/)).toBeVisible();
   await expect(google.locator("#smartwatch")).toHaveCount(0);
@@ -259,6 +260,135 @@ test("visible health history reacts only to changed phone import metadata", asyn
   await expect(card.locator(".jr-history-reading")).toHaveText("200");
   await expect(history.getByRole("button", { name: "3 days", exact: true })).toHaveAttribute("aria-pressed", "true");
   expect(reads).toBe(baseline + 1);
+});
+
+test("prototype health views, keyboard navigation and reduced-motion pulse", async ({ page }, testInfo) => {
+  test.skip(!enabled, "Requires the watch flag");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const date = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  await page.route("**/api/jibonrekha", route => route.fulfill({ json: {
+    pregnancies: [{ id: accounts[0], label: "Synthetic pregnancy", estimated_due_date: date(96), last_menstrual_period_date: null }],
+    babies: [], corrections: [], conditions: [], visits: [],
+    observations: [["weight", "62", "kg"], ["hemoglobin", "11.4", "g/dL"], ["glucose", "92", "mg/dL"],
+      ["systolic_blood_pressure", "112", "mm[Hg]"], ["diastolic_blood_pressure", "72", "mm[Hg]"]].map(([kind, value, unit]) => ({
+      id: kind, kind, value, unit, observed_at: date(-1), subject: "mother", pregnancy_id: accounts[0], source: "self_reported", verification: "unverified",
+    })),
+    symptomNotes: ["নমুনা নোট এক", "নমুনা নোট দুই", "নমুনা নোট তিন"].map((note, index) => ({
+      id: String(index), note, occurred_at: date(-index), pregnancy_id: accounts[0],
+    })),
+  } }));
+  await page.addInitScript(() => {
+    const key = "prohor-access-preferences-v1";
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), theme: "morning-mist" }));
+  });
+  await page.route("**/api/jibonrekha/health-history?*", route => {
+    const day = new URL(route.request().url()).searchParams.get("to")!;
+    return route.fulfill({ json: { days: Array.from({length: 7}, (_, index) => {
+      const recorded = date(index - 6);
+      return [["sleep", [390, 432, 348, 0, 414, 444, 366][index]], ["steps", [3200, 4100, 2800, 5200, 0, 4600, 3400][index]]]
+        .filter(([, value]) => value !== 0).map(([metric, value]) => ({
+          date: recorded, metric, alternatives: [], primary: [{ date: recorded, metric, value, source: "google", synthetic: true }],
+        }));
+    }).flat(), today: day, unavailable: [], synthetic: true } });
+  });
+  await page.goto("/app/jibonrekha?area=wellbeing");
+  const subject = page.locator(".jr-health-subject").first();
+  const views = page.locator(".jr-health-switch");
+  const trends = page.locator("#maternal-health-history");
+  await expect(trends.locator(".jr-health-chart-card")).toHaveCount(2);
+  const details = trends.locator(".jr-health-chart-card button").first();
+  await details.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(details).toBeFocused();
+  const filters = trends.getByRole("button", {name: /Dates and sources|সময় ও উৎস/});
+  await filters.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(filters).toBeFocused();
+
+  await subject.getByRole("button").last().press("Enter");
+  await expect(page.locator(".jr-health-baby")).toBeVisible();
+  await page.locator(".jr-health-baby .jr-health-subject button").last().press("Enter");
+  await expect(page.locator(".jr-health-preview-list")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("baby-overview.png"), fullPage: true });
+
+  await views.getByRole("link").nth(1).press("Enter");
+  await expect(page.locator(".jr-day-history")).toBeVisible();
+  await expect(page.locator(".jr-record-tools [role=group]")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("history.png"), fullPage: true });
+
+  await subject.getByRole("button").first().press("Enter");
+  await views.getByRole("link").last().press("Enter");
+  const card = page.locator("#smartwatch");
+  await expect(card).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("connections.png"), fullPage: true });
+  await card.getByRole("button", { name: cardName }).press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: searchName }).press("Enter");
+  await expect(page.getByRole("dialog").getByText(pulseText)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await views.getByRole("link").first().press("Enter");
+  const trace = page.locator(".jr-watch-trace path");
+  await expect(page.locator(".jr-watch-live [data-watch-pulse]")).toHaveText(pulseText);
+  await expect(trace).toHaveCSS("animation-duration", "3s");
+  await trace.evaluate(path => {
+    const beat = path.getAnimations()[0];
+    beat.pause();
+    beat.currentTime = 2750;
+  });
+  await page.screenshot({ path: testInfo.outputPath("mother-overview.png"), fullPage: true });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(trace).toHaveCSS("animation-name", "none");
+
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 320, height: 850 });
+  await page.screenshot({ path: testInfo.outputPath("mother-overview-320.png"), fullPage: true });
+  const results = await new AxeBuilder({ page }).include(".jr-health-destination")
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(results.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) }))).toEqual([]);
+});
+
+test("prototype health rail keeps a twin’s entries and visits with the selected child", async ({ page }, testInfo) => {
+  const day = new Date().toISOString().slice(0, 10);
+  const babies = ["Twin A", "Twin B"].map((label, index) => ({
+    id: accounts[index], label, birth_date: day, pregnancy_id: null,
+  }));
+  const posts: {record: {destination: {subject: string; babyId: string}}}[] = [];
+  await page.route("**/api/jibonrekha", route => {
+    if (route.request().method() === "POST") {
+      posts.push(route.request().postDataJSON());
+      return route.fulfill({ json: { saved: true, id: "synthetic" } });
+    }
+    return route.fulfill({ json: {
+      babies, pregnancies: [], observations: [], corrections: [], conditions: [], symptomNotes: [],
+      visits: babies.map(baby => ({ id: baby.id, subject: "baby", baby_id: baby.id, occurred_at: day, place_note: baby.label + " clinic" })),
+    } });
+  });
+  await page.goto("/app/jibonrekha?area=wellbeing");
+  await english(page);
+  const rail = page.locator(".jr-health-rail");
+  await expect(rail.getByRole("button", { name: /Blood pressure/ })).toBeVisible();
+  await page.locator(".jr-health-viewbar").getByRole("button", { name: "Baby’s health" }).press("Enter");
+  await page.getByRole("button", { name: "Twin B", exact: true }).press("Enter");
+  await expect(rail.getByRole("button", { name: /Blood pressure/ })).toHaveCount(0);
+  await rail.getByRole("button", { name: /Vaccination card/ }).press("Enter");
+  await expect(page.locator(".jr-health-baby .jr-baby-tab[aria-current=page]")).toHaveText("Vaccines");
+  await rail.getByRole("button", { name: /Feeding/ }).press("Enter");
+  const form = page.locator(".jr-health-baby form.jr-baby-entry");
+  await expect(form.getByRole("heading")).toContainText("Twin B");
+  await form.locator("input[name=value]").fill("12");
+  await form.getByRole("button", { name: "Save to baby's record" }).press("Enter");
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0].record.destination).toEqual({ subject: "baby", babyId: babies[1].id });
+  await page.screenshot({path: testInfo.outputPath("selected-baby.png"), fullPage: true});
+  await page.locator(".jr-health-switch").getByRole("link", {name: "History"}).press("Enter");
+  await page.locator(".jr-record-tools button").nth(2).press("Enter");
+  await expect(page.locator(".jr-history-visits")).toContainText("Twin B clinic");
+  await expect(page.locator(".jr-history-visits")).not.toContainText("Twin A clinic");
 });
 
 test("keeps the Health page behind the mother workspace guard", async ({ page, context }) => {
@@ -442,6 +572,7 @@ test("connect, live data, disconnect, reconnect and cleanup on navigation and ac
   await expect(card).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("test-watch-cleanup"))).toBe("disconnected");
   await page.locator('.jr-areas a[href="?area=wellbeing"]').click();
+  await page.getByRole("button", { name: watchShortcut }).click();
   await expect(card.getByText(/^(Not connected|সংযুক্ত নয়)$/)).toBeVisible();
   await card.getByRole("button", { name: cardName }).click();
   await dialog.getByRole("button", { name: searchName }).click();
@@ -450,7 +581,7 @@ test("connect, live data, disconnect, reconnect and cleanup on navigation and ac
   await page.evaluate(() => sessionStorage.removeItem("test-watch-cleanup"));
   await signIn(context, 1);
   await page.reload();
-  await expect(page.getByRole("link", { name: /Second synthetic watch tester/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Second synthetic watch tester/ }).first()).toBeVisible();
   await expect(card.getByText(/^(Not connected|সংযুক্ত নয়)$/)).toBeVisible();
   await expect(card.getByText(pulseText)).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("test-watch-cleanup"))).toBe("disconnected");

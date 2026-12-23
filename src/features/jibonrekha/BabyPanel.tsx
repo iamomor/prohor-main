@@ -19,6 +19,8 @@ type Props = {
   observations: readonly Observation[];
   visits: readonly Visit[];
   now: number;
+  healthTab?: BabyTab;
+  onHealthTab?: (tab: BabyTab) => void;
   initialLogKind?: LogKind | null;
   onSaved: () => void;
   onRecordVisit: (babyId: string) => void;
@@ -34,19 +36,21 @@ const logKinds: Record<LogKind, { kind: string; unit: string; label: [string, st
 };
 const growthKinds: Record<"weight" | "length" | "head_circumference", { units: readonly string[]; label: [string, string] }> = { weight: { units: ["kg", "g"], label: ["Weight", "ওজন"] }, length: { units: ["cm"], label: ["Length", "দৈর্ঘ্য"] }, head_circumference: { units: ["cm"], label: ["Head circumference", "মাথার পরিধি"] } };
 
-type BabyTab = "today" | "growth" | "vax" | "mile" | "visit";
+export type BabyTab = "today" | "growth" | "vax" | "mile" | "visit";
 const babyTabs: readonly [BabyTab, string, string][] = [["today", "Today", "আজ"], ["growth", "Growth", "বৃদ্ধি"], ["vax", "Vaccines", "টিকা"], ["mile", "Milestones", "মাইলফলক"], ["visit", "Visits & learning", "ভিজিট ও জানার বিষয়"]];
 
 const localInput =(now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** My Baby: the selected child's own record. It never shows the mother's or another child's measurements. */
-export function BabyPanel({ babies, babyId, observations, visits, now, initialLogKind = null, onSaved, onRecordVisit }: Props) {
+export function BabyPanel({ babies, babyId, observations, visits, now, healthTab, onHealthTab, initialLogKind = null, onSaved, onRecordVisit }: Props) {
   const t = useL();
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
   const dateText = (iso: string) => new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(iso));
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<BabyTab>("today");
+  const [localTab, setLocalTab] = useState<BabyTab>("today");
+  const tab = healthTab ?? localTab;
+  const setTab = onHealthTab ?? setLocalTab;
   const [logKind, setLogKind] = useState<LogKind | null>(initialLogKind);
   const logForm = useRef<HTMLFormElement>(null);
   const logTrigger = useRef<HTMLButtonElement>(null);
@@ -57,6 +61,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
   const today = localDateIn(now);
   const day = babyDay(observations, baby.id, today);
   const growth = growthRows(observations, baby.id);
+  const lastWeight = growth.find(row => row.kind === "weight");
   const milestones = milestoneRows(observations, baby.id);
   const vaccines = vaccineRecords(observations, baby.id);
   const babyVisits = visits.filter(visit => visit.subject === "baby" && visit.baby_id === baby.id);
@@ -172,7 +177,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
       </ul>
     </nav>
 
-    <AreaGrid rail={rail}>
+    <AreaGrid rail={healthTab ? null : rail}>
     <div key={baby.id} className="grid gap-5">
     {tab === "today" && <div className="jr-area-stack">
       <div className={age ? "jr-baby-hero" : undefined}>
@@ -227,6 +232,16 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
       </ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">{t("Nothing logged today. Zero and not recorded are different.", "আজ এখনো কিছু লেখা হয়নি। শূন্য লেখা আর খালি রাখা আলাদা — যা হয়েছে শুধু তাই লিখুন।")}</p>}
       </div>
     </div>}
+
+    {healthTab === "today" && <section className="jr-health-glance">
+      <h2>{t("At a glance", "এক নজরে")}</h2>
+      {([["vax", t("Vaccination card", "টিকার কার্ড"), vaccines[0]?.name],
+        ["growth", t("Last weight", "শেষ ওজন"), lastWeight && `${lastWeight.value} ${lastWeight.unit ?? ""}`],
+        ["mile", t("Milestones", "মাইলফলক"), milestones[0]?.value],
+        ["visit", t("Visits and learning", "ভিজিট ও জানার বিষয়"), babyVisits[0]?.place_note]] as const).map(([key, label, value]) =>
+        <button type="button" key={key} onClick={() => setTab(key)}><b>{label}</b><small>{value || notLogged}</small></button>)}
+      <Link href="/app/safety" className={ui.link}>{t("See baby warning signs", "শিশুর বিপদচিহ্ন দেখুন")}</Link>
+    </section>}
 
     <div className="grid gap-3">
       {tab === "growth" && <RecordSection
