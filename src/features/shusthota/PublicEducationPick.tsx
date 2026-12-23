@@ -3,20 +3,52 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { shusthotaEducationResponse, type EducationFocus } from "@/lib/contracts/shusthota-education";
+import { logAiDemo, setAiFeature, useAiDemo } from "./ai-demo-store";
+import type { FoodStage } from "./nutrition";
 import { publicEducationOptions } from "./public-education";
 import { AiBadge } from "./V6Ui";
 
 type Match = ReturnType<typeof publicEducationOptions>[number];
 
-export async function selectPublicEducation(focus: EducationFocus, language: "bn" | "en", signal: AbortSignal) {
+/**
+ * Topics that fit her life stage, mirroring foodFor() in nutrition.ts: food
+ * guidance exists only where reviewed passages exist for the stage, and the
+ * movement topics are pregnancy / pregnancy-or-after-birth framed. The stage
+ * itself stays on this device; only the focus and language are sent, and a
+ * Gemini pick outside the stage list is not shown.
+ */
+const stageTopics: Record<"food" | "movement", Record<FoodStage, readonly string[]>> = {
+  food: {
+    before_pregnancy: [],
+    pregnancy: ["nutrition", "balancedMeals", "foodSafety", "ironFolate"],
+    after_birth: ["breastfeeding"],
+  },
+  movement: {
+    before_pregnancy: [],
+    pregnancy: ["exercise", "everydayWellbeing"],
+    after_birth: ["everydayWellbeing"],
+  },
+};
+
+export async function selectPublicEducation(
+  focus: EducationFocus, language: "bn" | "en", signal: AbortSignal,
+  allowedTopics?: readonly string[],
+) {
+  logAiDemo(
+    language === "bn" ? "জনশিক্ষা বাছাই" : "Public education pick",
+    language === "bn"
+      ? `বিভাগ (${focus}) ও ভাষা; আপনার লেখা বা ধাপ পাঠানো হয়নি`
+      : `Category (${focus}) and language; not your words or life stage`,
+  );
   const response = await fetch("/api/ai/shusthota-education", {
-    method: "POST", credentials: "omit", cache: "no-store",
+    method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ focus, language }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
   });
   const result = shusthotaEducationResponse.parse(await response.json());
   if (response.ok && result.mode === "model") {
+    if (allowedTopics && !allowedTopics.includes(result.topic)) return { kind: "none" } as const;
     const match = publicEducationOptions(focus, language).find(item => item.topic === result.topic);
     if (match) return { kind: "model", match } as const;
   }
@@ -39,26 +71,48 @@ export function SelectedPublicEducation({ match, showExcerpt = true }: { match: 
   </div>;
 }
 
-export function PublicEducationPick({ focus }: { focus: "food" | "movement" }) {
+export function PublicEducationPick({ focus, stage }: { focus: "food" | "movement"; stage?: FoodStage }) {
   const { language } = useLanguage();
-  return <EducationControl key={language} focus={focus} />;
+  return <EducationControl key={`${language}:${stage ?? "any"}`} focus={focus} stage={stage} />;
 }
 
-function EducationControl({ focus }: { focus: "food" | "movement" }) {
+function EducationControl({ focus, stage }: { focus: "food" | "movement"; stage?: FoodStage }) {
   const { language, t } = useLanguage();
+  const ai = useAiDemo();
   const request = useRef<AbortController | null>(null);
-  const [result, setResult] = useState<Awaited<ReturnType<typeof selectPublicEducation>> | null>(null);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof selectPublicEducation>> | { kind: "off" } | null>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => () => request.current?.abort(), []);
+  // Turning the stage AI off stops any pending pick and clears its result.
+  // Aborting is external cleanup (effect); clearing state adjusts during
+  // render when the toggle changes, per React's recommended pattern.
+  useEffect(() => {
+    if (!ai.enabled.stage) request.current?.abort();
+  }, [ai.enabled.stage]);
+  const [prevStageEnabled, setPrevStageEnabled] = useState(ai.enabled.stage);
+  if (ai.enabled.stage !== prevStageEnabled) {
+    setPrevStageEnabled(ai.enabled.stage);
+    if (!ai.enabled.stage) {
+      setLoading(false);
+      setResult(current => (current && current.kind !== "off" ? null : current));
+    }
+  }
 
   async function run() {
+    if (!ai.enabled.stage) { setResult({ kind: "off" }); return; }
+    const allowed = stage ? stageTopics[focus][stage] : undefined;
+    // No reviewed topic fits this stage: say so without calling Gemini.
+    if (allowed && !publicEducationOptions(focus, language).some(item => allowed.includes(item.topic))) {
+      setResult({ kind: "none" });
+      return;
+    }
     request.current?.abort();
     const next = new AbortController();
     request.current = next;
     setResult(null);
     setLoading(true);
     try {
-      const match = await selectPublicEducation(focus, language, next.signal);
+      const match = await selectPublicEducation(focus, language, next.signal, allowed);
       if (!next.signal.aborted) setResult(match);
     } catch {
       if (!next.signal.aborted) setResult({ kind: "unavailable" });
@@ -74,6 +128,9 @@ function EducationControl({ focus }: { focus: "food" | "movement" }) {
     </button>
     <div role="status">
       {loading && t({ en: "Looking in Barta’s published sources…", bn: "বার্তার প্রকাশিত উৎসে খোঁজা হচ্ছে…" })}
+      {result?.kind === "off" && <>{t({ en: "Stage suggestions are turned off. ", bn: "ধাপ অনুযায়ী পরামর্শ বন্ধ আছে। " })}
+        <button type="button" className="link plain xs" onClick={() => setAiFeature("stage", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
+        {t({ en: " The reviewed information above still works without AI.", bn: " ওপরের যাচাই করা তথ্য এআই ছাড়াই চলবে।" })}</>}
       {result?.kind === "none" && t({ en: "No approved topic matched.", bn: "অনুমোদিত কোনো বিষয় মেলেনি।" })}
       {result?.kind === "unavailable" && t({ en: "Gemini is unavailable. You can still open Barta.", bn: "Gemini এখন পাওয়া যাচ্ছে না। বার্তা খুলতে পারেন।" })}
       {result?.kind === "model" && <SelectedPublicEducation match={result.match} showExcerpt={focus === "food"} />}

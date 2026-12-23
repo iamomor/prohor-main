@@ -1,7 +1,7 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { outdoorExplanationRequest, outdoorExplanationSelection, outdoorHighlightSelection, publishedOutdoorTemplates } from "@/lib/contracts/shusthota-outdoor";
-import { isSameOriginRequest } from "@/lib/same-origin";
+import { aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getGeminiJson } from "@/features/shusthota/gemini-json";
 
@@ -9,16 +9,19 @@ export const runtime = "nodejs";
 export const maxDuration = 5;
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return jsonNoStore({ mode: "forbidden" }, 403);
+  if (!hasStrictSameOrigin(request)) return jsonNoStore({ mode: "forbidden" }, 403);
   const input = outdoorExplanationRequest.safeParse(await boundedJson(request, 256).catch(() => null));
   if (!input.success) return jsonNoStore({ mode: "invalid" }, 400);
   const { demo, facts, language } = input.data;
+  const access = await aiRouteAccess(demo === true);
+  if (!access.allowed) return jsonNoStore({ mode: "forbidden" }, access.status);
   const options = publishedOutdoorTemplates(input.data).map(({ id, fact }) => ({ id, fact }));
   if (!demo && !options.length) return jsonNoStore({ mode: "no_match" }, 200);
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_OUTDOOR_AI, process.env.PROHOR_SHUSTHOTA_OUTDOOR_MODEL);
   if (!generate) return jsonNoStore({ mode: "off" }, 200);
-  const retry = await getRetryAfter(request, { name: "shusthota-outdoor", max: 6 })
-    || await getRetryAfter(request, { name: "shusthota-outdoor-total", max: 30, shared: true });
+  const demoBucket = access.bucket === "demo";
+  const retry = await getRetryAfter(request, { name: demoBucket ? "shusthota-outdoor-demo" : "shusthota-outdoor", max: demoBucket ? 3 : 6 })
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-outdoor-demo-total" : "shusthota-outdoor-total", max: demoBucket ? 15 : 30, shared: true });
   if (retry) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retry));

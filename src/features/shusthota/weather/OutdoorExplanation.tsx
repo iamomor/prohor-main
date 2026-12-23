@@ -6,6 +6,7 @@ import type { OutdoorResponse } from "@/lib/contracts/outdoor";
 import { outdoorExplanationResponse, publishedOutdoorTemplates, type OutdoorFact } from "@/lib/contracts/shusthota-outdoor";
 import { isStale, isTodayInDhaka } from "./outdoor";
 import { AiBadge } from "../V6Ui";
+import { logAiDemo, setAiFeature, useAiDemo } from "../ai-demo-store";
 
 const definitions = {
   current_temperature: {
@@ -41,23 +42,46 @@ export function OutdoorExplanation({ data, now }: { data: OutdoorResponse | null
 
 function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boolean }) {
   const { language, t } = useLanguage();
+  const ai = useAiDemo();
   const [status, setStatus] = useState<"idle" | "loading" | "unavailable">("idle");
   const [templateId, setTemplateId] = useState("");
   const [highlight, setHighlight] = useState<OutdoorFact | null>(null);
   const controller = useRef<AbortController | null>(null);
   const template = publishedOutdoorTemplates({ language, facts }).find(option => option.id === templateId);
   useEffect(() => () => controller.current?.abort(), []);
+  // Turning the explanation AI off stops any pending request and clears its
+  // result. Aborting is external cleanup (effect); clearing state adjusts
+  // during render when the toggle changes, per React's recommended pattern.
+  useEffect(() => {
+    if (!ai.enabled.outdoor) controller.current?.abort();
+  }, [ai.enabled.outdoor]);
+  const [prevOutdoorEnabled, setPrevOutdoorEnabled] = useState(ai.enabled.outdoor);
+  if (ai.enabled.outdoor !== prevOutdoorEnabled) {
+    setPrevOutdoorEnabled(ai.enabled.outdoor);
+    if (!ai.enabled.outdoor) {
+      setStatus("idle");
+      setTemplateId("");
+      setHighlight(null);
+    }
+  }
 
   async function explain() {
+    if (!ai.enabled.outdoor) return;
     controller.current?.abort();
     const next = new AbortController();
     controller.current = next;
     setStatus("loading");
     setTemplateId("");
     setHighlight(null);
+    logAiDemo(
+      t({ en: "Explain outdoor numbers", bn: "বাইরের সংখ্যার ব্যাখ্যা" }),
+      demo
+        ? t({ en: "Sample measurement types only; not your district or location", bn: "শুধু নমুনা পরিমাপের ধরন; আপনার জেলা বা অবস্থান নয়" })
+        : t({ en: "Measurement types and language; not your district or location", bn: "পরিমাপের ধরন ও ভাষা; আপনার জেলা বা অবস্থান নয়" }),
+    );
     try {
       const response = await fetch("/api/ai/shusthota-outdoor", {
-        method: "POST", credentials: "omit", cache: "no-store",
+        method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ language, facts, ...(demo ? { demo: true } : {}) }),
         signal: AbortSignal.any([next.signal, AbortSignal.timeout(6000)]),
@@ -77,6 +101,12 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
     }
   }
 
+  if (!ai.enabled.outdoor) {
+    return <div className="sm">
+      <p className="sm mu">{t({ en: "Explanation is turned off. The numbers above are still correct and sourced.", bn: "ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
+      <button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn explanation on", bn: "ব্যাখ্যা চালু করুন" })}</button>
+    </div>;
+  }
   return <div className="sm">
     <button type="button" className="btn" disabled={status === "loading"}
       onClick={() => void explain()}>{demo

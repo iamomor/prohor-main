@@ -65,7 +65,8 @@
 .sv6 .easy{font-size:.84em;background:var(--sf);border-radius:10px;padding:8px 12px}
 .sv6 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
 .sv6 .scrim{position:fixed;inset:0;background:#0006;z-index:40}
-.sv6 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);z-index:41;overflow:auto;padding:22px;display:grid;align-content:start;gap:16px;border-inline-start:1px solid var(--bd)}
+.sv6 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--bg);z-index:41;overflow:auto;padding:22px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px;border-inline-start:1px solid var(--bd)}
+.sv6 .drawer select,.sv6 .drawer input{max-width:100%}
 .sv6 .drawer h3{font-family:var(--body);font-size:.9em;margin-bottom:6px}
 .sv6 [hidden]{display:none!important}
 @media(max-width:1279px){.sv6 .body{grid-template-columns:minmax(0,1fr) 280px;gap:32px}}
@@ -257,7 +258,8 @@
 /* Habits: card rows with a round check, and one composer bar (symbol, name, add). */
 .sv6 .habit{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);border-radius:14px;background:var(--pro-surface,#fff);transition:border-color .2s,background .2s}
 .sv6 .habit.done{background:color-mix(in srgb,var(--pr) 7%,var(--pro-surface,#fff));border-color:color-mix(in srgb,var(--pr) 35%,transparent)}
-.sv6 .habit .hl{font-weight:600}
+.sv6 .habit .hl{font-weight:600;overflow-wrap:anywhere}
+.sv6 .habit>button:last-child{white-space:nowrap}
 .sv6 .habit.done .hl{color:var(--mu)}
 .sv6 .hmark{font-size:1.2em;line-height:1}
 .sv6 .ck{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;border:2px solid var(--bd2);background:transparent;color:transparent;cursor:pointer;padding:0;transition:all .2s}
@@ -276,3 +278,9 @@
 .sv6 .faq summary::after{content:"+";font-size:1.3em;color:var(--pr);line-height:1;transition:transform .2s}
 .sv6 .faq[open] summary::after{transform:rotate(45deg)}
 .sv6 .faq>div{padding:0 0 14px;display:grid;gap:8px;justify-items:start}
+
+/* Embedded AAC board (Adapt): .sv6 button{color:inherit} out-specifies Tailwind's
+   text-pro-on-primary, leaving dark-green text on the green active tab/toggle.
+   Restore the intended on-primary colours inside Shusthota only. */
+.sv6 .bg-pro-primary{color:var(--on)}
+.sv6 .text-pro-on-primary-muted{color:var(--pro-on-primary-muted)}

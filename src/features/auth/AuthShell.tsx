@@ -156,6 +156,15 @@ const isCurrent = (pathname: string | null, href: string) =>
     ? pathname === "/app"
     : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
 
+// Shusthota lives at /app/shusthota, but its nav entry points at the older
+// /app/wellbeing path (which redirects there). Alias the real path onto the
+// nav path so the current-page highlight, header title and module breadcrumb
+// recognise it; every other route is passed through unchanged.
+const normalizePathname = (pathname: string | null) =>
+  pathname && (pathname === "/app/shusthota" || pathname.startsWith("/app/shusthota/"))
+    ? `/app/wellbeing${pathname.slice("/app/shusthota".length)}`
+    : pathname;
+
 export function AuthShell({
   children,
   entry = false,
@@ -171,7 +180,9 @@ export function AuthShell({
 }) {
   const { language, setLanguage, t } = useLanguage();
   const routePath = usePathname();
-  const pathname = process.env.NODE_ENV === "development" ? previewPath ?? routePath : routePath;
+  const pathname = normalizePathname(
+    process.env.NODE_ENV === "development" ? previewPath ?? routePath : routePath,
+  );
   const menuButton = useRef<HTMLButtonElement>(null);
   const drawer = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);

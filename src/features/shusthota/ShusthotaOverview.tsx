@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { localDateIn } from "@/features/jibonrekha/day-status";
-import { loadWellnessEntries } from "./api";
+import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
 import { districtCentres } from "./weather/districts";
 import { useLanguage } from "@/i18n/use-language";
 import { CalmSupport } from "./CalmSupport";
@@ -52,7 +52,11 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
   const [seedRevision, setSeedRevision] = useState(0);
   const stage = useLifeStage(seedRevision);
   const [revision, setRevision] = useState(0);
-  const [mood, setMood] = useState<string | null>(null);
+  // Today's saved check-in fields (newest value of each, across today's
+  // entries), kept whole so the check-in form can reflect the saved
+  // mood/energy/activity/rest, not just the rail's mood word.
+  const [todayEntry, setTodayEntry] = useState<Pick<WellnessHistoryEntry, "mood" | "energy" | "activity_note" | "rest_note"> | null>(null);
+  const mood = todayEntry?.mood ?? null;
   const [water, setWater] = useState<{ ml: number | null; done: number | null; total: number }>({ ml: null, done: null, total: 0 });
   const [outside, setOutside] = useState<OutsideSummary | null>(null);
   const [shares, setShares] = useState(0);
@@ -64,8 +68,15 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
     void loadWellnessEntries(request.signal).then(entries => {
       if (request.signal.aborted) return;
       const today = localDateIn(Date.now());
-      setMood(entries.find(entry => entry.mood !== null && localDateIn(new Date(entry.occurred_at)) === today)?.mood ?? null);
-    }).catch(() => { if (!request.signal.aborted) setMood(null); });
+      const todays = entries.filter(entry => localDateIn(new Date(entry.occurred_at)) === today);
+      const merged = {
+        mood: todays.find(entry => entry.mood !== null)?.mood ?? null,
+        energy: todays.find(entry => entry.energy !== null)?.energy ?? null,
+        activity_note: todays.find(entry => entry.activity_note !== null)?.activity_note ?? null,
+        rest_note: todays.find(entry => entry.rest_note !== null)?.rest_note ?? null,
+      };
+      setTodayEntry(merged.mood || merged.energy || merged.activity_note || merged.rest_note ? merged : null);
+    }).catch(() => { /* keep the last known entry: a failed refresh must not blank a saved check-in */ });
     return () => request.abort();
   }, [revision]);
   const moodText = mood && moodWords[mood] ? t(moodWords[mood]) : null;
@@ -85,7 +96,8 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
       <div className="body">
         <div>
           <GroupHeading title={t({ en: "Today", bn: "আজ" })} hint={t({ en: "check in, water, outside, a page for yourself", bn: "খোঁজখবর, পানি, বাইরের অবস্থা, নিজের জন্য একটি পাতা" })} />
-          <CheckIn stage={stage.stage} onSaved={bump} recordedMood={moodText} />
+          <CheckIn stage={stage.stage} onSaved={bump} onCleared={bump} recordedMood={moodText}
+            recorded={todayEntry ? { mood: todayEntry.mood, energy: todayEntry.energy, activityNote: todayEntry.activity_note, restNote: todayEntry.rest_note } : null} />
           <WaterHabits refreshVersion={seedRevision} onSaved={bump} onToday={setWater}><OutsideToday onSummary={setOutside} /></WaterHabits>
           <DiaryPage refreshVersion={seedRevision} renderedAt={renderedAt} />
           <GroupHeading title={t({ en: "My reflections", bn: "আমার প্রতিফলন" })} hint={t({ en: "your history and an optional reflection", bn: "আপনার ইতিহাস ও ঐচ্ছিক প্রতিফলন" })} />

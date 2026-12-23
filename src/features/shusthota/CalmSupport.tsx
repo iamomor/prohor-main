@@ -8,26 +8,62 @@ import { calmOption, eligibleCalmOptions, syntheticCalmOptions } from "./calm-ca
 import { CalmRecording } from "./CalmRecording";
 import { SelectedPublicEducation, selectPublicEducation } from "./PublicEducationPick";
 import { useLanguage } from "@/i18n/use-language";
-import { setAiFeature, useAiDemo } from "./ai-demo-store";
+import { logAiDemo, setAiFeature, useAiDemo } from "./ai-demo-store";
 import { choices } from "./FiveMinutes";
 import { getPublishedReviewedResources, resourceCategories, type ResourceCategory } from "./reviewed-content";
 import { AiBadge } from "./V6Ui";
+import { subscribeDeviceOwner } from "./device-prefs";
 import { calmSessionsThisWeek, noteCalmSession } from "./weekly-recap";
 
 /** v6 "Five minutes for me": breathing player, the demo guide finder, and the reviewed-guide browser. */
 type Words = { en: string; bn: string };
-type Sample = { id: string; title: Words; topic: string; kind: "Audio" | "Read"; minutes: number; category: ResourceCategory; guide: string; match: RegExp };
+type Sample = { id: string; title: Words; topic: string; kind: "Audio" | "Read"; minutes: number; category: ResourceCategory; guide: string; words: string[]; phrases: string[]; bangla: string[] };
 const categoryLabel: Record<ResourceCategory | "all", Words> = {
   all: { en: "All", bn: "সব" }, breathing: { en: "Breathing", bn: "শ্বাস" }, gentle_rest: { en: "Rest", bn: "বিশ্রাম" },
   mindful_calm: { en: "Mindful", bn: "মনোযোগ" }, body_awareness: { en: "Body", bn: "শরীর" },
 };
 // Sample guides for the finder demo. They reuse the existing draft calm scripts, are labelled Sample, and are not clinician-reviewed.
+// Latin/Banglish terms match whole words only, so "feedback" is not "back" and
+// "painting" is not "pain". Bangla terms match as stems, because suffixes attach
+// directly (ঘুমের, ব্যথায়, পিঠে).
 const samples: Sample[] = [
-  { id: "S1", title: { en: "Slow breathing", bn: "ধীরে শ্বাস" }, topic: "breath", kind: "Audio", minutes: 4, category: "breathing", guide: "breathing", match: /breath|shash|শ্বাস|anxious|restless|অস্থির|ghabra|ঘাবড়/i },
-  { id: "S2", title: { en: "Sleep wind-down", bn: "ঘুমের আগে" }, topic: "sleep", kind: "Audio", minutes: 5, category: "gentle_rest", guide: "sleep", match: /sleep|ghum|ঘুম|night|raat|রাত/i },
-  { id: "S3", title: { en: "Body rest", bn: "শরীরের বিশ্রাম" }, topic: "tired", kind: "Read", minutes: 2, category: "body_awareness", guide: "rest", match: /tired|klanto|ক্লান্ত|tense|body/i },
-  { id: "S4", title: { en: "Quiet reflection", bn: "নীরব প্রার্থনা বা ভাবনা" }, topic: "low", kind: "Read", minutes: 3, category: "mindful_calm", guide: "quiet", match: /mon kharap|মন খারাপ|sad|low|worried|chinta|চিন্তা/i },
+  { id: "S1", title: { en: "Slow breathing", bn: "ধীরে শ্বাস" }, topic: "breath", kind: "Audio", minutes: 4, category: "breathing", guide: "breathing", words: ["breath", "breathing", "breathe", "anxious", "anxiety", "restless", "shash", "ghabra", "ghabre"], phrases: [], bangla: ["শ্বাস", "অস্থির", "ঘাবড়"] },
+  { id: "S2", title: { en: "Sleep wind-down", bn: "ঘুমের আগে" }, topic: "sleep", kind: "Audio", minutes: 5, category: "gentle_rest", guide: "sleep", words: ["sleep", "sleeping", "sleepless", "ghum", "night", "tonight", "raat"], phrases: [], bangla: ["ঘুম", "রাত"] },
+  { id: "S3", title: { en: "Body rest", bn: "শরীরের বিশ্রাম" }, topic: "tired", kind: "Read", minutes: 2, category: "body_awareness", guide: "rest", words: ["tired", "klanto", "tense", "tension", "body", "back", "pain", "pains", "painful", "betha"], phrases: [], bangla: ["ক্লান্ত", "ব্যথা", "পিঠ"] },
+  { id: "S4", title: { en: "Quiet reflection", bn: "নীরব প্রার্থনা বা ভাবনা" }, topic: "low", kind: "Read", minutes: 3, category: "mindful_calm", guide: "quiet", words: ["sad", "low", "worried", "worry", "chinta"], phrases: ["mon kharap"], bangla: ["মন খারাপ", "চিন্তা"] },
 ];
+
+/**
+ * Rank guide categories for her words, on-device. Each distinct matched term
+ * scores (a phrase scores double); ties go to the category she mentioned
+ * first, so "back pain, cannot sleep" and "cannot sleep, back pain" can
+ * legitimately lead with different guides.
+ */
+function rankedCategories(query: string): ResourceCategory[] {
+  const lower = query.toLowerCase();
+  const tokens = [...lower.matchAll(/[a-z]+/g)].map(match => ({ word: match[0], at: match.index ?? 0 }));
+  return samples
+    .map(sample => {
+      let score = 0;
+      let firstAt = Number.POSITIVE_INFINITY;
+      for (const word of sample.words) {
+        const hit = tokens.find(token => token.word === word);
+        if (hit) { score += 1; firstAt = Math.min(firstAt, hit.at); }
+      }
+      for (const phrase of sample.phrases) {
+        const hit = new RegExp(`\\b${phrase.replace(/\s+/g, "\\s+")}\\b`).exec(lower);
+        if (hit) { score += 2; firstAt = Math.min(firstAt, hit.index); }
+      }
+      for (const term of sample.bangla) {
+        const at = query.indexOf(term);
+        if (at >= 0) { score += term.includes(" ") ? 2 : 1; firstAt = Math.min(firstAt, at); }
+      }
+      return { category: sample.category, score, firstAt };
+    })
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.firstAt - b.firstAt)
+    .map(entry => entry.category);
+}
 const topics = [
   { id: "sleep", label: { en: "Sleep", bn: "ঘুম" } }, { id: "breath", label: { en: "Breathing", bn: "শ্বাস" } },
   { id: "tired", label: { en: "Body rest", bn: "শরীরের বিশ্রাম" } }, { id: "low", label: { en: "Feeling low", bn: "মন খারাপ" } },
@@ -47,7 +83,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<string | null>(null);
   const [result, setResult] = useState<{
-    kind: "stop" | "none" | "off" | "loading" | "unavailable" | "model" | "demo" | "education";
+    kind: "stop" | "empty" | "none" | "sample" | "off" | "loading" | "unavailable" | "model" | "demo" | "education";
     id?: string; language?: string;
     match?: Extract<Awaited<ReturnType<typeof selectPublicEducation>>, { kind: "model" }>["match"];
   } | null>(null);
@@ -55,7 +91,12 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   useEffect(() => () => pending.current?.abort(), [language, ai.enabled.finder]);
   const [browseOpen, setBrowseOpen] = useState(false);
   const [category, setCategory] = useState<ResourceCategory | "all">("all");
-  useEffect(() => { void Promise.resolve().then(() => setCount(calmSessionsThisWeek())); }, []);
+  useEffect(() => {
+    const read = () => setCount(calmSessionsThisWeek());
+    void Promise.resolve().then(read);
+    // The count is namespaced per user; re-read once identity is verified.
+    return subscribeDeviceOwner(read);
+  }, []);
   // Breathing rhythm shown in words too (5 s in, 5 s out, matching the circle), so it works with reduced motion.
   const [inhale, setInhale] = useState(true);
   useEffect(() => {
@@ -71,6 +112,9 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   const selected = result?.kind === "model" && result.language === language ? published.find(item => item.id === result.id) : null;
   const sample = result?.kind === "demo" && result.language === language
     ? syntheticCalmOptions.find(item => item.id === result.id)
+    : null;
+  const fallbackSample = result?.kind === "sample" && result.language === language
+    ? samples.find(item => item.id === result.id)
     : null;
   const shownPublished = category === "all" ? published : published.filter(item => item.category === category);
   const shownSamples = category === "all" ? samples : samples.filter(item => item.category === category);
@@ -92,31 +136,46 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   async function runFinder(text: string, fromTopic: string | null, demo = false) {
     pending.current?.abort();
     const q = text.trim();
-    if (!demo && !q) { setResult(null); return; }
+    if (!demo && !q && !fromTopic) { setResult({ kind: "empty" }); return; }
     const lang = language === "bn" ? "bn" : "en";
     if (!demo && !fromTopic && getBartaSafetyResponse(q, lang)) { setResult({ kind: "stop" }); return; }
     if (!ai.enabled.finder) { setResult({ kind: "off" }); setBrowseOpen(true); return; }
     // The query stays on-device. Only a fixed category and language can leave the browser.
-    const matches = fromTopic ? [topicCategories[fromTopic]] : samples.filter(item => item.match.test(q)).map(item => item.category);
-    const category = demo ? undefined : matches.length === 1 ? matches[0] : undefined;
+    const matches = fromTopic ? [topicCategories[fromTopic]] : rankedCategories(q);
+    const category = demo ? undefined : matches[0];
     const preference = "quiet_reading";
     const options = eligibleCalmOptions(demo ? syntheticCalmOptions : published.map(calmOption), lang, preference, category);
     if ((!demo && !category) || (demo && !options.length)) { setResult({ kind: "none" }); setBrowseOpen(true); return; }
     const controller = new AbortController();
     pending.current = controller;
     setResult({ kind: "loading", language });
+    // Every AI failure (network, parse, off/busy/forbidden, no match) lands on
+    // the matching labelled sample guide instead of a dead end. The synthetic
+    // demo has no category, so it falls back to the first sample guide.
+    const fallBackToSample = () => {
+      const fallback = (category ? samples.find(item => item.category === category) : undefined) ?? samples[0];
+      setResult({ kind: "sample", id: fallback.id, language });
+      setBrowseOpen(true);
+    };
     try {
       if (!demo && category && !options.length) {
         const outcome = await selectPublicEducation(category, lang, controller.signal);
         if (controller.signal.aborted) return;
-        setResult(outcome.kind === "model"
-          ? { kind: "education", match: outcome.match, language }
-          : { kind: outcome.kind, language });
-        if (outcome.kind !== "model") setBrowseOpen(true);
+        if (outcome.kind === "model") {
+          setResult({ kind: "education", match: outcome.match, language });
+        } else {
+          fallBackToSample();
+        }
         return;
       }
+      logAiDemo(
+        t({ en: "Find calming guides", bn: "শান্ত থাকার গাইড খোঁজা" }),
+        demo
+          ? t({ en: "Synthetic example guides, format and language; not your words", bn: "কৃত্রিম উদাহরণ গাইড, ধরন ও ভাষা; আপনার লেখা নয়" })
+          : t({ en: `Guide category (${category}), format and language; not your words`, bn: `গাইডের বিভাগ (${category}), ধরন ও ভাষা; আপনার লেখা নয়` }),
+      );
       const response = await fetch("/api/ai/shusthota-calm", {
-        method: "POST", credentials: "omit", cache: "no-store", headers: { "Content-Type": "application/json" },
+        method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ language: lang, preference, category, ...(demo ? { demo: true } : {}) }),
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
       });
@@ -126,11 +185,10 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
           match.reason === calmMatchReasons[preference] && options.some(option => option.id === match.resourceId)) {
         setResult({ kind: match.mode, id: match.resourceId, language });
       } else {
-        setResult({ kind: match.mode === "no_match" ? "none" : "unavailable" });
-        if (!demo) setBrowseOpen(true);
+        fallBackToSample();
       }
     } catch {
-      if (!controller.signal.aborted) { setResult({ kind: "unavailable" }); if (!demo) setBrowseOpen(true); }
+      if (!controller.signal.aborted) fallBackToSample();
     } finally {
       if (pending.current === controller) pending.current = null;
     }
@@ -139,9 +197,9 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   return (
     <section className="sec" id="calm" lang={language}>
       <div className="sh"><div><h2>{t({ en: "Five minutes for me", bn: "পাঁচ মিনিট নিজের জন্য" })}</h2><p>{t({ en: "Stop any time. Nothing to count or hold.", bn: "যেকোনো সময় থামুন। গোনার বা ধরে রাখার কিছু নেই।" })}</p></div>
-        <span className="src" aria-live="polite">{count} {count === 1 ? t({ en: "time", bn: "বার" }) : t({ en: "times", bn: "বার" })} {t({ en: "this week", bn: "এই সপ্তাহে" })}</span></div>
+        <span className="src" aria-live="polite">{`${count.toLocaleString(language === "bn" ? "bn-BD" : "en-BD")} ${count === 1 ? t({ en: "time", bn: "বার" }) : t({ en: "times", bn: "বার" })} ${t({ en: "this week", bn: "এই সপ্তাহে" })}`}</span></div>
       <div className="player">
-        <div className={`breath${step >= 0 ? " go" : ""}`} aria-hidden="true">{step < 0 ? t({ en: "breathe", bn: "শ্বাস" }) : inhale ? t({ en: "breathe in", bn: "শ্বাস নিন" }) : t({ en: "breathe out", bn: "শ্বাস ছাড়ুন" })}</div>
+        <div className={`breath${step >= 0 ? " go" : ""}`} aria-hidden="true" style={{ textAlign: "center", padding: 12 }}>{guide.id !== "breathing" ? w(guide.label) : step < 0 ? t({ en: "breathe", bn: "শ্বাস" }) : inhale ? t({ en: "breathe in", bn: "শ্বাস নিন" }) : t({ en: "breathe out", bn: "শ্বাস ছাড়ুন" })}</div>
         <div>
           <p className="mu sm">{w(guide.label)}{step >= 0 && ` · ${t({ en: "step", bn: "ধাপ" })} ${step + 1}/${guide.steps.length}`}</p>
           <p className="stepline" aria-live="polite">{step < 0 ? t({ en: "When you are ready, press Begin.", bn: "প্রস্তুত হলে ‘শুরু করুন’ চাপুন।" }) : w(guide.steps[step])}</p>
@@ -175,7 +233,13 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
         <div aria-live="polite">
           {result?.kind === "stop" && <p className="note w" style={{ marginTop: 12 }}>{t({ en: "This search only finds guides. For a health question, see ", bn: "এই অনুসন্ধান শুধু গাইড খুঁজে দেয়। স্বাস্থ্যসংক্রান্ত প্রশ্নে দেখুন " })}<a href="/safety">{t({ en: "Safety and support", bn: "নিরাপত্তা ও সহায়তা" })}</a>.</p>}
           {result?.kind === "off" && <p className="note" style={{ marginTop: 12 }}>{t({ en: "The finder is turned off. ", bn: "খোঁজা বন্ধ আছে। " })}<button type="button" className="link plain xs" onClick={() => setAiFeature("finder", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button> {t({ en: "All reviewed guides are open below.", bn: "সব যাচাই করা গাইড নিচে খোলা আছে।" })}</p>}
-          {result?.kind === "none" && <p className="sm mu" style={{ marginTop: 12 }}>{t({ en: "No reviewed guide matches yet. Browse all guides below, or ", bn: "এখনও কোনো যাচাই করা গাইড মেলেনি। নিচে সব গাইড দেখুন, অথবা " })}<a href="/app/ask">{t({ en: "ask in Barta", bn: "বার্তায় জিজ্ঞাসা করুন" })}</a>.</p>}
+          {result?.kind === "empty" && <p className="note" role="alert" style={{ marginTop: 12 }}>{t({ en: "Write a word or pick a topic first, then press Find.", bn: "আগে একটি শব্দ লিখুন বা একটি বিষয় বেছে নিন, তারপর ‘খুঁজুন’ চাপুন।" })}</p>}
+          {result?.kind === "none" && <p className="sm mu" style={{ marginTop: 12 }}>{t({ en: "We could not match those words to a guide category. Browse all guides below, or ", bn: "আপনার লেখা থেকে গাইডের বিভাগ বোঝা যায়নি। নিচে সব গাইড দেখুন, অথবা " })}<a href="/app/ask">{t({ en: "ask in Barta", bn: "বার্তায় জিজ্ঞাসা করুন" })}</a>.</p>}
+          {ai.enabled.finder && fallbackSample && <div className="res">
+            <span><b>{w(fallbackSample.title)}</b><br />
+              <span className="xs mu">{t({ en: "No reviewed guide or AI result is available for this yet, so here is the matching sample guide from below. Sample · draft wording, awaiting review — not medical advice.", bn: "এর জন্য এখনও যাচাই করা গাইড বা এআই ফলাফল নেই, তাই নিচের মিলে যাওয়া নমুনা গাইডটি দেওয়া হলো। নমুনা · খসড়া লেখা, যাচাই বাকি — চিকিৎসা-পরামর্শ নয়।" })}</span></span>
+            <button type="button" className="btn" onClick={() => startGuide(fallbackSample.guide)}>{t({ en: "Start", bn: "শুরু করুন" })}</button>
+          </div>}
           {ai.enabled.finder && result?.kind === "loading" && result.language === language && <p className="sm" style={{ marginTop: 12 }}>{t({ en: "Looking for a guide…", bn: "গাইড খোঁজা হচ্ছে…" })}</p>}
           {ai.enabled.finder && result?.kind === "unavailable" && <p className="sm mu" style={{ marginTop: 12 }}>{t({ en: "AI search is unavailable. Browse the categories below.", bn: "এআই অনুসন্ধান পাওয়া যাচ্ছে না। নিচের বিভাগগুলো দেখুন।" })}</p>}
           {ai.enabled.finder && sample && <div className="res">

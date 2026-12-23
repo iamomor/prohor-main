@@ -35,13 +35,20 @@ export class ShusthotaApiError extends Error {
   }
 }
 
-export function shusthotaErrorCopy(error: unknown, action: "load" | "save") {
+export function shusthotaErrorCopy(error: unknown, action: "load" | "save" | "delete") {
   if (error instanceof ShusthotaApiError) {
     if (error.kind === "invalid-request") {
-      return { en: "Check the entry and try again. It was not saved.", bn: "লেখাটি দেখে আবার চেষ্টা করুন। এটি সংরক্ষিত হয়নি।" };
+      return action === "delete"
+        ? { en: "The check-in could not be cleared. Try again.", bn: "খোঁজখবর মোছা যায়নি। আবার চেষ্টা করুন।" }
+        : { en: "Check the entry and try again. It was not saved.", bn: "লেখাটি দেখে আবার চেষ্টা করুন। এটি সংরক্ষিত হয়নি।" };
+    }
+    if (error.status === 409) {
+      return { en: "This check-in is shared with a provider. Stop sharing in Bondhon first, then clear it.", bn: "এই খোঁজখবর একজন সেবাদাতার সঙ্গে শেয়ার করা আছে। আগে বন্ধনে শেয়ার বন্ধ করে তারপর মুছুন।" };
     }
     if (error.status === 400) {
-      return action === "save"
+      return action === "delete"
+        ? { en: "The check-in could not be cleared. Try again.", bn: "খোঁজখবর মোছা যায়নি। আবার চেষ্টা করুন।" }
+        : action === "save"
         ? { en: "Check the entry and try again. It was not saved.", bn: "লেখাটি দেখে আবার চেষ্টা করুন। এটি সংরক্ষিত হয়নি।" }
         : { en: "The history request was invalid. Reload the page and try again.", bn: "ইতিহাসের অনুরোধটি গ্রহণ করা যায়নি। পাতা নতুন করে খুলে আবার চেষ্টা করুন।" };
     }
@@ -52,23 +59,31 @@ export function shusthotaErrorCopy(error: unknown, action: "load" | "save") {
       return { en: "This record is available to confirmed mother accounts only.", bn: "এই রেকর্ড শুধু যাচাইকৃত মায়ের অ্যাকাউন্টে পাওয়া যায়।" };
     }
     if (error.status === 503) {
-      return action === "save"
+      return action === "delete"
+        ? { en: "Clearing is temporarily unavailable. Your check-in was not deleted.", bn: "এখন মোছা যাচ্ছে না। আপনার খোঁজখবর মোছা হয়নি।" }
+        : action === "save"
         ? { en: "Saving is temporarily unavailable. The server did not confirm a save.", bn: "এখন সংরক্ষণ করা যাচ্ছে না। সার্ভার সংরক্ষণ নিশ্চিত করেনি।" }
         : { en: "Your history is temporarily unavailable. Try again.", bn: "আপনার ইতিহাস এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।" };
     }
     if (error.kind === "network") {
-      return action === "save"
+      return action === "delete"
+        ? { en: "We could not confirm whether the check-in was cleared. Check your history before retrying.", bn: "খোঁজখবর মোছা হয়েছে কি না নিশ্চিত করা যায়নি। আবার চেষ্টা করার আগে ইতিহাস দেখুন।" }
+        : action === "save"
         ? { en: "We could not confirm whether this entry was saved. Check your history before retrying.", bn: "লেখাটি সংরক্ষিত হয়েছে কি না নিশ্চিত করা যায়নি। আবার চেষ্টা করার আগে ইতিহাস দেখুন।" }
         : { en: "The service could not be reached. Check your connection and try again.", bn: "সেবাটির সঙ্গে সংযোগ করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।" };
     }
     if (error.kind === "invalid-response") {
-      return action === "save"
+      return action === "delete"
+        ? { en: "The clearing response could not be verified. Check your history before retrying.", bn: "মোছার উত্তর যাচাই করা যায়নি। আবার চেষ্টা করার আগে ইতিহাস দেখুন।" }
+        : action === "save"
         ? { en: "The save response could not be verified. Check your history before retrying.", bn: "সংরক্ষণের উত্তর যাচাই করা যায়নি। আবার চেষ্টা করার আগে ইতিহাস দেখুন।" }
         : { en: "The history response could not be verified. Try again.", bn: "ইতিহাসের উত্তর যাচাই করা যায়নি। আবার চেষ্টা করুন।" };
     }
   }
 
-  return action === "save"
+  return action === "delete"
+    ? { en: "The check-in could not be cleared. It is still saved; try again.", bn: "খোঁজখবর মোছা যায়নি। এটি এখনও সংরক্ষিত আছে; আবার চেষ্টা করুন।" }
+    : action === "save"
     ? { en: "The entry could not be saved. Your text is still here; try again.", bn: "লেখাটি সংরক্ষণ করা যায়নি। আপনার লেখা এখানেই আছে; আবার চেষ্টা করুন।" }
     : { en: "Your history could not be loaded. Try again.", bn: "আপনার ইতিহাস আনা যায়নি। আবার চেষ্টা করুন।" };
 }
@@ -106,12 +121,43 @@ async function requestJson<TSchema extends z.ZodType>(
   return parsed.data;
 }
 
-export async function loadWellnessEntries(signal?: AbortSignal): Promise<WellnessHistoryEntry[]> {
-  const result = await requestJson("/api/wellness", wellnessHistorySchema, { method: "GET", signal });
-  return result.entries;
+// History endpoints page at 100 rows (?offset=) with the response shape
+// unchanged. Loop until a short page so history and totals are complete
+// instead of silently truncating at the first 100 rows. The first page keeps
+// its plain URL; the page cap (10,000 rows) only guards against a runaway loop.
+const HISTORY_PAGE_SIZE = 100;
+const HISTORY_MAX_PAGES = 100;
+
+function pagePath(base: string, offset: number): string {
+  if (offset === 0) return base;
+  return `${base}${base.includes("?") ? "&" : "?"}offset=${offset}`;
 }
 
-export async function saveWellnessEntry(input: WellnessSaveInput): Promise<z.infer<typeof wellnessSavedSchema>> {
+async function loadAllPages<T>(fetchPage: (offset: number) => Promise<T[]>): Promise<T[]> {
+  const all: T[] = [];
+  for (let page = 0; page < HISTORY_MAX_PAGES; page += 1) {
+    const entries = await fetchPage(page * HISTORY_PAGE_SIZE);
+    all.push(...entries);
+    if (entries.length < HISTORY_PAGE_SIZE) break;
+  }
+  return all;
+}
+
+export async function loadWellnessEntries(signal?: AbortSignal): Promise<WellnessHistoryEntry[]> {
+  return loadAllPages(async offset =>
+    (await requestJson(pagePath("/api/wellness", offset), wellnessHistorySchema, { method: "GET", signal })).entries);
+}
+
+/**
+ * Save a check-in. Callers retrying the same submission should pass the same
+ * retryKey (sent as the Idempotency-Key header, since the strict request
+ * contract has no retry field) and the same input.occurredAt, so the server
+ * returns the first entry instead of creating a duplicate.
+ */
+export async function saveWellnessEntry(
+  input: WellnessSaveInput,
+  options?: { retryKey?: string },
+): Promise<z.infer<typeof wellnessSavedSchema>> {
   const body = createWellnessEntryRequestSchema.safeParse({
     occurredAt: input.occurredAt ?? new Date().toISOString(),
     mood: input.mood ?? null,
@@ -123,9 +169,20 @@ export async function saveWellnessEntry(input: WellnessSaveInput): Promise<z.inf
 
   return requestJson("/api/wellness", wellnessSavedSchema, {
     method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    headers: {
+      Accept: "application/json", "Content-Type": "application/json",
+      ...(options?.retryKey ? { "Idempotency-Key": options.retryKey } : {}),
+    },
     body: JSON.stringify(body.data),
   });
+}
+
+const wellnessDeletedSchema = z.object({ deleted: z.literal(true), count: z.number().int().nonnegative() });
+
+/** Delete today's (Asia/Dhaka) check-in entries for the signed-in mother. Returns how many were removed. */
+export async function deleteWellnessToday(): Promise<number> {
+  const result = await requestJson("/api/wellness", wellnessDeletedSchema, { method: "DELETE" });
+  return result.count;
 }
 
 export async function loadDiaryEntries(signal?: AbortSignal): Promise<DiaryHistoryEntry[]> {
@@ -144,43 +201,75 @@ export async function saveDiaryEntry(text: string, occurredAt = new Date().toISO
   });
 }
 
-/** P1 Shusthota requests share the same authenticated, no-store client behavior as Wellness and Diary. */
+/**
+ * P1 Shusthota requests share the same authenticated, no-store client behavior
+ * as Wellness and Diary. The create calls accept an optional retryKey (and
+ * occurredAt where the contract has one): a caller retrying the same
+ * submission passes the same values so the server returns the first row
+ * instead of duplicating it. Without them, behavior is unchanged.
+ */
+export type RetryOptions = { retryKey?: string; occurredAt?: string };
+
 export async function getHydration(scope: "today" | "history" = "today", signal?: AbortSignal): Promise<HydrationRecord[]> {
-  return (await requestJson(`/api/hydration?scope=${scope}`, hydrationHistorySchema, { method: "GET", signal })).entries;
+  return loadAllPages(async offset =>
+    (await requestJson(pagePath(`/api/hydration?scope=${scope}`, offset), hydrationHistorySchema, { method: "GET", signal })).entries);
 }
-export function addHydration(amountMl: number): Promise<z.infer<typeof hydrationSavedSchema>> {
+export function addHydration(amountMl: number, options?: RetryOptions): Promise<z.infer<typeof hydrationSavedSchema>> {
   return requestJson("/api/hydration", hydrationSavedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ amountMl, occurredAt: new Date().toISOString(), retryKey: crypto.randomUUID() }),
+    body: JSON.stringify({
+      amountMl,
+      occurredAt: options?.occurredAt ?? new Date().toISOString(),
+      retryKey: options?.retryKey ?? crypto.randomUUID(),
+    }),
   });
 }
 export async function getHabits(): Promise<HabitRecord[]> {
-  return (await requestJson("/api/wellness-habits", habitsHistorySchema, { method: "GET" })).habits;
+  return loadAllPages(async offset =>
+    (await requestJson(pagePath("/api/wellness-habits", offset), habitsHistorySchema, { method: "GET" })).habits);
 }
-export function createHabit(label: string, icon: HabitRecord["icon"]): Promise<z.infer<typeof habitSavedSchema>> {
+export function createHabit(label: string, icon: HabitRecord["icon"], options?: { retryKey?: string }): Promise<z.infer<typeof habitSavedSchema>> {
   return requestJson("/api/wellness-habits", habitSavedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ label, icon, retryKey: crypto.randomUUID() }),
+    body: JSON.stringify({ label, icon, retryKey: options?.retryKey ?? crypto.randomUUID() }),
   });
 }
 export async function getHabitEvents(id: string): Promise<HabitEventRecord[]> {
-  return (await requestJson(`/api/wellness-habits/${encodeURIComponent(id)}/events`, habitEventsHistorySchema, { method: "GET" })).entries;
+  return loadAllPages(async offset =>
+    (await requestJson(pagePath(`/api/wellness-habits/${encodeURIComponent(id)}/events`, offset), habitEventsHistorySchema, { method: "GET" })).entries);
 }
 export async function getCombinedHabitEvents(): Promise<CombinedHabitEventRecord[]> {
-  return (await requestJson("/api/wellness-habit-events", combinedHabitEventsHistorySchema, { method: "GET" })).entries;
+  return loadAllPages(async offset =>
+    (await requestJson(pagePath("/api/wellness-habit-events", offset), combinedHabitEventsHistorySchema, { method: "GET" })).entries);
 }
-export function createHabitEvent(id: string, event: { eventType: "completed" | "completion_undone" | "archived"; relatedEventId?: string }): Promise<z.infer<typeof habitEventSavedSchema>> {
+export function createHabitEvent(
+  id: string,
+  event: { eventType: "completed" | "completion_undone" | "archived"; relatedEventId?: string },
+  options?: RetryOptions,
+): Promise<z.infer<typeof habitEventSavedSchema>> {
   return requestJson(`/api/wellness-habits/${encodeURIComponent(id)}/events`, habitEventSavedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ ...event, occurredAt: new Date().toISOString(), retryKey: crypto.randomUUID() }),
+    body: JSON.stringify({
+      ...event,
+      occurredAt: options?.occurredAt ?? new Date().toISOString(),
+      retryKey: options?.retryKey ?? crypto.randomUUID(),
+    }),
   });
 }
 export async function getActivityPreferences(): Promise<ActivityPreferenceRecord[]> {
-  return (await requestJson("/api/wellness/activity-preferences", activityPreferencesHistorySchema, { method: "GET" })).entries;
+  return loadAllPages(async offset =>
+    (await requestJson(pagePath("/api/wellness/activity-preferences", offset), activityPreferencesHistorySchema, { method: "GET" })).entries);
 }
-export function saveActivityPreferences(preferences: ActivityPreferenceRecord["preferences"]): Promise<z.infer<typeof activityPreferenceSavedSchema>> {
+export function saveActivityPreferences(
+  preferences: ActivityPreferenceRecord["preferences"],
+  options?: RetryOptions,
+): Promise<z.infer<typeof activityPreferenceSavedSchema>> {
   return requestJson("/api/wellness/activity-preferences", activityPreferenceSavedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify({ preferences, occurredAt: new Date().toISOString(), retryKey: crypto.randomUUID() }),
+    body: JSON.stringify({
+      preferences,
+      occurredAt: options?.occurredAt ?? new Date().toISOString(),
+      retryKey: options?.retryKey ?? crypto.randomUUID(),
+    }),
   });
 }

@@ -1,3 +1,5 @@
+import { deviceKey, ensureDeviceOwner } from "./device-prefs";
+
 // Shusthota V3: a gentle weekly recap from counts only. No model, no judgement, no comparison.
 const toBnDigits = (n: number) => String(n).replace(/\d/gu, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)]);
 
@@ -14,17 +16,35 @@ export function weeklyRecap(c: { days: number; rest: number; calm: number }, lan
 }
 
 // "Five minutes for me" sessions, counted on this device only (dates, never content).
+// Stored under a key namespaced to the signed-in user (see device-prefs), so a
+// different user of this browser neither sees nor adds to the count. Sessions
+// taken before identity is verified (e.g. the public calm page) are counted in
+// memory for this visit only and are never persisted or attributed to whoever
+// signs in afterwards.
 const CALM_KEY = "prohor-calm-sessions-v1";
+const unverifiedSessions: string[] = [];
+const recentOnly = (list: unknown, now: Date) =>
+  (Array.isArray(list) ? list : []).filter((d): d is string => typeof d === "string" && Date.parse(d) > now.getTime() - 7 * 86_400_000);
 export function noteCalmSession(now = new Date()) {
+  void ensureDeviceOwner();
+  const key = deviceKey(CALM_KEY);
+  if (!key) {
+    unverifiedSessions.push(now.toISOString());
+    return;
+  }
   try {
-    const list: unknown = JSON.parse(localStorage.getItem(CALM_KEY) ?? "[]");
-    const recent = (Array.isArray(list) ? list : []).filter((d): d is string => typeof d === "string" && Date.parse(d) > now.getTime() - 7 * 86_400_000);
-    localStorage.setItem(CALM_KEY, JSON.stringify([...recent, now.toISOString()].slice(-50)));
+    const recent = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now);
+    localStorage.setItem(key, JSON.stringify([...recent, now.toISOString()].slice(-50)));
   } catch { /* counting is optional */ }
 }
 export function calmSessionsThisWeek(now = new Date()) {
-  try {
-    const list: unknown = JSON.parse(localStorage.getItem(CALM_KEY) ?? "[]");
-    return (Array.isArray(list) ? list : []).filter((d) => typeof d === "string" && Date.parse(d) > now.getTime() - 7 * 86_400_000).length;
-  } catch { return 0; }
+  void ensureDeviceOwner();
+  const key = deviceKey(CALM_KEY);
+  let stored = 0;
+  if (key) {
+    try {
+      stored = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now).length;
+    } catch { stored = 0; }
+  }
+  return stored + recentOnly(unverifiedSessions, now).length;
 }

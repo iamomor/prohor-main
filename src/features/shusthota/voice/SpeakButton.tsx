@@ -6,15 +6,20 @@ import { Slider } from "@/components/ui/slider";
 import { fetchReadBack, speechChunks } from "@/features/voice/voice-speak";
 import { useLanguage } from "@/i18n/use-language";
 import { useAdaptPreferences } from "@/features/adapt/hooks/useAdaptPreferences";
+import { logAiDemo, useAiDemo } from "../ai-demo-store";
 
 /**
- * Draft scripts use a device-local voice. Published public content may opt into hosted voice.
+ * Draft scripts use a device-local voice. Published public content may opt into hosted voice,
+ * but only while the Voice AI setting is on: with it off, read-aloud stays on this device
+ * (a local voice sends nothing) and no text is sent for hosted speech.
  */
 export function SpeakButton({ text, label, showRate = false, allowHosted = false }: {
   text: string; label?: string; showRate?: boolean; allowHosted?: boolean;
 }) {
   const { language, t } = useLanguage();
   const { prefs } = useAdaptPreferences();
+  const ai = useAiDemo();
+  const hostedAllowed = allowHosted && ai.enabled.voice;
   const lang = language === "bn" ? "bn" : "en";
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
@@ -24,6 +29,15 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
   useEffect(() => {
     if (prefs.readAloud === false) { playback.current?.abort(); queueMicrotask(() => setPlaying(false)); }
   }, [prefs.readAloud]);
+  // Turning Voice AI off stops any hosted playback already in flight.
+  const hostedWasAllowed = useRef(hostedAllowed);
+  useEffect(() => {
+    if (hostedWasAllowed.current && !hostedAllowed && allowHosted) {
+      playback.current?.abort();
+      queueMicrotask(() => setPlaying(false));
+    }
+    hostedWasAllowed.current = hostedAllowed;
+  }, [hostedAllowed, allowHosted]);
 
   function deviceSpeak(piece: string, signal: AbortSignal) {
     return new Promise<boolean>(resolve => {
@@ -49,10 +63,16 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     playback.current = controller;
     setUnavailable(false);
     setPlaying(true);
+    if (hostedAllowed) {
+      logAiDemo(
+        t({ en: "Voice", bn: "ভয়েস" }),
+        t({ en: "The text being read aloud, for hosted speech", bn: "পড়ে শোনানো লেখা, হোস্টেড ভয়েসের জন্য" }),
+      );
+    }
     try {
       for (const piece of speechChunks(text)) {
         if (signal.aborted) break;
-        const clip = allowHosted ? await fetchReadBack(piece, lang, (input, init) => fetch(input, { ...init, signal })) : null;
+        const clip = hostedAllowed ? await fetchReadBack(piece, lang, (input, init) => fetch(input, { ...init, signal })) : null;
         if (signal.aborted) break;
         if (!clip) {
           if (!await deviceSpeak(piece, signal)) {
