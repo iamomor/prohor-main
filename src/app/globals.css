@@ -35,6 +35,29 @@ a { text-underline-offset: 0.18em; }
 button { cursor: pointer; }
 ::selection { background: var(--pro-surface); color: var(--pro-primary); }
 
+/* Centralized theme-aware brand lockup (toggled pre-paint via html[data-theme]). */
+.pro-brand-lockup {
+  display: block;
+  width: min(12.5rem, 100%);
+  line-height: 0;
+}
+.pro-brand-lockup img {
+  display: none;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+:root:not([data-theme="original-rose"]):not([data-theme="morning-mist"]) .pro-brand-lockup img[data-brand-theme="quiet-garden"],
+:root[data-theme="quiet-garden"] .pro-brand-lockup img[data-brand-theme="quiet-garden"] {
+  display: block;
+}
+:root[data-theme="original-rose"] .pro-brand-lockup img[data-brand-theme="original-rose"] {
+  display: block;
+}
+:root[data-theme="morning-mist"] .pro-brand-lockup img[data-brand-theme="morning-mist"] {
+  display: block;
+}
+
 /* Containers */
 .pro-shell {
   width: 100%;

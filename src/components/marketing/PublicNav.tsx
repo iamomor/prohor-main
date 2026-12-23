@@ -102,7 +102,7 @@ export function PublicNav() {
 
   return <header className="home-header floating-nav clean-nav" ref={header} data-shrunk={shrunk ? "true" : "false"}>
     <div className="home-container home-nav">
-      <HomeBrand />
+      <HomeBrand useThemeLogo />
       <nav className="home-desktop-nav" aria-label={t(copy("Primary", "প্রধান নেভিগেশন"))}>
         {links.map(([href, label]) => <a key={href} href={href} aria-haspopup={href === ADAPT_LINK ? "dialog" : undefined} aria-current={active === href ? "location" : undefined} onClick={event => { if (href === ADAPT_LINK) { event.preventDefault(); openModule("Adapt", event.currentTarget); return; } setActive(href); }}>{t(label)}</a>)}
       </nav>
