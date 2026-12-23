@@ -129,6 +129,7 @@ export function ModuleCommunication({
 }: { placement?: "site" | "barta" | "poth" | "jibonrekha" } = {}) {
   const route = usePathname() ?? "";
   const pathname = process.env.NODE_ENV === "development" && route === "/qa-jibonrekha-local" ? "/app/jibonrekha" : route;
+  if (pathname === "/") return null;
   const onBarta = pathname === "/ask" || pathname === "/app/ask";
   const onPoth = pathname === "/poth" || pathname === "/app/poth";
   const onJibonrekha = pathname === "/app/jibonrekha";
