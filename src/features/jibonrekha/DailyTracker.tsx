@@ -225,7 +225,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
         return [list.find(row => row.key === "sleep"), list.find(row => row.key === "steps"), ...(!compact ? [list.find(row => row.key === "active_minutes"), list.find(row => row.key === "pulse")] : []), ...(compact || !hasBpTile ? [list.find(row => row.key === "weight")] : [])]
             .filter((row): row is DailyRow => Boolean(row));
     };
-    const compactRows = pickCompact(rows);
+    const compactRows = editorOnly ? allRows.filter(row => row.key === initialEditor) : pickCompact(rows);
     const tileTotal = compactRows.length + (hasBpTile ? 1 : 0);
     const dhakaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" });
     const pressureFor = (day: string) => bloodPressure.find(point => dhakaDay.format(new Date(point.at)) === day);
@@ -476,6 +476,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 <button type="button" onClick={onGoogleConnect} className={`${ui.link} text-sm`}>{t("Reconnect Google Health", "Google Health আবার সংযুক্ত করুন")}</button></p>}
             {loadFailed && <p role="alert" className="rounded-field border border-pro-danger bg-pro-danger-soft p-3">{t("Your entries could not be loaded. Saving is paused until they load.", "আপনার লেখা আনা যায়নি। আনা না হওয়া পর্যন্ত সংরক্ষণ বন্ধ।")}
                 <button type="button" className={`${ui.link} ml-2`} onClick={() => void loadManual().catch(() => setLoadFailed(true))}>{t("Try again", "আবার চেষ্টা করুন")}</button></p>}
+            {editorOnly && manual === null && !loadFailed && <p role="status">{t("Loading your entry…", "আপনার মাপ আনা হচ্ছে…")}</p>}
             {status.closed && <div className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-pro-muted">{t("Closed for the day. Missing fields stay “Not recorded”.", "দিনটি বন্ধ। যা লেখা হয়নি তা “লেখা নেই” থাকে।")}</span>
                 {locked ? <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => setCorrecting(state => ({ ...state, [date]: true }))}>{t("Correct this day", "এই দিন সংশোধন করুন")}</button>
@@ -524,7 +525,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
             </ul>
 
             {compactRows.filter(row => !editorOnly || row.key === initialEditor).map(row => {
-                if (!row.manualMetric || !manual || locked || !open[row.key]) return null;
+                if (!row.manualMetric || !manual || locked || (!editorOnly && !open[row.key])) return null;
                 const field = fields[row.manualMetric!];
                 const own = stored(row.manualMetric!);
                 const inputId = `${id}-${row.key}`;

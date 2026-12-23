@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { Smartphone } from "lucide-react";
 import { useL } from "./use-l";
 import { ui } from "./jibonrekha-ui";
 
@@ -118,7 +119,7 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
 
     if (hidden) return null;
     return <section id="phone-sync" aria-labelledby={title} className="jr-health-provider grid min-w-0 gap-2 scroll-mt-20">
-        <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold">{t("Phone sync", "ফোন সিঙ্ক")}</h2>
+        <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold"><Smartphone size={24} aria-hidden="true" />{t("Phone sync", "ফোন সিঙ্ক")}</h2>
         <div className="grid gap-3 text-sm">
             {configured === null && !checkFailed && <p role="status">{t("Checking phone sync…", "ফোন সিঙ্ক যাচাই হচ্ছে…")}</p>}
             {checkFailed && <p role="status">{t("Phone sync status is unavailable.", "ফোন সিঙ্কের অবস্থা জানা যায়নি।")}{" "}

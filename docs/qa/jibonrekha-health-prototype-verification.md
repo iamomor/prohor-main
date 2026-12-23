@@ -42,3 +42,5 @@ Real watch hardware, OAuth permission changes, destructive import deletion, expi
 ## UI-only continuation
 
 At the user’s request, further test execution was stopped. Subsequent visual-only changes include health-scoped baby log dialogs, flat baby summaries and compact growth/vaccination/milestone editors. These final changes have not received another automated UI run. Existing save and validation handlers are reused.
+
+The next UI pass follows the final v7/v8 health overrides in the supplied HTML: mother summary spacing and typography, five direct baby entry tiles, three growth bar cards, flat recovery and education rows, history row geometry, connection icon alignment, and mobile bottom-sheet geometry. Fade and control transitions respect reduced motion. The baby age ring requested separately is retained. No tests or browser comparisons were run for this pass at the user's request; this is not a verified zero-pixel-difference result.
