@@ -706,7 +706,7 @@ async function answerBartaQuestionTurn(
     && /(জ্বর|jor|fever)/iu.test(rawText) && /(ব্যথা|betha|pain|দুধ|dud|breastfeed)/iu.test(rawText)) {
     return { status: "abstained", reason: "outside_education_scope", answer: null, citations: [], actions: ["doctorConsult"],
       message: language === "bn"
-        ? "স্তনে ব্যথা, লালচে ভাব আর জ্বর একসঙ্গে থাকলে আজই চিকিৎসক দেখান আপা — বাসায় অপেক্ষা করবেন না। জ্বর বেশি হলে, ব্যথা বাড়লে বা অসুস্থ লাগলে হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকেও জানাতে পারেন, তবে উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+        ? "স্তনে ব্যথা, লালচে ভাব আর জ্বর একসঙ্গে থাকলে আজই চিকিৎসকের সঙ্গে দেখা করুন আপা — বাসায় অপেক্ষা করবেন না। জ্বর বেশি হলে, ব্যথা বাড়লে বা অসুস্থ লাগলে হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকেও জানাতে পারেন, তবে উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
         : "Breast pain with redness and fever needs a clinician today — do not wait at home. Go to hospital or call 999 if fever is high, pain worsens or you feel unwell." };
   }
   const transformKind = /(আরো সহজ|সহজ করে|সহজ ভাষায়|shohoj|sohoj|simpler|simple kore|easy kore)/iu.test(rawText) ? "simpler"
