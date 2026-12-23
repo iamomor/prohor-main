@@ -71,7 +71,7 @@ async function askOpenRouterFree(question: string, options: { example: string; e
     process.env.BARTA_OPENROUTER_MODEL?.trim(),
     process.env.OPENROUTER_FREE_MODEL?.trim(),
     "qwen/qwen3.6-plus:free", "google/gemma-3-27b-it:free", "openrouter/free",
-  ].filter((model): model is string => Boolean(model)
+  ].filter((model): model is string => typeof model === "string" && model.length > 0
     && (model === "openrouter/free" || /^[\w.-]+\/[\w.-]+:free$/u.test(model)));
   for (const model of new Set(models)) {
     try {
