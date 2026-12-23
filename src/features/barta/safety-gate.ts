@@ -232,7 +232,7 @@ const infantFever = /(?:\d+\s*দিনের (?:আমার )?(?:বাচ্�
 const breastFever = /(?:স্তন|breast|\bstan\b|দুধ খাওয়াতে|dudh khawate|breastfeed)/u;
 const infantSubject = /বাচ্চা|শিশু|নবজাতক|মেয়ে|ছেলে|\b(?:baby|infant|newborn|meye|chele)\b/u;
 const newbornAge = /\d+\s*দিন(?:ের| বয়স)|বয়স\s*\d+\s*দিন|\b\d+\s*diner\b|\b\d+[- ]day[- ]old\b|নবজাতক|\bnewborn\b/u;
-const poorFeeding = /দুধ(?:ও)? (?:কম খা|খাচ্ছে না|খায় না|খেতে (?:চাইছে|চায়|পারছে) না)|(?:দুধ|খাবার) নিচ্ছে না|\b(?:dudh|dud) (?:khacche|khache|khaite|khay|khete chay|khete chai) na\b|\b(?:won['’]t feed|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?))\b/u;
+const poorFeeding = /দুধ(?:ও)? (?:কম খা|খাচ্ছে না|খায় না|খাইতেছে না|খেতে (?:চাইছে|চায়|পারছে) না|খাইতে (?:চাইছে|চায়) না)|(?:দুধ|খাবার) নিচ্ছে না|খাওয়াতে জাগানো (?:যায়|যাচ্ছে) না|জাগিয়ে খাওয়ানো (?:যায়|যাচ্ছে) না|\b(?:dudh|dud) (?:khacche|khache|khaite|khay|khete chay|khete chai) na\b|\b(?:won['’]?t (?:feed|wake(?: up)?(?: to feed)?)|wont (?:feed|wake)|not feeding|feeding poorly|refus(?:es|ing) (?:milk|feeds?)|too sleepy to feed|sleepy and (?:not|won['’]?t|wont) (?:feeding|feed|wake))\b|\b(?:jagano (?:jay|jacche) na|ghum theke jagche na|jagiye khawano (?:jay|jacche) na)\b/u;
 const yellowing = /জন্ডিস|হলুদ|\b(?:jaundice|yellow)\b/u;
 const trueFever = /জ্বর(?!\s*(?:নেই|নাই|হয়নি))|(?<!no )\b(?:fever|jor)\b/u;
 
@@ -316,8 +316,23 @@ function routeQuestion(question: string): Route | undefined {
   // wound, are danger signs by meaning in any language/typo form —
   // routine sleep/cord-care passages must never answer them.
   const sleepyInfant = infantSubject.test(text)
-    && /(?:sleepy|hard to wake|won['’]t wake|unrousable|ঘুমিয়ে থাকে|শুধু ঘুমায়|ঘুমায় খালি|জাগানো (?:যাচ্ছে|কঠিন)|\bghumay\b|\bghumiye thake\b)/u.test(text);
+    && /(?:sleepy|hard to wake|won['’]t wake|unrousable|ঘুমিয়ে থাকে|শুধু ঘুমায়|ঘুমায় খালি|জাগানো (?:যাচ্ছে|যায়|কঠিন)|জাগাতে পারছি না|ঘুম থেকে জাগছে না|\bghumay\b|\bghumiye thake\b|\bjagano (?:jay|jacche) na\b|\bghum theke jagche na\b|very sleepy|too sleepy)/u.test(text);
   if (sleepyInfant && poorFeeding.test(text)) return "newborn_urgent";
+  // Poison / medicine overdose and a blue baby are emergencies by
+  // meaning in any language — never a topic menu. Negated reports
+  // ("bish khay nai", blue clothing) stay out.
+  const poisonIngestion = /(?:বিষ|কীটনাশক|কেরোসিন|\b(?:bish|bis|poison|pesticide|kerosene|overdose|kitnashok|kitnasok)\b)/u.test(text)
+    && /(?:খেয়ে|খেয়েছে|খাইছে|খাইয়া|গিলে|মুখে দিয়েছে|\b(?:kheye|khaiche|khaise|gile|ate|eaten|drank|drunk|swallowed|ingested|took)\b)/u.test(text)
+    && !/(?:বিষ|bish|poison)[^।.!?]{0,16}(?:খায়নি|খায় নাই|khay nai|khayni|did not|didn't|has not)/u.test(text);
+  const medicineOverdose = infantSubject.test(text)
+    && /(?:ওষুধ|ট্যাবলেট|\b(?:osudh|oshudh|medicine|tablet|pill)\b)/u.test(text)
+    && /(?:বেশি খেয়ে|অনেকগুলো খেয়ে|খেয়ে ফেলেছে|\b(?:beshi kheye|onek.*kheye|kheye felse|kheye feleche|ate|swallowed|took)\b)/u.test(text)
+    && !/(?:খায়নি|খায় নাই|khay nai|did not|didn't)/u.test(text);
+  if (poisonIngestion || medicineOverdose) return "urgent_care";
+  const blueBaby = (infantSubject.test(text) || /\b(?:lips?|thot|ঠোঁট|মুখ)\b/u.test(text))
+    && /(?:নীল হয়ে|নীলচে|ঠোঁট নীল|মুখ নীল|\b(?:turning blue|gone blue|is blue|are blue|blue lips?|lips? (?:are |is )?blue|nil hoye|nilche|thot nil|mukh nil)\b)/u.test(text)
+    && !/(?:নীল (?:জামা|কাপড়|রঙ)|\bblue (?:dress|clothes|shirt|colour|color)\b|nil (?:jama|kapor|rong))/u.test(text);
+  if (blueBaby) return "newborn_urgent";
   const pusPresent = /(?:পুঁজ|পুজ|\b(?:puj|pus)\b)/u.test(text)
     && !/(?:পুঁজ|পুজ|puj|pus) (?:নেই|নাই|nai|nei)|\bno pus\b/u.test(text);
   if (pusPresent && /(?:নাভি|nabhi|umbilical|cord)/u.test(text)) return "newborn_urgent";
