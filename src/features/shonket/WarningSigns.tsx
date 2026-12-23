@@ -5,6 +5,7 @@ import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
 import styles from "./shonket.module.css";
 import { useSafetyBase } from "./safety-base";
+import { useLanguageSync } from "./care/CareFrame";
 
 const categories = [
   { slug: "pregnancy", title: "pregnancy", description: "pregnancyDescription", Icon: Baby },
@@ -14,6 +15,7 @@ const categories = [
 ] as const;
 
 export function WarningSigns() {
+  useLanguageSync();
   const { language, t } = useLanguage();
   const copy = translations.shonket;
   const base = useSafetyBase();

@@ -7,6 +7,7 @@ import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
 import styles from "./shonket.module.css";
 import { EmergencyActions } from "./EmergencyActions";
+import { useLanguageSync } from "./care/CareFrame";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 import { ShonketHeroArt, SvcVisual } from "./ShonketArt";
 import { useSafetyBase } from "./safety-base";
@@ -27,6 +28,7 @@ const CHAPTERS = [
 ] as const;
 
 export function SafetyHome() {
+  useLanguageSync();
   const { language, t } = useLanguage();
   const c = translations.shonket.home;
   const base = useSafetyBase();

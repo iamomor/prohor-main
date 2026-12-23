@@ -55,7 +55,22 @@ export type MyRequestsPageState = {
 };
 let pageState: MyRequestsPageState = { coordinatedCursor: null, legacyCursor: null, legacyCapped: false, legacyPagingUnavailable: false, shown: 0 };
 let loadedItems: CareItem[] = [];
-export const myRequestsPageState = () => pageState;
+// Account-keyed with a generation guard: signing out/in as another account in
+// the same tab must never show the previous mother's requests or cursors.
+let stateAccount: string | null = null;
+let generation = 0;
+export const myRequestsPageState = (account?: string) =>
+  account && account !== stateAccount
+    ? { coordinatedCursor: null, legacyCursor: null, legacyCapped: false, legacyPagingUnavailable: false, shown: 0 }
+    : pageState;
+function claim(account: string) {
+  if (stateAccount !== account) {
+    stateAccount = account;
+    pageState = { coordinatedCursor: null, legacyCursor: null, legacyCapped: false, legacyPagingUnavailable: false, shown: 0 };
+    loadedItems = [];
+  }
+  return ++generation;
+}
 
 const merge = (lists: CareItem[][]) => {
   const items = new Map<string, CareItem>();
@@ -65,53 +80,66 @@ const merge = (lists: CareItem[][]) => {
 
 /** Both lists load together; one failing still shows the other, and `partial` says so. */
 export async function loadMyRequests(account: string, signal?: AbortSignal): Promise<{ items: CareItem[]; partial: boolean }> {
+  const gen = claim(account);
   const [coordinated, shonket] = await Promise.allSettled([
     careFetch("/api/care-requests?limit=50", pageSchema(supportRequestSchema), account, { signal }),
     careFetch("/api/care-requests?workflow=shonket&limit=50", legacyListSchema, account, { signal }),
   ]);
   if (coordinated.status === "rejected" && shonket.status === "rejected") throw coordinated.reason;
   const legacy = shonket.status === "fulfilled" ? shonket.value : [];
-  pageState = {
-    coordinatedCursor: coordinated.status === "fulfilled" ? coordinated.value.nextCursor : null,
-    legacyCursor: legacy.length === 50
-      ? JSON.stringify({ createdAt: legacy[legacy.length - 1].createdAt, id: legacy[legacy.length - 1].id }) : null,
-    legacyCapped: legacy.length === 50, legacyPagingUnavailable: false, shown: 0,
-  };
-  loadedItems = merge([
+  const items = merge([
     legacy.map(fromShonket),
     coordinated.status === "fulfilled" ? coordinated.value.items.map(fromCoordinated) : [],
   ]);
-  pageState = { ...pageState, shown: loadedItems.length };
-  return { items: loadedItems, partial: coordinated.status === "rejected" || shonket.status === "rejected" };
+  // A newer load (or another account) superseded this one: return its own
+  // result to its caller but never commit it over the current state.
+  if (gen === generation && stateAccount === account) {
+    loadedItems = items;
+    pageState = {
+      coordinatedCursor: coordinated.status === "fulfilled" ? coordinated.value.nextCursor : null,
+      // Exactly 50 may or may not have older rows; the cursor lets her check,
+      // and the copy says "may not be shown", never a fabricated total.
+      legacyCursor: legacy.length === 50
+        ? JSON.stringify({ createdAt: legacy[legacy.length - 1].createdAt, id: legacy[legacy.length - 1].id }) : null,
+      legacyCapped: legacy.length === 50, legacyPagingUnavailable: false, shown: items.length,
+    };
+  }
+  return { items, partial: coordinated.status === "rejected" || shonket.status === "rejected" };
 }
 
-/** Fetch the next page of each workflow that still has one. Returns the full merged list. */
-export async function loadMoreMyRequests(account: string): Promise<CareItem[]> {
-  const jobs: Promise<CareItem[]>[] = [];
+/** Fetch the next page of each workflow that still has one. Cursors advance
+ * only after the page merges; a failed page keeps its cursor for retry and
+ * is reported (`partial`), never swallowed as "no older requests". */
+export async function loadMoreMyRequests(account: string): Promise<{ items: CareItem[]; partial: boolean }> {
+  if (stateAccount !== account) { claim(account); return { items: [], partial: true }; }
+  const gen = generation;
+  const jobs: Promise<{ items: CareItem[]; commit: () => void }>[] = [];
   if (pageState.coordinatedCursor) {
     const cursor = pageState.coordinatedCursor;
     jobs.push(careFetch(`/api/care-requests?limit=50&cursor=${encodeURIComponent(cursor)}`,
-      pageSchema(supportRequestSchema), account).then(page => {
-        pageState = { ...pageState, coordinatedCursor: page.nextCursor };
-        return page.items.map(fromCoordinated);
-      }));
+      pageSchema(supportRequestSchema), account).then(page => ({
+        items: page.items.map(fromCoordinated),
+        commit: () => { pageState = { ...pageState, coordinatedCursor: page.nextCursor }; },
+      })));
   }
   if (pageState.legacyCursor) {
     const cursor = pageState.legacyCursor;
     jobs.push(careFetch(`/api/care-requests?workflow=shonket&limit=50&cursor=${encodeURIComponent(cursor)}`,
-      legacyPageSchema, account).then(page => {
-        pageState = { ...pageState, legacyCursor: page.nextCursor, legacyCapped: page.nextCursor !== null };
-        return page.items.map(fromShonket);
-      }).catch(() => {
-        // Pre-migration the cursor RPC does not exist: keep the honest cap note.
-        pageState = { ...pageState, legacyCursor: null, legacyPagingUnavailable: true };
-        return [];
-      }));
+      legacyPageSchema, account).then(page => ({
+        items: page.items.map(fromShonket),
+        commit: () => { pageState = { ...pageState, legacyCursor: page.nextCursor, legacyCapped: page.nextCursor !== null }; },
+      })));
   }
-  const pages = await Promise.all(jobs);
-  loadedItems = merge([loadedItems, ...pages]);
+  const settled = await Promise.allSettled(jobs);
+  const pages = settled.filter((r): r is PromiseFulfilledResult<{ items: CareItem[]; commit: () => void }> => r.status === "fulfilled");
+  const partial = pages.length !== settled.length;
+  if (gen !== generation || stateAccount !== account) return { items: loadedItems, partial: true };
+  loadedItems = merge([loadedItems, ...pages.map(page => page.value.items)]);
+  pages.forEach(page => page.value.commit());
+  if (partial && settled.some(r => r.status === "rejected"))
+    pageState = { ...pageState, legacyPagingUnavailable: pageState.legacyPagingUnavailable };
   pageState = { ...pageState, shown: loadedItems.length };
-  return loadedItems;
+  return { items: loadedItems, partial };
 }
 
 export const isOpen = (item: CareItem, now = Date.now()) => item.status !== "closed" && !item.revokedAt && !(item.expiresAt && Date.parse(item.expiresAt) <= now);

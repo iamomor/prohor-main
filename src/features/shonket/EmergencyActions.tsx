@@ -10,9 +10,9 @@ import styles from "./shonket.module.css";
  * Nothing here waits for sign-in, location or the network before 999 can be tapped.
  * PROHOR never places a call or sends a message: each link opens her phone's own app and she finishes it there. */
 export function EmergencyActions() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [contact, setContact] = useState<ContactState>({ kind: "loading" });
-  const [place, setPlace] = useState<{ kind: "none" | "asking" | "added" | "denied" | "unsupported"; link?: string }>({ kind: "none" });
+  const [place, setPlace] = useState<{ kind: "none" | "asking" | "added" | "denied" | "unsupported"; link?: string; at?: number; accuracy?: number; refreshFailed?: boolean }>({ kind: "none" });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -23,15 +23,23 @@ export function EmergencyActions() {
   }, []);
 
   function addLocation() {
-    if (place.kind === "asking" || place.kind === "added") return;
-    if (!("geolocation" in navigator)) { setPlace({ kind: "unsupported" }); return; }
-    setPlace({ kind: "asking" });
+    if (place.kind === "asking") return;
+    if (!("geolocation" in navigator)) { setPlace(current => current.link ? { ...current, kind: "added", refreshFailed: true } : { kind: "unsupported" }); return; }
+    const refresh = Boolean(place.link);
+    setPlace(current => ({ ...current, kind: "asking", refreshFailed: false }));
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => setPlace({ kind: "added", link: `https://maps.google.com/?q=${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}` }),
-      () => setPlace({ kind: "denied" }),
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
+      (position) => setPlace({ kind: "added", at: position.timestamp, accuracy: position.coords.accuracy,
+        link: `https://maps.google.com/?q=${position.coords.latitude.toFixed(5)},${position.coords.longitude.toFixed(5)}` }),
+      // A failed refresh keeps the earlier location and says so; it never
+      // silently presents the old fix as new.
+      () => setPlace(current => current.link ? { ...current, kind: "added", refreshFailed: true } : { kind: "denied" }),
+      // A refresh must be a fresh fix, never the cached one shown as new.
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: refresh ? 0 : 120000 },
     );
   }
+  const placeWhen = place.at ? new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB",
+    { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit" }).format(new Date(place.at)) : "";
+  const placeAccuracy = place.accuracy ? Math.round(place.accuracy).toLocaleString(language === "bn" ? "bn-BD" : "en") : "";
 
   return (
     <section aria-labelledby="emergency-actions-title">
@@ -71,13 +79,15 @@ export function EmergencyActions() {
             <div className={styles.sotChips}>
               <a href={`tel:${dialable(contact.phone)}`} className={styles.sotChip}><Phone size={18} aria-hidden="true" /> {t({ en: "Call", bn: "কল করুন" })}</a>
               <a href={smsHref(contact.phone, place.link)} className={styles.sotChip}><MessageSquare size={18} aria-hidden="true" /> {t({ en: "Text", bn: "মেসেজ লিখুন" })}</a>
-              <button type="button" onClick={addLocation} aria-disabled={place.kind === "asking" || place.kind === "added"} className={styles.sotChip}><MapPin size={18} aria-hidden="true" /> {t({ en: "Add my location to the text", bn: "মেসেজে আমার অবস্থান যোগ করুন" })}</button>
+              <button type="button" onClick={addLocation} disabled={place.kind === "asking"} className={styles.sotChip}><MapPin size={18} aria-hidden="true" /> {t(place.kind === "asking" ? { en: "Finding location…", bn: "অবস্থান খোঁজা হচ্ছে…" } : place.link ? { en: "Update my location", bn: "আমার অবস্থান হালনাগাদ করুন" } : { en: "Add my location to the text", bn: "মেসেজে আমার অবস্থান যোগ করুন" })}</button>
             </div>
             <p className={styles.sotDisc}>{t({
               en: "Text opens your messaging app with \"Please call me as soon as you can.\" Nothing about your health is included. You check it and press send; PROHOR cannot confirm it was delivered.",
               bn: "মেসেজ খুললে লেখা থাকবে “যত তাড়াতাড়ি পারো আমাকে ফোন দাও।” আপনার স্বাস্থ্যের কোনো তথ্য থাকে না। আপনি দেখে নিজে পাঠাবেন; পৌঁছাল কি না প্রহর নিশ্চিত করতে পারে না।" })}</p>
             {place.kind === "asking" && <p role="status">{t({ en: "Asking your phone for your location…", bn: "ফোনের কাছে অবস্থান চাওয়া হচ্ছে…" })}</p>}
-            {place.kind === "added" && <p role="status">{t({ en: "Location added to the text. It is only shared if you send the message.", bn: "মেসেজে অবস্থান যোগ হয়েছে। মেসেজ পাঠালেই শুধু তা যাবে।" })}</p>}
+            {place.kind === "added" && <p role="status">{t({
+              en: `Location from ${placeWhen}${placeAccuracy ? ` (about ${placeAccuracy} metres accurate)` : ""} is added to the text. It is only shared if you send the message. If you have moved since then, update it.${place.refreshFailed ? " The update did not work, so the earlier location is still in the text." : ""}`,
+              bn: `${placeWhen}-এর অবস্থান${placeAccuracy ? ` (প্রায় ${placeAccuracy} মিটার নির্ভুল)` : ""} মেসেজে যোগ হয়েছে। মেসেজ পাঠালেই শুধু তা যাবে। এরপর সরে গিয়ে থাকলে হালনাগাদ করুন।${place.refreshFailed ? " হালনাগাদ হয়নি, তাই আগের অবস্থানই মেসেজে আছে।" : ""}` })}</p>}
             {(place.kind === "denied" || place.kind === "unsupported") && <p role="status">{t({ en: "Location is not available. The text works without it; say your address or a landmark on the call.", bn: "অবস্থান পাওয়া যায়নি। এটি ছাড়াই মেসেজ পাঠানো যাবে; কলে ঠিকানা বা পরিচিত জায়গার নাম বলুন।" })}</p>}
           </>}
         </div>

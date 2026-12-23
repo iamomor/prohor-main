@@ -86,8 +86,8 @@ export function MyRequests() {
       {!request.consent && <p role="status">{t(copy.history.noPermission)}</p>}
       <ol className="grid gap-2 border-t border-pro-border pt-3" aria-label={t(copy.history.events)}>{request.events?.map(event => <li key={`${event.status}-${event.requestRevision}`}><strong>{t(copy.values.status[event.status])}</strong> · <time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString(language === "bn" ? "bn-BD" : "en-BD", { timeZone: "Asia/Dhaka" })}</time></li>)}</ol>
     </article>)}</div>
-    <p className="text-sm text-pro-muted" role="status">{t({ en: `Showing ${items.length} loaded requests.`, bn: `আনা ${items.length}টি অনুরোধ দেখানো হচ্ছে।` })}
-      {items.length >= 50 && cursor ? t({ en: " Older requests exist beyond these.", bn: " এগুলোর আগেও পুরোনো অনুরোধ আছে।" }) : ""}</p>
+    {!loading && !error && <p className="text-sm text-pro-muted" role="status">{t({ en: `Showing ${items.length} loaded requests.`, bn: `আনা ${items.length.toLocaleString("bn-BD")}টি অনুরোধ দেখানো হচ্ছে।` })}
+      {items.length >= 50 && cursor ? t({ en: " Older requests exist beyond these.", bn: " এগুলোর আগেও পুরোনো অনুরোধ আছে।" }) : ""}</p>}
     {cursor && <button type="button" onClick={() => void loadMore()} disabled={paging} className="pro-btn pro-btn-secondary w-fit">
       {t(paging ? { en: "Loading more…", bn: "আরও আনা হচ্ছে…" } : { en: "Show older requests", bn: "আগের অনুরোধ দেখুন" })}</button>}
     <button type="button" onClick={() => void load()} disabled={loading} className="pro-btn pro-btn-secondary w-fit"><RefreshCw size={17} aria-hidden="true" /> {t(copy.history.refresh)}</button>

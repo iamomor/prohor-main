@@ -5,7 +5,7 @@ import { requireWorkspace } from "@/lib/auth/require-workspace";
 import { loadModuleDraft } from "@/lib/module-drafts";
 
 export const metadata: Metadata = {
-  title: "Tell a person | Shonket",
+  title: "Tell a person · একজন মানুষকে জানান | Shonket · সংকেত",
   description: "Prepare a message for human support, choose who gets it and what is shared, then send.",
 };
 
