@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
 import { districtCentres } from "./weather/districts";
 import { useLanguage } from "@/i18n/use-language";
 import { CalmSupport } from "./CalmSupport";
-import { CheckIn } from "./CheckIn";
+import { CheckIn, type RecordedCheckIn } from "./CheckIn";
 import { DiaryPage } from "./DiaryPage";
 import { FoodMovement } from "./FoodMovement";
 import { LookingBack } from "./LookingBack";
@@ -61,12 +61,38 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
   const [outside, setOutside] = useState<OutsideSummary | null>(null);
   const [shares, setShares] = useState(0);
   const bump = useCallback(() => setRevision(value => value + 1), []);
+  // A confirmed clear/save updates today's entry (and so the rail summary)
+  // immediately instead of waiting for the history reload, which can fail
+  // or race and leave the old mood on screen until a page reload. The epoch
+  // stops a history load that started before the clear/save from writing
+  // its stale result over the confirmed state; the bump below still
+  // reloads history for the calendar and day detail.
+  const checkInEpoch = useRef(0);
+  const handleCleared = useCallback(() => {
+    checkInEpoch.current += 1;
+    setTodayEntry(null);
+    bump();
+  }, [bump]);
+  const handleSaved = useCallback((saved: RecordedCheckIn) => {
+    checkInEpoch.current += 1;
+    setTodayEntry(previous => {
+      const merged = {
+        mood: saved.mood ?? previous?.mood ?? null,
+        energy: saved.energy ?? previous?.energy ?? null,
+        activity_note: saved.activityNote ?? previous?.activity_note ?? null,
+        rest_note: saved.restNote ?? previous?.rest_note ?? null,
+      };
+      return merged.mood || merged.energy || merged.activity_note || merged.rest_note ? merged : null;
+    });
+    bump();
+  }, [bump]);
   const name = useFirstName();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
   useEffect(() => {
     const request = new AbortController();
+    const epoch = checkInEpoch.current;
     void loadWellnessEntries(request.signal).then(entries => {
-      if (request.signal.aborted) return;
+      if (request.signal.aborted || epoch !== checkInEpoch.current) return;
       const today = localDateIn(Date.now());
       const todays = entries.filter(entry => localDateIn(new Date(entry.occurred_at)) === today);
       const merged = {
@@ -96,7 +122,7 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
       <div className="body">
         <div>
           <GroupHeading title={t({ en: "Today", bn: "আজ" })} hint={t({ en: "check in, water, outside, a page for yourself", bn: "খোঁজখবর, পানি, বাইরের অবস্থা, নিজের জন্য একটি পাতা" })} />
-          <CheckIn stage={stage.stage} onSaved={bump} onCleared={bump} recordedMood={moodText}
+          <CheckIn stage={stage.stage} onSaved={handleSaved} onCleared={handleCleared} recordedMood={moodText}
             recorded={todayEntry ? { mood: todayEntry.mood, energy: todayEntry.energy, activityNote: todayEntry.activity_note, restNote: todayEntry.rest_note } : null} />
           <WaterHabits refreshVersion={seedRevision} onSaved={bump} onToday={setWater}><OutsideToday onSummary={setOutside} /></WaterHabits>
           <DiaryPage refreshVersion={seedRevision} renderedAt={renderedAt} />
