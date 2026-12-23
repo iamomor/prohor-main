@@ -238,14 +238,15 @@ export function EndingSoonest({ items, now, names, onStopSlot }: { items: readon
 }
 
 /** Rail card "Notifications" (prototype): new replies first. Channel opt-in stays one click away. */
-export function RailNotifications({ items, now, names, children }: { items: readonly SupportRequest[]; now: number; names: Record<string, string>; children?: ReactNode }) {
+export function RailNotifications({ items, now, names, ready = true, children }: { items: readonly SupportRequest[]; now: number; names: Record<string, string>; ready?: boolean; children?: ReactNode }) {
   const { language, t } = useLanguage();
   const replied = items.filter(item => item.status === "responded" && isOpenAccess(accessState(item, now)))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const latest = replied[0];
   return <section className={styles.railCard}>
     <h3>{t(words("Notifications", "বিজ্ঞপ্তি"))}</h3>
-    {latest ? <p className={styles.railText}><strong>{t(words(`${replied.length} new ${replied.length === 1 ? "reply" : "replies"}`, `${digits(replied.length, "bn")}টি নতুন উত্তর`))}</strong> {t(words("from", "পাঠিয়েছেন"))} {names[latest.recipientUserId] ?? t(DEMO_RECIPIENT)} · {formatWhen(latest.updatedAt, language, now)}</p>
+    {!ready ? <p className={`${styles.railText} ${styles.meta}`} role="status">{t(words("Checking for replies…", "উত্তর আছে কি না দেখা হচ্ছে…"))}</p>
+    : latest ? <p className={styles.railText}><strong>{t(words(`${replied.length} new ${replied.length === 1 ? "reply" : "replies"}`, `${digits(replied.length, "bn")}টি নতুন উত্তর`))}</strong> {t(words("from", "পাঠিয়েছেন"))} {names[latest.recipientUserId] ?? t(DEMO_RECIPIENT)} · {formatWhen(latest.updatedAt, language, now)}</p>
       : <p className={`${styles.railText} ${styles.meta}`}>{items.some(item => item.status === "responded")
         ? t(words("No new replies on sharing that is still open. Older replies stay in your requests below.", "চলমান শেয়ারে নতুন উত্তর নেই। পুরোনো উত্তর নিচের অনুরোধে আছে।"))
         : t(words("Nothing yet. Replies and helper updates show here.", "এখনও কিছু নেই। উত্তর ও সহায়কের খবর এখানে দেখাবে।"))}</p>}

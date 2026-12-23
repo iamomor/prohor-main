@@ -160,7 +160,10 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   const [asking, setAsking] = useState(false);
   const [dismissedRequest, setDismissedRequest] = useState(0);
   const askOpen = asking || openRequest > dismissedRequest;
-  function closeAsk() { if (!sending.current) { setAsking(false); setDismissedRequest(openRequest); setEditing(null); } }
+  // Fresh form every open: a previous create/edit must never prefill the
+  // next ask (note, type or the note-visible consent tick).
+  function resetAskForm() { setKind(""); setNote(""); setNoteVisible(false); setDueAt(""); setPriority("normal"); setCutNote(""); }
+  function closeAsk() { if (!sending.current) { setAsking(false); setDismissedRequest(openRequest); setEditing(null); resetAskForm(); } }
   const lanes: Array<[Words, SupportTask["status"][], string]> = [
     [{ en: "Asked", bn: "বলা হয়েছে" }, ["assigned"], styles.laneAsked],
     [{ en: "Seen", bn: "দেখেছেন" }, ["acknowledged"], styles.laneSeen],
@@ -201,7 +204,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       {role === "supporter" && tasks !== null && <SupporterHeader tasks={visible} connections={eligible} />}
       <header className={styles.familyHead}>
         <h2 id={`${id}-title`}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
-        {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => setAsking(true)}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
+        {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => { setEditing(null); resetAskForm(); setAsking(true); }}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
         {role === "supporter" && <span className={styles.meta}>{t({ en: "Newest first", bn: "নতুনগুলো আগে" })}</span>}
       </header>
       <p className={styles.meta}>{t(role === "mother"
@@ -265,7 +268,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
         </form>
       </AppDialog>}
 
-      <p ref={messageRef} role="status" aria-live="polite" className={message?.tone === "error" ? styles.error : styles.meta}>{message ? t(message.text) : ""}</p>
+      <p ref={messageRef} role="status" aria-live="polite" className={message?.tone === "error" ? styles.error : styles.meta}>{busy ? t({ en: "Working on it… buttons pause until the server confirms.", bn: "কাজ হচ্ছে… সার্ভার নিশ্চিত না করা পর্যন্ত বোতাম থেমে থাকবে।" }) : message ? t(message.text) : ""}</p>
       {confirmCancel && <div ref={confirmRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Cancel this task?", bn: "এই কাজ বাতিল করবেন?" })}>
         <p><strong>{t(kindWords[confirmCancel.kind])}</strong> — {t({ en: "your helper will see it as cancelled. You can undo this afterwards.", bn: "সহায়ক এটিকে বাতিল হিসেবে দেখবেন। পরে ফেরাতে পারবেন।" })}</p>
         <div className={styles.actions}>
