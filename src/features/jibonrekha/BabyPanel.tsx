@@ -192,6 +192,11 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
           </div>
         </form>;
 
+  const growthTable = <table className="jr-baby-growth-table">
+    <thead><tr>{[t("Date", "তারিখ"), t("Measurement", "মাপ"), t("Value", "মান"), t("Source", "উৎস")].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+    <tbody>{growth.map(row => <tr key={row.id}><td>{dateText(row.observed_at)}</td><th scope="row">{t(...growthKinds[row.kind as keyof typeof growthKinds].label)}</th><td>{row.value} {row.unit}</td><td>{sources.get(row.id)}</td></tr>)}</tbody>
+  </table>;
+
   return <section aria-label={baby.label}>
     <p className="jr-screen-summary sr-only" role="note">{baby.label} · {age ? `${t("Age", "বয়স")} ${age.value} ${age.unit}। ` : ""}{summary.map(item => `${item.label}: ${item.value ?? notLogged}`).join("। ")}</p>
 
@@ -278,10 +283,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
               {readings.length > 0 && <div className="jr-health-growth-bars" aria-label={t("Recorded measurements", "নথিতে লেখা মাপ")}>{readings.map((row, index) => <div key={row.id}><span>{number.format(values[index])}</span><i style={{ height: `${Math.max(2, values[index] / maximum * 100)}px` }} aria-hidden="true" /><time dateTime={row.observed_at}>{new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(row.observed_at))}</time></div>)}</div>}
             </figure>;
           })}</div> : <WeightTrend rows={growth} caption={t("Recorded weight (kg)", "নথিতে লেখা ওজন (kg)")} format={number} />}
-          <table className="jr-baby-growth-table">
-            <thead><tr>{[t("Date", "তারিখ"), t("Measurement", "মাপ"), t("Value", "মান"), t("Source", "উৎস")].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-            <tbody>{growth.map(row => <tr key={row.id}><td>{dateText(row.observed_at)}</td><th scope="row">{t(...growthKinds[row.kind as keyof typeof growthKinds].label)}</th><td>{row.value} {row.unit}</td><td>{sources.get(row.id)}</td></tr>)}</tbody>
-          </table>
+          {healthTab ? <details className="jr-health-growth-details"><summary>{t("Measurements and sources", "মাপ ও উৎস")}</summary>{growthTable}</details> : growthTable}
         </> : <p className="text-pro-muted">{t("No growth measurements yet.", "এখনও বৃদ্ধির কোনো মাপ নেই।")}</p>}
 
       </RecordSection>}
@@ -353,16 +355,18 @@ function RecordSection({ title, description, action, busy, form, children, dialo
   const [open, setOpen] = useState(false);
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
-  return <section className="grid gap-4">
+  const actionButton = <button type="button" disabled={busy} aria-expanded={open} aria-controls={id} className={`${dialog ? ui.secondary : ui.primary} ${ui.small} w-fit`} onClick={() => {
+    setOpen(value => !value);
+    if (!open) requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea')?.focus());
+  }}>{action}</button>;
+  return <section className={`grid gap-4 ${dialog ? "jr-health-baby-records" : ""}`}>
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 flex-1"><h2>{title}</h2><p className="text-sm text-pro-muted">{description}</p></div>
-      <button type="button" disabled={busy} aria-expanded={open} aria-controls={id} className={`${ui.primary} ${ui.small}`} onClick={() => {
-        setOpen(value => !value);
-        if (!open) requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea')?.focus());
-      }}>{action}</button>
+      {!dialog && actionButton}
     </div>
     {dialog && open ? <AppDialog open labelledBy={`${id}-title`} onClose={() => { if (!busy) setOpen(false); }} className="jr-health-entry-dialog"><header><h2 id={`${id}-title`}>{title}</h2><button type="button" aria-label="Close / বন্ধ করুন" disabled={busy} onClick={() => setOpen(false)}><X size={20} aria-hidden="true" /></button></header><div id={id} ref={panel}>{form}</div></AppDialog> : <div id={id} ref={panel} hidden={!open}><div className="jr-baby-entry">{form}</div></div>}
     {children}
+    {dialog && actionButton}
   </section>;
 }
 

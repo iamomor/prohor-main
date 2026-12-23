@@ -131,7 +131,7 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
                     : connection.state === "expired" ? t("Link expired", "সংযোগের মেয়াদ শেষ") : t("Phone unlinked", "ফোন যুক্ত নেই")}</p>}
                 {lastSaved && <p>{t("Last imported", "শেষ আমদানি")} <time dateTime={connection?.lastSavedAt}>{lastSaved}</time></p>}
                 </div>
-                <details className="jr-history-detail-disclosure">
+                <details open className="jr-history-detail-disclosure">
                 <summary>{connection?.state === "linked" ? t("Manage phone", "ফোন সংযোগ পরিচালনা") : t("Set up phone sync", "ফোন সিঙ্ক চালু করুন")}</summary>
                 <div className="grid gap-3">
                 {savedTypes.length > 0 && <p>{t("Saved measurements", "সংরক্ষিত মাপ")} · {savedTypes.join(t(", ", ", "))}</p>}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Activity, ArrowUpRight, ChevronDown, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch, Check } from "lucide-react";
+import { Activity, ArrowUpRight, ChevronDown, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch, Check, X } from "lucide-react";
 import { useL } from "../use-l";
 import { ui } from "../jibonrekha-ui";
 import type { SleepDay } from "./sleep";
@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import * as PrototypeIcons from "../studio/PrototypeIcons";
 import { ReadAloudButton } from "@/features/adapt";
 import { GoogleHealthHeader } from "./GoogleHealthDrawer";
+import { AppDialog } from "@/components/ui/AppDialog";
 
 type Connection = { granted_scopes: string[]; last_sync_at: string | null };
 
@@ -304,7 +305,9 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 <div className="flex flex-wrap items-center gap-3"><button type="button" data-google-connect className={`${ui.primary} w-fit`} onClick={changePermissions}><Watch size={20} aria-hidden="true" />{t("Connect Google Health", "Google Health যুক্ত করুন")}</button><ReadAloudButton compact label={t("Listen", "শুনুন")} text="Google Health যুক্ত করলে ঘুম, হাঁটা, হৃদস্পন্দন, ব্যায়াম আর ওজন নিজে থেকে আসবে। শুধু পড়া হয়, কাউকে পাঠানো হয় না, যখন খুশি বন্ধ করা যায়।" /></div>
                 <p className="text-sm text-pro-muted">{t("Google Health is optional. You can enter readings below.", "Google Health না থাকলেও চলবে। নিচে নিজে লিখে রাখতে পারেন।")}</p>
             </div>}
-            {manage && <form ref={permissionForm} tabIndex={-1} aria-labelledby={`${id}-permission-title`} className="grid gap-4" noValidate onSubmit={event => { event.preventDefault(); void submit("connect"); }}>
+            {manage && <AppDialog open inline={!managementOnly} bare={!managementOnly} onClose={() => { if (!busy) setManage(false); }} labelledBy={`${id}-permission-title`} className={managementOnly ? "jr-health-entry-dialog jr-health-permission-dialog" : "contents"}>
+            {managementOnly && <header><h2>Google Health</h2><button type="button" disabled={busy} aria-label={t("Close", "বন্ধ করুন")} onClick={() => setManage(false)}><X size={20} aria-hidden="true" /></button></header>}
+            <form ref={permissionForm} tabIndex={-1} aria-labelledby={`${id}-permission-title`} className="grid gap-4" noValidate onSubmit={event => { event.preventDefault(); void submit("connect"); }}>
                 <fieldset className="grid gap-2">
                     <legend id={`${id}-permission-title`} className="mb-1 font-semibold">{t("What should PROHOR read?", "প্রহর কোন তথ্য পড়বে?")}</legend>
                     <p className="text-sm text-pro-muted">{t("Choose what you want. You can change it any time.", "যেটা চান সেটা চালু করুন। পরে যে কোনো সময় বদলাতে পারবেন।")}</p>
@@ -334,7 +337,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                     {manage && <button type="button" className={ui.secondary} disabled={busy} onClick={() => setManage(false)}>{t("Cancel", "বাতিল করুন")}</button>}
                     <span className={ui.hint}>{t("You will sign in on Google's own page.", "আপনি Google-এর নিজস্ব পাতায় সাইন ইন করবেন।")}</span>
                 </div>
-            </form>}
+            </form></AppDialog>}
 
             {confirm && <div ref={confirmRef} role="alertdialog" aria-modal="false" aria-labelledby={`${id}-confirm`} tabIndex={-1}
                 onKeyDown={event => { if (event.key === "Escape" && !busy) setConfirm(null); }}

@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Footprints, ListFilter, Moon, Plus, Search, X } from "lucide-react";
+import { Activity, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Footprints, ListFilter, Moon, Plus, Search, X } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { filterHistory, type HistoryFilter } from "./history-source";
 import { useL } from "./use-l";
@@ -73,24 +73,15 @@ function MeasurementChooser({ open, trigger, selected, onSelect, onClose }: {
                     if (results.current) results.current.scrollTop = 0;
                 }} />
             </label>
-            {!query && <nav className="jr-measurement-jumps" aria-label={t("Measurement categories", "মাপের বিভাগ")}>
-                {groups.map(group => <button key={group.id} type="button" onClick={() => {
-                    const heading = document.getElementById(group.id);
-                    const scroller = results.current;
-                    if (!heading || !scroller) return;
-                    heading.focus({ preventScroll: true });
-                    scroller.scrollTop += heading.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-                }}>{group.label}</button>)}
-            </nav>}
             <div ref={results} className="jr-measurement-results">
                 {groups.length === 0 && <p role="status">{t("No measurements match your search.", "এই নামে কোনো মাপ পাওয়া যায়নি।")}</p>}
                 {groups.map(group => <section key={group.id} aria-labelledby={group.id}>
                     <h3 id={group.id} tabIndex={-1}>{group.label}</h3>
-                    <ul>{group.items.map(item => <li key={item}>
+                    <ul>{group.items.map(item => { const Icon = measurementStyle[item]?.icon ?? Activity; return <li key={item}>
                         <button type="button" aria-pressed={selected === item} onClick={() => { onSelect(item); close(); }}>
-                            <span>{t(metrics[item][0], metrics[item][1])}</span>{selected === item && <Check size={18} aria-hidden="true" />}
+                            <Icon size={20} aria-hidden="true" /><span>{t(metrics[item][0], metrics[item][1])}<small>{metrics[item][2]}</small></span>{selected === item && <Check size={18} aria-hidden="true" />}
                         </button>
-                    </li>)}</ul>
+                    </li>; })}</ul>
                 </section>)}
             </div>
         </div>
