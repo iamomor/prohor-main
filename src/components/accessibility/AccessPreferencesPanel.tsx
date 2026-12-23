@@ -100,9 +100,7 @@ export function AccessPreferencesPanel({
         <div>
           <h2 id={titleId} style={{ lineHeight: 1.45, overflowWrap: "anywhere" }}>
             {t({ bn: "সহজে ব্যবহার", en: "Accessibility" })}{" "}
-            <span className="pro-access-en" lang={language === "bn" ? "en" : "bn"}>
-              {language === "bn" ? "Accessibility" : "সহজে ব্যবহার"}
-            </span>
+            {language === "bn" && <span className="pro-access-en" lang="en">Accessibility</span>}
           </h2>
           <p>
             {t({

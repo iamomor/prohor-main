@@ -13,7 +13,7 @@ import { choices } from "./FiveMinutes";
 import { getPublishedReviewedResources, resourceCategories, type ResourceCategory } from "./reviewed-content";
 import { AiBadge } from "./V6Ui";
 import { subscribeDeviceOwner } from "./device-prefs";
-import { calmSessionsThisWeek, noteCalmSession } from "./weekly-recap";
+import { CALM_COUNT_CHANGED, calmSessionsThisWeek, noteCalmSession } from "./weekly-recap";
 
 /** v6 "Five minutes for me": breathing player, the demo guide finder, and the reviewed-guide browser. */
 type Words = { en: string; bn: string };
@@ -96,17 +96,34 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   useEffect(() => () => pending.current?.abort(), [language]);
   useEffect(() => { if (!ai.enabled.finder) pending.current?.abort(); }, [ai.enabled.finder]);
   const [browseOpen, setBrowseOpen] = useState(false);
-  const [completed, setCompleted] = useState<string | null>(null);
-  const [pendingGuide, setPendingGuide] = useState<string | null>(null);
+  // Completed guide kept as structured words, so switching language
+  // re-renders its name instead of leaving the old language behind.
+  const [completed, setCompleted] = useState<{ words: Words } | { title: string } | null>(null);
+  // A switch she has asked for while a guide is in progress, held until
+  // she confirms: a built-in guide to begin/select, or a published guide
+  // to open and start. Cancelling keeps her place exactly as it was.
+  const [pendingGuide, setPendingGuide] = useState<
+    | { kind: "begin"; id: string }
+    | { kind: "select"; id: string }
+    | { kind: "published"; id: string }
+    | null>(null);
   const [openPublished, setOpenPublished] = useState<string | null>(null);
   const [startedPublished, setStartedPublished] = useState<string | null>(null);
   const [category, setCategory] = useState<ResourceCategory | "all">("all");
   useEffect(() => {
     const read = () => setCount(calmSessionsThisWeek());
     void Promise.resolve().then(read);
-    // The count is namespaced per user; re-read once identity is verified.
-    return subscribeDeviceOwner(read);
+    // The count is namespaced per user; re-read once identity is verified,
+    // and whenever a session is counted anywhere on the page.
+    const offOwner = subscribeDeviceOwner(read);
+    window.addEventListener(CALM_COUNT_CHANGED, read);
+    return () => { offOwner(); window.removeEventListener(CALM_COUNT_CHANGED, read); };
   }, []);
+  // Bring the switch warning into view wherever she tapped from (guide
+  // list, finder result or browse list far below the player).
+  useEffect(() => {
+    if (pendingGuide) document.getElementById("calm-switch-warning")?.scrollIntoView({ behavior: "auto", block: "center" });
+  }, [pendingGuide]);
   // Breathing rhythm shown in words too (5 s in, 5 s out, matching the circle), so it works with reduced motion.
   const [inhale, setInhale] = useState(true);
   useEffect(() => {
@@ -133,36 +150,71 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   };
   const shownSamples = category === "all" ? samples : samples.filter(item => item.category === category);
 
+  // A guide is in progress from the moment she begins it (first step
+  // included) or starts a published guide, until she finishes or closes
+  // it. Every switch path — guide list, finder/sample Start, published
+  // Start — asks before abandoning that place.
+  const guideInProgress = step >= 0 || startedPublished !== null;
   function startGuide(guideId: string, confirmed = false) {
     const index = choices.findIndex(entry => entry.id === guideId);
     if (index < 0) return;
-    // Switching mid-guide would silently lose her place: ask first.
-    if (!confirmed && step > 0 && index !== gi) {
-      setPendingGuide(guideId);
-      document.getElementById("calm")?.scrollIntoView({ behavior: "auto", block: "start" });
+    // Re-tapping the guide she is already in keeps her place.
+    if (!confirmed && step >= 0 && index === gi && !startedPublished) { setPendingGuide(null); return; }
+    if (!confirmed && guideInProgress) {
+      setPendingGuide({ kind: "begin", id: guideId });
       return;
     }
     setPendingGuide(null);
+    setStartedPublished(null);
     setCompleted(null);
     setGi(index);
     setStep(0);
     document.getElementById("calm")?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   }
+  function selectGuide(guideId: string, confirmed = false) {
+    const index = choices.findIndex(entry => entry.id === guideId);
+    if (index < 0) return;
+    if (!confirmed && step >= 0 && index === gi && !startedPublished) { setPendingGuide(null); return; }
+    if (!confirmed && guideInProgress) {
+      setPendingGuide({ kind: "select", id: guideId });
+      return;
+    }
+    setPendingGuide(null);
+    setStartedPublished(null);
+    setCompleted(null);
+    setGi(index);
+    setStep(-1);
+  }
+  function startPublished(guideId: string, confirmed = false) {
+    if (!confirmed && guideInProgress && startedPublished !== guideId) {
+      setPendingGuide({ kind: "published", id: guideId });
+      return;
+    }
+    setPendingGuide(null);
+    setStep(-1);
+    setCompleted(null);
+    setOpenPublished(guideId);
+    setStartedPublished(guideId);
+  }
+  function confirmPendingGuide() {
+    if (!pendingGuide) return;
+    if (pendingGuide.kind === "begin") startGuide(pendingGuide.id, true);
+    else if (pendingGuide.kind === "select") selectGuide(pendingGuide.id, true);
+    else startPublished(pendingGuide.id, true);
+  }
   function next() {
     if (step < 0) { setCompleted(null); setPendingGuide(null); setStep(0); return; }
     if (step < guide.steps.length - 1) { setStep(step + 1); return; }
-    noteCalmSession();
-    setCount(calmSessionsThisWeek());
+    setCount(noteCalmSession());
     onCount?.();
     setStep(-1);
-    setCompleted(w(guide.label));
+    setCompleted({ words: guide.label });
   }
   function finishPublished(title: string) {
-    noteCalmSession();
-    setCount(calmSessionsThisWeek());
+    setCount(noteCalmSession());
     onCount?.();
     setStartedPublished(null);
-    setCompleted(title);
+    setCompleted({ title });
   }
   async function runFinder(text: string, fromTopic: string | null, demo = false, enableFirst = false) {
     pending.current?.abort();
@@ -245,13 +297,13 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
           </div>
         </div>
       </div>
-      {completed && <p className="note" role="status" style={{ marginTop: 10 }}>{t({ en: `Well done — you finished “${completed}”. This is counted only on this device (this week's count above); it does not appear in the calendar day detail and is not sent anywhere.`, bn: `ভালো করেছেন — “${completed}” শেষ করেছেন। এই হিসাব শুধু এই ডিভাইসেই থাকে (উপরে এই সপ্তাহের সংখ্যা); ক্যালেন্ডারের দিনের বিবরণে এটি দেখায় না এবং কোথাও পাঠানো হয় না।` })}</p>}
-      {pendingGuide && <p className="note w" role="alert" style={{ marginTop: 10 }}>{t({ en: "You are part-way through this guide. Switching now loses your place. ", bn: "আপনি এই গাইডের মাঝপথে আছেন। এখন বদলালে এই জায়গাটা হারিয়ে যাবে। " })}
-        <button type="button" className="link plain sm" style={{ minHeight: 32 }} onClick={() => startGuide(pendingGuide, true)}>{t({ en: "Switch anyway", bn: "তবু বদলান" })}</button>{" "}
-        <button type="button" className="link plain sm" style={{ minHeight: 32 }} onClick={() => setPendingGuide(null)}>{t({ en: "Stay with this guide", bn: "এই গাইডেই থাকুন" })}</button></p>}
+      {completed && <p className="note" role="status" style={{ marginTop: 10 }}>{t({ en: `Well done — you finished “${"words" in completed ? completed.words.en : completed.title}”. This is counted only on this device (this week's count above); it does not appear in the calendar day detail and is not sent anywhere.`, bn: `ভালো করেছেন — “${"words" in completed ? completed.words.bn : completed.title}” শেষ করেছেন। এই হিসাব শুধু এই ডিভাইসেই থাকে (উপরে এই সপ্তাহের সংখ্যা); ক্যালেন্ডারের দিনের বিবরণে এটি দেখায় না এবং কোথাও পাঠানো হয় না।` })}</p>}
+      {pendingGuide && <p className="note w" role="alertdialog" aria-label={t({ en: "Switch guide?", bn: "গাইড বদলাবেন?" })} id="calm-switch-warning" style={{ marginTop: 10 }}>{t({ en: "You are part-way through this guide. Switching now loses your place. ", bn: "আপনি এই গাইডের মাঝপথে আছেন। এখন বদলালে এই জায়গাটা হারিয়ে যাবে। " })}
+        <button type="button" className="link plain sm" style={{ minHeight: 44, paddingInline: 8 }} onClick={confirmPendingGuide}>{t({ en: "Switch anyway", bn: "তবু বদলান" })}</button>{" "}
+        <button type="button" className="link plain sm" style={{ minHeight: 44, paddingInline: 8 }} onClick={() => setPendingGuide(null)}>{t({ en: "Stay with this guide", bn: "এই গাইডেই থাকুন" })}</button></p>}
       <div className="guides" role="group" aria-label={t({ en: "Choose a guide", bn: "একটি গাইড বেছে নিন" })}>
         {choices.map((item, index) => (
-          <button key={item.id} type="button" className="guide" aria-pressed={gi === index} onClick={() => { if (index === gi) { setPendingGuide(null); return; } if (step > 0) { setPendingGuide(item.id); return; } setCompleted(null); setGi(index); setStep(-1); }}>
+          <button key={item.id} type="button" className="guide" aria-pressed={gi === index} onClick={() => selectGuide(item.id)}>
             <i aria-hidden="true">▶</i><span><b>{w(item.label)}</b><small>{item.steps.length.toLocaleString(language === "bn" ? "bn-BD" : "en-BD")} {t({ en: "steps", bn: "ধাপ" })}</small></span>
           </button>
         ))}
@@ -268,7 +320,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
           <button type="submit" className="btn p">{t({ en: "Find", bn: "খুঁজুন" })}</button>
         </form>
         <div className="opts" role="group" aria-label={t({ en: "Topic", bn: "বিষয়" })} style={{ marginTop: 4 }}>
-          {topics.map(item => <button key={item.id} type="button" className="opt" aria-pressed={topic === item.id} onClick={() => { setTopic(item.id); void runFinder(item.id, item.id); }}>{w(item.label)}</button>)}
+          {topics.map(item => { const searching = result?.kind === "loading" && topic === item.id; return <button key={item.id} type="button" className="opt topic-chip" aria-pressed={topic === item.id} aria-busy={searching || undefined} disabled={result?.kind === "loading"} onClick={() => { setTopic(item.id); void runFinder(item.id, item.id); }}>{searching ? t({ en: "Looking…", bn: "খোঁজা হচ্ছে…" }) : w(item.label)}</button>; })}
         </div>
         {!ai.enabled.finder && <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "AI search is off, so Find will ask before turning it on. Only a guide category and language are sent, never your words. All guides below work without AI.", bn: "এআই খোঁজা বন্ধ আছে, তাই ‘খুঁজুন’ চাপলে চালু করার আগে জিজ্ঞাসা করা হবে। শুধু গাইডের বিভাগ ও ভাষা পাঠানো হয়, আপনার লেখা কখনো নয়। নিচের সব গাইড এআই ছাড়াই চলে।" })}</p>}
         <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "Or try: ", bn: "অথবা চেষ্টা করুন: " })}{tryWords.map((word, index) => <span key={word}>{index > 0 && " · "}<button type="button" className="link plain xs" style={{ minHeight: 28 }} onClick={() => { setQuery(word); setTopic(null); void runFinder(word, null); }}>{word}</button></span>)}</p>
@@ -323,7 +375,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
                     {item.audio ? <CalmRecording recording={item.audio} /> : <SpeakButton text={item.body} allowHosted label={t({ en: "Listen to the full guide", bn: "পুরো গাইড শুনুন" })} />}
                     {startedPublished === item.id
                       ? <button type="button" className="btn p" onClick={() => finishPublished(item.title)}>{t({ en: "Finish", bn: "শেষ করুন" })}</button>
-                      : <button type="button" className="btn p" onClick={() => { setCompleted(null); setStartedPublished(item.id); }}>{t({ en: "Start this guide", bn: "এই গাইড শুরু করুন" })}</button>}
+                      : <button type="button" className="btn p" onClick={() => startPublished(item.id)}>{t({ en: "Start this guide", bn: "এই গাইড শুরু করুন" })}</button>}
                     <button type="button" className="btn" onClick={() => { setOpenPublished(null); if (startedPublished === item.id) setStartedPublished(null); }}>{t({ en: "Close guide", bn: "গাইড বন্ধ করুন" })}</button>
                   </span>
                   {startedPublished === item.id && <span className="sm mu" role="status" style={{ display: "block", marginTop: 6 }}>{t({ en: "Take your time. Press Finish when you are done — it is counted only on this device.", bn: "সময় নিন। শেষ হলে ‘শেষ করুন’ চাপুন — হিসাব শুধু এই ডিভাইসেই থাকে।" })}</span>}
@@ -331,7 +383,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
                   <span className="sm">{item.body.length > 160 ? `${item.body.slice(0, 160)}…` : item.body}</span>
                   <span className="row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap" }}>
                     <button type="button" className="btn" aria-expanded={false} onClick={() => { setCompleted(null); setOpenPublished(item.id); }}>{t({ en: "Read the full guide", bn: "পুরো গাইড পড়ুন" })}</button>
-                    <button type="button" className="btn p" onClick={() => { setCompleted(null); setOpenPublished(item.id); setStartedPublished(item.id); }}>{t({ en: "Start", bn: "শুরু করুন" })}</button>
+                    <button type="button" className="btn p" onClick={() => startPublished(item.id)}>{t({ en: "Start", bn: "শুরু করুন" })}</button>
                   </span>
                 </>}</span>
               <span className="tag">{t({ en: "Reviewed", bn: "যাচাই করা" })}</span></div>)}

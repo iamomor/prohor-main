@@ -15,7 +15,10 @@ import { AiBadge, Toggle } from "./V6Ui";
 /** v6 "Share and get support". Sharing uses the same consent API as before: explicit consent, chosen fields, revocable. The diary is never included. */
 type Field = "mood" | "energy" | "activityNote" | "restNote" | "occurredAt";
 type Provider = { userId: string; role: "provider" | "supporter"; displayName: string; relationshipStatus: "active" | "pending" | "revoked" };
-type Grant = { id: string; who: string; what: string; until: string };
+// Grants keep their raw purpose/expiry (and, for a just-created share, the
+// record time and fields) so titles and dates render in the current
+// language — never frozen in the language active when the list loaded.
+type Grant = { id: string; who: string; purpose: string; expiresAt: string; summary?: { occurredAt: string; fields: Field[] } };
 type Words = { en: string; bn: string };
 const fieldLabels: Record<Field, Words> = {
   mood: { en: "Mood", bn: "মন" }, energy: { en: "Energy", bn: "শক্তি" }, activityNote: { en: "Activity", bn: "কাজকর্ম" },
@@ -33,6 +36,16 @@ const energyLabels: Record<string, Words> = {
 // of its seeded variants (prefix or embedded), not just one exact phrase.
 const fixturePattern = /\b(fixture|showcase|seeded|demo[- ]seed)\b|^\s*synthetic\b[^.]*\b(fixture|showcase|seed|data|record)\b/i;
 const scrubFixture = (value: string | null, sample: string) => (value && fixturePattern.test(value.trim()) ? sample : value);
+// Stored share purposes are internal wording, not her words: sample/demo
+// grants and the app's own purpose render as a plain label in her current
+// language. Any other purpose is shown exactly as stored.
+const samplePurposePattern = /fixture|showcase|seeded|demo|sample|নমুনা/i;
+function purposeLabel(purpose: string, language: string): string {
+  if (samplePurposePattern.test(purpose)) return language === "bn" ? "নমুনা শেয়ার" : "Sample share";
+  if (purpose.trim() === "Maternal wellness review and care coordination")
+    return language === "bn" ? "সুস্থতার খোঁজখবর পর্যালোচনা" : "Wellness check-in review";
+  return purpose;
+}
 /** Dispatch this after a check-in save/delete or sample seeding so the share
  * list refetches without a page reload. Overview already dispatches
  * "prohor-shusthota-checkin-changed" on save/clear; both are listened to. */
@@ -71,7 +84,7 @@ export function ShareSupport({ onShares }: {
 }) {
   const { language, t } = useLanguage();
   const id = useId();
-  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const locale = language === "bn" ? "bn-BD" : "en-GB";
   const [records, setRecords] = useState<WellnessHistoryEntry[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [pendingProviders, setPendingProviders] = useState(0);
@@ -138,7 +151,6 @@ export function ShareSupport({ onShares }: {
     // A failed load is an error state, never an empty list: the dialog and
     // "Sharing now" say so, and the share count stays unknown (null).
     if (consents.status === "fulfilled") {
-      const fmt = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(value));
       const names = new Map<string, string>();
       if (care.status === "fulfilled") {
         const rawAll = Array.isArray(care.value) ? care.value : care.value.data ?? [];
@@ -147,8 +159,8 @@ export function ShareSupport({ onShares }: {
       const serverGrants: Grant[] = consents.value.map(grant => ({
         id: grant.id,
         who: names.get(grant.granteeUserId) ?? "",
-        what: scrubFixture(grant.purpose, language === "bn" ? "নমুনা শেয়ার" : "Sample share") ?? grant.purpose,
-        until: fmt(grant.expiresAt),
+        purpose: grant.purpose,
+        expiresAt: grant.expiresAt,
       }));
       // Server list is the truth across visits; keep a just-shared grant the
       // list may not include yet, deduped by id.
@@ -157,7 +169,7 @@ export function ShareSupport({ onShares }: {
     setLoadError(wellness.status === "rejected" || care.status === "rejected" || consents.status === "rejected");
     loadedOnce.current = true;
     setLoading(false);
-  }, [language, locale]);
+  }, []);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   // Stale-list fix: refetch when a check-in is saved/cleared anywhere on the
   // page, when sample data is seeded, or when a coordinator dispatches the
@@ -232,6 +244,9 @@ export function ShareSupport({ onShares }: {
   const record = records.find(item => item.id === recordId);
   const provider = providers.find(item => item.userId === providerId);
   const stamp = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(value));
+  const grantWhat = (grant: Grant) => grant.summary
+    ? `${stamp(grant.summary.occurredAt)} · ${grant.summary.fields.map(field => t(fieldLabels[field])).join(", ")}`
+    : purposeLabel(grant.purpose, language);
   const shown = record ? fields.filter(field => field === "occurredAt" || (field === "mood" && record.mood) || (field === "energy" && record.energy) || (field === "activityNote" && record.activity_note) || (field === "restNote" && record.rest_note)) : [];
 
   // Any change to what would be shared voids the agreement: she must re-agree
@@ -254,7 +269,7 @@ export function ShareSupport({ onShares }: {
       const parsed = apiSuccessSchema(consentGrantSchema).safeParse(await response.json());
       if (!parsed.success) throw new Error("The server response did not confirm the consent grant.");
       retryKey.current = null;
-      const grant: Grant = { id: parsed.data.data.id, who: provider?.displayName ?? "", what: `${stamp(record.occurred_at)} · ${shown.map(field => t(fieldLabels[field])).join(", ")}`, until: stamp(new Date(now.getTime() + 14 * 86_400_000).toISOString()) };
+      const grant: Grant = { id: parsed.data.data.id, who: provider?.displayName ?? "", purpose: "Maternal wellness review and care coordination", expiresAt: new Date(now.getTime() + 14 * 86_400_000).toISOString(), summary: { occurredAt: record.occurred_at, fields: shown } };
       setGrants(list => [grant, ...list]);
       setAgreed(false);
       // Stay in the dialog with an honest success state: permission was
@@ -296,7 +311,7 @@ export function ShareSupport({ onShares }: {
       <div className="active">
         <h3>{t({ en: "Sharing now", bn: "এখন শেয়ার হচ্ছে" })}</h3>
         <div aria-live="polite">{loading ? <p className="sm mu" role="status" style={{ padding: "10px 0" }}>{t({ en: "Loading sharing…", bn: "শেয়ারের তথ্য আনা হচ্ছে…" })}</p>
-          : grants.length > 0 ? grants.map(grant => <div className="sw" key={grant.id}><span><b>{grant.who}</b><br /><span className="sm mu">{grant.what} · {t({ en: "until", bn: "পর্যন্ত" })} {grant.until}</span></span><button type="button" className="btn" disabled={stopping === grant.id} onClick={() => void stop(grant)}>{stopping === grant.id ? t({ en: "Stopping…", bn: "বন্ধ হচ্ছে…" }) : t({ en: "Stop sharing", bn: "শেয়ার বন্ধ করুন" })}</button></div>)
+          : grants.length > 0 ? grants.map(grant => <div className="sw" key={grant.id}><span><b>{grant.who}</b><br /><span className="sm mu">{grantWhat(grant)} · {t({ en: "until", bn: "পর্যন্ত" })} {stamp(grant.expiresAt)}</span></span><button type="button" className="btn" disabled={stopping === grant.id} onClick={() => void stop(grant)}>{stopping === grant.id ? t({ en: "Stopping…", bn: "বন্ধ হচ্ছে…" }) : t({ en: "Stop sharing", bn: "শেয়ার বন্ধ করুন" })}</button></div>)
           : loadError ? <p className="sm mu" style={{ padding: "10px 0" }}>{t({ en: "Sharing information could not be loaded, so this may not be complete. ", bn: "শেয়ারের তথ্য আনা যায়নি, তাই এটি সম্পূর্ণ নাও হতে পারে। " })}<button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>
           : <p className="sm mu" style={{ padding: "10px 0" }}>{t({ en: "You are not sharing anything right now.", bn: "এখন আপনি কিছু শেয়ার করছেন না।" })}</p>}</div>
         {error && !open && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{error}</p>}
@@ -340,7 +355,7 @@ export function ShareSupport({ onShares }: {
             <div className="row" style={{ justifyContent: "space-between" }}><h2 id={`${id}-sh`}>{t({ en: "Share a check-in", bn: "একটি খোঁজখবর শেয়ার করুন" })}</h2><button type="button" className="btn" onClick={close}>{t({ en: "Close", bn: "বন্ধ করুন" })}</button></div>
             {justShared && <div className="note" role="status">
                 <p><b>{t({ en: "Sharing permission created.", bn: "শেয়ারের অনুমতি তৈরি হয়েছে।" })}</b></p>
-                <p className="sm">{justShared.who} · {justShared.what} · {t({ en: "until", bn: "পর্যন্ত" })} {justShared.until}. {t({ en: "This does not mean they have seen it yet. Your diary was not included.", bn: "এর মানে এই নয় যে তাঁরা ইতিমধ্যে দেখেছেন। আপনার ডায়েরি অন্তর্ভুক্ত হয়নি।" })}</p>
+                <p className="sm">{justShared.who} · {grantWhat(justShared)} · {t({ en: "until", bn: "পর্যন্ত" })} {stamp(justShared.expiresAt)}. {t({ en: "This does not mean they have seen it yet. Your diary was not included.", bn: "এর মানে এই নয় যে তাঁরা ইতিমধ্যে দেখেছেন। আপনার ডায়েরি অন্তর্ভুক্ত হয়নি।" })}</p>
                 {error && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{error}</p>}
                 <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
                   <button type="button" className="btn" disabled={stopping === justShared.id} onClick={() => void stop(justShared)}>{stopping === justShared.id ? t({ en: "Stopping…", bn: "বন্ধ হচ্ছে…" }) : t({ en: "Stop this sharing", bn: "এই শেয়ার বন্ধ করুন" })}</button>
