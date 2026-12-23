@@ -135,8 +135,22 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [message, purpose, recipient, needs, selection, uncertain]);
-  const dirty = Boolean(message.trim() || purpose.trim() || recipient || needs.length ||
-    Object.values(selection).some(fields => fields.length) || step > 0);
+  // Preset/initial values are not her writing: only prompt when she
+  // actually entered or changed something herself.
+  const [initialSnapshot] = useState(() => ({ message: resumeDraft?.message ?? initial?.message ?? initialMessage,
+    purposeKey: resumeDraft?.purposeKey ?? purposeKeyOf(initial?.purpose),
+    purposeText: resumeDraft?.ownPurpose ? resumeDraft.purpose : purposeKeyOf(initial?.purpose) ? "" : initial?.purpose ?? "",
+    recipient: resumeDraft?.recipient ?? initial?.recipient ?? "",
+    needs: JSON.stringify(resumeDraft?.needs ?? initial?.needs ?? []),
+    selection: JSON.stringify(resumeDraft?.selection ?? initial?.selection ?? {}),
+    methodChosen: Boolean(consult || resumeDraft || (initial && !initial.presetOnly)),
+    hoursChosen: Boolean(consult || resumeDraft || (initial && !initial.presetOnly)) }));
+  const dirty = Boolean(message !== initialSnapshot.message ||
+    purposeKey !== initialSnapshot.purposeKey || purposeText !== initialSnapshot.purposeText ||
+    recipient !== initialSnapshot.recipient || JSON.stringify(needs) !== initialSnapshot.needs ||
+    JSON.stringify(selection) !== initialSnapshot.selection ||
+    methodChosen !== initialSnapshot.methodChosen || hoursChosen !== initialSnapshot.hoursChosen ||
+    review || uncertain);
   function snapshot(): BondhonDraft {
     return { version: 1, savedAt: new Date().toISOString(), step: review ? 3 : step,
       purposeKey, purpose: ownPurpose ? purposeText : purpose, ownPurpose, message, recipient,

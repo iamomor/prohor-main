@@ -91,7 +91,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/support-tasks", { cache: "no-store", credentials: "same-origin" });
+      const response = await fetch("/api/support-tasks", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(20_000) });
       const body: unknown = await response.json();
       const parsed = response.ok && body && typeof body === "object" ? supportTaskListSchema.safeParse((body as { tasks?: unknown }).tasks) : null;
       if (parsed?.success) { setTasks(parsed.data); setLoadFailed(false); } else setLoadFailed(true);
@@ -110,7 +110,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     setBusy(true); setMessage(null);
     let saved = false;
     try {
-      const response = await fetch("/api/support-tasks", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+      const response = await fetch("/api/support-tasks", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(20_000) });
       const body = await response.json().catch(() => ({})) as { code?: string };
       if (response.ok) {
         saved = true;
@@ -118,11 +118,31 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
         if (role === "supporter" && typeof payload.taskId === "string") movedTask.current = payload.taskId;
         setMessage({ tone: "ok", text: done });
         if (payload.action === "assign") setNote("");
+        // Update the card now; refetch reconciles in the background so
+        // buttons never stay disabled/stale waiting on a slow reload.
+        const nextStatus: Record<string, SupportTask["status"]> = { acknowledge: "acknowledged", complete: "completed", cancel: "cancelled", restore: "assigned" };
+        if (typeof payload.taskId === "string") {
+          const taskId = payload.taskId, nowIso = new Date().toISOString();
+          setTasks(previous => previous ? (payload.action === "delete"
+            ? previous.filter(task => task.id !== taskId)
+            : previous.map(task => task.id !== taskId ? task : { ...task,
+                ...(nextStatus[String(payload.action)] ? { status: nextStatus[String(payload.action)] } : {}),
+                ...(payload.action === "acknowledge" ? { acknowledgedAt: nowIso } : {}),
+                ...(payload.action === "complete" ? { completedAt: nowIso } : {}),
+                ...(payload.action === "cancel" ? { cancelledAt: nowIso } : {}),
+                ...(payload.action === "restore" ? { cancelledAt: null, acknowledgedAt: null, archivedAt: null } : {}),
+                ...(payload.action === "archive" ? { archivedAt: nowIso } : {}),
+                ...(payload.action === "edit" ? { kind: payload.kind as SupportTask["kind"], note: (payload.note as string) || null,
+                  noteVisible: payload.noteVisible !== false, dueAt: (payload.dueAt as string) || null,
+                  priority: payload.priority === "urgent" ? "urgent" as const : "normal" as const } : {}),
+              })) : previous);
+        }
+        if (payload.action === "assign" || payload.action === "edit") { setAsking(false); setDismissedRequest(openRequest); setEditing(null); }
       }
       else setMessage({ tone: "error", text: errorWords[body.code ?? ""] ?? fallbackError });
     } catch { setMessage({ tone: "error", text: { en: "The result could not be confirmed. Check the refreshed task list before trying again.", bn: "ফল নিশ্চিত হয়নি। আবার চেষ্টা করার আগে নতুন করে আনা কাজের তালিকা দেখুন।" } }); }
-    await load();
     setBusy(false);
+    void load(); // background reconcile
     window.requestAnimationFrame(() => messageRef.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }));
     sending.current = false;
     return saved;
@@ -155,9 +175,12 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       <button type="button" className={`pro-btn pro-btn-secondary min-h-11 ${styles.danger}`} disabled={busy}
         onClick={() => setConfirmDelete(task)}>{t({ en: "Delete for good", bn: "একেবারে মুছুন" })}</button>
     </>}
-    {task.status === "completed" && !task.archivedAt &&
-      <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy}
+    {task.status === "completed" && <>
+      {!task.archivedAt && <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy}
         onClick={() => void send({ action: "archive", taskId: task.id }, { en: "Task archived out of the list.", bn: "কাজটি তালিকা থেকে সরিয়ে রাখা হয়েছে।" })}>{t({ en: "Archive", bn: "সরিয়ে রাখুন" })}</button>}
+      <button type="button" className={`pro-btn pro-btn-secondary min-h-11 ${styles.danger}`} disabled={busy}
+        onClick={() => setConfirmDelete(task)}>{t({ en: "Delete for good", bn: "একেবারে মুছুন" })}</button>
+    </>}
     {["assigned", "acknowledged"].includes(task.status) && eligible.some(c => c.id !== task.connectionId) && <span className="flex flex-wrap items-end gap-2">
       <label className="grid gap-1 text-sm">{t({ en: "Move to", bn: "অন্যজনকে দিন" })}
         <select className="pro-input min-h-11" value={moving[task.id] ?? ""} onChange={e => setMoving(m => ({ ...m, [task.id]: e.target.value }))}>
@@ -243,12 +266,12 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
             onClick={() => { const task = confirmCancel; setConfirmCancel(null); void send({ action: "cancel", taskId: task.id }, { en: "Task cancelled. You can undo it in the Cancelled list.", bn: "কাজটি বাতিল হয়েছে। বাতিলের তালিকা থেকে ফেরাতে পারবেন।" }); }}>{t({ en: "Yes, cancel it", bn: "হ্যাঁ, বাতিল করুন" })}</button>
         </div>
       </div>}
-      {confirmDelete && <div className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Delete this cancelled task for good?", bn: "বাতিল কাজটি একেবারে মুছবেন?" })}>
+      {confirmDelete && <div className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Delete this task for good?", bn: "কাজটি একেবারে মুছবেন?" })}>
         <p><strong>{t(kindWords[confirmDelete.kind])}</strong> — {t({ en: "this cannot be undone.", bn: "এটি আর ফেরানো যাবে না।" })}</p>
         <div className={styles.actions}>
           <button type="button" className="pro-btn pro-btn-primary" disabled={busy} onClick={() => setConfirmDelete(null)}>{t({ en: "Keep it", bn: "রেখে দিন" })}</button>
           <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy}
-            onClick={() => { const task = confirmDelete; setConfirmDelete(null); void send({ action: "delete", taskId: task.id }, { en: "Cancelled task deleted.", bn: "বাতিল কাজটি মুছে ফেলা হয়েছে।" }); }}>{t({ en: "Yes, delete it", bn: "হ্যাঁ, মুছুন" })}</button>
+            onClick={() => { const task = confirmDelete; setConfirmDelete(null); void send({ action: "delete", taskId: task.id }, { en: "Task deleted.", bn: "কাজটি মুছে ফেলা হয়েছে।" }); }}>{t({ en: "Yes, delete it", bn: "হ্যাঁ, মুছুন" })}</button>
         </div>
       </div>}
       {tasks === null && !loadFailed && <p className={styles.meta}>{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
