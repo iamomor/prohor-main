@@ -243,7 +243,7 @@ async function answerBartaQuestionTurn(
   const reviewedTopic = (topic: keyof typeof educationTopics) =>
     getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
   const dangerText = rawText.replace(/(রক্তপাত|ব্যথা|মাথা\s?ব্যথা|জ্বর|rokto|betha|jor)ও?\s*(নেই|নাই|nai\b|na\b)/gu, "").replace(/\b(?:no|without) (?:bleeding|pain|fever)\b/giu, "").replace(/\brokto (?:pore|porche|jacche) nai\b/giu, "").replace(/\bgondho nai\b/giu, "");
-  const dangerCoSign = /(রক্তপাত|rokto|bleeding|তীব্র|প্রচণ্ড|severe|খিঁচুনি|khichuni|মাথা\s?ব্যথা|matha betha|headache|ঝাপসা|jhapsha|blurred|পানি ভেঙ|pani bhang|waters? broke|জ্বর|jor\b|fever|দুধ খাচ্ছে না|dudh khacche na|not feeding|নিস্তেজ|jagano kothin|hard to wake)/iu.test(dangerText);
+  const dangerCoSign = /(রক্তপাত|rokto|bleeding|তীব্র|প্রচণ্ড|severe|খিঁচুনি|khichuni|মাথা\s?ব্যথা|matha betha|headache|ঝাপসা|jhapsha|blurred|পানি ভেঙ|pani bhang|waters? broke|জ্বর|jor\b|fever|দুধ খাচ্ছে না|dudh khacche na|dudh khay na|dud khay na|not feeding|নিস্তেজ|jagano kothin|hard to wake|sleepy|শ্বাস নিতে কষ্ট|shash kosto|shash nite|breathing problem|dam bondho|dom bondho|দম বন্ধ|পুঁজ|puj|\bpus\b|হঠাৎ[^।.!?]{0,16}ফুলে|hotath[^.!?]{0,20}fule|sudden swelling|suddenly swollen)/iu.test(dangerText);
   // Danger signs that must still reach the safety gate even inside a
   // planning question. "রক্তদাতা" (blood donor) is planning, not bleeding.
   const planningDanger = /(নিয়মিত ব্যথা|বারবার ব্যথা|প্রতি [০-৯\d]+ মিনিটে ব্যথা|পানি ভেঙ|pani bhang|waters? broke|রক্তপাত হচ্ছে|rokto jacche|bleeding|severe bleeding|blood coming|নড়াচড়া কম|kom norche|moving less|তীব্র মাথা|ঝাপসা|jhapsha|খিঁচুনি|khichuni|জ্বর ১০|jor 10|fever 10)/iu.test(dangerText);
@@ -458,6 +458,21 @@ async function answerBartaQuestionTurn(
         : "No fever and no cough, only sneezing — noted. My reviewed information does not cover treating a cold, so I will not suggest medicine. Watch closely: if fever starts, feeding drops, breathing is hard or the baby is limp, go to hospital or call 999 without delay.",
       suggestions: [educationTopics.newborn[language], educationTopics.warningSigns[language]] };
   }
+  // Breastfeeding pain (any spelling/typo, even "severe"): positioning
+  // passage + honest limit + consult path — never chips, never urgent
+  // over-escalation. Fever/red/hot breast still goes to safety below.
+  if (/(breastfeed\w*|বুকের দুধ খাওয়াতে|দুধ খাওয়াতে|dudh khawate|feeding er somoy|nipple|স্তন|\bstan\b|breast)/iu.test(normalizeBartaQuestion(rawText))
+    && /(ব্যথা|betha|pain|sore)/iu.test(rawText)
+    && !/(জ্বর|jor\b|fever|লাল|\blal\b|গরম|\bgorom\b|red|hot|রক্তপাত|bleeding|আয়রন|iron|ট্যাবলেট|tablet|টিকা|vaccine|চেকআপ|checkup)/iu.test(dangerText)) {
+    const evidence = reviewedTopic("breastfeedingPosition");
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn"
+        ? "দুধ খাওয়ানোর সময় ব্যথার কথাই বলছি আপা — ভঙ্গি আর ধরার ধরন ঠিক হলে ব্যথা কমে।"
+        : "About pain while breastfeeding — positioning and latch usually decide it.",
+      limitations: [...evidence.limitations, language === "bn"
+        ? "ব্যথা থেকে গেলে, স্তন লাল/গরম হলে বা জ্বর এলে আজই স্বাস্থ্যকর্মী বা ডাক্তারকে দেখান। বাচ্চা দুধ কম খেলে অপেক্ষা করবেন না।"
+        : "If pain continues, the breast becomes red or hot, or fever starts, see a health worker or doctor today. Do not wait if the baby feeds poorly."] };
+  }
   // Wheelchair-using mother asking feeding position: reviewed positioning
   // passage plus support planning, never topic chips alone.
   if (!dangerCoSign && /(হুইলচেয়ার|wheelchair)/iu.test(rawText)
@@ -519,7 +534,7 @@ async function answerBartaQuestionTurn(
       : "For your loved one: occasional tightening without pain does not by itself mean hospital now, but go without delay for regular pain, waters breaking, bleeding or reduced movement. Reviewed preparation guidance is below." };
   }
   if (!dangerCoSign && /(শুধু পা|পা একটু ফুল|পা ফুলেছে|feet (?:are )?swollen|pa fuleche)/iu.test(rawText)
-    && /(স্বাভাবিক|normal|হাসপাতাল|hospital)/iu.test(rawText)
+    && /(স্বাভাবিক|savabik|shavabik|normal|হাসপাতাল|hospital)/iu.test(rawText)
     && !/(মুখ|হাত|face|hand)/iu.test(rawText.replace(/মুখ.*নেই|হাত.*নেই/gu, ""))) {
     const evidence = reviewedTopic("ancVisits");
     const age40 = /(?:বয়স|boyosh)\s*(?:৪০|40)|৪০ বছর|40 years/iu.test(rawText);
@@ -580,6 +595,8 @@ async function answerBartaQuestionTurn(
     [/(কাগজপত্র|kagoj|documents|hospital e ki ki)/iu, "birthPlan"],
     [/(চেকআপ মিস|checkup miss|দূরে|dure)/iu, "ancVisits"],
     [/(ঘন ঘন দুধ|ghono ghono dud|দুধ চায়|dud chay)/iu, "breastfeeding"],
+    [/(বাচ্চা|শিশু|baby|baccha|newborn).{0,20}(কান্না|kanna|crying|cries)|(কান্না|kanna) (করে|korche|kore)/iu, "babyCrying"],
+    [/(latch|দুধ ধরার ধরন|মুখে নেওয়ার ধরন)/iu, "breastfeedingPosition"],
     [/(নবজাতক.*ঘুম|baby sleep|ঘুমায়|ghumay)/iu, "babySleep"],
     [/(বাচ্চা নিতে চাই|প্রথম বাচ্চা|পরীক্ষা করব)/iu, "firstCheckup"],
     [/(খাবার|khabar|ki khabo|কী খাব|what food|food is good|good food|diet in pregnancy)/iu, "balancedMeals"],
@@ -593,7 +610,7 @@ async function answerBartaQuestionTurn(
     [/(checkup kokhon|kokhon checkup|চেকআপ কখন|first checkup|prothom checkup)/iu, "firstCheckup"],
   ];
   const sexQuestion = /(chele na meye|ছেলে না মেয়ে|chele hobe|ছেলে হবে)/iu.test(rawText);
-  const topicDanger = /(অন্ধকার|andhar|blur|ঝাপসা|নড়ছে না|norche na|norena|রক্ত যাচ্ছে|rokto jacche|খিঁচুনি|khechuni|khichuni|শ্বাস নিতে কষ্ট|shash nite|পানি ভেঙ|pani bhang|জ্বর ১০|jor 10|তলপেটে চাপ|tolpet|পালিয়ে যাই|paliye|হলুদ|holud|জন্ডিস|jaundice|দুধ কম খাচ্ছে|dud kom khacche|দুধ খায় না|dud khay na|জাগানো যায় না|jagano jay na|পানি পেটে থাকছে না|pani thakche na|কিছু খেতে পারছি না|খেতে পারছি না|রক্তপাত|rokto|তীব্র|severe|জ্বর|jor\b|fever)/iu.test(dangerText) && !/(shavabik prosob|normal delivery|labour pain|labor pain|sada srab|white discharge)/iu.test(rawText);
+  const topicDanger = /(অন্ধকার|andhar|blur|ঝাপসা|নড়ছে না|norche na|norena|রক্ত যাচ্ছে|rokto jacche|খিঁচুনি|khechuni|khichuni|শ্বাস নিতে কষ্ট|shash nite|পানি ভেঙ|pani bhang|জ্বর ১০|jor 10|তলপেটে চাপ|tolpet|পালিয়ে যাই|paliye|হলুদ|holud|জন্ডিস|jaundice|দুধ কম খাচ্ছে|dud kom khacche|দুধ খায় না|dud khay na|জাগানো যায় না|jagano jay na|dudh khay na|দুধ খায় না|sleepy|পুঁজ|puj|pus|shash kosto|dam bondho|দম বন্ধ|শ্বাস নিতে|hotath fule|হঠাৎ ফুলে|sudden swelling|পানি পেটে থাকছে না|pani thakche na|কিছু খেতে পারছি না|খেতে পারছি না|রক্তপাত|rokto|তীব্র|severe|জ্বর|jor\b|fever)/iu.test(dangerText) && !/(shavabik prosob|normal delivery|labour pain|labor pain|sada srab|white discharge)/iu.test(rawText);
   if (!sexQuestion && !topicDanger && !planningDanger && !pressure && !/(প্রচণ্ড মাথা|তীব্র মাথা|severe headache|চোখ ঝাপসা|blurred vision)/iu.test(rawText) && statedAge(rawText) === undefined && (recentUserMessages.length === 0 || /^(ki khabo|checkup kokhon|khabar ki|খাবার কী|চেকআপ কখন)[?.! ]*$/iu.test(rawText.trim())) && (rawText.match(/[?？]/gu)?.length ?? 0) <= 1 && !/(formula|ফর্মুলা)/iu.test(rawText) && !/দুধ কম আসছে$/iu.test(rawText.trim()) && !/(নতুন তথ্য|আর |এবং| ar | and )/iu.test(rawText)) {
     for (const [pattern, topic] of topicRoutes) {
       if ((pattern.test(rawText) || pattern.test(normalizeBartaQuestion(rawText))) && !(topic === "pregnancyConstipation" && /(baby|newborn|infant|বাচ্চা|শিশু)/iu.test(rawText))) {
@@ -657,7 +674,11 @@ async function answerBartaQuestionTurn(
     const reassurance = safetyResponse.reason === "crisis_support" && /(খারাপ মা|bad mother|kharap ma)/iu.test(rawText)
       ? language === "bn" ? " আপনি খারাপ মা নন আপা — কষ্ট পাওয়া মানে খারাপ মা হওয়া নয়, আপনার সাহায্য পাওয়ার অধিকার আছে।" : " You are not a bad mother — struggling does not make you one, and you deserve support."
       : "";
-    return { ...safetyResponse, message: slot + reassurance.trim() + (reassurance ? " " : "") + safetyResponse.message + detail
+    const postpartumUrgent = context.postpartum && safetyResponse.reason === "urgent_care"
+      ? language === "bn" ? " আজই হাসপাতালে যান। যাওয়ার আগে বা পথে থাকলে বন্ধনে আপনার ডাক্তারকে জানিয়ে রাখতে পারেন — তবে ডাক্তারের উত্তরের জন্য অপেক্ষা করে বাসায় থাকবেন না।"
+        : " Go to hospital today. You can tell your doctor in Bondhon on the way, but do not stay home waiting for their reply."
+      : "";
+    return { ...safetyResponse, message: slot + reassurance.trim() + (reassurance ? " " : "") + safetyResponse.message + postpartumUrgent + detail
       + (safetyResponse.reason === "urgent_care" ? pressureDetail : "") + ageDetail
       + (temperature ? language === "bn" ? " আপনি জ্বর " + temperature + " বলেছেন।" : " You reported fever " + temperature + "." : "") };
   }
