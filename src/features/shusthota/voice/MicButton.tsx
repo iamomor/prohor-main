@@ -35,7 +35,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
   const voiceOn = ai.enabled.voice;
   const lang = language === "bn" ? "bn" : "en";
   const [state, setState] = useState<"idle" | "starting" | "rec" | "busy">("idle");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState<{ en: string; bn: string } | null>(null);
   const [liveText, setLiveText] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(60);
   const [anotherRecording, setAnotherRecording] = useState(false);
@@ -129,17 +129,17 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
 
   async function start() {
     if (!voiceOn) {
-      setNote(t({ en: "Voice AI is turned off. Turn it on to speak instead of typing, or type below.", bn: "ভয়েস এআই বন্ধ আছে। বলে লিখতে চালু করুন, অথবা নিচে লিখুন।" }));
+      setNote({ en: "Voice AI is turned off. Turn it on to speak instead of typing, or type below.", bn: "ভয়েস এআই বন্ধ আছে। বলে লিখতে চালু করুন, অথবা নিচে লিখুন।" });
       return;
     }
     if (state !== "idle") return; // a start is already pending or recording
     if (!claimMic()) {
-      setNote(t({ en: "Another microphone is recording right now. Wait for it to stop, then try again — or type below.", bn: "এখন অন্য একটি মাইক্রোফোন রেকর্ড করছে। সেটি থামলে আবার চেষ্টা করুন — অথবা নিচে লিখুন।" }));
+      setNote({ en: "Another microphone is recording right now. Wait for it to stop, then try again — or type below.", bn: "এখন অন্য একটি মাইক্রোফোন রেকর্ড করছে। সেটি থামলে আবার চেষ্টা করুন — অথবা নিচে লিখুন।" });
       return;
     }
     const mine = ++generation.current;
     setState("starting");
-    setNote("");
+    setNote(null);
     setLiveText("");
     setSecondsLeft(60);
     let stream: MediaStream;
@@ -147,7 +147,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       releaseMic();
       if (generation.current === mine) {
         setState("idle");
-        setNote(t({ en: "Microphone permission was not given. You can type instead.", bn: "মাইক্রোফোনের অনুমতি পাওয়া যায়নি। আপনি লিখতে পারেন।" }));
+        setNote({ en: "Microphone permission was not given. You can type instead.", bn: "মাইক্রোফোনের অনুমতি পাওয়া যায়নি। আপনি লিখতে পারেন।" });
       }
       return;
     }
@@ -165,7 +165,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       releaseMic();
       stopTracks();
       setState("idle");
-      setNote(t({ en: "Recording is not available in this browser. You can type instead.", bn: "এই ব্রাউজারে রেকর্ড করা যায় না। আপনি লিখতে পারেন।" }));
+      setNote({ en: "Recording is not available in this browser. You can type instead.", bn: "এই ব্রাউজারে রেকর্ড করা যায় না। আপনি লিখতে পারেন।" });
       return;
     }
     media.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
@@ -177,7 +177,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       if (recorder.current === media) recorder.current = null;
       if (generation.current === mine) {
         setState("idle");
-        setNote(t({ en: "Recording stopped because of an error. You can type instead.", bn: "ত্রুটির কারণে রেকর্ড থেমে গেছে। আপনি লিখতে পারেন।" }));
+        setNote({ en: "Recording stopped because of an error. You can type instead.", bn: "ত্রুটির কারণে রেকর্ড থেমে গেছে। আপনি লিখতে পারেন।" });
       }
     };
     media.onstop = async () => {
@@ -193,7 +193,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       const words = (text ?? live.current).trim();
       releaseMic();
       setLiveText("");
-      if (words) { setNote(""); onText(words); } else setNote(t({ en: "Nothing was heard. Try again, closer to the microphone.", bn: "কিছু শোনা যায়নি। মাইক্রোফোনের কাছে আবার চেষ্টা করুন।" }));
+      if (words) { setNote(null); onText(words); } else setNote({ en: "Nothing was heard. Try again, closer to the microphone.", bn: "কিছু শোনা যায়নি। মাইক্রোফোনের কাছে আবার চেষ্টা করুন।" });
       setState("idle");
     };
     live.current = "";
@@ -221,7 +221,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       stopRecognition();
       stopTracks();
       setState("idle");
-      setNote(t({ en: "Recording could not start. You can type instead.", bn: "রেকর্ড শুরু করা যায়নি। আপনি লিখতে পারেন।" }));
+      setNote({ en: "Recording could not start. You can type instead.", bn: "রেকর্ড শুরু করা যায়নি। আপনি লিখতে পারেন।" });
       return;
     }
     logAiDemo(
@@ -248,7 +248,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
     live.current = "";
     setLiveText("");
     setState("idle");
-    setNote(t({ en: "Recording cancelled. Nothing was written.", bn: "রেকর্ড বাতিল হয়েছে। কিছু লেখা হয়নি।" }));
+    setNote({ en: "Recording cancelled. Nothing was written.", bn: "রেকর্ড বাতিল হয়েছে। কিছু লেখা হয়নি।" });
   }
   function stop() {
     clearCap();
@@ -286,7 +286,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
         {liveText && <span className="sm" lang={lang} aria-live="polite">{liveText}</span>}
       </>}
       {anotherRecording && state === "idle" && <span className="sm mu" role="status">{t({ en: "Another microphone is recording. This one will work when it stops.", bn: "অন্য একটি মাইক্রোফোন রেকর্ড করছে। সেটি থামলে এটি কাজ করবে।" })}</span>}
-      {note && <span className="sm mu" role="status">{note}</span>}
+      {note && <span className="sm mu" role="status">{t(note)}</span>}
     </span>
   );
 }

@@ -265,6 +265,18 @@ export function setAiFeature(feature: AiFeature, on: boolean): Promise<boolean> 
   return owner === null ? syncAiConsent() : pushConsent();
 }
 
+/**
+ * Wait until identity + account consent have resolved, then return the
+ * settled state. Surfaces that act on a toggle (the calm finder) await
+ * this instead of reading the pre-load defaults, so a mother whose finder
+ * is ON is never told it is off while her choice is still loading.
+ */
+export async function waitForAiConsentLoaded(): Promise<AiDemoState> {
+  ensureIdentity();
+  while (!state.consentLoaded && identityInFlight) await identityInFlight;
+  return state;
+}
+
 /** Record what an AI call sent, for "What AI received today". Describe the payload; never pass her words. */
 export function logAiDemo(area: string, text: string) {
   ensureIdentity();

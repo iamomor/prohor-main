@@ -45,6 +45,11 @@ export async function selectPublicEducation(
   const cacheKey = `${purpose}:${focus}:${language}:${allowedTopics?.join(",") ?? ""}`;
   const cached = pickCache.get(cacheKey);
   if (cached) return cached;
+  // No reviewed topic exists for this focus yet (e.g. breathing): say so
+  // on-device instead of spending a rate-limited AI call that could only
+  // return no_match or an off-topic substitute. Callers fall back to the
+  // labelled sample guide for the category.
+  if (publicEducationOptions(focus, language).length === 0) return { kind: "none" } as const;
   logAiDemo(
     language === "bn" ? "জনশিক্ষা বাছাই" : "Public education pick",
     language === "bn"
@@ -63,7 +68,10 @@ export async function selectPublicEducation(
   // 403 without the consent_off reason is never blamed on her setting.
   if (result.mode === "forbidden" && result.reason === "consent_off") return { kind: "consent_off" } as const;
   if (result.mode === "off") return { kind: "service_off" } as const;
-  if (response.status === 429 || result.mode === "busy") return { kind: "busy" } as const;
+  if (response.status === 429 || result.mode === "busy") {
+    const retryAfter = Number(response.headers.get("Retry-After"));
+    return { kind: "busy", retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined } as const;
+  }
   if (response.ok && result.mode === "model") {
     if (allowedTopics && !allowedTopics.includes(result.topic)) return { kind: "none" } as const;
     const match = publicEducationOptions(focus, language).find(item => item.topic === result.topic);

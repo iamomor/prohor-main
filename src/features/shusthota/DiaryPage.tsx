@@ -7,6 +7,7 @@ import { useLanguage } from "@/i18n/use-language";
 import { deleteDiaryEntry, ShusthotaApiError, shusthotaErrorCopy, type DiaryHistoryEntry } from "./api";
 import { insertPastedText } from "./diary-text";
 import { StatusLabel } from "./V6Ui";
+import { characterCount } from "./format";
 import { MicButton } from "./voice/MicButton";
 import { SpeakButton } from "./voice/SpeakButton";
 
@@ -297,7 +298,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
                 requestAnimationFrame(() => area.setSelectionRange(next.caret, next.caret));
               }} />
             <div className="foot">
-              <span>🔒 {t({ en: "Only you · typed pages never sent to AI · pages can't be edited later, but you can delete one", bn: "শুধু আপনি · টাইপ করা পাতা এআই-তে যায় না · পাতা পরে বদলানো যায় না, তবে মুছে ফেলতে পারবেন" })} · {num(text.length)}/{num(MAX)}</span>
+              <span>🔒 {t({ en: "Only you · typed pages never sent to AI · pages can't be edited later, but you can delete one", bn: "শুধু আপনি · টাইপ করা পাতা এআই-তে যায় না · পাতা পরে বদলানো যায় না, তবে মুছে ফেলতে পারবেন" })} · <span className="num">{characterCount(text.length, MAX, t({ en: "characters", bn: "অক্ষর" }), language)}</span></span>
               <span className="row" style={{ gap: 6 }}>
                 <button type="button" className="btn p" disabled={saveDisabled} onClick={() => void save()}
                   style={saveDisabled ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Keep this page", bn: "পাতাটি রাখুন" })}</button>
@@ -320,7 +321,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
             </p>
           )}
           <details className="more" style={{ marginTop: 8 }}>
-            <summary>{t({ en: "Phrase board · tap to add words", bn: "বাক্যের বোর্ড · ট্যাপ করে শব্দ যোগ করুন" })}</summary>
+            <summary>{t({ en: "Talking board · tap to add words", bn: "কথা বলার বোর্ড · ট্যাপ করে শব্দ যোগ করুন" })}</summary>
             <div>
               <div className="phr">
                 {phrases.map(phrase => <button key={phrase.en} type="button" className="link plain sm" onClick={() => { setText(current => appendWords(current, t(phrase))); touch(); }}>{t(phrase)}</button>)}
@@ -375,8 +376,8 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
           {loaded > 0 && (
             <p className="xs mu" style={{ marginTop: 8 }} role="status">
               {hasMore
-                ? t({ en: `Showing ${num(shown)} of ${num(loaded)} loaded pages — there are older pages too.`, bn: `আনা ${num(loaded)}টি পাতার মধ্যে ${num(shown)}টি দেখানো হচ্ছে — আরও পুরোনো পাতাও আছে।` })
-                : t({ en: `Showing ${num(shown)} of all ${num(loaded)} pages.`, bn: `সব ${num(loaded)}টি পাতার মধ্যে ${num(shown)}টি দেখানো হচ্ছে।` })}
+                ? t({ en: `Showing ${num(shown)} of ${num(loaded)} loaded pages — there are older pages too.`, bn: `আনা ${num(loaded)} টি পাতার মধ্যে ${num(shown)} টি দেখানো হচ্ছে — আরও পুরোনো পাতাও আছে।` })
+                : t({ en: `Showing ${num(shown)} of all ${num(loaded)} pages.`, bn: `সব ${num(loaded)} টি পাতার মধ্যে ${num(shown)} টি দেখানো হচ্ছে।` })}
             </p>
           )}
           <span className="row" style={{ gap: 6, marginTop: 4 }}>

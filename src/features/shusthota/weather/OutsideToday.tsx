@@ -11,6 +11,7 @@ import { districtCentres, districtNames, isDistrictName, type DistrictName } fro
 import { readDistrict, saveDistrict, subscribeDistrict } from "./OutdoorConditions";
 import { OutdoorExplanation, PlainExplanation } from "./OutdoorExplanation";
 import { DISTRICT_TIME_ZONE, isStale, isTodayInDhaka } from "./outdoor";
+import { temperatureC } from "../format";
 
 /** v6 "Outside today": Sourced readings and an optional AI explanation. */
 export type OutsideSummary = { district: DistrictName; feels: number | null; aqi: number | null };
@@ -164,12 +165,12 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
             {data.air
               ? t({ en: `Air quality outside today is in the “${aqiBand(data.air.usAqi).en}” band.`, bn: `আজ বাইরে বাতাসের মান “${aqiBand(data.air.usAqi).bn}” ধাপে আছে।` })
               : t({ en: "Air quality outside is not known right now.", bn: "বাইরের বাতাসের মান এখন জানা যাচ্ছে না।" })}
-            {data.weather && <> {t({ en: `It feels like ${number(data.weather.feelsLikeC)}° outside.`, bn: `বাইরে অনুভূত তাপমাত্রা ${number(data.weather.feelsLikeC)}°।` })}</>}
+            {data.weather && <> {t({ en: `It feels like ${temperatureC(data.weather.feelsLikeC, language)} outside.`, bn: `বাইরে অনুভূত তাপমাত্রা ${temperatureC(data.weather.feelsLikeC, language)}।` })}</>}
           </p>
           <div className="wx" style={{ marginTop: 10 }}>
-            <div><span className="xs mu">{t({ en: "Feels like", bn: "অনুভূত" })}</span><b>{data.weather ? `${number(data.weather.feelsLikeC)}°` : "—"}</b></div>
-            <div><span className="xs mu">{t({ en: "Air temperature", bn: "বাতাসের তাপমাত্রা" })}</span><b>{data.weather ? `${number(data.weather.temperatureC)}°` : "—"}</b></div>
-            <div><span className="xs mu">{t({ en: "Today's highest feels-like", bn: "আজকের সর্বোচ্চ অনুভূত তাপমাত্রা" })}</span><b>{data.weather && isTodayInDhaka(data.weather.observedAt, now) ? `${number(data.weather.maxFeelsLikeC)}°` : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Feels like", bn: "অনুভূত" })}</span><b className="num">{data.weather ? temperatureC(data.weather.feelsLikeC, language) : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Air temperature", bn: "বাতাসের তাপমাত্রা" })}</span><b className="num">{data.weather ? temperatureC(data.weather.temperatureC, language) : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Today's highest feels-like", bn: "আজকের সর্বোচ্চ অনুভূত তাপমাত্রা" })}</span><b className="num">{data.weather && isTodayInDhaka(data.weather.observedAt, now) ? temperatureC(data.weather.maxFeelsLikeC, language) : "—"}</b></div>
             <div><span className="xs mu">{t({ en: "Air quality", bn: "বাতাসের মান" })}</span><b style={warnAir ? { color: "var(--warn)" } : undefined}>{data.air ? number(data.air.usAqi) : "—"}</b>{data.air && <span className="xs" style={warnAir ? { color: "var(--warn)" } : undefined}>{t(aqiBand(data.air.usAqi))}</span>}</div>
           </div>
           <p className="note" style={{ marginTop: 12 }}>
@@ -191,7 +192,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           ) : (
             <>
               <p className="sm" style={{ marginTop: 6 }}>
-                {t({ en: "It feels like ", bn: "অনুভূত তাপমাত্রা " })}<a href="#outside" className="cite">{number(data.weather.feelsLikeC)}°</a>{t({ en: ", compared with an air temperature of ", bn: ", বাতাসের তাপমাত্রা " })}{number(data.weather.temperatureC)}°.{" "}
+                {t({ en: "It feels like ", bn: "অনুভূত তাপমাত্রা " })}<a href="#outside" className="cite num">{temperatureC(data.weather.feelsLikeC, language)}</a>{t({ en: ", compared with an air temperature of ", bn: ", বাতাসের তাপমাত্রা " })}<span className="num">{temperatureC(data.weather.temperatureC, language)}</span>.{" "}
                 {t({ en: "The US air quality index is ", bn: "বাতাসের মান (US AQI) " })}<a href="#outside" className="cite">{number(data.air.usAqi)}</a>{t({ en: ", in the “", bn: ", যা “" })}{t(aqiBand(data.air.usAqi))}{t({ en: "” band.", bn: "” ধাপে।" })}
               </p>
             </>
@@ -210,7 +211,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
             </div>
           ))}
         </div> : <p className="sm mu" style={{ marginTop: 6 }}>{data?.weather
-          ? t({ en: `It does not feel that hot today (under ${HOT_FEELS_LIKE_C.toLocaleString(locale)}° feels-like), so the hot-day sample ideas stay hidden. They appear on hotter days.`, bn: `আজ তেমন গরম অনুভূত হচ্ছে না (অনুভূত তাপমাত্রা ${HOT_FEELS_LIKE_C.toLocaleString(locale)}°-এর কম), তাই গরমের দিনের নমুনা ধারণাগুলো লুকানো আছে। বেশি গরমের দিনে এগুলো দেখা যাবে।` })
+          ? t({ en: `It does not feel that hot today (under ${temperatureC(HOT_FEELS_LIKE_C, language)} feels-like), so the hot-day sample ideas stay hidden. They appear on hotter days.`, bn: `আজ তেমন গরম অনুভূত হচ্ছে না (অনুভূত তাপমাত্রা ${temperatureC(HOT_FEELS_LIKE_C, language)}-এর কম), তাই গরমের দিনের নমুনা ধারণাগুলো লুকানো আছে। বেশি গরমের দিনে এগুলো দেখা যাবে।` })
           : t({ en: "Hot-day sample ideas appear only when the temperature is known and it feels hot, so they are hidden right now.", bn: "তাপমাত্রা জানা থাকলে ও গরম অনুভূত হলেই কেবল গরমের দিনের নমুনা ধারণা দেখা যায়, তাই এখন এগুলো লুকানো আছে।" })}</p>}
         {addError && <p className="xs" role="alert" style={{ color: "var(--warn)" }}>{t({ en: "The habit could not be added. Try again.", bn: "অভ্যাসটি যোগ করা যায়নি। আবার চেষ্টা করুন।" })}</p>}
         <p className="xs mu">{t({ en: "Sample ideas, not reviewed advice. They would appear only after a midwife approves them, and AI would only pick which one fits the numbers.", bn: "নমুনা ধারণা, যাচাই করা পরামর্শ নয়। মিডওয়াইফ অনুমোদন দিলেই কেবল এগুলো দেখানো হবে, আর এআই শুধু বেছে নেবে সংখ্যার সাথে কোনটি মানায়।" })}</p>

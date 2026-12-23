@@ -2,7 +2,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { calmMatchReasons, calmSearchRequest, parseCalmSelection } from "@/lib/contracts/shusthota-calm";
 import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
-import { checkUserRateLimit } from "@/features/shusthota/server-limits";
+import { checkUserRateLimit, FINDER_RATE_LIMIT, RATE_LIMIT_DAY_MS } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getPublishedReviewedResources } from "@/features/shusthota/reviewed-content";
 import { geminiServiceState, getGeminiJson } from "@/features/shusthota/gemini-json";
@@ -10,6 +10,14 @@ import { calmOption, eligibleCalmOptions, syntheticCalmOptions } from "@/feature
 
 export const runtime = "nodejs";
 export const maxDuration = 5;
+
+// Same cache reasoning as the education pick: the selection depends only
+// on language + preference + category (her words never leave the device),
+// so a validated pick is reused for a few hours instead of burning the
+// shared Gemini free quota on every chip tap. Consent, the server AI
+// switch, and current catalog eligibility are re-checked before reuse.
+const pickCache = new Map<string, { resourceId: string; expires: number }>();
+const PICK_CACHE_MS = 6 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   if (!hasStrictSameOrigin(request)) return jsonNoStore({ mode: "forbidden", reason: "forbidden" }, 403);
@@ -25,10 +33,18 @@ export async function POST(request: Request) {
 
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL);
   if (!generate) { const state = geminiServiceState(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL); return jsonNoStore({ mode: "off", reason: state === "ready" ? "unavailable" : state }, 200); }
+  const cacheKey = `${demo ? "demo" : "real"}:${language}:${preference}:${category ?? "any"}`;
+  const cached = pickCache.get(cacheKey);
+  if (cached && cached.expires > Date.now() && options.some(option => option.id === cached.resourceId)) {
+    return jsonNoStore({ mode: demo ? "demo" : "model", resourceId: cached.resourceId, reason: calmMatchReasons[preference] }, 200);
+  }
   const demoBucket = access.bucket === "demo";
   // Per-user bucket (not IP): mothers on shared Wi-Fi do not block each other.
-  // The shared total is only a generous Gemini-quota guard.
-  const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-calm-demo" : "shusthota-calm", max: demoBucket ? 4 : 20 })
+  // Finder limits (see server-limits.ts): chip exploration must not hit
+  // "busy"; the daily window + shared total guard the Gemini free quota.
+  const bucketName = demoBucket ? "shusthota-calm-demo" : "shusthota-calm";
+  const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: bucketName, max: demoBucket ? FINDER_RATE_LIMIT.demoPerMinute : FINDER_RATE_LIMIT.motherPerMinute })
+    || checkUserRateLimit(aiRateLimitKey(request, access), { name: `${bucketName}-day`, max: demoBucket ? FINDER_RATE_LIMIT.demoPerDay : FINDER_RATE_LIMIT.motherPerDay, windowMs: RATE_LIMIT_DAY_MS })
     || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? 60 : 300, shared: true });
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);
@@ -51,5 +67,6 @@ export async function POST(request: Request) {
     const current = eligibleCalmOptions(getPublishedReviewedResources(language).map(calmOption), language, preference, category);
     if (!current.some(option => option.id === selection.resourceId)) return jsonNoStore({ mode: "no_match" }, 200);
   }
+  pickCache.set(cacheKey, { resourceId: selection.resourceId, expires: Date.now() + PICK_CACHE_MS });
   return jsonNoStore({ mode: demo ? "demo" : "model", resourceId: selection.resourceId, reason: calmMatchReasons[preference] }, 200);
 }

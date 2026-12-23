@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { loadTs } from "../../src/features/voice/load-ts.mjs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
-const { SHELL_NAV, shellNavItems } = await loadTs(
+const { SHELL_NAV, shellNavItems, providerKindLabel } = await loadTs(
   new URL("../../src/features/auth/shell-nav.ts", import.meta.url),
 );
 
@@ -22,19 +22,19 @@ test("mother sidebar keeps her modules", () => {
 });
 
 test("provider (doctor + CHW) sidebar: own destinations only, no mother modules", () => {
-  assert.deepEqual(hrefs("provider"), ["/provider", "/provider/bondhon", "/account", "/safety"]);
+  assert.deepEqual(hrefs("provider"), ["/provider", "/provider/bondhon", "/account", "/account/safety"]);
   for (const href of MOTHER_ONLY) assert.ok(!hrefs("provider").includes(href), href);
-  assert.equal(SHELL_NAV.provider.urgentHref, "/safety");
+  assert.equal(SHELL_NAV.provider.urgentHref, "/account/safety");
 });
 
 test("supporter sidebar: own destinations only, no mother/provider modules", () => {
-  assert.deepEqual(hrefs("supporter"), ["/supporter", "/account", "/safety"]);
+  assert.deepEqual(hrefs("supporter"), ["/supporter", "/account", "/account/safety"]);
   for (const href of [...MOTHER_ONLY, "/provider", "/provider/bondhon"])
     assert.ok(!hrefs("supporter").includes(href), href);
 });
 
 test("member sidebar: account + warning signs only", () => {
-  assert.deepEqual(hrefs("member"), ["/account", "/safety"]);
+  assert.deepEqual(hrefs("member"), ["/account", "/account/safety"]);
 });
 
 test("every role has mobile bottom nav within its own destinations", () => {
@@ -74,4 +74,79 @@ test("sign-out action posts to server then leaves protected pages", () => {
   const btn = read("src/features/auth/SignOutButton.tsx");
   assert.match(btn, /fetch\("\/auth\/sign-out", \{ method: "POST"/);
   assert.match(btn, /window\.location\.assign\("\/sign-in\?status=signed-out"\)/);
+});
+
+// --- Shell faults round (2026-12-24): two-click links, logout below fold,
+// --- doctor/CHW leaving the shell via public /safety, CHW label.
+
+test("signed-in non-mother roles keep warning signs + urgent help in shell, public /safety unchanged", () => {
+  for (const role of ["provider", "supporter", "member"]) {
+    assert.ok(hrefs(role).includes("/account/safety"), role);
+    assert.ok(!hrefs(role).includes("/safety"), role);
+    assert.equal(SHELL_NAV[role].urgentHref, "/account/safety", role);
+  }
+  assert.equal(SHELL_NAV.mother.urgentHref, "/app/safety");
+  assert.ok(hrefs("mother").includes("/app/safety"));
+  // Public page still public frame for signed-out visitors.
+  assert.match(read("src/app/(marketing)/safety/page.tsx"), /ShonketPublicFrame/);
+  // In-shell variant + subpages render the same reviewed Shonket content.
+  assert.match(read("src/app/account/safety/page.tsx"), /<ShonketExperience \/>/);
+  assert.match(read("src/app/account/safety/information/page.tsx"), /<WarningSigns \/>/);
+  assert.match(read("src/app/account/safety/information/[slug]/page.tsx"), /<WarningDetail slug=\{slug\} \/>/);
+  assert.match(read("src/app/account/safety/first-24-hours/page.tsx"), /<FirstDayWatch \/>/);
+  // Shonket internal links stay in the shell they started in.
+  const base = read("src/features/shonket/safety-base.ts");
+  assert.match(base, /startsWith\("\/account\/"\)\) return "\/account\/safety"/);
+  assert.match(base, /startsWith\("\/app\/"\)\) return "\/app\/safety"/);
+});
+
+test("account item highlights exact only, so /account/safety is not Account", () => {
+  for (const role of ["provider", "supporter", "member"]) {
+    const item = shellNavItems(role).find((i) => i.href === "/account");
+    assert.equal(item.exact, true, role);
+    const safety = shellNavItems(role).find((i) => i.href === "/account/safety");
+    assert.equal(safety.bn, "সতর্কতার লক্ষণ", role);
+  }
+  // Header title picks the longest matching href.
+  assert.match(read("src/features/auth/AuthShell.tsx"), /sort\(\(a, b\) => b\.href\.length - a\.href\.length\)/);
+});
+
+test("CHW label is distinct from doctor in sidebar and account", () => {
+  assert.deepEqual(providerKindLabel(["chw"]), { en: "Community health worker", bn: "স্বাস্থ্যকর্মী" });
+  assert.deepEqual(providerKindLabel(["doctor"]), { en: "Doctor", bn: "ডাক্তার" });
+  assert.deepEqual(providerKindLabel(["doctor", "chw"]), { en: "Doctor & health worker", bn: "ডাক্তার ও স্বাস্থ্যকর্মী" });
+  assert.deepEqual(providerKindLabel(undefined), { en: "Care provider", bn: "সেবাদাতা" });
+  assert.match(read("src/app/provider/layout.tsx"), /roleLabel=\{providerKindLabel\(profile\.providerKinds\)\}/);
+  assert.match(read("src/app/account/layout.tsx"), /profile\.role === "provider" \? providerKindLabel\(profile\.providerKinds\) : null/);
+  assert.match(read("src/features/auth/AuthShell.tsx"), /side-account-sub">\{roleLabel \?/);
+  // Account page role pills/card use the same distinct label.
+  assert.match(read("src/features/auth/account/account-copy.ts"), /role === "provider" \? t\(providerKindLabel\(providerKinds\)\)/);
+  assert.match(read("src/features/auth/AccountWorkspace.tsx"), /roleName\(r\.role, t, account\.provider\?\.kinds\)/);
+  assert.match(read("src/features/auth/account/ProfilePanel.tsx"), /roleName\(membership\.role, t, account\.provider\?\.kinds\)/);
+});
+
+test("logout is pinned at sidebar bottom: nav scrolls, footer shrink-0 outside nav", () => {
+  const shell = read("src/features/auth/AuthShell.tsx");
+  assert.match(shell, /className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto"/);
+  const navEnd = shell.indexOf("</nav>");
+  const footer = shell.indexOf('<div className="grid shrink-0 gap-2">');
+  const signOut = shell.indexOf("<SignOutButton");
+  assert.ok(navEnd > 0 && footer > navEnd && signOut > footer, "sign-out pinned below scrolling nav");
+  // Whole sidebar no longer scrolls (that put logout below the fold).
+  assert.match(shell, /sticky top-0 h-dvh gap-8 overflow-hidden/);
+  assert.doesNotMatch(shell, /h-dvh gap-8 overflow-y-auto/);
+});
+
+test("sidebar links register one click: drawer closes on route change, pending + loading feedback", () => {
+  const shell = read("src/features/auth/AuthShell.tsx");
+  // No close-in-onClick unmounting the clicked drawer link.
+  assert.doesNotMatch(shell, /sidebar\(\(\) => setMenuOpen\(false\)\)/);
+  assert.match(shell, /if \(menuRoute !== routePath\) \{\s*setMenuRoute\(routePath\);\s*setMenuOpen\(false\);/);
+  assert.match(shell, /sidebar\(\(href\) => \{ if \(href === routePath\) setMenuOpen\(false\); \}\)/);
+  // Nav links show pending state; no preventDefault on sidebar links.
+  assert.match(shell, /useLinkStatus/);
+  assert.match(shell, /<NavPending label=/);
+  // Non-mother segments get the same instant loading skeleton as /app.
+  for (const seg of ["provider", "supporter", "account"])
+    assert.match(read(`src/app/${seg}/loading.tsx`), /export \{ default \} from "..\/app\/loading"/, seg);
 });
