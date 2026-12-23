@@ -1,8 +1,8 @@
 /* Health destination geometry from the Jibonrekha prototype. */
-dialog.jr-health-entry-dialog { width: min(94vw, 640px); max-width: 640px; padding: 1.4rem; }
+dialog.jr-health-entry-dialog { width: min(94vw, 640px); max-width: 640px; padding: 1.2rem 1.2rem 1.4rem; }
 .jr-health-entry-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
 .jr-health-entry-dialog > header h2 { font-size: 1.3rem; font-weight: 700; }
-.jr-health-entry-dialog > header button { min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid var(--pro-border); border-radius: var(--pro-radius-pill); }
+.jr-health-entry-dialog > header button { min-width: 48px; min-height: 48px; display: grid; place-items: center; border: 1px solid var(--pro-border); border-radius: var(--pro-radius-pill); }
 .jr-health-entry-dialog > form { max-width: none; background: transparent; border: 0; padding: 0; border-radius: 0; box-shadow: none; }
 .jr-health-entry-dialog > button { width: 100%; margin-top: 1rem; }
 .jr-tracker-editor-only { border: 0; padding: 0; background: transparent; }
@@ -383,7 +383,27 @@ dialog.jr-health-guide-dialog { width: min(94vw, 640px); max-width: 640px; paddi
 .jr-health-connection-list .jr-google-card > section { gap: .6rem; }
 .jr-health-connection-list .jr-watch-card > div { gap: .65rem; }
 .jr-health-connection-list .jr-health-manual-source p { margin-top: .35rem; }
-dialog.jr-health-entry-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) { max-width: 100%; min-height: 44px; border-radius: 10px; }
+dialog.jr-health-entry-dialog :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) { max-width: 100%; min-height: 52px; border: 2px solid var(--pro-control-border); border-radius: 14px; padding-inline: .9rem; background: var(--pro-elevated); }
+dialog.jr-health-entry-dialog textarea { min-height: 110px; padding-block: .7rem; }
+.jr-health-date-field { min-width: 0; }
+.jr-health-date-field input[type="date"] { display: block; width: 100%; min-width: 0; min-height: 52px; border: 2px solid var(--pro-control-border); border-radius: 14px; padding: .5rem .9rem; background: var(--pro-elevated); color: var(--pro-text); font: inherit; font-weight: 400; }
+.jr-health-date-field input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; padding: .25rem; }
+.jr-health-date-shortcuts { font-size: .85rem; font-weight: 400; }
+.jr-health-date-shortcuts summary { min-height: 40px; color: var(--pro-primary); cursor: pointer; }
+.jr-health-date-shortcuts > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.jr-health-date-shortcuts button { min-height: 40px; padding: .25rem .85rem; border: 1px solid var(--pro-border); border-radius: var(--pro-radius-pill); }
+.jr-health-date-shortcuts button[aria-pressed="true"] { background: var(--pro-primary); color: var(--pro-on-primary); }
+.jr-health-date-shortcuts button:disabled { cursor: not-allowed; opacity: .5; }
+.jr-health-custom-dates > .jr-health-date-field { flex: 1 1 12rem; }
+.jr-health-destination .jr-health-growth-cards { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) {
+  :root:not([data-simplified-layout="true"]) .jr-health-destination .jr-health-growth-cards,
+  :root:not([data-simplified-layout="true"]) .jr-health-destination .jr-health-preview-list.jr-health-preview-growth { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  :root:not([data-simplified-layout="true"]) .jr-prototype.jr-health-destination .jr-grid.jr-health-area { gap: 1.8rem; grid-template-columns: minmax(0, 1fr) 240px; }
+  .jr-health-destination .jr-health-area > .jr-health-related { position: sticky; top: 140px; align-self: start; }
+}
 dialog.jr-health-entry-dialog form { min-width: 0; }
 dialog.jr-health-entry-dialog form > label { gap: .4rem; }
 dialog.jr-health-entry-dialog form > label > span:first-child { font-weight: 600; }

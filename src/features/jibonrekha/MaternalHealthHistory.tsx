@@ -7,6 +7,7 @@ import { filterHistory, type HistoryFilter } from "./history-source";
 import { useL } from "./use-l";
 import { ui } from "./jibonrekha-ui";
 import { DailyBars } from "./google-health/TrendBars";
+import { DateField } from "./DateField";
 import { MaternalHealthChart } from "./MaternalHealthChart";
 import { measurementStyle } from "./MaternalMeasurementCard";
 import "./maternal-health-history.css";
@@ -375,8 +376,8 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                     const yesterday = shiftHealthDate(day, -1);
                     if (select("custom", { from: yesterday, to: yesterday })) closeCalendar();
                 }}>{t("Yesterday", "গতকাল")}</button>
-                <label className="grid min-w-0 gap-1">{t("From", "শুরু")}<input required type="date" value={draft.from} max={day} onChange={event => setDraft({ ...draft, from: event.target.value })} /></label>
-                <label className="grid min-w-0 gap-1">{t("To", "শেষ")}<input required type="date" value={draft.to} max={day} onChange={event => setDraft({ ...draft, to: event.target.value })} /></label>
+                <DateField native name="from" label={t("From", "শুরু")} required value={draft.from} max={day} onChange={value => setDraft({ ...draft, from: value })} />
+                <DateField native name="to" label={t("To", "শেষ")} required value={draft.to} max={day} onChange={value => setDraft({ ...draft, to: value })} />
                 <button type="submit" className={ui.secondary}>{t("Apply dates", "তারিখ দেখুন")}</button>
             </form>
         {period !== "custom" && <button type="button" className={`${ui.secondary} w-fit`} onClick={() => {

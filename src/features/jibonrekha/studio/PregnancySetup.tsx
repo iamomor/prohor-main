@@ -55,7 +55,7 @@ export function PregnancyDatesInline({ today, busy, onSave, onMore }: {
   </form>;
 }
 
-export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth, wizard = false }: {
+export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth, wizard = false, nativeDateFields = false }: {
   previous?: PregnancyDateRecord & { label: string };
   today: string;
   busy: boolean;
@@ -63,6 +63,7 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
   onBack: () => void;
   onBirth: () => void;
   wizard?: boolean;
+  nativeDateFields?: boolean;
 }) {
   const [method, setMethod] = useState<(typeof methods)[number][0]>(previous?.last_menstrual_period_date && !previous.estimated_due_date ? "lmp" : "edd");
   const [due, setDue] = useState(previous?.estimated_due_date ?? "");
@@ -128,8 +129,8 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
             aria-invalid={dateError ? true : undefined} aria-describedby={dateError ? dateErrorId : undefined}
             onChange={event => { (method === "edd" ? setDue : setPeriod)(event.target.value); setError(""); }} />
         </label> : null}
-        {!wizard && method === "edd" && <DateField key="due" name="due" label="প্রসবের সম্ভাব্য তারিখ" defaultValue={due} min={previous ? undefined : today} endMonth={dueCalendarEnd} onChange={(value) => { setDue(value); setError(""); }} />}
-        {!wizard && method === "lmp" && <DateField key="period" name="period" label="শেষ মাসিকের প্রথম দিন"
+        {!wizard && method === "edd" && <DateField native={nativeDateFields} key="due" name="due" label="প্রসবের সম্ভাব্য তারিখ" defaultValue={due} min={previous ? undefined : today} endMonth={dueCalendarEnd} onChange={(value) => { setDue(value); setError(""); }} />}
+        {!wizard && method === "lmp" && <DateField native={nativeDateFields} key="period" name="period" label="শেষ মাসিকের প্রথম দিন"
           hint={previous?.estimated_due_date ? "সংরক্ষণ করলে আগের সম্ভাব্য তারিখের বদলে শেষ মাসিকের তারিখ ধরে হিসাব হবে।" : undefined}
           defaultValue={period} max={today} onChange={(value) => { setPeriod(value); setError(""); }} />}
         {method === "month" && <>
