@@ -294,17 +294,39 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   });
   await page.goto("/app/jibonrekha?area=wellbeing");
   const subject = page.locator(".jr-health-subject").first();
+  await expect(page.locator(".jr-watch-live")).toBeVisible();
+  await expect(page.locator(".jr-watch-live [data-watch-pulse]")).toHaveCount(0);
   const views = page.locator(".jr-health-switch");
   const trends = page.locator("#maternal-health-history");
+  const guide = page.locator(".jr-health-guide");
+  await guide.press("Enter");
+  const guideDialog = page.getByRole("dialog", { name: "সপ্তাহভিত্তিক যত্নের পথ" });
+  await expect(guideDialog).toBeVisible();
+  const guideWeek = await guideDialog.getByRole("status").innerText();
+  await guideDialog.getByRole("button", { name: "পরের সপ্তাহ", exact: true }).click();
+  await expect(guideDialog.getByRole("status")).not.toHaveText(guideWeek);
+  await page.keyboard.press("Escape");
+  await expect(guide).toBeFocused();
   await expect(trends.locator(".jr-health-chart-card")).toHaveCount(2);
   const details = trends.locator(".jr-health-chart-card button").first();
   await details.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
+  const detailWidth = await page.locator("dialog[open]").evaluate(element => element.getBoundingClientRect().width);
+  expect(detailWidth).toBeGreaterThanOrEqual(600);
+  expect(detailWidth).toBeLessThanOrEqual(660);
   await page.keyboard.press("Escape");
   await expect(details).toBeFocused();
   const filters = trends.getByRole("button", {name: /Dates and sources|সময় ও উৎস/});
   await filters.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
+  const filterDialog = page.getByRole("dialog");
+  await filterDialog.getByRole("button", { name: "পছন্দের তারিখ", exact: true }).click();
+  await expect(filterDialog.locator("input[type=date]")).toHaveCount(2);
+  await expect(filterDialog.locator("input[type=date]").first()).toBeVisible();
+  await filterDialog.getByRole("button", { name: "Google Health", exact: true }).click();
+  await expect(filterDialog.getByRole("button", { name: "Google Health", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await filterDialog.getByRole("button", { name: "৭ দিন", exact: true }).click();
+  await expect(filterDialog.locator("input[type=date]").first()).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(filters).toBeFocused();
 
@@ -316,7 +338,7 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
 
   await views.getByRole("link").nth(1).press("Enter");
   await expect(page.locator(".jr-day-history")).toBeVisible();
-  await expect(page.locator(".jr-record-tools [role=group]")).toBeVisible();
+  await expect(page.locator(".jr-health-record-tabs [role=group]")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("history.png"), fullPage: true });
 
   await subject.getByRole("button").first().press("Enter");
@@ -364,7 +386,7 @@ test("prototype health rail keeps a twin’s entries and visits with the selecte
       return route.fulfill({ json: { saved: true, id: "synthetic" } });
     }
     return route.fulfill({ json: {
-      babies, pregnancies: [], observations: [], corrections: [], conditions: [], symptomNotes: [],
+      babies, pregnancies: [{id: accounts[0], label: "Current synthetic pregnancy", estimated_due_date: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10)}], observations: [], corrections: [], conditions: [], symptomNotes: [],
       visits: babies.map(baby => ({ id: baby.id, subject: "baby", baby_id: baby.id, occurred_at: day, place_note: baby.label + " clinic" })),
     } });
   });
@@ -373,6 +395,7 @@ test("prototype health rail keeps a twin’s entries and visits with the selecte
   const rail = page.locator(".jr-health-rail");
   await expect(rail.getByRole("button", { name: /Blood pressure/ })).toBeVisible();
   await page.locator(".jr-health-viewbar").getByRole("button", { name: "Baby’s health" }).press("Enter");
+  await page.locator(".jr-health-baby").getByRole("button", { name: "After birth", exact: true }).press("Enter");
   await page.getByRole("button", { name: "Twin B", exact: true }).press("Enter");
   await expect(rail.getByRole("button", { name: /Blood pressure/ })).toHaveCount(0);
   await rail.getByRole("button", { name: /Vaccination card/ }).press("Enter");
@@ -386,7 +409,7 @@ test("prototype health rail keeps a twin’s entries and visits with the selecte
   expect(posts[0].record.destination).toEqual({ subject: "baby", babyId: babies[1].id });
   await page.screenshot({path: testInfo.outputPath("selected-baby.png"), fullPage: true});
   await page.locator(".jr-health-switch").getByRole("link", {name: "History"}).press("Enter");
-  await page.locator(".jr-record-tools button").nth(2).press("Enter");
+  await page.locator(".jr-health-record-tabs button").nth(2).press("Enter");
   await expect(page.locator(".jr-history-visits")).toContainText("Twin B clinic");
   await expect(page.locator(".jr-history-visits")).not.toContainText("Twin A clinic");
 });

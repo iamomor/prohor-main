@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Bluetooth } from "lucide-react";
+import { Bluetooth, Watch } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
 import {
   WatchConnection, connectionQuality, detectSupport,
@@ -234,13 +234,8 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
 
   if (overview && !open) {
     const pulse = state.phase === "connected" && state.pulse.kind === "sample" ? state.pulse : null;
-    if (!linked) return <section className="jr-watch-off">
-      <Bluetooth size={20} aria-hidden="true" />
-      <p>{state.phase === "ready" ? L("Connect a watch to see live pulse and battery.", "স্মার্টওয়াচ যুক্ত করলে চলতি নাড়ি আর ব্যাটারি দেখা যাবে।") : announcement}</p>
-      <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={onManage}>{L("Connect a watch", "ঘড়ি যুক্ত করুন")}</button>
-    </section>;
     return <section className="jr-watch-live" aria-label={L("Your watch", "আপনার ঘড়ি")}>
-      <header><span><Bluetooth size={17} aria-hidden="true" /><b>{L("Your watch", "আপনার ঘড়ি")}</b> · {statusText}
+      <header><span><Watch size={17} aria-hidden="true" /><b>{L("Your watch", "আপনার ঘড়ি")}</b> · {statusText}
         {state.phase === "connected" && <> · {L("Battery", "ব্যাটারি")} {batteryLine(state.battery)}</>}</span>
         <small>{L("Experimental", "পরীক্ষামূলক")}</small>
       </header>
@@ -249,10 +244,13 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
         <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">
           <path pathLength="100" d="M0 32H40l8-6 8 6h16l7-24 9 44 8-20h30l10-8 10 8h38l7-24 9 44 8-20h30l10-8 10 8h44" />
         </svg>
-      </div> : <p role="status">{announcement}</p>}
+      </div> : <div className="jr-watch-trace">
+        <div><small>{L("Latest live pulse", "শেষ চলতি নাড়ির মাপ")}</small><strong>— <em>bpm</em></strong></div>
+        <p role="status">{state.phase === "ready" ? L("Connect your watch to receive live readings.", "চলতি মাপ পেতে আপনার ঘড়ি যুক্ত করুন।") : announcement}</p>
+      </div>}
       <footer><small>{L("Only while this page is open, for up to 30 minutes", "শুধু এই পাতা খোলা থাকলে, সর্বোচ্চ ৩০ মিনিট")}</small>
         {allowSaving && pulse ? <button type="button" disabled={captureStatus === "working"} onClick={() => void updatePulse(pulse)}>{L("Save this pulse", "এই নাড়ি সেভ করুন")}</button>
-          : <button type="button" onClick={onManage}>{L("Manage connection", "সংযোগ পরিচালনা করুন")}</button>}
+          : <button type="button" onClick={onManage}>{linked ? L("Manage connection", "সংযোগ পরিচালনা করুন") : L("Connect your watch", "ঘড়ি যুক্ত করুন")}</button>}
       </footer>
       {allowSaving && captureStatus !== "idle" && captureStatus !== "deleted" && <p role="status">{captureStatus === "working"
         ? L("Saving…", "সংরক্ষণ হচ্ছে…") : captureStatus === "saved" ? L("Pulse saved", "নাড়ির মাপ সংরক্ষিত")
