@@ -368,23 +368,18 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
             <header className="jr-health-trends-header"><h2 id={`${id}-filters`}>{t("Dates and sources", "সময় ও উৎস")}</h2>
               <button type="button" className={ui.secondary} aria-label={t("Close", "বন্ধ করুন")} onClick={closeCalendar}><X size={18} aria-hidden="true" /></button>
             </header>
-                <label className="jr-period-picker">{t("Period", "সময়সীমা")}
-            <select value={period.startsWith("pregnancy") ? "pregnancy" : period} onChange={event => {
-                const choice = event.target.value;
-                const preset = fixed.find(([value]) => value === choice);
-                if (preset) select(choice, { from: shiftHealthDate(day, 1 - preset[2]), to: day });
-                else if (choice === "all") select(choice, { from: shiftHealthDate(day, -365), to: day });
-                else if (choice === "pregnancy" && pregnancy) select(choice, pregnancyHealthRange(pregnancy, "all", day, birth));
-                else setPeriod("custom");
-            }}>
-                {fixed.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
-                {pregnancy && <option value="pregnancy">{t("Pregnancy", "গর্ভকাল")}</option>}
-                <option value="all">{t("All history", "সব ইতিহাস")}</option>
-                <option value="custom">{t("Custom dates", "পছন্দের তারিখ")}</option>
-            </select>
-        </label>
+            <fieldset className="jr-health-filter-options"><legend>{t("Period", "কত দিনের")}</legend>
+                {[...fixed.map(([value, title]) => [value, title]), ...(pregnancy ? [["pregnancy", t("Pregnancy", "গর্ভকাল")]] : []), ["all", t("All history", "সব (১ বছর পর্যন্ত)")], ["custom", t("Custom dates", "পছন্দের তারিখ")]].map(([choice, title]) =>
+                    <button type="button" key={choice} aria-pressed={(period.startsWith("pregnancy") ? "pregnancy" : period) === choice} onClick={() => {
+                        const preset = fixed.find(([value]) => value === choice);
+                        if (preset) select(choice, { from: shiftHealthDate(day, 1 - preset[2]), to: day });
+                        else if (choice === "all") select(choice, { from: shiftHealthDate(day, -365), to: day });
+                        else if (choice === "pregnancy" && pregnancy) select(choice, pregnancyHealthRange(pregnancy, "all", day, birth));
+                        else setPeriod("custom");
+                    }}>{title}</button>)}
+            </fieldset>
 
-            <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); if (select("custom", draft)) closeCalendar(); }}>
+            <form hidden={period !== "custom"} className="jr-health-custom-dates mt-3 flex flex-wrap items-end gap-2" onSubmit={event => { event.preventDefault(); if (select("custom", draft)) closeCalendar(); }}>
                 <button type="button" className={ui.secondary} onClick={() => {
                     const yesterday = shiftHealthDate(day, -1);
                     if (select("custom", { from: yesterday, to: yesterday })) closeCalendar();
@@ -393,16 +388,14 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                 <label className="grid min-w-0 gap-1">{t("To", "শেষ")}<input required type="date" value={draft.to} max={day} onChange={event => setDraft({ ...draft, to: event.target.value })} /></label>
                 <button type="submit" className={ui.secondary}>{t("Apply dates", "তারিখ দেখুন")}</button>
             </form>
-        <label className="jr-history-filter">{t("Source", "উৎস")}
-            <select value={sourceFilter} onChange={event => setSourceFilter(event.target.value as HistoryFilter)}>
-                <option value="all">{t("All sources", "সব উৎস")}</option>
-                <option value="manual">{t("Manual entries", "নিজের লেখা")}</option>
-                <option value="phone">Health Connect</option>
-                <option value="google">Google Health</option>
-                <option value="clinical">{t("Clinical", "চিকিৎসকের মাপ")}</option>
-                <option value="bluetooth">Bluetooth</option>
-            </select>
-        </label>
+        {period !== "custom" && <button type="button" className={`${ui.secondary} w-fit`} onClick={() => {
+            const yesterday = shiftHealthDate(day, -1);
+            if (select("custom", { from: yesterday, to: yesterday })) closeCalendar();
+        }}>{t("Yesterday", "গতকাল")}</button>}
+        <fieldset className="jr-health-filter-options"><legend>{t("Source", "উৎস")}</legend>
+            {([["all", t("All sources", "সব উৎস")], ["manual", t("Manual entries", "নিজের লেখা")], ["phone", "Health Connect"], ["google", "Google Health"], ["clinical", t("Clinical", "চিকিৎসকের মাপ")], ["bluetooth", "Bluetooth"]] as const).map(([value, label]) =>
+                <button key={value} type="button" aria-pressed={sourceFilter === value} onClick={() => setSourceFilter(value)}>{label}</button>)}
+        </fieldset>
 
             {period !== "pregnancy" && <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={ui.secondary} disabled={weekNumber === 1 || trimesterNumber === 1} onClick={() => movePeriod(-1)}>{t("Previous period", "আগের সময়")}</button>
@@ -587,13 +580,14 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                         </ul>
                     </details>}
                 </section>
-                {(highlights.length > 0 || googleReadings.size > 0) && <aside className="jr-history-snapshot" aria-label={t("Other readings", "অন্যান্য মাপ")}>
+                {(highlights.length > 0 || googleReadings.size > 0) && <details className="jr-history-snapshot">
+                    <summary>{t("Other readings", "অন্যান্য মাপ")}</summary>
                     {highlights.length > 0 && <><h3>{t("Other readings", "অন্যান্য মাপ")}</h3>{highlights.map(readingRow)}</>}
                     {googleReadings.size > 0 && <div className="jr-contributed">
                         <div><b>Google Health</b><p>{t("Readings in this period", "এই সময়ে পাওয়া মাপ")} · {number(googleReadings.size)}</p></div>
                         <button type="button" className={ui.link} onClick={onConnections}>{t("Connections", "সংযোগ")}</button>
                     </div>}
-                </aside>}
+                </details>}
                 </div>
                 </AppDialog>
                 {data.synthetic && <p className="jr-history-synthetic">{t("Synthetic demonstration", "প্রদর্শনের নমুনা")}</p>}

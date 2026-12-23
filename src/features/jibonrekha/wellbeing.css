@@ -234,12 +234,12 @@
 .jr-health-glance small { color: var(--pro-muted); }
 
 /* Match the prototype's wide measurement sheet without the shared max-w-lg cap. */
-dialog.jr-health-trend-dialog { max-width: 960px; width: min(94vw, 960px); }
+dialog.jr-health-trend-dialog { max-width: 640px; width: min(94vw, 640px); }
 dialog.jr-health-filter-dialog { max-width: 640px; width: min(94vw, 640px); }
 .jr-health-trend-dialog .jr-history-workspace { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 760px) {
   .jr-health-destination dialog.jr-health-trend-dialog .jr-history-workspace:has(.jr-history-snapshot) {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 }
@@ -269,3 +269,28 @@ dialog.jr-health-filter-dialog { max-width: 640px; width: min(94vw, 640px); }
 .jr-health-destination .jr-daystrip button[aria-pressed="true"] { color: var(--pro-primary); border-color: var(--pro-primary); background: var(--pro-surface); }
 .jr-health-destination .jr-record-browser .lg\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
 .jr-health-destination .jr-health-record-tabs [aria-pressed="true"] { box-shadow: none; }
+
+dialog.jr-health-guide-dialog { width: min(94vw, 640px); max-width: 640px; padding: 1.4rem; }
+.jr-health-filter-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+.jr-health-filter-options legend { font-weight: 700; margin-bottom: .5rem; }
+.jr-health-filter-options button { min-height: 44px; padding: .45rem .85rem; border: 1px solid var(--pro-border); border-radius: var(--pro-radius-pill); }
+.jr-health-filter-options button[aria-pressed="true"] { color: var(--pro-on-primary); background: var(--pro-primary); border-color: var(--pro-primary); }
+.jr-health-custom-dates[hidden] { display: none; }
+.jr-health-guide-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.jr-health-guide-dialog h2 { font-size: 1.3rem; font-weight: 700; }
+.jr-health-guide-dialog header button, .jr-health-guide-week button { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--pro-border); border-radius: var(--pro-radius-pill); }
+.jr-health-guide-week { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; margin-block: 1.2rem; text-align: center; }
+.jr-health-guide-week strong { font-size: 1.5rem; }
+.jr-health-guide-topic { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; width: 100%; align-items: center; gap: .8rem; padding: 1rem 0; border-bottom: 1px solid var(--pro-border); text-align: start; }
+.jr-health-guide-topic small { display: block; color: var(--pro-muted); }
+.jr-health-guide-dialog > :is(details, p) { margin-top: 1rem; }
+.jr-health-connection-list > .jr-google-card { border: 0; border-bottom: 1px solid var(--pro-border); border-radius: 0; box-shadow: none; background: transparent; padding: 1.1rem 0; }
+.jr-health-destination .jr-health-pre:not(:has(.jr-health-preview-list)) { gap: 0; }
+.jr-health-destination .jr-health-pre > button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem .25rem; }
+.jr-health-destination .jr-health-pre > button::after { content: "›"; color: var(--pro-primary); }
+.jr-health-destination .jr-health-pre > p { padding-block: .8rem; border-bottom: 1px solid var(--pro-border); }
+.jr-health-destination .jr-health-preview-list { display: block; }
+.jr-health-destination .jr-health-preview-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; border: 0; border-bottom: 1px solid var(--pro-border); border-radius: 0; background: transparent; padding: 1rem .25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]):not([data-motion="reduced"]) .jr-health-guide-dialog[open] { animation: jr-health-fade 180ms ease-out; }
+}
