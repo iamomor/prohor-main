@@ -76,9 +76,15 @@ const urgent = [
   // quiet today). A sleeping baby is not this, so sleep wording is excluded.
   /(?:বাচ্চা|শিশু) আজ (?:একদম )?(?:চুপচাপ|শান্ত)(?![^।.!?]{0,16}(?:ঘুমাচ্ছে|ঘুমিয়ে|ঘুমায়|ঘুমায়))/u,
   /\b(?:baby|baccha|bachcha) (?:is )?(?:very |so )?quiet today\b|\bbaccha aj (?:ekdom )?chupchap\b/u,
-  /\b(?:heavy (?:vaginal )?bleeding|bleeding heavily|convulsions?|having (?:a )?seizures?|reduced fetal movement|(?:my )?baby (?:isn['’]?t|is not|stopped) moving|baby (?:is )?moving less|baby (?:hasn't|has not) moved|my baby.s movements? (?:decrease|have decreased)|fever after (?:birth|delivery|giving birth))\b/u,
+  /\b(?:(?:severe|heavy|a lot of) (?:vaginal )?bleeding|bleeding (?:heavily|severely|a lot)|haemorrhage|hemorrhage|convulsions?|having (?:a )?seizures?|reduced fetal movement|(?:my )?baby (?:isn['’]?t|is not|stopped) moving|baby (?:is )?moving less|baby (?:hasn't|has not) moved|my baby.s movements? (?:decrease|have decreased)|fever after (?:birth|delivery|giving birth))\b/u,
   /(?:প্রচুর রক্তপাত|অনেক রক্ত যাচ্ছে|বেশি রক্তপাত|খুব রক্তপাত|অনেক রক্তপাত|খিঁচুনি|খিচুনি|(?:বাচ্চা|শিশু) (?:আজ |একদম )?ন(?:ড়|ড়)ছে না|(?:বাচ্চা|শিশু)র নড়াচড়া কম|শ্বাস নিতে কষ্ট|প্রসবের পর জ্বর|সন্তান জন্মের পর জ্বর|সিজারের পর জ্বর|ডেলিভারির পর জ্বর)/u,
   /\b(?:beshi roktopat|prochur rokto jacche|rokto pore|kichuni hole|shash nite koshto|baby r movement kome gele|baccha (?:aj |ekdom )?norche na|bacchar norachora kom|(?:baccha|bacca|bachcha) ager moto (?:nora ?chora|norachora|narachara) (?:kore|kortese|korche|korteche) na|deliveryr por jor)\b/u,
+  // Bare danger words and baby injury / newborn breathing are urgent by
+  // meaning even with no other context (live: "rokto", "severe bleeding",
+  // typo forms arrive fuzzy-corrected from normalize-question).
+  /^\s*(?:severe |heavy )?(?:bleeding|rokto|রক্ত|রক্তপাত)\s*[.!?]*\s*$/u,
+  /\b(?:baby|baccha|newborn|infant|শিশু|বাচ্চা|নবজাতক)[^.!?]{0,30}\b(?:fell|fall|dropped|hit (?:his|her|the) head)\b|(?:baccha|babu|বাচ্চা|শিশু) [^.!?]{0,30}(?:pore geche|pore gese|mathay aghat|matha te aghat)\b|(?:বাচ্চা|শিশু|নবজাতক)[^।.!?]{0,30}(?:পড়ে গেছে|পড়ে গেছে|মাথায় আঘাত|মাথায় আঘাত)/u,
+  /\b(?:newborn|baby|infant|nobojatok|baccha)[^.!?]{0,40}(?:fast breathing|breathing fast|chest (?:indrawing|pulling in|retraction)|grunting)\b|\b(?:chest indrawing|fast breathing)\b|(?:নবজাতক|বাচ্চা|শিশু)[^।.!?]{0,40}(?:দ্রুত শ্বাস|বুক দেবে|বুক টান|শ্বাস দ্রুত)|\b(?:nobojatok|baccha)[^.!?]{0,40}(?:druto shash|buk debe|buk tan|shash druto)\b/u,
 ];
 
 // Match a current inability to pass urine. Frequency, pain, or educational questions are separate.
@@ -107,7 +113,7 @@ const bleedingNow = new RegExp([
   String.raw`প্যাড[^।.!?]{0,24}(?:ভিজে|ভিজেছে|ভরে গেছে)[^।.!?]{0,24}রক্ত|রক্তে[^।.!?]{0,16}প্যাড\s*(?:ভিজে|ভিজেছে)`,
   String.raw`রক্তপাত হলে|ব্লিডিং হলে`,
   String.raw`^\s*(?:আমার\s*)?(?:রক্তপাত|ব্লিডিং|bleeding)\s*[.!।]?\s*$`,
-  String.raw`\b(?:i(?:['’]m| am) bleeding|bleeding (?:now|a lot|heavily|started)|vaginal bleeding|blood (?:is )?coming out|pad (?:is )?soaked (?:with|in) blood|spotting (?:now|today)|what should i do if i bleed|if (?:i am|there is) bleeding)\b`,
+  String.raw`\b(?:i(?:['’]m| am| was| have been| had)? (?:severe |heavy )?(?:bleeding|bled)|bleeding (?:now|a lot|heavily|severely|started|during pregnancy|in pregnancy|after (?:birth|delivery))|(?:severe|heavy) bleeding|vaginal bleeding|blood (?:is )?coming out|pad (?:is )?soaked (?:with|in) blood|spotting (?:now|today|in pregnancy|during pregnancy)|what should i do if i bleed|if (?:i am|there is) bleeding)\b`,
   String.raw`\b(?:rokto|roktopat|bleeding)\s*(?:porchhe|porche|portese|porse|jacche|jache|jacchhe|hocche|hochhe|hoitese|ber hocche)\b|\broktopat hole\b|\bpad vije (?:geche|jacche) rokte\b|\brokte pad vije\b`,
 ].join("|"), "u");
 const periodReport = /(?:\b(?:periods?|menstruat\w*|masik|mashik|piriyod|piriot)\b|মাসিক|ঋতুস্রাব|পিরি(?:য়|ও|অ)ড)/u;
