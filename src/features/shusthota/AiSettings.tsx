@@ -31,7 +31,9 @@ export function AiSettings({ embedded = false }: { embedded?: boolean }) {
       <span><b>{t(row.title)}</b> <StatusLabel kind={row.kind} /><br />
         <span className="sm"><b>{t({ en: "Sends:", bn: "পাঠায়:" })}</b> {t(row.sends)}</span><br />
         <span className="sm mu"><b>{t({ en: "Never sends:", bn: "কখনো পাঠায় না:" })}</b> {t(row.never)}</span></span>
-      {row.locked ? <span className="tag">🔒 {t({ en: "Locked", bn: "বন্ধ" })}</span> : row.feature && <Toggle on={ai.enabled[row.feature]} label={t(row.title)} onChange={on => setAiFeature(row.feature as AiFeature, on)} />}
+      {row.locked ? <span className="tag">🔒 {t({ en: "Locked", bn: "বন্ধ" })}</span> : row.feature && (!ai.consentLoaded
+        ? <span className="sm mu" role="status">{t({ en: "Loading your choice…", bn: "আপনার বাছাই আনা হচ্ছে…" })}</span>
+        : <Toggle on={ai.enabled[row.feature]} label={t(row.title)} onChange={on => setAiFeature(row.feature as AiFeature, on)} />)}
     </div>
   ));
   return (

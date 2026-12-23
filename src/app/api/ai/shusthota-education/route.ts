@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL);
   if (!generate) { const state = geminiServiceState(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL); return jsonNoStore({ mode: "off", reason: state === "ready" ? "unavailable" : state }, 200); }
   const demoBucket = access.bucket === "demo";
-  const retry = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-education-demo" : "shusthota-education", max: demoBucket ? 3 : 8 })
+  const retry = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-education-demo" : "shusthota-education", max: demoBucket ? 3 : 20 })
     || await getRetryAfter(request, { name: demoBucket ? "shusthota-education-demo-total" : "shusthota-education-total", max: demoBucket ? 60 : 300, shared: true });
   if (retry) {
     const response = jsonNoStore({ mode: "busy" }, 429);

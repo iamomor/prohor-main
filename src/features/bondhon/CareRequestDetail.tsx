@@ -20,7 +20,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   account: string; requestId: string; provider: boolean; onBack: () => void; onShareAgain?: (initial: FormInitial) => void;
   escapeSignal?: number;
   /** Patch the parent list in place so counts/status move without waiting for refresh. */
-  onChanged?: (request: { id: string; status: SupportRequest["status"]; revision: number; updatedAt: string }) => void;
+  onChanged?: (request: { id: string; status: SupportRequest["status"]; revision: number; updatedAt: string; coordination?: SupportRequest["coordination"] }) => void;
 }) {
   const { language, t } = useLanguage();
   const id = useId();
@@ -327,7 +327,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
             {policy && <button type="button" className="pro-btn pro-btn-secondary" onClick={printReceipt}><Printer size={18} aria-hidden="true" /> {t(words("Print receipt", "রসিদ প্রিন্ট করুন"))}</button>}
           </div>
           {confirmation && <RevokeDialog action={confirmation} busy={busy} details={[{ title: `${person} — ${"purpose" in r ? r.purpose : ""}`,
-              meta: `${r.message.length > 90 ? `${r.message.slice(0, 90)}…` : r.message}${policy ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(policy.expiresAt, language, now)}` : ""}` }]}
+              meta: `${r.message.length > 90 ? `${r.message.slice(0, 90)}…` : r.message}${policy?.revokedAt ? ` · ${t(words("Sharing stopped", "শেয়ার বন্ধ হয়েছে"))} ${formatWhen(policy.revokedAt, language, now)}` : policy ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(policy.expiresAt, language, now)}` : ""}` }]}
               onConfirm={() => mutate(confirmation)} onCancel={() => setConfirmation(null)} />}
           {messagesSection}
           {detail.grants.length > 0 && <details className={styles.softDetails}>
@@ -436,7 +436,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
                   <dt>{t(fieldNames[name] ?? words(name, name))}</dt><dd>{displayField(name, value, language)}</dd>
                 </div>)}</dl> : "—"}</td>
                 <td>{date ? displayField(date[0], date[1], language) : "—"}</td>
-                <td>{source ? displayField(source[0], source[1], language) : "—"}</td>
+                <td>{source ? displayField(source[0], source[1], language, provider ? "provider" : "mother") : "—"}</td>
               </tr>;
             })}</tbody>
           </table>
@@ -448,7 +448,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
           {r.status !== "closed" && <button className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={() => setConfirmation("close")}>{t(words("Close request", "অনুরোধ বন্ধ করুন"))}</button>}
         </div>
         {confirmation && <RevokeDialog action={confirmation} busy={busy} details={[{ title: `${person} — ${"purpose" in r ? r.purpose : ""}`,
-              meta: `${r.message.length > 90 ? `${r.message.slice(0, 90)}…` : r.message}${policy ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(policy.expiresAt, language, now)}` : ""}` }]}
+              meta: `${r.message.length > 90 ? `${r.message.slice(0, 90)}…` : r.message}${policy?.revokedAt ? ` · ${t(words("Sharing stopped", "শেয়ার বন্ধ হয়েছে"))} ${formatWhen(policy.revokedAt, language, now)}` : policy ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(policy.expiresAt, language, now)}` : ""}` }]}
               onConfirm={() => mutate(confirmation)} onCancel={() => setConfirmation(null)} />}
       </div>
       {messagesSection}
