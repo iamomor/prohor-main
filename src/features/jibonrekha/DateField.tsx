@@ -35,6 +35,7 @@ export function DateField({ name, label, hint, hideLabel = false, defaultValue =
   const [localValue, setValue] = useState(defaultValue);
   const value = controlledValue ?? localValue;
   const [open, setOpen] = useState(false);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
   const disabled = [...(min ? [{ before: fromIso(min) }] : []), ...(max ? [{ after: fromIso(max) }] : [])];
   const lastMonth = endMonth ?? max;
   // Month/year dropdowns only help for long spans such as birth dates; short windows page with arrows.
@@ -43,11 +44,11 @@ export function DateField({ name, label, hint, hideLabel = false, defaultValue =
   return <div className={ui.field}>
     <span id={`${id}-label`} className={hideLabel ? "sr-only" : undefined}>{label}{hint && <span className={`${ui.hint} block`}>{hint}</span>}</span>
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={triggerRef} aria-labelledby={`${id}-label ${id}-value`} className={`${ui.input} flex items-center justify-between gap-2 text-left font-normal`}>
+      <PopoverTrigger ref={triggerRef} onClick={event => setPortalContainer(event.currentTarget.closest("dialog"))} aria-labelledby={`${id}-label ${id}-value`} className={`${ui.input} flex items-center justify-between gap-2 text-left font-normal`}>
         <span id={`${id}-value`} className={value ? "" : "text-pro-muted"}>{value ? show(value) : "তারিখ বাছুন"}</span>
         <CalendarDays className="size-5 shrink-0 text-pro-primary" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent className="jr-datepicker w-auto p-0" align="start">
+      <PopoverContent container={portalContainer} className="jr-datepicker w-auto p-0" align="start">
         {quickDays.length > 0 && <div className="jr-datepicker-quick" role="group" aria-label="দ্রুত বাছুন">
           {quickDays.map(day => <button key={day.value} type="button" aria-pressed={value === day.value} onClick={() => pick(day.value)}>{day.label}</button>)}
         </div>}

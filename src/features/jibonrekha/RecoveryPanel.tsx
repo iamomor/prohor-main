@@ -31,7 +31,7 @@ export function RecoveryPanel({ notes, now, onWriteNote, onAddMedicine, onOpenCa
     { title: ["Caring for your mind", "মনের যত্ন"], hint: ["Mental wellbeing after birth", "প্রসবের পর মানসিক সুস্থতার বিষয়"], action: <Link href="/app/shusthota" className={ui.link}>{t("Shusthota", "সুস্থতা")} ↗</Link> },
     { title: ["Have a question?", "প্রশ্ন আছে?"], hint: ["Breastfeeding, sleep, recovery — with sources", "বুকের দুধ, ঘুম, সেরে ওঠা — উৎসসহ"], action: <Link href="/app/ask" className={ui.link}>{t("Ask in Barta", "বার্তায় জিজ্ঞেস করুন")} ↗</Link> },
   ];
-  return <div className="grid gap-8">
+  return <div className="jr-recovery-panel grid gap-8">
     <section aria-labelledby={`${baseId}-title`} className="grid gap-3">
       <div className="grid gap-1">
         <h2 id={`${baseId}-title`} className="text-xl font-semibold">{t("My recovery", "আমার সেরে ওঠা")}</h2>

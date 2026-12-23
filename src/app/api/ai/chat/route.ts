@@ -17,11 +17,16 @@ import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { bartaAnswerSchema, bartaRequestSchema, type BartaAnswer, type BartaRequest } from "@/lib/contracts/barta";
 import { withSavedBartaHistory } from "@/features/barta/save-chat-response";
+import { createHash } from "node:crypto";
+import { after } from "next/server";
+import { getBartaShadowObserver } from "@/features/barta/shadow-ranking";
+import { captureBartaReviewGaps, persistBartaReviewGaps } from "@/features/barta/review-queue";
 
 // The sample form still sends only a question.
 const starterRequestSchema = bartaRequestSchema.pick({ question: true });
 let preparedKnowledge: ReturnType<typeof prepareBartaKnowledge> = null;
 let preparedOn = "";
+const corpusRevision = createHash("sha256").update(JSON.stringify(approvedBartaCorpus)).digest("hex");
 
 function getKnowledge() {
   const now = new Date();
@@ -111,7 +116,7 @@ async function answerRequest(request: Request) {
     const { question, language, retention, previousChunkId, followUpContext, recentUserMessages } = requestData.data;
     const knowledge = getKnowledge();
     let retryAfterSeconds = 0;
-    const answer = await answerBartaQuestion({
+    const captured = await captureBartaReviewGaps(() => answerBartaQuestion({
       question,
       language,
       recentUserMessages,
@@ -120,6 +125,7 @@ async function answerRequest(request: Request) {
       knowledge,
       retentionMode: retention.mode,
       select: getBartaOpenRouterSelector(),
+      shadow: retention.mode === "ephemeral" ? getBartaShadowObserver(corpusRevision, after) : undefined,
       onBeforeKnowledge: async () => {
         const retryAfter = await getBartaChatRetryAfter(request);
         if (!retryAfter) return undefined;
@@ -132,6 +138,15 @@ async function answerRequest(request: Request) {
             : "Too many questions in a short time. Please wait a moment and try again.",
         };
       },
+    }));
+    const answer = captured.result;
+    const queueFile = process.env.BARTA_REVIEW_QUEUE_FILE;
+    if (queueFile && captured.gaps.length) after(async () => {
+      try {
+        await persistBartaReviewGaps(queueFile, captured.gaps, corpusRevision);
+      } catch {
+        console.info(JSON.stringify({ event: "barta_review_queue_unavailable" }));
+      }
     });
     if (answer.status === "retention_unavailable") {
       return jsonNoStore({ message: answer.message }, 400);

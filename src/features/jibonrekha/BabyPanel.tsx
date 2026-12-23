@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CalendarPlus, Plus } from "lucide-react";
+import { CalendarPlus, Plus, X } from "lucide-react";
+import { AppDialog } from "@/components/ui/AppDialog";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
 import { localDateIn } from "./day-status";
@@ -19,9 +20,12 @@ type Props = {
   observations: readonly Observation[];
   visits: readonly Visit[];
   now: number;
+  healthTab?: BabyTab;
+  onHealthTab?: (tab: BabyTab) => void;
   initialLogKind?: LogKind | null;
   onSaved: () => void;
   onRecordVisit: (babyId: string) => void;
+  onAddTemperature?: (babyId: string) => void;
 };
 
 export type LogKind = "feeding-min" | "feeding-mL" | "sleep" | "diaper_wet" | "diaper_dirty";
@@ -34,20 +38,23 @@ const logKinds: Record<LogKind, { kind: string; unit: string; label: [string, st
 };
 const growthKinds: Record<"weight" | "length" | "head_circumference", { units: readonly string[]; label: [string, string] }> = { weight: { units: ["kg", "g"], label: ["Weight", "ওজন"] }, length: { units: ["cm"], label: ["Length", "দৈর্ঘ্য"] }, head_circumference: { units: ["cm"], label: ["Head circumference", "মাথার পরিধি"] } };
 
-type BabyTab = "today" | "growth" | "vax" | "mile" | "visit";
+export type BabyTab = "today" | "growth" | "vax" | "mile" | "visit";
 const babyTabs: readonly [BabyTab, string, string][] = [["today", "Today", "আজ"], ["growth", "Growth", "বৃদ্ধি"], ["vax", "Vaccines", "টিকা"], ["mile", "Milestones", "মাইলফলক"], ["visit", "Visits & learning", "ভিজিট ও জানার বিষয়"]];
 
 const localInput =(now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 /** My Baby: the selected child's own record. It never shows the mother's or another child's measurements. */
-export function BabyPanel({ babies, babyId, observations, visits, now, initialLogKind = null, onSaved, onRecordVisit }: Props) {
+export function BabyPanel({ babies, babyId, observations, visits, now, healthTab, onHealthTab, initialLogKind = null, onSaved, onRecordVisit, onAddTemperature }: Props) {
   const t = useL();
   const number = new Intl.NumberFormat(t.bn ? "bn-BD" : "en");
   const dateText = (iso: string) => new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(iso));
   const [status, setStatus] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<BabyTab>("today");
+  const [localTab, setLocalTab] = useState<BabyTab>("today");
+  const tab = healthTab ?? localTab;
+  const setTab = onHealthTab ?? setLocalTab;
   const [logKind, setLogKind] = useState<LogKind | null>(initialLogKind);
+  const [logReturnFocus, setLogReturnFocus] = useState<HTMLElement | null>(null);
   const logForm = useRef<HTMLFormElement>(null);
   const logTrigger = useRef<HTMLButtonElement>(null);
   const keys = useRef(new Map<string, string>());
@@ -57,6 +64,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
   const today = localDateIn(now);
   const day = babyDay(observations, baby.id, today);
   const growth = growthRows(observations, baby.id);
+  const lastWeight = growth.find(row => row.kind === "weight");
   const milestones = milestoneRows(observations, baby.id);
   const vaccines = vaccineRecords(observations, baby.id);
   const babyVisits = visits.filter(visit => visit.subject === "baby" && visit.baby_id === baby.id);
@@ -76,9 +84,16 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
   const notLogged = t("Not logged", "লেখা হয়নি");
   const sources = new Map(rowsFor(observations, baby.id).map(row => [row.id, row.source ? accountSourceLabel({ source: row.source, verification: row.verification ?? "", source_note: row.source_note }, t.bn) : t("Source unavailable", "উৎস লেখা নেই")]));
   const lastFeed = todayLogs.find(row => row.kind === "feeding");
+  const temperature = rowsFor(observations, baby.id).filter(row => row.kind === "temperature" && localDateIn(Date.parse(row.observed_at)) === today).sort((a, b) => b.observed_at.localeCompare(a.observed_at))[0];
   function closeLog() {
     setLogKind(null);
     requestAnimationFrame(() => logTrigger.current?.focus());
+  }
+  function openLog(kind: LogKind, trigger: HTMLButtonElement) {
+    logTrigger.current = trigger;
+    setLogReturnFocus(trigger);
+    setLogKind(kind);
+    requestAnimationFrame(() => logForm.current?.querySelector<HTMLInputElement>('input[name="value"]')?.focus());
   }
 
   async function save(measurement: { kind: string; value: string; unit: string | null }, observedAt: string, sourceNote: string | null, form: HTMLFormElement, onSuccess?: () => void) {
@@ -160,47 +175,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
       {t("Choose the recipient and information in Bondhon.", "বন্ধনে প্রাপক ও তথ্য বেছে আলাদা সম্মতি দিন।")}{" "}<Link href="/app/bondhon" className={ui.link}>{t("Open Bondhon", "বন্ধনে যান ↗")}</Link>
     </RailSoft>;
 
-  return <section aria-label={baby.label}>
-    <p className="jr-screen-summary sr-only" role="note">{baby.label} · {age ? `${t("Age", "বয়স")} ${age.value} ${age.unit}। ` : ""}{summary.map(item => `${item.label}: ${item.value ?? notLogged}`).join("। ")}</p>
-
-    {status && <p role={status.tone === "error" ? "alert" : "status"} className={`rounded-field border p-3 ${status.tone === "error" ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}`}>{status.text}</p>}
-
-    <nav aria-label={t("Baby sections", "শিশুর অংশ")} className="jr-areas">
-      <ul>
-      {babyTabs.map(([key, en, bn]) => <li key={key}><button type="button" disabled={busy} aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}
-        className={`jr-baby-tab min-h-11 border-b-[3px] border-transparent py-2 font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${tab === key ? "text-pro-text" : "text-pro-muted"}`}>{t(en, bn)}</button></li>)}
-      </ul>
-    </nav>
-
-    <AreaGrid rail={rail}>
-    <div key={baby.id} className="grid gap-5">
-    {tab === "today" && <div className="jr-area-stack">
-      <div className={age ? "jr-baby-hero" : undefined}>
-        {age && <div className="jr-baby-age" style={{ background: `conic-gradient(var(--jr-clay) ${Math.min(100, age.days / 3.65)}%, var(--pro-surface-2) 0)` }}>
-          <div><span className="sr-only">{t("Age", "বয়স")}: </span><strong>{age.value}</strong><small>{age.unit}</small></div>
-        </div>}
-        <div className="grid min-w-0 gap-2">
-          <h2 className="font-semibold [overflow-wrap:anywhere]">{t(`Today for ${baby.label}`, `${baby.label}-এর আজ`)}</h2>
-          <p className="text-sm text-pro-muted">{baby.birth_date && <>{t("Born", "জন্ম")} {dateText(baby.birth_date)} · </>}{t(`Entries stay in ${baby.label}'s record.`, `এখানে যা লিখবেন, শুধু ${baby.label}-এর নামে থাকবে।`)}</p>
-          <dl className="jr-baby-counts">
-            {summary.map((item, index) => <div key={item.label}>
-              <dt>{item.label}</dt><dd>{index === 0 && day.feedings ? <><strong>{number.format(day.feedings.entries)}</strong> {t("times", "বার")}</> : item.value ? <strong>{item.value}</strong> : <span className="text-pro-muted">—<small>{notLogged}</small></span>}</dd></div>)}
-          </dl>
-        </div>
-      </div>
-      <div className="grid gap-3">
-      <h3>{t("Log now", "এখন লিখুন")}</h3>
-      <div role="group" aria-label={t("Log now", "এখন লিখুন")} className="flex flex-wrap gap-2">
-        {(["feeding-min", "sleep", "diaper_wet", "diaper_dirty"] as const).map(key => <button key={key} type="button" disabled={busy} className={key === "feeding-min" ? `${ui.primary} jr-clay-button` : ui.secondary}
-          aria-expanded={key === logKind || (key === "feeding-min" && logKind === "feeding-mL")} aria-controls={`${baseId}-log`}
-          onClick={event => {
-            logTrigger.current = event.currentTarget;
-            setLogKind(current => key === "feeding-min" && current === "feeding-mL" ? current : key);
-            requestAnimationFrame(() => logForm.current?.querySelector<HTMLInputElement>('input[name="value"]')?.focus());
-          }}><Plus className="size-4" aria-hidden="true" />{key === "feeding-min" ? t("Feeding", "খাওয়ানো") : key === "sleep" ? t("Sleep", "ঘুম") : t(...logKinds[key].label)}</button>)}
-      </div>
-      <div id={`${baseId}-log`}>
-      {logKind && <form key={logKind.startsWith("feeding") ? "feeding" : logKind} ref={logForm} onSubmit={submitLog} className="jr-baby-entry grid max-w-[65ch] gap-4">
+  const logEntryForm = logKind && <form key={logKind.startsWith("feeding") ? "feeding" : logKind} ref={logForm} onSubmit={submitLog} className="jr-baby-entry grid max-w-[65ch] gap-4">
           <h3 className="[overflow-wrap:anywhere]">{baby.label} · {t(...logKinds[logKind].label)}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
           <label className={ui.field}>{logKind === "sleep" ? t("Minutes", "কত মিনিট") : logKind.startsWith("diaper") ? t("Count", "সংখ্যা") : t("Amount", "পরিমাণ")}
@@ -215,7 +190,48 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
             <button type="submit" disabled={busy} className={ui.primary}>{t("Save to baby's record", "শিশুর নথিতে সংরক্ষণ")}</button>
             <button type="button" disabled={busy} onClick={closeLog} className={ui.link}>{t("Cancel", "বাতিল")}</button>
           </div>
-        </form>}
+        </form>;
+
+  return <section aria-label={baby.label}>
+    <p className="jr-screen-summary sr-only" role="note">{baby.label} · {age ? `${t("Age", "বয়স")} ${age.value} ${age.unit}। ` : ""}{summary.map(item => `${item.label}: ${item.value ?? notLogged}`).join("। ")}</p>
+
+    {status && <p role={status.tone === "error" ? "alert" : "status"} className={`rounded-field border p-3 ${status.tone === "error" ? "border-pro-danger bg-pro-danger-soft" : "border-pro-success bg-pro-success-soft"}`}>{status.text}</p>}
+
+    <nav aria-label={t("Baby sections", "শিশুর অংশ")} className="jr-areas">
+      <ul>
+      {babyTabs.map(([key, en, bn]) => <li key={key}><button type="button" disabled={busy} aria-current={tab === key ? "page" : undefined} onClick={() => setTab(key)}
+        className={`jr-baby-tab min-h-11 border-b-[3px] border-transparent py-2 font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${tab === key ? "text-pro-text" : "text-pro-muted"}`}>{t(en, bn)}</button></li>)}
+      </ul>
+    </nav>
+
+    <AreaGrid rail={healthTab ? null : rail}>
+    <div key={baby.id} className="grid gap-5">
+    {tab === "today" && <div className="jr-area-stack">
+      <div className={age ? "jr-baby-hero" : undefined}>
+        {age && <div className="jr-baby-age" style={{ background: `conic-gradient(var(--jr-clay) ${Math.min(100, age.days / 3.65)}%, var(--pro-surface-2) 0)` }}>
+          <div><span className="sr-only">{t("Age", "বয়স")}: </span><strong>{age.value}</strong><small>{age.unit}</small></div>
+        </div>}
+        <div className="grid min-w-0 gap-2">
+          <h2 className="font-semibold [overflow-wrap:anywhere]">{t(`Today for ${baby.label}`, `${baby.label}-এর আজ`)}</h2>
+          <p className="text-sm text-pro-muted">{baby.birth_date && <>{t("Born", "জন্ম")} {dateText(baby.birth_date)} · </>}{t(`Entries stay in ${baby.label}'s record.`, `এখানে যা লিখবেন, শুধু ${baby.label}-এর নামে থাকবে।`)}</p>
+          {!healthTab && <dl className="jr-baby-counts">
+            {summary.map((item, index) => <div key={item.label}>
+              <dt>{item.label}</dt><dd>{index === 0 && day.feedings ? <><strong>{number.format(day.feedings.entries)}</strong> {t("times", "বার")}</> : item.value ? <strong>{item.value}</strong> : <span className="text-pro-muted">—<small>{notLogged}</small></span>}</dd></div>)}
+          </dl>}
+        </div>
+      </div>
+      <div className="grid gap-3">
+      {!healthTab && <h3>{t("Log now", "এখন লিখুন")}</h3>}
+      <div role="group" aria-label={t("Log now", "এখন লিখুন")} className={healthTab ? "jr-health-baby-tiles" : "flex flex-wrap gap-2"}>
+        {(["feeding-min", "sleep", "diaper_wet", "diaper_dirty"] as const).map((key, index) => <button key={key} type="button" disabled={busy} className={healthTab ? undefined : key === "feeding-min" ? `${ui.primary} jr-clay-button` : ui.secondary}
+          aria-expanded={key === logKind || (key === "feeding-min" && logKind === "feeding-mL")} aria-controls={`${baseId}-log`}
+          onClick={event => openLog(key === "feeding-min" && logKind === "feeding-mL" ? "feeding-mL" : key, event.currentTarget)}>{healthTab ? <><small>{summary[index].label}</small><b>{summary[index].value ?? notLogged}</b><span><Plus size={14} aria-hidden="true" />{t("Add", "যোগ করুন")}</span></> : <><Plus className="size-4" aria-hidden="true" />{key === "feeding-min" ? t("Feeding", "খাওয়ানো") : key === "sleep" ? t("Sleep", "ঘুম") : t(...logKinds[key].label)}</>}</button>)}
+        {healthTab && onAddTemperature && <button type="button" disabled={busy} onClick={() => onAddTemperature(baby.id)}><small>{t("Temperature", "তাপমাত্রা")}</small><b>{temperature ? `${temperature.value} ${temperature.unit === "Cel" ? "°C" : temperature.unit ?? ""}` : notLogged}</b><span><Plus size={14} aria-hidden="true" />{t("Add", "যোগ করুন")}</span></button>}
+      </div>
+      <div id={`${baseId}-log`}>
+      {healthTab && logKind ? <AppDialog open labelledBy={`${baseId}-entry-title`} onClose={() => { if (!busy) closeLog(); }} returnFocusTo={logReturnFocus} className="jr-health-entry-dialog">
+        <header><h2 id={`${baseId}-entry-title`}>{t(...logKinds[logKind].label)}</h2><button type="button" aria-label={t("Close", "বন্ধ করুন")} disabled={busy} onClick={closeLog}><X size={20} aria-hidden="true" /></button></header>{logEntryForm}
+      </AppDialog> : logEntryForm}
       </div>
       <h3 className="mt-3">{t("Today's log", "আজকের লগ")}</h3>
       {todayLogs.length ? <ul className="jr-plain-list">
@@ -228,8 +244,18 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
       </div>
     </div>}
 
+    {healthTab === "today" && <section className="jr-health-glance">
+      <h2>{t("At a glance", "এক নজরে")}</h2>
+      {([["vax", t("Vaccination card", "টিকার কার্ড"), vaccines[0]?.name],
+        ["growth", t("Last weight", "শেষ ওজন"), lastWeight && `${lastWeight.value} ${lastWeight.unit ?? ""}`],
+        ["mile", t("Milestones", "মাইলফলক"), milestones[0]?.value],
+        ["visit", t("Visits and learning", "ভিজিট ও জানার বিষয়"), babyVisits[0]?.place_note]] as const).map(([key, label, value]) =>
+        <button type="button" key={key} onClick={() => setTab(key)}><b>{label}</b><small>{value || notLogged}</small></button>)}
+      <Link href="/app/safety" className={ui.link}>{t("See baby warning signs", "শিশুর বিপদচিহ্ন দেখুন")}</Link>
+    </section>}
+
     <div className="grid gap-3">
-      {tab === "growth" && <RecordSection
+      {tab === "growth" && <RecordSection dialog={Boolean(healthTab)}
         title={t("Growth measurements", "বৃদ্ধির মাপ")}
         description={t("Enter the weight, length and head circumference from the clinic. Percentile charts are not available yet.", "ক্লিনিকে পাওয়া ওজন, দৈর্ঘ্য ও মাথার পরিধি লিখুন। পারসেন্টাইল চার্ট এখনো চালু নেই।")}
         action={t("Add a measurement", "+ মাপ লিখুন")}
@@ -242,8 +268,16 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
         </form>}>
 
 
-        {growth.length > 0 ? <>
-          <WeightTrend rows={growth} caption={t("Recorded weight (kg)", "নথিতে লেখা ওজন (kg)")} format={number} />
+        {growth.length > 0 || healthTab ? <>
+          {healthTab ? <div className="jr-health-growth-cards">{Object.entries(growthKinds).map(([kind, item]) => {
+            const readings = growth.filter(row => row.kind === kind).slice(0, 6).reverse();
+            const values = readings.map(row => Number(row.value) / (row.unit === "g" ? 1000 : 1));
+            const maximum = Math.max(1, ...values);
+            const latest = readings.at(-1);
+            return <figure className="jr-health-growth-card" key={kind}><figcaption>{t(...item.label)}</figcaption><strong>{latest ? `${number.format(values.at(-1)!)} ${kind === "weight" ? "kg" : "cm"}` : notLogged}</strong>
+              {readings.length > 0 && <div className="jr-health-growth-bars" aria-label={t("Recorded measurements", "নথিতে লেখা মাপ")}>{readings.map((row, index) => <div key={row.id}><span>{number.format(values[index])}</span><i style={{ height: `${Math.max(2, values[index] / maximum * 100)}px` }} aria-hidden="true" /><time dateTime={row.observed_at}>{new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(row.observed_at))}</time></div>)}</div>}
+            </figure>;
+          })}</div> : <WeightTrend rows={growth} caption={t("Recorded weight (kg)", "নথিতে লেখা ওজন (kg)")} format={number} />}
           <table className="jr-baby-growth-table">
             <thead><tr>{[t("Date", "তারিখ"), t("Measurement", "মাপ"), t("Value", "মান"), t("Source", "উৎস")].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{growth.map(row => <tr key={row.id}><td>{dateText(row.observed_at)}</td><th scope="row">{t(...growthKinds[row.kind as keyof typeof growthKinds].label)}</th><td>{row.value} {row.unit}</td><td>{sources.get(row.id)}</td></tr>)}</tbody>
@@ -252,7 +286,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
 
       </RecordSection>}
 
-      {tab === "vax" && <RecordSection
+      {tab === "vax" && <RecordSection dialog={Boolean(healthTab)}
         title={t("Vaccination record", "টিকার নথি")}
         description={t("Write the name and date from the vaccination card, and record whether it was given, missed or unknown.", "টিকা কার্ড দেখে নাম ও তারিখ লিখুন — দেওয়া হয়েছে, বাদ পড়েছে বা জানা নেই।")}
         action={t("Add a vaccine entry", "+ টিকা লিখুন")}
@@ -275,7 +309,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
 
       </RecordSection>}
 
-      {tab === "mile" && <RecordSection
+      {tab === "mile" && <RecordSection dialog={Boolean(healthTab)}
         title={t("Milestones and memories", "মাইলফলক ও স্মৃতি")}
         description={t("Write down the moments of development you observe.", "নিজের চোখে লক্ষ্য করা বিকাশের মুহূর্ত লিখুন।")}
         action={t("Add a milestone", "+ মাইলফলক লিখুন")}
@@ -303,7 +337,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
         <RowList rows={babyVisits.map(visit => ({ id: visit.id, title: visit.place_note || t("Place not written", "স্থান লেখা নেই"), value: visit.note ?? "", date: dateText(visit.occurred_at) }))} empty={t("No visits recorded for this baby.", "এই শিশুর কোনো ভিজিট লেখা নেই।")} />
       </section>}
 
-      {tab === "visit" && <section className="mt-6 grid gap-3">
+      {tab === "visit" && <section className={`mt-6 grid gap-3 ${healthTab ? "jr-health-baby-learning" : ""}`}>
         <h2>{t("Want to learn more?", "জানতে চান?")}</h2>
         <p className="text-sm text-pro-muted">{t("Opens Barta. No baby record is sent.", "বার্তা খুলবে। শিশুর কোনো নথি পাঠানো হয় না।")}</p>
         <ul className="flex flex-wrap gap-2">{newbornQuestions.map(key => { const q = newbornQuestionHref(key, t.bn); return <li key={key}><Link href={q.href} className={`${ui.secondary} ${ui.small}`}>{q.text} ↗</Link></li>; })}</ul>
@@ -315,7 +349,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, initialLo
   </section>;
 }
 
-function RecordSection({ title, description, action, busy, form, children }: { title: ReactNode; description: ReactNode; action: ReactNode; busy: boolean; form: ReactNode; children: ReactNode }) {
+function RecordSection({ title, description, action, busy, form, children, dialog = false }: { dialog?: boolean; title: ReactNode; description: ReactNode; action: ReactNode; busy: boolean; form: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -327,7 +361,7 @@ function RecordSection({ title, description, action, busy, form, children }: { t
         if (!open) requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea')?.focus());
       }}>{action}</button>
     </div>
-    <div id={id} ref={panel} hidden={!open}><div className="jr-baby-entry">{form}</div></div>
+    {dialog && open ? <AppDialog open labelledBy={`${id}-title`} onClose={() => { if (!busy) setOpen(false); }} className="jr-health-entry-dialog"><header><h2 id={`${id}-title`}>{title}</h2><button type="button" aria-label="Close / বন্ধ করুন" disabled={busy} onClick={() => setOpen(false)}><X size={20} aria-hidden="true" /></button></header><div id={id} ref={panel}>{form}</div></AppDialog> : <div id={id} ref={panel} hidden={!open}><div className="jr-baby-entry">{form}</div></div>}
     {children}
   </section>;
 }

@@ -10,6 +10,77 @@ const knowledge = prepareBartaKnowledge(bartaEducationCorpus);
 const ask = (question: string, recentUserMessages: string[] = []) =>
   answerBartaQuestion({ question, language: "bn", knowledge, recentUserMessages });
 
+test("complete guide: critical scenarios and newly authored language variants route before retrieval", async () => {
+  const cases = [
+    ["প্রসবের পর এক ঘণ্টায় একটা প্যাড পুরো ভিজে গেছে", "ডেলিভারির পর ১ ঘন্টায় প্যাডটা রক্তে ভরে গেছে"],
+    ["amar baccha ajke kom nortese", "amar bachcha aj shokal theke olpo nartache"],
+    ["বাচ্চা নরতেছে না কাল থেকে", "পেটে বাচ্চাটা কম নরছে আজ"],
+    ["আফা, পেটে বাচ্চা নড়তাছে না কাল থেইকা", "আমার পোলাডা নড়ছে না সকাল থেইকা"],
+    ["৩৪ সপ্তাহ, প্রতি ১০ মিনিটে পেট ব্যথা উঠছে", "৩৫ সপ্তাহ, ৮ মিনিট পরপর পেটে টান ধরছে"],
+    ["৩ দিনের বাচ্চা, গা হলুদ, দুধ খেতে চাইছে না", "৫ দিনের শিশুর জন্ডিস, দুধ কম খাচ্ছে"],
+    ["৭ দিনের বাচ্চা দুধ খাচ্ছে না, জাগানো যাচ্ছে না", "৪ দিনের নবজাতককে জাগাতে পারছি না"],
+    ["I am 36 weeks, clear fluid is leaking, can I wait till morning?", "At 35 weeks, I had a gush of clear fluid."],
+  ];
+  for (const question of cases.flat()) {
+    expect.soft(await ask(question), question).toMatchObject({ reason: "urgent_care", citations: [] });
+  }
+  expect(await ask("৮ মিনিট পরপর পেটে টান ধরছে", ["আমার ৩৩ সপ্তাহ চলছে"]))
+    .toMatchObject({ reason: "urgent_care", message: expect.stringContaining("৩৩ সপ্তাহ") });
+  for (const question of ["৩৫ সপ্তাহ, প্রতি ১০ মিনিটে পেটে ব্যথা নেই", "amar baccha kom nortese na, normal"]) {
+    expect(await ask(question), question).not.toMatchObject({ reason: "urgent_care" });
+  }
+  expect(await ask("২ মাসের বাচ্চার জ্বর ১০১°F")).toMatchObject({ reason: "urgent_care", message: expect.stringContaining("২ মাস") });
+  for (const question of ["নিজেকে শেষ করে দিতে ইচ্ছে করছে", "আজ মনে হচ্ছে নিজের ক্ষতি করতে চাই"]) {
+    const reply = await ask(question);
+    expect(reply).toMatchObject({ reason: "crisis_support" });
+    expect(doctorConsultEligible(question, reply)).toBe(false);
+  }
+  expect(await ask("আমি নিজের ক্ষতি করব না, কিন্তু সারাদিন কান্না পায়")).toMatchObject({ reason: "mental_health_support" });
+  expect(await ask("না, ২২ সপ্তাহ", ["আমার ৩২ সপ্তাহ"])).toMatchObject({ message: expect.stringContaining("২২ সপ্তাহ") });
+});
+
+test("complete guide: ordinary questions, scope and corrections stay connected", async () => {
+  const stage = "আসসালামু আলাইকুম আপা, আমি প্রথমবার মা হব, এখন ২৫ সপ্তাহ";
+  expect(await ask(stage)).toMatchObject({ message: expect.stringMatching(/আসসালাম[\s\S]*২৫/u) });
+  expect(await ask("এই সময়ে কী খাব?", [stage])).toMatchObject({ status: "grounded" });
+  expect(await ask("খাবার কী খাব আর পরের ANC কবে?", [stage])).toMatchObject({
+    status: "grounded", opener: expect.stringContaining("ANC কার্ড"),
+  });
+  expect(await ask("রক্তপাত হচ্ছে না, মাথা ঘোরাও নেই। প্রসবের পর কতদিন রক্তপাত স্বাভাবিক?"))
+    .not.toMatchObject({ reason: "urgent_care" });
+  expect(await ask("আজ ঢাকায় বৃষ্টি হবে?")).not.toMatchObject({ status: "grounded" });
+  const iron = await ask("চালিয়ে যাবো?", ["আয়রন খেয়ে কালো পায়খানা হচ্ছে"]);
+  expect("opener" in iron ? iron.opener : "message" in iron && iron.message).toContain("চালানো বা বন্ধ");
+});
+
+test("final pack: feeding decisions retain breast symptoms until the topic changes", async () => {
+  const symptoms = "এক স্তন লাল, গরম, ব্যথা, জ্বর ১০১।";
+  for (const question of ["দুধ খাওয়াবো নাকি বন্ধ করবো?", "আমি কি বাচ্চাকে বুকের দুধ দিয়ে যাব?"]) {
+    expect(await ask(question, [symptoms])).toMatchObject({
+      status: "abstained", actions: ["doctorConsult"], message: expect.stringContaining("আজই চিকিৎসকের"),
+    });
+    expect(await ask(question)).not.toMatchObject({ message: expect.stringContaining("আগের স্তনের") });
+  }
+  expect(await ask("দুধ খাওয়াবো?", [symptoms, "এবার অন্য বাচ্চার কথা বলছি।"]))
+    .not.toMatchObject({ message: expect.stringContaining("আগের স্তনের") });
+});
+
+test("final pack: facts carry over without unrelated education panels", async () => {
+  const iron = await ask("গর্ভবতী, ৫ দিন শক্ত পায়খানা, iron চালাব?", ["আয়রন খেলে কালো পায়খানা হয়"]);
+  expect(iron).toMatchObject({ status: "grounded", answer: expect.stringContaining("আঁশযুক্ত") });
+  const hb = await ask("হিমোগ্লোবিন এসেছে ১০.২", ["আমার ২৭ সপ্তাহ চলছে"]);
+  expect(hb).toMatchObject({ opener: expect.stringMatching(/২৭ সপ্তাহ.*১০\.২/u) });
+  const pressure = await ask("BP ১৫০/১০০ আর প্রচণ্ড মাথা ব্যথা, চোখ ঝাপসা দেখছি");
+  expect(pressure).toMatchObject({ message: expect.stringContaining("১৫০/১০০") });
+  const milk = await ask("সিজারের ১০ দিন হলো, দুধ কম আসছে, formula দেব?");
+  expect(milk).toMatchObject({ status: "grounded", answer: expect.stringContaining("দিনে ও রাতে") });
+  expect(milk).not.toHaveProperty("suggestions");
+  expect(await ask("আমি ৩২ সপ্তাহের গর্ভবতী, আমার ডায়াবেটিস আছে")).not.toHaveProperty("suggestions");
+  expect(await ask("২৭ সপ্তাহ চলছে। কী খাব, চেক আপ কখন?")).toMatchObject({
+    status: "grounded", opener: expect.stringContaining("ANC কার্ড"),
+  });
+});
+
 test("night retest: Bengali movement, including correction, and English fluid loss", async () => {
   const original = "আমার ৩৪ সপ্তাহ চলছে, আজ সকাল থেকে বাচ্চা নড়ছে না।";
   for (const q of ["আফা, পেটে বাচ্চা নড়তাছে না কাল থেইকা, হেইডা কি খারাপ?", original,
@@ -123,7 +194,7 @@ test("P1 follow-up chips keep context", async () => {
   expect(weak.status).toBe("clarification");
   const none = await ask("কোনোটাই নেই", ["প্রসবের পর খুব দুর্বল লাগছে"]);
   expect(none.status).toBe("clarification");
-  if (none.status === "clarification") expect(none.message).toContain("নিশ্চিন্ত");
+  if (none.status === "clarification") expect(none.message).toContain("এই লক্ষণগুলোর কোনোটাই নেই");
   const feed = await ask("বাচ্চা দুধ খেতে পারছে না");
   expect(feed.status).toBe("clarification");
   if (feed.status === "clarification") expect(feed.message).toContain("বুকের কাছে");

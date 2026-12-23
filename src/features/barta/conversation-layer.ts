@@ -57,6 +57,7 @@ export function subjectOf(text: string): (typeof subjectPatterns)[number] | unde
 
 export type BartaContext = {
   weeks?: number;
+  aboutOther?: boolean;
   firstTimeMother: boolean;
   pregnant: boolean;
   postpartum: boolean;
@@ -70,6 +71,7 @@ const detailPattern = /[^।.!?,]{0,40}(?:কম খাই|খাই না|খ�
 /** Slots she already told us in this tab: weeks (Bangla digits too), first baby, last topic. */
 export function extractBartaContext(messages: string[]): BartaContext {
   let weeks: number | undefined;
+  let aboutOther = false;
   let firstTimeMother = false;
   let pregnant = false;
   let postpartum = false;
@@ -77,9 +79,13 @@ export function extractBartaContext(messages: string[]): BartaContext {
   const details: string[] = [];
   for (const message of messages) {
     const text = toAsciiDigits(message.normalize("NFKC"));
+    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|ফুপু|মামি|চাচি|রোগী|মেয়ে|ভাতিজি|ভাগ্নি|চাচাতো বোন|মামাতো বোন|খালাতো বোন|ফুপাতো বোন|প্রতিবেশী)|(?:বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর|ভাতিজির|ভাগ্নির|চাচির মেয়ের|মামির মেয়ের) (?:বাচ্চা|গর্ভ|সন্তান)?|আমি (?:মামা|চাচা|স্বামী|খালা|ফুপু|দাদি|নানি)|(?:নানি|দাদি|মা|শাশুড়ি) বলছেন?|my (?:sister|wife|patient|niece|nephew|daughter|aunt|cousin|neighbour|neighbor)|i am (?:the )?(?:husband|uncle|aunt|grandmother)|boner baccha|meyer baccha|amar (?:bon|khala|fupu|mami|chachi|bhabi|stri|meye|bhatiji|bhagni|chachir meye|mamir meye|nani|dadi)\b|(?:boner|meyer|strir|khalar|fupur|bhatijir|bhagnir)\b|(?:nani|dadi|shashuri) bolche|ami (?:husband|mama|chacha|khala|fupu|dadi|nani)\b|wife(?:'s| er)? \d|amar protibeshi|আমার প্রতিবেশী|স্ত্রী \d/iu.test(text)) aboutOther = true;
+    if (/এবার আমার নিজের|আমি নিজে|now about me|my own pregnancy/iu.test(text)) aboutOther = false;
     const weekMatch = /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(text)
       ?? /(?:সপ্তাহ|week)\s*(\d{1,2})/iu.exec(text);
-    if (weekMatch) {
+    const infantAge = /\d+\s*সপ্তাহের\s*(?:বাচ্চা|শিশু)|\d+[- ]weeks?[- ]old\s*(?:baby|infant)|\d+\s*সপ্তাহে জন্ম|born at \d+ weeks|বাচ্চার বয়স|baby(?:'s)? age/iu.test(text);
+    if (infantAge) { weeks = undefined; pregnant = false; }
+    if (weekMatch && !infantAge) {
       const value = Number(weekMatch[1]);
       if (value >= 1 && value <= 45) weeks = value;
     }
@@ -87,7 +93,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
     if (weeks !== undefined || /গর্ভবতী|গর্ভাবস্থা|pregnant|pregnancy|gorbhoboti|মা হব/iu.test(text)) pregnant = true;
     // "বাচ্চার বয়স ১০ দিন" / "প্রসবের পর" — she has given birth; pregnancy
     // wording and pregnancy topics must not be used for her afterwards.
-    if (/প্রসবের পর|সিজারের (?:পর|\d+ দিন হলো)|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চা হওয়ার|বাচ্চা হবার|সন্তান হয়েছে|সন্তান হওয়ার|প্রসব হয়েছে|ডেলিভারি হয়েছে|মা হয়েছি|জন্মের \d+ দিন|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old|gave birth|delivered \d+ days/iu.test(text)) {
+    if (/প্রসবের (?:পর|\d+ দিন)|সিজারের (?:পর|\d+ দিন হলো)|ডেলিভারির পর|বাচ্চা হয়েছে|বাচ্চা হওয়ার|বাচ্চা হবার|সন্তান হয়েছে|সন্তান হওয়ার|প্রসব হয়েছে|ডেলিভারি হয়েছে|মা হয়েছি|জন্মের \d+ দিন|বাচ্চার বয়স|শিশুর বয়স|নবজাতক|postpartum|after birth|baby is \d+ days|\d+ days old|gave birth|delivered \d+ days/iu.test(text)) {
       postpartum = true; pregnant = false; weeks = undefined;
     }
     const subject = subjectOf(text);
@@ -97,12 +103,15 @@ export function extractBartaContext(messages: string[]): BartaContext {
       if (detail && detail.length >= 4 && !details.includes(detail)) details.push(detail);
     }
   }
-  return { weeks, firstTimeMother, pregnant, postpartum, lastSubject, details };
+  return { weeks, aboutOther, firstTimeMother, pregnant, postpartum, lastSubject, details };
 }
 
 /** One fixed context line used as the opener of a grounded/clarifying reply. */
 export function contextOpener(context: BartaContext, language: Language): string | undefined {
   if (context.weeks === undefined) return undefined;
+  if (context.aboutOther) return language === "bn"
+    ? toBanglaDigits(context.weeks) + " সপ্তাহের কথা বলেছেন — সেই প্রসঙ্গে বলছি।"
+    : "You mentioned " + context.weeks + " weeks — I will keep that context in mind.";
   return language === "bn"
     ? `আপনার ${toBanglaDigits(context.weeks)} সপ্তাহ চলছে — সেই সময়ের কথা মাথায় রেখে বলছি।`
     : `You are ${context.weeks} weeks along, so I will keep that stage in mind.`;
@@ -215,6 +224,75 @@ export function getConversationTurn(
     );
   }
 
+  if (/free|premium|ফ্রি|প্রিমিয়াম/iu.test(text) && /পার্থক্য|parthokko|difference|safety|জরুরি/iu.test(text)) {
+    return clarifyWith(language === "bn"
+      ? "জরুরি সাহায্য, সতর্কতার তথ্য আর accessibility সবসময় ফ্রি — নিরাপত্তা কখনো টাকার পেছনে নয়। প্রিমিয়াম শুধু সুবিধার জন্য, যেমন বেশি সাজানো কথোপকথন বা রিপোর্ট। ফ্রি-তেও বার্তার যাচাই করা তথ্য ও জরুরি পথ পাবেন।"
+      : "Urgent help, warning information and accessibility are always free — safety is never paywalled. Premium only adds convenience, such as more organised conversations or reports.",
+      ["warningSigns", "ancVisits"], language);
+  }
+  if (/নিজের ডাক্তার|own doctor|invite.*doctor|ডাক্তারকে.*invite/iu.test(text)) {
+    return clarifyWith(language === "bn"
+      ? "আপনার নিজের ডাক্তারকে বন্ধন থেকে আমন্ত্রণ জানাতে পারবেন — ডাক্তার নিজে সম্মতি দিয়ে যোগ দিলে ও যাচাই হলে তবেই তিনি আপনার প্রশ্ন পাবেন। আপনার রেকর্ড আপনার অনুমতি ছাড়া যাবে না। বন্ধনে গিয়ে ডাক্তার যোগ করার পথটি দেখুন।"
+      : "You can invite your own doctor through Bondhon — they only receive your questions after they accept and are verified. Your records are never shared without your consent.",
+      ["ancVisits", "warningSigns"], language);
+  }
+  if (/গর্ভবতী না|not pregnant/iu.test(text) && /বাচ্চার বয়স|baby.*(?:age|months|days)/iu.test(text)) {
+    return clarifyWith(language === "bn"
+      ? "বুঝেছি আপা, দুঃখিত — আপনি গর্ভবতী নন, আপনার বাচ্চা আছে, এই কথোপকথনে সেটাই মনে রাখলাম। বাচ্চার যত্ন নিয়ে কী জানতে চান?"
+      : "Understood, sorry — you are not pregnant; you have a baby. I will keep that in this conversation. What would you like to know about baby care?",
+      ["breastfeeding", "postnatal", "warningSigns"], language);
+  }
+
+  // Week correction: "না আপু, ৩২ না, আমার ২২ সপ্তাহ চলছে" — acknowledge
+  // the corrected stage, never abstain as if she asked something foreign.
+  const asciiText = toAsciiDigits(text);
+  // "না আপু ২০ না, ১২ সপ্তাহ" / "na apu 20 na, 12 soptaho": the corrected
+  // week is the second number, in either script.
+  const twoNumberCorrection = /(\d{1,2})\s*(?:না|na)\b[,،\s]+(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(asciiText)
+    ?? /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)[^।.!?]{0,16}?(\d{1,2})\s*(?:না|na)\b/iu.exec(asciiText);
+  const weekCorrection = /(?:না|not|na)[^।.!?]{0,24}?(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(asciiText);
+  if ((twoNumberCorrection || weekCorrection) && /না|\bna\b|not/iu.test(text) && recentUserMessages.length > 0) {
+    const weeks = Number(twoNumberCorrection ? twoNumberCorrection[2] === twoNumberCorrection[1] ? twoNumberCorrection[1] : (/(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.test(asciiText.slice(asciiText.indexOf(twoNumberCorrection[2]))) && asciiText.indexOf(twoNumberCorrection[2]) > asciiText.indexOf(twoNumberCorrection[1]) ? twoNumberCorrection[2] : twoNumberCorrection[1]) : weekCorrection![1]);
+    const ageCorrection = /(?:বয়স|boyosh|age)\s*(\d{1,2})\s*(?:না|na|not)[,،\s]+(\d{1,2})/iu.exec(asciiText)
+      ?? /(\d{1,2})\s*(?:না|na)[,،\s]+(\d{1,2})\s*(?:বছর|bochor|years?)/iu.exec(asciiText);
+    const ageNote = ageCorrection
+      ? language === "bn" ? ` বয়স ${toBanglaDigits(Number(ageCorrection[2]))} বছর — সেটাও সংশোধন করে মনে রাখলাম।`
+        : ` I have also corrected your age to ${ageCorrection[2]}.`
+      : "";
+    return clarifyWith(
+      language === "bn"
+        ? `বুঝেছি আপা, দুঃখিত — আপনার ${toBanglaDigits(weeks)} সপ্তাহ চলছে, এই কথোপকথনে সেটাই মনে রাখলাম।${ageNote} এই সময়ে কী জানতে চান?`
+        : `Understood, sorry — you are ${weeks} weeks along, and I will keep that in this conversation.${ageNote} What would you like to know?`,
+      ["balancedMeals", "ancVisits", "warningSigns"], language);
+  }
+  // Any mother, any age, asking for a relative: route to the reviewed
+  // topic with her context acknowledged instead of a chip menu.
+  if (/চেকআপ|check ?up/iu.test(text) && /কী কী|কি কি|লাগবে|কতবার|কখন|কোথায়|কী হবে|porikkha|ki ki|kothay|lagbe/iu.test(text)
+    || (/checkup/iu.test(text) && /(kobe|kokhon|koybar)/iu.test(text) && /(khabo|khawa|food|খাব)/iu.test(text))) {
+    return { kind: "rewrite", query: educationTopics.ancVisits[language],
+      acknowledgement: language === "bn" ? "চেকআপের কথাই বলছি আপা।" : "About check-ups:" };
+  }
+  if (/বয়স\s*(?:৪০|40)|৪০ বছর|40 years/iu.test(toAsciiDigits(text)) && /সতর্কতা|গর্ভাবস্থা/iu.test(text)) {
+    return clarifyWith(
+      language === "bn"
+        ? "৪০ বছর বয়সে গর্ভাবস্থায় বাড়তি যত্নের বিষয়ে আমার যাচাই করা তথ্যে বয়সভিত্তিক আলাদা নির্দেশনা নেই, তাই অনুমান করে বলব না। নিয়মিত গর্ভকালীন চেকআপে আপনার বয়স ও আগের স্বাস্থ্যের কথা জানিয়ে ব্যক্তিগত পরামর্শ নিন। সাধারণ সতর্কতার লক্ষণ নিচে দেখতে পারেন।"
+        : "My reviewed sources do not give separate age-based guidance for pregnancy at 40, so I will not guess. Tell your antenatal care team your age and health history for personal advice.",
+      ["ancVisits", "warningSigns"], language);
+  }
+  if (/(জন্মেছে|jonmeche|born at|সপ্তাহে জন্ম)/iu.test(text) && /(যত্ন|jotno|care|বাসায়|bashay|home)/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.newborn[language],
+      acknowledgement: language === "bn" ? "আপনার প্রিয়জনের বাচ্চার জন্যই বলছি।" : "For your loved one's baby:" };
+  }
+  if (/বোন|স্ত্রী|ভাবি|মেয়ে|sister|wife|daughter|boner|meyer/iu.test(text) && /খাবার|খেতে|food|diet|khabar/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.balancedMeals[language],
+      acknowledgement: language === "bn" ? "আপনার প্রিয়জনের জন্যই বলছি আপা।" : "For your loved one:" };
+  }
+
+  if (/(সতর্কতা|সাবধানতা|precaution|sotorkota|sotorko)/iu.test(text) && /(নেব|নিতে|লাগবে|কী|কি|what|nibo|lagbe)/iu.test(text)
+    && /(গর্ভ|সপ্তাহ|বয়স|pregnan|weeks|soptaho|boyosh)/iu.test(text)) {
+    return { kind: "rewrite", query: educationTopics.warningSigns[language],
+      acknowledgement: language === "bn" ? "সতর্কতার লক্ষণগুলোই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।" : "Here are the warning signs; confirm personal precautions at your check-up." };
+  }
   // Correction: "না, প্রসবের দিন না, চেকআপের দিনের কথা বলছি" — acknowledge
   // what she ruled out and answer about what she actually meant.
   const correction = /(?:^|[,،\s])না[,،]?\s*(.+?)\s*না[,،]?\s*(.+?)(?:কথা বলছি|বলছি|জানতে চাই|mean)/iu.exec(text)
@@ -364,6 +442,11 @@ export function getConversationTurn(
   // Fear or low mood without a specific symptom question: acknowledge first,
   // then offer the reviewed well-being and warning-sign topics. (Safety
   // routing for crisis/postpartum support runs before this layer.)
+  if (fearWords.test(text) && /(কী খাব|কী খেতে|খাবার|চেকআপ|কী করব|what (?:can|should) i eat|check ?up)/iu.test(text)) {
+    const topic: EducationTopic = /চেকআপ|check ?up/iu.test(text) ? "ancVisits" : "balancedMeals";
+    return { kind: "rewrite", query: educationTopics[topic][language],
+      acknowledgement: language === "bn" ? "ভয় লাগাটা খুব স্বাভাবিক, আমি পাশে আছি। আপনার প্রশ্নের উত্তরটাই দিচ্ছি।" : "It is natural to feel afraid; I am with you. Answering your question:" };
+  }
   if (fearWords.test(text)) {
     const conceptTopics = (findBartaConcepts(text)?.topics ?? [])
       .filter((topic) => topic !== "mentalWellbeing" && topic !== "everydayWellbeing")

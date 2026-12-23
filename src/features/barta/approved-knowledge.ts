@@ -7,6 +7,8 @@ import {
 } from "@/lib/contracts/barta";
 import { isMinorBartaTypo } from "./question-matching";
 import { buildSemanticIndex, rankSemanticMatches, type SemanticIndex } from "./semantic-matching";
+import type { BartaShadowSample } from "./shadow-ranking";
+import { collectBartaReviewGap } from "./review-queue";
 import { findBartaConcepts } from "./barta-understanding";
 import { educationTopicIds, educationTopics, starterTopicLabels, type EducationTopic } from "./education-topics";
 import { dateSchema, idSchema, languageSchema, nonEmptyText, timestampSchema } from "@/lib/contracts/common";
@@ -50,7 +52,7 @@ const reviewedPassageSchema = z.strictObject({
   message: "Passage approval requires its review record, check time and reuse basis.",
 });
 
-const corpusSchema = z.strictObject({
+export const corpusSchema = z.strictObject({
   sources: z.array(z.union([knowledgeSourceSchema, selectedReferenceSchema])),
   passages: z.array(reviewedPassageSchema),
 });
@@ -74,6 +76,7 @@ export type BartaKnowledge = {
  * private chat text leaving the request.
  */
 export function logBartaReviewGap(category: "near_match" | "missing_concept" | "no_match", topic?: EducationTopic): void {
+  collectBartaReviewGap({ category, topic });
   console.info(JSON.stringify({ event: "barta_review_gap", category, ...(topic && { topic }) }));
 }
 
@@ -101,7 +104,7 @@ const abstentions = {
   },
 };
 
-function questionKey(language: Language, question: string): string {
+export function questionKey(language: Language, question: string): string {
   const normalized = question.normalize("NFKC").toLowerCase().trim()
     .replace(/[‘’]/gu, "'")
     // Bangla digits and the common বেথা typo must not split one question into two keys.
@@ -539,20 +542,30 @@ function combineReviewedAnswers(question: string, knowledge: BartaKnowledge, lan
   const [first, second] = passages;
   if (!first?.topic || !second?.topic || first.citation.chunkId === second.citation.chunkId) return undefined;
 
-  const left = groundedAnswer(knowledge, first, language);
-  const right = groundedAnswer(knowledge, second, language);
-  if (left.status !== "grounded" || right.status !== "grounded" || !left.claims || !right.claims) return undefined;
+  return combineBartaEvidence(groundedAnswer(knowledge, first, language), groundedAnswer(knowledge, second, language), language);
+}
 
-  const parsed = bartaAnswerSchema.safeParse({
-    status: "grounded",
-    answer: `${left.answer}\n\n${right.answer}`,
-    citations: [...left.citations, ...right.citations],
-    claims: [...left.claims, ...right.claims],
-    limitations: [limitations[language]],
-    confidence: "source_supported",
-    actionLevel: "education",
-  });
-  return parsed.success ? parsed.data : undefined;
+export function combineBartaEvidence(
+  left: BartaAnswer, right: BartaAnswer, language: Language,
+): Extract<BartaAnswer, { status: "grounded" }> | undefined {
+  if (left.status !== "grounded" || right.status !== "grounded" || !left.claims || !right.claims
+    || left.citations.some(citation => right.citations.some(other => other.chunkId === citation.chunkId))) return undefined;
+  // Two full passages can exceed the answer contract; trim claims from
+  // both sides equally rather than dropping her second question entirely.
+  for (const keep of [99, 3, 2, 1]) {
+    const claims = [...left.claims.slice(0, keep), ...right.claims.slice(0, keep)];
+    const parsed = bartaAnswerSchema.safeParse({
+      status: "grounded",
+      answer: claims.map(claim => claim.text).join(" "),
+      citations: [...left.citations, ...right.citations],
+      claims,
+      limitations: [...new Set([...left.limitations, ...right.limitations, limitations[language]])].slice(0, 10),
+      confidence: "source_supported",
+      actionLevel: "education",
+    });
+    if (parsed.success && parsed.data.status === "grounded") return parsed.data;
+  }
+  return undefined;
 }
 
 const searchStopwords = new Set(["what", "is", "are", "can", "how", "the", "a", "i", "do", "does", "at", "about", "কি", "কী"]);
@@ -631,7 +644,7 @@ export async function resolveBartaKnowledgeAnswer(
   question: string,
   language: Language,
   select?: BartaIntentSelector,
-  options?: { stageHint?: "pregnancy" | "baby" },
+  options?: { stageHint?: "pregnancy" | "baby"; shadow?: (sample: BartaShadowSample) => void },
 ): Promise<BartaAnswer> {
   const stageHint = options?.stageHint;
   const answer = getBartaKnowledgeAnswer(knowledge, question, language);
@@ -639,6 +652,14 @@ export async function resolveBartaKnowledgeAnswer(
   if (!knowledge || knowledge.index.has(key)) return answer;
   const combined = combineReviewedAnswers(question, knowledge, language);
   if (combined) return combined;
+  const clauses = question.trim().replace(/[?।.!]+$/u, "")
+    .split(/\?\s*(?:আর\s+|and\s+)?|[,،]\s*(?:আর|এবং|and)\s+(?=কী|কি|কখন|কবে|কত|how\b|when\b|what\b)/iu);
+  if (clauses.length === 2 && clauses.every(clause => clause.trim().length >= 6)) {
+    const [first, second] = await Promise.all(clauses.map(clause =>
+      resolveBartaKnowledgeAnswer(knowledge, clause, language, undefined, { stageHint })));
+    const pair = combineBartaEvidence(first, second, language);
+    if (pair) return pair;
+  }
   const normalized = key.slice(3);
   const concept = findBartaConcepts(normalized, stageHint);
   if (concept?.missing) {
@@ -708,6 +729,13 @@ export async function resolveBartaKnowledgeAnswer(
   const [semanticTop, semanticRunnerUp] = semantic;
   const semanticMargin = semanticTop ? semanticTop.score - (semanticRunnerUp?.score ?? 0) : 0;
   const compound = Boolean(question.replace(/[?.!।]+$/u, "").match(/[?।!]/u));
+  if (options?.shadow && !compound && !specificConcerns.test(question)) {
+    const eligible = new Set([...knowledge.semantic[language].byChunk]
+      .filter(([, passage]) => passage.topic && compatible(passage)).map(([id]) => id));
+    try {
+      options.shadow({ question, language, stage: stageHint, sparse: semantic.slice(0, 5).map(hit => hit.id), eligible });
+    } catch { /* Shadow evaluation cannot affect the live decision. */ }
+  }
   // The meaning layer vetoes a vector winner on a different topic: "is fish
   // safe" is lexically closest to balanced meals, but she asked about food
   // safety, so that match clarifies instead of answering the wrong question.

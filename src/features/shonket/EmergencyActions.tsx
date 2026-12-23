@@ -47,13 +47,16 @@ export function EmergencyActions() {
         <Phone size={30} aria-hidden="true" />
       </a>
       <p className={styles.sotDisc}>{t({
-        en: "Opens your phone's dialer with 999. You press call. PROHOR does not place the call and cannot see whether it connected. On a computer, dial 999 from any phone.",
-        bn: "আপনার ফোনের ডায়ালারে ৯৯৯ খুলবে, কল বোতাম আপনিই চাপবেন। প্রহর কল করে না, কল লাগল কি না তা-ও দেখতে পায় না। কম্পিউটারে থাকলে যেকোনো ফোন থেকে ৯৯৯ ডায়াল করুন।" })}</p>
+        en: "One tap opens your phone's dialer with 999 ready — then press call there. PROHOR does not place the call and cannot see whether it connected. On a computer with no dialer app, dial 999 from any phone.",
+        bn: "একবার চাপলেই আপনার ফোনের ডায়ালারে ৯৯৯ তৈরি হয়ে খুলবে — তারপর সেখানে কল বোতাম চাপুন। প্রহর নিজে কল করে না, কল লাগল কি না তা-ও দেখতে পায় না। কম্পিউটারে ডায়ালার অ্যাপ না থাকলে যেকোনো ফোন থেকে ৯৯৯ ডায়াল করুন।" })}</p>
       <a href="tel:16263" className={styles.sotCall16263} aria-label={t({ en: "Call 16263 (health advice line)", bn: "১৬২৬৩-এ কল করুন (স্বাস্থ্য বাতায়ন)" })}>
         <Phone size={20} aria-hidden="true" />
         <span className={styles.sotN16263} aria-hidden="true">{t({ en: "16263", bn: "১৬২৬৩" })}</span>
         {t({ en: "Call (Shastho Batayon — for advice, not emergency)", bn: "এ কল করুন (স্বাস্থ্য বাতায়ন — পরামর্শের জন্য, জরুরির জন্য নয়)" })}
       </a>
+      <p className={styles.sotDisc}>{t({
+        en: "One tap opens your phone's dialer with 16263 ready — then press call there.",
+        bn: "একবার চাপলেই আপনার ফোনের ডায়ালারে ১৬২৬৩ তৈরি হয়ে খুলবে — তারপর সেখানে কল বোতাম চাপুন।" })}</p>
 
       <div className={styles.sotRow} aria-live="polite">
         <span className={styles.sotRowIc}><UserRound size={27} aria-hidden="true" /></span>

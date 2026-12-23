@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Bluetooth } from "lucide-react";
+import { Bluetooth, Watch } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
 import {
   WatchConnection, connectionQuality, detectSupport,
@@ -80,15 +80,17 @@ function platformOf(): Platform {
 }
 
 /** Jibonrekha › Health: a sibling of the Google Health card for a nearby Bluetooth watch. */
-export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false }: { focusRequest?: number; phoneSyncEnabled?: boolean }) {
+export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, overview = false, onManage, onConnectionLabel }: {
+  focusRequest?: number; phoneSyncEnabled?: boolean; overview?: boolean; onManage?: () => void; onConnectionLabel?: (label: string) => void;
+}) {
   const L = useL();
   const title = useId();
   const cardHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    if (!focusRequest && window.location.hash !== "#smartwatch") return;
+    if (overview || (!focusRequest && window.location.hash !== "#smartwatch")) return;
     cardHeading.current?.focus({ preventScroll: true });
     cardHeading.current?.scrollIntoView({ block: "start" });
-  }, [focusRequest]);
+  }, [focusRequest, overview]);
   const panelTitle = useId();
   const pairingNote = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -196,6 +198,10 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false }: {
     return (battery.percent / 100).toLocaleString(locale, { style: "percent" });
   }
 
+  const statusText = status.text;
+  useEffect(() => { onConnectionLabel?.(statusText); }, [onConnectionLabel, statusText]);
+  useEffect(() => () => onConnectionLabel?.(""), [onConnectionLabel]);
+
   const readings = state.phase === "connected" && <dl className="grid gap-2 text-sm">
     <div className="grid gap-0.5">
       <dt className="font-semibold">{L("Live pulse (consumer watch)", "নাড়ির চলতি গতি (সাধারণ স্মার্টওয়াচ)")}</dt>
@@ -224,6 +230,32 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false }: {
     connection.abandonSearch();
     setOpen(false);
     requestAnimationFrame(() => openerRef.current?.focus({ preventScroll: true }));
+  }
+
+  if (overview && !open) {
+    const pulse = state.phase === "connected" && state.pulse.kind === "sample" ? state.pulse : null;
+    return <section className="jr-watch-live" aria-label={L("Your watch", "আপনার ঘড়ি")}>
+      <header><span><Watch size={17} aria-hidden="true" /><b>{L("Your watch", "আপনার ঘড়ি")}</b> · {statusText}
+        {state.phase === "connected" && <> · {L("Battery", "ব্যাটারি")} {batteryLine(state.battery)}</>}</span>
+        <small>{L("Experimental", "পরীক্ষামূলক")}</small>
+      </header>
+      {pulse ? <div className="jr-watch-trace">
+        <div><small>{L("Latest live pulse", "শেষ চলতি নাড়ির মাপ")}</small><strong data-watch-pulse>{number(pulse.bpm)} <em>bpm</em></strong></div>
+        <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">
+          <path pathLength="100" d="M0 32H40l8-6 8 6h16l7-24 9 44 8-20h30l10-8 10 8h38l7-24 9 44 8-20h30l10-8 10 8h44" />
+        </svg>
+      </div> : <div className="jr-watch-trace">
+        <div><small>{L("Latest live pulse", "শেষ চলতি নাড়ির মাপ")}</small><strong>— <em>bpm</em></strong></div>
+        <p role="status">{state.phase === "ready" ? L("Connect your watch to receive live readings.", "চলতি মাপ পেতে আপনার ঘড়ি যুক্ত করুন।") : announcement}</p>
+      </div>}
+      <footer><small>{L("Only while this page is open, for up to 30 minutes", "শুধু এই পাতা খোলা থাকলে, সর্বোচ্চ ৩০ মিনিট")}</small>
+        {allowSaving && pulse ? <button type="button" disabled={captureStatus === "working"} onClick={() => void updatePulse(pulse)}>{L("Save this pulse", "এই নাড়ি সেভ করুন")}</button>
+          : <button type="button" onClick={onManage}>{linked ? L("Manage connection", "সংযোগ পরিচালনা করুন") : L("Connect your watch", "ঘড়ি যুক্ত করুন")}</button>}
+      </footer>
+      {allowSaving && captureStatus !== "idle" && captureStatus !== "deleted" && <p role="status">{captureStatus === "working"
+        ? L("Saving…", "সংরক্ষণ হচ্ছে…") : captureStatus === "saved" ? L("Pulse saved", "নাড়ির মাপ সংরক্ষিত")
+        : L("Could not save this pulse. Try with a new reading.", "নাড়ির মাপ রাখা যায়নি। নতুন মাপ দিয়ে চেষ্টা করুন।")}</p>}
+    </section>;
   }
 
   return <section id="smartwatch" aria-labelledby={title} className="jr-google-card jr-watch-card scroll-mt-20" lang={L.bn ? "bn" : "en"}>

@@ -80,7 +80,7 @@ test("consult opens by full navigation; composer starts empty; draft reopens con
   const ask = readFileSync(new URL("../../src/app/app/ask/page.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(ask, /loadModuleDraft/u);
   const bondhon = readFileSync(new URL("../../src/features/bondhon/BondhonWorkspace.tsx", import.meta.url), "utf8");
-  assert.match(bondhon, /if \(!consultEntry && !question\) return;/u);
+  assert.match(bondhon, /if \(!consultEntry\) \{[^}]*removeItem\(doctorConsultDraftKey\)/u);
   const chat = readFileSync(new URL("../../src/features/barta/BartaEducationChat.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(chat, /পাঁচ মিনিট নিজের জন্য, আর কারো সাথে/u);
   // Decision she is still weighing: no premature consult CTA before symptoms.

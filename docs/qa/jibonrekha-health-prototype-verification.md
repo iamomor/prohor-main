@@ -1,0 +1,46 @@
+# Jibonrekha health prototype verification
+
+Reference: the supplied v4 HTML, including its later v7/v8 overrides. Scope: health views and their existing record and connection actions.
+
+## Live account checks
+
+The supplied mother, doctor, health worker and supporter logins succeeded. No credentials or session data are stored in this report.
+
+- Mother: current pregnancy, previously born children, manual records, notes, history, partially authorized Google Health and linked phone sync are present.
+- Doctor: provider workspace and authorized request queue load. A request is present under all open requests. This does not establish access to the mother's complete health record.
+- Health worker: the provider workspace loads with the health worker account.
+- Supporter: assigned tasks, selected notes and the existing mother connection load. Maternal measurements and private diary are not exposed.
+- The production main site still serves the earlier health implementation. A branch push is not a release to production main.
+
+## Corrected paths
+
+- Maternal summary keeps its watch card when a browser has no active Bluetooth session. Empty and disconnected states do not invent pulse or battery values.
+- Live Bluetooth readings use the reference SVG path and three-second animation, with reduced-motion support.
+- A mother may select a born child's record while retaining her current pregnancy. Feeding and visit actions retain the selected child ID.
+- The health care-guide action opens a compact week-navigation dialog. The original full care guide remains available from its existing journeys.
+- Dates and sources use the reference's groups of selection buttons. Custom date validation and pregnancy ranges retain their existing logic.
+- Measurement detail uses a 640px single-column sheet. Additional source readings remain available in a disclosure.
+- History shows daily values once, then the record navigation above its corresponding list.
+- Manual daily entry opens a dialog containing the selected metric, date selection and the original save/error controls; it does not insert the full daily dashboard into the summary.
+- Baby profiles, pregnancy dates, notes and visits opened from Health use dialogs with the existing validated forms. Successful saves return to the health view.
+- Detail sheets show six compact statistics first, then dated sources. The existing graph and additional readings remain available through disclosures. The Add reading action opens the corresponding editor.
+- The detail sheet's content width is checked as well as the outer dialog width, preventing inherited desktop grid rules from compressing it into two columns.
+- History navigation uses the reference's underlined tabs. Duplicate profile/print buttons are omitted where the same actions already have their health navigation entries.
+
+## Automated verification
+
+The focused Playwright suite covers maternal summary, baby preview and profile dialog, the compact manual-entry dialog, current pregnancy plus born twins, selected-child feeding and visit writes, history, connections, keyboard focus restoration, responsive overflow, axe checks, reduced motion, and Bluetooth connect/disconnect/reconnect and cleanup. The mother workspace guard and existing onboarding journey are also exercised. Tests use isolated synthetic records and a Bluetooth test double.
+
+TypeScript and targeted ESLint checks pass. See the task report for the final build result.
+
+## Limits
+
+Not a claim of zero screenshot differences. Real account contents and real device readings differ from the prototype's fixed sample values. The prototype's stage, connection and role selectors are test controls, not authorization mechanisms to add to production.
+
+Real watch hardware, OAuth permission changes, destructive import deletion, expiring live consent, every browser/device and a human screen-reader session were not exercised. Role-specific record contents remain subject to existing server-side consent and workspace checks.
+
+## UI-only continuation
+
+At the user’s request, further test execution was stopped. Subsequent visual-only changes include health-scoped baby log dialogs, flat baby summaries and compact growth/vaccination/milestone editors. These final changes have not received another automated UI run. Existing save and validation handlers are reused.
+
+The next UI pass follows the final v7/v8 health overrides in the supplied HTML: mother summary spacing and typography, five direct baby entry tiles, three growth bar cards, flat recovery and education rows, history row geometry, connection icon alignment, and mobile bottom-sheet geometry. Fade and control transitions respect reduced motion. The baby age ring requested separately is retained. No tests or browser comparisons were run for this pass at the user's request; this is not a verified zero-pixel-difference result.

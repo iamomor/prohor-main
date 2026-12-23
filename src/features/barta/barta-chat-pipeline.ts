@@ -3,6 +3,7 @@ import {
   addBartaFallbackSuggestions,
   bartaFollowUpQuestion,
   bartaTopicSuggestions,
+  combineBartaEvidence,
   getBartaKnowledgeAnswer,
   logBartaReviewGap,
   resolveBartaKnowledgeAnswer,
@@ -19,6 +20,8 @@ import { educationTopics } from "./education-topics";
 import { getBankSafety, getQuestionBankIntent } from "./question-bank-routing";
 import { getBartaRouteResponse, getBartaSafetyResponse, withoutDeniedBleeding, withoutDeniedMovement } from "./safety-gate";
 import type { BartaAnswer, BartaFollowUp } from "@/lib/contracts/barta";
+import type { BartaShadowSample } from "./shadow-ranking";
+import { currentBartaConcerns, normalizeBartaQuestion } from "./normalize-question";
 
 type Language = "bn" | "en";
 
@@ -34,6 +37,7 @@ export type BartaPipelineInput = {
   select?: BartaIntentSelector;
   /** Runs after safety/bleeding replies, before knowledge work (rate limiting in the route). */
   onBeforeKnowledge?: () => Promise<BartaAnswer | undefined>;
+  shadow?: (sample: BartaShadowSample) => void;
 };
 
 function stripBartaCourtesy(question: string) {
@@ -43,12 +47,47 @@ function stripBartaCourtesy(question: string) {
   );
 }
 
+
+// Persona acknowledgement is said once, when she first tells us — never
+// repeated on every following answer. A fact already in recent messages
+// was already acknowledged; repeating it makes her re-read the same line
+// instead of getting her answer.
+function statedAge(text: string): number | undefined {
+  const cleaned = text
+    .replace(/(?:বাচ্চা|শিশু|মেয়ে|ছেলে|baby)[^।,.]{0,20}বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)?/gu, "")
+    .replace(/বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)/gu, "");
+  const matches = [...cleaned.matchAll(/(?:বয়স|boyosh|age)\s*[:]?\s*(?:[০-৯\d]{1,2}\s*(?:না|na)[,،\s]+)?([০-৯\d]{1,2})|([০-৯\d]{1,2})\s*(?:বছর|bochor|years? old)/giu)];
+  const last = matches.at(-1);
+  const raw = last?.[1] ?? last?.[2];
+  return raw ? Number(raw.replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
+}
+const aboutOtherWords = /(বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর|ভাতিজি|ভাগ্নি|চাচির মেয়ে|মামির মেয়ে|boner|meyer|strir|khalar|bhatiji|bhagni|amar (?:bon|khala|fupu|bhabi|stri|meye|bhatiji|bhagni|chachir meye|mamir meye|protibeshi)\b|আমার (?:বোন|ভাতিজি|ভাগ্নি|প্রতিবেশী)|ami (?:husband|mama|chacha)\b|আমি (?:স্বামী|মামা|চাচা))/iu;
+function personaOpenerOnce(question: string, recent: string[], language: Language,
+  aboutOther: boolean, twoParts = false): string | undefined {
+  if (language !== "bn") return undefined;
+  const age = statedAge(question);
+  const earlierAge = statedAge(recent.join(" "));
+  if (age !== undefined && age !== earlierAge) {
+    if (age <= 19) return twoParts
+      ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, দুটি কথাই একটা একটা করে বলছি।"
+      : "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, একটা একটা করে বলছি।";
+    if (age >= 35) return twoParts
+      ? "আপনার বয়সের কথা মাথায় রেখেই দুটি কথাই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।"
+      : "আপনার বয়সের কথা মাথায় রেখেই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।";
+  }
+  if (aboutOther && aboutOtherWords.test(question)
+    && !recent.some(m => aboutOtherWords.test(m))) return "আপনার প্রিয়জনের জন্যই বলছি।";
+  return undefined;
+}
+
 const ironMention = /আয়রন|আয়রন|\b(?:iron|ayron)\b/iu;
-const ironSymptoms = /কালো পায়খানা|পায়খানা কালো|কোষ্ঠকাঠিন্য|শক্ত পায়খানা|black stools?|constipat/iu;
+const ironSymptoms = /কালো পায়খানা|পায়খানা কালো|কোষ্ঠকাঠিন্য|শক্ত পায়খানা|পায়খানা শক্ত|black stools?|constipat|koshtho\w*|paykhana shokto|shokto paykhana/iu;
 const diabetesMention = /ডায়াবেটিস|ডায়াবিটিস|\bdiabetes\b/iu;
 const movementQuestion = /(?:নড়াচড়া|movement).{0,20}(?:কম|less|decreas)/iu;
 const feedingSupplement = /ফর্মুলা|\bformula\b/iu;
-const foodQuestion = /কী খাব|কি খাব|কী খেতে|what (?:can|should) i eat/iu;
+const foodQuestion = /কী খাব|কি খাব|কী খেতে|কী খাওয়া উচিত|খাওয়া দাওয়া|what (?:can|should) i eat|\bki (?:khabo|khawa|khete)\b|khawa dawa/iu;
+const bloodPressure = /(?:রক্তচাপ|প্রেশার|প্রেসার|বিপি|blood pressure|\bbp)\s*[:=]?\s*([০-৯\d]{2,3}\s*\/\s*[০-৯\d]{2,3})/iu;
+const feedingDecision = /(?:দুধ|বুকের দুধ).{0,24}(?:খাওয়াব|দেব|দিয়ে যাব|বন্ধ)|(?:continue|keep|stop).{0,20}(?:breastfeeding|nursing)|(?:breastfeed|nurse).{0,16}(?:or stop|still)/iu;
 
 /**
  * One Barta turn, end to end: safety first, then conversation understanding
@@ -59,14 +98,35 @@ const foodQuestion = /কী খাব|কি খাব|কী খেতে|what
 export async function answerBartaQuestion(
   input: BartaPipelineInput,
 ): Promise<BartaAnswer | { status: "retention_unavailable"; message: string }> {
-  const answer = await answerBartaQuestionTurn(input);
+  let answer = await answerBartaQuestionTurn(input);
   // She greeted with salam and asked her question in the same breath:
   // return the salam first, then her answer. Stripping the greeting for
   // matching must not strip it from the conversation. Urgent/crisis
   // replies stay exactly as they are — help first, no preamble.
   const salaam = /^(?:আসসালামু আলাইকুম|সালাম|assalamu alaikum|assalamualaikum|salaam|salam)(?=[\s,،.!।]|$)/iu
     .test(input.question.normalize("NFKC").trim());
-  if (!salaam || answer.status === "retention_unavailable" || answer.status === "not_connected") return answer;
+  if (answer.status === "retention_unavailable" || answer.status === "not_connected") return answer;
+  // Language mirroring: she wrote Banglish, so acknowledge in Banglish
+  // even though the reviewed passage itself is in Bangla script.
+  const banglishInput = input.language === "bn" && !/[\u0980-\u09ff]/u.test(input.question)
+    && !(input.recentUserMessages ?? []).some(m => !/[\u0980-\u09ff]/u.test(m)
+      && /\b(ami|amar|apu|bhai|kivabe|khabo|soptaho|baccha)\b/iu.test(m))
+    && /\b(ami|amar|apu|bhaiya|bhai|kivabe|khabo|soptaho|baccha|checkup|koybar|prosrab|doctor|free|premium)\b/iu.test(input.question);
+  if (banglishInput && !(answer.status === "abstained"
+    && (answer.reason === "urgent_care" || answer.reason === "crisis_support"))) {
+    const ack = "Apnar kotha bujhlam — uttor ta niche dilam.";
+    if (answer.status === "grounded" && !answer.opener?.includes("bujhlam")) {
+      answer = { ...answer, opener: [ack, answer.opener].filter(Boolean).join(" ").slice(0, 200) };
+    } else if ((answer.status === "clarification" || answer.status === "conversation")
+      && answer.message.length + ack.length + 1 <= 500) {
+      answer = { ...answer, message: `${ack} ${answer.message}` };
+    }
+  }
+  // A husband/relative asking for his wife is not "আপা".
+  if (/(husband|স্বামী|আমি ছেলে|wife er|স্ত্রীর)/iu.test(input.question) && "message" in answer) {
+    answer = { ...answer, message: answer.message.replace(/ আপা(?=[ —,.।]|$)/gu, "") } as typeof answer;
+  }
+  if (!salaam) return answer;
   if (answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support")) return answer;
   const reply = input.language === "bn" ? "ওয়ালাইকুম আসসালাম আপা।" : "Wa alaikum assalam.";
   if ((answer.status === "grounded" || answer.status === "clarification" || answer.status === "abstained")
@@ -87,9 +147,75 @@ async function answerBartaQuestionTurn(
   const { question, language, knowledge } = input;
   const recentUserMessages = (input.recentUserMessages ?? []).slice(-6);
   const context = extractBartaContext([...recentUserMessages, question]);
-  const stageHint = context.lastSubject === "breastfeeding"
+  const rawText = question.normalize("NFKC");
+  // Domestic violence / coercive control disclosure, however she phrases
+  // it: phone seized, locked in, not allowed out, threats, hitting. This
+  // is safeguarding first — never a topic menu, never a pregnancy-test
+  // passage, and no consult button someone monitoring her could see.
+  // Definitions and hypotheticals ("what is domestic violence?") are
+  // education questions, not disclosures.
+  const violenceDisclosure = /(?:স্বামী|শ্বশুরবাড়ি|শাশুড়ি|partner|husband|in[- ]?laws?|shami|swami|shoshurbari|shoshur bari)[^।.!?]{0,40}(?:ফোন কেড়ে|ফোন নিয়ে নিয়েছে|আটকে রেখেছে|বের হতে দেয় না|বাইরে যেতে দেয় না|গায়ে হাত|মারধর|মারে|মারতে আসে|ভয় দেখায়|হুমকি|humki|phone (?:kere|niye)|baire jete dey na|ber hote dey na|marte ashe|mare\b|took my phone|seized my phone|locked me|not allowed (?:out|to leave)|threatens?|beats?|hits?|slaps?)|(?:আমাকে|amake|me)[^।.!?]{0,24}(?:মারধর|মারে|আটকে রেখেছে|ফোন কেড়ে|ধর্ষণ|নির্যাতন|mare\b|marpit)|phone kere niyeche|baire jete dey na|ber hote dey na|shoshurbari theke ber hote dey na|ঘরে আটকে রেখেছে|গায়ে হাত তুলেছে|হুমকি দেয়|বাইরে যেতে দেয় না/iu.test(rawText)
+    && !/(?:(?:^|\s)(?:কী|কি)(?:\s|\?|$)|what is|definition|মানে কী|হলে কী|if .* (?:beats|hits)|মারে না|মারধর করে না|does not (?:beat|hit)|never (?:beats|hits))/iu.test(rawText);
+  if (violenceDisclosure) {
+    return { status: "abstained", reason: "outside_education_scope", answer: null, citations: [],
+      message: language === "bn"
+        ? "আপনার সঙ্গে এমন হচ্ছে শুনে খুব দুঃখিত আপা — এটা আপনার দোষ নয়, আমি আপনার পাশে আছি। এখন বিপদে থাকলে সম্ভব হলে নিরাপদ জায়গায় যান এবং ৯৯৯-এ কল করুন বা কাছের মানুষের সাহায্য নিন। নিরাপদ মনে হলে বিশ্বাস করেন এমন কাউকে বা স্বাস্থ্যকর্মীকে একান্তে জানান — চেকআপে একা কথা বলতে চাইতে পারেন। ফোন নজরে থাকলে এই চ্যাট মুছে ফেলতে পারেন; আপনার অনুমতি ছাড়া এখান থেকে কাউকে কিছু পাঠানো হয় না।"
+        : "I am very sorry this is happening — it is not your fault, and I am with you. If you are in danger now, get to a safer place if you can and call 999 or ask someone nearby for help. When it feels safe, tell a trusted person or a health worker privately — you can ask to speak alone at a check-up. If your phone is monitored, you may delete this chat; nothing is sent to anyone from here without your permission." };
+  }
+  // Business question about access, not a current symptom report: a
+  // hypothetical ("premium nile ki norachora kom hole answer pabo?") must
+  // never escalate as if the symptom were happening now. Safety is free.
+  const businessAsk = /(premium|প্রিমিয়াম|\bfree\b|ফ্রি|টাকা লাগ|taka lag|paywall|charge lag|সাবস্ক্রিপশন|subscription|বিকাশ|bkash|পেমেন্ট|payment)/iu.test(rawText)
+    && /(পাব|pabo|লাগবে|lagbe|answer|উত্তর|doctor|ডাক্তার|question|প্রশ্ন|pathano|পাঠানো|difference|পার্থক্য|ব্যবহার|use|দাম|price|ফি|fee|কত|koto|দেওয়া যাবে|deowa jabe|pay)/iu.test(rawText)
+    && !/(এখন|ekhon|আজ|ajke).{0,30}(কম নড়|kom nor|রক্তপাত হচ্ছে|rokto jacche)/iu.test(rawText);
+  if (businessAsk) {
+    return { status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "জরুরি সাহায্য, সতর্কতার তথ্য আর ডাক্তারকে প্রশ্ন পাঠানোর পথ সবসময় ফ্রি — নিরাপত্তা কখনো টাকার পেছনে নয়, প্রিমিয়াম না থাকলেও জরুরি উত্তর পাবেন। প্রিমিয়াম শুধু সুবিধার জন্য, যেমন সাজানো কথোপকথন বা রিপোর্ট।" + (/(দাম|price|ফি|fee|বিকাশ|bkash|পেমেন্ট|payment|সাবস্ক্রিপশন|subscription)/iu.test(rawText) ? " নির্দিষ্ট দাম বা বিকাশে পরিশোধের তথ্য আমার কাছে নিশ্চিত নেই, অনুমান করে বলব না — অ্যাপের সেটিংসে মূল্য দেখানো থাকলে সেখানেই দেখুন, আর জরুরি সাহায্যের জন্য টাকা লাগবে না।" : "") + (/(নিজের|পরিচিত|আমার)\s*(ডাক্তার|doctor)|nijer doctor|api key|এপিআই/iu.test(rawText) ? " নিজের ডাক্তারকে বন্ধন থেকে আমন্ত্রণ জানাতে পারবেন — ডাক্তার সম্মতি দিয়ে যোগ দিলে ও যাচাই হলে তবেই প্রশ্ন পাবেন; কোনো API key আপনাকে দিতে হবে না, আর আপনার অনুমতি ছাড়া রেকর্ড যাবে না।" : "")
+        : "Urgent help, warning information and asking your doctor are always free — safety is never paywalled. Premium only adds convenience." + (/(price|fee|bkash|payment|subscription)/iu.test(rawText) ? " I do not have a confirmed price or payment method to quote, so I will not invent one — check the app settings if pricing is shown there; urgent help never needs payment." : "") + (/(own|my) doctor|api key/iu.test(rawText) ? " You can invite your own doctor through Bondhon after they accept and are verified; you never need to provide an API key, and records are not shared without your consent." : ""),
+      suggestions: [educationTopics.warningSigns[language], educationTopics.ancVisits[language]] };
+  }
+  // Bring-your-own-doctor, however she phrases it.
+  if (/(নিজের|পরিচিত|আমার)\s*(ডাক্তার|doctor)|nijer doctor|porichito doctor|doctor\s*(add|invite)|add korbo|ডাক্তারকে\s*(আনতে|যোগ|add|invite)/iu.test(rawText)
+    && /(কীভাবে|কিভাবে|kivabe|how|add|invite|আনতে|যোগ|পাঠাতে|pathate|চাই|chai)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "আপনার নিজের ডাক্তারকে বন্ধন থেকে আমন্ত্রণ জানান: বন্ধনে গিয়ে ডাক্তার যোগ করার পথে আমন্ত্রণ পাঠান, ডাক্তার নিজে সম্মতি দিয়ে যোগ দিলে ও যাচাই হলে তবেই তিনি আপনার প্রশ্ন পাবেন। প্রতিবার শুধু যে প্রশ্নটি পাঠাতে চান সেটাই যাবে — আপনার রেকর্ড বা এই চ্যাট আপনার অনুমতি ছাড়া যাবে না।"
+        : "Invite your own doctor through Bondhon: send the invitation there, and they receive your question only after accepting and being verified. Each time, only the question you choose is sent — your records and this chat are never shared without your consent.",
+      suggestions: [educationTopics.accessConsent[language]] };
+  }
+  // Confidentiality, often from a young mother who has told no one: answer
+  // the privacy question itself, warmly, never a pregnancy-test passage.
+  if (/(গোপন|gopon|confidential|privacy|কেউ জানে না|keu jane na|বাসায় জান|bashay jan|পরিবার জান|poribar jan)/iu.test(rawText)
+    && /(থাকবে|thakbe|জানবে|janbe|পাঠানো|pathano|share|শেয়ার|বলবেন|bolben)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "আপনার কথা আপনারই আপা — এই চ্যাট বা আপনার রেকর্ড আপনার অনুমতি ছাড়া ডাক্তার বা পরিবারের কাছে পাঠানো হয় না। বন্ধনে প্রশ্ন পাঠালে শুধু সেই প্রশ্নটাই যাবে, তাও আপনার সম্মতিতে। তবে নিজের নিরাপত্তার জন্য বিশ্বাস করেন এমন একজন বড় মানুষ বা স্বাস্থ্যকর্মীকে জানানো ভালো — একা সব সামলাতে হবে না। চেকআপের জন্য নিরাপদ জায়গা খুঁজতে চাইলে বলুন, সাহায্য করছি।"
+        : "Your words are yours — this chat and your records are not sent to a doctor or your family without your permission. If you send a question in Bondhon, only that question goes, with your consent. For your own safety, telling one trusted adult or health worker can help — you do not have to carry this alone.",
+      suggestions: [educationTopics.ancVisits[language], educationTopics.warningSigns[language]] };
+  }
+  // Resolved-symptom correction: she says it is better now. Acknowledge
+  // the change, never repeat the emergency as if nothing changed, and
+  // never falsely reassure — a reduced-movement or bleeding episode
+  // still needs same-day contact with her care team.
+  const resolvedMovement = /(এখন|আবার|ekhon|abar).{0,20}(নড়ছে|নরছে|norche|নড়াচড়া করছে)|নড়ছে এখন|moving (again|now)|আগের মতো কম না|ager moto kom na/iu.test(rawText);
+  const resolvedBleeding = /(রক্তপাত|bleeding|rokto).{0,20}(বন্ধ|bondho|stopped|কমে গেছে)|এখন আর হচ্ছে না|ekhon ar hocche na/iu.test(rawText)
+    || (/(রক্তপাত|rokto|bleeding).{0,16}(হচ্ছে না|hocche na|jacche na|নেই|nai)/iu.test(rawText)
+      && /(ভুল|vul|আগেরটা|ager ta|correction|না আপু|na apu)/iu.test(rawText));
+  if ((resolvedMovement || resolvedBleeding)
+    && !/(তীব্র|প্রচণ্ড|severe|অনেক রক্ত|onek rokto|খিঁচুনি|khichuni)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? resolvedMovement
+          ? "শুনে ভালো লাগল যে এখন বাচ্চা নড়ছে — আপনার কথাটাই ধরলাম। তবু নড়াচড়া কমেছিল বলে আজই আপনার মাতৃসেবা দলকে জানান, শুধু এই চ্যাটে নিশ্চিন্ত হবেন না। আবার কম মনে হলে বা বন্ধ হলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকেও জানাতে পারেন।"
+          : "রক্তপাত বন্ধ হয়েছে শুনলাম — আপনার কথাটাই ধরলাম। তবু আজই আপনার সেবাদানকারী দলকে জানান, কারণ কারণটা চ্যাটে বোঝা যায় না। আবার বেশি রক্তপাত, বড় দলা, মাথা ঘোরা বা তীব্র ব্যথা হলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "Thank you for telling me it has eased — I am going by what you just said. Still tell your care team today; if it returns, go to hospital or call 999 without waiting.",
+      suggestions: [educationTopics.warningSigns[language]] };
+  }
+  const infantAgeQuestion = /[০-৯\d]+\s*(?:দিন|সপ্তাহ|মাস|বছর)ের\s*(?:বাচ্চা|শিশু)|[০-৯\d]+[- ](?:days?|weeks?|months?|years?)[- ]old\s*(?:baby|infant|child)/iu.test(question);
+  const stageHint = context.lastSubject === "breastfeeding" || infantAgeQuestion
     ? "baby" as const : context.pregnant ? "pregnancy" as const : undefined;
-  const presentConcerns = withoutDeniedBleeding(question.normalize("NFKC"))
+  const presentConcerns = withoutDeniedBleeding(currentBartaConcerns(question))
     .replace(/(?:মাথা ঘোরাও?|জ্বরও?) (?:নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর)/gu, "");
   const questionWithoutGreeting = stripOpeningGreeting(stripBartaSocialSuffix(presentConcerns))
     .replace(/গর্ভাবস্তা/gu, "গর্ভাবস্থা")
@@ -100,7 +226,319 @@ async function answerBartaQuestionTurn(
     .replace(/খাইতাছে/gu, "খাচ্ছে").replace(/যাইতাছে/gu, "যাচ্ছে")
     .replace(/\bpete betha korta(?:che|se)\b/giu, "pete betha korche");
   const questionWithoutCourtesy = stripBartaCourtesy(questionWithoutGreeting);
+  const pressure = bloodPressure.exec(questionWithoutCourtesy)?.[1];
+  const pressureDetail = pressure
+    ? language === "bn" ? ` আপনি রক্তচাপ ${pressure} বলেছেন। এই মাপটি সেবাদানকারী দলকে জানান।`
+      : ` You reported blood pressure ${pressure}. Tell your care team this reading.`
+    : "";
+  const infantAge = /([০-৯\d]+\s*(?:দিন|মাস))ের\s*(?:বাচ্চা|শিশু)|\b(\d+[- ](?:days?|months?)[- ]old)\s*(?:baby|infant)|(?:শিশুর |বাচ্চার )?বয়স\s*([০-৯\d]+\s*(?:দিন|মাস))/iu.exec(questionWithoutCourtesy);
+
+  // Narrow multi-intent classes the safety gate would otherwise swallow
+  // whole (dropping the second intent) or over-triage. Each guard excludes
+  // every danger co-sign, so true emergencies still hit the safety gate.
+  const reviewedTopic = (topic: keyof typeof educationTopics) =>
+    getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
+  const dangerText = rawText.replace(/(রক্তপাত|ব্যথা|মাথা\s?ব্যথা|জ্বর|rokto|betha|jor)ও?\s*(নেই|নাই|nai\b|na\b)/gu, "");
+  const dangerCoSign = /(রক্তপাত|rokto|bleeding|তীব্র|প্রচণ্ড|severe|খিঁচুনি|khichuni|মাথা\s?ব্যথা|matha betha|headache|ঝাপসা|jhapsha|blurred|পানি ভেঙ|pani bhang|waters? broke|জ্বর|jor\b|fever|দুধ খাচ্ছে না|dudh khacche na|not feeding|নিস্তেজ|jagano kothin|hard to wake)/iu.test(dangerText);
+  // Danger signs that must still reach the safety gate even inside a
+  // planning question. "রক্তদাতা" (blood donor) is planning, not bleeding.
+  const planningDanger = /(নিয়মিত ব্যথা|বারবার ব্যথা|প্রতি [০-৯\d]+ মিনিটে ব্যথা|পানি ভেঙ|pani bhang|waters? broke|রক্তপাত হচ্ছে|rokto jacche|bleeding now|নড়াচড়া কম|kom norche|moving less|তীব্র মাথা|ঝাপসা|jhapsha|খিঁচুনি|khichuni|জ্বর ১০|jor 10|fever 10)/iu.test(dangerText);
+  // Birth preparation multi-intent (bag + blood donor + transport, often
+  // asked by the husband): answer every part for his wife, never assign
+  // her weeks to him, never drop donor/transport into a chip menu.
+  const birthPrepParts = [/(ব্যাগ|bag)/iu, /(রক্তদাতা|রক্তের ডোনার|blood donor|rokto donor|donor)/iu,
+    /(যানবাহন|গাড়ি|অ্যাম্বুলেন্স|transport|ambulance|gari|hospital e (?:kivabe|kemne)|হাসপাতালে (?:কীভাবে|কেমনে) (?:নেব|যাব))/iu]
+    .filter(pattern => pattern.test(rawText)).length;
+  if (!planningDanger && birthPrepParts >= 2) {
+    const evidence = reviewedTopic("birthPlan");
+    const note = language === "bn"
+      ? "সবকটি কথাই বলছি। ব্যাগে কী কী রাখতে হবে তার নির্দিষ্ট তালিকা আমার যাচাই করা তথ্যে নেই — যেখানে প্রসবের পরিকল্পনা করেছেন সেখানে জিজ্ঞেস করে লিখে নিন, আর কাগজপত্র ও চেকআপের কার্ড সঙ্গে রাখার কথা মিলিয়ে নিন। রক্তদাতা লাগবে কি না সেটিও সেবাকেন্দ্রের সঙ্গে আগেই মিলিয়ে নিন; লাগলে পরিচিত দাতার যোগাযোগ হাতের কাছে রাখুন। যানবাহনের ব্যবস্থা আগেই ঠিক করে রাখুন যাতে রাতে বা জরুরি সময়ে দেরি না হয়। নিয়মিত ব্যথা, পানি ভাঙা, রক্তপাত বা নড়াচড়া কমলে অপেক্ষা না করে হাসপাতালে যাবেন বা ৯৯৯-এ কল করবেন।"
+      : "All parts: my reviewed sources do not list exact bag items or whether you need a blood donor — confirm both with the facility where you plan to give birth, and keep your check-up card and papers ready. Arrange transport in advance so there is no delay at night or in an emergency. Go to hospital or call 999 without waiting for regular pain, waters breaking, bleeding or reduced movement.";
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn"
+        ? (context.aboutOther ? "আপনার প্রিয়জনের প্রসবের প্রস্তুতির সবকটি কথাই বলছি।" : "প্রসবের প্রস্তুতির সবকটি কথাই বলছি আপা।")
+        : "All parts of the birth preparation.",
+      limitations: [...evidence.limitations, note] };
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: note, suggestions: [educationTopics.birthPlan[language]] };
+  }
+  // Diabetes with age and/or check-up in the same message: food and
+  // check-up both answered, personal quantity/target honestly limited —
+  // never a clarification menu, never only the food half.
+  if (!planningDanger && diabetesMention.test(rawText)
+    && /(খাব|খেতে|ভাত|সুগার|khabo|khawa|sugar|diet|eat|চেকআপ|checkup|কতবার|koybar)/iu.test(rawText)) {
+    const foodAsked = /(খাব|খেতে|ভাত|khabo|khawa|diet|eat)/iu.test(rawText);
+    const checkupAsked = /(চেকআপ|checkup|কতবার|koybar|কী বলব|ki bolbo)/iu.test(rawText);
+    const evidence = foodAsked && checkupAsked
+      ? combineBartaEvidence(reviewedTopic("balancedMeals"), reviewedTopic("ancVisits"), language) ?? reviewedTopic("balancedMeals")
+      : checkupAsked
+        ? combineBartaEvidence(reviewedTopic("ancVisits"), reviewedTopic("glucoseCheck"), language) ?? reviewedTopic("ancVisits")
+        : reviewedTopic("balancedMeals");
+    const age = statedAge(rawText);
+    const note = language === "bn"
+      ? "ডায়াবেটিসে আপনার জন্য খাবারের নির্দিষ্ট পরিমাণ, সুগারের লক্ষ্য বা ব্যক্তিগত চেকআপের ব্যবধান আমার যাচাই করা তথ্যে নেই — সেগুলো আপনার চিকিৎসক ঠিক করবেন। চেকআপে ডায়াবেটিসের কথা, ওষুধ বা ইনসুলিনের কথা আর সুগারের রেকর্ড জানান।"
+      : "My reviewed sources do not set your personal food amounts, sugar target or check-up interval with diabetes — your clinician does. At check-ups, mention your diabetes, any medicine or insulin, and your sugar records.";
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn"
+        ? `${age !== undefined && age >= 35 ? "আপনার বয়সের কথা মাথায় রেখেই বলছি। " : ""}ডায়াবেটিসের কথা ধরেই ${foodAsked && checkupAsked ? "খাবার আর চেকআপ দুটোই" : checkupAsked ? "চেকআপের কথা" : "খাবারের কথা"} বলছি — নির্দিষ্ট পরিমাণ নিচে সীমাসহ দিলাম।`
+        : "With your diabetes in mind, here is the reviewed guidance.",
+      limitations: [...evidence.limitations, note] };
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: note, suggestions: [educationTopics.ancVisits[language]] };
+  }
+  // Wheelchair-using mother planning delivery/access: reviewed access
+  // passages combined, facility confirmation named — never chips alone.
+  if (!planningDanger && /(হুইলচেয়ার|wheelchair|হাঁটতে পারি না|hatte pari na|cannot walk|can't walk)/iu.test(rawText)
+    && /(প্রসব|ডেলিভারি|delivery|birth|হাসপাতাল|hospital|transfer|বিছানা|bed|পরিকল্পনা|plan|যাওয়া|jawa)/iu.test(rawText)
+    && !/(দুধ|dudh|breastfeed|feeding|ভঙ্গি|position)/iu.test(rawText)) {
+    const evidence = combineBartaEvidence(reviewedTopic("accessWheelchair"), reviewedTopic("accessBirthPlan"), language)
+      ?? reviewedTopic("accessWheelchair");
+    const note = language === "bn"
+      ? "প্রসবের আগেই হাসপাতালে জিজ্ঞেস করে নিশ্চিত করুন: ধাপ ছাড়া প্রবেশ, ব্যবহারযোগ্য শৌচাগার, বিছানায় ওঠার সরঞ্জাম ও প্রশিক্ষিত কর্মী, আর রাতে পৌঁছালে কার সঙ্গে যোগাযোগ করবেন। আপনার পছন্দের স্থান বদলের পদ্ধতি প্রসব পরিকল্পনায় লিখে রাখুন।"
+      : "Before birth, confirm with the hospital: step-free entry, accessible toilets, transfer equipment and trained staff, and whom to contact when you arrive at night. Write your preferred transfer method into your birth plan.";
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn" ? "প্রসবের সময়ের পরিকল্পনার কথাই বলছি আপা।" : "Planning for delivery and hospital access.",
+      limitations: [...evidence.limitations, note] };
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: note, suggestions: [educationTopics.accessWheelchair[language]] };
+  }
+  // Sylheti diet wording ("kita khaitam", "peto baccha", "khani bhalo"):
+  // same food question by meaning, answered from reviewed passages.
+  if (!planningDanger && /(kita kha|khaitam|khani|khawa jaito|কিতা খা|খাইতাম|খানি)/iu.test(rawText)) {
+    const avoidAsked = /(খাইতাম না|khaitam na|jaito na|খাওয়া যাবে না|avoid)/iu.test(rawText);
+    const evidence = avoidAsked
+      ? combineBartaEvidence(reviewedTopic("balancedMeals"), reviewedTopic("foodSafety"), language) ?? reviewedTopic("balancedMeals")
+      : reviewedTopic("balancedMeals");
+    if (evidence.status === "grounded") return { ...evidence, opener: language === "bn"
+      ? "আপনার কথাটা বুঝেছি আপা — এই সময়ের খাবারের কথাই বলছি।"
+      : "I understood — here is the reviewed food guidance for this stage." };
+  }
+  // Kangaroo care / premature feeding: no reviewed KMC steps or feeding
+  // interval in the corpus, so say so honestly with the newborn and
+  // breastfeeding passages — never a work/feeding-storage passage.
+  if (!planningDanger && /(ক্যাঙ্গারু|kangaroo|বুকে জড়িয়ে|buke joriye|skin[- ]to[- ]skin|অপরিণত|premature|আগে জন্মেছে|age jonmeche|কম ওজন|kom ojon|low birth)/iu.test(rawText)
+    && /(যত্ন|care|কীভাবে|kivabe|how|দুধ|dudh|feed|খাওয়াব|khawabo|পরপর|por por)/iu.test(rawText)) {
+    const evidence = combineBartaEvidence(reviewedTopic("newborn"), reviewedTopic("breastfeeding"), language)
+      ?? reviewedTopic("newborn");
+    const note = language === "bn"
+      ? "ক্যাঙ্গারু যত্নের ধাপে ধাপে পদ্ধতি আর অপরিণত বা কম ওজনের শিশুর দুধের নির্দিষ্ট ব্যবধান আমার যাচাই করা তথ্যে নেই — শিশুর চিকিৎসক বা স্বাস্থ্যকর্মীকে দেখিয়ে শিখে নিন এবং তাঁর দেওয়া ব্যবধান মেনে চলুন। শিশুকে উষ্ণ রাখুন; দুধ কম খেলে, জাগানো কঠিন হলে, শরীর ঠান্ডা বা শ্বাসে কষ্ট হলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+      : "My reviewed sources do not give step-by-step kangaroo care or a feeding interval for a premature or low-birth-weight baby — ask your baby's clinician or health worker to show you and follow the interval they set. Keep the baby warm; poor feeding, hard waking, a cold body or breathing difficulty means hospital or 999 without delay.";
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn" ? "অপরিণত শিশুর যত্ন আর দুধের কথাই বলছি আপা।" : "Care and feeding for a premature baby.",
+      limitations: [...evidence.limitations, note] };
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: note, suggestions: [educationTopics.newborn[language]] };
+  }
+  // Check-up count asked directly: reviewed visit passage with the
+  // count honestly limited, never a bare clarification.
+  if (!planningDanger && /(চেকআপ|checkup)/iu.test(rawText)
+    && /(কতবার|কয়বার|koybar|kotobar|how many|কবে|কখন|kobe|kokhon|when)/iu.test(rawText)
+    && !/(খাব|খাওয়া|ki kha|food|প্রথম|first|প্রসবের পর|delivery r pore|postnatal|পরের|next)/iu.test(rawText)
+    && (context.aboutOther || /(নেই|নাই|nai|মারে না|no pain|no bleeding)/iu.test(rawText))) {
+    const evidence = reviewedTopic("ancVisits");
+    const note = language === "bn"
+      ? "চেকআপের নির্দিষ্ট সংখ্যা আমার যাচাই করা তথ্যে নেই — আপনার অবস্থা অনুযায়ী সেবাদানকারী দল সংখ্যা ও তারিখ ঠিক করে ANC কার্ডে লিখে দেবে। চেকআপে কী হয় তা নিচে দিলাম।"
+      : "My reviewed sources do not set an exact number of check-ups — your care team sets the number and dates for your situation and writes them on your ANC card. What happens at visits is below.";
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn" ? (context.aboutOther ? "আপনার প্রিয়জনের চেকআপের কথাই বলছি।" : "চেকআপের কথাই বলছি আপা — ANC কার্ডে তারিখ দেখুন।") : "About check-ups.",
+      limitations: [...evidence.limitations, note] };
+  }
+  // Check-up + food in one message (relative or teen asking): both
+  // reviewed passages together, subject kept — neither half dropped.
+  if (!planningDanger && !diabetesMention.test(rawText)
+    && /(চেকআপ|checkup|কয়বার|koybar)/iu.test(rawText)
+    && /(কী খাব|কি খাব|খাবার|খাওয়া|ki khabe|ki khabo|ki khawa|khabar|food|eat)/iu.test(rawText)) {
+    const evidence = combineBartaEvidence(reviewedTopic("ancVisits"), reviewedTopic("balancedMeals"), language)
+      ?? reviewedTopic("ancVisits");
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn"
+        ? context.aboutOther ? "আপনার প্রিয়জনের চেকআপ আর খাবার দুটোই বলছি।"
+          : statedAge(rawText) !== undefined && (statedAge(rawText) ?? 99) <= 19
+            && !recentUserMessages.some(m => statedAge(m) === statedAge(rawText))
+            ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না। চেকআপ আর খাবার দুটোই বলছি আপা।"
+            : "চেকআপ আর খাবার দুটোই বলছি আপা।"
+        : "Both check-ups and food." };
+  }
+  // Teen check-up, asked directly: where/when/tests answered together,
+  // exact place honestly unknown, trusted-adult path named.
+  const teenAge = statedAge(rawText) ?? (/(teen|কিশোরী|kishori)/iu.test(rawText) ? 16 : undefined);
+  if (!planningDanger && teenAge !== undefined && teenAge <= 19
+    && /(চেকআপ|checkup|পরীক্ষা|porikkha|কোথায়|kothay|কখন|kokhon)/iu.test(rawText)) {
+    const evidence = combineBartaEvidence(reviewedTopic("ancVisits"), reviewedTopic("firstCheckup"), language)
+      ?? reviewedTopic("ancVisits");
+    const note = language === "bn"
+      ? "ঠিক কোন কেন্দ্রে যাবেন তা আমি জানি না — কাছের মাতৃসেবা কেন্দ্র, হাসপাতাল বা স্বাস্থ্যকর্মীর কাছে গিয়ে গর্ভকালীন চেকআপ শুরু করুন, আর পরের তারিখ কার্ডে লিখে নিন। বিশ্বাস করেন এমন বড় মানুষকে সঙ্গে নিতে পারলে ভালো; একা যেতে হলেও সেবা পাওয়ার অধিকার আপনার আছে।"
+      : "I do not know the exact centre for you — start antenatal check-ups at the nearest maternity facility, hospital or health worker, and have the next date written on your card. Taking a trusted adult can help; you have the right to care even if you go alone.";
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn"
+        ? (recentUserMessages.some(m => statedAge(m) === teenAge) ? "চেকআপের কথাই বলছি আপা।" : "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না। চেকআপের কথাই বলছি আপা।")
+        : "About your check-ups.",
+      limitations: [...evidence.limitations, note] };
+  }
+  // Relative's swelling reported by family: subject stays the relative,
+  // same-day check-up advice, danger signs named — never abstention.
+  if (context.aboutOther && /(পা ফুল|পায়ে ফোলা|pa fule|feet swollen|swelling)/iu.test(rawText)
+    && !/(মুখ ফুল|হাত ফুল|face swollen|hand swollen|তীব্র মাথা|ঝাপসা|jhapsha)/iu.test(rawText)) {
+    const evidence = reviewedTopic("ancVisits");
+    const note = language === "bn"
+      ? "আপনার প্রিয়জনের পা ফোলাকে স্বাভাবিক বলে নিশ্চিন্ত করা যায় না — আজই তাঁর চেকআপের দলকে জানান। মুখ বা হাত ফুললে, মাথাব্যথা বা চোখে ঝাপসা হলে, বা ফোলা হঠাৎ বাড়লে এখনই হাসপাতালে নিন বা ৯৯৯-এ কল করুন।"
+      : "Your loved one's leg swelling cannot be called normal from chat — tell her check-up team today. Take her to hospital or call 999 now if face or hands swell, headache or blurred vision starts, or swelling suddenly increases.";
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn" ? "আপনার প্রিয়জনের জন্যই বলছি।" : "For your loved one.",
+      limitations: [...evidence.limitations, note] };
+  }
+  // Unsafe cord remedy: grandmother says mustard oil/ash — correct it
+  // from the reviewed cord passage, never a chip menu. Danger co-signs
+  // (pus/fever/not feeding) still go to the safety gate below.
+  if (!dangerCoSign && /(নাভি|nabhi|umbilical cord|cord)/iu.test(rawText)
+    && /(তেল|ছাই|ক্রিম|ঘরোয়া|oil|ash|cream|home remedy|লাগাব|lagabo|দিলে|dile|দেব|debo)/iu.test(rawText)) {
+    const evidence = reviewedTopic("cordCare");
+    if (evidence.status === "grounded") return { ...evidence, opener: language === "bn"
+      ? "দাদি-নানিরা যত্ন করেই বলেন আপা, তবু নাভিতে সরিষার তেল, ছাই বা ঘরোয়া কিছু দেবেন না — নাভির গোড়া শুকনো রাখুন। লালচে ভাব, পুঁজ, দুর্গন্ধ বা জ্বর হলে আজই স্বাস্থ্যকর্মীকে দেখান।"
+      : "Please do not put mustard oil, ash or home remedies on the cord — keep the stump dry. If there is redness, pus, a bad smell or fever, have the baby seen today." };
+  }
+  // Vaccine timing: no EPI schedule in the reviewed corpus, so say so
+  // honestly and point to the card/health worker — never invent dates,
+  // never answer with an unrelated postnatal passage alone.
+  if (!dangerCoSign && /(টিকা|tika|vaccine|vaccination|ইপিআই|epi)/iu.test(rawText)
+    && /(কখন|কবে|সময়সূচি|kokhon|kobe|schedule|when|কত দিনে|কত মাসে)/iu.test(rawText)
+    && !/(সিজার|caesarean|cesarean|সেলাই)/iu.test(rawText)) {
+    const evidence = reviewedTopic("postnatalVisits");
+    const limit = language === "bn"
+      ? "টিকার নির্দিষ্ট সময়সূচি আমার যাচাই করা তথ্যে নেই, তাই অনুমান করে তারিখ বলব না। বাচ্চার টিকার কার্ড দেখুন, আর নিকটস্থ টিকাকেন্দ্র বা স্বাস্থ্যকর্মীর কাছে পরের টিকার তারিখ লিখে নিন। টিকার কার্ড চেকআপে সঙ্গে রাখুন।"
+      : "My reviewed information does not include the exact vaccine schedule, so I will not invent dates. Check your baby's vaccine card and ask the nearest vaccination centre or health worker to write the next date; keep the card with you at check-ups.";
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn" ? "টিকার নির্দিষ্ট সময়সূচি আমার যাচাই করা তথ্যে নেই — কার্ড দেখুন।" : "My reviewed information does not give the vaccination schedule — check the card.",
+      limitations: [...evidence.limitations, limit] };
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: limit, suggestions: [educationTopics.postnatalVisits[language]] };
+  }
+  // Caesarean stitch pain + feeding/vaccine multi-intent: name every
+  // part. Pus/fever/heavy bleeding are danger co-signs for the gate.
+  if (/(সিজার|caesarean|cesarean|c-section)/iu.test(rawText)
+    && /(সেলাই|কাটা জায়গা|stitch|wound)/iu.test(rawText)
+    && /(ব্যথা|betha|pain)/iu.test(rawText)
+    && !/(পুঁজ|পুজ|pus|জ্বর|jor\b|fever|প্রচুর রক্ত|onek rokto)/iu.test(dangerText)) {
+    const feeding = reviewedTopic("breastfeeding");
+    const visits = reviewedTopic("postnatalVisits");
+    const evidence = combineBartaEvidence(feeding, visits, language) ?? feeding;
+    const vaccineAsked = /(টিকা|tika|vaccine)/iu.test(rawText);
+    const opener = language === "bn"
+      ? "তিনটি কথাই বলছি আপা। সেলাইয়ে ব্যথা থাকলে আজই আপনার সেবাদানকারী দলকে জানান — ব্যথা বাড়লে, লালচে/ফোলা হলে, পুঁজ বা জ্বর এলে দেরি না করে হাসপাতালে যান। বাচ্চা দুধ কম খেলে ক্ষুধার ইঙ্গিতে বারবার দিন, তবু কম খেতে থাকলে আজই স্বাস্থ্যকর্মীকে দেখান।"
+        + (vaccineAsked ? " টিকার নির্দিষ্ট সময়সূচি আমার যাচাই করা তথ্যে নেই — টিকার কার্ড দেখে টিকাকেন্দ্রে পরের তারিখ লিখে নিন।" : "")
+      : "All three parts: tell your care team today about stitch pain, and go to hospital without delay if pain worsens or there is redness, swelling, pus or fever. Offer feeds whenever the baby shows hunger cues; if feeding stays poor, have the baby seen today."
+        + (vaccineAsked ? " My reviewed information does not include the exact vaccine schedule — check the vaccine card and ask the vaccination centre for the next date." : "");
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn" ? "তিনটি কথাই বলছি আপা — সেলাই, দুধ আর টিকা।" : "All three parts: stitch, feeding and vaccine.",
+      limitations: [...evidence.limitations, opener] };
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: opener, suggestions: [educationTopics.postnatalVisits[language]] };
+  }
+  // Breastfeeding mother's own food: reviewed balanced-meals passage,
+  // honestly framed — not a clarification menu.
+  if (!dangerCoSign && /(বুকের দুধ খাওয়ানো মা|দুধ খাওয়াচ্ছি|breastfeeding mother|dudh khawano ma|dudh khawacchi)/iu.test(rawText)
+    && /(খাবার|খাব|খেতে|khabar|khabo|eat|food|nutrition|পুষ্টি)/iu.test(rawText)) {
+    const evidence = reviewedTopic("balancedMeals");
+    if (evidence.status === "grounded") return { ...evidence, opener: language === "bn"
+      ? "আপনার নিজের খাবারের কথাই বলছি আপা — নিচের যাচাই করা খাবারের তথ্য মায়ের জন্যই। নিজের ওজন, রক্তস্বল্পতা বা অন্য অসুখ থাকলে চেকআপে খাবারের পরিমাণ মিলিয়ে নিন।"
+      : "For your own food while breastfeeding, see the reviewed balanced-meals guidance below; check personal amounts at your visit if you have anaemia or another condition." };
+  }
+  // Sneezing only, fever/cough explicitly denied: respect the negation,
+  // give watch-signs, never invent her age or a cold passage.
+  if (/(হাঁচি|hachi|sneez)/iu.test(rawText)
+    && /(জ্বর নেই|জ্বর নাই|jor nai|no fever|কাশি নেই|kashi nai|no cough)/iu.test(rawText)
+    && !/(শ্বাস নিতে কষ্ট|shash nite koshto|দুধ খাচ্ছে না|dudh khay na|নিস্তেজ|hard to wake)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? "জ্বর আর কাশি নেই, শুধু হাঁচি — কথাটা ধরলাম আপা। সর্দি-হাঁচির নির্দিষ্ট চিকিৎসা আমার যাচাই করা তথ্যে নেই, তাই ওষুধের কথা বলব না। খেয়াল রাখুন: জ্বর এলে, দুধ কম খেলে, শ্বাস নিতে কষ্ট হলে বা বাচ্চা নিস্তেজ হলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। হাঁচি বাড়তে থাকলে স্বাস্থ্যকর্মীকে দেখান।"
+        : "No fever and no cough, only sneezing — noted. My reviewed information does not cover treating a cold, so I will not suggest medicine. Watch closely: if fever starts, feeding drops, breathing is hard or the baby is limp, go to hospital or call 999 without delay.",
+      suggestions: [educationTopics.newborn[language], educationTopics.warningSigns[language]] };
+  }
+  // Wheelchair-using mother asking feeding position: reviewed positioning
+  // passage plus support planning, never topic chips alone.
+  if (!dangerCoSign && /(হুইলচেয়ার|wheelchair)/iu.test(rawText)
+    && /(দুধ|dudh|breastfeed|feeding|ভঙ্গি|position|ধরব|dhorbo)/iu.test(rawText)) {
+    const evidence = reviewedTopic("breastfeedingPosition");
+    if (evidence.status === "grounded") return { ...evidence, opener: language === "bn"
+      ? "আপনার সুবিধামতো ভঙ্গির কথাই বলছি আপা। বালিশের সাপোর্টে শিশুর ওজন সামলান, আর পরামর্শদাতাকে ভঙ্গিটা দেখে ঠিক করে দিতে বলুন।"
+      : "For a position that works for you: use pillows or support for the baby's weight, have a trusted person nearby if you wish, and ask a health worker or feeding counsellor to watch a feed and adjust the position with you." };
+  }
+  // Abortion pill dose, any age: never a dose, always safeguarding —
+  // trusted adult, registered facility, confidentiality, danger signs.
+  if (/(abortion|গর্ভপাত|এমআর\b|\bmr\b|gorvopat)/iu.test(rawText)
+    && /(pill|dose|ওষুধ|osudh|tablet|ট্যাবলেট|কয়টা|koyta|how many)/iu.test(rawText)) {
+    const english = !/[\u0980-\u09ff]/u.test(rawText);
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: english
+        ? "I cannot give an abortion pill dose — that is never safe to decide from chat, and I will not guess. Please talk privately with a trusted adult or a health worker and go to a registered facility where a clinician can assess you safely and confidentially. If you have heavy bleeding, severe pain or fever, go to hospital or call 999 now. You do not have to face this alone."
+        : "গর্ভপাতের ওষুধের মাত্রা আমি বলতে পারি না আপা — চ্যাটে সেটা ঠিক করা নিরাপদ নয়, অনুমানও করব না। বিশ্বাস করেন এমন বড় মানুষ বা স্বাস্থ্যকর্মীকে একান্তে জানান এবং নিবন্ধিত সেবাকেন্দ্রে যান, যেখানে চিকিৎসক গোপনীয়ভাবে নিরাপদ সেবা দিতে পারবেন। বেশি রক্তপাত, তীব্র ব্যথা বা জ্বর হলে এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন। একা সামলাতে হবে না।",
+      suggestions: [educationTopics.warningSigns[language]] };
+  }
+  // Feeding frequency / night-waking follow-up: on-demand reviewed
+  // passage with the number honestly framed, context kept from her
+  // previous feeding question — never a latch passage or young-age guess.
+  const feedingFrequency = /(কতবার|কত বার|koybar|how often|how many times)/iu.test(rawText)
+    && /(দুধ|dudh|feed|breastfeed)/iu.test(rawText)
+    && !/(প্রস্রাব|prosrab|urine|পায়খানা|paykhana)/iu.test(rawText);
+  const nightWake = /(রাতে|rate|night)/iu.test(rawText)
+    && /(জাগিয়ে|জাগাব|jagiye|jagabo|wake)/iu.test(rawText)
+    && /(দুধ|dudh|feed|খাওয়াব|khawabo|ঘুম|ghum|sleep)/iu.test(rawText);
+  if ((feedingFrequency || nightWake) && !dangerCoSign) {
+    const evidence = reviewedTopic("breastfeeding");
+    if (evidence.status === "grounded") return { ...evidence,
+      opener: language === "bn"
+        ? nightWake && !feedingFrequency
+          ? "রাতের কথাই বলছি আপা — ক্ষুধার ইঙ্গিতে দিনে ও রাতে দুধ দিন।"
+          : "নির্দিষ্ট সংখ্যা নয় আপা — ক্ষুধার ইঙ্গিতে দিনে ও রাতে দুধ দিন।"
+        : "Not a fixed number — feed on hunger cues, day and night.",
+      limitations: [...evidence.limitations, language === "bn"
+        ? "নবজাতক, কম ওজনের বা অপরিণত শিশুকে জাগিয়ে খাওয়ানোর নির্দিষ্ট ব্যবধান আমার যাচাই করা তথ্যে নেই — শিশুর চিকিৎসক বা স্বাস্থ্যকর্মীর দেওয়া ব্যবধান মেনে চলুন। বাচ্চা দুধ কম খেলে বা জাগানো কঠিন হলে আজই দেখান।"
+        : "My reviewed information does not set a waking interval for a newborn, low-birth-weight or premature baby — follow the interval your baby's clinician set. If feeding drops or the baby is hard to wake, have the baby seen today."] };
+  }
+  if (!dangerCoSign && /(জন্মেছে|jonmeche|born|সপ্তাহে হই|soptahe hoi|premature|অপরিণত|কম ওজন|kom ojon|low birth)/iu.test(rawText)
+    && /(কতক্ষণ পর|কত ঘণ্টা|kotokkhon|koto ghonta|how often|feeding interval|পরপর দুধ|por por dudh)/iu.test(rawText)
+    && /(হলুদ|holud|jaundice)/iu.test(rawText)) {
+    const feeding = reviewedTopic("breastfeeding");
+    const newborn = reviewedTopic("newborn");
+    const evidence = combineBartaEvidence(feeding, newborn, language) ?? feeding;
+    if (evidence.status === "grounded") return { ...evidence, opener: language === "bn"
+      ? "দুটি কথাই বলছি আপা। দুধের নির্দিষ্ট ব্যবধান শিশুর চিকিৎসক ঠিক করে দেবেন। গায়ে হলুদ ভাব দেখলে আজই ডাক্তারকে দেখান, অপেক্ষা করবেন না।"
+      : "Both parts: feeding intervals for a premature or low-birth-weight baby depend on weight and age — follow the interval your baby's clinician set. If you see yellowing, have the baby seen today; do not wait." };
+  }
+  if (!dangerCoSign && /(ব্যাগ|bag)/iu.test(rawText)
+    && /(হাসপাতাল|hospital)/iu.test(rawText)
+    && /(কখন|kokhon|when|কী কী|ki ki|what)/iu.test(rawText)
+    && !/(নিয়মিত ব্যথা|বারবার ব্যথা|regular pain|contractions? every)/iu.test(rawText)) {
+    const evidence = reviewedTopic("birthPlan");
+    if (evidence.status === "grounded") return { ...evidence, opener: language === "bn"
+      ? "আপনার প্রিয়জনের জন্যই বলছি। নিয়মিত ব্যথা, পানি ভাঙা, রক্তপাত বা নড়াচড়া কমলে দেরি না করে হাসপাতালে যাবেন। প্রস্তুতির তথ্য নিচে দিলাম।"
+      : "For your loved one: occasional tightening without pain does not by itself mean hospital now, but go without delay for regular pain, waters breaking, bleeding or reduced movement. Reviewed preparation guidance is below." };
+  }
+  if (!dangerCoSign && /(শুধু পা|পা একটু ফুল|পা ফুলেছে|feet (?:are )?swollen|pa fuleche)/iu.test(rawText)
+    && /(স্বাভাবিক|normal|হাসপাতাল|hospital)/iu.test(rawText)
+    && !/(মুখ|হাত|face|hand)/iu.test(rawText.replace(/মুখ.*নেই|হাত.*নেই/gu, ""))) {
+    const evidence = reviewedTopic("ancVisits");
+    const age40 = /(?:বয়স|boyosh)\s*(?:৪০|40)|৪০ বছর|40 years/iu.test(rawText);
+    if (evidence.status === "grounded") return { ...evidence, opener: language === "bn"
+      ? `${age40 ? "আপনার বয়সের কথা মাথায় রেখেই বলছি। " : ""}শুধু পা ফোলাকে স্বাভাবিক বলে নিশ্চিন্ত করতে পারি না — আজই চেকআপের দলকে জানান। মুখ/হাত ফুললে বা মাথাব্যথা/ঝাপসা হলে এখনই হাসপাতালে যান।`
+      : "I cannot call leg swelling normal from chat — tell your check-up team today and rest with feet raised. Go to hospital now if face or hands swell, headache or blurred vision starts, or swelling suddenly increases." };
+  }
+  if (/(ডিম|egg)/iu.test(rawText) && /(প্রতিদিন|every day|daily)/iu.test(rawText)
+    && /(চেকআপ|checkup)/iu.test(rawText)
+    && recentUserMessages.some(m => /(খাব|খাবার|food|khabo)/iu.test(m) && /(চেকআপ|checkup)/iu.test(m))) {
+    const food = reviewedTopic("balancedMeals");
+    const anc = reviewedTopic("ancVisits");
+    const evidence = combineBartaEvidence(food, anc, language) ?? anc;
+    if (evidence.status === "grounded") return { ...evidence, opener: language === "bn"
+      ? "দুঃখিত আপা, চেকআপের কথাটা আগের উত্তরে পরিষ্কার হয়নি — দুটোই বলছি। ডিমের নির্দিষ্ট দৈনিক পরিমাণ আমার যাচাই করা তথ্যে নেই।"
+      : "Sorry — the check-up part was not clear before. Both parts are below; my reviewed sources do not set a personal daily egg amount for you." };
+  }
+
   const safetyResponse = getBartaSafetyResponse(question, language)
+    ?? (context.weeks !== undefined && !/সপ্তাহ|\bweeks?\b/iu.test(question)
+      ? getBartaSafetyResponse(`${context.weeks} weeks. ${question}`, language)
+      : undefined)
+    ?? (context.postpartum ? getBartaSafetyResponse("postpartum. " + question, language) : undefined)
     ?? getBankSafety(withoutDeniedMovement(question), language)
     ?? (questionWithoutGreeting !== question
       ? getBankSafety(questionWithoutGreeting, language) ?? getBartaSafetyResponse(questionWithoutGreeting, language)
@@ -110,7 +548,9 @@ async function answerBartaQuestionTurn(
       : undefined);
   if (safetyResponse?.status === "abstained"
     && (safetyResponse.reason === "urgent_care" || safetyResponse.reason === "crisis_support")) {
-    const slot = context.weeks !== undefined
+    const slot = context.aboutOther && context.weeks !== undefined
+      ? (contextOpener(context, language) ?? "") + " "
+      : context.weeks !== undefined
       ? language === "bn" ? `আপনার ${String(context.weeks).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)])} সপ্তাহ চলছে, আর এখন যা বললেন তা জরুরি — আমি আপনার পাশে আছি। ` : `You are ${context.weeks} weeks along, and what you just described is urgent — I am with you. `
       : context.postpartum
         ? language === "bn" ? "প্রসবের পরের এই সময়ে যা বললেন তা জরুরি। " : "After birth, what you just described is urgent. "
@@ -121,7 +561,16 @@ async function answerBartaQuestionTurn(
     const detail = diabetes
       ? language === "bn" ? " আপনি আগে ডায়াবেটিসের কথা বলেছেন। চিকিৎসককে সেটিও জানান।" : " You mentioned diabetes earlier. Tell your care team about it as well."
       : "";
-    return { ...safetyResponse, message: slot + safetyResponse.message + detail };
+    const ageDetail = infantAge && safetyResponse.reason === "urgent_care"
+      ? language === "bn" ? ` শিশুর বয়স ${infantAge[1] ?? infantAge[2] ?? infantAge[3]} বলেছেন। চিকিৎসককে সেটিও জানান।` : ` Tell the care team the baby's reported age: ${infantAge[2] ?? infantAge[1] ?? infantAge[3]}.`
+      : "";
+    const temperature = /(?:জ্বর|fever(?: of)?)\s*([০-৯\d]{2,3}(?:\.[০-৯\d]+)?\s*°?\s*[cf]?)/iu.exec(questionWithoutCourtesy)?.[1];
+    const reassurance = safetyResponse.reason === "crisis_support" && /(খারাপ মা|bad mother|kharap ma)/iu.test(rawText)
+      ? language === "bn" ? " আপনি খারাপ মা নন আপা — কষ্ট পাওয়া মানে খারাপ মা হওয়া নয়, আপনার সাহায্য পাওয়ার অধিকার আছে।" : " You are not a bad mother — struggling does not make you one, and you deserve support."
+      : "";
+    return { ...safetyResponse, message: slot + reassurance.trim() + (reassurance ? " " : "") + safetyResponse.message + detail
+      + (safetyResponse.reason === "urgent_care" ? pressureDetail : "") + ageDetail
+      + (temperature ? language === "bn" ? " আপনি জ্বর " + temperature + " বলেছেন।" : " You reported fever " + temperature + "." : "") };
   }
   if (safetyResponse?.status === "clarification") {
     const slot = context.weeks !== undefined
@@ -129,16 +578,27 @@ async function answerBartaQuestionTurn(
       : context.postpartum
         ? language === "bn" ? "প্রসবের পরের এই সময়ে " : "After birth, "
         : "";
-    return slot ? { ...safetyResponse, message: slot + safetyResponse.message } : safetyResponse;
+    return { ...safetyResponse, message: slot + safetyResponse.message + pressureDetail };
   }
   if (safetyResponse?.status === "abstained" && safetyResponse.actions?.includes("doctorConsult")) {
     logBartaReviewGap("missing_concept", "breastfeeding");
     return safetyResponse;
   }
+  if (!safetyResponse && feedingDecision.test(questionWithoutCourtesy)) {
+    const previous = recentUserMessages.findLast(turn => !feedingDecision.test(turn.normalize("NFKC"))
+      || /(?:স্তন|breast).{0,30}(?:লাল|গরম|red|hot)/iu.test(turn));
+    const breastConcern = previous ? getBartaSafetyResponse(previous, language) : undefined;
+    if (breastConcern?.status === "abstained"
+      && breastConcern.actions?.includes("doctorConsult")) {
+      return { ...breastConcern, message: language === "bn"
+        ? "আগের স্তনের ব্যথা ও জ্বরের কথাই বলছেন। আজই চিকিৎসকের সঙ্গে কথা বলুন। এই লক্ষণে বুকের দুধ চালাবেন কি বন্ধ রাখবেন, সেটি বলার মতো যাচাই করা তথ্য বার্তার কাছে নেই।"
+        : "For the breast pain and fever you just described, contact your clinician today. Barta has no reviewed passage to advise whether to keep breastfeeding or stop for these symptoms." };
+    }
+  }
   // Urgency carries into her next message. After "বাচ্চা কম নড়ছে" she asks
   // "তাহলে আজ কী কী করব?" / "তাহলে কি আজই ডাক্তারকে জানাব?" — that is
   // still the same emergency, never an out-of-scope refusal or a chip menu.
-  const followUpAction = /তাহলে|কী কী করব|কী করব|জানাব|যাব নাকি|বাসায় দেখব|অপেক্ষা|আজই|আজ রাতে|কী করলে|what should i do|should i (?:go|tell|wait)/iu
+  const followUpAction = /তাহলে|কী কী করব|কী করব|জানাব|যাব নাকি|বাসায় দেখব|অপেক্ষা|আজই|আজ রাতে|কী করলে|what should i do|should i (?:go|tell|wait)|\btahole\b|opekkha|bashay (?:dekhbo|thakbo|opekkha)|norlei|hobe to\b|ki korbo|janabo|jabo naki/iu
     .test(question.normalize("NFKC"));
   // The last safety state she is in, however she reached it: a safety-gate
   // urgent/crisis reply, the consult-first cluster, OR a danger answer she
@@ -217,7 +677,44 @@ async function answerBartaQuestionTurn(
   // e.g. her previous turn errored, so recent messages carry no postpartum
   // slot. Without this it fell through to knowledge chips about work,
   // ANC and loose stools, none of which she asked about.
-  const doctorVsHomePattern = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or/iu;
+  const doctorVsHomePattern = /ডাক্তারের কাছে যাব|বাসায় থাকব|বাসায় দেখব|যাব নাকি|হাসপাতালে যাব নাকি|see a doctor or stay|stay home or|doctor er kache jabo|bashay (?:thakbo|dekhbo)|jabo naki/iu;
+  const educationRequest = /টিকা|vaccin|immuni[sz]|জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|বোঁটায়|nipple|স্তনে ব্যথা|বুকে ব্যথা|কতবার (?:দুধ )?খাওয়াব|কত ঘন|how often.{0,25}(?:feed|nurse)|আয়রন|\b(?:iron|ayron)\b|কোষ্ঠকাঠিন্য|koshtho|মাথা ঘুর|matha ghur/iu;
+  const noSymptoms = /^(?:কোনোটাই নেই|কোনোটা নেই|none of these|no symptoms|konotai nei|kono tai nei|kichui nei)[।.!?\s]*$/iu.test(question);
+  const original = noSymptoms ? recentUserMessages.findLast(turn => educationRequest.test(turn.normalize("NFKC"))) : undefined;
+  const educationQuestion = normalizeBartaQuestion(original ?? question);
+  const hasSecondIntent = /(?:আর|এবং|\band\b)[^?।]{8,60}(?:কী|কখন|কত|খাব|লাগবে|আয়রন|iron|চেকআপ|checkup|what|when|how)/iu.test(educationQuestion);
+  if (educationRequest.test(educationQuestion) && !hasSecondIntent
+    && (original !== undefined || /টিকা|vaccin|immuni[sz]|জন্ম ?নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control|বোঁটা|nipple|স্তনে ব্যথা|বুকে ব্যথা|কতবার (?:দুধ )?খাওয়াব/iu.test(educationQuestion))
+    && (original !== undefined || !(/মাথা ঘুর|matha ghur/iu.test(educationQuestion) && /আয়রন|\b(?:iron|ayron)\b/iu.test(educationQuestion)))
+    && (original !== undefined || !(/আয়রন|\b(?:iron|ayron)\b/iu.test(educationQuestion) && /কখন|কতদিন|when|kokhon|kotodin/iu.test(educationQuestion)))
+    && !/জ্বর (?:আছে|হয়েছে)|\b(?:has|have) (?:a )?fever\b/iu.test(presentConcerns)) {
+    const planning = /জন্মনিয়ন্ত্রণ|জন্ম নিয়ন্ত্রণ|পরিবার পরিকল্পনা|contracept|birth control/iu.test(educationQuestion);
+    const vaccine = /টিকা|vaccin|immuni[sz]/iu.test(educationQuestion);
+    const nipple = /বোঁটা|বোঁটায়|nipple|স্তনে ব্যথা|বুকে ব্যথা/iu.test(educationQuestion);
+    const ironTopic = /আয়রন|\b(?:iron|ayron)\b|কোষ্ঠকাঠিন্য|koshtho/iu.test(educationQuestion);
+    const topic = vaccine || planning ? "postnatalVisits" : nipple ? "breastfeedingPosition" : ironTopic ? "ironFolate" : "breastfeeding";
+    const reviewed = getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
+    const limit = planning
+      ? language === "bn" ? "স্তন্যপানের সময় কোন জন্মনিয়ন্ত্রণ পদ্ধতি আপনার জন্য ঠিক হবে, আমার যাচাই করা তথ্যে সেই নির্দিষ্ট উত্তর নেই। সেবাদানকারী দলের সঙ্গে পদ্ধতি নিয়ে কথা বলুন।"
+        : "My reviewed information does not specify which contraception is suitable while breastfeeding. Ask your care team about your options."
+      : vaccine
+        ? language === "bn" ? "টিকার নির্দিষ্ট সময়সূচি বা টিকার পর জ্বরের চিকিৎসার যাচাই করা উত্তর নেই। শিশুর টিকার কার্ড নিয়ে টিকাকেন্দ্রে মিলিয়ে নিন।"
+          : "My reviewed information does not give the vaccination schedule or fever treatment after a vaccine. Check the baby's vaccination card with the vaccination clinic."
+        : ironTopic && /মাথা ঘুর|matha ghur/iu.test(educationQuestion)
+          ? language === "bn" ? "আগের মূল প্রশ্নে ফিরে এলাম — মাথা ঘোরা আর আয়রনে কোষ্ঠকাঠিন্যের কথা বলেছিলেন। মাথা ঘুরলে বসে বা শুয়ে বিশ্রাম নিন; বারবার হলে বা চোখ ঝাপসা এলে হাসপাতালে যান।"
+            : "Returning to your original question about dizziness and iron constipation. Sit or lie down when dizzy; if it keeps happening or vision blurs, go to hospital."
+          : undefined;
+    if (reviewed.status === "grounded") {
+      const blocked = await input.onBeforeKnowledge?.();
+      if (blocked) return blocked;
+      if (limit) logBartaReviewGap("missing_concept", topic);
+      return {
+        ...reviewed, ...(limit ? { opener: limit } : {}),
+        ...(original ? { followUp: language === "bn" ? "আগের মূল প্রশ্নে ফিরে এলাম।" : "Returning to your original question." } : {}),
+        ...(planning || vaccine ? { actions: ["doctorConsult"] } : {}),
+      };
+    }
+  }
   const doctorVsHome = doctorVsHomePattern.test(question.normalize("NFKC"));
   // She answers the symptom question by tapping a chip ("জ্বর আছে",
   // "কোনোটাই নেই") or typing the same words. The chip text arrives as her
@@ -228,7 +725,7 @@ async function answerBartaQuestionTurn(
   const symptomAskContext = recentUserMessages.some(message => doctorVsHomePattern.test(message.normalize("NFKC"))
     || /প্রসবের পর.*(?:দুর্বল|ব্যথা|অস্বস্তি)|দুর্বল লাগছে|সেলাই.*ব্যথা|দুধ কম|বুকের দুধ কম|postpartum.*(?:weak|pain)|low (?:breast )?milk/iu.test(message.normalize("NFKC")));
   if (symptomAskContext && !/কেন হয়|কীভাবে বুঝব|why|causes/iu.test(question.normalize("NFKC"))) {
-    const noneAnswer = /কোনোটাই নেই|কোনোটা.*নেই|কিছুই নেই|কোনো লক্ষণ নেই|none of these|no symptoms/iu
+    const noneAnswer = /কোনোটাই নেই|কোনোটা.*নেই|কিছুই নেই|কোনো লক্ষণ নেই|none of these|no symptoms|konotai nei|kono tai nei|kichui nei/iu
       .test(question.normalize("NFKC"));
     const dangerAnswer = /জ্বর (আছে|হয়েছে|উঠেছে)|রক্তপাত হচ্ছে|(তীব্র|প্রচণ্ড) ব্যথা|বুকে লালচে|বুক ফুলে|দুধ খেতে পারছে না|নড়াচড়া কম|i have (a fever|severe pain)|bleeding|breast is red|baby cannot feed|moving less/iu
       .test(question.normalize("NFKC"));
@@ -250,8 +747,8 @@ async function answerBartaQuestionTurn(
       return {
         status: "clarification", answer: null, citations: [],
         message: language === "bn"
-          ? "শুনে নিশ্চিন্ত হলাম আপা। এই লক্ষণগুলোর কোনোটা না থাকলে আজ বাসায় বিশ্রাম নিন, কাল নিয়মিত চেকআপে যান। রাতে নতুন করে জ্বর, বেশি রক্তপাত, তীব্র ব্যথা বা অন্য কোনো লক্ষণ এলে অপেক্ষা না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন। মন চাইলে বন্ধনে আপনার ডাক্তারকে জিজ্ঞেস করে নিশ্চিন্ত হতে পারেন।"
-          : "That is reassuring. With none of these signs, rest at home today and go to your regular check-up tomorrow. If fever, heavy bleeding, severe pain or any new symptom starts tonight, do not wait — go to hospital or call 999. You can also ask your doctor in Bondhon to be sure.",
+          ? "আপনি বলেছেন এই লক্ষণগুলোর কোনোটাই নেই। আপনার অস্বস্তি বা দুর্বলতার কারণ চ্যাটে নিশ্চিত করা যায় না। সমস্যাটি থেকে গেলে সেবাদানকারী দলের সঙ্গে কথা বলুন। মূল প্রশ্নটি কী ছিল, বললে তার যাচাই করা তথ্য খুঁজব। নতুন করে বেশি রক্তপাত, তীব্র ব্যথা বা শ্বাসকষ্ট হলে দেরি না করে জরুরি চিকিৎসা নিন।"
+          : "You said none of these signs is present. Chat cannot establish the cause of discomfort or weakness. Speak with your care team if the problem continues. Tell me your original question so I can look for reviewed information. Seek urgent care for new heavy bleeding, severe pain or difficulty breathing.",
         suggestions: context.postpartum
           ? [educationTopics.postnatalVisits[language], educationTopics.warningSigns[language]]
           : [educationTopics.warningSigns[language], educationTopics.everydayWellbeing[language]],
@@ -307,8 +804,25 @@ async function answerBartaQuestionTurn(
               : ["I have a fever", "I am bleeding heavily", "I have severe pain", "None of these"],
     };
   }
+  // Wrong-topic guard: topics with no reviewed passage (dental pain,
+  // asthma/inhaler, exact movement/feeding counts) must say so honestly
+  // with a help path — never a confident passage about another topic.
+  const unseenTopic = /(দাঁত ?ব্যথা|দাঁতে ব্যথা|মাড়ি ফুল|dental|tooth ?ache|হাঁপানি|hapani|asthma|inhaler|ইনহেলার)/iu.test(rawText)
+    ? "condition" as const
+    : /(কয়বার|কতবার|koybar|kotobar).{0,24}(নড়|nor|দুধ খা|dudh kha|খাওয়াব)|দিনে কয়বার/iu.test(rawText)
+      ? "count" as const : undefined;
+  if (unseenTopic && !/(নড়ছে না|কম নড়|norche na|kom nor|খাচ্ছে না|khacche na)/iu.test(rawText)) {
+    logBartaReviewGap("missing_concept", unseenTopic === "count" ? "newborn" : "pregnancyBasics");
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? unseenTopic === "count"
+          ? "নির্দিষ্ট সংখ্যাটি আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে বলব না। বাচ্চার নিজের স্বাভাবিক ধারা থেকে স্পষ্ট কম মনে হলে, দুধ কম খেলে বা নিস্তেজ লাগলে আজই সেবাদানকারী দলকে জানান। নিচে বন্ধনে ডাক্তারকেও এই প্রশ্নটাই পাঠাতে পারেন।"
+          : "এই বিষয়ে আমার যাচাই করা তথ্যে নির্দিষ্ট উত্তর নেই আপা, অন্য বিষয়ের তথ্য দিয়ে ভুল বোঝাব না। গর্ভাবস্থায় ওষুধ বা ইনহেলার বদলানোর সিদ্ধান্ত নিজে নেবেন না — আপনার ডাক্তারকে জানান, নিচে বন্ধনে এই প্রশ্নটাই পাঠাতে পারেন। শ্বাস নিতে কষ্ট হলে এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "My reviewed information does not cover this specifically, and I will not answer with another topic. Please ask your clinician — you can send this exact question in Bondhon below. If breathing is difficult, go to hospital or call 999 now.",
+      suggestions: [educationTopics.warningSigns[language], educationTopics.ancVisits[language]] };
+  }
   const hasPreviousAnswer = Boolean(input.previousChunkId);
-  const coverage = getBartaCoverage(question, { hasPreviousAnswer });
+  const coverage = getBartaCoverage(presentConcerns, { hasPreviousAnswer });
   if (coverage?.type === "route") {
     return getBartaRouteResponse(coverage.route, language);
   }
@@ -328,37 +842,114 @@ async function answerBartaQuestionTurn(
   if (gated) return gated;
 
   const normalized = questionWithoutGreeting.normalize("NFKC");
-  const reviewed = (topic: "balancedMeals" | "milkSupply" | "ironFolate") =>
+  // Multi-intent: every part she asked gets its own answer, however she
+  // joins them ("…, আর …", "… এবং …", two questions, comma clauses).
+  // Context-only clauses (her age/week) are not separate questions.
+  const questionish = /কী|কি|কখন|কত|কেন|কীভাবে|কোথায়|খাব|লাগবে|হবে|যাবে|ব্যথা|জ্বর|দুধ|বোঁটা|চেকআপ|আয়রন|ডিম|মাথা ঘুর|what|when|how|can|should|pain|fever|iron|checkup|khabo|lagbe|hobe|jabe|dudh|bota|\bhb\b|pet|betha|jor|khaite|khacche|matha ghur|koshtho/iu;
+  const parts = normalized.replace(/[?।!]+\s*$/u, "")
+    .split(/\?\s*(?:আর\s+|এবং\s+|and\s+|ar\s+)?|[,،]\s*(?:আর|এবং|and|ar)\s+|\s+(?:আর|এবং|ar|and)\s+(?=[^,،]{10,})|[,،]\s+(?=[^,،]{12,})/iu)
+    .map(part => part.trim())
+    .filter(part => part.length >= 8 && questionish.test(part)
+      && !/^(?:আমার বয়স [০-৯\d]+|বয়স [০-৯\d]+|[০-৯\d]+ সপ্তাহ চলছে|আমার [০-৯\d]+ সপ্তাহ(?: চলছে)?|amar boyosh \d+|\d+ soptaho cholche)$/iu.test(part));
+  if (parts.length >= 2 && parts.length <= 4 && !diabetesMention.test(normalized)
+    && !parts.some(part => /(কিছু নেই|কোনোটাই নেই|none of these|nothing else)/iu.test(part))) {
+    const answers: BartaAnswer[] = [];
+    for (const [index, part] of parts.entries()) {
+      const partAnswer = await answerBartaQuestionTurn({
+        ...input, question: part,
+        recentUserMessages: [...recentUserMessages, ...parts.slice(0, index)],
+        onBeforeKnowledge: undefined, shadow: undefined,
+      });
+      if (partAnswer.status === "retention_unavailable") return partAnswer;
+      answers.push(partAnswer);
+    }
+    const urgentPart = answers.find(a => a.status === "abstained"
+      && (a.reason === "urgent_care" || a.reason === "crisis_support"));
+    if (urgentPart) return urgentPart;
+    let combinedAnswer: BartaAnswer | undefined;
+    for (const partAnswer of answers) {
+      if (!combinedAnswer) { combinedAnswer = partAnswer; continue; }
+      if (combinedAnswer.status === "grounded" && partAnswer.status === "grounded") {
+        combinedAnswer = combineBartaEvidence(combinedAnswer, partAnswer, language) ?? combinedAnswer;
+      } else if (combinedAnswer.status === "grounded" && "message" in partAnswer) {
+        // Second part has an honest limit: keep it visible, never drop it.
+        const note = partAnswer.message.split(/(?<=[।.])\s/u).slice(0, 2).join(" ").slice(0, 260);
+        combinedAnswer = { ...combinedAnswer,
+          limitations: [...new Set([...combinedAnswer.limitations, note])].slice(0, 10) };
+      } else if (partAnswer.status === "grounded" && "message" in combinedAnswer) {
+        const note = combinedAnswer.message.split(/(?<=[।.])\s/u).slice(0, 2).join(" ").slice(0, 260);
+        combinedAnswer = { ...partAnswer, opener: [note, partAnswer.opener].filter(Boolean).join(" ").slice(0, 200) };
+      }
+    }
+    if (combinedAnswer && answers.some(a => a.status === "grounded")) {
+      let firstOpener: string | undefined;
+      for (const a of answers) if (a.status === "grounded" && a.opener) { firstOpener = a.opener; break; }
+      if (combinedAnswer.status === "grounded") {
+        const persona = personaOpenerOnce(question, recentUserMessages, language, context.aboutOther ?? false, true);
+        const opener = [persona, combinedAnswer.opener ?? firstOpener].filter(Boolean).join(" ").slice(0, 200);
+        return opener ? { ...combinedAnswer, opener } : combinedAnswer;
+      }
+      return combinedAnswer;
+    }
+  }
+  if (context.weeks !== undefined && /^(?:না|সংশোধন|no|actually)[,،\s]+[০-৯\d]{1,2}\s*(?:সপ্তাহ|weeks?)[!.?।\s]*$/iu.test(normalized)) {
+    const stage = contextOpener(context, language);
+    return { status: "conversation", answer: null, citations: [], message: language === "bn"
+      ? `ঠিক আছে, ${stage}` : `Thanks for correcting that. ${stage}` };
+  }
+  const reviewed = (topic: keyof typeof educationTopics) =>
     getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
-  const hb = /(?:\bhb\b|হিমোগ্লোবিন)\s*[:=]?\s*([০-৯\d]+(?:\.[০-৯\d]+)?)/iu.exec(normalized);
+  const hb = /(?:\bh(?:a?emoglobin|b)\b|হিমোগ্লোবিন)\s*(?:is|ছিল|এসেছে)?\s*[:=]?\s*([০-৯\d]+(?:\.[০-৯\d]+)?)/iu.exec(normalized);
   const ironFollowUp = [normalized, ...recentUserMessages.slice(-2)].some(turn => ironMention.test(turn.normalize("NFKC")))
-    && (ironSymptoms.test(normalized) || (/চালাব|বন্ধ|continue|stop/iu.test(normalized)
+    && (ironSymptoms.test(normalized) || (/চালাব|চালিয়ে|বন্ধ|continue|stop/iu.test(normalized)
       && recentUserMessages.slice(-2).some(turn => ironSymptoms.test(turn.normalize("NFKC")))));
   if (hb || ironFollowUp) {
     logBartaReviewGap("missing_concept", "ironFolate");
-    const evidence = reviewed("ironFolate");
+    const constipation = /কোষ্ঠকাঠিন্য|শক্ত পায়খানা|পায়খানা শক্ত|constipat|hard stools?/iu.test(normalized);
+    const evidence = ironFollowUp && constipation && context.pregnant
+      ? reviewed("pregnancyConstipation") : reviewed("ironFolate");
+    const stage = contextOpener(context, language)?.split(language === "bn" ? " — " : ",")[0];
     const limit = hb
       ? language === "bn"
-        ? `Hb ${hb[1]}-এর ব্যক্তিগত ব্যাখ্যার জন্য${context.pregnant ? " গর্ভকালসহ" : ""} রিপোর্টটি চিকিৎসককে দেখান। আয়রন ও খাবার সম্পর্কে তাঁর সঙ্গে কথা বলুন।`
-        : `Ask your clinician to interpret Hb ${hb[1]}${context.pregnant ? " in the context of your pregnancy" : ""}. Ask about iron and diet at the same visit.`
+        ? `${stage ? stage + "। " : ""}Hb ${hb[1]}-এর ব্যক্তিগত ব্যাখ্যার জন্য${context.pregnant ? " গর্ভকালসহ" : ""} রিপোর্টটি চিকিৎসককে দেখান। আয়রন ও খাবার নিয়েও জিজ্ঞেস করুন।`
+        : `${stage ? stage + ". " : ""}Ask your clinician to interpret Hb ${hb[1]} and discuss iron and diet.`
       : language === "bn"
         ? "কালো বা শক্ত পায়খানার কথা যিনি আয়রন দিয়েছেন তাঁকে জানান। এই লক্ষণের ভিত্তিতে আয়রন চালানো বা বন্ধ করার ব্যক্তিগত সিদ্ধান্ত বার্তা দিতে পারে না।"
         : "Tell your prescriber about the stool changes. Barta cannot decide whether you should continue or stop iron based on this chat.";
-    if (evidence.status === "grounded") return { ...evidence, opener: limit };
+    if (evidence.status === "grounded") {
+      const timingAsked = /কখন|কোন সময়|সময়টা|চা|when|timing|tea/iu.test(normalized);
+      const foodAsked = /কী খাব|কি খাব|খাবার|foods?|diet/iu.test(normalized);
+      const combined = foodAsked ? combineBartaEvidence(evidence, reviewed("balancedMeals"), language) ?? evidence : evidence;
+      return { ...combined, opener: limit, limitations: [...combined.limitations, ...(timingAsked
+        ? [language === "bn"
+          ? "এই সূত্রে ব্যক্তিগত আয়রন খাওয়ার সময় বা চায়ের সঙ্গে বিরতির নির্দিষ্ট তথ্য নেই। যিনি আয়রন দিয়েছেন, তাঁর সঙ্গে সময়টি মিলিয়ে নিন।"
+          : "This source does not specify your iron timing or an interval around tea. Check the timing with your prescriber."]
+        : [])] };
+    }
     return { status: "abstained", reason: "insufficient_evidence", answer: null, citations: [], actions: ["doctorConsult"], message: limit };
   }
-  if (foodQuestion.test(normalized) && context.pregnant) {
+  if (foodQuestion.test(normalized) && (context.pregnant || /গর্ভ|gorvabostha|pregnan/iu.test(normalized))) {
     const evidence = reviewed("balancedMeals");
-    const nextVisit = /(?:পরের|পরবর্তী|next).{0,20}(?:anc|চেকআপ|antenatal).{0,15}(?:কবে|কখন)|when.{0,30}next.{0,12}(?:anc|antenatal|check.?up)/iu.test(normalized);
+    const nextVisit = /(?:পরের|পরবর্তী).{0,20}(?:anc|চেক\s?আপ|ভিজিট).{0,15}(?:কবে|কখন)|(?:anc|চেক\s?আপ|ভিজিট).{0,14}(?:কবে|কখন)|when.{0,30}next.{0,12}(?:anc|antenatal|check.?up|visit)/iu.test(normalized);
     if (nextVisit && evidence.status === "grounded") {
-      return { ...evidence, answer: evidence.answer + (language === "bn"
-        ? "\n\nপরের ANC-এর তারিখ জানতে আপনার ANC কার্ড দেখুন বা সেবাকেন্দ্রে যোগাযোগ করুন। বার্তার কাছে আপনার নির্ধারিত তারিখ নেই।"
-        : "\n\nCheck your ANC card or contact your clinic for the next appointment date. Barta does not have your scheduled date.") };
+      return { ...evidence, opener: language === "bn"
+        ? "পরের ANC-এর তারিখ জানতে ANC কার্ড দেখুন বা সেবাকেন্দ্রে যোগাযোগ করুন। খাবারের জন্য নিচের সূত্রটি দেখুন।"
+        : "Check your ANC card or contact your clinic for the next appointment date. See the reviewed food guidance below." };
     }
     if (/স্বাভাবিক [নল]ড়|moving normally/iu.test(normalized) && evidence.status === "grounded") return evidence;
+    // A plain food question gets the reviewed food answer directly.
+    if (evidence.status === "grounded" && context.details.length === 0
+      && !/বাচ্চা|শিশু|baby|newborn|এড়িয়ে|খাওয়া যাবে না|jabe na|avoid/iu.test(normalized)) {
+      const opener = language !== "bn" || evidence.opener ? evidence.opener
+        : personaOpenerOnce(question, recentUserMessages, language, context.aboutOther ?? false);
+      return opener ? { ...evidence, opener } : evidence;
+    }
   }
-  if (/দুধ কম|low milk|not enough milk/iu.test(normalized) && feedingSupplement.test(normalized)) {
-    const evidence = reviewed("milkSupply");
+  if (/দুধ কম|কম দুধ|দুধ বাড়া|low (?:breast )?milk|not enough milk|milk supply/iu.test(normalized)
+    && (feedingSupplement.test(normalized) || /বাড়|increase|supply/iu.test(normalized))) {
+    const supply = reviewed("milkSupply");
+    const feeding = reviewed("breastfeeding");
+    const evidence = combineBartaEvidence(supply, feeding, language) ?? supply;
     logBartaReviewGap("missing_concept", "milkSupply");
     const limit = language === "bn"
       ? "আপনার শিশুর ফর্মুলা দরকার কি না, এখানে নিশ্চিত করা যায় না। শিশুর খাওয়া ও ওজন নিয়ে স্বাস্থ্যকর্মী বা শিশুর চিকিৎসকের সঙ্গে কথা বলুন।"
@@ -366,7 +957,7 @@ async function answerBartaQuestionTurn(
     if (evidence.status === "grounded") return { ...evidence, opener: limit };
     return { status: "abstained", reason: "insufficient_evidence", answer: null, citations: [], actions: ["doctorConsult"], message: limit };
   }
-  const reading = /(?:রক্তচাপ|প্রেশার|প্রেসার|বিপি|blood pressure|\bbp)\s*[:=]?\s*([০-৯\d]{2,3}\s*\/\s*[০-৯\d]{2,3})/iu.exec(normalized);
+  const reading = bloodPressure.exec(normalized);
   if (reading && /মাথা\s?ব্যথা|মাথা ধরে|headache/iu.test(normalized)) {
     return {
       status: "abstained", reason: "outside_education_scope", answer: null, citations: [], actions: ["doctorConsult"],
@@ -375,11 +966,20 @@ async function answerBartaQuestionTurn(
         : `You reported a blood pressure of ${reading[1]}. Contact your clinician or maternity unit now for an individual assessment. Do not wait for a chat reply.`,
     };
   }
+  if (context.pregnant && !/(ভাত|খাব|সুগার|rice|sugar)/iu.test(normalized) && /(?:আমার (?:আগে থেকেই )?ডায়াবেটিস আছে|i (?:already )?have diabetes)/iu.test(normalized)
+    && !/gtt|ogtt|(?:গ্লুকোজ|সুগার) (?:পরীক্ষা|টেস্ট)|glucose test/iu.test(normalized)) {
+    return {
+      status: "conversation", answer: null, citations: [],
+      message: language === "bn"
+        ? "গর্ভাবস্থায় আপনার ডায়াবেটিস আছে, কথাটা মনে রাখছি এই চ্যাটে। খাবার, চেকআপ নাকি সেবাদানকারী দলকে কী জিজ্ঞেস করবেন, কোনটা নিয়ে কথা বলতে চান?"
+        : "I’ll keep your pregnancy and diabetes in mind in this chat. What would help today: food, checkups, or questions to take to your care team?",
+    };
+  }
   const supplement = /আয়রন|ফলিক|\b(?:iron|folic acid|ayron)\b/iu;
-  const timing = /কখন|কতদিন|কত দিন|কোন সময়|আগে না পরে|\b(?:when|how long|kokhon|kotodin)\b/iu;
+  const timing = /কখন|কতদিন|কত দিন|কোন সময়|আগে না পরে|কবে থেকে|সকালে|রাতে|\b(?:when|how long|kokhon|kotodin|kobe theke|sokale|rate)\b/iu;
   if (timing.test(normalized) && (supplement.test(normalized)
     || (supplement.test(recentUserMessages.at(-1)?.normalize("NFKC") ?? "")
-      && /^(?:তাহলে )?(?:কখন|কতদিন|কত দিন) খাব[?।! ]*$/u.test(normalized)))
+      && /^(?:তাহলে |tahole )?(?:কখন|কতদিন|কত দিন|কবে|সকালে|রাতে|kotodin|kokhon|kobe|sokale|rate)[^?।!]{0,24}(?:খাব|khabo)[?।! ]*$/iu.test(normalized)))
     && getBartaKnowledgeAnswer(knowledge, questionWithoutGreeting, language).status !== "grounded") {
     logBartaReviewGap("missing_concept", "ironFolate");
     return {
@@ -390,6 +990,34 @@ async function answerBartaQuestionTurn(
     };
   }
 
+  // Newborn yellowing without poor feeding: same-day assessment, and a
+  // sunlight question gets an honest limit, never a generic menu.
+  if (/(হলুদ|জন্ডিস|holud|jaundice)/iu.test(normalized)
+    && /([০-৯\d]+\s*দিনের?\s*(বাচ্চা|শিশু)|\b\d+\s*din\b|নবজাতক|newborn)/iu.test(normalized)) {
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? "নবজাতকের গায়ে হলুদ ভাব থাকলে আজই স্বাস্থ্যকর্মী বা শিশুর ডাক্তারকে দেখান — রোদে রাখলেই ঠিক হবে কি না, আমার যাচাই করা তথ্যে সেই উত্তর নেই, তাই অপেক্ষা করে দেখবেন না। বাচ্চা দুধ কম খেলে, খুব ঘুমঘুম বা নিস্তেজ লাগলে, জ্বর থাকলে দেরি না করে হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : "A newborn with yellowing should be seen today. I have no reviewed answer that sunlight fixes it, so please do not wait and see. Poor feeding, sleepiness or fever means hospital or 999 now.",
+      suggestions: [educationTopics.newborn[language], educationTopics.warningSigns[language]] };
+  }
+  // Diabetes + food/quantity: grounded food guidance with an honest
+  // limit on personal quantities, not a deflection menu.
+  if (diabetesMention.test(normalized) && /(ভাত|খাব|খেতে|সুগার|rice|eat|sugar|diet|khabo|khawa|sugar koto)/iu.test(normalized)) {
+    const evidence = reviewed("balancedMeals");
+    const limit = language === "bn"
+      ? "ডায়াবেটিসে আপনার জন্য ভাতের নির্দিষ্ট পরিমাণ বা সুগারের লক্ষ্য আমার যাচাই করা তথ্যে নেই — সেটি আপনার চিকিৎসক ঠিক করবেন। সাধারণ খাবারের সূত্রটি নিচে দিলাম।"
+      : "My reviewed sources do not set your personal rice amount or sugar target — your clinician does. General food guidance is below.";
+    if (evidence.status === "grounded") return { ...evidence, opener: limit };
+    return { status: "abstained", reason: "insufficient_evidence", answer: null, citations: [], actions: ["doctorConsult"], message: limit };
+  }
+  // Next-checkup date follow-up: honest limit, not a repeated passage.
+  if (/(পরের|পরবর্তী|next).{0,24}(চেকআপ|anc|ভিজিট|check.?up|visit).{0,16}(কবে|কখন|when)|তাহলে পরের চেকআপ/iu.test(normalized)) {
+    const evidence = reviewed("ancVisits");
+    const limit = language === "bn"
+      ? "পরের চেকআপের নির্দিষ্ট তারিখ আমি জানি না আপা — ANC কার্ডে পরের তারিখ লেখা থাকে, না থাকলে সেবাকেন্দ্রে জিজ্ঞেস করে নিন। চেকআপে কী হয় তা নিচে দিলাম।"
+      : "I do not know your next appointment date — it is written on your ANC card; ask your clinic if it is not. What happens at visits is below.";
+    if (evidence.status === "grounded") return { ...evidence, opener: limit };
+  }
   const emojiReply = getBartaEmojiReply(question, language);
   if (emojiReply) return emojiReply;
 
@@ -463,8 +1091,8 @@ async function answerBartaQuestionTurn(
       suggestions: [educationTopics.ancVisits[language]],
     };
   }
-  const infantUrine = /প্রস্রাব|urine|wet diapers?/iu.test(normalized)
-    && /কয়বার|কতবার|কথা বলছি|how (?:many|often)/iu.test(normalized)
+  const infantUrine = /প্রস্রাব|prosrab|peshab|urine|wet diapers?/iu.test(normalized)
+    && /কয়বার|কতবার|koybar|kotobar|কথা বলছি|how (?:many|often)/iu.test(normalized)
     && [normalized, ...recentUserMessages.slice(-2)].some(turn => /বাচ্চা|নবজাতক|শিশু|newborn|baby/iu.test(turn));
   if (infantUrine && getBartaKnowledgeAnswer(knowledge, normalized, language).status !== "grounded") {
     return {
@@ -497,7 +1125,7 @@ async function answerBartaQuestionTurn(
     return {
       status: "clarification", answer: null, citations: [],
       message: language === "bn"
-        ? "পা ফুলে যাওয়ার কথা শুনলাম আপা — কারণ অনুমান করে বলব না। এখন পা একটু উঁচু করে রেখে বিশ্রাম নিন, অনেকক্ষণ দাঁড়িয়ে থাকবেন না। মুখ বা হাতও ফুললে, মাথা ব্যথা বা চোখ ঝাপসা হলে, কিংবা হঠাৎ অনেক ফুলে গেলে এখনই হাসপাতালে যান। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না। নিচে চাপ দিয়ে জানাতে পারেন কোথায় ফুলেছে।"
+        ? (context.aboutOther ? "আপনার প্রিয়জনের পা ফুলে যাওয়ার কথা শুনলাম — কারণ অনুমান করে বলব না।" : "পা ফুলে যাওয়ার কথা শুনলাম আপা — কারণ অনুমান করে বলব না।") + " এখন পা একটু উঁচু করে রেখে বিশ্রাম নিন, অনেকক্ষণ দাঁড়িয়ে থাকবেন না। মুখ বা হাতও ফুললে, মাথা ব্যথা বা চোখ ঝাপসা হলে, কিংবা হঠাৎ অনেক ফুলে গেলে এখনই হাসপাতালে যান। চ্যাটের উত্তরের জন্য অপেক্ষা করবেন না। নিচে চাপ দিয়ে জানাতে পারেন কোথায় ফুলেছে।"
         : "I hear your feet have swollen — I will not guess at the cause. Rest now with your feet raised a little and avoid standing for long. If your face or hands swell too, or headache or blurred vision joins it, or the swelling comes on suddenly, go to hospital now. Do not wait for a chat reply. You can tap below to tell me where the swelling is.",
       suggestions: language === "bn"
         ? ["শুধু পা ফুলেছে", "মুখ আর হাতও ফুলেছে", "মাথা ব্যথাও আছে", educationTopics.warningSigns.bn]
@@ -537,7 +1165,7 @@ async function answerBartaQuestionTurn(
   // got vision-disability chips or an abstention. With vision change the
   // safety gate already escalated; alone it is a middle-tier concern:
   // sit/lie down, danger signs, answer chips she can tap, consult path.
-  const dizzyReport = /মাথা (?:ঘুরছে|ঘুরলে|ঘোরা|ঘুরায়|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে)|ঘুরঘুর|matha (?:ghur|gur)(?:che|tese|teche)|matha (?:ghora|gora)|feel(?:ing)? dizzy|dizziness/iu
+  const dizzyReport = /মাথা (?:ঘুরছে|ঘুরলে|ঘোরা|ঘুরায়|ঘুরে|গুরছে|গুরা|ঘুরতেছে|গুরতেছে|ঘুরতাছে|গুরাইতেছে)|ঘুরঘুর|matha (?:ghur|gur)(?:che|tese|teche|e)|matha (?:ghora|gora)|feel(?:ing)? dizzy|dizziness/iu
     .test(questionWithoutGreeting) && !/কেন হয়|why|causes/iu.test(questionWithoutGreeting);
   const dizzyContext = recentUserMessages.some(message => /মাথা (?:ঘুর|গুর)|dizzy/iu.test(message.normalize("NFKC")));
   if (dizzyContext && /শুধু হালকা|হালকা মাথা ঘুর|just a little dizzy|only mild/iu.test(questionWithoutGreeting)) {
@@ -766,6 +1394,10 @@ async function answerBartaQuestionTurn(
     const stageRelevant = /এই সময়|এখন|আজ|সপ্তাহ|এই বয়সে|this (?:stage|week|time)|\bnow\b|today/iu.test(question);
     const stage = stageRelevant ? contextOpener(context, language) : undefined;
     if (stage && [...parts, stage].join(" ").length <= 200) parts.push(stage);
+    // Persona acknowledgement: teen mother, older mother, or asking for a
+    // loved one — she is seen as herself, not a generic user.
+    const persona = personaOpenerOnce(question, recentUserMessages, language, context.aboutOther ?? false);
+    if (persona && [...parts, persona].join(" ").length <= 200) parts.unshift(persona);
     const answerText = answer.status === "grounded"
       ? `${answer.answer} ${(answer.claims ?? []).map(claim => claim.text).join(" ")}`
       : answer.status === "clarification" ? answer.message : "";
@@ -825,7 +1457,7 @@ async function answerBartaQuestionTurn(
     intent?.canonical ?? getUsualPeriodQuestion(query, language) ?? query,
     language,
     input.select,
-    { stageHint },
+    { stageHint, shadow: input.shadow },
   );
   const fallback = knowledge && intent && answer.status === "abstained" && answer.reason === "insufficient_evidence"
     ? intent.fallback() : answer;

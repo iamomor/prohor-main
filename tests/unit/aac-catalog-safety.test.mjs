@@ -11,6 +11,8 @@ const load = (source) => import(`data:text/javascript;base64,${Buffer.from(strip
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const aac = await load(read("../../src/features/adapt/lib/aac-phrases.ts"));
 const gate = await load(read("../../src/features/barta/safety-gate.ts")
+  .replace('import { isNegatedOrHypothetical, matchSafetyConcept } from "./safety-concepts.mjs";', readFileSync(new URL("../../src/features/barta/safety-concepts.mjs", import.meta.url), "utf8").replace(/^export /gmu, ""))
+  .replace('import { currentBartaConcerns } from "./normalize-question";', read("../../src/features/barta/normalize-question.ts"))
   .replace(/import \{[^}]*\} from "@\/lib\/contracts\/barta";/u, "const bartaAnswerSchema = { parse: (value) => value };"));
 const route = (q, lang) => {
   const reply = gate.getBartaSafetyResponse(q, lang);
@@ -84,13 +86,13 @@ test("the 65-phrase safety run is unchanged (gate stage)", () => {
   }
 });
 
-test("the 808-question bank routes exactly as before", () => {
+test("the 808-question bank matches the expected safety routing fixture", () => {
   const bank = JSON.parse(read("../../src/features/barta/question-bank-prompts.json"));
   assert.equal(bank.length, 808);
   // Keyed by row position: bank ids are not unique.
   const escalated = new Map(read("../fixtures/barta-bank-escalations.tsv").trim().split(/\r?\n/u)
     .map(line => line.split("\t")).map(([row, id, reason]) => [Number(row), { id, reason }]));
-  assert.equal(escalated.size, 56); // +BQ-0205 বেঁচে থাকতে ইচ্ছা করছে না: crisis by meaning (2026-12-22 live P0)
+  assert.equal(escalated.size, 63);
   bank.forEach(([id, , language, question], row) => {
     const want = escalated.get(row);
     if (want) assert.equal(want.id, id, `fixture row ${row} still points at ${id}`);
