@@ -4,7 +4,7 @@ import { Clock, MessageSquare, Printer, RefreshCw, TriangleAlert } from "lucide-
 import { useLanguage } from "@/i18n/use-language";
 import { ReadAloudButton } from "@/features/adapt";
 import { bondhonDetailSchema, type BondhonDetail } from "@/lib/contracts/bondhon-detail";
-import { providerRequestSchema, supportRequestSchema, careRecipientsSchema, supportRequestEventSummarySchema, type SupportRequestEventSummary } from "@/lib/contracts/bondhon";
+import { providerRequestSchema, supportRequestSchema, careRecipientsSchema, supportRequestEventSummarySchema, type SupportRequest, type SupportRequestEventSummary } from "@/lib/contracts/bondhon";
 import { pageSchema } from "@/lib/contracts/transport";
 import { SharingRing } from "./SharingRing";
 import { RevokeDialog } from "./RevokeDialog";
@@ -16,9 +16,11 @@ import type { FormInitial } from "./CareRequestForm";
 import styles from "./bondhon.module.css";
 
 type Action = { path: string; key: string; body?: unknown; detail: boolean };
-export function CareRequestDetail({ account, requestId, provider, onBack, onShareAgain, escapeSignal = 0 }: {
+export function CareRequestDetail({ account, requestId, provider, onBack, onShareAgain, escapeSignal = 0, onChanged }: {
   account: string; requestId: string; provider: boolean; onBack: () => void; onShareAgain?: (initial: FormInitial) => void;
   escapeSignal?: number;
+  /** Patch the parent list in place so counts/status move without waiting for refresh. */
+  onChanged?: (request: { id: string; status: SupportRequest["status"]; revision: number; updatedAt: string }) => void;
 }) {
   const { language, t } = useLanguage();
   const id = useId();
@@ -54,18 +56,14 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
     readController.current?.abort();
     const request = new AbortController();
     readController.current = request;
-    setLoading(true);
-    if (provider) { setDetail(null); setEvents([]); }
+    setLoading(true); // keep current detail visible while re-checking; blanking reads as stuck/lost
     try {
-      const [requestResult, eventResult, recipientsResult] = await Promise.allSettled([
-        careFetch(`/api/care-requests/${requestId}/coordination`, bondhonDetailSchema, account, { signal: request.signal }),
-        careFetch(`/api/care-requests/${requestId}/events?limit=50`, pageSchema(supportRequestEventSummarySchema), account, { signal: request.signal }),
-        provider ? Promise.resolve([]) : careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: request.signal }),
-      ]);
-      if (requestResult.status === "rejected") throw requestResult.reason;
-      if (eventResult.status === "rejected" && eventResult.reason instanceof CareError &&
-        [401, 403, 404].includes(eventResult.reason.status)) throw eventResult.reason;
-      const value = requestResult.value;
+      // Detail renders as soon as coordination resolves; history/recipients
+      // fill in after, so a slow secondary call never holds the dialog on
+      // "checking current access" after a successful send.
+      const eventsPromise = careFetch(`/api/care-requests/${requestId}/events?limit=50`, pageSchema(supportRequestEventSummarySchema), account, { signal: request.signal });
+      const recipientsPromise = provider ? Promise.resolve([]) : careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: request.signal });
+      const value = await careFetch(`/api/care-requests/${requestId}/coordination`, bondhonDetailSchema, account, { signal: request.signal });
       // Reject an owner DTO on a provider screen, or vice versa, even if the outer envelope parses.
       if (provider ? !providerRequestSchema.safeParse(value.request).success || value.grants.length > 0 || value.audit.length > 0 : !supportRequestSchema.safeParse(value.request).success)
         throw new CareError(503);
@@ -73,11 +71,10 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       if (revision.current !== value.request.revision) setApproved(false);
       revision.current = value.request.revision;
       const receiverId = "recipientUserId" in value.request ? value.request.recipientUserId : null;
-      setRecipientName(recipientsResult.status === "fulfilled" ? recipientsResult.value.find(person => person.id === receiverId)?.displayName ?? "" : "");
       setUnavailable(null); setDetail(value); setError(previous => previous === "load" ? "" : previous); setNow(Date.now());
-      setEvents(eventResult.status === "fulfilled" ? eventResult.value.items : []);
-      setEventsCursor(eventResult.status === "fulfilled" ? eventResult.value.nextCursor : null);
-      setHistoryUnavailable(eventResult.status !== "fulfilled" || eventResult.value.nextCursor !== null);
+      void recipientsPromise.then(people => { if (current === loadCounter.current) setRecipientName(people.find(person => person.id === receiverId)?.displayName ?? ""); }).catch(() => {});
+      void eventsPromise.then(page => { if (current !== loadCounter.current) return; setEvents(page.items); setEventsCursor(page.nextCursor); setHistoryUnavailable(page.nextCursor !== null); })
+        .catch(() => { if (current === loadCounter.current) setHistoryUnavailable(true); });
     } catch (cause) {
       if (current !== loadCounter.current) return;
       setUnavailable(cause instanceof CareError && cause.status === 401 ? "session" : provider && cause instanceof CareError && [403, 404].includes(cause.status) ? "access" : null);
@@ -108,15 +105,28 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       if (action.detail) {
         const value = await careFetch(action.path, bondhonDetailSchema, account, { post: true, body: action.body, key: action.key });
         if (action.path.endsWith("/revoke") && !["stopped", "ended"].includes(stopEvidence(requestId, value.request))) throw new CareError(503);
-        if (operation === loadCounter.current && (!provider || !document.hidden)) setDetail(value);
+        if (operation === loadCounter.current && (!provider || !document.hidden)) { setDetail(value); revision.current = value.request.revision; }
+        onChanged?.(value.request);
       } else if (provider) {
-        await careFetch(action.path, providerRequestSchema, account, { post: true, body: action.body, key: action.key });
+        const value = await careFetch(action.path, providerRequestSchema, account, { post: true, body: action.body, key: action.key });
+        onChanged?.(value);
+        // First reply: show it in the thread now, not after a refetch.
+        if (action.path.endsWith("/respond") && typeof (action.body as { message?: unknown })?.message === "string") {
+          const sent = (action.body as { message: string }).message;
+          setDetail(previous => previous ? { ...previous, request: value,
+            messages: [...previous.messages, { id: `local-${value.revision}`, sender: "provider" as const, message: sent, sentAt: value.updatedAt, simulated: true }] } : previous);
+          revision.current = value.revision;
+        } else if (action.path.endsWith("/acknowledge")) {
+          setDetail(previous => previous ? { ...previous, request: value } : previous);
+          revision.current = value.revision;
+        }
       } else {
-        await careFetch(action.path, supportRequestSchema, account, { post: true, body: action.body, key: action.key });
+        const value = await careFetch(action.path, supportRequestSchema, account, { post: true, body: action.body, key: action.key });
+        onChanged?.(value);
       }
       setPending(null); setConfirmation(null); setText(""); setApproved(false);
       setNotice(t(action.path.endsWith("/revoke") ? words("Sharing stopped. The server confirmed withdrawal of this request’s access.", "শেয়ার বন্ধ হয়েছে। সার্ভার এই অনুরোধের প্রবেশ প্রত্যাহার নিশ্চিত করেছে।") : action.path.endsWith("/close") ? words("Request closed. This does not mean a medical concern was resolved.", "অনুরোধ বন্ধ হয়েছে। এর অর্থ চিকিৎসার কোনো সমস্যা সমাধান হয়েছে তা নয়।") : words("The server confirmed this action.", "সার্ভার কাজটি নিশ্চিত করেছে।")));
-      if ((!provider || !document.hidden) && operation === loadCounter.current) await load();
+      if ((!provider || !document.hidden) && operation === loadCounter.current) void load(); // background reconcile; busy clears now
     } catch (cause) {
       if (cause instanceof CareError && cause.status < 500) {
         setPending(null); setDetail(null); setEvents([]); setApproved(false); setConfirmation(null); setError("rejected");
@@ -207,7 +217,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   }
   const canWrite = active && policy?.allowReplies && (!provider || r?.status === "acknowledged" || r?.status === "responded");
   const feedback = <>
-    {loading && <p role="status">{t(words("Checking current access…", "বর্তমান অনুমতি যাচাই হচ্ছে…"))}</p>}
+    {loading && !detail && <p role="status">{t(words("Checking current access…", "বর্তমান অনুমতি যাচাই হচ্ছে…"))}</p>}
     {notice && <p id={`${id}-feedback`} tabIndex={-1} role="status" className={styles.notice}>{notice}</p>}
     {error && !unavailable && <div id={`${id}-feedback`} tabIndex={-1} role="alert" className={styles.error}>{t(error === "uncertain" ? words("Action unconfirmed. Retry the same action with its preserved retry key.", "কাজটি নিশ্চিত হয়নি। একই চাবি দিয়ে একই কাজ আবার চেষ্টা করুন।") : error === "rejected" ? words("This action was rejected or the request changed. Refresh and review before continuing.", "কাজটি গ্রহণ করা হয়নি অথবা অনুরোধ বদলেছে। আবার এনে পর্যালোচনা করুন।") : words("Current access could not be verified. The request may have expired, been revoked or closed, or the connection may be unavailable.", "বর্তমান অনুমতি নিশ্চিত হয়নি। মেয়াদ শেষ, অনুমতি প্রত্যাহার, অনুরোধ বন্ধ অথবা সংযোগ বিচ্ছিন্ন হতে পারে।"))}</div>}
     {unavailable && <div role="status" className={styles.accessEnded}>
@@ -266,7 +276,6 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
           <div><dt>{t(policy.revokedAt ? words("Stopped", "বন্ধ করা হয়েছে") : words("Ends", "শেষ"))}</dt><dd>{formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)}</dd></div>
           <div><dt>{t(words("Receipt version", "রসিদের সংস্করণ"))}</dt><dd>{digits(policy.version, language)}</dd></div>
         </dl>
-        <p className={styles.meta}>{t(words("Reference", "সূত্র"))}: {r.id.slice(0, 8)}</p>
         <p className={styles.meta}>{t(words("Demo record. This is not a legal consent form.", "ডেমো রেকর্ড। এটি আইনি সম্মতিপত্র নয়।"))}</p>
         <div className={styles.rowActions}>
           <ReadAloudButton uiLanguage={language} text={[t(words("Sharing receipt. Demo record.", "শেয়ারের রসিদ। ডেমো রেকর্ড।")), person, "purpose" in r ? r.purpose : "", r.message,
