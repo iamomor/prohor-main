@@ -1764,6 +1764,10 @@
 .sotPanel[hidden] { display: none; }
 .sotH2 { font-family: var(--pro-font-display); font-weight: 500; font-size: 2.1rem; line-height: 1.22; margin: 0 0 .35rem; }
 .sotSub { color: var(--pro-muted); margin: 0 0 1.4rem; max-width: 44em; line-height: 1.7; }
+/* One tap anywhere on a call button must reach the tel: link itself:
+   children never swallow the tap, no double-tap zoom delay, clear pointer. */
+.sotCall999, .sotCall16263, .sotCallBtn, .sotSvcNum { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+.sotCall999 > *, .sotCall16263 > *, .sotCallBtn > *, .sotChip > * { pointer-events: none; }
 .sotCall999 { display: flex; align-items: center; gap: 1.6rem; width: 100%; background: var(--sot-burgundy); color: var(--sot-cream); border: 1px solid var(--sot-burgundy-deep); border-radius: 22px; padding: 1.6rem 2rem; text-decoration: none; animation: sotRing 3.2s ease-out infinite; transition: transform .18s, background .18s; }
 .sotCall999:hover { background: var(--sot-burgundy-hover); transform: translateY(-2px); }
 .sotCall999:focus-visible, .sotCall16263:focus-visible, .sotRailBtn:focus-visible, .sotChip:focus-visible, .sotPath:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
