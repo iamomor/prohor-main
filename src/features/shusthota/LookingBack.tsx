@@ -10,6 +10,7 @@ import { setAiFeature, useAiDemo } from "./ai-demo-store";
 import { ReflectionDemo } from "./ReflectionDemo";
 import { projectWellnessReflection, reflectionFacts, reflectionMetrics, type WellnessReflection } from "./wellness-reflection";
 import { AiBadge, StatusLabel } from "./V6Ui";
+import { subscribeDeviceOwner } from "./device-prefs";
 import { calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
 
 /** v6 "Looking back": calendar, timeline and this-week views over her own entries, plus the opt-in demo reflection. */
@@ -66,9 +67,18 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   const [cat, setCat] = useState<Cat | "all">("all");
   const [span, setSpan] = useState<7 | 30>(7);
   const request = useRef<AbortController | null>(null);
+  // After the first load, refreshes (a save elsewhere bumps refreshVersion)
+  // keep the current calendar/day detail on screen until the new history
+  // arrives, instead of blanking back to a loading state for seconds.
+  const loadedOnce = useRef(false);
   const [reflection, setReflection] = useState<WellnessReflection | null>(null);
   const [calm, setCalm] = useState(0);
-  useEffect(() => { void Promise.resolve().then(() => setCalm(calmSessionsThisWeek())); }, [refreshVersion]);
+  useEffect(() => {
+    const read = () => setCalm(calmSessionsThisWeek());
+    void Promise.resolve().then(read);
+    // The calm count is namespaced per user; re-read once identity is verified.
+    return subscribeDeviceOwner(read);
+  }, [refreshVersion]);
 
   const word = (value: string) => (valueWords[value] ? t(valueWords[value]) : value);
   const load = useCallback(async () => {
@@ -76,7 +86,8 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setLoading(true); setError(""); setPartial(false); setReflection(null);
+    const firstLoad = !loadedOnce.current;
+    if (firstLoad) { setLoading(true); setError(""); setPartial(false); setReflection(null); }
     try {
       const [wellness, water, habits, prefs] = await Promise.allSettled([loadWellnessEntries(controller.signal), getHydration("history", controller.signal), getCombinedHabitEvents(), getActivityPreferences()]);
       if (controller.signal.aborted) return;
@@ -85,6 +96,8 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
       if (water.status === "fulfilled") next.push(...water.value.map(e => ({ id: e.id, cat: "hydration" as const, at: e.occurred_at, value: `${e.amount_ml.toLocaleString(locale)} ml` })));
       if (habits.status === "fulfilled") next.push(...habits.value.map(e => ({ id: e.id, cat: "habit" as const, at: e.occurred_at, value: `${e.habit_label} · ${label(e.event_type)}` })));
       if (prefs.status === "fulfilled") next.push(...prefs.value.map(e => ({ id: e.id, cat: "preference" as const, at: e.occurred_at, value: e.preferences.length ? e.preferences.map(label).join(", ") : label("none") })));
+      loadedOnce.current = true;
+      setError("");
       setPartial(water.status === "rejected" || habits.status === "rejected" || prefs.status === "rejected");
       setItems(next.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)));
       setReflection(projectWellnessReflection(
@@ -104,10 +117,12 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
     return () => { active = false; request.current?.abort(); };
   }, [refreshVersion, load]);
 
+  const rangeInvalid = Boolean(from && to && from > to);
   const filtered = useMemo(() => items.filter(item => {
     const day = dayKey(item.at);
-    return (cat === "all" || item.cat === cat) && (!from || day >= from) && (!to || day <= to);
-  }), [items, cat, from, to]);
+    // An inverted range is a mistake, not an empty history: do not apply it.
+    return (cat === "all" || item.cat === cat) && (rangeInvalid || ((!from || day >= from) && (!to || day <= to)));
+  }), [items, cat, from, to, rangeInvalid]);
   const byDay = useMemo(() => {
     const map = new Map<string, Cat[]>();
     for (const item of filtered) { const day = dayKey(item.at); const list = map.get(day) ?? []; if (!list.includes(item.cat)) list.push(item.cat); map.set(day, list); }
@@ -163,8 +178,8 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
                 const outside = monthOf(day) !== month;
                 const cats = outside ? [] : byDay.get(day) ?? [];
                 return <button key={day} type="button" className={`day${outside ? " o" : ""}${day === today ? " t" : ""}`} disabled={outside} aria-pressed={day === selected} data-calendar-date={day}
-                  aria-label={`${fmt(day, { dateStyle: "full" })}, ${cats.length} ${t({ en: "entries", bn: "ধরনের এন্ট্রি" })}`} onClick={() => setSelected(day)}>
-                  {Number(day.slice(8))}{cats.length > 0 && <span className="d">{cats.map(item => <i key={item} className={catMeta[item].cls} />)}</span>}
+                  aria-label={`${fmt(day, { dateStyle: "full" })}, ${cats.length.toLocaleString(locale)} ${cats.length === 1 ? t({ en: "entry type", bn: "ধরনের এন্ট্রি" }) : t({ en: "entry types", bn: "ধরনের এন্ট্রি" })}`} onClick={() => setSelected(day)}>
+                  <span style={{ position: "relative", zIndex: 1 }}>{Number(day.slice(8)).toLocaleString(locale)}</span>{cats.length > 0 && <span className="d">{cats.map(item => <i key={item} className={catMeta[item].cls} />)}</span>}
                 </button>;
               })}
             </div>
@@ -174,9 +189,10 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
             <div className="row" style={{ justifyContent: "space-between" }}><h3>{fmt(selected, { weekday: "long", day: "numeric", month: "long" })}</h3><span className="mu sm">{dayItems.length} {dayItems.length === 1 ? t({ en: "entry", bn: "এন্ট্রি" }) : t({ en: "entries", bn: "এন্ট্রি" })}</span></div>
             <div>{dayItems.length ? dayItems.map(item => <div className="ent" key={item.id}><b className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%" }} /> {t(catMeta[item.cat].label)}</b><p className="sm">{valueWords[item.value] ? word(item.value) : item.value}</p></div>) : <p className="sm mu" style={{ marginTop: 8 }}>{t({ en: "Nothing noted on this day.", bn: "এই দিনে কিছু নোট করা হয়নি।" })}</p>}</div>
             <div className="row" style={{ marginTop: 12, gap: 8 }}>
-              <label className="f">{t({ en: "From", bn: "থেকে" })}<input type="date" value={from} max={to || today} onChange={event => setFrom(event.target.value)} /></label>
-              <label className="f">{t({ en: "To", bn: "পর্যন্ত" })}<input type="date" value={to} min={from || undefined} max={today} onChange={event => setTo(event.target.value)} /></label>
+              <label className="f">{t({ en: "From", bn: "থেকে" })}<input type="date" value={from} max={today} aria-invalid={rangeInvalid || undefined} aria-describedby={rangeInvalid ? `${id}-range-error` : undefined} onChange={event => setFrom(event.target.value)} /></label>
+              <label className="f">{t({ en: "To", bn: "পর্যন্ত" })}<input type="date" value={to} max={today} aria-invalid={rangeInvalid || undefined} aria-describedby={rangeInvalid ? `${id}-range-error` : undefined} onChange={event => setTo(event.target.value)} /></label>
             </div>
+            {rangeInvalid && <p id={`${id}-range-error`} role="alert" className="sm" style={{ marginTop: 8, color: "var(--warn)" }}>{t({ en: "The From date is after the To date, so this filter was not applied. Your entries are still here — swap the dates to filter.", bn: "‘থেকে’ তারিখটি ‘পর্যন্ত’ তারিখের পরে, তাই এই ফিল্টার প্রয়োগ করা হয়নি। আপনার এন্ট্রি ঠিকই আছে — ফিল্টার করতে তারিখ দুটি বদলে দিন।" })}</p>}
             <label className="f" style={{ marginTop: 8 }}>{t({ en: "Show", bn: "দেখান" })}
               <select value={cat} onChange={event => setCat(event.target.value as Cat | "all")}>
                 <option value="all">{t({ en: "Everything", bn: "সবকিছু" })}</option>

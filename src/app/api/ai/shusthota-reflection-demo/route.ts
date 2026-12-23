@@ -1,7 +1,7 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { reflectionArrangement, reflectionDemoRequest } from "@/lib/contracts/shusthota-reflection";
-import { isSameOriginRequest } from "@/lib/same-origin";
+import { hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getGeminiJson } from "@/features/shusthota/gemini-json";
 import { reflectionTemplates, syntheticReflectionFacts } from "@/features/shusthota/wellness-reflection";
@@ -10,15 +10,16 @@ export const runtime = "nodejs";
 export const maxDuration = 5;
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return jsonNoStore({ mode: "forbidden" }, 403);
+  if (!hasStrictSameOrigin(request)) return jsonNoStore({ mode: "forbidden" }, 403);
   if (!reflectionDemoRequest.safeParse(await boundedJson(request, 32).catch(() => null)).success) {
     return jsonNoStore({ mode: "invalid" }, 400);
   }
 
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_REFLECTION_DEMO_AI, process.env.PROHOR_SHUSTHOTA_REFLECTION_DEMO_MODEL);
   if (!generate) return jsonNoStore({ mode: "off" }, 200);
-  const retryAfter = await getRetryAfter(request, { name: "shusthota-reflection-demo", max: 6 })
-    || await getRetryAfter(request, { name: "shusthota-reflection-demo-total", max: 30, shared: true });
+  // Demo-only route: fixed synthetic facts, no account needed, small demo bucket.
+  const retryAfter = await getRetryAfter(request, { name: "shusthota-reflection-demo", max: 3 })
+    || await getRetryAfter(request, { name: "shusthota-reflection-demo-total", max: 15, shared: true });
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retryAfter));

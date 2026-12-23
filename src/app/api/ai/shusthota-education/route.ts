@@ -1,7 +1,7 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { educationSelection, shusthotaEducationRequest } from "@/lib/contracts/shusthota-education";
-import { isSameOriginRequest } from "@/lib/same-origin";
+import { aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getGeminiJson } from "@/features/shusthota/gemini-json";
 import { publicEducationOptions } from "@/features/shusthota/public-education";
@@ -10,16 +10,19 @@ export const runtime = "nodejs";
 export const maxDuration = 5;
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return jsonNoStore({ mode: "forbidden" }, 403);
+  if (!hasStrictSameOrigin(request)) return jsonNoStore({ mode: "forbidden" }, 403);
   const input = shusthotaEducationRequest.safeParse(await boundedJson(request, 256).catch(() => null));
   if (!input.success) return jsonNoStore({ mode: "invalid" }, 400);
   const { focus, language } = input.data;
+  const access = await aiRouteAccess(false);
+  if (!access.allowed) return jsonNoStore({ mode: "forbidden" }, access.status);
   const options = publicEducationOptions(focus, language).map(({ topic, question }) => ({ topic, question }));
   if (!options.length) return jsonNoStore({ mode: "no_match" }, 200);
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL);
   if (!generate) return jsonNoStore({ mode: "off" }, 200);
-  const retry = await getRetryAfter(request, { name: "shusthota-education", max: 8 })
-    || await getRetryAfter(request, { name: "shusthota-education-total", max: 30, shared: true });
+  const demoBucket = access.bucket === "demo";
+  const retry = await getRetryAfter(request, { name: demoBucket ? "shusthota-education-demo" : "shusthota-education", max: demoBucket ? 3 : 8 })
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-education-demo-total" : "shusthota-education-total", max: demoBucket ? 15 : 30, shared: true });
   if (retry) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retry));

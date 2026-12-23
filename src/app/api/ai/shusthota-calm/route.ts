@@ -1,7 +1,7 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { calmMatchReasons, calmSearchRequest, parseCalmSelection } from "@/lib/contracts/shusthota-calm";
-import { isSameOriginRequest } from "@/lib/same-origin";
+import { aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getPublishedReviewedResources } from "@/features/shusthota/reviewed-content";
 import { getGeminiJson } from "@/features/shusthota/gemini-json";
@@ -11,10 +11,12 @@ export const runtime = "nodejs";
 export const maxDuration = 5;
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return jsonNoStore({ mode: "forbidden" }, 403);
+  if (!hasStrictSameOrigin(request)) return jsonNoStore({ mode: "forbidden" }, 403);
   const input = calmSearchRequest.safeParse(await boundedJson(request, 256).catch(() => null));
   if (!input.success) return jsonNoStore({ mode: "invalid" }, 400);
   const { language, preference, category, demo } = input.data;
+  const access = await aiRouteAccess(demo === true);
+  if (!access.allowed) return jsonNoStore({ mode: "forbidden" }, access.status);
   const options = eligibleCalmOptions(
     demo ? syntheticCalmOptions : getPublishedReviewedResources(language).map(calmOption), language, preference, category,
   );
@@ -22,8 +24,9 @@ export async function POST(request: Request) {
 
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL);
   if (!generate) return jsonNoStore({ mode: "off" }, 200);
-  const retryAfter = await getRetryAfter(request, { name: "shusthota-calm", max: 12 })
-    || await getRetryAfter(request, { name: "shusthota-calm-total", max: 60, shared: true });
+  const demoBucket = access.bucket === "demo";
+  const retryAfter = await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo" : "shusthota-calm", max: demoBucket ? 4 : 12 })
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? 20 : 60, shared: true });
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retryAfter));

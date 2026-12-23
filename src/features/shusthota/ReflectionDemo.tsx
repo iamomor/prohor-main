@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { reflectionDemoResponse } from "@/lib/contracts/shusthota-reflection";
 import { reflectionMetrics, syntheticReflectionFacts, type ReflectionFact } from "./wellness-reflection";
+import { logAiDemo, setAiFeature, useAiDemo } from "./ai-demo-store";
 
 const reflectionMetricLabels = {
   mood: { en: "Mood", bn: "মন" },
@@ -20,6 +21,7 @@ const example = reflectionMetrics.flatMap(metric => syntheticReflectionFacts.fil
 
 export function ReflectionDemo() {
   const { language, t } = useLanguage();
+  const ai = useAiDemo();
   const locale = language === "bn" ? "bn-BD" : "en-GB";
   const [status, setStatus] = useState<"idle" | "loading" | "cancelled" | "off" | "unavailable" | "demo">("idle");
   const [selected, setSelected] = useState<ReflectionFact[]>([]);
@@ -27,6 +29,13 @@ export function ReflectionDemo() {
   const trigger = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (!ai.enabled.reflection && pending.current) {
+      pending.current.abort();
+      pending.current = null;
+      setStatus("idle");
+    }
+  }, [ai.enabled.reflection]);
 
   function cancel() {
     if (!pending.current) return;
@@ -36,14 +45,18 @@ export function ReflectionDemo() {
   }
 
   async function run() {
-    if (pending.current) return;
+    if (!ai.enabled.reflection || pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
     setSelected([]);
     setStatus("loading");
+    logAiDemo(
+      t({ en: "Weekly reflection", bn: "সাপ্তাহিক প্রতিফলন" }),
+      t({ en: "Only fixed synthetic facts; none of your entries", bn: "শুধু নির্ধারিত কৃত্রিম তথ্য; আপনার কোনো এন্ট্রি নয়" }),
+    );
     try {
       const response = await fetch("/api/ai/shusthota-reflection-demo", {
-        method: "POST", credentials: "omit", cache: "no-store",
+        method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" }, body: "{}",
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]),
       });
@@ -69,8 +82,10 @@ export function ReflectionDemo() {
     <div className="reflection-demo">
       <div data-reflection-mode={status === "demo" ? "demo" : status === "off" ? "off" : "sample"}>
         <p>{t({ en: "The demo sends fixed synthetic facts to Gemini, which can choose and order up to three. None of your entries are sent.", bn: "ডেমো নির্ধারিত কৃত্রিম তথ্য Gemini-তে পাঠায়। সেখান থেকে সর্বোচ্চ তিনটি তথ্য বেছে সাজানো যায়। আপনার কোনো এন্ট্রি পাঠানো হয় না।" })}</p>
+        {!ai.enabled.reflection && <p className="sm mu">{t({ en: "The AI demo is turned off. The fixed example is below. ", bn: "এআই ডেমো বন্ধ আছে। নিচে নির্ধারিত উদাহরণ দেখুন। " })}
+          <button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button></p>}
         <div className="row">
-          <button type="button" ref={trigger} className="btn" aria-disabled={status === "loading"} onClick={() => void run()}>
+          <button type="button" ref={trigger} className="btn" aria-disabled={status === "loading" || !ai.enabled.reflection} onClick={() => void run()}>
             {t({ en: "Arrange sample with Gemini", bn: "Gemini দিয়ে নমুনা সাজান" })}
           </button>
           {status === "loading" && <button type="button" ref={cancelButton} className="btn" onClick={() => { cancel(); trigger.current?.focus(); }}>

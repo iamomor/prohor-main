@@ -10,10 +10,25 @@ function dhakaDayBounds() {
   return { start: new Date(start).toISOString(), end: new Date(start + 86_400_000).toISOString() };
 }
 
+// History pagination: ?offset= pages of 100 with the response shape unchanged,
+// so clients loop pages until a short page instead of truncating at 100 rows.
+// The strict query schema only knows scope, so offset is parsed and removed
+// manually before the schema sees the remaining parameters.
+const PAGE_SIZE = 100;
+function parseOffset(searchParams: URLSearchParams): number | null {
+  const values = searchParams.getAll("offset");
+  if (values.length === 0) return 0;
+  if (values.length > 1 || !/^\d+$/.test(values[0])) return null;
+  const offset = Number(values[0]);
+  return Number.isSafeInteger(offset) ? offset : null;
+}
+
 export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams;
+  const offset = parseOffset(searchParams);
+  if (offset === null) return jsonNoStore({ message: "Use a valid history page." }, 400);
   if (searchParams.getAll("scope").length > 1) return jsonNoStore({ message: "Use the supported hydration history filter." }, 400);
-  const queryParameters = Object.fromEntries(searchParams.entries());
+  const queryParameters = Object.fromEntries([...searchParams.entries()].filter(([key]) => key !== "offset"));
   const parsedQuery = hydrationGetQuerySchema.safeParse(queryParameters);
   if (!parsedQuery.success) return jsonNoStore({ message: "Use the supported hydration history filter." }, 400);
   const auth = await shusthotaMotherDb();
@@ -24,7 +39,10 @@ export async function GET(request: Request) {
     const bounds = dhakaDayBounds();
     dbQuery = dbQuery.gte("occurred_at", bounds.start).lt("occurred_at", bounds.end);
   }
-  const result = await dbQuery.order("occurred_at", { ascending: false }).limit(100);
+  const result = await dbQuery.order("occurred_at", { ascending: false }).order("id", { ascending: false })
+    .range(offset, offset + PAGE_SIZE - 1);
+  // A page past the end is an empty page, not an error.
+  if (result.error?.code === "PGRST103") return jsonNoStore({ entries: [] }, 200);
   if (result.error) return jsonNoStore({ message: "Hydration entries are temporarily unavailable." }, 503);
   return jsonNoStore({ entries: result.data }, 200);
 }

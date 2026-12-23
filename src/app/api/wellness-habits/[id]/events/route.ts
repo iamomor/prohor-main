@@ -6,7 +6,21 @@ import { futureTimestamp, shusthotaMotherDb } from "@/lib/shusthota/server";
 
 type Context = { params: Promise<{ id: string }> };
 
-export async function GET(_request: Request, context: Context) {
+// History pagination: ?offset= pages of 100 with the response shape unchanged,
+// so clients loop pages until a short page instead of truncating at 100 rows.
+// Returns null for a malformed offset (repeated, negative, or non-integer).
+const PAGE_SIZE = 100;
+function parseOffset(request: Request): number | null {
+  const values = new URL(request.url).searchParams.getAll("offset");
+  if (values.length === 0) return 0;
+  if (values.length > 1 || !/^\d+$/.test(values[0])) return null;
+  const offset = Number(values[0]);
+  return Number.isSafeInteger(offset) ? offset : null;
+}
+
+export async function GET(request: Request, context: Context) {
+  const offset = parseOffset(request);
+  if (offset === null) return jsonNoStore({ message: "Use a valid history page." }, 400);
   const { id } = await context.params;
   if (!idSchema.safeParse(id).success) return jsonNoStore({ message: "Habit not found." }, 404);
   const auth = await shusthotaMotherDb();
@@ -15,7 +29,10 @@ export async function GET(_request: Request, context: Context) {
   if (owned.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
   if (!owned.data) return jsonNoStore({ message: "Habit not found." }, 404);
   const result = await auth.db.from("wellness_habit_events").select("id,habit_id,event_type,related_event_id,occurred_at,created_at")
-    .eq("habit_id", id).order("occurred_at", { ascending: false }).limit(100);
+    .eq("habit_id", id).order("occurred_at", { ascending: false }).order("id", { ascending: false })
+    .range(offset, offset + PAGE_SIZE - 1);
+  // A page past the end is an empty page, not an error.
+  if (result.error?.code === "PGRST103") return jsonNoStore({ entries: [] }, 200);
   if (result.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
   return jsonNoStore({ entries: result.data }, 200);
 }
@@ -43,6 +60,26 @@ export async function POST(request: Request, context: Context) {
     related_event_id: parsed.data.eventType === "completion_undone" ? parsed.data.relatedEventId : null,
     occurred_at: parsed.data.occurredAt, retry_key: parsed.data.retryKey,
   }).select("id").single();
+  if (result.error?.code === "23505") {
+    // Either the (owner, retry_key) index fired (this exact submission
+    // already landed) or the one-undo-per-completion index fired (this
+    // completion was already undone). Both mean the desired state exists,
+    // so confirm which row proves it before reporting success.
+    const relatedEventId = parsed.data.eventType === "completion_undone" ? parsed.data.relatedEventId : null;
+    const prior = await auth.db.from("wellness_habit_events")
+      .select("id,habit_id,event_type,related_event_id").eq("retry_key", parsed.data.retryKey).maybeSingle();
+    if (prior.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
+    if (prior.data && prior.data.habit_id === id && prior.data.event_type === parsed.data.eventType
+      && prior.data.related_event_id === relatedEventId)
+      return jsonNoStore({ saved: true, id: prior.data.id }, 201);
+    if (relatedEventId !== null) {
+      const undo = await auth.db.from("wellness_habit_events").select("id")
+        .eq("habit_id", id).eq("event_type", "completion_undone").eq("related_event_id", relatedEventId).maybeSingle();
+      if (undo.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
+      if (undo.data) return jsonNoStore({ saved: true, id: undo.data.id }, 201);
+    }
+    return jsonNoStore({ message: "This habit activity could not be confirmed. Refresh before retrying." }, 409);
+  }
   if (result.error) return jsonNoStore({ message: result.error.code === "42501" ? "Habit activity is available to confirmed mother accounts." : "Habit activity could not be recorded." }, result.error.code === "42501" ? 403 : result.error.code === "23503" ? 400 : 503);
   return jsonNoStore({ saved: true, id: result.data.id }, 201);
 }

@@ -32,6 +32,10 @@ export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [steps, setSteps] = useState<{ steps?: number; activeMinutes?: number } | null>(null);
   const submitting = useRef(false);
+  // Stable retry key for one intended save: reused when the same selection is
+  // retried after a failure, minted fresh after success or when the
+  // selection changes, so a double-tap cannot save twice.
+  const saveAttempt = useRef<{ selection: string; retryKey: string; occurredAt: string } | null>(null);
   const current = chosen ?? stage;
   const locale = language === "bn" ? "bn-BD" : "en";
   const items = foodFor(current, language === "bn" ? "bn" : "en");
@@ -66,8 +70,17 @@ export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }
     submitting.current = true;
     setBusy(true);
     setMessage(null);
+    const selection = [...selected].sort().join(",");
+    if (saveAttempt.current?.selection !== selection) {
+      saveAttempt.current = { selection, retryKey: crypto.randomUUID(), occurredAt: new Date().toISOString() };
+    }
+    const attempt = saveAttempt.current;
     try {
-      await saveActivityPreferences(selected as Parameters<typeof saveActivityPreferences>[0]);
+      await saveActivityPreferences(
+        selected as Parameters<typeof saveActivityPreferences>[0],
+        { retryKey: attempt.retryKey, occurredAt: attempt.occurredAt },
+      );
+      saveAttempt.current = null;
       setMessage({ kind: "ok", text: t({ en: "Saved. It shows in Looking back.", bn: "সংরক্ষিত। এটি ‘পেছনে ফিরে দেখা’ অংশে দেখা যাবে।" }) });
       onSaved?.();
     } catch (cause) {
@@ -104,7 +117,7 @@ export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }
             {current === "after_birth" && <p className="xs mu">{t({ en: "Reviewed information about your own meals after birth is not available yet; only breastfeeding information is shown.", bn: "জন্মের পরে আপনার নিজের খাবার নিয়ে যাচাই করা তথ্য এখনও নেই; শুধু বুকের দুধ খাওয়ানোর তথ্য দেখানো হচ্ছে।" })}</p>}
           </div>
           <p style={{ marginTop: 6 }}><a className="link sm" href="/app/ask">{t({ en: "Ask a follow-up in Barta", bn: "বার্তায় আরও জিজ্ঞাসা করুন" })}</a></p>
-          <PublicEducationPick focus="food" />
+          <PublicEducationPick focus="food" stage={current} />
         </div>
         <div>
           {steps && <p className="device" style={{ background: "var(--sf)", margin: 0 }}><span className="src"><b>Google Health</b> · via Jibonrekha</span><br />{t({ en: "Today ", bn: "আজ " })}{steps.steps !== undefined && <b>{steps.steps.toLocaleString(locale)} {t({ en: "steps", bn: "ধাপ" })}</b>}{steps.steps !== undefined && steps.activeMinutes !== undefined && " · "}{steps.activeMinutes !== undefined && <b>{steps.activeMinutes.toLocaleString(locale)} {t({ en: "active minutes", bn: "সক্রিয় মিনিট" })}</b>} <span className="mu xs">{t({ en: "(information only)", bn: "(শুধু তথ্য)" })}</span></p>}
@@ -113,13 +126,13 @@ export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }
             {prefs.map(item => <button key={item.value} type="button" className="opt" aria-pressed={selected.includes(item.value)} onClick={() => toggle(item.value)}>{t(item.label)}</button>)}
           </div>
           <button type="button" className="link plain sm" disabled={busy || !loaded} onClick={() => void save()}>{busy ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Save what I enjoy", bn: "যা ভালো লাগে তা সংরক্ষণ করুন" })}</button>
-          <span className="sm" role={message?.kind === "error" ? "alert" : "status"} style={{ color: message?.kind === "error" ? "var(--warn)" : undefined }}> {message?.text}</span>
+          <p className="sm" role={message?.kind === "error" ? "alert" : "status"} style={{ marginTop: message ? 8 : 0, color: message?.kind === "error" ? "var(--warn)" : undefined }}>{message?.text}</p>
           <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "These choices do not indicate ability or disability and do not affect care access. No exercise instructions are given here.", bn: "এই পছন্দ সক্ষমতা বা প্রতিবন্ধিতা বোঝায় না এবং সেবা পাওয়াকে প্রভাবিত করে না। এখানে কোনো ব্যায়ামের নির্দেশনা নেই।" })}</p>
           {plans.length === 0
             ? <p className="note" style={{ marginTop: 12 }}>{t({ en: "Clinician-approved plans: none published yet. One appears only with a named clinician, source and version. ", bn: "চিকিৎসক-অনুমোদিত পরিকল্পনা: এখনও কিছু প্রকাশিত হয়নি। নামধারী চিকিৎসক, উৎস ও সংস্করণ থাকলেই কেবল একটি দেখানো হবে। " })}<a href="/app/bondhon">{t({ en: "Add your clinician in Bondhon", bn: "বন্ধনে আপনার চিকিৎসককে যোগ করুন" })}</a></p>
             : plans.map(plan => <div key={plan.id} className="rcard" style={{ marginTop: 12 }}><b>{plan.title}</b><p className="sm">{plan.instructions}</p><p className="xs mu">{plan.review.qualification} · {plan.sourceReference} · v{plan.version}</p></div>)}
           <details className="more"><summary>{t({ en: "What a plan will show", bn: "একটি পরিকল্পনায় কী দেখানো হবে" })}</summary><div>{t({ en: "Clinician name and qualification (e.g. FCPS Ob/Gyn), clinical source and protocol version, approval date, publication status. Never written by AI.", bn: "চিকিৎসকের নাম ও যোগ্যতা (যেমন FCPS Ob/Gyn), ক্লিনিক্যাল উৎস ও প্রোটোকলের সংস্করণ, অনুমোদনের তারিখ, প্রকাশের অবস্থা। কখনো এআই লেখে না।" })}</div></details>
-          <PublicEducationPick focus="movement" />
+          <PublicEducationPick focus="movement" stage={current} />
         </div>
       </div>
     </section>

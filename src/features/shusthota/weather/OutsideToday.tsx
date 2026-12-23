@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { outdoorResponseSchema, type OutdoorResponse } from "@/lib/contracts/outdoor";
-import { createHabit } from "../api";
+import { createHabit, getHabits } from "../api";
 import { setAiFeature, useAiDemo } from "../ai-demo-store";
 import { StatusLabel } from "../V6Ui";
 import { HABITS_CHANGED } from "../WaterHabits";
@@ -40,6 +40,11 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
   const [result, setResult] = useState<{ key: string; data: OutdoorResponse | null } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [added, setAdded] = useState<string[]>([]);
+  const [adding, setAdding] = useState<string | null>(null);
+  const addingRef = useRef<string | null>(null);
+  // One stable retry key per heat-idea habit, reused on retry of the same
+  // add and dropped after success, so a double-tap cannot duplicate it.
+  const addAttempts = useRef(new Map<string, string>());
   const [addError, setAddError] = useState(false);
   const key = `${district}:${attempt}`;
   const loading = !district || result?.key !== key;
@@ -79,14 +84,40 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
   const aqi = data?.air?.usAqi ?? null;
   const warnAir = aqi !== null && aqi > 100;
 
+  // An idea counts as added only when a matching active habit really exists,
+  // including after a page refresh, so it cannot be added twice.
+  useEffect(() => {
+    let active = true;
+    const syncAdded = () => {
+      void getHabits().then(habits => {
+        if (active) setAdded(templates.filter(item => habits.some(habit => habit.label === item.habit)).map(item => item.habit));
+      }).catch(() => { /* habits list itself reports load errors */ });
+    };
+    syncAdded();
+    window.addEventListener(HABITS_CHANGED, syncAdded);
+    return () => { active = false; window.removeEventListener(HABITS_CHANGED, syncAdded); };
+  }, []);
   async function addTemplate(habit: string) {
+    if (added.includes(habit) || adding || addingRef.current) return;
+    addingRef.current = habit;
     setAddError(false);
+    setAdding(habit);
     try {
-      await createHabit(habit, "custom");
-      setAdded(list => [...list, habit]);
+      const existing = await getHabits();
+      if (!existing.some(item => item.label === habit)) {
+        if (!addAttempts.current.has(habit)) addAttempts.current.set(habit, crypto.randomUUID());
+        await createHabit(habit, "custom", { retryKey: addAttempts.current.get(habit) as string });
+        const after = await getHabits();
+        if (!after.some(item => item.label === habit)) throw new Error("Habit was not confirmed");
+      }
+      addAttempts.current.delete(habit);
+      setAdded(list => (list.includes(habit) ? list : [...list, habit]));
       window.dispatchEvent(new Event(HABITS_CHANGED));
     } catch {
       setAddError(true);
+    } finally {
+      addingRef.current = null;
+      setAdding(null);
     }
   }
 
@@ -148,7 +179,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           {templates.map((item, index) => (
             <div key={item.habit} className="tick" style={{ gridTemplateColumns: "minmax(0,1fr) auto", border: index === templates.length - 1 ? 0 : undefined }}>
               <span className="sm">{t(item)}</span>
-              <button type="button" className="link plain sm" disabled={added.includes(item.habit)} onClick={() => void addTemplate(item.habit)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
+              <button type="button" className="link plain sm" disabled={added.includes(item.habit) || adding !== null} onClick={() => void addTemplate(item.habit)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : adding === item.habit ? t({ en: "Adding…", bn: "যোগ হচ্ছে…" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
             </div>
           ))}
         </div>

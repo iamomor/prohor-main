@@ -23,9 +23,9 @@ export function AiBadge({ children }: { children: ReactNode }) {
   return <span className="ai">{children}</span>;
 }
 
-/** shadcn Switch: role=switch with checked state, keyboard and screen-reader ready. */
+/** shadcn Switch: role=switch with checked state, keyboard and screen-reader ready. role/aria-checked are spelled out so the state is exposed even where the primitive's own attributes are not picked up. */
 export function Toggle({ on, onChange, label, disabled }: { on: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean }) {
-  return <Switch checked={on} aria-label={label} disabled={disabled} onCheckedChange={next => onChange(next)} />;
+  return <Switch checked={on} role="switch" aria-checked={on} aria-label={label} disabled={disabled} onCheckedChange={next => onChange(next)} />;
 }
 
 export function GroupHeading({ title, hint }: { title: string; hint: string }) {

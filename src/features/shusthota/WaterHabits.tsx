@@ -51,8 +51,25 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState<Icon>("custom");
   const submitting = useRef(false);
+  const habitSubmitting = useRef(false);
+  // Stable retry keys: one key (and occurrence time) per intended action,
+  // reused when that same action is retried after a failure, minted fresh
+  // after success or when the input changes, so a double-tap or a retry
+  // cannot create a duplicate record.
+  const pourAttempt = useRef<{ amount: number; retryKey: string; occurredAt: string } | null>(null);
+  const habitAttempt = useRef<{ label: string; icon: Icon; retryKey: string } | null>(null);
+  const eventAttempts = useRef(new Map<string, { retryKey: string; occurredAt: string }>());
   const loadRevision = useRef({ value: 0 });
   const pending = useRef(new Set<string>());
+  // Writes the server has confirmed in this visit, applied to the list at
+  // once (with the server-returned id) instead of waiting for the slow
+  // refetch. load() merges these back in by id, so a stale or partial
+  // refetch can never revert what she just saw happen; the refetch still
+  // runs in the background to reconcile everything else.
+  const optimisticWater = useRef(new Map<string, HydrationRecord>());
+  const optimisticHabits = useRef(new Map<string, Habit>());
+  const archivedHabits = useRef(new Set<string>());
+  const optimisticEvents = useRef(new Map<string, { done: boolean; events: HabitEventRecord[] }>());
   const total = entries.reduce((sum, entry) => sum + entry.amount_ml, 0);
   const locale = language === "bn" ? "bn-BD" : "en-BD";
 
@@ -62,8 +79,12 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     try {
       const [water, active] = await Promise.allSettled([getHydration("today"), getHabits()]);
       if (revision !== loadRevision.current.value) return;
-      setWaterLoaded(water.status === "fulfilled");
-      setEntries(water.status === "fulfilled" ? water.value : []);
+      if (water.status === "fulfilled") {
+        setWaterLoaded(true);
+        const known = new Set(water.value.map(entry => entry.id));
+        const missing = [...optimisticWater.current.values()].filter(entry => !known.has(entry.id));
+        setEntries([...water.value, ...missing]);
+      }
       const withEvents = active.status === "fulfilled" ? await Promise.all(active.value.map(async habit => {
         try {
           const events = await getHabitEvents(habit.id);
@@ -71,8 +92,23 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
         } catch { return { ...habit, events: [], done: null, busy: false }; }
       })) : [];
       if (revision !== loadRevision.current.value) return;
-      setHabitsLoaded(active.status === "fulfilled");
-      setHabits(withEvents);
+      if (active.status === "fulfilled") {
+        setHabitsLoaded(true);
+        const merged = withEvents
+          .filter(habit => !archivedHabits.current.has(habit.id))
+          .map(habit => {
+            const optimistic = optimisticEvents.current.get(habit.id);
+            if (!optimistic) return habit;
+            const known = new Set(habit.events.map(event => event.id));
+            return {
+              ...habit,
+              done: optimistic.done,
+              events: [...optimistic.events.filter(event => !known.has(event.id)), ...habit.events],
+            };
+          });
+        const known = new Set(merged.map(habit => habit.id));
+        setHabits([...merged, ...[...optimisticHabits.current.values()].filter(habit => !known.has(habit.id) && !archivedHabits.current.has(habit.id))]);
+      }
       setLoadError(water.status === "rejected" || active.status === "rejected" || withEvents.some(item => item.done === null));
     } catch {
       if (revision === loadRevision.current.value) setLoadError(true);
@@ -99,13 +135,24 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     submitting.current = true;
     setBusy(true);
     setError("");
+    if (pourAttempt.current?.amount !== raw) {
+      pourAttempt.current = { amount: raw, retryKey: crypto.randomUUID(), occurredAt: new Date().toISOString() };
+    }
+    const attempt = pourAttempt.current;
     try {
-      await addHydration(raw);
+      const savedPour = await addHydration(raw, { retryKey: attempt.retryKey, occurredAt: attempt.occurredAt });
+      pourAttempt.current = null;
+      // Show the pour (and the new total) now, with the server-returned id;
+      // reconcile in the background without holding the button or input.
+      const entry: HydrationRecord = { id: savedPour.id, amount_ml: raw, occurred_at: attempt.occurredAt, created_at: new Date().toISOString() };
+      optimisticWater.current.set(entry.id, entry);
+      setEntries(list => (list.some(item => item.id === entry.id) ? list : [...list, entry]));
+      setWaterLoaded(true);
       setLevel(0);
       window.setTimeout(() => setLevel(cup), 750);
       setCustom("");
-      await load();
       onSaved?.();
+      void load();
     } catch {
       setError(t({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" }));
     } finally {
@@ -115,17 +162,31 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
   }
   async function addHabit() {
     const label = name.trim();
-    if (!label || busy || habits.length >= 100) return;
+    if (!label || busy || habitSubmitting.current || habits.length >= 100) return;
+    habitSubmitting.current = true;
     setBusy(true);
     setError("");
+    if (habitAttempt.current?.label !== label || habitAttempt.current?.icon !== symbol) {
+      habitAttempt.current = { label, icon: symbol, retryKey: crypto.randomUUID() };
+    }
     try {
-      await createHabit(label, symbol);
+      const savedHabit = await createHabit(label, symbol, { retryKey: habitAttempt.current.retryKey });
+      habitAttempt.current = null;
+      // Show the new habit now, with the server-returned id; the dispatch
+      // below reconciles in the background (and resyncs the weather buttons).
+      const habit: Habit = { id: savedHabit.id, label, icon: symbol, created_at: new Date().toISOString(), events: [], done: false, busy: false };
+      optimisticHabits.current.set(habit.id, habit);
+      setHabits(list => (list.some(item => item.id === habit.id) ? list : [...list, habit]));
+      setHabitsLoaded(true);
       setName("");
-      await load();
+      // Reload this list (via its own listener) and resync the weather
+      // heat-idea buttons, which listen for the same event.
+      window.dispatchEvent(new Event(HABITS_CHANGED));
       onSaved?.();
     } catch {
       setError(t({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" }));
     } finally {
+      habitSubmitting.current = false;
       setBusy(false);
     }
   }
@@ -134,12 +195,44 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     pending.current.add(habit.id);
     setHabits(list => list.map(item => (item.id === habit.id ? { ...item, busy: true } : item)));
     try {
-      if (action === "completion_undone") {
-        const completion = completionToday(habit.events);
-        if (!completion) throw new Error("Completion unavailable");
-        await createHabitEvent(habit.id, { eventType: action, relatedEventId: completion.id });
-      } else await createHabitEvent(habit.id, { eventType: action });
-      await load();
+      const completion = action === "completion_undone" ? completionToday(habit.events) : undefined;
+      if (action === "completion_undone" && !completion) throw new Error("Completion unavailable");
+      const attemptKey = `${habit.id}:${action}:${completion?.id ?? ""}`;
+      if (!eventAttempts.current.has(attemptKey)) {
+        eventAttempts.current.set(attemptKey, { retryKey: crypto.randomUUID(), occurredAt: new Date().toISOString() });
+      }
+      const attempt = eventAttempts.current.get(attemptKey) as { retryKey: string; occurredAt: string };
+      const savedEvent = await createHabitEvent(
+        habit.id,
+        completion ? { eventType: action, relatedEventId: completion.id } : { eventType: action },
+        { retryKey: attempt.retryKey, occurredAt: attempt.occurredAt },
+      );
+      eventAttempts.current.delete(attemptKey);
+      // Reflect the tick/undo/archive now, with the server-returned event id;
+      // the dispatch below reconciles in the background and load() merges by
+      // id, so the slow refetch cannot flip it back.
+      if (action === "archived") {
+        archivedHabits.current.add(habit.id);
+        optimisticHabits.current.delete(habit.id);
+        setHabits(list => list.filter(item => item.id !== habit.id));
+      } else {
+        const event: HabitEventRecord = {
+          id: savedEvent.id, habit_id: habit.id, event_type: action,
+          related_event_id: completion?.id ?? null, occurred_at: attempt.occurredAt, created_at: new Date().toISOString(),
+        };
+        const previous = optimisticEvents.current.get(habit.id);
+        optimisticEvents.current.set(habit.id, {
+          done: action === "completed",
+          events: [event, ...(previous?.events ?? []).filter(item => item.id !== event.id)],
+        });
+        setHabits(list => list.map(item => (item.id === habit.id
+          ? { ...item, done: action === "completed", busy: false, events: [event, ...item.events.filter(existing => existing.id !== event.id)] }
+          : item)));
+      }
+      // Reload this list (via its own listener) and resync the weather
+      // heat-idea buttons, which listen for the same event. Archiving a
+      // heat-idea habit therefore re-enables its "Add as habit" button.
+      window.dispatchEvent(new Event(HABITS_CHANGED));
       onSaved?.();
     } catch {
       setError(t({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" }));
@@ -174,12 +267,12 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
               {cups.map(item => (
                 <button key={item.ml} type="button" className="cup" aria-pressed={cup === item.ml} onClick={() => { setCup(item.ml); setLevel(item.ml); }}>
                   <svg viewBox="0 0 32 34" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><path d={item.shape} /></svg>
-                  {item.ml.toLocaleString(locale)} ml<span className="xs">{t(item.name)}</span>
+                  {`${item.ml.toLocaleString(locale)} ml`}<span className="xs">{t(item.name)}</span>
                 </button>
               ))}
             </div>
             <div className="row">
-              <button type="button" className="btn p" disabled={busy || loading} onClick={() => void pour(cup)}>{t({ en: "Pour", bn: "ঢালুন" })} {cup.toLocaleString(locale)} ml</button>
+              <button type="button" className="btn p" disabled={busy || loading} onClick={() => void pour(cup)}>{`${t({ en: "Pour", bn: "ঢালুন" })} ${cup.toLocaleString(locale)} ml`}</button>
               <button type="button" className="link plain sm" aria-expanded={customOpen} onClick={() => setCustomOpen(value => !value)}>{t({ en: "Other amount", bn: "অন্য পরিমাণ" })}</button>
             </div>
             {customOpen && (
@@ -203,7 +296,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
               : habits.map(habit => (
                 <div className={`habit${habit.done ? " done" : ""}`} key={habit.id}>
                   <button type="button" className="ck" aria-pressed={habit.done ?? undefined} disabled={habit.done === null || habit.busy || busy}
-                    aria-label={`${habit.label}, ${t({ en: "done today", bn: "আজ করা হয়েছে" })}`} onClick={() => void habitAction(habit, habit.done ? "completion_undone" : "completed")}><Check size={16} strokeWidth={3} aria-hidden="true" /></button>
+                    aria-label={`${habit.label}, ${habit.done === null ? t({ en: "status unavailable", bn: "অবস্থা জানা যায়নি" }) : habit.done ? t({ en: "done today", bn: "আজ করা হয়েছে" }) : t({ en: "not yet today", bn: "আজ এখনও করা হয়নি" })}`} onClick={() => void habitAction(habit, habit.done ? "completion_undone" : "completed")}><Check size={16} strokeWidth={3} aria-hidden="true" /></button>
                   <span className="hmark" aria-hidden="true">{markFor(habit.icon)}</span><span><b className="hl">{habit.label}</b><br />
                     <span className="xs mu">{habit.done === null ? t({ en: "Status unavailable", bn: "অবস্থা জানা যায়নি" }) : habit.done ? t({ en: "Done today", bn: "আজ করা হয়েছে" }) : t({ en: "Not yet today", bn: "আজ এখনও করা হয়নি" })}
                       {habit.events.length > 0 && <> · <details className="more" style={{ display: "inline" }}><summary>{t({ en: "history", bn: "ইতিহাস" })}</summary>
