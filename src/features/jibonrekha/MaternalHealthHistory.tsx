@@ -1,7 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Footprints, ListFilter, Moon, Search, X } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Footprints, ListFilter, Moon, Plus, Search, X } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { filterHistory, type HistoryFilter } from "./history-source";
 import { useL } from "./use-l";
@@ -114,9 +114,9 @@ function storedSelection(key: string, day: string) {
     } catch { return fallback; }
 }
 
-export function HealthHistory({ accountId, pregnancy, birth, revision, day, phoneEnabled, onConnections, latest }: {
+export function HealthHistory({ accountId, pregnancy, birth, revision, day, phoneEnabled, onConnections, onAddReading, latest }: {
     accountId: string; pregnancy?: PregnancyDateRecord & { id: string }; birth?: string | null; revision: number; day: string;
-    phoneEnabled: boolean; onConnections: () => void; latest: ReactNode;
+    phoneEnabled: boolean; onConnections: () => void; onAddReading: (metric: HealthMetric) => void; latest: ReactNode;
 }) {
     const t = useL();
     const id = useId();
@@ -489,33 +489,20 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                 <section className="jr-health-detail" data-tone={measurementStyle[metric]?.tone ?? "maternal"} aria-labelledby={`${id}-detail`}>
                     <div className="jr-history-detail-heading">
                         <button type="button" className="jr-health-trend-close" aria-label={t("Close details", "বিস্তারিত বন্ধ করুন")} onClick={() => setDetailOpen(false)}><X size={20} aria-hidden="true" /></button>
-                        <button type="button" className="jr-measurement-trigger" aria-haspopup="dialog"
-                            onClick={event => setChooserTrigger(event.currentTarget)}>
-                            <ListFilter size={18} aria-hidden="true" />{t("All measurements", "সব মাপ")}
-                        </button>
                         <div>
                             <h3 id={`${id}-detail`} ref={detail} tabIndex={-1} aria-live="polite">{name(metric)}</h3>
                             <p>{date(range.from)}{range.from !== range.to && <> – {date(range.to)}</>}</p>
                         </div>
                     </div>
-                    {summary.latest && <div className="jr-trend-value">
-                        <strong>{measure(summary.total ?? summary.latest.value, metric, summary.latest.second)}</strong>
-                        <p>{summary.total !== null ? t("Period total", "সময়ের মোট") : t("Latest reading", "সর্বশেষ মাপ")} · {summary.total === null ? source(summary.latest) : `${number(summary.recorded)} ${t("days recorded", "দিনে মাপ আছে")}`}</p>
-                    </div>}
-                    <MaternalHealthChart key={`${metric}/${key}/${sourceFilter}/${trendDate}`} days={days} metric={metric} range={range} unit={displayUnit(metric)} initialDate={trendDate} describeSource={source}
-                        format={value => displayNumber(value, metric)} formatReading={(value, second) => measure(value, metric, second)} date={compactDate} />
-                    <details className="jr-history-detail-disclosure"><summary>{t("Range statistics", "সময়সীমার পরিসংখ্যান")}</summary><dl className="jr-history-stats">
-                        {summary.total !== null && <div><dt>{t("Total", "মোট")}</dt><dd>{measure(summary.total, metric)}</dd></div>}
-                        {summary.average !== null && <div><dt>{additiveMetrics.includes(metric) ? t("Average per recorded day", "মাপ থাকা দিনের গড়") : t("Average of saved values", "সংরক্ষিত মানের গড়")}</dt><dd>{measure(summary.average, metric, summary.secondAverage ?? undefined)}</dd></div>}
-                        {summary.latest && <div><dt>{t("Latest", "সর্বশেষ")}</dt><dd>{measure(summary.latest.value, metric, summary.latest.second)}</dd><dd className="jr-history-stat-note">{date(summary.latest.date)}</dd></div>}
-                        <div><dt>{t("Recorded days", "মাপ আছে")}</dt><dd>{number(summary.recorded)} / {number(healthRangeDays(range))}</dd><dd className="jr-history-stat-note">{number(summary.missing)} {t("days without records", "দিনে মাপ নেই")}</dd></div>
-                        {summary.min !== null && summary.max !== null && metric !== "blood_pressure" && <div><dt>{t("Minimum – maximum", "সর্বনিম্ন – সর্বোচ্চ")}</dt><dd>{measure(summary.min, metric)} – {measure(summary.max, metric)}</dd></div>}
-                        {metric === "blood_pressure" && summary.count > 0 && <div><dt>{t("Paired readings", "জোড়া মাপ")}</dt><dd>{number(summary.count)}</dd></div>}
-                        {compareBefore !== null && <div><dt>{t("Previous period", "আগের সময়")}</dt><dd>{measure(compareBefore, metric, compare?.secondAverage ?? undefined)}</dd>
-                            <dd className="jr-history-stat-note">{number(compare?.recorded ?? 0)} / {number(healthRangeDays(range))} {t("days recorded", "দিনে মাপ আছে")}</dd>
-                            {change !== null && metric !== "blood_pressure" && <dd className="jr-history-stat-note">{t("Change", "পরিবর্তন")} {measure(change, metric)}{compareBefore !== 0 && <> · {number(change / compareBefore * 100)}%</>}</dd>}
-                        </div>}
-                    </dl></details>
+                    <section className="jr-health-sheet-statistics"><h4 className="sr-only">{t("Range statistics", "সময়সীমার পরিসংখ্যান")}</h4><dl className="jr-history-stats">
+                        <div><dt>{additiveMetrics.includes(metric) ? t("Daily average", "দিনের গড়") : t("Average", "গড়")}</dt><dd>{summary.average === null ? "—" : measure(summary.average, metric, summary.secondAverage ?? undefined)}</dd></div>
+                        <div><dt>{t("Latest", "সর্বশেষ")}</dt><dd>{summary.latest ? measure(summary.latest.value, metric, summary.latest.second) : "—"}</dd></div>
+                        <div><dt>{t("Minimum", "সর্বনিম্ন")}</dt><dd>{summary.min === null || metric === "blood_pressure" ? "—" : measure(summary.min, metric)}</dd></div>
+                        <div><dt>{t("Maximum", "সর্বোচ্চ")}</dt><dd>{summary.max === null || metric === "blood_pressure" ? "—" : measure(summary.max, metric)}</dd></div>
+                        <div><dt>{t("Total", "মোট")}</dt><dd>{summary.total === null ? "—" : measure(summary.total, metric)}</dd></div>
+                        <div><dt>{t("Recorded days", "মাপ আছে (দিন)")}</dt><dd>{number(summary.recorded)} / {number(healthRangeDays(range))}</dd></div>
+                    </dl></section>
+                    <p className="text-sm text-pro-muted">{compareBefore === null ? t("There is not enough previous-period data to compare.", "আগের সময়ের যথেষ্ট তথ্য নেই, তাই তুলনা দেখানো হচ্ছে না।") : <>{t("Previous period", "আগের সময়")} · {measure(compareBefore, metric, compare?.secondAverage ?? undefined)}{change !== null && metric !== "blood_pressure" && <> · {t("Change", "পরিবর্তন")} {measure(change, metric)}</>}</>}</p>
                     {summary.count === 0 && <p className={ui.hint}>
                         {noReading(metric)} {t("Try another range or source.", "অন্য সময় বা উৎস বেছে দেখুন।")}
                     </p>}
@@ -552,6 +539,10 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                             })}</tbody>
                         </table></div>
                     </details>
+                    <details className="jr-health-additional-chart"><summary>{t("View chart", "চার্ট দেখুন")}</summary>
+                    <MaternalHealthChart key={`${metric}/${key}/${sourceFilter}/${trendDate}`} days={days} metric={metric} range={range} unit={displayUnit(metric)} initialDate={trendDate} describeSource={source}
+                        format={value => displayNumber(value, metric)} formatReading={(value, second) => measure(value, metric, second)} date={compactDate} />
+                    </details>
                     {sessions.some(row => row.metric === metric && row.date >= range.from && row.date <= range.to) && <details>
                         <summary className={ui.link}>{t("Source sessions", "উৎসের সেশন")}</summary>
                         <ul className="mt-2 grid gap-2">
@@ -579,6 +570,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                                 </li>)}
                         </ul>
                     </details>}
+                    <button type="button" className={`${ui.primary} jr-health-detail-add`} onClick={() => { setDetailOpen(false); onAddReading(metric); }}><Plus size={18} aria-hidden="true" />{t("Add a reading", "মাপ লিখুন")}</button>
                 </section>
                 {(highlights.length > 0 || googleReadings.size > 0) && <details className="jr-history-snapshot">
                     <summary>{t("Other readings", "অন্যান্য মাপ")}</summary>

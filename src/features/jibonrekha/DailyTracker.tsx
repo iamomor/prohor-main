@@ -67,7 +67,7 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ accountId, weights, googleConfigured, onGoogleConnect, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, feelingEntry, feelingEntries = [], dayNotes = [], manualHistory = [] }: {
+export function DailyTracker({ accountId, weights, googleConfigured, onGoogleConnect, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, editorOnly = false, feelingEntry, feelingEntries = [], dayNotes = [], manualHistory = [] }: {
     accountId: string;
     weights: ManualWeight[];
     googleConfigured: boolean;
@@ -90,6 +90,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     onWeekProgress?: (progress: { written: number | null; skipped: number }) => void;
 
     historyOnly?: boolean;
+    editorOnly?: boolean;
     dayNotes?: { id: string; occurred_at: string; note: string }[];
     feelingEntry?: { day: string; feeling: string } | null;
     feelingEntries?: readonly { day: string; feeling: string }[];
@@ -314,7 +315,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
         // Save anything still waiting before switching days, so no typed value is lost.
         for (const metric of Object.keys(fields) as ManualMetric[]) flush(metric);
         setFields({});
-        setOpen({});
+        setOpen(editorOnly && initialEditor ? { [initialEditor]: true } : {});
         visibleDate.current = next;
         setDate(next);
     }
@@ -453,7 +454,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
 
     const authorizedSleep = allRows.some(row => row.key === "sleep" && row.canImport) ? wellbeing?.days : undefined;
     return (<>
-        <section id={compact ? undefined : "jr-daily-tracker"} tabIndex={compact ? undefined : -1} aria-labelledby={id} className={`grid min-w-0 gap-3 ${compact ? "jr-tracker-compact" : ""}`}>
+        <section id={compact ? undefined : "jr-daily-tracker"} tabIndex={compact ? undefined : -1} aria-labelledby={id} className={`grid min-w-0 gap-3 ${editorOnly ? "jr-tracker-editor-only" : ""} ${compact ? "jr-tracker-compact" : ""}`}>
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="grid min-w-0 gap-0.5">
                     <h2 id={id} className="font-semibold">{compact ? t("Today's body", "আজকের শরীর") : t("Today's wellbeing", "আজকের সুস্থতা")}</h2>
@@ -482,7 +483,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
             </div>}
 
             <ul className="jr-track-grid">
-                {compactRows.map(row => {
+                {compactRows.filter(row => !editorOnly || row.key === initialEditor).map(row => {
                     const field = row.manualMetric ? fields[row.manualMetric] : undefined;
                     const inputId = `${id}-${row.key}`;
                     const main = row.observations[0];
@@ -522,7 +523,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 </button></li>}
             </ul>
 
-            {compactRows.map(row => {
+            {compactRows.filter(row => !editorOnly || row.key === initialEditor).map(row => {
                 if (!row.manualMetric || !manual || locked || !open[row.key]) return null;
                 const field = fields[row.manualMetric!];
                 const own = stored(row.manualMetric!);
@@ -535,7 +536,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                                 aria-invalid={field?.status === "invalid"} aria-describedby={`${inputId}-state`}
                                 onChange={event => edit(row.manualMetric!, event.target.value)} onBlur={() => flush(row.manualMetric!)} />
                             <button type="button" className={ui.primary} onClick={() => flush(row.manualMetric!)} disabled={field?.status === "saving"}>{t("Save", "রাখুন")}</button>
-                            <button type="button" className={ui.link} onClick={() => { setOpen({}); document.getElementById(!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`)?.focus(); }}>{t("Close", "বন্ধ করুন")}</button>
+                            {!editorOnly && <button type="button" className={ui.link} onClick={() => { setOpen({}); document.getElementById(!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`)?.focus(); }}>{t("Close", "বন্ধ করুন")}</button>}
                             {field?.status === "conflict" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>{t("Keep mine", "আমারটি রাখুন")}</button>}
                             {field?.status === "failed" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>{t("Try again", "আবার চেষ্টা করুন")}</button>}
                         </div>
@@ -560,7 +561,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 {t("to fill sleep and steps from your devices.", "যাতে ডিভাইস থেকে ঘুম ও পদক্ষেপ নিজে থেকে আসে।")}</p>}
 
             {compact && onMore && <button type="button" onClick={onMore} className={`${ui.link} w-fit`}>{t("All measurements, trends and Google Health", "সব মাপ, প্রবণতা ও Google Health")}<ChevronRight className="size-4" aria-hidden="true" /></button>}
-            {!compact && otherFields.length > 0 && <section className="grid gap-3">
+            {!compact && !editorOnly && otherFields.length > 0 && <section className="grid gap-3">
                 <h3 className="font-semibold">{t("More you can record at this stage", "এই পর্যায়ে আরও যা লেখা যায়")} ({number.format(otherFields.length)})</h3>
                 <ul className="flex flex-wrap gap-2">{otherFields.map(field => <li key={field.id}>
                     {field.place.type === "wellbeing"
