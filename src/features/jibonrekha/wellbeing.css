@@ -1,4 +1,43 @@
 /* Health destination geometry from the Jibonrekha prototype. */
+dialog.jr-health-entry-dialog { width: min(94vw, 640px); max-width: 640px; padding: 1.4rem; }
+.jr-health-entry-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+.jr-health-entry-dialog > header h2 { font-size: 1.3rem; font-weight: 700; }
+.jr-health-entry-dialog > header button { min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid var(--pro-border); border-radius: var(--pro-radius-pill); }
+.jr-health-entry-dialog > form { max-width: none; background: transparent; border: 0; padding: 0; border-radius: 0; box-shadow: none; }
+.jr-health-entry-dialog > button { width: 100%; margin-top: 1rem; }
+.jr-tracker-editor-only { border: 0; padding: 0; background: transparent; }
+.jr-tracker-editor-only > header, .jr-tracker-editor-only > .jr-track-grid,
+.jr-tracker-editor-only > p:not([role]), .jr-tracker-editor-only .jr-track-trend { display: none; }
+.jr-tracker-editor-only .jr-track-editor { border: 0; background: transparent; padding: 0; }
+.jr-tracker-editor-only label { display: block; }
+.jr-prototype.jr-health-destination dialog.jr-health-trend-dialog[open] .jr-history-workspace { display: block; grid-template-columns: minmax(0, 1fr); }
+.jr-health-trend-dialog .jr-history-snapshot { display: block; margin-top: 1rem; }
+.jr-health-trend-dialog details:not([open]) > :not(summary) { display: none; }
+.jr-health-sheet-statistics .jr-history-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 1rem; border-top: 1px solid var(--pro-border); padding-block: 1rem; }
+.jr-health-sheet-statistics .jr-history-stats > div { background: transparent; border: 0; border-radius: 0; padding: .6rem .4rem; }
+.jr-health-detail-add { margin-block: 1rem; }
+.jr-health-baby .jr-baby-hero { display: block; background: transparent; padding: 0; border: 0; border-radius: 0; }
+.jr-health-baby .jr-baby-age { display: none; }
+.jr-health-baby .jr-baby-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 0; border-top: 1px solid var(--pro-border); }
+.jr-health-baby .jr-baby-counts > div { padding: .6rem .4rem; }
+.jr-health-baby .jr-baby-counts strong { font-size: 1.15rem; }
+.jr-health-entry-dialog .jr-baby-entry { background: transparent; border: 0; border-radius: 0; padding: 0; }
+.jr-prototype.jr-health-destination dialog.jr-health-trend-dialog .jr-health-detail { border: 0; padding: 0; }
+.jr-prototype.jr-health-destination dialog.jr-health-trend-dialog .jr-history-detail-heading { display: flex; flex-direction: row-reverse; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.jr-health-trend-dialog .jr-health-detail h3 { font-size: 1.3rem; font-weight: 700; }
+.jr-health-entry-dialog .jr-form-actions { border: 0; padding-top: 1rem; }
+.jr-health-connection-list > .jr-health-provider { border: 0; border-bottom: 1px solid var(--pro-border); border-radius: 0; padding: 1.1rem 0; background: transparent; box-shadow: none; }
+.jr-health-connection-list .jr-disclosure { border: 0; border-top: 1px solid var(--pro-border); border-radius: 0; background: transparent; box-shadow: none; }
+.jr-health-connection-list .jr-disclosure > summary { padding: .75rem 0; }
+.jr-health-connection-list .jr-disclosure > :not(summary) { padding-inline: 0; }
+.jr-health-connection-list p[role="status"] { border: 0; border-radius: 0; background: transparent; padding: .4rem 0; }
+.jr-health-destination .jr-health-note { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; }
+.jr-health-note-value { text-align: end; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .jr-health-destination .jr-health-note { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .jr-health-note-value { grid-column: 2; grid-row: 2; text-align: start; }
+  .jr-health-note > .jr-health-disclosure-icon { grid-column: 3; grid-row: 1 / span 2; }
+}
 .jr-prototype.jr-health-destination { max-inline-size: 78rem; }
 .jr-prototype.jr-health-destination .jr-health-masthead {
   display: grid;
@@ -244,9 +283,9 @@ dialog.jr-health-filter-dialog { max-width: 640px; width: min(94vw, 640px); }
   }
 }
 .jr-health-record-tabs { order: -1; margin-block-end: 1rem; }
-.jr-health-record-tabs [role="group"] { display: flex; flex-wrap: wrap; gap: .5rem; }
-.jr-health-record-tabs button { min-height: 44px; padding: .5rem 1rem; border-radius: var(--pro-radius-pill); border: 1px solid var(--pro-border); }
-.jr-health-record-tabs button[aria-pressed="true"] { color: var(--pro-on-primary); background: var(--pro-primary); }
+.jr-health-record-tabs [role="group"] { display: flex; flex-wrap: wrap; gap: 1.6rem; border-radius: 0; background: transparent; padding: 0; border-bottom: 1px solid var(--pro-border); }
+.jr-health-record-tabs button { min-height: 46px; padding: .3rem .15rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; font-weight: 700; }
+.jr-health-record-tabs button[aria-pressed="true"] { color: var(--pro-text); background: transparent; border-bottom-color: var(--pro-primary); }
 .jr-health-destination .jr-record-browser { display: flex; flex-direction: column; gap: 1rem; }
 .jr-health-destination .jr-day-history { border: 0; border-radius: 0; background: transparent; padding: 0; margin-top: 0; }
 .jr-health-destination .jr-health-latest { margin-block: 1.2rem; }

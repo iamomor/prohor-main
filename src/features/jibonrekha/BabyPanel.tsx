@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { CalendarPlus, Plus } from "lucide-react";
+import { CalendarPlus, Plus, X } from "lucide-react";
+import { AppDialog } from "@/components/ui/AppDialog";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
 import { localDateIn } from "./day-status";
@@ -165,6 +166,23 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
       {t("Choose the recipient and information in Bondhon.", "বন্ধনে প্রাপক ও তথ্য বেছে আলাদা সম্মতি দিন।")}{" "}<Link href="/app/bondhon" className={ui.link}>{t("Open Bondhon", "বন্ধনে যান ↗")}</Link>
     </RailSoft>;
 
+  const logEntryForm = logKind && <form key={logKind.startsWith("feeding") ? "feeding" : logKind} ref={logForm} onSubmit={submitLog} className="jr-baby-entry grid max-w-[65ch] gap-4">
+          <h3 className="[overflow-wrap:anywhere]">{baby.label} · {t(...logKinds[logKind].label)}</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+          <label className={ui.field}>{logKind === "sleep" ? t("Minutes", "কত মিনিট") : logKind.startsWith("diaper") ? t("Count", "সংখ্যা") : t("Amount", "পরিমাণ")}
+            <input name="value" required autoFocus={Boolean(initialLogKind)} inputMode={logKind.startsWith("diaper") ? "numeric" : "decimal"} defaultValue={logKind.startsWith("diaper") ? "1" : ""} pattern={logKind.startsWith("diaper") ? "[0-9]+" : "[0-9]+(\\.[0-9]+)?"} className={ui.input} />
+          </label>
+          {logKind.startsWith("feeding")
+            ? <label className={ui.field}>{t("Unit", "একক")}<select name="log" value={logKind} onChange={event => setLogKind(event.target.value === "feeding-mL" ? "feeding-mL" : "feeding-min")} className={ui.input}><option value="feeding-min">{t("Minutes", "মিনিট")}</option><option value="feeding-mL">{t("Millilitres", "মিলিলিটার")}</option></select></label>
+            : <input type="hidden" name="log" value={logKind} />}
+          </div>
+          {atField}
+          <div className="flex flex-wrap gap-3">
+            <button type="submit" disabled={busy} className={ui.primary}>{t("Save to baby's record", "শিশুর নথিতে সংরক্ষণ")}</button>
+            <button type="button" disabled={busy} onClick={closeLog} className={ui.link}>{t("Cancel", "বাতিল")}</button>
+          </div>
+        </form>;
+
   return <section aria-label={baby.label}>
     <p className="jr-screen-summary sr-only" role="note">{baby.label} · {age ? `${t("Age", "বয়স")} ${age.value} ${age.unit}। ` : ""}{summary.map(item => `${item.label}: ${item.value ?? notLogged}`).join("। ")}</p>
 
@@ -205,22 +223,9 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
           }}><Plus className="size-4" aria-hidden="true" />{key === "feeding-min" ? t("Feeding", "খাওয়ানো") : key === "sleep" ? t("Sleep", "ঘুম") : t(...logKinds[key].label)}</button>)}
       </div>
       <div id={`${baseId}-log`}>
-      {logKind && <form key={logKind.startsWith("feeding") ? "feeding" : logKind} ref={logForm} onSubmit={submitLog} className="jr-baby-entry grid max-w-[65ch] gap-4">
-          <h3 className="[overflow-wrap:anywhere]">{baby.label} · {t(...logKinds[logKind].label)}</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-          <label className={ui.field}>{logKind === "sleep" ? t("Minutes", "কত মিনিট") : logKind.startsWith("diaper") ? t("Count", "সংখ্যা") : t("Amount", "পরিমাণ")}
-            <input name="value" required autoFocus={Boolean(initialLogKind)} inputMode={logKind.startsWith("diaper") ? "numeric" : "decimal"} defaultValue={logKind.startsWith("diaper") ? "1" : ""} pattern={logKind.startsWith("diaper") ? "[0-9]+" : "[0-9]+(\\.[0-9]+)?"} className={ui.input} />
-          </label>
-          {logKind.startsWith("feeding")
-            ? <label className={ui.field}>{t("Unit", "একক")}<select name="log" value={logKind} onChange={event => setLogKind(event.target.value === "feeding-mL" ? "feeding-mL" : "feeding-min")} className={ui.input}><option value="feeding-min">{t("Minutes", "মিনিট")}</option><option value="feeding-mL">{t("Millilitres", "মিলিলিটার")}</option></select></label>
-            : <input type="hidden" name="log" value={logKind} />}
-          </div>
-          {atField}
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" disabled={busy} className={ui.primary}>{t("Save to baby's record", "শিশুর নথিতে সংরক্ষণ")}</button>
-            <button type="button" disabled={busy} onClick={closeLog} className={ui.link}>{t("Cancel", "বাতিল")}</button>
-          </div>
-        </form>}
+      {healthTab && logKind ? <AppDialog open labelledBy={`${baseId}-entry-title`} onClose={() => { if (!busy) closeLog(); }} returnFocusTo={logTrigger.current} className="jr-health-entry-dialog">
+        <header><h2 id={`${baseId}-entry-title`}>{t(...logKinds[logKind].label)}</h2><button type="button" aria-label={t("Close", "বন্ধ করুন")} disabled={busy} onClick={closeLog}><X size={20} aria-hidden="true" /></button></header>{logEntryForm}
+      </AppDialog> : logEntryForm}
       </div>
       <h3 className="mt-3">{t("Today's log", "আজকের লগ")}</h3>
       {todayLogs.length ? <ul className="jr-plain-list">
@@ -244,7 +249,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
     </section>}
 
     <div className="grid gap-3">
-      {tab === "growth" && <RecordSection
+      {tab === "growth" && <RecordSection dialog={Boolean(healthTab)}
         title={t("Growth measurements", "বৃদ্ধির মাপ")}
         description={t("Enter the weight, length and head circumference from the clinic. Percentile charts are not available yet.", "ক্লিনিকে পাওয়া ওজন, দৈর্ঘ্য ও মাথার পরিধি লিখুন। পারসেন্টাইল চার্ট এখনো চালু নেই।")}
         action={t("Add a measurement", "+ মাপ লিখুন")}
@@ -267,7 +272,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
 
       </RecordSection>}
 
-      {tab === "vax" && <RecordSection
+      {tab === "vax" && <RecordSection dialog={Boolean(healthTab)}
         title={t("Vaccination record", "টিকার নথি")}
         description={t("Write the name and date from the vaccination card, and record whether it was given, missed or unknown.", "টিকা কার্ড দেখে নাম ও তারিখ লিখুন — দেওয়া হয়েছে, বাদ পড়েছে বা জানা নেই।")}
         action={t("Add a vaccine entry", "+ টিকা লিখুন")}
@@ -290,7 +295,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
 
       </RecordSection>}
 
-      {tab === "mile" && <RecordSection
+      {tab === "mile" && <RecordSection dialog={Boolean(healthTab)}
         title={t("Milestones and memories", "মাইলফলক ও স্মৃতি")}
         description={t("Write down the moments of development you observe.", "নিজের চোখে লক্ষ্য করা বিকাশের মুহূর্ত লিখুন।")}
         action={t("Add a milestone", "+ মাইলফলক লিখুন")}
@@ -330,7 +335,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
   </section>;
 }
 
-function RecordSection({ title, description, action, busy, form, children }: { title: ReactNode; description: ReactNode; action: ReactNode; busy: boolean; form: ReactNode; children: ReactNode }) {
+function RecordSection({ title, description, action, busy, form, children, dialog = false }: { dialog?: boolean; title: ReactNode; description: ReactNode; action: ReactNode; busy: boolean; form: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -342,7 +347,7 @@ function RecordSection({ title, description, action, busy, form, children }: { t
         if (!open) requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea')?.focus());
       }}>{action}</button>
     </div>
-    <div id={id} ref={panel} hidden={!open}><div className="jr-baby-entry">{form}</div></div>
+    {dialog && open ? <AppDialog open labelledBy={`${id}-title`} onClose={() => { if (!busy) setOpen(false); }} className="jr-health-entry-dialog"><header><h2 id={`${id}-title`}>{title}</h2><button type="button" aria-label="Close / বন্ধ করুন" disabled={busy} onClick={() => setOpen(false)}><X size={20} aria-hidden="true" /></button></header><div id={id} ref={panel}>{form}</div></AppDialog> : <div id={id} ref={panel} hidden={!open}><div className="jr-baby-entry">{form}</div></div>}
     {children}
   </section>;
 }

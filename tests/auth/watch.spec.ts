@@ -298,6 +298,13 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   await expect(page.locator(".jr-watch-live [data-watch-pulse]")).toHaveCount(0);
   const views = page.locator(".jr-health-switch");
   const trends = page.locator("#maternal-health-history");
+  await page.locator(".jr-health-rail").getByRole("button", { name: /^ঘুম/ }).click();
+  const dailyEditor = page.locator("dialog.jr-health-entry-dialog[open]");
+  await expect(dailyEditor.locator(".jr-tracker-editor-only input[inputmode=decimal]")).toBeVisible();
+  await dailyEditor.screenshot({path: testInfo.outputPath("manual-entry-dialog.png")});
+  await expect(page.locator(".jr-health-manual-log")).toHaveCount(0);
+  await expect(dailyEditor.getByText("কখন লিখবেন ও দিনের জন্য বাদ দেওয়া", {exact:true})).toHaveCount(0);
+  await page.keyboard.press("Escape");
   const guide = page.locator(".jr-health-guide");
   await guide.press("Enter");
   const guideDialog = page.getByRole("dialog", { name: "সপ্তাহভিত্তিক যত্নের পথ" });
@@ -314,8 +321,15 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   const detailWidth = await page.locator("dialog[open]").evaluate(element => element.getBoundingClientRect().width);
   expect(detailWidth).toBeGreaterThanOrEqual(600);
   expect(detailWidth).toBeLessThanOrEqual(660);
+  expect(await page.locator("dialog[open] .jr-health-detail").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(550);
+  await page.locator("dialog[open]").screenshot({path: testInfo.outputPath("measurement-detail-dialog.png")});
   await page.keyboard.press("Escape");
   await expect(details).toBeFocused();
+  await details.press("Enter");
+  await page.locator("dialog.jr-health-trend-dialog[open]").getByRole("button", {name: "মাপ লিখুন", exact: true}).click();
+  await expect(page.locator("dialog.jr-health-entry-dialog[open] .jr-tracker-editor-only")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trends.getByRole("button", {name: "সব ২২টি মাপ", exact: true})).toBeFocused();
   const filters = trends.getByRole("button", {name: /Dates and sources|সময় ও উৎস/});
   await filters.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -334,6 +348,12 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   await expect(page.locator(".jr-health-baby")).toBeVisible();
   await page.locator(".jr-health-baby .jr-health-subject button").last().press("Enter");
   await expect(page.locator(".jr-health-preview-list")).toBeVisible();
+  await page.locator(".jr-health-baby").getByRole("button", {name: "শিশু জন্মেছে? জন্মতারিখ লিখুন", exact: true}).click();
+  const babyEditor = page.locator("dialog.jr-health-entry-dialog[open]");
+  await expect(babyEditor.locator("input[name=label]")).toBeVisible();
+  await babyEditor.screenshot({path: testInfo.outputPath("baby-profile-dialog.png")});
+  await expect(page.locator(".jr-health-viewbar")).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.screenshot({ path: testInfo.outputPath("baby-overview.png"), fullPage: true });
 
   await views.getByRole("link").nth(1).press("Enter");
@@ -401,7 +421,7 @@ test("prototype health rail keeps a twin’s entries and visits with the selecte
   await rail.getByRole("button", { name: /Vaccination card/ }).press("Enter");
   await expect(page.locator(".jr-health-baby .jr-baby-tab[aria-current=page]")).toHaveText("Vaccines");
   await rail.getByRole("button", { name: /Feeding/ }).press("Enter");
-  const form = page.locator(".jr-health-baby form.jr-baby-entry");
+  const form = page.locator("dialog.jr-health-entry-dialog[open] form.jr-baby-entry");
   await expect(form.getByRole("heading")).toContainText("Twin B");
   await form.locator("input[name=value]").fill("12");
   await form.getByRole("button", { name: "Save to baby's record" }).press("Enter");
@@ -412,6 +432,15 @@ test("prototype health rail keeps a twin’s entries and visits with the selecte
   await page.locator(".jr-health-record-tabs button").nth(2).press("Enter");
   await expect(page.locator(".jr-history-visits")).toContainText("Twin B clinic");
   await expect(page.locator(".jr-history-visits")).not.toContainText("Twin A clinic");
+  await rail.getByRole("button", {name: /Baby’s visit/}).click();
+  const visitDialog = page.locator("dialog.jr-health-entry-dialog[open]");
+  await expect(visitDialog).toBeVisible();
+  await expect(visitDialog.locator("select").last()).toHaveValue(babies[1].id);
+  await visitDialog.locator("input[name=place]").fill("Synthetic Twin B follow-up");
+  await visitDialog.getByRole("button", {name: "ভিজিট সংরক্ষণ করুন", exact: true}).click();
+  await expect.poll(() => posts.length).toBe(2);
+  expect(posts[1]).toMatchObject({type: "visit", record: {subject: "baby", parentId: babies[1].id}});
+  await expect(visitDialog).toHaveCount(0);
 });
 
 test("keeps the Health page behind the mother workspace guard", async ({ page, context }) => {

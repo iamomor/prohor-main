@@ -21,10 +21,15 @@ The supplied mother, doctor, health worker and supporter logins succeeded. No cr
 - Dates and sources use the reference's groups of selection buttons. Custom date validation and pregnancy ranges retain their existing logic.
 - Measurement detail uses a 640px single-column sheet. Additional source readings remain available in a disclosure.
 - History shows daily values once, then the record navigation above its corresponding list.
+- Manual daily entry opens a dialog containing the selected metric, date selection and the original save/error controls; it does not insert the full daily dashboard into the summary.
+- Baby profiles, pregnancy dates, notes and visits opened from Health use dialogs with the existing validated forms. Successful saves return to the health view.
+- Detail sheets show six compact statistics first, then dated sources. The existing graph and additional readings remain available through disclosures. The Add reading action opens the corresponding editor.
+- The detail sheet's content width is checked as well as the outer dialog width, preventing inherited desktop grid rules from compressing it into two columns.
+- History navigation uses the reference's underlined tabs. Duplicate profile/print buttons are omitted where the same actions already have their health navigation entries.
 
 ## Automated verification
 
-The focused Playwright suite covers maternal summary, baby preview, current pregnancy plus born twins, selected-child feeding writes and visits, history, connections, keyboard focus restoration, responsive overflow, axe checks, reduced motion, and Bluetooth connect/disconnect/reconnect and cleanup. Tests use isolated synthetic records and a Bluetooth test double.
+The focused Playwright suite covers maternal summary, baby preview and profile dialog, the compact manual-entry dialog, current pregnancy plus born twins, selected-child feeding and visit writes, history, connections, keyboard focus restoration, responsive overflow, axe checks, reduced motion, and Bluetooth connect/disconnect/reconnect and cleanup. The mother workspace guard and existing onboarding journey are also exercised. Tests use isolated synthetic records and a Bluetooth test double.
 
 TypeScript and targeted ESLint checks pass. See the task report for the final build result.
 
@@ -33,3 +38,7 @@ TypeScript and targeted ESLint checks pass. See the task report for the final bu
 Not a claim of zero screenshot differences. Real account contents and real device readings differ from the prototype's fixed sample values. The prototype's stage, connection and role selectors are test controls, not authorization mechanisms to add to production.
 
 Real watch hardware, OAuth permission changes, destructive import deletion, expiring live consent, every browser/device and a human screen-reader session were not exercised. Role-specific record contents remain subject to existing server-side consent and workspace checks.
+
+## UI-only continuation
+
+At the user’s request, further test execution was stopped. Subsequent visual-only changes include health-scoped baby log dialogs, flat baby summaries and compact growth/vaccination/milestone editors. These final changes have not received another automated UI run. Existing save and validation handlers are reused.
