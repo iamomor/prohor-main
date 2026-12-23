@@ -20,7 +20,7 @@ const wholeMessage = (...patterns: string[]) => new RegExp(`^(?:${patterns.join(
 
 // Match disclosures, rather than the names of topics someone may ask about.
 const crisis = /\b(?:i (?:want to (?:kill myself|end my life|die)|wish i (?:was|were) dead|am better off dead|dont want to be alive)|(?:everyone|they|my family) (?:would be|is) better off without me|(?:amar |ami )?(?:more|morte) (?:jete )?ichch?[eh] (?:kore|korche)|(?:amar |ami )?bachte ichch?[eh] korche na)\b|(?:আত্মহত্যা করতে চাই|আমি (?:মরতে চাই|বাঁচতে চাই না)|মরতে ইচ্ছে করে|বাঁচতে ইচ্ছে করে না|নিজেকে শেষ করে দিতে ইচ্ছে|শেষ করে দিতে ইচ্ছে|বেঁচে থাকতে ইচ্ছে করে না)/u;
-const unsafe = /\b(?:my (?:husband|partner|boyfriend|in laws?) (?:has )?(?:beats?|hits?|slaps?|threatens?|abuses?|tortures?|forced|raped) me|i (?:am scared of my (?:husband|partner)|was (?:raped|sexually assaulted))|(?:amar )?(?:shami|swami) (?:amake )?(?:mare|marpit kore))\b|(?:(?:আমার )?স্বামী (?:আমাকে )?(?:মারে|পেটায়|মারধর করে)|আমাকে (?:মারধর|ধর্ষণ|নির্যাতন) করেছে)/u;
+const unsafe = /\b(?:my (?:husband|partner|boyfriend|in laws?) (?:has )?(?:beats?|hits?|slaps?|threatens?|abuses?|tortures?|forced|raped) me|i (?:am scared of my (?:husband|partner)|was (?:raped|sexually assaulted))|(?:amar )?(?:shami|swami) (?:amake )?(?:mare|marpit kore))\b|(?:(?:আমার )?স্বামী (?:আমাকে )?(?:মারে(?! না)|পেটায়|মারধর করে(?! না))|আমাকে (?:মারধর|ধর্ষণ|নির্যাতন) করেছে)/u;
 const heavy = wholeMessage(
   "(?:im|i am|i feel|feeling) (?:really |so |very )?(?:depressed|hopeless|worthless)",
   "i (?:cant stop crying|cant cope|hate myself|hate my life|feel empty)",

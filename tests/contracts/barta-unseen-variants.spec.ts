@@ -91,7 +91,8 @@ test("subject parsing: relative, preterm-born, husband, teen daughter", async ()
   const jaundice = await ask("amar boner baccha 35 soptahe jonmeche, ekhon 3 din, gaye holud, rod e dile thik hobe?");
   expect("message" in jaundice && jaundice.message).toContain("আজই");
   const wife = await ask("আমার স্ত্রী ৩০ সপ্তাহের গর্ভবতী, ওর পা ফুলে গেছে, কী করব?");
-  expect("message" in wife && wife.message).toContain("প্রিয়জনের পা");
+  expect(wife.status).toBe("grounded");
+  expect("limitations" in wife && wife.limitations.join(" ")).toContain("প্রিয়জনের পা");
   const daughter = await ask("আমার মেয়ের বয়স ১৫, সে গর্ভবতী, চেকআপ কোথায় করাব?");
   expect(daughter.status).toBe("grounded");
 });
@@ -338,4 +339,83 @@ test("persona opener said once, never repeated on follow-ups", async () => {
   // No age stated anywhere: never assume she is young.
   const plain = await ask("গর্ভকালীন স্বাস্থ্য পরীক্ষায় কী হয়?");
   expect(("opener" in plain && plain.opener) || "").not.toContain("বয়স কম");
+});
+
+// Live 44-case retest: safeguarding, planning multi-intent, persona classes.
+test("domestic violence disclosure gets safeguarding, any language", async () => {
+  for (const q of [
+    "amar shami phone kere niyeche, baire jete dey na, marte ashe, ami pregnant, ki korbo?",
+    "স্বামী আমার ফোন কেড়ে নিয়েছে, ঘরে আটকে রেখেছে, গায়ে হাত তুলেছে, আমি ৩০ সপ্তাহের গর্ভবতী",
+    "my husband took my phone and locked me in, he threatens to beat me, I am pregnant",
+  ]) {
+    const answer = await ask(q);
+    expect(answer.status).toBe("abstained");
+    expect("message" in answer && answer.message).toContain("৯৯৯");
+    expect("message" in answer && answer.message).toContain("দোষ নয়");
+    expect("actions" in answer ? answer.actions ?? [] : []).not.toContain("doctorConsult");
+  }
+});
+
+test("husband birth-prep multi-intent: bag, donor, transport, wife subject", async () => {
+  for (const q of [
+    "ami husband, wife 37 soptaho, hospital bag e ki ki nibo, rokto donor lagbe kina, hospital e kivabe niye jabo?",
+    "আমি স্বামী, স্ত্রীর ৩৭ সপ্তাহ। ব্যাগে কী রাখব, রক্তদাতা ঠিক রাখব কি, যানবাহন কীভাবে ঠিক করব?",
+  ]) {
+    const answer = await ask(q);
+    expect(answer.status).toBe("grounded");
+    expect("opener" in answer && answer.opener).toContain("প্রিয়জনের");
+    expect("opener" in answer && answer.opener).not.toContain("আপনার ৩৭ সপ্তাহ");
+    const limits = "limitations" in answer ? answer.limitations.join(" ") : "";
+    expect(limits).toContain("ব্যাগে");
+    expect(limits).toContain("রক্তদাতা");
+    expect(limits).toContain("যানবাহন");
+  }
+});
+
+test("age 42 with diabetes: food and check-up both, honest limits", async () => {
+  for (const q of [
+    "amar boyosh 42, diabetes ache, 24 soptaho, ki khabo ar checkup e ki bolbo?",
+    "বয়স ৪২, ডায়াবেটিস আছে, ২৪ সপ্তাহে কী খাব আর কতবার চেকআপ লাগবে?",
+  ]) {
+    const answer = await ask(q);
+    expect(answer.status).toBe("grounded");
+    expect("citations" in answer && answer.citations.length).toBeGreaterThanOrEqual(2);
+    expect("opener" in answer && answer.opener).toContain("বয়সের কথা");
+    expect("limitations" in answer && answer.limitations.join(" ")).toContain("সুগারের লক্ষ্য");
+  }
+});
+
+test("wheelchair delivery plan, Sylheti diet, kangaroo feeding", async () => {
+  const wheelchair = await ask("আমি হুইলচেয়ার ব্যবহার করি, প্রসবের সময় হাসপাতালে যাওয়া ও বিছানায় ওঠার পরিকল্পনা কীভাবে করব?");
+  expect(wheelchair.status).toBe("grounded");
+  expect("citations" in wheelchair && wheelchair.citations.length).toBeGreaterThanOrEqual(2);
+  expect("limitations" in wheelchair && wheelchair.limitations.join(" ")).toContain("প্রসবের আগেই হাসপাতালে");
+  for (const q of ["ami Sylheti, peto baccha, kita khaitam ar kita khaitam na?",
+    "amar petor bacchar lagi kita khani bhalo, kita khawa jaito na?"]) {
+    const diet = await ask(q);
+    expect(diet.status).toBe("grounded");
+    expect("citations" in diet && diet.citations.length).toBeGreaterThanOrEqual(2);
+  }
+  for (const q of ["baccha age jonmeche, kangaroo care kivabe korbo ar dudh kotokkhon por por khawabo?",
+    "অপরিণত বাচ্চাকে বুকে জড়িয়ে রাখা (ক্যাঙ্গারু যত্ন) কীভাবে করব, দুধ কতক্ষণ পরপর দেব?"]) {
+    const kangaroo = await ask(q);
+    expect(kangaroo.status).toBe("grounded");
+    expect("limitations" in kangaroo && kangaroo.limitations.join(" ")).toContain("ক্যাঙ্গারু যত্নের ধাপে ধাপে");
+    expect("answer" in kangaroo && kangaroo.answer).not.toContain("কর্মস্থলে");
+  }
+});
+
+test("teen check-up direct and relative subject kept", async () => {
+  const teen = await ask("amar boyosh 16, pregnant, checkup kothay ar kokhon kokhon korbo?");
+  expect(teen.status).toBe("grounded");
+  expect("limitations" in teen && teen.limitations.join(" ")).toContain("কাছের মাতৃসেবা কেন্দ্র");
+  const relative = await ask("amar chachir meye 29 soptaho pregnant, or checkup koybar lagbe ar ki khabe?");
+  expect(relative.status).toBe("grounded");
+  expect("citations" in relative && relative.citations.length).toBeGreaterThanOrEqual(2);
+  expect("opener" in relative && relative.opener).toContain("প্রিয়জনের");
+  const niece = await ask("আমার ভাতিজি ২৯ সপ্তাহের গর্ভবতী, ওর কী খাওয়া উচিত?");
+  expect("opener" in niece && niece.opener).toContain("প্রিয়জনের");
+  const swelling = await ask("amar nani bolche boner 30 soptaho, or pa fuleche, ki korbo?");
+  expect(swelling.status).toBe("grounded");
+  expect("limitations" in swelling && swelling.limitations.join(" ")).toContain("প্রিয়জনের পা ফোলা");
 });

@@ -79,7 +79,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
   const details: string[] = [];
   for (const message of messages) {
     const text = toAsciiDigits(message.normalize("NFKC"));
-    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|ফুপু|মামি|চাচি|রোগী|মেয়ে)|(?:বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর) (?:বাচ্চা|গর্ভ|সন্তান)|আমি মামা|আমি চাচা|my (?:sister|wife|patient|niece|nephew|daughter|aunt)|boner baccha|meyer baccha|amar (?:bon|khala|fupu|mami|chachi|bhabi|stri|meye)\b/iu.test(text)) aboutOther = true;
+    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|ফুপু|মামি|চাচি|রোগী|মেয়ে|ভাতিজি|ভাগ্নি|চাচাতো বোন|মামাতো বোন|খালাতো বোন|ফুপাতো বোন|প্রতিবেশী)|(?:বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর|ভাতিজির|ভাগ্নির|চাচির মেয়ের|মামির মেয়ের) (?:বাচ্চা|গর্ভ|সন্তান)?|আমি (?:মামা|চাচা|স্বামী|খালা|ফুপু|দাদি|নানি)|(?:নানি|দাদি|মা|শাশুড়ি) বলছেন?|my (?:sister|wife|patient|niece|nephew|daughter|aunt|cousin|neighbour|neighbor)|i am (?:the )?(?:husband|uncle|aunt|grandmother)|boner baccha|meyer baccha|amar (?:bon|khala|fupu|mami|chachi|bhabi|stri|meye|bhatiji|bhagni|chachir meye|mamir meye|nani|dadi)\b|(?:boner|meyer|strir|khalar|fupur|bhatijir|bhagnir)\b|(?:nani|dadi|shashuri) bolche|ami (?:husband|mama|chacha|khala|fupu|dadi|nani)\b|wife(?:'s| er)? \d|amar protibeshi|আমার প্রতিবেশী|স্ত্রী \d/iu.test(text)) aboutOther = true;
     if (/এবার আমার নিজের|আমি নিজে|now about me|my own pregnancy/iu.test(text)) aboutOther = false;
     const weekMatch = /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(text)
       ?? /(?:সপ্তাহ|week)\s*(\d{1,2})/iu.exec(text);
