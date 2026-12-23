@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { careFetch } from "@/features/bondhon/client";
 import { careRecipientsSchema } from "@/lib/contracts/bondhon";
-import { EMPTY_WATCH, readWatch, subscribeWatch, watchState, type Watch } from "../first-24h";
+import { EMPTY_WATCH, readWatch, readinessSteps, subscribeWatch, watchState, type Watch } from "../first-24h";
 import { loadMyRequests, type CareItem } from "./care-data";
 import { useEmergencyContact, w, type SheetRow } from "./CareFrame";
 
@@ -40,7 +40,7 @@ export function useMyRequests(account: string) {
 export function useReadiness() {
   const contact = useEmergencyContact(true);
   const watch = useWatch();
-  const steps = [contact.kind === "ready", Boolean(watch.facilityName && watch.transport), watch.donors.length > 0];
+  const steps = readinessSteps(contact.kind === "ready", watch);
   return { contact, watch, steps, count: steps.filter(Boolean).length };
 }
 

@@ -13,7 +13,7 @@ import {
 } from "../contracts/bondhon";
 import { type ApiError, contractVersion, idSchema, timestampSchema } from "../contracts/common";
 import { paginationQuerySchema, pageSchema } from "../contracts/transport";
-import { shonketProviderQueueSchema, shonketRequestCreateSchema, shonketRequestListSchema, shonketRequestSchema } from "../contracts/shonket-requests";
+import { shonketRequestCreateSchema, shonketRequestSchema } from "../contracts/shonket-requests";
 
 /** Local routes; database adoption and hosted acceptance are separate gates. */
 export type CareOperation = "recipients" | "create-consent" | "revoke-consent" | "create-request" |
@@ -31,6 +31,24 @@ const retryOperations = new Set<CareOperation>(["create-consent", "create-reques
 const providerCursorSchema = z.strictObject({ createdAt: timestampSchema, id: idSchema });
 const revisionCursorSchema = z.string().regex(/^[1-9]\d{0,9}$/).transform(Number).pipe(z.number().int().max(2147483647));
 const sameIds = (first: readonly string[], second: readonly string[]) => [...first].sort().join(",") === [...second].sort().join(",");
+// Legacy Shonket DTO: provider_mode has always been "simulated" in the database
+// (support_requests.provider_mode check), it just never reached the client.
+// Provider-queue summaries also strip the message body until explicit open, so
+// the summary schema allows an empty message. The shared contract file is not
+// owned by this slice; clients in this slice parse this extended shape.
+const legacyRequestSchema = shonketRequestSchema.extend({
+  providerMode: z.literal("simulated").optional(), message: z.string().max(1000),
+});
+const withProviderMode = (value: unknown): unknown =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? { ...(value as Record<string, unknown>), providerMode: "simulated" } : value;
+const summaryOnly = (value: unknown): unknown =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? { ...(value as Record<string, unknown>), message: "", providerMode: "simulated" } : value;
+// Rate limits apply to Shonket writes only (submit/open/revoke). The shared
+// Bondhon/Barta operations that also pass through handleCare keep their exact
+// existing RPC sequence; limiting those needs their owners' contract change.
+const isShonketWrite = (rpcName: string) => rpcName.startsWith("mvp_shonket_");
 
 function queryInput(request: Request): Record<string, string> | null {
   const result: Record<string, string> = Object.create(null);
@@ -118,12 +136,14 @@ export async function handleCare(
     if (!doctorConsult && !["provider-list", "request-events", "request-list"].includes(operation) && Object.keys(query).length > 0) {
       return fail("invalid_request", 400, "This operation accepts no query parameters.");
     }
-    if (shonketList && Object.keys(query).some(key => !["workflow", "limit"].includes(key)))
-      return fail("invalid_request", 400, "Use only the supported workflow and result limit.");
+    if (shonketList && Object.keys(query).some(key => !["workflow", "limit", "cursor"].includes(key)))
+      return fail("invalid_request", 400, "Use only the supported workflow, result limit and cursor.");
     let rpcName: string;
     let params: Record<string, unknown>;
     let responseSchema: z.ZodType;
     let created = false;
+    let transform: ((value: unknown) => unknown) | null = null;
+    let verifyRecords: { type: string; id: string; fields: readonly string[] }[] = [];
     switch (operation) {
       case "recipients":
         rpcName = doctorConsult ? "mvp_barta_doctors" : "mvp_care_recipients";
@@ -157,6 +177,7 @@ export async function handleCare(
         const parsed = createConsentGrantRequestSchema.safeParse(input);
         if (!parsed.success) return fail("invalid_request", 400, "Review the recipient, record fields, purpose and consent dates.");
         const value = parsed.data;
+        verifyRecords = [value.record];
         rpcName = "mvp_care_create_consent";
         params = { p_grantee_user_id: value.granteeUserId, p_record_type: value.record.type,
           p_record_id: value.record.id, p_fields: value.record.fields, p_purpose: value.purpose,
@@ -193,6 +214,7 @@ export async function handleCare(
         if (value.consentGrantIds.length > 0)
           return fail("invalid_request", 400, "Review selected records in this request instead of reusing grants.");
         const { consult, ...coordination } = value.coordination;
+        verifyRecords = coordination.records;
         if (consult && coordination.records.length)
           return fail("invalid_request", 400, "Doctor consultations share only your question.");
         // The consult RPC verifies the doctor under lock in the same transaction.
@@ -225,9 +247,28 @@ export async function handleCare(
         if (shonketList) {
           const limit = z.coerce.number().int().min(1).max(50).safeParse(query.limit ?? "50");
           if (!limit.success) return fail("invalid_request", 400, "Use a result limit between 1 and 50.");
+          if (query.cursor) {
+            // Cursor paging for legacy rows (migration 20261224060000). Before it
+            // runs the RPC is missing and this answers 503 honestly; the client
+            // keeps showing the latest 50 with a plain note instead of hiding it.
+            let cursor: z.infer<typeof providerCursorSchema>;
+            try { cursor = providerCursorSchema.parse(JSON.parse(query.cursor)); }
+            catch { return fail("invalid_request", 400, "Use the cursor from your previous request page."); }
+            rpcName = operation === "request-list" ? "mvp_shonket_my_requests_page" : "mvp_shonket_provider_requests_page";
+            params = { p_limit: limit.data, p_after_created_at: cursor.createdAt, p_after_id: cursor.id };
+            responseSchema = pageSchema(legacyRequestSchema);
+            transform = value => {
+              const page = value as { items?: unknown[]; nextCursor?: unknown };
+              return { ...page, items: (page.items ?? []).map(operation === "provider-list" ? summaryOnly : withProviderMode) };
+            };
+            break;
+          }
           rpcName = operation === "request-list" ? "mvp_shonket_my_requests" : "mvp_shonket_provider_requests";
           params = { p_limit: limit.data };
-          responseSchema = operation === "request-list" ? shonketRequestListSchema : shonketProviderQueueSchema;
+          responseSchema = z.array(legacyRequestSchema).max(50);
+          // The provider queue is a summary: no message body before explicit open.
+          transform = value => Array.isArray(value)
+            ? value.map(operation === "provider-list" ? summaryOnly : withProviderMode) : value;
           break;
         }
         if (Object.hasOwn(query, "workflow")) return fail("invalid_request", 400, "Use a supported request workflow.");
@@ -275,17 +316,48 @@ export async function handleCare(
           return fail("invalid_request", 400, "Opening a request accepts an empty JSON object.");
         rpcName = "mvp_shonket_open_request";
         params = { p_id: resourceId };
-        responseSchema = shonketRequestSchema;
+        responseSchema = legacyRequestSchema;
+        transform = withProviderMode;
         break;
       case "shonket-revoke":
         rpcName = "mvp_shonket_revoke_request";
         params = { p_id: resourceId };
-        responseSchema = shonketRequestSchema.refine(value => value.id === resourceId && !!value.consent?.revokedAt);
+        responseSchema = legacyRequestSchema.refine(value => value.id === resourceId && !!value.consent?.revokedAt);
+        transform = withProviderMode;
         break;
+    }
+    if (!reading && isShonketWrite(rpcName)) {
+      // Window limits live in migration 20261224060000. Until the owner runs it
+      // the RPC is missing: log that plainly and let the existing flow proceed
+      // rather than pretending a limit exists. A real "false" is a hard 429.
+      try {
+        const limited = await client.rpc("mvp_shonket_rate_limit", { p_action: operation });
+        if (limited.error) console.warn("shonket rate limit unavailable; allowing existing flow", limited.error.code ?? "unknown");
+        else if (limited.data === false)
+          return fail("rate_limited" as ApiError["error"]["code"], 429,
+            "Too many requests in a short time. Please wait a little and try again. / অল্প সময়ে অনেক অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।");
+      } catch { console.warn("shonket rate limit check failed; allowing existing flow"); }
+    }
+    if (verifyRecords.length > 0) {
+      // Server-side consent check: every selected record id/type/field must be
+      // one of this mother's own shareable records, not just client-asserted.
+      const available = await client.rpc("mvp_care_shareable_records", {});
+      const parsedAvailable = z.array(availableRecordSchema).max(100).safeParse(available.data);
+      if (available.error || !parsedAvailable.success) return unavailable();
+      const owned = new Map(parsedAvailable.data.map(entry =>
+        [`${entry.record.type}/${entry.record.id}`,
+          new Set(Object.entries(entry.record.fields).filter(([, v]) => v !== undefined).map(([k]) => k))]));
+      const unverified = verifyRecords.some(record => {
+        const fields = owned.get(`${record.type}/${record.id}`);
+        return !fields || record.fields.some(field => !fields.has(field));
+      });
+      if (unverified) return fail("invalid_request", 400, "Review the selected records; one could not be verified as yours.");
     }
     const result = await client.rpc(rpcName, params);
     if (result.error) {
       const code = result.error.code;
+      if (code === "PT429" || code === "54000") return fail("rate_limited" as ApiError["error"]["code"], 429,
+        "Too many requests in a short time. Please wait a little and try again. / অল্প সময়ে অনেক অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।");
       if (code === "42501") return fail("forbidden", 403, "This action is not permitted.");
       if (code === "P0002" || code === "23503") return fail("not_found", 404, "This resource is unavailable.");
       if (code === "PT409" || code === "40001" || code === "23505") return fail("conflict", 409, "The revision or retry payload changed. Reload and review before continuing.");
@@ -295,7 +367,7 @@ export async function handleCare(
     // The open RPC returns a denial (instead of raising) so its audit row commits; never reveal why.
     if ((result.data as { denied?: unknown } | null)?.denied === true)
       return fail("not_found", 404, "This resource is unavailable.");
-    const parsed = responseSchema.safeParse(result.data);
+    const parsed = responseSchema.safeParse(transform ? transform(result.data) : result.data);
     if (!parsed.success) return unavailable();
     return respond({ data: parsed.data, requestId, contractVersion }, created ? 201 : 200);
   } catch { return unavailable(); }

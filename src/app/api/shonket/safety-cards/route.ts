@@ -34,9 +34,26 @@ export async function POST(request: Request) {
     const client = await createServerSupabase();
     if (!client) return failure(undefined);
     if (!(await client.auth.getUser()).data.user) return jsonNoStore({ code: "session-required" }, 401);
+    // Window limit (migration 20261224060000). Missing RPC pre-migration:
+    // log and allow the existing flow; never pretend a limit was applied.
+    try {
+      const limited = await client.rpc("mvp_shonket_rate_limit", { p_action: "safety-card" });
+      if (limited.error) console.warn("shonket rate limit unavailable; allowing existing flow", limited.error.code ?? "unknown");
+      else if (limited.data === false) return jsonNoStore({ code: "rate-limited",
+        message: "Too many changes in a short time. Please wait a little and try again. / অল্প সময়ে অনেক পরিবর্তন হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।" }, 429);
+    } catch { console.warn("shonket rate limit check failed; allowing existing flow"); }
     const { error } = await client.rpc("prohor_shonket_share_safety_card", {
       p_connection: input.data.connectionId, p_plan: input.data.plan,
     });
-    return error ? failure(error.code) : jsonNoStore({ saved: true }, 200);
+    if (error) return failure(error.code);
+    // Read back before claiming success: the stored card must match what she
+    // reviewed (or be gone, when stopping). A mismatch is an honest failure.
+    const readBack = await client.rpc("prohor_shonket_safety_cards");
+    const cards = safetyCardsSchema.safeParse(readBack.error ? null : readBack.data);
+    if (!cards.success) return failure(undefined);
+    const stored = cards.data.find(card => card.connectionId === input.data.connectionId);
+    const matches = input.data.plan === null ? stored === undefined
+      : stored !== undefined && JSON.stringify(stored.plan) === JSON.stringify(input.data.plan);
+    return matches ? jsonNoStore({ saved: true, verified: true }, 200) : failure(undefined);
   } catch { return failure(undefined); }
 }

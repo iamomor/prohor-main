@@ -103,3 +103,12 @@ export const topicContent: Record<string, TopicContent> = {
     ],
   },
 };
+
+/** Crisis-first ordering: for mental health the "soon" group (severe depression /
+ * suicidal thoughts) must never sit below the general feelings list. Other topics
+ * keep the source order. Content itself is unchanged — nothing is invented here. */
+export function orderedTopicGroups(slug: string): TopicGroup[] {
+  const groups = topicContent[slug]?.groups ?? [];
+  if (slug !== "perinatal-mental-health") return groups;
+  return [...groups].sort((a, b) => (a.urgency === "soon" ? 0 : 1) - (b.urgency === "soon" ? 0 : 1));
+}

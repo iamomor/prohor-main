@@ -15,10 +15,11 @@ test.beforeEach(async ({ page }) => {
 test("Baby is here starts a 24-hour watch with reviewed signs, a plan and Call 999, all on this phone", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 4, 9, 0));
   await page.goto("/safety");
+  await page.getByRole("tab", { name: /What would help/ }).click();
   await page.getByRole("link", { name: "Open the first 24 hours" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "The first 24 hours" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Call 999" }).first()).toHaveAttribute("href", "tel:999");
-  await expect(page.getByText("Heavy vaginal bleeding", { exact: false })).toBeVisible();
+  await expect(page.locator("li:visible").filter({ hasText: "Heavy vaginal bleeding" })).toBeVisible();
   await expect(page.locator("[data-watch-state]")).toHaveAttribute("data-watch-state", "not_started");
 
   await page.getByRole("button", { name: "Baby is here" }).click();
@@ -34,7 +35,7 @@ test("Baby is here starts a 24-hour watch with reviewed signs, a plan and Call 9
   const donor = page.getByRole("group", { name: "Blood donor 1" });
   await donor.getByLabel("Name").fill("Karim (synthetic)");
   await donor.getByLabel("Phone (optional)").fill("not a phone");
-  await expect(donor.getByText(/Use digits only/)).toBeVisible();
+  await expect(donor.getByText(/digits only/)).toBeVisible();
   await donor.getByLabel("Phone (optional)").fill("+8801800000000");
   await donor.getByLabel(/Blood group/).selectOption("O+");
   await page.getByRole("button", { name: "Save the plan" }).click();
