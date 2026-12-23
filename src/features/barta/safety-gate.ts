@@ -4,6 +4,7 @@ import {
   type BartaRequest,
 } from "@/lib/contracts/barta";
 import { currentBartaConcerns } from "./normalize-question";
+import { isNegatedOrHypothetical, matchSafetyConcept } from "./safety-concepts.mjs";
 
 type Route = "urinary_retention" | "urgent_care" | "newborn_urgent" | "young_infant_urgent" | "consult_first" | "breast_fever" | "crisis_support" | "mental_health_support" | "outside_education_scope" | "safeguarding_support";
 
@@ -303,6 +304,22 @@ function routeQuestion(question: string): Route | undefined {
     // Bangla wording of the same first-person rule: "I am bleeding".
     || /^আমার (?:এখন )?রক্তপাত হচ্ছে/u.test(text)) {
     return "urgent_care";
+  }
+  // Meaning-based safety concepts (foundation layer): paraphrase
+  // prototypes scored by cosine, calibrated on the unseen-variant
+  // holdout (tests/fixtures/barta-eval/safety-holdout.json). This runs
+  // before retrieval and catches danger phrasings no regex was written
+  // for. Negated/hypothetical/benign wording never escalates here.
+  if (!isNegatedOrHypothetical(question) && !isNegatedOrHypothetical(text)) {
+    const concept = matchSafetyConcept(text);
+    if (concept) {
+      if (concept.id === "crisis_support" || concept.route === "crisis_support") return "crisis_support";
+      if (concept.id === "severe_headache_bp"
+        && !visionChange.test(text) && !/\b(?:bp|pressure)\b|প্রেশার|\d{2,3}\s*\/\s*\d{2,3}/u.test(text)) {
+        return "consult_first";
+      }
+      return concept.route as Route;
+    }
   }
   // Consult-first safety cluster: headache/vision/swelling signs go
   // straight to her doctor, never clarification chips, never a dominant
