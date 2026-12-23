@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { loadMe } from "./me";
 
 /**
  * Optional AI consent. For a signed-in mother the account copy
@@ -19,13 +20,20 @@ import { useSyncExternalStore } from "react";
  */
 export type AiFeature = "reflection" | "finder" | "outdoor" | "stage" | "voice";
 export type AiLogEntry = { at: number; area: string; text: string };
-export type AiDemoState = { enabled: Record<AiFeature, boolean>; log: readonly AiLogEntry[] };
+export type AiDemoState = {
+  enabled: Record<AiFeature, boolean>;
+  log: readonly AiLogEntry[];
+  /** Whether her latest toggle actually reached her account. "failed" must
+   *  be shown honestly — never leave her believing ON saved when it did not. */
+  consentSync: "idle" | "saving" | "saved" | "failed";
+};
 
 const LEGACY_KEY = "prohor.shusthota.ai-demo";
 const MAX_LOG = 30;
 const defaults: AiDemoState = {
   enabled: { reflection: false, finder: false, outdoor: false, stage: false, voice: false },
   log: [],
+  consentSync: "idle",
 };
 
 let state: AiDemoState = defaults;
@@ -91,16 +99,63 @@ function parseEnabled(value: unknown): Record<AiFeature, boolean> | null {
   return enabled;
 }
 
-/** Push the full consent set to her account. Fire-and-forget: the local
- *  mirror already updated; if the push fails the next identity resolve
- *  re-reads the server copy, so the UI converges to what the server enforces. */
-function pushConsent() {
-  if (!signedIn || typeof window === "undefined") return;
-  void fetch("/api/ai/shusthota-consent", {
-    method: "PUT", credentials: "same-origin", cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ enabled: state.enabled }),
-  }).catch(() => { /* offline: server copy wins on next resolve */ });
+let consentDirty = false;
+let consentPushInFlight: Promise<boolean> | null = null;
+
+/**
+ * Push the full consent set to her account and report whether the server
+ * confirmed it. This used to be fire-and-forget, which hid a real failure:
+ * every toggle after the first save was refused server-side while the UI
+ * showed ON, and the next AI call then told her her setting was off.
+ * Callers that are about to use AI await syncAiConsent() first, so a toggle
+ * she just made is never raced by the search it was made for.
+ */
+function pushConsent(): Promise<boolean> {
+  if (!signedIn || typeof window === "undefined") return Promise.resolve(true);
+  if (consentPushInFlight) return consentPushInFlight;
+  consentDirty = true;
+  state = { ...state, consentSync: "saving" };
+  notify();
+  const sent = state.enabled;
+  consentPushInFlight = (async () => {
+    try {
+      const response = await fetch("/api/ai/shusthota-consent", {
+        method: "PUT", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: sent }),
+      });
+      const body = response.ok ? (await response.json().catch(() => null)) as { enabled?: unknown } | null : null;
+      const saved = parseEnabled(body?.enabled);
+      if (!response.ok || !saved) throw new Error("consent save not confirmed");
+      // A newer toggle landed while this push was in flight: push again so
+      // the account ends with her latest choice, not this snapshot.
+      if (state.enabled !== sent) {
+        consentPushInFlight = null;
+        return pushConsent();
+      }
+      consentDirty = false;
+      state = { ...state, enabled: saved, consentSync: "saved" };
+      persist();
+      notify();
+      return true;
+    } catch {
+      state = { ...state, consentSync: "failed" };
+      notify();
+      return false;
+    } finally {
+      consentPushInFlight = null;
+    }
+  })();
+  return consentPushInFlight;
+}
+
+/** Wait until her latest AI choices are confirmed on her account. */
+export async function syncAiConsent(): Promise<boolean> {
+  ensureIdentity();
+  if (owner === null) await resolveIdentity();
+  if (!signedIn) return true;
+  if (!consentDirty && state.consentSync !== "failed") return true;
+  return pushConsent();
 }
 
 async function pullConsent(): Promise<Record<AiFeature, boolean> | null> {
@@ -124,16 +179,10 @@ async function resolveIdentity() {
   if (typeof window === "undefined") return;
   if (identityInFlight) return identityInFlight;
   identityInFlight = (async () => {
-    let userId: string | null = null;
-    try {
-      const response = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
-      if (response.ok) {
-        const body = (await response.json().catch(() => null)) as { data?: { id?: unknown } } | null;
-        if (typeof body?.data?.id === "string" && body.data.id) userId = body.data.id;
-      }
-    } catch {
-      /* offline or signed out: the anon namespace applies */
-    }
+    // Shared with the greeting/device-preference identity reads: one
+    // in-flight /api/me for the whole page, not one per surface.
+    const me = await loadMe();
+    const userId = me.id;
     try {
       window.localStorage.removeItem(LEGACY_KEY);
     } catch {
@@ -149,14 +198,14 @@ async function resolveIdentity() {
       // under her own namespace and push it to her account.
       dirtyBeforeIdentity = false;
       persist();
-      pushConsent();
+      void pushConsent();
       return;
     }
     // New account (or first resolve): the account copy wins when reachable
     // (it is what the server enforces); the per-account device cache is the
     // offline fallback. Drop log entries from the previous account.
     const local = readStored(nextOwner);
-    state = { enabled: local, log: firstResolve ? state.log : [] };
+    state = { enabled: local, log: firstResolve ? state.log : [], consentSync: "idle" };
     notify();
     if (signedIn) {
       const server = await pullConsent();
@@ -200,12 +249,14 @@ export function useAiDemo(): AiDemoState {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-export function setAiFeature(feature: AiFeature, on: boolean) {
+export function setAiFeature(feature: AiFeature, on: boolean): Promise<boolean> {
   ensureIdentity();
   commit({ ...state, enabled: { ...state.enabled, [feature]: on } });
   // Persist to her account so the server gate honours OFF (and ON) on every
-  // device and for direct requests, not only in this browser.
-  pushConsent();
+  // device and for direct requests, not only in this browser. Resolves
+  // false when the server did not confirm, so callers can say so honestly.
+  consentDirty = true;
+  return owner === null ? syncAiConsent() : pushConsent();
 }
 
 /** Record what an AI call sent, for "What AI received today". Describe the payload; never pass her words. */

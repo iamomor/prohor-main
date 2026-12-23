@@ -21,6 +21,9 @@ export const WATER_CHANGED = "prohor-shusthota-water-changed";
  * History applies it at once; the server write reconciles behind it. */
 export const HABIT_EVENT_CHANGED = "prohor-shusthota-habit-event-changed";
 type Habit = HabitRecord & { events: HabitEventRecord[]; done: boolean | null; busy: boolean };
+/** Notices stay structured so a language switch re-renders them instead of
+ *  leaving the previous language on screen (live: “সরানো হয়েছে।” in EN). */
+type Words = { en: string; bn: string };
 type Icon = HabitRecord["icon"];
 const symbols: { icon: Icon; mark: string; label: { en: string; bn: string } }[] = [
   { icon: "custom", mark: "🌿", label: { en: "leaf", bn: "পাতা" } }, { icon: "care", mark: "💊", label: { en: "tablet", bn: "ওষুধ" } }, { icon: "movement", mark: "🦶", label: { en: "feet", bn: "পা" } },
@@ -60,10 +63,10 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
   // blocks the other's button.
   const [waterBusy, setWaterBusy] = useState(false);
   const [habitBusy, setHabitBusy] = useState(false);
-  const [waterError, setWaterError] = useState("");
-  const [waterNotice, setWaterNotice] = useState("");
-  const [habitError, setHabitError] = useState("");
-  const [habitNotice, setHabitNotice] = useState("");
+  const [waterError, setWaterError] = useState<Words | null>(null);
+  const [waterNotice, setWaterNotice] = useState<Words | null>(null);
+  const [habitError, setHabitError] = useState<Words | null>(null);
+  const [habitNotice, setHabitNotice] = useState<Words | null>(null);
   const [cup, setCup] = useState(250);
   const [level, setLevel] = useState(250);
   const [custom, setCustom] = useState("");
@@ -179,23 +182,23 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       total: habits.length });
   }, [total, habits, onToday, waterLoaded, habitsLoaded]);
 
-  const amountRangeError = () => t({
-    en: `Enter a whole amount from ${(1).toLocaleString(locale)} to ${MAX_ML.toLocaleString(locale)} ml.`,
-    bn: `${(1).toLocaleString(locale)} থেকে ${MAX_ML.toLocaleString(locale)} মি.লি.-এর মধ্যে একটি পূর্ণ সংখ্যা লিখুন।`,
+  const amountRangeError = (): Words => ({
+    en: `Enter a whole amount from ${(1).toLocaleString("en-BD")} to ${MAX_ML.toLocaleString("en-BD")} ml.`,
+    bn: `${(1).toLocaleString("bn-BD")} থেকে ${MAX_ML.toLocaleString("bn-BD")} মি.লি.-এর মধ্যে একটি পূর্ণ সংখ্যা লিখুন।`,
   });
   /** Custom amount typed by hand: Bangla digits welcome, decimals not. */
   function pourCustom() {
     const typed = toLatinDigits(custom.trim());
-    if (!/^\d+$/u.test(typed)) { setWaterError(amountRangeError()); setWaterNotice(""); return; }
+    if (!/^\d+$/u.test(typed)) { setWaterError(amountRangeError()); setWaterNotice(null); return; }
     void pour(Number(typed));
   }
   async function pour(raw: number) {
-    if (!Number.isInteger(raw) || raw <= 0 || raw > MAX_ML) { setWaterError(amountRangeError()); setWaterNotice(""); return; }
+    if (!Number.isInteger(raw) || raw <= 0 || raw > MAX_ML) { setWaterError(amountRangeError()); setWaterNotice(null); return; }
     if (submitting.current) return;
     submitting.current = true;
     setWaterBusy(true);
-    setWaterError("");
-    setWaterNotice("");
+    setWaterError(null);
+    setWaterNotice(null);
     if (pourAttempt.current?.amount !== raw) {
       pourAttempt.current = { amount: raw, retryKey: crypto.randomUUID(), occurredAt: new Date().toISOString() };
     }
@@ -227,7 +230,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     } catch {
       setEntries(list => list.filter(item => item.id !== tempId));
       window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { removedId: tempId } }));
-      setWaterError(t({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" }));
+      setWaterError({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" });
     } finally {
       submitting.current = false;
       setWaterBusy(false);
@@ -241,19 +244,19 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     optimisticWater.current.delete(entry.id);
     setEntries(list => list.filter(item => item.id !== entry.id));
     window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { removedId: entry.id } }));
-    setWaterError("");
-    setWaterNotice("");
+    setWaterError(null);
+    setWaterNotice(null);
     // An entry without a server id (never confirmed) exists only on this
     // screen, so removing it locally is the whole job.
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entry.id)) {
-      setWaterNotice(t({ en: "Removed.", bn: "সরানো হয়েছে।" }));
+      setWaterNotice({ en: "Removed.", bn: "সরানো হয়েছে।" });
       onSaved?.();
       return;
     }
     setRemovingWater(list => new Set(list).add(entry.id));
     try {
       await deleteHydration(entry.id);
-      setWaterNotice(t({ en: "Removed.", bn: "সরানো হয়েছে।" }));
+      setWaterNotice({ en: "Removed.", bn: "সরানো হয়েছে।" });
       onSaved?.();
       void load();
     } catch {
@@ -262,7 +265,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       setEntries(list => (list.some(item => item.id === entry.id) ? list
         : [...list.slice(0, Math.max(0, index)), entry, ...list.slice(Math.max(0, index))]));
       window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { added: { id: entry.id, amount_ml: entry.amount_ml, occurred_at: entry.occurred_at } } }));
-      setWaterError(t({ en: "This water entry could not be removed. It is still in your list.", bn: "পানির এই হিসাবটি সরানো যায়নি। এটি এখনও আপনার তালিকায় আছে।" }));
+      setWaterError({ en: "This water entry could not be removed. It is still in your list.", bn: "পানির এই হিসাবটি সরানো যায়নি। এটি এখনও আপনার তালিকায় আছে।" });
     } finally {
       setRemovingWater(list => { const next = new Set(list); next.delete(entry.id); return next; });
     }
@@ -271,21 +274,21 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     const label = name.trim();
     if (!label || habitSubmitting.current || habits.length >= 100) return;
     if (label.length > MAX_HABIT_CHARS) {
-      setHabitError(t({
-        en: `Keep the habit name to ${MAX_HABIT_CHARS.toLocaleString(locale)} characters or fewer. Nothing was cut or saved.`,
-        bn: `অভ্যাসের নাম ${MAX_HABIT_CHARS.toLocaleString(locale)} অক্ষর বা তার কম রাখুন। কিছু কাটা বা সংরক্ষণ করা হয়নি।`,
-      }));
+      setHabitError({
+        en: `Keep the habit name to ${MAX_HABIT_CHARS.toLocaleString("en-BD")} characters or fewer. Nothing was cut or saved.`,
+        bn: `অভ্যাসের নাম ${MAX_HABIT_CHARS.toLocaleString("bn-BD")} অক্ষর বা তার কম রাখুন। কিছু কাটা বা সংরক্ষণ করা হয়নি।`,
+      });
       return;
     }
     if (habits.some(habit => normalizeHabitLabel(habit.label) === normalizeHabitLabel(label))) {
-      setHabitError(t({ en: "That habit is already in your list.", bn: "এই অভ্যাসটি ইতিমধ্যে আপনার তালিকায় আছে।" }));
-      setHabitNotice("");
+      setHabitError({ en: "That habit is already in your list.", bn: "এই অভ্যাসটি ইতিমধ্যে আপনার তালিকায় আছে।" });
+      setHabitNotice(null);
       return;
     }
     habitSubmitting.current = true;
     setHabitBusy(true);
-    setHabitError("");
-    setHabitNotice("");
+    setHabitError(null);
+    setHabitNotice(null);
     if (habitAttempt.current?.label !== label || habitAttempt.current?.icon !== symbol) {
       habitAttempt.current = { label, icon: symbol, retryKey: crypto.randomUUID() };
     }
@@ -295,7 +298,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       if (savedHabit.duplicate) {
         // The server already had this habit (stale list here): say so and
         // resync instead of showing a second copy.
-        setHabitError(t({ en: "That habit is already in your list.", bn: "এই অভ্যাসটি ইতিমধ্যে আপনার তালিকায় আছে।" }));
+        setHabitError({ en: "That habit is already in your list.", bn: "এই অভ্যাসটি ইতিমধ্যে আপনার তালিকায় আছে।" });
         window.dispatchEvent(new Event(HABITS_CHANGED));
         return;
       }
@@ -311,7 +314,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       window.dispatchEvent(new Event(HABITS_CHANGED));
       onSaved?.();
     } catch {
-      setHabitError(t({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" }));
+      setHabitError({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" });
     } finally {
       habitSubmitting.current = false;
       setHabitBusy(false);
@@ -321,8 +324,8 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     if (habit.busy || pending.current.has(habit.id)) return;
     if (action === "archived") setConfirmArchiveId(null);
     pending.current.add(habit.id);
-    setHabitError("");
-    setHabitNotice("");
+    setHabitError(null);
+    setHabitNotice(null);
     // Optimistic: the tick flips the moment she taps. Waiting for the
     // server round-trip (then a full list reload) is what made the
     // circle feel broken. A failure rolls back with an honest error;
@@ -405,7 +408,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
             : { habitId: habit.id, label: habit.label, eventType: "completed", at: new Date().toISOString() },
         }));
       }
-      setHabitError(t({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" }));
+      setHabitError({ en: "The server did not confirm this change. Check the connection and try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। সংযোগ দেখে আবার চেষ্টা করুন।" });
       pending.current.delete(habit.id);
       return;
     }
@@ -440,11 +443,11 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
   }
   // Archive cannot be undone from here yet (append-only events, no
   // unarchive endpoint): say so plainly, with the way back that exists.
-  function archiveNotice(habit: Habit) {
-    const label = habitDisplayLabel(habit.label, language);
-    return language === "bn"
-      ? `“${label}” আর্কাইভ করা হয়েছে। এখান থেকে এটি ফেরানো যায় না এখনও — চাইলে একই নামে নতুন অভ্যাস হিসেবে আবার যোগ করতে পারবেন।`
-      : `“${label}” is archived. It cannot be brought back from here yet — you can add it again as a new habit with the same name.`;
+  function archiveNotice(habit: Habit): Words {
+    return {
+      bn: `“${habitDisplayLabel(habit.label, "bn")}” আর্কাইভ করা হয়েছে। এখান থেকে এটি ফেরানো যায় না এখনও — চাইলে একই নামে নতুন অভ্যাস হিসেবে আবার যোগ করতে পারবেন।`,
+      en: `“${habitDisplayLabel(habit.label, "en")}” is archived. It cannot be brought back from here yet — you can add it again as a new habit with the same name.`,
+    };
   }
 
   const fillHeight = Math.min(1, level / 500) * 144;
@@ -460,17 +463,22 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
           <svg className="glass" viewBox="0 0 120 160" role="img" aria-labelledby="glT">
             <title id="glT">{t({ en: "Glass showing the amount you chose", bn: "আপনার বেছে নেওয়া পরিমাণ দেখানো গ্লাস" })}</title>
             <defs><clipPath id="gc"><path d="M14 8h92l-10 144H24z" /></clipPath></defs>
-            <g clipPath="url(#gc)">
+            {/* The fill previews the size she chose; it is not water already
+                drunk. Pale + dashed until something is actually poured. */}
+            <g clipPath="url(#gc)" opacity={total > 0 ? 1 : 0.35}>
               <rect id="lvl" x="0" y={152 - fillHeight} width="120" height={fillHeight + 8} fill="#5fa8d3" opacity=".75" />
-              <path id="wave" d="M0 80q15-6 30 0t30 0 30 0 30 0v6H0z" fill="#8cc3e3" transform={`translate(0 ${152 - fillHeight - 80})`} />
+              <path id="wave" d="M0 80q15-6 30 0t30 0 30 0 30 0v6H0z" fill="#8cc3e3" stroke={total > 0 ? "none" : "var(--pr)"} strokeDasharray={total > 0 ? undefined : "5 4"} transform={`translate(0 ${152 - fillHeight - 80})`} />
             </g>
             <path d="M14 8h92l-10 144H24z" fill="none" stroke="var(--pr)" strokeWidth="3" strokeLinejoin="round" />
           </svg>
           <div>
             <p className="sm mu">{t({ en: "Pick a size, then pour", bn: "একটি মাপ বেছে ঢালুন" })}</p>
+            <p className="xs mu">{total > 0
+              ? t({ en: `The glass previews the ${cup.toLocaleString(locale)} ml you chose.`, bn: `গ্লাসে আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })
+              : t({ en: `Nothing poured yet today. The pale glass only previews the ${cup.toLocaleString(locale)} ml you chose.`, bn: `আজ এখনও কিছু ঢালা হয়নি। হালকা গ্লাসে শুধু আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })}</p>
             <div className="cups" role="group" aria-label={t({ en: "Amount", bn: "পরিমাণ" })}>
               {cups.map(item => (
-                <button key={item.ml} type="button" className="cup" aria-pressed={cup === item.ml} onClick={() => { setCup(item.ml); setLevel(item.ml); setWaterError(""); setWaterNotice(""); }}>
+                <button key={item.ml} type="button" className="cup" aria-pressed={cup === item.ml} onClick={() => { setCup(item.ml); setLevel(item.ml); setWaterError(null); setWaterNotice(null); }}>
                   <svg viewBox="0 0 32 34" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><path d={item.shape} /></svg>
                   {`${item.ml.toLocaleString(locale)} ${t({ en: "ml", bn: "মি.লি." })}`}<span className="xs">{t(item.name)}</span>
                 </button>
@@ -486,12 +494,12 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
                   aria-label={t({ en: `Amount in ml, ${(1).toLocaleString(locale)} to ${MAX_ML.toLocaleString(locale)}`, bn: `মিলিলিটারে পরিমাণ, ${(1).toLocaleString(locale)} থেকে ${MAX_ML.toLocaleString(locale)}` })}
                   aria-invalid={waterError ? true : undefined}
                   placeholder={language === "bn" ? `যেমন ${(250).toLocaleString(locale)}` : `e.g. ${(250).toLocaleString(locale)}`}
-                  onChange={event => { setCustom(event.target.value); setWaterError(""); setWaterNotice(""); }} />
+                  onChange={event => { setCustom(event.target.value); setWaterError(null); setWaterNotice(null); }} />
                 <button type="submit" className="btn" disabled={waterBusy || !custom.trim()}>{t({ en: "Add", bn: "যোগ করুন" })}</button>
               </form>
             )}
-            {waterError && <p className="sm water-error" role="alert">{waterError}</p>}
-            {waterNotice && !waterError && <p className="sm mu" role="status">{waterNotice}</p>}
+            {waterError && <p className="sm water-error" role="alert">{t(waterError)}</p>}
+            {waterNotice && !waterError && <p className="sm mu" role="status">{t(waterNotice)}</p>}
             <p style={{ marginTop: 10 }}>
               {loading && !waterLoaded
                 ? <span role="status" aria-label={t({ en: "Loading today's water…", bn: "আজকের পানির হিসাব আনা হচ্ছে…" })}><span className="lb-sr-only">{t({ en: "Loading today's water…", bn: "আজকের পানির হিসাব আনা হচ্ছে…" })}</span><span className="wh-skeleton wh-skeleton-total" aria-hidden="true" /></span>
@@ -520,7 +528,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
         </div>
         <div className="habits-panel" style={{ minWidth: 0 }}>
           <h3>{t({ en: "Habits you chose", bn: "আপনার বেছে নেওয়া অভ্যাস" })}</h3>
-          {habitNotice && <p className="note sm" role="status" style={{ marginTop: 8 }}>{habitNotice}</p>}
+          {habitNotice && <p className="note sm" role="status" style={{ marginTop: 8 }}>{t(habitNotice)}</p>}
           <div className="habit-list" style={{ marginTop: 6 }}>
             {habits.length === 0 ? (loading && !habitsLoaded
               ? <div role="status" aria-label={t({ en: "Loading your habits…", bn: "আপনার অভ্যাস আনা হচ্ছে…" })}><span className="lb-sr-only">{t({ en: "Loading your habits…", bn: "আপনার অভ্যাস আনা হচ্ছে…" })}</span><div className="wh-skeleton-rows" aria-hidden="true"><i /><i /></div></div>
@@ -555,14 +563,14 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
           </div>
           <form className="hadd habit-add" style={{ flexWrap: "wrap" }} onSubmit={event => { event.preventDefault(); void addHabit(); }}>
           <div className="symr habit-add-symbols" style={{ flexBasis: "100%", flexWrap: "wrap" }} role="group" aria-label={t({ en: "Habit symbol", bn: "অভ্যাসের প্রতীক" })}>
-            {symbols.map(item => <button key={item.icon} type="button" className="habit-add-symbol" style={{ width: 44, height: 44, flex: "none" }} aria-label={`${t({ en: "Symbol", bn: "প্রতীক" })}: ${t(item.label)}`} aria-pressed={symbol === item.icon} onClick={() => { setSymbol(item.icon); setHabitError(""); }}>{item.mark}</button>)}
+            {symbols.map(item => <button key={item.icon} type="button" className="habit-add-symbol" style={{ width: 44, height: 44, flex: "none" }} aria-label={`${t({ en: "Symbol", bn: "প্রতীক" })}: ${t(item.label)}`} aria-pressed={symbol === item.icon} onClick={() => { setSymbol(item.icon); setHabitError(null); }}>{item.mark}</button>)}
           </div>
             <input className="habit-add-input" style={{ flex: "1 1 10em", minWidth: 0, minHeight: 44 }} value={name}
               aria-label={t({ en: "New habit", bn: "নতুন অভ্যাস" })}
               aria-invalid={habitError || name.trim().length > MAX_HABIT_CHARS ? true : undefined}
               aria-describedby="habit-add-hint"
               placeholder={t({ en: "Write a habit name", bn: "অভ্যাসের নাম লিখুন" })}
-              onChange={event => { setName(event.target.value); setHabitError(""); setHabitNotice(""); }} />
+              onChange={event => { setName(event.target.value); setHabitError(null); setHabitNotice(null); }} />
             <button type="submit" className="btn p habit-add-button" style={{ flex: "none", minHeight: 44 }} aria-label={t({ en: "Add habit", bn: "অভ্যাস যোগ করুন" })} disabled={!name.trim() || habitBusy || habits.length >= 100}><Plus size={16} aria-hidden="true" /> {t({ en: "Add", bn: "যোগ" })}</button>
           </form>
           <p id="habit-add-hint" className="xs mu habit-add-hint">
@@ -571,7 +579,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
           </p>
           {(habitError || name.trim().length > MAX_HABIT_CHARS) && (
             <p className="sm habit-error" role="alert">
-              {habitError || t({
+              {habitError ? t(habitError) : t({
                 en: `Keep the habit name to ${MAX_HABIT_CHARS.toLocaleString(locale)} characters or fewer. Nothing was cut or saved.`,
                 bn: `অভ্যাসের নাম ${MAX_HABIT_CHARS.toLocaleString(locale)} অক্ষর বা তার কম রাখুন। কিছু কাটা বা সংরক্ষণ করা হয়নি।`,
               })}

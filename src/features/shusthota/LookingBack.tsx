@@ -561,7 +561,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
       <div className="aicard" id="refl" style={{ marginTop: 20 }}>
         <div className="row sb"><b>{span === 7
           ? t({ en: "Your week, arranged for you", bn: "আপনার সপ্তাহ, আপনার জন্য সাজানো" })
-          : t({ en: `Your last ${(30).toLocaleString("en-GB")} days, arranged for you`, bn: `আপনার শেষ ${(30).toLocaleString("bn-BD")} দিন, আপনার জন্য সাজানো` })}</b><span><AiBadge>{t({ en: "Gemini · sample only", bn: "Gemini · শুধু নমুনা" })}</AiBadge> <StatusLabel kind="limited">{t({ en: "Personal counts on device", bn: "ব্যক্তিগত হিসাব ডিভাইসে" })}</StatusLabel></span></div>
+          : t({ en: `Your last ${(30).toLocaleString("en-GB")} days, arranged for you`, bn: `আপনার শেষ ${(30).toLocaleString("bn-BD")} দিন, আপনার জন্য সাজানো` })}</b><span><AiBadge>{t({ en: "AI · sample only", bn: "এআই · শুধু নমুনা" })}</AiBadge> <StatusLabel kind="limited">{t({ en: "Personal counts on device", bn: "ব্যক্তিগত হিসাব ডিভাইসে" })}</StatusLabel></span></div>
         <p className="sm mu">{t({ en: "Your logged patterns are calculated on this device. Personal AI is unavailable. The optional AI demo uses synthetic facts.", bn: "আপনার নথিভুক্ত তথ্য এই ডিভাইসেই গোনা হয়। ব্যক্তিগত এআই এখন নেই। ঐচ্ছিক এআই ডেমোতে কৃত্রিম তথ্য ব্যবহৃত হয়।" })}</p>
         <p className="xs mu">{fmt(spanStart, { day: "numeric", month: "short" })} – {fmt(today, { day: "numeric", month: "short", year: "numeric" })} · {span.toLocaleString(locale)} {t({ en: "days", bn: "দিন" })} · {t({ en: "Bangladesh time", bn: "বাংলাদেশ সময়" })}</p>
         <div className="two">
@@ -582,7 +582,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
         </div>
         <details className="more"><summary>{t({ en: "Exactly what the AI receives", bn: "এআই ঠিক কী পায়" })}</summary><div>{t({ en: "Only fixed example facts in the demo. Your entries, notes, diary and account details stay out of the request. Counts here use the latest answered mood and energy per day.", bn: "ডেমোতে শুধু নির্ধারিত উদাহরণ যায়। আপনার এন্ট্রি, নোট, ডায়েরি বা অ্যাকাউন্টের তথ্য পাঠানো হয় না। এখানে প্রতিদিনের মন ও শক্তির শেষ দেওয়া উত্তর গোনা হয়।" })}</div></details>
         {ai.enabled.reflection ? <><ReflectionDemo /><button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", false)}>{t({ en: "Turn AI demo off", bn: "এআই ডেমো বন্ধ করুন" })}</button></> :
-          <button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", true)}>{t({ en: "Open Gemini sample", bn: "Gemini-এর নমুনা খুলুন" })}</button>}
+          <button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", true)}>{t({ en: "Open AI sample", bn: "এআই নমুনা খুলুন" })}</button>}
       </div>
     </section>
   );

@@ -8,7 +8,7 @@ import { calmOption, eligibleCalmOptions, syntheticCalmOptions } from "./calm-ca
 import { CalmRecording } from "./CalmRecording";
 import { SelectedPublicEducation, selectPublicEducation } from "./PublicEducationPick";
 import { useLanguage } from "@/i18n/use-language";
-import { logAiDemo, setAiFeature, useAiDemo } from "./ai-demo-store";
+import { logAiDemo, setAiFeature, syncAiConsent, useAiDemo } from "./ai-demo-store";
 import { choices } from "./FiveMinutes";
 import { getPublishedReviewedResources, resourceCategories, type ResourceCategory } from "./reviewed-content";
 import { AiBadge } from "./V6Ui";
@@ -86,7 +86,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     kind: "stop" | "empty" | "none" | "sample" | "off" | "loading" | "unavailable" | "model" | "demo" | "education";
     id?: string; language?: string; query?: string; topic?: string | null;
     // Why the AI pick did not run, shown honestly above the sample guide.
-    notice?: "consent_off" | "busy";
+    notice?: "consent_off" | "busy" | "service_off" | "sync_failed";
     match?: Extract<Awaited<ReturnType<typeof selectPublicEducation>>, { kind: "model" }>["match"];
   } | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -223,7 +223,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     const lang = language === "bn" ? "bn" : "en";
     if (!demo && !fromTopic && getBartaSafetyResponse(q, lang)) { setResult({ kind: "stop" }); return; }
     if (!ai.enabled.finder && !enableFirst) { setResult({ kind: "off", query: q, topic: fromTopic }); setBrowseOpen(true); return; }
-    if (!ai.enabled.finder && enableFirst) setAiFeature("finder", true);
+    if (!ai.enabled.finder && enableFirst) await setAiFeature("finder", true);
     // The query stays on-device. Only a fixed category and language can leave the browser.
     const matches = fromTopic ? [topicCategories[fromTopic]] : rankedCategories(q);
     const category = demo ? undefined : matches[0];
@@ -236,11 +236,14 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     // Every AI failure (network, parse, off/busy/forbidden, no match) lands on
     // the matching labelled sample guide instead of a dead end. The synthetic
     // demo has no category, so it falls back to the first sample guide.
-    const fallBackToSample = (notice?: "consent_off" | "busy") => {
+    const fallBackToSample = (notice?: "consent_off" | "busy" | "service_off" | "sync_failed") => {
       const fallback = (category ? samples.find(item => item.category === category) : undefined) ?? samples[0];
       setResult({ kind: "sample", id: fallback.id, language, notice });
       setBrowseOpen(true);
     };
+    // Her toggle must be confirmed on her account before the search it was
+    // made for, or the server gate rightly says consent is still off.
+    if (!(await syncAiConsent())) { fallBackToSample("sync_failed"); return; }
     try {
       if (!demo && category && !options.length) {
         const outcome = await selectPublicEducation(category, lang, controller.signal, undefined, "finder");
@@ -248,7 +251,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
         if (outcome.kind === "model") {
           setResult({ kind: "education", match: outcome.match, language });
         } else {
-          fallBackToSample(outcome.kind === "consent_off" || outcome.kind === "busy" ? outcome.kind : undefined);
+          fallBackToSample(outcome.kind === "consent_off" || outcome.kind === "busy" || outcome.kind === "service_off" ? outcome.kind : undefined);
         }
         return;
       }
@@ -268,7 +271,9 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
       if (response.ok && match.mode === (demo ? "demo" : "model") && "resourceId" in match &&
           match.reason === calmMatchReasons[preference] && options.some(option => option.id === match.resourceId)) {
         setResult({ kind: match.mode, id: match.resourceId, language });
-      } else if (response.status === 403 || match.mode === "forbidden") {
+      } else if (match.mode === "off") {
+        fallBackToSample("service_off");
+      } else if (match.mode === "forbidden" && "reason" in match && match.reason === "consent_off") {
         fallBackToSample("consent_off");
       } else if (response.status === 429 || match.mode === "busy") {
         fallBackToSample("busy");
@@ -312,7 +317,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
       <p className="sm" style={{ marginTop: 8 }}>{t({ en: "Want to record your own words calmly? ", bn: "নিজের কথা শান্তভাবে রেকর্ড করতে চান? " })}<a className="link plain" href="#diary">{t({ en: "Calm recording · say it in your diary", bn: "শান্ত রেকর্ডিং · ডায়েরিতে বলে লিখুন" })}</a></p>
 
       <div className="finder">
-        <div className="row sb"><h3>{t({ en: "Find something that may help", bn: "কাজে লাগতে পারে এমন কিছু খুঁজুন" })}</h3><span><AiBadge>{t({ en: "Find with Gemini", bn: "Gemini দিয়ে খুঁজুন" })}</AiBadge></span></div>
+        <div className="row sb"><h3>{t({ en: "Find something that may help", bn: "কাজে লাগতে পারে এমন কিছু খুঁজুন" })}</h3><span><AiBadge>{t({ en: "Find with AI", bn: "এআই দিয়ে খুঁজুন" })}</AiBadge></span></div>
         <p className="sm mu">{t({ en: "Pick a topic or write in Bangla, Banglish or English. Search can send only a guide category and language. Your words stay on this device. ", bn: "একটি বিষয় বেছে নিন বা বাংলা, বাংলিশ অথবা ইংরেজিতে লিখুন। অনুসন্ধানে শুধু গাইডের বিভাগ ও ভাষা পাঠানো যেতে পারে। আপনার লেখা এই ডিভাইসেই থাকে। " })}
           <button type="button" className="link plain xs" style={{ minHeight: 28 }} onClick={() => { pending.current?.abort(); setAiFeature("finder", !ai.enabled.finder); setResult(null); }}>{ai.enabled.finder ? t({ en: "Turn AI search off", bn: "এআই খোঁজা বন্ধ করুন" }) : t({ en: "Turn AI search on", bn: "এআই খোঁজা চালু করুন" })}</button></p>
         <form className="row" style={{ marginTop: 8 }} onSubmit={event => { event.preventDefault(); setTopic(null); void runFinder(query, null); }}>
@@ -332,7 +337,9 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
           {result?.kind === "empty" && <p className="note" role="alert" style={{ marginTop: 12 }}>{t({ en: "Write a word or pick a topic first, then press Find.", bn: "আগে একটি শব্দ লিখুন বা একটি বিষয় বেছে নিন, তারপর ‘খুঁজুন’ চাপুন।" })}</p>}
           {result?.kind === "none" && <p className="sm mu" style={{ marginTop: 12 }}>{t({ en: "We could not match those words to a guide category. Browse all guides below, or ", bn: "আপনার লেখা থেকে গাইডের বিভাগ বোঝা যায়নি। নিচে সব গাইড দেখুন, অথবা " })}<a href="/app/ask">{t({ en: "ask in Barta", bn: "বার্তায় জিজ্ঞাসা করুন" })}</a>.</p>}
           {ai.enabled.finder && fallbackSample && result?.notice === "consent_off" && <p className="note" style={{ marginTop: 12 }}>{t({ en: "This AI choice is turned off in your settings, so nothing was sent. The sample guide below still works without AI.", bn: "আপনার সেটিংসে এই এআই পছন্দ বন্ধ আছে, তাই কিছু পাঠানো হয়নি। নিচের নমুনা গাইডটি এআই ছাড়াই চলবে।" })}</p>}
-          {ai.enabled.finder && fallbackSample && result?.notice === "busy" && <p className="note" style={{ marginTop: 12 }}>{t({ en: "Gemini is busy right now (too many requests). Wait a little, then try again. The sample guide below still works.", bn: "Gemini এখন ব্যস্ত (অনেক অনুরোধ এসেছে)। একটু অপেক্ষা করে আবার চেষ্টা করুন। নিচের নমুনা গাইডটি ঠিকই চলবে।" })}</p>}
+          {ai.enabled.finder && fallbackSample && result?.notice === "busy" && <p className="note" style={{ marginTop: 12 }}>{t({ en: "AI is busy right now (too many requests). Wait a little, then try again. The sample guide below still works.", bn: "এআই এখন ব্যস্ত (অনেক অনুরোধ এসেছে)। একটু অপেক্ষা করে আবার চেষ্টা করুন। নিচের নমুনা গাইডটি ঠিকই চলবে।" })}</p>}
+          {ai.enabled.finder && fallbackSample && result?.notice === "service_off" && <p className="note" style={{ marginTop: 12 }}>{t({ en: "Your AI choice is on, but the AI service is switched off on our server right now, so nothing was sent. The sample guide below still works without AI.", bn: "আপনার এআই পছন্দ চালু আছে, কিন্তু আমাদের সার্ভারে এআই সেবা এখন বন্ধ, তাই কিছু পাঠানো হয়নি। নিচের নমুনা গাইডটি এআই ছাড়াই চলবে।" })}</p>}
+          {ai.enabled.finder && fallbackSample && result?.notice === "sync_failed" && <p className="note" style={{ marginTop: 12 }}>{t({ en: "Your AI choice could not be saved to your account, so nothing was sent. Check your connection and try again. The sample guide below still works without AI.", bn: "আপনার এআই পছন্দ অ্যাকাউন্টে রাখা যায়নি, তাই কিছু পাঠানো হয়নি। সংযোগ দেখে আবার চেষ্টা করুন। নিচের নমুনা গাইডটি এআই ছাড়াই চলবে।" })}</p>}
           {ai.enabled.finder && fallbackSample && <div className="res">
             <span><b>{w(fallbackSample.title)}</b><br />
               <span className="xs mu">{t({ en: "This sample guide matches what you wrote, and you can start it now. A reviewed guide for this is not available yet, so treat it as a gentle sample only — draft wording, awaiting review, not medical advice. All guides are open below, and health questions belong in Barta.", bn: "এই নমুনা গাইডটি আপনার লেখার সঙ্গে মিলেছে, এখনই শুরু করতে পারেন। এর জন্য যাচাই করা গাইড এখনও নেই, তাই এটিকে শুধু একটি হালকা নমুনা হিসেবে নিন — খসড়া লেখা, যাচাই বাকি, চিকিৎসা-পরামর্শ নয়। সব গাইড নিচে খোলা আছে, আর স্বাস্থ্যের প্রশ্ন বার্তায় করুন।" })}</span></span>
@@ -342,13 +349,13 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
           {ai.enabled.finder && result?.kind === "unavailable" && <p className="sm mu" style={{ marginTop: 12 }}>{t({ en: "AI search is unavailable. Browse the categories below.", bn: "এআই অনুসন্ধান পাওয়া যাচ্ছে না। নিচের বিভাগগুলো দেখুন।" })}</p>}
           {ai.enabled.finder && sample && <div className="res">
             <span><b>{w(categoryLabel[sample.category])}</b><br />
-              <span className="xs mu">{t({ en: "Synthetic example selected by Gemini", bn: "Gemini-এর বাছাই করা কৃত্রিম উদাহরণ" })}</span></span>
+              <span className="xs mu">{t({ en: "Synthetic example selected by AI", bn: "এআই-এর বাছাই করা কৃত্রিম উদাহরণ" })}</span></span>
           </div>}
           {ai.enabled.finder && result?.kind === "education" && result.language === language && result.match &&
             <SelectedPublicEducation match={result.match} />}
           {ai.enabled.finder && selected && <article className="res">
             <h4>{selected.title}</h4><p className="sm">{selected.body}</p>
-            <p className="xs mu">{t({ en: "Gemini selected this reviewed guide for your category and language.", bn: "Gemini আপনার বিভাগ ও ভাষার জন্য এই যাচাই করা গাইডটি বেছে দিয়েছে।" })} · {selected.sourceReference} · {selected.review.reviewerRole} · {fmtDate(selected.review.reviewedAt)}</p>
+            <p className="xs mu">{t({ en: "AI selected this reviewed guide for your category and language.", bn: "এআই আপনার বিভাগ ও ভাষার জন্য এই যাচাই করা গাইডটি বেছে দিয়েছে।" })} · {selected.sourceReference} · {selected.review.reviewerRole} · {fmtDate(selected.review.reviewedAt)}</p>
             {selected.audio ? <CalmRecording recording={selected.audio} /> : <SpeakButton text={selected.body} allowHosted />}
           </article>}
           {ai.enabled.finder && <button type="button" className="link plain xs" onClick={() => void runFinder("", null, true)}>{t({ en: "Try with synthetic examples", bn: "কৃত্রিম উদাহরণ দিয়ে দেখুন" })}</button>}

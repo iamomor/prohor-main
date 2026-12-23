@@ -676,14 +676,14 @@ export function AACComposer({
         id={`${composerId}-panel-${activeCategory}`}
         aria-labelledby={`${composerId}-tab-${activeCategory}`}
         data-aac="tiles"
-        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,5.6rem),1fr))] gap-2.5 sm:gap-3"
+        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,7.25rem),1fr))] gap-2.5 sm:gap-3"
       >
         {visibleItems.map((item) => {
           const order = selectedOrder.get(item.id);
           const isSelected = order !== undefined;
           const Icon = pictureIcons[item.id] ?? pictureIcons[activeCategory] ?? Activity;
           const tileLabels = <>
-            <span className="block text-base font-semibold leading-tight" lang={language}>{bn ? item.labelBn : item.labelEn}</span>
+            <span className="block max-w-full text-base font-semibold leading-tight [overflow-wrap:normal] [word-break:normal] [hyphens:none]" lang={language}>{bn ? item.labelBn : item.labelEn}</span>
             {bn && <span className="block text-xs leading-snug text-pro-muted" lang="en">{item.labelEn}</span>}
           </>;
           return (
@@ -694,7 +694,7 @@ export function AACComposer({
               aria-describedby={`${composerId}-phrase-help`}
               onClick={() => toggleItem(item)}
               className={[
-                "group relative flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-[1.25rem] p-3 text-center",
+                "group relative flex min-h-32 min-w-0 flex-col items-center justify-center gap-1.5 rounded-[1.25rem] p-3 text-center",
                 "transition-[background-color,border-color,transform,box-shadow] duration-[var(--pro-duration-fast)] ease-pro motion-safe:active:scale-[0.97]",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
                 isSelected

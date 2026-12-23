@@ -6,7 +6,7 @@ import type { OutdoorResponse } from "@/lib/contracts/outdoor";
 import { outdoorExplanationResponse, publishedOutdoorTemplates, type OutdoorFact } from "@/lib/contracts/shusthota-outdoor";
 import { isStale, isTodayInDhaka } from "./outdoor";
 import { AiBadge } from "../V6Ui";
-import { logAiDemo, setAiFeature, useAiDemo } from "../ai-demo-store";
+import { logAiDemo, setAiFeature, syncAiConsent, useAiDemo } from "../ai-demo-store";
 
 const definitions = {
   current_temperature: {
@@ -63,7 +63,7 @@ export function PlainExplanation({ facts }: { facts: OutdoorFact[] }) {
 function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boolean }) {
   const { language, t } = useLanguage();
   const ai = useAiDemo();
-  const [status, setStatus] = useState<"idle" | "loading" | "unavailable" | "consent_off" | "busy">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "unavailable" | "consent_off" | "busy" | "service_off" | "sync_failed">("idle");
   const [templateId, setTemplateId] = useState("");
   const [highlight, setHighlight] = useState<OutdoorFact | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -98,6 +98,7 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
       t({ en: "Measurement types and language only; no values, district or location", bn: "শুধু পরিমাপের ধরন ও ভাষা; কোনো মান, জেলা বা অবস্থান নয়" }),
     );
     try {
+      if (!(await syncAiConsent())) { if (!next.signal.aborted) setStatus("sync_failed"); return; }
       const response = await fetch("/api/ai/shusthota-outdoor", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
@@ -113,7 +114,8 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
       } else if (response.ok && demo && result.mode === "highlight" && facts.includes(result.fact)) {
         setHighlight(result.fact);
         setStatus("idle");
-      } else if (response.status === 403) setStatus("consent_off");
+      } else if (result.mode === "off") setStatus("service_off");
+      else if (result.mode === "forbidden" && result.reason === "consent_off") setStatus("consent_off");
       else if (response.status === 429 || result.mode === "busy") setStatus("busy");
       else setStatus("unavailable");
     } catch {
@@ -131,16 +133,18 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
   }
   return <div className="sm">
     <button type="button" className="btn" disabled={status === "loading"}
-      onClick={() => void explain()}>{t({ en: "Explain a reading with Gemini", bn: "Gemini দিয়ে একটি পরিমাপ বুঝুন" })}</button>
+      onClick={() => void explain()}>{t({ en: "Explain a reading with AI", bn: "এআই দিয়ে একটি পরিমাপ বুঝুন" })}</button>
     <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "Only measurement types and language are sent — no values, district or location. The explanation wording is fixed sample wording, awaiting review.", bn: "শুধু পরিমাপের ধরন ও ভাষা পাঠানো হয় — কোনো মান, জেলা বা অবস্থান নয়। ব্যাখ্যার লেখা নির্দিষ্ট নমুনা লেখা, যাচাই বাকি।" })}</p>
     <div role="status" style={{ marginTop: 6 }}>
       {status === "loading" && t({ en: "Looking for an explanation…", bn: "ব্যাখ্যা খোঁজা হচ্ছে…" })}
       {status === "unavailable" && <>{t({ en: "The AI explanation is not available right now.", bn: "এআই ব্যাখ্যা এখন পাওয়া যাচ্ছে না।" })}{plainFallback}</>}
       {status === "consent_off" && <>{t({ en: "This AI feature is turned off in your account, so nothing was sent. Turn it off and on here, or check AI settings.", bn: "এই এআই সুবিধা আপনার অ্যাকাউন্টে বন্ধ আছে, তাই কিছু পাঠানো হয়নি। এখানে বন্ধ করে আবার চালু করুন, অথবা এআই সেটিংস দেখুন।" })}{plainFallback}</>}
       {status === "busy" && <>{t({ en: "That was a lot of requests at once. Please wait a minute and try again.", bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।" })}{plainFallback}</>}
+      {status === "service_off" && <>{t({ en: "Your AI choice is on, but the AI service is switched off on our server right now, so nothing was sent.", bn: "আপনার এআই পছন্দ চালু আছে, কিন্তু আমাদের সার্ভারে এআই সেবা এখন বন্ধ, তাই কিছু পাঠানো হয়নি।" })}{plainFallback}</>}
+      {status === "sync_failed" && <>{t({ en: "Your AI choice could not be saved to your account, so nothing was sent. Check your connection and try again.", bn: "আপনার এআই পছন্দ অ্যাকাউন্টে রাখা যায়নি, তাই কিছু পাঠানো হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।" })}{plainFallback}</>}
       {(highlight || template) && <><AiBadge>{demo
-        ? t({ en: "Picked by Gemini · sample wording, awaiting review", bn: "Gemini বেছে দিয়েছে · নমুনা লেখা, যাচাই বাকি" })
-        : t({ en: "Selected by Gemini", bn: "Gemini বেছে দিয়েছে" })}</AiBadge>
+        ? t({ en: "Picked by AI · sample wording, awaiting review", bn: "এআই বেছে দিয়েছে · নমুনা লেখা, যাচাই বাকি" })
+        : t({ en: "Selected by AI", bn: "এআই বেছে দিয়েছে" })}</AiBadge>
         <p>{template?.text ?? (highlight ? t(definitions[highlight]) : "")}</p>
         {template && <p className="xs mu">{template.sourceReference}</p>}</>}
     </div>
