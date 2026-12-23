@@ -1,6 +1,7 @@
 "use client";
 
-import { calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
+import { CALM_COUNT_CHANGED, calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
+import { HABITS_CHANGED, WATER_CHANGED } from "./WaterHabits";
 import { AppButton } from "@/components/ui/AppButton";
 import { useLanguage } from "@/i18n/use-language";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -150,7 +151,12 @@ export function ShusthotaHistory({ refreshVersion = 0 }: { refreshVersion?: numb
     const today = dhakaToday();
     const [items, setItems] = useState<Item[]>([]);
     const [calmSessions, setCalmSessions] = useState(0);
-    useEffect(() => { void Promise.resolve().then(() => setCalmSessions(calmSessionsThisWeek())); }, [refreshVersion]);
+    useEffect(() => {
+        const read = () => setCalmSessions(calmSessionsThisWeek());
+        void Promise.resolve().then(read);
+        window.addEventListener(CALM_COUNT_CHANGED, read);
+        return () => window.removeEventListener(CALM_COUNT_CHANGED, read);
+    }, [refreshVersion]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [partial, setPartial] = useState(false);
@@ -224,6 +230,20 @@ export function ShusthotaHistory({ refreshVersion = 0 }: { refreshVersion?: numb
     useEffect(() => {
         void Promise.resolve().then(() => load());
     }, [load, refreshVersion]);
+    // Weekly/monthly aggregates must not go stale after a check-in or
+    // water deletion elsewhere on the page: refetch on the same change
+    // events LookingBack listens to.
+    useEffect(() => {
+        const refresh = () => { void load(); };
+        window.addEventListener("prohor-shusthota-checkin-changed", refresh);
+        window.addEventListener(WATER_CHANGED, refresh);
+        window.addEventListener(HABITS_CHANGED, refresh);
+        return () => {
+            window.removeEventListener("prohor-shusthota-checkin-changed", refresh);
+            window.removeEventListener(WATER_CHANGED, refresh);
+            window.removeEventListener(HABITS_CHANGED, refresh);
+        };
+    }, [load]);
 
     const filtered = items.filter(item => {
         const day = dateKey(item.occurredAt);

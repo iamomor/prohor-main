@@ -31,8 +31,12 @@ export type ShellNav = {
   mobile: ShellNavItem[];
 };
 
+// Signed-in non-mother roles stay in their shell: /account/safety renders the
+// same reviewed Shonket content under the account layout (role sidebar +
+// logout + back). Public /safety is unchanged for signed-out visitors, and
+// mothers keep /app/safety.
 const warningSigns: ShellNavItem = {
-  href: "/safety",
+  href: "/account/safety",
   en: "Warning signs",
   bn: "সতর্কতার লক্ষণ",
   icon: "ShieldCheck",
@@ -43,7 +47,26 @@ const accountItem: ShellNavItem = {
   en: "Account",
   bn: "অ্যাকাউন্ট",
   icon: "UserRound",
+  // Exact: /account/safety etc. must not also highlight Account.
+  exact: true,
 };
+
+/**
+ * Doctor vs স্বাস্থ্যকর্মী (CHW) label. Both share the `provider` workspace
+ * role, so the kind is the only thing that tells them apart in the sidebar
+ * and on the account page. Unknown kind (legacy provider row) keeps the
+ * honest generic label rather than inventing a profession.
+ */
+export function providerKindLabel(
+  kinds?: readonly ("doctor" | "chw")[] | null,
+): { en: string; bn: string } {
+  const doctor = kinds?.includes("doctor");
+  const chw = kinds?.includes("chw");
+  if (doctor && chw) return { en: "Doctor & health worker", bn: "ডাক্তার ও স্বাস্থ্যকর্মী" };
+  if (doctor) return { en: "Doctor", bn: "ডাক্তার" };
+  if (chw) return { en: "Community health worker", bn: "স্বাস্থ্যকর্মী" };
+  return { en: "Care provider", bn: "সেবাদাতা" };
+}
 
 export const SHELL_NAV: Record<ShellRole, ShellNav> = {
   mother: {
@@ -86,7 +109,7 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
   provider: {
     home: "/provider",
     accountHref: "/account",
-    urgentHref: "/safety",
+    urgentHref: "/account/safety",
     sections: [
       {
         en: "Your work",
@@ -101,13 +124,13 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
     mobile: [
       { href: "/provider", en: "Home", bn: "হোম", icon: "House", exact: true },
       { href: "/provider/bondhon", en: "Bondhon", bn: "বন্ধন", icon: "Users" },
-      { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound" },
+      { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],
   },
   supporter: {
     home: "/supporter",
     accountHref: "/account",
-    urgentHref: "/safety",
+    urgentHref: "/account/safety",
     sections: [
       {
         en: "Your support",
@@ -120,13 +143,13 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
     ],
     mobile: [
       { href: "/supporter", en: "Home", bn: "হোম", icon: "House", exact: true },
-      { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound" },
+      { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],
   },
   member: {
     home: "/account",
     accountHref: "/account",
-    urgentHref: "/safety",
+    urgentHref: "/account/safety",
     sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [accountItem, warningSigns] }],
     mobile: [{ href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true }],
   },

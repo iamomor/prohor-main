@@ -31,7 +31,7 @@ const snapshotSchema = z.object({
 });
 type Tab = "profile" | "supporters" | "security" | "ai";
 
-export function AccountWorkspace({ supporter = false }: { supporter?: boolean }) {
+export function AccountWorkspace({ supporter = false, hideSupportTasks = false }: { supporter?: boolean; hideSupportTasks?: boolean }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [account, setAccount] = useState<AccountAccess | null>(null);
@@ -174,11 +174,11 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
             {email && <span className="acct-hero-email"><Mail size={15} aria-hidden="true" /><span lang="en" dir="ltr">{email}</span></span>}
             {approvedRoles.map((r) => (
               <span key={r.role} className="acct-pill" data-tone="ok">
-                {r.role === "supporter" ? <Users size={14} aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}{roleName(r.role, t)}
+                {r.role === "supporter" ? <Users size={14} aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}{roleName(r.role, t, account.provider?.kinds)}
               </span>
             ))}
             {account.roles.filter((r) => r.status === "pending").map((r) => (
-              <span key={r.role} className="acct-pill" data-tone="wait"><Clock size={14} aria-hidden="true" />{roleName(r.role, t)} · {t({ en: "waiting for approval", bn: "অনুমোদনের অপেক্ষায়" })}</span>
+              <span key={r.role} className="acct-pill" data-tone="wait"><Clock size={14} aria-hidden="true" />{roleName(r.role, t, account.provider?.kinds)} · {t({ en: "waiting for approval", bn: "অনুমোদনের অপেক্ষায়" })}</span>
             ))}
           </div>
         </div>
@@ -228,7 +228,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
           <div role="tabpanel" id={`acct-panel-${shown}`} aria-labelledby={`acct-tab-${shown}`} className="acct-panel">
             {shown === "profile" && <ProfilePanel account={account} act={act} busy={busy} editing={editingProfile} setEditing={setEditingProfile} />}
             {shown === "supporters" && <SupporterSafetyCards key={account.userId} mother={isMother} connections={connections} />}
-            {shown === "supporters" && isSupporter && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
+            {shown === "supporters" && isSupporter && !hideSupportTasks && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
             {shown === "supporters" && <SupportersPanel account={account} connections={connections} act={act} busy={busy} />}
             {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">Practical help tasks are in Bondhon · ব্যবহারিক সাহায্যের কাজ বন্ধনে</a></p>}
             {shown === "ai" && <AiSettings embedded />}
