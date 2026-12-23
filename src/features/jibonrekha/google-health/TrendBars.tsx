@@ -3,7 +3,8 @@
 import { useL } from "../use-l";
 
 /** The prototype's 320 × 150 SVG geometry, shared by device and manual charts. */
-export function DailyBars({ dates, values, format }: {
+export function DailyBars({ dates, values, format, today = dates.at(-1) }: {
+    today?: string;
     dates: string[];
     values: Map<string, number>;
     format: (value: number) => string;
@@ -27,14 +28,14 @@ export function DailyBars({ dates, values, format }: {
                         <rect x={x} y="122" width={barWidth} height="6" rx="2" className="jr-chart-missing" />
                         {dates.length <= 7 && <text x={x + barWidth / 2} y="116" textAnchor="middle">{t("None", "নেই")}</text>}
                     </> : <>
-                        <rect data-date={date} x={x} y={128 - height} width={barWidth} height={height} rx={Math.min(6, barWidth / 2)} className={index === dates.length - 1 ? "jr-chart-today" : "jr-chart-bar"} />
+                        <rect data-date={date} x={x} y={128 - height} width={barWidth} height={height} rx={Math.min(6, barWidth / 2)} className={date === today ? "jr-chart-today" : "jr-chart-bar"} />
                         {dates.length <= 7 && <text className="jr-chart-value" x={x + barWidth / 2} y={123 - height} textAnchor="middle">{format(value)}</text>}
                     </>}
                     {(dates.length <= 7 || index % 5 === 0 || index === dates.length - 1) && <text x={11 + index * width + width / 2} y="144" textAnchor="middle">{dates.length === 7 ? (t.bn ? ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"][new Date(date).getUTCDay()] : weekday.format(new Date(date))) : number.format(new Date(date).getUTCDate())}</text>}
                 </g>;
             })}
         </svg>
-        <p className="jr-chart-legend"><span><i className="jr-chart-today" aria-hidden="true" />{t("Today", "আজ")}</span><span><i className="jr-chart-missing" aria-hidden="true" />{t("No data received", "তথ্য আসেনি")}</span></p>
+        <p className="jr-chart-legend">{today && dates.includes(today) && <span><i className="jr-chart-today" aria-hidden="true" />{t("Today", "আজ")}</span>}<span><i className="jr-chart-missing" aria-hidden="true" />{t("No data received", "তথ্য আসেনি")}</span></p>
     </>;
 }
 

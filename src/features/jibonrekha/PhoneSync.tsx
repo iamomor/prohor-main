@@ -13,7 +13,7 @@ const measurements: Record<string, [string, string]> = {
 
 type PhoneConnection = { state: "linked" | "unlinked" | "expired"; pending: boolean; lastSavedAt?: string; savedTypes?: string[] };
 
-export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => void; focusRequest?: number }) {
+export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConnectionLabel }: { onRefresh?: () => void; focusRequest?: number; hidden?: boolean; onConnectionLabel?: (label: string) => void }) {
     const t = useL();
     const title = useId();
     const heading = useRef<HTMLHeadingElement>(null);
@@ -28,9 +28,9 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
     const [checkFailed, setCheckFailed] = useState(false);
 
     useEffect(() => {
-        if (!focusRequest && window.location.hash !== "#phone-sync") return;
+        if (hidden || (!focusRequest && window.location.hash !== "#phone-sync")) return;
         heading.current?.focus();
-    }, [focusRequest]);
+    }, [focusRequest, hidden]);
 
     useEffect(() => {
         const request = new AbortController();
@@ -63,6 +63,15 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
         const timer = setTimeout(() => { setCode(""); setCopied(false); setResult("expired"); }, 300_000);
         return () => clearTimeout(timer);
     }, [code]);
+
+    const connectionLabel = checkFailed ? t("Status unavailable", "অবস্থা জানা যাচ্ছে না")
+        : configured === null ? t("Checking…", "পরীক্ষা হচ্ছে…")
+        : !configured ? t("Unavailable", "চালু নেই")
+        : code ? t("Waiting for code", "কোড অপেক্ষায়")
+        : connection?.state === "linked" ? t("Connected", "যুক্ত")
+        : connection?.state === "expired" ? t("Link expired", "মেয়াদ শেষ")
+        : t("Not connected", "যুক্ত নয়");
+    useEffect(() => { onConnectionLabel?.(connectionLabel); }, [onConnectionLabel, connectionLabel]);
 
     const lastSaved = connection?.lastSavedAt && new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", {
         dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka",
@@ -107,6 +116,7 @@ export function PhoneSync({ onRefresh, focusRequest = 0 }: { onRefresh?: () => v
         }
     }
 
+    if (hidden) return null;
     return <section id="phone-sync" aria-labelledby={title} className="jr-health-provider grid min-w-0 gap-2 scroll-mt-20">
         <h2 id={title} ref={heading} tabIndex={-1} className="font-semibold">{t("Phone sync", "ফোন সিঙ্ক")}</h2>
         <div className="grid gap-3 text-sm">
