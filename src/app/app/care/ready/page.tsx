@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { GetReady } from "@/features/shonket/care/CareGuides";
 import { requireWorkspace } from "@/lib/auth/require-workspace";
 
-export const metadata: Metadata = { title: "Be ready | Shonket" };
+export const metadata: Metadata = { title: "Be ready · তৈরি থাকুন | Shonket · সংকেত" };
 
 export default async function CareReadyPage() {
   const profile = await requireWorkspace("mother");
