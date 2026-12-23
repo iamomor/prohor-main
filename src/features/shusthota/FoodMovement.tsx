@@ -20,8 +20,13 @@ const prefs: { value: Pref; label: Words }[] = [
   { value: "resting", label: { en: "Resting", bn: "বিশ্রাম" } }, { value: "none", label: { en: "No preference", bn: "কোনো পছন্দ নেই" } },
 ];
 
-export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }: {
-  stage: FoodStage; fromRecords: boolean; refreshVersion?: number; onSaved?: () => void;
+export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshVersion = 0, onSaved }: {
+  stage: FoodStage;
+  /** False until her stage has actually loaded: show neutral loading rather
+   * than flashing the pregnancy default as "chosen by you". Choosing a stage
+   * herself always counts as known. */
+  stageLoaded?: boolean;
+  fromRecords: boolean; refreshVersion?: number; onSaved?: () => void;
 }) {
   const { language, t } = useLanguage();
   const [chosen, setChosen] = useState<FoodStage | null>(null);
@@ -37,8 +42,13 @@ export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }
   // selection changes, so a double-tap cannot save twice.
   const saveAttempt = useRef<{ selection: string; retryKey: string; occurredAt: string } | null>(null);
   const current = chosen ?? stage;
-  const locale = language === "bn" ? "bn-BD" : "en";
-  const items = foodFor(current, language === "bn" ? "bn" : "en");
+  const stageKnown = stageLoaded || chosen !== null;
+  const locale = language === "bn" ? "bn-BD" : "en-GB";
+  const items = stageKnown ? foodFor(current, language === "bn" ? "bn" : "en") : [];
+  const reviewDate = (value: string) => {
+    const date = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(date);
+  };
   const plans = getPublishedActivityPlans(language === "bn" ? "bn" : "en");
 
   const load = useCallback(async () => {
@@ -100,27 +110,31 @@ export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }
         {listen && <SpeakButton allowHosted text={listen} label={t({ en: "Listen to all", bn: "সব শুনুন" })} />}</div>
       <div className="two">
         <div>
-          <p className="sm"><b>{t(stageLabel[current])}</b> <span className="mu">{chosen === null && fromRecords ? t({ en: "· from your Jibonrekha profile ·", bn: "· আপনার জীবনরেখা থেকে ·" }) : t({ en: "· chosen by you ·", bn: "· আপনার বাছাই ·" })}</span> <button type="button" className="link plain sm" style={{ minHeight: 32 }} aria-expanded={changing} onClick={() => setChanging(value => !value)}>{t({ en: "change", bn: "বদলান" })}</button></p>
+          <p className="sm" aria-live="polite">{stageKnown
+            ? <><b>{t(stageLabel[current])}</b> <span className="mu">{chosen === null && fromRecords ? t({ en: "· from your Jibonrekha profile ·", bn: "· আপনার জীবনরেখা থেকে ·" }) : t({ en: "· chosen by you ·", bn: "· আপনার বাছাই ·" })}</span></>
+            : <><b>—</b> <span className="mu">{t({ en: "· loading your stage… ·", bn: "· আপনার ধাপ আনা হচ্ছে… ·" })}</span></>}
+            {" "}<button type="button" className="link plain sm" style={{ minHeight: 32 }} aria-expanded={changing} onClick={() => setChanging(value => !value)}>{t({ en: "change", bn: "বদলান" })}</button></p>
           {changing && <div className="opts" role="group" aria-label={t({ en: "Life stage", bn: "জীবনের ধাপ" })}>
             {(Object.keys(stageLabel) as FoodStage[]).map(key => <button key={key} type="button" className="opt" aria-pressed={current === key} onClick={() => setChosen(key)}>{t(stageLabel[key])}</button>)}
           </div>}
           <div style={{ marginTop: 6 }}>
-            {items.length === 0 ? <p className="note" style={{ marginTop: 8 }}>{t({ en: "PROHOR has no reviewed food information for this stage yet, so none is shown. A health worker can advise you.", bn: "এই সময়ের জন্য প্রহরে এখনও যাচাই করা খাবারের তথ্য নেই, তাই কিছু দেখানো হচ্ছে না। একজন স্বাস্থ্যকর্মী পরামর্শ দিতে পারবেন।" })}</p>
+            {!stageKnown ? <p className="sm mu" role="status" style={{ marginTop: 8 }}>{t({ en: "Loading…", bn: "আনা হচ্ছে…" })}</p>
+              : items.length === 0 ? <p className="note" style={{ marginTop: 8 }}>{t({ en: "PROHOR has no reviewed food information for this stage yet, so none is shown. A health worker can advise you.", bn: "এই সময়ের জন্য প্রহরে এখনও যাচাই করা খাবারের তথ্য নেই, তাই কিছু দেখানো হচ্ছে না। একজন স্বাস্থ্যকর্মী পরামর্শ দিতে পারবেন।" })}</p>
               : items.map(item => (
                 <details className="faq" key={item.topic}>
                   <summary>{item.question}</summary>
                   <div><p className="sm">{item.text}</p>
-                    <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Reviewed", bn: "যাচাই করা" })}{item.reviewDue && <> · {t({ en: "next review", bn: "পরবর্তী পর্যালোচনা" })} <time dateTime={item.reviewDue}>{item.reviewDue}</time></>} · <a href={item.url}>{t({ en: "Source", bn: "উৎস" })}</a></p>
+                    <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Reviewed", bn: "যাচাই করা" })}{item.reviewDue && <> · {t({ en: "next review", bn: "পরবর্তী পর্যালোচনা" })} <time dateTime={item.reviewDue}>{reviewDate(item.reviewDue)}</time></>} · <a href={item.url}>{t({ en: "Source", bn: "উৎস" })}</a></p>
                     <SpeakButton allowHosted text={`${item.question}. ${item.text}`} /></div>
                 </details>
               ))}
-            {current === "after_birth" && <p className="xs mu">{t({ en: "Reviewed information about your own meals after birth is not available yet; only breastfeeding information is shown.", bn: "জন্মের পরে আপনার নিজের খাবার নিয়ে যাচাই করা তথ্য এখনও নেই; শুধু বুকের দুধ খাওয়ানোর তথ্য দেখানো হচ্ছে।" })}</p>}
+            {stageKnown && current === "after_birth" && <p className="xs mu">{t({ en: "Reviewed information about your own meals after birth is not available yet; only breastfeeding information is shown.", bn: "জন্মের পরে আপনার নিজের খাবার নিয়ে যাচাই করা তথ্য এখনও নেই; শুধু বুকের দুধ খাওয়ানোর তথ্য দেখানো হচ্ছে।" })}</p>}
           </div>
           <p style={{ marginTop: 6 }}><a className="link sm" href="/app/ask">{t({ en: "Ask a follow-up in Barta", bn: "বার্তায় আরও জিজ্ঞাসা করুন" })}</a></p>
-          <PublicEducationPick focus="food" stage={current} />
+          {stageKnown && <PublicEducationPick focus="food" stage={current} />}
         </div>
         <div>
-          {steps && <p className="device" style={{ background: "var(--sf)", margin: 0 }}><span className="src"><b>Google Health</b> · via Jibonrekha</span><br />{t({ en: "Today ", bn: "আজ " })}{steps.steps !== undefined && <b>{steps.steps.toLocaleString(locale)} {t({ en: "steps", bn: "ধাপ" })}</b>}{steps.steps !== undefined && steps.activeMinutes !== undefined && " · "}{steps.activeMinutes !== undefined && <b>{steps.activeMinutes.toLocaleString(locale)} {t({ en: "active minutes", bn: "সক্রিয় মিনিট" })}</b>} <span className="mu xs">{t({ en: "(information only)", bn: "(শুধু তথ্য)" })}</span></p>}
+          {steps && <p className="device" style={{ background: "var(--sf)", margin: 0 }}><span className="src"><b>Google Health</b> · {t({ en: "via Jibonrekha", bn: "জীবনরেখার মাধ্যমে" })}</span><br />{t({ en: "Today ", bn: "আজ " })}{steps.steps !== undefined && <b>{steps.steps.toLocaleString(locale)} {t({ en: "steps", bn: "ধাপ" })}</b>}{steps.steps !== undefined && steps.activeMinutes !== undefined && " · "}{steps.activeMinutes !== undefined && <b>{steps.activeMinutes.toLocaleString(locale)} {t({ en: "active minutes", bn: "সক্রিয় মিনিট" })}</b>} <span className="mu xs">{t({ en: "(information only)", bn: "(শুধু তথ্য)" })}</span></p>}
           <h3 style={{ marginTop: 16 }}>{t({ en: "Movement you enjoy", bn: "যে নড়াচড়া আপনার ভালো লাগে" })}</h3>
           <div className="vlist" role="group" aria-label={t({ en: "Movement you enjoy", bn: "যে নড়াচড়া আপনার ভালো লাগে" })} style={{ marginTop: 4 }}>
             {prefs.map(item => <button key={item.value} type="button" className="opt" aria-pressed={selected.includes(item.value)} onClick={() => toggle(item.value)}>{t(item.label)}</button>)}
@@ -132,7 +146,7 @@ export function FoodMovement({ stage, fromRecords, refreshVersion = 0, onSaved }
             ? <p className="note" style={{ marginTop: 12 }}>{t({ en: "Clinician-approved plans: none published yet. One appears only with a named clinician, source and version. ", bn: "চিকিৎসক-অনুমোদিত পরিকল্পনা: এখনও কিছু প্রকাশিত হয়নি। নামধারী চিকিৎসক, উৎস ও সংস্করণ থাকলেই কেবল একটি দেখানো হবে। " })}<a href="/app/bondhon">{t({ en: "Add your clinician in Bondhon", bn: "বন্ধনে আপনার চিকিৎসককে যোগ করুন" })}</a></p>
             : plans.map(plan => <div key={plan.id} className="rcard" style={{ marginTop: 12 }}><b>{plan.title}</b><p className="sm">{plan.instructions}</p><p className="xs mu">{plan.review.qualification} · {plan.sourceReference} · v{plan.version}</p></div>)}
           <details className="more"><summary>{t({ en: "What a plan will show", bn: "একটি পরিকল্পনায় কী দেখানো হবে" })}</summary><div>{t({ en: "Clinician name and qualification (e.g. FCPS Ob/Gyn), clinical source and protocol version, approval date, publication status. Never written by AI.", bn: "চিকিৎসকের নাম ও যোগ্যতা (যেমন FCPS Ob/Gyn), ক্লিনিক্যাল উৎস ও প্রোটোকলের সংস্করণ, অনুমোদনের তারিখ, প্রকাশের অবস্থা। কখনো এআই লেখে না।" })}</div></details>
-          <PublicEducationPick focus="movement" stage={current} />
+          {stageKnown && <PublicEducationPick focus="movement" stage={current} />}
         </div>
       </div>
     </section>

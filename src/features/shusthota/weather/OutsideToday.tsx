@@ -3,19 +3,22 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { outdoorResponseSchema, type OutdoorResponse } from "@/lib/contracts/outdoor";
-import { createHabit, getHabits } from "../api";
+import { createHabit, getHabits, habitDisplayLabel, normalizeHabitLabel, type HabitRecord } from "../api";
 import { setAiFeature, useAiDemo } from "../ai-demo-store";
 import { StatusLabel } from "../V6Ui";
 import { HABITS_CHANGED } from "../WaterHabits";
 import { districtCentres, districtNames, isDistrictName, type DistrictName } from "./districts";
 import { readDistrict, saveDistrict, subscribeDistrict } from "./OutdoorConditions";
-import { OutdoorExplanation } from "./OutdoorExplanation";
+import { OutdoorExplanation, PlainExplanation } from "./OutdoorExplanation";
 import { DISTRICT_TIME_ZONE, isStale, isTodayInDhaka } from "./outdoor";
 
 /** v6 "Outside today": Sourced readings and an optional AI explanation. */
 export type OutsideSummary = { district: DistrictName; feels: number | null; aqi: number | null };
 
 // Sample ideas only. They are not reviewed advice, so they are labelled Future and are never shown as health guidance.
+// `habit` is the stored English canonical label; KNOWN_HABIT_LABELS in
+// ../api maps it (and its Bangla pair) to the display name per language,
+// and dedupe treats the pair as one habit.
 const templates = [
   { en: "A glass of water before going out", bn: "বাইরে যাওয়ার আগে এক গ্লাস পানি", habit: "Water before going out" },
   { en: "Rest indoors in the hottest hours", bn: "সবচেয়ে গরম সময়ে ঘরে বিশ্রাম", habit: "Rest indoors in the hottest hours" },
@@ -90,7 +93,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
     let active = true;
     const syncAdded = () => {
       void getHabits().then(habits => {
-        if (active) setAdded(templates.filter(item => habits.some(habit => habit.label === item.habit)).map(item => item.habit));
+        if (active) setAdded(templates.filter(item => habits.some(habit => normalizeHabitLabel(habit.label) === normalizeHabitLabel(item.habit))).map(item => item.habit));
       }).catch(() => { /* habits list itself reports load errors */ });
     };
     syncAdded();
@@ -103,16 +106,26 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
     setAddError(false);
     setAdding(habit);
     try {
-      const existing = await getHabits();
-      if (!existing.some(item => item.label === habit)) {
+      const matches = (item: HabitRecord) => normalizeHabitLabel(item.label) === normalizeHabitLabel(habit);
+      let record: Pick<HabitRecord, "id" | "label" | "icon"> | undefined = (await getHabits()).find(matches);
+      if (!record) {
         if (!addAttempts.current.has(habit)) addAttempts.current.set(habit, crypto.randomUUID());
-        await createHabit(habit, "custom", { retryKey: addAttempts.current.get(habit) as string });
-        const after = await getHabits();
-        if (!after.some(item => item.label === habit)) throw new Error("Habit was not confirmed");
+        const created = await createHabit(habit, "custom", { retryKey: addAttempts.current.get(habit) as string });
+        record = { id: created.id, label: habit, icon: "custom" };
+        // Reconcile with the stored record when possible (a duplicate reply
+        // means her own label/icon may differ), but a failed or stale
+        // refetch must not hide a habit the server just confirmed.
+        try {
+          const after = await getHabits();
+          const stored = after.find(item => item.id === created.id) ?? after.find(matches);
+          if (stored) record = stored;
+        } catch { /* keep the confirmed created record */ }
       }
       addAttempts.current.delete(habit);
       setAdded(list => (list.includes(habit) ? list : [...list, habit]));
-      window.dispatchEvent(new Event(HABITS_CHANGED));
+      // Carry the habit itself so the list below shows it immediately,
+      // without waiting for (or depending on) its background refetch.
+      window.dispatchEvent(new CustomEvent(HABITS_CHANGED, { detail: { id: record.id, label: record.label, icon: record.icon } }));
     } catch {
       setAddError(true);
     } finally {
@@ -141,6 +154,12 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
       </p>
       {data && (
         <>
+          <p className="sm outside-summary" style={{ marginTop: 10, fontWeight: 600 }}>
+            {data.air
+              ? t({ en: `Air quality outside today is in the “${aqiBand(data.air.usAqi).en}” band.`, bn: `আজ বাইরে বাতাসের মান “${aqiBand(data.air.usAqi).bn}” ধাপে আছে।` })
+              : t({ en: "Air quality outside is not known right now.", bn: "বাইরের বাতাসের মান এখন জানা যাচ্ছে না।" })}
+            {data.weather && <> {t({ en: `It feels like ${number(data.weather.feelsLikeC)}° outside.`, bn: `বাইরে অনুভূত তাপমাত্রা ${number(data.weather.feelsLikeC)}°।` })}</>}
+          </p>
           <div className="wx" style={{ marginTop: 10 }}>
             <div><span className="xs mu">{t({ en: "Feels like", bn: "অনুভূত" })}</span><b>{data.weather ? `${number(data.weather.feelsLikeC)}°` : "—"}</b></div>
             <div><span className="xs mu">{t({ en: "Air", bn: "বাতাস" })}</span><b>{data.weather ? `${number(data.weather.temperatureC)}°` : "—"}</b></div>
@@ -157,10 +176,12 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
         <div className="row sb"><b>{t({ en: "What this means today", bn: "আজ এর মানে কী" })}</b></div>
         <div aria-live="polite">
           {!ai.enabled.outdoor ? (
-            <><p className="sm mu">{t({ en: "Explanation is turned off. The numbers above are still correct and sourced.", bn: "ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
-              <button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn explanation on", bn: "ব্যাখ্যা চালু করুন" })}</button></>
+            <><p className="sm mu">{t({ en: "AI explanation is turned off. The numbers above are still correct and sourced.", bn: "এআই ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
+              <PlainExplanation facts={data?.weather && !data?.air ? ["current_temperature"] : ["us_aqi"]} />
+              <button type="button" className="link plain xs" style={{ minHeight: 44 }} onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn AI explanation on", bn: "এআই ব্যাখ্যা চালু করুন" })}</button></>
           ) : !data?.weather || !data.air ? (
-            <p className="sm mu">{t({ en: "The explanation needs both the temperature and the air quality, and one of them is not available right now.", bn: "ব্যাখ্যার জন্য তাপমাত্রা ও বাতাসের মান দুটোই লাগে, এখন একটি পাওয়া যাচ্ছে না।" })}</p>
+            <><p className="sm mu">{t({ en: "The AI explanation needs both the temperature and the air quality, and one of them is not available right now.", bn: "এআই ব্যাখ্যার জন্য তাপমাত্রা ও বাতাসের মান দুটোই লাগে, এখন একটি পাওয়া যাচ্ছে না।" })}</p>
+            <PlainExplanation facts={data?.weather && !data?.air ? ["current_temperature"] : ["us_aqi"]} /></>
           ) : (
             <>
               <p className="sm" style={{ marginTop: 6 }}>
@@ -179,7 +200,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           {templates.map((item, index) => (
             <div key={item.habit} className="tick" style={{ gridTemplateColumns: "minmax(0,1fr) auto", border: index === templates.length - 1 ? 0 : undefined }}>
               <span className="sm">{t(item)}</span>
-              <button type="button" className="link plain sm" disabled={added.includes(item.habit) || adding !== null} onClick={() => void addTemplate(item.habit)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : adding === item.habit ? t({ en: "Adding…", bn: "যোগ হচ্ছে…" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
+              <button type="button" className="link plain sm" style={{ minHeight: 44 }} aria-label={`${t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}: ${habitDisplayLabel(item.habit, language)}`} disabled={added.includes(item.habit) || adding !== null} onClick={() => void addTemplate(item.habit)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : adding === item.habit ? t({ en: "Adding…", bn: "যোগ হচ্ছে…" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
             </div>
           ))}
         </div>

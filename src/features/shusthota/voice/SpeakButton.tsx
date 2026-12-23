@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Volume2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Slider } from "@/components/ui/slider";
 import { fetchReadBack, speechChunks } from "@/features/voice/voice-speak";
 import { useLanguage } from "@/i18n/use-language";
@@ -24,6 +24,31 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(1);
   const [unavailable, setUnavailable] = useState(false);
+  // Known-unavailable up front (no local voice for this language and no hosted
+  // path): disable with an explanation instead of a click that only errors.
+  // Voices load async: an empty list is "not checked yet" only briefly; if it
+  // is still empty after a grace period, treat it as no voice on this device.
+  const [voiceGraceOver, setVoiceGraceOver] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVoiceGraceOver(true), 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const deviceVoice = useSyncExternalStore(
+    useCallback((onChange: () => void) => {
+      const synth = window.speechSynthesis;
+      synth?.addEventListener?.("voiceschanged", onChange);
+      return () => synth?.removeEventListener?.("voiceschanged", onChange);
+    }, []),
+    () => {
+      const synth = window.speechSynthesis;
+      if (!synth) return false;
+      const voices = synth.getVoices();
+      if (voices.length === 0) return voiceGraceOver ? false : null;
+      return voices.some(item => item.localService && item.lang.toLowerCase().split("-")[0] === lang);
+    },
+    () => null,
+  );
+  const cannotSpeak = !hostedAllowed && deviceVoice === false;
   const playback = useRef<AbortController | null>(null);
   useEffect(() => () => playback.current?.abort(), [text, lang]);
   useEffect(() => {
@@ -109,7 +134,7 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
   if (prefs.readAloud === false) return null;
   return (
     <span className="speak">
-      <button type="button" className={`mic${playing ? " on" : ""}`} aria-pressed={playing} onClick={() => (playing ? stop() : void play())} disabled={!text.trim()}>
+      <button type="button" className={`mic${playing ? " on" : ""}`} aria-pressed={playing} onClick={() => (playing ? stop() : void play())} disabled={!text.trim() || cannotSpeak}>
         {playing ? <Pause size={15} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
         <span>{playing ? t({ en: "Stop", bn: "থামুন" }) : label ?? t({ en: "Listen", bn: "শুনুন" })}</span>
       </button>
@@ -120,7 +145,8 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
           <span className="xs mu" style={{ minWidth: "2.5em" }}>{rate.toFixed(1)}×</span>
         </span>
       )}
-      {unavailable && <span role="status" className="xs mu">{t({ en: "Read-aloud is unavailable. You can read the text on screen.", bn: "পড়ে শোনানোর সুবিধা পাওয়া যাচ্ছে না। পর্দায় লেখা পড়তে পারেন।" })}</span>}
+      {cannotSpeak && <span role="status" className="xs mu">{t({ en: "Read-aloud is not available on this device for this language. The text is on screen to read.", bn: "এই ডিভাইসে এই ভাষায় পড়ে শোনানো যাচ্ছে না। লেখাটি পর্দায় পড়তে পারেন।" })}</span>}
+      {unavailable && !cannotSpeak && <span role="status" className="xs mu">{t({ en: "Read-aloud is unavailable. You can read the text on screen.", bn: "পড়ে শোনানোর সুবিধা পাওয়া যাচ্ছে না। পর্দায় লেখা পড়তে পারেন।" })}</span>}
     </span>
   );
 }

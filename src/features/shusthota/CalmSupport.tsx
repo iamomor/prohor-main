@@ -84,11 +84,15 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
   const [topic, setTopic] = useState<string | null>(null);
   const [result, setResult] = useState<{
     kind: "stop" | "empty" | "none" | "sample" | "off" | "loading" | "unavailable" | "model" | "demo" | "education";
-    id?: string; language?: string;
+    id?: string; language?: string; query?: string; topic?: string | null;
     match?: Extract<Awaited<ReturnType<typeof selectPublicEducation>>, { kind: "model" }>["match"];
   } | null>(null);
   const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => pending.current?.abort(), [language, ai.enabled.finder]);
+  // Abort a pending search on language change or when the finder is turned
+  // off — but not when a one-tap search turns it on, or that search would
+  // abort itself and sit on "Looking…" forever.
+  useEffect(() => () => pending.current?.abort(), [language]);
+  useEffect(() => { if (!ai.enabled.finder) pending.current?.abort(); }, [ai.enabled.finder]);
   const [browseOpen, setBrowseOpen] = useState(false);
   const [category, setCategory] = useState<ResourceCategory | "all">("all");
   useEffect(() => {
@@ -117,6 +121,10 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     ? samples.find(item => item.id === result.id)
     : null;
   const shownPublished = category === "all" ? published : published.filter(item => item.category === category);
+  const fmtDate = (iso: string) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(date);
+  };
   const shownSamples = category === "all" ? samples : samples.filter(item => item.category === category);
 
   function startGuide(guideId: string) {
@@ -133,13 +141,14 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
     onCount?.();
     setStep(-1);
   }
-  async function runFinder(text: string, fromTopic: string | null, demo = false) {
+  async function runFinder(text: string, fromTopic: string | null, demo = false, enableFirst = false) {
     pending.current?.abort();
     const q = text.trim();
     if (!demo && !q && !fromTopic) { setResult({ kind: "empty" }); return; }
     const lang = language === "bn" ? "bn" : "en";
     if (!demo && !fromTopic && getBartaSafetyResponse(q, lang)) { setResult({ kind: "stop" }); return; }
-    if (!ai.enabled.finder) { setResult({ kind: "off" }); setBrowseOpen(true); return; }
+    if (!ai.enabled.finder && !enableFirst) { setResult({ kind: "off", query: q, topic: fromTopic }); setBrowseOpen(true); return; }
+    if (!ai.enabled.finder && enableFirst) setAiFeature("finder", true);
     // The query stays on-device. Only a fixed category and language can leave the browser.
     const matches = fromTopic ? [topicCategories[fromTopic]] : rankedCategories(q);
     const category = demo ? undefined : matches[0];
@@ -212,32 +221,36 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
       <div className="guides" role="group" aria-label={t({ en: "Choose a guide", bn: "একটি গাইড বেছে নিন" })}>
         {choices.map((item, index) => (
           <button key={item.id} type="button" className="guide" aria-pressed={gi === index} onClick={() => { setGi(index); setStep(-1); }}>
-            <i>▶</i><span><b>{w(item.label)}</b><small>{item.steps.length} {t({ en: "steps", bn: "ধাপ" })}</small></span>
+            <i aria-hidden="true">▶</i><span><b>{w(item.label)}</b><small>{item.steps.length} {t({ en: "steps", bn: "ধাপ" })}</small></span>
           </button>
         ))}
       </div>
       <p className="xs mu" style={{ marginTop: 8 }}>{t({ en: "Nothing is recorded except that you took a moment, on this device. Draft wording, awaiting review.", bn: "শুধু এটুকু এই ডিভাইসে থাকে যে আপনি একটু সময় নিয়েছেন। খসড়া লেখা, যাচাই বাকি।" })}</p>
+      <p className="sm" style={{ marginTop: 8 }}>{t({ en: "Want to record your own words calmly? ", bn: "নিজের কথা শান্তভাবে রেকর্ড করতে চান? " })}<a className="link plain" href="#diary">{t({ en: "Calm recording · say it in your diary", bn: "শান্ত রেকর্ডিং · ডায়েরিতে বলে লিখুন" })}</a></p>
 
       <div className="finder">
         <div className="row sb"><h3>{t({ en: "Find something that may help", bn: "কাজে লাগতে পারে এমন কিছু খুঁজুন" })}</h3><span><AiBadge>{t({ en: "Find with Gemini", bn: "Gemini দিয়ে খুঁজুন" })}</AiBadge></span></div>
         <p className="sm mu">{t({ en: "Pick a topic or write in Bangla, Banglish or English. Search can send only a guide category and language. Your words stay on this device. ", bn: "একটি বিষয় বেছে নিন বা বাংলা, বাংলিশ অথবা ইংরেজিতে লিখুন। অনুসন্ধানে শুধু গাইডের বিভাগ ও ভাষা পাঠানো যেতে পারে। আপনার লেখা এই ডিভাইসেই থাকে। " })}
           <button type="button" className="link plain xs" style={{ minHeight: 28 }} onClick={() => { pending.current?.abort(); setAiFeature("finder", !ai.enabled.finder); setResult(null); }}>{ai.enabled.finder ? t({ en: "Turn AI search off", bn: "এআই খোঁজা বন্ধ করুন" }) : t({ en: "Turn AI search on", bn: "এআই খোঁজা চালু করুন" })}</button></p>
-        <form className="row" style={{ marginTop: 8 }} onSubmit={event => { event.preventDefault(); setTopic(null); runFinder(query, null); }}>
+        <form className="row" style={{ marginTop: 8 }} onSubmit={event => { event.preventDefault(); setTopic(null); void runFinder(query, null); }}>
           <input maxLength={160} value={query} aria-label={t({ en: "What would help right now?", bn: "এখন কী কাজে লাগবে?" })} placeholder="e.g. ঘুম আসছে না, mon kharap, restless" style={{ flex: 1 }} onChange={event => setQuery(event.target.value)} />
           <button type="submit" className="btn p">{t({ en: "Find", bn: "খুঁজুন" })}</button>
         </form>
         <div className="opts" role="group" aria-label={t({ en: "Topic", bn: "বিষয়" })} style={{ marginTop: 4 }}>
-          {topics.map(item => <button key={item.id} type="button" className="opt" aria-pressed={topic === item.id} onClick={() => { setTopic(item.id); setQuery(""); runFinder(item.id, item.id); }}>{w(item.label)}</button>)}
+          {topics.map(item => <button key={item.id} type="button" className="opt" aria-pressed={topic === item.id} onClick={() => { setTopic(item.id); setQuery(""); void runFinder(item.id, item.id); }}>{w(item.label)}</button>)}
         </div>
-        <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "Or try: ", bn: "অথবা চেষ্টা করুন: " })}{tryWords.map((word, index) => <span key={word}>{index > 0 && " · "}<button type="button" className="link plain xs" style={{ minHeight: 28 }} onClick={() => { setQuery(word); setTopic(null); runFinder(word, null); }}>{word}</button></span>)}</p>
+        {!ai.enabled.finder && <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "AI search is off, so Find will ask before turning it on. Only a guide category and language are sent, never your words. All guides below work without AI.", bn: "এআই খোঁজা বন্ধ আছে, তাই ‘খুঁজুন’ চাপলে চালু করার আগে জিজ্ঞাসা করা হবে। শুধু গাইডের বিভাগ ও ভাষা পাঠানো হয়, আপনার লেখা কখনো নয়। নিচের সব গাইড এআই ছাড়াই চলে।" })}</p>}
+        <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "Or try: ", bn: "অথবা চেষ্টা করুন: " })}{tryWords.map((word, index) => <span key={word}>{index > 0 && " · "}<button type="button" className="link plain xs" style={{ minHeight: 28 }} onClick={() => { setQuery(word); setTopic(null); void runFinder(word, null); }}>{word}</button></span>)}</p>
         <div aria-live="polite">
           {result?.kind === "stop" && <p className="note w" style={{ marginTop: 12 }}>{t({ en: "This search only finds guides. For a health question, see ", bn: "এই অনুসন্ধান শুধু গাইড খুঁজে দেয়। স্বাস্থ্যসংক্রান্ত প্রশ্নে দেখুন " })}<a href="/safety">{t({ en: "Safety and support", bn: "নিরাপত্তা ও সহায়তা" })}</a>.</p>}
-          {result?.kind === "off" && <p className="note" style={{ marginTop: 12 }}>{t({ en: "The finder is turned off. ", bn: "খোঁজা বন্ধ আছে। " })}<button type="button" className="link plain xs" onClick={() => setAiFeature("finder", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button> {t({ en: "All reviewed guides are open below.", bn: "সব যাচাই করা গাইড নিচে খোলা আছে।" })}</p>}
+          {result?.kind === "off" && <p className="note" style={{ marginTop: 12 }}>{t({ en: "The finder is turned off. ", bn: "খোঁজা বন্ধ আছে। " })}<button type="button" className="link plain xs" onClick={() => void runFinder(result.query ?? query, result.topic ?? null, false, true)}>{t({ en: "Turn it on and search", bn: "চালু করে খুঁজুন" })}</button> {published.length > 0
+            ? t({ en: "All reviewed guides are open below.", bn: "সব যাচাই করা গাইড নিচে খোলা আছে।" })
+            : t({ en: "All guides are open below; the sample guides are still awaiting review.", bn: "সব গাইড নিচে খোলা আছে; নমুনা গাইডগুলোর যাচাই এখনও বাকি।" })}</p>}
           {result?.kind === "empty" && <p className="note" role="alert" style={{ marginTop: 12 }}>{t({ en: "Write a word or pick a topic first, then press Find.", bn: "আগে একটি শব্দ লিখুন বা একটি বিষয় বেছে নিন, তারপর ‘খুঁজুন’ চাপুন।" })}</p>}
           {result?.kind === "none" && <p className="sm mu" style={{ marginTop: 12 }}>{t({ en: "We could not match those words to a guide category. Browse all guides below, or ", bn: "আপনার লেখা থেকে গাইডের বিভাগ বোঝা যায়নি। নিচে সব গাইড দেখুন, অথবা " })}<a href="/app/ask">{t({ en: "ask in Barta", bn: "বার্তায় জিজ্ঞাসা করুন" })}</a>.</p>}
           {ai.enabled.finder && fallbackSample && <div className="res">
             <span><b>{w(fallbackSample.title)}</b><br />
-              <span className="xs mu">{t({ en: "No reviewed guide or AI result is available for this yet, so here is the matching sample guide from below. Sample · draft wording, awaiting review — not medical advice.", bn: "এর জন্য এখনও যাচাই করা গাইড বা এআই ফলাফল নেই, তাই নিচের মিলে যাওয়া নমুনা গাইডটি দেওয়া হলো। নমুনা · খসড়া লেখা, যাচাই বাকি — চিকিৎসা-পরামর্শ নয়।" })}</span></span>
+              <span className="xs mu">{t({ en: "This sample guide matches what you wrote, and you can start it now. A reviewed guide for this is not available yet, so treat it as a gentle sample only — draft wording, awaiting review, not medical advice. All guides are open below, and health questions belong in Barta.", bn: "এই নমুনা গাইডটি আপনার লেখার সঙ্গে মিলেছে, এখনই শুরু করতে পারেন। এর জন্য যাচাই করা গাইড এখনও নেই, তাই এটিকে শুধু একটি হালকা নমুনা হিসেবে নিন — খসড়া লেখা, যাচাই বাকি, চিকিৎসা-পরামর্শ নয়। সব গাইড নিচে খোলা আছে, আর স্বাস্থ্যের প্রশ্ন বার্তায় করুন।" })}</span></span>
             <button type="button" className="btn" onClick={() => startGuide(fallbackSample.guide)}>{t({ en: "Start", bn: "শুরু করুন" })}</button>
           </div>}
           {ai.enabled.finder && result?.kind === "loading" && result.language === language && <p className="sm" style={{ marginTop: 12 }}>{t({ en: "Looking for a guide…", bn: "গাইড খোঁজা হচ্ছে…" })}</p>}
@@ -250,7 +263,7 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
             <SelectedPublicEducation match={result.match} />}
           {ai.enabled.finder && selected && <article className="res">
             <h4>{selected.title}</h4><p className="sm">{selected.body}</p>
-            <p className="xs mu">{t({ en: "Gemini selected this reviewed guide for your category and language.", bn: "Gemini আপনার বিভাগ ও ভাষার জন্য এই যাচাই করা গাইডটি বেছে দিয়েছে।" })} · {selected.sourceReference} · {selected.review.reviewerRole} · {selected.review.reviewedAt.slice(0, 10)}</p>
+            <p className="xs mu">{t({ en: "Gemini selected this reviewed guide for your category and language.", bn: "Gemini আপনার বিভাগ ও ভাষার জন্য এই যাচাই করা গাইডটি বেছে দিয়েছে।" })} · {selected.sourceReference} · {selected.review.reviewerRole} · {fmtDate(selected.review.reviewedAt)}</p>
             {selected.audio ? <CalmRecording recording={selected.audio} /> : <SpeakButton text={selected.body} allowHosted />}
           </article>}
           {ai.enabled.finder && <button type="button" className="link plain xs" onClick={() => void runFinder("", null, true)}>{t({ en: "Try with synthetic examples", bn: "কৃত্রিম উদাহরণ দিয়ে দেখুন" })}</button>}
@@ -258,7 +271,11 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
       </div>
 
       <details className="fold" style={{ marginTop: 18 }} open={browseOpen} onToggle={event => setBrowseOpen(event.currentTarget.open)}>
-        <summary>{t({ en: "Browse all reviewed guides · works without AI", bn: "সব যাচাই করা গাইড দেখুন · এআই ছাড়াই চলে" })}</summary>
+        <summary>{published.length > 0 && samples.length === 0
+          ? t({ en: "Browse all reviewed guides · works without AI", bn: "সব যাচাই করা গাইড দেখুন · এআই ছাড়াই চলে" })
+          : published.length > 0
+            ? t({ en: "Browse all guides · reviewed and sample (awaiting review) · works without AI", bn: "সব গাইড দেখুন · যাচাই করা ও নমুনা (যাচাই বাকি) · এআই ছাড়াই চলে" })
+            : t({ en: "Browse all guides · sample guides awaiting review · works without AI", bn: "সব গাইড দেখুন · নমুনা গাইড যাচাই বাকি · এআই ছাড়াই চলে" })}</summary>
         <div>
           <div className="opts" role="group" aria-label={t({ en: "Category", bn: "বিভাগ" })}>
             {(["all", ...resourceCategories] as const).map(item => <button key={item} type="button" className="opt" aria-pressed={category === item} onClick={() => setCategory(item)}>{w(categoryLabel[item])}</button>)}
@@ -266,12 +283,12 @@ export function CalmSupport({ onCount }: { onCount?: () => void }) {
           <div>
             {shownPublished.map(item => <div className="tick" key={item.id} style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
               <span><b>{item.title}</b><br /><span className="xs mu">{item.review.reviewerRole} · v{item.contentVersion}</span>
-                <details className="more"><summary>{t({ en: "Who reviewed this", bn: "কারা যাচাই করেছেন" })}</summary><div>{item.review.reviewerRole}, {item.review.reviewerId} · {item.review.reviewedAt.slice(0, 10)} · {item.sourceReference}</div></details>
+                <details className="more"><summary>{t({ en: "Who reviewed this", bn: "কারা যাচাই করেছেন" })}</summary><div>{item.review.reviewerRole} · {fmtDate(item.review.reviewedAt)} · {item.sourceReference}</div></details>
                 <span className="sm">{item.body.slice(0, 160)}</span></span>
               <span className="tag">{t({ en: "Reviewed", bn: "যাচাই করা" })}</span></div>)}
             {shownSamples.map(item => <div className="tick" key={item.id} style={{ gridTemplateColumns: "minmax(0,1fr) auto" }}>
               <span><b>{w(item.title)}</b><br /><span className="xs mu">{t({ en: "Sample guide · draft wording", bn: "নমুনা গাইড · খসড়া লেখা" })}</span>
-                <details className="more"><summary>{t({ en: "Who reviewed this", bn: "কারা যাচাই করেছেন" })}</summary><div>{t({ en: "No one yet. A real guide shows the reviewer's name, role, ID, approval date and source here. Never written by AI.", bn: "এখনও কেউ নন। প্রকৃত গাইডে এখানে যাচাইকারীর নাম, ভূমিকা, আইডি, অনুমোদনের তারিখ ও উৎস দেখানো হবে। কখনো এআই লেখে না।" })}</div></details></span>
+                <details className="more"><summary>{t({ en: "Who reviewed this", bn: "কারা যাচাই করেছেন" })}</summary><div>{t({ en: "No one yet. A real guide shows the reviewer's role, approval date and source here. Never written by AI.", bn: "এখনও কেউ নন। প্রকৃত গাইডে এখানে যাচাইকারীর ভূমিকা, অনুমোদনের তারিখ ও উৎস দেখানো হবে। কখনো এআই লেখে না।" })}</div></details></span>
               <span className="row" style={{ gap: 8, justifyContent: "flex-end" }}><span className="tag w">{t({ en: "Sample · awaiting review", bn: "নমুনা · যাচাই বাকি" })}</span><button type="button" className="btn" onClick={() => startGuide(item.guide)}>{t({ en: "Start", bn: "শুরু করুন" })}</button></span></div>)}
             {shownPublished.length === 0 && shownSamples.length === 0 && <p className="sm mu" style={{ marginTop: 8 }}>{t({ en: "No reviewed guides in this category yet.", bn: "এই বিভাগে এখনও যাচাই করা গাইড নেই।" })}</p>}
           </div>

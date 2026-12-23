@@ -1,5 +1,5 @@
 import { jsonNoStore } from "@/lib/api-response";
-import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
+import { boundedJson, sameOriginPost, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { hydrationGetQuerySchema, hydrationRequestSchema } from "@/lib/contracts/shusthota-p1";
 import { futureTimestamp, shusthotaMotherDb } from "@/lib/shusthota/server";
 
@@ -65,4 +65,29 @@ export async function POST(request: Request) {
   }
   if (result.error) return jsonNoStore({ message: result.error.code === "42501" ? "Hydration is available to confirmed mother accounts." : "Saving is temporarily unavailable." }, result.error.code === "42501" ? 403 : 503);
   return jsonNoStore({ saved: true, id: result.data.id }, 201);
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Undo one mistaken pour. Same-origin + confirmed-mother auth mirror POST;
+// row-level security (hydration_entries_owner_delete, migration
+// 20261223200000) scopes the delete to the owner's own entries, so an id
+// belonging to someone else deletes nothing and answers 404.
+export async function DELETE(request: Request) {
+  if (!sameOriginRequest(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
+  const ids = new URL(request.url).searchParams.getAll("id");
+  if (ids.length !== 1 || !UUID_PATTERN.test(ids[0])) return jsonNoStore({ message: "Use a valid water entry." }, 400);
+  const auth = await shusthotaMotherDb();
+  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to remove hydration." }, auth.status);
+  const result = await auth.db.from("hydration_entries").delete().eq("id", ids[0]).select("id");
+  if (result.error) {
+    // 42501 = no DELETE grant/policy yet (migration 20261223200000 not
+    // applied): say so honestly instead of pretending the entry was removed.
+    return jsonNoStore(
+      { message: result.error.code === "42501" ? "Removing a water entry is not available yet. Your entry was not removed." : "Removing is temporarily unavailable. Your entry was not removed." },
+      503,
+    );
+  }
+  if (!result.data || result.data.length === 0) return jsonNoStore({ message: "That water entry could not be found." }, 404);
+  return jsonNoStore({ deleted: true, id: ids[0] }, 200);
 }

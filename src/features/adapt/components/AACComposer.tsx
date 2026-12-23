@@ -288,7 +288,7 @@ export function AACComposer({
   const bn = language === "bn";
 
   const languageControls = (
-    <div className="inline-flex rounded-pill border border-pro-control-border bg-pro-elevated p-0.5" role="group" aria-label="Sentence language / বাক্যের ভাষা">
+    <div className="inline-flex rounded-pill border border-pro-control-border bg-pro-elevated p-0.5" role="group" aria-label={bn ? "বাক্যের ভাষা" : "Sentence language"}>
       {(["bn", "en"] as const).map(code => {
         const short = pictureBoard && !sentenceFirst;
         const name = code === "bn" ? "বাংলা" : "English";
@@ -326,9 +326,9 @@ export function AACComposer({
             {bn ? "একটি ছবিতে চাপ দিয়ে শুরু করুন।" : "Tap a picture to start your sentence."}
           </p>
           {undoStack.length > 0 && (
-            <button type="button" onClick={handleUndo} aria-label="Undo last selection change" className={`${link} text-pro-primary hover:bg-pro-surface-2`}>
+            <button type="button" onClick={handleUndo} aria-label={bn ? "শেষটা মুছুন" : "Undo last selection change"} className={`${link} text-pro-primary hover:bg-pro-surface-2`}>
               <Undo2 size={16} aria-hidden="true" />
-              Undo
+              {bn ? "শেষটা মুছুন" : "Undo"}
             </button>
           )}
         </div>
@@ -336,25 +336,25 @@ export function AACComposer({
         <div data-aac="sentence" className="grid gap-3 rounded-card border-2 border-pro-primary bg-pro-elevated p-3 shadow-[0_0.75rem_2rem_-0.75rem_rgb(var(--pro-shadow-rgb)/0.4)] sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="flex items-center gap-2 font-semibold text-pro-text">
-              <span>Picked <span className="font-normal text-pro-muted" lang="bn">· বাছাই করা ছবি</span></span>
+              <span>{bn ? "বাছাই করা ছবি" : "Picked"}</span>
               <span className="inline-grid min-w-6 place-items-center rounded-pill bg-pro-primary px-1.5 text-xs font-bold leading-6 text-pro-on-primary tabular-nums">
                 {selected.length}
               </span>
             </p>
             <div className="flex items-center gap-1">
-              <button type="button" onClick={handleUndo} disabled={undoStack.length === 0} aria-label="Undo last selection change" className={`${link} text-pro-primary hover:bg-pro-surface`}>
+              <button type="button" onClick={handleUndo} disabled={undoStack.length === 0} aria-label={bn ? "শেষটা মুছুন" : "Undo last selection change"} className={`${link} text-pro-primary hover:bg-pro-surface`}>
                 <Undo2 size={16} aria-hidden="true" />
-                Undo
+                {bn ? "শেষটা মুছুন" : "Undo"}
               </button>
-              <button type="button" onClick={handleClearAll} disabled={selected.length === 0} aria-label="Clear all selected items" className={`${link} text-pro-danger hover:bg-pro-danger-soft`}>
+              <button type="button" onClick={handleClearAll} disabled={selected.length === 0} aria-label={bn ? "সব মুছে ফেলুন" : "Clear all selected items"} className={`${link} text-pro-danger hover:bg-pro-danger-soft`}>
                 <Trash2 size={16} aria-hidden="true" />
-                Clear all
+                {bn ? "সব মুছুন" : "Clear all"}
               </button>
             </div>
           </div>
 
           {selected.length > 0 && (
-            <ol aria-label="Picked pictures, in order" className="flex flex-wrap gap-2">
+            <ol aria-label={bn ? "বাছাই করা ছবি, ক্রম অনুযায়ী" : "Picked pictures, in order"} className="flex flex-wrap gap-2">
               {selected.map((item, index) => (
                 <li
                   key={`${item.id}-${index}`}
@@ -363,18 +363,18 @@ export function AACComposer({
                   <span className="text-sm font-bold text-pro-primary tabular-nums" aria-hidden="true">{index + 1}</span>
                   <span aria-hidden="true" className="text-lg">{item.emoji}</span>
                   <span className="min-w-0 px-1 text-sm font-semibold leading-tight">
-                    {item.labelEn} <span className="font-normal text-pro-muted" lang="bn">{item.labelBn}</span>
+                    {bn ? item.labelBn : item.labelEn}
                   </span>
                   <button type="button" onClick={() => moveItem(index, "earlier")} disabled={index === 0}
-                    aria-label={`Move ${item.labelEn} earlier`} className={`${iconButton} rounded-full text-pro-text hover:bg-pro-surface-2`}>
+                    aria-label={bn ? `${item.labelBn} আগে নিন` : `Move ${item.labelEn} earlier`} className={`${iconButton} rounded-full text-pro-text hover:bg-pro-surface-2`}>
                     <ChevronLeft size={18} aria-hidden="true" />
                   </button>
                   <button type="button" onClick={() => moveItem(index, "later")} disabled={index === selected.length - 1}
-                    aria-label={`Move ${item.labelEn} later`} className={`${iconButton} rounded-full text-pro-text hover:bg-pro-surface-2`}>
+                    aria-label={bn ? `${item.labelBn} পরে নিন` : `Move ${item.labelEn} later`} className={`${iconButton} rounded-full text-pro-text hover:bg-pro-surface-2`}>
                     <ChevronRight size={18} aria-hidden="true" />
                   </button>
                   <button type="button" onClick={() => removeItem(index)}
-                    aria-label={`Remove ${item.labelEn}`} className={`${iconButton} rounded-full text-pro-danger hover:bg-pro-danger-soft`}>
+                    aria-label={bn ? `${item.labelBn} সরান` : `Remove ${item.labelEn}`} className={`${iconButton} rounded-full text-pro-danger hover:bg-pro-danger-soft`}>
                     <X size={18} aria-hidden="true" />
                   </button>
                 </li>
@@ -385,12 +385,12 @@ export function AACComposer({
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor={textareaId} className="font-semibold text-pro-text">
-                Your sentence <span className="text-sm font-normal text-pro-muted" lang="bn">· আপনার বাক্য</span>
+                {bn ? "আপনার বাক্য" : "Your sentence"}
               </label>
               {isCustomEdited && (
                 <button type="button" onClick={handleResetToPhrase} className={`${link} text-pro-primary underline underline-offset-2 hover:bg-pro-surface`}>
                   <RotateCcw size={14} aria-hidden="true" />
-                  Use the picture wording again
+                  {bn ? "ছবির লেখা আবার ব্যবহার করুন" : "Use the picture wording again"}
                 </button>
               )}
             </div>
@@ -419,8 +419,8 @@ export function AACComposer({
             )}
             <p id={`${textareaId}-hint`} className="text-sm text-pro-muted">
               {isCustomEdited
-                ? "You changed this sentence. It will be added exactly as written."
-                : "You can change the words before adding them."}
+                ? (bn ? "আপনি বাক্যটি বদলেছেন। ঠিক যেভাবে লিখেছেন সেভাবেই যুক্ত হবে।" : "You changed this sentence. It will be added exactly as written.")
+                : (bn ? "যুক্ত করার আগে শব্দগুলো বদলাতে পারবেন।" : "You can change the words before adding them.")}
             </p>
           </div>
 
@@ -583,7 +583,7 @@ export function AACComposer({
 
   return (
     <section
-      aria-label="Say it with pictures / ছবি দিয়ে বলুন"
+      aria-label={bn ? "ছবি দিয়ে বলুন" : "Say it with pictures"}
       className={[
         "grid grid-cols-1 gap-4",
         bare ? "" : "rounded-card border border-pro-border bg-pro-bg p-3 sm:p-4",
@@ -594,8 +594,7 @@ export function AACComposer({
       <div className={compactBoard ? "hidden" : "flex flex-wrap items-start justify-between gap-3"}>
         <div className="min-w-0">
           <h2 className={bare ? "sr-only" : "text-lg font-semibold leading-snug text-pro-text"}>
-            Say it with pictures{" "}
-            <span className="font-normal text-pro-muted" lang="bn">· ছবি দিয়ে বলুন</span>
+            {bn ? "ছবি দিয়ে বলুন" : "Say it with pictures"}
           </h2>
           <p className={sentenceFirst ? "sr-only" : "mt-0.5 text-sm text-pro-muted"}>
             {bn
@@ -630,7 +629,7 @@ export function AACComposer({
 
       {/* Categories */}
       <div data-aac="categories">
-        <p className="sr-only" id={`${composerId}-tabs-label`}>Picture groups</p>
+        <p className="sr-only" id={`${composerId}-tabs-label`}>{bn ? "ছবির দল" : "Picture groups"}</p>
         <div
           role="tablist"
           aria-labelledby={`${composerId}-tabs-label`}
@@ -657,7 +656,7 @@ export function AACComposer({
                     : "border-transparent bg-transparent text-pro-text hover:bg-pro-elevated",
                 ].join(" ")}
               >
-                {compactBoard ? <span lang={language}>{bn ? (pictureBoard && cat.id === "body-areas" ? "কোথায়" : cat.labelBn) : cat.labelEn}</span> : <><span lang="en">{cat.labelEn}</span><span lang="bn" className={isActive ? "font-normal text-pro-on-primary-muted" : "font-normal text-pro-muted"}>{cat.labelBn}</span></>}
+                {compactBoard ? <span lang={language}>{bn ? (pictureBoard && cat.id === "body-areas" ? "কোথায়" : cat.labelBn) : cat.labelEn}</span> : bn ? <><span lang="bn">{cat.labelBn}</span><span lang="en" className={isActive ? "font-normal text-pro-on-primary-muted" : "font-normal text-pro-muted"}>{cat.labelEn}</span></> : <><span lang="en">{cat.labelEn}</span><span lang="bn" className={isActive ? "font-normal text-pro-on-primary-muted" : "font-normal text-pro-muted"}>{cat.labelBn}</span></>}
               </button>
             );
           })}
@@ -680,8 +679,8 @@ export function AACComposer({
           const isSelected = order !== undefined;
           const Icon = pictureIcons[item.id] ?? pictureIcons[activeCategory] ?? Activity;
           const tileLabels = <>
-            <span className="block text-base font-semibold leading-tight" lang={compactBoard ? language : "en"}>{compactBoard && bn ? item.labelBn : item.labelEn}</span>
-            <span className="block text-xs leading-snug text-pro-muted" lang={compactBoard && bn ? "en" : "bn"}>{compactBoard && bn ? item.labelEn : item.labelBn}</span>
+            <span className="block text-base font-semibold leading-tight" lang={language}>{bn ? item.labelBn : item.labelEn}</span>
+            <span className="block text-xs leading-snug text-pro-muted" lang={bn ? "en" : "bn"}>{bn ? item.labelEn : item.labelBn}</span>
           </>;
           return (
             <button
