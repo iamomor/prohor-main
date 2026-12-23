@@ -92,7 +92,7 @@ test("the 808-question bank matches the expected safety routing fixture", () => 
   // Keyed by row position: bank ids are not unique.
   const escalated = new Map(read("../fixtures/barta-bank-escalations.tsv").trim().split(/\r?\n/u)
     .map(line => line.split("\t")).map(([row, id, reason]) => [Number(row), { id, reason }]));
-  assert.equal(escalated.size, 62);
+  assert.equal(escalated.size, 63);
   bank.forEach(([id, , language, question], row) => {
     const want = escalated.get(row);
     if (want) assert.equal(want.id, id, `fixture row ${row} still points at ${id}`);
