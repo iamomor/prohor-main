@@ -18,6 +18,7 @@ import { WaterHabits } from "./WaterHabits";
 import { OutsideToday, type OutsideSummary } from "./weather/OutsideToday";
 import { useLifeStage } from "./useLifeStage";
 import { greetingAt } from "./greeting";
+import { loadMe } from "./me";
 import { DemoDataBar } from "./demo/DemoDataBar";
 import "./shusthota-v6.css";
 
@@ -36,9 +37,8 @@ const greeting = greetingAt;
 function useFirstName() {
   const [name, setName] = useState("");
   useEffect(() => {
-    void fetch("/api/me", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then((body: { data?: { displayName?: string; display_name?: string } } | null) => {
-      const full = body?.data?.displayName ?? body?.data?.display_name ?? "";
-      setName(full.trim().split(/\s+/)[0] ?? "");
+    void loadMe().then(me => {
+      setName(me.displayName.trim().split(/\s+/)[0] ?? "");
     }).catch(() => { /* greeting without a name */ });
   }, []);
   return name;

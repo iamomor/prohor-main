@@ -14,7 +14,10 @@ export const outdoorHighlightSelection = z.strictObject({ fact: z.union([fact, z
 export const outdoorExplanationResponse = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("selected"), templateId: idSchema }),
   z.strictObject({ mode: z.literal("highlight"), fact }),
-  z.strictObject({ mode: z.enum(["off", "no_match", "unavailable", "invalid", "forbidden", "busy"]) }),
+  z.strictObject({ mode: z.enum(["off", "no_match", "unavailable", "invalid", "forbidden", "busy"]),
+    // Distinct, truthful cause: her consent is off, the server AI switch is
+    // off, or the request was refused for another reason. Never conflated.
+    reason: z.enum(["consent_off", "forbidden", "unavailable", "flag_off", "key_missing", "model_invalid"]).optional() }),
 ]);
 
 const outdoorTemplate = z.strictObject({

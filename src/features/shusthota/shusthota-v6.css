@@ -91,6 +91,8 @@
 .sv6 .topic-chip:hover{background:color-mix(in srgb,var(--pr) 10%,var(--sf))}
 .sv6 .topic-chip[aria-pressed=true]{background:var(--pr);color:var(--on);border-color:var(--pr)}
 .sv6 .topic-chip:disabled{opacity:.65;cursor:wait}
+/* Movement choices are tappable chips too, not plain words in a list. */
+.sv6 .vlist{gap:8px}.sv6 .vlist .topic-chip{min-height:44px;justify-content:flex-start;border-bottom:1.5px solid var(--pr)}
 .sv6 .opt svg{width:20px;height:20px;color:var(--pr)}
 /* Tile/option labels wrap between words, never inside a word ("Headache"
    must not become "Headac/he"); long Bangla labels still wrap safely. */
@@ -390,6 +392,7 @@
 .sv6 .wh-skeleton{display:inline-block;border-radius:10px;background:var(--sf2);vertical-align:middle}
 .sv6 .wh-skeleton-total{width:4.5em;height:1.6em}
 .sv6 .wh-skeleton-chip{width:11em;max-width:100%;height:44px;border-radius:999px}
+.sv6 .rail .wh-skeleton-chip{width:5em;height:1.15em;border-radius:8px}
 @media(prefers-reduced-motion:no-preference){
   :root:not([data-motion="reduce"]) .sv6 .lb-skeleton i,
   :root:not([data-motion="reduce"]) .sv6 .wh-skeleton-rows i,

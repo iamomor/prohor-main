@@ -18,6 +18,12 @@ export type RailToday = {
   week: number | null;
 };
 
+/** Loading placeholder sized like the value it becomes, so the rail does
+ *  not visibly swap dashes for content seconds after first paint. */
+function RailSkeleton({ label }: { label: string }) {
+  return <span role="status" aria-label={label}><span className="wh-skeleton wh-skeleton-chip" aria-hidden="true" /></span>;
+}
+
 export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }) {
   const { language, t } = useLanguage();
   const [contact, setContact] = useState<ContactState>({ kind: "loading" });
@@ -40,15 +46,15 @@ export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }
     <aside className="rail" aria-label={t({ en: "Today and help", bn: "আজ ও সাহায্য" })}>
       <div className="glance"><h3>{t({ en: "TODAY SO FAR", bn: "আজ এখন পর্যন্ত" })}</h3>
         <div className="gl">
-          <div><span className="mu">{t({ en: "Feeling", bn: "অনুভূতি" })}</span><b>{!today.moodKnown ? "—" : today.mood ?? t({ en: "Not said", bn: "লেখা হয়নি" })}</b></div>
-          <div><span className="mu">{t({ en: "Water", bn: "পানি" })}</span><b>{today.ml === null ? "—" : today.ml.toLocaleString(locale) + " " + t({ en: "mL", bn: "মি.লি." })}</b></div>
-          <div><span className="mu">{t({ en: "Habits", bn: "অভ্যাস" })}</span><b>{today.done === null ? "—" : today.total === 0 ? t({ en: "None yet", bn: "এখনও নেই" }) : `${bdDigits(today.done, language)} ${t({ en: "of", bn: "/" })} ${bdDigits(today.total, language)}`}</b></div>
+          <div><span className="mu">{t({ en: "Feeling", bn: "অনুভূতি" })}</span><b>{!today.moodKnown ? <RailSkeleton label={t({ en: "Loading today’s feeling…", bn: "আজকের অনুভূতি আনা হচ্ছে…" })} /> : today.mood ?? t({ en: "Not said", bn: "লেখা হয়নি" })}</b></div>
+          <div><span className="mu">{t({ en: "Water", bn: "পানি" })}</span><b>{today.ml === null ? <RailSkeleton label={t({ en: "Loading today’s water…", bn: "আজকের পানির হিসাব আনা হচ্ছে…" })} /> : today.ml.toLocaleString(locale) + " " + t({ en: "mL", bn: "মি.লি." })}</b></div>
+          <div><span className="mu">{t({ en: "Habits", bn: "অভ্যাস" })}</span><b>{today.done === null ? <RailSkeleton label={t({ en: "Loading today’s habits…", bn: "আজকের অভ্যাস আনা হচ্ছে…" })} /> : today.total === 0 ? t({ en: "None yet", bn: "এখনও নেই" }) : `${bdDigits(today.done, language)} ${t({ en: "of", bn: "/" })} ${bdDigits(today.total, language)}`}</b></div>
           {sleep !== null && <div><span className="mu">{t({ en: "Sleep (device)", bn: "ঘুম (ডিভাইস)" })}</span><b>{bdDigits(Math.floor(sleep / 60), language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep % 60, language)} {t({ en: "m", bn: "মি" })}</b></div>}
         </div></div>
       <div className="conn"><h3>{t({ en: "CONNECTED IN PROHOR", bn: "প্রহরে যুক্ত" })}</h3>
         <div className="cn">
           <Link href="/app/jibonrekha"><b>{today.week ? t({ en: `Week ${today.week} timeline`, bn: `সপ্তাহ ${bdDigits(today.week, language)}-এর সময়রেখা` }) : t({ en: "Your timeline", bn: "আপনার সময়রেখা" })}</b><small>{t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</small></Link>
-          <Link href="/app/bondhon"><b>{t({ en: "Who can see your check-ins", bn: "কারা আপনার খোঁজখবর দেখতে পারেন" })}</b><small>{t({ en: "Bondhon", bn: "বন্ধন" })} · {today.shares === null ? "—" : bdDigits(today.shares, language)} {t({ en: "shared in this visit", bn: "এই ভিজিটে শেয়ার" })}</small></Link>
+          <Link href="/app/bondhon"><b>{t({ en: "Who can see your check-ins", bn: "কারা আপনার খোঁজখবর দেখতে পারেন" })}</b><small>{t({ en: "Bondhon", bn: "বন্ধন" })} · {today.shares === null ? <RailSkeleton label={t({ en: "Loading sharing…", bn: "শেয়ারের হিসাব আনা হচ্ছে…" })} /> : bdDigits(today.shares, language)} {t({ en: "shared in this visit", bn: "এই ভিজিটে শেয়ার" })}</small></Link>
           <Link href="/app/ask"><b>{t({ en: "Ask about how you feel", bn: "কেমন লাগছে তা নিয়ে জিজ্ঞাসা করুন" })}</b><small>{t({ en: "Barta", bn: "বার্তা" })}</small></Link>
         </div></div>
       <div className={`help${hot ? " hot" : ""}`} id="help"><h3 style={{ margin: 0 }}>{t({ en: "SOMEONE TO TALK TO", bn: "কারো সাথে কথা বলুন" })}</h3>

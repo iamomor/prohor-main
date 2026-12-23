@@ -44,6 +44,12 @@ function purposeLabel(purpose: string, language: string): string {
   if (samplePurposePattern.test(purpose)) return language === "bn" ? "নমুনা শেয়ার" : "Sample share";
   if (purpose.trim() === "Maternal wellness review and care coordination")
     return language === "bn" ? "সুস্থতার খোঁজখবর পর্যালোচনা" : "Wellness check-in review";
+  // Stored purposes are internal wording, sometimes seeded in Bangla. In EN
+  // mode a Bangla purpose must not sit untranslated in the share list (and
+  // the reverse in BN): show the plain generic label instead.
+  const hasBangla = /[\u0980-\u09FF]/u.test(purpose);
+  if (language !== "bn" && hasBangla) return "Wellness check-in share";
+  if (language === "bn" && !hasBangla && /[A-Za-z]/u.test(purpose)) return "সুস্থতার খোঁজখবর শেয়ার";
   return purpose;
 }
 /** Dispatch this after a check-in save/delete or sample seeding so the share
