@@ -54,10 +54,10 @@ export function RoleDemoData({ role }: { role: string }) {
       : <><button type="button" className="pro-btn pro-btn-secondary min-h-11" ref={opener} aria-haspopup="dialog" disabled={busy} onClick={() => setConfirming(true)}>{t({ en: "Prepare my sample account…", bn: "আমার নমুনা অ্যাকাউন্ট প্রস্তুত করুন…" })}</button>
         <Link className="underline" href={role === "provider" ? "/provider/bondhon" : "/supporter"}>{t({ en: "Open my authorized work", bn: "আমার অনুমোদিত কাজ খুলুন" })}</Link></>}
     <p role="status">{message}</p>
-    <nav aria-label={t({ en: "My saved modules", bn: "আমার সংরক্ষিত মডিউল" })} className="flex flex-wrap gap-4">
+    {role === "mother" && <nav aria-label={t({ en: "My saved modules", bn: "আমার সংরক্ষিত মডিউল" })} className="flex flex-wrap gap-4">
       <Link className="underline" href="/account/barta">{t({ en: "My Barta history", bn: "আমার বার্তার ইতিহাস" })}</Link>
       <Link className="underline" href="/account/poth?tab=plan">{t({ en: "My Poth preparation", bn: "আমার পথের প্রস্তুতি" })}</Link>
-    </nav>
+    </nav>}
     {confirming && createPortal(
       <div className="fixed inset-0 z-[200] flex items-center justify-center p-4" lang={language}>
         <div className="absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />

@@ -240,7 +240,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         {canWrite && <form onSubmit={send} className={styles.choices}>
           <label className={styles.field}>
       <span>{t(words("Follow-up message", "পরবর্তী বার্তা"))} <span className={styles.meta}>{digits(text.length, language)}/{digits(2000, language)}</span></span>
-      <textarea className="pro-input" rows={3} value={text} maxLength={2000} disabled={busy || !!pending || loading}
+      <textarea className="pro-input" rows={3} value={text} maxLength={2000} disabled={busy || !!pending}
         onPaste={event => { if (text.length + event.clipboardData.getData("text").length > 2000) setCutNote(t(words("That was longer than 2,000 characters, so the end was not added. Shorten it and check.", "লেখাটি ২,০০০ অক্ষরের বেশি ছিল, তাই শেষের অংশ যোগ হয়নি। ছোট করে দেখে নিন।"))); }}
         onChange={event => setText(event.target.value)} placeholder={t(words("Write your follow-up…", "পরবর্তী বার্তা লিখুন…"))} />
       </label>
@@ -248,10 +248,10 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       {cutNote && <p role="alert" className={styles.error}>{cutNote}</p>}
       {text.length > 0 && !text.trim() && <p role="status" className={styles.meta}>{t(words("Write some words — spaces alone cannot be sent.", "কিছু শব্দ লিখুন — শুধু ফাঁকা জায়গা পাঠানো যায় না।"))}</p>}
           <label className={styles.check}>
-      <input type="checkbox" checked={approved} disabled={busy || !!pending || loading} onChange={event => setApproved(event.target.checked)} />
+      <input type="checkbox" checked={approved} disabled={busy || !!pending} onChange={event => setApproved(event.target.checked)} />
       <span>{t(words("I reviewed this message. It stays within the approved purpose and information scope. Small fixes keep this tick — check the final words before sending.", "এই বার্তা পর্যালোচনা করেছি। এটি অনুমোদিত উদ্দেশ্য ও তথ্যের সীমার মধ্যে আছে। ছোট ঠিক করলে টিক থাকবে — পাঠানোর আগে শেষ লেখাটি দেখুন।"))}</span>
       </label>
-          <button className="pro-btn pro-btn-primary" disabled={busy || !!pending || loading || !approved || !text.trim()}>{t(words("Send reviewed message", "পর্যালোচিত বার্তা পাঠান"))}</button>
+          <button className="pro-btn pro-btn-primary" disabled={busy || !!pending || !approved || !text.trim()}>{t(words("Send reviewed message", "পর্যালোচিত বার্তা পাঠান"))}</button>
         </form>}
       </section> : null;
   const historySection = r && detail ? <section id={`${id}-history`} className={`${styles.panel} ${styles.anchor}`} aria-labelledby={`${id}-history-title`}>
@@ -269,7 +269,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         <h3 id={`${id}-receipt`}>{t(words("Sharing receipt", "শেয়ারের রসিদ"))}</h3>
         <dl>
           <div><dt>{t(words("Shared with", "যাঁর সঙ্গে"))}</dt><dd>{person} · {t(words("Demo data (synthetic)", "ডেমো তথ্য (কৃত্রিম)"))}</dd></div>
-          <div><dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt><dd>{"purpose" in r ? r.purpose : ""}</dd></div>
+          <div><dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt><dd>{"purpose" in r && r.purpose?.trim() ? r.purpose : t(words("No purpose was written — see your message.", "কোনো উদ্দেশ্য লেখা হয়নি — আপনার বার্তা দেখুন।"))}</dd></div>
           <div><dt>{t(words("Items", "তথ্য"))}</dt><dd>{detail.grants.length ? detail.grants.map(g => `${t(recordNames[g.record.type])}: ${g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}`).join("; ") : t(words("Message, purpose, communication preference and selected access requests", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ"))}</dd></div>
           <div><dt>{t(words("They can", "তিনি পারবেন"))}</dt><dd>{t(policy.allowReplies ? words("View · reply about this request", "দেখা · এই অনুরোধ নিয়ে উত্তর") : words("View only", "শুধু দেখা"))}</dd></div>
           <div><dt>{t(words("Approved", "অনুমোদন"))}</dt><dd>{formatWhen(policy.approvedAt, language, now)}</dd></div>
@@ -286,6 +286,14 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       </section> : null;
   // Mother view: prototype "Request · who" sheet. Main column (title, status, track, reply, receipt, actions) beside "Who can see what".
   const lastReply = detail ? [...detail.messages].reverse().find(item => item.sender === "provider") : undefined;
+  const auditAt = (action: string) => detail?.audit.find(item => item.action === action)?.occurredAt;
+  const stageFallbacks = r ? {
+    ...(auditAt("request.delivered") ? { delivered: auditAt("request.delivered") } : {}),
+    ...(auditAt("request.acknowledged") ? { acknowledged: auditAt("request.acknowledged") } : {}),
+    ...(lastReply ? { responded: lastReply.sentAt } : auditAt("request.responded") ? { responded: auditAt("request.responded") } : {}),
+    ...(r.status === "closed" ? { closed: auditAt("request.closed") ?? r.updatedAt } : {}),
+    ...(r.status !== "submitted" ? { [r.status]: r.updatedAt } : {}),
+  } : undefined;
   const stopped = !!r && (r.status === "closed" || state === "revoked" || !isOpenAccess(access));
   const recordsText = detail ? (detail.grants.length
     ? t(words(`${detail.grants.reduce((sum, grant) => sum + grant.record.fields.length, 0)} ${detail.grants.reduce((sum, grant) => sum + grant.record.fields.length, 0) === 1 ? "item" : "items"} from ${detail.grants.length} ${detail.grants.length === 1 ? "record" : "records"}`, `${digits(detail.grants.length, "bn")}টি রেকর্ড থেকে ${digits(detail.grants.reduce((sum, grant) => sum + grant.record.fields.length, 0), "bn")}টি তথ্য`))
@@ -311,7 +319,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         <h2 ref={detailHeading} tabIndex={-1} id={`${id}-title`} className={styles.q1}>{r && "purpose" in r ? r.purpose : t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
         {r && <p className={styles.dtStatus}>{t(step.meaning)} <strong>{t(words("Next:", "এরপর:"))}</strong> {t(step.next)}</p>}
         {r && detail && <>
-          <div id={`${id}-progress`} className={`${styles.anchor} ${styles.dtTrack}`}><BondhonRequestTracker request={r} now={now} events={events} historyUnavailable={historyUnavailable} /></div>
+          <div id={`${id}-progress`} className={`${styles.anchor} ${styles.dtTrack}`}><BondhonRequestTracker request={r} now={now} events={events} historyUnavailable={historyUnavailable} fallbackTimes={stageFallbacks} /></div>
           {lastReply && <div className={styles.noteBox}><MessageSquare size={22} aria-hidden="true" /><span><strong>{t(words(`Reply from ${person}`, `${person}-এর উত্তর`))}</strong> · <span className={styles.meta}>{formatWhen(lastReply.sentAt, language, now)}</span><br />{lastReply.message}</span></div>}
           <details className={styles.softDetails}>
             <summary>{t(words("Your message", "আপনার বার্তা"))}</summary>
@@ -389,7 +397,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       </nav>}
       <div className={styles.providerRequestLayout}>
       <div className={styles.workspace}>
-      <div id={`${id}-progress`} className={styles.anchor}><BondhonRequestTracker request={r} now={now} events={events} historyUnavailable={historyUnavailable} /></div>
+      <div id={`${id}-progress`} className={styles.anchor}><BondhonRequestTracker request={r} now={now} events={events} historyUnavailable={historyUnavailable} fallbackTimes={stageFallbacks} /></div>
       {!provider && <div className={styles.detailSharing}>
         <SharingRing nodes={nodes} label={active ? `${person}: ${formatLeft(left, language)}` : t(words("Nothing is shared for this request now.", "এই অনুরোধে এখন কিছু শেয়ার হচ্ছে না।"))} />
         <p>{t(active ? words(`${person} can see what is listed under “Who can see what”, until the time shown.`, `${person} “কে কী দেখতে পারেন” অংশের তথ্য দেখতে পারবেন, দেখানো সময় পর্যন্ত।`) : words("Current access for this request is not active or could not be confirmed.", "এই অনুরোধে বর্তমান প্রবেশ কার্যকর নয় অথবা নিশ্চিত করা যায়নি।"))}</p>

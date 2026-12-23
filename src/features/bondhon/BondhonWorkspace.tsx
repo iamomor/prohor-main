@@ -227,7 +227,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     setComposerKey(value => value + 1);
     // Show her just-sent request immediately; background refresh reconciles.
     setItems(previous => [request, ...previous.filter(item => item.id !== request.id)]);
-    setChecked(true); setSelected(request.id); setView("detail"); setRefresh(value => value + 1);
+    setChecked(true); setNow(Date.now()); setSelected(request.id); setView("detail"); setRefresh(value => value + 1);
   }
   const detailOpener = useRef<HTMLElement | null>(null);
   function open(id: string) {
@@ -329,7 +329,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
           <legend className="sr-only">{t(words("Show", "দেখান"))}</legend>
           {(["new", "progress", "replied", "all"] as const).map(name => <label key={name} className={styles.pill}>
             <input type="radio" name="queue-filter" checked={filter === name} onChange={() => setFilter(name)} />
-            {t(filterNames[name])} · {digits(queue.counts[name], language)}
+            {t(filterNames[name])} · {checked ? digits(queue.counts[name], language) : "…"}
           </label>)}
         </fieldset>}
         <p className={styles.meta}>{t(words("Sorted by access ending soonest. Closed, stopped and expired requests are not shown.", "যার প্রবেশ আগে শেষ হবে সেটি আগে। বন্ধ, থামানো ও মেয়াদ-শেষ অনুরোধ দেখানো হয় না।"))}</p>
@@ -356,7 +356,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       {provider && cursor && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load(cursor)}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
     </div>{!provider && <BondhonRail>
       <EndingSoonest items={items as SupportRequest[]} now={now} names={names} onStopSlot={setStopSlot} />
-      <RailNotifications items={items as SupportRequest[]} now={now} names={names}><NotificationPreferences embedded /></RailNotifications>
+      <RailNotifications items={items as SupportRequest[]} now={now} names={names} ready={checked}><NotificationPreferences embedded /></RailNotifications>
     </BondhonRail>}</div>}
     {view !== "detail" && provider && <article className={styles.providerEmpty}><h2>{t(words("Choose a request", "একটি অনুরোধ বাছুন"))}</h2><p className={styles.meta}>{t(words("Mothers chose exactly what you can see and for how long. Opening a request is recorded in her history as opened.", "মায়েরা ঠিক করেছেন আপনি কী আর কতক্ষণ দেখবেন। অনুরোধ খুললে তাঁর ইতিহাসে খোলা হয়েছে বলে লেখা থাকে।"))}</p></article>}
     {view === "detail" && provider && <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={provider}
