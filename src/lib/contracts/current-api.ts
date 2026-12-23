@@ -398,6 +398,11 @@ export const currentApiContracts = {
     request: createWellnessEntryRequestSchema,
     responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
+  "DELETE /api/wellness": {
+    source: "src/app/api/wellness/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    request: z.undefined(),
+    responses: { 200: z.strictObject({ deleted: z.literal(true), count: z.number().int().nonnegative() }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
   "GET /api/diary": {
     source: "src/app/api/diary/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
     request: z.undefined(), responses: {
