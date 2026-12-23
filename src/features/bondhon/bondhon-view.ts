@@ -62,7 +62,12 @@ export function displayField(field: string, value: unknown, lang: Lang, viewer: 
     return [name, digits(m.value, lang), m.unit ? UNITS[m.unit] ?? m.unit : ""].filter(Boolean).join(" ");
   }
   if (field === "provenance" && typeof value === "object" && "source" in value) {
-    const source = (viewer === "provider" ? PROVIDER_SOURCES : SOURCES)[(value as { source: string }).source];
+    const provenance = value as { source: string; verification?: string };
+    // Never claim "verified" the data does not carry: report-extracted
+    // rows are user_verified by DB constraint, anything else is pending.
+    if (provenance.source === "document_extracted" && provenance.verification && provenance.verification !== "user_verified")
+      return lang === "bn" ? "রিপোর্ট থেকে · যাচাই বাকি" : "From a report · verification pending";
+    const source = (viewer === "provider" ? PROVIDER_SOURCES : SOURCES)[provenance.source];
     if (source) return source[lang];
   }
   if (DATE_FIELDS.has(field) && typeof value === "string" && Number.isFinite(Date.parse(value))) {

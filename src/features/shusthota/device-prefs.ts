@@ -6,6 +6,8 @@
 // marker could be stale after a sign-out/sign-in on a shared device, so it is
 // never trusted. Until the owner is verified, callers use their defaults and
 // persist nothing, so one user's values are never inherited by another.
+import { loadMe } from "./me";
+
 export const DEVICE_OWNER_CHANGED = "prohor-shusthota-device-owner-changed";
 
 // Legacy un-namespaced keys. Their owner is unknown, so their values are never
@@ -63,18 +65,16 @@ export function ensureDeviceOwner(): Promise<string | null> {
   lastAttemptAt = Date.now();
   pending = (async () => {
     try {
-      const response = await fetch("/api/me", { credentials: "same-origin", cache: "no-store" });
-      if (response.status === 401) {
+      const me = await loadMe();
+      if (me.status === 401) {
         // Confirmed signed out: legacy values belong to nobody we can name.
         dropLegacyKeys();
         if (ownerId !== null) { ownerId = null; announce(); }
         return null;
       }
-      if (!response.ok) return ownerId; // transient: keep current owner/defaults, retry later
-      const body = (await response.json().catch(() => null)) as
-        { data?: { id?: unknown; userId?: unknown; user_id?: unknown } } | null;
-      const id = body?.data?.id ?? body?.data?.userId ?? body?.data?.user_id;
-      if (typeof id !== "string" || !id) return ownerId;
+      if (me.status !== 200) return ownerId; // transient: keep current owner/defaults, retry later
+      const id = me.id;
+      if (!id) return ownerId;
       dropLegacyKeys();
       if (ownerId !== id) { ownerId = id; announce(); }
       return ownerId;

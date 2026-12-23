@@ -266,10 +266,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
       </div>
       <p className="said" aria-live="polite">
         {face && <>
-          {t({ en: "Today you feel ", bn: "আজ আপনি অনুভব করছেন " })}<span className="w">{w(face.label).toLowerCase()}</span>
-          {energyLabel && <>{t({ en: ", energy ", bn: ", শক্তি " })}<span className="w">{w(energyLabel).toLowerCase()}</span></>}
-          {activityLabel && <>, <span className="w">{w(activityLabel).toLowerCase()}</span></>}
-          {". "}{w(face.reply)}
+          {`${t({ en: "Today you feel", bn: "আজ আপনি অনুভব করছেন" })} ${w(face.label).toLowerCase()}${energyLabel ? `${t({ en: ", energy", bn: ", শক্তি" })} ${w(energyLabel).toLowerCase()}` : ""}${activityLabel ? `, ${w(activityLabel).toLowerCase()}` : ""}. ${w(face.reply)}`}
           {mood === "difficult" && <><br /><a href="#calm">{t({ en: "Take five calm minutes", bn: "পাঁচ মিনিট শান্ত হয়ে বসুন" })}</a> · <a href="#help">{t({ en: "Someone to talk to", bn: "কারো সাথে কথা বলুন" })}</a></>}
           {energy === "low" && <> <a href="#calm">{t({ en: "Body rest guide →", bn: "শরীরের বিশ্রাম →" })}</a></>}
         </>}

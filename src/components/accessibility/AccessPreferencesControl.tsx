@@ -35,9 +35,9 @@ export function AccessPreferencesControl(
       >
         <Accessibility size={18} aria-hidden="true" />
         <span>{t({ bn: "সহজে ব্যবহার", en: "Accessibility" })}</span>
-        <span className="pro-access-entry-small" lang={language === "bn" ? "en" : "bn"}>
-          {language === "bn" ? "Accessibility" : "সহজে ব্যবহার"}
-        </span>
+        {language === "bn" && (
+          <span className="pro-access-entry-small" lang="en">Accessibility</span>
+        )}
       </button>
       {open && (
         <AppDialog

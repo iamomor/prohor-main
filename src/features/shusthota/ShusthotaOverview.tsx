@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
 import { districtCentres } from "./weather/districts";
@@ -17,6 +17,8 @@ import { GroupHeading } from "./V6Ui";
 import { WaterHabits } from "./WaterHabits";
 import { OutsideToday, type OutsideSummary } from "./weather/OutsideToday";
 import { useLifeStage } from "./useLifeStage";
+import { greetingAt } from "./greeting";
+import { loadMe } from "./me";
 import { DemoDataBar } from "./demo/DemoDataBar";
 import "./shusthota-v6.css";
 
@@ -31,16 +33,40 @@ const moodWords: Record<string, { en: string; bn: string }> = {
   difficult: { en: "Difficult", bn: "কঠিন" }, prefer_not_to_say: { en: "Prefer not to say", bn: "বলতে চাই না" },
 };
 
-const greeting = (now: number) => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Dhaka" }).format(now)); return h < 12 ? { en: "Good morning", bn: "সুপ্রভাত" } : h < 17 ? { en: "Good afternoon", bn: "শুভ অপরাহ্ন" } : { en: "Good evening", bn: "শুভ সন্ধ্যা" }; };
+const greeting = greetingAt;
 function useFirstName() {
   const [name, setName] = useState("");
   useEffect(() => {
-    void fetch("/api/me", { cache: "no-store" }).then(r => (r.ok ? r.json() : null)).then((body: { data?: { displayName?: string; display_name?: string } } | null) => {
-      const full = body?.data?.displayName ?? body?.data?.display_name ?? "";
-      setName(full.trim().split(/\s+/)[0] ?? "");
+    void loadMe().then(me => {
+      setName(me.displayName.trim().split(/\s+/)[0] ?? "");
     }).catch(() => { /* greeting without a name */ });
   }, []);
   return name;
+}
+
+/**
+ * Below-the-fold sections mount (and fetch) only when she scrolls near
+ * them, so first paint is not competing with ~5 extra API round-trips
+ * for food/share data she has not reached yet. A timeout fallback mounts
+ * them anyway, so nothing can stay hidden if observation never fires.
+ */
+function DeferredSection({ children }: { children: ReactNode }) {
+  const [show, setShow] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (show) return;
+    const node = ref.current;
+    const timer = window.setTimeout(() => setShow(true), 3000);
+    if (!node || typeof IntersectionObserver === "undefined") {
+      return () => window.clearTimeout(timer);
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) setShow(true);
+    }, { rootMargin: "600px 0px" });
+    observer.observe(node);
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, [show]);
+  return <div ref={ref}>{show ? children : null}</div>;
 }
 
 export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: {
@@ -171,9 +197,9 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
           <LookingBack refreshVersion={revision} renderedAt={renderedAt} />
           <GroupHeading title={t({ en: "Calm and support", bn: "শান্ত থাকা ও সহায়তা" })} hint={t({ en: "quiet guides and information — some samples still awaiting review", bn: "শান্ত গাইড ও তথ্য — কিছু নমুনা এখনও পর্যালোচনার অপেক্ষায়" })} />
           <CalmSupport onCount={bump} />
-          <FoodMovement stage={stage.stage} stageLoaded={stage.loaded} fromRecords={stage.fromRecords} refreshVersion={seedRevision} onSaved={bump} />
+          <DeferredSection><FoodMovement stage={stage.stage} stageLoaded={stage.loaded} fromRecords={stage.fromRecords} refreshVersion={seedRevision} onSaved={bump} /></DeferredSection>
           <GroupHeading title={t({ en: "Preferences and privacy", bn: "পছন্দ ও গোপনীয়তা" })} hint={t({ en: "sharing and reminders", bn: "শেয়ার ও রিমাইন্ডার" })} />
-          <ShareSupport onShares={setShares} />
+          <DeferredSection><ShareSupport onShares={setShares} /></DeferredSection>
           <p className="xs mu" style={{ marginTop: 28 }}>{t({ en: "Your diary is never sent to AI, Barta or providers. Control every AI feature in ", bn: "আপনার ডায়েরি কখনো এআই, বার্তা বা সেবাদাতার কাছে যায় না। সব এআই সুবিধা নিয়ন্ত্রণ করুন " })}<Link href="/app/account#ai">{t({ en: "Settings › AI and privacy", bn: "সেটিংস › এআই ও গোপনীয়তা" })}</Link>.</p>
         </div>
         {/* The rail uses the same loaded/null state as the main column:

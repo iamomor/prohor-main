@@ -151,7 +151,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   // may make an untouched preset wizard prompt on close.
   const selectionKey = (value: Record<string, string[]>) => JSON.stringify(Object.entries(value)
     .filter(([, fields]) => fields.length).sort(([a], [b]) => a.localeCompare(b)));
-  const dirty = Boolean(message !== initialSnapshot.message ||
+  const dirty = Boolean((initial?.message?.trim() && !resumeDraft) || message !== initialSnapshot.message ||
     purposeKey !== initialSnapshot.purposeKey || purposeText !== initialSnapshot.purposeText ||
     (recipient !== initialSnapshot.recipient && !(consult && !initialSnapshot.recipient)) ||
     JSON.stringify(needs) !== initialSnapshot.needs ||

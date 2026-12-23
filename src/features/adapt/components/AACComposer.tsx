@@ -451,7 +451,7 @@ export function AACComposer({
         <div className="aac-strip" data-aac="sentence">
           <div style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap", alignItems: "center" }}>
             <b lang={language}>{bn ? "কথা বলার বোর্ড" : "Talking board"}</b>
-            <div className="seg" role="group" aria-label="Sentence language / বাক্যের ভাষা">
+            <div className="seg" role="group" aria-label={language === "bn" ? "বাক্যের ভাষা" : "Sentence language"}>
               {(["bn", "en"] as const).map((code) => (
                 <button key={code} type="button" lang={code} role="radio" aria-checked={language === code}
                   onClick={() => { setUserLanguageOverride(code); setAnnouncement(""); }}>
@@ -580,7 +580,7 @@ export function AACComposer({
         <p id={`${composerId}-phrase-help`} className="sr-only" lang={language}>
           {bn ? "বাক্যে যোগ করতে বাছুন। আবার বাছলে বাক্য থেকে বাদ যাবে।" : "Select to add this phrase. Select it again to remove it from the sentence."}
         </p>
-        <InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />
+        <span className="inline-flex flex-wrap items-center gap-2"><InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />{undoStack.length > 0 && announcement && <button type="button" onClick={handleUndo} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "ফিরিয়ে আনুন" : "Undo"}</button>}</span>
       </section>
     );
   }
@@ -606,7 +606,7 @@ export function AACComposer({
               : "Picture and sentence board — tap the pictures that fit and we will write the sentence for you. Nothing is sent until you choose."}
           </p>
         </div>
-        <div className="flex items-center gap-2" role="group" aria-label="Sentence language / বাক্যের ভাষা">
+        <div className="flex items-center gap-2" role="group" aria-label={language === "bn" ? "বাক্যের ভাষা" : "Sentence language"}>
           <Languages size={16} className="text-pro-muted" aria-hidden="true" />
           <div className="inline-flex rounded-pill border border-pro-control-border bg-pro-elevated p-0.5">
             {(["bn", "en"] as const).map((code) => (
@@ -676,14 +676,14 @@ export function AACComposer({
         id={`${composerId}-panel-${activeCategory}`}
         aria-labelledby={`${composerId}-tab-${activeCategory}`}
         data-aac="tiles"
-        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,5.6rem),1fr))] gap-2.5 sm:gap-3"
+        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,7.25rem),1fr))] gap-2.5 sm:gap-3"
       >
         {visibleItems.map((item) => {
           const order = selectedOrder.get(item.id);
           const isSelected = order !== undefined;
           const Icon = pictureIcons[item.id] ?? pictureIcons[activeCategory] ?? Activity;
           const tileLabels = <>
-            <span className="block text-base font-semibold leading-tight" lang={language}>{bn ? item.labelBn : item.labelEn}</span>
+            <span className="block max-w-full text-base font-semibold leading-tight [overflow-wrap:normal] [word-break:normal] [hyphens:none]" lang={language}>{bn ? item.labelBn : item.labelEn}</span>
             {bn && <span className="block text-xs leading-snug text-pro-muted" lang="en">{item.labelEn}</span>}
           </>;
           return (
@@ -694,7 +694,7 @@ export function AACComposer({
               aria-describedby={`${composerId}-phrase-help`}
               onClick={() => toggleItem(item)}
               className={[
-                "group relative flex min-h-32 flex-col items-center justify-center gap-1.5 rounded-[1.25rem] p-3 text-center",
+                "group relative flex min-h-32 min-w-0 flex-col items-center justify-center gap-1.5 rounded-[1.25rem] p-3 text-center",
                 "transition-[background-color,border-color,transform,box-shadow] duration-[var(--pro-duration-fast)] ease-pro motion-safe:active:scale-[0.97]",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
                 isSelected
@@ -731,7 +731,7 @@ export function AACComposer({
 
       {/* Screen Reader Live Region */}
 
-      <InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />
+      <span className="inline-flex flex-wrap items-center gap-2"><InlineLiveRegion message={announcement} className="text-sm text-pro-muted" />{undoStack.length > 0 && announcement && <button type="button" onClick={handleUndo} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "ফিরিয়ে আনুন" : "Undo"}</button>}</span>
     </section>
   );
 }

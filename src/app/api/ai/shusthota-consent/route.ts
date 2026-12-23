@@ -10,6 +10,7 @@ import {
   type AiConsent,
 } from "@/features/shusthota/ai-route-auth";
 import { checkUserRateLimit } from "@/features/shusthota/server-limits";
+import { writeAiConsent } from "@/features/shusthota/consent-write";
 
 export const runtime = "nodejs";
 export const maxDuration = 5;
@@ -64,21 +65,10 @@ export async function PUT(request: Request) {
     response.headers.set("Retry-After", String(retryAfter));
     return response;
   }
-  const result = await auth.db
-    .from("shusthota_ai_consent")
-    .upsert({ user_id: auth.userId, ...consent }, { onConflict: "user_id" })
-    .select("user_id, reflection, finder, outdoor, stage, voice")
-    .single();
-  if (result.error || !result.data || result.data.user_id !== auth.userId) {
-    return jsonNoStore({ code: "consent-unavailable" }, 503);
-  }
-  return jsonNoStore({
-    enabled: {
-      reflection: result.data.reflection === true,
-      finder: result.data.finder === true,
-      outdoor: result.data.outdoor === true,
-      stage: result.data.stage === true,
-      voice: result.data.voice === true,
-    },
-  }, 200);
+  // Update-first, never upsert: the conflict path of an upsert also updates
+  // user_id, which her column grants deliberately exclude, so every toggle
+  // after the first save failed while the UI showed the new choice.
+  const saved = await writeAiConsent(auth.db, auth.userId, consent);
+  if (!saved) return jsonNoStore({ code: "consent-unavailable" }, 503);
+  return jsonNoStore({ enabled: saved }, 200);
 }

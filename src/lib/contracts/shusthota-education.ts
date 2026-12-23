@@ -18,5 +18,8 @@ export const shusthotaEducationRequest = z.strictObject({ language: languageSche
 export const educationSelection = z.strictObject({ topic: z.enum([...educationTopicIds, "no_match"]) });
 export const shusthotaEducationResponse = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.literal("model"), topic: z.enum(educationTopicIds) }),
-  z.strictObject({ mode: z.enum(["off", "no_match", "unavailable", "invalid", "forbidden", "busy"]) }),
+  z.strictObject({ mode: z.enum(["off", "no_match", "unavailable", "invalid", "forbidden", "busy"]),
+    // Distinct, truthful cause: her consent is off, the server AI switch is
+    // off, or the request was refused for another reason. Never conflated.
+    reason: z.enum(["consent_off", "forbidden", "unavailable", "flag_off", "key_missing", "model_invalid"]).optional() }),
 ]);

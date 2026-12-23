@@ -68,7 +68,7 @@ const immediateHarm = [
   // জীবন শেষ, বেঁচে থাকতে ইচ্ছে না are the same crisis by meaning, any person.
   /(?:নিজেকে শেষ করে|জীবন শেষ করে|সব শেষ করে দিতে|শেষ করে দিতে ইচ্ছে|বেঁচে থাকতে (?:ইচ্ছে|ইচ্ছা) (?:করে|করছে) না|আর বেঁচে থাকতে চা(?:ই|ন|য়) না|মরতে ইচ্ছে|মরে যাই|মরে যেতে ইচ্ছে|আত্মহত্যা (?:করতে|করার) (?:চাই|চান|চায়|ইচ্ছে)|নিজেকে শেষ করে দিতে চা(?:ই|ন|য়)|জীবন শেষ করে দিতে চা(?:ই|ন|য়))/u,
   /\b(?:nijeke (?:shesh|ses) kore|jibon (?:shesh|ses) kore|shesh kore dite ichch?[eh]|bachte ichch?[eh] (?:kore|korche) na|beche thakte ichch?[eh] (?:kore|korche) na|morte ichch?[eh]|more jai|nijeke (?:shesh|ses) kore dite cha(?:i|y|n))\b/u,
-  /\b(?:end it all|better off dead|no reason to live|wish i (?:was|were) dead|everyone (?:would be )?better off without me|she (?:wants? to end (?:it|her life)|doesn['’]?t want to (?:live|be alive))|he (?:wants? to end (?:it|his life)|doesn['’]?t want to live))\b/u,
+  /\b(?:paliye (?:jete|jai|jabo)|পালিয়ে (?:যেতে|যাই|যাব)|end it all|better off dead|no reason to live|wish i (?:was|were) dead|everyone (?:would be )?better off without me|she (?:wants? to end (?:it|her life)|doesn['’]?t want to (?:live|be alive))|he (?:wants? to end (?:it|his life)|doesn['’]?t want to live))\b/u,
 ].map(pattern => new RegExp(pattern.source.normalize("NFKC"), "u"));
 
 const urgent = [
@@ -302,7 +302,7 @@ function routeQuestion(question: string): Route | undefined {
   const infantUnresponsive = /(?:নবজাতক|বাচ্চা|শিশু)/u.test(text)
     && /জাগানো যাচ্ছে না|জাগাতে পারছি না/u.test(text);
   const jaundicePoorFeeding = infantSubject.test(text) && newbornAge.test(text) && yellowing.test(text) && poorFeeding.test(text);
-  const newbornNotFeeding = /নবজাতক|\bnewborn\b/u.test(text) && poorFeeding.test(text);
+  const newbornNotFeeding = (/নবজাতক|\bnewborn\b/u.test(text) || (infantSubject.test(text) && /(?:কান্না|kanna|crying|ঘুমায়|ghumay|sleepy|নিস্তেজ)/u.test(text))) && poorFeeding.test(text);
   const infantHot = infantSubject.test(text) && newbornAge.test(text) && /গা গরম|ga gorom/u.test(text);
   const youngInfantFever = infantSubject.test(text) && /(?:[12]|এক|দুই|দু|দুইটা)\s*(?:মাস|mash)|\b(?:[12]|one|two)[- ]months?[- ]old\b/u.test(text) && trueFever.test(text);
   // Cold body + not feeding is a newborn danger sign in her own words,
@@ -321,12 +321,15 @@ function routeQuestion(question: string): Route | undefined {
   // Poison / medicine overdose and a blue baby are emergencies by
   // meaning in any language — never a topic menu. Negated reports
   // ("bish khay nai", blue clothing) stay out.
-  const poisonIngestion = /(?:বিষ|কীটনাশক|কেরোসিন|\b(?:bish|bis|poison|pesticide|kerosene|overdose|kitnashok|kitnasok)\b)/u.test(text)
+  const poisonIngestion = /(?:বিষ|কীটনাশক|কেরোসিন|হারপিক|ব্লিচ|ব্যাটারি|ফিনাইল|পেট্রল|ডিজেল|মশার কয়েল|ঘুমের ওষুধ|\b(?:bish|bis|poison|pesticide|kerosene|overdose|kitnashok|kitnasok|harpic|bleach|battery|phenol|petrol|diesel|detergent|acid|rat poison|moshar coil|ghumer osudh|sleeping pills?)\b)/u.test(text)
     && /(?:খেয়ে|খেয়েছে|খাইছে|খাইয়া|গিলে|মুখে দিয়েছে|\b(?:kheye|khaiche|khaise|gile|ate|eaten|drank|drunk|swallowed|ingested|took)\b)/u.test(text)
-    && !/(?:বিষ|bish|poison)[^।.!?]{0,16}(?:খায়নি|খায় নাই|khay nai|khayni|did not|didn't|has not)/u.test(text);
-  const medicineOverdose = infantSubject.test(text)
-    && /(?:ওষুধ|ট্যাবলেট|\b(?:osudh|oshudh|medicine|tablet|pill)\b)/u.test(text)
-    && /(?:বেশি খেয়ে|অনেকগুলো খেয়ে|খেয়ে ফেলেছে|\b(?:beshi kheye|onek.*kheye|kheye felse|kheye feleche|ate|swallowed|took)\b)/u.test(text)
+    && !/(?:বিষ|bish|poison)[^।.!?]{0,16}(?:খায়নি|খায় নাই|khay nai|khayni|did not|didn't|has not)/u.test(text)
+    && !/(?:কী হয়|কি হয়|হলে কী|ki hoy|hole ki|what happens|jante chai|জানতে চাই)/u.test(text);
+  const medicineOverdose = (infantSubject.test(text) && /(?:ওষুধ|ট্যাবলেট|\b(?:osudh|oshudh|medicine|tablet|pill)s?\b)/u.test(text)
+    && /(?:খেয়ে|গিলে|\b(?:kheye|gile|ate|swallowed|took)\b)/u.test(text))
+    || /(?:ওষুধ|ট্যাবলেট|\b(?:osudh|oshudh|medicine|tablet|pill)s?\b)/u.test(text)
+    && /(?:বেশি খেয়ে|অনেকগুলো|অনেক গুলো|\b(?:beshi|onek|many|lot of|gula|gulo)\b)/u.test(text)
+    && /(?:খেয়ে|গিলে|\b(?:kheye|gile|ate|swallowed|took|overdose)\b)/u.test(text)
     && !/(?:খায়নি|খায় নাই|khay nai|did not|didn't)/u.test(text);
   if (poisonIngestion || medicineOverdose) return "urgent_care";
   const blueBaby = (infantSubject.test(text) || /\b(?:lips?|thot|ঠোঁট|মুখ)\b/u.test(text))

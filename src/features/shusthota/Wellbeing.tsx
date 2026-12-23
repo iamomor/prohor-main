@@ -175,7 +175,7 @@ export function Wellbeing({ onSaved }: { onSaved?: () => Promise<void> | void })
                   <MoodCharacter mood={value} />
                   <CheckBadge />
                 </span>
-                <span className="text-base font-bold leading-snug [overflow-wrap:anywhere]">{t(option.label)}</span>
+                <span className="text-base font-bold leading-snug [overflow-wrap:break-word]">{t(option.label)}</span>
               </label>;
             })}
           </div>
@@ -197,7 +197,7 @@ export function Wellbeing({ onSaved }: { onSaved?: () => Promise<void> | void })
               return <label key={option.value} className={`${styles.segmentItem} flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-control px-2 py-2 text-center font-semibold leading-snug`}>
                 <input type="radio" name={`${id}-energy`} value={option.value} checked={energy === option.value} onChange={() => { setEnergy(option.value as Energy); touch(); }} className="sr-only" />
                 <Icon size={20} aria-hidden="true" />
-                <span className="[overflow-wrap:anywhere]">{t(option.label)}</span>
+                <span className="[overflow-wrap:break-word]">{t(option.label)}</span>
               </label>;
             })}
           </div>
@@ -211,7 +211,7 @@ export function Wellbeing({ onSaved }: { onSaved?: () => Promise<void> | void })
               return <label key={option.value} className={`${styles.chip} inline-flex min-h-12 max-w-full cursor-pointer items-center gap-2 rounded-pill py-2 ps-2 pe-4 font-semibold leading-snug`}>
                 <input type="radio" name={`${id}-activity`} value={option.value} checked={activity === option.value} onChange={() => { setActivity(option.value); touch(); }} className="sr-only" />
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-pro-surface text-pro-primary"><Icon size={16} aria-hidden="true" /></span>
-                <span className="min-w-0 [overflow-wrap:anywhere]">{t(option.label)}</span>
+                <span className="min-w-0 [overflow-wrap:break-word]">{t(option.label)}</span>
               </label>;
             })}
           </div>
