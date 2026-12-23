@@ -47,6 +47,39 @@ function stripBartaCourtesy(question: string) {
   );
 }
 
+
+// Persona acknowledgement is said once, when she first tells us — never
+// repeated on every following answer. A fact already in recent messages
+// was already acknowledged; repeating it makes her re-read the same line
+// instead of getting her answer.
+function statedAge(text: string): number | undefined {
+  const cleaned = text
+    .replace(/(?:বাচ্চা|শিশু|মেয়ে|ছেলে|baby)[^।,.]{0,20}বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)?/gu, "")
+    .replace(/বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)/gu, "");
+  const matches = [...cleaned.matchAll(/(?:বয়স|boyosh|age)\s*[:]?\s*(?:[০-৯\d]{1,2}\s*(?:না|na)[,،\s]+)?([০-৯\d]{1,2})|([০-৯\d]{1,2})\s*(?:বছর|bochor|years? old)/giu)];
+  const last = matches.at(-1);
+  const raw = last?.[1] ?? last?.[2];
+  return raw ? Number(raw.replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
+}
+const aboutOtherWords = /(বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর|boner|meyer|strir|khalar|amar (?:bon|khala|fupu|bhabi|stri|meye)\b)/iu;
+function personaOpenerOnce(question: string, recent: string[], language: Language,
+  aboutOther: boolean, twoParts = false): string | undefined {
+  if (language !== "bn") return undefined;
+  const age = statedAge(question);
+  const earlierAge = statedAge(recent.join(" "));
+  if (age !== undefined && age !== earlierAge) {
+    if (age <= 19) return twoParts
+      ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, দুটি কথাই একটা একটা করে বলছি।"
+      : "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, একটা একটা করে বলছি।";
+    if (age >= 35) return twoParts
+      ? "আপনার বয়সের কথা মাথায় রেখেই দুটি কথাই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।"
+      : "আপনার বয়সের কথা মাথায় রেখেই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।";
+  }
+  if (aboutOther && aboutOtherWords.test(question)
+    && !recent.some(m => aboutOtherWords.test(m))) return "আপনার প্রিয়জনের জন্যই বলছি।";
+  return undefined;
+}
+
 const ironMention = /আয়রন|আয়রন|\b(?:iron|ayron)\b/iu;
 const ironSymptoms = /কালো পায়খানা|পায়খানা কালো|কোষ্ঠকাঠিন্য|শক্ত পায়খানা|পায়খানা শক্ত|black stools?|constipat|koshtho\w*|paykhana shokto|shokto paykhana/iu;
 const diabetesMention = /ডায়াবেটিস|ডায়াবিটিস|\bdiabetes\b/iu;
@@ -76,6 +109,8 @@ export async function answerBartaQuestion(
   // Language mirroring: she wrote Banglish, so acknowledge in Banglish
   // even though the reviewed passage itself is in Bangla script.
   const banglishInput = input.language === "bn" && !/[\u0980-\u09ff]/u.test(input.question)
+    && !(input.recentUserMessages ?? []).some(m => !/[\u0980-\u09ff]/u.test(m)
+      && /\b(ami|amar|apu|bhai|kivabe|khabo|soptaho|baccha)\b/iu.test(m))
     && /\b(ami|amar|apu|bhaiya|bhai|kivabe|khabo|soptaho|baccha|checkup|koybar|prosrab|doctor|free|premium)\b/iu.test(input.question);
   if (banglishInput && !(answer.status === "abstained"
     && (answer.reason === "urgent_care" || answer.reason === "crisis_support"))) {
@@ -689,15 +724,7 @@ async function answerBartaQuestionTurn(
       let firstOpener: string | undefined;
       for (const a of answers) if (a.status === "grounded" && a.opener) { firstOpener = a.opener; break; }
       if (combinedAnswer.status === "grounded") {
-        const ageText = [...recentUserMessages, question].join(" ")
-          .replace(/(?:বাচ্চা|শিশু|মেয়ে|ছেলে|baby)[^।,.]{0,20}বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)?/gu, "")
-          .replace(/বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)/gu, "");
-        const ageMatch = [...ageText.matchAll(/(?:বয়স|boyosh)\s*(?:[০-৯\d]{1,2}\s*(?:না|na)[,،\s]+)?([০-৯\d]{1,2})/giu)].at(-1)?.[1];
-        const ageValue = ageMatch ? Number(ageMatch.replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
-        const persona = language !== "bn" ? undefined
-          : ageValue !== undefined && ageValue <= 19 ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, দুটি কথাই একটা একটা করে বলছি।"
-          : ageValue !== undefined && ageValue >= 35 ? "আপনার বয়সের কথা মাথায় রেখেই দুটি কথাই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।"
-          : undefined;
+        const persona = personaOpenerOnce(question, recentUserMessages, language, context.aboutOther ?? false, true);
         const opener = [persona, combinedAnswer.opener ?? firstOpener].filter(Boolean).join(" ").slice(0, 200);
         return opener ? { ...combinedAnswer, opener } : combinedAnswer;
       }
@@ -752,16 +779,8 @@ async function answerBartaQuestionTurn(
     // A plain food question gets the reviewed food answer directly.
     if (evidence.status === "grounded" && context.details.length === 0
       && !/বাচ্চা|শিশু|baby|newborn|এড়িয়ে|খাওয়া যাবে না|jabe na|avoid/iu.test(normalized)) {
-      const age = [...[...recentUserMessages, question].join(" ")
-          .replace(/(?:বাচ্চা|শিশু|মেয়ে|ছেলে|baby)[^।,.]{0,20}বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)?/gu, "")
-          .replace(/বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)/gu, "")
-          .matchAll(/(?:বয়স|boyosh)\s*(?:[০-৯\d]{1,2}\s*(?:না|na)[,،\s]+)?([০-৯\d]{1,2})/giu)].at(-1)?.[1];
-      const ageValue = age ? Number(age.replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
       const opener = language !== "bn" || evidence.opener ? evidence.opener
-        : context.aboutOther ? "আপনার প্রিয়জনের জন্যই বলছি।"
-        : ageValue !== undefined && ageValue <= 19 ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, একটা একটা করে বলছি।"
-        : ageValue !== undefined && ageValue >= 35 ? "আপনার বয়সের কথা মাথায় রেখেই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।"
-        : undefined;
+        : personaOpenerOnce(question, recentUserMessages, language, context.aboutOther ?? false);
       return opener ? { ...evidence, opener } : evidence;
     }
   }
@@ -1216,19 +1235,7 @@ async function answerBartaQuestionTurn(
     if (stage && [...parts, stage].join(" ").length <= 200) parts.push(stage);
     // Persona acknowledgement: teen mother, older mother, or asking for a
     // loved one — she is seen as herself, not a generic user.
-    const allText = [...recentUserMessages, question].join(" ")
-      .replace(/(?:বাচ্চা|শিশু|মেয়ে|ছেলে|baby)[^।,.]{0,20}বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)?/gu, "")
-      .replace(/বয়স\s*[০-৯\d]+\s*(?:দিন|মাস)/gu, "");
-    const ageMatch = /(?:বয়স|boyosh|age)\s*[:]?\s*([০-৯\d]{1,2})|([০-৯\d]{1,2})\s*(?:বছর|bochor|years? old)/iu.exec(allText);
-    const age = ageMatch ? Number((ageMatch[1] ?? ageMatch[2]).replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
-    const persona = language !== "bn" ? undefined
-      : context.aboutOther || /(বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর|boner|meyer|strir|khalar|amar (?:bon|khala|fupu|bhabi|stri|meye)\b)/iu.test(allText)
-        ? "আপনার প্রিয়জনের জন্যই বলছি।"
-        : age !== undefined && age <= 19
-          ? "আপনার বয়স কম, এই সময়ে পাশে আছি — ভয় পাবেন না, একটা একটা করে বলছি।"
-          : age !== undefined && age >= 35
-            ? "আপনার বয়সের কথা মাথায় রেখেই বলছি; ব্যক্তিগত সতর্কতা চেকআপে মিলিয়ে নেবেন।"
-            : undefined;
+    const persona = personaOpenerOnce(question, recentUserMessages, language, context.aboutOther ?? false);
     if (persona && [...parts, persona].join(" ").length <= 200) parts.unshift(persona);
     const answerText = answer.status === "grounded"
       ? `${answer.answer} ${(answer.claims ?? []).map(claim => claim.text).join(" ")}`
