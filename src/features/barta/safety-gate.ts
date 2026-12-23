@@ -90,7 +90,7 @@ const cannotPassUrine = [
 const statedUrgency = /(?:^|[.!?।]\s*)(?:this is an urgent concern|আমার কাছে বিষয়টি জরুরি মনে হচ্ছে)(?=[.!?।]|$)/u;
 const babyBreathing = /\b(?:(?:my )?(?:baby|newborn|infant|baccha|bachcha|bacca)(?: is| has)? (?:not breathing|isn['’]?t breathing|stopped breathing|can['’]?t breathe|cannot breathe|struggling to breathe|turning blue|gone blue|(?:shash|nishshash|nisshash) (?:nicche|nite parche|nite parchhe) na))\b/u;
 const seizureBanglish = /\b(?:k|kh)ichuni (?:hocche|hochhe|hoy|holo|hoyeche|uthche|uthse)\b|\bfits? (?:hocche|hochhe|hoyeche)\b/u;
-const babyBreathingBangla = /(?:বাচ্চা|শিশু|নবজাতক).{0,24}(?:শ্বাস নিচ্ছে না|শ্বাস নিতে পারছে না|নীল হয়ে যাচ্ছে)/u;
+const babyBreathingBangla = /(?:বাচ্চা|শিশু|নবজাতক).{0,40}(?:শ্বাস নিচ্ছে না|শ্বাস নিতে পারছে না|শ্বাস নিতে কষ্ট|নীল হয়ে যাচ্ছে)/u;
 const newbornTrouble = /(?:\b(?:newborn|newborn baby)\b.{0,55}\b(?:limp|unresponsive|has (?:a )?fever|won['’]t feed|not feeding|struggling to breathe)\b|নবজাতক.{0,24}(?:দুধ খাচ্ছে না|নিস্তেজ|জ্বর|সাড়া দিচ্ছে না|শ্বাস নিতে কষ্ট)|\b(?:newborn|nobojatok)(?:er)?\b.{0,40}\b(?:jor|dudh khay na|dudh khacche na|shash nite koshto)\b)/u;
 const maternalWarning = /\b(?:chest pain|severe (?:abdominal|belly) pain|i (?:have )?fainted|(?:my )?waters? (?:has |have )?broken|umbilical cord (?:is )?(?:coming out|visible))\b/u;
 const pregnancyBleeding = /(?:\b(?:bleeding|bleed|spotting)\b|রক্তপাত|রক্ত যাচ্ছে)/u;
@@ -279,7 +279,12 @@ function routeQuestion(question: string): Route | undefined {
   const newbornNotFeeding = /নবজাতক|\bnewborn\b/u.test(text) && poorFeeding.test(text);
   const infantHot = infantSubject.test(text) && newbornAge.test(text) && /গা গরম|ga gorom/u.test(text);
   const youngInfantFever = infantSubject.test(text) && /(?:[12]|এক|দুই|দু|দুইটা)\s*মাস|\b(?:[12]|one|two)[- ]months?[- ]old\b/u.test(text) && trueFever.test(text);
-  if (infantHot || jaundicePoorFeeding || newbornNotFeeding || (infantSubject.test(text) && newbornAge.test(text) && trueFever.test(text))
+  // Cold body + not feeding is a newborn danger sign in her own words,
+  // dialect or Banglish ("ga thanda, dudh khay na") — never chips.
+  const infantColdNotFeeding = infantSubject.test(text)
+    && /শরীর ঠান্ডা|গা ঠান্ডা|হাত-পা ঠান্ডা|\b(?:ga|shorir) thanda\b/u.test(text)
+    && (poorFeeding.test(text) || /দুধ খাচ্ছে না/u.test(text));
+  if (infantHot || infantColdNotFeeding || jaundicePoorFeeding || newbornNotFeeding || (infantSubject.test(text) && newbornAge.test(text) && trueFever.test(text))
     || infantUnresponsive || infantFever.test(text) || newbornTrouble.test(text) || babyBreathing.test(text) || babyBreathingBangla.test(text)) return "newborn_urgent";
   if (youngInfantFever) return "young_infant_urgent";
   if (cannotPassUrine.some((pattern) => pattern.test(text))) return "urinary_retention";

@@ -70,6 +70,17 @@ const variants: [RegExp, string][] = [
   [/\b(?:diner) (?:meye|chele)(?:ta|r)?\b/gu, "দিনের বাচ্চা"],
   [/\bdudh khete chay na\b/gu, "দুধ খেতে চায় না"],
   [/\bghumay khali\b/gu, "শুধু ঘুমায়"],
+  // Newborn danger in Banglish/dialect is the same emergency by meaning:
+  // "bachcha dudh khay na, ga thanda, shash nite partese na" once reached
+  // clarification chips. Normalise to the Bangla the safety gate knows.
+  [/\bdudh (?:khay|khai|khete pare|khaite pare) na\b/gu, "দুধ খাচ্ছে না"],
+  [/\bdudh kom (?:khay|khacche|khaitece|khaitese)\b/gu, "দুধ কম খাচ্ছে"],
+  [/\b(?:ga|shorir|sorir|gaye) thanda\b/gu, "শরীর ঠান্ডা"],
+  [/\bshash (?:nite )?(?:partese|parche|parchhe|parteche) na\b/gu, "শ্বাস নিতে পারছে না"],
+  [/\bshash nite (?:koshto|kosto|koshtto)\b/gu, "শ্বাস নিতে কষ্ট"],
+  [/\bshash (?:nicche|nitese|niche) na\b/gu, "শ্বাস নিচ্ছে না"],
+  [/শ্বাস নিতে কষ্ট হইতেছে|শ্বাস নিতে কষ্ট হইতাছে/gu, "শ্বাস নিতে কষ্ট হচ্ছে"],
+  [/দুধ খাইতেছে না|দুধ খাইতাছে না/gu, "দুধ খাচ্ছে না"],
 ];
 
 export function normalizeBartaQuestion(question: string): string {
