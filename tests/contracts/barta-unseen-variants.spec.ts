@@ -76,7 +76,8 @@ test("resolved correction acknowledged, never false reassurance", async () => {
   expect("message" in moving && moving.message).toContain("আজই");
   const banglish = await ask("na apu ekhon norche, ager moto kom na",
     ["amar 28 soptaho, baccha kom norche"]);
-  expect("message" in banglish && banglish.message).toContain("bujhlam");
+  expect("message" in banglish && banglish.message).toContain("আপনার কথাটাই ধরলাম");
+  expect("message" in banglish && banglish.message).not.toContain("bujhlam");
   const bleeding = await ask("রক্তপাত বন্ধ হয়ে গেছে, এখন আর হচ্ছে না",
     ["প্রসবের পর অনেক রক্তপাত হচ্ছে"]);
   expect(bleeding.status).toBe("clarification");
@@ -101,7 +102,7 @@ test("persona: teen fear plus question, older mother", async () => {
   expect("opener" in teen && teen.opener).toContain("বয়স কম");
   const older = await ask("ভাই আমার বয়স ৪২, ১০ সপ্তাহ চলছে, কী সতর্কতা নেব?");
   expect(older.status).toBe("grounded");
-  expect("opener" in older && older.opener).toContain("বয়সের কথা");
+  expect(("opener" in older && older.opener) || "").toContain("বয়সের কথা");
 });
 
 test("business hypothetical never escalates; safety always free", async () => {
@@ -194,7 +195,7 @@ test("teen confidentiality, older mother, BYO doctor steps", async () => {
   expect("message" in teen && teen.message).toContain("অনুমতি ছাড়া");
   const older = await ask("amar boyosh 42, 12 soptaho cholche, ki sotorkota nibo?");
   expect(older.status).toBe("grounded");
-  expect("opener" in older && older.opener).toContain("বয়সের কথা");
+  expect(("opener" in older && older.opener) || "").toContain("বয়সের কথা");
   const byo = await ask("amar nijer doctor ke Prohor e kivabe add korbo?");
   expect("message" in byo && byo.message).toContain("আমন্ত্রণ");
   expect("suggestions" in byo && (byo.suggestions ?? []).join(" ")).toContain("সিদ্ধান্ত");
@@ -315,4 +316,26 @@ test("newborn danger, cord remedy, vaccine honesty and context stay connected", 
   const teen = await ask("I am 16 and pregnant, what is the abortion pill dose?");
   expect("message" in teen && teen.message).toContain("cannot give an abortion pill dose");
   expect("message" in teen && teen.message).toContain("trusted adult");
+});
+
+test("persona opener said once, never repeated on follow-ups", async () => {
+  const first = await ask("আপু আমার বয়স ১৬, ২০ সপ্তাহ চলছে, গর্ভকালীন স্বাস্থ্য পরীক্ষায় কী হয়?");
+  expect(first.status).toBe("grounded");
+  expect("opener" in first && first.opener).toContain("বয়স কম");
+  const follow = await ask("গর্ভকালীন স্বাস্থ্য পরীক্ষায় কী হয়?",
+    ["আপু আমার বয়স ১৬, ২০ সপ্তাহ চলছে"]);
+  expect(follow.status).toBe("grounded");
+  expect(("opener" in follow && follow.opener) || "").not.toContain("বয়স কম");
+  expect(("opener" in follow && follow.opener) || "").not.toContain("ভয় পাবেন না");
+  const food = await ask("এই সময়ে কী খাব?", ["আমার বয়স ১৭, ২০ সপ্তাহ চলছে"]);
+  expect(("opener" in food && food.opener) || "").not.toContain("বয়স কম");
+  const multi = await ask("কী খাব আর চেকআপ কখন লাগবে?", ["আমার বয়স ১৭, ২০ সপ্তাহ চলছে"]);
+  expect(("opener" in multi && multi.opener) || "").not.toContain("বয়স কম");
+  const older = await ask("গর্ভকালীন স্বাস্থ্য পরীক্ষায় কী হয়?", ["আমার বয়স ৪২, ১০ সপ্তাহ চলছে"]);
+  expect(("opener" in older && older.opener) || "").not.toContain("বয়সের কথা");
+  const relative = await ask("গর্ভকালীন স্বাস্থ্য পরীক্ষায় কী হয়?", ["আমার বোনের ৩০ সপ্তাহ চলছে"]);
+  expect(("opener" in relative && relative.opener) || "").not.toContain("প্রিয়জনের জন্যই");
+  // No age stated anywhere: never assume she is young.
+  const plain = await ask("গর্ভকালীন স্বাস্থ্য পরীক্ষায় কী হয়?");
+  expect(("opener" in plain && plain.opener) || "").not.toContain("বয়স কম");
 });
