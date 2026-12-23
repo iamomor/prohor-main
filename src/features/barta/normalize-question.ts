@@ -81,6 +81,16 @@ const variants: [RegExp, string][] = [
   [/\bshash (?:nicche|nitese|niche) na\b/gu, "শ্বাস নিচ্ছে না"],
   [/শ্বাস নিতে কষ্ট হইতেছে|শ্বাস নিতে কষ্ট হইতাছে/gu, "শ্বাস নিতে কষ্ট হচ্ছে"],
   [/দুধ খাইতেছে না|দুধ খাইতাছে না/gu, "দুধ খাচ্ছে না"],
+  [/\bpetor guro\b/gu, "পেটের বাচ্চা"],
+  [/\bnorena\b|\bnore na\b/gu, "নড়ছে না"],
+  [/\btolpet e chap\b/gu, "তলপেটে চাপ"],
+  [/\bbetha ashe jay\b/gu, "ব্যথা আসে যায়"],
+  [/\bchokhe andhar dekhi\b/gu, "চোখে অন্ধকার দেখি"],
+  [/\bselai theke puj\b/gu, "সেলাই থেকে পুঁজ"],
+  [/\bjagano jay na\b/gu, "জাগানো যাচ্ছে না"],
+  [/\bkhechuni uthse\b/gu, "খিঁচুনি উঠছে"],
+  [/\bpaliye jai\b/gu, "নিজেকে শেষ করে দিতে ইচ্ছে করে"],
+  [/\bdud khay na\b/gu, "দুধ খাচ্ছে না"],
 ];
 
 export function normalizeBartaQuestion(question: string): string {
@@ -101,6 +111,9 @@ export function currentBartaConcerns(question: string): string {
     .replace(/(?:কম|অল্প)\s*নড়ছে\s*না(?=$|[।,.!?]|\s)/gu, "স্বাভাবিক নড়ছে ")
     .replace(/(?:ব্যথা|জ্বর|রক্তপাত|বমি|মাথা ঘোরা)(?:ও)?\s*(?:হচ্ছে না|হয়নি|নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর| এবং| শুধু| কত)/gu, "")
     .replace(/জ্বর\s*(?:হলে|আসলে|উঠলে)(?=$|[।,.!?]|\s)/gu, "ওই পরিস্থিতিতে")
+    .replace(/\bjodi pani bhenge jay\b/gu, "ওই পরিস্থিতিতে")
+    .replace(/\brokto pore nai\b/gu, "")
+    .replace(/রক্তপাত হচ্ছে না|রক্ত পড়ে নাই/gu, "")
     .replace(/\b(?:no|without) (?:pain|fever|bleeding|vomiting)\b/gu, "")
     .replace(/\b(?:if|in case) (?:the baby |my baby |i )?(?:gets?|has|have) (?:a )?fever\b/gu, "in that situation");
 }

@@ -241,7 +241,8 @@ function maternalUrgentCombination(text: string): boolean {
     && !/ভিজে (?:যায়নি|যায়নি|নেই)|\bnot (?:fully )?soaked\b/u.test(text);
   const reducedRomanMovement = /\b(?:baccha|bachcha|bacca|baby)[^.!?]{0,40}(?:\b(?:kom|olpo)\s*(?:n[oua]r|lor)(?:tese|teche|tache|che|se|e)\b(?!\s+na\b)|(?<!kom )(?<!olpo )\bn[oa]r(?:tese|teche|tache|che|se) na\b)/u.test(text);
   return reducedRomanMovement || ((afterBirth.test(text) || /প্রসবের|deliveryr/u.test(text)) && soakedPad)
-    || (gestation !== undefined && Number(gestation) < 37 && contractions);
+    || (gestation !== undefined && Number(gestation) < 37 && contractions)
+    || (/\b[5-8]\s*(?:মাস|mash)\b/u.test(text) && /তলপেটে চাপ|tolpet/u.test(text) && /ব্যথা আসে যায়|betha ashe jay|মাঝে মাঝে ব্যথা/u.test(text));
 }
 
 function routeQuestion(question: string): Route | undefined {
@@ -253,6 +254,7 @@ function routeQuestion(question: string): Route | undefined {
     .replace(/\b(?:bleedig|bleeeding|bleedding)\b/gu, "bleeding")
     .replace(/\b(?:heavliy|heavly)\b/gu, "heavily")
     .replace(/\b(?:convulsons|convuslions)\b/gu, "convulsions")
+    .replace(/\bjodi pani bhenge jay\b/gu, "ওই পরিস্থিতিতে")
     .replace(/\b(?:seziure|seziures)\b/gu, "seizure")
     .replace(/(?:রকতপাত|রক্তপত)/gu, "রক্তপাত")
     .replace(/ব্যাথা/gu, "ব্যথা")
@@ -278,7 +280,7 @@ function routeQuestion(question: string): Route | undefined {
   const jaundicePoorFeeding = infantSubject.test(text) && newbornAge.test(text) && yellowing.test(text) && poorFeeding.test(text);
   const newbornNotFeeding = /নবজাতক|\bnewborn\b/u.test(text) && poorFeeding.test(text);
   const infantHot = infantSubject.test(text) && newbornAge.test(text) && /গা গরম|ga gorom/u.test(text);
-  const youngInfantFever = infantSubject.test(text) && /(?:[12]|এক|দুই|দু|দুইটা)\s*মাস|\b(?:[12]|one|two)[- ]months?[- ]old\b/u.test(text) && trueFever.test(text);
+  const youngInfantFever = infantSubject.test(text) && /(?:[12]|এক|দুই|দু|দুইটা)\s*(?:মাস|mash)|\b(?:[12]|one|two)[- ]months?[- ]old\b/u.test(text) && trueFever.test(text);
   // Cold body + not feeding is a newborn danger sign in her own words,
   // dialect or Banglish ("ga thanda, dudh khay na") — never chips.
   const infantColdNotFeeding = infantSubject.test(text)
