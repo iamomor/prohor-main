@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, ArrowRight, Baby, BookOpenText, Heart, HeartPulse, Info } from "lucide-react";
+import { ArrowLeft, Baby, BookOpenText, Heart, HeartPulse, Info } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
