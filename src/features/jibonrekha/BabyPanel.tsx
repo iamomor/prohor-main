@@ -53,6 +53,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
   const tab = healthTab ?? localTab;
   const setTab = onHealthTab ?? setLocalTab;
   const [logKind, setLogKind] = useState<LogKind | null>(initialLogKind);
+  const [logReturnFocus, setLogReturnFocus] = useState<HTMLElement | null>(null);
   const logForm = useRef<HTMLFormElement>(null);
   const logTrigger = useRef<HTMLButtonElement>(null);
   const keys = useRef(new Map<string, string>());
@@ -218,12 +219,13 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
           aria-expanded={key === logKind || (key === "feeding-min" && logKind === "feeding-mL")} aria-controls={`${baseId}-log`}
           onClick={event => {
             logTrigger.current = event.currentTarget;
+            setLogReturnFocus(event.currentTarget);
             setLogKind(current => key === "feeding-min" && current === "feeding-mL" ? current : key);
             requestAnimationFrame(() => logForm.current?.querySelector<HTMLInputElement>('input[name="value"]')?.focus());
           }}><Plus className="size-4" aria-hidden="true" />{key === "feeding-min" ? t("Feeding", "খাওয়ানো") : key === "sleep" ? t("Sleep", "ঘুম") : t(...logKinds[key].label)}</button>)}
       </div>
       <div id={`${baseId}-log`}>
-      {healthTab && logKind ? <AppDialog open labelledBy={`${baseId}-entry-title`} onClose={() => { if (!busy) closeLog(); }} returnFocusTo={logTrigger.current} className="jr-health-entry-dialog">
+      {healthTab && logKind ? <AppDialog open labelledBy={`${baseId}-entry-title`} onClose={() => { if (!busy) closeLog(); }} returnFocusTo={logReturnFocus} className="jr-health-entry-dialog">
         <header><h2 id={`${baseId}-entry-title`}>{t(...logKinds[logKind].label)}</h2><button type="button" aria-label={t("Close", "বন্ধ করুন")} disabled={busy} onClick={closeLog}><X size={20} aria-hidden="true" /></button></header>{logEntryForm}
       </AppDialog> : logEntryForm}
       </div>
