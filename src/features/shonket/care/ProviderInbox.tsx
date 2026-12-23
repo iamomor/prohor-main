@@ -104,7 +104,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
       return row && row.status !== "closed" && (!row.expiresAt || Date.parse(row.expiresAt) > Date.now());
     })));
   }, [account]);
-  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+  useEffect(() => { window.setTimeout(() => setNow(Date.now()), 0); void Promise.resolve().then(load); const tick = window.setInterval(() => setNow(Date.now()), 30_000); const poll = window.setInterval(() => { if (!document.hidden) void load(); }, 30_000); return () => { window.clearInterval(tick); window.clearInterval(poll); }; }, [load]);
   async function loadMore() {
     if (paging) return;
     setPaging(true);
@@ -223,7 +223,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
         setDetail(updated);
         setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status: updated.request.status, revision: updated.request.revision } : item) ?? previous);
       }
-      setFilter("replied"); setReply(""); setWriting(false); delete drafts.current[row.id]; sendKey.current = null;
+      setReply(""); setWriting(false); delete drafts.current[row.id]; sendKey.current = null;
       setNotice(t(w("Reply sent. The mother sees it on her request.", "উত্তর পাঠানো হয়েছে। মা তাঁর অনুরোধে এটা দেখবেন।")));
       void load(); // background reconcile; counts/thread already updated above
     } catch (cause) { setProblem(cause instanceof CareError && [401, 403].includes(cause.status) ? "session" : cause instanceof CareError && cause.status === 409 ? "changed" : "send"); /* draft kept for retry */ }
@@ -237,7 +237,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     && (current.status === "acknowledged" || current.status === "responded");
 
   return <CareFrame layout="wide" mother={false} sheet={{ name: t(role === "doctor" ? w("Doctor", "ডাক্তার") : role === "health_worker" ? w("Community health worker", "কমিউনিটি স্বাস্থ্যকর্মী") : w("Care provider", "সেবাদাতা")), here: [sheetRow], linked: [],
-    settings: [{ href: "/app/accessibility", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
+    settings: [{ href: "/account", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
     <div className="sec-h"><div><h2 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
       <p className="lead">{t(w("Recent Shonket and Bondhon requests that mothers sent to you. Access depends on each mother’s permission.", "মায়েরা আপনাকে সংকেত ও বন্ধনে সম্প্রতি যে অনুরোধগুলো পাঠিয়েছেন। প্রতিটি মায়ের অনুমতি অনুযায়ী তা দেখা যাবে।"))}</p></div>
       <span className="row"><button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button><SignOutButton className="btn s" /></span></div>
@@ -257,7 +257,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
       : <div className={`inbox${showDetail ? " detail" : ""}`}>
         {list.length ? <ul className="ilist" role="list">{list.map(r => <li key={r.id}><button type="button" className="iitem" aria-current={r.id === current?.id}
           onClick={event => { openItem.current = event.currentTarget; setSelected(r.id); setShowDetail(true); setNotice(""); requestAnimationFrame(() => detailHeading.current?.focus()); }}>
-          <span className="t"><span className="av soft" style={{ width: 30, height: 30, fontSize: ".85rem" }}>{t(w("M", "মা"))}</span><b>{t(w("Mother", "মা"))} · {shortRef(r.id)}</b><span className={`tag ${lab[bucket(r.status)][1]}`}>{t(lab[bucket(r.status)][0])}</span></span>
+          <span className="t"><span className="av soft" style={{ width: 30, height: 30, fontSize: ".85rem" }}>{t(w("M", "মা"))}</span><b>{t(w("Mother", "মা"))} · {shortRef(r.id)}</b><span className={`tag ${r.status === "closed" ? "n" : lab[bucket(r.status) as Filter][1]}`}>{t(r.status === "closed" ? w("Closed", "বন্ধ") : lab[bucket(r.status) as Filter][0])}</span></span>
           <small>{r.kind === "shonket"
             ? (r.concerns.map(c => t(values.concerns[c])).join(", ") || t(w("Shonket request", "সংকেত অনুরোধ")))
             : t(methodWords[r.method])} · {t(w("message shows after you open it", "খুললে বার্তা দেখা যাবে"))}</small>
@@ -327,6 +327,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
               : current.status !== "submitted" && <span className="tag ok"><Icon name="check" size="sm" />{t(w("You acknowledged it", "প্রাপ্তি স্বীকার করেছেন"))}</span>}
             {current.kind === "shonket" ? <span className="small muted">{t(w("Older Shonket request: replies are not available. Ask the mother to send a new request.", "পুরোনো সংকেত অনুরোধ: এতে উত্তর দেওয়া যায় না। মাকে নতুন অনুরোধ পাঠাতে বলুন।"))}</span>
               : detail?.request.coordination?.allowReplies === false ? <span className="small muted">{t(w("The mother did not allow replies", "মা উত্তরের অনুমতি দেননি"))}</span>
+              : current.status === "submitted" ? <span className="small muted">{t(w("This request is saved but not delivered to your queue yet. Check again in a moment.", "অনুরোধটি রাখা আছে, এখনও আপনার তালিকায় পৌঁছায়নি। একটু পরে আবার দেখুন।"))}</span>
               : canReply ? !writing && <button type="button" className="btn s" onClick={() => setWriting(true)}><Icon name="chat" size="sm" />{t(w("Write a reply", "উত্তর লিখুন"))}</button>
               : current.status === "delivered" ? <span className="small muted">{t(w("Acknowledge first, then you can reply", "আগে প্রাপ্তি স্বীকার করুন, তারপর উত্তর দিতে পারবেন"))}</span>
               : current.status === "closed" ? <span className="small muted">{t(w("Closed — you cannot reply.", "বন্ধ — উত্তর দেওয়া যাবে না।"))}</span>

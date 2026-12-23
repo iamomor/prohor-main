@@ -16,9 +16,10 @@ import type { FormInitial } from "./CareRequestForm";
 import styles from "./bondhon.module.css";
 
 type Action = { path: string; key: string; body?: unknown; detail: boolean };
-export function CareRequestDetail({ account, requestId, provider, onBack, onShareAgain, escapeSignal = 0, onChanged }: {
+export function CareRequestDetail({ account, requestId, provider, onBack, onShareAgain, escapeSignal = 0, onChanged, initialRecipientName = "" }: {
   account: string; requestId: string; provider: boolean; onBack: () => void; onShareAgain?: (initial: FormInitial) => void;
   escapeSignal?: number;
+  initialRecipientName?: string;
   /** Patch the parent list in place so counts/status move without waiting for refresh. */
   onChanged?: (request: { id: string; status: SupportRequest["status"]; revision: number; updatedAt: string; coordination?: SupportRequest["coordination"] }) => void;
 }) {
@@ -29,16 +30,16 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   const printCleanup = useRef<(() => void) | null>(null);
   useEffect(() => { const current = printCleanup; return () => current.current?.(); }, []);
   const [detail, setDetail] = useState<BondhonDetail | null>(null);
-  const [recipientName, setRecipientName] = useState("");
+  const [recipientName, setRecipientName] = useState(initialRecipientName);
   const [events, setEvents] = useState<SupportRequestEventSummary[]>([]);
   const [historyUnavailable, setHistoryUnavailable] = useState(false);
   const revision = useRef<number | null>(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ en: string; bn: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<"revoke" | "close" | null>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => { try { return localStorage.getItem(`bondhon-followup:${account}:${requestId}`) ?? ""; } catch { return ""; } });
   const [approved, setApproved] = useState(false);
   const [closeAsk, setCloseAsk] = useState(false);
   const [cutNote, setCutNote] = useState("");
@@ -73,19 +74,23 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       const receiverId = "recipientUserId" in value.request ? value.request.recipientUserId : null;
       setUnavailable(null); setDetail(value); setError(previous => previous === "load" ? "" : previous); setNow(Date.now());
       void recipientsPromise.then(people => { if (current === loadCounter.current) setRecipientName(people.find(person => person.id === receiverId)?.displayName ?? ""); }).catch(() => {});
-      void eventsPromise.then(page => { if (current !== loadCounter.current) return; setEvents(page.items); setEventsCursor(page.nextCursor); setHistoryUnavailable(page.nextCursor !== null); })
+      void eventsPromise.then(page => { if (current !== loadCounter.current) return; setEvents(page.items); setEventsCursor(page.nextCursor); setHistoryUnavailable(false); })
         .catch(() => { if (current === loadCounter.current) setHistoryUnavailable(true); });
     } catch (cause) {
       if (current !== loadCounter.current) return;
-      setUnavailable(cause instanceof CareError && cause.status === 401 ? "session" : provider && cause instanceof CareError && [403, 404].includes(cause.status) ? "access" : null);
-      setDetail(null); setEvents([]); setApproved(false); setError("load");
+      const status = cause instanceof CareError ? cause.status : 0;
+      setUnavailable(status === 401 ? "session" : provider && [403, 404].includes(status) ? "access" : null);
+      // A failed refresh never blanks what she is reading: keep the last
+      // good detail and say it could not be re-checked.
+      if (status === 401 || (provider && [403, 404].includes(status))) { setDetail(null); setEvents([]); setApproved(false); }
+      setError("load");
     } finally { if (current === loadCounter.current) setLoading(false); }
   }, [account, requestId, provider]);
   useEffect(() => {
     const counter = loadCounter;
     const activeRead = readController;
     const initial = window.setTimeout(() => { detailHeading.current?.focus(); void load(); }, 0);
-    const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    window.setTimeout(() => setNow(Date.now()), 0); const clock = window.setInterval(() => setNow(Date.now()), 1000);
     const timer = window.setInterval(() => { setNow(Date.now()); if (!running.current && !document.hidden && poll.current) void load(); }, 30_000);
     function visibility() {
       if (document.hidden && provider) { counter.current++; activeRead.current?.abort(); setDetail(null); setEvents([]); setApproved(false); }
@@ -96,7 +101,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   }, [load, provider]);
   async function perform(action: Action) {
     if (running.current) return;
-    running.current = true; setBusy(true); setError(""); setNotice(""); setPending(action);
+    running.current = true; setBusy(true); setError(""); setNotice(null); setPending(action);
     // Discard a read started before this mutation, so it cannot restore stale content.
     loadCounter.current++;
     readController.current?.abort();
@@ -123,9 +128,17 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       } else {
         const value = await careFetch(action.path, supportRequestSchema, account, { post: true, body: action.body, key: action.key });
         onChanged?.(value);
+        // Close/follow-up update this dialog now, not after a reload.
+        setDetail(previous => previous ? { ...previous, request: value } : previous);
+        revision.current = value.revision;
       }
-      setPending(null); setConfirmation(null); setText(""); setApproved(false);
-      setNotice(t(action.path.endsWith("/revoke") ? words("Sharing stopped. The server confirmed withdrawal of this request’s access.", "শেয়ার বন্ধ হয়েছে। সার্ভার এই অনুরোধের প্রবেশ প্রত্যাহার নিশ্চিত করেছে।") : action.path.endsWith("/close") ? words("Request closed. This does not mean a medical concern was resolved.", "অনুরোধ বন্ধ হয়েছে। এর অর্থ চিকিৎসার কোনো সমস্যা সমাধান হয়েছে তা নয়।") : words("The server confirmed this action.", "সার্ভার কাজটি নিশ্চিত করেছে।")));
+      setPending(null); setConfirmation(null);
+      if (action.path.endsWith("/messages") || action.path.endsWith("/respond")) { setText(""); setApproved(false); try { localStorage.removeItem(`bondhon-followup:${account}:${requestId}`); } catch { /* ignore */ } }
+      setNotice(action.path.endsWith("/revoke") ? words("Sharing stopped. The server confirmed withdrawal of this request’s access.", "শেয়ার বন্ধ হয়েছে। সার্ভার এই অনুরোধের প্রবেশ প্রত্যাহার নিশ্চিত করেছে।")
+        : action.path.endsWith("/close") ? words("Request closed. This does not mean a medical concern was resolved.", "অনুরোধ বন্ধ হয়েছে। এর অর্থ চিকিৎসার কোনো সমস্যা সমাধান হয়েছে তা নয়।")
+        : action.path.endsWith("/acknowledge") ? words("Acknowledged. The mother now sees “Acknowledged”.", "প্রাপ্তি স্বীকার হয়েছে। মা এখন “প্রাপ্তি স্বীকার করা হয়েছে” দেখছেন।")
+        : action.path.endsWith("/respond") ? words("Reply sent. The mother can read it in Bondhon.", "উত্তর পাঠানো হয়েছে। মা বন্ধনে পড়তে পারবেন।")
+        : words("Message sent.", "বার্তা পাঠানো হয়েছে।"));
       if ((!provider || !document.hidden) && operation === loadCounter.current) void load(); // background reconcile; busy clears now
     } catch (cause) {
       if (cause instanceof CareError && cause.status < 500) {
@@ -158,7 +171,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         pageSchema(supportRequestEventSummarySchema), account);
       setEvents(previous => [...previous, ...page.items.filter(item => !previous.some(old => old.id === item.id))]);
       setEventsCursor(page.nextCursor);
-      setHistoryUnavailable(page.nextCursor !== null);
+      setHistoryUnavailable(false);
     } catch { setHistoryUnavailable(true); }
     finally { setLoadingEvents(false); }
   }
@@ -171,13 +184,11 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   }
   const r = detail?.request;
   const policy = r?.coordination;
-  const recordRevoked = detail?.grants.some(grant => grant.revokedAt !== null);
-  const recordNotStarted = detail?.grants.some(grant => Date.parse(grant.startsAt) > now);
-  const recordExpired = detail?.grants.some(grant => Date.parse(grant.expiresAt) <= now);
-  const recordUnknown = detail?.grants.some(grant => !Number.isFinite(Date.parse(grant.startsAt)) || !Number.isFinite(Date.parse(grant.expiresAt)));
   const requestAccess = r ? accessOf(r, now) : "legacy";
   const state = requestAccess === "ending_soon" ? "active" : requestAccess;
-  const accessState = recordRevoked ? "revoked" : recordExpired ? "expired" : recordNotStarted ? "scheduled" : recordUnknown ? "unknown" : state;
+  // One ended record must not poison the whole request: record access is
+  // shown per grant below; request access comes from the permission.
+  const accessState = state;
   const active = !!r && r.status !== "closed" && accessState === "active";
   const access = r?.status === "closed" ? "closed" : accessState === "active" ? requestAccess : accessState;
   useEffect(() => { poll.current = provider || !r || isOpenAccess(access) || access === "unknown" || access === "scheduled"; });
@@ -213,12 +224,16 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
     if (!r || !policy || !("recipientUserId" in r)) return;
     onShareAgain?.({ recipient: r.recipientUserId, purpose: r.purpose, method: r.method, hours: closestHours(Date.parse(policy.expiresAt) - Date.parse(policy.approvedAt)),
       allowReplies: policy.allowReplies, needs: [...policy.accommodations], message: r.message,
-      selection: Object.fromEntries((detail?.grants ?? []).map(grant => [`${grant.record.type}/${grant.record.id}`, [...grant.record.fields]])) });
+      selection: Object.fromEntries([...(detail?.grants ?? []).reduce((map, grant) => {
+        const key = `${grant.record.type}/${grant.record.id}`;
+        map.set(key, [...new Set([...(map.get(key) ?? []), ...grant.record.fields])]);
+        return map;
+      }, new Map<string, string[]>())]) });
   }
   const canWrite = active && policy?.allowReplies && (!provider || r?.status === "acknowledged" || r?.status === "responded");
   const feedback = <>
     {loading && !detail && <p role="status">{t(words("Checking current access…", "বর্তমান অনুমতি যাচাই হচ্ছে…"))}</p>}
-    {notice && <p id={`${id}-feedback`} tabIndex={-1} role="status" className={styles.notice}>{notice}</p>}
+    {notice && <p id={`${id}-feedback`} tabIndex={-1} role="status" className={styles.notice}>{t(notice)}</p>}
     {error && !unavailable && <div id={`${id}-feedback`} tabIndex={-1} role="alert" className={styles.error}>{t(error === "uncertain" ? words("Action unconfirmed. Retry the same action with its preserved retry key.", "কাজটি নিশ্চিত হয়নি। একই চাবি দিয়ে একই কাজ আবার চেষ্টা করুন।") : error === "rejected" ? words("This action was rejected or the request changed. Refresh and review before continuing.", "কাজটি গ্রহণ করা হয়নি অথবা অনুরোধ বদলেছে। আবার এনে পর্যালোচনা করুন।") : words("Current access could not be verified. The request may have expired, been revoked or closed, or the connection may be unavailable.", "বর্তমান অনুমতি নিশ্চিত হয়নি। মেয়াদ শেষ, অনুমতি প্রত্যাহার, অনুরোধ বন্ধ অথবা সংযোগ বিচ্ছিন্ন হতে পারে।"))}</div>}
     {unavailable && <div role="status" className={styles.accessEnded}>
       <h3>{t(unavailable === "session" ? words("Please sign in again", "আবার সাইন ইন করুন") : words("Access ended or unavailable", "প্রবেশ শেষ বা পাওয়া যাচ্ছে না"))}</h3>
@@ -242,7 +257,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       <span>{t(words("Follow-up message", "পরবর্তী বার্তা"))} <span className={styles.meta}>{digits(text.length, language)}/{digits(2000, language)}</span></span>
       <textarea className="pro-input" rows={3} value={text} maxLength={2000} disabled={busy || !!pending}
         onPaste={event => { if (text.length + event.clipboardData.getData("text").length > 2000) setCutNote(t(words("That was longer than 2,000 characters, so the end was not added. Shorten it and check.", "লেখাটি ২,০০০ অক্ষরের বেশি ছিল, তাই শেষের অংশ যোগ হয়নি। ছোট করে দেখে নিন।"))); }}
-        onChange={event => setText(event.target.value)} placeholder={t(words("Write your follow-up…", "পরবর্তী বার্তা লিখুন…"))} />
+        onChange={event => { setText(event.target.value); try { localStorage.setItem(`bondhon-followup:${account}:${requestId}`, event.target.value); } catch { /* ignore */ } }} placeholder={t(words("Write your follow-up…", "পরবর্তী বার্তা লিখুন…"))} />
       </label>
       {text.length >= 2000 && <p role="status" className={styles.meta}>{t(words("You reached 2,000 characters. More writing will not be added.", "২,০০০ অক্ষর হয়ে গেছে। এর বেশি লেখা যোগ হবে না।"))}</p>}
       {cutNote && <p role="alert" className={styles.error}>{cutNote}</p>}
@@ -252,6 +267,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       <span>{t(words("I reviewed this message. It stays within the approved purpose and information scope. Small fixes keep this tick — check the final words before sending.", "এই বার্তা পর্যালোচনা করেছি। এটি অনুমোদিত উদ্দেশ্য ও তথ্যের সীমার মধ্যে আছে। ছোট ঠিক করলে টিক থাকবে — পাঠানোর আগে শেষ লেখাটি দেখুন।"))}</span>
       </label>
           <button className="pro-btn pro-btn-primary" disabled={busy || !!pending || !approved || !text.trim()}>{t(words("Send reviewed message", "পর্যালোচিত বার্তা পাঠান"))}</button>
+          {!busy && !pending && (!text.trim() || !approved) && <p className={styles.meta}>{t(!text.trim() ? words("Write your message first.", "আগে বার্তা লিখুন।") : words("Tick the review box above to send.", "পাঠাতে ওপরের পর্যালোচনার ঘরে টিক দিন।"))}</p>}
         </form>}
       </section> : null;
   const historySection = r && detail ? <section id={`${id}-history`} className={`${styles.panel} ${styles.anchor}`} aria-labelledby={`${id}-history-title`}>
@@ -302,7 +318,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
     <div className={styles.wzHead}>
       <span className={styles.meta}>{t(words("Request", "অনুরোধ"))} · {person}</span>
       <span className={styles.dtHeadActions}>
-        <button type="button" className={styles.textLink} disabled={busy || loading} onClick={() => void load()}><RefreshCw size={16} aria-hidden="true" /> {t(words("Refresh", "আবার দেখুন"))}</button>
+        <button type="button" className={styles.textLink} disabled={busy || loading} onClick={() => void load()}><RefreshCw size={16} aria-hidden="true" /> {t(loading ? words("Checking…", "যাচাই হচ্ছে…") : words("Refresh", "আবার দেখুন"))}</button>
         <button type="button" className="pro-btn pro-btn-secondary" disabled={busy || !!pending} onClick={requestBack}>{t(words("Close", "বন্ধ করুন"))}</button>
       </span>
     </div>
@@ -352,7 +368,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         <h3 id={`${id}-who`}>{t(words("Who can see what", "কে কী দেখতে পারেন"))}</h3>
         <dl>
           <div><dt>{t(words("Person", "ব্যক্তি"))}</dt><dd>{person}</dd></div>
-          <div><dt>{t(words("Records", "রেকর্ড"))}</dt><dd>{recordsText}</dd></div>
+          <div><dt>{t(words("Records", "রেকর্ড"))}</dt><dd>{detail.grants.length ? detail.grants.map(g => `${t(recordNames[g.record.type])}: ${g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}`).join("; ") : recordsText}</dd></div>
           <div><dt>{t(words("Time left", "বাকি সময়"))}</dt><dd>{policy && (access === "active" || soon) ? formatLeft(left, language) : t(accessWords[access])}</dd></div>
           <div><dt>{t(words("Status", "অবস্থা"))}</dt><dd>{t(isOpenAccess(access) ? statusNames[r.status] : accessWords[access])}</dd></div>
         </dl>

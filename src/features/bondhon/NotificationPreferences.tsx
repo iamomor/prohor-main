@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 
 type Channel = { channel: "sms" | "push"; optedIn: boolean };
@@ -15,6 +15,7 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
   const [reload, setReload] = useState(0);
   const [message, setMessage] = useState("");
   const status = useRef<HTMLParagraphElement>(null);
+  const uid = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -54,11 +55,11 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
       </div>}
       {state === "ready" && channels?.map(item => (
         <label key={item.channel} className="flex min-h-12 items-center gap-3">
-          <input type="checkbox" className="size-5" checked={item.optedIn} disabled aria-describedby="notify-not-connected" onChange={event => void toggle(item.channel, event.currentTarget.checked)} />
+          <input type="checkbox" className="size-5" checked={item.optedIn} disabled aria-describedby={`${uid}-notify`} onChange={event => void toggle(item.channel, event.currentTarget.checked)} />
           <span>{names[item.channel]} <span className="text-pro-muted">— {t("not connected yet", "এখনও যুক্ত নয়")}</span></span>
         </label>
       ))}
-      {state === "ready" && <p id="notify-not-connected" className="text-pro-muted">{t("These switches stay off until an SMS/push service is connected, so they never promise a message that cannot arrive. Check Bondhon for replies.", "এসএমএস/পুশ সেবা যুক্ত না হওয়া পর্যন্ত এই সুইচ বন্ধ থাকবে, যাতে আসতে পারে না এমন বার্তার প্রতিশ্রুতি না হয়। উত্তরের জন্য বন্ধন দেখুন।")}</p>}
+      {state === "ready" && <p id={`${uid}-notify`} className="text-pro-muted">{t("These switches stay off until an SMS/push service is connected, so they never promise a message that cannot arrive. Check Bondhon for replies.", "এসএমএস/পুশ সেবা যুক্ত না হওয়া পর্যন্ত এই সুইচ বন্ধ থাকবে, যাতে আসতে পারে না এমন বার্তার প্রতিশ্রুতি না হয়। উত্তরের জন্য বন্ধন দেখুন।")}</p>}
       <p ref={status} tabIndex={-1} role="status" aria-atomic="true">{message}</p>
     </section>
   );
