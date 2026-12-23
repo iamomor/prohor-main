@@ -119,7 +119,9 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       question = parseDoctorConsultDraft(sessionStorage.getItem(doctorConsultDraftKey), Date.now(), profile.user_id);
       if (!question) sessionStorage.removeItem(doctorConsultDraftKey);
     } catch { question = ""; }
-    if (!consultEntry && !question) return;
+    // A stale consult draft must never prefill a form she opened herself:
+    // only the Barta consult entry may surface her exact question.
+    if (!consultEntry) { try { sessionStorage.removeItem(doctorConsultDraftKey); } catch { /* unavailable */ } return; }
     const timer = window.setTimeout(() => {
       consultOpened.current = true;
       setConsultFlow(true);

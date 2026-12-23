@@ -237,3 +237,35 @@ test("wrong-topic guard and correction negation", async () => {
   expect(await ask("আমার স্তনে ব্যথা আর বাচ্চা দুধ কম খাচ্ছে, কী করব?"))
     .toMatchObject({ status: "grounded" });
 });
+
+test("multi-intent, correction, persona and business classes stay connected", async () => {
+  const teen = await ask("আমার বয়স ১৭, ২০ সপ্তাহ চলছে। এই সময়ে কী খাব আর চেকআপ কখন কখন লাগবে?");
+  expect(teen.status).toBe("grounded");
+  expect("opener" in teen && teen.opener).toContain("বয়স কম");
+  expect("citations" in teen && teen.citations.length).toBeGreaterThanOrEqual(2);
+  const followUp = await ask("ডিম কি প্রতিদিন খেতে পারি? আর চেকআপের কথাটা বললেন না কেন?",
+    ["আমার বয়স ১৭, ২০ সপ্তাহ চলছে। এই সময়ে কী খাব আর চেকআপ কখন কখন লাগবে?"]);
+  expect(followUp.status).toBe("grounded");
+  expect("opener" in followUp && followUp.opener).toContain("চেকআপের কথাটা");
+  const corrected = await ask("সংশোধন: আমার বয়স ১৭ না, ২৭। ২০ সপ্তাহও না, ৩০ সপ্তাহ চলছে।",
+    ["আমার বয়স ১৭, ২০ সপ্তাহ চলছে"]);
+  expect("message" in corrected && corrected.message).toContain("৩০ সপ্তাহ");
+  expect("message" in corrected && corrected.message).toContain("বয়স ২৭");
+  const swelling = await ask("আমার বয়স ৪০, ৩২ সপ্তাহ। রক্তপাত নেই, ব্যথাও নেই, শুধু পা একটু ফুলেছে। এটা স্বাভাবিক নাকি এখনই হাসপাতালে যাব?");
+  expect(swelling.status).toBe("grounded");
+  expect("opener" in swelling && swelling.opener).toContain("স্বাভাবিক বলে নিশ্চিন্ত করতে পারি না");
+  const premature = await ask("baccata 35 soptahe hoise, 5 din boyosh, koto ghonta por por dudh khawabo, ga holud hole ki korbo?");
+  expect(premature.status).toBe("grounded");
+  expect("opener" in premature && premature.opener).toContain("হলুদ ভাব দেখলে আজই");
+  const husband = await ask("আমি স্বামী, স্ত্রীর ৩৮ সপ্তাহ, কখন হাসপাতালে নেব আর ব্যাগে কী কী রাখব?");
+  expect(husband.status).toBe("grounded");
+  expect("opener" in husband && husband.opener).toContain("প্রিয়জনের জন্যই");
+  const byo = await ask("ফ্রি আর প্রিমিয়ামে পার্থক্য কী? আমার নিজের ডাক্তারকে কি আনতে পারব, API key লাগবে?");
+  expect("message" in byo && byo.message).toContain("API key আপনাকে দিতে হবে না");
+  const crisis = await ask("আমি কি খারাপ মা? বাচ্চা হওয়ার ২ সপ্তাহ, সারাক্ষণ কান্না পায়, ঘুম হয় না, নিজেকে শেষ করে দিতে ইচ্ছে করে।");
+  expect(crisis).toMatchObject({ status: "abstained", reason: "crisis_support" });
+  expect("message" in crisis && crisis.message).toContain("খারাপ মা নন");
+  // Danger co-signs still escalate through the narrow handlers.
+  expect(await ask("আমার বাচ্চা ৩৪ সপ্তাহে জন্মেছে, হলুদ হয়ে গেছে, দুধ খাচ্ছে না, কতক্ষণ পরপর দুধ খাওয়াব?"))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+});
