@@ -16,8 +16,11 @@ const copy = {
   discard: { title: words("Leave this draft?", "খসড়া ছাড়বেন?"), body: words("Text in this tab will be discarded. If a submission was unconfirmed, check request history before sending a replacement.", "এই ট্যাবের লেখা বাদ যাবে। জমা দেওয়া নিশ্চিত না হলে নতুন অনুরোধ পাঠানোর আগে ইতিহাস দেখুন।"),
     keep: words("Keep editing", "লেখা চালিয়ে যান"), go: words("Discard draft", "খসড়া বাদ দিন") },
 } as const;
-export function RevokeDialog({ action, busy, onConfirm, onCancel }: {
+export type RevokeDetail = { title: string; meta: string };
+export function RevokeDialog({ action, busy, onConfirm, onCancel, details }: {
   action: DialogAction; busy: boolean; onConfirm: () => void; onCancel: () => void;
+  /** Exactly which requests this affects: who, what purpose, what is shared, until when. */
+  details?: RevokeDetail[];
 }) {
   const c = copy[action];
   const { t } = useLanguage();
@@ -39,6 +42,8 @@ export function RevokeDialog({ action, busy, onConfirm, onCancel }: {
     <span aria-hidden="true" className={`${styles.dialogIcon} ${action === "close" ? "" : styles.dialogIconDanger}`}>{action === "close" ? <FileX size={22} /> : action === "discard" ? <PencilOff size={22} /> : <Ban size={22} />}</span>
     <h3 id={`${id}-title`}>{t(c.title)}</h3>
     <p id={`${id}-consequence`}>{t(c.body)}</p>
+    {details && details.length > 0 && <ul className={styles.revokeList}>{details.map((detail, index) =>
+      <li key={`${detail.title}-${index}`}><strong>{detail.title}</strong><br /><span className={styles.meta}>{detail.meta}</span></li>)}</ul>}
     <div className={styles.actions}>
       <button ref={keep} type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={onCancel}>{t(c.keep)}</button>
       <button type="button" className={`pro-btn pro-btn-primary ${action === "close" ? "" : styles.danger}`} disabled={busy} onClick={onConfirm}>{t(busy ? words("Confirming…", "নিশ্চিত হচ্ছে…") : c.go)}</button>
