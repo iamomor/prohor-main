@@ -29,15 +29,16 @@ export type FormInitial = { recipient: string; purpose: string; method: "text" |
 const purposeChoices = [{ key: "visit", ...words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি"), icon: CalendarDays }, { key: "after_birth", ...words("After the birth", "প্রসবের পরের সেবা"), icon: Baby },
   { key: "feeding", ...words("Feeding my baby", "শিশুকে খাওয়ানো"), icon: Milk }, { key: "access", ...words("Access needs", "প্রবেশ ও সুবিধার চাহিদা"), icon: Accessibility }];
 const purposeKeyOf = (purpose?: string) => purposeChoices.find(c => c.en === purpose || c.bn === purpose)?.key ?? "";
-const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text / SMS", "লেখা / এসএমএস"), note: undefined },
+const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text / SMS", "লেখা / এসএমএস"), note: words("Written reply inside PROHOR", "লেখা উত্তর পাঠান") },
   { key: "aac", icon: PenLine, short: words("Talking board", "কথা বলার বোর্ড"), note: undefined },
   { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("This demo places no calls", "এই ডেমো কল করে না") }] as const;
 const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
   words("What can they see, and for how long?", "তাঁরা কী দেখবেন, আর কতক্ষণ?"), words("Check it, then approve", "দেখে নিন, তারপর অনুমতি দিন")];
-export function CareRequestForm({ consult = false, account, onCreated, onClose, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange, resumeDraft, onSaveDraft, closeSignal = 0 }: {
+export function CareRequestForm({ consult = false, account, onCreated, onClose, onDiscard, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange, resumeDraft, onSaveDraft, closeSignal = 0 }: {
   consult?: boolean;
   account: string; onCreated: (request: SupportRequest) => void; initial?: FormInitial;
   /** Bondhon sheet: header with "Save draft and close" and ×. Shonket leaves it out. */ onClose?: () => void; closeDisabled?: boolean;
+  /** "Throw away my writing": parent clears composer + saved draft too, not only this sheet. */ onDiscard?: () => void;
   initialMessage?: string; initialMethod?: "text" | "aac" | "call";
   onSubmissionStateChange?: (state: "idle" | "sending" | "unconfirmed") => void;
   onDraftChange?: (draft: { message: string; method: "text" | "aac" | "call" }) => void;
@@ -145,10 +146,16 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     selection: JSON.stringify(resumeDraft?.selection ?? initial?.selection ?? {}),
     methodChosen: Boolean(consult || resumeDraft || (initial && !initial.presetOnly)),
     hoursChosen: Boolean(consult || resumeDraft || (initial && !initial.presetOnly)) }));
+  // Records loading reconciles the selection (drops stale/empty entries) and
+  // consult auto-picks the only doctor: neither is her writing, so neither
+  // may make an untouched preset wizard prompt on close.
+  const selectionKey = (value: Record<string, string[]>) => JSON.stringify(Object.entries(value)
+    .filter(([, fields]) => fields.length).sort(([a], [b]) => a.localeCompare(b)));
   const dirty = Boolean(message !== initialSnapshot.message ||
     purposeKey !== initialSnapshot.purposeKey || purposeText !== initialSnapshot.purposeText ||
-    recipient !== initialSnapshot.recipient || JSON.stringify(needs) !== initialSnapshot.needs ||
-    JSON.stringify(selection) !== initialSnapshot.selection ||
+    (recipient !== initialSnapshot.recipient && !(consult && !initialSnapshot.recipient)) ||
+    JSON.stringify(needs) !== initialSnapshot.needs ||
+    selectionKey(selection) !== selectionKey(JSON.parse(initialSnapshot.selection) as Record<string, string[]>) ||
     methodChosen !== initialSnapshot.methodChosen || hoursChosen !== initialSnapshot.hoursChosen ||
     review || uncertain);
   function snapshot(): BondhonDraft {
@@ -302,7 +309,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       <div className={styles.actions}>
         <button type="button" className="pro-btn pro-btn-primary" onClick={() => void saveDraftAndClose()}>{t(words("Keep draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
         <button type="button" className="pro-btn pro-btn-secondary" onClick={() => setCloseAsk(false)}>{t(words("Keep writing", "লেখা চালিয়ে যান"))}</button>
-        <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} onClick={() => { setCloseAsk(false); onClose?.(); }}>{t(words("Throw away my writing", "আমার লেখা বাদ দিন"))}</button>
+        <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} onClick={() => { setCloseAsk(false); (onDiscard ?? onClose)?.(); }}>{t(words("Throw away my writing", "আমার লেখা বাদ দিন"))}</button>
       </div>
     </div>}
     <h2 id={`${id}-review`} ref={heading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[4])}</h2>
@@ -337,7 +344,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       <div className={styles.actions}>
         <button type="button" className="pro-btn pro-btn-primary" onClick={() => void saveDraftAndClose()}>{t(words("Keep draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
         <button type="button" className="pro-btn pro-btn-secondary" onClick={() => setCloseAsk(false)}>{t(words("Keep writing", "লেখা চালিয়ে যান"))}</button>
-        <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} onClick={() => { setCloseAsk(false); onClose?.(); }}>{t(words("Throw away my writing", "আমার লেখা বাদ দিন"))}</button>
+        <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} onClick={() => { setCloseAsk(false); (onDiscard ?? onClose)?.(); }}>{t(words("Throw away my writing", "আমার লেখা বাদ দিন"))}</button>
       </div>
     </div>}
     <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[step])}</h2>

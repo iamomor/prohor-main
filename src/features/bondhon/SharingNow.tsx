@@ -43,7 +43,7 @@ function SeeList({ account, id, now }: { account: string; id: string; now: numbe
 
 export function SharingNow({ account, items, now, names, ready, complete, stopSlot, onOpen, onNew, onChanged, manageSignal = 0, fetchAllActive }: {
   account: string; items: readonly SupportRequest[]; now: number; names: Record<string, string>; ready: boolean; complete: boolean; stopSlot: HTMLDivElement | null;
-  onOpen: (id: string) => void; onNew: () => void; onChanged: () => void;
+  onOpen: (id: string) => void; onNew: () => void; onChanged: (stoppedIds?: string[]) => void;
   manageSignal?: number;
   fetchAllActive?: () => Promise<SupportRequest[]>;
 }) {
@@ -82,7 +82,7 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
         read: async requestId => (await careFetch(`/api/care-requests/${requestId}/coordination`, bondhonDetailSchema, account)).request,
       });
       setOutcome(previous => [...(previous ?? []).filter(old => !ids.includes(old.id)), ...results]);
-      setDialog(null); onChanged();
+      setDialog(null); onChanged(ids);
     } finally { running.current = false; setBusy(false); }
   }
   const summary = summariseStop(outcome ?? []);

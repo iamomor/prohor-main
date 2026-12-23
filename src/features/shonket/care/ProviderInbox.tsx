@@ -15,6 +15,7 @@ import { shonketProviderQueueSchema, type ShonketRequest } from "@/lib/contracts
 import { whenText } from "../CareHub";
 import { CareFrame, bnDigits, w } from "./CareFrame";
 import { Icon } from "./Icon";
+import { SignOutButton } from "@/features/auth/SignOutButton";
 
 type Summary = z.infer<typeof providerRequestSummarySchema>;
 type Row = { id: string; kind: "coordinated" | "shonket"; status: SupportRequestStatus; message: string; createdAt: string; revision: number;
@@ -60,7 +61,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
   }, [account]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
-  const list = (rows ?? []).filter(r => filter === "all" || bucket(r.status) === filter || r.id === selected);
+  const list = (rows ?? []).filter(r => filter === "all" || bucket(r.status) === filter);
   const current = (rows ?? []).find(r => r.id === selected) ?? list[0];
   const count = (f: Filter) => (rows ?? []).filter(r => bucket(r.status) === f).length;
 
@@ -68,7 +69,9 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     if (!keep) { setDetail(null); setReply(""); setWriting(false); }
     setProblem("");
     if (row.kind !== "coordinated") return;
-    setDetailState("loading");
+    // A background re-check after acknowledge/reply must not paint
+    // "checking current access…" over the success she just saw.
+    if (!keep) setDetailState("loading");
     try { setDetail(await careFetch(`/api/care-requests/${encodeURIComponent(row.id)}/coordination`, bondhonDetailSchema, account)); setDetailState("idle"); }
     catch { setDetailState("failed"); }
   }, [account]);
@@ -87,6 +90,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
       const nextRevision = updated.success ? updated.data.revision : row.revision + 1;
       setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status, revision: nextRevision } : item) ?? previous);
       if (updated.success) setDetail(previous => previous && previous.request.id === row.id ? { ...previous, request: updated.data } : previous);
+      setFilter(bucket(status));
       setNotice(t(w("Acknowledged. The mother now sees “Acknowledged”.", "প্রাপ্তি স্বীকার হয়েছে। মা এখন “প্রাপ্তি স্বীকার করা হয়েছে” দেখছেন।")));
       void load(); void loadDetail({ ...row, status }, true);
     } catch (cause) { setProblem(cause instanceof CareError && cause.status === 409 ? "changed" : "ack"); } finally { setBusy(""); }
@@ -117,7 +121,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
         setDetail(updated);
         setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status: updated.request.status, revision: updated.request.revision } : item) ?? previous);
       }
-      setReply(""); setWriting(false);
+      setFilter("replied"); setReply(""); setWriting(false);
       setNotice(t(w("Reply sent. The mother sees it on her request.", "উত্তর পাঠানো হয়েছে। মা তাঁর অনুরোধে এটা দেখবেন।")));
       void load(); // background reconcile; counts/thread already updated above
     } catch (cause) { setProblem(cause instanceof CareError && cause.status === 409 ? "changed" : "send"); } finally { setBusy(""); }
@@ -133,7 +137,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     settings: [{ href: "/app/accessibility", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
     <div className="sec-h"><div><h2 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
       <p className="lead">{t(w("Recent Shonket and Bondhon requests that mothers sent to you. Access depends on each mother’s permission.", "মায়েরা আপনাকে সংকেত ও বন্ধনে সম্প্রতি যে অনুরোধগুলো পাঠিয়েছেন। প্রতিটি মায়ের অনুমতি অনুযায়ী তা দেখা যাবে।"))}</p></div>
-      <button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button></div>
+      <span className="row"><button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button><SignOutButton className="btn s" /></span></div>
     <div className="chips" style={{ marginTop: "1rem" }}>{(["new", "ack", "replied", "all"] as const).map(f => <button type="button" className="chip" key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
       {t(lab[f][0])}{f !== "all" ? ` · ${n(count(f))}` : ""}</button>)}</div>
     {partial && !failed && <p className="note w" role="status">{t(w("Some requests could not be loaded. Check again to refresh both queues.", "কিছু অনুরোধ আনা যায়নি। দুই তালিকা আবার আনতে আবার দেখুন।"))}</p>}
@@ -172,7 +176,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
                   return <tr key={record.id}><th scope="row" style={{ textAlign: "start", padding: ".6rem", verticalAlign: "top" }}>{t(recordNames[record.type])}</th>
                     <td style={{ padding: ".6rem", verticalAlign: "top" }}>{values.length ? <dl>{values.map(([name, value]) => <div key={name}><dt className="small muted">{t(fieldNames[name] ?? w(name, name))}</dt><dd style={{ margin: 0 }}>{displayField(name, value, language)}</dd></div>)}</dl> : "—"}</td>
                     <td style={{ padding: ".6rem", verticalAlign: "top" }}>{date ? displayField(date[0], date[1], language) : "—"}</td>
-                    <td style={{ padding: ".6rem", verticalAlign: "top" }}>{source ? displayField(source[0], source[1], language) : "—"}</td></tr>;
+                    <td style={{ padding: ".6rem", verticalAlign: "top" }}>{source ? displayField(source[0], source[1], language, "provider") : "—"}</td></tr>;
                 })}</tbody></table>
               <p className="small muted">{t(w("Not shared with you: anything not listed above. To see more, the mother must send a new request.", "আপনার সঙ্গে শেয়ার হয়নি: ওপরে যা নেই তা। আরও দেখতে হলে মাকে নতুন অনুরোধ পাঠাতে হবে।"))}</p>
             </div>

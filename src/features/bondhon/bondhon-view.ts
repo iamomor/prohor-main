@@ -45,10 +45,16 @@ const SOURCES: Record<string, Words> = {
   document_extracted: w("From a report · you verified", "রিপোর্ট থেকে · আপনি যাচাই করেছেন"),
   clinician_entered: w("Entered by a clinician · not yet confirmed", "চিকিৎসক লিখেছেন · এখনো নিশ্চিত নয়"),
 };
+/** Same provenance, read by the provider: "you" would mean the doctor, so name the mother. */
+const PROVIDER_SOURCES: Record<string, Words> = {
+  self_reported: w("Mother entered it", "মা লিখেছেন"),
+  document_extracted: w("From a report · mother verified", "রিপোর্ট থেকে · মা যাচাই করেছেন"),
+  clinician_entered: SOURCES.clinician_entered,
+};
 const dhakaDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "numeric", year: "numeric" });
 
 /** "Hemoglobin 11.2 g/dL", "1 Dec 2026", "From a report · you verified": never raw keys or ISO timestamps. */
-export function displayField(field: string, value: unknown, lang: Lang): string {
+export function displayField(field: string, value: unknown, lang: Lang, viewer: "mother" | "provider" = "mother"): string {
   if (value === null || value === undefined) return "—";
   if (field === "measurement" && typeof value === "object" && "kind" in value) {
     const m = value as { kind: string; value: string; unit: string | null };
@@ -56,7 +62,7 @@ export function displayField(field: string, value: unknown, lang: Lang): string 
     return [name, digits(m.value, lang), m.unit ? UNITS[m.unit] ?? m.unit : ""].filter(Boolean).join(" ");
   }
   if (field === "provenance" && typeof value === "object" && "source" in value) {
-    const source = SOURCES[(value as { source: string }).source];
+    const source = (viewer === "provider" ? PROVIDER_SOURCES : SOURCES)[(value as { source: string }).source];
     if (source) return source[lang];
   }
   if (DATE_FIELDS.has(field) && typeof value === "string" && Number.isFinite(Date.parse(value))) {
@@ -68,7 +74,7 @@ export function displayField(field: string, value: unknown, lang: Lang): string 
   }
   if (typeof value !== "object") return String(value).replaceAll("_", " ");
   return Object.entries(value).filter(([, item]) => item !== null && item !== undefined)
-    .map(([key, item]) => displayField(key, item, lang)).join(" · ");
+    .map(([key, item]) => displayField(key, item, lang, viewer)).join(" · ");
 }
 
 export const msLeft = (expiresAt: string, now: number): number => {

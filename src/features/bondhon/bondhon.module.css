@@ -869,3 +869,12 @@
 .clockTime { flex: none; }
 .clockList li { gap: .625rem; }
 .clockList li > span:last-child { min-width: 0; }
+
+/* Round-3: sticky headers inside scrolling sheets/dialogs, excerpt, lanes, rail. */
+.pane .wzHead { position: sticky; top: 0; z-index: 7; background: var(--pro-bg); padding-block: .75rem; margin-top: -1rem; }
+.askDialog .dialogHead { position: sticky; top: -1.5rem; z-index: 2; background: var(--pro-elevated, var(--pro-bg)); padding-top: 1.5rem; margin-top: -1.5rem; }
+.requestExcerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--pro-muted); font-size: .92rem; overflow-wrap: anywhere; }
+.familySection { container-type: inline-size; }
+@container (min-width: 36rem) { .lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 64rem) { .lanes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.clockTime { white-space: nowrap; }
