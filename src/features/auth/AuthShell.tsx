@@ -3,6 +3,7 @@ import { AccessPreferencesControl } from "@/components/accessibility/AccessPrefe
 import { ProhorSymbol } from "@/components/marketing/HomeBrand";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { useLanguage } from "@/i18n/use-language";
+import { ThemeBrandLockup } from "@/components/ui/ThemeBrandLockup";
 import {
   applyPreferences,
   readLocalPreferences,
@@ -30,7 +31,6 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
@@ -52,21 +52,6 @@ type NavItem = {
   icon: LucideIcon;
   module?: string;
 };
-
-const brandLogos = [
-  {
-    theme: "quiet-garden",
-    src: "/brand/PROHOR_Gold_Dot_quiet-garden.svg",
-  },
-  {
-    theme: "original-rose",
-    src: "/brand/PROHOR_Gold_Dot_original-rose.svg",
-  },
-  {
-    theme: "morning-mist",
-    src: "/brand/PROHOR_Gold_Dot_morning-mist.svg",
-  },
-] as const;
 
 /** Primary jobs first; everything else under Explore. One destination per item. */
 const careNav: NavItem[] = [
@@ -273,25 +258,13 @@ export function AuthShell({
       href={href}
       aria-label={
         useThemeLogo
-          ? t({ en: "PROHOR home", bn: "প্রহর — প্রথম পাতা" })
+          ? t({ en: "PROHOR — Home", bn: "প্রহর — প্রথম পাতা" })
           : undefined
       }
       className={`auth-brand${useThemeLogo ? " auth-brand-lockup-link" : ""}`}
     >
       {useThemeLogo ? (
-        <span className="auth-brand-lockup" aria-hidden="true">
-          {brandLogos.map(({ theme, src }) => (
-            <Image
-              key={theme}
-              src={src}
-              alt=""
-              width={1846}
-              height={345}
-              unoptimized
-              data-brand-theme={theme}
-            />
-          ))}
-        </span>
+        <ThemeBrandLockup />
       ) : (
         <>
           <ProhorSymbol />
@@ -316,7 +289,7 @@ export function AuthShell({
         </a>
         <header className="auth-header">
           <div className="auth-header-inner">
-            {brand("/")}
+            {brand("/", true)}
             <div className="auth-header-actions">
               <Link href="/safety" className="inline-flex min-h-11 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                 <LifeBuoy size={17} aria-hidden="true" />
@@ -488,7 +461,7 @@ export function AuthShell({
         </div>
 
         {menuOpen && (
-          <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 z-[60] flex lg:hidden">
             <div
               className="fixed inset-0 bg-pro-text/40"
               onClick={closeMenu}
