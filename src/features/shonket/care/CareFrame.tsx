@@ -26,18 +26,22 @@ export function useEmergencyContact(enabled: boolean) {
 }
 
 export function ContactBlock({ contact }: { contact: ContactState }) {
-  const { t } = useLanguage();
-  const [place, setPlace] = useState<{ kind: "none" | "asking" | "added" | "denied" | "unsupported"; link?: string }>({ kind: "none" });
-  function addLocation() {
-    if (place.kind === "asking" || place.kind === "added") return;
+  const { language, t } = useLanguage();
+  const [place, setPlace] = useState<{ kind: "none" | "asking" | "added" | "denied" | "unsupported"; link?: string; at?: number; accuracy?: number }>({ kind: "none" });
+  function addLocation(refresh = false) {
+    if (place.kind === "asking") return;
     if (!("geolocation" in navigator)) { setPlace({ kind: "unsupported" }); return; }
-    setPlace({ kind: "asking" });
+    setPlace(current => ({ ...current, kind: "asking" }));
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => setPlace({ kind: "added", link: `https://maps.google.com/?q=${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}` }),
-      () => setPlace({ kind: "denied" }),
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
+      position => setPlace({ kind: "added", at: position.timestamp, accuracy: position.coords.accuracy,
+        link: `https://maps.google.com/?q=${position.coords.latitude.toFixed(5)},${position.coords.longitude.toFixed(5)}` }),
+      () => setPlace(current => current.link ? { ...current, kind: "added" } : { kind: "denied" }),
+      // A refresh must be a fresh fix, never the cached one shown as new.
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: refresh ? 0 : 120000 },
     );
   }
+  const placeWhen = place.at ? new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB",
+    { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit" }).format(new Date(place.at)) : "";
   if (contact.kind === "loading") return <p className="small muted" role="status">{t(w("Checking your saved contact…", "রাখা যোগাযোগ দেখা হচ্ছে…"))}</p>;
   if (contact.kind === "failed" || contact.kind === "signed-out")
     return <p className="note w"><Icon name="wifix" size="sm" /><span>{t(w("Your saved contact could not be loaded (maybe no internet). Use your phone's contact list.", "রাখা যোগাযোগ আনা যায়নি (হয়তো ইন্টারনেট নেই)। ফোনের কন্টাক্ট তালিকা ব্যবহার করুন।"))}</span></p>;
@@ -45,7 +49,8 @@ export function ContactBlock({ contact }: { contact: ContactState }) {
     return <p className="muted small">{t(w("Not saved yet.", "রাখা হয়নি।"))} <Link href="/app/account">{t(w("Add it now", "এখনই যোগ করুন"))}</Link></p>;
   if (contact.kind !== "ready")
     return <p className="muted small" role="status">{t(contact.kind === "loading" ? w("Loading…", "আনা হচ্ছে…") : w("The contact could not be loaded.", "যোগাযোগ আনা যায়নি।"))}</p>;
-  const placeNote = place.kind === "added" ? w("Your location is added to the message. It goes only if you send the message.", "মেসেজে অবস্থান যোগ হয়েছে। আপনি মেসেজ পাঠালেই শুধু তা যাবে।")
+  const placeNote = place.kind === "added" ? w(`Your location from ${placeWhen}${place.accuracy ? ` (about ${Math.round(place.accuracy)} metres accurate)` : ""} is added to the message. It goes only if you send the message. If you have moved since then, update it.`,
+      `${placeWhen}-এর অবস্থান${place.accuracy ? ` (প্রায় ${bnDigits(Math.round(place.accuracy), "bn")} মিটার নির্ভুল)` : ""} মেসেজে যোগ হয়েছে। আপনি মেসেজ পাঠালেই শুধু তা যাবে। এরপর সরে গিয়ে থাকলে হালনাগাদ করুন।`)
     : place.kind === "asking" ? w("Finding your location…", "অবস্থান খোঁজা হচ্ছে…")
     : place.kind === "denied" ? w("Location was not shared. The message still works without it.", "অবস্থান দেওয়া হয়নি। অবস্থান ছাড়াও মেসেজ কাজ করে।")
     : place.kind === "unsupported" ? w("This browser cannot share location.", "এই ব্রাউজার অবস্থান দিতে পারে না।")
@@ -56,7 +61,7 @@ export function ContactBlock({ contact }: { contact: ContactState }) {
     <div className="row">
       <a className="btn s" href={`tel:${dialable(contact.phone)}`}><Icon name="phone" size="sm" />{t(w("Call", "কল"))}</a>
       <a className="btn s" href={smsHref(contact.phone, place.link)}><Icon name="chat" size="sm" />{t(w("Text", "মেসেজ"))}</a>
-      <button type="button" className="btn g" onClick={addLocation}><Icon name="map" size="sm" />{t(w("Add my location to the text", "মেসেজে আমার অবস্থান যোগ করুন"))}</button>
+      <button type="button" className="btn g" disabled={place.kind === "asking"} onClick={() => addLocation(Boolean(place.link))}><Icon name="map" size="sm" />{t(place.link ? w("Update my location", "আমার অবস্থান হালনাগাদ করুন") : w("Add my location to the text", "মেসেজে আমার অবস্থান যোগ করুন"))}</button>
     </div>
     <p className="small muted" role="status">{t(placeNote)}</p>
   </>;

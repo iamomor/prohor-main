@@ -1,5 +1,7 @@
 import { createHmac } from "node:crypto";
 import { createServer, type Server } from "node:http";
+import { readFile } from "node:fs/promises";
+import type { ManualEntry } from "../../src/features/jibonrekha/daily-view";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type BrowserContext } from "@playwright/test";
 
@@ -267,6 +269,17 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const date = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  const dailyEntries: ManualEntry[] = [];
+  let visualScenario = "pregnancy";
+  const dailyWrites: {date:string;metric:string;value:number;correction?:boolean}[] = [];
+  await page.route("**/api/jibonrekha/daily**", route => {
+    if (route.request().method() !== "PUT") return route.fulfill({json:{entries:dailyEntries}});
+    const body = route.request().postDataJSON();
+    dailyWrites.push(body);
+    const entry: ManualEntry = {local_date:body.date,metric:body.metric,value:body.value,revision:dailyWrites.length,updated_at:new Date().toISOString()};
+    dailyEntries.push(entry);
+    return route.fulfill({json:{entry}});
+  });
   await page.route("**/api/jibonrekha", route => route.fulfill({ json: {
     pregnancies: [{ id: accounts[0], label: "Synthetic pregnancy", estimated_due_date: date(96), last_menstrual_period_date: null }],
     babies: [], corrections: [], conditions: [], visits: [],
@@ -284,6 +297,7 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   });
   await page.route("**/api/jibonrekha/health-history?*", route => {
     const day = new URL(route.request().url()).searchParams.get("to")!;
+    if (visualScenario === "pre") return route.fulfill({json:{days:[],today:day,unavailable:[],synthetic:true}});
     return route.fulfill({ json: { days: Array.from({length: 7}, (_, index) => {
       const recorded = date(index - 6);
       return [["sleep", [390, 432, 348, 0, 414, 444, 366][index]], ["steps", [3200, 4100, 2800, 5200, 0, 4600, 3400][index]]]
@@ -294,14 +308,116 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   });
   await page.goto("/app/jibonrekha?area=wellbeing");
   const subject = page.locator(".jr-health-subject").first();
-  await expect(page.locator(".jr-watch-live")).toBeVisible();
+  await expect(page.locator(".jr-watch-off")).toBeVisible();
   await expect(page.locator(".jr-watch-live [data-watch-pulse]")).toHaveCount(0);
+  await expect(page.locator(".jr-health-sources button").first()).toHaveAttribute("data-connected","false");
+  await expect(page.locator(".jr-health-sources button").last()).toHaveAttribute("data-connected","true");
   const views = page.locator(".jr-health-switch");
   const trends = page.locator("#maternal-health-history");
+  if (process.env.PROHOR_HEALTH_VISUAL_ONLY === "true") {
+    const source = process.env.PROHOR_HEALTH_PROTOTYPE_PATH;
+    if (!source) throw new Error("Set PROHOR_HEALTH_PROTOTYPE_PATH to the supplied HTML.");
+    const html = await readFile(source, "utf8");
+    const reference = await page.context().newPage();
+    await reference.setViewportSize({ width: 1440, height: 1000 });
+    await reference.route("**/__health-reference", route => route.fulfill({ contentType: "text/html; charset=utf-8", body: html }));
+    await reference.goto("/__health-reference");
+    await reference.locator("#pW").selectOption("off");
+    await reference.locator("#pGh").selectOption("unset");
+    await reference.addStyleTag({content: ".proto{display:none!important}"});
+    const capture = async (target: typeof page, name: string) => {
+      await target.evaluate(() => window.scrollTo(0,0));
+      await target.screenshot({path:testInfo.outputPath(name + ".png"),fullPage:true,animations:"disabled"});
+    };
+    await expect(trends.locator(".jr-health-chart-card").first()).toBeVisible();
+    await capture(page,"app-mother");
+    await capture(reference,"reference-mother");
+    for (const [name, target, selectors] of [["app", page, ["html", "main", ".jr-health-masthead", ".jr-health-masthead h1", ".jr-health-sources", ".jr-health-viewbar", ".jr-health-area", ".jr-history-dashboard", ".jr-health-chart-card", ".jr-health-journal", ".jr-health-notes", ".jr-health-note"]], ["reference", reference, ["html", "main", ".hhead", ".hhead h1", ".hsrc", ".hwho", ".jgrid", ".mcard", ".hlist"]]] as const) {
+      const geometry = await target.evaluate(selectors => selectors.map(selector => { const el = document.querySelector(selector); if (!el) return {selector}; const r = el.getBoundingClientRect(), s = getComputedStyle(el); return {selector, x:r.x,y:r.y,w:r.width,h:r.height,font:s.fontSize,line:s.lineHeight,margin:s.margin,padding:s.padding,gap:s.gap,grid:s.gridTemplateColumns,display:s.display}; }), [...selectors]);
+      await testInfo.attach(name + "-geometry",{body:JSON.stringify(geometry,null,2),contentType:"application/json"});
+    }
+    const noteWidth = await page.locator(".jr-health-notes").evaluate(el => el.getBoundingClientRect().width);
+    expect(noteWidth).toBeCloseTo(await trends.evaluate(el => el.getBoundingClientRect().width),1);
+    const frame = await page.locator("main").boundingBox();
+    const referenceFrame = await reference.locator("main").boundingBox();
+    expect(frame!.x).toBeCloseTo(referenceFrame!.x,1);
+    expect(frame!.width).toBeCloseTo(referenceFrame!.width,1);
+    expect(await subject.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(await reference.locator(".hwho").evaluate(el => getComputedStyle(el).backgroundColor));
+    await subject.getByRole("button").last().click();
+    await reference.locator('[data-who="b"]').click();
+    await capture(page,"app-baby");
+    await capture(reference,"reference-baby");
+    await views.getByRole("link").nth(1).click();
+    await reference.locator('[data-hv="his"]').first().click();
+    await expect(page.locator(".jr-day-history")).toBeVisible();
+    await capture(page,"app-history");
+    await capture(reference,"reference-history");
+    await views.getByRole("link").last().click();
+    await reference.locator('[data-hv="con"]').first().click();
+    await expect(page.locator("#google-health")).toBeVisible();
+    await capture(page,"app-connections");
+    await capture(reference,"reference-connections");
+    await subject.getByRole("button").first().click();
+    await views.getByRole("link").first().click();
+    await reference.locator('[data-who="m"]').click();
+    await reference.locator('[data-hv="sum"]').first().click();
+    await trends.locator(".jr-health-chart-card").first().getByRole("button", {name:/বিস্তারিত$/}).click();
+    await reference.locator('[data-detail="sleep"]').first().click();
+    await page.locator("dialog.jr-health-trend-dialog[open]").screenshot({path:testInfo.outputPath("app-detail.png"),animations:"disabled"});
+    await reference.locator(".sheet").screenshot({path:testInfo.outputPath("reference-detail.png"),animations:"disabled"});
+    await page.keyboard.press("Escape");
+    await reference.locator(".sheet .x").click();
+    for (const width of [768,375]) {
+      await page.setViewportSize({width,height:1000});
+      await reference.setViewportSize({width,height:1000});
+      await page.evaluate(() => window.scrollTo(0,0));
+      await reference.evaluate(() => window.scrollTo(0,0));
+      await capture(page,`app-mother-${width}`);
+      await capture(reference,`reference-mother-${width}`);
+      expect(await page.locator(".jr-prototype").evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+    await page.setViewportSize({width:1440,height:1000});
+    await reference.setViewportSize({width:1440,height:1000});
+    for (const scenario of ["pre","post"] as const) {
+      visualScenario = scenario;
+      await page.route("**/api/jibonrekha",route => route.fulfill({json:{
+        pregnancies:[],babies:scenario === "post" ? [{id:accounts[0],label:"Synthetic baby",birth_date:date(-12),pregnancy_id:null}] : [],
+        observations:[],corrections:[],conditions:[],visits:[],symptomNotes:[],
+      }}));
+      await page.goto("/app/jibonrekha?area=wellbeing");
+      await reference.locator("#pScen").selectOption(scenario,{force:true});
+      await reference.locator('[data-who="m"]').click();
+      await reference.locator('[data-hv="sum"]').first().click();
+      await expect(page.locator(".jr-health-viewbar")).toBeVisible();
+      await capture(page,"app-mother-" + scenario);
+      await capture(reference,"reference-mother-" + scenario);
+      await page.locator(".jr-health-viewbar .jr-health-subject").getByRole("button").last().click();
+      await reference.locator('[data-who="b"]').click();
+      if (scenario === "post") {
+        await expect(page.locator(".jr-health-baby .jr-baby-age")).toBeVisible();
+        await expect(page.locator(".jr-health-baby > .jr-health-subject")).toHaveCount(0);
+      }
+      await capture(page,"app-baby-" + scenario);
+      await capture(reference,"reference-baby-" + scenario);
+    }
+    await reference.close();
+    return;
+  }
   await page.locator(".jr-health-rail").getByRole("button", { name: /^ঘুম/ }).click();
   const dailyEditor = page.locator("dialog.jr-health-entry-dialog[open]");
   await expect(dailyEditor.locator(".jr-tracker-editor-only input[inputmode=decimal]")).toBeVisible();
   await dailyEditor.screenshot({path: testInfo.outputPath("manual-entry-dialog.png")});
+  const earlierDate = date(-2);
+  await dailyEditor.locator("input[type=date]").fill(earlierDate);
+  await expect(dailyEditor.locator("input[type=date]")).toHaveValue(earlierDate);
+  const sleepInput = dailyEditor.locator("input[inputmode=decimal]");
+  await sleepInput.fill("99999");
+  await expect(sleepInput).toHaveAttribute("aria-invalid", "true");
+  await sleepInput.fill("7.5");
+  await dailyEditor.getByRole("button",{name:"রাখুন",exact:true}).click();
+  await expect.poll(() => dailyWrites.length).toBeGreaterThan(0);
+  expect(dailyWrites.at(-1)).toMatchObject({date:earlierDate,metric:"sleep_minutes",value:450,correction:true});
+  await expect(dailyEditor.locator(".jr-track-editor [role=status]")).toHaveText("সংরক্ষিত");
   await expect(page.locator(".jr-health-manual-log")).toHaveCount(0);
   await expect(dailyEditor.getByText("কখন লিখবেন ও দিনের জন্য বাদ দেওয়া", {exact:true})).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -373,6 +489,7 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   await views.getByRole("link").first().press("Enter");
   const trace = page.locator(".jr-watch-trace path");
   await expect(page.locator(".jr-watch-live [data-watch-pulse]")).toHaveText(pulseText);
+  await expect(page.locator(".jr-health-sources button").first()).toHaveAttribute("data-connected","true");
   await expect(trace).toHaveCSS("animation-duration", "3s");
   await trace.evaluate(path => {
     const beat = path.getAnimations()[0];
@@ -406,7 +523,9 @@ test("prototype health rail keeps a twin’s entries and visits with the selecte
       return route.fulfill({ json: { saved: true, id: "synthetic" } });
     }
     return route.fulfill({ json: {
-      babies, pregnancies: [{id: accounts[0], label: "Current synthetic pregnancy", estimated_due_date: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10)}], observations: [], corrections: [], conditions: [], symptomNotes: [],
+      babies, pregnancies: [{id: accounts[0], label: "Current synthetic pregnancy", estimated_due_date: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10)}],
+      observations: babies.flatMap(baby => ([ ["weight","3.4","kg"], ["length","51","cm"], ["head_circumference","35","cm"] ] as const).map(([kind,value,unit]) => ({id:baby.id + kind,subject:"baby",baby_id:baby.id,kind,value,unit,observed_at:day + "T00:00:00+06:00",source:"self_reported",verification:"unverified"}))),
+      corrections: [], conditions: [], symptomNotes: [],
       visits: babies.map(baby => ({ id: baby.id, subject: "baby", baby_id: baby.id, occurred_at: day, place_note: baby.label + " clinic" })),
     } });
   });
@@ -428,6 +547,22 @@ test("prototype health rail keeps a twin’s entries and visits with the selecte
   await expect.poll(() => posts.length).toBe(1);
   expect(posts[0].record.destination).toEqual({ subject: "baby", babyId: babies[1].id });
   await page.screenshot({path: testInfo.outputPath("selected-baby.png"), fullPage: true});
+  const babyArea = page.locator(".jr-health-baby");
+  for (const [index, name] of ["Today","Growth","Vaccines","Milestones","Visits"].entries()) {
+    await babyArea.locator(".jr-baby-tab").nth(index).click();
+    await expect(babyArea.locator('.jr-baby-tab[aria-current="page"]')).toHaveCount(1);
+    await babyArea.screenshot({path:testInfo.outputPath("baby-" + name.toLowerCase() + ".png"),animations:"disabled"});
+    if (index === 1) await expect(babyArea.locator(".jr-health-growth-card")).toHaveCount(3);
+    const action = ["", "Add a measurement", "Add a vaccine entry", "Add a milestone"][index];
+    if (action) {
+      await babyArea.getByRole("button",{name:action,exact:true}).click();
+      const entry = page.locator("dialog.jr-health-entry-dialog[open]");
+      await expect(entry).toBeVisible();
+      await entry.screenshot({path:testInfo.outputPath("baby-" + name.toLowerCase() + "-entry.png"),animations:"disabled"});
+      await page.keyboard.press("Escape");
+      await expect(entry).toHaveCount(0);
+    }
+  }
   await page.locator(".jr-health-switch").getByRole("link", {name: "History"}).press("Enter");
   await page.locator(".jr-health-record-tabs button").nth(2).press("Enter");
   await expect(page.locator(".jr-history-visits")).toContainText("Twin B clinic");

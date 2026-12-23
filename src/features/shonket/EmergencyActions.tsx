@@ -63,7 +63,7 @@ export function EmergencyActions() {
         <div className={styles.sotGrow}>
           <h3>{t({ en: "Your emergency contact", bn: "আপনার জরুরি যোগাযোগ" })}</h3>
           {contact.kind === "loading" && <p>{t({ en: "Checking your saved contact…", bn: "রাখা যোগাযোগ দেখা হচ্ছে…" })}</p>}
-          {contact.kind === "signed-out" && <p>{t({ en: "Sign in to see the emergency contact you saved. ", bn: "রাখা জরুরি যোগাযোগ দেখতে সাইন ইন করুন। " })}<Link className={styles.sotLink} href="/sign-in?next=/app/safety">{t({ en: "Sign in", bn: "সাইন ইন" })}</Link></p>}
+          {contact.kind === "signed-out" && <p>{t({ en: "Sign in to see the emergency contact you saved. ", bn: "রাখা জরুরি যোগাযোগ দেখতে সাইন ইন করুন। " })}<Link className={styles.sotLink} href="/sign-in?next=/app/care/new">{t({ en: "Sign in (sign-in needed)", bn: "সাইন ইন করুন (সাইন ইন লাগবে)" })}</Link></p>}
           {contact.kind === "none" && <p>{t({ en: "You have not saved an emergency contact. ", bn: "আপনি কোনো জরুরি যোগাযোগ রাখেননি। " })}<Link className={styles.sotLink} href="/app/account">{t({ en: "Add one in your account", bn: "অ্যাকাউন্টে যোগ করুন" })}</Link></p>}
           {contact.kind === "failed" && <p>{t({ en: "Your saved contact could not be loaded (you may be offline). Use your phone's own contacts.", bn: "রাখা যোগাযোগ আনা যায়নি (হয়তো ইন্টারনেট নেই)। ফোনের নিজের কন্টাক্ট তালিকা ব্যবহার করুন।" })}</p>}
           {contact.kind === "ready" && <>

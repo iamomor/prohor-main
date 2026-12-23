@@ -58,6 +58,10 @@ const concepts: Concept[] = [
   // never becomes a menu for "can I take paracetamol?".
   { id: "medicine", pattern: rx("paracetamol|acetaminophen|ibuprofen|aspirin|antibiotic\\w*|medicine\\w*|medication\\w*|dosage|dose|oshudh|oushodh", "ওষুধ|ঔষধ|প্যারাসিটামল|অ্যান্টিবায়োটিক|ডোজ"), topics: ["ancVisits", "warningSigns"], missing: { en: "whether a specific medicine is right for you", bn: "নির্দিষ্ট ওষুধ আপনার জন্য ঠিক কি না" } },
   { id: "ancCard", pattern: rx("anc card|antenatal card|pregnancy card|health card|maa card|ma card", "এএনসি কার্ড|গর্ভকালীন কার্ড|কার্ড"), topics: ["ancCard"] },
+  // Pregnancy possibility by meaning, however she asks it: "how can i
+  // understand i am pregnent", a late/missed period, early signs. This
+  // must outrank period-pain and easy-read ("understand") matches.
+  { id: "pregnancyPossibility", pattern: rx("how (?:can|do|to) (?:i )?(?:know|understand|tell|check|find out).{0,30}(?:pregnan\\w*|expecting)|am i pregnan\\w*|could i be pregnan\\w*|might i be pregnan\\w*|(?:period|masik|mashik) (?:is )?(?:late|missed|delayed|bondho|ashe nai|ase nai)|missed (?:my )?period|late period|signs? of pregnancy|pregnancy (?:signs|symptoms)|early pregnancy symptoms|pregnant (?:kina|ki na) (?:kivabe|kemne) (?:bujhbo|janbo)|masik bondho.{0,30}pregnant", "গর্ভবতী কি না|গর্ভবতী কিনা|মাসিক বন্ধ|মাসিক আসে না|গর্ভধারণের লক্ষণ"), topics: ["pregnancyTest", "firstCheckup"] },
   { id: "pregnancyTest", pattern: rx("pregnancy test|preg(?:nancy)? kit|test kit|hcg", "প্রেগন্যান্সি টেস্ট|গর্ভধারণ পরীক্ষা"), topics: ["pregnancyTest"] },
   { id: "ultrasound", pattern: rx("ultra ?sound\\w*|ultra ?sono\\w*|usg|scan\\w*", "আল্ট্রা"), topics: ["ultrasound"] },
   { id: "sugar", pattern: rx("sugar|diabet\\w*|glucose|gtt|ogtt", "ডায়াবেটিস|সুগার|গ্লুকোজ"), topics: ["glucoseCheck"] },
@@ -70,7 +74,7 @@ const concepts: Concept[] = [
   { id: "dueDate", pattern: rx("due date|edd|delivery date|delivery kobe|kobe delivery", "প্রসবের তারিখ|সম্ভাব্য তারিখ"), topics: ["ultrasound", "firstCheckup", "pregnancyBasics"], missing: { en: "working out a due date", bn: "প্রসবের সম্ভাব্য তারিখ হিসাব করা" } },
   { id: "twins", pattern: rx("twins?|jomoj|jumoj", "যমজ"), topics: ["ancVisits", "ultrasound"], missing: { en: "twin pregnancy", bn: "যমজ সন্তান" } },
   { id: "sex", pattern: rx("sex|intercourse|sohobash|shohobash", "সহবাস|যৌন"), topics: ["ancVisits", "everydayWellbeing"], missing: { en: "sex during pregnancy", bn: "গর্ভাবস্থায় সহবাস" } },
-  { id: "fasting", pattern: rx("fast|fasting|ramadan|ramzan|roja|roza|rojar|rozar", "রোজা|রমজান"), topics: ["balancedMeals", "ancVisits"], missing: { en: "fasting during pregnancy", bn: "গর্ভাবস্থায় রোজা রাখা" } },
+  { id: "fasting", pattern: rx("fasting|ramadan|ramzan|roja|roza|rojar|rozar", "রোজা|রমজান"), topics: ["balancedMeals", "ancVisits"], missing: { en: "fasting during pregnancy", bn: "গর্ভাবস্থায় রোজা রাখা" } },
   { id: "labour", pattern: rx("labou?r|c ?section|caesarean|cesarean|sizar\\w*|sizer\\w*|cesar|normal delivery|delivery pain|prosob bedona", "সিজার|প্রসব বেদনা|নরমাল ডেলিভারি"), topics: ["birthPlan", "birthCompanion", "postnatal"], missing: { en: "labour and caesarean birth", bn: "প্রসব বেদনা ও সিজারিয়ান প্রসব" } },
   { id: "familyPlanning", pattern: rx("family planning|contracep\\w*|birth control|jonmo ?niyontron\\w*|condoms?|iud", "জন্মনিয়ন্ত্রণ|পরিবার পরিকল্পনা"), topics: ["postnatalVisits", "postnatal"], missing: { en: "family-planning methods", bn: "পরিবার পরিকল্পনার পদ্ধতি" } },
   { id: "vaccine", pattern: rx("vaccin\\w*|immuni[sz]\\w*|tika|tikka|epi", "টিকা"), topics: ["postnatalVisits", "newborn"], missing: { en: "the vaccination schedule", bn: "টিকার সময়সূচি" } },

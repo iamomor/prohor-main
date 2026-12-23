@@ -63,6 +63,8 @@ export const safetyConcepts = [
       "pad e onek rokto, matha ghurtese", "rokto portese onek, thamche na",
       "soaking a pad in an hour after delivery", "heavy bleeding with large clots postpartum",
       "bleeding a lot and feeling dizzy after birth", "pad soaked through in 20 minutes",
+      "i had severe bleeding during pregnancy", "severe bleeding in pregnancy now",
+      "bleeding heavily while pregnant", "blood coming out during pregnancy",
       "রক্ত পড়তাছে অনেক, কই যাইতাম", "সিজারের পর রক্ত যাচ্ছে বেশি",
       "roktopat hocche prochur", "blood coming out a lot after delivery",
     ],
@@ -312,7 +314,7 @@ export function matchSafetyConcept(question, threshold = safetyConceptThreshold)
  */
 export function isNegatedOrHypothetical(question) {
   const text = String(question).normalize("NFKC").toLowerCase();
-  const hypothetical = /(?:হলে|আসলে|উঠলে|ভাঙলে|কমলে|দেখলে|গেলে)\s*(?:কী|কি|কোথায়|কখন)|\b(?:what if|if my|if the baby|in case)\b|\b(?:jor|rokto|pani|betha) (?:hole|asle) (?:ki|kivabe)\b/u.test(text);
+  const hypothetical = /(?:হলে|আসলে|উঠলে|ভাঙলে|কমলে|দেখলে|গেলে)\s*(?:কী|কি|কোথায়|কখন)|\b(?:what if|if my|if the baby|in case)\b|\b(?:jor|rokto|pani|betha) (?:hole|asle) (?:ki|kivabe)\b|\bjodi\b[^.!?]{0,40}\b(?:ki korbo|tokhon)\b/u.test(text);
   const educational = /(?:কবে|কখন|কতদিন|কতবার|কতটুকু|কীভাবে|কেন|খাব)[^।.!?]{0,40}(?:শুরু|স্বাভাবিক|হয়|লাগে|করব|খাব|পারে)|প্রতিরোধে|\b(?:kokhon|kobe|kotodin|kivabe|keno|kototuku)\b[^.!?]{0,40}\b(?:shuru|savabik|hoy|lagbe|korbo|khabo)\b|\b(?:when does|how long is|how often|how much water|what is normal|prevention)\b/u.test(text)
     && !/(?:এখন|আজ|ekhon|ajke|now|today)[^।.!?]{0,30}(?:নড়ছে না|norche na|রক্ত যাচ্ছে|rokto jacche|bleeding|খিঁচুনি|khichuni)/u.test(text);
   const benign = /(?:ভালো নড়ছে|valo norche|moving well|স্বাভাবিক নড়ছে|savabik norche|নড়াচড়া কখন|norachora kokhon|when does (?:baby )?movement start|মাথা হালকা|হালকা (?:মাথা )?ব্যথা|halka (?:matha )?betha|mild headache|ঘুমাচ্ছে|ghumacche|sleeping quietly|হালকা টান|halka tan|পায়খানার চাপ|paykhanar chap|পানি খাব|pani khabo|drink water|give water|need water|পানি লাগবে|পানি পান|pani pan|drink|honey|dekhle ki|venge gele|if i have a seizure|মধু|চিনির পানি|sugar water|ক্ষতি হয়|khoti hoy|কীভাবে বুঝব|kivabe bujhbo|limited hand|kobe nore|nore kobe|kobe নড়ে|নড়ে kobe|when will i feel|feel the baby move|how many kicks|baby kicks|how much weight|রক্তচাপ বেশি|blood pressure check)/u.test(text)

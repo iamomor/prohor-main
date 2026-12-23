@@ -7,7 +7,6 @@ export type { MeasureReading };
 
 export const series = (readings: MeasureReading[], kind: "weight" | "bp" | "hemoglobin" | "glucose", bangla = true) =>
   measureSeries(readings, kind, reading => accountSourceLabel(reading, bangla));
-import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
 
 
@@ -36,7 +35,7 @@ export function RecentMeasures({ readings, onHistory, onAdd, onPressure, onWeigh
   const t = useL();
   const number = new Intl.NumberFormat(t("en-BD", "bn-BD"), { maximumFractionDigits: 1 });
   const date = new Intl.DateTimeFormat(t("en-BD", "bn-BD"), { day: "numeric", month: "long", timeZone: "Asia/Dhaka" });
-  const note = <p className="text-sm text-pro-muted">{t("Changes compare readings without assessing your health. ", "“বেড়েছে” বা “কমেছে” মানে শুধু আগের মাপের সঙ্গে তুলনা, ভালো-খারাপের বিচার নয়। চিন্তা হলে ")}<a href="/app/safety" className={ui.link}>{t("See warning signs in Shonket", "বিপদচিহ্ন দেখুন (সংকেত)")}</a>{t(".", "।")}</p>;
+  const note = <p className="text-sm text-pro-muted">{t("Increased or decreased means comparison only, not a judgement.", "বেড়েছে বা কমেছে মানে শুধু তুলনা, বিচার নয়।")}</p>;
   return <section className="jr-health-latest" aria-labelledby="recent-measures-title">
     <h2 id="recent-measures-title">{t("My latest readings", "আমার শেষ মাপ")}</h2>
     <div className="jr-health-latest-grid">

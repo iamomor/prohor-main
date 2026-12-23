@@ -609,11 +609,6 @@ body:has(.jr-health-destination) .prohor-voice:not(:has(.prohor-voice-fab[aria-e
   margin-inline-start: auto;
 }
 .jr-health-journal .jr-track-trend svg:first-child { inline-size: clamp(1.9rem, 5vw, 4rem); }
-@media (min-width: 52rem) {
-  :root:not([data-simplified-layout="true"]) .jr-health-destination .jr-health-journal {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  }
-}
 @media (max-width: 36rem) {
   .jr-health-destination .jr-areas ul { flex-wrap: wrap; }
   .jr-health-destination .jr-sync-meta button { margin-inline-start: 0; }

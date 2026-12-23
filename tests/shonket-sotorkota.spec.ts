@@ -35,7 +35,7 @@ test("hub chapters hold every feature and keyboard moves between them", async ({
 
   // Chapter 3: message / information / first 24 hours stay in public shell
   await page.getByRole("tab", { name: /কী সহায়ক হবে/ }).click();
-  await expect(page.getByRole("link", { name: /বার্তা তৈরি করুন/ })).toHaveAttribute("href", "/app/care/new");
+  await expect(page.getByRole("link", { name: /বার্তা তৈরি করুন/ })).toHaveAttribute("href", "/sign-in?next=/app/care/new");
   await expect(page.getByRole("link", { name: /নিরাপত্তার তথ্য দেখুন/ })).toHaveAttribute("href", "/safety/information");
   await expect(page.getByRole("link", { name: /প্রথম ২৪ ঘণ্টা/ })).toHaveAttribute("href", "/safety/first-24-hours");
 
@@ -91,8 +91,8 @@ test("information list and pregnancy detail keep every action", async ({ page })
   await page.getByRole("link", { name: /গর্ভাবস্থা/ }).first().click();
   await expect(page).toHaveURL(/\/safety\/information\/pregnancy$/);
   await expect(page.getByRole("link", { name: "এখনই ৯৯৯-এ কল করুন" })).toHaveAttribute("href", "tel:999");
-  await expect(page.getByRole("link", { name: "কোনো মানুষের সাহায্য চান" })).toHaveAttribute("href", "/app/care/new");
-  await expect(page.getByRole("heading", { name: "পর্যালোচিত তথ্যের অপেক্ষায়" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "কোনো মানুষের সাহায্য চান (সাইন ইন লাগবে)" })).toHaveAttribute("href", "/sign-in?next=/app/care/new");
+  await expect(page.getByRole("heading", { name: "ডব্লিউএইচও নির্দেশিকার সতর্কতার লক্ষণ" })).toBeVisible();
 });
 
 test("no horizontal overflow at largest settings, desktop and mobile", async ({ page }) => {

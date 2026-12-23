@@ -57,7 +57,8 @@ export function BondhonFamily() {
         <p className="mt-3" role="status" data-role-summary>{described.summary}</p>
         <p className="mt-2 font-semibold">{t("Never shared, with any role:", "কোনো দায়িত্বেই কখনো শেয়ার হয় না:")}</p>
         <ul className={styles.plainList}>{described.never.map((item) => <li key={item}>{item}</li>)}</ul>
-        <p className={styles.meta}>{t("Roles only prefill a share. You confirm every share in your signed-in Bondhon, and you can end it any time.", "দায়িত্ব শুধু শেয়ারটি আগে থেকে সাজিয়ে দেয়। সাইন ইন করা বন্ধনে প্রতিটি শেয়ার আপনি নিশ্চিত করেন, যেকোনো সময় বন্ধ করতে পারেন।")}</p>
+        <p className={styles.meta}>{t("This preview does not give anyone access. To actually connect a helper, add them in your signed-in Bondhon — you confirm every share there, and can end it any time.", "এই আগাম দেখায় কেউ প্রবেশ পান না। সত্যিই সহায়ক যুক্ত করতে সাইন ইন করা বন্ধনে তাঁকে যোগ করুন — প্রতিটি শেয়ার সেখানেই আপনি নিশ্চিত করেন, যেকোনো সময় বন্ধ করতে পারেন।")}</p>
+        <p><a className={styles.textLink} href="/app/bondhon">{t("Open Bondhon to add a helper", "সহায়ক যোগ করতে বন্ধন খুলুন")}</a></p>
       </section>
       <section className={styles.panel} aria-labelledby="bondhon-note" data-supporter-note>
         <p className={styles.eyebrow}>{t("For him, or for her mother", "স্বামী বা মায়ের জন্য")}</p>
@@ -67,7 +68,7 @@ export function BondhonFamily() {
         ) : (
           <>
             <label className="mt-2 grid max-w-xs gap-1"><span className="font-semibold">{t("Next check-up (only if you want to share it)", "পরের চেকআপ (শুধু শেয়ার করতে চাইলে)")}</span>
-              <input type="date" value={checkup} onChange={(e) => setCheckup(e.target.value)} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" />
+              <input type="date" value={checkup} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setCheckup(e.target.value)} className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" />
             </label>
             <div className="mt-3 grid gap-2" lang={lang}>{note.map((line) => <p key={line}>{line}</p>)}</div>
             <div className="mt-3 flex flex-wrap items-center gap-2">

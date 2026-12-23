@@ -52,7 +52,7 @@ test('consult form is wired doctor-only with replies on by default', () => {
   const form = readFileSync(new URL('../../src/features/bondhon/CareRequestForm.tsx', import.meta.url), 'utf8');
   const workspace = readFileSync(new URL('../../src/features/bondhon/BondhonWorkspace.tsx', import.meta.url), 'utf8');
   assert.match(form, /consult \? consultRecipients\(recipients\) : recipients/u);
-  assert.match(form, /useState\(initial\?\.allowReplies \?\? consult\)/u);
+  assert.match(form, /useState\(resumeDraft\?\.allowReplies \?\? initial\?\.allowReplies \?\? consult\)/u);
   assert.match(form, /consult \? \{ consult: true as const \}/u);
   assert.match(workspace, /consult=\{consultFlow\}/u);
   assert.match(workspace, /setConsultFlow\(true\)/u);

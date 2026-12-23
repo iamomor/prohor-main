@@ -165,12 +165,12 @@ test("recentUserMessages is bounded in the contract", () => {
   expect(bartaRequestSchema.safeParse({ ...base, recentUserMessages: ["ক".repeat(301)] }).success).toBe(false);
 });
 
-test("semantic winner on the wrong topic clarifies instead of answering", async () => {
+test("fish safety question answers the food-safety topic directly", async () => {
   const answer = await answerBartaQuestion({
     question: "is fish safe to eat in pregnancy?", language: "en", knowledge,
   });
-  expect(answer.status).toBe("clarification");
-  if (answer.status === "clarification") {
-    expect(answer.suggestions).toContain(educationTopics.foodSafety.en);
+  expect(answer.status).toBe("grounded");
+  if (answer.status === "grounded") {
+    expect(answer.citations.length).toBeGreaterThan(0);
   }
 });

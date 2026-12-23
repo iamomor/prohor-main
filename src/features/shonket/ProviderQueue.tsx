@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { shonketProviderQueueSchema, shonketRequestSchema, type ShonketRequest } from "@/lib/contracts/shonket-requests";
+import type { ShonketRequest } from "@/lib/contracts/shonket-requests";
+import { legacyListSchema, legacyRequestSchema, shortRef } from "./care/care-data";
 import { providerRequestSchema } from "@/lib/contracts/bondhon";
 import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
@@ -17,12 +18,13 @@ export function ProviderQueue() {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const ackKeys = useRef<Record<string, string>>({});
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
       const response = await fetch("/api/provider/requests?workflow=shonket&limit=50", { cache: "no-store" });
       const body = await response.json() as { data?: unknown; error?: { message?: string } };
-      const parsed = shonketProviderQueueSchema.safeParse(body.data);
+      const parsed = legacyListSchema.safeParse(body.data);
       if (!response.ok || !parsed.success) throw new Error(t(copy.provider.loadError));
       setItems(parsed.data);
       setOpened(current => Object.fromEntries(Object.entries(current).flatMap(([id, detail]) => {
@@ -39,7 +41,7 @@ export function ProviderQueue() {
     try {
       const response = await fetch(`/api/provider/requests/${encodeURIComponent(id)}/open`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const body = await response.json() as { data?: unknown; error?: { message?: string } };
-      const parsed = shonketRequestSchema.safeParse(body.data);
+      const parsed = legacyRequestSchema.safeParse(body.data);
       if (!response.ok || !parsed.success) throw new Error(t(copy.provider.openError));
       setOpened(current => ({ ...current, [id]: parsed.data })); setItems(current => current.map(item => item.id === id ? parsed.data : item));
       setNotice(t(copy.provider.openConfirmed));
@@ -51,7 +53,7 @@ export function ProviderQueue() {
     setBusyId(request.id); setError(""); setNotice("");
     try {
       const response = await fetch(`/api/provider/requests/${encodeURIComponent(request.id)}/acknowledge`, {
-        method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+        method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": (ackKeys.current[request.id] ??= crypto.randomUUID()) },
         body: JSON.stringify({ expectedRevision: request.revision }),
       });
       const body = await response.json() as { data?: unknown; error?: { message?: string } };
@@ -79,10 +81,11 @@ export function ProviderQueue() {
       return <li key={item.id} className="grid gap-3 border-b border-pro-border py-4">
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
           <span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-pro-surface font-bold text-pro-primary">{"র"}</span>
-          <span className="min-w-0"><strong>{t(copy.provider.requestId)}</strong> <span className="break-all font-mono text-sm text-pro-muted">{item.id}</span>
+          <span className="min-w-0"><strong>{t(copy.provider.requestId)}</strong> <span className="text-sm text-pro-muted">{shortRef(item.id)} · {t({ en: "Demo provider", bn: "ডেমো সেবাদাতা" })}</span>
             <small className="block text-pro-muted"><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString(language === "bn" ? "bn-BD" : "en-BD", { timeZone: "Asia/Dhaka" })}</time></small></span>
           <span className={`rounded-full px-3 py-0.5 text-xs font-semibold ${waiting ? "bg-pro-warning-soft text-pro-warning" : "bg-pro-surface"}`}>{t(copy.values.status[item.status])}</span>
         </div>
+        {!detail && <p className="text-sm text-pro-muted">{t({ en: "Message hidden until you open this request.", bn: "এই অনুরোধ না খোলা পর্যন্ত বার্তা লুকানো থাকে।" })}</p>}
         {!detail && <button type="button" className="pro-btn pro-btn-secondary w-fit" disabled={Boolean(busyId)} onClick={() => void openRequest(item.id)}>{busyId === item.id ? t(copy.provider.opening) : t(copy.provider.open)}</button>}
         {detail && <div className="grid gap-3 rounded-card bg-pro-surface p-4">
           <dl className="grid gap-2 sm:grid-cols-3">
@@ -96,6 +99,8 @@ export function ProviderQueue() {
         </div>}
       </li>;
     })}</ul>
+    <p className="text-sm text-pro-muted" role="status">{t({ en: `Showing ${items.length} loaded requests.`, bn: `আনা ${items.length}টি অনুরোধ দেখানো হচ্ছে।` })}
+      {items.length === 50 ? t({ en: " Older requests beyond the latest 50 may not be shown.", bn: " সর্বশেষ ৫০টির আগের পুরোনো অনুরোধ হয়তো দেখানো হচ্ছে না।" }) : ""}</p>
     <button type="button" className="pro-btn pro-btn-secondary w-fit" disabled={loading} onClick={() => void load()}><RefreshCw size={16} aria-hidden="true" /> {t(copy.provider.refresh)}</button>
   </section>;
 }

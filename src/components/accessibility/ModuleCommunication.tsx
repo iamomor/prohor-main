@@ -356,15 +356,20 @@ function CommunicationTools({
 
   function loadPageExcerpt() {
     const main = document.querySelector("main");
+    // Privacy: an excerpt is for reading the page aloud, never for lifting
+    // her private writing into a copy box. Skip anything inside details,
+    // dialogs, cards/lists (tasks, requests, messages, notes), and drop
+    // internal code names, private-note markers and IDs wherever they sit.
+    const privateText = /only you see|শুধু আপনি দেখেন|\b[a-z]+_[a-z_]+\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iu;
     const excerpt = Array.from(main?.querySelectorAll("h1, h2, h3, p") ?? [])
       .filter(
         (node) =>
           !toolsRoot.current?.contains(node) &&
-          !node.closest('[hidden], [aria-hidden="true"], [inert], .sr-only') &&
+          !node.closest('[hidden], [aria-hidden="true"], [inert], .sr-only, details, dialog, [role="dialog"], article, li, [data-private]') &&
           node.getClientRects().length > 0,
       )
       .map((node) => node.textContent?.trim())
-      .filter(Boolean)
+      .filter((text): text is string => Boolean(text) && !privateText.test(text))
       .join("\n")
       .slice(0, maxSpeechText);
     if (excerpt) setDraft(excerpt);
@@ -434,8 +439,8 @@ function CommunicationTools({
           <Link href={settings} className={buttonClass}>
             {labels.settings}
           </Link>
-          {authenticated && (
-            <Link href="/app/care/new" className={buttonClass}>
+          {authenticated && modulePath !== "/bondhon" && (
+            <Link href="/app/bondhon" className={buttonClass}>
               {labels.request}
             </Link>
           )}
