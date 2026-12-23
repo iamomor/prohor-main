@@ -8,7 +8,7 @@
 export const NBSP = "\u00a0";
 
 export function shusthotaLocale(language: string): string {
-  return language === "bn" ? "bn-BD" : "en-BD";
+  return language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
 }
 
 /** Grouped numeral in the current language's digits. */
@@ -34,4 +34,49 @@ export function countWithWord(value: number, word: string, language: string): st
 /** "০ / ৬০ অক্ষর" / "0 / 60 characters" for character counters. */
 export function characterCount(used: number, max: number, word: string, language: string): string {
   return `${shusthotaNumber(used, language)} / ${shusthotaNumber(max, language)}${NBSP}${word}`;
+}
+
+/** Dhaka calendar day (YYYY-MM-DD) for a timestamp. */
+export function dhakaDayKey(now: number): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+/**
+ * Honest label for a device record's date: "Today"/"Yesterday" only when
+ * the record really is from that Dhaka day, otherwise its actual date.
+ * A stale latest record must never be called today's or last night's.
+ */
+export function deviceDateWords(date: string, language: string, now = Date.now()): { en: string; bn: string } {
+  const today = dhakaDayKey(now);
+  const yesterdayDate = new Date(`${today}T12:00:00Z`);
+  yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1);
+  const yesterday = yesterdayDate.toISOString().slice(0, 10);
+  if (date === today) return { en: "Today", bn: "আজ" };
+  if (date === yesterday) return { en: "Yesterday", bn: "গতকাল" };
+  const parsed = new Date(`${date}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return { en: "On a recorded day", bn: "নথিভুক্ত একটি দিনে" };
+  const fmt = (locale: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(parsed);
+  void language;
+  return { en: `On ${fmt("en-GB")}`, bn: `${fmt("bn-BD-u-nu-beng")} তারিখে` };
+}
+
+/** Actual wait from a Retry-After seconds value, never rounded up to an hour. */
+export function busyWaitWords(retryAfterSeconds: number | undefined): { en: string; bn: string } {
+  if (!retryAfterSeconds || !Number.isFinite(retryAfterSeconds) || retryAfterSeconds <= 0)
+    return { en: "Wait a little, then try again.", bn: "একটু অপেক্ষা করে আবার চেষ্টা করুন।" };
+  const seconds = Math.ceil(retryAfterSeconds);
+  if (seconds < 60) return {
+    en: `Wait about ${seconds.toLocaleString("en-BD")} seconds, then try again.`,
+    bn: `প্রায় ${seconds.toLocaleString("bn-BD-u-nu-beng")} সেকেন্ড অপেক্ষা করে আবার চেষ্টা করুন।`,
+  };
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes < 60) return {
+    en: `Wait about ${minutes.toLocaleString("en-BD")} ${minutes === 1 ? "minute" : "minutes"}, then try again.`,
+    bn: `প্রায় ${minutes.toLocaleString("bn-BD-u-nu-beng")} মিনিট অপেক্ষা করে আবার চেষ্টা করুন।`,
+  };
+  const hours = Math.ceil(minutes / 60);
+  return {
+    en: `Wait about ${hours.toLocaleString("en-BD")} ${hours === 1 ? "hour" : "hours"}, then try again.`,
+    bn: `প্রায় ${hours.toLocaleString("bn-BD-u-nu-beng")} ঘণ্টা অপেক্ষা করে আবার চেষ্টা করুন।`,
+  };
 }

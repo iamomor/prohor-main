@@ -9,6 +9,7 @@ import { insertPastedText } from "./diary-text";
 import { StatusLabel } from "./V6Ui";
 import { characterCount } from "./format";
 import { MicButton } from "./voice/MicButton";
+import { deviceKey, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
 import { SpeakButton } from "./voice/SpeakButton";
 
 /** v6 diary: a lined paper page. Same owner-only API as before; it is never sent to AI, shared or edited later. */
@@ -110,37 +111,57 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
   // duplicate. Editing the page changes the fingerprint and starts a new
   // submission with a fresh key. (Same pattern as CheckIn.)
   const pendingSave = useRef<{ key: string; fingerprint: string; occurredAt: string } | null>(null);
-  const locale = language === "bn" ? "bn-BD" : "en-GB";
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-GB";
   const num = (value: number) => value.toLocaleString(locale);
   const today = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(renderedAt);
 
-  // Restore an unsaved draft once, before she starts typing. The editor
-  // starts empty on the server render, so this never overwrites typing.
+  // The draft is namespaced to the verified signed-in user (deviceKey), so
+  // one person's unsaved diary writing is never restored for the next user
+  // of a shared device. The legacy shared key is removed unread. Until the
+  // owner is known nothing is read or written; typing stays in memory and
+  // is persisted once the owner resolves. An owner change swaps drafts.
+  const [draftOwner, setDraftOwner] = useState<string | null>(null);
+  const draftOwnerRef = useRef<string | null>(null);
+  const textRef = useRef("");
+  useEffect(() => { textRef.current = text; }, [text]);
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
+    const apply = () => {
       if (cancelled) return;
+      const key = deviceKey(DRAFT_KEY);
+      try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+      if (!key || key === draftOwnerRef.current) return;
+      const firstOwner = draftOwnerRef.current === null;
+      draftOwnerRef.current = key;
+      setDraftOwner(key);
       try {
-        const draft = window.localStorage.getItem(DRAFT_KEY);
-        if (draft) {
-          setText(current => (current ? current : draft.slice(0, MAX)));
+        const draft = window.localStorage.getItem(key);
+        if (firstOwner && textRef.current) {
+          // She typed before identity resolved: keep her words, save as hers.
+          window.localStorage.setItem(key, textRef.current);
+        } else if (draft) {
+          setText(draft.slice(0, MAX));
           setDraftRestored(true);
+        } else if (!firstOwner) {
+          setText("");
+          setDraftRestored(false);
         }
       } catch { /* storage unavailable: the page simply starts empty */ }
-    });
-    return () => { cancelled = true; };
+    };
+    void ensureDeviceOwner().then(apply);
+    const off = subscribeDeviceOwner(apply);
+    return () => { cancelled = true; off(); };
   }, []);
-  // Keep the on-device draft in step with the editor. A successful save of
-  // unchanged text empties the editor, which removes the draft here; text
-  // typed during a save stays as the new draft.
-  const draftReady = useRef(false);
+  // Keep the on-device draft in step with the editor, under her key only.
+  // A successful save of unchanged text empties the editor, which removes
+  // the draft here; text typed during a save stays as the new draft.
   useEffect(() => {
-    if (!draftReady.current) { draftReady.current = true; return; }
+    if (!draftOwner) return;
     try {
-      if (text) window.localStorage.setItem(DRAFT_KEY, text);
-      else window.localStorage.removeItem(DRAFT_KEY);
+      if (text) window.localStorage.setItem(draftOwner, text);
+      else window.localStorage.removeItem(draftOwner);
     } catch { /* storage full/blocked: writing still works, draft just is not kept */ }
-  }, [text]);
+  }, [text, draftOwner]);
 
   const load = useCallback(async (): Promise<boolean> => {
     request.current?.abort();
@@ -252,6 +273,9 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
     try {
       await deleteDiaryEntry(entryId);
       removedIds.current.add(entryId);
+      // The server list shrank by one within the loaded range: the next
+      // load-older offset must shrink too, or it skips a page.
+      serverOffset.current = Math.max(0, serverOffset.current - 1);
       setEntries(current => current?.filter(entry => entry.id !== entryId) ?? current);
       setConfirmDeleteId(null);
       if (openId === entryId) setOpenId(null);
@@ -276,7 +300,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
   const saveDisabled = !text.trim() || saving;
 
   return (
-    <section className="sec" id="diary" aria-labelledby={`${id}-t`} lang={language}>
+    <section className="sec" id="diary" data-private aria-labelledby={`${id}-t`} lang={language}>
       <div className="sh"><div><h2 id={`${id}-t`}>{t({ en: "My diary", bn: "আমার ডায়েরি" })}</h2><p>{t({ en: "Only you can read it. Never shared or summarised. Typed pages are never sent to AI; only if you dictate is your voice sent for transcription.", bn: "শুধু আপনি পড়তে পারবেন। কখনো শেয়ার বা সারাংশ হয় না। টাইপ করা পাতা কখনো এআই-তে যায় না; শুধু বলে লিখলে আপনার কণ্ঠ লেখায় রূপান্তরের জন্য পাঠানো হয়।" })}</p></div></div>
       <div className="diary">
         <div>
@@ -300,8 +324,9 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
             <div className="foot">
               <span>🔒 {t({ en: "Only you · typed pages never sent to AI · pages can't be edited later, but you can delete one", bn: "শুধু আপনি · টাইপ করা পাতা এআই-তে যায় না · পাতা পরে বদলানো যায় না, তবে মুছে ফেলতে পারবেন" })} · <span className="num">{characterCount(text.length, MAX, t({ en: "characters", bn: "অক্ষর" }), language)}</span></span>
               <span className="row" style={{ gap: 6 }}>
-                <button type="button" className="btn p" disabled={saveDisabled} onClick={() => void save()}
+                <button type="button" className="btn p" disabled={saveDisabled} aria-describedby={saveDisabled && !saving ? `${id}-save-why` : undefined} onClick={() => void save()}
                   style={saveDisabled ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Keep this page", bn: "পাতাটি রাখুন" })}</button>
+                {saveDisabled && !saving && <span className="xs mu" id={`${id}-save-why`}>{t({ en: "Write something first.", bn: "আগে কিছু লিখুন।" })}</span>}
               </span>
             </div>
           </div>
@@ -317,7 +342,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
           <div aria-live="polite" className="sm" role={status?.kind === "error" ? "alert" : "status"} style={{ marginTop: 8, color: status?.kind === "error" ? "var(--warn)" : undefined }}>{status ? t(status.copy) : null}</div>
           {RISK.test(text) && (
             <p className="note w" style={{ marginTop: 12 }}>
-              {t({ en: "You deserve support right now. ", bn: "এখন আপনার সাহায্য পাওয়া উচিত। " })}<a href="tel:16263">{t({ en: "Call 16263", bn: "১৬২৬৩-এ ফোন করুন" })}</a>, <a href="tel:999">999</a>, {t({ en: "or ", bn: "অথবা " })}<a href="#help">{t({ en: "ask a person to contact you", bn: "একজন মানুষকে যোগাযোগ করতে বলুন" })}</a>. {t({ en: "This check ran on your device; nothing was sent. ", bn: "এই যাচাই আপনার ডিভাইসেই হয়েছে; কিছু পাঠানো হয়নি। " })}<StatusLabel kind="future">{t({ en: "Future · needs clinical sign-off", bn: "ভবিষ্যৎ · চিকিৎসা-অনুমোদন লাগবে" })}</StatusLabel>
+              {t({ en: "You deserve support right now. ", bn: "এখন আপনার সাহায্য পাওয়া উচিত। " })}<a href="tel:16263">{t({ en: "Call 16263", bn: "১৬২৬৩-এ ফোন করুন" })}</a>, <a href="tel:999">{t({ en: "999", bn: "৯৯৯" })}</a>, {t({ en: "or ", bn: "অথবা " })}<a href="#help">{t({ en: "ask a person to contact you", bn: "একজন মানুষকে যোগাযোগ করতে বলুন" })}</a>. {t({ en: "This check ran on your device; nothing was sent.", bn: "এই যাচাই আপনার ডিভাইসেই হয়েছে; কিছু পাঠানো হয়নি।" })}
             </p>
           )}
           <details className="more" style={{ marginTop: 8 }}>
@@ -363,7 +388,7 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
                 )}
                 {confirming ? <span className="row" style={{ gap: 6, marginTop: 8 }}>
                   <span className="xs">{t({ en: "Delete this page for good?", bn: "এই পাতাটি চিরতরে মুছে ফেলবেন?" })}</span>
-                  <button type="button" className="link plain xs" style={{ minHeight: 44, paddingInline: 8, color: "var(--warn)" }} disabled={deletingId === entry.id}
+                  <button type="button" autoFocus className="link plain xs" style={{ minHeight: 44, paddingInline: 8, color: "var(--warn)" }} disabled={deletingId === entry.id}
                     onClick={() => void remove(entry.id)}>{deletingId === entry.id ? t({ en: "Deleting…", bn: "মোছা হচ্ছে…" }) : t({ en: "Yes, delete", bn: "হ্যাঁ, মুছুন" })}</button>
                   <button type="button" className="link plain xs" style={{ minHeight: 44, paddingInline: 8 }} disabled={deletingId === entry.id}
                     onClick={() => setConfirmDeleteId(null)}>{t({ en: "Keep it", bn: "রেখে দিন" })}</button>
@@ -381,10 +406,10 @@ export function DiaryPage({ refreshVersion = 0, renderedAt }: { refreshVersion?:
             </p>
           )}
           <span className="row" style={{ gap: 6, marginTop: 4 }}>
-            {shown < loaded && <button type="button" className="link plain sm" onClick={() => setVisible(current => current + PAGE_SIZE)}>{t({ en: "Show more pages", bn: "আরও পাতা দেখান" })}</button>}
+            {shown < loaded && <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => setVisible(current => current + PAGE_SIZE)}>{t({ en: "Show more pages", bn: "আরও পাতা দেখান" })}</button>}
             {shown >= loaded && hasMore && <button type="button" className="link plain sm" disabled={loadingMore || loading} onClick={() => void loadMore()}
-              style={loadingMore || loading ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{loadingMore ? t({ en: "Bringing older pages…", bn: "পুরোনো পাতা আনা হচ্ছে…" }) : t({ en: "Load older pages", bn: "পুরোনো পাতা আনুন" })}</button>}
-            {visible > FIRST_SHOWN && loaded > FIRST_SHOWN && <button type="button" className="link plain sm" onClick={() => setVisible(FIRST_SHOWN)}>{t({ en: "Show fewer pages", bn: "কম পাতা দেখান" })}</button>}
+              style={{ minHeight: 44, ...(loadingMore || loading ? { opacity: 0.45, cursor: "not-allowed" } : {}) }}>{loadingMore ? t({ en: "Bringing older pages…", bn: "পুরোনো পাতা আনা হচ্ছে…" }) : t({ en: "Load older pages", bn: "পুরোনো পাতা আনুন" })}</button>}
+            {visible > FIRST_SHOWN && loaded > FIRST_SHOWN && <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => setVisible(FIRST_SHOWN)}>{t({ en: "Show fewer pages", bn: "কম পাতা দেখান" })}</button>}
           </span>
         </div>
       </div>

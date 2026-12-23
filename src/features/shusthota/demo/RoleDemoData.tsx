@@ -44,7 +44,7 @@ export function RoleDemoData({ role }: { role: string }) {
       opener.current?.focus();
       setMessage(t({ en: "Your fictional preparation is saved to your account.", bn: "কৃত্রিম প্রস্তুতির তথ্য আপনার অ্যাকাউন্টে সংরক্ষিত।" }));
     } catch {
-      setMessage(t({ en: "Saving was not confirmed. Nothing was added — try again, or cancel.", bn: "সংরক্ষণ নিশ্চিত হয়নি। কিছুই যোগ হয়নি — আবার চেষ্টা করুন, অথবা বাতিল করুন।" }));
+      setMessage(t({ en: "Saving could not be confirmed — some sample records may already have been added. Check before trying again, or cancel.", bn: "সংরক্ষণ নিশ্চিত করা যায়নি — কিছু নমুনা রেকর্ড ইতিমধ্যে যোগ হয়ে থাকতে পারে। আবার চেষ্টার আগে দেখুন, অথবা বাতিল করুন।" }));
     } finally { setBusy(false); }
   }
   return <section className="grid gap-3 rounded-card border border-pro-border p-4" lang={language}>

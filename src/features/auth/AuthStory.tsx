@@ -85,7 +85,7 @@ export function AuthStory({ signup }: { signup: boolean }) {
           <span className="auth-promise-bullet" aria-hidden="true" />
           <div>
             <strong>{t({ en: "One account. Your different roles.", bn: "এক অ্যাকাউন্ট। আপনার বিভিন্ন পরিচয়।" })}</strong>
-            <p>{t({ en: "Mother, family supporter, or doctor — all connected seamlessly.", bn: "মা, পরিবার বা সেবাদাতা — সবাই একটি নিরাপদ প্ল্যাটফর্মে।" })}</p>
+            <p>{t({ en: "Mother, family, supporter, doctor or health worker — all connected seamlessly.", bn: "মা, পরিবার, সহায়ক, ডাক্তার বা স্বাস্থ্যকর্মী — সবাই একটি নিরাপদ প্ল্যাটফর্মে।" })}</p>
           </div>
         </div>
 

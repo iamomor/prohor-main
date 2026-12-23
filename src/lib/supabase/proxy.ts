@@ -44,15 +44,41 @@ export async function updateSession(request: NextRequest) {
     let signedIn = false;
     try { signedIn = Boolean((await client.auth.getClaims()).data?.claims?.sub); } catch { /* treated as signed out */ }
     if (!signedIn) return finish(NextResponse.redirect(new URL(signInPath(request.nextUrl.pathname + request.nextUrl.search), origin!)));
+    // Poth belongs to every role, but /app is the mother workspace. Send other
+    // signed-in roles to the identical module at /account/poth instead of a
+    // mother-only notice, preserving the query (tab/place/filters).
+    if (request.nextUrl.pathname === "/app/poth" || request.nextUrl.pathname.startsWith("/app/poth/")) {
+      try {
+        const { data } = await client.auth.getUser();
+        if (data.user) {
+          const role = (await client.from("profiles").select("role").eq("user_id", data.user.id).maybeSingle()).data?.role;
+          if (role && role !== "mother") {
+            const url = request.nextUrl.clone();
+            url.pathname = "/account/poth" + request.nextUrl.pathname.slice("/app/poth".length);
+            return finish(NextResponse.redirect(url));
+          }
+        }
+      } catch { /* fall through: layout still guards the mother workspace */ }
+    }
   } else if (request.cookies.getAll().some(({ name }) => name.startsWith("sb-"))) {
     try {
       const { data } = await client.auth.getUser();
-      const target = data.user?.email_confirmed_at && !data.user.is_anonymous ? signedInAppPath(request.nextUrl.pathname) : null;
-      // Only mothers have an /app twin; supporters and providers keep the public pages.
-      if (target && (await client.from("profiles").select("role").eq("user_id", data.user!.id).maybeSingle()).data?.role === "mother") {
-        const url = request.nextUrl.clone();
-        url.pathname = target;
-        return finish(NextResponse.redirect(url));
+      const pathname = request.nextUrl.pathname;
+      const target = data.user?.email_confirmed_at && !data.user.is_anonymous ? signedInAppPath(pathname) : null;
+      if (target) {
+        const role = (await client.from("profiles").select("role").eq("user_id", data.user!.id).maybeSingle()).data?.role;
+        // Warning signs live in every role's shell: mothers keep /app/safety,
+        // other signed-in roles land on the same content at /account/safety
+        // (calm has no account twin, so it lands on the safety home).
+        const safety = pathname === "/safety" || pathname.startsWith("/safety/");
+        const destination = role === "mother" ? target
+          : safety && role ? (pathname === "/safety/calm" ? "/account/safety" : "/account" + pathname)
+          : null;
+        if (destination) {
+          const url = request.nextUrl.clone();
+          url.pathname = destination;
+          return finish(NextResponse.redirect(url));
+        }
       }
     } catch { /* Public pages stay public during Auth outages. */ }
   }

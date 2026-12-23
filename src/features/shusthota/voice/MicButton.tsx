@@ -119,15 +119,19 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
   // in an effect) and return to idle (state adjusted during render when the
   // toggle changes, per React's recommended pattern).
   useEffect(() => {
-    if (!voiceOn) abortAll();
-  }, [voiceOn, abortAll]);
+    if (ai.consentLoaded && !voiceOn) abortAll();
+  }, [ai.consentLoaded, voiceOn, abortAll]);
   const [prevVoiceOn, setPrevVoiceOn] = useState(voiceOn);
   if (voiceOn !== prevVoiceOn) {
     setPrevVoiceOn(voiceOn);
-    if (!voiceOn && state !== "idle") setState("idle");
+    if (ai.consentLoaded && !voiceOn && state !== "idle") setState("idle");
   }
 
   async function start() {
+    if (!ai.consentLoaded) {
+      setNote({ en: "Loading your voice choice… try again in a moment, or type below.", bn: "আপনার ভয়েস বাছাই আনা হচ্ছে… একটু পরে আবার চেষ্টা করুন, অথবা নিচে লিখুন।" });
+      return;
+    }
     if (!voiceOn) {
       setNote({ en: "Voice AI is turned off. Turn it on to speak instead of typing, or type below.", bn: "ভয়েস এআই বন্ধ আছে। বলে লিখতে চালু করুন, অথবা নিচে লিখুন।" });
       return;
@@ -188,7 +192,11 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       if (generation.current !== mine) return;
       setState("busy");
       let text: string | null = null;
-      try { text = await transcribeTurn(await toWav(new Blob(chunks, { type: media.mimeType })), lang); } catch { text = null; }
+      // Purpose header: the shared transcribe route enforces her persisted
+      // Shusthota voice consent server-side for this call (keep the value in
+      // sync with SHUSTHOTA_VOICE_PURPOSE in ai-route-auth.ts).
+      try { text = await transcribeTurn(await toWav(new Blob(chunks, { type: media.mimeType })), lang,
+        (input, init) => fetch(input, { ...init, headers: { ...init?.headers, "x-prohor-purpose": "shusthota-voice" } })); } catch { text = null; }
       if (generation.current !== mine) return;
       const words = (text ?? live.current).trim();
       releaseMic();
@@ -201,7 +209,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       ?? (window as unknown as { webkitSpeechRecognition?: RecognitionCtor }).webkitSpeechRecognition;
     if (Ctor) {
       const rec = new Ctor();
-      rec.lang = lang === "bn" ? "bn-BD" : "en-US";
+      rec.lang = lang === "bn" ? "bn-BD-u-nu-beng" : "en-US";
       rec.interimResults = true;
       rec.continuous = true;
       rec.onresult = event => {
@@ -267,21 +275,23 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
   return (
     <span className="micwrap">
       <button type="button" className={`mic${state === "rec" ? " on" : ""}`} aria-pressed={state === "rec"}
-        disabled={state === "busy" || state === "starting" || supported === false || (anotherRecording && state === "idle")}
+        disabled={state === "busy" || state === "starting" || supported === false || !ai.consentLoaded || (anotherRecording && state === "idle")}
+        aria-describedby={!ai.consentLoaded ? "mic-loading" : undefined}
         onClick={() => (state === "rec" ? stop() : void start())}>
         {state === "busy" || state === "starting" ? <Loader2 size={16} className="spin" aria-hidden="true" /> : state === "rec" ? <Square size={14} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
         <span>{state === "rec" ? t({ en: "Stop and write", bn: "থামুন ও লিখুন" }) : state === "busy" ? t({ en: "Writing…", bn: "লেখা হচ্ছে…" }) : state === "starting" ? t({ en: "Starting…", bn: "শুরু হচ্ছে…" }) : text}</span>
       </button>
       {supported === false && <span className="xs mu" role="status">{t({ en: "Recording is not available in this browser. You can type instead.", bn: "এই ব্রাউজারে রেকর্ড করা যায় না। আপনি লিখতে পারেন।" })}</span>}
-      {!voiceOn && supported !== false && <span className="xs mu" role="status">
+      {!ai.consentLoaded && supported !== false && <span className="xs mu" role="status" id="mic-loading">{t({ en: "Loading your voice choice…", bn: "আপনার ভয়েস বাছাই আনা হচ্ছে…" })}</span>}
+      {ai.consentLoaded && !voiceOn && supported !== false && <span className="xs mu" role="status">
         {t({ en: "Voice AI is turned off. ", bn: "ভয়েস এআই বন্ধ আছে। " })}
-        <button type="button" className="link plain xs" onClick={() => setAiFeature("voice", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
+        <button type="button" className="link plain xs" style={{ minHeight: 44 }} onClick={() => setAiFeature("voice", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
       </span>}
-      {voiceOn && <span className="xs mu">
+      {ai.consentLoaded && voiceOn && <span className="xs mu">
         {t({ en: "Speech is sent for transcription; your browser's recogniser may send audio to its own service. Up to 60 seconds.", bn: "কথা লেখায় রূপান্তরের জন্য পাঠানো হয়; ব্রাউজারের শনাক্তকারী অডিও নিজের সেবায় পাঠাতে পারে। সর্বোচ্চ ৬০ সেকেন্ড।" })}
       </span>}
       {state === "rec" && <>
-        <span className="sm" role="status">{t({ en: `Recording… ${secondsLeft} seconds left.`, bn: `রেকর্ড হচ্ছে… আর ${secondsLeft.toLocaleString("bn-BD")} সেকেন্ড।` })}</span>
+        <span className="sm" role="status">{t({ en: `Recording… ${secondsLeft} seconds left.`, bn: `রেকর্ড হচ্ছে… আর ${secondsLeft.toLocaleString("bn-BD-u-nu-beng")} সেকেন্ড।` })}</span>
         <button type="button" className="mic" onClick={cancel}>{t({ en: "Cancel recording", bn: "রেকর্ড বাতিল করুন" })}</button>
         {liveText && <span className="sm" lang={lang} aria-live="polite">{liveText}</span>}
       </>}
