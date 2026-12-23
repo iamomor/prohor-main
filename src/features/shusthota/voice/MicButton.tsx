@@ -1,7 +1,7 @@
 "use client";
 
 import { Mic, Square, Loader2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { transcribeTurn } from "@/features/voice/voice-whisper";
 import { useLanguage } from "@/i18n/use-language";
 import { logAiDemo, setAiFeature, useAiDemo } from "../ai-demo-store";
@@ -29,6 +29,11 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
   const lang = language === "bn" ? "bn" : "en";
   const [state, setState] = useState<"idle" | "starting" | "rec" | "busy">("idle");
   const [note, setNote] = useState("");
+  const supported = useSyncExternalStore(
+    () => () => undefined,
+    () => typeof MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia),
+    () => null,
+  );
   const recorder = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const live = useRef("");
@@ -183,12 +188,13 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
   return (
     <span className="micwrap">
       <button type="button" className={`mic${state === "rec" ? " on" : ""}`} aria-pressed={state === "rec"}
-        disabled={state === "busy" || state === "starting"}
+        disabled={state === "busy" || state === "starting" || supported === false}
         onClick={() => (state === "rec" ? stop() : void start())}>
         {state === "busy" || state === "starting" ? <Loader2 size={16} className="spin" aria-hidden="true" /> : state === "rec" ? <Square size={14} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
         <span>{state === "rec" ? t({ en: "Stop and write", bn: "থামুন ও লিখুন" }) : state === "busy" ? t({ en: "Writing…", bn: "লেখা হচ্ছে…" }) : state === "starting" ? t({ en: "Starting…", bn: "শুরু হচ্ছে…" }) : text}</span>
       </button>
-      {!voiceOn && <span className="xs mu" role="status">
+      {supported === false && <span className="xs mu" role="status">{t({ en: "Recording is not available in this browser. You can type instead.", bn: "এই ব্রাউজারে রেকর্ড করা যায় না। আপনি লিখতে পারেন।" })}</span>}
+      {!voiceOn && supported !== false && <span className="xs mu" role="status">
         {t({ en: "Voice AI is turned off. ", bn: "ভয়েস এআই বন্ধ আছে। " })}
         <button type="button" className="link plain xs" onClick={() => setAiFeature("voice", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
       </span>}

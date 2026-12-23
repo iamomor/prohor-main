@@ -20,6 +20,17 @@ const fieldLabels: Record<Field, Words> = {
   mood: { en: "Mood", bn: "মন" }, energy: { en: "Energy", bn: "শক্তি" }, activityNote: { en: "Activity", bn: "কাজকর্ম" },
   restNote: { en: "Rest note", bn: "বিশ্রামের নোট" }, occurredAt: { en: "Time", bn: "সময়" },
 };
+const moodLabels: Record<string, Words> = {
+  comfortable: { en: "Comfortable", bn: "স্বস্তিতে" }, mixed: { en: "Mixed", bn: "মিশ্র" },
+  difficult: { en: "Difficult", bn: "কঠিন" }, prefer_not_to_say: { en: "Prefer not to say", bn: "বলতে চাই না" },
+};
+const energyLabels: Record<string, Words> = {
+  low: { en: "Low", bn: "কম" }, medium: { en: "Medium", bn: "মাঝারি" },
+  high: { en: "High", bn: "বেশি" }, prefer_not_to_say: { en: "Prefer not to say", bn: "বলতে চাই না" },
+};
+// Internal demo-fixture wording must never reach her or a provider.
+const fixturePattern = /^synthetic showcase fixture\b/i;
+const scrubFixture = (value: string | null, sample: string) => (value && fixturePattern.test(value.trim()) ? sample : value);
 const REMINDER_KEY = "prohor.shusthota.browser-reminders";
 const REMINDER_EVERY_MS = 3 * 60 * 60 * 1000;
 
@@ -43,7 +54,11 @@ function icsFile() {
   URL.revokeObjectURL(url);
 }
 
-export function ShareSupport({ onShares }: { onShares?: (count: number) => void }) {
+export function ShareSupport({ onShares }: {
+  /** Null until sharing state is known (loading or failed load), so the
+   * rail never shows a false 0. */
+  onShares?: (count: number | null) => void;
+}) {
   const { language, t } = useLanguage();
   const id = useId();
   const locale = language === "bn" ? "bn-BD" : "en-BD";
@@ -57,6 +72,10 @@ export function ShareSupport({ onShares }: { onShares?: (count: number) => void 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [grants, setGrants] = useState<Grant[]>([]);
+  // Until records and providers have loaded, "not sharing anything" /
+  // "No check-ins" / "No provider" would be false-empty claims.
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [icsDone, setIcsDone] = useState(false);
   const [browserOn, setBrowserOn] = useState(false);
   const [browserNote, setBrowserNote] = useState("");
@@ -66,18 +85,33 @@ export function ShareSupport({ onShares }: { onShares?: (count: number) => void 
   const dialog = useModalFocus<HTMLDivElement>(open, close);
 
   const load = useCallback(async () => {
-    const [wellness, care] = await Promise.all([
-      loadWellnessEntries().catch(() => [] as WellnessHistoryEntry[]),
-      fetch("/api/care-recipients", { credentials: "same-origin", cache: "no-store" }).then(response => (response.ok ? response.json() : { data: [] })).catch(() => ({ data: [] })),
+    setLoading(true);
+    const [wellness, care] = await Promise.allSettled([
+      loadWellnessEntries(),
+      fetch("/api/care-recipients", { credentials: "same-origin", cache: "no-store" }).then(async response => {
+        if (!response.ok) throw new Error("Care recipients unavailable");
+        return response.json() as Promise<{ data?: Provider[] } | Provider[]>;
+      }),
     ]);
-    setRecords(wellness);
-    setRecordId(current => current || wellness[0]?.id || "");
-    const list = ((care.data ?? care) as Provider[]).filter(item => item.role === "provider" && item.relationshipStatus === "active");
-    setProviders(list);
-    setProviderId(current => current || list[0]?.userId || "");
+    if (wellness.status === "fulfilled") {
+      setRecords(wellness.value);
+      setRecordId(current => current || wellness.value[0]?.id || "");
+    }
+    if (care.status === "fulfilled") {
+      const raw = Array.isArray(care.value) ? care.value : care.value.data ?? [];
+      const list = raw.filter(item => item.role === "provider" && item.relationshipStatus === "active");
+      setProviders(list);
+      setProviderId(current => current || list[0]?.userId || "");
+    }
+    // A failed load is an error state, never an empty list: the dialog and
+    // "Sharing now" say so, and the share count stays unknown (null).
+    setLoadError(wellness.status === "rejected" || care.status === "rejected");
+    setLoading(false);
   }, []);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
-  useEffect(() => { onShares?.(grants.length); }, [grants.length, onShares]);
+  useEffect(() => {
+    onShares?.(loading || (loadError && grants.length === 0) ? null : grants.length);
+  }, [loading, loadError, grants.length, onShares]);
 
   // Browser reminders run only while this tab is open, and only after she grants the browser's permission.
   // The on/off choice is stored under a key namespaced to the signed-in user
@@ -88,7 +122,9 @@ export function ShareSupport({ onShares }: { onShares?: (count: number) => void 
       try { setBrowserOn(Boolean(key) && window.localStorage.getItem(key as string) === "on" && Notification.permission === "granted"); } catch { /* unsupported */ }
     };
     void ensureDeviceOwner().then(read);
-    return subscribeDeviceOwner(read);
+    const offOwner = subscribeDeviceOwner(read);
+    window.addEventListener("prohor-shusthota-browser-reminders-changed", read);
+    return () => { offOwner(); window.removeEventListener("prohor-shusthota-browser-reminders-changed", read); };
   }, []);
   useEffect(() => {
     if (!browserOn) return;
@@ -171,8 +207,10 @@ export function ShareSupport({ onShares }: { onShares?: (count: number) => void 
       </div>
       <div className="active">
         <h3>{t({ en: "Sharing now", bn: "এখন শেয়ার হচ্ছে" })}</h3>
-        <div aria-live="polite">{grants.length === 0 ? <p className="sm mu" style={{ padding: "10px 0" }}>{t({ en: "You are not sharing anything from this visit.", bn: "এই ভিজিটে আপনি কিছু শেয়ার করছেন না।" })}</p>
-          : grants.map(grant => <div className="sw" key={grant.id}><span><b>{grant.who}</b><br /><span className="sm mu">{grant.what}</span></span><button type="button" className="btn" onClick={() => void stop(grant)}>{t({ en: "Stop sharing", bn: "শেয়ার বন্ধ করুন" })}</button></div>)}</div>
+        <div aria-live="polite">{loading ? <p className="sm mu" role="status" style={{ padding: "10px 0" }}>{t({ en: "Loading sharing…", bn: "শেয়ারের তথ্য আনা হচ্ছে…" })}</p>
+          : grants.length > 0 ? grants.map(grant => <div className="sw" key={grant.id}><span><b>{grant.who}</b><br /><span className="sm mu">{grant.what}</span></span><button type="button" className="btn" onClick={() => void stop(grant)}>{t({ en: "Stop sharing", bn: "শেয়ার বন্ধ করুন" })}</button></div>)
+          : loadError ? <p className="sm mu" style={{ padding: "10px 0" }}>{t({ en: "Sharing information could not be loaded, so this may not be complete. ", bn: "শেয়ারের তথ্য আনা যায়নি, তাই এটি সম্পূর্ণ নাও হতে পারে। " })}<button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>
+          : <p className="sm mu" style={{ padding: "10px 0" }}>{t({ en: "You are not sharing anything from this visit.", bn: "এই ভিজিটে আপনি কিছু শেয়ার করছেন না।" })}</p>}</div>
         {error && !open && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{error}</p>}
         <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Every share and stop is recorded on the server. Shown here: what you shared in this visit. See and manage all sharing in ", bn: "প্রতিটি শেয়ার ও বন্ধ করা সার্ভারে নথিভুক্ত হয়। এখানে দেখানো হয়েছে এই ভিজিটে যা শেয়ার করেছেন। সব শেয়ার দেখুন ও পরিচালনা করুন " })}<Link href="/app/bondhon">{t({ en: "Bondhon", bn: "বন্ধনে" })}</Link>.</p>
       </div>
@@ -187,7 +225,9 @@ export function ShareSupport({ onShares }: { onShares?: (count: number) => void 
           <div className="scrim" onClick={close} aria-hidden="true" />
           <div className="drawer sheet share-dialog" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={`${id}-sh`} tabIndex={-1}>
             <div className="row" style={{ justifyContent: "space-between" }}><h2 id={`${id}-sh`}>{t({ en: "Share a check-in", bn: "একটি খোঁজখবর শেয়ার করুন" })}</h2><button type="button" className="btn" onClick={close}>{t({ en: "Close", bn: "বন্ধ করুন" })}</button></div>
-            {records.length === 0 ? <p className="note">{t({ en: "No check-ins saved yet. Save one first, then you can share it.", bn: "এখনও কোনো খোঁজখবর সংরক্ষিত নেই। আগে একটি সংরক্ষণ করুন, তারপর শেয়ার করতে পারবেন।" })}</p> : providers.length === 0 ? <p className="note">{t({ en: "No verified provider is connected. Sharing stays off until an approved provider relationship exists in Bondhon.", bn: "কোনো যাচাইকৃত সেবাদাতা সংযুক্ত নেই। বন্ধনে অনুমোদিত সম্পর্ক না হওয়া পর্যন্ত শেয়ার বন্ধ থাকবে।" })} <Link href="/app/bondhon">{t({ en: "Manage providers in Bondhon", bn: "বন্ধনে সেবাদাতা পরিচালনা করুন" })}</Link></p> : (
+            {loading ? <p className="note" role="status">{t({ en: "Loading your check-ins and providers…", bn: "আপনার খোঁজখবর ও সেবাদাতার তথ্য আনা হচ্ছে…" })}</p>
+            : loadError ? <p className="note" role="alert">{t({ en: "Your check-ins or providers could not be loaded, so sharing cannot be set up right now. ", bn: "আপনার খোঁজখবর বা সেবাদাতার তথ্য আনা যায়নি, তাই এখন শেয়ার সেট করা যাচ্ছে না। " })}<button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>
+            : records.length === 0 ? <p className="note">{t({ en: "No check-ins saved yet. Save one first, then you can share it.", bn: "এখনও কোনো খোঁজখবর সংরক্ষিত নেই। আগে একটি সংরক্ষণ করুন, তারপর শেয়ার করতে পারবেন।" })}</p> : providers.length === 0 ? <p className="note">{t({ en: "No verified provider is connected. Sharing stays off until an approved provider relationship exists in Bondhon.", bn: "কোনো যাচাইকৃত সেবাদাতা সংযুক্ত নেই। বন্ধনে অনুমোদিত সম্পর্ক না হওয়া পর্যন্ত শেয়ার বন্ধ থাকবে।" })} <Link href="/app/bondhon">{t({ en: "Manage providers in Bondhon", bn: "বন্ধনে সেবাদাতা পরিচালনা করুন" })}</Link></p> : (
               <>
                 <label className="f">{t({ en: "Which check-in", bn: "কোন খোঁজখবর" })}
                   <select value={recordId} onChange={event => { setRecordId(event.target.value); resetAgreement(); }}>{records.map(item => <option key={item.id} value={item.id}>{stamp(item.occurred_at)}</option>)}</select></label>
@@ -197,7 +237,7 @@ export function ShareSupport({ onShares }: { onShares?: (count: number) => void 
                 <label className="f">{t({ en: "With", bn: "কার সাথে" })}
                   <select value={providerId} onChange={event => { setProviderId(event.target.value); resetAgreement(); }}>{providers.map(item => <option key={item.userId} value={item.userId}>{item.displayName} · {t({ en: "verified", bn: "যাচাইকৃত" })}</option>)}</select></label>
                 <div className="preview"><b>{provider?.displayName}</b> {t({ en: "will see: ", bn: "দেখবেন: " })}{shown.map(field => t(fieldLabels[field])).join(", ") || t({ en: "nothing yet", bn: "এখনও কিছু নয়" })}.
-                  {record && <ul className="facts" style={{ marginTop: 6 }}>{shown.map(field => <li key={field}><b>{t(fieldLabels[field])}</b> {field === "occurredAt" ? stamp(record.occurred_at) : field === "mood" ? record.mood : field === "energy" ? record.energy : field === "activityNote" ? record.activity_note : record.rest_note}</li>)}</ul>}</div>
+                  {record && <ul className="facts" style={{ marginTop: 6 }}>{shown.map(field => <li key={field}><b>{t(fieldLabels[field])}</b> {field === "occurredAt" ? stamp(record.occurred_at) : field === "mood" ? (record.mood && moodLabels[record.mood] ? t(moodLabels[record.mood]) : record.mood) : field === "energy" ? (record.energy && energyLabels[record.energy] ? t(energyLabels[record.energy]) : record.energy) : field === "activityNote" ? scrubFixture(record.activity_note, t({ en: "Sample record", bn: "নমুনা রেকর্ড" })) : scrubFixture(record.rest_note, t({ en: "Sample record", bn: "নমুনা রেকর্ড" }))}</li>)}</ul>}</div>
                 <label className="fieldck"><input type="checkbox" checked={agreed} onChange={event => setAgreed(event.target.checked)} /> <span className="sm">{t({ en: "I allow this provider to see only what is shown above, for 14 days. I can stop it any time.", bn: "আমি এই সেবাদাতাকে ১৪ দিনের জন্য শুধু ওপরে দেখানো তথ্য দেখার অনুমতি দিচ্ছি। যেকোনো সময় বন্ধ করতে পারব।" })}</span></label>
                 {error && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{error}</p>}
                 <button type="button" className="btn p" disabled={!agreed || busy || shown.length === 0} onClick={() => void share()}>{busy ? t({ en: "Sharing…", bn: "শেয়ার হচ্ছে…" }) : t({ en: "Share now", bn: "এখনই শেয়ার করুন" })}</button>

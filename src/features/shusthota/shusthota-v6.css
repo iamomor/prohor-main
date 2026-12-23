@@ -73,9 +73,9 @@
 .sv6.share-dialog-wrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:transparent;overflow:visible}
 .sv6.share-dialog-wrap .scrim{position:absolute;inset:0;z-index:0}
 .sv6 .drawer.share-dialog{position:relative;top:auto;right:auto;bottom:auto;left:auto;transform:none;visibility:visible;margin:0;width:min(560px,100%);max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--bd);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.28);z-index:1}
-.sv6 .share-dialog .row{flex-wrap:nowrap}
+.sv6 .share-dialog>.row{flex-wrap:nowrap}
 .sv6 .share-dialog h2{min-width:0}
-.sv6 .share-dialog .row .btn{flex:none;white-space:nowrap}
+.sv6 .share-dialog>.row .btn{flex:none;white-space:nowrap}
 .sv6 [hidden]{display:none!important}
 @media(max-width:1279px){.sv6 .body{grid-template-columns:minmax(0,1fr) 280px;gap:32px}}
 @media(max-width:1023px){.sv6 .body{grid-template-columns:minmax(0,1fr)}.sv6 .rail{position:static}.sv6 .rail .tocw{display:none}}
@@ -144,7 +144,7 @@
 .sv6 .grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .sv6 .dw{font-size:.72em;font-weight:600;color:var(--mu);padding:4px 0}
 .sv6 .day{min-height:44px;border-radius:10px;border:1.5px solid transparent;background:none;position:relative;font-size:.86em}
-.sv6 .day.o{opacity:.4}.sv6 .day.t{border-color:var(--pr)}.sv6 .day[aria-pressed=true]{background:var(--pr);color:var(--on)}
+.sv6 .day.o{opacity:.85;color:var(--mu)}.sv6 .day.t{border-color:var(--pr)}.sv6 .day[aria-pressed=true]{background:var(--pr);color:var(--on)}
 .sv6 .day .d{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px}.sv6 .day .d i{width:5px;height:5px;border-radius:50%}
 .sv6 .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:.74em;color:var(--mu);margin-top:8px}.sv6 .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:4px}
 .sv6 .c-m{background:#c0567a}.sv6 .c-e{background:#c98a1b}.sv6 .c-w{background:#2f7fb5}.sv6 .c-a{background:#3d8b5f}.sv6 .c-r{background:#7a5bb0}.sv6 .c-h{background:#8a6b4f}
@@ -238,7 +238,7 @@
 @media(max-width:600px){.sv6 .aiR{grid-template-columns:minmax(0,1fr)}.sv6 .aiR .toggle{justify-self:start}}
 /* Voice controls (mic + listen): compact pills, one line, no settings clutter. */
 .sv6 .micwrap,.sv6 .speak{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.sv6 .mic{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--bd2);background:var(--pro-surface,#fff);color:var(--pr);font-weight:600;font-size:.9em;cursor:pointer;transition:background .2s,border-color .2s}
+.sv6 .mic{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--bd2);background:var(--pro-surface,#fff);color:var(--pr);font-weight:600;font-size:.9em;cursor:pointer;transition:background .2s,border-color .2s}
 .sv6 .mic:hover{border-color:var(--pr)}
 .sv6 .mic.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
 .sv6 .mic.on svg{animation:sv6pulse 1.2s ease-in-out infinite}
@@ -251,7 +251,7 @@
 /* Check-in: energy levels with labels, activity as chips, steady spacing. */
 .sv6 .grp{margin-bottom:14px}
 .sv6 .batt{gap:10px}
-.sv6 .batt .lvl{width:auto;background:none;display:grid;justify-items:center;align-content:end;gap:6px;min-width:56px;min-height:72px;padding:6px 4px;border-radius:12px;cursor:pointer;color:var(--mu);font-size:.82em;font-weight:600}
+.sv6 .batt .lvl{width:auto;background:none;display:grid;justify-items:center;align-content:end;gap:6px;min-width:56px;min-height:72px;padding:6px 4px;border-radius:12px;cursor:pointer;color:var(--tx);font-size:.95em;font-weight:600}
 .sv6 .batt .lvl i{display:block;width:26px;border-radius:6px;background:color-mix(in srgb,var(--pr) 16%,var(--bg));transition:background .2s}
 .sv6 .batt .lvl.on i{background:var(--pr)}
 .sv6 .batt .lvl[aria-pressed=true]{color:var(--pr);background:color-mix(in srgb,var(--pr) 8%,transparent)}
@@ -287,8 +287,68 @@
 .sv6 .faq[open] summary::after{transform:rotate(45deg)}
 .sv6 .faq>div{padding:0 0 14px;display:grid;gap:8px;justify-items:start}
 
-/* Embedded AAC board (Adapt): .sv6 button{color:inherit} out-specifies Tailwind's
-   text-pro-on-primary, leaving dark-green text on the green active tab/toggle.
-   Restore the intended on-primary colours inside Shusthota only. */
+/* Embedded Tailwind components (AAC board, history calendar): the unlayered
+   .sv6 button{color:inherit} above beats Tailwind's layered text-pro-*
+   utilities, leaving inherited dark-green text on green active tabs/toggles
+   (green-on-green). Restore each utility's intended token colour inside
+   Shusthota only; specificity (0,2,0) beats .sv6 button (0,1,1).
+   text-pro-primary-contrast/-on have no token (dead utilities used on
+   bg-pro-primary), so they map to the on-primary colour they meant. */
 .sv6 .bg-pro-primary{color:var(--on)}
+.sv6 .text-pro-on-primary{color:var(--pro-on-primary)}
 .sv6 .text-pro-on-primary-muted{color:var(--pro-on-primary-muted)}
+.sv6 .text-pro-primary-contrast,.sv6 .text-pro-primary-on{color:var(--pro-on-primary)}
+.sv6 .text-pro-primary{color:var(--pro-primary)}
+.sv6 .text-pro-text{color:var(--pro-text)}
+.sv6 .text-pro-muted{color:var(--pro-muted)}
+.sv6 .text-pro-danger{color:var(--pro-danger)}
+.sv6 .text-pro-success{color:var(--pro-success)}
+.sv6 .text-pro-warning{color:var(--pro-warning)}
+/* Outside-month calendar days: /70 muted plus layered opacity-50 was
+   near-illegible; keep them muted but readable. */
+.sv6 .text-pro-muted\/70{color:var(--pro-muted);opacity:.85}
+
+/* Layout breathing room (marked "chepta" screenshots): the rail was squeezing
+   the main column, and water/habits + calendar/detail split it again. Give the
+   main column the width, habits more than water, calendar a readable fixed
+   share, and clear the fixed bottom communication bar. */
+.sv6 .page{padding-bottom:176px}
+.sv6{scroll-padding-bottom:120px}
+.sv6 .body{grid-template-columns:minmax(0,1fr) 272px;gap:40px}
+.sv6 #water .two{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:36px}
+.sv6 #history .split{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:36px}
+.sv6 #history .tick{grid-template-columns:7.5em minmax(0,1fr)!important}
+.sv6 .dayd .row>label.f{flex:1 1 150px}
+.sv6 .dayd input[type=date]{width:100%}
+.sv6 .habit{align-items:center}
+.sv6 .habit .ck,.sv6 .tick .ck{width:44px;height:44px;min-width:44px;min-height:44px;flex:none;aspect-ratio:1;align-self:center;border-radius:50%}
+.sv6 .habit>span{min-width:0}
+.sv6 .hl{overflow-wrap:anywhere}
+@media(max-width:1280px){.sv6 .body{grid-template-columns:minmax(0,1fr)}.sv6 .rail{position:static}}
+@media(max-width:1100px){
+  .sv6 #water .two,.sv6 #history .split{grid-template-columns:minmax(0,1fr);gap:24px}
+  .sv6 .water{grid-template-columns:auto minmax(0,1fr);gap:18px}
+  .sv6 .glass{width:88px;height:118px}
+  .sv6 .page{padding-bottom:200px}
+}
+
+/* QA fix round: classes introduced by LookingBack/WaterHabits/Overview JSX. */
+.sv6 #history .lb-cal-layout{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:36px;align-items:start}
+.sv6 .lb-calendar,.sv6 .lb-day-detail{min-width:0}
+.sv6 .lb-filters,.sv6 .lb-filter-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:20px}
+.sv6 .lb-filters label,.sv6 .lb-filter-row label{flex:1 1 180px;min-width:180px}
+.sv6 .lb-filters input,.sv6 .lb-filters select,.sv6 .lb-filter-row input,.sv6 .lb-filter-row select{width:100%;min-height:44px}
+.sv6 .lb-timeline{width:100%}
+.sv6 .lb-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sv6 .water-habits-grid{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:36px}
+.sv6 .habit-list{display:grid;gap:12px}
+.sv6 .habit-card{align-items:center}
+.sv6 .habit-body{min-width:0}
+.sv6 .habit-title{overflow-wrap:anywhere}
+.sv6 .outside-summary{font-size:1.05rem;line-height:1.6;margin:8px 0 16px}
+.sv6 .shusthota-anchors{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.sv6 .shusthota-anchors a{min-height:44px;display:inline-flex;align-items:center;padding:8px 16px;border:1px solid var(--bd2);border-radius:999px;color:var(--pr);text-decoration:none}
+@media(max-width:1100px){
+  .sv6 #history .lb-cal-layout,.sv6 .water-habits-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+  .sv6 .lb-stats{grid-template-columns:minmax(0,1fr)}
+}

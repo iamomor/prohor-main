@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import {
-  getActivityPreferences, getCombinedHabitEvents, getHydration, loadWellnessEntries, shusthotaErrorCopy,
+  getActivityPreferences, getCombinedHabitEvents, getHydration, habitDisplayLabel, loadWellnessEntries, shusthotaErrorCopy,
   type WellnessHistoryEntry,
 } from "./api";
 import { setAiFeature, useAiDemo } from "./ai-demo-store";
@@ -12,6 +12,7 @@ import { projectWellnessReflection, reflectionFacts, reflectionMetrics, type Wel
 import { AiBadge, StatusLabel } from "./V6Ui";
 import { subscribeDeviceOwner } from "./device-prefs";
 import { calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
+import { HABITS_CHANGED } from "./WaterHabits";
 
 /** v6 "Looking back": calendar, timeline and this-week views over her own entries, plus the opt-in demo reflection. */
 type Cat = "mood" | "energy" | "activity" | "rest" | "hydration" | "habit" | "preference";
@@ -33,6 +34,21 @@ const valueWords: Record<string, Words> = {
   gentle_movement: { en: "Gentle movement", bn: "হালকা নড়াচড়া" }, resting: { en: "Resting", bn: "বিশ্রাম" }, other: { en: "Other", bn: "অন্য কিছু" }, none: { en: "No preference", bn: "কোনো পছন্দ নেই" },
   completed: { en: "Recorded", bn: "নথিভুক্ত" }, completion_undone: { en: "Completion undone", bn: "সম্পন্ন চিহ্ন সরানো হয়েছে" }, archived: { en: "Archived", bn: "আর্কাইভ করা হয়েছে" },
 };
+// Seeded/weather habit labels display per language via habitDisplayLabel
+// (api.ts); a label she wrote herself is never rewritten.
+// Activity notes are stored in the bilingual wording CheckIn saves; show
+// only the current language's wording in history.
+const storedActivityWords: Record<string, Words> = {
+  "Walking (হাঁটা)": { en: "Walking", bn: "হাঁটা" },
+  "Assisted activity (সহায়তা নিয়ে কাজকর্ম)": { en: "Assisted activity", bn: "সহায়তা নিয়ে কাজকর্ম" },
+  "Seated or wheelchair-friendly activity (বসে বা হুইলচেয়ার ব্যবহার করে করা যায় এমন কাজ)": { en: "Seated or wheelchair-friendly activity", bn: "বসে বা হুইলচেয়ার ব্যবহার করে করা যায় এমন কাজ" },
+  "Resting (বিশ্রাম)": { en: "Resting", bn: "বিশ্রাম" },
+  "Other (অন্য কিছু)": { en: "Other", bn: "অন্য কিছু" },
+  "None (কোনোটিই নয়)": { en: "None", bn: "কোনোটিই নয়" },
+};
+// Exact known internal fixture strings seeded into demo rows. Only these
+// patterns are relabelled as a sample record; her own notes are untouched.
+const fixturePattern = /^synthetic showcase fixture\b/i;
 const dayKey = (value: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
 const fromKey = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d, 12)); };
 const toKey = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
@@ -47,6 +63,71 @@ function fromWellness(entries: WellnessHistoryEntry[]): Item[] {
     ...(entry.activity_note ? [{ id: `${entry.id}-a`, cat: "activity" as const, at: entry.occurred_at, value: entry.activity_note }] : []),
     ...(entry.rest_note ? [{ id: `${entry.id}-r`, cat: "rest" as const, at: entry.occurred_at, value: entry.rest_note }] : []),
   ]);
+}
+
+
+/**
+ * Day/month/year date entry. The native date input renders mm/dd/yyyy in
+ * en-US browsers regardless of lang, which confuses Bangla readers, so the
+ * field is a text input that always shows dd/mm/yyyy (Bangla digits are
+ * accepted and shown back in the current language). The value handed up is
+ * the ISO day key the filters already use; an incomplete or impossible date
+ * applies no filter and says why.
+ */
+function DateField({ label, value, max, language, describedBy, onChange }: {
+  label: string; value: string; max: string; language: string;
+  describedBy?: string; onChange: (iso: string) => void;
+}) {
+  const { t } = useLanguage();
+  const locale = language === "bn" ? "bn-BD" : "en-GB";
+  const digits = (text: string) => text.replace(/[০-৯]/gu, ch => String("০১২৩৪৫৬৭৮৯".indexOf(ch))).replace(/\D/gu, "");
+  const shown = (iso: string) => {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    const plain = `${d}/${m}/${y}`;
+    return language === "bn" ? plain.replace(/\d/gu, ch => "০১২৩৪৫৬৭৮৯"[Number(ch)]) : plain;
+  };
+  const [text, setText] = useState(() => shown(value));
+  const [invalid, setInvalid] = useState(false);
+  // External resets (Clear filters, language switch) resync the field;
+  // typing itself never changes `value` until a complete date parses.
+  const [synced, setSynced] = useState({ value, language });
+  if (synced.value !== value || synced.language !== language) {
+    const languageChanged = synced.language !== language;
+    setSynced({ value, language });
+    if (languageChanged || digits(text) !== digits(shown(value))) { setText(shown(value)); setInvalid(false); }
+  }
+  const hintId = useId();
+  function handle(raw: string) {
+    const all = digits(raw).slice(0, 8);
+    const parts = [all.slice(0, 2), all.slice(2, 4), all.slice(4, 8)].filter(Boolean);
+    const formatted = parts.join("/");
+    setText(language === "bn" ? formatted.replace(/\d/gu, ch => "০১২৩৪৫৬৭৮৯"[Number(ch)]) : formatted);
+    if (all.length === 0) { setInvalid(false); onChange(""); return; }
+    if (all.length < 8) { setInvalid(false); return; }
+    const day = Number(all.slice(0, 2)), month = Number(all.slice(2, 4)), year = Number(all.slice(4, 8));
+    const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const real = month >= 1 && month <= 12 && day >= 1 && toKey(fromKey(iso)) === iso;
+    if (!real || iso > max) { setInvalid(true); onChange(""); return; }
+    setInvalid(false);
+    onChange(iso);
+  }
+  return (
+    <label className="f">{label}
+      <input type="text" inputMode="numeric" autoComplete="off" lang={language === "bn" ? "bn-BD" : "en-GB"}
+        value={text} placeholder={language === "bn" ? "দিন/মাস/বছর" : "dd/mm/yyyy"}
+        aria-invalid={invalid || undefined}
+        aria-describedby={[describedBy, hintId].filter(Boolean).join(" ") || undefined}
+        onChange={event => handle(event.target.value)} />
+      <span className="xs mu" id={hintId}>
+        {invalid
+          ? t({ en: "Write a real date up to today, like 23/12/2026.", bn: "আজ পর্যন্ত একটি সঠিক তারিখ লিখুন, যেমন ২৩/১২/২০২৬।" })
+          : value
+            ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(fromKey(value))
+            : t({ en: "Day/month/year", bn: "দিন/মাস/বছর" })}
+      </span>
+    </label>
+  );
 }
 
 export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion?: number; renderedAt: number }) {
@@ -81,6 +162,21 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   }, [refreshVersion]);
 
   const word = (value: string) => (valueWords[value] ? t(valueWords[value]) : value);
+  const display = (item: Item): string => {
+    if (fixturePattern.test(item.value.trim())) return t({ en: "Sample record", bn: "নমুনা রেকর্ড" });
+    if (item.cat === "hydration") return `${Number(item.value).toLocaleString(locale)} ${t({ en: "mL", bn: "মি.লি." })}`;
+    if (item.cat === "habit") {
+      const cut = item.value.lastIndexOf(" · ");
+      const name = cut > 0 ? item.value.slice(0, cut) : item.value;
+      const event = cut > 0 ? item.value.slice(cut + 3) : "";
+      const shownName = fixturePattern.test(name.trim())
+        ? t({ en: "Sample record", bn: "নমুনা রেকর্ড" })
+        : habitDisplayLabel(name, language);
+      return event && valueWords[event] ? `${shownName} · ${word(event)}` : shownName;
+    }
+    if (storedActivityWords[item.value]) return t(storedActivityWords[item.value]);
+    return word(item.value);
+  };
   const load = useCallback(async () => {
     const label = (value: string) => (valueWords[value] ? t(valueWords[value]) : value);
     request.current?.abort();
@@ -93,8 +189,8 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
       if (controller.signal.aborted) return;
       if (wellness.status === "rejected") throw wellness.reason;
       const next: Item[] = [...fromWellness(wellness.value)];
-      if (water.status === "fulfilled") next.push(...water.value.map(e => ({ id: e.id, cat: "hydration" as const, at: e.occurred_at, value: `${e.amount_ml.toLocaleString(locale)} ml` })));
-      if (habits.status === "fulfilled") next.push(...habits.value.map(e => ({ id: e.id, cat: "habit" as const, at: e.occurred_at, value: `${e.habit_label} · ${label(e.event_type)}` })));
+      if (water.status === "fulfilled") next.push(...water.value.map(e => ({ id: e.id, cat: "hydration" as const, at: e.occurred_at, value: String(e.amount_ml) })));
+      if (habits.status === "fulfilled") next.push(...habits.value.map(e => ({ id: e.id, cat: "habit" as const, at: e.occurred_at, value: `${e.habit_label} · ${e.event_type}` })));
       if (prefs.status === "fulfilled") next.push(...prefs.value.map(e => ({ id: e.id, cat: "preference" as const, at: e.occurred_at, value: e.preferences.length ? e.preferences.map(label).join(", ") : label("none") })));
       loadedOnce.current = true;
       setError("");
@@ -109,13 +205,33 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [locale, t, today, setLoading, setError, setPartial, setItems, setReflection]);
+  }, [t, today, setLoading, setError, setPartial, setItems, setReflection]);
   // Reload when a save elsewhere on the page bumps refreshVersion, or the language changes.
   useEffect(() => {
     let active = true;
     void Promise.resolve().then(() => { if (active) void load(); });
     return () => { active = false; request.current?.abort(); };
   }, [refreshVersion, load]);
+  // Habit creations, water/check-in saves and clears elsewhere on the page
+  // announce themselves; refetch at once instead of waiting for a reload.
+  // A confirmed clear also drops today's check-in items immediately, so a
+  // deleted mood never lingers in history while the refetch is in flight.
+  useEffect(() => {
+    const onHabits = () => { void load(); };
+    const onCheckIn = (event: Event) => {
+      if ((event as CustomEvent<{ cleared?: boolean }>).detail?.cleared) {
+        setItems(current => current.filter(item => !(dayKey(item.at) === today && ["mood", "energy", "activity", "rest"].includes(item.cat))));
+        setReflection(null);
+      }
+      void load();
+    };
+    window.addEventListener(HABITS_CHANGED, onHabits);
+    window.addEventListener("prohor-shusthota-checkin-changed", onCheckIn);
+    return () => {
+      window.removeEventListener(HABITS_CHANGED, onHabits);
+      window.removeEventListener("prohor-shusthota-checkin-changed", onCheckIn);
+    };
+  }, [load, today]);
 
   const rangeInvalid = Boolean(from && to && from > to);
   const filtered = useMemo(() => items.filter(item => {
@@ -149,24 +265,30 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   const cells = Array.from({ length: 42 }, (_, index) => shift(gridStart, index));
   const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "Asia/Dhaka" }).format(fromKey(shift("2026-01-04", index))));
   const views: { value: View; label: Words }[] = [{ value: "cal", label: { en: "Calendar", bn: "ক্যালেন্ডার" } }, { value: "tl", label: { en: "Timeline", bn: "সময়রেখা" } }, { value: "st", label: { en: "This week", bn: "এই সপ্তাহ" } }];
-  const bars = (rows: (readonly [string, number])[]) => rows.length ? rows.map(([name, count]) => <div className="bar" key={name}><span>{name}</span><span className="t"><i style={{ width: `${Math.min(100, (count / span) * 100)}%` }} /></span><span className="mu">{count} {t({ en: "d", bn: "দিন" })}</span></div>) : <p className="sm mu">{t({ en: "Nothing noted in this period.", bn: "এই সময়ে কিছু নোট করা হয়নি।" })}</p>;
+  const bars = (rows: (readonly [string, number])[]) => rows.length ? rows.map(([name, count]) => <div className="bar" key={name}><span>{name}</span><span className="t"><i style={{ width: `${Math.min(100, (count / span) * 100)}%` }} /></span><span className="mu">{count.toLocaleString(locale)} {t({ en: "d", bn: "দিন" })}</span></div>) : <p className="sm mu">{t({ en: "Nothing noted in this period.", bn: "এই সময়ে কিছু নোট করা হয়নি।" })}</p>;
   const fmt = (value: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...opts, timeZone: "Asia/Dhaka" }).format(fromKey(value));
+  // Calendar, timeline, stats and the recap must not render 0 / "Nothing
+  // noted" while the first load is still running, nor after a failed load
+  // with nothing to show. A refresh keeps the loaded bodies on screen
+  // (loading stays false then), and a failed refresh keeps the last items.
+  const showBodies = !loading && !(error && items.length === 0);
 
   return (
-    <section className="sec" id="history" aria-labelledby={`${id}-t`} lang={language}>
+    <section className="sec looking-back" id="history" aria-labelledby={`${id}-t`} lang={language}>
       <div className="sh">
         <div><h2 id={`${id}-t`}>{t({ en: "Looking back", bn: "পেছনে ফিরে দেখা" })}</h2><p>{t({ en: "Your own entries. No scores and no medical meaning.", bn: "আপনার নিজের এন্ট্রি। কোনো স্কোর নেই, চিকিৎসাগত অর্থও নেই।" })}</p></div>
         <div className="opts" role="group" aria-label={t({ en: "View", bn: "দেখার ধরন" })}>
           {views.map(option => <button key={option.value} type="button" className="opt" aria-pressed={view === option.value} onClick={() => setView(option.value)}>{t(option.label)}</button>)}
         </div>
       </div>
-      {partial && <p className="note w" style={{ marginBottom: 10 }}>{t({ en: "Some history could not load right now. You are seeing entries only from the parts that answered. ", bn: "কিছু ইতিহাস এখন আনা যায়নি। যে অংশগুলো সাড়া দিয়েছে শুধু সেগুলোর এন্ট্রি দেখছেন। " })}<button type="button" className="link plain sm" style={{ minHeight: 28 }} onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
-      {recap && <p className="note" style={{ marginBottom: 14 }} data-weekly-recap>{recap}</p>}
+      {partial && <p className="note w" style={{ marginBottom: 10 }}>{t({ en: "Some history could not load right now. You are seeing entries only from the parts that answered. ", bn: "কিছু ইতিহাস এখন আনা যায়নি। যে অংশগুলো সাড়া দিয়েছে শুধু সেগুলোর এন্ট্রি দেখছেন। " })}<button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
+      {showBodies && recap && <p className="note" style={{ marginBottom: 14 }} data-weekly-recap>{recap}</p>}
       {loading && <p className="sm mu" role="status">{t({ en: "Loading your entries…", bn: "আপনার এন্ট্রি আনা হচ্ছে…" })}</p>}
       {error && <p className="note w" role="alert">{error} <button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
-      {view === "cal" && (
-        <div className="split">
-          <div className="calbox">
+      {view === "cal" && showBodies && (
+        <div className="lb-cal-wrap">
+        <div className="split lb-cal-layout">
+          <div className="calbox lb-calendar">
             <div className="calhead">
               <button type="button" className="btn q" aria-label={t({ en: "Previous month", bn: "আগের মাস" })} onClick={() => { const next = shiftMonth(month, -1); setMonth(next); setSelected(`${next}-01`); }}>←</button>
               <h3>{fmt(`${month}-01`, { month: "long", year: "numeric" })}</h3>
@@ -185,12 +307,15 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
             </div>
             <div className="lg">{legend.map(item => <span key={item}><i className={catMeta[item].cls} />{t(catMeta[item].label)}</span>)}</div>
           </div>
-          <div className="dayd" aria-live="polite">
-            <div className="row" style={{ justifyContent: "space-between" }}><h3>{fmt(selected, { weekday: "long", day: "numeric", month: "long" })}</h3><span className="mu sm">{dayItems.length} {dayItems.length === 1 ? t({ en: "entry", bn: "এন্ট্রি" }) : t({ en: "entries", bn: "এন্ট্রি" })}</span></div>
-            <div>{dayItems.length ? dayItems.map(item => <div className="ent" key={item.id}><b className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%" }} /> {t(catMeta[item.cat].label)}</b><p className="sm">{valueWords[item.value] ? word(item.value) : item.value}</p></div>) : <p className="sm mu" style={{ marginTop: 8 }}>{t({ en: "Nothing noted on this day.", bn: "এই দিনে কিছু নোট করা হয়নি।" })}</p>}</div>
-            <div className="row" style={{ marginTop: 12, gap: 8 }}>
-              <label className="f">{t({ en: "From", bn: "থেকে" })}<input type="date" value={from} max={today} aria-invalid={rangeInvalid || undefined} aria-describedby={rangeInvalid ? `${id}-range-error` : undefined} onChange={event => setFrom(event.target.value)} /></label>
-              <label className="f">{t({ en: "To", bn: "পর্যন্ত" })}<input type="date" value={to} max={today} aria-invalid={rangeInvalid || undefined} aria-describedby={rangeInvalid ? `${id}-range-error` : undefined} onChange={event => setTo(event.target.value)} /></label>
+          <div className="dayd lb-day-detail" aria-live="polite">
+            <div className="row" style={{ justifyContent: "space-between" }}><h3>{fmt(selected, { weekday: "long", day: "numeric", month: "long" })}</h3><span className="mu sm">{dayItems.length.toLocaleString(locale)} {dayItems.length === 1 ? t({ en: "entry", bn: "এন্ট্রি" }) : t({ en: "entries", bn: "এন্ট্রি" })}</span></div>
+            <div>{dayItems.length ? dayItems.map(item => <div className="ent" key={item.id}><b className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%" }} /> {t(catMeta[item.cat].label)}</b><p className="sm">{display(item)}</p></div>) : <p className="sm mu" style={{ marginTop: 8 }}>{t({ en: "Nothing noted on this day.", bn: "এই দিনে কিছু নোট করা হয়নি।" })}</p>}</div>
+          </div>
+        </div>
+        <div className="lb-filters">
+            <div className="row lb-filter-row" style={{ marginTop: 12, gap: 8 }}>
+              <DateField label={t({ en: "From", bn: "থেকে" })} value={from} max={today} language={language} describedBy={rangeInvalid ? `${id}-range-error` : undefined} onChange={setFrom} />
+              <DateField label={t({ en: "To", bn: "পর্যন্ত" })} value={to} max={today} language={language} describedBy={rangeInvalid ? `${id}-range-error` : undefined} onChange={setTo} />
             </div>
             {rangeInvalid && <p id={`${id}-range-error`} role="alert" className="sm" style={{ marginTop: 8, color: "var(--warn)" }}>{t({ en: "The From date is after the To date, so this filter was not applied. Your entries are still here — swap the dates to filter.", bn: "‘থেকে’ তারিখটি ‘পর্যন্ত’ তারিখের পরে, তাই এই ফিল্টার প্রয়োগ করা হয়নি। আপনার এন্ট্রি ঠিকই আছে — ফিল্টার করতে তারিখ দুটি বদলে দিন।" })}</p>}
             <label className="f" style={{ marginTop: 8 }}>{t({ en: "Show", bn: "দেখান" })}
@@ -199,26 +324,26 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
                 {(Object.keys(catMeta) as Cat[]).map(item => <option key={item} value={item}>{t(catMeta[item].label)}</option>)}
               </select>
             </label>
-            <button type="button" className="link plain sm" onClick={() => { setFrom(""); setTo(""); setCat("all"); }}>{t({ en: "Clear filters", bn: "ফিল্টার মুছুন" })}</button>
-          </div>
+            <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => { setFrom(""); setTo(""); setCat("all"); }}>{t({ en: "Clear filters", bn: "ফিল্টার মুছুন" })}</button>
+        </div>
         </div>
       )}
-      {view === "tl" && (
-        <div>
+      {view === "tl" && showBodies && (
+        <div className="lb-timeline">
           {filtered.length === 0 && !loading ? <p className="sm mu">{t({ en: "Nothing noted yet.", bn: "এখনও কিছু নোট করা হয়নি।" })}</p> : filtered.map(item => (
-            <div className="tick" key={item.id} style={{ gridTemplateColumns: "6.5em minmax(0,1fr)" }}>
+            <div className="tick lb-timeline-row" key={item.id} style={{ gridTemplateColumns: "6.5em minmax(0,1fr)" }}>
               <b className="sm"><time dateTime={item.at}>{new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(item.at))}</time></b>
-              <span className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", marginInlineEnd: 6 }} />{t(catMeta[item.cat].label)}: {valueWords[item.value] ? word(item.value) : item.value}</span>
+              <span className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", marginInlineEnd: 6 }} />{t(catMeta[item.cat].label)}: {display(item)}</span>
             </div>
           ))}
         </div>
       )}
-      {view === "st" && (
+      {view === "st" && showBodies && (
         <div>
           <div className="opts" role="group" aria-label={t({ en: "Period", bn: "সময়কাল" })} style={{ marginBottom: 8 }}>
-            {([7, 30] as const).map(days => <button key={days} type="button" className="opt" aria-pressed={span === days} onClick={() => setSpan(days)}>{days} {t({ en: "days", bn: "দিন" })}</button>)}
+            {([7, 30] as const).map(days => <button key={days} type="button" className="opt" aria-pressed={span === days} onClick={() => setSpan(days)}>{days.toLocaleString(locale)} {t({ en: "days", bn: "দিন" })}</button>)}
           </div>
-          <div className="two"><div><h3>{t({ en: "Mood", bn: "মন" })}</h3><div className="bars" style={{ marginTop: 8 }}>{bars(stats("mood"))}</div></div><div><h3>{t({ en: "Energy", bn: "শক্তি" })}</h3><div className="bars" style={{ marginTop: 8 }}>{bars(stats("energy"))}</div></div></div>
+          <div className="two lb-stats"><div><h3>{t({ en: "Mood", bn: "মন" })}</h3><div className="bars" style={{ marginTop: 8 }}>{bars(stats("mood"))}</div></div><div><h3>{t({ en: "Energy", bn: "শক্তি" })}</h3><div className="bars" style={{ marginTop: 8 }}>{bars(stats("energy"))}</div></div></div>
         </div>
       )}
       <div className="aicard" id="refl" style={{ marginTop: 20 }}>

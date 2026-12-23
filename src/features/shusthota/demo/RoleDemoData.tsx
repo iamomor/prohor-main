@@ -18,7 +18,7 @@ export function RoleDemoData({ role }: { role: string }) {
     } finally { setBusy(false); }
   }
   return <section className="grid gap-3 rounded-card border border-pro-border p-4">
-    <p>{t({ en: "Synthetic showcase account", bn: "কৃত্রিম তথ্যের শোকেস অ্যাকাউন্ট" })}</p>
+    <p>{t({ en: "Synthetic sample account", bn: "কৃত্রিম তথ্যের নমুনা অ্যাকাউন্ট" })}</p>
     {role === "mother"
       ? <Link href="/app/shusthota#demo-data" className="pro-btn pro-btn-secondary">{t({ en: "Load my module sample data", bn: "আমার মডিউলগুলোর নমুনা তথ্য লোড করুন" })}</Link>
       : <><button className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load()}>{t({ en: "Prepare my sample account", bn: "আমার নমুনা অ্যাকাউন্ট প্রস্তুত করুন" })}</button>

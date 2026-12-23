@@ -29,6 +29,28 @@ export async function GET(request: Request) {
   return jsonNoStore({ habits: result.data }, 200);
 }
 
+// Keep in sync with normalizeHabitLabel / KNOWN_HABIT_LABELS in
+// src/features/shusthota/api.ts: NFC, trim, collapse inner spaces,
+// casefold, and the Bangla/English pair of a known seeded/weather habit
+// counts as one habit, so spacing/case/language variants are not duplicates.
+const KNOWN_HABIT_LABEL_PAIRS: readonly (readonly [string, string])[] = [
+  ["Water before going out", "বাইরে যাওয়ার আগে এক গ্লাস পানি"],
+  ["A glass of water before going out", "বাইরে যাওয়ার আগে এক গ্লাস পানি"],
+  ["Rest indoors in the hottest hours", "সবচেয়ে গরম সময়ে ঘরে বিশ্রাম"],
+  ["Damp cloth ready", "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা"],
+  ["Keep a damp cloth for your neck", "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা"],
+  ["Put up feet for 10 minutes", "১০ মিনিট পা উঁচু করে রাখা"],
+  ["Iron tablet after lunch", "দুপুরের খাবারের পর আয়রন ট্যাবলেট"],
+];
+function baseNormalizeHabitLabel(label: string): string {
+  return label.normalize("NFC").replace(/[\u200c\u200d]/gu, "").replace(/[০-৯]/gu, ch => String("০১২৩৪৫৬৭৮৯".indexOf(ch))).trim().replace(/\s+/gu, " ").toLowerCase();
+}
+function normalizeHabitLabel(label: string): string {
+  const key = baseNormalizeHabitLabel(label);
+  const known = KNOWN_HABIT_LABEL_PAIRS.find(([en, bn]) => baseNormalizeHabitLabel(en) === key || baseNormalizeHabitLabel(bn) === key);
+  return baseNormalizeHabitLabel(known ? known[0] : label);
+}
+
 export async function POST(request: Request) {
   if (!sameOriginPost(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
   let raw: unknown;
@@ -37,6 +59,39 @@ export async function POST(request: Request) {
   if (!parsed.success) return jsonNoStore({ message: "Check the habit name and symbol." }, 400);
   const auth = await shusthotaMotherDb();
   if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to create a habit." }, auth.status);
+  // Retry of an already-saved create keeps its exact previous behaviour
+  // (same id for the same label/icon, 409 for a reused key with different
+  // input) and is checked before the duplicate-label guard below.
+  const priorRetry = await auth.db.from("wellness_habits").select("id,label,icon").eq("retry_key", parsed.data.retryKey).maybeSingle();
+  if (priorRetry.error) return jsonNoStore({ message: "The habit could not be created." }, 503);
+  if (priorRetry.data) {
+    if (priorRetry.data.label !== parsed.data.label || priorRetry.data.icon !== parsed.data.icon) {
+      return jsonNoStore({ message: "This habit could not be confirmed. Refresh the list before retrying." }, 409);
+    }
+    // A retry after archiving must not resurrect the archived habit in her
+    // list: only an active habit is confirmed as saved.
+    const stillActive = await auth.db.from("wellness_habits_active").select("id").eq("id", priorRetry.data.id).maybeSingle();
+    if (stillActive.error) return jsonNoStore({ message: "The habit could not be created." }, 503);
+    if (!stillActive.data) return jsonNoStore({ message: "This habit was archived. Refresh the list before adding it again." }, 409);
+    return jsonNoStore({ saved: true, id: priorRetry.data.id }, 201);
+  }
+  // Duplicate guard: an active habit with the same normalized label is
+  // returned as-is (200, duplicate) instead of inserting a second copy.
+  // Row-level security scopes both reads to the owner's own habits.
+  const wanted = normalizeHabitLabel(parsed.data.label);
+  let existing: { id: string; label: string } | undefined;
+  // Page through every active habit so a duplicate is never missed past an
+  // arbitrary first page. (Two truly simultaneous creates on different
+  // devices can still race this check; the client guard and retry keys
+  // cover the same-device cases.)
+  for (let offset = 0; !existing; offset += 1000) {
+    const active = await auth.db.from("wellness_habits_active").select("id,label").range(offset, offset + 999);
+    if (active.error) return jsonNoStore({ message: "The habit could not be created." }, 503);
+    const rows = active.data ?? [];
+    existing = rows.find(habit => normalizeHabitLabel(habit.label) === wanted);
+    if (rows.length < 1000) break;
+  }
+  if (existing) return jsonNoStore({ saved: true, id: existing.id, duplicate: true }, 200);
   const result = await auth.db.from("wellness_habits").insert({ label: parsed.data.label, icon: parsed.data.icon, retry_key: parsed.data.retryKey }).select("id").single();
   if (result.error?.code === "23505") {
     const prior = await auth.db.from("wellness_habits").select("id,label,icon").eq("retry_key", parsed.data.retryKey).maybeSingle();

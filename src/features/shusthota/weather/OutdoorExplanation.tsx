@@ -18,8 +18,8 @@ const definitions = {
     bn: "আজকের সর্বোচ্চ অনুভূত তাপমাত্রা হলো বাংলাদেশ সময়ে এই দিনের জন্য মডেলের সর্বোচ্চ অনুমান।",
   },
   us_aqi: {
-    en: "US AQI is an index for reporting air quality.",
-    bn: "US AQI বাতাসের মান জানানোর একটি সূচক।",
+    en: "US AQI is an index for reporting air quality. The higher the number, the worse the air.",
+    bn: "বাতাসের মান (US AQI) বাতাস কতটা খারাপ তা জানানোর একটি সূচক। সংখ্যা যত বেশি, বাতাস তত খারাপ।",
   },
   pm25: {
     en: "PM2.5 describes fine particles in air. This reading is a concentration in micrograms per cubic metre.",
@@ -38,6 +38,22 @@ export function OutdoorExplanation({ data, now }: { data: OutdoorResponse | null
   const demo = publishedOutdoorTemplates({ language, facts }).length === 0;
   return <ExplanationControl key={`${language}:${data?.district}:${data?.weather?.observedAt}:${data?.air?.observedAt}:${facts.join(",")}`}
     facts={demo ? ["current_temperature", "us_aqi", "pm25"] : facts} demo={demo} />;
+}
+
+/**
+ * Deterministic plain-language definition of a reading (air quality first).
+ * Shown whenever the Gemini explanation is off, missing data, or
+ * unavailable, so she is never left with a bare "no explanation".
+ * Labelled as not AI.
+ */
+export function PlainExplanation({ facts }: { facts: OutdoorFact[] }) {
+  const { t } = useLanguage();
+  const fact = facts.includes("us_aqi") ? "us_aqi" : facts.find(item => item in definitions);
+  if (!fact) return null;
+  return <p style={{ marginTop: 6 }}>
+    <span className="xs mu">{t({ en: "Plain explanation (not AI): ", bn: "সহজ ব্যাখ্যা (এআই নয়): " })}</span>
+    {t(definitions[fact])}
+  </p>;
 }
 
 function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boolean }) {
@@ -101,10 +117,12 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
     }
   }
 
+  const plainFallback = <PlainExplanation facts={facts} />;
   if (!ai.enabled.outdoor) {
     return <div className="sm">
-      <p className="sm mu">{t({ en: "Explanation is turned off. The numbers above are still correct and sourced.", bn: "ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
-      <button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn explanation on", bn: "ব্যাখ্যা চালু করুন" })}</button>
+      <p className="sm mu">{t({ en: "AI explanation is turned off. The numbers above are still correct and sourced.", bn: "এআই ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
+      {plainFallback}
+      <button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn AI explanation on", bn: "এআই ব্যাখ্যা চালু করুন" })}</button>
     </div>;
   }
   return <div className="sm">
@@ -114,7 +132,7 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
         : t({ en: "Explain a reading with Gemini", bn: "Gemini দিয়ে একটি পরিমাপ বুঝুন" })}</button>
     <div role="status" style={{ marginTop: 6 }}>
       {status === "loading" && t({ en: "Looking for an explanation…", bn: "ব্যাখ্যা খোঁজা হচ্ছে…" })}
-      {status === "unavailable" && t({ en: "No explanation is available right now.", bn: "এখন কোনো ব্যাখ্যা পাওয়া যাচ্ছে না।" })}
+      {status === "unavailable" && <>{t({ en: "The AI explanation is not available right now.", bn: "এআই ব্যাখ্যা এখন পাওয়া যাচ্ছে না।" })}{plainFallback}</>}
       {(highlight || template) && <><AiBadge>{demo
         ? t({ en: "Gemini · synthetic example", bn: "Gemini · কৃত্রিম উদাহরণ" })
         : t({ en: "Selected by Gemini", bn: "Gemini বেছে দিয়েছে" })}</AiBadge>

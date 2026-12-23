@@ -12,7 +12,6 @@ export type DiaryHistoryEntry = z.infer<typeof diaryHistorySchema>["entries"][nu
 const hydrationHistorySchema = currentApiContracts["GET /api/hydration"].responses[200];
 const hydrationSavedSchema = currentApiContracts["POST /api/hydration"].responses[201];
 const habitsHistorySchema = currentApiContracts["GET /api/wellness-habits"].responses[200];
-const habitSavedSchema = currentApiContracts["POST /api/wellness-habits"].responses[201];
 const habitEventsHistorySchema = currentApiContracts["GET /api/wellness-habits/:id/events"].responses[200];
 const combinedHabitEventsHistorySchema = currentApiContracts["GET /api/wellness-habit-events"].responses[200];
 const habitEventSavedSchema = currentApiContracts["POST /api/wellness-habits/:id/events"].responses[201];
@@ -190,6 +189,14 @@ export async function loadDiaryEntries(signal?: AbortSignal): Promise<DiaryHisto
   return result.entries;
 }
 
+const diaryDeletedSchema = z.object({ deleted: z.literal(true), id: z.uuid() });
+
+/** Delete one of the signed-in mother's own diary entries by id. */
+export async function deleteDiaryEntry(id: string): Promise<void> {
+  if (!z.uuid().safeParse(id).success) throw new ShusthotaApiError("invalid-request", 400);
+  await requestJson(`/api/diary?id=${encodeURIComponent(id)}`, diaryDeletedSchema, { method: "DELETE" });
+}
+
 export async function saveDiaryEntry(text: string, occurredAt = new Date().toISOString()): Promise<z.infer<typeof diarySavedSchema>> {
   const body = createDiaryEntryRequestSchema.safeParse({ text, occurredAt });
   if (!body.success) throw new ShusthotaApiError("invalid-request", 400);
@@ -224,12 +231,64 @@ export function addHydration(amountMl: number, options?: RetryOptions): Promise<
     }),
   });
 }
+const hydrationDeletedSchema = z.object({ deleted: z.literal(true), id: z.uuid() });
+
+/** Remove one of the signed-in mother's own water entries (undo a mistaken pour). */
+export async function deleteHydration(id: string): Promise<void> {
+  if (!z.uuid().safeParse(id).success) throw new ShusthotaApiError("invalid-request", 400);
+  await requestJson(`/api/hydration?id=${encodeURIComponent(id)}`, hydrationDeletedSchema, { method: "DELETE" });
+}
+
+function baseNormalizeHabitLabel(label: string): string {
+  return label.normalize("NFC").replace(/[\u200c\u200d]/gu, "").replace(/[০-৯]/gu, ch => String("০১২৩৪৫৬৭৮৯".indexOf(ch))).trim().replace(/\s+/gu, " ").toLowerCase();
+}
+
+/**
+ * Known seeded/weather habit names in both languages. The stored label may
+ * be either side (weather habits store the English canonical); display uses
+ * the current language, and dedupe treats the pair as the same habit.
+ * User-typed names that match neither side are shown exactly as typed.
+ */
+export const KNOWN_HABIT_LABELS: readonly { en: string; bn: string }[] = [
+  { en: "Water before going out", bn: "বাইরে যাওয়ার আগে এক গ্লাস পানি" },
+  { en: "A glass of water before going out", bn: "বাইরে যাওয়ার আগে এক গ্লাস পানি" },
+  { en: "Rest indoors in the hottest hours", bn: "সবচেয়ে গরম সময়ে ঘরে বিশ্রাম" },
+  { en: "Damp cloth ready", bn: "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা" },
+  { en: "Keep a damp cloth for your neck", bn: "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা" },
+  { en: "Put up feet for 10 minutes", bn: "১০ মিনিট পা উঁচু করে রাখা" },
+  { en: "Iron tablet after lunch", bn: "দুপুরের খাবারের পর আয়রন ট্যাবলেট" },
+];
+
+function knownHabitLabel(label: string): { en: string; bn: string } | undefined {
+  const key = baseNormalizeHabitLabel(label);
+  return KNOWN_HABIT_LABELS.find(item => baseNormalizeHabitLabel(item.en) === key || baseNormalizeHabitLabel(item.bn) === key);
+}
+
+/** Display name for a habit in the current language; unknown labels pass through unchanged. */
+export function habitDisplayLabel(label: string, language: "en" | "bn"): string {
+  const known = knownHabitLabel(label);
+  return known ? known[language] : label;
+}
+
+/**
+ * Comparison key for habit labels, so "Feet  up", "feet up", the same
+ * Bangla label typed with different spacing/composition, and the Bangla /
+ * English pair of a known seeded habit all count as one habit instead of
+ * creating duplicates. Display labels are never changed in storage.
+ */
+export function normalizeHabitLabel(label: string): string {
+  const known = knownHabitLabel(label);
+  return baseNormalizeHabitLabel(known ? known.en : label);
+}
 export async function getHabits(): Promise<HabitRecord[]> {
   return loadAllPages(async offset =>
     (await requestJson(pagePath("/api/wellness-habits", offset), habitsHistorySchema, { method: "GET" })).habits);
 }
-export function createHabit(label: string, icon: HabitRecord["icon"], options?: { retryKey?: string }): Promise<z.infer<typeof habitSavedSchema>> {
-  return requestJson("/api/wellness-habits", habitSavedSchema, {
+// The server returns the existing habit with `duplicate: true` (200) when an
+// active habit already has the same normalized label, instead of inserting.
+const habitCreatedSchema = z.object({ saved: z.literal(true), id: z.uuid(), duplicate: z.boolean().optional() });
+export function createHabit(label: string, icon: HabitRecord["icon"], options?: { retryKey?: string }): Promise<z.infer<typeof habitCreatedSchema>> {
+  return requestJson("/api/wellness-habits", habitCreatedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({ label, icon, retryKey: options?.retryKey ?? crypto.randomUUID() }),
   });
