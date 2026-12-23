@@ -420,7 +420,6 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
             }),
             { key: "mood", icon: Heart, label: t("Mood", "মন"), populated: Boolean(mood), content: mood ?? absent },
         ];
-        const recorded = entries.filter(entry => entry.populated);
         const shortDay = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: DEFAULT_TIME_ZONE });
         const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: DEFAULT_TIME_ZONE });
         return <section className="jr-health-panel jr-day-history jr-health-records grid gap-3" aria-labelledby={id} lang={t("en", "bn")}>
@@ -435,16 +434,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                     </button>;
                 })}
             </div>
-            {recorded.length ? <ul className="jr-day-timeline">
-                {recorded.map(entry => <li key={entry.key}>
-                    {rowTitle(entry.icon, entry.label)}
-                    <div>{entry.content}</div>
-                </li>)}
-            </ul> : <p role="status" className={ui.hint}>{loadFailed
-                ? t("Could not load entries", "লেখা আনা যায়নি")
-                : manual === null ? t("Loading…", "তথ্য আসছে…") : t("No readings for this day.", "এই দিনের মাপ নেই।")}</p>}
-            <details className="jr-history-detail-disclosure">
-                <summary>{t("All daily readings and sources", "দিনের সব মাপ ও উৎস")}</summary>
+            <div className="jr-health-daily-values">
                 <table className="jr-health-record-table">
                     <caption className="sr-only">{dayName.format(new Date(date))}</caption>
                     <thead><tr><th scope="col">{t("Measurement", "মাপ")}</th><th scope="col">{t("Value and source", "মান ও উৎস")}</th></tr></thead>
@@ -452,7 +442,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                         <th scope="row">{rowTitle(entry.icon, entry.label)}</th><td>{entry.content}</td>
                     </tr>)}</tbody>
                 </table>
-            </details>
+            </div>
             {dayNotes.filter(note => localDateIn(Date.parse(note.occurred_at)) === date).map(note => <details key={note.id} className="jr-disclosure">
                 <summary>{t("Note", "নোট")} · <time dateTime={note.occurred_at}>{timestamp.format(new Date(note.occurred_at))}</time></summary>
                 <p className="whitespace-pre-wrap break-words">{note.note}</p>

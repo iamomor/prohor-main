@@ -294,12 +294,15 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   });
   await page.goto("/app/jibonrekha?area=wellbeing");
   const subject = page.locator(".jr-health-subject").first();
+  await expect(page.locator(".jr-watch-live")).toBeVisible();
+  await expect(page.locator(".jr-watch-live [data-watch-pulse]")).toHaveCount(0);
   const views = page.locator(".jr-health-switch");
   const trends = page.locator("#maternal-health-history");
   await expect(trends.locator(".jr-health-chart-card")).toHaveCount(2);
   const details = trends.locator(".jr-health-chart-card button").first();
   await details.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await page.locator("dialog[open]").evaluate(element => element.getBoundingClientRect().width)).toBeGreaterThan(800);
   await page.keyboard.press("Escape");
   await expect(details).toBeFocused();
   const filters = trends.getByRole("button", {name: /Dates and sources|সময় ও উৎস/});
@@ -316,7 +319,7 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
 
   await views.getByRole("link").nth(1).press("Enter");
   await expect(page.locator(".jr-day-history")).toBeVisible();
-  await expect(page.locator(".jr-record-tools [role=group]")).toBeVisible();
+  await expect(page.locator(".jr-health-record-tabs [role=group]")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("history.png"), fullPage: true });
 
   await subject.getByRole("button").first().press("Enter");
@@ -386,7 +389,7 @@ test("prototype health rail keeps a twin’s entries and visits with the selecte
   expect(posts[0].record.destination).toEqual({ subject: "baby", babyId: babies[1].id });
   await page.screenshot({path: testInfo.outputPath("selected-baby.png"), fullPage: true});
   await page.locator(".jr-health-switch").getByRole("link", {name: "History"}).press("Enter");
-  await page.locator(".jr-record-tools button").nth(2).press("Enter");
+  await page.locator(".jr-health-record-tabs button").nth(2).press("Enter");
   await expect(page.locator(".jr-history-visits")).toContainText("Twin B clinic");
   await expect(page.locator(".jr-history-visits")).not.toContainText("Twin A clinic");
 });

@@ -829,7 +829,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 { value: "profiles", label: "গর্ভকাল ও শিশু" },
               ]} />;
   const recordsBody = records ? <div className="jr-record-browser">
-              {healthArea ? <div className="jr-record-tools">{recordsSwitch}</div>
+              {healthArea ? <div className="jr-health-record-tabs">{recordsSwitch}</div>
                 : <details className="jr-record-tools" open={recordsTab !== "measures" ? true : undefined}>
                   <summary className="min-h-11 cursor-pointer text-pro-primary">নোট, ভিজিট ও প্রোফাইল</summary>{recordsSwitch}
                 </details>}
@@ -1620,7 +1620,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 </GoogleHealthSection>}
                 {phoneSyncEnabled && <PhoneSync hidden={!showConnections || area !== "wellbeing"} onConnectionLabel={setPhoneStatus} focusRequest={phoneFocusRequest}
                   onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
-                {area === "wellbeing" && smartwatchEnabled && (showConnections || maternalOverview) && <SmartwatchCard key={accountId}
+                {area === "wellbeing" && (maternalOverview || (showConnections && (smartwatchEnabled || watchFocusRequest > 0))) && <SmartwatchCard key={accountId}
                     overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={setWatchStatus}
                   onManage={() => revealHealthCard("smartwatch")} />}
                 {area === "wellbeing" && showConnections && <section className="jr-health-manual-source">
@@ -1723,7 +1723,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   dayNotes={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !note.note.startsWith("মনের অবস্থা:"))}
                   feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
 
-                {!babyHistory && dailyLog}
+                {!babyHistory && dailyEntry && dailyLog}
                 <div className="grid gap-0.5">
                   <h2 className="jr-record-heading sr-only">{L("History", "ইতিহাস")}</h2>
                   <p className="text-sm text-pro-muted">{L("Mother and baby records stay separate. Each value shows its source; a correction keeps the earlier value.", "মা ও শিশুর নথি আলাদা থাকে। প্রতিটি মানের উৎস দেখা যায়; সংশোধন করলে আগের মানও থেকে যায়।")}</p>

@@ -58,11 +58,10 @@ export function RecentMeasures({ readings, onHistory, onAdd, onPressure, onWeigh
           <small>{t(en, bn)}</small>
           <b className="tabular-nums">{latest ? latest.values.map(value => number.format(value)).join("/") : "—"} {latest && <em>{latest.unit}</em>}</b>
           <small>{diff ? <>{diff.Icon && <diff.Icon size={14} aria-hidden="true" />}{diff.text}</> : <><Plus size={14} aria-hidden="true" />{t("Write", "লিখুন")}</>}</small>
-          {latest && <small>{latest.source}</small>}
+          {latest && <span className="sr-only">{latest.source}</span>}
         </button>;
       })}
     </div>
     {note}
-    <button type="button" className={ui.link} onClick={onHistory}>{t("View all readings", "সব মাপ দেখুন")}</button>
   </section>;
 }
