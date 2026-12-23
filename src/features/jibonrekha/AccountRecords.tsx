@@ -1722,7 +1722,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               {healthArea && <div className={showConnections ? "jr-health-connection-list" : undefined}>
                 {area === "wellbeing" && showConnections && <GoogleHealthSection focusRequest={googleFocusRequest} focusOnArrival={!googlePermissionRequest}>
                   {connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest}
-                    onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp />}
+                    onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
                 </GoogleHealthSection>}
                 {phoneSyncEnabled && <PhoneSync hidden={!showConnections || area !== "wellbeing"} onConnectionLabel={setPhoneStatus} focusRequest={phoneFocusRequest}
                   onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { CalendarPlus, Plus, X } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
+import { DailyBars } from "./google-health/TrendBars";
 import { ui } from "./jibonrekha-ui";
 import { useL } from "./use-l";
 import { localDateIn } from "./day-status";
@@ -277,10 +278,9 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
           {healthTab ? <div className="jr-health-growth-cards">{Object.entries(growthKinds).map(([kind, item]) => {
             const readings = growth.filter(row => row.kind === kind).slice(0, 6).reverse();
             const values = readings.map(row => Number(row.value) / (row.unit === "g" ? 1000 : 1));
-            const maximum = Math.max(1, ...values);
             const latest = readings.at(-1);
             return <figure className="jr-health-growth-card" key={kind}><figcaption>{t(...item.label)}</figcaption><strong>{latest ? `${number.format(values.at(-1)!)} ${kind === "weight" ? "kg" : "cm"}` : notLogged}</strong>
-              {readings.length > 0 && <div className="jr-health-growth-bars" aria-label={t("Recorded measurements", "নথিতে লেখা মাপ")}>{readings.map((row, index) => <div key={row.id}><span>{number.format(values[index])}</span><i style={{ height: `${Math.max(2, values[index] / maximum * 100)}px` }} aria-hidden="true" /><time dateTime={row.observed_at}>{new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(row.observed_at))}</time></div>)}</div>}
+              {readings.length > 0 && <DailyBars dates={readings.map(row => row.observed_at)} values={new Map(readings.map((row, index) => [row.observed_at, values[index]]))} today="" format={value => number.format(value)} dateLabel={value => new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", { day: "numeric", timeZone: "Asia/Dhaka" }).format(new Date(value))} />}
             </figure>;
           })}</div> : <WeightTrend rows={growth} caption={t("Recorded weight (kg)", "নথিতে লেখা ওজন (kg)")} format={number} />}
           {healthTab ? <details className="jr-health-growth-details"><summary>{t("Measurements and sources", "মাপ ও উৎস")}</summary>{growthTable}</details> : growthTable}

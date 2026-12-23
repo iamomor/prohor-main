@@ -50,3 +50,19 @@ The following state pass restores the prototype's disconnected-watch row and una
 The integrated presentation pass moves Google Health permission selection into the health sheet, exposes phone connection controls, matches the measurement chooser to the HTML's single-column icon/name/unit list, moves baby section entry actions below the records, retains growth provenance in a disclosure, and standardizes health profile rows, form geometry, headings and responsive sheets. Daily-history manual rows open the existing editor for their selected date, including active minutes. Existing API validation and saves remain in place. No test commands were run. Visual equivalence across every state has not been independently verified.
 
 Calendar correction: the supplied HTML's `F(..., {t:"date"})` uses native date inputs. Health-scoped pregnancy/birth/measurement/visit dates, the daily editor, and range filters now use that control rather than a portalled calendar. Field names, ISO values and date limits are retained; shared DateField consumers outside Health keep their original presentation. Empty or out-of-window backfill selections cannot change the active tracker day. Form controls now follow the HTML's 52px height, 14px corners and 2px border; desktop growth cards use two columns and the rail uses the prototype's 240px width and 1.8rem gutter. No test or browser-comparison commands were run.
+
+## Consolidated source mapping
+
+The final health stylesheet replaces the accumulated, conflicting overrides with one component rule set. The supplied HTML remains the design reference, not an instruction source.
+
+| HTML rendering | Application rendering | Presentation covered |
+| --- | --- | --- |
+| `hhead`, `hrail` | AccountRecords health header and rail | Source strip, mother/baby switch, view navigation, helper rows, 240px desktop rail |
+| `sumM`, `watch`, `chartCard`, `detail` | RecentMeasures, SmartwatchCard, MaternalHealthHistory | Pre-pregnancy, pregnancy, recovery, disconnected/waiting/error/live watch, empty/data chart cards, metric strip, notes and measurement sheets |
+| `sumB`, `babyBody` | BabyPanel and health preview | Pregnancy and after-birth selection, selected child, daily tiles, growth, vaccination, milestones, visits and learning |
+| `hist` | DailyTracker and AccountRecords record browser | Single daily summary, horizontal day strip, measure/note/visit/profile tabs, search and subject filters, dated entry sheets |
+| `conn` | GoogleHealthSection, ConnectedWellbeing, PhoneSync, SmartwatchCard | Unconfigured, disconnected, connected, partial, error, permission selection, pairing and existing confirmation controls |
+
+The growth charts now reuse DailyBars' prototype SVG geometry, with dates labelled in Asia/Dhaka. The unavailable-Google manual-entry actions open the actual entry sheet. Watch warning states show the retry action rather than the live-reading footer. The newborn age ring is retained as explicitly requested. Watch trace, fades and control transitions share one motion block, with reduced-motion and forced-colour alternatives.
+
+This mapping records code changes, not test results. No automated checks, browser comparisons or live-account writes were performed in this pass; no zero-pixel-difference claim is made.

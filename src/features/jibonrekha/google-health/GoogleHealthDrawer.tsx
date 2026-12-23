@@ -32,7 +32,7 @@ export function GoogleHealthHeader({ id, status, tone, lastSync, children }: { i
 }
 
 /** Shown when this server has no Google Health set-up, so the option is still findable and says why it can't connect. */
-export function GoogleHealthNotSetUp() {
+export function GoogleHealthNotSetUp({ onLog }: { onLog?: (metric: "sleep" | "steps") => void }) {
   const t = useL();
   return <section aria-labelledby="google-unavailable-title" className="grid gap-4">
     <GoogleHealthHeader id="google-unavailable-title" status={t("Not available yet", "এখন চালু নেই")} />
@@ -41,6 +41,7 @@ export function GoogleHealthNotSetUp() {
     </div>
     <div className="flex flex-wrap gap-2">
       {([["sleep", "Log sleep yourself", "ঘুম নিজে লিখুন"], ["steps", "Log steps yourself", "পদক্ষেপ নিজে লিখুন"]] as const).map(([key, en, bn]) => <a key={key} className={ui.secondary} href="#jr-daily-tracker" onClick={event => {
+        if (onLog) { event.preventDefault(); onLog(key); return; }
         const field = document.getElementById(`jr-daily-edit-${key}`);
         if (field instanceof HTMLButtonElement) { event.preventDefault(); const disclosure = field.closest("details"); if (disclosure) disclosure.open = true; field.click(); }
       }}>{t(en, bn)}</a>)}

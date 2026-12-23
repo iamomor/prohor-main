@@ -251,9 +251,9 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
       </div> : <div className="jr-watch-message">
         <p role="status">{announcement}</p>
       </div>}
-      <footer><small>{L("Only while this page is open, for up to 30 minutes", "শুধু এই পাতা খোলা থাকলে, সর্বোচ্চ ৩০ মিনিট")}</small>
+      <footer>{pulse && <small>{L("Only while this page is open, for up to 30 minutes", "শুধু এই পাতা খোলা থাকলে, সর্বোচ্চ ৩০ মিনিট")}</small>}
         {allowSaving && pulse ? <button type="button" disabled={captureStatus === "working"} onClick={() => void updatePulse(pulse)}>{L("Save this pulse", "এই নাড়ি সেভ করুন")}</button>
-          : <button type="button" onClick={onManage}>{linked ? L("Manage connection", "সংযোগ পরিচালনা করুন") : L("Connect your watch", "ঘড়ি যুক্ত করুন")}</button>}
+          : <button type="button" onClick={onManage}>{!pulse ? L("Try again", "আবার চেষ্টা") : L("Manage connection", "সংযোগ পরিচালনা করুন")}</button>}
       </footer>
       {allowSaving && captureStatus !== "idle" && captureStatus !== "deleted" && <p role="status">{captureStatus === "working"
         ? L("Saving…", "সংরক্ষণ হচ্ছে…") : captureStatus === "saved" ? L("Pulse saved", "নাড়ির মাপ সংরক্ষিত")
