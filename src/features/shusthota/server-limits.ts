@@ -37,6 +37,38 @@ export function checkUserRateLimit(userKey: string, { name, max, windowMs = 60_0
   return hit.count > max ? Math.max(1, Math.ceil((hit.expires - now) / 1000)) : 0;
 }
 
+/**
+ * Finder / education-pick limits. A mother exploring the four topic chips,
+ * retrying, and trying typed variants must never hit "busy" in normal use:
+ * the old demo-account bucket (3/minute on the education route, which the
+ * finder uses while no reviewed calm guide is published) blocked her fourth
+ * chip. The signed-in demo account is still a signed-in mother for consent
+ * purposes, so its bucket is only modestly smaller, not 3.
+ *
+ * Quota protection does not rest on these numbers alone: the pick depends
+ * only on category + language, so both routes cache the validated model
+ * pick server-side and cache hits neither call Gemini nor count here. The
+ * daily window is a sanity cap on uncached calls per user (Gemini's free
+ * tier is roughly 500 requests/day shared across everyone), and the shared
+ * per-minute total in each route remains the global guard.
+ */
+export const FINDER_RATE_LIMIT = {
+  motherPerMinute: 30,
+  demoPerMinute: 15,
+  motherPerDay: 120,
+  demoPerDay: 60,
+} as const;
+
+/** Food/movement stage pick: tapped occasionally, so a little tighter. */
+export const STAGE_PICK_RATE_LIMIT = {
+  motherPerMinute: 20,
+  demoPerMinute: 10,
+  motherPerDay: 80,
+  demoPerDay: 40,
+} as const;
+
+export const RATE_LIMIT_DAY_MS = 24 * 60 * 60 * 1000;
+
 /** Plain-language rate-limit copy for clients to show on a 429 / mode:"busy". */
 export const RATE_LIMIT_MESSAGE = {
   bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন। আপনার তথ্য ঠিক আছে।",

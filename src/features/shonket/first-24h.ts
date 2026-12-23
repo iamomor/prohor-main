@@ -3,7 +3,7 @@
 
 export const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 export type Helper = { name: string; phone?: string; group?: (typeof bloodGroups)[number] };
-export type Watch = { birthAt: string | null; facilityName?: string; transport?: Helper; donors: Helper[]; checkins: boolean };
+export type Watch = { birthAt: string | null; facilityName?: string; facilityId?: string; transport?: Helper; donors: Helper[]; checkins: boolean };
 
 export const WATCH_KEY = "prohor-first-24h-v1";
 const CHANGE = "prohor-first-24h-change";
@@ -38,10 +38,12 @@ export function sanitizeWatch(raw: unknown): Watch {
   const r = raw as Record<string, unknown>;
   const birth = typeof r.birthAt === "string" && !Number.isNaN(Date.parse(r.birthAt)) ? new Date(r.birthAt).toISOString() : null;
   const facilityName = text(r.facilityName, 120);
+  const facilityId = text(r.facilityId, 80);
   const transport = helper(r.transport);
   return {
     birthAt: birth,
     ...(facilityName && { facilityName }),
+    ...(facilityId && { facilityId }),
     ...(transport && { transport }),
     donors: (Array.isArray(r.donors) ? r.donors : []).map(helper).filter((d): d is Helper => Boolean(d)).slice(0, 3),
     checkins: r.checkins === true,

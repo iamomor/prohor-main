@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ALLOWED_RADII, insideBangladesh, normalizeOsm, type OsmEntry, type CarePlace } from "@/features/poth/nearbyCore";
+import {
+  ALLOWED_RADII, balancedCap, clientKey, createRateLimiter, insideBangladesh, normalizeOsm,
+  type CareCategory, type CarePlace, type NormalizeMeta, type OsmEntry,
+} from "@/features/poth/nearbyCore";
+import { directoryKinds } from "@/features/poth/directoryCore";
 import communitySnapshot from "@/features/poth/community-facilities.json";
 
 export const dynamic = "force-dynamic";
@@ -9,77 +13,244 @@ const paramsSchema = z.object({
   lon: z.coerce.number().finite(),
   radius: z.coerce.number().int().refine(r => ALLOWED_RADII.some(allowed => allowed === r)),
 });
-const endpoint = "https://overpass-api.de/api/interpreter";
-const cache = new Map<string, { until: number; places: CarePlace[]; truncated: boolean; dataMode: "live-plus-snapshot"; retrievedAt: string }>();
-const inFlight = new Map<string, Promise<{ places: CarePlace[]; truncated: boolean }>>();
-let previousRequest = 0;
+// Public Overpass instances, tried in order. Identifying ourselves is part of
+// the Overpass usage policy; no precise user coordinate is ever logged here.
+const ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+];
+const USER_AGENT = "PROHOR-Poth/1.0 (maternal care directory; https://prohor-main.vercel.app/poth)";
+const MAX_PAYLOAD_BYTES = 4_000_000;
+
+type NearbyPayload = {
+  places: CarePlace[]; truncated: boolean; partial: boolean; totalInRadius: number;
+  dataMode: "live-plus-snapshot" | "saved-snapshot"; retrievedAt: string | null;
+  stale: boolean; fallback: boolean; snapshotDate: string | null;
+};
+const cache = new Map<string, { until: number; payload: NearbyPayload }>();
+const CACHE_LIMIT = 80;
+const inFlight = new Map<string, Promise<{ places: CarePlace[]; truncated: boolean; partial: boolean; totalInRadius: number }>>();
+// Per-client live-query cooldown: one person's refresh must not block everyone
+// else. The small global concurrency cap below only protects the shared
+// Overpass service; when it is busy we answer from the snapshot and say so.
+const liveCooldown = new Map<string, number>();
 const COOLDOWN_MS = 1200;
+const MAX_CONCURRENT_LIVE = 2;
+// Per-instance in-memory limit (not a global quota on serverless).
+const nearbyLimiter = createRateLimiter(120, 60_000);
+
+function apiError(code: string, en: string, bn: string, status: number, retryAfter?: number) {
+  return NextResponse.json({ error: en, errorBn: bn, code }, {
+    status,
+    headers: { "Cache-Control": "no-store", ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}) },
+  });
+}
+function respond(payload: NearbyPayload, cached: boolean) {
+  return NextResponse.json(
+    { ...payload, source: "openstreetmap-unverified", cached },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
 // Snapshot entries are OpenStreetMap features, NOT clinically verified facilities.
-function nearbySnapshot(lat: number, lon: number, radius: number): CarePlace[] {
-  return normalizeOsm(communitySnapshot as OsmEntry[], { lat, lon }, radius);
+// The committed snapshot records no capture date, so snapshotDate stays null
+// rather than inventing one.
+function nearbySnapshot(lat: number, lon: number, radius: number, kind: CareCategory | ""): NearbyPayload {
+  const meta: NormalizeMeta = { truncated: false, totalInRadius: 0 };
+  const places = normalizeOsm(communitySnapshot as OsmEntry[], { lat, lon }, radius, meta, kind);
+  return {
+    places, truncated: meta.truncated, partial: false, totalInRadius: meta.totalInRadius,
+    dataMode: "saved-snapshot", retrievedAt: null, stale: false, fallback: false, snapshotDate: null,
+  };
 }
 
-async function queryOverpass(lat: number, lon: number, radius: number) {
-  const q = `[out:json][timeout:16];(nwr(around:${radius},${lat},${lon})["amenity"~"^(hospital|clinic|doctors|pharmacy|maternity)$"];nwr(around:${radius},${lat},${lon})["healthcare"~"^(hospital|clinic|doctors|doctor|pharmacy|birthing_centre|midwife|maternity)$"];);out center 1200;`;
+/** Read a response body with a hard byte cap enforced while streaming. */
+async function readCapped(response: Response): Promise<string> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (declared > MAX_PAYLOAD_BYTES) throw new Error("Map provider payload too large");
+  if (!response.body) {
+    const text = await response.text();
+    if (text.length > MAX_PAYLOAD_BYTES) throw new Error("Map provider payload too large");
+    return text;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_PAYLOAD_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error("Map provider payload too large");
+    }
+    chunks.push(value);
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { merged.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(merged);
+}
+
+async function queryOverpassOnce(endpoint: string, query: string, timeoutMs: number) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 19000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(endpoint, {
-      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
-      body: new URLSearchParams({ data: q }).toString(), signal: controller.signal, cache: "no-store",
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json",
+        "User-Agent": USER_AGENT,
+      },
+      body: new URLSearchParams({ data: query }).toString(),
+      signal: controller.signal, cache: "no-store",
     });
     if (!response.ok) throw new Error(`Map data provider unavailable (${response.status})`);
-    const payload = await response.text();
-    if (payload.length > 4_000_000) throw new Error("Map provider payload too large");
-    const body: unknown = JSON.parse(payload);
-    if (!body || typeof body !== "object" || !("elements" in body) || !Array.isArray(body.elements))
+    const body: unknown = JSON.parse(await readCapped(response));
+    if (!body || typeof body !== "object" || !("elements" in body) || !Array.isArray(body.elements)) {
       throw new Error("Unexpected map provider response");
-    const elements = body.elements as OsmEntry[];
-    const places = normalizeOsm(elements, { lat, lon }, radius);
-    return { places, truncated: elements.length >= 1200 || places.length >= 300 };
+    }
+    // Overpass reports partial results (timeout / runtime error) in `remark`
+    // while still returning HTTP 200 with the elements it managed to collect.
+    const remark = "remark" in body && typeof body.remark === "string" ? body.remark : "";
+    const partial = /timed out|runtime error|partial/i.test(remark);
+    return { elements: body.elements as OsmEntry[], partial };
   } finally { clearTimeout(timer); }
 }
-export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const allowed = ["lat", "lon", "radius", "mode"];
-  const invalid = [...url.searchParams.keys()].some(key => !allowed.includes(key) || url.searchParams.getAll(key).length !== 1);
-  const mode = url.searchParams.get("mode") ?? "snapshot";
-  if (invalid || !["snapshot", "live"].includes(mode) || !url.searchParams.get("lat")?.trim() || !url.searchParams.get("lon")?.trim())
-    return NextResponse.json({ error: "Choose a location first." }, { status: 400, headers: { "Cache-Control": "no-store" } });
-  const result = paramsSchema.safeParse({ lat: url.searchParams.get("lat"), lon: url.searchParams.get("lon"), radius: url.searchParams.get("radius") || "5000" });
-  if (!result.success || !insideBangladesh(result.data))
-    return NextResponse.json({ error: "Choose a Bangladesh location and radius from 1–20 km." }, { status: 400, headers: { "Cache-Control": "no-store" } });
-  const { lat, lon, radius } = result.data;
-  const snapshotPlaces = nearbySnapshot(lat, lon, radius);
-  const snapshotResult = { places: snapshotPlaces, truncated: snapshotPlaces.length >= 300, source: "openstreetmap-unverified", cached: true, dataMode: "saved-snapshot", retrievedAt: null };
-  if (mode === "snapshot") return NextResponse.json(snapshotResult, { headers: { "Cache-Control": "no-store" } });
-  const key = `${lat.toFixed(6)}:${lon.toFixed(6)}:${radius}`;
-  const now = Date.now();
-  const hit = cache.get(key);
-  if (hit && hit.until > now) return NextResponse.json({ places: hit.places, truncated: hit.truncated, source: "openstreetmap-unverified", cached: true, dataMode: hit.dataMode, retrievedAt: hit.retrievedAt }, { headers: { "Cache-Control": "no-store" } });
-  if (!inFlight.has(key) && (now - previousRequest < COOLDOWN_MS || inFlight.size >= 2)) {
-    if (snapshotPlaces.length) return NextResponse.json(snapshotResult, { headers: { "Cache-Control": "no-store" } });
-    return NextResponse.json({ error: "Map service is busy. Try again shortly." }, { status: 429, headers: { "Retry-After": "3", "Cache-Control": "no-store" } });
-  }
-  try {
-    let pending = inFlight.get(key);
-    if (!pending) {
-      previousRequest = now;
-      pending = queryOverpass(lat, lon, radius);
-      inFlight.set(key, pending);
-      void pending.finally(() => inFlight.delete(key)).catch(() => {});
+
+async function queryOverpass(lat: number, lon: number, radius: number, kind: CareCategory | "") {
+  // Distance-aware limits: wider searches may return more, but care facilities
+  // and pharmacies get separate caps so pharmacy density cannot push the
+  // nearest hospital/maternity place out of the result. Overpass cannot sort
+  // by distance, so the caps plus the balanced 300-place selection in
+  // normalizeOsm are what protect the nearest care places.
+  const careLimit = radius <= 2000 ? 400 : radius <= 5000 ? 800 : 1200;
+  const pharmacyLimit = radius <= 2000 ? 200 : radius <= 5000 ? 400 : 600;
+  const careAmenity = "hospital|clinic|doctors|maternity|birthing_centre|birthing_center";
+  const careHealthcare = "hospital|clinic|doctors|doctor|birthing_centre|birthing_center|midwife|maternity";
+  const query = `[out:json][timeout:16];`
+    + `(nwr(around:${radius},${lat},${lon})["amenity"~"^(${careAmenity})$"];`
+    + `nwr(around:${radius},${lat},${lon})["healthcare"~"^(${careHealthcare})$"];)->.care;`
+    + `(nwr(around:${radius},${lat},${lon})["amenity"="pharmacy"];`
+    + `nwr(around:${radius},${lat},${lon})["healthcare"="pharmacy"];)->.pharm;`
+    + `.care out center ${careLimit};.pharm out center ${pharmacyLimit};`;
+  let lastError: unknown = null;
+  for (const endpoint of ENDPOINTS) {
+    try {
+      const { elements, partial } = await queryOverpassOnce(endpoint, query, 12_000);
+      const meta: NormalizeMeta = { truncated: false, totalInRadius: 0 };
+      const places = normalizeOsm(elements, { lat, lon }, radius, meta, kind);
+      return {
+        places,
+        // A partial provider answer, or hitting a provider cap, is truncation
+        // even when fewer than 300 places survive normalization.
+        truncated: partial || meta.truncated || elements.length >= careLimit + pharmacyLimit,
+        partial,
+        totalInRadius: meta.totalInRadius,
+      };
+    } catch (error) {
+      lastError = error;
     }
-    const found = await pending;
-    // Combine the live provider response with any local, source-labelled OSM snapshot.
-    const byId = new Map(snapshotPlaces.map(place => [place.id, place]));
-    for (const place of found.places) byId.set(place.id, place);
-    const combined = Array.from(byId.values()).sort((a, b) => a.distanceKm - b.distanceKm || a.id.localeCompare(b.id));
-    const merged = { places: combined.slice(0, 300), truncated: found.truncated || snapshotPlaces.length >= 300 || combined.length > 300, dataMode: "live-plus-snapshot" as const, retrievedAt: new Date().toISOString() };
-    cache.set(key, { ...merged, until: Date.now() + 8 * 60_000 });
-    if (cache.size > 80) cache.delete(cache.keys().next().value!);
-    return NextResponse.json({ ...merged, source: "openstreetmap-unverified", cached: false }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    if (snapshotPlaces.length) return NextResponse.json(snapshotResult, { headers: { "Cache-Control": "no-store" } });
-    return NextResponse.json({ error: "Community map service is unavailable; the official reviewed directory remains separate. Retry or open external map." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  throw lastError instanceof Error ? lastError : new Error("Map data provider unavailable");
+}
+
+export async function GET(request: Request) {
+  try {
+    const retryAfter = nearbyLimiter.check(clientKey(request));
+    if (retryAfter) {
+      return apiError("rate-limited", "Too many requests. Please wait a moment and try again.",
+        "অনেক বেশি অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।", 429, retryAfter);
+    }
+    const url = new URL(request.url);
+    const allowed = ["lat", "lon", "radius", "mode", "kind"];
+    const invalid = [...url.searchParams.keys()].some(key => !allowed.includes(key) || url.searchParams.getAll(key).length !== 1);
+    const mode = url.searchParams.get("mode") ?? "snapshot";
+    const kindParam = url.searchParams.get("kind") ?? "";
+    if (invalid || !["snapshot", "live"].includes(mode) ||
+        (kindParam && !(directoryKinds as readonly string[]).includes(kindParam)) ||
+        !url.searchParams.get("lat")?.trim() || !url.searchParams.get("lon")?.trim()) {
+      return apiError("location-required", "Choose a location first.", "আগে একটি এলাকা বাছুন।", 400);
+    }
+    const result = paramsSchema.safeParse({
+      lat: url.searchParams.get("lat"), lon: url.searchParams.get("lon"),
+      radius: url.searchParams.get("radius") || "5000",
+    });
+    if (!result.success || !insideBangladesh(result.data)) {
+      return apiError("invalid-location", "Choose a Bangladesh location and a radius from 1–20 km.",
+        "বাংলাদেশের একটি এলাকা ও ১–২০ কিমি দূরত্ব বাছুন।", 400);
+    }
+    const { radius } = result.data;
+    const kind = kindParam as CareCategory | "";
+    // Round to ~100 m before anything leaves this server or enters a cache key:
+    // the precise coordinate is never sent to Overpass and never logged.
+    const lat = Math.round(result.data.lat * 1000) / 1000;
+    const lon = Math.round(result.data.lon * 1000) / 1000;
+    const snapshot = nearbySnapshot(lat, lon, radius, kind);
+    if (mode === "snapshot") return respond(snapshot, true);
+
+    const key = `${lat.toFixed(3)}:${lon.toFixed(3)}:${radius}:${kind}`;
+    const now = Date.now();
+    const hit = cache.get(key);
+    if (hit && hit.until > now) {
+      // LRU: a hit makes this the most recently used entry.
+      cache.delete(key);
+      cache.set(key, hit);
+      return respond(hit.payload, true);
+    }
+    if (hit) cache.delete(key);
+
+    const client = clientKey(request);
+    const lastLive = liveCooldown.get(client) ?? 0;
+    const busy = inFlight.size >= MAX_CONCURRENT_LIVE && !inFlight.has(key);
+    if (!inFlight.has(key) && (now - lastLive < COOLDOWN_MS || busy)) {
+      if (snapshot.places.length) {
+        // Honest fallback: saved snapshot, clearly flagged stale/fallback.
+        return respond({ ...snapshot, stale: true, fallback: true }, true);
+      }
+      return apiError("map-busy", "The map service is busy. Try again shortly.",
+        "মানচিত্রের সেবা এখন ব্যস্ত। একটু পরে আবার চেষ্টা করুন।", 429, 3);
+    }
+    try {
+      let pending = inFlight.get(key);
+      if (!pending) {
+        liveCooldown.set(client, now);
+        if (liveCooldown.size > 5000) {
+          for (const [k, v] of liveCooldown) if (now - v > COOLDOWN_MS) liveCooldown.delete(k);
+        }
+        pending = queryOverpass(lat, lon, radius, kind);
+        inFlight.set(key, pending);
+        void pending.finally(() => inFlight.delete(key)).catch(() => {});
+      }
+      const found = await pending;
+      // Combine the live provider response with the local, source-labelled snapshot.
+      const byId = new Map(snapshot.places.map(place => [place.id, place]));
+      for (const place of found.places) byId.set(place.id, place);
+      const combined = [...byId.values()].sort((a, b) => a.distanceKm - b.distanceKm || a.id.localeCompare(b.id));
+      const payload: NearbyPayload = {
+        places: balancedCap(combined),
+        truncated: found.truncated || snapshot.truncated || combined.length > 300,
+        partial: found.partial,
+        totalInRadius: Math.max(found.totalInRadius, snapshot.totalInRadius, combined.length),
+        dataMode: "live-plus-snapshot",
+        retrievedAt: new Date().toISOString(),
+        stale: false, fallback: false, snapshotDate: null,
+      };
+      cache.set(key, { payload, until: Date.now() + 8 * 60_000 });
+      while (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+      return respond(payload, false);
+    } catch {
+      if (snapshot.places.length) {
+        return respond({ ...snapshot, stale: true, fallback: true }, true);
+      }
+      return apiError("map-unavailable",
+        "The community map service is unavailable; the official reviewed directory remains separate. Retry or open the external map.",
+        "কমিউনিটি মানচিত্রের সেবা এখন পাওয়া যাচ্ছে না। আবার চেষ্টা করুন বা বাইরের মানচিত্র খুলুন।", 503);
+    }
+  } catch (error) {
+    console.error("Poth nearby route failed", error instanceof Error ? error.name : "unknown");
+    return apiError("unavailable", "Nearby places are unavailable right now. Please try again shortly.",
+      "কাছের জায়গার তথ্য এখন পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।", 503);
   }
 }

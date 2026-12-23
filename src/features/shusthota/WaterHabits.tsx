@@ -9,6 +9,7 @@ import {
   habitDisplayLabel, normalizeHabitLabel,
   type HabitEventRecord, type HabitRecord, type HydrationRecord,
 } from "./api";
+import { characterCount } from "./format";
 
 /** v6 "Water and small habits". Pour glass + tick circles, on top of the existing hydration and habit APIs. */
 export const HABITS_CHANGED = "prohor-shusthota-habits-changed";
@@ -377,6 +378,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
             archivedHabits.current.add(habit.id);
             optimisticHabits.current.delete(habit.id);
             setHabits(list => list.filter(item => item.id !== habit.id));
+            clearArchivedName(habit);
             setHabitNotice(archiveNotice(habit));
             window.dispatchEvent(new Event(HABITS_CHANGED));
             onSaved?.();
@@ -419,6 +421,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       archivedHabits.current.add(habit.id);
       optimisticHabits.current.delete(habit.id);
       setHabits(list => list.filter(item => item.id !== habit.id));
+      clearArchivedName(habit);
       setHabitNotice(archiveNotice(habit));
     } else {
       const previous = optimisticEvents.current.get(habit.id);
@@ -443,6 +446,16 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
   }
   // Archive cannot be undone from here yet (append-only events, no
   // unarchive endpoint): say so plainly, with the way back that exists.
+  // After archiving, an input still holding that habit's name would invite
+  // an accidental re-add; clear exactly that text. Unrelated typing stays.
+  function clearArchivedName(habit: Habit) {
+    setName(current => {
+      const typed = normalizeHabitLabel(current);
+      return typed && (typed === normalizeHabitLabel(habit.label)
+        || typed === normalizeHabitLabel(habitDisplayLabel(habit.label, "bn"))
+        || typed === normalizeHabitLabel(habitDisplayLabel(habit.label, "en"))) ? "" : current;
+    });
+  }
   function archiveNotice(habit: Habit): Words {
     return {
       bn: `“${habitDisplayLabel(habit.label, "bn")}” আর্কাইভ করা হয়েছে। এখান থেকে এটি ফেরানো যায় না এখনও — চাইলে একই নামে নতুন অভ্যাস হিসেবে আবার যোগ করতে পারবেন।`,
@@ -575,7 +588,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
           </form>
           <p id="habit-add-hint" className="xs mu habit-add-hint">
             {t({ en: "For example: feet up after lunch. ", bn: "যেমন: দুপুরের পর পা উঁচু করা। " })}
-            <span aria-live="polite">{name.trim().length.toLocaleString(locale)} / {MAX_HABIT_CHARS.toLocaleString(locale)} {t({ en: "characters", bn: "অক্ষর" })}</span>
+            <span aria-live="polite" className="num">{characterCount(name.trim().length, MAX_HABIT_CHARS, t({ en: "characters", bn: "অক্ষর" }), language)}</span>
           </p>
           {(habitError || name.trim().length > MAX_HABIT_CHARS) && (
             <p className="sm habit-error" role="alert">

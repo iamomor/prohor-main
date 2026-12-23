@@ -2,7 +2,12 @@ import { z } from "zod";
 import { languageSchema } from "./common";
 import { educationTopicIds } from "../../features/barta/education-topics";
 
-export const educationFocuses = ["food", "movement", "gentle_rest", "breathing", "body_awareness", "mindful_calm"] as const;
+// Finder focuses are fixed category ids chosen on-device from her words
+// (the words themselves are never sent). "back_pain" is separate from
+// "body_awareness" (body rest / tiredness) so back pain reaches the
+// reviewed backache topic instead of a generic wellbeing pick, and a
+// tired mother is not sent to backache information.
+export const educationFocuses = ["food", "movement", "gentle_rest", "breathing", "body_awareness", "back_pain", "mindful_calm"] as const;
 export type EducationFocus = typeof educationFocuses[number];
 
 export const educationPurposes = ["finder", "stage"] as const;

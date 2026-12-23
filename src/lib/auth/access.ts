@@ -49,7 +49,9 @@ export function authDestination(value: string | null, role: ActiveRole, onboarde
   if (!onboarded || role === "member") return "/account";
   const path = safeAuthReturnPath(value);
   const pathname = new URL(path, "https://prohor.invalid").pathname;
-  const required = workspaceRole(pathname);
+  // Poth is for every signed-in role: /app/poth serves mothers in-app and
+  // redirects other roles to the same working module at /account/poth.
+  const required = pathname === "/app/poth" || pathname.startsWith("/app/poth/") ? null : workspaceRole(pathname);
   if (path === "/" || pathname.startsWith("/auth/") || pathname === "/sign-in" ||
       pathname === "/sign-up" || (required && required !== role)) return role === "provider" ? "/provider" : role === "supporter" ? "/supporter" : "/app";
   return path;

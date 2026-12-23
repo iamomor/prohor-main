@@ -14,6 +14,7 @@ import { subscribeDeviceOwner } from "./device-prefs";
 import { CALM_COUNT_CHANGED, calmSessionsThisWeek, weeklyRecap } from "./weekly-recap";
 import { HABITS_CHANGED, HABIT_EVENT_CHANGED, WATER_CHANGED } from "./WaterHabits";
 import { SpeakButton } from "./voice/SpeakButton";
+import { countWithWord } from "./format";
 
 /** v6 "Looking back": calendar, timeline and this-week views over her own entries, plus the opt-in demo reflection. */
 type Cat = "mood" | "energy" | "activity" | "rest" | "hydration" | "habit" | "preference";
@@ -210,6 +211,12 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   const [cat, setCat] = useState<Cat | "all">("all");
   const [span, setSpan] = useState<7 | 30>(7);
   const request = useRef<AbortController | null>(null);
+  // Load sequence + invalidation epoch: a load that started before a
+  // check-in/water deletion must never apply its pre-delete rows over the
+  // optimistic removal, or the weekly aggregates go stale until reload.
+  // Deletion handlers bump the epoch; only loads started after it apply.
+  const loadSeq = useRef(0);
+  const invalidatedBefore = useRef(0);
   // After the first load, refreshes (a save elsewhere bumps refreshVersion)
   // keep the current calendar/day detail on screen until the new history
   // arrives, instead of blanking back to a loading state for seconds.
@@ -259,11 +266,12 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
+    const seq = ++loadSeq.current;
     const firstLoad = !loadedOnce.current;
     if (firstLoad) { setLoading(true); setError(""); setPartial(false); setReflectionRows(null); }
     try {
       const [wellness, water, habits, prefs] = await Promise.allSettled([loadWellnessEntries(controller.signal), getHydration("history", controller.signal), getCombinedHabitEvents(), getActivityPreferences()]);
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || seq !== loadSeq.current || seq <= invalidatedBefore.current) return;
       if (wellness.status === "rejected") throw wellness.reason;
       const next: Item[] = [...fromWellness(wellness.value)];
       if (water.status === "fulfilled") next.push(...water.value.map(e => ({ id: e.id, cat: "hydration" as const, at: e.occurred_at, value: String(e.amount_ml) })));
@@ -278,9 +286,9 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
         water: water.status === "fulfilled" ? water.value : null,
       });
     } catch (cause) {
-      if (!controller.signal.aborted) setError(t(shusthotaErrorCopy(cause, "load")));
+      if (!controller.signal.aborted && seq === loadSeq.current && seq > invalidatedBefore.current) setError(t(shusthotaErrorCopy(cause, "load")));
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
+      if (!controller.signal.aborted && seq === loadSeq.current) setLoading(false);
     }
   }, [t, setLoading, setError, setPartial, setItems, setReflectionRows]);
   // Reload when a save elsewhere on the page bumps refreshVersion, or the language changes.
@@ -296,9 +304,22 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   useEffect(() => {
     const onHabits = () => { void load(); };
     const onCheckIn = (event: Event) => {
-      if ((event as CustomEvent<{ cleared?: boolean }>).detail?.cleared) {
+      const detail = (event as CustomEvent<{ cleared?: boolean; saved?: { mood: WellnessHistoryEntry["mood"]; energy: WellnessHistoryEntry["energy"] } }>).detail;
+      // Any load already in flight predates this save/clear: invalidate it
+      // so its rows cannot resurrect the deleted check-in in the weekly
+      // recap, period stats or reflection counts.
+      invalidatedBefore.current = loadSeq.current;
+      if (detail?.cleared) {
         setItems(current => current.filter(item => !(dayKey(item.at) === today && ["mood", "energy", "activity", "rest"].includes(item.cat))));
-        setReflectionRows(null);
+        setReflectionRows(current => current
+          ? { ...current, checkIns: current.checkIns.filter(row => dayKey(row.occurred_at) !== today) }
+          : current);
+      } else if (detail?.saved) {
+        const saved = detail.saved;
+        const at = new Date().toISOString();
+        setReflectionRows(current => current
+          ? { ...current, checkIns: [...current.checkIns.filter(row => dayKey(row.occurred_at) !== today), { id: `saved-${today}`, occurred_at: at, mood: saved.mood, energy: saved.energy }] }
+          : current);
       }
       void load();
     };
@@ -307,6 +328,9 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
     // server, so the day detail never lags behind the water panel.
     const onWater = (event: Event) => {
       const detail = (event as CustomEvent<{ added?: { id: string; amount_ml: number; occurred_at: string }; removedId?: string }>).detail;
+      // Same invalidation as check-ins: a pre-pour/pre-removal load must
+      // not overwrite the optimistic water rows behind the weekly totals.
+      invalidatedBefore.current = loadSeq.current;
       if (detail?.added) {
         const added = detail.added;
         setItems(current => canonicalItems([...current, { id: added.id, cat: "hydration" as const, at: added.occurred_at, value: String(added.amount_ml) }]));
@@ -430,11 +454,9 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
         </div>
       )}
       {error && <p className="note w" role="alert">{error} <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
-      {showBodies && filterActive && (
+      {showBodies && filterActive && !rangeInvalid && !futureRange && (
         <p className="note lb-filter-banner" role="status">
-          {rangeInvalid || futureRange
-            ? t({ en: "A filter date needs fixing, so it is not applied below. ", bn: "ফিল্টারের একটি তারিখ ঠিক করা দরকার, তাই নিচে তা প্রয়োগ হয়নি। " })
-            : t({ en: "A filter is applied to the calendar, timeline and period view below. ", bn: "নিচের ক্যালেন্ডার, সময়রেখা ও সময়কালের দৃশ্যে ফিল্টার প্রয়োগ হয়েছে। " })}
+          {t({ en: "A filter is applied to the calendar, timeline and period view below. ", bn: "নিচের ক্যালেন্ডার, সময়রেখা ও সময়কালের দৃশ্যে ফিল্টার প্রয়োগ হয়েছে। " })}
           <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={clearFilters}>{t({ en: "Clear filters", bn: "ফিল্টার মুছুন" })}</button>
         </p>
       )}
@@ -504,14 +526,13 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
         <div className="lb-filters">
             <div className="row lb-filter-row">
               <DateField key={`from-${filterReset}`} label={t({ en: "From", bn: "থেকে" })} value={from} max={today} language={language}
-                describedBy={rangeInvalid || futureRange ? `${id}-range-error` : undefined}
+                describedBy={rangeInvalid ? `${id}-range-error` : undefined}
                 onChange={setFrom} onStateChange={setFromState} />
               <DateField key={`to-${filterReset}`} label={t({ en: "To", bn: "পর্যন্ত" })} value={to} max={today} language={language}
-                describedBy={rangeInvalid || futureRange ? `${id}-range-error` : undefined}
+                describedBy={rangeInvalid ? `${id}-range-error` : undefined}
                 onChange={setTo} onStateChange={setToState} />
             </div>
-            {rangeInvalid && <p id={`${id}-range-error`} role="alert" className="sm lb-filter-error">{t({ en: "The From date is after the To date, so this filter was not applied. Your entries are still here — swap the dates to filter.", bn: "‘থেকে’ তারিখটি ‘পর্যন্ত’ তারিখের পরে, তাই এই ফিল্টার প্রয়োগ করা হয়নি। আপনার এন্ট্রি ঠিকই আছে — ফিল্টার করতে তারিখ দুটি বদলে দিন।" })}</p>}
-            {!rangeInvalid && futureRange && <p id={`${id}-range-error`} role="alert" className="sm lb-filter-error">{t({ en: "A future date cannot be used as a filter, so that date was not applied. Your typed date is still in the field — change it to today or earlier, or clear the filters.", bn: "ভবিষ্যতের তারিখ ফিল্টার হিসেবে ব্যবহার করা যায় না, তাই ওই তারিখ প্রয়োগ হয়নি। আপনার লেখা তারিখটি ঘরেই আছে — আজ বা আগের তারিখ দিন, অথবা ফিল্টার মুছুন।" })}</p>}
+            {rangeInvalid && <p id={`${id}-range-error`} role="alert" className="sm lb-filter-error">{t({ en: "The From date is after the To date, so this filter was not applied. Your entries are still here — swap the dates to filter, or ", bn: "‘থেকে’ তারিখটি ‘পর্যন্ত’ তারিখের পরে, তাই এই ফিল্টার প্রয়োগ করা হয়নি। আপনার এন্ট্রি ঠিকই আছে — ফিল্টার করতে তারিখ দুটি বদলে দিন, অথবা " })}<button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={clearFilters}>{t({ en: "clear the filters", bn: "ফিল্টার মুছুন" })}</button>.</p>}
             <label className="f">{t({ en: "Show", bn: "দেখান" })}
               <select value={cat} onChange={event => setCat(event.target.value as Cat | "all")}>
                 <option value="all">{t({ en: "Everything", bn: "সবকিছু" })}</option>
@@ -536,7 +557,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
       {view === "st" && showBodies && (
         <div>
           <div className="opts" role="group" aria-label={t({ en: "Period", bn: "সময়কাল" })} style={{ marginBottom: 8 }}>
-            {([7, 30] as const).map(days => <button key={days} type="button" className="opt" aria-pressed={span === days} onClick={() => setSpan(days)}>{days.toLocaleString(locale)} {t({ en: "days", bn: "দিন" })}</button>)}
+            {([7, 30] as const).map(days => <button key={days} type="button" className="opt" aria-pressed={span === days} onClick={() => setSpan(days)}>{countWithWord(days, t({ en: "days", bn: "দিন" }), language)}</button>)}
           </div>
           <p className="xs mu" style={{ marginBottom: 8 }}>{fmt(spanStart, { day: "numeric", month: "short" })} – {fmt(today, { day: "numeric", month: "short", year: "numeric" })}{filterActive ? t({ en: " · filter applied", bn: " · ফিল্টার প্রয়োগ হয়েছে" }) : ""}</p>
           {cat === "all" || cat === "mood" || cat === "energy" ? (
@@ -563,7 +584,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
           ? t({ en: "Your week, arranged for you", bn: "আপনার সপ্তাহ, আপনার জন্য সাজানো" })
           : t({ en: `Your last ${(30).toLocaleString("en-GB")} days, arranged for you`, bn: `আপনার শেষ ${(30).toLocaleString("bn-BD")} দিন, আপনার জন্য সাজানো` })}</b><span><AiBadge>{t({ en: "AI · sample only", bn: "এআই · শুধু নমুনা" })}</AiBadge> <StatusLabel kind="limited">{t({ en: "Personal counts on device", bn: "ব্যক্তিগত হিসাব ডিভাইসে" })}</StatusLabel></span></div>
         <p className="sm mu">{t({ en: "Your logged patterns are calculated on this device. Personal AI is unavailable. The optional AI demo uses synthetic facts.", bn: "আপনার নথিভুক্ত তথ্য এই ডিভাইসেই গোনা হয়। ব্যক্তিগত এআই এখন নেই। ঐচ্ছিক এআই ডেমোতে কৃত্রিম তথ্য ব্যবহৃত হয়।" })}</p>
-        <p className="xs mu">{fmt(spanStart, { day: "numeric", month: "short" })} – {fmt(today, { day: "numeric", month: "short", year: "numeric" })} · {span.toLocaleString(locale)} {t({ en: "days", bn: "দিন" })} · {t({ en: "Bangladesh time", bn: "বাংলাদেশ সময়" })}</p>
+        <p className="xs mu">{fmt(spanStart, { day: "numeric", month: "short" })} – {fmt(today, { day: "numeric", month: "short", year: "numeric" })} · {countWithWord(span, t({ en: "days", bn: "দিন" }), language)} · {t({ en: "Bangladesh time", bn: "বাংলাদেশ সময়" })}</p>
         <div className="two">
           <div><p className="xs mu" style={{ fontWeight: 600 }}>{t({ en: "Facts PROHOR counted", bn: "আপনার হিসাব" })}</p>
             {reflection?.wellbeing && <p className="sm">{t({ en: "Days with check-ins", bn: "যেদিন খোঁজখবর লিখেছেন" })} · {reflection.wellbeing.days.toLocaleString(locale)} / {span.toLocaleString(locale)}</p>}

@@ -40,8 +40,8 @@ export const journey = {
         title: { en: "Connect with Human Care", bn: "স্বাস্থ্যকর্মীর সাথে যোগাযোগ" },
         module: { en: "Bondhon & Poth", bn: "বন্ধন ও পথ" },
         desc: {
-          en: "Locate accredited clinics with verified ramp and female doctor availability. Share health summaries with trusted companions or community health workers under explicit consent.",
-          bn: "হুইলচেয়ার র‍্যাম্প ও নারী ডাক্তার আছে এমন হাসপাতাল খুঁজুন। আপনার অনুমতি অনুযায়ী পরিবারের সদস্যদের সাথে স্বাস্থ্য সারাংশ শেয়ার করুন।",
+          en: "Find care places with their sources shown; verified access information is marked where it exists, and the rest is community information to confirm by phone. Share health summaries with trusted companions or community health workers under explicit consent.",
+          bn: "উৎসসহ সেবার জায়গা খুঁজুন; যাচাই করা প্রবেশ-তথ্য যেখানে আছে সেখানে চিহ্নিত, বাকি community তথ্য ফোনে নিশ্চিত করতে হয়। আপনার অনুমতি অনুযায়ী পরিবারের সদস্যদের সাথে স্বাস্থ্য সারাংশ শেয়ার করুন।",
         },
       },
     ],
@@ -162,15 +162,15 @@ export const modulesGrid = {
           {
             name: "Poth",
             bnName: "পথ",
-            tagline: { en: "Verified Healthcare Facility Directory", bn: "যাচাইকৃত স্বাস্থ্যকেন্দ্র ডিরেক্টরি" },
+            tagline: { en: "Care Directory With Sources Shown", bn: "উৎসসহ সেবার ডিরেক্টরি" },
             status: { en: "Directory Framework", bn: "ডিরেক্টরি কাঠামো" },
             summary: {
-              en: "Geo-aware clinic finder displaying verified physical accessibility (wheelchair ramps, accessible toilets, female doctor availability, emergency obstetric care readiness).",
-              bn: "হুইলচেয়ার র‍্যাম্প, উপযুক্ত টয়লেট, নারী ডাক্তার এবং জরুরি প্রসব সেবার উপস্থিতি যাচাই করে ক্লিনিকের তথ্য প্রদর্শন করে।",
+              en: "Geo-aware care finder listing DGHS registry and community map places with the source on every card. Verified access information (ramps, accessible toilets, hearing loops) is marked where a reviewer has checked it; everything else is community information to confirm by phone. Female doctor and blood bank availability are not listed yet.",
+              bn: "DGHS রেজিস্ট্রি ও কমিউনিটি মানচিত্রের জায়গা প্রতিটি কার্ডে উৎসসহ দেখায়। যাচাইকারী দেখেছেন এমন প্রবেশ-তথ্য (র‍্যাম্প, প্রবেশগম্য টয়লেট, হিয়ারিং লুপ) যেখানে আছে সেখানে চিহ্নিত; বাকি সব community তথ্য, ফোনে নিশ্চিত করতে হয়। নারী ডাক্তার ও ব্লাড ব্যাংকের তথ্য এখনো তালিকায় নেই।",
             },
             impact: {
-              en: "Eliminates the anxiety of traveling to a clinic only to discover stairs without ramp access.",
-              bn: "ক্লিনিকে পৌঁছানোর পর সিঁড়ি দেখে ফিরে আসার মতো দুর্ভোগ আর পোহাতে হয় না।",
+              en: "Helps you phone ahead and ask about stairs, ramps and toilets before travelling, instead of discovering them on arrival.",
+              bn: "যাওয়ার আগেই ফোন করে সিঁড়ি, র‍্যাম্প ও টয়লেটের কথা জিজ্ঞেস করতে সাহায্য করে, পৌঁছে আবিষ্কার করতে হয় না।",
             },
           },
           {

@@ -11,12 +11,12 @@ import styles from "./barta-education.module.css";
 type Links = NonNullable<Extract<BartaAnswer, { status: "grounded" }>["careLinks"]>;
 const t = (locale: Language, en: string, bn: string) => (locale === "bn" ? bn : en);
 
-function SaveAll({ items, locale, label }: { items: string[]; locale: Language; label: string }) {
+function SaveAll({ items, locale, label, account }: { items: string[]; locale: Language; label: string; account?: string }) {
   const [status, setStatus] = useState<"saved" | "full" | "unavailable">();
   const save = () => {
     let last: typeof status = "saved";
     for (const item of items) {
-      const result = saveVisitQuestion(item);
+      const result = saveVisitQuestion(item, account);
       if (result !== "saved") { last = result; break; }
     }
     setStatus(last);
@@ -35,7 +35,7 @@ function SaveAll({ items, locale, label }: { items: string[]; locale: Language; 
 }
 
 /** Care Graph next steps under an answer: one action card, visit questions, and the caesarean list. */
-export function BartaCareSteps({ links, locale }: { links: Links; locale: Language }) {
+export function BartaCareSteps({ links, locale, account }: { links: Links; locale: Language; account?: string }) {
   return (
     <section className={styles.careSteps} aria-label={t(locale, "Next steps", "পরের ধাপ")} data-care-links>
       {links.action && (
@@ -48,7 +48,7 @@ export function BartaCareSteps({ links, locale }: { links: Links; locale: Langua
         <div>
           <h3>{t(locale, "Questions for your doctor", "ডাক্তারকে যা জিজ্ঞেস করবেন")}</h3>
           <ul>{links.questions.map((item) => <li key={item}>{item}</li>)}</ul>
-          <SaveAll items={links.questions} locale={locale} label={t(locale, "Save these to my visit", "ভিজিটের তালিকায় রাখুন")} />
+          <SaveAll account={account} items={links.questions} locale={locale} label={t(locale, "Save these to my visit", "ভিজিটের তালিকায় রাখুন")} />
         </div>
       )}
       {links.caesareanQuestions && (
@@ -56,7 +56,7 @@ export function BartaCareSteps({ links, locale }: { links: Links; locale: Langua
           <h3>{t(locale, "Before a caesarean: questions to ask", "সিজারের আগে জেনে নিন")}</h3>
           <p className="text-sm">{t(locale, "PROHOR does not recommend for or against a caesarean. These questions help you ask.", "প্রহর সিজারের পক্ষে বা বিপক্ষে কিছু বলে না। এই প্রশ্নগুলো আপনাকে জিজ্ঞেস করতে সাহায্য করবে।")}</p>
           <ul>{links.caesareanQuestions.map((item) => <li key={item}>{item}</li>)}</ul>
-          <SaveAll items={links.caesareanQuestions} locale={locale} label={t(locale, "Save all to my visit", "সবগুলো ভিজিটের তালিকায় রাখুন")} />
+          <SaveAll account={account} items={links.caesareanQuestions} locale={locale} label={t(locale, "Save all to my visit", "সবগুলো ভিজিটের তালিকায় রাখুন")} />
         </div>
       )}
       <p className="text-sm text-pro-muted">
