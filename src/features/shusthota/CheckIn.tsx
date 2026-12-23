@@ -58,7 +58,7 @@ const answersOf = (recorded: RecordedCheckIn): Answers => ({
   rest: recorded.restNote ?? "",
 });
 
-export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recorded }: { stage: FoodStage; onSaved?: () => void; onCleared?: () => void; onMood?: (mood: Mood | null) => void; recordedMood?: string | null; recorded?: RecordedCheckIn | null }) {
+export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recorded }: { stage: FoodStage; onSaved?: (saved: RecordedCheckIn) => void; onCleared?: () => void; onMood?: (mood: Mood | null) => void; recordedMood?: string | null; recorded?: RecordedCheckIn | null }) {
   const { language, t } = useLanguage();
   const id = useId();
   const submitting = useRef(false);
@@ -192,7 +192,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
       setSaved(true);
       setBaseline({ mood, energy, activity, rest });
       setMessage({ kind: "ok", text: t({ en: "Saved. The server confirmed this test entry.", bn: "সংরক্ষিত। সার্ভার এই পরীক্ষামূলক এন্ট্রি নিশ্চিত করেছে।" }) });
-      onSaved?.();
+      onSaved?.({ mood, energy, activityNote: answers.activityNote, restNote: answers.restNote });
     } catch (error) {
       setMessage({ kind: "error", text: t(shusthotaErrorCopy(error, "save")) });
     } finally {
