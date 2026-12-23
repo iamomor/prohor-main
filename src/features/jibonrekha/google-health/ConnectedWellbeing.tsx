@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Activity, ArrowUpRight, ChevronDown, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch, Check } from "lucide-react";
+import { Activity, ArrowUpRight, ChevronDown, Dumbbell, Flame, Footprints, HeartPulse, Moon, RefreshCw, Scale, Watch, Check, X } from "lucide-react";
 import { useL } from "../use-l";
 import { ui } from "../jibonrekha-ui";
 import type { SleepDay } from "./sleep";
@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import * as PrototypeIcons from "../studio/PrototypeIcons";
 import { ReadAloudButton } from "@/features/adapt";
 import { GoogleHealthHeader } from "./GoogleHealthDrawer";
+import { AppDialog } from "@/components/ui/AppDialog";
 
 type Connection = { granted_scopes: string[]; last_sync_at: string | null };
 
@@ -55,7 +56,7 @@ const outcomes: Record<string, [string, string]> = {
 export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel, onImportsChanged, beforeAuthorize, permissionRequest = 0, managementOnly = false }: {
     automatic: boolean;
     initialResult?: string;
-    onConnectionLabel?: (label: string) => void;
+    onConnectionLabel?: (label: string, connected?: boolean) => void;
     onImportsChanged?: () => void;
     beforeAuthorize?: () => Promise<boolean>;
     permissionRequest?: number;
@@ -245,7 +246,8 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
             ? t("Connected", "যুক্ত")
             : t("Connected · not synced yet", "যুক্ত · এখনও সিঙ্ক হয়নি")
         : connection === undefined ? t("Checking…", "পরীক্ষা হচ্ছে…") : t("Not connected", "যুক্ত নয়");
-    useEffect(() => { onConnectionLabel?.(connectionLabel); }, [connectionLabel, onConnectionLabel]);
+    const sourceConnected = Boolean(connection && !connectionUnknown && !syncProblem);
+    useEffect(() => { onConnectionLabel?.(connectionLabel, sourceConnected); }, [connectionLabel, onConnectionLabel, sourceConnected]);
     function changePermissions(event: React.MouseEvent<HTMLButtonElement>) {
         if (manage) { setManage(false); return; }
         permissionOpener.current = event.currentTarget;
@@ -263,7 +265,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
 
     return (
         <section aria-labelledby={id} aria-busy={busy} className={`grid min-w-0 ${managementOnly ? "gap-3" : "gap-5"} ${connection === null && !manage && !managementOnly ? "jr-google-disconnected" : ""}`}>
-            <GoogleHealthHeader id={id} tone={syncProblem || connectionUnknown ? "error" : connection ? missingGroups ? "warning" : "success" : undefined}
+            <GoogleHealthHeader compact={managementOnly} id={id} tone={syncProblem || connectionUnknown ? "error" : connection ? missingGroups ? "warning" : "success" : undefined}
                 status={connectionLabel} lastSync={connection?.last_sync_at ? dateTime.format(new Date(connection.last_sync_at)) : undefined}>
                 {connection && <div className="flex flex-wrap gap-2"><button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy} onClick={() => void submit("sync")}><RefreshCw className="size-4" aria-hidden="true" />{t("Sync now", "এখন সিঙ্ক করুন")}</button><button type="button" className={`${ui.link} text-sm`} onClick={() => { if (management.current) { management.current.open = true; management.current.querySelector("summary")?.focus(); } }}>{t("Manage", "ব্যবস্থা")}</button></div>}
             </GoogleHealthHeader>
@@ -304,7 +306,9 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 <div className="flex flex-wrap items-center gap-3"><button type="button" data-google-connect className={`${ui.primary} w-fit`} onClick={changePermissions}><Watch size={20} aria-hidden="true" />{t("Connect Google Health", "Google Health যুক্ত করুন")}</button><ReadAloudButton compact label={t("Listen", "শুনুন")} text="Google Health যুক্ত করলে ঘুম, হাঁটা, হৃদস্পন্দন, ব্যায়াম আর ওজন নিজে থেকে আসবে। শুধু পড়া হয়, কাউকে পাঠানো হয় না, যখন খুশি বন্ধ করা যায়।" /></div>
                 <p className="text-sm text-pro-muted">{t("Google Health is optional. You can enter readings below.", "Google Health না থাকলেও চলবে। নিচে নিজে লিখে রাখতে পারেন।")}</p>
             </div>}
-            {manage && <form ref={permissionForm} tabIndex={-1} aria-labelledby={`${id}-permission-title`} className="grid gap-4" noValidate onSubmit={event => { event.preventDefault(); void submit("connect"); }}>
+            {manage && <AppDialog open inline={!managementOnly} bare={!managementOnly} onClose={() => { if (!busy) setManage(false); }} labelledBy={`${id}-permission-title`} className={managementOnly ? "jr-health-entry-dialog jr-health-permission-dialog" : "contents"}>
+            {managementOnly && <header><h2>Google Health</h2><button type="button" disabled={busy} aria-label={t("Close", "বন্ধ করুন")} onClick={() => setManage(false)}><X size={20} aria-hidden="true" /></button></header>}
+            <form ref={permissionForm} tabIndex={-1} aria-labelledby={`${id}-permission-title`} className="grid gap-4" noValidate onSubmit={event => { event.preventDefault(); void submit("connect"); }}>
                 <fieldset className="grid gap-2">
                     <legend id={`${id}-permission-title`} className="mb-1 font-semibold">{t("What should PROHOR read?", "প্রহর কোন তথ্য পড়বে?")}</legend>
                     <p className="text-sm text-pro-muted">{t("Choose what you want. You can change it any time.", "যেটা চান সেটা চালু করুন। পরে যে কোনো সময় বদলাতে পারবেন।")}</p>
@@ -334,7 +338,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                     {manage && <button type="button" className={ui.secondary} disabled={busy} onClick={() => setManage(false)}>{t("Cancel", "বাতিল করুন")}</button>}
                     <span className={ui.hint}>{t("You will sign in on Google's own page.", "আপনি Google-এর নিজস্ব পাতায় সাইন ইন করবেন।")}</span>
                 </div>
-            </form>}
+            </form></AppDialog>}
 
             {confirm && <div ref={confirmRef} role="alertdialog" aria-modal="false" aria-labelledby={`${id}-confirm`} tabIndex={-1}
                 onKeyDown={event => { if (event.key === "Escape" && !busy) setConfirm(null); }}

@@ -3,11 +3,12 @@
 import { useL } from "../use-l";
 
 /** The prototype's 320 × 150 SVG geometry, shared by device and manual charts. */
-export function DailyBars({ dates, values, format, today = dates.at(-1) }: {
+export function DailyBars({ dates, values, format, today = dates.at(-1), dateLabel }: {
     today?: string;
     dates: string[];
     values: Map<string, number>;
     format: (value: number) => string;
+    dateLabel?: (date: string) => string;
 }) {
     const t = useL();
     const locale = t.bn ? "bn-BD" : "en-GB";
@@ -31,7 +32,7 @@ export function DailyBars({ dates, values, format, today = dates.at(-1) }: {
                         <rect data-date={date} x={x} y={128 - height} width={barWidth} height={height} rx={Math.min(6, barWidth / 2)} className={date === today ? "jr-chart-today" : "jr-chart-bar"} />
                         {dates.length <= 7 && <text className="jr-chart-value" x={x + barWidth / 2} y={123 - height} textAnchor="middle">{format(value)}</text>}
                     </>}
-                    {(dates.length <= 7 || index % 5 === 0 || index === dates.length - 1) && <text x={11 + index * width + width / 2} y="144" textAnchor="middle">{dates.length === 7 ? (t.bn ? ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"][new Date(date).getUTCDay()] : weekday.format(new Date(date))) : number.format(new Date(date).getUTCDate())}</text>}
+                    {(dates.length <= 7 || index % 5 === 0 || index === dates.length - 1) && <text x={11 + index * width + width / 2} y="144" textAnchor="middle">{dateLabel ? dateLabel(date) : dates.length === 7 ? (t.bn ? ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহঃ", "শুক্র", "শনি"][new Date(date).getUTCDay()] : weekday.format(new Date(date))) : number.format(new Date(date).getUTCDate())}</text>}
                 </g>;
             })}
         </svg>
