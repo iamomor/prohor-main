@@ -66,3 +66,22 @@ The final health stylesheet replaces the accumulated, conflicting overrides with
 The growth charts now reuse DailyBars' prototype SVG geometry, with dates labelled in Asia/Dhaka. The unavailable-Google manual-entry actions open the actual entry sheet. Watch warning states show the retry action rather than the live-reading footer. The newborn age ring is retained as explicitly requested. Watch trace, fades and control transitions share one motion block, with reduced-motion and forced-colour alternatives.
 
 This mapping records code changes, not test results. No automated checks, browser comparisons or live-account writes were performed in this pass; no zero-pixel-difference claim is made.
+
+## Resumed UI-first browser verification
+
+The user subsequently authorized browser comparison and interaction tests. This section supersedes the earlier no-test continuation notes for the changes covered here.
+
+The supplied HTML and the branch application were captured in isolated Chromium at matching 1440px, 768px and 375px viewports. The reference's prototype controls were hidden for screenshots; they were used only to select its sample states. Captures cover maternal and baby views before pregnancy, during pregnancy and after birth, history, connections and measurement details. Separate captures cover the selected child's Today, Growth, Vaccines, Milestones and Visits tabs and their growth/vaccine/milestone entry sheets.
+
+Comparison exposed and corrected a 16px versus 17px base font, 288px versus 256px sidebar, a stale desktop rule squeezing notes into half the main column, heading line-height overrides, source status styling, missing prenatal row hints, and detail-sheet button/close-control geometry. The resulting 1440px captures share the reference's main-frame x position and width; assertions also check full-column notes and the subject-switch background. Source artwork and surface colours now match the HTML while appearance/access preferences retain their existing overrides. A post-birth-only record no longer shows an unnecessary pregnancy/birth switch; current pregnancy plus born twins retains it.
+
+Verification completed:
+
+- Focused interaction run: **2 passed**. Covers prior-date native input and correction save, invalid input, selected-twin feeding and visit destinations, measurement and filter sheets, keyboard focus return, history/connections navigation, simulated watch state, the three-second pulse trace and reduced motion.
+- Final visual/state run: **2 passed**. Captures the matching reference/application viewports and pregnancy stages, checks the baby age ring and stage-switch conditions, and exercises the five selected-child tabs and their entry sheets.
+- Responsive overflow checks cover 320/360/390/430px. The focused health page axe check reports no violations for its configured WCAG rules.
+- TypeScript and targeted ESLint checks completed successfully.
+
+Local screenshot evidence is under `test-results/health-final-visual/`; the focused interaction artifacts are under `test-results/health-flows/`. These generated files are not committed. Fixtures use isolated synthetic records and a Bluetooth double; no live-account data was written.
+
+These checks establish specific visual geometry and interaction results, not zero pixel differences across every data/role/browser combination. Prototype sample values differ from account records. Real watch hardware, OAuth changes, all live role-specific consent states and a human screen-reader session were not rechecked in this pass. The same-branch push is not a production-main release.

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, Heart, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck, Smartphone, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
 import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
+import { Watch as HealthWatch, Activity as HealthPulse, Phone as HealthPhone, Edit as HealthEdit, Heart as HealthHeart, Baby as HealthBaby, Syringe as HealthSyringe } from "./studio/PrototypeIcons";
 import { AccountSetup } from "./studio/AccountSetup";
 import { BabyStudio } from "./studio/BabyStudio";
 import { PregnancyDatesInline, PregnancySetup } from "./studio/PregnancySetup";
@@ -312,6 +313,12 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [googleReadRevision, setGoogleReadRevision] = useState(0);
   const [weekProgress, setWeekProgress] = useState<{ written: number | null; skipped: number } | null>(null);
   const [googleConnectionLabel, setGoogleConnectionLabel] = useState("");
+  const [watchLinked, setWatchLinked] = useState(false);
+  const [phoneLinked, setPhoneLinked] = useState(false);
+  const [googleLinked, setGoogleLinked] = useState(false);
+  const reportWatch = useCallback((label: string, connected = false) => { setWatchStatus(label); setWatchLinked(connected); }, []);
+  const reportPhone = useCallback((label: string, connected = false) => { setPhoneStatus(label); setPhoneLinked(connected); }, []);
+  const reportGoogle = useCallback((label: string, connected = false) => { setGoogleConnectionLabel(label); setGoogleLinked(connected); }, []);
   const googleConfigured = Boolean(connectedWellbeing);
   const googleBangla = L.bn;
   useEffect(() => {
@@ -1185,7 +1192,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
         changeArea("wellbeing");
         setHealthBabyTab("vax");
         if (shownBaby?.birth_date) setHealthBabyStage("born"); else setNewbornPreview(true);
-      }}><span className="jr-health-rail-icon"><FileText size={16} aria-hidden="true" /></span><span>{L("Vaccination card", "টিকার কার্ড")}<small>{L("From your card", "কার্ড দেখে লিখুন")}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
+      }}><span className="jr-health-rail-icon"><HealthSyringe size="1.35em" aria-hidden="true" /></span><span>{L("Vaccination card", "টিকার কার্ড")}<small>{L("From your card", "কার্ড দেখে লিখুন")}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
       <button type="button" onClick={() => shownBabyId ? openBabyVisit(shownBabyId) : openTask("baby")}><span className="jr-health-rail-icon"><Stethoscope size={16} aria-hidden="true" /></span><span>{L("Baby’s visit", "শিশুর ভিজিট")}<small>{records?.babies.find(baby => baby.id === shownBabyId)?.label || L("Baby record", "শিশুর নথি")}</small></span><ChevronRight size={16} aria-hidden="true" /></button>
     </section> : <section><h2>{L("Before your visit", "ডাক্তার দেখানোর আগে")}</h2>
       {visitQuestions.slice(0, 2).map(question => <p key={question}>• {question}</p>)}
@@ -1359,16 +1366,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               : L("Before pregnancy", "গর্ভধারণের আগে")} · {new Intl.DateTimeFormat(L("en-GB", "bn-BD"), { dateStyle: "long", timeZone: "Asia/Dhaka" }).format(new Date(`${deviceDay}T12:00:00+06:00`))}</p>
             <div className="jr-health-sources" role="group" aria-label={L("Measurement sources", "তথ্য কোথা থেকে আসছে")}>
               {([
-                [Watch, L("Watch", "ঘড়ি"), watchStatus || L("Not connected", "যুক্ত নয়"), () => revealHealthCard("smartwatch")],
-                [Activity, "Google Health", googleConfigured ? googleConnectionLabel || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => revealHealthCard("google-health")],
-                [Smartphone, L("Phone sync", "ফোন সিঙ্ক"), phoneSyncEnabled ? phoneStatus || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => phoneSyncEnabled ? revealHealthCard("phone-sync") : changeArea("wellbeing", true)],
-                [PenLine, L("Manual entry", "নিজে লেখা"), L("On", "চালু"), () => {
+                [HealthWatch, L("Watch", "ঘড়ি"), watchStatus || L("Not connected", "যুক্ত নয়"), () => revealHealthCard("smartwatch"), watchLinked],
+                [HealthPulse, "Google Health", googleConfigured ? googleConnectionLabel || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => revealHealthCard("google-health"), googleLinked],
+                [HealthPhone, L("Phone sync", "ফোন সিঙ্ক"), phoneSyncEnabled ? phoneStatus || L("Checking…", "পরীক্ষা হচ্ছে…") : L("Unavailable", "চালু নেই"), () => phoneSyncEnabled ? revealHealthCard("phone-sync") : changeArea("wellbeing", true), phoneLinked],
+                [HealthEdit, L("Manual entry", "নিজে লেখা"), L("On", "চালু"), () => {
                   changeArea("wellbeing", true);
                   requestAnimationFrame(() => document.getElementById("jr-manual-source")?.focus());
-                }],
-              ] as const).map(([Icon, label, status, action]) => <button type="button" key={label} onClick={action}
-                aria-label={Icon === Watch && smartwatchEnabled ? L("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ") : undefined}>
-                <Icon size={20} aria-hidden="true" /><span><b>{label}</b><small>{status}</small></span>
+                }, true],
+              ] as const).map(([Icon, label, status, action, connected]) => <button type="button" key={label} onClick={action} data-connected={connected}
+                aria-label={Icon === HealthWatch && smartwatchEnabled ? L("Bluetooth smartwatch", "ব্লুটুথ স্মার্টওয়াচ") : undefined}>
+                <Icon size="1.35em" aria-hidden="true" /><span><b>{label}</b><small>{status}</small></span>
               </button>)}
             </div>
           </div>}
@@ -1476,11 +1483,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               <button type="button" aria-pressed={!isBabyHealth} onClick={() => {
                 setHealthSubject("mother");
                 if (area === "history") { setHistorySubject("mother"); setHistoryBabyId(""); setHistoryLimit(pageSize); }
-              }}><Heart size={18} aria-hidden="true" />{L("Mother’s health", "মায়ের স্বাস্থ্য")}</button>
+              }}><HealthHeart size="1.35em" aria-hidden="true" />{L("Mother’s health", "মায়ের স্বাস্থ্য")}</button>
               <button type="button" aria-pressed={isBabyHealth} onClick={() => {
                 setHealthSubject("baby");
                 if (area === "history") { setHistorySubject("baby"); setHistoryBabyId(shownBabyId); setHistoryLimit(pageSize); }
-              }}><Baby size={18} aria-hidden="true" />{L("Baby’s health", "শিশুর স্বাস্থ্য")}</button>
+              }}><HealthBaby size="1.35em" aria-hidden="true" />{L("Baby’s health", "শিশুর স্বাস্থ্য")}</button>
             </div>
             <div className="jr-health-actions">
               <nav aria-label={L("Health views", "স্বাস্থ্যের অংশ")} className="jr-health-switch">
@@ -1722,16 +1729,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               {healthArea && <div className={showConnections ? "jr-health-connection-list" : undefined}>
                 {area === "wellbeing" && showConnections && <GoogleHealthSection focusRequest={googleFocusRequest} focusOnArrival={!googlePermissionRequest}>
                   {connectedWellbeing ? <ConnectedWellbeing {...connectedWellbeing} managementOnly permissionRequest={googlePermissionRequest}
-                    onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={setGoogleConnectionLabel} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
+                    onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={reportGoogle} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
                 </GoogleHealthSection>}
-                {phoneSyncEnabled && <PhoneSync hidden={!showConnections || area !== "wellbeing"} onConnectionLabel={setPhoneStatus} focusRequest={phoneFocusRequest}
+                {phoneSyncEnabled && <PhoneSync hidden={!showConnections || area !== "wellbeing"} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
                   onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
                 {area === "wellbeing" && showConnections && !phoneSyncEnabled && <section className="jr-health-manual-source">
                   <h2><Smartphone size={24} aria-hidden="true" />{L("Phone sync · Android", "ফোন সিঙ্ক · Android")} <small>{L("Not available", "চালু নেই")}</small></h2>
                   <p>{L("Phone sync is not enabled here. You can still enter your measurements manually.", "এই সংস্করণে ফোন সিঙ্ক চালু নেই। মাপ নিজে লিখে রাখতে পারেন।")}</p>
                 </section>}
                 {area === "wellbeing" && (maternalOverview || showConnections) && <SmartwatchCard key={accountId}
-                    overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={setWatchStatus}
+                    overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={reportWatch}
                   onManage={() => revealHealthCard("smartwatch")} />}
                 {area === "wellbeing" && showConnections && <section className="jr-health-manual-source">
                   <h2 id="jr-manual-source" tabIndex={-1}><PenLine size={20} aria-hidden="true" />{L("Manual entry", "নিজে লেখা")} <small>{L("Always on", "সব সময় চালু")}</small></h2>
@@ -1786,7 +1793,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               </div>}
               {area === "wellbeing" && !showConnections && isBabyHealth && (task === "home" || healthTaskDialog) &&
                 <section className="jr-health-baby" tabIndex={-1} aria-label={L("Baby’s health", "শিশুর স্বাস্থ্য")}>
-                  {records.babies.some(baby => baby.birth_date) && <div className="jr-health-subject" role="group" aria-label={L("Baby stage", "কোন সময়")}>
+                  {!afterBirth && journey && records.babies.some(baby => baby.birth_date) && <div className="jr-health-subject" role="group" aria-label={L("Baby stage", "কোন সময়")}>
                     <button type="button" aria-pressed={!bornBabyHealth} onClick={() => { setHealthBabyStage("pregnancy"); setNewbornPreview(false); }}>{L("During pregnancy", "গর্ভে")}</button>
                     <button type="button" aria-pressed={bornBabyHealth} onClick={() => { setHealthBabyStage("born"); if (!shownBaby?.birth_date) setBabyViewId(records.babies.find(baby => baby.birth_date)!.id); }}>{L("After birth", "জন্মের পর")}</button>
                   </div>}
@@ -1818,9 +1825,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                       <button type="button" onClick={() => {
                         if (!shownBabyId) { openTask("baby"); return; }
                         selectSubject("baby"); setBabyId(shownBabyId); setKind("fetal_heart_rate"); setUnit("/min"); openTask("observation", undefined, deviceDay);
-                      }}>{L("Fetal heart rate", "শিশুর হৃদস্পন্দন")}</button>
-                      <button type="button" onClick={() => shownBabyId ? openBabyVisit(shownBabyId) : openTask("baby")}>{L("Visit and scan notes", "ভিজিট ও স্ক্যানের নোট")}</button>
-                      <p>{L("Movement log is awaiting professional review.", "শিশুর নড়াচড়ার লগ পেশাগত পর্যালোচনার অপেক্ষায়।")}</p>
+                      }} className="jr-health-prenatal-row"><Heart size={22} aria-hidden="true" /><span><b>{L("Fetal heart rate", "শিশুর হৃদস্পন্দন")}</b><small>{L("Write what you were told at the visit", "ভিজিটে যা বলা হয়েছে লিখুন")}</small></span></button>
+                      <button type="button" className="jr-health-prenatal-row" onClick={() => shownBabyId ? openBabyVisit(shownBabyId) : openTask("baby")}><Stethoscope size={22} aria-hidden="true" /><span><b>{L("Visit and scan notes", "ভিজিট ও স্ক্যানের নোট")}</b><small>{L("Keep a note", "লিখে রাখুন")}</small></span></button>
+                      <p className="jr-health-prenatal-row"><Baby size={22} aria-hidden="true" /><span><b>{L("Baby movements", "শিশুর নড়াচড়া")}</b><small>{L("Awaiting professional review; not available yet", "পেশাগত পর্যালোচনা বাকি, এখনও চালু নেই")}</small></span></p>
                     </div> : <p>{L("Add pregnancy or birth dates to see baby records.", "গর্ভকাল বা জন্মতারিখ যোগ করলে শিশুর নথি এখানে আসবে।")}</p>}
                   </>}
                 </section>}

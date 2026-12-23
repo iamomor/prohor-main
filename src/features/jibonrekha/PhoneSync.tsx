@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Smartphone } from "lucide-react";
+import { Phone as Smartphone } from "./studio/PrototypeIcons";
 import { useL } from "./use-l";
 import { ui } from "./jibonrekha-ui";
 
@@ -14,7 +14,7 @@ const measurements: Record<string, [string, string]> = {
 
 type PhoneConnection = { state: "linked" | "unlinked" | "expired"; pending: boolean; lastSavedAt?: string; savedTypes?: string[] };
 
-export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConnectionLabel }: { onRefresh?: () => void; focusRequest?: number; hidden?: boolean; onConnectionLabel?: (label: string) => void }) {
+export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConnectionLabel }: { onRefresh?: () => void; focusRequest?: number; hidden?: boolean; onConnectionLabel?: (label: string, connected?: boolean) => void }) {
     const t = useL();
     const title = useId();
     const heading = useRef<HTMLHeadingElement>(null);
@@ -72,7 +72,8 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
         : connection?.state === "linked" ? t("Connected", "যুক্ত")
         : connection?.state === "expired" ? t("Link expired", "মেয়াদ শেষ")
         : t("Not connected", "যুক্ত নয়");
-    useEffect(() => { onConnectionLabel?.(connectionLabel); }, [onConnectionLabel, connectionLabel]);
+    const sourceConnected = Boolean(configured && !checkFailed && !code && connection?.state === "linked");
+    useEffect(() => { onConnectionLabel?.(connectionLabel, sourceConnected); }, [onConnectionLabel, connectionLabel, sourceConnected]);
 
     const lastSaved = connection?.lastSavedAt && new Intl.DateTimeFormat(t.bn ? "bn-BD" : "en", {
         dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka",

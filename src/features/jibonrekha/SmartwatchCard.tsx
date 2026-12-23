@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Bluetooth, Watch } from "lucide-react";
+import { Bluetooth } from "lucide-react";
+import { Watch } from "./studio/PrototypeIcons";
 import { AppDialog } from "@/components/ui/AppDialog";
 import {
   WatchConnection, connectionQuality, detectSupport,
@@ -81,7 +82,7 @@ function platformOf(): Platform {
 
 /** Jibonrekha › Health: a sibling of the Google Health card for a nearby Bluetooth watch. */
 export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, overview = false, onManage, onConnectionLabel }: {
-  focusRequest?: number; phoneSyncEnabled?: boolean; overview?: boolean; onManage?: () => void; onConnectionLabel?: (label: string) => void;
+  focusRequest?: number; phoneSyncEnabled?: boolean; overview?: boolean; onManage?: () => void; onConnectionLabel?: (label: string, connected?: boolean) => void;
 }) {
   const L = useL();
   const title = useId();
@@ -199,7 +200,8 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
   }
 
   const statusText = status.text;
-  useEffect(() => { onConnectionLabel?.(statusText); }, [onConnectionLabel, statusText]);
+  const sourceConnected = state.phase === "connected" && state.pulse.kind === "sample";
+  useEffect(() => { onConnectionLabel?.(statusText, sourceConnected); }, [onConnectionLabel, statusText, sourceConnected]);
   useEffect(() => () => onConnectionLabel?.(""), [onConnectionLabel]);
 
   const readings = state.phase === "connected" && <dl className="grid gap-2 text-sm">
@@ -265,7 +267,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
     <div className="grid gap-4">
       <header className="jr-google-header">
         <div className="flex min-w-0 items-start gap-4">
-          <span className="jr-google-logo" aria-hidden="true"><Bluetooth size={24} /></span>
+          <span className="jr-google-logo" aria-hidden="true"><Watch size="1.35em" /></span>
           <div className="grid min-w-0 gap-1">
             <h2 id={title} ref={cardHeading} tabIndex={-1} className="scroll-mt-24 font-semibold">{L("Connect smartwatch", "স্মার্টওয়াচ সংযোগ করুন")}</h2>
             <span className="jr-google-state" data-tone={status.tone} data-watch-status><i aria-hidden="true" />{status.text}</span>
