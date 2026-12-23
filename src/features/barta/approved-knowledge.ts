@@ -64,10 +64,10 @@ type Passage = Pick<BartaCorpus["passages"][number], "audience" | "stage"> & { t
 type IndexedPassage = Passage & { language: Language; questions: string[] };
 export type BartaKnowledge = {
   available: boolean;
-  index: Map<string, Passage | null>;
+  index: Map<string, IndexedPassage | null>;
   topicsByChunk: Map<string, EducationTopic>;
   /** Meaning-based (TF-IDF + character n-gram) index over reviewed wordings, per language. */
-  semantic: Record<Language, { index: SemanticIndex; byChunk: Map<string, Passage> }>;
+  semantic: Record<Language, { index: SemanticIndex; byChunk: Map<string, IndexedPassage> }>;
 };
 
 /**
@@ -241,8 +241,8 @@ export function prepareBartaKnowledge(input: unknown, now = new Date()): BartaKn
   for (const passage of index.values()) {
     if (passage?.topic) topicsByChunk.set(passage.citation.chunkId, passage.topic);
   }
-  const semantic = { bn: { index: buildSemanticIndex([]), byChunk: new Map<string, Passage>() },
-    en: { index: buildSemanticIndex([]), byChunk: new Map<string, Passage>() } } as BartaKnowledge["semantic"];
+  const semantic = { bn: { index: buildSemanticIndex([]), byChunk: new Map<string, IndexedPassage>() },
+    en: { index: buildSemanticIndex([]), byChunk: new Map<string, IndexedPassage>() } } as BartaKnowledge["semantic"];
   for (const language of ["bn", "en"] as const) {
     const documents: { id: string; text: string }[] = [];
     for (const group of groups.values()) {
