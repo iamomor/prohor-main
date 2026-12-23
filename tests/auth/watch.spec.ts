@@ -294,7 +294,7 @@ test("prototype health views, keyboard navigation and reduced-motion pulse", asy
   });
   await page.goto("/app/jibonrekha?area=wellbeing");
   const subject = page.locator(".jr-health-subject").first();
-  await expect(page.locator(".jr-watch-live")).toBeVisible();
+  await expect(page.locator(".jr-watch-off")).toBeVisible();
   await expect(page.locator(".jr-watch-live [data-watch-pulse]")).toHaveCount(0);
   const views = page.locator(".jr-health-switch");
   const trends = page.locator("#maternal-health-history");

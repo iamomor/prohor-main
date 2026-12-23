@@ -229,6 +229,7 @@ dialog.jr-health-entry-dialog { width: min(94vw, 640px); max-width: 640px; paddi
   border-block-end: 1px solid var(--pro-border);
 }
 .jr-watch-off p { flex: 1 1 12rem; }
+.jr-watch-message { margin-block: 1rem; }
 .jr-watch-live {
   border-radius: 24px;
   padding: 1.2rem;
@@ -329,6 +330,12 @@ dialog.jr-health-guide-dialog { width: min(94vw, 640px); max-width: 640px; paddi
 .jr-health-destination .jr-health-pre > p { padding-block: .8rem; border-bottom: 1px solid var(--pro-border); }
 .jr-health-destination .jr-health-preview-list { display: block; }
 .jr-health-destination .jr-health-preview-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem; border: 0; border-bottom: 1px solid var(--pro-border); border-radius: 0; background: transparent; padding: 1rem .25rem; }
+.jr-health-destination .jr-health-preview-list.jr-health-preview-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 0; border-top: 1px solid var(--pro-border); }
+.jr-health-destination .jr-health-preview-tiles li { display: block; padding: .6rem .4rem; border-bottom: 0; min-height: 90px; }
+.jr-health-destination .jr-health-preview-tiles b { font-size: .85rem; font-weight: 400; color: var(--pro-muted); }
+.jr-health-destination .jr-health-preview-tiles small { margin-top: .3rem; }
+.jr-health-destination .jr-health-preview-list.jr-health-preview-growth { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: .8rem; }
+.jr-health-destination .jr-health-preview-growth li { display: grid; justify-content: start; border: 1px solid var(--pro-border); border-radius: 18px; padding: 1rem; background: var(--pro-elevated); }
 
 /* The final v7/v8 HTML uses quiet rows, underlined navigation and bottom sheets. */
 .jr-health-destination .jr-area-stack { gap: 1.4rem; }
@@ -337,7 +344,8 @@ dialog.jr-health-guide-dialog { width: min(94vw, 640px); max-width: 640px; paddi
 .jr-health-destination .jr-health-latest { margin-block: 0; }
 .jr-health-destination .jr-health-latest h2,
 .jr-health-destination .jr-health-trends-header h2,
-.jr-health-destination .jr-health-notes h2 { font-size: 1.15rem; font-weight: 700; }
+.jr-health-destination .jr-health-notes h2 { font-size: 1.25rem; font-weight: 700; }
+.jr-health-empty-entry { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; min-height: 44px; margin-block: 1rem; }
 .jr-health-destination .jr-health-chart-pair { margin-top: 1rem; }
 .jr-health-destination .jr-health-chart-card { gap: .35rem; }
 .jr-health-destination .jr-health-chart-card h3 { font-size: .9rem; font-weight: 600; }
@@ -390,6 +398,15 @@ dialog.jr-health-guide-dialog { width: min(94vw, 640px); max-width: 640px; paddi
 .jr-health-destination .jr-health-daily-values details { font-size: .85rem; }
 .jr-health-destination .jr-health-daily-values summary { min-height: 32px; }
 .jr-health-destination .jr-health-record-label { display: inline-flex; align-items: center; gap: .8rem; }
+.jr-health-destination .jr-history-visits { margin: 0; border: 0; }
+.jr-health-destination .jr-history-visits > li { min-height: 62px; padding: .6rem 0; border-bottom: 1px solid var(--pro-border); }
+.jr-health-destination .jr-history-visits > li::before { content: none; }
+.jr-health-destination .jr-history-list-item { border-radius: 0; background: transparent; padding: .8rem .25rem; border-bottom: 1px solid var(--pro-border); }
+.jr-health-trend-dialog .jr-health-table-region :is(th, td) { padding: .65rem .35rem; vertical-align: top; }
+.jr-health-trend-dialog .jr-health-table-region th:first-child { padding-inline-start: 0; }
+.jr-health-trend-dialog .jr-health-table-region ul { list-style: none; padding-inline-start: 0; }
+.jr-health-trend-dialog .jr-health-table-region td:last-child { color: var(--pro-muted); }
+.jr-health-trend-dialog .jr-history-snapshot { padding-top: .6rem; border-top: 1px solid var(--pro-border); }
 dialog:is(.jr-health-entry-dialog, .jr-health-filter-dialog, .jr-health-guide-dialog, .jr-health-trend-dialog) { background: var(--pro-bg); border: 1px solid var(--pro-border); border-radius: 26px; max-height: 88dvh; overflow-y: auto; }
 .jr-prototype.jr-health-destination dialog.jr-health-trend-dialog .jr-history-workspace { padding: 1.2rem; }
 .jr-health-trend-dialog .jr-history-stats dt { font-size: .85rem; color: var(--pro-muted); }

@@ -234,6 +234,10 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
 
   if (overview && !open) {
     const pulse = state.phase === "connected" && state.pulse.kind === "sample" ? state.pulse : null;
+    if (state.phase === "ready") return <section className="jr-watch-off" aria-label={L("Your watch", "আপনার ঘড়ি")}>
+      <Watch size={20} aria-hidden="true" /><p>{L("Connect a smartwatch to see live pulse and battery.", "স্মার্টওয়াচ যুক্ত করলে চলতি নাড়ি আর ব্যাটারি দেখা যাবে।")}</p>
+      <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={onManage}>{L("Connect watch", "ঘড়ি যুক্ত করুন")}</button>
+    </section>;
     return <section className="jr-watch-live" aria-label={L("Your watch", "আপনার ঘড়ি")}>
       <header><span><Watch size={17} aria-hidden="true" /><b>{L("Your watch", "আপনার ঘড়ি")}</b> · {statusText}
         {state.phase === "connected" && <> · {L("Battery", "ব্যাটারি")} {batteryLine(state.battery)}</>}</span>
@@ -244,9 +248,8 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
         <svg viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">
           <path pathLength="100" d="M0 32H40l8-6 8 6h16l7-24 9 44 8-20h30l10-8 10 8h38l7-24 9 44 8-20h30l10-8 10 8h44" />
         </svg>
-      </div> : <div className="jr-watch-trace">
-        <div><small>{L("Latest live pulse", "শেষ চলতি নাড়ির মাপ")}</small><strong>— <em>bpm</em></strong></div>
-        <p role="status">{state.phase === "ready" ? L("Connect your watch to receive live readings.", "চলতি মাপ পেতে আপনার ঘড়ি যুক্ত করুন।") : announcement}</p>
+      </div> : <div className="jr-watch-message">
+        <p role="status">{announcement}</p>
       </div>}
       <footer><small>{L("Only while this page is open, for up to 30 minutes", "শুধু এই পাতা খোলা থাকলে, সর্বোচ্চ ৩০ মিনিট")}</small>
         {allowSaving && pulse ? <button type="button" disabled={captureStatus === "working"} onClick={() => void updatePulse(pulse)}>{L("Save this pulse", "এই নাড়ি সেভ করুন")}</button>
@@ -310,7 +313,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
       </details>}
     </div>
 
-    {open && <AppDialog open labelledBy={panelTitle} onClose={close} className="w-[calc(100%_-_1rem)]">
+    {open && <AppDialog open labelledBy={panelTitle} onClose={close} className="jr-health-entry-dialog w-[calc(100%_-_1rem)]">
       <div className="grid min-w-0 gap-4 p-4 [overflow-wrap:anywhere] sm:p-6">
         <div className="grid gap-1">
           <h2 id={panelTitle} ref={headingRef} tabIndex={-1} className="text-xl font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus">{L("Connect smartwatch", "স্মার্টওয়াচ সংযোগ করুন")}</h2>

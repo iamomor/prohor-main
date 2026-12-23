@@ -1008,7 +1008,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     maxLength={2000} onChange={setComposerText} focusTargetRef={composerInput} disabled={busy} />}
                   <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className={`${ui.primary} ${ui.small}`}>{busy ? "সংরক্ষণ হচ্ছে…" : "নোট রাখুন"}</button><button type="button" disabled={busy} onClick={() => { closeComposer(); requestAnimationFrame(() => composerButton.current?.focus()); }} className={ui.link}>বাতিল</button>
                     <button type="button" disabled={busy} onClick={openDatedNote} className={`${ui.link} text-sm`}>তারিখ বা গর্ভকাল বদলে লিখুন</button></div>
-                </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button><span className="text-sm text-pro-muted">শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।</span></div>}
+                </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { if (healthArea) { openNote(); return; } setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button><span className="text-sm text-pro-muted">শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।</span></div>}
                 <div className="grid gap-5 lg:grid-cols-2">
                   <section className="grid content-start gap-2" aria-labelledby="symptom-list-title">
                     <h2 id="symptom-list-title" className="text-lg font-semibold">উপসর্গ ও অনুভূতি</h2>
@@ -1726,7 +1726,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 </GoogleHealthSection>}
                 {phoneSyncEnabled && <PhoneSync hidden={!showConnections || area !== "wellbeing"} onConnectionLabel={setPhoneStatus} focusRequest={phoneFocusRequest}
                   onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
-                {area === "wellbeing" && (maternalOverview || (showConnections && (smartwatchEnabled || watchFocusRequest > 0))) && <SmartwatchCard key={accountId}
+                {area === "wellbeing" && showConnections && !phoneSyncEnabled && <section className="jr-health-manual-source">
+                  <h2><Smartphone size={24} aria-hidden="true" />{L("Phone sync · Android", "ফোন সিঙ্ক · Android")} <small>{L("Not available", "চালু নেই")}</small></h2>
+                  <p>{L("Phone sync is not enabled here. You can still enter your measurements manually.", "এই সংস্করণে ফোন সিঙ্ক চালু নেই। মাপ নিজে লিখে রাখতে পারেন।")}</p>
+                </section>}
+                {area === "wellbeing" && (maternalOverview || showConnections) && <SmartwatchCard key={accountId}
                     overview={maternalOverview} focusRequest={watchFocusRequest} phoneSyncEnabled={phoneSyncEnabled} onConnectionLabel={setWatchStatus}
                   onManage={() => revealHealthCard("smartwatch")} />}
                 {area === "wellbeing" && showConnections && <section className="jr-health-manual-source">
@@ -1803,7 +1807,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                         {([["today", "Today", "আজ"], ["growth", "Growth", "বৃদ্ধি"], ["vax", "Vaccines", "টিকা"], ["mile", "Milestones", "মাইলফলক"], ["visit", "Visits and learning", "ভিজিট ও জানা"]] as const).map(([tab, en, bn]) =>
                           <li key={tab}><button type="button" className="jr-baby-tab" aria-current={healthBabyTab === tab ? "page" : undefined} onClick={() => setHealthBabyTab(tab)}>{L(en, bn)}</button></li>)}
                       </ul></nav>
-                      <ul className="jr-health-preview-list">
+                      <ul className={`jr-health-preview-list ${healthBabyTab === "today" ? "jr-health-preview-tiles" : healthBabyTab === "growth" ? "jr-health-preview-growth" : ""}`}>
                         {(healthBabyTab === "today" ? [L("Feeding", "খাওয়ানো"), L("Sleep", "ঘুম"), L("Wet diapers", "ভেজা ডায়াপার"), L("Dirty diapers", "ময়লা ডায়াপার"), L("Temperature", "তাপমাত্রা")]
                           : healthBabyTab === "growth" ? [L("Weight", "ওজন"), L("Length", "দৈর্ঘ্য"), L("Head circumference", "মাথার পরিধি")]
                           : healthBabyTab === "vax" ? [L("Vaccination card", "টিকার কার্ড")]
