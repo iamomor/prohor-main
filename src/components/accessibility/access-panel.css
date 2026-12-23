@@ -79,7 +79,10 @@ html:not([data-motion="reduce"]) dialog.pro-access-sheet[open] {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.15rem 1.25rem 0.9rem;
+  /* Root fix: the sticky head owns the safe areas itself (notch / rounded
+     corners on the sheet's top and outer edge), so its title and close
+     button can never slide under them. */
+  padding: max(1.15rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 0.9rem max(1.25rem, env(safe-area-inset-left));
   background: var(--pro-bg);
   border-bottom: 1px solid color-mix(in srgb, var(--pro-border) 55%, transparent);
 }
@@ -88,8 +91,12 @@ html:not([data-motion="reduce"]) dialog.pro-access-sheet[open] {
   font-family: var(--pro-font-heading);
   font-size: 1.45rem;
   font-weight: 700;
-  line-height: 1.25;
+  /* Bangla vowel signs need more room than a Latin-tight 1.25; the head
+     title must not clip its own script at large text sizes. */
+  line-height: 1.45;
 }
+.pro-access-head h2:lang(bn) { line-height: var(--pro-leading-body-bn, 1.75); }
+.pro-access-head p:lang(bn) { line-height: var(--pro-leading-body-bn, 1.75); }
 .pro-access-head h2 .pro-access-en {
   font-family: var(--pro-font-control);
   font-size: 0.85rem;

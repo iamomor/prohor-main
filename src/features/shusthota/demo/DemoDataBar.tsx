@@ -1,16 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useModalFocus } from "@/components/accessibility/useModalFocus";
 import { useLanguage } from "@/i18n/use-language";
+import { SHARE_REFRESH_EVENT } from "../ShareSupport";
 import { prepareDemoSeed } from "./seed-demo";
 
+/**
+ * Sample-data entry. Loading samples is never one tap: the button only opens
+ * a confirmation that spells out the synthetic records and, for the showcase
+ * account, the up-to-29-day demo-provider message/reply permission. Cancel
+ * is the default focus; Escape, the scrim and Cancel all leave everything
+ * unchanged. The server also requires an explicit confirm flag.
+ */
 export function DemoDataBar({ showcaseAccount, onSeeded }: { showcaseAccount: boolean; onSeeded: () => void }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const id = useId();
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState("");
   const running = useRef(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
   const seed = useRef<Awaited<ReturnType<typeof prepareDemoSeed>> | null>(null);
+  const close = useCallback(() => {
+    if (running.current) return; // mid-load: let it finish, don't strand state
+    setConfirming(false);
+    opener.current?.focus();
+  }, []);
+  const dialog = useModalFocus<HTMLDivElement>(confirming, close);
+  // Cancel-safe default: focus lands on Cancel, not on the confirm action,
+  // so an accidental Enter/Space after opening cannot grant anything.
+  useEffect(() => {
+    if (!confirming) return;
+    const frame = window.requestAnimationFrame(() => cancelButton.current?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [confirming]);
+
   async function run() {
     if (running.current) return;
     running.current = true;
@@ -19,18 +47,26 @@ export function DemoDataBar({ showcaseAccount, onSeeded }: { showcaseAccount: bo
       seed.current ??= await prepareDemoSeed(Date.now(), showcaseAccount);
       const count = await seed.current((done, total) => setProgress(`${done}/${total}`));
       if (showcaseAccount) {
-        const response = await fetch("/api/demo/seed", { method: "POST", credentials: "same-origin" });
+        const response = await fetch("/api/demo/seed", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirm: true }),
+        });
         if (!response.ok) throw new Error("Module preparation was not saved.");
       }
       seed.current = null;
+      setConfirming(false);
+      opener.current?.focus();
       if (!count) {
         setProgress(t({ en: "Sample records are already loaded.", bn: "নমুনা তথ্য আগে থেকেই আছে।" }));
         return;
       }
       onSeeded();
+      try { window.dispatchEvent(new Event(SHARE_REFRESH_EVENT)); } catch { /* no window */ }
       setProgress(t({ en: "Sample records loaded.", bn: "নমুনা তথ্য যোগ হয়েছে।" }));
     } catch {
-      setProgress(t({ en: "Demo loading paused. Try again here to continue.", bn: "নমুনা তথ্য যোগ করা থেমেছে। চালিয়ে যেতে এখানেই আবার চেষ্টা করুন।" }));
+      // Stay in the dialog so she can retry or cancel with full context.
+      setProgress(t({ en: "Demo loading paused. Nothing was confirmed — try again here to continue, or cancel.", bn: "নমুনা তথ্য যোগ করা থেমেছে। কিছুই নিশ্চিত হয়নি — চালিয়ে যেতে এখানেই আবার চেষ্টা করুন, অথবা বাতিল করুন।" }));
       onSeeded();
     } finally {
       running.current = false;
@@ -40,9 +76,9 @@ export function DemoDataBar({ showcaseAccount, onSeeded }: { showcaseAccount: bo
   return (
     <div id="demo-data" className="note" style={{ marginTop: 16 }}>
       <p>{t(showcaseAccount
-        ? { en: "Load fictional records and module drafts. This also approves message-only sample requests with replies to the configured demo providers for up to 29 days. Review sharing in Bondhon afterward. ", bn: "কৃত্রিম রেকর্ড ও মডিউলের খসড়া লোড করুন। এতে নির্ধারিত ডেমো সেবাদাতার কাছে সর্বোচ্চ ২৯ দিনের জন্য শুধু নমুনা বার্তা ও উত্তরের অনুমতি যাবে। পরে বন্ধনে শেয়ার পর্যালোচনা করুন। " }
-        : { en: "Load sample records for this test account. ", bn: "এই পরীক্ষামূলক অ্যাকাউন্টে নমুনা রেকর্ড যোগ করুন। " })}
-        <button type="button" className="link plain sm" disabled={busy} onClick={() => void run()}>{busy ? t({ en: "Adding demo records…", bn: "নমুনা তথ্য যোগ হচ্ছে…" }) : t({ en: "Load demo data", bn: "নমুনা তথ্য যোগ করুন" })}</button>
+        ? { en: "Optional, for trying the app: fictional sample records. Adding them also approves message-only sample requests with replies to the configured demo providers for up to 29 days. You will be asked to confirm first. ", bn: "ঐচ্ছিক, অ্যাপটি দেখে নেওয়ার জন্য: কৃত্রিম নমুনা রেকর্ড। যোগ করলে নির্ধারিত ডেমো সেবাদাতার কাছে সর্বোচ্চ ২৯ দিনের জন্য শুধু নমুনা বার্তা ও উত্তরের অনুমতিও যাবে। আগে আপনার নিশ্চিতকরণ চাওয়া হবে। " }
+        : { en: "Optional, for trying the app: sample records for this test account. You will be asked to confirm first. ", bn: "ঐচ্ছিক, অ্যাপটি দেখে নেওয়ার জন্য: এই পরীক্ষামূলক অ্যাকাউন্টে নমুনা রেকর্ড। আগে আপনার নিশ্চিতকরণ চাওয়া হবে। " })}
+        <button type="button" className="link plain sm" ref={opener} aria-haspopup="dialog" disabled={busy} onClick={() => setConfirming(true)}>{busy ? t({ en: "Adding demo records…", bn: "নমুনা তথ্য যোগ হচ্ছে…" }) : t({ en: "Add sample data…", bn: "নমুনা তথ্য যোগ করুন…" })}</button>
         <span className="xs mu" role="status"> {progress}</span>
       </p>
       <details className="more">
@@ -57,6 +93,29 @@ export function DemoDataBar({ showcaseAccount, onSeeded }: { showcaseAccount: bo
           <li><Link href="/app/accessibility">{t({ en: "Adapt · try access preferences", bn: "অভিযোজন · ব্যবহারের পছন্দ বদলান" })}</Link></li>
         </ul>
       </details>
+      {confirming && createPortal(
+        <div className="sv6 share-dialog-wrap" lang={language}>
+          <div className="scrim" onClick={close} aria-hidden="true" />
+          <div className="drawer sheet share-dialog" ref={dialog} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`} tabIndex={-1}>
+            <h2 id={`${id}-title`}>{t({ en: "Add sample data?", bn: "নমুনা তথ্য যোগ করবেন?" })}</h2>
+            <div id={`${id}-body`}>
+              <p>{t({ en: "This adds fictional sample records and module drafts to this account so you can try the app. They are not your real records.", bn: "এতে এই অ্যাকাউন্টে কৃত্রিম নমুনা রেকর্ড ও মডিউলের খসড়া যোগ হবে, যাতে অ্যাপটি দেখে নিতে পারেন। এগুলো আপনার আসল রেকর্ড নয়।" })}</p>
+              {showcaseAccount && <p><b>{t({ en: "It also gives the configured demo providers permission, for up to 29 days, to receive sample messages and send sample replies.", bn: "এর সঙ্গে নির্ধারিত ডেমো সেবাদাতারা সর্বোচ্চ ২৯ দিনের জন্য নমুনা বার্তা পাওয়া ও নমুনা উত্তর পাঠানোর অনুমতিও পাবেন।" })}</b> {t({ en: "No diary and no real check-ins are included. You can review and stop this sharing any time in Bondhon.", bn: "কোনো ডায়েরি বা আসল খোঁজখবর এতে নেই। বন্ধনে যেকোনো সময় এই শেয়ার দেখে বন্ধ করতে পারবেন।" })}</p>}
+              <p className="sm mu">{t({ en: "If you tapped this by mistake, choose Cancel — nothing will change.", bn: "ভুল করে চেপে থাকলে বাতিল বেছে নিন — কিছুই বদলাবে না।" })}</p>
+              {progress && <p className="sm" role="status">{progress}</p>}
+            </div>
+            <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+              <button type="button" className="btn" ref={cancelButton} disabled={busy} onClick={close}>{t({ en: "Cancel — add nothing", bn: "বাতিল — কিছু যোগ করবেন না" })}</button>
+              <button type="button" className="btn p" disabled={busy} onClick={() => void run()}>{busy
+                ? t({ en: "Adding…", bn: "যোগ হচ্ছে…" })
+                : showcaseAccount
+                  ? t({ en: "Yes, add samples and give the 29-day demo permission", bn: "হ্যাঁ, নমুনা যোগ করুন ও ২৯ দিনের ডেমো অনুমতি দিন" })
+                  : t({ en: "Yes, add the sample records", bn: "হ্যাঁ, নমুনা রেকর্ড যোগ করুন" })}</button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

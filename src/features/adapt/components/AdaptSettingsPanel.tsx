@@ -305,7 +305,7 @@ export function AdaptReadingChapter() {
   );
 }
 
-/* ── Chapter 3 controls: শোনা ও বলা (AAC board rendered by AdaptPage) ── */
+/* ── Chapter 3 controls: শোনা ও বলা (talking board rendered by AdaptPage) ── */
 export function AdaptListeningChapter() {
   const { prefs, updatePref } = useAdaptPreferences();
   const { language, setLanguage, t } = useLanguage();
@@ -391,21 +391,21 @@ export function AdaptListeningChapter() {
             sub={L("কিবোর্ডে লিখুন — সব জায়গায় চলে।", "Type with a keyboard — works everywhere.")}
             onSelect={() => {
               updatePref("communication", "text");
-              announce("Text communication selected.");
+              announce(L("লিখে কথা বলা বাছাই করা হয়েছে।", "Typing selected."));
             }}
           />
           <AdaptOpt
             name="prohor-communication"
             value="aac"
             checked={prefs.communication === "aac"}
-            title={L("ছবি ও লেখা দিয়ে", "With pictures and words")}
+            title={L("কথা বলার বোর্ড", "Talking board")}
             sub={L(
-              "ছবি বেছে বাক্য বানান। পাঠানোর আগে আপনি দেখে নেবেন।",
-              "Pick pictures to build a sentence. You review before anything is sent.",
+              "ছবি ও বাক্য দিয়ে কথা বলুন। ছবি বেছে বাক্য বানান, পাঠানোর আগে দেখে নেবেন।",
+              "Picture and sentence board. Pick pictures to build a sentence; you review before anything is sent.",
             )}
             onSelect={() => {
               updatePref("communication", "aac");
-              announce("Picture-and-text AAC selected.");
+              announce(L("কথা বলার বোর্ড বাছাই করা হয়েছে।", "Talking board selected."));
             }}
           />
         </div>
@@ -482,7 +482,7 @@ export function AdaptNavigationChapter() {
     </div>
   );
   const status: [string, "now" | "lim" | "plan"][] = [
-    [L("কণ্ঠে লেখা ও ছবি দিয়ে কথা", "Voice typing and picture talk"), "now"],
+    [L("কণ্ঠে লেখা ও কথা বলার বোর্ড", "Voice typing and the talking board"), "now"],
     [L("লেখার আকার, স্পষ্টতা, কম অ্যানিমেশন, কিবোর্ড", "Text size, contrast, less animation, keyboard"), "now"],
     [
       L(

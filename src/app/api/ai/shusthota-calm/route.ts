@@ -1,7 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { calmMatchReasons, calmSearchRequest, parseCalmSelection } from "@/lib/contracts/shusthota-calm";
-import { aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { checkUserRateLimit } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getPublishedReviewedResources } from "@/features/shusthota/reviewed-content";
 import { getGeminiJson } from "@/features/shusthota/gemini-json";
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   const input = calmSearchRequest.safeParse(await boundedJson(request, 256).catch(() => null));
   if (!input.success) return jsonNoStore({ mode: "invalid" }, 400);
   const { language, preference, category, demo } = input.data;
-  const access = await aiRouteAccess(demo === true);
+  const access = await aiRouteAccess(demo === true, ["finder"]);
   if (!access.allowed) return jsonNoStore({ mode: "forbidden" }, access.status);
   const options = eligibleCalmOptions(
     demo ? syntheticCalmOptions : getPublishedReviewedResources(language).map(calmOption), language, preference, category,
@@ -25,8 +26,10 @@ export async function POST(request: Request) {
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL);
   if (!generate) return jsonNoStore({ mode: "off" }, 200);
   const demoBucket = access.bucket === "demo";
-  const retryAfter = await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo" : "shusthota-calm", max: demoBucket ? 4 : 12 })
-    || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? 20 : 60, shared: true });
+  // Per-user bucket (not IP): mothers on shared Wi-Fi do not block each other.
+  // The shared total is only a generous Gemini-quota guard.
+  const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-calm-demo" : "shusthota-calm", max: demoBucket ? 4 : 12 })
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? 60 : 300, shared: true });
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retryAfter));

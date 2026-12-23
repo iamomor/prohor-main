@@ -23,7 +23,7 @@ export function ReflectionDemo() {
   const { language, t } = useLanguage();
   const ai = useAiDemo();
   const locale = language === "bn" ? "bn-BD" : "en-GB";
-  const [status, setStatus] = useState<"idle" | "loading" | "cancelled" | "off" | "unavailable" | "demo">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "cancelled" | "off" | "consent_off" | "busy" | "unavailable" | "demo">("idle");
   const [selected, setSelected] = useState<ReflectionFact[]>([]);
   const pending = useRef<AbortController | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -67,7 +67,9 @@ export function ReflectionDemo() {
           syntheticReflectionFacts.filter(fact => fact.id === factId && fact.templateId === templateId));
         setSelected(facts);
         setStatus("demo");
-      } else setStatus(result.mode === "off" ? "off" : "unavailable");
+      } else if (response.status === 403 || result.mode === "forbidden") setStatus("consent_off");
+      else if (response.status === 429 || result.mode === "busy") setStatus("busy");
+      else setStatus(result.mode === "off" ? "off" : "unavailable");
     } catch {
       if (!controller.signal.aborted) setStatus("unavailable");
     } finally {
@@ -95,6 +97,9 @@ export function ReflectionDemo() {
         <div role="status" className="sm mu">
           {status === "loading" && t({ en: "Arranging the synthetic example…", bn: "কৃত্রিম উদাহরণ সাজানো হচ্ছে…" })}
           {status === "off" && t({ en: "AI demo is off. The fixed example is below.", bn: "এআই ডেমো বন্ধ। নিচে নির্ধারিত উদাহরণ দেখুন।" })}
+          {status === "consent_off" && <>{t({ en: "This AI choice is turned off in your settings, so nothing was sent. The fixed example is below. ", bn: "আপনার সেটিংসে এই এআই পছন্দ বন্ধ আছে, তাই কিছু পাঠানো হয়নি। নিচে নির্ধারিত উদাহরণ দেখুন। " })}
+            <button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button></>}
+          {status === "busy" && t({ en: "Gemini is busy right now (too many requests). Wait a little, then try again. The fixed example is below.", bn: "Gemini এখন ব্যস্ত (অনেক অনুরোধ এসেছে)। একটু অপেক্ষা করে আবার চেষ্টা করুন। নিচে নির্ধারিত উদাহরণ দেখুন।" })}
           {status === "unavailable" && t({ en: "AI demo is unavailable right now. The fixed example is below.", bn: "এআই ডেমো এখন পাওয়া যাচ্ছে না। নিচে নির্ধারিত উদাহরণ দেখুন।" })}
           {status === "cancelled" && t({ en: "Demo cancelled.", bn: "ডেমো বাতিল হয়েছে।" })}
           {status === "demo" && t({ en: "The AI demo is ready.", bn: "এআই ডেমো প্রস্তুত।" })}

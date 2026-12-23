@@ -327,7 +327,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       {provider && (r.method === "aac" || !!policy?.accommodations.length) && <section className={styles.supporterNotice} aria-labelledby={`${id}-needs`}>
         <h3 id={`${id}-needs`}>{t(words("Access requests from the mother", "মায়ের সুবিধার অনুরোধ"))}</h3>
         {!!policy?.accommodations.length && <ul className={styles.chips}>{policy.accommodations.map(key => <li key={key} className={styles.chip}>{t(accommodations[key])}</li>)}</ul>}
-        {r.method === "aac" && <p>{t(words("The mother chose AAC for this request. Reply in short, plain sentences.", "মা এই অনুরোধের জন্য AAC বেছে নিয়েছেন। ছোট ও সহজ বাক্যে উত্তর দিন।"))}</p>}
+        {r.method === "aac" && <p>{t(words("The mother chose the talking board for this request. Reply in short, plain sentences.", "মা এই অনুরোধের জন্য কথা বলার বোর্ড বেছে নিয়েছেন। ছোট ও সহজ বাক্যে উত্তর দিন।"))}</p>}
         <p className={styles.meta}>{t(words("These are requests. Confirm separately whether you can meet them.", "এগুলো অনুরোধ। পূরণ করা সম্ভব কি না আলাদাভাবে নিশ্চিত করুন।"))}</p>
       </section>}
       {!provider && <nav className={styles.jump} aria-label={t(words("On this page", "এই পাতায়"))}>
@@ -408,8 +408,8 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
           {canWrite && <li><a className={styles.textLink} href={`#${id}-messages`}>{t(words("Reply to the request", "উত্তর দিন"))}</a></li>}
         </ol>
         {r.method === "aac" && <section>
-          <h3>{t(words("What is AAC?", "AAC কী?"))}</h3>
-          <p className={styles.meta}>{t(words("Augmentative and alternative communication uses tools such as pictures, symbols or text to communicate.", "ছবি, প্রতীক বা লেখা দিয়ে যোগাযোগের পদ্ধতিকে AAC বলা হয়।"))}</p>
+          <h3>{t(words("What is the talking board?", "কথা বলার বোর্ড কী?"))}</h3>
+          <p className={styles.meta}>{t(words("The talking board (AAC) lets her communicate with pictures, symbols or text instead of, or alongside, speech.", "কথা বলার বোর্ড (AAC) দিয়ে ছবি, প্রতীক বা লেখা ব্যবহার করে কথা বলার পাশাপাশি বা বদলে যোগাযোগ করা যায়।"))}</p>
         </section>}
         {policy && <p className={styles.dtAsideNote}>{t(words("Permission ends", "অনুমতির মেয়াদ শেষ"))} {formatWhen(policy.expiresAt, language, now)} · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</p>}
       </aside>

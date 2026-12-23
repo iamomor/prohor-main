@@ -1,7 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { reflectionArrangement, reflectionDemoRequest } from "@/lib/contracts/shusthota-reflection";
-import { hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { checkUserRateLimit } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getGeminiJson } from "@/features/shusthota/gemini-json";
 import { reflectionTemplates, syntheticReflectionFacts } from "@/features/shusthota/wellness-reflection";
@@ -15,11 +16,16 @@ export async function POST(request: Request) {
     return jsonNoStore({ mode: "invalid" }, 400);
   }
 
+  // Fixed synthetic facts. Signed-out callers may try the demo; a signed-in
+  // mother with reflection consent OFF is blocked here too, direct request
+  // included, before any Gemini call.
+  const access = await aiRouteAccess(true, ["reflection"]);
+  if (!access.allowed) return jsonNoStore({ mode: "forbidden" }, access.status);
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_REFLECTION_DEMO_AI, process.env.PROHOR_SHUSTHOTA_REFLECTION_DEMO_MODEL);
   if (!generate) return jsonNoStore({ mode: "off" }, 200);
-  // Demo-only route: fixed synthetic facts, no account needed, small demo bucket.
-  const retryAfter = await getRetryAfter(request, { name: "shusthota-reflection-demo", max: 3 })
-    || await getRetryAfter(request, { name: "shusthota-reflection-demo-total", max: 15, shared: true });
+  const demoBucket = access.bucket === "demo";
+  const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-reflection-demo" : "shusthota-reflection", max: demoBucket ? 3 : 6 })
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-reflection-demo-total" : "shusthota-reflection-total", max: demoBucket ? 60 : 300, shared: true });
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retryAfter));

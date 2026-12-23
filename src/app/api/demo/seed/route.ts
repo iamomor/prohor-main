@@ -12,6 +12,11 @@ import { isDemoAccount } from "@/lib/demo-accounts";
 
 export async function POST(request: Request) {
   if (!sameOriginPost(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ code: "request-denied" }, 403);
+  // Seeding can grant the demo-provider permission, so it must never happen
+  // from an accidental tap or a bare POST: the client sends confirm:true
+  // only after the explicit confirmation dialog.
+  const body = await request.json().catch(() => null) as { confirm?: unknown } | null;
+  if (body?.confirm !== true) return jsonNoStore({ code: "confirmation-required" }, 400);
   const db = await createServerSupabase();
   const identity = await readIdentity(db);
   if (!db || identity.status !== 200) return jsonNoStore({ code: "session-required" }, identity.status === 200 ? 503 : identity.status);

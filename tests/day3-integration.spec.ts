@@ -117,14 +117,14 @@ test("denied browser storage keeps settings functional without React update loop
   expect(errors).toEqual([]);
 });
 
-test("AAC inserts once without sending; over-limit incoming text remains available", async ({ page }) => {
+test("Talking board inserts once without sending; over-limit incoming text remains available", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 4 })));
   const f = await accounts(page); f.setActive(null); let sent = 0;
   page.on("request", request => { if (request.url().endsWith("/api/ai/chat")) sent++; });
   await page.goto("/ask"); await page.locator("#barta-question").fill("Existing question");
   await page.locator("#barta-symbol-toggle").click();
   await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
-  const aac = page.getByRole("region", { name: /Say it with pictures/ });
+  const aac = page.getByRole("region", { name: /Talking board/ });
   await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click();
   const output = aac.locator("textarea"); await output.fill("Synthetic AAC message");
   await aac.getByRole("button", { name: /Add to my question/ }).click();
@@ -151,7 +151,7 @@ test("public record/report modules mount at 320px and settings preserve an unfin
   expect(axe.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }))).toEqual([]);
 });
 
-test("AAC speech and Barta microphone/read-aloud stop the previous owner; dictation inserts once", async ({ page }) => {
+test("Talking-board speech and Barta microphone/read-aloud stop the previous owner; dictation inserts once", async ({ page }) => {
   const f = await accounts(page); f.setActive(null);
   await page.addInitScript(() => {
     localStorage.setItem("prohor-access-preferences-v1", JSON.stringify({ language: "en", _schemaVersion: 3 }));
@@ -188,7 +188,7 @@ test("AAC speech and Barta microphone/read-aloud stop the previous owner; dictat
   await expect(barta.getByText("Synthetic educational greeting.")).toBeVisible();
   await page.locator("#barta-symbol-toggle").click();
   await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
-  const aac = page.getByRole("region", { name: /Say it with pictures/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
+  const aac = page.getByRole("region", { name: /Talking board/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
   await aac.getByRole("button", { name: "Listen aloud", exact: true }).click();
   await expect(aac.getByRole("button", { name: "Stop reading", exact: true })).toBeVisible();
   await barta.getByRole("button", { name: "Start microphone" }).click();
@@ -229,7 +229,7 @@ test("Barta dictation inserts once and Adapt read-aloud stops microphone ownersh
   await expect(question).toHaveValue("Existing question\n\nSynthetic transcript");
   await page.locator("#barta-symbol-toggle").click();
   await expect(page.locator("#barta-symbol-toggle")).toHaveAttribute("aria-expanded", "true");
-  const aac = page.getByRole("region", { name: /Say it with pictures/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
+  const aac = page.getByRole("region", { name: /Talking board/ }); await aac.getByRole("tabpanel").getByRole("button", { name: /Pain/ }).click(); await aac.locator("textarea").fill("Synthetic AAC preview");
   await page.getByRole("button", { name: "Start microphone", exact: true }).click();
   await aac.getByRole("button", { name: "Listen aloud", exact: true }).click();
   await expect(page.getByRole("button", { name: "Start microphone", exact: true })).toBeVisible();

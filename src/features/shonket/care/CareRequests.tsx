@@ -19,7 +19,7 @@ import { isOpen, type CareItem } from "./care-data";
 import { motherSheet, useMyRequests, useReadiness } from "./mother-shared";
 
 const values = translations.shonket.values;
-const methodWords = { text: w("In writing", "লিখে"), aac: w("Pictures and text (AAC)", "ছবি ও লেখা (AAC)"), call: w("Phone call (your choice)", "ফোন কল (আপনার পছন্দ)") };
+const methodWords = { text: w("In writing", "লিখে"), aac: w("Talking board", "কথা বলার বোর্ড"), call: w("Phone call (your choice)", "ফোন কল (আপনার পছন্দ)") };
 const TIMELINE: { status: SupportRequestStatus; help: { en: string; bn: string } }[] = [
   { status: "submitted", help: w("PROHOR saved your request.", "PROHOR আপনার অনুরোধ সংরক্ষণ করেছে।") },
   { status: "delivered", help: w("Shown only when the provider's queue received it, not before.", "সেবাদাতার তালিকায় পৌঁছালে তবেই এটা দেখায়, তার আগে নয়।") },

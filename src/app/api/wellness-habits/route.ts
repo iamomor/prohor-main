@@ -1,7 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { createHabitRequestSchema } from "@/lib/contracts/shusthota-p1";
-import { shusthotaMotherDb } from "@/lib/shusthota/server";
+import { shusthotaMotherDb, shusthotaRateLimited } from "@/lib/shusthota/server";
+import { habitCapExceeded, HABIT_CAP_MESSAGE } from "@/features/shusthota/server-limits";
 
 // History pagination: ?offset= pages of 100 with the response shape unchanged,
 // so clients loop pages until a short page instead of truncating at 100 rows.
@@ -58,7 +59,9 @@ export async function POST(request: Request) {
   const parsed = createHabitRequestSchema.safeParse(raw);
   if (!parsed.success) return jsonNoStore({ message: "Check the habit name and symbol." }, 400);
   const auth = await shusthotaMotherDb();
-  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to create a habit." }, auth.status);
+  if (!auth.db || !auth.userId) return jsonNoStore({ message: "Sign in as a mother to create a habit." }, auth.status);
+  const limited = shusthotaRateLimited(auth.userId, "shusthota-habit-write", 30);
+  if (limited) return limited;
   // Retry of an already-saved create keeps its exact previous behaviour
   // (same id for the same label/icon, 409 for a reused key with different
   // input) and is checked before the duplicate-label guard below.
@@ -80,18 +83,26 @@ export async function POST(request: Request) {
   // Row-level security scopes both reads to the owner's own habits.
   const wanted = normalizeHabitLabel(parsed.data.label);
   let existing: { id: string; label: string } | undefined;
+  let activeCount = 0;
   // Page through every active habit so a duplicate is never missed past an
   // arbitrary first page. (Two truly simultaneous creates on different
   // devices can still race this check; the client guard and retry keys
-  // cover the same-device cases.)
+  // cover the same-device cases.) The same walk counts her active habits
+  // for the cap below, so the cap costs no extra query. When a duplicate is
+  // found the walk stops early and the count is never used: returning the
+  // existing habit is always allowed, cap or not.
   for (let offset = 0; !existing; offset += 1000) {
     const active = await auth.db.from("wellness_habits_active").select("id,label").range(offset, offset + 999);
     if (active.error) return jsonNoStore({ message: "The habit could not be created." }, 503);
     const rows = active.data ?? [];
+    activeCount += rows.length;
     existing = rows.find(habit => normalizeHabitLabel(habit.label) === wanted);
     if (rows.length < 1000) break;
   }
   if (existing) return jsonNoStore({ saved: true, id: existing.id, duplicate: true }, 200);
+  // Cap active habits so the list stays usable (and one runaway client cannot
+  // grow it without bound). Archiving an old habit frees a place.
+  if (habitCapExceeded(activeCount)) return jsonNoStore({ message: HABIT_CAP_MESSAGE.bn }, 409);
   const result = await auth.db.from("wellness_habits").insert({ label: parsed.data.label, icon: parsed.data.icon, retry_key: parsed.data.retryKey }).select("id").single();
   if (result.error?.code === "23505") {
     const prior = await auth.db.from("wellness_habits").select("id,label,icon").eq("retry_key", parsed.data.retryKey).maybeSingle();

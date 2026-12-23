@@ -19,7 +19,7 @@ const FAQ_DATA: FaqCategory[] = [
       },
       {
         q: "Do I need to declare or prove a disability to use the accessibility options?",
-        a: "Never. PROHOR completely rejects the idea of segregating users into 'disabled' and 'normal' categories. You can freely turn on High Contrast, increase text size, adjust spacing, or switch to picture-assisted AAC communication at any time from the top navigation. Your preferences are saved locally and never affect your healthcare access rights.",
+        a: "Never. PROHOR completely rejects the idea of segregating users into 'disabled' and 'normal' categories. You can freely turn on High Contrast, increase text size, adjust spacing, or switch to the talking board (picture and sentence board) at any time from the top navigation. Your preferences are saved locally and never affect your healthcare access rights.",
       },
       {
         q: "Can I use PROHOR in both বাংলা and English?",

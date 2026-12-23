@@ -1,8 +1,12 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Device-local preferences for optional AI controls. Server flags and content gates
+ * Optional AI consent. For a signed-in mother the account copy
+ * (/api/ai/shusthota-consent, checked server-side before any Gemini call) is
+ * the source of truth; this store mirrors it so toggles respond instantly and
+ * caches it per account on this device. Server flags and content gates
  * independently determine whether a model request is available.
+ * Every feature defaults OFF, including voice.
  *
  * Consent is namespaced per signed-in account (identity from /api/me), so one
  * person's AI choices on a shared device are never inherited by the next person
@@ -20,12 +24,13 @@ export type AiDemoState = { enabled: Record<AiFeature, boolean>; log: readonly A
 const LEGACY_KEY = "prohor.shusthota.ai-demo";
 const MAX_LOG = 30;
 const defaults: AiDemoState = {
-  enabled: { reflection: false, finder: false, outdoor: false, stage: false, voice: true },
+  enabled: { reflection: false, finder: false, outdoor: false, stage: false, voice: false },
   log: [],
 };
 
 let state: AiDemoState = defaults;
 let owner: string | null = null; // null = identity not resolved yet; otherwise a namespace suffix
+let signedIn = false; // resolved identity is a real account (consent syncs to the server)
 let dirtyBeforeIdentity = false;
 let identityInFlight: Promise<void> | null = null;
 let focusHooked = false;
@@ -73,6 +78,42 @@ function persist() {
   }
 }
 
+const FEATURES: readonly AiFeature[] = ["reflection", "finder", "outdoor", "stage", "voice"];
+
+function parseEnabled(value: unknown): Record<AiFeature, boolean> | null {
+  if (typeof value !== "object" || value === null) return null;
+  const record = value as Record<string, unknown>;
+  const enabled = { ...defaults.enabled };
+  for (const feature of FEATURES) {
+    if (typeof record[feature] !== "boolean") return null;
+    enabled[feature] = record[feature];
+  }
+  return enabled;
+}
+
+/** Push the full consent set to her account. Fire-and-forget: the local
+ *  mirror already updated; if the push fails the next identity resolve
+ *  re-reads the server copy, so the UI converges to what the server enforces. */
+function pushConsent() {
+  if (!signedIn || typeof window === "undefined") return;
+  void fetch("/api/ai/shusthota-consent", {
+    method: "PUT", credentials: "same-origin", cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled: state.enabled }),
+  }).catch(() => { /* offline: server copy wins on next resolve */ });
+}
+
+async function pullConsent(): Promise<Record<AiFeature, boolean> | null> {
+  try {
+    const response = await fetch("/api/ai/shusthota-consent", { credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) return null;
+    const body = (await response.json().catch(() => null)) as { enabled?: unknown } | null;
+    return parseEnabled(body?.enabled);
+  } catch {
+    return null;
+  }
+}
+
 function commit(next: AiDemoState, save = true) {
   state = next;
   if (save) persist();
@@ -102,17 +143,30 @@ async function resolveIdentity() {
     if (nextOwner === owner) return;
     const firstResolve = owner === null;
     owner = nextOwner;
+    signedIn = userId !== null;
     if (firstResolve && dirtyBeforeIdentity) {
       // She already toggled something this visit: keep her choice, save it
-      // under her own namespace instead of overwriting it with stored values.
+      // under her own namespace and push it to her account.
       dirtyBeforeIdentity = false;
       persist();
+      pushConsent();
       return;
     }
-    // New account (or first resolve): load only that account's consent and
-    // drop any log entries recorded under the previous one.
-    state = { enabled: readStored(nextOwner), log: firstResolve ? state.log : [] };
+    // New account (or first resolve): the account copy wins when reachable
+    // (it is what the server enforces); the per-account device cache is the
+    // offline fallback. Drop log entries from the previous account.
+    const local = readStored(nextOwner);
+    state = { enabled: local, log: firstResolve ? state.log : [] };
     notify();
+    if (signedIn) {
+      const server = await pullConsent();
+      // Guard against an account switch while the request was in flight.
+      if (server && owner === nextOwner) {
+        state = { ...state, enabled: server };
+        persist();
+        notify();
+      }
+    }
   })().finally(() => {
     identityInFlight = null;
   });
@@ -149,6 +203,9 @@ export function useAiDemo(): AiDemoState {
 export function setAiFeature(feature: AiFeature, on: boolean) {
   ensureIdentity();
   commit({ ...state, enabled: { ...state.enabled, [feature]: on } });
+  // Persist to her account so the server gate honours OFF (and ON) on every
+  // device and for direct requests, not only in this browser.
+  pushConsent();
 }
 
 /** Record what an AI call sent, for "What AI received today". Describe the payload; never pass her words. */

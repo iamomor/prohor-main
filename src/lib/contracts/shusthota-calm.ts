@@ -18,6 +18,7 @@ export const calmSearchRequest = z.strictObject({
   preference: z.enum(calmPreferences),
   category: z.enum(["breathing", "gentle_rest", "mindful_calm", "body_awareness"]).optional(),
   demo: z.literal(true).optional(),
+  purpose: z.literal("finder").optional(),
 });
 
 export const calmSearchResponse = z.discriminatedUnion("mode", [

@@ -40,6 +40,7 @@ export function FiveMinutes() {
   const { language } = useLanguage();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
   const [open, setOpen] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const chosen = choices.find((c) => c.id === open);
   useEffect(() => { if (open) heading.current?.focus(); }, [open]);
@@ -49,8 +50,9 @@ export function FiveMinutes() {
       {!chosen ? (
         <>
           <p>{w({ en: "Choose one. You can stop any time.", bn: "একটি বেছে নিন। যেকোনো সময় থামাতে পারবেন।" })}</p>
+          {done && <p role="status" className="rounded-card border border-pro-border bg-pro-elevated p-3">{w({ en: `Well done — you finished “${done}”. This is counted only on this device; it does not appear in the calendar day detail and is not sent anywhere.`, bn: `ভালো করেছেন — “${done}” শেষ করেছেন। এই হিসাব শুধু এই ডিভাইসেই থাকে; ক্যালেন্ডারের দিনের বিবরণে এটি দেখায় না এবং কোথাও পাঠানো হয় না।` })}</p>}
           <div className="flex flex-wrap gap-2">
-            {choices.map((c) => <button key={c.id} type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => { setOpen(c.id); noteCalmSession(); }}>{w(c.label)}</button>)}
+            {choices.map((c) => <button key={c.id} type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => { setDone(null); setOpen(c.id); noteCalmSession(); }}>{w(c.label)}</button>)}
           </div>
         </>
       ) : (
@@ -59,6 +61,7 @@ export function FiveMinutes() {
           <ol className="grid gap-2 text-lg leading-relaxed">{chosen.steps.map((s) => <li key={s.en}>{w(s)}</li>)}</ol>
           <div className="flex flex-wrap items-center gap-2">
             <ReadAloudButton text={chosen.steps.map(w).join(" ")} language={language} label={w({ en: "Read it to me slowly", bn: "ধীরে পড়ে শোনান" })} />
+            <button type="button" className="min-h-11 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary" onClick={() => { setDone(w(chosen.label)); setOpen(null); }}>{w({ en: "I have finished", bn: "শেষ করেছি" })}</button>
             <button type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => setOpen(null)}>{w({ en: "Close", bn: "বন্ধ করুন" })}</button>
           </div>
         </div>
