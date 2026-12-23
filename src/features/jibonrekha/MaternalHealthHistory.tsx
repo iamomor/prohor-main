@@ -456,7 +456,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                             <h3><Icon size={17} aria-hidden="true" />{name(item)}</h3>
                             <p>{value !== undefined ? <><strong>{item === "sleep" ? number(value / 60) : item === "blood_pressure"
                                 ? reading(value, item, result.secondAverage ?? result.latest?.second)[0] : displayNumber(value, item)}</strong> {item === "sleep" ? t("hours", "ঘণ্টা") : displayUnit(item)} · {result.average === null ? t("latest", "সর্বশেষ") : t("average", "গড়")}</> : unavailable}</p>
-                            {values.size > 0 && <DailyBars today={grouped === 1 ? day : ""} dates={barDates} values={values} format={value => item === "sleep" ? number(value / 60) : item === "steps" ? number(value / 1000) + t("k", "হা") : displayNumber(value, item)} />}
+                            {values.size > 0 ? <DailyBars today={grouped === 1 ? day : ""} dates={barDates} values={values} format={value => item === "sleep" ? number(value / 60) : item === "steps" ? number(value / 1000) + t("k", "হা") : displayNumber(value, item)} /> : <button type="button" className={`${ui.link} jr-health-empty-entry`} onClick={() => onAddReading(item)}><Plus size={16} aria-hidden="true" />{t("Write", "লিখুন")}</button>}
                             {grouped > 1 && values.size > 0 && <small>{t("Bars show period averages", "বারে কয়েক দিনের গড়")}</small>}
                             <footer><small>{[...new Set(inRange.filter(row => row.metric === item).flatMap(row => row.primary.map(provider)))].join(" · ")}</small>
                                 <button type="button" className={ui.link} aria-label={`${name(item)} · ${t("Details", "বিস্তারিত")}`} onClick={event => openDetail(item, event.currentTarget)}>{t("Details", "বিস্তারিত")}</button></footer>
@@ -510,14 +510,15 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                         <div className="jr-health-table-region" role="region" aria-label={t("Dated measurements", "তারিখ অনুযায়ী মাপ")} tabIndex={0}>
                         <table className="mt-2 w-full table-fixed break-words text-start text-sm">
                             <caption className="sr-only">{name(metric)} · {t("Daily values", "প্রতিদিনের মান")}</caption>
-                            <thead><tr><th scope="col" className="w-1/3 text-start">{t("Date", "তারিখ")}</th><th scope="col" className="text-start">{t("Measurements", "মাপ")}</th></tr></thead>
+                            <thead><tr><th scope="col" className="w-1/4 text-start">{t("Date", "দিন")}</th><th scope="col" className="w-1/4 text-start">{t("Value", "মান")}</th><th scope="col" className="text-start">{t("Source · time", "উৎস · সময়")}</th></tr></thead>
                             <tbody>{displayedDates.map(value => {
                                 const entry = visibleDays.get(value);
                                 return <tr key={value} className="border-t border-pro-control-border align-top">
                                     <th scope="row" className="py-2 pe-2 text-start font-normal"><time dateTime={value}>{date(value)}</time></th>
+                                    <td className="py-2">{entry ? <ul className="grid gap-1">{[...entry.primary, ...entry.alternatives].map((point, index) => <li key={index}>{measure(point.value, metric, point.second)}</li>)}</ul> : "—"}</td>
                                     <td className="py-2">{entry ? <ul className="grid gap-1">
                                         {[...entry.primary, ...entry.alternatives].map((point, index) => <li key={index}>
-                                            {measure(point.value, metric, point.second)} · {source(point)}
+                                            {source(point)}
                                             {point.oxygenMethod === "sleep-average" && <> · {t("Sleep average", "ঘুমের গড়")}</>}
                                             {point.oxygenMethod === "spot" && <> · {t("Individual reading", "একবারের মাপ")}</>}
                                             {index >= entry.primary.length && <> · {t("Other saved source", "অন্য সংরক্ষিত উৎস")}</>}
