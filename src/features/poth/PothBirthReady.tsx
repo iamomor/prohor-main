@@ -2,56 +2,160 @@
 
 import { Home, Moon } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { EMPTY_WATCH, readWatch, saveWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import { needQuestions, type PothNeed } from "./poth-intent";
 
 // Poth final edition: what we don't know yet (V4), ask before the night comes (V1), and
 // "where I'll give birth" (M-W) shared with Shonket's First 24 Hours plan. All on this device.
 type Place = { id: string; name: string; area?: string | null; district?: string | null; phone?: string | null; hours?: string | null; reviewedOn?: string | null; accessibility: Record<string, string> };
-type Notes = Record<string, Partial<Record<PothNeed, { answer: string; on: string }>>>;
+type CallNote = { answer: string; on: string };
+type Notes = Record<string, Partial<Record<PothNeed, CallNote>>>;
 const NOTES_KEY = "prohor-poth-call-notes-v1";
+const BIRTH_PLACE_KEY = "prohor-poth-birth-place-v1";
 const asked: PothNeed[] = ["night", "caesarean", "blood", "newborn"];
+
+/** Account-namespaced keys: another account on this browser never sees these notes. */
+const notesKey = (account?: string) => account ? `${NOTES_KEY}:${account}` : NOTES_KEY;
+const birthPlaceKey = (account?: string) => account ? `${BIRTH_PLACE_KEY}:${account}` : BIRTH_PLACE_KEY;
 
 const accessWords: Record<string, { en: string; bn: string }> = {
   wheelchair: { en: "wheelchair entry", bn: "হুইলচেয়ার প্রবেশ" },
   accessibleToilet: { en: "accessible toilet", bn: "প্রবেশগম্য টয়লেট" },
   hearingLoop: { en: "hearing loop", bn: "হিয়ারিং লুপ" },
 };
+const knownAccessValues = ["reported_available", "reported_limited", "reported_unavailable"];
 
 /** Facts the directory does not hold for this place; each one is something to ask, never a "no". */
 export function unknownFacts(place: Place, verified: (key: string) => boolean) {
   const facts: { en: string; bn: string }[] = [];
-  if (!place.area) facts.push({ en: "address", bn: "ঠিকানা" });
-  if (!place.district) facts.push({ en: "district", bn: "জেলা" });
-  if (!place.phone) facts.push({ en: "phone number", bn: "ফোন নম্বর" });
-  if (!place.hours) facts.push({ en: "opening hours", bn: "খোলার সময়" });
-  if (!place.reviewedOn) facts.push({ en: "when the source was checked", bn: "উৎস কবে দেখা হয়েছে" });
-  for (const [key, value] of Object.entries(place.accessibility)) if (value === "unknown" && !verified(key)) facts.push(accessWords[key] ?? { en: key, bn: key });
+  if (!place.area?.trim()) facts.push({ en: "address", bn: "ঠিকানা" });
+  if (!place.district?.trim()) facts.push({ en: "district", bn: "জেলা" });
+  if (!place.phone?.trim()) facts.push({ en: "phone number", bn: "ফোন নম্বর" });
+  if (!place.hours?.trim()) facts.push({ en: "opening hours", bn: "খোলার সময়" });
+  const reviewed = place.reviewedOn ? Date.parse(place.reviewedOn) : Number.NaN;
+  if (Number.isNaN(reviewed)) {
+    facts.push({ en: "when the source was checked", bn: "উৎস কবে দেখা হয়েছে" });
+  } else if (Date.now() - reviewed > 365 * 24 * 60 * 60 * 1000) {
+    const when = new Date(reviewed).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" });
+    facts.push({ en: `whether details changed since the source was checked on ${when}`, bn: `${when} তারিখে উৎস দেখার পর তথ্য বদলেছে কিনা` });
+  }
+  // Missing/empty accessibility counts as unknown, exactly like "unknown".
+  for (const key of Object.keys(accessWords)) {
+    const value = place.accessibility?.[key];
+    if ((!value || !knownAccessValues.includes(value)) && !verified(key)) facts.push(accessWords[key]);
+  }
   return facts;
 }
 
-function readNotes(): Notes {
-  try { const v: unknown = JSON.parse(localStorage.getItem(NOTES_KEY) ?? "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v as Notes : {}; } catch { return {}; }
+function sanitizeNotes(value: unknown): Notes {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Notes = {};
+  for (const [placeId, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const notes: Partial<Record<PothNeed, CallNote>> = {};
+    for (const need of asked) {
+      const note = (entry as Record<string, unknown>)[need];
+      if (!note || typeof note !== "object" || Array.isArray(note)) continue;
+      const { answer, on } = note as Record<string, unknown>;
+      if (typeof answer === "string" && answer.trim() && typeof on === "string" && !Number.isNaN(Date.parse(on))) {
+        notes[need] = { answer: answer.slice(0, 200), on: on.slice(0, 10) };
+      }
+    }
+    if (Object.keys(notes).length) out[placeId] = notes;
+  }
+  return out;
 }
 
-export function PothBirthReady({ place, bn, verified, showBirthChoice = true }: {
+function readNotes(account?: string): Notes {
+  try { return sanitizeNotes(JSON.parse(localStorage.getItem(notesKey(account)) ?? "{}")); } catch { return {}; }
+}
+
+/** Call-ahead answers for one place, for the plan summary/print. */
+export function readBirthCallNotes(placeId: string, account?: string): { need: PothNeed; answer: string; on: string }[] {
+  const mine = readNotes(account)[placeId] ?? {};
+  return asked.flatMap(need => mine[need] ? [{ need, answer: mine[need].answer, on: mine[need].on }] : []);
+}
+
+/**
+ * The birth-place choice is remembered by place id (the shared Shonket watch
+ * only carries a name, so two branches with one name could be confused).
+ */
+export function readBirthPlaceId(account?: string): string {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(birthPlaceKey(account)) ?? "null");
+    return parsed && typeof parsed === "object" && "id" in parsed && typeof parsed.id === "string" ? parsed.id : "";
+  } catch { return ""; }
+}
+
+export function rememberBirthPlace(id: string | null, account?: string): boolean {
+  try {
+    if (id) localStorage.setItem(birthPlaceKey(account), JSON.stringify({ id }));
+    else localStorage.removeItem(birthPlaceKey(account));
+    return true;
+  } catch { return false; }
+}
+
+const todayInDhaka = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
+
+export function PothBirthReady({ place, bn, verified, showBirthChoice = true, account, birthPlaceId, onNotesChange }: {
   place: Place; bn: boolean; verified: (key: string) => boolean; showBirthChoice?: boolean;
+  account?: string; birthPlaceId?: string; onNotesChange?: () => void;
 }) {
   const t = (en: string, bangla: string) => (bn ? bangla : en);
   const id = useId();
   const watch = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
-  const [notes, setNotes] = useState(readNotes);
+  const [notes, setNotes] = useState<Notes>(() => readNotes(account));
+  const [drafts, setDrafts] = useState<Partial<Record<PothNeed, string>>>({});
   const [status, setStatus] = useState("");
+  const [storedBirthId, setStoredBirthId] = useState(() => readBirthPlaceId(account));
   const unknown = unknownFacts(place, verified);
   const mine = notes[place.id] ?? {};
-  const chosen = watch.facilityName === place.name;
+  // Identity by place id: the plan's birth role when known, else the stored id.
+  const chosen = birthPlaceId !== undefined ? birthPlaceId === place.id : storedBirthId === place.id;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setNotes(readNotes(account));
+      setDrafts({});
+      setStoredBirthId(readBirthPlaceId(account));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [account, place.id]);
+
   const note = (need: PothNeed, answer: string) => {
-    const next: Notes = { ...notes, [place.id]: { ...mine, [need]: { answer: answer.slice(0, 200), on: new Date().toISOString().slice(0, 10) } } };
+    setDrafts(current => ({ ...current, [need]: answer }));
+    if (answer.length > 200) {
+      setStatus(t("That answer is longer than 200 characters, so it was not saved. Shorten it to keep it.", "উত্তরটি ২০০ অক্ষরের বেশি, তাই রাখা হয়নি। ছোট করে লিখলে রাখা যাবে।"));
+      return;
+    }
+    // Re-read before writing so another tab's notes are not overwritten.
+    const fresh = readNotes(account);
+    const existing = fresh[place.id]?.[need];
+    const next: Notes = { ...fresh, [place.id]: { ...fresh[place.id] } };
     if (!answer.trim()) delete next[place.id]![need];
+    // Editing keeps the original "told by phone" date; only a new note gets today (Asia/Dhaka).
+    else next[place.id]![need] = { answer, on: existing?.on ?? todayInDhaka() };
     setNotes(next);
-    try { localStorage.setItem(NOTES_KEY, JSON.stringify(next)); } catch { setStatus(t("Could not save on this device.", "এই ডিভাইসে রাখা গেল না।")); }
+    try {
+      localStorage.setItem(notesKey(account), JSON.stringify(next));
+      setStatus("");
+      onNotesChange?.();
+    } catch { setStatus(t("Could not save on this device. The answer is still on screen.", "এই ডিভাইসে রাখা গেল না। উত্তরটি পর্দায় আছে।")); }
   };
+
+  const toggleBirthChoice = () => {
+    const nextId = chosen ? null : place.id;
+    const watchSaved = saveWatch({ ...watch, facilityName: chosen ? undefined : place.name });
+    const idSaved = rememberBirthPlace(nextId, account);
+    if (!watchSaved || !idSaved) {
+      setStatus(t("Could not save this choice on this device, so it was not kept. Try again.", "এই পছন্দটি এই ডিভাইসে রাখা যায়নি, তাই রাখা হয়নি। আবার চেষ্টা করুন।"));
+      return;
+    }
+    setStoredBirthId(nextId ?? "");
+    setStatus(chosen ? t("Removed as your birth place.", "প্রসবের জায়গা থেকে সরানো হয়েছে।") : t("Saved as where you'll give birth. It shows on the First 24 Hours screen.", "প্রসবের জায়গা হিসেবে রাখা হলো। প্রথম ২৪ ঘণ্টার পাতায় দেখা যাবে।"));
+  };
+
   return (
     <div className="grid gap-3" data-birth-ready>
       <p data-unknown-count={unknown.length}>
@@ -61,17 +165,20 @@ export function PothBirthReady({ place, bn, verified, showBirthChoice = true }: 
       </p>
       <fieldset className="grid gap-2">
         <legend className="flex items-center gap-2 font-semibold"><Moon size={16} aria-hidden="true" />{t("Ask before the night comes", "রাতের আগেই জেনে নিন")}</legend>
-        {asked.map((need) => (
+        {asked.map((need) => {
+          const value = drafts[need] ?? mine[need]?.answer ?? "";
+          return (
           <label key={need} className="grid gap-1">
             <span>{t(needQuestions[need].en, needQuestions[need].bn)}</span>
-            <input className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" id={`${id}-${need}`} maxLength={200} value={mine[need]?.answer ?? ""} onChange={(event) => note(need, event.target.value)} placeholder={t("What they told you", "তাঁরা যা বললেন")} />
-            {mine[need] && <span className="text-sm text-pro-muted" data-told-on>{t(`Told by phone on ${mine[need]!.on}`, `ফোনে জানা, ${mine[need]!.on}`)}</span>}
+            <input className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" id={`${id}-${need}`} value={value} onChange={(event) => note(need, event.target.value)} placeholder={t("What they told you", "তাঁরা যা বললেন")} />
+            <span className="text-sm text-pro-muted">{value.length.toLocaleString(bn ? "bn-BD" : "en")}/{(200).toLocaleString(bn ? "bn-BD" : "en")}{mine[need] && <> · <span data-told-on>{t(`Told by phone on ${mine[need]!.on}`, `ফোনে জানা, ${mine[need]!.on}`)}</span></>}</span>
           </label>
-        ))}
+          );
+        })}
       </fieldset>
       <div className="flex flex-wrap items-center gap-2">
         {showBirthChoice && <button type="button" aria-pressed={chosen} className="inline-flex min-h-11 items-center gap-2 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary"
-          onClick={() => { saveWatch({ ...watch, facilityName: chosen ? undefined : place.name }); setStatus(chosen ? t("Removed as your birth place.", "প্রসবের জায়গা থেকে সরানো হয়েছে।") : t("Saved as where you'll give birth. It shows on the First 24 Hours screen.", "প্রসবের জায়গা হিসেবে রাখা হলো। প্রথম ২৪ ঘণ্টার পাতায় দেখা যাবে।")); }}>
+          onClick={toggleBirthChoice}>
           <Home size={16} aria-hidden="true" />{chosen ? t("Where I'll give birth ✓", "এখানেই প্রসব ✓") : t("Where I'll give birth", "এখানেই প্রসব")}
         </button>}
         <Link href="/safety/first-24-hours" className="inline-flex min-h-11 items-center font-semibold text-pro-primary underline">{t("Transport and blood donors", "যাতায়াত ও রক্তদাতা")}</Link>

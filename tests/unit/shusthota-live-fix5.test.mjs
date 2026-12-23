@@ -28,8 +28,11 @@ test("share dialog never claims nothing shared when active shares exist", () => 
 
 test("finder: chip picks cached, per-user limit not exhausted by 2 searches", () => {
   assert.match(read(`${S}PublicEducationPick.tsx`), /pickCache/);
-  assert.match(read("src/app/api/ai/shusthota-education/route.ts"), /max: demoBucket \? 3 : 20/);
-  assert.match(read("src/app/api/ai/shusthota-calm/route.ts"), /max: demoBucket \? 4 : 20/);
+  // Finder limits live in server-limits.ts (demo 15/min, mother 30/min +
+  // daily sanity cap); the old demo buckets of 3-4/min blocked the fourth
+  // chip search. See shusthota-finder-fix.test.mjs for the full guard.
+  assert.match(read("src/app/api/ai/shusthota-education/route.ts"), /FINDER_RATE_LIMIT/);
+  assert.match(read("src/app/api/ai/shusthota-calm/route.ts"), /FINDER_RATE_LIMIT/);
   assert.match(read(`${S}CalmSupport.tsx`), /setQuery\(""\)/);
 });
 

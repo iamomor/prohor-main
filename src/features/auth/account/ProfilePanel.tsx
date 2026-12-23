@@ -240,12 +240,12 @@ function RolesCard({ account, act, busy }: { account: AccountAccess; act: Act; b
           const current = membership.role === account.activeRole;
           return (
             <li key={membership.role} className="acct-role" data-current={current || undefined}>
-              <span className="font-semibold">{roleName(membership.role, t)}</span>
+              <span className="font-semibold">{roleName(membership.role, t, account.provider?.kinds)}</span>
               {current ? (
                 <span className="acct-pill" data-tone="ok"><Check size={14} aria-hidden="true" />{t({ en: "Using now", bn: "এখন ব্যবহার করছেন" })}</span>
               ) : membership.status === "approved" ? (
                 <button type="button" className="acct-btn acct-btn-sm" disabled={busy} onClick={() => void act({ action: "switch", role: membership.role })}>
-                  {t({ en: `Use as ${roleName(membership.role, t).toLowerCase()}`, bn: `${roleName(membership.role, t)} হিসেবে ব্যবহার করুন` })}
+                  {t({ en: `Use as ${roleName(membership.role, t, account.provider?.kinds).toLowerCase()}`, bn: `${roleName(membership.role, t, account.provider?.kinds)} হিসেবে ব্যবহার করুন` })}
                 </button>
               ) : (
                 <span className="acct-pill" data-tone={membership.status === "pending" ? "wait" : "off"}>
