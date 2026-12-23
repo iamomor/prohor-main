@@ -374,7 +374,7 @@ export const currentApiContracts = {
   "GET /api/poth/access-evidence": {
     source: "src/app/api/poth/access-evidence/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
     request: z.strictObject({ facilityId: z.array(z.string().regex(/^(dghs\/|(?:node|way|relation)\/)[A-Za-z0-9_-]{1,80}$/)).min(1).max(20) }),
-    responses: { 200: z.strictObject({ claims: z.array(z.strictObject({ facility_id: z.string(), attribute: z.enum(["wheelchair", "accessibleToilet", "hearingLoop"]), value: z.enum(["reported_available", "reported_limited", "reported_unavailable", "unknown"]), verification_status: z.literal("verified"), verification_source: z.string().nullable(), verified_by: z.uuid().nullable(), verified_on: z.iso.date().nullable(), updated_at: z.iso.datetime({ offset: true }) })), absentClaims: z.literal("unknown") }), 400: pothErrorSchema, 503: pothErrorSchema },
+    responses: { 200: z.strictObject({ claims: z.array(z.strictObject({ facility_id: z.string(), attribute: z.enum(["wheelchair", "accessibleToilet", "hearingLoop"]), value: z.enum(["reported_available", "reported_limited", "reported_unavailable", "unknown"]), verification_status: z.literal("verified"), verification_source: z.null(), verified_on: z.iso.date().nullable(), updated_at: z.iso.datetime({ offset: true }) })), absentClaims: z.literal("unknown") }), 400: pothErrorSchema, 503: pothErrorSchema },
   },
   "GET /api/poth/access-evidence/review": {
     source: "src/app/api/poth/access-evidence/review/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
