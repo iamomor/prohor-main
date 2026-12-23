@@ -65,8 +65,8 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const [method, setMethod] = useState<"text" | "aac" | "call">(resumeDraft?.method ?? initial?.method ?? initialMethod);
   // A default is not her decision: the preview and radios only show a
   // method/duration once she (or a resumed draft / share-again) chose it.
-  const [methodChosen, setMethodChosen] = useState(Boolean(resumeDraft || (initial && !initial.presetOnly)));
-  const [hoursChosen, setHoursChosen] = useState(Boolean(resumeDraft || (initial && !initial.presetOnly)));
+  const [methodChosen, setMethodChosen] = useState(Boolean(consult || resumeDraft || (initial && !initial.presetOnly)));
+  const [hoursChosen, setHoursChosen] = useState(Boolean(consult || resumeDraft || (initial && !initial.presetOnly)));
   // An unsupported initial duration must never reach expiryAt (it throws
   // in render and dead-ends the whole form); fall back to 24 hours.
   const [hours, setHours] = useState(String(resumeDraft?.hours ?? (DURATIONS.some(option => option.hours === initial?.hours) ? initial!.hours : 24)));
