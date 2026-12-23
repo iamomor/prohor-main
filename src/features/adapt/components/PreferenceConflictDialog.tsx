@@ -47,7 +47,7 @@ function display(value: unknown, language: "bn" | "en"): string {
     relaxed: { bn: "বেশি ফাঁক", en: "Relaxed" },
     standard: { bn: "সাধারণ", en: "Standard" },
     text: { bn: "লিখে কথা", en: "Write" },
-    aac: { bn: "ছবি ও লেখা", en: "Pictures and text" },
+    aac: { bn: "কথা বলার বোর্ড", en: "Talking board" },
     bn: { bn: "বাংলা", en: "বাংলা" },
     en: { bn: "English", en: "English" },
   };

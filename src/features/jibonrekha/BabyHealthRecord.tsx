@@ -135,7 +135,7 @@ export function BabyHealthRecord({ observations, onSaved, loading = false, baby 
         <textarea id={`${id}-value`} name="value" rows={3} required maxLength={2000} value={noteText} onChange={event => setNoteText(event.target.value)} className={`${fieldClass} resize-y`} {...errorProps("value")} />
         <VoiceDictationButton language={language === "bn" ? "bn" : "en"} value={noteText} maxLength={2000} onChange={setNoteText} />
         <details className="rounded-field border border-pro-border p-3">
-          <summary className="min-h-12 cursor-pointer font-semibold">{L("Say it with pictures (adds words to the note above)", "ছবি দিয়ে বলুন (ওপরের নোটে কথা যোগ হবে)")}</summary>
+          <summary className="min-h-12 cursor-pointer font-semibold">{L("Talking board (adds words to the note above)", "কথা বলার বোর্ড (ওপরের নোটে কথা যোগ হবে)")}</summary>
           <AACComposer bare initialLanguage={language === "bn" ? "bn" : "en"} targetLabel={L("Add to note", "নোটে যোগ করুন")} onInsert={text => { const next = mergeAacText(noteText, text); if (next.length <= 2000) setNoteText(next); else setHeldAac(text); }} />
           {heldAac && <HeldAacText text={heldAac} value={noteText} maxLength={2000} lang={language === "bn" ? "bn" : "en"} onDismiss={() => setHeldAac("")} onAdd={next => { setNoteText(next); setHeldAac(""); }} />}
         </details>

@@ -30,10 +30,24 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
           return;
         }
         const today = localDateIn(Date.now());
-        const stage = stageOn(today, { pregnancies: body.pregnancies, babies: body.babies }).stage;
-        const lmp = body.pregnancies.find(item => item.last_menstrual_period_date)?.last_menstrual_period_date;
+        const result = stageOn(today, { pregnancies: body.pregnancies, babies: body.babies });
+        const hasRecords = body.pregnancies.length > 0 || body.babies.length > 0;
+        // No records at all: keep the neutral pregnancy page default she can
+        // change, instead of presenting stageOn's empty-set fallback as hers.
+        const stage = hasRecords ? result.stage : "pregnancy";
+        // Only claim the stage came from her records when a record actually
+        // determines it. An empty record set defaults to before-pregnancy in
+        // stageOn, and signed-out/unavailable keeps the pregnancy page
+        // default — neither was chosen by her or read from Jibonrekha.
+        const fromRecords = hasRecords;
+        // Week from the CURRENT pregnancy (the one stageOn matched today),
+        // never the first pregnancy in the list with a period date.
+        const current = result.pregnancyId
+          ? body.pregnancies.find(item => item.id === result.pregnancyId)
+          : undefined;
+        const lmp = current?.last_menstrual_period_date;
         const week = stage === "pregnancy" && lmp ? Math.floor((Date.parse(today) - Date.parse(lmp)) / 604800000) + 1 : null;
-        setInfo({ stage, fromRecords: true, week: week !== null && week >= 1 && week <= 42 ? week : null, loaded: true });
+        setInfo({ stage, fromRecords, week: week !== null && week >= 1 && week <= 42 ? week : null, loaded: true });
       })
       .catch(() => {
         // Unavailable: she chooses. Mark settled so the neutral loading

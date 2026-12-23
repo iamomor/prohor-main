@@ -12,15 +12,16 @@ export type DiaryHistoryEntry = z.infer<typeof diaryHistorySchema>["entries"][nu
 const hydrationHistorySchema = currentApiContracts["GET /api/hydration"].responses[200];
 const hydrationSavedSchema = currentApiContracts["POST /api/hydration"].responses[201];
 const habitsHistorySchema = currentApiContracts["GET /api/wellness-habits"].responses[200];
-const habitEventsHistorySchema = currentApiContracts["GET /api/wellness-habits/:id/events"].responses[200];
 const combinedHabitEventsHistorySchema = currentApiContracts["GET /api/wellness-habit-events"].responses[200];
 const habitEventSavedSchema = currentApiContracts["POST /api/wellness-habits/:id/events"].responses[201];
 const activityPreferencesHistorySchema = currentApiContracts["GET /api/wellness/activity-preferences"].responses[200];
 const activityPreferenceSavedSchema = currentApiContracts["POST /api/wellness/activity-preferences"].responses[201];
 export type HydrationRecord = z.infer<typeof hydrationHistorySchema>["entries"][number];
 export type HabitRecord = z.infer<typeof habitsHistorySchema>["habits"][number];
-export type HabitEventRecord = z.infer<typeof habitEventsHistorySchema>["entries"][number];
 export type CombinedHabitEventRecord = z.infer<typeof combinedHabitEventsHistorySchema>["entries"][number];
+// The combined row is the per-habit row plus habit_label (see
+// getHabitEvents, which reads the combined history).
+export type HabitEventRecord = Omit<CombinedHabitEventRecord, "habit_label">;
 export type ActivityPreferenceRecord = z.infer<typeof activityPreferencesHistorySchema>["entries"][number];
 export type WellnessSaveInput = Partial<Pick<z.input<typeof createWellnessEntryRequestSchema>,
   "mood" | "energy" | "activityNote" | "restNote">> & { occurredAt?: string };
@@ -34,12 +35,46 @@ export class ShusthotaApiError extends Error {
   }
 }
 
-export function shusthotaErrorCopy(error: unknown, action: "load" | "save" | "delete") {
+export type ShusthotaErrorAction = "load" | "save" | "delete" | "diary-delete";
+
+export function shusthotaErrorCopy(error: unknown, action: ShusthotaErrorAction) {
+  // Diary deletes name the diary page, never the check-in: the "delete"
+  // copy below is written for clearing today's check-in answers.
+  if (action === "diary-delete") {
+    if (error instanceof ShusthotaApiError) {
+      if (error.status === 404) {
+        return { en: "That diary page could not be found. It may already be deleted.", bn: "ওই ডায়েরির পাতাটি পাওয়া যায়নি। এটি হয়তো আগেই মোছা হয়েছে।" };
+      }
+      if (error.status === 401) {
+        return { en: "Your session may have ended. Sign in again to continue.", bn: "আপনার সেশনের মেয়াদ শেষ হতে পারে। চালিয়ে যেতে আবার সাইন ইন করুন।" };
+      }
+      if (error.status === 403) {
+        return { en: "This record is available to confirmed mother accounts only.", bn: "এই রেকর্ড শুধু যাচাইকৃত মায়ের অ্যাকাউন্টে পাওয়া যায়।" };
+      }
+      if (error.status === 429) {
+        return { en: "That was a lot of requests at once. Please wait a minute and try again. Your diary page is still here.", bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন। আপনার ডায়েরির পাতাটি এখানেই আছে।" };
+      }
+      if (error.kind === "network") {
+        return { en: "We could not confirm whether this diary page was deleted. Check your pages before retrying.", bn: "এই ডায়েরির পাতাটি মোছা হয়েছে কি না নিশ্চিত করা যায়নি। আবার চেষ্টার আগে পাতাগুলো দেখুন।" };
+      }
+      if (error.kind === "invalid-response") {
+        return { en: "The deleting response could not be verified. Check your pages before retrying.", bn: "মোছার উত্তর যাচাই করা যায়নি। আবার চেষ্টার আগে পাতাগুলো দেখুন।" };
+      }
+    }
+    return { en: "This diary page could not be deleted. It is still here; try again.", bn: "এই ডায়েরির পাতাটি মোছা যায়নি। এটি এখনও এখানেই আছে; আবার চেষ্টা করুন।" };
+  }
   if (error instanceof ShusthotaApiError) {
     if (error.kind === "invalid-request") {
       return action === "delete"
         ? { en: "The check-in could not be cleared. Try again.", bn: "খোঁজখবর মোছা যায়নি। আবার চেষ্টা করুন।" }
         : { en: "Check the entry and try again. It was not saved.", bn: "লেখাটি দেখে আবার চেষ্টা করুন। এটি সংরক্ষিত হয়নি।" };
+    }
+    if (error.status === 429) {
+      return action === "delete"
+        ? { en: "That was a lot of requests at once. Please wait a minute and try again. Your check-in is still saved.", bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন। আপনার খোঁজখবর এখনও সংরক্ষিত আছে।" }
+        : action === "save"
+        ? { en: "That was a lot of requests at once. Please wait a minute and try again. Your text is still here.", bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন। আপনার লেখা এখানেই আছে।" }
+        : { en: "That was a lot of requests at once. Please wait a minute and try again.", bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।" };
     }
     if (error.status === 409) {
       return { en: "This check-in is shared with a provider. Stop sharing in Bondhon first, then clear it.", bn: "এই খোঁজখবর একজন সেবাদাতার সঙ্গে শেয়ার করা আছে। আগে বন্ধনে শেয়ার বন্ধ করে তারপর মুছুন।" };
@@ -142,9 +177,64 @@ async function loadAllPages<T>(fetchPage: (offset: number) => Promise<T[]>): Pro
   return all;
 }
 
+/**
+ * In-flight dedupe for history/record loads. Overview, LookingBack and
+ * ShareSupport all load the same wellness history on mount (and WaterHabits /
+ * OutsideToday the same habits): without this, one page open fires the same
+ * paged history several times. Only requests still in flight are shared —
+ * nothing is cached after a load settles, so a refresh after a save always
+ * reads fresh server state. The shared request itself is never tied to one
+ * caller's AbortSignal (one component unmounting must not cancel the others'
+ * load); each caller still gets its own abort rejection.
+ */
+const inflightLoads = new Map<string, Promise<unknown>>();
+
+function abortError(): Error {
+  const error = new Error("The load was aborted.");
+  error.name = "AbortError";
+  return error;
+}
+
+function sharedLoad<T>(key: string, loader: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  let pending = inflightLoads.get(key) as Promise<T> | undefined;
+  if (!pending) {
+    pending = loader();
+    inflightLoads.set(key, pending);
+    const clear = () => { if (inflightLoads.get(key) === pending) inflightLoads.delete(key); };
+    pending.then(clear, clear);
+  }
+  if (!signal) return pending;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener("abort", onAbort, { once: true });
+    pending.then(
+      value => { signal.removeEventListener("abort", onAbort); resolve(value); },
+      error => { signal.removeEventListener("abort", onAbort); reject(error); },
+    );
+  });
+}
+
+/**
+ * Forget every in-flight load. Called when a write settles, so a reload
+ * triggered by that write can never join a history request that started
+ * before the write landed and hand back pre-write state.
+ */
+export function invalidateShusthotaLoads(): void {
+  inflightLoads.clear();
+}
+
+async function mutate<T>(write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } finally {
+    invalidateShusthotaLoads();
+  }
+}
+
 export async function loadWellnessEntries(signal?: AbortSignal): Promise<WellnessHistoryEntry[]> {
-  return loadAllPages(async offset =>
-    (await requestJson(pagePath("/api/wellness", offset), wellnessHistorySchema, { method: "GET", signal })).entries);
+  return sharedLoad("wellness", () => loadAllPages(async offset =>
+    (await requestJson(pagePath("/api/wellness", offset), wellnessHistorySchema, { method: "GET" })).entries), signal);
 }
 
 /**
@@ -166,27 +256,62 @@ export async function saveWellnessEntry(
   });
   if (!body.success) throw new ShusthotaApiError("invalid-request", 400);
 
-  return requestJson("/api/wellness", wellnessSavedSchema, {
+  // The contract schema trims, which would eat blank lines at the start or
+  // end of her rest note. Send the note exactly as written (the server
+  // stores it raw and validates the trimmed length); every other field
+  // keeps its validated value, and an explicit null stays null, which is
+  // how a cleared field is saved.
+  return mutate(() => requestJson("/api/wellness", wellnessSavedSchema, {
     method: "POST",
     headers: {
       Accept: "application/json", "Content-Type": "application/json",
       ...(options?.retryKey ? { "Idempotency-Key": options.retryKey } : {}),
     },
-    body: JSON.stringify(body.data),
-  });
+    body: JSON.stringify({ ...body.data, restNote: typeof input.restNote === "string" ? input.restNote : body.data.restNote }),
+  }));
 }
 
 const wellnessDeletedSchema = z.object({ deleted: z.literal(true), count: z.number().int().nonnegative() });
 
 /** Delete today's (Asia/Dhaka) check-in entries for the signed-in mother. Returns how many were removed. */
 export async function deleteWellnessToday(): Promise<number> {
-  const result = await requestJson("/api/wellness", wellnessDeletedSchema, { method: "DELETE" });
+  const result = await mutate(() => requestJson("/api/wellness", wellnessDeletedSchema, { method: "DELETE" }));
   return result.count;
 }
 
-export async function loadDiaryEntries(signal?: AbortSignal): Promise<DiaryHistoryEntry[]> {
-  const result = await requestJson("/api/diary", diaryHistorySchema, { method: "GET", signal });
-  return result.entries;
+export type DiaryPageOptions = { limit?: number; offset?: number };
+
+/**
+ * One diary page plus the exact total, for "showing X of Y" and load-more.
+ * `total` is null only if an older server did not send it.
+ */
+export async function loadDiaryEntriesPage(
+  signal?: AbortSignal,
+  options: DiaryPageOptions = {},
+): Promise<{ entries: DiaryHistoryEntry[]; total: number | null }> {
+  const limit = options.limit ?? HISTORY_PAGE_SIZE;
+  const offset = options.offset ?? 0;
+  if (!Number.isInteger(limit) || limit < 1 || limit > HISTORY_PAGE_SIZE
+    || !Number.isInteger(offset) || offset < 0) {
+    throw new ShusthotaApiError("invalid-request", 400);
+  }
+  return sharedLoad(`diary:${limit}:${offset}`, async () => {
+    // The default first page keeps its plain URL, as before paging existed.
+    const path = limit === HISTORY_PAGE_SIZE && offset === 0 ? "/api/diary" : `/api/diary?limit=${limit}&offset=${offset}`;
+    const result = await requestJson(path, diaryHistorySchema, { method: "GET" });
+    return { entries: result.entries, total: result.total ?? null };
+  }, signal);
+}
+
+/**
+ * Diary history. With { limit, offset } this is one page; without options it
+ * pages through the whole diary (the old behaviour silently stopped at the
+ * newest 100 pages).
+ */
+export async function loadDiaryEntries(signal?: AbortSignal, options?: DiaryPageOptions): Promise<DiaryHistoryEntry[]> {
+  if (options) return (await loadDiaryEntriesPage(signal, options)).entries;
+  return sharedLoad("diary:all", () => loadAllPages(async offset =>
+    (await loadDiaryEntriesPage(undefined, { limit: HISTORY_PAGE_SIZE, offset })).entries), signal);
 }
 
 const diaryDeletedSchema = z.object({ deleted: z.literal(true), id: z.uuid() });
@@ -194,18 +319,32 @@ const diaryDeletedSchema = z.object({ deleted: z.literal(true), id: z.uuid() });
 /** Delete one of the signed-in mother's own diary entries by id. */
 export async function deleteDiaryEntry(id: string): Promise<void> {
   if (!z.uuid().safeParse(id).success) throw new ShusthotaApiError("invalid-request", 400);
-  await requestJson(`/api/diary?id=${encodeURIComponent(id)}`, diaryDeletedSchema, { method: "DELETE" });
+  await mutate(() => requestJson(`/api/diary?id=${encodeURIComponent(id)}`, diaryDeletedSchema, { method: "DELETE" }));
 }
 
-export async function saveDiaryEntry(text: string, occurredAt = new Date().toISOString()): Promise<z.infer<typeof diarySavedSchema>> {
+/**
+ * Save one diary page. The page is sent exactly as written — blank lines at
+ * the start or end are hers (the schema only proves the trimmed text is
+ * 1–10,000 characters; the server stores the raw text). Callers retrying the
+ * same submission pass the same retryKey and occurredAt, so a retry after a
+ * lost response returns the first page instead of saving a duplicate.
+ */
+export async function saveDiaryEntry(
+  text: string,
+  occurredAt: string = new Date().toISOString(),
+  options?: { retryKey?: string },
+): Promise<z.infer<typeof diarySavedSchema>> {
   const body = createDiaryEntryRequestSchema.safeParse({ text, occurredAt });
   if (!body.success) throw new ShusthotaApiError("invalid-request", 400);
 
-  return requestJson("/api/diary", diarySavedSchema, {
+  return mutate(() => requestJson("/api/diary", diarySavedSchema, {
     method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(body.data),
-  });
+    headers: {
+      Accept: "application/json", "Content-Type": "application/json",
+      ...(options?.retryKey ? { "Idempotency-Key": options.retryKey } : {}),
+    },
+    body: JSON.stringify({ text, occurredAt: body.data.occurredAt }),
+  }));
 }
 
 /**
@@ -218,25 +357,25 @@ export async function saveDiaryEntry(text: string, occurredAt = new Date().toISO
 export type RetryOptions = { retryKey?: string; occurredAt?: string };
 
 export async function getHydration(scope: "today" | "history" = "today", signal?: AbortSignal): Promise<HydrationRecord[]> {
-  return loadAllPages(async offset =>
-    (await requestJson(pagePath(`/api/hydration?scope=${scope}`, offset), hydrationHistorySchema, { method: "GET", signal })).entries);
+  return sharedLoad(`hydration:${scope}`, () => loadAllPages(async offset =>
+    (await requestJson(pagePath(`/api/hydration?scope=${scope}`, offset), hydrationHistorySchema, { method: "GET" })).entries), signal);
 }
 export function addHydration(amountMl: number, options?: RetryOptions): Promise<z.infer<typeof hydrationSavedSchema>> {
-  return requestJson("/api/hydration", hydrationSavedSchema, {
+  return mutate(() => requestJson("/api/hydration", hydrationSavedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({
       amountMl,
       occurredAt: options?.occurredAt ?? new Date().toISOString(),
       retryKey: options?.retryKey ?? crypto.randomUUID(),
     }),
-  });
+  }));
 }
 const hydrationDeletedSchema = z.object({ deleted: z.literal(true), id: z.uuid() });
 
 /** Remove one of the signed-in mother's own water entries (undo a mistaken pour). */
 export async function deleteHydration(id: string): Promise<void> {
   if (!z.uuid().safeParse(id).success) throw new ShusthotaApiError("invalid-request", 400);
-  await requestJson(`/api/hydration?id=${encodeURIComponent(id)}`, hydrationDeletedSchema, { method: "DELETE" });
+  await mutate(() => requestJson(`/api/hydration?id=${encodeURIComponent(id)}`, hydrationDeletedSchema, { method: "DELETE" }));
 }
 
 function baseNormalizeHabitLabel(label: string): string {
@@ -280,55 +419,69 @@ export function normalizeHabitLabel(label: string): string {
   const known = knownHabitLabel(label);
   return baseNormalizeHabitLabel(known ? known.en : label);
 }
-export async function getHabits(): Promise<HabitRecord[]> {
-  return loadAllPages(async offset =>
-    (await requestJson(pagePath("/api/wellness-habits", offset), habitsHistorySchema, { method: "GET" })).habits);
+export async function getHabits(signal?: AbortSignal): Promise<HabitRecord[]> {
+  return sharedLoad("habits", () => loadAllPages(async offset =>
+    (await requestJson(pagePath("/api/wellness-habits", offset), habitsHistorySchema, { method: "GET" })).habits), signal);
 }
 // The server returns the existing habit with `duplicate: true` (200) when an
 // active habit already has the same normalized label, instead of inserting.
 const habitCreatedSchema = z.object({ saved: z.literal(true), id: z.uuid(), duplicate: z.boolean().optional() });
 export function createHabit(label: string, icon: HabitRecord["icon"], options?: { retryKey?: string }): Promise<z.infer<typeof habitCreatedSchema>> {
-  return requestJson("/api/wellness-habits", habitCreatedSchema, {
+  return mutate(() => requestJson("/api/wellness-habits", habitCreatedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({ label, icon, retryKey: options?.retryKey ?? crypto.randomUUID() }),
-  });
+  }));
 }
-export async function getHabitEvents(id: string): Promise<HabitEventRecord[]> {
-  return loadAllPages(async offset =>
-    (await requestJson(pagePath(`/api/wellness-habits/${encodeURIComponent(id)}/events`, offset), habitEventsHistorySchema, { method: "GET" })).entries);
+export async function getCombinedHabitEvents(signal?: AbortSignal): Promise<CombinedHabitEventRecord[]> {
+  return sharedLoad("habit-events:all", () => loadAllPages(async offset =>
+    (await requestJson(pagePath("/api/wellness-habit-events", offset), combinedHabitEventsHistorySchema, { method: "GET" })).entries), signal);
 }
-export async function getCombinedHabitEvents(): Promise<CombinedHabitEventRecord[]> {
-  return loadAllPages(async offset =>
-    (await requestJson(pagePath("/api/wellness-habit-events", offset), combinedHabitEventsHistorySchema, { method: "GET" })).entries);
+
+/**
+ * One habit's events, read from the combined history instead of one request
+ * per habit: a page showing N habits used to fire N event histories (plus
+ * LookingBack's combined one). The combined read is shared in flight, so
+ * every habit on the page costs one paged request in total. Same rows, same
+ * newest-first order as the per-habit endpoint; an unknown habit id simply
+ * has no events here (the per-habit endpoint's 404 is not reproduced).
+ */
+export async function getHabitEvents(id: string, signal?: AbortSignal): Promise<HabitEventRecord[]> {
+  const all = await getCombinedHabitEvents(signal);
+  return all
+    .filter(entry => entry.habit_id === id)
+    .map(entry => ({
+      id: entry.id, habit_id: entry.habit_id, event_type: entry.event_type,
+      related_event_id: entry.related_event_id, occurred_at: entry.occurred_at, created_at: entry.created_at,
+    }));
 }
 export function createHabitEvent(
   id: string,
   event: { eventType: "completed" | "completion_undone" | "archived"; relatedEventId?: string },
   options?: RetryOptions,
 ): Promise<z.infer<typeof habitEventSavedSchema>> {
-  return requestJson(`/api/wellness-habits/${encodeURIComponent(id)}/events`, habitEventSavedSchema, {
+  return mutate(() => requestJson(`/api/wellness-habits/${encodeURIComponent(id)}/events`, habitEventSavedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({
       ...event,
       occurredAt: options?.occurredAt ?? new Date().toISOString(),
       retryKey: options?.retryKey ?? crypto.randomUUID(),
     }),
-  });
+  }));
 }
-export async function getActivityPreferences(): Promise<ActivityPreferenceRecord[]> {
-  return loadAllPages(async offset =>
-    (await requestJson(pagePath("/api/wellness/activity-preferences", offset), activityPreferencesHistorySchema, { method: "GET" })).entries);
+export async function getActivityPreferences(signal?: AbortSignal): Promise<ActivityPreferenceRecord[]> {
+  return sharedLoad("activity-preferences", () => loadAllPages(async offset =>
+    (await requestJson(pagePath("/api/wellness/activity-preferences", offset), activityPreferencesHistorySchema, { method: "GET" })).entries), signal);
 }
 export function saveActivityPreferences(
   preferences: ActivityPreferenceRecord["preferences"],
   options?: RetryOptions,
 ): Promise<z.infer<typeof activityPreferenceSavedSchema>> {
-  return requestJson("/api/wellness/activity-preferences", activityPreferenceSavedSchema, {
+  return mutate(() => requestJson("/api/wellness/activity-preferences", activityPreferenceSavedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify({
       preferences,
       occurredAt: options?.occurredAt ?? new Date().toISOString(),
       retryKey: options?.retryKey ?? crypto.randomUUID(),
     }),
-  });
+  }));
 }

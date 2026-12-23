@@ -8,6 +8,11 @@ import { useLanguage } from "@/i18n/use-language";
 import { consentGrantSchema, revokeConsentResponseSchema } from "@/lib/contracts/bondhon";
 import { apiSuccessSchema } from "@/lib/contracts/transport";
 import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
+import { SHARE_REFRESH_EVENT } from "./ShareSupport";
+
+// Internal demo-fixture wording must never reach her or a provider.
+const fixturePattern = /\b(fixture|showcase|seeded|demo[- ]seed)\b|^\s*synthetic\b[^.]*\b(fixture|showcase|seed|data|record)\b/i;
+const scrubFixture = (value: string | null | undefined, sample: string) => (value && fixturePattern.test(value.trim()) ? sample : value);
 
 type CareRecipient = {
   userId: string;
@@ -93,26 +98,29 @@ export function ProviderWellnessSharing() {
       ]);
 
       setRecords(wellness);
-      if (wellness.length > 0 && !selectedRecordId) {
-        setSelectedRecordId(wellness[0].id);
-      }
+      setSelectedRecordId(current => (wellness.some(item => item.id === current) ? current : wellness[0]?.id || ""));
 
       const verifiedProviders = (careResponse.data || careResponse || []).filter(
         (r: CareRecipient) => r.role === "provider" && r.relationshipStatus === "active",
       );
       setRecipients(verifiedProviders);
-      if (verifiedProviders.length > 0) {
-        setSelectedRecipientId(verifiedProviders[0].userId);
-      }
+      setSelectedRecipientId(current => (verifiedProviders.some((item: CareRecipient) => item.userId === current) ? current : verifiedProviders[0]?.userId || ""));
     } catch {
       setErrorMessage(t({ en: "Could not load sharing information.", bn: "শেয়ারিং তথ্য আনা যায়নি।" }));
     } finally {
       setLoading(false);
     }
-  }, [selectedRecordId, t]);
+  }, [t]);
 
   useEffect(() => {
+    const refresh = () => void loadData();
+    window.addEventListener("prohor-shusthota-checkin-changed", refresh);
+    window.addEventListener(SHARE_REFRESH_EVENT, refresh);
     void Promise.resolve().then(() => loadData());
+    return () => {
+      window.removeEventListener("prohor-shusthota-checkin-changed", refresh);
+      window.removeEventListener(SHARE_REFRESH_EVENT, refresh);
+    };
   }, [loadData]);
 
   const selectedRecord = records.find(r => r.id === selectedRecordId);
@@ -135,8 +143,8 @@ export function ProviderWellnessSharing() {
       ...(selectedFields.includes("occurredAt") ? { occurredAt: selectedRecord.occurred_at } : {}),
       ...(selectedFields.includes("mood") && selectedRecord.mood ? { mood: selectedRecord.mood } : {}),
       ...(selectedFields.includes("energy") && selectedRecord.energy ? { energy: selectedRecord.energy } : {}),
-      ...(selectedFields.includes("activityNote") && selectedRecord.activity_note ? { activityNote: selectedRecord.activity_note } : {}),
-      ...(selectedFields.includes("restNote") && selectedRecord.rest_note ? { restNote: selectedRecord.rest_note } : {}),
+      ...(selectedFields.includes("activityNote") && selectedRecord.activity_note ? { activityNote: scrubFixture(selectedRecord.activity_note, t({ en: "Sample record", bn: "নমুনা রেকর্ড" })) } : {}),
+      ...(selectedFields.includes("restNote") && selectedRecord.rest_note ? { restNote: scrubFixture(selectedRecord.rest_note, t({ en: "Sample record", bn: "নমুনা রেকর্ড" })) } : {}),
     },
     privacyGuarantee: "Private diary text is excluded from all sharing contracts.",
   } : null;
@@ -183,8 +191,8 @@ export function ProviderWellnessSharing() {
       setActiveGrantId(result.data.data.id);
       shareRetryKey.current = null;
       setStatusMessage(t(copy.sharedSuccess));
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : t({ en: "Sharing failed. Verify connection.", bn: "শেয়ার করা সম্ভব হয়নি।" }));
+    } catch {
+      setErrorMessage(t({ en: "Sharing was not confirmed. Nothing was shared — check the connection and try again.", bn: "শেয়ার নিশ্চিত হয়নি। কিছুই শেয়ার হয়নি — সংযোগ দেখে আবার চেষ্টা করুন।" }));
     } finally {
       setSubmitting(false);
     }
@@ -258,8 +266,7 @@ export function ProviderWellnessSharing() {
                     {new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-BD", {
                       dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka",
                     }).format(new Date(rec.occurred_at))}
-                    {rec.mood ? ` · ${rec.mood}` : ""}
-                    {rec.energy ? ` · ${rec.energy}` : ""}
+
                   </option>
                 ))}
               </select>
@@ -272,20 +279,25 @@ export function ProviderWellnessSharing() {
           <fieldset className="grid gap-2 border-t border-pro-border/70 pt-4">
             <legend className="font-semibold text-sm mb-1">{t(copy.selectFields)}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(["mood", "energy", "activityNote", "restNote"] as ShareableField[]).map(field => (
+              {(["mood", "energy", "activityNote", "restNote"] as ShareableField[]).map(field => {
+                const record = records.find(item => item.id === selectedRecordId);
+                const present = Boolean(record && (field === "mood" ? record.mood : field === "energy" ? record.energy : field === "activityNote" ? record.activity_note : record.rest_note));
+                return (
                 <label
                   key={field}
-                  className="flex items-center gap-2.5 rounded-control border border-pro-control-border bg-pro-elevated p-2.5 text-xs font-medium cursor-pointer"
+                  className="flex min-h-11 items-center gap-2.5 rounded-control border border-pro-control-border bg-pro-elevated p-2.5 text-xs font-medium cursor-pointer"
                 >
                   <input
                     type="checkbox"
-                    checked={selectedFields.includes(field)}
+                    checked={present && selectedFields.includes(field)}
+                    disabled={!present}
                     onChange={() => toggleField(field)}
                     className="size-4 rounded accent-pro-primary"
                   />
-                  <span>{t(shareableFieldLabels[field])}</span>
+                  <span>{t(shareableFieldLabels[field])}{!present && <span className="text-pro-muted"> ({t({ en: "not in this check-in", bn: "এই খোঁজখবরে নেই" })})</span>}</span>
                 </label>
-              ))}
+                );
+              })}
             </div>
           </fieldset>
 
@@ -316,7 +328,7 @@ export function ProviderWellnessSharing() {
                 {t(copy.noVerifiedProvider)}
                 <div className="mt-2">
                   <Link
-                    href="/app/bondhon"
+                    href="/app/bondhon#bondhon-circle"
                     className="inline-flex items-center gap-1 font-semibold text-pro-primary underline"
                   >
                     {t(copy.goToBondhon)}

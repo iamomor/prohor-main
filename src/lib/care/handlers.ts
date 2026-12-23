@@ -83,8 +83,9 @@ export async function handleCare(
     const identity = await readIdentity(client);
     if (identity.status === 401) return fail("unauthenticated", 401, "Authentication required.");
     if (identity.status !== 200 || !client) return unavailable();
-    const { user_id: actorId, role } = identity.profile;
-    if ((providerOperations.has(operation) && role !== "provider") || (motherOperations.has(operation) && role !== "mother")) {
+    const { user_id: actorId, role, roles } = identity.profile;
+    const approvedMother = role === "mother" || (roles?.includes("mother") ?? false);
+    if ((providerOperations.has(operation) && role !== "provider") || (motherOperations.has(operation) && !approvedMother)) {
       return fail("forbidden", 403, "This action is not permitted for your account.");
     }
     const expectedAccount = request.headers.get("X-Prohor-Account");

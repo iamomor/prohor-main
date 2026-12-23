@@ -12,6 +12,13 @@ type RecognitionCtor = new () => Recognition;
 
 const MAX_RECORDING_MS = 60_000;
 
+// Only one microphone records at a time, across every MicButton on the page.
+// The holder is a module-level token; other buttons hear about it through an
+// event so they can show why they are waiting instead of recording over her.
+let activeMic: symbol | null = null;
+const MIC_CHANGED = "prohor-shusthota-mic-changed";
+function announceMic() { try { window.dispatchEvent(new Event(MIC_CHANGED)); } catch { /* no window */ } }
+
 /**
  * Speak instead of typing. Records with the microphone and writes the words with PROHOR's transcription route
  * (the same one the voice assistant uses). When that route is off, the browser's own recogniser is the only
@@ -29,6 +36,39 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
   const lang = language === "bn" ? "bn" : "en";
   const [state, setState] = useState<"idle" | "starting" | "rec" | "busy">("idle");
   const [note, setNote] = useState("");
+  const [liveText, setLiveText] = useState("");
+  const [secondsLeft, setSecondsLeft] = useState(60);
+  const [anotherRecording, setAnotherRecording] = useState(false);
+  const micToken = useRef<symbol | null>(null);
+  useEffect(() => {
+    const read = () => setAnotherRecording(activeMic !== null && activeMic !== micToken.current);
+    read();
+    window.addEventListener(MIC_CHANGED, read);
+    return () => window.removeEventListener(MIC_CHANGED, read);
+  }, []);
+  function claimMic(): boolean {
+    if (activeMic !== null && activeMic !== micToken.current) return false;
+    micToken.current = Symbol("mic");
+    activeMic = micToken.current;
+    announceMic();
+    return true;
+  }
+  function releaseMic() {
+    if (micToken.current !== null && activeMic === micToken.current) {
+      activeMic = null;
+      announceMic();
+    }
+    micToken.current = null;
+  }
+  // Visible countdown while recording (also announced politely below).
+  useEffect(() => {
+    if (state !== "rec") return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      setSecondsLeft(Math.max(0, 60 - Math.floor((Date.now() - started) / 1000)));
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [state]);
   const supported = useSyncExternalStore(
     () => () => undefined,
     () => typeof MediaRecorder !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia),
@@ -57,6 +97,8 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
   }
   /** Abort without transcribing: unmount, or voice AI turned off mid-recording. */
   const abortAll = useCallback(() => {
+    if (micToken.current !== null && activeMic === micToken.current) { activeMic = null; announceMic(); }
+    micToken.current = null;
     generation.current += 1;
     if (capTimer.current !== null) window.clearTimeout(capTimer.current);
     capTimer.current = null;
@@ -91,11 +133,18 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       return;
     }
     if (state !== "idle") return; // a start is already pending or recording
+    if (!claimMic()) {
+      setNote(t({ en: "Another microphone is recording right now. Wait for it to stop, then try again — or type below.", bn: "এখন অন্য একটি মাইক্রোফোন রেকর্ড করছে। সেটি থামলে আবার চেষ্টা করুন — অথবা নিচে লিখুন।" }));
+      return;
+    }
     const mine = ++generation.current;
     setState("starting");
     setNote("");
+    setLiveText("");
+    setSecondsLeft(60);
     let stream: MediaStream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch {
+      releaseMic();
       if (generation.current === mine) {
         setState("idle");
         setNote(t({ en: "Microphone permission was not given. You can type instead.", bn: "মাইক্রোফোনের অনুমতি পাওয়া যায়নি। আপনি লিখতে পারেন।" }));
@@ -103,6 +152,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       return;
     }
     if (generation.current !== mine) { // unmounted or voice turned off while waiting
+      releaseMic();
       stream.getTracks().forEach(track => track.stop());
       return;
     }
@@ -112,6 +162,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
     try {
       media = new MediaRecorder(stream);
     } catch {
+      releaseMic();
       stopTracks();
       setState("idle");
       setNote(t({ en: "Recording is not available in this browser. You can type instead.", bn: "এই ব্রাউজারে রেকর্ড করা যায় না। আপনি লিখতে পারেন।" }));
@@ -119,6 +170,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
     }
     media.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
     media.onerror = () => {
+      releaseMic();
       clearCap();
       stopRecognition();
       stopTracks();
@@ -139,7 +191,9 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       try { text = await transcribeTurn(await toWav(new Blob(chunks, { type: media.mimeType })), lang); } catch { text = null; }
       if (generation.current !== mine) return;
       const words = (text ?? live.current).trim();
-      if (words) onText(words); else setNote(t({ en: "Nothing was heard. Try again, closer to the microphone.", bn: "কিছু শোনা যায়নি। মাইক্রোফোনের কাছে আবার চেষ্টা করুন।" }));
+      releaseMic();
+      setLiveText("");
+      if (words) { setNote(""); onText(words); } else setNote(t({ en: "Nothing was heard. Try again, closer to the microphone.", bn: "কিছু শোনা যায়নি। মাইক্রোফোনের কাছে আবার চেষ্টা করুন।" }));
       setState("idle");
     };
     live.current = "";
@@ -148,9 +202,12 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
     if (Ctor) {
       const rec = new Ctor();
       rec.lang = lang === "bn" ? "bn-BD" : "en-US";
-      rec.interimResults = false;
+      rec.interimResults = true;
       rec.continuous = true;
-      rec.onresult = event => { live.current = Array.from(event.results).map(result => result[0].transcript).join(" "); };
+      rec.onresult = event => {
+        live.current = Array.from(event.results).map(result => result[0].transcript).join(" ");
+        setLiveText(live.current);
+      };
       rec.onerror = () => undefined;
       rec.onend = null;
       try { rec.start(); recognition.current = rec; } catch { recognition.current = null; }
@@ -159,6 +216,7 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
     try {
       media.start();
     } catch {
+      releaseMic();
       recorder.current = null;
       stopRecognition();
       stopTracks();
@@ -173,6 +231,25 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
     capTimer.current = window.setTimeout(() => stop(), MAX_RECORDING_MS);
     setState("rec");
   }
+  /** Cancel: discard the recording, transcribe nothing, free the microphone. */
+  function cancel() {
+    generation.current += 1;
+    clearCap();
+    stopRecognition();
+    const media = recorder.current;
+    recorder.current = null;
+    if (media && media.state !== "inactive") {
+      media.onstop = null;
+      media.ondataavailable = null;
+      try { media.stop(); } catch { /* already stopped */ }
+    }
+    stopTracks();
+    releaseMic();
+    live.current = "";
+    setLiveText("");
+    setState("idle");
+    setNote(t({ en: "Recording cancelled. Nothing was written.", bn: "রেকর্ড বাতিল হয়েছে। কিছু লেখা হয়নি।" }));
+  }
   function stop() {
     clearCap();
     stopRecognition(true);
@@ -182,13 +259,15 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
     }
     stopTracks();
     recorder.current = null;
+    releaseMic();
+    setLiveText("");
     setState("idle");
   }
   const text = label ?? t({ en: "Say it instead", bn: "বলে লিখুন" });
   return (
     <span className="micwrap">
       <button type="button" className={`mic${state === "rec" ? " on" : ""}`} aria-pressed={state === "rec"}
-        disabled={state === "busy" || state === "starting" || supported === false}
+        disabled={state === "busy" || state === "starting" || supported === false || (anotherRecording && state === "idle")}
         onClick={() => (state === "rec" ? stop() : void start())}>
         {state === "busy" || state === "starting" ? <Loader2 size={16} className="spin" aria-hidden="true" /> : state === "rec" ? <Square size={14} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
         <span>{state === "rec" ? t({ en: "Stop and write", bn: "থামুন ও লিখুন" }) : state === "busy" ? t({ en: "Writing…", bn: "লেখা হচ্ছে…" }) : state === "starting" ? t({ en: "Starting…", bn: "শুরু হচ্ছে…" }) : text}</span>
@@ -201,7 +280,13 @@ export function MicButton({ onText, label }: { onText: (text: string) => void; l
       {voiceOn && <span className="xs mu">
         {t({ en: "Speech is sent for transcription; your browser's recogniser may send audio to its own service. Up to 60 seconds.", bn: "কথা লেখায় রূপান্তরের জন্য পাঠানো হয়; ব্রাউজারের শনাক্তকারী অডিও নিজের সেবায় পাঠাতে পারে। সর্বোচ্চ ৬০ সেকেন্ড।" })}
       </span>}
-      {note && <span className="xs mu" role="status">{note}</span>}
+      {state === "rec" && <>
+        <span className="sm" role="status">{t({ en: `Recording… ${secondsLeft} seconds left.`, bn: `রেকর্ড হচ্ছে… আর ${secondsLeft.toLocaleString("bn-BD")} সেকেন্ড।` })}</span>
+        <button type="button" className="mic" onClick={cancel}>{t({ en: "Cancel recording", bn: "রেকর্ড বাতিল করুন" })}</button>
+        {liveText && <span className="sm" lang={lang} aria-live="polite">{liveText}</span>}
+      </>}
+      {anotherRecording && state === "idle" && <span className="sm mu" role="status">{t({ en: "Another microphone is recording. This one will work when it stops.", bn: "অন্য একটি মাইক্রোফোন রেকর্ড করছে। সেটি থামলে এটি কাজ করবে।" })}</span>}
+      {note && <span className="sm mu" role="status">{note}</span>}
     </span>
   );
 }

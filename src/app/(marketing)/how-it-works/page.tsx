@@ -27,7 +27,7 @@ const PHASES = [
     points: [
       "Switch between বাংলা and English with natural typographic line heights.",
       "Select Quiet Garden, Original Rose, or Morning Mist themes, or turn on High Contrast.",
-      "Enable large typography, spacious touch targets, or picture-assisted AAC communication.",
+      "Enable large typography, spacious touch targets, or the talking board (picture and sentence board).",
       "Explore public maternal health topics and danger signs without creating an account.",
     ],
   },

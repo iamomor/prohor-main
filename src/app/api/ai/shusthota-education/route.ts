@@ -1,7 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { educationSelection, shusthotaEducationRequest } from "@/lib/contracts/shusthota-education";
-import { aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { checkUserRateLimit } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getGeminiJson } from "@/features/shusthota/gemini-json";
 import { publicEducationOptions } from "@/features/shusthota/public-education";
@@ -13,16 +14,20 @@ export async function POST(request: Request) {
   if (!hasStrictSameOrigin(request)) return jsonNoStore({ mode: "forbidden" }, 403);
   const input = shusthotaEducationRequest.safeParse(await boundedJson(request, 256).catch(() => null));
   if (!input.success) return jsonNoStore({ mode: "invalid" }, 400);
-  const { focus, language } = input.data;
-  const access = await aiRouteAccess(false);
+  const { focus, language, purpose } = input.data;
+  // Shared by the calm finder and the food/movement stage pick. The purpose
+  // names the one consent that authorises this call, so stage consent alone
+  // cannot run the finder (or the reverse). Purpose-less older clients fall
+  // back to either consent.
+  const access = await aiRouteAccess(false, purpose ? [purpose] : ["finder", "stage"]);
   if (!access.allowed) return jsonNoStore({ mode: "forbidden" }, access.status);
   const options = publicEducationOptions(focus, language).map(({ topic, question }) => ({ topic, question }));
   if (!options.length) return jsonNoStore({ mode: "no_match" }, 200);
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_CALM_AI, process.env.PROHOR_SHUSTHOTA_CALM_MODEL);
   if (!generate) return jsonNoStore({ mode: "off" }, 200);
   const demoBucket = access.bucket === "demo";
-  const retry = await getRetryAfter(request, { name: demoBucket ? "shusthota-education-demo" : "shusthota-education", max: demoBucket ? 3 : 8 })
-    || await getRetryAfter(request, { name: demoBucket ? "shusthota-education-demo-total" : "shusthota-education-total", max: demoBucket ? 15 : 30, shared: true });
+  const retry = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-education-demo" : "shusthota-education", max: demoBucket ? 3 : 8 })
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-education-demo-total" : "shusthota-education-total", max: demoBucket ? 60 : 300, shared: true });
   if (retry) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retry));

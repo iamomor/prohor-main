@@ -36,13 +36,16 @@ const copy = {
 export function RemindersGuide() {
   const { language, t } = useLanguage();
   const id = useId();
-  const [downloaded, setDownloaded] = useState(false);
+  const [downloaded, setDownloaded] = useState<string | null>(null);
+  const [time, setTime] = useState("10:00");
+  const [frequency, setFrequency] = useState<"once" | "daily" | "weekly">("once");
 
   const downloadIcs = () => {
     const now = new Date();
-    // Schedule for tomorrow 10:00 AM Asia/Dhaka
+    // Tomorrow at the time she chose, on this device's clock.
+    const [hour, minute] = time.split(":").map(Number);
     const start = new Date(now.getTime() + 86400000);
-    start.setHours(10, 0, 0, 0);
+    start.setHours(Number.isFinite(hour) ? hour : 10, Number.isFinite(minute) ? minute : 0, 0, 0);
     const end = new Date(start.getTime() + 15 * 60000); // 15 mins
 
     const formatIcsDate = (d: Date) =>
@@ -61,6 +64,7 @@ export function RemindersGuide() {
       `DTEND:${formatIcsDate(end)}`,
       "SUMMARY:PROHOR · Quiet Self-Care Moment",
       "DESCRIPTION:A gentle reminder to pause, notice how you feel, and drink water. Take what is useful, leave the rest.",
+      ...(frequency === "daily" ? ["RRULE:FREQ=DAILY"] : frequency === "weekly" ? ["RRULE:FREQ=WEEKLY"] : []),
       "STATUS:CONFIRMED",
       "END:VEVENT",
       "END:VCALENDAR",
@@ -75,7 +79,11 @@ export function RemindersGuide() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    setDownloaded(true);
+    const when = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(start);
+    setDownloaded(t({
+      en: `Downloaded. Open the file to add it to your calendar: first reminder ${when}${frequency === "daily" ? ", then every day at that time" : frequency === "weekly" ? ", then every week at that time" : ", once only"}. PROHOR itself does not send it.`,
+      bn: `ডাউনলোড হয়েছে। ফাইলটি খুলে ক্যালেন্ডারে যোগ করুন: প্রথম রিমাইন্ডার ${when}${frequency === "daily" ? ", তারপর প্রতিদিন ওই সময়ে" : frequency === "weekly" ? ", তারপর প্রতি সপ্তাহে ওই সময়ে" : ", শুধু একবার"}। প্রহর নিজে এটি পাঠায় না।`,
+    }));
   };
 
   return (
@@ -108,9 +116,26 @@ export function RemindersGuide() {
               </span>
             </div>
             <h3 className="font-semibold text-base text-pro-text">{t(copy.calendarTitle)}</h3>
-            <p className="pro-muted text-xs leading-relaxed">{t(copy.calendarDesc)}</p>
+            <p className="pro-muted text-sm leading-relaxed">{t(copy.calendarDesc)}</p>
           </div>
-          <div>
+          <div className="grid gap-3">
+            <label className="grid gap-1 text-sm font-medium text-pro-text">
+              {t({ en: "Remind me at (this device's time)", bn: "কখন মনে করাবেন (এই ডিভাইসের সময়)" })}
+              <input type="time" value={time} onChange={event => { setTime(event.target.value); setDownloaded(null); }}
+                className="min-h-11 rounded-control border border-pro-control-border bg-pro-bg px-3 text-base text-pro-text" />
+            </label>
+            <fieldset className="grid gap-1">
+              <legend className="text-sm font-medium text-pro-text">{t({ en: "How often", bn: "কতবার" })}</legend>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t({ en: "How often", bn: "কতবার" })}>
+                {([["once", { en: "Once", bn: "একবার" }], ["daily", { en: "Every day", bn: "প্রতিদিন" }], ["weekly", { en: "Every week", bn: "প্রতি সপ্তাহে" }]] as const).map(([value, label]) => (
+                  <button key={value} type="button" role="radio" aria-checked={frequency === value}
+                    onClick={() => { setFrequency(value); setDownloaded(null); }}
+                    className={`min-h-11 rounded-pill px-4 text-sm font-semibold ${frequency === value ? "bg-pro-primary text-pro-on-primary" : "border border-pro-control-border bg-pro-elevated text-pro-text"}`}>
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <AppButton
               type="button"
               variant="secondary"
@@ -121,8 +146,8 @@ export function RemindersGuide() {
               {t(copy.downloadIcsBtn)}
             </AppButton>
             {downloaded && (
-              <p className="mt-1.5 text-xs text-pro-success font-medium text-center">
-                {t({ en: ".ics file generated.", bn: ".ics ফাইল প্রস্তুত হয়েছে।" })}
+              <p className="mt-1.5 text-sm text-pro-success font-medium" role="status">
+                {downloaded}
               </p>
             )}
           </div>
@@ -140,7 +165,7 @@ export function RemindersGuide() {
               </span>
             </div>
             <h3 className="font-semibold text-base text-pro-text">{t(copy.browserTitle)}</h3>
-            <p className="pro-muted text-xs leading-relaxed">{t(copy.browserDesc)}</p>
+            <p className="pro-muted text-sm leading-relaxed">{t(copy.browserDesc)}</p>
           </div>
           <div className="rounded-control bg-pro-elevated p-2.5 text-xs text-pro-muted">
             {t({ en: "Requires browser window to remain open.", bn: "ব্রাউজার উইন্ডো খোলা থাকা প্রয়োজন।" })}
@@ -159,7 +184,7 @@ export function RemindersGuide() {
               </span>
             </div>
             <h3 className="font-semibold text-base text-pro-text">{t(copy.pushTitle)}</h3>
-            <p className="pro-muted text-xs leading-relaxed">{t(copy.pushDesc)}</p>
+            <p className="pro-muted text-sm leading-relaxed">{t(copy.pushDesc)}</p>
           </div>
           <div className="rounded-control bg-pro-surface p-2.5 text-xs text-pro-muted">
             {t({ en: "Scheduled background workers are not configured.", bn: "নির্ধারিত ব্যাকগ্রাউন্ড ওয়ার্কার সংযুক্ত নেই।" })}

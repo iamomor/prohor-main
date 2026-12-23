@@ -50,7 +50,7 @@ export type RecordedCheckIn = { mood: Mood | null; energy: Energy | null; activi
 type Answers = { mood: Mood | null; energy: Energy | null; activity: Activity | null; rest: string };
 const emptyAnswers: Answers = { mood: null, energy: null, activity: null, rest: "" };
 const sameAnswers = (a: Answers, b: Answers) =>
-  a.mood === b.mood && a.energy === b.energy && a.activity === b.activity && a.rest.trim() === b.rest.trim();
+  a.mood === b.mood && a.energy === b.energy && a.activity === b.activity && a.rest === b.rest;
 const answersOf = (recorded: RecordedCheckIn): Answers => ({
   mood: recorded.mood,
   energy: recorded.energy,
@@ -107,7 +107,12 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
     return () => controller.abort();
   }, []);
 
-  const setMood = (next: Mood | null) => { setMoodState(next); };
+  // Any new action retires the previous success/error/hint message, so a
+  // stale "Saved" or empty-save hint never sits next to changed answers.
+  const touch = () => setMessage(null);
+  const setMood = (next: Mood | null) => { setMoodState(next); touch(); };
+  const chooseEnergy = (next: Energy | null) => { setEnergy(next); touch(); };
+  const chooseActivity = (next: Activity | null) => { setActivity(next); touch(); };
   // Notify the parent whenever the mood actually changes, whether by a tap,
   // clearing, or reflecting the saved entry below.
   const notifiedMood = useRef<Mood | null>(null);
@@ -138,6 +143,12 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
     const next = recordedKey ? answersOf(JSON.parse(recordedKey) as RecordedCheckIn) : null;
     if (next && sameAnswers(answers, next)) {
       setBaseline(next);
+    } else if (baseline && next && sameAnswers(answers, baseline)) {
+      // The form still shows the answers this visit confirmed saved, but the
+      // recorded prop disagrees — e.g. it was merged newest-non-null across
+      // today's entries, resurrecting a mood/energy/activity/rest field she
+      // deliberately cleared and saved as an explicit null. The confirmed
+      // save wins; do not put the cleared field back.
     } else {
       const untouched = baseline ? sameAnswers(answers, baseline) : sameAnswers(answers, emptyAnswers);
       if (untouched) {
@@ -194,11 +205,24 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
   }
   async function save() {
     if (saving || clearing || submitting.current || saveBlocked || recordedLoading) return;
-    if (!hasAnswers) { setMessage({ kind: "hint", text: t({ en: "Tap a face first, or write a note.", bn: "আগে একটি মুখ বেছে নিন, অথবা একটি নোট লিখুন।" }) }); return; }
+    if (!hasAnswers) {
+      // Clearing the last remaining field cannot be saved as an entry (the
+      // contract requires at least one field), so it goes through the same
+      // confirmed clear as "Clear answers" instead of a dead-end hint.
+      // With nothing saved before, the empty-save guard still applies.
+      if (hasSavedEntry) { setMessage(null); setConfirmingClear(true); }
+      else setMessage({ kind: "hint", text: t({ en: "Tap a face first, or write a note.", bn: "আগে একটি মুখ বেছে নিন, অথবা একটি নোট লিখুন।" }) });
+      return;
+    }
     submitting.current = true;
     setSaving(true);
     setMessage(null);
-    const answers = { mood, energy, activityNote: activity ? storedActivity[activity] : null, restNote: rest.trim() || null };
+    // Every field is sent explicitly: a deselected mood/energy/activity or
+    // an emptied rest note is an explicit null, so this save clears that one
+    // field while the others are preserved exactly as shown. The rest note
+    // goes exactly as written, blank lines included; only a note with
+    // nothing but whitespace counts as cleared.
+    const answers = { mood, energy, activityNote: activity ? storedActivity[activity] : null, restNote: rest.trim() ? rest : null };
     const fingerprint = JSON.stringify(answers);
     if (!pendingSave.current || pendingSave.current.fingerprint !== fingerprint)
       pendingSave.current = { key: crypto.randomUUID(), fingerprint, occurredAt: new Date().toISOString() };
@@ -259,38 +283,40 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
                 const reached = energy !== null && energy !== "prefer_not_to_say" && energyBars.findIndex(item => item.value === energy) >= index;
                 return <button key={bar.value} type="button" className="lvl" disabled={saving || clearing} aria-pressed={energy === bar.value}
                   style={{ width: "auto", minWidth: 56, minHeight: 72 }}
-                  onClick={() => setEnergy(energy === bar.value ? null : bar.value)}><i style={{ height: 16 + index * 12, background: reached ? "var(--pr)" : undefined }} aria-hidden="true" /><span>{w(bar.label)}</span></button>;
+                  onClick={() => chooseEnergy(energy === bar.value ? null : bar.value)}><i style={{ height: 16 + index * 12, background: reached ? "var(--pr)" : undefined }} aria-hidden="true" /><span>{w(bar.label)}</span></button>;
               })}
             </div>
-                        <button type="button" className="link plain sm" style={{ minHeight: 44 }} aria-pressed={energy === "prefer_not_to_say"} disabled={saving || clearing} onClick={() => setEnergy(energy === "prefer_not_to_say" ? null : "prefer_not_to_say")}>{t({ en: "Prefer not to say", bn: "বলতে চাই না" })}</button>
+                        <button type="button" className="link plain sm" style={{ minHeight: 44 }} aria-pressed={energy === "prefer_not_to_say"} disabled={saving || clearing} onClick={() => chooseEnergy(energy === "prefer_not_to_say" ? null : "prefer_not_to_say")}>{t({ en: "Prefer not to say", bn: "বলতে চাই না" })}</button>
           </div>
           <div>
             <h3>{t({ en: "Activity today", bn: "আজকের কাজকর্ম" })}</h3>
             <div className="chips" role="group" aria-label={t({ en: "Activity today", bn: "আজকের কাজকর্ম" })}>
-              {activities.map(item => <button key={item.value} type="button" className="chip" style={{ minHeight: 44 }} disabled={saving || clearing} aria-pressed={activity === item.value} onClick={() => setActivity(activity === item.value ? null : item.value)}>{w(item.label)}</button>)}
+              {activities.map(item => <button key={item.value} type="button" className="chip" style={{ minHeight: 44 }} disabled={saving || clearing} aria-pressed={activity === item.value} onClick={() => chooseActivity(activity === item.value ? null : item.value)}>{w(item.label)}</button>)}
             </div>
           </div>
           <div>
             <h3>{t({ en: "Rest", bn: "বিশ্রাম" })}</h3>
             {stage === "after_birth" && <p className="device"><span className="src"><b>{t({ en: "Recovery", bn: "সুস্থ হয়ে ওঠা" })}</b> · {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span><br />{t({ en: "Body symptoms after birth go in your ", bn: "প্রসবের পরের শারীরিক লক্ষণ লিখুন আপনার " })}<a href="/app/jibonrekha">{t({ en: "recovery notes", bn: "রিকভারি নোটে" })}</a>{t({ en: ", not here.", bn: ", এখানে নয়।" })}</p>}
             {sleep && <p className="device"><span className="src"><b>Google Health</b> · {t({ en: "via Jibonrekha", bn: "জীবনরেখার মাধ্যমে" })}</span><br />{t({ en: "Sleep last night ", bn: "গত রাতের ঘুম " })}<b>{bdDigits(hours, language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep.minutes % 60, language)} {t({ en: "m", bn: "মি" })}</b></p>}
-            <textarea className="restnote" value={rest} maxLength={1000} rows={2} disabled={saving || clearing} onChange={event => setRest(event.target.value)}
+            <textarea className="restnote" value={rest} maxLength={1000} rows={2} disabled={saving || clearing} onChange={event => { setRest(event.target.value); touch(); }}
               aria-label={t({ en: "A note about rest", bn: "বিশ্রাম নিয়ে একটি নোট" })} placeholder={t({ en: "A note about rest, in your words", bn: "নিজের কথায় বিশ্রাম নিয়ে একটি নোট" })} data-voice-target="shusthota" />
             <p className="xs mu">{rest.length.toLocaleString(language === "bn" ? "bn-BD" : "en")} / {(1000).toLocaleString(language === "bn" ? "bn-BD" : "en")} · {t({ en: "a note, not sleep tracking", bn: "এটি নোট, ঘুমের ট্র্যাকিং নয়" })}</p>
-            <MicButton onText={words => setRest(current => (current ? current + " " + words : words).slice(0, 1000))} />
+            <MicButton onText={words => { setRest(current => (current && !/\s$/.test(current) ? current + " " + words : current + words).slice(0, 1000)); touch(); }} />
           </div>
         </div>
       )}
       <div className="row" style={{ marginTop: 18 }}>
-        <button type="button" className="btn p" onClick={() => void save()} disabled={saving || clearing || saveBlocked || recordedLoading}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Save how I feel", bn: "আমার অনুভূতি সংরক্ষণ করুন" })}</button>
+        <button type="button" className="btn p" onClick={() => void save()} disabled={saving || clearing || saveBlocked || recordedLoading}
+          style={saving || clearing || saveBlocked || recordedLoading ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Save how I feel", bn: "আমার অনুভূতি সংরক্ষণ করুন" })}</button>
         <button type="button" className="link plain" aria-expanded={open} aria-controls="ext" onClick={() => setOpen(value => !value)}>{open ? t({ en: "− Fewer questions", bn: "− কম প্রশ্ন" }) : t({ en: "+ Energy, activity and rest", bn: "+ শক্তি, কাজকর্ম ও বিশ্রাম" })}</button>
         <button type="button" className="link plain" style={{ color: "var(--mu)" }} disabled={clearing || saving || recordedLoading} onClick={requestClear}>{clearing ? t({ en: "Clearing…", bn: "মোছা হচ্ছে…" }) : t({ en: "Clear answers", bn: "উত্তর মুছে দিন" })}</button>
       </div>
       {confirmingClear && (
         <div className="row" style={{ marginTop: 10 }} role="group" aria-label={t({ en: "Confirm clearing all of today's check-ins", bn: "আজকের সব খোঁজখবর মোছা নিশ্চিত করুন" })}>
           <span className="sm">{t({ en: "This deletes all of today's saved check-ins. It cannot be undone.", bn: "এতে আজকের সংরক্ষিত সব খোঁজখবর মুছে যাবে। এটি ফেরানো যাবে না।" })}</span>
-          <button type="button" className="btn p" disabled={clearing || saving} onClick={() => void clear()}>{clearing ? t({ en: "Clearing…", bn: "মোছা হচ্ছে…" }) : t({ en: "Yes, clear it", bn: "হ্যাঁ, মুছে দিন" })}</button>
-          <button type="button" className="link plain" disabled={clearing || saving} onClick={() => setConfirmingClear(false)}>{t({ en: "Keep it", bn: "রেখে দিন" })}</button>
+          <button type="button" className="btn p" disabled={clearing || saving} onClick={() => void clear()}
+            style={clearing || saving ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{clearing ? t({ en: "Clearing…", bn: "মোছা হচ্ছে…" }) : t({ en: "Yes, clear it", bn: "হ্যাঁ, মুছে দিন" })}</button>
+          <button type="button" className="link plain" disabled={clearing || saving} onClick={() => { setConfirmingClear(false); touch(); }}>{t({ en: "Keep it", bn: "রেখে দিন" })}</button>
         </div>
       )}
       <p className="sm" role={message?.kind === "error" ? "alert" : "status"} style={{ marginTop: 8, color: message?.kind === "error" ? "var(--warn)" : undefined }}>

@@ -35,7 +35,7 @@ const MOTHER_EXPERIENCE = [
   {
     icon: FileCheck,
     title: "Doctor Visits Made Simple",
-    desc: "Prepare question lists with text or symbol AAC tiles before leaving home. Hand your doctor a clean, organized summary of your pregnancy history.",
+    desc: "Prepare question lists with text or talking-board picture tiles before leaving home. Hand your doctor a clean, organized summary of your pregnancy history.",
   },
   {
     icon: Baby,

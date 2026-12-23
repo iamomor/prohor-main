@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Volume2 } from "lucide-react";
+import { Pause, Play, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Slider } from "@/components/ui/slider";
 import { fetchReadBack, speechChunks } from "@/features/voice/voice-speak";
@@ -22,6 +22,8 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
   const hostedAllowed = allowHosted && ai.enabled.voice;
   const lang = language === "bn" ? "bn" : "en";
   const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const audioElement = useRef<HTMLAudioElement | null>(null);
   const [rate, setRate] = useState(1);
   const [unavailable, setUnavailable] = useState(false);
   // Known-unavailable up front (no local voice for this language and no hosted
@@ -50,7 +52,13 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
   );
   const cannotSpeak = !hostedAllowed && deviceVoice === false;
   const playback = useRef<AbortController | null>(null);
-  useEffect(() => () => playback.current?.abort(), [text, lang]);
+  // New text/language: stop, and clear stale unavailable/paused state.
+  useEffect(() => {
+    playback.current?.abort();
+    queueMicrotask(() => { setPlaying(false); setPaused(false); setUnavailable(false); });
+  }, [text, lang]);
+  // Speed applies live to hosted audio; device speech picks it up next listen.
+  useEffect(() => { if (audioElement.current) audioElement.current.playbackRate = rate; }, [rate]);
   useEffect(() => {
     if (prefs.readAloud === false) { playback.current?.abort(); queueMicrotask(() => setPlaying(false)); }
   }, [prefs.readAloud]);
@@ -87,6 +95,7 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     const { signal } = controller;
     playback.current = controller;
     setUnavailable(false);
+    setPaused(false);
     setPlaying(true);
     if (hostedAllowed) {
       logAiDemo(
@@ -110,8 +119,9 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
         try {
           await new Promise<void>((resolve, reject) => {
             const element = new Audio(url);
+            audioElement.current = element;
             element.playbackRate = rate;
-            function abort() { element.pause(); resolve(); }
+            function abort() { element.pause(); if (audioElement.current === element) audioElement.current = null; resolve(); }
             signal.addEventListener("abort", abort, { once: true });
             element.onended = () => { signal.removeEventListener("abort", abort); resolve(); };
             element.onerror = () => { signal.removeEventListener("abort", abort); reject(new Error("Audio unavailable")); };
@@ -124,20 +134,47 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     } catch {
       if (!signal.aborted) setUnavailable(true);
     } finally {
-      if (playback.current === controller && !signal.aborted) setPlaying(false);
+      if (playback.current === controller && !signal.aborted) { setPlaying(false); setPaused(false); }
     }
   }
   function stop() {
     playback.current?.abort();
+    try { window.speechSynthesis?.cancel(); } catch { /* no synth */ }
+    audioElement.current?.pause();
+    audioElement.current = null;
     setPlaying(false);
+    setPaused(false);
+  }
+  // Pause really pauses (device speechSynthesis.pause / hosted audio pause)
+  // and Resume continues from the same place — it is not a disguised Stop.
+  function pause() {
+    try { window.speechSynthesis?.pause(); } catch { /* no synth */ }
+    audioElement.current?.pause();
+    setPaused(true);
+  }
+  function resume() {
+    try { window.speechSynthesis?.resume(); } catch { /* no synth */ }
+    void audioElement.current?.play().catch(() => setUnavailable(true));
+    setPaused(false);
   }
   if (prefs.readAloud === false) return null;
   return (
     <span className="speak">
-      <button type="button" className={`mic${playing ? " on" : ""}`} aria-pressed={playing} onClick={() => (playing ? stop() : void play())} disabled={!text.trim() || cannotSpeak}>
-        {playing ? <Pause size={15} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
-        <span>{playing ? t({ en: "Stop", bn: "থামুন" }) : label ?? t({ en: "Listen", bn: "শুনুন" })}</span>
-      </button>
+      {!playing ? (
+        <button type="button" className="mic" aria-pressed={false} onClick={() => void play()} disabled={!text.trim() || cannotSpeak}>
+          <Volume2 size={16} aria-hidden="true" />
+          <span>{label ?? t({ en: "Listen", bn: "শুনুন" })}</span>
+        </button>
+      ) : (<>
+        <button type="button" className="mic on" aria-pressed={paused} onClick={() => (paused ? resume() : pause())}>
+          {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+          <span>{paused ? t({ en: "Resume", bn: "আবার চালু করুন" }) : t({ en: "Pause", bn: "একটু থামান" })}</span>
+        </button>
+        <button type="button" className="mic" onClick={stop}>
+          <Square size={14} aria-hidden="true" />
+          <span>{t({ en: "Stop", bn: "থামুন" })}</span>
+        </button>
+      </>)}
       {showRate && (
         <span className="rate">
           <span className="xs mu">{t({ en: "Speed", bn: "গতি" })}</span>
@@ -145,8 +182,10 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
           <span className="xs mu" style={{ minWidth: "2.5em" }}>{rate.toFixed(1)}×</span>
         </span>
       )}
-      {cannotSpeak && <span role="status" className="xs mu">{t({ en: "Read-aloud is not available on this device for this language. The text is on screen to read.", bn: "এই ডিভাইসে এই ভাষায় পড়ে শোনানো যাচ্ছে না। লেখাটি পর্দায় পড়তে পারেন।" })}</span>}
-      {unavailable && !cannotSpeak && <span role="status" className="xs mu">{t({ en: "Read-aloud is unavailable. You can read the text on screen.", bn: "পড়ে শোনানোর সুবিধা পাওয়া যাচ্ছে না। পর্দায় লেখা পড়তে পারেন।" })}</span>}
+      {cannotSpeak && <span role="status" className="sm mu">{t(allowHosted
+        ? { en: "Read-aloud is not available on this device for this language. Turning Voice AI on can read published text with the hosted voice; otherwise the text is on screen to read.", bn: "এই ডিভাইসে এই ভাষায় পড়ে শোনানো যাচ্ছে না। ভয়েস এআই চালু করলে প্রকাশিত লেখা হোস্টেড কণ্ঠে শোনা যেতে পারে; নইলে লেখাটি পর্দায় পড়তে পারেন।" }
+        : { en: "Read-aloud is not available on this device for this language, so this button is off. The text is on screen to read.", bn: "এই ডিভাইসে এই ভাষায় পড়ে শোনানো যাচ্ছে না, তাই এই বোতাম বন্ধ আছে। লেখাটি পর্দায় পড়তে পারেন।" })}</span>}
+      {unavailable && !cannotSpeak && <span role="status" className="sm mu">{t({ en: "Read-aloud is unavailable. You can read the text on screen.", bn: "পড়ে শোনানোর সুবিধা পাওয়া যাচ্ছে না। পর্দায় লেখা পড়তে পারেন।" })}</span>}
     </span>
   );
 }

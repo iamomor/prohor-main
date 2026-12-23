@@ -19,11 +19,16 @@ export type OutsideSummary = { district: DistrictName; feels: number | null; aqi
 // `habit` is the stored English canonical label; KNOWN_HABIT_LABELS in
 // ../api maps it (and its Bangla pair) to the display name per language,
 // and dedupe treats the pair as one habit.
+// Each idea carries its own habit icon (matching WaterHabits' symbols), so
+// added habits are not all the same leaf.
 const templates = [
-  { en: "A glass of water before going out", bn: "বাইরে যাওয়ার আগে এক গ্লাস পানি", habit: "Water before going out" },
-  { en: "Rest indoors in the hottest hours", bn: "সবচেয়ে গরম সময়ে ঘরে বিশ্রাম", habit: "Rest indoors in the hottest hours" },
-  { en: "Keep a damp cloth for your neck", bn: "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা", habit: "Damp cloth ready" },
+  { en: "A glass of water before going out", bn: "বাইরে যাওয়ার আগে এক গ্লাস পানি", habit: "Water before going out", icon: "water", mark: "💧" },
+  { en: "Rest indoors in the hottest hours", bn: "সবচেয়ে গরম সময়ে ঘরে বিশ্রাম", habit: "Rest indoors in the hottest hours", icon: "rest", mark: "🛏" },
+  { en: "Keep a damp cloth for your neck", bn: "ঘাড়ের জন্য একটি ভেজা কাপড় রাখা", habit: "Damp cloth ready", icon: "custom", mark: "🌿" },
 ] as const;
+// Sample ideas only appear on a genuinely hot-feeling day, never as
+// everyday advice: feels-like at/above this, now or at today's peak.
+const HOT_FEELS_LIKE_C = 32;
 
 // US EPA AQI bands: a public scale, not advice.
 function aqiBand(aqi: number): { en: string; bn: string } {
@@ -86,6 +91,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
   const names = [...districtNames].sort((a, b) => (language === "bn" ? districtCentres[a].bn.localeCompare(districtCentres[b].bn, "bn") : a.localeCompare(b)));
   const aqi = data?.air?.usAqi ?? null;
   const warnAir = aqi !== null && aqi > 100;
+  const hotDay = Boolean(data?.weather && (data.weather.feelsLikeC >= HOT_FEELS_LIKE_C || data.weather.maxFeelsLikeC >= HOT_FEELS_LIKE_C + 3));
 
   // An idea counts as added only when a matching active habit really exists,
   // including after a page refresh, so it cannot be added twice.
@@ -100,7 +106,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
     window.addEventListener(HABITS_CHANGED, syncAdded);
     return () => { active = false; window.removeEventListener(HABITS_CHANGED, syncAdded); };
   }, []);
-  async function addTemplate(habit: string) {
+  async function addTemplate(habit: string, icon: HabitRecord["icon"]) {
     if (added.includes(habit) || adding || addingRef.current) return;
     addingRef.current = habit;
     setAddError(false);
@@ -110,8 +116,8 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
       let record: Pick<HabitRecord, "id" | "label" | "icon"> | undefined = (await getHabits()).find(matches);
       if (!record) {
         if (!addAttempts.current.has(habit)) addAttempts.current.set(habit, crypto.randomUUID());
-        const created = await createHabit(habit, "custom", { retryKey: addAttempts.current.get(habit) as string });
-        record = { id: created.id, label: habit, icon: "custom" };
+        const created = await createHabit(habit, icon, { retryKey: addAttempts.current.get(habit) as string });
+        record = { id: created.id, label: habit, icon };
         // Reconcile with the stored record when possible (a duplicate reply
         // means her own label/icon may differ), but a failed or stale
         // refetch must not hide a habit the server just confirmed.
@@ -162,8 +168,8 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           </p>
           <div className="wx" style={{ marginTop: 10 }}>
             <div><span className="xs mu">{t({ en: "Feels like", bn: "অনুভূত" })}</span><b>{data.weather ? `${number(data.weather.feelsLikeC)}°` : "—"}</b></div>
-            <div><span className="xs mu">{t({ en: "Air", bn: "বাতাস" })}</span><b>{data.weather ? `${number(data.weather.temperatureC)}°` : "—"}</b></div>
-            <div><span className="xs mu">{t({ en: "Hottest today", bn: "আজ সর্বোচ্চ" })}</span><b>{data.weather && isTodayInDhaka(data.weather.observedAt, now) ? `${number(data.weather.maxFeelsLikeC)}°` : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Air temperature", bn: "বাতাসের তাপমাত্রা" })}</span><b>{data.weather ? `${number(data.weather.temperatureC)}°` : "—"}</b></div>
+            <div><span className="xs mu">{t({ en: "Today's highest feels-like", bn: "আজকের সর্বোচ্চ অনুভূত তাপমাত্রা" })}</span><b>{data.weather && isTodayInDhaka(data.weather.observedAt, now) ? `${number(data.weather.maxFeelsLikeC)}°` : "—"}</b></div>
             <div><span className="xs mu">{t({ en: "Air quality", bn: "বাতাসের মান" })}</span><b style={warnAir ? { color: "var(--warn)" } : undefined}>{data.air ? number(data.air.usAqi) : "—"}</b>{data.air && <span className="xs" style={warnAir ? { color: "var(--warn)" } : undefined}>{t(aqiBand(data.air.usAqi))}</span>}</div>
           </div>
           <p className="note" style={{ marginTop: 12 }}>
@@ -196,14 +202,16 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           </>}
         </div>
         <p className="sm" style={{ marginTop: 12 }}><b>{t({ en: "Ideas for hot days", bn: "গরমের দিনের কিছু ধারণা" })}</b> <StatusLabel kind="future">{t({ en: "Future · needs approval", bn: "ভবিষ্যৎ · অনুমোদন লাগবে" })}</StatusLabel></p>
-        <div>
+        {hotDay ? <div>
           {templates.map((item, index) => (
             <div key={item.habit} className="tick" style={{ gridTemplateColumns: "minmax(0,1fr) auto", border: index === templates.length - 1 ? 0 : undefined }}>
-              <span className="sm">{t(item)}</span>
-              <button type="button" className="link plain sm" style={{ minHeight: 44 }} aria-label={`${t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}: ${habitDisplayLabel(item.habit, language)}`} disabled={added.includes(item.habit) || adding !== null} onClick={() => void addTemplate(item.habit)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : adding === item.habit ? t({ en: "Adding…", bn: "যোগ হচ্ছে…" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
+              <span className="sm"><span aria-hidden="true" style={{ marginInlineEnd: 8 }}>{item.mark}</span>{t(item)}</span>
+              <button type="button" className="link plain sm" style={{ minHeight: 44 }} aria-label={`${t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}: ${habitDisplayLabel(item.habit, language)}`} disabled={added.includes(item.habit) || adding !== null} onClick={() => void addTemplate(item.habit, item.icon)}>{added.includes(item.habit) ? t({ en: "Added", bn: "যোগ হয়েছে" }) : adding === item.habit ? t({ en: "Adding…", bn: "যোগ হচ্ছে…" }) : t({ en: "Add as habit", bn: "অভ্যাস হিসেবে যোগ করুন" })}</button>
             </div>
           ))}
-        </div>
+        </div> : <p className="sm mu" style={{ marginTop: 6 }}>{data?.weather
+          ? t({ en: `It does not feel that hot today (under ${HOT_FEELS_LIKE_C.toLocaleString(locale)}° feels-like), so the hot-day sample ideas stay hidden. They appear on hotter days.`, bn: `আজ তেমন গরম অনুভূত হচ্ছে না (অনুভূত তাপমাত্রা ${HOT_FEELS_LIKE_C.toLocaleString(locale)}°-এর কম), তাই গরমের দিনের নমুনা ধারণাগুলো লুকানো আছে। বেশি গরমের দিনে এগুলো দেখা যাবে।` })
+          : t({ en: "Hot-day sample ideas appear only when the temperature is known and it feels hot, so they are hidden right now.", bn: "তাপমাত্রা জানা থাকলে ও গরম অনুভূত হলেই কেবল গরমের দিনের নমুনা ধারণা দেখা যায়, তাই এখন এগুলো লুকানো আছে।" })}</p>}
         {addError && <p className="xs" role="alert" style={{ color: "var(--warn)" }}>{t({ en: "The habit could not be added. Try again.", bn: "অভ্যাসটি যোগ করা যায়নি। আবার চেষ্টা করুন।" })}</p>}
         <p className="xs mu">{t({ en: "Sample ideas, not reviewed advice. They would appear only after a midwife approves them, and AI would only pick which one fits the numbers.", bn: "নমুনা ধারণা, যাচাই করা পরামর্শ নয়। মিডওয়াইফ অনুমোদন দিলেই কেবল এগুলো দেখানো হবে, আর এআই শুধু বেছে নেবে সংখ্যার সাথে কোনটি মানায়।" })}</p>
       </div>

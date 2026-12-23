@@ -7,6 +7,7 @@ import { getActivityPreferences, saveActivityPreferences, ShusthotaApiError } fr
 import { foodFor, type FoodStage } from "./nutrition";
 import { getPublishedActivityPlans } from "./reviewed-content";
 import { PublicEducationPick } from "./PublicEducationPick";
+import { deviceKey, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
 
 /** v6 "Food and movement": reviewed food rows for her stage, Google Health steps, and the movement she enjoys (same saved preferences as before). */
 type Words = { en: string; bn: string };
@@ -41,6 +42,34 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
   // retried after a failure, minted fresh after success or when the
   // selection changes, so a double-tap cannot save twice.
   const saveAttempt = useRef<{ selection: string; retryKey: string; occurredAt: string } | null>(null);
+  // Her own stage choice persists on this device (namespaced to the verified
+  // signed-in user, like other Shusthota device prefs) so it survives reload.
+  useEffect(() => {
+    const read = () => {
+      const key = deviceKey("prohor.shusthota.food-stage");
+      if (!key) return;
+      try {
+        const saved = window.localStorage.getItem(key);
+        if (saved === "before_pregnancy" || saved === "pregnancy" || saved === "after_birth") {
+          setChosen(previous => previous ?? saved);
+        }
+      } catch { /* storage unavailable: choice lasts this visit */ }
+    };
+    void ensureDeviceOwner().then(read);
+    return subscribeDeviceOwner(read);
+  }, []);
+  function chooseStage(next: FoodStage | null) {
+    setChosen(next);
+    setMessage(null);
+    void ensureDeviceOwner().then(() => {
+      const key = deviceKey("prohor.shusthota.food-stage");
+      if (!key) return;
+      try {
+        if (next) window.localStorage.setItem(key, next);
+        else window.localStorage.removeItem(key);
+      } catch { /* storage unavailable */ }
+    });
+  }
   const current = chosen ?? stage;
   const stageKnown = stageLoaded || chosen !== null;
   const locale = language === "bn" ? "bn-BD" : "en-GB";
@@ -111,12 +140,13 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
       <div className="two">
         <div>
           <p className="sm" aria-live="polite">{stageKnown
-            ? <><b>{t(stageLabel[current])}</b> <span className="mu">{chosen === null && fromRecords ? t({ en: "· from your Jibonrekha profile ·", bn: "· আপনার জীবনরেখা থেকে ·" }) : t({ en: "· chosen by you ·", bn: "· আপনার বাছাই ·" })}</span></>
+            ? <><b>{t(stageLabel[current])}</b> <span className="mu">{chosen !== null ? t({ en: "· chosen by you, kept on this device ·", bn: "· আপনার বাছাই, এই ডিভাইসে রাখা ·" }) : fromRecords ? t({ en: "· from your Jibonrekha profile ·", bn: "· আপনার জীবনরেখা থেকে ·" }) : t({ en: "· a starting suggestion, not from your profile — change it if it does not fit ·", bn: "· শুরুতে ধরে নেওয়া, আপনার প্রোফাইল থেকে নয় — না মিললে বদলে নিন ·" })}</span></>
             : <><b>—</b> <span className="mu">{t({ en: "· loading your stage… ·", bn: "· আপনার ধাপ আনা হচ্ছে… ·" })}</span></>}
             {" "}<button type="button" className="link plain sm" style={{ minHeight: 32 }} aria-expanded={changing} onClick={() => setChanging(value => !value)}>{t({ en: "change", bn: "বদলান" })}</button></p>
           {changing && <div className="opts" role="group" aria-label={t({ en: "Life stage", bn: "জীবনের ধাপ" })}>
-            {(Object.keys(stageLabel) as FoodStage[]).map(key => <button key={key} type="button" className="opt" aria-pressed={current === key} onClick={() => setChosen(key)}>{t(stageLabel[key])}</button>)}
+            {(Object.keys(stageLabel) as FoodStage[]).map(key => <button key={key} type="button" className="opt" aria-pressed={current === key} onClick={() => chooseStage(key)}>{t(stageLabel[key])}</button>)}
           </div>}
+          {chosen !== null && fromRecords && chosen !== stage && <p className="note" role="status" style={{ marginTop: 8 }}>{t({ en: `Your Jibonrekha profile says “${t(stageLabel[stage])}”, but you are seeing “${t(stageLabel[chosen])}” food information. `, bn: `আপনার জীবনরেখা প্রোফাইলে আছে “${t(stageLabel[stage])}”, কিন্তু আপনি দেখছেন “${t(stageLabel[chosen])}” সময়ের খাবারের তথ্য। ` })}<button type="button" className="link plain sm" style={{ minHeight: 32 }} onClick={() => chooseStage(null)}>{t({ en: "Use my profile stage", bn: "প্রোফাইলের ধাপ ব্যবহার করুন" })}</button></p>}
           <div style={{ marginTop: 6 }}>
             {!stageKnown ? <p className="sm mu" role="status" style={{ marginTop: 8 }}>{t({ en: "Loading…", bn: "আনা হচ্ছে…" })}</p>
               : items.length === 0 ? <p className="note" style={{ marginTop: 8 }}>{t({ en: "PROHOR has no reviewed food information for this stage yet, so none is shown. A health worker can advise you.", bn: "এই সময়ের জন্য প্রহরে এখনও যাচাই করা খাবারের তথ্য নেই, তাই কিছু দেখানো হচ্ছে না। একজন স্বাস্থ্যকর্মী পরামর্শ দিতে পারবেন।" })}</p>
@@ -144,7 +174,7 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
           <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "These choices do not indicate ability or disability and do not affect care access. No exercise instructions are given here.", bn: "এই পছন্দ সক্ষমতা বা প্রতিবন্ধিতা বোঝায় না এবং সেবা পাওয়াকে প্রভাবিত করে না। এখানে কোনো ব্যায়ামের নির্দেশনা নেই।" })}</p>
           {plans.length === 0
             ? <p className="note" style={{ marginTop: 12 }}>{t({ en: "Clinician-approved plans: none published yet. One appears only with a named clinician, source and version. ", bn: "চিকিৎসক-অনুমোদিত পরিকল্পনা: এখনও কিছু প্রকাশিত হয়নি। নামধারী চিকিৎসক, উৎস ও সংস্করণ থাকলেই কেবল একটি দেখানো হবে। " })}<a href="/app/bondhon">{t({ en: "Add your clinician in Bondhon", bn: "বন্ধনে আপনার চিকিৎসককে যোগ করুন" })}</a></p>
-            : plans.map(plan => <div key={plan.id} className="rcard" style={{ marginTop: 12 }}><b>{plan.title}</b><p className="sm">{plan.instructions}</p><p className="xs mu">{plan.review.qualification} · {plan.sourceReference} · v{plan.version}</p></div>)}
+            : plans.map(plan => <div key={plan.id} className="rcard" style={{ marginTop: 12 }}><b>{plan.title}</b><p className="sm">{plan.instructions}</p><p className="xs mu">{plan.review.qualification} · {plan.sourceReference} · v{plan.version}</p><SpeakButton allowHosted text={`${plan.title}. ${plan.instructions}`} label={t({ en: "Listen to this plan", bn: "এই পরিকল্পনা শুনুন" })} /></div>)}
           <details className="more"><summary>{t({ en: "What a plan will show", bn: "একটি পরিকল্পনায় কী দেখানো হবে" })}</summary><div>{t({ en: "Clinician name and qualification (e.g. FCPS Ob/Gyn), clinical source and protocol version, approval date, publication status. Never written by AI.", bn: "চিকিৎসকের নাম ও যোগ্যতা (যেমন FCPS Ob/Gyn), ক্লিনিক্যাল উৎস ও প্রোটোকলের সংস্করণ, অনুমোদনের তারিখ, প্রকাশের অবস্থা। কখনো এআই লেখে না।" })}</div></details>
           {stageKnown && <PublicEducationPick focus="movement" stage={current} />}
         </div>

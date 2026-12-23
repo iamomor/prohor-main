@@ -21,7 +21,7 @@ type Row = { id: string; kind: "coordinated" | "shonket"; status: SupportRequest
 type Filter = "new" | "ack" | "replied" | "all";
 const values = translations.shonket.values;
 const bucket = (status: SupportRequestStatus): Filter => status === "acknowledged" ? "ack" : status === "responded" ? "replied" : "new";
-const methodWords = { text: w("In writing", "লিখে"), aac: w("Pictures and text (AAC)", "ছবি ও লেখা (AAC)"), call: w("Phone call (mother's choice)", "ফোন কল (মায়ের পছন্দ)") };
+const methodWords = { text: w("In writing", "লিখে"), aac: w("Talking board", "কথা বলার বোর্ড"), call: w("Phone call (mother's choice)", "ফোন কল (মায়ের পছন্দ)") };
 const toRow = (r: Summary): Row => ({ id: r.id, kind: "coordinated", status: r.status, message: r.message, createdAt: r.createdAt, revision: r.revision, method: r.method,
   purpose: r.purpose, expiresAt: r.coordination?.expiresAt, allowReplies: r.coordination?.allowReplies, concerns: [], onset: null });
 const fromShonket = (r: ShonketRequest): Row => ({ id: r.id, kind: "shonket", status: r.status, message: r.message, createdAt: r.createdAt, revision: r.revision, method: r.method,

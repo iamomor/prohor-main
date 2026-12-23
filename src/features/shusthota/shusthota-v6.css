@@ -29,7 +29,7 @@
 .sv6 .tag{display:inline-flex;align-items:center;gap:6px;font-size:.76em;font-weight:600;color:var(--pr);background:var(--sf);border-radius:999px;padding:2px 10px;white-space:nowrap}
 .sv6 .tag.w{color:var(--warn);background:var(--wsoft)}
 
-.sv6 .page{max-width:1200px;margin:0 auto;padding:26px clamp(14px,3vw,32px) 80px}
+.sv6 .page{max-width:1200px;margin:0 auto;padding:26px 0 80px}
 .sv6 .ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
 .sv6 .mod{font-size:.82em;font-weight:600;color:var(--pr);margin-bottom:4px}
 .sv6 .ph p.pur{color:var(--mu);margin-top:6px;max-width:40em}
@@ -352,3 +352,68 @@
   .sv6 #history .lb-cal-layout,.sv6 .water-habits-grid{grid-template-columns:minmax(0,1fr);gap:24px}
   .sv6 .lb-stats{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Slice C: calendar/history + water-habits layout + EN parity.
+   Water column math at 1440px: page 1200 - rail 272 - gap 40 = 824 main;
+   water share ~.95/2 of (824-28) = ~378, minus glass 88 + gap 18 = ~272
+   for cups, so three minmax(0,1fr) cups (~85px each) can never spill
+   into the habits column. At 1280/1024 the grid stacks (<=1280 rail,
+   <=1100 water/habits), and on mobile/large text every track is
+   minmax(0,1fr) with wrapping text, so overflow stays 0. */
+.sv6 #water .water-habits-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:28px;align-items:start}
+.sv6 .water-panel{grid-template-columns:88px minmax(0,1fr);gap:18px;align-items:start}
+.sv6 .water-panel .glass{width:88px;height:118px}
+.sv6 .water-panel .cups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:26em}
+.sv6 .water-panel .cup{min-width:0;min-height:44px;padding:6px 2px;overflow-wrap:anywhere;line-height:1.25}
+.sv6 .water-panel .btn{white-space:normal;text-align:center;height:auto;padding-block:8px}
+.sv6 .water-custom-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px;max-width:26em}
+.sv6 .water-custom-form input{width:100%;min-width:0}
+.sv6 .water-error,.sv6 .habit-error{color:var(--warn);margin-top:6px;overflow-wrap:anywhere}
+.sv6 .pours>span{flex-wrap:wrap;max-width:100%;min-width:0}
+.sv6 .pours time{white-space:nowrap}
+.sv6 .pours button{min-height:44px;min-width:44px}
+.sv6 .habit-add-hint{margin-top:6px;overflow-wrap:anywhere}
+.sv6 .habit-history-summary{min-height:44px;display:inline-flex;align-items:center;padding-inline:6px}
+.sv6 .lb-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sv6 .lb-skeleton,.sv6 .wh-skeleton-rows{display:grid;gap:10px}
+.sv6 .lb-skeleton i,.sv6 .wh-skeleton-rows i{display:block;height:44px;border-radius:12px;background:var(--sf2)}
+.sv6 .lb-skeleton i:nth-child(2){width:82%}.sv6 .lb-skeleton i:nth-child(3){width:64%}.sv6 .lb-skeleton i:nth-child(4){width:74%}
+.sv6 .wh-skeleton{display:inline-block;border-radius:10px;background:var(--sf2);vertical-align:middle}
+.sv6 .wh-skeleton-total{width:4.5em;height:1.6em}
+.sv6 .wh-skeleton-chip{width:11em;max-width:100%;height:44px;border-radius:999px}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion="reduce"]) .sv6 .lb-skeleton i,
+  :root:not([data-motion="reduce"]) .sv6 .wh-skeleton-rows i,
+  :root:not([data-motion="reduce"]) .sv6 .wh-skeleton{animation:sv6skeleton 1.4s ease-in-out infinite}
+}
+@keyframes sv6skeleton{0%,100%{opacity:.55}50%{opacity:1}}
+.sv6 .lb-filter-banner{margin-bottom:12px}
+.sv6 .lb-filters{align-items:end}
+.sv6 .lb-filter-row{flex:2 1 340px;min-width:min(340px,100%);margin-top:0}
+.sv6 .lb-filters label,.sv6 .lb-filter-row label{flex:1 1 150px;min-width:min(150px,100%)}
+.sv6 .lb-filter-error{flex-basis:100%;color:var(--warn)}
+.sv6 .lb-month-nav{min-width:44px;min-height:44px}
+.sv6 .lb-month-nav:disabled{opacity:.45;cursor:not-allowed}
+.sv6 .day.future{opacity:.55;cursor:not-allowed}
+.sv6 .day .future-label{display:block;font-size:.58em;line-height:1.15;color:var(--mu);overflow-wrap:anywhere}
+@media(max-width:1100px){
+  .sv6 #water .water-habits-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+}
+@media(max-width:560px){
+  .sv6 .water-panel{grid-template-columns:minmax(0,1fr);gap:12px}
+  .sv6 .water-panel .glass{width:72px;height:96px;justify-self:center}
+  .sv6 .habit{grid-template-columns:auto auto minmax(0,1fr)}
+  .sv6 .habit-archive{grid-column:1/-1;justify-self:start}
+  .sv6 .lb-filters label,.sv6 .lb-filter-row label{flex-basis:100%}
+}
+
+/* Slice G: disabled/placeholder/help contrast. Disabled stays readable
+   (never washed out below legibility) and clearly non-interactive;
+   placeholders and help text use the muted token at full strength with a
+   text-ward mix, still secondary to entered text. */
+.sv6 .btn:disabled,.sv6 .opt:disabled,.sv6 .chip:disabled{opacity:.62;cursor:not-allowed}
+.sv6 .btn.p:disabled{opacity:.68}
+.sv6 input::placeholder,.sv6 textarea::placeholder{color:color-mix(in srgb,var(--mu) 88%,var(--tx));opacity:1}
+.sv6 .help{color:var(--tx)}
+.sv6 .help .mu,.sv6 .help .sm.mu{color:color-mix(in srgb,var(--mu) 85%,var(--tx))}
+:root[data-contrast="more"] .sv6 .btn:disabled{opacity:.75}

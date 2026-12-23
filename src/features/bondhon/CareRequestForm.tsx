@@ -26,7 +26,7 @@ export type FormInitial = { recipient: string; purpose: string; method: "text" |
 const purposeChoices = [{ ...words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি"), icon: CalendarDays }, { ...words("After the birth", "প্রসবের পরের সেবা"), icon: Baby },
   { ...words("Feeding my baby", "শিশুকে খাওয়ানো"), icon: Milk }, { ...words("Access needs", "প্রবেশ ও সুবিধার চাহিদা"), icon: Accessibility }];
 const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text / SMS", "লেখা / এসএমএস"), note: undefined },
-  { key: "aac", icon: PenLine, short: words("Pictures and text", "ছবি ও লেখা"), note: undefined },
+  { key: "aac", icon: PenLine, short: words("Talking board", "কথা বলার বোর্ড"), note: undefined },
   { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("This demo places no calls", "এই ডেমো কল করে না") }] as const;
 const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
   words("What can they see, and for how long?", "তাঁরা কী দেখবেন, আর কতক্ষণ?"), words("Check it, then approve", "দেখে নিন, তারপর অনুমতি দিন")];
@@ -283,7 +283,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       </div>}
       <Tabs.Root className={styles.ways} value={helper ?? ""} onValueChange={value => { if (value === "phrases" || value === "pictures" || value === "voice") setHelper(value); }}>
         <Tabs.List className={styles.composerTabs} aria-label={t(words("Other ways to write", "লেখার অন্য উপায়"))}>
-          {([["phrases", MessageSquareText, words("Sentences", "শুরুর বাক্য"), words("Tap to add", "চাপলে যোগ হয়")], ["pictures", PenLine, words("Symbols", "ছবি দিয়ে বলুন"), words("Build with pictures", "ছবির চিহ্নে বাক্য")], ["voice", Mic, words("Speak", "বলে লিখুন"), words("Voice to text", "কণ্ঠ থেকে লেখা")]] as const).map(([key, Icon, label, hint]) =>
+          {([["phrases", MessageSquareText, words("Sentences", "শুরুর বাক্য"), words("Tap to add", "চাপলে যোগ হয়")], ["pictures", PenLine, words("Talking board", "কথা বলার বোর্ড"), words("Build with pictures", "ছবি ও বাক্য দিয়ে কথা বলুন")], ["voice", Mic, words("Speak", "বলে লিখুন"), words("Voice to text", "কণ্ঠ থেকে লেখা")]] as const).map(([key, Icon, label, hint]) =>
             <Tabs.Trigger key={key} value={key}><Icon size={20} aria-hidden="true" /><span>{t(label)}</span><small>{t(hint)}</small></Tabs.Trigger>)}
         </Tabs.List>
         <Tabs.Content value="phrases" className={styles.tray}>

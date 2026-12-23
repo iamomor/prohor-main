@@ -7,6 +7,7 @@ import { logAiDemo, setAiFeature, useAiDemo } from "./ai-demo-store";
 import type { FoodStage } from "./nutrition";
 import { publicEducationOptions } from "./public-education";
 import { AiBadge } from "./V6Ui";
+import { SpeakButton } from "./voice/SpeakButton";
 
 type Match = ReturnType<typeof publicEducationOptions>[number];
 
@@ -33,6 +34,7 @@ const stageTopics: Record<"food" | "movement", Record<FoodStage, readonly string
 export async function selectPublicEducation(
   focus: EducationFocus, language: "bn" | "en", signal: AbortSignal,
   allowedTopics?: readonly string[],
+  purpose: "stage" | "finder" = "stage",
 ) {
   logAiDemo(
     language === "bn" ? "জনশিক্ষা বাছাই" : "Public education pick",
@@ -43,10 +45,14 @@ export async function selectPublicEducation(
   const response = await fetch("/api/ai/shusthota-education", {
     method: "POST", credentials: "same-origin", cache: "no-store",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ focus, language }),
+    body: JSON.stringify({ focus, language, purpose }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
   });
   const result = shusthotaEducationResponse.parse(await response.json());
+  // Honest, distinct outcomes: consent off (403) is her choice to change;
+  // busy (429) is a wait-and-retry. Neither is a generic "unavailable".
+  if (response.status === 403 || result.mode === "forbidden") return { kind: "consent_off" } as const;
+  if (response.status === 429 || result.mode === "busy") return { kind: "busy" } as const;
   if (response.ok && result.mode === "model") {
     if (allowedTopics && !allowedTopics.includes(result.topic)) return { kind: "none" } as const;
     const match = publicEducationOptions(focus, language).find(item => item.topic === result.topic);
@@ -60,6 +66,7 @@ export function SelectedPublicEducation({ match, showExcerpt = true }: { match: 
   return <div className="sm" style={{ marginTop: 8 }}>
     <AiBadge>{t({ en: "Selected by Gemini", bn: "Gemini বেছে দিয়েছে" })}</AiBadge>
     <p><b>{match.question}</b></p>
+    <SpeakButton text={`${match.question} ${match.text}`} allowHosted label={t({ en: "Read this aloud", bn: "এটি পড়ে শোনান" })} />
     {showExcerpt && <details className="more">
       <summary>{t({ en: "Read the source excerpt", bn: "উৎসের অংশ পড়ুন" })}</summary>
       <div><p>{match.text}</p></div>
@@ -132,8 +139,12 @@ function EducationControl({ focus, stage }: { focus: "food" | "movement"; stage?
         <button type="button" className="link plain xs" onClick={() => setAiFeature("stage", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
         {t({ en: " The reviewed information above still works without AI.", bn: " ওপরের যাচাই করা তথ্য এআই ছাড়াই চলবে।" })}</>}
       {result?.kind === "none" && t({ en: "No approved topic matched.", bn: "অনুমোদিত কোনো বিষয় মেলেনি।" })}
+      {result?.kind === "consent_off" && <>{t({ en: "This AI choice is turned off in your settings, so nothing was sent. ", bn: "আপনার সেটিংসে এই এআই পছন্দ বন্ধ আছে, তাই কিছু পাঠানো হয়নি। " })}
+        <button type="button" className="link plain xs" onClick={() => setAiFeature("stage", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
+        {t({ en: " The reviewed information above still works without AI.", bn: " ওপরের যাচাই করা তথ্য এআই ছাড়াই চলবে।" })}</>}
+      {result?.kind === "busy" && t({ en: "Gemini is busy right now (too many requests). Wait a little, then try again. The reviewed information above still works.", bn: "Gemini এখন ব্যস্ত (অনেক অনুরোধ এসেছে)। একটু অপেক্ষা করে আবার চেষ্টা করুন। ওপরের যাচাই করা তথ্য ঠিকই চলবে।" })}
       {result?.kind === "unavailable" && t({ en: "Gemini is unavailable. You can still open Barta.", bn: "Gemini এখন পাওয়া যাচ্ছে না। বার্তা খুলতে পারেন।" })}
-      {result?.kind === "model" && <SelectedPublicEducation match={result.match} showExcerpt={focus === "food"} />}
+      {result?.kind === "model" && <SelectedPublicEducation match={result.match} />}
     </div>
   </div>;
 }

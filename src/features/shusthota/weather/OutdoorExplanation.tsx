@@ -35,9 +35,13 @@ export function OutdoorExplanation({ data, now }: { data: OutdoorResponse | null
     if (isTodayInDhaka(data.weather.observedAt, now)) facts.push("today_peak");
   }
   if (data?.air && !isStale(data.air.observedAt, now)) facts.push("us_aqi", "pm25");
+  // No reviewed outdoor template is published yet, so Gemini only picks which
+  // fixed plain definition to show first (the route's highlight path). The
+  // measurement *types* sent are the ones actually on screen — never values,
+  // district or location — so they are not dressed up as a synthetic example.
   const demo = publishedOutdoorTemplates({ language, facts }).length === 0;
   return <ExplanationControl key={`${language}:${data?.district}:${data?.weather?.observedAt}:${data?.air?.observedAt}:${facts.join(",")}`}
-    facts={demo ? ["current_temperature", "us_aqi", "pm25"] : facts} demo={demo} />;
+    facts={facts} demo={demo} />;
 }
 
 /**
@@ -59,7 +63,7 @@ export function PlainExplanation({ facts }: { facts: OutdoorFact[] }) {
 function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boolean }) {
   const { language, t } = useLanguage();
   const ai = useAiDemo();
-  const [status, setStatus] = useState<"idle" | "loading" | "unavailable">("idle");
+  const [status, setStatus] = useState<"idle" | "loading" | "unavailable" | "consent_off" | "busy">("idle");
   const [templateId, setTemplateId] = useState("");
   const [highlight, setHighlight] = useState<OutdoorFact | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -91,9 +95,7 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
     setHighlight(null);
     logAiDemo(
       t({ en: "Explain outdoor numbers", bn: "বাইরের সংখ্যার ব্যাখ্যা" }),
-      demo
-        ? t({ en: "Sample measurement types only; not your district or location", bn: "শুধু নমুনা পরিমাপের ধরন; আপনার জেলা বা অবস্থান নয়" })
-        : t({ en: "Measurement types and language; not your district or location", bn: "পরিমাপের ধরন ও ভাষা; আপনার জেলা বা অবস্থান নয়" }),
+      t({ en: "Measurement types and language only; no values, district or location", bn: "শুধু পরিমাপের ধরন ও ভাষা; কোনো মান, জেলা বা অবস্থান নয়" }),
     );
     try {
       const response = await fetch("/api/ai/shusthota-outdoor", {
@@ -111,7 +113,9 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
       } else if (response.ok && demo && result.mode === "highlight" && facts.includes(result.fact)) {
         setHighlight(result.fact);
         setStatus("idle");
-      } else setStatus("unavailable");
+      } else if (response.status === 403) setStatus("consent_off");
+      else if (response.status === 429 || result.mode === "busy") setStatus("busy");
+      else setStatus("unavailable");
     } catch {
       if (!next.signal.aborted) { setTemplateId(""); setStatus("unavailable"); }
     }
@@ -127,14 +131,15 @@ function ExplanationControl({ facts, demo }: { facts: OutdoorFact[]; demo: boole
   }
   return <div className="sm">
     <button type="button" className="btn" disabled={status === "loading"}
-      onClick={() => void explain()}>{demo
-        ? t({ en: "Try Gemini with sample measurement types", bn: "নমুনা পরিমাপের ধরন দিয়ে Gemini দেখুন" })
-        : t({ en: "Explain a reading with Gemini", bn: "Gemini দিয়ে একটি পরিমাপ বুঝুন" })}</button>
+      onClick={() => void explain()}>{t({ en: "Explain a reading with Gemini", bn: "Gemini দিয়ে একটি পরিমাপ বুঝুন" })}</button>
+    <p className="xs mu" style={{ marginTop: 4 }}>{t({ en: "Only measurement types and language are sent — no values, district or location. The explanation wording is fixed sample wording, awaiting review.", bn: "শুধু পরিমাপের ধরন ও ভাষা পাঠানো হয় — কোনো মান, জেলা বা অবস্থান নয়। ব্যাখ্যার লেখা নির্দিষ্ট নমুনা লেখা, যাচাই বাকি।" })}</p>
     <div role="status" style={{ marginTop: 6 }}>
       {status === "loading" && t({ en: "Looking for an explanation…", bn: "ব্যাখ্যা খোঁজা হচ্ছে…" })}
       {status === "unavailable" && <>{t({ en: "The AI explanation is not available right now.", bn: "এআই ব্যাখ্যা এখন পাওয়া যাচ্ছে না।" })}{plainFallback}</>}
+      {status === "consent_off" && <>{t({ en: "This AI feature is turned off in your account, so nothing was sent. Turn it off and on here, or check AI settings.", bn: "এই এআই সুবিধা আপনার অ্যাকাউন্টে বন্ধ আছে, তাই কিছু পাঠানো হয়নি। এখানে বন্ধ করে আবার চালু করুন, অথবা এআই সেটিংস দেখুন।" })}{plainFallback}</>}
+      {status === "busy" && <>{t({ en: "That was a lot of requests at once. Please wait a minute and try again.", bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।" })}{plainFallback}</>}
       {(highlight || template) && <><AiBadge>{demo
-        ? t({ en: "Gemini · synthetic example", bn: "Gemini · কৃত্রিম উদাহরণ" })
+        ? t({ en: "Picked by Gemini · sample wording, awaiting review", bn: "Gemini বেছে দিয়েছে · নমুনা লেখা, যাচাই বাকি" })
         : t({ en: "Selected by Gemini", bn: "Gemini বেছে দিয়েছে" })}</AiBadge>
         <p>{template?.text ?? (highlight ? t(definitions[highlight]) : "")}</p>
         {template && <p className="xs mu">{template.sourceReference}</p>}</>}

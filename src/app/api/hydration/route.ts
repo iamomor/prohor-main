@@ -1,7 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson, sameOriginPost, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
 import { hydrationGetQuerySchema, hydrationRequestSchema } from "@/lib/contracts/shusthota-p1";
-import { futureTimestamp, shusthotaMotherDb } from "@/lib/shusthota/server";
+import { futureTimestamp, shusthotaMotherDb, shusthotaRateLimited } from "@/lib/shusthota/server";
+import { recordDateWithinBounds, RECORD_DATE_MESSAGE } from "@/features/shusthota/server-limits";
 
 function dhakaDayBounds() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -53,8 +54,12 @@ export async function POST(request: Request) {
   try { raw = await boundedJson(request, 8192); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
   const parsed = hydrationRequestSchema.safeParse(raw);
   if (!parsed.success || futureTimestamp(parsed.data.occurredAt)) return jsonNoStore({ message: "Check the amount and timestamp." }, 400);
+  // A typo'd year must not silently bury an entry where she will never find it.
+  if (!recordDateWithinBounds(parsed.data.occurredAt)) return jsonNoStore({ message: RECORD_DATE_MESSAGE.bn }, 400);
   const auth = await shusthotaMotherDb();
-  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to add hydration." }, auth.status);
+  if (!auth.db || !auth.userId) return jsonNoStore({ message: "Sign in as a mother to add hydration." }, auth.status);
+  const limited = shusthotaRateLimited(auth.userId, "shusthota-hydration-write", 60);
+  if (limited) return limited;
   const input = parsed.data;
   const result = await auth.db.from("hydration_entries").insert({ amount_ml: input.amountMl, occurred_at: input.occurredAt, retry_key: input.retryKey }).select("id").single();
   if (result.error?.code === "23505") {
@@ -72,7 +77,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 // Undo one mistaken pour. Same-origin + confirmed-mother auth mirror POST;
 // row-level security (hydration_entries_owner_delete, migration
 // 20261223200000) scopes the delete to the owner's own entries, so an id
-// belonging to someone else deletes nothing and answers 404.
+// belonging to someone else deletes nothing. Deleting is idempotent: a
+// retry after the entry is already gone (lost response, double tap)
+// still answers success, because the desired state already holds.
 export async function DELETE(request: Request) {
   if (!sameOriginRequest(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
   const ids = new URL(request.url).searchParams.getAll("id");
@@ -88,6 +95,7 @@ export async function DELETE(request: Request) {
       503,
     );
   }
-  if (!result.data || result.data.length === 0) return jsonNoStore({ message: "That water entry could not be found." }, 404);
+  // Zero rows deleted means the entry is already gone (or was never
+  // hers): the end state the caller asked for holds either way.
   return jsonNoStore({ deleted: true, id: ids[0] }, 200);
 }

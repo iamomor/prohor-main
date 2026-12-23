@@ -52,9 +52,10 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
   const [seedRevision, setSeedRevision] = useState(0);
   const stage = useLifeStage(seedRevision);
   const [revision, setRevision] = useState(0);
-  // Today's saved check-in fields (newest value of each, across today's
-  // entries), kept whole so the check-in form can reflect the saved
-  // mood/energy/activity/rest, not just the rail's mood word.
+  // Today's saved check-in fields, kept whole so the check-in form can
+  // reflect the saved mood/energy/activity/rest, not just the rail's mood
+  // word. This is the latest entry exactly as saved: a field she cleared in
+  // that entry stays cleared, never resurrected from an earlier entry.
   const [todayEntry, setTodayEntry] = useState<Pick<WellnessHistoryEntry, "mood" | "energy" | "activity_note" | "rest_note"> | null>(null);
   // Whether today's entry is actually known yet. "loading" and "failed" must
   // never look like "no entry today": CheckIn disables Save/Clear while
@@ -88,15 +89,14 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
     checkInEpoch.current += 1;
     setTodayState("loaded");
     try { window.dispatchEvent(new CustomEvent("prohor-shusthota-checkin-changed", { detail: { cleared: false } })); } catch { /* no window */ }
-    setTodayEntry(previous => {
-      const merged = {
-        mood: saved.mood ?? previous?.mood ?? null,
-        energy: saved.energy ?? previous?.energy ?? null,
-        activity_note: saved.activityNote ?? previous?.activity_note ?? null,
-        rest_note: saved.restNote ?? previous?.rest_note ?? null,
-      };
-      return merged.mood || merged.energy || merged.activity_note || merged.rest_note ? merged : null;
-    });
+    // Replace, never merge: the just-saved entry is today's state, so a
+    // field she cleared in it (null) stays cleared instead of the previous
+    // entry's value reappearing in the form and rail.
+    const entry = {
+      mood: saved.mood, energy: saved.energy,
+      activity_note: saved.activityNote, rest_note: saved.restNote,
+    };
+    setTodayEntry(entry.mood || entry.energy || entry.activity_note || entry.rest_note ? entry : null);
     bump();
   }, [bump]);
   const name = useFirstName();
@@ -107,14 +107,15 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
     void loadWellnessEntries(request.signal).then(entries => {
       if (request.signal.aborted || epoch !== checkInEpoch.current) return;
       const today = localDateIn(Date.now());
-      const todays = entries.filter(entry => localDateIn(new Date(entry.occurred_at)) === today);
-      const merged = {
-        mood: todays.find(entry => entry.mood !== null)?.mood ?? null,
-        energy: todays.find(entry => entry.energy !== null)?.energy ?? null,
-        activity_note: todays.find(entry => entry.activity_note !== null)?.activity_note ?? null,
-        rest_note: todays.find(entry => entry.rest_note !== null)?.rest_note ?? null,
-      };
-      setTodayEntry(merged.mood || merged.energy || merged.activity_note || merged.rest_note ? merged : null);
+      // Entries arrive newest first: today's state is the latest entry
+      // exactly as saved. Taking the newest non-null value per field would
+      // resurrect answers she cleared in a later save.
+      const latest = entries.find(entry => localDateIn(new Date(entry.occurred_at)) === today);
+      const entry = latest ? {
+        mood: latest.mood, energy: latest.energy,
+        activity_note: latest.activity_note, rest_note: latest.rest_note,
+      } : null;
+      setTodayEntry(entry && (entry.mood || entry.energy || entry.activity_note || entry.rest_note) ? entry : null);
       setTodayState("loaded");
     }).catch(() => {
       if (request.signal.aborted || epoch !== checkInEpoch.current) return;
@@ -136,7 +137,9 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
         <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি · সুস্থতা" })}</p><h1>{t(greeting(renderedAt))}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
       </div>
       <nav className="ctx" aria-label={t({ en: "Connected facts", bn: "যুক্ত তথ্য" })}>
-        <Link href="/app/jibonrekha"><b>{stage.loaded ? `${stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week.toLocaleString(locale)} · ` : ""}${t(stageLabel[stage.stage])}` : t({ en: "Loading your stage…", bn: "আপনার ধাপ আনা হচ্ছে…" })}</b> <span>· {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span></Link>
+        <Link href="/app/jibonrekha">{stage.loaded
+          ? <><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week.toLocaleString(locale)} · ` : ""}{t(stageLabel[stage.stage])}</b> <span>· {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span></>
+          : <span role="status" aria-label={t({ en: "Loading your stage…", bn: "আপনার ধাপ আনা হচ্ছে…" })}><span className="wh-skeleton wh-skeleton-chip" aria-hidden="true" /></span>}</Link>
         {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? " " + outside.feels.toLocaleString(locale) + "°" : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
         {demoAccount && <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>}
       </nav>
@@ -149,6 +152,12 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
           { href: "#share", label: { en: "Share and get support", bn: "শেয়ার করুন ও সহায়তা নিন" } },
         ].map(link => <a key={link.href} href={link.href} className="chip" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>{t(link.label)}</a>)}
       </nav>
+      {stage.loaded && !stage.fromRecords && (
+        <p className="xs mu" style={{ marginTop: 10 }}>{t({
+          en: "The stage shown above is a general starting point, not taken from your records. You can change it below, and adding your dates in Jibonrekha will set it from your own record.",
+          bn: "ওপরে দেখানো ধাপটি একটি সাধারণ শুরু মাত্র, আপনার রেকর্ড থেকে নেওয়া নয়। নিচে এটি বদলাতে পারবেন, আর জীবনরেখায় আপনার তারিখ যোগ করলে ধাপটি আপনার নিজের রেকর্ড থেকে ঠিক হবে।",
+        })}</p>
+      )}
       {demoAccount && <DemoDataBar showcaseAccount={showcaseAccount} onSeeded={() => { bump(); setSeedRevision(value => value + 1); }} />}
       <div className="body">
         <div>
