@@ -1,100 +1,220 @@
-/* Homepage animation layer. Animation-only; all selectors are scoped to .pro-home. */
+/* Homepage animation layer v2. Animation-only; every selector is scoped to
+   .pro-home. No layout, copy, colour or behaviour changes: resting styles are
+   untouched, motion uses transform/opacity/filter only, and content is fully
+   visible without JS or with reduced motion. */
 
 @keyframes pro-home-rise-in {
-  from { opacity: 0; transform: translateY(.75rem); }
+  from { opacity: 0; transform: translateY(1.75rem) scale(.98); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes pro-home-soft-in {
+  from { opacity: 0; transform: translateY(1.125rem) scale(.96); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes pro-home-pop-in {
+  0% { opacity: 0; transform: scale(.72); }
+  62% { opacity: 1; transform: scale(1.07); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes pro-home-header-in {
+  from { opacity: 0; transform: translateY(-1rem); }
   to { opacity: 1; transform: none; }
 }
-
-@keyframes pro-home-soft-in {
-  from { opacity: 0; transform: translateY(.5rem) scale(.985); }
+@keyframes pro-home-panel-in {
+  from { opacity: 0; transform: translateX(1.25rem); }
   to { opacity: 1; transform: none; }
+}
+@keyframes pro-home-float-y {
+  from { transform: translateY(0); }
+  to { transform: translateY(-.5rem); }
+}
+@keyframes pro-home-pulse-soft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Header drops in once JS marks the page ready. */
   html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] .home-header {
-    animation: pro-home-soft-in 560ms var(--pro-ease) both;
+    animation: pro-home-header-in 700ms var(--pro-ease) both;
   }
 
-  /* These rules only opt into staged motion after JS has marked the page ready.
-     Without JS, every element keeps its normal, immediately-visible state. */
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-hero-copy > *,
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-section-heading > *,
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-centered-heading > *,
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .impact-heading > *,
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-modules-intro > * {
-    animation: pro-home-rise-in 620ms var(--pro-ease) both;
+  /* Headings and hero copy: clear staggered rise with a soft blur settle.
+     Only after JS marks the section revealed, so no-JS stays fully visible. */
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-hero-copy, .story-section-heading, .story-centered-heading, .impact-heading, .story-modules-intro, .story-problem-copy) > * {
+    animation: pro-home-rise-in 850ms var(--pro-ease) both;
   }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-hero-copy, .story-section-heading, .story-centered-heading, .impact-heading, .story-modules-intro, .story-problem-copy) > :nth-child(2) { animation-delay: 110ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-hero-copy, .story-section-heading, .story-centered-heading, .impact-heading, .story-modules-intro, .story-problem-copy) > :nth-child(3) { animation-delay: 220ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-hero-copy, .story-section-heading, .story-centered-heading, .impact-heading, .story-modules-intro, .story-problem-copy) > :nth-child(4) { animation-delay: 330ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-hero-copy, .story-section-heading, .story-centered-heading, .impact-heading, .story-modules-intro, .story-problem-copy) > :nth-child(5) { animation-delay: 440ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-hero-copy, .story-section-heading, .story-centered-heading, .impact-heading, .story-modules-intro, .story-problem-copy) > :nth-child(6) { animation-delay: 550ms; }
 
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-hero-copy > :nth-child(2) { animation-delay: 70ms; }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-hero-copy > :nth-child(3) { animation-delay: 130ms; }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-hero-copy > :nth-child(4) { animation-delay: 190ms; }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-hero-copy > :nth-child(5) { animation-delay: 250ms; }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .story-hero-copy > :nth-child(6) { animation-delay: 310ms; }
-
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-value-grid > li, .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .roadmap-filters > button, .roadmap-panel li, .refined-footer-columns > *) {
-    animation: pro-home-rise-in 560ms var(--pro-ease) both;
+  /* Card groups stagger in one by one. */
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-value-grid > li, .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .impact-groups > article, .upgrade-module-grid > li, .roadmap-filters > button, .refined-footer-columns > *) {
+    animation: pro-home-rise-in 800ms var(--pro-ease) both;
   }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-value-grid > li, .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .impact-groups > article, .upgrade-module-grid > li, .roadmap-filters > button, .refined-footer-columns > *):nth-child(2) { animation-delay: 120ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-value-grid > li, .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .impact-groups > article, .upgrade-module-grid > li, .roadmap-filters > button, .refined-footer-columns > *):nth-child(3) { animation-delay: 240ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-value-grid > li, .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .impact-groups > article, .upgrade-module-grid > li, .roadmap-filters > button, .refined-footer-columns > *):nth-child(4) { animation-delay: 360ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.upgrade-module-grid > li):nth-child(5) { animation-delay: 480ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.upgrade-module-grid > li):nth-child(6) { animation-delay: 600ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.upgrade-module-grid > li):nth-child(7) { animation-delay: 720ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.upgrade-module-grid > li):nth-child(8) { animation-delay: 840ms; }
 
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-value-grid > li, .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .roadmap-filters > button, .roadmap-panel li):nth-child(2) { animation-delay: 80ms; }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-value-grid > li, .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .roadmap-filters > button, .roadmap-panel li):nth-child(3) { animation-delay: 160ms; }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-value-grid > li, .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .roadmap-filters > button, .roadmap-panel li):nth-child(4) { animation-delay: 240ms; }
-
+  /* Chips and pills pop in with stagger. */
   html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li) {
-    animation: pro-home-soft-in 440ms var(--pro-ease) both;
+    animation: pro-home-pop-in 620ms var(--pro-ease) both;
   }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li):nth-child(2) { animation-delay: 70ms; }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li):nth-child(3) { animation-delay: 140ms; }
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li):nth-child(4) { animation-delay: 210ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li):nth-child(2) { animation-delay: 100ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li):nth-child(3) { animation-delay: 200ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li):nth-child(4) { animation-delay: 300ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li):nth-child(5) { animation-delay: 400ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-links > a, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .hero-capabilities > li):nth-child(6) { animation-delay: 500ms; }
 
-  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-stage, .inclusive-photo-frame, .upgrade-final-card, .story-closing-visual, .roadmap-explorer) {
-    animation: pro-home-soft-in 720ms var(--pro-ease) 120ms both;
+  /* Big statistics pop in (values themselves never change). */
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .impact-number {
+    animation: pro-home-pop-in 900ms var(--pro-ease) 260ms both;
+  }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .impact-label {
+    animation: pro-home-soft-in 700ms var(--pro-ease) 420ms both;
+  }
+
+  /* Large visual panels settle in with scale. */
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] :is(.story-module-stage, .inclusive-photo-frame, .upgrade-final-card, .story-closing-visual, .roadmap-explorer, .upgrade-browser-banner, .impact-bridge, .team-stage) {
+    animation: pro-home-soft-in 950ms var(--pro-ease) 160ms both;
+  }
+
+  /* Roadmap: switching tab or filter replays a slide-in on the visible panel.
+     The :not([hidden]) match starts when a panel becomes visible. */
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .roadmap-panel:not([hidden]) .roadmap-panel-heading {
+    animation: pro-home-panel-in 550ms var(--pro-ease) both;
+  }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .roadmap-panel:not([hidden]) li {
+    animation: pro-home-panel-in 600ms var(--pro-ease) both;
+  }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .roadmap-panel:not([hidden]) li:nth-child(2) { animation-delay: 90ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .roadmap-panel:not([hidden]) li:nth-child(3) { animation-delay: 180ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .roadmap-panel:not([hidden]) li:nth-child(4) { animation-delay: 270ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .roadmap-panel:not([hidden]) li:nth-child(5) { animation-delay: 360ms; }
+  html:not([data-motion="reduce"]) .pro-home[data-reveal="ready"] main > section[data-revealed] .roadmap-panel:not([hidden]) li:nth-child(6) { animation-delay: 450ms; }
+
+  /* Footer sits outside <main>, so it uses a scroll-driven reveal where
+     supported; elsewhere it is simply visible as before. */
+  @supports (animation-timeline: view()) {
+    html:not([data-motion="reduce"]) .pro-home .refined-footer-columns > * {
+      animation: pro-home-rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    html:not([data-motion="reduce"]) .pro-home .refined-footer-columns > :nth-child(2) { animation-range: entry 5% entry 60%; }
+    html:not([data-motion="reduce"]) .pro-home .refined-footer-columns > :nth-child(3) { animation-range: entry 10% entry 65%; }
+    html:not([data-motion="reduce"]) .pro-home .refined-footer-columns > :nth-child(4) { animation-range: entry 15% entry 70%; }
+  }
+
+  /* Gentle idle motion on decorative nodes only. */
+  html:not([data-motion="reduce"]) .pro-home .story-closing-node {
+    animation: pro-home-float-y 3.6s ease-in-out infinite alternate;
+  }
+  html:not([data-motion="reduce"]) .pro-home .story-node-care { animation-delay: -1.2s; }
+  html:not([data-motion="reduce"]) .pro-home .story-node-understand { animation-delay: -2.4s; }
+  html:not([data-motion="reduce"]) .pro-home .story-closing-centre svg:last-child {
+    animation: pro-home-pulse-soft 2.8s ease-in-out infinite;
+  }
+  html:not([data-motion="reduce"]) .pro-home .ij-hub {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pro-home-pulse-soft 3.2s ease-in-out infinite;
   }
 }
 
-/* Tactile feedback is transform-only, preserving layout and resting styles. */
+/* Tactile feedback: clearly visible hover lift, press squash, arrow travel. */
 .pro-home :is(a, button, [role="button"]):not(:disabled) {
-  transition: transform 220ms var(--pro-ease), color 220ms var(--pro-ease), background-color 220ms var(--pro-ease), border-color 220ms var(--pro-ease), box-shadow 220ms var(--pro-ease), text-decoration-color 220ms var(--pro-ease);
+  transition: transform 260ms var(--pro-ease), color 260ms var(--pro-ease), background-color 260ms var(--pro-ease), border-color 260ms var(--pro-ease), box-shadow 260ms var(--pro-ease), text-decoration-color 260ms var(--pro-ease), opacity 260ms var(--pro-ease);
 }
-.pro-home :is(a, button, [role="button"]):not(:disabled):active { transform: scale(.985); }
-.pro-home :is(a, button, [role="button"]):not(:disabled):focus-visible { transition-duration: 180ms; }
-.pro-home .home-button:hover:not(:disabled),
-.pro-home .story-module-links a:hover,
-.pro-home .roadmap-filters button:hover:not(:disabled),
-.pro-home .roadmap-tabs button:hover:not(:disabled) { transform: translateY(-.125rem); }
-.pro-home .home-button svg,
-.pro-home .story-text-link svg,
-.pro-home .story-module-links a svg,
-.pro-home .upgrade-module-grid a > svg { transition: transform 220ms var(--pro-ease); }
-.pro-home :is(.home-button, .story-text-link, .story-module-links a, .upgrade-module-grid a):hover svg { transform: translateX(.15rem); }
+.pro-home :is(a, button, [role="button"]):not(:disabled):active { transform: scale(.96); }
+.pro-home .home-button:hover:not(:disabled) {
+  transform: translateY(-.25rem) scale(1.02);
+  box-shadow: 0 16px 36px rgb(var(--pro-shadow-rgb) / .22);
+}
+.pro-home .home-sign-in:hover:not(:disabled),
+.pro-home .home-access-button:hover:not(:disabled) { transform: translateY(-.1875rem) scale(1.03); }
+.pro-home .home-desktop-nav a:hover { transform: translateY(-.125rem) scale(1.04); }
+.pro-home :is(.home-button, .story-text-link, .impact-source) svg { transition: transform 300ms var(--pro-ease); }
+.pro-home :is(.home-button, .story-text-link, .impact-source):hover svg { transform: translate(.25rem, -.0625rem) scale(1.12); }
+.pro-home .story-text-link:hover { transform: translateX(.25rem); }
 
-.pro-home :is(.story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .upgrade-module-grid a) {
-  transition: transform 260ms var(--pro-ease), box-shadow 260ms var(--pro-ease);
+/* Cards lift with shadow; their icons react. */
+.pro-home :is(.story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .impact-groups > article, .module-card) {
+  transition: transform 380ms var(--pro-ease), box-shadow 380ms var(--pro-ease), border-color 380ms var(--pro-ease);
 }
-.pro-home :is(.story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .upgrade-module-grid a):hover {
-  transform: translateY(-.2rem);
+.pro-home :is(.story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .impact-groups > article):hover {
+  transform: translateY(-.5rem) scale(1.012);
+  box-shadow: 0 26px 54px rgb(var(--pro-shadow-rgb) / .16);
 }
-.pro-home .story-module-row .story-stage-orbit,
-.pro-home .hero-scene-card,
-.pro-home .story-closing-node { transition: transform 500ms var(--pro-ease); }
-.pro-home .story-module-row:hover .story-stage-orbit { transform: rotate(3deg) scale(1.01); }
-.pro-home .story-closing-node:hover { transform: translateY(-.2rem); }
+.pro-home .module-card:hover:not(:disabled),
+.pro-home .module-card:focus-visible {
+  transform: translateY(-.4375rem) scale(1.02);
+  box-shadow: 0 22px 44px rgb(var(--pro-shadow-rgb) / .16);
+}
+.pro-home .module-card .story-screen-icon { transition: transform 380ms var(--pro-ease); }
+.pro-home .module-card:hover .story-screen-icon { transform: scale(1.14) rotate(-5deg); }
+.pro-home .module-card .module-card-open { transition: transform 380ms var(--pro-ease), background-color 260ms var(--pro-ease), color 260ms var(--pro-ease); }
+.pro-home .module-card:hover .module-card-open { transform: rotate(45deg) scale(1.1); }
+.pro-home :is(.story-step-icon, .story-responsible-grid article > svg, .upgrade-responsible-cards article > svg) { transition: transform 420ms var(--pro-ease); }
+.pro-home .story-steps > li:hover .story-step-icon { transform: scale(1.1) rotate(-4deg); }
 
-/* Existing tabs, filters and carousel controls transition their state without changing logic. */
-.pro-home :is(.roadmap-filters button, .roadmap-tabs button, .team-carousel button, .team-carousel-dot, .nav-language button) {
-  transition: transform 220ms var(--pro-ease), background-color 220ms var(--pro-ease), color 220ms var(--pro-ease), border-color 220ms var(--pro-ease), opacity 220ms var(--pro-ease);
+/* Chips respond to hover too. */
+.pro-home :is(.hero-capabilities > li, .upgrade-provider-pills > span, .upgrade-principle-chips > span) {
+  transition: transform 300ms var(--pro-ease), box-shadow 300ms var(--pro-ease);
 }
-.pro-home :is(.roadmap-filters button[aria-pressed="true"], .roadmap-tabs button[aria-selected="true"], .nav-language button[aria-pressed="true"]) { transition: background-color 280ms var(--pro-ease), color 280ms var(--pro-ease), border-color 280ms var(--pro-ease); }
-.pro-home .refined-footer :is(a, button):hover { text-decoration-thickness: 2px; text-underline-offset: .3em; }
+.pro-home :is(.hero-capabilities > li, .upgrade-provider-pills > span, .upgrade-principle-chips > span):hover {
+  transform: translateY(-.1875rem) scale(1.05);
+  box-shadow: 0 12px 26px rgb(var(--pro-shadow-rgb) / .14);
+}
 
+/* Photos zoom gently inside their existing frames. */
+.pro-home .inclusive-photo-frame img { transition: transform 900ms var(--pro-ease); }
+.pro-home .inclusive-photo-frame:hover img { transform: scale(1.05); }
+.pro-home .team-card[data-offset="0"]:hover .team-card-photo img { transform: scale(1.07); }
+
+/* Carousel controls: arrows and dots react clearly. Card positioning
+   transforms are deliberately untouched. */
+.pro-home .team-arrow { transition: transform 300ms var(--pro-ease), background-color 260ms var(--pro-ease), color 260ms var(--pro-ease), box-shadow 300ms var(--pro-ease); }
+.pro-home .team-arrow:hover { transform: scale(1.14); box-shadow: 0 14px 30px rgb(var(--pro-shadow-rgb) / .2); }
+.pro-home .team-arrow:active { transform: scale(.94); }
+.pro-home .team-dot { transition: transform 320ms var(--pro-ease), background-color 260ms var(--pro-ease), opacity 260ms var(--pro-ease); }
+.pro-home .team-dot:hover { transform: scale(1.45); }
+.pro-home .team-dot[aria-current="true"] { transform: scale(1.35); }
+
+/* Tabs, filters, language: active state settles with a small pop. */
+.pro-home :is(.roadmap-filters button, .roadmap-tabs button, .nav-language button) {
+  transition: transform 300ms var(--pro-ease), background-color 280ms var(--pro-ease), color 280ms var(--pro-ease), border-color 280ms var(--pro-ease), box-shadow 300ms var(--pro-ease);
+}
+.pro-home :is(.roadmap-filters button, .roadmap-tabs button):hover:not(:disabled) { transform: translateY(-.1875rem) scale(1.02); }
+.pro-home :is(.roadmap-filters button[aria-pressed="true"], .roadmap-tabs button[aria-selected="true"], .nav-language button[aria-pressed="true"]) {
+  transform: scale(1.04);
+  box-shadow: 0 10px 24px rgb(var(--pro-shadow-rgb) / .14);
+}
+
+/* Footer links slide as they underline. */
+.pro-home .refined-footer :is(nav a, nav button) { transition: transform 300ms var(--pro-ease), color 260ms var(--pro-ease), text-decoration-color 260ms var(--pro-ease); }
+.pro-home .refined-footer :is(nav a, nav button):hover { transform: translateX(.3125rem); }
+
+/* Reduced motion: everything above switches off. */
 @media (prefers-reduced-motion: reduce) {
-  .pro-home :is(a, button, [role="button"]),
-  .pro-home :is(.story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .upgrade-module-grid a) { transition: none !important; animation: none !important; }
-  .pro-home :is(a, button, [role="button"]):hover,
-  .pro-home :is(a, button, [role="button"]):active,
-  .pro-home :is(.story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .upgrade-module-grid a):hover { transform: none !important; }
+  .pro-home *, .pro-home *::before, .pro-home *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .pro-home :is(a, button, [role="button"], .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .impact-groups > article, .module-card, .hero-capabilities > li, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .team-arrow, .team-dot, .roadmap-filters button, .roadmap-tabs button):hover,
+  .pro-home :is(a, button, [role="button"]):active { transform: none !important; }
 }
-html[data-motion="reduce"] .pro-home :is(a, button, [role="button"]),
-html[data-motion="reduce"] .pro-home :is(.story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .upgrade-module-grid a) { transition: none !important; animation: none !important; }
-html[data-motion="reduce"] .pro-home :is(a, button, [role="button"]):hover,
-html[data-motion="reduce"] .pro-home :is(a, button, [role="button"]):active,
-html[data-motion="reduce"] .pro-home :is(.story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .upgrade-team-grid > article, .upgrade-module-grid a):hover { transform: none !important; }
+html[data-motion="reduce"] .pro-home *,
+html[data-motion="reduce"] .pro-home *::before,
+html[data-motion="reduce"] .pro-home *::after {
+  animation: none !important;
+  transition: none !important;
+}
+html[data-motion="reduce"] .pro-home :is(a, button, [role="button"], .story-problem-points > li, .story-steps > li, .story-responsible-grid > article, .upgrade-audience-panels > article, .upgrade-responsible-cards > article, .impact-groups > article, .module-card, .hero-capabilities > li, .upgrade-provider-pills > span, .upgrade-principle-chips > span, .team-arrow, .team-dot, .roadmap-filters button, .roadmap-tabs button):hover,
+html[data-motion="reduce"] .pro-home :is(a, button, [role="button"]):active { transform: none !important; }
