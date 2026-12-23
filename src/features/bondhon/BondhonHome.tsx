@@ -202,6 +202,7 @@ export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, 
         <span className={styles.requestBody}>
           <strong>{item.purpose}</strong>
           <span className={styles.meta}>{who} · {formatWhen(item.createdAt, language, now)}</span>
+          {item.message.trim() && <span className={styles.requestExcerpt}>{item.message.trim().length > 110 ? `${item.message.trim().slice(0, 110)}…` : item.message.trim()}</span>}
           <ol className={styles.dotSteps} aria-label={`${t(words("Progress", "অগ্রগতি"))}: ${t(chip.label)}`}>{STEP_LABELS.map((label, index) =>
             <li key={label.en} data-state={stopped ? undefined : index < reached ? "done" : index === reached ? "now" : undefined}><span>{t(label)}</span></li>)}</ol>
           <span className={styles.nextLine}><strong>{t(words("Next:", "এরপর:"))}</strong> {t(next)}</span>

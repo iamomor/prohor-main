@@ -81,6 +81,14 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   const [cutNote, setCutNote] = useState("");
   const clientKey = useRef<string | null>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
+  const confirmRef = useRef<HTMLDivElement>(null);
+  // The confirm box sits above the lanes; opening it from a task below the
+  // fold left it off-screen. Bring it to her and move focus to it.
+  useEffect(() => {
+    if (!confirmCancel && !confirmDelete) return;
+    confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    confirmRef.current?.focus({ preventScroll: true });
+  }, [confirmCancel, confirmDelete]);
   const [moving, setMoving] = useState<Record<string, string>>({});
   const [allTasks, setAllTasks] = useState(false);
   const firstName = (name: string) => name.replace(/\s*\(.*\)\s*$/, "");
@@ -258,7 +266,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       </AppDialog>}
 
       <p ref={messageRef} role="status" aria-live="polite" className={message?.tone === "error" ? styles.error : styles.meta}>{message ? t(message.text) : ""}</p>
-      {confirmCancel && <div className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Cancel this task?", bn: "এই কাজ বাতিল করবেন?" })}>
+      {confirmCancel && <div ref={confirmRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Cancel this task?", bn: "এই কাজ বাতিল করবেন?" })}>
         <p><strong>{t(kindWords[confirmCancel.kind])}</strong> — {t({ en: "your helper will see it as cancelled. You can undo this afterwards.", bn: "সহায়ক এটিকে বাতিল হিসেবে দেখবেন। পরে ফেরাতে পারবেন।" })}</p>
         <div className={styles.actions}>
           <button type="button" className="pro-btn pro-btn-primary" disabled={busy} onClick={() => setConfirmCancel(null)}>{t({ en: "Keep the task", bn: "কাজটি রাখুন" })}</button>
@@ -266,7 +274,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
             onClick={() => { const task = confirmCancel; setConfirmCancel(null); void send({ action: "cancel", taskId: task.id }, { en: "Task cancelled. You can undo it in the Cancelled list.", bn: "কাজটি বাতিল হয়েছে। বাতিলের তালিকা থেকে ফেরাতে পারবেন।" }); }}>{t({ en: "Yes, cancel it", bn: "হ্যাঁ, বাতিল করুন" })}</button>
         </div>
       </div>}
-      {confirmDelete && <div className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Delete this task for good?", bn: "কাজটি একেবারে মুছবেন?" })}>
+      {confirmDelete && <div ref={confirmRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Delete this task for good?", bn: "কাজটি একেবারে মুছবেন?" })}>
         <p><strong>{t(kindWords[confirmDelete.kind])}</strong> — {t({ en: "this cannot be undone.", bn: "এটি আর ফেরানো যাবে না।" })}</p>
         <div className={styles.actions}>
           <button type="button" className="pro-btn pro-btn-primary" disabled={busy} onClick={() => setConfirmDelete(null)}>{t({ en: "Keep it", bn: "রেখে দিন" })}</button>

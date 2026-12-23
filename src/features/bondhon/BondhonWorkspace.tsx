@@ -98,7 +98,10 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       }
       if (seq !== sequence.current) return null;
       if (after) loadedPages.current++;
-      const fresh = [...new Map(collected.map(item => [item.id, item])).values()];
+      // Newest first whatever order the server pages in: her just-sent
+      // request must be at the top immediately, not after a refresh.
+      const fresh = [...new Map(collected.map(item => [item.id, item])).values()]
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
       setItems(previous => after ? [...previous.filter(item => !fresh.some(next => next.id === item.id)), ...fresh] : fresh);
       setCursor(nextCursor); setNow(Date.now()); setChecked(true); setFailed(false);
       return fresh;
@@ -204,6 +207,13 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   }, [view, provider, submissionState]);
   function clearConsultDraft() { setConsultFlow(false); try { sessionStorage.removeItem(doctorConsultDraftKey); } catch { /* session storage unavailable */ } }
   function closeDraft() { setLeavePath(null); setLeaving(false); clearConsultDraft(); setInitial(undefined); setResumeDraft(null); setView("list"); }
+  /** Throw away: the words must leave the main composer and the saved draft too. */
+  function discardDraft() {
+    forgetDraft(); clearConsultDraft(); setInitial(undefined); setResumeDraft(null);
+    setDraftMessage(""); setComposerKey(value => value + 1);
+    setDraftNote(t(words("Draft thrown away.", "খসড়া বাদ দেওয়া হয়েছে।")));
+    setView("list");
+  }
   async function saveDraft(draft: BondhonDraft) {
     const accountSaved = await persistDraft(draft);
     window.setTimeout(() => draftBanner.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
@@ -269,7 +279,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       onClose={() => { if (submissionState === "idle") setCloseSignal(value => value + 1); }}>
       <h2 id="bondhon-new-title" className="sr-only">{t(words("New request", "নতুন অনুরোধ"))}</h2>
       <div className={styles.pane}>
-        <CareRequestForm consult={consultFlow} key={`${profile.user_id}:${formKey}`} account={profile.user_id} onCreated={created} onClose={closeDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} resumeDraft={resumeDraft} onSaveDraft={saveDraft} closeSignal={closeSignal} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
+        <CareRequestForm consult={consultFlow} key={`${profile.user_id}:${formKey}`} account={profile.user_id} onCreated={created} onClose={closeDraft} onDiscard={discardDraft} closeDisabled={submissionState !== "idle"} initial={initial} initialMessage={draftMessage} resumeDraft={resumeDraft} onSaveDraft={saveDraft} closeSignal={closeSignal} onDraftChange={draft => setDraftMessage(draft.message)} onSubmissionStateChange={setSubmissionState} />
         {submissionState === "unconfirmed" && <p role="status" className={styles.notice}>{t(words("Keep this request open and retry the same reviewed submission. Returning now could lose its retry key.", "এই অনুরোধ খোলা রাখুন এবং একই পর্যালোচিত জমা আবার চেষ্টা করুন। এখন ফিরলে পুনঃচেষ্টার চাবি হারাতে পারে।"))}</p>}
       </div>
       {leaving && <RevokeDialog action="discard" busy={false} onCancel={() => { setLeaving(false); setLeavePath(null); }} onConfirm={() => { clearConsultDraft(); setLeaving(false); clearConsultDraft(); setInitial(undefined); if (leavePath) router.push(leavePath); else setView("list"); }} />}
@@ -287,7 +297,13 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
         </span>}
       </div>}
       {!provider && <SharingNow account={profile.user_id} items={items as SupportRequest[]} now={now} names={names} ready={checked} complete={cursor === null} stopSlot={stopSlot} onOpen={open} manageSignal={manageSignal} fetchAllActive={fetchAllActive}
-        onNew={() => { clearConsultDraft(); setInitial(undefined); setResumeDraft(null); setDraftMessage(""); setFormKey(value => value + 1); setView("new"); }} onChanged={() => setRefresh(value => value + 1)} />}
+        onNew={() => { clearConsultDraft(); setInitial(undefined); setResumeDraft(null); setDraftMessage(""); setFormKey(value => value + 1); setView("new"); }}
+        onChanged={stoppedIds => {
+          // Reconcile the sharing summary at once; background refresh confirms.
+          if (stoppedIds?.length) setItems(previous => previous.map(item => stoppedIds.includes(item.id) && item.coordination
+            ? { ...item, coordination: { ...item.coordination, revokedAt: new Date().toISOString() } } : item));
+          setRefresh(value => value + 1);
+        }} />}
       {/* Her sharing circle first; practical help from a supporter comes next. */}
       {!provider && <NeedComposer key={`${consultFlow ? "consult" : "general"}:${composerKey}`} initialMessage={consultFlow ? draftMessage : ""} onFamily={() => { clearConsultDraft(); setAskFamily(value => value + 1); }} empty={checked && !items.length}
         onStart={message => { setInitial(undefined); setResumeDraft(null); setDraftMessage(message); setFormKey(value => value + 1); setView("new"); }}
@@ -344,14 +360,14 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     </BondhonRail>}</div>}
     {view !== "detail" && provider && <article className={styles.providerEmpty}><h2>{t(words("Choose a request", "একটি অনুরোধ বাছুন"))}</h2><p className={styles.meta}>{t(words("Mothers chose exactly what you can see and for how long. Opening a request is recorded in her history as opened.", "মায়েরা ঠিক করেছেন আপনি কী আর কতক্ষণ দেখবেন। অনুরোধ খুললে তাঁর ইতিহাসে খোলা হয়েছে বলে লেখা থাকে।"))}</p></article>}
     {view === "detail" && provider && <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={provider}
-      onChanged={next => setItems(previous => previous.map(item => item.id === next.id ? { ...item, status: next.status, revision: next.revision, updatedAt: next.updatedAt } : item))}
+      onChanged={next => setItems(previous => previous.map(item => item.id === next.id ? { ...item, status: next.status, revision: next.revision, updatedAt: next.updatedAt, ...(next.coordination ? { coordination: next.coordination } : {}) } : item))}
       onShareAgain={next => { clearConsultDraft(); setDraftMessage(""); setResumeDraft(null); setInitial(next); setFormKey(value => value + 1); setView("new"); }} onBack={backFromDetail} />}
     {view === "detail" && !provider && <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}
       onKeyDown={event => { if (event.key === "Escape") setDetailEscape(value => value + 1); }}
       onClick={event => { if (event.target === event.currentTarget) setDetailEscape(value => value + 1); }}>
       <div className={`${styles.pane} ${styles.detailSheet}`}>
         <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={false} escapeSignal={detailEscape}
-          onChanged={next => setItems(previous => previous.map(item => item.id === next.id ? { ...item, status: next.status, revision: next.revision, updatedAt: next.updatedAt } : item))}
+          onChanged={next => setItems(previous => previous.map(item => item.id === next.id ? { ...item, status: next.status, revision: next.revision, updatedAt: next.updatedAt, ...(next.coordination ? { coordination: next.coordination } : {}) } : item))}
           onShareAgain={next => { clearConsultDraft(); setDraftMessage(""); setResumeDraft(null); setInitial(next); setFormKey(value => value + 1); setView("new"); }} onBack={backFromDetail} />
       </div>
     </div>}
