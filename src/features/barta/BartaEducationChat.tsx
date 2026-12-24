@@ -630,6 +630,9 @@ export function BartaEducationChat({
     [formLanguage],
   );
   const [moreQuestions, setMoreQuestions] = useState(false);
+  // Remounts the composer mic on "নতুন কথা" so a stale dictation
+  // error/status (e.g. mic blocked) never leaks into the fresh chat.
+  const [chatEpoch, setChatEpoch] = useState(0);
   const [voiceLanguage, setVoiceLanguage] = useState<Language | "auto">("auto");
   const micLanguage =
     voiceLanguage === "auto"
@@ -690,17 +693,18 @@ export function BartaEducationChat({
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
       document.documentElement.dataset.motion !== "reduce";
     const target = latest.current;
-    // Anchor the answer top, but if its tail (follow-up chips) would sit
-    // just past the visible bottom, scroll that little extra so the last
-    // chip is fully above the composer instead of half-clipped. A much
-    // taller answer still starts at its top.
+    // Anchor the answer top, but if its tail (follow-up chips plus the
+    // save-for-doctor button below them) would sit just past the visible
+    // bottom, scroll that extra so the whole tail is fully above the
+    // composer instead of half-clipped. A much taller answer still
+    // starts at its top.
     let top = box.scrollHeight;
     if (!toEnd && target) {
       const boxRect = box.getBoundingClientRect();
       const rect = target.getBoundingClientRect();
       const answerTop = box.scrollTop + rect.top - boxRect.top - 12;
-      const overflow = rect.bottom + 16 - boxRect.bottom;
-      top = overflow > 0 && overflow <= 112
+      const overflow = rect.bottom + 24 - boxRect.bottom;
+      top = overflow > 0 && overflow <= 288
         ? box.scrollTop + overflow
         : answerTop;
     }
@@ -953,7 +957,7 @@ export function BartaEducationChat({
               />
             )}
             <button type="button" className={styles.wToggle} disabled={!ready || busy} aria-label={formLanguage === "bn" ? "নতুন কথা" : "New conversation"} onClick={() => {
-              audio.resetAudio(); onClear();
+              audio.resetAudio(); setVoiceListening(false); setChatEpoch(epoch => epoch + 1); onClear();
             }}><Plus size={16} aria-hidden="true" /><span>{formLanguage === "bn" ? "নতুন কথা" : "New conversation"}</span></button>
             <div ref={settings} className={styles.settings} data-open={settingsOpen || undefined} onKeyDown={event => { if (event.key === "Escape" && settingsOpen) { event.preventDefault(); setSettingsOpen(false); settings.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}>
               <button type="button" data-barta-settings data-ready={ready} disabled={!ready} aria-expanded={settingsOpen} aria-haspopup={phone ? "dialog" : undefined} aria-controls="barta-settings-panel" onClick={() => setSettingsOpen(value => !value)} aria-label={phone ? (formLanguage === "bn" ? "মেনু" : "Menu") : (formLanguage === "bn" ? "সেটিংস" : "Settings")} className={styles.wToggle}>{phone ? <Ellipsis size={20} aria-hidden="true" /> : <SlidersHorizontal size={16} aria-hidden="true" />}<span>{formLanguage === "bn" ? "সেটিংস" : "Settings"}</span></button>
@@ -1213,6 +1217,7 @@ export function BartaEducationChat({
                 <div className={styles.wTools}>
                   <div className={styles.wMic}>
                     <VoiceDictationButton
+                      key={chatEpoch}
                       compact
                       iconOnlyStart={phone}
                       explicitStop
