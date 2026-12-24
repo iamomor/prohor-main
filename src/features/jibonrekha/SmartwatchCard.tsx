@@ -102,10 +102,13 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
   const [open, setOpen] = useState(false);
   const [allowRecovery, setAllowRecovery] = useState(false);
   const allowSaving = process.env.NEXT_PUBLIC_PROHOR_BLE_SAVE === "true";
-  const [captureStatus, setCaptureStatus] = useState<"idle" | "working" | "saved" | "deleted" | "failed">("idle");
+  const [captureStatus, setCaptureStatus] = useState<"idle" | "working" | "saved" | "already-saved" | "deleted" | "failed">("idle");
+  const savedPulseKey = useRef<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   async function updatePulse(pulse?: Extract<Pulse, { kind: "sample" }>) {
     if (captureStatus === "working") return;
+    const pulseKey = pulse ? `${pulse.receivedAt}:${pulse.bpm}` : null;
+    if (pulseKey && savedPulseKey.current === pulseKey) { setCaptureStatus("already-saved"); return; }
     setCaptureStatus("working");
     try {
       const response = await fetch("/api/jibonrekha/bluetooth-pulse", {
@@ -113,6 +116,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
         body: JSON.stringify(pulse ? { consent: true, bpm: pulse.bpm, at: new Date(pulse.receivedAt).toISOString() } : { confirm: true }),
       });
       if (!response.ok) throw Error("pulse save");
+      savedPulseKey.current = pulseKey;
       setCaptureStatus(pulse ? "saved" : "deleted");
       setConfirmDelete(false);
       window.dispatchEvent(new Event("prohor:phone-sync-change"));
@@ -258,7 +262,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
           : <button type="button" onClick={onManage}>{!pulse ? L("Try again", "আবার চেষ্টা") : L("Manage connection", "সংযোগ পরিচালনা করুন")}</button>}
       </footer>
       {allowSaving && captureStatus !== "idle" && captureStatus !== "deleted" && <p role="status">{captureStatus === "working"
-        ? L("Saving…", "সংরক্ষণ হচ্ছে…") : captureStatus === "saved" ? L("Pulse saved", "নাড়ির মাপ সংরক্ষিত")
+        ? L("Saving…", "সংরক্ষণ হচ্ছে…") : captureStatus === "already-saved" ? L("This reading is already saved", "এই মাপটি আগেই সংরক্ষিত") : captureStatus === "saved" ? L("Pulse saved", "নাড়ির মাপ সংরক্ষিত")
         : L("Could not save this pulse. Try with a new reading.", "নাড়ির মাপ রাখা যায়নি। নতুন মাপ দিয়ে চেষ্টা করুন।")}</p>}
     </section>;
   }
@@ -299,7 +303,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
         <summary className={ui.link}>{L("Saved Bluetooth readings", "সংরক্ষিত ব্লুটুথ মাপ")}</summary>
         <div className="mt-2 grid gap-2">
           {!confirmDelete ? <button type="button" className={ui.link} onClick={() => { setCaptureStatus("idle"); setConfirmDelete(true); }}>
-            {L("Remove saved Bluetooth pulse readings", "সংরক্ষিত ব্লুটুথ নাড়ির মাপ মুছুন")}
+            {L("Remove saved readings, if any", "সংরক্ষিত থাকলে মুছুন")}
           </button> : <div className="flex flex-wrap gap-2">
             <button type="button" className={ui.danger} disabled={captureStatus === "working"} onClick={() => void updatePulse()}>
               {L("Confirm removal", "মুছে ফেলার বিষয়টি নিশ্চিত করুন")}
@@ -336,7 +340,9 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
               <li>{L("Select “Search for devices”. In the browser's list, choose only your own watch.", "“ডিভাইস খুঁজুন” চাপুন। ব্রাউজারের তালিকা থেকে শুধু নিজের ঘড়িটি বেছে নিন।")}</li>
             </ol>
             {availability === "unknown" && <p className="text-sm text-pro-muted">{L("This browser cannot tell whether Bluetooth is on. If the list stays empty, check that it is.", "ব্লুটুথ চালু কি না এই ব্রাউজার বলতে পারে না। তালিকা ফাঁকা থাকলে ব্লুটুথ চালু আছে কি না দেখুন।")}</p>}
-            <p id={pairingNote} className="text-sm text-pro-muted">{L(
+            <p id={pairingNote} className="text-sm text-pro-muted">{allowSaving ? L(
+              "Pairing lets the watch talk to this device. Choosing it in the browser lets PROHOR read only the standard heart-rate and battery information, live, while this page is open. Nothing is saved unless you tap Save this pulse.",
+              "পেয়ার করলে ঘড়ি এই ডিভাইসের সঙ্গে কথা বলতে পারে। ব্রাউজারে ঘড়িটি বেছে নিলে প্রহর শুধু প্রচলিত হৃদস্পন্দন ও ব্যাটারির তথ্য, এই পৃষ্ঠা খোলা থাকা অবস্থায় চলতি সময়ে পড়তে পারে। মাপ রাখতে চাইলে আলাদা করে সংরক্ষণ চাপতে হবে।") : L(
               "Pairing lets the watch talk to this device. Choosing it in the browser lets PROHOR read only the standard heart-rate and battery information, live, while this page is open. Nothing is saved.",
               "পেয়ার করলে ঘড়ি এই ডিভাইসের সঙ্গে কথা বলতে পারে। ব্রাউজারে ঘড়িটি বেছে নিলে প্রহর শুধু প্রচলিত হৃদস্পন্দন ও ব্যাটারির তথ্য, এই পৃষ্ঠা খোলা থাকা অবস্থায় চলতি সময়ে পড়তে পারে। কিছুই সংরক্ষণ হয় না।")}</p>
             <div className="flex flex-wrap gap-2">
@@ -375,7 +381,7 @@ export function SmartwatchCard({ focusRequest = 0, phoneSyncEnabled = false, ove
             if (state.pulse.kind === "sample") void updatePulse(state.pulse);
           }}>{L("Save this pulse to my health history", "এই নাড়ির মাপ আমার স্বাস্থ্য ইতিহাসে রাখুন")}</button>}
           {allowSaving && captureStatus !== "idle" && captureStatus !== "deleted" && !confirmDelete && <p role="status">{captureStatus === "working"
-            ? L("Saving…", "সংরক্ষণ হচ্ছে…") : captureStatus === "saved" ? L("Pulse saved", "নাড়ির মাপ সংরক্ষিত")
+            ? L("Saving…", "সংরক্ষণ হচ্ছে…") : captureStatus === "already-saved" ? L("This reading is already saved", "এই মাপটি আগেই সংরক্ষিত") : captureStatus === "saved" ? L("Pulse saved", "নাড়ির মাপ সংরক্ষিত")
             : L("Could not save this pulse. Try with a new reading.", "নাড়ির মাপ রাখা যায়নি। নতুন মাপ দিয়ে চেষ্টা করুন।")}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={ui.secondary} onClick={disconnect}>{L("Disconnect", "সংযোগ বিচ্ছিন্ন করুন")}</button>

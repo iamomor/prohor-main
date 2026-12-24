@@ -34,7 +34,7 @@ const dayMs = 86_400_000;
 const day = (value: string | null) => {
     if (!value || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return null;
     const time = Date.parse(`${value}T00:00:00Z`);
-    return Number.isFinite(time) ? time : null;
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : null;
 };
 
 /** Works out the stage on `date` (a Bangladesh local date, YYYY-MM-DD) from entered records. */

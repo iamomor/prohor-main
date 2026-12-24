@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Check, Volume2 } from "lucide-react";
 import { Baby, Gauge, Smile } from "./PrototypeIcons";
 import { ReadAloudButton } from "@/features/adapt";
@@ -56,6 +56,7 @@ export function FeelingRow({ today, entry, onSaved }: {
   onSaved: (entry: FeelingEntry) => void;
 }) {
   const t = useL();
+  const feelTitleId = useId();
   const pending = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -80,11 +81,11 @@ export function FeelingRow({ today, entry, onSaved }: {
     }
   }
 
-  return <section aria-labelledby="feel-title" className="jr-feeling-card grid gap-2">
+  return <section aria-labelledby={feelTitleId} className="jr-feeling-card grid gap-2">
     <div className="flex items-center gap-3">
       <span className="jr-row-icon shrink-0"><Smile size={20} aria-hidden="true" /></span>
       <div>
-        <h2 id="feel-title" className="font-semibold">{t("How are you feeling?", "মন কেমন আছে?")}</h2>
+        <h2 id={feelTitleId} className="font-semibold">{t("How are you feeling?", "মন কেমন আছে?")}</h2>
         <p className="text-sm text-pro-muted">{t("Choose one. It stays private.", "একটা বেছে নিন। কাউকে পাঠানো হয় না।")}</p>
       </div>
     </div>

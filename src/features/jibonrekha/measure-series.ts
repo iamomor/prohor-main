@@ -16,6 +16,8 @@ export function measureSeries(readings: MeasureReading[], kind: "weight" | "bp" 
     entry[item.kind === "systolic_blood_pressure" ? "systolic" : "diastolic"] += 1;
     count.set(pressureKey(item), entry);
   }
+  // Ambiguous same-key rows stay unpaired: guessing which systolic belongs
+  // with which diastolic would fabricate a blood-pressure reading.
   const unambiguous = (item: MeasureReading) => { const entry = count.get(pressureKey(item)); return entry?.systolic === 1 && entry.diastolic === 1; };
   const diastolic = new Map(readings.filter(item => item.kind === "diastolic_blood_pressure" && unambiguous(item) && Number.isFinite(num(item.value))).map(item => [pressureKey(item), num(item.value)]));
   return readings.flatMap(item => {
@@ -26,6 +28,8 @@ export function measureSeries(readings: MeasureReading[], kind: "weight" | "bp" 
       if (item.kind !== "systolic_blood_pressure" || lower === undefined) return [];
       return [{ at: item.observed_at, values: [value, lower], unit: "mmHg", source: sourceLabel(item) }];
     }
-    return item.kind === kind ? [{ at: item.observed_at, values: [value], unit: item.unit, source: sourceLabel(item) }] : [];
+    if (item.kind !== kind) return [];
+    const grams = kind === "weight" && item.unit === "g";
+    return [{ at: item.observed_at, values: [grams ? value / 1000 : value], unit: grams ? "kg" : item.unit, source: sourceLabel(item) }];
   }).sort((a, b) => b.at.localeCompare(a.at));
 }

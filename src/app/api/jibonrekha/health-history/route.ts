@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
 import { readIdentity } from "@/lib/auth/access";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -19,9 +20,9 @@ const maxPages = 5;
 
 async function readHistoryPages<Row>(read: (from: number, to: number) => PromiseLike<{
     data: Row[] | null; error: unknown;
-}>) {
+}>, pages = maxPages) {
     const data: Row[] = [];
-    for (let page = 0; page < maxPages; page++) {
+    for (let page = 0; page < pages; page++) {
         const result = await read(page * pageSize, (page + 1) * pageSize - 1);
         if (result.error || !result.data) return { data, error: true, truncated: false };
         data.push(...result.data);
@@ -44,17 +45,25 @@ export async function GET(request: Request) {
     let birth: string | null | undefined;
     const otherEpisodes: { from: string; to: string }[] = [];
     if (pregnancy) {
-        const [records, births] = await Promise.all([
-            db.from("pregnancy_records").select("id,estimated_due_date,last_menstrual_period_date").limit(51),
+        // The selected pregnancy (and its birth) is fetched by id directly, so
+        // an account with many records never 404s its own older pregnancy.
+        const [selectedResult, records, selectedBirths, births] = await Promise.all([
+            db.from("pregnancy_records").select("id,estimated_due_date,last_menstrual_period_date")
+                .eq("id", pregnancy).maybeSingle(),
+            db.from("pregnancy_records").select("id,estimated_due_date,last_menstrual_period_date")
+                .neq("id", pregnancy).order("created_at", { ascending: false }).limit(51),
+            db.from("baby_records").select("pregnancy_id,birth_date")
+                .eq("pregnancy_id", pregnancy).order("birth_date").limit(10),
             db.from("baby_records").select("pregnancy_id,birth_date").order("birth_date").limit(101),
         ]);
-        if (records.error || births.error) return jsonNoStore({ code: "unavailable" }, 503);
-        const selected = records.data.find(record => record.id === pregnancy);
+        if (selectedResult.error || records.error || selectedBirths.error || births.error)
+            return jsonNoStore({ code: "unavailable" }, 503);
+        const selected = selectedResult.data;
         if (!selected) return jsonNoStore({ code: "missing-pregnancy" }, 404);
         const due = accountDueDate(selected);
         if (due) episode = shiftHealthDate(due, -280);
-        birth = births.data.find(item => item.pregnancy_id === pregnancy && item.birth_date)?.birth_date;
-        for (const record of records.data.filter(item => item.id !== pregnancy)) {
+        birth = selectedBirths.data.find(item => item.birth_date)?.birth_date;
+        for (const record of records.data) {
             const other = accountDueDate(record);
             if (!other) continue;
             otherEpisodes.push({ from: shiftHealthDate(other, -280),
@@ -70,6 +79,17 @@ export async function GET(request: Request) {
     const boundaries = [`${first}T00:00:00+06:00`, `${shiftHealthDate(through, 1)}T00:00:00+06:00`];
     const google = googleHealthConfig();
     const enabled = process.env.PROHOR_WEARABLE_ENABLED === "true";
+    // One gate for every connected source (phone, bluetooth, Google): the
+    // wearable switch on, not synthetic review, and real data allowed.
+    const wearable = enabled && real;
+    let googleScopes: string[] | null = null;
+    let googleConnectionError = false;
+    if (google && wearable) {
+        const connection = await google.db.from("jibonrekha_google_health_connections")
+            .select("granted_scopes").eq("owner_id", identity.profile.user_id).maybeSingle();
+        if (connection.error) googleConnectionError = true;
+        else googleScopes = connection.data?.granted_scopes ?? null;
+    }
     const observationsResult = readHistoryPages((start, end) => readMaternalObservations(fields => {
         const readings = db.from("health_observations").select(fields)
             .in("kind", ["weight", "systolic_blood_pressure", "diastolic_blood_pressure", "hemoglobin", "glucose", "temperature", "fetal_heart_rate"])
@@ -80,29 +100,45 @@ export async function GET(request: Request) {
     const [manual, steps, phone, savedGoogle, observations, connected, corrections] = await Promise.all([
         readHistoryPages((start, end) => db.from("jibonrekha_daily_entries").select("local_date,metric,value,updated_at")
             .gte("local_date", first).lte("local_date", through).order("local_date").order("metric").range(start, end)),
-        enabled ? db.from("jibonrekha_phone_steps").select("local_date,steps,origin_package,received_at")
+        wearable ? db.from("jibonrekha_phone_steps").select("local_date,steps,origin_package,received_at")
             .gte("local_date", first).lte("local_date", through).order("local_date") : null,
-        enabled ? readHistoryPages((start, end) => db.from("jibonrekha_phone_metrics").select("local_date,metric,value,origin_package,measured_at,received_at")
+        wearable ? readHistoryPages((start, end) => db.from("jibonrekha_phone_metrics").select("local_date,metric,value,origin_package,measured_at,received_at")
             .gte("local_date", first).lte("local_date", through).order("local_date").order("metric").range(start, end)) : null,
-        google ? readGoogleWellbeing(google, identity.profile.user_id, first, through) : null,
+        google && wearable && !googleConnectionError
+            ? readGoogleWellbeing(google, identity.profile.user_id, first, through, googleScopes) : null,
         observationsResult,
-        real ? readHistoryPages((start, end) => db.from("jibonrekha_connected_observations").select("kind,transport,local_date,observed_at,saved_at,writer,detail")
+        wearable ? readHistoryPages((start, end) => db.from("jibonrekha_connected_observations").select("kind,transport,local_date,observed_at,saved_at,writer,detail")
             .gte("local_date", first).lte("local_date", through).order("observed_at").order("record_key").range(start, end)) : null,
+        // Corrections page far beyond the other caps: a truncated superseded
+        // set must never blank the clinical history (see active below).
         readHistoryPages((start, end) => db.from("jr_observation_corrections").select("old_observation_id").eq("subject", "mother")
-            .order("corrected_at", { ascending: false }).order("old_observation_id").range(start, end)),
+            .order("corrected_at", { ascending: false }).order("old_observation_id").range(start, end), 100),
     ]);
     if (manual.error || observations.error || corrections.error) return jsonNoStore({ code: "unavailable" }, 503);
 
     const points: HealthPoint[] = [];
     const sessions: ConnectedSession[] = [];
+    // Stored detail is validated before use; one malformed row is skipped and
+    // flagged, never trusted into the response or allowed to break the read.
+    const sessionDetail = z.object({
+        started_at: z.iso.datetime({ offset: true }), ended_at: z.iso.datetime({ offset: true }),
+        stages: z.array(z.object({ stage: z.number(), start: z.string(), end: z.string() })).optional(),
+        exercise_type: z.number().optional(),
+    });
+    const pulseDetail = z.object({ value: z.number().finite(), secondary: z.number().finite().optional() });
+    let connectedDetailInvalid = false;
     for (const row of connected?.data ?? []) {
-        const detail = row.detail;
         if (row.kind === "sleep_session" || row.kind === "exercise_session") {
+            const detail = sessionDetail.safeParse(row.detail);
+            if (!detail.success) { connectedDetailInvalid = true; continue; }
             sessions.push({ date: row.local_date, source: "phone", metric: row.kind === "sleep_session" ? "sleep" : "exercise",
-                start: detail.started_at, end: detail.ended_at, writer: row.writer, stages: detail.stages, exerciseType: detail.exercise_type });
+                start: detail.data.started_at, end: detail.data.ended_at, writer: row.writer ?? undefined,
+                stages: detail.data.stages, exerciseType: detail.data.exercise_type });
         } else {
+            const detail = pulseDetail.safeParse(row.detail);
+            if (!detail.success) { connectedDetailInvalid = true; continue; }
             points.push({ date: row.local_date, metric: row.kind === "blood_pressure" ? "blood_pressure" : "pulse",
-                value: detail.value, second: detail.secondary, source: row.transport === "bluetooth" ? "bluetooth" : "phone",
+                value: detail.data.value, second: detail.data.secondary, source: row.transport === "bluetooth" ? "bluetooth" : "phone",
                 writer: row.writer, measuredAt: row.observed_at, updatedAt: row.saved_at });
         }
     }
@@ -139,7 +175,9 @@ export async function GET(request: Request) {
     }
     const clinical = (row: { verification: string }) => row.verification === "clinician_confirmed" ? "clinical" : "manual";
     const superseded = new Set(corrections.data.map(row => row.old_observation_id));
-    const active = corrections.truncated ? [] : observations.data.filter(row => !superseded.has(row.id));
+    // Filter with whatever superseded set was read; truncation is flagged in
+    // unavailable below instead of dropping every clinical reading.
+    const active = observations.data.filter(row => !superseded.has(row.id));
     for (const row of active) {
         const metric = maternalRecordMetric(row.kind, row.unit);
         if (!metric || metric === "blood_pressure") continue;
@@ -177,10 +215,21 @@ export async function GET(request: Request) {
             scoped.push(...fixture.filter(point => !existing.has(`${point.date}/${point.metric}/${point.source}`) && (!birth || point.date <= birth)));
         }
     }
+    // Say why a pregnancy-scoped history is empty or partial instead of
+    // presenting it as "no data": no dating basis, or connected points that
+    // fall in two pregnancies and cannot be attributed to either.
+    const overlapExcluded = Boolean(pregnancy && episode) && (
+        points.some(point => withinEpisode(point.date) && !unambiguous(point.date) &&
+            !((point.source === "manual" || point.source === "clinical") &&
+                maternalRecordMetrics.some(metric => metric === point.metric))) ||
+        sessions.some(row => withinEpisode(row.date) && !unambiguous(row.date)));
     return jsonNoStore({ days: resolveHealthDays(scoped), sessions: pregnancy ? sessions.filter(row => withinEpisode(row.date) && unambiguous(row.date)) : sessions,
         today, synthetic, unavailable: [
-        ...(steps?.error || phone?.error || phone?.truncated ? ["phone"] : []), ...(google && !savedGoogle ? ["google"] : []),
+        ...(steps?.error || phone?.error || phone?.truncated ? ["phone"] : []),
+        ...(google && wearable && (!savedGoogle || savedGoogle.partial) ? ["google"] : []),
         ...(manual.truncated || observations.truncated || corrections.truncated ? ["records"] : []),
-        ...(connected?.error || connected?.truncated ? ["connected-history"] : []),
+        ...(connected?.error || connected?.truncated || connectedDetailInvalid ? ["connected-history"] : []),
+        ...(pregnancy && !episode ? ["pregnancy-dates"] : []),
+        ...(overlapExcluded ? ["overlap"] : []),
     ] }, 200);
 }

@@ -38,7 +38,7 @@ test("selected sections appear verbatim; device, baby and unticked rows never do
   assert.deepEqual(d.measurements.map(l => [l.value, l.unit, l.provenance]), [["61", "kg", "self_reported"]]);
   assert.deepEqual(d.reports.map(l => l.provenance), ["extracted_unverified"]);
   assert.equal(d.excludedDevice, 1);
-  assert.deepEqual(d.visits, [{ id: "v1", at: "2026-11-20T10:00:00+06:00", place: "Synthetic clinic" }]);
+  assert.deepEqual(d.visits, [{ id: "v1", at: "2026-11-20T10:00:00+06:00", place: "Synthetic clinic", pregnancyLabel: null }]);
   assert.ok(!JSON.stringify(d).includes("private note"), "visit notes are never copied");
   assert.equal(d.medicines, null, "medicines need confirmation");
   assert.equal(d.birthPlan.facility, "Synthetic hospital");

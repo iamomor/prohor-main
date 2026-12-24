@@ -32,7 +32,7 @@ export type ImportedDay = {
     exercise?: number;
 };
 
-export type Connection = "never" | "connected" | "reconnect" | "not-configured";
+export type Connection = "never" | "connected" | "reconnect" | "not-configured" | "checking";
 
 export type Observation =
     | { source: "manual"; value: number; unit: string; label?: string; revision?: number; updatedAt: string }
@@ -120,8 +120,9 @@ export function parseManualValue(metric: ManualMetric, raw: string): { ok: true;
         // Hours, optionally with a decimal (7.5) or h:mm (7:30).
         const match = /^(\d{1,2})(?:[.:](\d{1,2}))?$/u.exec(text);
         if (!match) return { ok: false };
+        if (text.includes(":") && Number(match[2] ?? 0) >= 60) return { ok: false };
         const minutes = text.includes(":") ? Number(match[1]) * 60 + Number(match[2] ?? 0) : Math.round(Number(text) * 60);
-        return minutes <= 1440 ? { ok: true, value: minutes } : { ok: false };
+        return minutes > 0 && minutes <= 1440 ? { ok: true, value: minutes } : { ok: false };
     }
     if (!/^\d{1,6}$/u.test(text)) return { ok: false };
     const value = Number(text);

@@ -48,6 +48,15 @@ async function listAll(accessToken: string, dataType: ListedType, filter: string
     throw new Error(`Incomplete Google Health ${dataType} result`);
 }
 
+/** Counts points a normalizer dropped as malformed, so a metric whose every
+ * point was unusable fails (and backs off) instead of reporting empty success. */
+export type MetricStats = { seen: number; malformed: number };
+const newStats = (): MetricStats => ({ seen: 0, malformed: 0 });
+function requireUsable(name: string, stats: MetricStats, usable: number) {
+    if (stats.seen > 0 && usable === 0 && stats.malformed >= stats.seen)
+        throw new Error(`No usable Google Health ${name} records (${stats.malformed} malformed)`);
+}
+
 /* ---------- Resting heart rate (daily-resting-heart-rate, daily record) ---------- */
 const restingPoint = z.object({ dailyRestingHeartRate: z.object({
     date: civilDate,
@@ -55,11 +64,12 @@ const restingPoint = z.object({ dailyRestingHeartRate: z.object({
 }) });
 export type RestingDay = { date: string; bpm: number };
 
-export function normalizeResting(points: unknown[], from: string, until: string): RestingDay[] {
+export function normalizeResting(points: unknown[], from: string, until: string, stats?: MetricStats): RestingDay[] {
     const days = new Map<string, RestingDay>();
     for (const point of points) {
+        if (stats) stats.seen++;
         const parsed = restingPoint.safeParse(point);
-        if (!parsed.success) continue;
+        if (!parsed.success) { if (stats) stats.malformed++; continue; }
         const { date, beatsPerMinute } = parsed.data.dailyRestingHeartRate;
         if (date < from || date >= until) continue;
         days.set(date, { date, bpm: beatsPerMinute }); // one value per day; a later correction replaces it
@@ -69,7 +79,10 @@ export function normalizeResting(points: unknown[], from: string, until: string)
 
 export async function dailyRestingHeartRate(accessToken: string, from: string, until: string, request = fetch) {
     const filter = `daily_resting_heart_rate.date >= "${z.iso.date().parse(from)}" AND daily_resting_heart_rate.date < "${z.iso.date().parse(until)}"`;
-    return normalizeResting(await listAll(accessToken, "daily-resting-heart-rate", filter, request), from, until);
+    const stats = newStats();
+    const days = normalizeResting(await listAll(accessToken, "daily-resting-heart-rate", filter, request), from, until, stats);
+    requireUsable("resting heart rate", stats, days.length);
+    return days;
 }
 
 const dailyOxygenPoint = z.object({ dailyOxygenSaturation: z.object({
@@ -79,12 +92,15 @@ const dailyOxygenPoint = z.object({ dailyOxygenSaturation: z.object({
 export async function dailyOxygenSaturation(accessToken: string, from: string, until: string, request = fetch) {
     const filter = `daily_oxygen_saturation.date >= "${z.iso.date().parse(from)}" AND daily_oxygen_saturation.date < "${z.iso.date().parse(until)}"`;
     const days = new Map<string, number>();
+    const stats = newStats();
     for (const point of await listAll(accessToken, "daily-oxygen-saturation", filter, request)) {
+        stats.seen++;
         const parsed = dailyOxygenPoint.safeParse(point);
-        if (!parsed.success) continue;
+        if (!parsed.success) { stats.malformed++; continue; }
         const { date, averagePercentage } = parsed.data.dailyOxygenSaturation;
         if (date >= from && date < until) days.set(date, averagePercentage);
     }
+    requireUsable("oxygen saturation", stats, days.size);
     return [...days].map(([date, percentage]) => ({ date, percentage }));
 }
 
@@ -96,11 +112,12 @@ const hrvPoint = z.object({ dailyHeartRateVariability: z.object({
 }) });
 export type HrvDay = { date: string; averageMs?: number; deepSleepRmssdMs?: number };
 
-export function normalizeHrv(points: unknown[], from: string, until: string): HrvDay[] {
+export function normalizeHrv(points: unknown[], from: string, until: string, stats?: MetricStats): HrvDay[] {
     const days = new Map<string, HrvDay>();
     for (const point of points) {
+        if (stats) stats.seen++;
         const parsed = hrvPoint.safeParse(point);
-        if (!parsed.success) continue;
+        if (!parsed.success) { if (stats) stats.malformed++; continue; }
         const value = parsed.data.dailyHeartRateVariability;
         if (value.date < from || value.date >= until) continue;
         const day: HrvDay = { date: value.date };
@@ -114,7 +131,10 @@ export function normalizeHrv(points: unknown[], from: string, until: string): Hr
 
 export async function dailyHeartRateVariability(accessToken: string, from: string, until: string, request = fetch) {
     const filter = `daily_heart_rate_variability.date >= "${z.iso.date().parse(from)}" AND daily_heart_rate_variability.date < "${z.iso.date().parse(until)}"`;
-    return normalizeHrv(await listAll(accessToken, "daily-heart-rate-variability", filter, request), from, until);
+    const stats = newStats();
+    const days = normalizeHrv(await listAll(accessToken, "daily-heart-rate-variability", filter, request), from, until, stats);
+    requireUsable("heart rate variability", stats, days.length);
+    return days;
 }
 
 /* ---------- Latest heart rate (heart-rate, sample) ---------- */
@@ -124,11 +144,12 @@ const heartSample = z.object({ heartRate: z.object({
 }) });
 export type LatestHeart = { date: string; bpm: number; measuredAt: string };
 
-export function normalizeLatestHeart(points: unknown[], notAfter: number): LatestHeart | null {
+export function normalizeLatestHeart(points: unknown[], notAfter: number, stats?: MetricStats): LatestHeart | null {
     let latest: LatestHeart | null = null;
     for (const point of points) {
+        if (stats) stats.seen++;
         const parsed = heartSample.safeParse(point);
-        if (!parsed.success) continue;
+        if (!parsed.success) { if (stats) stats.malformed++; continue; }
         const { sampleTime, beatsPerMinute } = parsed.data.heartRate;
         const at = Date.parse(sampleTime.physicalTime);
         if (at > notAfter) continue;
@@ -141,12 +162,15 @@ export function normalizeLatestHeart(points: unknown[], notAfter: number): Lates
 
 /** Looks back 1, then 6, then 24 hours so a busy day does not require reading every sample. */
 export async function latestHeartRate(accessToken: string, now: Date, request = fetch) {
+    let lastStats = newStats();
     for (const hours of [1, 6, 24]) {
         const start = new Date(now.getTime() - hours * 3600000).toISOString();
         const filter = `heart_rate.sample_time.physical_time >= "${start}" AND heart_rate.sample_time.physical_time < "${now.toISOString()}"`;
-        const latest = normalizeLatestHeart(await listAll(accessToken, "heart-rate", filter, request, 1000, 3), now.getTime());
+        lastStats = newStats();
+        const latest = normalizeLatestHeart(await listAll(accessToken, "heart-rate", filter, request, 1000, 3), now.getTime(), lastStats);
         if (latest) return latest;
     }
+    requireUsable("heart rate", lastStats, 0);
     return null; // no sample in 24 hours: missing, not zero
 }
 
@@ -162,22 +186,23 @@ const exercisePoint = z.object({
 export type ExerciseSession = { type: string; minutes: number; start: string; end: string };
 export type ExerciseDay = { date: string; minutes: number; sessions: ExerciseSession[] };
 
-export function normalizeExercise(points: unknown[], from: string, until: string): ExerciseDay[] {
+export function normalizeExercise(points: unknown[], from: string, until: string, stats?: MetricStats): ExerciseDay[] {
     const seen = new Set<string>();
     const sessions = points.flatMap(point => {
+        if (stats) stats.seen++;
         const parsed = exercisePoint.safeParse(point);
-        if (!parsed.success) return [];
+        if (!parsed.success) { if (stats) stats.malformed++; return []; }
         const { interval, exerciseType, activeDuration } = parsed.data.exercise;
         const start = Date.parse(interval.startTime);
         const end = Date.parse(interval.endTime);
-        if (!(end > start) || end - start > 86400000) return [];
+        if (!(end > start) || end - start > 86400000) { if (stats) stats.malformed++; return []; }
         // Provider identifier first; otherwise the same type and interval is the same session.
         const key = parsed.data.name || `${exerciseType}:${start}:${end}`;
         if (seen.has(key)) return [];
         seen.add(key);
         const elapsed = (end - start) / 60000;
         const active = activeDuration === undefined ? elapsed : Number(activeDuration.slice(0, -1)) / 60;
-        if (active > elapsed + 1) return [];
+        if (active > elapsed + 1) { if (stats) stats.malformed++; return []; }
         return [{ start, end, type: exerciseType, minutes: Math.round(active), date: localDate(interval.startTime, interval.startUtcOffset) }];
     }).filter(item => item.date >= from && item.date < until);
     // Two devices recording the same workout: keep the longest of any overlapping sessions.
@@ -197,7 +222,10 @@ export function normalizeExercise(points: unknown[], from: string, until: string
 
 export async function dailyExercise(accessToken: string, from: string, until: string, request = fetch) {
     const filter = `exercise.interval.civil_start_time >= "${z.iso.date().parse(from)}" AND exercise.interval.civil_start_time < "${z.iso.date().parse(until)}"`;
-    return normalizeExercise(await listAll(accessToken, "exercise", filter, request), from, until);
+    const stats = newStats();
+    const days = normalizeExercise(await listAll(accessToken, "exercise", filter, request), from, until, stats);
+    requireUsable("exercise", stats, days.length);
+    return days;
 }
 
 /* ---------- Active energy (active-energy-burned, daily rollup; informational only) ---------- */

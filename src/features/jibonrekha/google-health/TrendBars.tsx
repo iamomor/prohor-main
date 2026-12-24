@@ -14,8 +14,9 @@ export function DailyBars({ dates, values, format, today = dates.at(-1), dateLab
     const locale = t.bn ? "bn-BD" : "en-GB";
     const number = new Intl.NumberFormat(locale);
     const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
-    const width = 298 / dates.length;
-    const max = Math.max(...values.values()) * 1.15 || 1;
+    const width = dates.length ? 298 / dates.length : 298;
+    const finite = [...values.values()].filter(value => Number.isFinite(value) && value > 0);
+    const max = finite.length ? Math.max(...finite) * 1.15 : 1;
     return <>
         <svg className="jr-device-chart" viewBox="0 0 320 150" aria-hidden="true">
             <line x1="0" x2="320" y1="128" y2="128" className="jr-chart-baseline" />
@@ -23,7 +24,7 @@ export function DailyBars({ dates, values, format, today = dates.at(-1), dateLab
                 const value = values.get(date);
                 const x = 11 + index * width + width * .18;
                 const barWidth = width * .64;
-                const height = value === undefined ? 0 : value / max * 100;
+                const height = value === undefined || !Number.isFinite(value) ? 0 : value === 0 ? 2 : Math.max(0, Math.min(100, value / max * 100));
                 return <g key={date}>
                     {value === undefined ? <>
                         <rect x={x} y="122" width={barWidth} height="6" rx="2" className="jr-chart-missing" />

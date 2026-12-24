@@ -16,6 +16,7 @@ import {
 import { BACKFILL_DAYS, DEFAULT_TIME_ZONE, dayStatus, localDateIn, nextLocalMidnight } from "./day-status";
 import { MaternalHealthChart } from "./MaternalHealthChart";
 import { resolveHealthDays, type HealthMetric } from "./health-history";
+import { googleHealthGet } from "./google-health/fetch-cache";
 
 const chartMetric: Record<ManualMetric, HealthMetric> = {
     sleep_minutes: "sleep", steps: "steps", active_minutes: "active_minutes", pulse_bpm: "pulse",
@@ -116,6 +117,15 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     }, [now]);
     const [date, setDate] = useState(initialDate ?? today);
     const visibleDate = useRef(initialDate ?? today);
+    const previousToday = useRef(today);
+    useEffect(() => {
+        // At midnight, a viewed date that was "today" advances; a deliberately chosen past day stays.
+        if (previousToday.current !== today) {
+            if (date === previousToday.current) setDate(today);
+            previousToday.current = today;
+        }
+    }, [today, date]);
+    useEffect(() => { visibleDate.current = date; }, [date]);
     const manualVersion = useRef(0);
     const [manual, setManual] = useState<ManualEntry[] | null>(null);
     const [phoneSteps, setPhoneSteps] = useState<SavedPhoneStep[]>([]);
@@ -125,12 +135,12 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     const [phoneRefresh, refreshPhone] = useState(0);
     const [loadFailed, setLoadFailed] = useState(false);
     const googleReadKey = `${accountId}:${today}`;
-    const [googleRead, setGoogleRead] = useState<{ key: string; wellbeing: Wellbeing | null; authorization: GoogleConnectionResult | null } | null>(null);
+    const [googleRead, setGoogleRead] = useState<{ key: string; wellbeing: Wellbeing | null; authorization: GoogleConnectionResult | null | undefined } | null>(null);
     const currentGoogleRead = googleConfigured && googleRead?.key === googleReadKey ? googleRead : null;
     const wellbeing = currentGoogleRead?.wellbeing ?? null;
     const authorization = currentGoogleRead?.authorization;
     const connection: { state: Connection; scopes: string[]; lastSyncAt: string | null } = {
-        state: !googleConfigured ? "not-configured" : authorization?.connection ? "connected" : authorization?.reconnect ? "reconnect" : "never",
+        state: !googleConfigured ? "not-configured" : authorization === undefined ? "checking" : authorization?.connection ? "connected" : authorization?.reconnect ? "reconnect" : "never",
         scopes: authorization?.connection?.granted_scopes ?? [],
         lastSyncAt: authorization?.connection?.last_sync_at ?? null,
     };
@@ -182,8 +192,8 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
         if (!googleConfigured) return;
         const controller = new AbortController();
         const read = <T,>(path: string): Promise<T | null | undefined> =>
-            fetch(`/api/google-health/${path}`, { cache: "no-store", signal: controller.signal })
-                .then(response => response.ok ? response.json() : response.status === 401 || response.status === 403 ? null : undefined)
+            googleHealthGet(path)
+                .then(result => result.ok ? result.body as T : result.status === 401 || result.status === 403 ? null : undefined)
                 .catch(() => undefined);
         void Promise.all([read<GoogleConnectionResult>("connection"), read<Wellbeing>("wellbeing?days=30")])
             .then(([authorization, wellbeing]) => {
@@ -192,7 +202,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                     const previous = prior?.key === googleReadKey ? prior : null;
                     return {
                         key: googleReadKey,
-                        authorization: authorization === undefined ? previous?.authorization ?? null : authorization,
+                        authorization: authorization === undefined ? previous?.authorization : authorization,
                         wellbeing: authorization === null ? null : wellbeing === undefined ? previous?.wellbeing ?? null : wellbeing,
                     };
                 });
@@ -241,7 +251,8 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
             date: day, manual: manual ?? [], weights, phoneSteps, phoneMetrics, imported: importedFor(day, wellbeing),
             connection: connection.state, grantedScopes: connection.scopes, lastSyncAt: connection.lastSyncAt, now,
         }));
-        const filledTiles = pickCompact(dayRows.filter(row => deviceOnly(row.key) || (row.manualMetric ? dailyActive.has(row.manualMetric) : stageFieldList.some(field => field.id === row.key)))).filter(row => row.observations.length).length;
+        const filledTiles = pickCompact(dayRows.filter(row => row.manualMetric ? dailyActive.has(row.manualMetric) : stageFieldList.some(field => field.id === row.key)))
+            .filter(row => row.observations.some(observation => observation.source === "manual")).length;
         return filledTiles + (hasBpTile && pressureFor(day) ? 1 : 0);
     };
     const otherFields = stageFieldList.filter(field => field.place.type !== "daily" && field.id !== "weight");
@@ -271,6 +282,11 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
         if (!parsed.ok) { setSaveState({ status: "invalid", text }); return; }
         const current = stored(metric);
         if (!force && (current?.value ?? null) === parsed.value) { setSaveState({ status: "idle", text }); return; }
+        if (parsed.value === null && current?.value != null &&
+            !window.confirm(t("Clear this entry? The saved value will be deleted.", "এই লেখাটি মুছে ফেলবেন? সংরক্ষিত মানটি মুছে যাবে।"))) {
+            setSaveState({ status: "idle", text: display(metric, current.value) });
+            return;
+        }
         setSaveState({ status: "saving", text });
         try {
             const response = await fetch("/api/jibonrekha/daily", {
@@ -313,12 +329,32 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     function flush(metric: ManualMetric) {
         const field = fields[metric];
         clearTimeout(timers.current[metric]);
-        if (field?.status === "pending") void save(metric, field.text);
+        if (field?.status === "pending" || field?.status === "failed") { void save(metric, field.text); return; }
+        if (field?.status === "invalid") {
+            void save(metric, field.text);
+            const rowKey = metric === "sleep_minutes" ? "sleep" : metric === "pulse_bpm" ? "pulse" : metric;
+            document.getElementById(`${id}-${rowKey}`)?.focus();
+            return;
+        }
+        const own = stored(metric);
+        if (own || field?.text.trim()) setFields(state => ({ ...state, [metric]: { status: "saved", text: field?.text ?? display(metric, own!.value) } }));
+        else setFields(state => ({ ...state, [metric]: { status: "invalid", text: field?.text ?? "" } }));
     }
+
+    function flushAll() {
+        for (const metric of Object.keys(fields) as ManualMetric[]) {
+            clearTimeout(timers.current[metric]);
+            const field = fields[metric];
+            if (field?.status === "pending") void save(metric, field.text);
+        }
+    }
+    const flushAllRef = useRef(flushAll);
+    useEffect(() => { flushAllRef.current = flushAll; });
+    useEffect(() => () => { flushAllRef.current(); }, []);
 
     function changeDate(next: string) {
         // Save anything still waiting before switching days, so no typed value is lost.
-        for (const metric of Object.keys(fields) as ManualMetric[]) flush(metric);
+        flushAll();
         setFields({});
         setOpen(editorOnly && initialEditor ? { [initialEditor]: true } : {});
         visibleDate.current = next;
@@ -467,7 +503,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {compact && connection.state !== "not-configured" && <span className={connection.state === "connected" ? ui.tag : ui.limitedTag}>
-                        {connection.state === "connected" ? t("Google Health connected", "Google Health সংযুক্ত") : connection.state === "reconnect" ? t("Google Health: reconnect", "Google Health: আবার সংযোগ") : t("Google Health not connected", "Google Health সংযুক্ত নয়")}</span>}
+                        {connection.state === "connected" ? t("Google Health connected", "Google Health সংযুক্ত") : connection.state === "reconnect" ? t("Google Health: reconnect", "Google Health: আবার সংযোগ") : connection.state === "checking" ? t("Checking…", "পরীক্ষা হচ্ছে…") : t("Google Health not connected", "Google Health সংযুক্ত নয়")}</span>}
                     <span role="status" className={ui.tag}>
                         {number.format(writtenOn(date))}/{number.format(tileTotal)} {t("written", "লেখা হয়েছে")}
                         <span className="sr-only"> · {t(...statusText[status.status])}</span>
@@ -503,9 +539,9 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                     return <li key={row.key} data-metric={row.key}>
                         <button type="button" className={`jr-track-tile ${main ? "has" : ""}`} disabled={row.manualMetric ? !manual || locked : false}
                             id={!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`} aria-expanded={row.manualMetric ? editing : undefined} aria-controls={editing ? inputId : undefined}
-                            onClick={() => row.manualWeight ? onAddWeight(date) : setOpen({ [row.key]: !editing })}>
+                            onClick={() => { if (row.manualWeight) { onAddWeight(date); return; } if (editing && row.manualMetric) flush(row.manualMetric); setOpen({ [row.key]: !editing }); }}>
                             <b>{t(...label[row.key])}</b>
-                            {main ? <span className="text-xl font-semibold">{amount(row.key, main.value, main.unit)}</span> : <small className="text-pro-muted">{t("Not recorded yet", "এখনো লেখা হয়নি")}</small>}
+                            {main ? <span className="text-xl font-semibold">{amount(row.key, main.value, main.unit)}</span> : <small className="text-pro-muted">{manual === null && !loadFailed ? t("Loading…", "তথ্য আসছে…") : t("Not recorded yet", "এখনো লেখা হয়নি")}</small>}
                             {delta && <small>{delta}</small>}
                             {main?.source === "google" && main.stale && <small>{t("May be out of date", "পুরোনো হতে পারে")}</small>}
                             {main ? <small className="text-pro-muted break-words">{sourceLabel(main)}{main.source === "manual" && ` · ${t("Press to change", "বদলাতে চাপুন")}`}</small>
@@ -525,7 +561,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                 {hasBpTile && <li><button type="button" className={`jr-track-tile ${selectedPressure ? "has" : ""}`} onClick={() => onAddReading?.(date)}>
                     <b>{t("Blood pressure", "রক্তচাপ")}</b>
                     {selectedPressure ? <><span className="text-xl font-semibold">{selectedPressure.value} <small className="font-normal">mmHg</small></span><small className="text-pro-muted">{t("You entered", "আপনি লিখেছেন")} · {t("Press to change", "বদলাতে চাপুন")}</small></>
-                        : <><small className="text-pro-muted">{t("Not recorded yet", "এখনো লেখা হয়নি")}</small><span className="jr-track-add">+ {t("Write", "লিখুন")}</span></>}
+                        : <><small className="text-pro-muted">{manual === null && !loadFailed ? t("Loading…", "তথ্য আসছে…") : t("Not recorded yet", "এখনো লেখা হয়নি")}</small><span className="jr-track-add">+ {t("Write", "লিখুন")}</span></>}
                 </button></li>}
             </ul>
 
@@ -542,7 +578,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                                 aria-invalid={field?.status === "invalid"} aria-describedby={`${inputId}-state`}
                                 onChange={event => edit(row.manualMetric!, event.target.value)} onBlur={() => flush(row.manualMetric!)} />
                             <button type="button" className={ui.primary} onClick={() => flush(row.manualMetric!)} disabled={field?.status === "saving"}>{t("Save", "রাখুন")}</button>
-                            {!editorOnly && <button type="button" className={ui.link} onClick={() => { setOpen({}); document.getElementById(!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`)?.focus(); }}>{t("Close", "বন্ধ করুন")}</button>}
+                            {!editorOnly && <button type="button" className={ui.link} onClick={() => { flush(row.manualMetric!); setOpen({}); document.getElementById(!compact ? `jr-daily-edit-${row.key}` : `${inputId}-tile`)?.focus(); }}>{t("Close", "বন্ধ করুন")}</button>}
                             {field?.status === "conflict" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>{t("Keep mine", "আমারটি রাখুন")}</button>}
                             {field?.status === "failed" && <button type="button" className={`${ui.secondary} ${ui.small}`} onClick={() => void save(row.manualMetric!, field.text, true)}>{t("Try again", "আবার চেষ্টা করুন")}</button>}
                         </div>

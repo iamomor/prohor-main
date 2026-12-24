@@ -18,13 +18,19 @@ export function rowsFor<T extends BabyRow>(rows: readonly T[], babyId: string) {
 export function babyDay(rows: readonly BabyRow[], babyId: string, date: string, timeZone?: string) {
   const day = rowsFor(rows, babyId).filter(row => localDateIn(Date.parse(row.observed_at), timeZone) === date);
   const sum = (kind: string, unit?: string) => {
-    const items = day.filter(row => row.kind === kind && (!unit || row.unit === unit));
-    return items.length ? { entries: items.length, total: items.reduce((total, row) => total + Number(row.value), 0) } : null;
+    const items = day.filter(row => row.kind === kind && (!unit || row.unit === unit))
+      .map(row => ({ row, value: Number(row.value) })).filter(item => Number.isFinite(item.value) && item.value >= 0);
+    return items.length ? { entries: items.length, total: items.reduce((total, item) => total + item.value, 0) } : null;
   };
+  const sleep = (() => {
+    const items = day.filter(row => row.kind === "sleep" && (row.unit === "min" || row.unit === "h"))
+      .map(row => ({ value: Number(row.value) * (row.unit === "h" ? 60 : 1) })).filter(item => Number.isFinite(item.value) && item.value >= 0);
+    return items.length ? items.reduce((total, item) => total + item.value, 0) : null;
+  })();
   const feedMin = sum("feeding", "min"), feedMl = sum("feeding", "mL");
   return {
     feedings: feedMin || feedMl ? { entries: (feedMin?.entries ?? 0) + (feedMl?.entries ?? 0), minutes: feedMin?.total ?? null, mL: feedMl?.total ?? null } : null,
-    sleepMinutes: sum("sleep")?.total ?? null,
+    sleepMinutes: sleep,
     wet: sum("diaper_wet")?.total ?? null,
     dirty: sum("diaper_dirty")?.total ?? null,
   };
@@ -58,7 +64,7 @@ export function vaccineRecords(rows: readonly BabyRow[], babyId: string) {
   const byName = new Map<string, { name: string; state: VaccineState; doses: string[]; latestOn: string }>();
   for (const row of rowsFor(rows, babyId).filter(item => item.kind === "vaccine_dose" || item.kind === "vaccine_missed" || item.kind === "vaccine_unknown").sort((a, b) => a.observed_at.localeCompare(b.observed_at))) {
     const name = row.value.trim();
-    const key = name.toLocaleLowerCase();
+    const key = name.replace(/\s+/gu, " ").toLocaleLowerCase();
     const entry = byName.get(key) ?? { name, state: "unknown" as VaccineState, doses: [], latestOn: row.observed_at };
     entry.latestOn = row.observed_at;
     entry.state = row.kind === "vaccine_dose" ? "recorded" : row.kind === "vaccine_missed" ? "missed" : "unknown";

@@ -113,7 +113,7 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
   }
 
   return <figure className="jr-today-stage" lang={t("en", "bn")}>
-    <div className="jr-stage-image" data-renderer={active ? mode : "2d"} tabIndex={0} role="img"
+    <div className="jr-stage-image" data-renderer={active ? mode : "2d"} tabIndex={0} role="group" aria-roledescription={t("Interactive illustration", "ইন্টার‌্যাক্টিভ চিত্র")}
       aria-label={t(`Week ${number.format(week)} educational illustration. Use left and right arrows to rotate or up and down to zoom.`, `সপ্তাহ ${number.format(week)}-এর শিক্ষামূলক নমুনা। বাম-ডান তীর দিয়ে ঘোরান, ওপর-নিচ তীর দিয়ে কাছে বা দূরে নিন।`)}
       onPointerDown={event => {
         if (scene.current) { setMotion(false); scene.current.setMotion(false); return; }
@@ -136,12 +136,12 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
       {(!active || mode !== "3d") && <div className="jr-stage-fallback" aria-hidden="true" style={{ transform: `perspective(850px) rotateY(${angle}deg) scale(${zoom})` }}>
         <BabyGrowthVisual week={week} label="" />
       </div>}
-      <span className="jr-stage-label">{current ? t("Your week", "আপনার সপ্তাহ") : t("Viewing", "দেখছেন")} · {number.format(week)}</span>
+      <span className="jr-stage-label">{current && requestedWeek >= 1 ? t("Your week", "আপনার সপ্তাহ") : t("Viewing", "দেখছেন")} · {number.format(week)}</span>
       {active && mode === "3d" && <span className="jr-stage-label jr-stage-gesture"><Hand size={16} aria-hidden="true" />{t("Drag to turn", "টেনে ঘোরান")}</span>}
       {active && mode !== "3d" && <span className="jr-stage-label jr-stage-gesture" role="status">{mode === "loading" ? t("Loading 3D preview…", "৩ডি খুলছে…") : t("2D illustration", "২ডি চিত্র")}</span>}
     </div>
     <figcaption className="jr-stage-caption">
-      <h2>{week < 10 ? t("Early development", "শুরুর সময়") : current ? t("Your baby this week", "আপনার শিশু, এই সপ্তাহে") : t(`Baby at week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}-এ শিশু`)}</h2>
+      <h2>{week < 10 ? t("Early development", "শুরুর সময়") : current && requestedWeek >= 1 ? t("Your baby this week", "আপনার শিশু, এই সপ্তাহে") : t(`Baby at week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}-এ শিশু`)}</h2>
       <p>{t(source.description.en, source.description.bn)}</p>
       <div className="jr-stage-controls">
         {!actionsAfterControls && action}
@@ -151,7 +151,7 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
         {active && <button type="button" aria-pressed={motion && canAnimate && mode === "3d"} aria-disabled={!canAnimate || mode !== "3d"} aria-label={t("Automatic rotation", "স্বয়ংক্রিয় ঘোরানো")} onClick={() => { if (canAnimate && mode === "3d") setMotion(value => !value); }}>{motion && canAnimate && mode === "3d" ? <Pause size={19} aria-hidden="true" /> : <Play size={19} aria-hidden="true" />}</button>}
         <ReadAloudButton compact className="jr-stage-speech" text={t(source.description.en, source.description.bn)} language={t.bn ? "bn" : "en"} label={t("Listen", "শুনুন")} />
       </div>
-      <p className="text-sm">{t("Illustration for learning about pregnancy development.", "গর্ভের বিকাশ বোঝার জন্য শিক্ষামূলক চিত্র।")}</p>
+      <p className="text-sm">{t("Educational illustration — not your baby, not a clinically reviewed model.", "শিক্ষামূলক নমুনা ছবি — আপনার শিশুর আসল ছবি নয়, চিকিৎসক-পর্যালোচিত মডেল নয়।")}</p>
     </figcaption>
   </figure>;
 }
