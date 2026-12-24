@@ -198,10 +198,9 @@ export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, 
       <p className={styles.meta}>{t(words("No requests yet. When you send one, it will appear here with who can see what, for how long, and any reply.", "এখনও কোনো অনুরোধ নেই। পাঠালে এখানে দেখা যাবে কে কী দেখতে পারছেন, কতক্ষণ, আর উত্তর এলে তাও।"))}</p>
     </section>;
   }
-  // Automated QA rows ("Synthetic …", "SHOWCASE V2 …", "QA …", "Test …") always go behind "Show older requests".
-  const isQa = (item: SupportRequest) => QA_PURPOSE.test(item.purpose);
-  const byDate = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  const ordered = [...byDate.filter(item => !isQa(item)), ...byDate.filter(isQa)];
+  // Strictly chronological, newest first: a just-closed request must not
+  // sink into "older requests" out of date order because of its wording.
+  const ordered = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const shown = showAll ? ordered : ordered.slice(0, RECENT_COUNT);
   const older = ordered.length - RECENT_COUNT;
   return <section aria-labelledby={`${id}-req`} className={styles.requestSection}>
