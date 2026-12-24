@@ -307,6 +307,12 @@ const Answer = memo(function Answer({
       )}
       {result.status === "grounded" ? (
         <>
+          {result.origin === "web" && (
+            <p className={styles.trace} data-web-answer>
+              <Globe size={14} aria-hidden="true" />
+              {result.limitations[0]}
+            </p>
+          )}
           {shownClaims ? (
             result.citations.map((citation, index) => {
               const claims = shownClaims.filter(
@@ -343,7 +349,7 @@ const Answer = memo(function Answer({
           )}
           {/* Evidence sits under the answer in a quieter, smaller voice: the answer leads, the proof is one tap away. */}
           <div className={styles.evidence}>
-          {allMatched && result.claims && (
+          {allMatched && result.claims && result.origin !== "web" && (
             <p className={styles.trace} data-answer-trace>
               <ShieldCheck size={14} aria-hidden="true" />
               {locale === "bn"
@@ -353,7 +359,7 @@ const Answer = memo(function Answer({
           )}
           <details className={styles.sources} data-barta-sources>
             <summary>
-              <BookOpen size={16} aria-hidden="true" /> {copy.sources} ({n(result.citations.length)})
+              <BookOpen size={16} aria-hidden="true" /> {result.origin === "web" ? copy.webSources : copy.sources} ({n(result.citations.length)})
             </summary>
             <ul>
               {result.citations.map((citation, index) => (
@@ -1156,6 +1162,7 @@ export function BartaEducationChat({
               <textarea
                 id="barta-question"
                 data-voice-target="barta"
+                data-sent={(busy && question.trim() === pendingQuestion) || undefined}
                 ref={questionInput}
                 value={question}
                 placeholder={phone ? (formLanguage === "bn" ? "প্রশ্ন লিখুন…" : "Write your question…") : (formLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?")}

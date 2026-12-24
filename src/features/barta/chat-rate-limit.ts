@@ -10,6 +10,8 @@ export const rateBuckets = {
   transcribe: { name: "transcribe", max: 120 },
   voice: { name: "voice", max: 60 },
   tts: { name: "tts", max: 30 },
+  // Paid internet searches for everyone together, so nobody can run up the bill.
+  web: { name: "web", max: 20, shared: true },
 } as const satisfies Record<string, RateBucket>;
 const localHits = new Map<string, { expires: number; count: number }>();
 

@@ -173,6 +173,7 @@ test("an existing Barta draft is kept; a spoken answer chooses Replace without a
 test("Escape and the Cancel button cancel the turn; a late result after cancel does nothing", async ({ page }) => {
   await setup(page, { wake: true });
   await page.goto("/");
+  await expect(ready(page)).toBeVisible({ timeout: 6_000 }); // a real microphone never hears words before it has started
   await speak(page, "hey prohor open bar");
   await panel(page).getByRole("button", { name: "Cancel" }).click();
   await page.evaluate(() => { const r = (window as unknown as { __recs: Array<{ say(t: string): void }> }).__recs; r.at(-2)?.say("hey prohor open barta"); });

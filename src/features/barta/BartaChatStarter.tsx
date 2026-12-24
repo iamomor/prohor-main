@@ -119,6 +119,8 @@ export function BartaChatStarter({
   });
   // "Hey Prohor, ask Barta …": the question is sent through the same submit as her Send button.
   const sendSpoken = useRef<(text: string) => void>(() => {});
+  // Asked by voice while Barta was still answering: sent as soon as that answer is in.
+  const spokenNext = useRef<string | null>(null);
   // Kept in a ref and sent on the next tick, so a remount (React Strict Mode) neither aborts nor repeats it.
   const sendOnArrival = useRef<string | null>(null);
   useEffect(() => {
@@ -132,8 +134,9 @@ export function BartaChatStarter({
     const unsubscribe = subscribeVoiceHandoff(() => {
       const handoff = takeVoiceHandoff("draft", (item) => item.module === "barta");
       if (!handoff) return;
-      // Her existing draft is kept unless she chose Replace in Prohor Voice.
-      setQuestion((current) => (handoff.mode !== "replace" && current.trim() ? `${current.trimEnd()} ${handoff.text}` : handoff.text).slice(0, 1200));
+      // Her existing draft is kept unless she chose Replace in Prohor Voice. A question already sent is not a draft.
+      const replace = handoff.mode === "replace" || Boolean(questionInput.current?.dataset.sent);
+      setQuestion((current) => (!replace && current.trim() ? `${current.trimEnd()} ${handoff.text}` : handoff.text).slice(0, 1200));
       if (handoff.send) sendSpoken.current(handoff.text);
       questionInput.current?.focus();
     });
@@ -358,6 +361,7 @@ export function BartaChatStarter({
     // a dialog she does not notice reads as the button doing nothing.
     pendingRequest.current?.abort();
     pendingRequest.current = null;
+    spokenNext.current = null;
     setQuestion("");
     setIncoming("");
     setSymbolsOpen(false);
@@ -375,7 +379,10 @@ export function BartaChatStarter({
   async function submit(event: FormEvent<HTMLFormElement>, spoken?: string) {
     event.preventDefault();
     const text = (spoken ?? question).trim();
-    if (busy || pendingRequest.current || !text) return;
+    if (busy || pendingRequest.current || !text) {
+      if (spoken && text) spokenNext.current = text;
+      return;
+    }
 
     const previousReply = turns.at(-1)?.result;
     const followUpContext =
@@ -493,7 +500,8 @@ export function BartaChatStarter({
         if (spoken !== undefined && replyText) {
           const bnVoice = requestedLanguage !== "en";
           // PROHOR Voice carries it: "Barta says: …", the source, then "anything else?" and one turn of listening.
-          const source = result.status === "grounded" ? result.citations[0].title : "";
+          const source = result.status === "grounded"
+            ? [result.citations[0].title, result.origin === "web" && result.limitations[0].replace(/[.।]$/u, "")].filter(Boolean).join(". ") : "";
           sayAloud(bartaRelay(replyText, source, bnVoice ? "bn" : "en"), bnVoice ? "bn" : "en", true);
         }
         return;
@@ -526,6 +534,13 @@ export function BartaChatStarter({
   }
 
   useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
+  useEffect(() => {
+    const next = spokenNext.current;
+    if (busy || !next) return;
+    // A tick later, once the finished request has let go.
+    const timer = window.setTimeout(() => { spokenNext.current = null; sendSpoken.current(next); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
 
   // A chip/suggestion label is the full question she is choosing, so one tap
   // sends it — no fill-then-send second step. An accidental tap only asks a
