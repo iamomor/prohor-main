@@ -33,6 +33,15 @@ export function SignOutButton({ className }: { className?: string }) {
         "prohor-poth-recent-place-v1",
       ];
       try {
+        // Bondhon composer/follow-up drafts are account-scoped in
+        // localStorage; sign-out must not leave them for the next role.
+        for (let i = window.localStorage.length - 1; i >= 0; i--) {
+          const key = window.localStorage.key(i);
+          if (key && (key.startsWith("bondhon-composer:") || key.startsWith("bondhon-followup:")))
+            window.localStorage.removeItem(key);
+        }
+      } catch { /* storage blocked: nothing to clear */ }
+      try {
         for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
           const key = window.sessionStorage.key(i);
           if (key && sessionPrefixes.some(prefix => key.startsWith(prefix)))

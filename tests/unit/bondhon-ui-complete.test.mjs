@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const picker = read("src/features/bondhon/RecordPicker.tsx");
+const draft = read("src/features/bondhon/bondhon-draft.ts"); // picker units/search live here now (unit-tested)
 const workspace = read("src/features/bondhon/BondhonWorkspace.tsx");
 const detail = read("src/features/bondhon/CareRequestDetail.tsx");
 const form = read("src/features/bondhon/CareRequestForm.tsx");
@@ -24,7 +25,8 @@ test("RecordPicker: indeterminate is real, not aria-checked=mixed on a native ch
 });
 
 test("RecordPicker: search matches every term, in either language", () => {
-  assert.match(picker, /terms\.every\(term => unit\.items\.some\(item => haystack\(item\)\.includes\(term\)\)\)/);
+  assert.match(draft, /terms\.every\(term => normalized\.some\(haystack => haystack\.includes\(term\)\)\)/);
+  assert.match(picker, /recordSearchMatches\(unit\.items\.map\(haystack\), query\)/);
   assert.match(picker, /recordNames\[item\.record\.type\]\.en, recordNames\[item\.record\.type\]\.bn/);
   assert.match(picker, /recordDescription\(item\.record, "en"\) \?\? "", recordDescription\(item\.record, "bn"\)/);
   assert.match(picker, /Clear search/);
@@ -34,7 +36,7 @@ test("RecordPicker: search matches every term, in either language", () => {
 test("RecordPicker: order is selection-independent, group counts are honest", () => {
   // No selected-first sort: ticking must not move the record.
   assert.doesNotMatch(picker, /Number\(isSelected\(b\)\) - Number\(isSelected\(a\)\)/);
-  assert.match(picker, /Date\.parse\(b\.recordedAt\) - Date\.parse\(a\.recordedAt\)/);
+  assert.match(draft, /Date\.parse\(b\.recordedAt\) - Date\.parse\(a\.recordedAt\)/);
   assert.match(picker, /of \$\{total\} cards shown/);
   assert.match(picker, /Show fewer cards/);
   assert.match(picker, /No records are available to share yet/);

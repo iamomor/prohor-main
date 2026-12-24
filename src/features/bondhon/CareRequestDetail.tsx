@@ -13,7 +13,7 @@ import { careFetch, CareError } from "./client";
 import { accommodations, fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
 import { accessState as accessOf, accessWords, auditTimeline, digits, displayField, durationLabel, isOpenAccess, closestHours, formatLeft, formatWhen, fractionLeft, msLeft, nextStep, providerOpens, ringNodes, stopEvidence } from "./bondhon-view";
 import type { FormInitial } from "./CareRequestForm";
-import { counterpartAlertTruth, useNotificationStatus } from "./notification-truth";
+import { counterpartAlertTruth, listTitle, redactPhoneLike, shortRequestRef, translateSystemTitle, useNotificationStatus } from "./notification-truth";
 import styles from "./bondhon.module.css";
 
 type Action = { path: string; key: string; body?: unknown; detail: boolean };
@@ -41,7 +41,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<"revoke" | "close" | null>(null);
-  const [text, setText] = useState(() => { try { return localStorage.getItem(`bondhon-followup:${account}:${requestId}`) ?? ""; } catch { return ""; } });
+  const [text, setText] = useState(() => { try { const stored = localStorage.getItem(`bondhon-followup:${account}:${requestId}`) ?? ""; if (!stored.trim()) { localStorage.removeItem(`bondhon-followup:${account}:${requestId}`); return ""; } return stored; } catch { return ""; } });
   const [approvedText, setApprovedText] = useState<string | null>(null);
   const approved = approvedText !== null && approvedText === text;
   const tickStale = approvedText !== null && !approved;
@@ -215,6 +215,19 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   const timeline = detail ? auditTimeline(detail.audit, r?.createdAt) : [];
   const opens = detail ? providerOpens(detail.audit) : { count: 0, lastAt: null, atLeast: false };
   const receiverId = r && "recipientUserId" in r ? r.recipientUserId : "";
+  // Purpose root cause: the chosen purpose can live on the consent
+  // grant(s) while the request DTO's own purpose is absent/blank
+  // (provider DTO purpose is optional). Read both, never show blank
+  // when a purpose was chosen. System titles render in her language;
+  // her own words stay exact (callback number kept in detail only).
+  const purposeRaw = r && "purpose" in r && r.purpose?.trim() ? r.purpose
+    : detail?.grants.find(grant => grant.purpose?.trim())?.purpose ?? "";
+  const purposeText = purposeRaw ? translateSystemTitle(purposeRaw, language) : "";
+  // One exact field list for receipt "Items" and "Who can see what":
+  // the two surfaces can never name different fields again.
+  const grantsText = detail?.grants.length
+    ? detail.grants.map(g => `${t(recordNames[g.record.type])}: ${g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}`).join("; ")
+    : "";
   const person = recipientName || (loading || !detail
     ? t(words("Loading name…", "নাম আনা হচ্ছে…"))
     : t(words("Recipient (name could not be loaded)", "প্রাপক (নাম আনা যায়নি)")));
@@ -241,7 +254,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   }
   function shareAgain() {
     if (!r || !policy || !("recipientUserId" in r)) return;
-    onShareAgain?.({ shareAgain: true, recipient: r.recipientUserId, purpose: r.purpose, method: r.method, hours: closestHours(Date.parse(policy.expiresAt) - Date.parse(policy.approvedAt)),
+    onShareAgain?.({ shareAgain: true, recipient: r.recipientUserId, purpose: purposeRaw || r.purpose, method: r.method, hours: closestHours(Date.parse(policy.expiresAt) - Date.parse(policy.approvedAt)),
       allowReplies: policy.allowReplies, needs: [...policy.accommodations], message: r.message,
       selection: Object.fromEntries([...(detail?.grants ?? []).reduce((map, grant) => {
         const key = `${grant.record.type}/${grant.record.id}`;
@@ -252,7 +265,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   const canWrite = active && policy?.allowReplies && (!provider || r?.status === "acknowledged" || r?.status === "responded");
   const feedback = <>
     {loading && !detail && <p role="status">{t(words("Checking current access…", "বর্তমান অনুমতি যাচাই হচ্ছে…"))}</p>}
-    {!provider && r && <p className={styles.meta}><strong>{t(words("Request ID", "অনুরোধের পরিচয়"))}</strong>: <span className={styles.requestId}>{r.id}</span></p>}
+    {!provider && r && <p className={styles.meta}><strong>{t(words("Request reference", "অনুরোধের রেফারেন্স"))}</strong>: <span className={styles.requestId}>{shortRequestRef(r.id)}</span></p>}
     {notice && <p id={`${id}-feedback`} tabIndex={-1} role="status" className={styles.notice}>{t(notice)}</p>}
     {error && !unavailable && <div id={`${id}-feedback`} tabIndex={-1} role="alert" className={styles.error}>{t(error === "uncertain" ? words("Action unconfirmed. Retry the same action with its preserved retry key.", "কাজটি নিশ্চিত হয়নি। একই চাবি দিয়ে একই কাজ আবার চেষ্টা করুন।") : error === "rejected" ? words("This action was rejected or the request changed. Refresh and review before continuing.", "কাজটি গ্রহণ করা হয়নি অথবা অনুরোধ বদলেছে। আবার এনে পর্যালোচনা করুন।") : words("Current access could not be verified. The request may have expired, been revoked or closed, or the connection may be unavailable.", "বর্তমান অনুমতি নিশ্চিত হয়নি। মেয়াদ শেষ, অনুমতি প্রত্যাহার, অনুরোধ বন্ধ অথবা সংযোগ বিচ্ছিন্ন হতে পারে।"))}</div>}
     {unavailable && <div role="status" className={styles.accessEnded}>
@@ -277,7 +290,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       <span>{t(words("Follow-up message", "পরবর্তী বার্তা"))} <span className={styles.meta}>{digits(text.length, language)}/{digits(2000, language)}</span></span>
       <textarea className="pro-input" rows={3} value={text} maxLength={2000} disabled={busy || !!pending}
         onPaste={event => { if (text.length + event.clipboardData.getData("text").length > 2000) setCutNote(t(words("That was longer than 2,000 characters, so the end was not added. Shorten it and check.", "লেখাটি ২,০০০ অক্ষরের বেশি ছিল, তাই শেষের অংশ যোগ হয়নি। ছোট করে দেখে নিন।"))); }}
-        onChange={event => { setText(event.target.value); try { localStorage.setItem(`bondhon-followup:${account}:${requestId}`, event.target.value); } catch { /* ignore */ } }} placeholder={t(words("Write your follow-up…", "পরবর্তী বার্তা লিখুন…"))} />
+        onChange={event => { setText(event.target.value); try { if (event.target.value.trim()) localStorage.setItem(`bondhon-followup:${account}:${requestId}`, event.target.value); else localStorage.removeItem(`bondhon-followup:${account}:${requestId}`); } catch { /* ignore */ } }} placeholder={t(words("Write your follow-up…", "পরবর্তী বার্তা লিখুন…"))} />
       </label>
       {text.length >= 2000 && <p role="status" className={styles.meta}>{t(words("You reached 2,000 characters. More writing will not be added.", "২,০০০ অক্ষর হয়ে গেছে। এর বেশি লেখা যোগ হবে না।"))}</p>}
       {cutNote && <p role="alert" className={styles.error}>{cutNote}</p>}
@@ -312,8 +325,9 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         <h3 id={`${id}-receipt`}>{t(words("Sharing receipt", "শেয়ারের রসিদ"))}</h3>
         <dl>
           <div><dt>{t(words("Shared with", "যাঁর সঙ্গে"))}</dt><dd>{person}</dd></div>
-          <div><dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt><dd>{"purpose" in r && r.purpose?.trim() ? r.purpose : t(words("No purpose was written — see your message.", "কোনো উদ্দেশ্য লেখা হয়নি — আপনার বার্তা দেখুন।"))}</dd></div>
-          <div><dt>{t(words("Items", "তথ্য"))}</dt><dd>{detail.grants.length ? `${recordsText} — ${detail.grants.map(g => `${t(recordNames[g.record.type])}: ${g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}`).join("; ")}` : t(words("Message, purpose, communication preference and selected access requests", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ"))}</dd></div>
+          <div><dt>{t(words("Request reference", "অনুরোধের রেফারেন্স"))}</dt><dd>{shortRequestRef(r.id)}</dd></div>
+          <div><dt>{t(words("Purpose", "উদ্দেশ্য"))}</dt><dd>{purposeText || t(words("No purpose was written — see your message.", "কোনো উদ্দেশ্য লেখা হয়নি — আপনার বার্তা দেখুন।"))}</dd></div>
+          <div><dt>{t(words("Items", "তথ্য"))}</dt><dd>{detail.grants.length ? `${recordsText} — ${grantsText}` : t(words("Message, purpose, communication preference and selected access requests", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ"))}</dd></div>
           <div><dt>{t(words("Shared for", "শেয়ারের মেয়াদ"))}</dt><dd>{durationLabel(Date.parse(policy.expiresAt) - Date.parse(policy.approvedAt), language)}</dd></div>
           <div><dt>{t(words("They can", "তিনি পারবেন"))}</dt><dd>{t(policy.allowReplies ? words("View · reply about this request", "দেখা · এই অনুরোধ নিয়ে উত্তর") : words("View only", "শুধু দেখা"))}</dd></div>
           <div><dt>{t(words("Approved", "অনুমোদন"))}</dt><dd>{formatWhen(policy.approvedAt, language, now)}</dd></div>
@@ -322,7 +336,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         </dl>
         <p className={styles.meta}>{t(words("Demo record. This is not a legal consent form.", "ডেমো রেকর্ড। এটি আইনি সম্মতিপত্র নয়।"))}</p>
         <div className={styles.rowActions}>
-          <ReadAloudButton uiLanguage={language} text={[t(words("Sharing receipt. Demo record.", "শেয়ারের রসিদ। ডেমো রেকর্ড।")), person, "purpose" in r ? r.purpose : "", r.message,
+          <ReadAloudButton uiLanguage={language} text={[t(words("Sharing receipt. Demo record.", "শেয়ারের রসিদ। ডেমো রেকর্ড।")), person, purposeText, r.message,
             ...detail.grants.map(grant => `${t(recordNames[grant.record.type])}: ${grant.record.fields.map(field => t(fieldNames[field] ?? words(field, field))).join(", ")}`),
             t(policy.allowReplies ? words("Replies allowed for this request", "এই অনুরোধে উত্তরের অনুমতি আছে") : words("View only", "শুধু দেখা")),
             t(words("Approved", "অনুমোদন")), formatWhen(policy.approvedAt, language, now), t(policy.revokedAt ? words("Stopped", "বন্ধ") : words("Ends", "শেষ")), formatWhen(policy.revokedAt ?? policy.expiresAt, language, now)].join(". ")} language={policy.language} label={t(words("Read it aloud", "পড়ে শোনান"))} />
@@ -362,7 +376,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
     {closeAskBox}
     <div className={styles.dtGrid}>
       <div className={styles.dtMain}>
-        <h2 ref={detailHeading} tabIndex={-1} id={`${id}-title`} className={styles.q1}>{r && "purpose" in r ? r.purpose : t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
+        <h2 ref={detailHeading} tabIndex={-1} id={`${id}-title`} className={styles.q1}>{purposeText || t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
         {r && <p className={styles.dtStatus}>{t(step.meaning)} <strong>{t(words("Next:", "এরপর:"))}</strong> {t(step.next)}</p>}
         {r && detail && <>
           <div id={`${id}-progress`} className={`${styles.anchor} ${styles.dtTrack}`}><BondhonRequestTracker request={r} now={now} events={events} historyUnavailable={historyUnavailable} fallbackTimes={stageFallbacks} />{loadOlderButton}</div>
@@ -385,8 +399,8 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
             {r.status === "closed" && <p className={styles.meta}>{t(words("Closed requests stay in your history and cannot be deleted here — the sharing receipt and who-opened-it record are kept so you can always check what was shared. Access has already ended.", "বন্ধ অনুরোধ আপনার ইতিহাসে থাকে এবং এখান থেকে মোছা যায় না — শেয়ারের রসিদ ও কে খুলেছিলেন তার রেকর্ড রাখা হয়, যাতে আপনি সবসময় যাচাই করতে পারেন কী শেয়ার হয়েছিল। প্রবেশ ইতিমধ্যে শেষ হয়েছে।"))}</p>}
             {policy && <button type="button" className="pro-btn pro-btn-secondary" onClick={printReceipt}><Printer size={18} aria-hidden="true" /> {t(words("Print receipt", "রসিদ প্রিন্ট করুন"))}</button>}
           </div>
-          {confirmation && <RevokeDialog action={confirmation} busy={busy} details={[{ title: `${person} — ${"purpose" in r ? r.purpose : ""}`,
-              meta: `${r.message.length > 90 ? `${r.message.slice(0, 90)}…` : r.message}${policy?.revokedAt ? ` · ${t(words("Sharing stopped", "শেয়ার বন্ধ হয়েছে"))} ${formatWhen(policy.revokedAt, language, now)}` : policy ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(policy.expiresAt, language, now)}` : ""}` }]}
+          {confirmation && <RevokeDialog action={confirmation} busy={busy} details={[{ title: `${person} — ${listTitle(purposeRaw, language)}`,
+              meta: `${redactPhoneLike(r.message.length > 90 ? `${r.message.slice(0, 90)}…` : r.message, language)}${policy?.revokedAt ? ` · ${t(words("Sharing stopped", "শেয়ার বন্ধ হয়েছে"))} ${formatWhen(policy.revokedAt, language, now)}` : policy ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(policy.expiresAt, language, now)}` : ""}` }]}
               onConfirm={() => mutate(confirmation)} onCancel={() => setConfirmation(null)} />}
           {messagesSection}
           {detail.grants.length > 0 && <details className={styles.softDetails}>
@@ -403,7 +417,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         <h3 id={`${id}-who`}>{t(words("Who can see what", "কে কী দেখতে পারেন"))}</h3>
         <dl>
           <div><dt>{t(words("Person", "ব্যক্তি"))}</dt><dd>{person}</dd></div>
-          <div><dt>{t(words("Records", "রেকর্ড"))}</dt><dd>{detail.grants.length ? detail.grants.map(g => `${t(recordNames[g.record.type])}: ${g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}`).join("; ") : recordsText}</dd></div>
+          <div><dt>{t(words("Records", "রেকর্ড"))}</dt><dd>{detail.grants.length ? grantsText : recordsText}</dd></div>
           <div><dt>{t(words("Time left", "বাকি সময়"))}</dt><dd>{policy && (access === "active" || soon) ? formatLeft(left, language) : t(accessWords[access])}</dd></div>
           <div><dt>{t(words("Status", "অবস্থা"))}</dt><dd>{t(isOpenAccess(access) ? statusNames[r.status] : accessWords[access])}</dd></div>
         </dl>
@@ -469,7 +483,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       <div id={`${id}-sharing`} className={`${styles.panel} ${styles.anchor}`}>
         {!provider && <h3>{t(words("Who can see what", "কে কী দেখতে পারেন"))}</h3>}
         <p className={styles.meta}>{t(words("Demo data (synthetic) · coordination", "ডেমো তথ্য (কৃত্রিম) · সমন্বয়"))} · {formatWhen(r.createdAt, language, now)}</p>
-        <p><strong>{t(words("Purpose", "উদ্দেশ্য"))}</strong> {"purpose" in r && r.purpose ? r.purpose : t(words("No purpose was written.", "কোনো উদ্দেশ্য লেখা হয়নি।"))}</p>
+        <p><strong>{t(words("Purpose", "উদ্দেশ্য"))}</strong> {purposeText || t(words("No purpose was written.", "কোনো উদ্দেশ্য লেখা হয়নি।"))}</p>
         <p className="whitespace-pre-wrap">{r.message}</p>
         <ReadAloudButton uiLanguage={language} text={r.message} language={policy?.language ?? language} label={t(words("Read request aloud", "অনুরোধ পড়ে শোনান"))} />
         {policy ? <div className={styles.notice}>
@@ -495,7 +509,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
               <th scope="col">{t(words("Approved information", "মা যা দেখার অনুমতি দিয়েছেন"))}</th>
               <th scope="col">{t(words("Value", "মান"))}</th>
               <th scope="col">{t(words("Date", "তারিখ"))}</th>
-              <th scope="col">{t(words("Source", "উৎস"))}</th>
+              <th scope="col">{t(words("Source and verification", "উৎস ও যাচাই"))}</th>
             </tr></thead>
             <tbody>{r.consentedRecords.map(record => {
               const fields = Object.entries(record.fields);
@@ -521,8 +535,8 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
         </div>
         {provider && r.status !== "closed" && <p className={styles.meta}>{t(words("Closing ends this request for both of you and removes it from your queue. It does not mean the mother's concern was resolved, and it does not take back what was already seen.", "বন্ধ করলে দুজনের জন্যই অনুরোধ শেষ হয় এবং আপনার তালিকা থেকে সরে যায়। এর অর্থ মায়ের সমস্যা সমাধান হয়েছে তা নয়, আর আগে দেখা তথ্য ফেরত আসে না।"))}</p>}
         {(busy || pending) && <p className={styles.meta} role="status">{t(busy ? words("Working… these buttons pause until the server confirms.", "কাজ হচ্ছে… সার্ভার নিশ্চিত না করা পর্যন্ত এই বোতামগুলো থেমে থাকবে।") : words("The last action is unconfirmed. Retry it above before doing anything else here.", "শেষ কাজটি নিশ্চিত হয়নি। এখানে অন্য কিছু করার আগে ওপরে আবার চেষ্টা করুন।"))}</p>}
-        {confirmation && <RevokeDialog action={confirmation} busy={busy} details={[{ title: `${person} — ${"purpose" in r ? r.purpose : ""}`,
-              meta: `${r.message.length > 90 ? `${r.message.slice(0, 90)}…` : r.message}${policy?.revokedAt ? ` · ${t(words("Sharing stopped", "শেয়ার বন্ধ হয়েছে"))} ${formatWhen(policy.revokedAt, language, now)}` : policy ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(policy.expiresAt, language, now)}` : ""}` }]}
+        {confirmation && <RevokeDialog action={confirmation} busy={busy} details={[{ title: `${person} — ${listTitle(purposeRaw, language)}`,
+              meta: `${redactPhoneLike(r.message.length > 90 ? `${r.message.slice(0, 90)}…` : r.message, language)}${policy?.revokedAt ? ` · ${t(words("Sharing stopped", "শেয়ার বন্ধ হয়েছে"))} ${formatWhen(policy.revokedAt, language, now)}` : policy ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(policy.expiresAt, language, now)}` : ""}` }]}
               onConfirm={() => mutate(confirmation)} onCancel={() => setConfirmation(null)} />}
       </div>
       {messagesSection}
