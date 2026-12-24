@@ -10,6 +10,10 @@ export const directoryPlaceSchema = z.strictObject({
     // Extra categories this place also matches; kindInferred marks name-based inference.
     alsoKinds: z.array(kind).max(3).optional(),
     kindInferred: z.boolean().optional(),
+    // Eye/dental/veterinary-only place, demoted below general care in ordering.
+    specialtyOnly: z.boolean().optional(),
+    // Other source ids merged into this one card (registry + community copy).
+    aliasIds: z.array(z.string().min(1)).max(4).optional(),
     source: z.enum(["registry", "community"]), sourceUrl: web, reviewedOn: z.string().nullable(),
     division: z.string().nullable(), district: z.string().nullable(),
     // True when district was estimated from coordinates, not from source data.
@@ -29,8 +33,12 @@ export const discoveryResponseSchema = z.strictObject({
   // Present when an access filter was applied: how much reported data exists at all.
   accessFilter: z.strictObject({
     feature: z.enum(["wheelchair", "accessibleToilet", "hearingLoop"]),
+    features: z.array(z.enum(["wheelchair", "accessibleToilet", "hearingLoop"])).max(3).optional(),
     reportedAvailable: z.number().int().nonnegative(), reportedLimited: z.number().int().nonnegative(),
     reportedUnavailable: z.number().int().nonnegative(), unknown: z.number().int().nonnegative(),
   }).optional(),
   notice: z.strictObject({ code: z.string().min(1), en: z.string().min(1), bn: z.string().min(1) }).optional(),
+  // True when a verified-evidence scan hit its safety cap; the verified
+  // subset may be incomplete and the UI must say so.
+  truncated: z.boolean().optional(),
 });

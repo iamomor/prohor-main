@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import styles from "./poth.module.css";
 import { AlertTriangle, Copy, MapPin, Pencil, Phone, Save, ShieldCheck, Trash2 } from "lucide-react";
-import { isPlausibleBdPhone, phoneDigits } from "./poth-text";
+import { firstBdPhone, normalizeBdPhones } from "./poth-text";
 
 type EmergencyContact = { name: string; phone: string; address: string };
 export type PothEmergencyDraft = { contact: EmergencyContact; address: string; dirty: boolean };
@@ -31,7 +31,7 @@ export function readPothEmergency(account?: string) {
     const parsed: unknown = JSON.parse(localStorage.getItem(keys.contact) ?? "null");
     if (parsed && typeof parsed === "object" && "name" in parsed && "phone" in parsed && "address" in parsed &&
       typeof parsed.name === "string" && typeof parsed.phone === "string" && typeof parsed.address === "string") {
-      contact = { name: parsed.name.slice(0, 80), phone: parsed.phone.slice(0, 25), address: parsed.address.slice(0, 300) };
+      contact = { name: parsed.name.slice(0, 80), phone: parsed.phone.slice(0, 40), address: parsed.address.slice(0, 300) };
     }
   } catch { /* Optional device storage. */ }
   return { contact, address };
@@ -42,7 +42,7 @@ export function pothEmergencyText(address: string, contact: EmergencyContact) {
     "URGENT HELP REQUEST / জরুরি সাহায্য প্রয়োজন",
     address.trim() && `My location / আমার অবস্থান: ${address.trim()}`,
     contact.name.trim() && `Trusted contact / বিশ্বস্ত যোগাযোগ: ${contact.name.trim()}`,
-    contact.phone.trim() && `Phone / ফোন: ${phoneDigits(contact.phone) || contact.phone.trim()}`,
+    contact.phone.trim() && `Phone / ফোন: ${contact.phone.trim()}`,
     contact.address.trim() && `Contact address / যোগাযোগের ঠিকানা: ${contact.address.trim()}`,
   ].filter(Boolean).join("\n");
 }
@@ -61,6 +61,9 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState(true);
+  const [saved, setSaved] = useState<{ contact: EmergencyContact; address: string }>({ contact: emptyContact, address: "" });
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [cleared, setCleared] = useState<{ contact: EmergencyContact; address: string } | null>(null);
   const savedSnapshot = useRef("");
 
   useEffect(() => {
@@ -69,6 +72,7 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
       setContact(saved.contact);
       setAddress(saved.address);
       savedSnapshot.current = JSON.stringify(saved);
+      setSaved(saved);
       setEditing(!Boolean(saved.contact.name || saved.contact.phone || saved.contact.address || saved.address));
       setReady(true);
     }, 0);
@@ -84,14 +88,18 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
   const edit = (next: EmergencyContact) => { setContact(next); setStatus(""); };
 
   function save() {
-    const trimmed: EmergencyContact = { name: contact.name.trim(), phone: phoneDigits(contact.phone), address: contact.address.trim() };
+    // One or two real numbers ("017… / 018…", Bangla digits, "ext 12") are
+    // kept as written in normalized form; an extension never merges into
+    // the main number, and a fake short number is refused, not half-kept.
+    const normalizedPhone = contact.phone.trim() ? normalizeBdPhones(contact.phone) : "";
+    if (contact.phone.trim() && !normalizedPhone) {
+      setStatus(t("Enter a valid Bangladesh phone number (Bangla digits are fine; two numbers may be separated by /) or clear the field.", "সঠিক বাংলাদেশি ফোন নম্বর লিখুন (বাংলা সংখ্যাও চলবে; দুটি নম্বর / দিয়ে আলাদা করা যায়) অথবা ঘরটি খালি রাখুন।"));
+      return;
+    }
+    const trimmed: EmergencyContact = { name: contact.name.trim(), phone: normalizedPhone ?? "", address: contact.address.trim() };
     const trimmedAddress = address.trim();
     if (!trimmed.name && !trimmed.phone && !trimmed.address && !trimmedAddress) {
       setStatus(t("Nothing to save yet — write your address or a trusted contact first.", "এখনো রাখার মতো কিছু নেই — আগে ঠিকানা বা বিশ্বস্ত যোগাযোগ লিখুন।"));
-      return;
-    }
-    if (contact.phone.trim() && !isPlausibleBdPhone(contact.phone)) {
-      setStatus(t("Enter a valid Bangladesh phone number (Bangla digits are fine) or clear the field.", "সঠিক বাংলাদেশি ফোন নম্বর লিখুন (বাংলা সংখ্যাও চলবে) অথবা ঘরটি খালি রাখুন।"));
       return;
     }
     const keys = keysFor(account);
@@ -103,6 +111,8 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
       setContact(trimmed);
       setAddress(trimmedAddress);
       savedSnapshot.current = JSON.stringify({ contact: trimmed, address: trimmedAddress });
+      setSaved({ contact: trimmed, address: trimmedAddress });
+      setCleared(null); setConfirmingClear(false);
       setEditing(false);
       window.requestAnimationFrame(() => document.getElementById("poth-sos-heading")?.focus());
       setStatus(t("Emergency information saved on this device. No message was sent.", "জরুরি তথ্য এই ডিভাইসে রাখা হয়েছে। কোনো বার্তা পাঠানো হয়নি।"));
@@ -117,6 +127,8 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
   }
 
   function clearSaved() {
+    setCleared({ contact, address });
+    setConfirmingClear(false);
     const keys = keysFor(account);
     let contactRemoved = true;
     let addressRemoved = true;
@@ -124,10 +136,29 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
     try { window.localStorage.removeItem(keys.address); } catch { addressRemoved = false; }
     setContact({ name: "", phone: "", address: "" });
     setAddress(""); setEditing(true);
+    setSaved({ contact: emptyContact, address: "" });
     savedSnapshot.current = JSON.stringify({ contact: emptyContact, address: "" });
     setStatus(contactRemoved && addressRemoved
       ? t("Saved emergency information cleared from this browser.", "এই ব্রাউজারের রাখা জরুরি তথ্য মুছে গেছে।")
       : t("Cleared here, but part of the browser's saved copy could not be removed.", "এখানে মুছেছে, তবে ব্রাউজারে রাখা কপির একাংশ সরানো যায়নি।"));
+  }
+
+  function undoClear() {
+    if (!cleared) return;
+    const keys = keysFor(account);
+    try {
+      window.localStorage.setItem(keys.contact, JSON.stringify(cleared.contact));
+      window.localStorage.setItem(keys.address, cleared.address);
+    } catch { /* The restored values stay on screen either way. */ }
+    setContact(cleared.contact); setAddress(cleared.address); setSaved(cleared);
+    savedSnapshot.current = JSON.stringify(cleared);
+    setCleared(null); setEditing(false);
+    setStatus(t("Emergency information restored.", "জরুরি তথ্য ফিরিয়ে আনা হয়েছে।"));
+  }
+
+  function cancelEdit() {
+    setContact(saved.contact); setAddress(saved.address); setEditing(false); setConfirmingClear(false);
+    setStatus(t("Changes discarded; your saved information is unchanged.", "বদল বাতিল হয়েছে; রাখা তথ্য আগের মতোই আছে।"));
   }
 
   async function copyMessage() {
@@ -141,7 +172,10 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
     } catch { setStatus(t("Copy unavailable. Use the call buttons or manually share your address.", "কপি করা যায়নি। কলের বোতাম ব্যবহার করুন বা ঠিকানা নিজে জানান।")); }
   }
 
-  const phoneValid = isPlausibleBdPhone(contact.phone);
+  // The call button dials the SAVED contact only — never an unsaved draft
+  // she is still typing.
+  const savedPhone = firstBdPhone(saved.contact.phone);
+  const dirty = ready && JSON.stringify({ contact, address }) !== JSON.stringify(saved);
   const hasSaved = !!(contact.name || contact.phone || contact.address || address);
   const showForm = !ready || editing || !hasSaved;
   return (
@@ -158,11 +192,12 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
           while the details disclosure below stays closed. */}
       <div className={styles.actions}>
         <a href="tel:999" className={styles.sosCall}><Phone size={24} aria-hidden="true" /> {t("Call 999 · emergency", "৯৯৯-এ কল করুন · জরুরি")}</a>
-        {ready && phoneValid && (
-          <a href={"tel:" + phoneDigits(contact.phone)} className={styles.button}>
-            <Phone size={19} aria-hidden="true" /> {t("Call saved contact", "রাখা যোগাযোগে কল করুন")}{contact.name.trim() && ` · ${contact.name.trim()}`}
+        {ready && savedPhone && (
+          <a href={"tel:" + savedPhone} className={styles.button}>
+            <Phone size={19} aria-hidden="true" /> {t("Call saved contact", "রাখা যোগাযোগে কল করুন")}{saved.contact.name.trim() && ` · ${saved.contact.name.trim()}`}
           </a>
         )}
+        {dirty && savedPhone && <span className={styles.meta}>{t("Unsaved changes are not used for this call.", "সংরক্ষণ না করা বদল এই কলে ব্যবহার হবে না।")}</span>}
       </div>
       <p className={`${styles.line} ${styles.small}`}><ShieldCheck size={17} aria-hidden="true" /><span>{t("999 is Bangladesh’s national emergency number. This app does not dispatch an ambulance or place calls automatically.", "৯৯৯ বাংলাদেশের জাতীয় জরুরি নম্বর। এই অ্যাপ অ্যাম্বুলেন্স পাঠায় না বা নিজে কল করে না।")}</span></p>
       <details className={styles.disclosure}>
@@ -188,7 +223,7 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
               <input value={contact.name} maxLength={80} onChange={e => edit({ ...contact, name: e.target.value })} placeholder={t("Family or caregiver", "পরিবার বা যত্নকারী")} />
             </label>
             <label className={styles.field}>{t("Trusted contact telephone", "বিশ্বস্ত যোগাযোগের ফোন")}
-              <input type="tel" value={contact.phone} maxLength={25} onChange={e => edit({ ...contact, phone: e.target.value })} placeholder={t("01XXXXXXXXX or +880… (Bangla digits are fine)", "০১XXXXXXXXX বা +৮৮০… (বাংলা সংখ্যাও চলবে)")} />
+              <input type="tel" value={contact.phone} maxLength={40} onChange={e => edit({ ...contact, phone: e.target.value })} placeholder={t("01XXXXXXXXX or +880… (Bangla digits are fine)", "০১XXXXXXXXX বা +৮৮০… (বাংলা সংখ্যাও চলবে)")} />
             </label>
             <label className={styles.field}>{t("Trusted contact address (optional)", "বিশ্বস্ত যোগাযোগের ঠিকানা (ঐচ্ছিক)")}
               <input value={contact.address} maxLength={300} onChange={e => edit({ ...contact, address: e.target.value })} placeholder={t("Area, district, landmark", "এলাকা, জেলা, পরিচিত স্থান")} />
@@ -202,9 +237,18 @@ export function PothEmergencySOS({ setupOnly = false, account, onDraftChange }: 
           <button type="button" onClick={() => { void copyMessage(); }} disabled={!ready} className={styles.button}>
             <Copy size={17} aria-hidden="true" /> {t("Copy SOS text", "জরুরি বার্তা কপি করুন")}
           </button>
-          <button type="button" onClick={clearSaved} disabled={!ready} className={styles.textButton}>
+          {showForm && (saved.contact.name || saved.contact.phone || saved.contact.address || saved.address) &&
+            <button type="button" onClick={cancelEdit} disabled={!ready} className={styles.textButton}>{t("Cancel editing", "সম্পাদনা বাতিল করুন")}</button>}
+          {confirmingClear ? <>
+            <span role="status">{t("Clear your saved emergency information?", "রাখা জরুরি তথ্য মুছে ফেলবেন?")}</span>
+            <button type="button" onClick={clearSaved} disabled={!ready} className={styles.textButton}>
+              <Trash2 size={17} aria-hidden="true" /> {t("Yes, clear it", "হ্যাঁ, মুছুন")}
+            </button>
+            <button type="button" onClick={() => setConfirmingClear(false)} className={styles.textButton}>{t("Keep it", "রেখে দিন")}</button>
+          </> : <button type="button" onClick={() => setConfirmingClear(true)} disabled={!ready} className={styles.textButton}>
             <Trash2 size={17} aria-hidden="true" /> {t("Clear saved info", "রাখা তথ্য মুছুন")}
-          </button>
+          </button>}
+          {cleared && <button type="button" onClick={undoClear} className={styles.textButton}>{t("Undo clear", "মোছা ফিরিয়ে আনুন")}</button>}
         </div>
         <p role="status" aria-live="polite" className={styles.small}>{status}</p>
       </details>

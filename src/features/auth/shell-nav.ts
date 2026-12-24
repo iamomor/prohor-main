@@ -47,8 +47,19 @@ const accountItem: ShellNavItem = {
   en: "Account",
   bn: "অ্যাকাউন্ট",
   icon: "UserRound",
-  // Exact: /account/safety etc. must not also highlight Account.
+  // Exact: /account/poth is Poth's page, not Account's — both must not
+  // highlight as the current page at once.
   exact: true,
+};
+// Poth is for every signed-in role. Mothers reach it inside /app (above);
+// provider/supporter/member get the same module at /account/poth, so each
+// role sees it in their own sidebar and mobile bar after signing in.
+const pothItem: ShellNavItem = {
+  href: "/account/poth",
+  en: "Find care",
+  bn: "সেবা খুঁজুন",
+  icon: "MapPin",
+  module: "Poth",
 };
 
 /**
@@ -119,11 +130,12 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
           { href: "/provider/bondhon", en: "Bondhon requests & sharing", bn: "বন্ধনের অনুরোধ ও শেয়ার", icon: "Users", module: "Bondhon" },
         ],
       },
-      { en: "More", bn: "আরও", items: [accountItem, warningSigns] },
+      { en: "More", bn: "আরও", items: [pothItem, accountItem, warningSigns] },
     ],
     mobile: [
       { href: "/provider", en: "Home", bn: "হোম", icon: "House", exact: true },
       { href: "/provider/bondhon", en: "Bondhon", bn: "বন্ধন", icon: "Users" },
+      pothItem,
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],
   },
@@ -139,19 +151,23 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
           { href: "/supporter", en: "Support tasks", bn: "সহায়তার কাজ", icon: "HandHeart", exact: true },
         ],
       },
-      { en: "More", bn: "আরও", items: [accountItem, warningSigns] },
+      { en: "More", bn: "আরও", items: [pothItem, accountItem, warningSigns] },
     ],
     mobile: [
       { href: "/supporter", en: "Home", bn: "হোম", icon: "House", exact: true },
+      pothItem,
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],
   },
   member: {
     home: "/account",
     accountHref: "/account",
-    urgentHref: "/account/safety",
-    sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [accountItem, warningSigns] }],
-    mobile: [{ href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true }],
+    urgentHref: "/safety",
+    sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [accountItem, pothItem, warningSigns] }],
+    mobile: [
+      { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
+      pothItem,
+    ],
   },
 };
 
