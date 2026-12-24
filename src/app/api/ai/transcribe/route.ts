@@ -1,6 +1,7 @@
 import { jsonNoStore } from "@/lib/api-response";
-import { isSameOriginRequest } from "@/lib/same-origin";
 import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
+import { hasStrictOriginOrReferer, shusthotaVoiceGate } from "@/features/shusthota/ai-route-auth";
+import { geminiApiKey } from "@/features/shusthota/gemini-json";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -77,6 +78,12 @@ type WhisperService = { via: "openai" | "openrouter"; url: string; key: string; 
  * PROHOR_STT_PROVIDER lists them in order ("openai,openrouter", "openrouter", ...); unset means OpenAI only, so
  * Barta's OpenRouter key never turns on voice recording by itself. A service is used only when its key is set.
  * shortcut: the order is a server setting today; the admin panel will set the same list once it exists.
+ *
+ * Paid-provider guard: OpenRouter STT is billable and the owner's OpenRouter
+ * credit is reserved for their voice agent, so OpenRouter is used here ONLY
+ * when PROHOR_STT_PROVIDER explicitly lists "openrouter". The default (unset)
+ * is OpenAI-only, and with no OPENAI_API_KEY either, no Whisper service runs
+ * at all — the default configuration can never spend OpenRouter credit.
  */
 function whisperServices(): WhisperService[] {
   const env = process.env;
@@ -130,8 +137,13 @@ function failure(code: string, message: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return failure("forbidden", "Cross-site requests are refused.", 403);
-  const key = process.env.GEMINI_API_KEY?.trim();
+  // Strict origin: Origin/Referer must be present and name this host (a
+  // browser POST always sends Origin). Then, for Shusthota-purpose calls,
+  // the persisted voice consent gate; Barta/Adapt callers are unchanged.
+  if (!hasStrictOriginOrReferer(request)) return failure("forbidden", "Cross-site requests are refused.", 403);
+  const voiceGate = await shusthotaVoiceGate(request);
+  if (voiceGate) return jsonNoStore({ code: "forbidden", reason: voiceGate.reason, message: voiceGate.reason === "consent_off" ? "Voice is turned off in your Shusthota AI settings, so nothing was sent." : "Voice transcription is unavailable. Try again." }, voiceGate.status);
+  const key = geminiApiKey();
   const services = whisperServices();
   if (!key && !services.length) return failure("server-unconfigured", "Server transcription is not configured.", 503);
 

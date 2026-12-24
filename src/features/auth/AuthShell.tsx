@@ -37,6 +37,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -45,7 +46,7 @@ import {
 } from "react";
 import "./auth.css";
 import { SignOutButton } from "./SignOutButton";
-import { shellNavFor, shellNavItems, type ShellNavItem, type ShellRole } from "./shell-nav";
+import { shellNavFor, shellNavItems, shellRoleLabel, type ShellNavItem, type ShellRole } from "./shell-nav";
 import * as PrototypeIcons from "@/features/jibonrekha/studio/PrototypeIcons";
 
 const NAV_ICONS: Record<string, LucideIcon> = {
@@ -71,14 +72,23 @@ const isCurrent = (pathname: string | null, href: string, exact = false) =>
     ? pathname === href
     : pathname === href || Boolean(pathname?.startsWith(`${href}/`));
 
-// Shusthota lives at /app/shusthota, but its nav entry points at the older
-// /app/wellbeing path (which redirects there). Alias the real path onto the
-// nav path so the current-page highlight, header title and module breadcrumb
-// recognise it; every other route is passed through unchanged.
+// Shusthota nav points straight at /app/shusthota (no redirect hop); the old
+// /app/wellbeing compatibility path aliases onto it so highlight, header
+// title and module breadcrumb still recognise it mid-redirect.
 const normalizePathname = (pathname: string | null) =>
-  pathname && (pathname === "/app/shusthota" || pathname.startsWith("/app/shusthota/"))
-    ? `/app/wellbeing${pathname.slice("/app/shusthota".length)}`
+  pathname && (pathname === "/app/wellbeing" || pathname.startsWith("/app/wellbeing/"))
+    ? `/app/shusthota${pathname.slice("/app/wellbeing".length)}`
     : pathname;
+
+// Mother twins under /account highlight their mother-nav entry.
+const NAV_ALIASES: Record<string, string> = {
+  "/account/barta": "/app/ask",
+  "/account/poth": "/app/poth",
+  "/account/safety": "/app/safety",
+};
+const aliasCurrent = (pathname: string | null, href: string) =>
+  Boolean(pathname && Object.entries(NAV_ALIASES).some(([from, to]) =>
+    to === href && (pathname === from || pathname.startsWith(`${from}/`))));
 
 export function AuthShell({
   children,
@@ -86,14 +96,17 @@ export function AuthShell({
   nav,
   userName,
   roleLabel,
+  multiRole = false,
   previewPath,
 }: {
   children: React.ReactNode;
   entry?: boolean;
   nav?: ShellRole;
   userName?: string | null;
-  /** Doctor vs স্বাস্থ্যকর্মী label for provider accounts; null for other roles. */
+  /** Doctor vs স্বাস্থ্যকর্মী label for provider accounts; other roles get their shell label. */
   roleLabel?: { en: string; bn: string } | null;
+  /** Account holds more than one approved role: hint where roles live. */
+  multiRole?: boolean;
   previewPath?: "/app/jibonrekha" | "/app/bujhi" | "/app/bujhi/kit" | "/app/bujhi/library";
 }) {
   const { language, setLanguage, t } = useLanguage();
@@ -130,15 +143,78 @@ export function AuthShell({
     setMenuOpen(false);
   }
 
-  // Drawer is a modal dialog: focus moves in on open and back to the menu button on close.
+  // Drawer is a modal dialog: focus lands on Close first, background is
+  // inert, body scroll locks, and growing to desktop closes it (the desktop
+  // sidebar takes over; the menu button no longer exists to refocus).
+  const drawerWasOpen = useRef(false);
+  const drawerRoute = useRef(routePath);
+  const routePathRef = useRef(routePath);
+  useEffect(() => { routePathRef.current = routePath; }, [routePath]);
   useEffect(() => {
-    if (menuOpen)
-      drawer.current?.querySelector<HTMLElement>("button, a")?.focus();
+    if (!menuOpen) return;
+    drawerWasOpen.current = true;
+    drawerRoute.current = routePathRef.current;
+    drawer.current?.querySelector<HTMLElement>("[data-drawer-close]")?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const onResize = () => {
+      if (!desktop.matches) return;
+      drawerWasOpen.current = false;
+      setMenuOpen(false);
+      document.getElementById("auth-main")?.focus();
+    };
+    desktop.addEventListener("change", onResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      desktop.removeEventListener("change", onResize);
+    };
   }, [menuOpen]);
-  function closeMenu() {
+  // Sidebar overflow must not hide the active destination (mother nav is
+  // long): keep the current item visible inside the scrolling nav.
+  useEffect(() => {
+    document.querySelectorAll<HTMLElement>("[data-shell-nav] [aria-current='page']")
+      .forEach((item) => item.scrollIntoView({ block: "nearest" }));
+  }, [routePath, menuOpen]);
+  // Navigating from the drawer: focus the new page's heading/main, not the
+  // (now unmounted) drawer link or the menu button behind the new page.
+  useEffect(() => {
+    if (!drawerWasOpen.current || menuOpen) return;
+    drawerWasOpen.current = false;
+    // Same-page close (X / Escape / current link) returns focus to the menu
+    // button via closeMenu; only a real navigation moves focus to the page.
+    if (drawerRoute.current === routePath) return;
+    const main = document.getElementById("auth-main");
+    const heading = main?.querySelector<HTMLElement>("h1");
+    if (heading) heading.tabIndex = -1;
+    (heading ?? main)?.focus();
+  }, [routePath, menuOpen]);
+  const closeMenu = useCallback(() => {
     setMenuOpen(false);
-    requestAnimationFrame(() => menuButton.current?.focus());
-  }
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>("[data-menu-button]")?.focus());
+  }, []);
+  const closeIfCurrentPage = useCallback((href: string) => {
+    if (href === window.location.pathname) closeMenu();
+  }, [closeMenu]);
+  // Document title follows the UI language (no EN title in BN UI, never empty).
+  useEffect(() => {
+    if (!nav || !pathname) return;
+    const roleNav = shellNavFor(nav);
+    const items = [
+      ...shellNavItems(nav).filter((item) => !item.exact),
+      { href: roleNav.accountHref, en: "Account", bn: "অ্যাকাউন্ট" },
+      { href: "/account/barta", en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা" },
+      { href: "/account/poth/review", en: "Access evidence review", bn: "প্রবেশ-তথ্য যাচাই" },
+      { href: "/app/poth/review", en: "Access evidence review", bn: "প্রবেশ-তথ্য যাচাই" },
+    ];
+    const homeItem = shellNavItems(nav).find((item) => item.href === roleNav.home);
+    const current = pathname === roleNav.home
+      ? (nav === "mother" ? { en: "Home", bn: "প্রথম পাতা" } : homeItem ?? { en: "Home", bn: "প্রথম পাতা" })
+      : items.filter((item) => pathname.startsWith(item.href))
+          .sort((a, b) => b.href.length - a.href.length)[0] ?? { en: "Home", bn: "প্রথম পাতা" };
+    document.title = `${t(current)} | ${language === "bn" ? "প্রহর" : "PROHOR"}`;
+  }, [nav, pathname, language, t]);
   function trapFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
       event.stopPropagation();
@@ -236,7 +312,7 @@ export function AuthShell({
             <div className="auth-header-actions">
               <Link href="/safety" className="inline-flex min-h-11 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                 <LifeBuoy size={17} aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
+                <span>{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
               </Link>
               {languageToggle}
               {accessPanel()}
@@ -262,8 +338,8 @@ export function AuthShell({
     const eyebrow =
       "px-3 text-xs font-semibold text-pro-muted [&:lang(en)]:uppercase [&:lang(en)]:tracking-[0.14em]";
     const navLink = (item: ShellNavItem, onNavigate?: (href: string) => void) => {
-      const current = isCurrent(pathname, item.href, item.exact);
-      const prototypeIcons = { "/app": PrototypeIcons.House, "/app/jibonrekha": PrototypeIcons.Activity, "/app/ask": PrototypeIcons.MessageCircle, "/app/care": PrototypeIcons.HandHeart, "/app/bondhon": PrototypeIcons.HandHeart, "/app/bujhi": PrototypeIcons.FolderOpen, "/app/wellbeing": PrototypeIcons.Sprout, "/app/poth": PrototypeIcons.MapPin, "/app/safety": PrototypeIcons.ShieldCheck, "/app/accessibility": PrototypeIcons.Accessibility };
+      const current = isCurrent(pathname, item.href, item.exact) || aliasCurrent(pathname, item.href);
+      const prototypeIcons = { "/app": PrototypeIcons.House, "/app/jibonrekha": PrototypeIcons.Activity, "/app/ask": PrototypeIcons.MessageCircle, "/app/care": PrototypeIcons.HandHeart, "/app/bondhon": PrototypeIcons.HandHeart, "/app/bujhi": PrototypeIcons.FolderOpen, "/app/shusthota": PrototypeIcons.Sprout, "/app/poth": PrototypeIcons.MapPin, "/app/safety": PrototypeIcons.ShieldCheck, "/app/accessibility": PrototypeIcons.Accessibility };
       const Icon = jibonrekha ? prototypeIcons[item.href as keyof typeof prototypeIcons] ?? NAV_ICONS[item.icon] ?? House : NAV_ICONS[item.icon] ?? House;
       return (
         <Link
@@ -299,9 +375,10 @@ export function AuthShell({
     };
     // Nav scrolls; the footer below it (privacy panel + sign out) is pinned,
     // so logout is always visible instead of below the sidebar fold.
-    const sidebar = (onNavigate?: (href: string) => void) => (
+    const sidebar = (onNavigate?: (href: string) => void, compact = false) => (
       <>
       <nav
+        data-shell-nav
         aria-label={t({ en: "PROHOR sections", bn: "প্রহরের অংশসমূহ" })}
         className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto"
       >
@@ -314,8 +391,8 @@ export function AuthShell({
         >
           <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
           <span className="side-account-text">
-            <span className="side-account-name">{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
-            <span className="side-account-sub">{roleLabel ? `${t(roleLabel)} · ` : ""}{t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}</span>
+            <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
+            <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
           </span>
           <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
         </Link>
@@ -331,7 +408,7 @@ export function AuthShell({
         ))}
       </nav>
       <div className="grid shrink-0 gap-2">
-          <div className="prohor-secondary-panel grid gap-2 rounded-card border border-pro-border bg-pro-elevated p-4 shadow-pro-1">
+          <div className={`prohor-secondary-panel grid rounded-card border border-pro-border bg-pro-elevated shadow-pro-1 ${compact ? "gap-1 p-3" : "gap-2 p-4"}`}>
             <span className="inline-flex w-fit items-center gap-1 rounded-pill bg-pro-surface px-2 py-0.5 text-xs font-semibold text-pro-primary">
               <ShieldCheck size={13} aria-hidden="true" />
               {t({ en: "Private by design", bn: "গোপনীয়তা সুরক্ষিত" })}
@@ -342,7 +419,7 @@ export function AuthShell({
                 bn: "আপনার জায়গা, আপনার সিদ্ধান্ত।",
               })}
             </p>
-            <p className="text-sm leading-relaxed text-pro-muted">
+            {!compact && <p className="text-sm leading-relaxed text-pro-muted">
               {mother
                 ? t({
                     en: "Your diary stays private. You choose what to share.",
@@ -352,7 +429,7 @@ export function AuthShell({
                     en: "You only see what a mother chooses to share with you.",
                     bn: "মা যা শেয়ার করতে চান, শুধু সেটাই আপনি দেখতে পান।",
                   })}
-            </p>
+            </p>}
             {/* Non-mother roles already have Account in the sidebar card and
                 nav; only the mother's distinct sharing link belongs here. */}
             {mother && <Link
@@ -372,11 +449,18 @@ export function AuthShell({
     const titleItems = [
       ...shellNavItems(nav).filter((item) => !item.exact),
       { href: roleNav.accountHref, en: "Account", bn: "অ্যাকাউন্ট" },
+      // Orphan-but-intentional routes get real header titles (longest match
+      // wins, so review beats poth and barta beats account).
+      { href: "/account/barta", en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা" },
+      { href: "/account/poth", en: "Find care", bn: "সেবা খুঁজুন" },
+      { href: "/account/poth/review", en: "Access evidence review", bn: "প্রবেশ-তথ্য যাচাই" },
+      { href: "/app/poth/review", en: "Access evidence review", bn: "প্রবেশ-তথ্য যাচাই" },
       ...(mother ? [{ href: "/app/adapt", en: "Accessibility", bn: "অ্যাক্সেসিবিলিটি" }] : []),
     ];
+    const homeItem = shellNavItems(nav).find((item) => item.href === roleNav.home);
     const current =
       pathname === roleNav.home
-        ? { en: "Home", bn: "প্রথম পাতা" }
+        ? (mother ? { en: "Home", bn: "প্রথম পাতা" } : homeItem ?? { en: "Home", bn: "প্রথম পাতা" })
         : (titleItems
             .filter((item) => pathname?.startsWith(item.href))
             .sort((a, b) => b.href.length - a.href.length)[0] ?? {
@@ -385,9 +469,15 @@ export function AuthShell({
           });
     const initial = userName?.trim().charAt(0).toUpperCase();
     // Every module page gets the same frame: back to Home + which PROHOR module you are in.
-    const moduleItem = !mother
-      ? undefined
-      : pathname === "/app"
+    const accountModule: ShellNavItem | undefined =
+      pathname?.startsWith("/account/safety")
+        ? { href: "/account/safety", en: "Warning signs", bn: "সতর্কতার লক্ষণ", icon: "ShieldCheck", module: "Shonket" }
+        : pathname?.startsWith("/account/poth")
+          ? { href: "/account/poth", en: "Find care", bn: "সেবা খুঁজুন", icon: "MapPin", module: "Poth" }
+          : pathname?.startsWith("/account/barta")
+            ? { href: "/account/barta", en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা", icon: "MessageCircle", module: "Barta" }
+            : undefined;
+    const moduleItem = accountModule ?? (!mother || pathname === "/app"
         ? undefined
         : shellNavItems(nav).find(
             (item) =>
@@ -395,7 +485,7 @@ export function AuthShell({
               (isCurrent(pathname, item.href) ||
                 (item.module === "Adapt" &&
                   pathname?.startsWith("/app/adapt"))),
-          );
+          ));
 
     const subPage = Boolean(
       moduleItem && pathname?.startsWith(`${moduleItem.href}/`),
@@ -410,8 +500,8 @@ export function AuthShell({
           {t({ en: "Skip to content", bn: "মূল বিষয়বস্তুতে যান" })}
         </a>
 
-        <div className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
-          <aside className={`flex flex-col ${jibonrekha ? "min-h-dvh gap-4 px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-hidden px-5 py-6"}`}>
+        <div inert={menuOpen} aria-hidden={menuOpen || undefined} className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
+          <aside className={`flex flex-col ${jibonrekha ? "sticky! top-0! h-dvh! gap-4 overflow-hidden! px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-hidden px-5 py-6"}`}>
             <div className="auth-sidebar-brand px-2">{brand(roleNav.home, true)}</div>
             {sidebar()}
           </aside>
@@ -433,9 +523,10 @@ export function AuthShell({
               className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 bg-pro-bg px-4 py-4 shadow-pro-3"
             >
               <div className="auth-mobile-brand flex items-center justify-between gap-2">
-                {brand(roleNav.home, true, (href) => { if (href === routePath) setMenuOpen(false); })}
+                {brand(roleNav.home, true, closeIfCurrentPage)}
                 <button
                   type="button"
+                  data-drawer-close
                   onClick={closeMenu}
                   className="grid size-11 place-items-center rounded-control text-pro-muted hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus"
                   aria-label={t({ en: "Close menu", bn: "মেনু বন্ধ করুন" })}
@@ -444,16 +535,17 @@ export function AuthShell({
                 </button>
               </div>
               {/* Route change closes the drawer (effect above); a same-page link closes it here. Focus return is for the X / Escape paths. */}
-              {sidebar((href) => { if (href === routePath) setMenuOpen(false); })}
+              {sidebar(closeIfCurrentPage, true)}
             </div>
           </div>
         )}
 
-        <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        <div inert={menuOpen} aria-hidden={menuOpen || undefined} className="flex min-h-dvh min-w-0 flex-1 flex-col">
           <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "sticky top-0 bg-pro-bg/95 backdrop-blur-sm lg:px-10"}`}>
             <div className="flex min-w-0 items-center gap-3">
               <button
                 ref={menuButton}
+                data-menu-button
                 type="button"
                 onClick={() => setMenuOpen(true)}
                 aria-expanded={menuOpen}
@@ -491,12 +583,10 @@ export function AuthShell({
                   event.preventDefault();
                   setUrgentTrigger(event.currentTarget);
                 } : undefined}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-pro-danger/60 px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-pro-danger/60 px-2.5 text-[0.8125rem] font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus sm:px-3 sm:text-sm"
               >
                 <LifeBuoy size={16} aria-hidden="true" />
-                <span className="sr-only md:not-sr-only">
-                  {t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}
-                </span>
+                <span>{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
               </Link>}
               {languageToggle}
               {accessPanel()}
@@ -506,8 +596,8 @@ export function AuthShell({
                 className="account-chip lg:!hidden"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>
-                <span className="account-chip-name">{userName?.trim() || t({ en: "Account", bn: "অ্যাকাউন্ট" })}</span>
-                <span className="sr-only"> · {t({ en: "Account and roles", bn: "অ্যাকাউন্ট ও পরিচয়" })}</span>
+                <span className="account-chip-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "Account", bn: "অ্যাকাউন্ট" })}</span>
+                <span className="sr-only">{roleLabel ? ` · ${t(roleLabel)}` : ""} · {t({ en: "Account and roles", bn: "অ্যাকাউন্ট ও পরিচয়" })}</span>
                 <ChevronRight size={16} aria-hidden="true" className="account-chip-arrow" />
               </Link>
             </div>
@@ -522,13 +612,13 @@ export function AuthShell({
               <div className={`${adaptPage ? "mb-1" : "mb-5"} flex flex-wrap items-center justify-between gap-3`}>
                 {/* One back path: on a sub-page (e.g. /app/bujhi/kit) it goes up to the module, not Home. */}
                 <Link
-                  href={subPage ? moduleItem.href : "/app"}
+                  href={subPage ? moduleItem.href : roleNav.home}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-field pr-2 text-sm font-semibold text-pro-primary hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
                 >
                   <ArrowLeft size={16} aria-hidden="true" />
                   {subPage ? t(moduleItem) : t({ en: "Home", bn: "হোম" })}
                 </Link>
-                {!adaptPage && moduleItem.module !== "Jibonrekha" && moduleItem.module !== "Bondhon" && moduleItem.module !== "Bujhi" && moduleItem.module !== "Poth" && moduleItem.module !== "Shusthota" && moduleItem.module !== "Shonket" && moduleItem.module !== "Barta" && (<span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
+                {!adaptPage && moduleItem.module !== "Jibonrekha" && moduleItem.module !== "Bondhon" && moduleItem.module !== "Bujhi" && moduleItem.module !== "Poth" && moduleItem.module !== "Shusthota" && moduleItem.module !== "Barta" && (<span className="inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-pill border border-pro-border bg-pro-surface px-3 py-1 text-sm font-semibold text-pro-primary">
                   {(() => { const ModuleIcon = NAV_ICONS[moduleItem.icon] ?? House; return <ModuleIcon size={15} aria-hidden="true" />; })()}
                   <span lang="en">{moduleItem.module}</span>
                   <span className="min-w-0 font-normal text-pro-muted [overflow-wrap:anywhere]">
@@ -580,7 +670,7 @@ export function AuthShell({
                       className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-field text-xs font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${active ? "bg-pro-surface text-pro-primary" : "text-pro-muted hover:text-pro-text"}`}
                     >
                       <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-                      <span>{t(item)}</span>
+                      <span className="max-w-full px-0.5 text-center leading-tight [overflow-wrap:anywhere]">{t(item)}</span>
                     </Link>
                   </li>
                 );

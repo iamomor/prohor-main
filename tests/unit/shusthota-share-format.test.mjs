@@ -54,9 +54,10 @@ test("weekly aggregates invalidate in-flight loads after deletion", () => {
   assert.match(back, /invalidatedBefore\.current = loadSeq\.current/);
   assert.match(back, /seq <= invalidatedBefore\.current/);
   assert.match(back, /checkIns: current\.checkIns\.filter/);
-  const history = read(`${S}ShusthotaHistory.tsx`);
-  assert.match(history, /prohor-shusthota-checkin-changed/);
-  assert.match(history, /WATER_CHANGED/);
+  // ShusthotaHistory.tsx was unmounted dead code and is deleted; the
+  // mounted LookingBack surface carries the same invalidation contract.
+  assert.match(back, /prohor-shusthota-checkin-changed/);
+  assert.match(back, /WATER_CHANGED/);
 });
 
 test("spacing and Bengali numeral legibility in shared CSS/helpers", () => {

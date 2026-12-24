@@ -23,12 +23,20 @@ const consentGrantShape = {
   startsAt: timestampSchema,
   expiresAt: timestampSchema,
 };
+/** Longest a single consent grant may run; renewal is a fresh reviewed grant. */
+export const MAX_CONSENT_GRANT_MS = 30 * 24 * 60 * 60 * 1000;
 export const createConsentGrantRequestSchema = z.strictObject({
   ...consentGrantShape,
   reviewConfirmed: z.literal(true),
 }).refine(value => Date.parse(value.expiresAt) > Date.parse(value.startsAt), {
   path: ["expiresAt"], message: "Consent must expire after it starts.",
+}).refine(value => Date.parse(value.expiresAt) - Date.parse(value.startsAt) <= MAX_CONSENT_GRANT_MS, {
+  path: ["expiresAt"], message: "Consent may run for at most 30 days.",
 });
+// The start must also sit within a day of the server clock (no far-future
+// scheduled share she could forget); that half is time-relative, so the care
+// handler and the database RPC enforce it, not this structural schema.
+
 export const consentGrantSchema = z.strictObject({
   ...rowShape, ...consentGrantShape,
   revokedAt: timestampSchema.nullable(),
@@ -43,6 +51,15 @@ export const consentGrantSchema = z.strictObject({
   path: ["expiresAt"], message: "Consent must expire after it starts.",
 }).refine(value => value.ownerUserId !== value.granteeUserId, {
   path: ["granteeUserId"], message: "Choose a recipient other than the record owner.",
+});
+
+/** One page of her active grants (GET /api/consents), with the full total. */
+export const consentGrantPageSchema = z.strictObject({
+  items: z.array(consentGrantSchema).max(100),
+  // Null only while the paged RPC migration is unapplied and the route falls
+  // back to the capped legacy list, where the true total is unknowable.
+  total: z.number().int().min(0).nullable(),
+  nextCursor: z.string().min(1).max(2048).nullable(),
 });
 
 export const supportRequestStatuses = ["submitted", "delivered", "acknowledged", "responded", "closed"] as const;

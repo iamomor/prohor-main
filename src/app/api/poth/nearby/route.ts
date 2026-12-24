@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  ALLOWED_RADII, balancedCap, clientKey, createRateLimiter, insideBangladesh, normalizeOsm,
-  type CareCategory, type CarePlace, type NormalizeMeta, type OsmEntry,
+  ALLOWED_RADII, balancedCap, clientKey, createTwoTierRateLimiter, insideBangladesh, isSamePlace,
+  normalizeOsm, type CareCategory, type CarePlace, type NormalizeMeta, type OsmEntry,
 } from "@/features/poth/nearbyCore";
 import { directoryKinds } from "@/features/poth/directoryCore";
 import communitySnapshot from "@/features/poth/community-facilities.json";
@@ -38,7 +38,10 @@ const liveCooldown = new Map<string, number>();
 const COOLDOWN_MS = 1200;
 const MAX_CONCURRENT_LIVE = 2;
 // Per-instance in-memory limit (not a global quota on serverless).
-const nearbyLimiter = createRateLimiter(120, 60_000);
+// Anonymous route, so the high per-IP ceiling applies: a shared hospital or
+// carrier NAT must not block innocent neighbours (m14). Live Overpass calls
+// stay protected separately by the cooldown, concurrency cap and cache.
+const nearbyLimiter = createTwoTierRateLimiter(120, 600, 60_000);
 
 function apiError(code: string, en: string, bn: string, status: number, retryAfter?: number) {
   return NextResponse.json({ error: en, errorBn: bn, code }, {
@@ -120,45 +123,100 @@ async function queryOverpassOnce(endpoint: string, query: string, timeoutMs: num
 }
 
 async function queryOverpass(lat: number, lon: number, radius: number, kind: CareCategory | "") {
-  // Distance-aware limits: wider searches may return more, but care facilities
-  // and pharmacies get separate caps so pharmacy density cannot push the
-  // nearest hospital/maternity place out of the result. Overpass cannot sort
-  // by distance, so the caps plus the balanced 300-place selection in
-  // normalizeOsm are what protect the nearest care places.
+  // Distance-aware limits with separate caps per group, so pharmacy density
+  // cannot push out the nearest hospital, and hospital density cannot push
+  // out the rare maternity/midwife places. Overpass cannot sort by distance,
+  // so these caps plus the kind-balanced selection in normalizeOsm are what
+  // protect the nearest care places.
   const careLimit = radius <= 2000 ? 400 : radius <= 5000 ? 800 : 1200;
+  const maternityLimit = 200;
   const pharmacyLimit = radius <= 2000 ? 200 : radius <= 5000 ? 400 : 600;
   const careAmenity = "hospital|clinic|doctors|maternity|birthing_centre|birthing_center";
   const careHealthcare = "hospital|clinic|doctors|doctor|birthing_centre|birthing_center|midwife|maternity";
-  const query = `[out:json][timeout:16];`
+  const query = `[out:json][timeout:8];`
+    + `(nwr(around:${radius},${lat},${lon})["healthcare"~"^(midwife|maternity|birthing_centre|birthing_center)$"];`
+    + `nwr(around:${radius},${lat},${lon})["amenity"~"^(maternity|birthing_centre|birthing_center)$"];)->.mat;`
     + `(nwr(around:${radius},${lat},${lon})["amenity"~"^(${careAmenity})$"];`
     + `nwr(around:${radius},${lat},${lon})["healthcare"~"^(${careHealthcare})$"];)->.care;`
     + `(nwr(around:${radius},${lat},${lon})["amenity"="pharmacy"];`
     + `nwr(around:${radius},${lat},${lon})["healthcare"="pharmacy"];)->.pharm;`
-    + `.care out center ${careLimit};.pharm out center ${pharmacyLimit};`;
+    + `.mat out center ${maternityLimit};.care out center ${careLimit};.pharm out center ${pharmacyLimit};`;
+  // Mirror attempts share one budget well inside the client's 24-second
+  // timeout, instead of three 12-second tries that outlive it.
+  const deadline = Date.now() + 18_000;
   let lastError: unknown = null;
+  let bestPartial: { places: CarePlace[]; truncated: boolean; partial: boolean; totalInRadius: number } | null = null;
   for (const endpoint of ENDPOINTS) {
+    const remaining = deadline - Date.now();
+    if (remaining < 2_000) break;
     try {
-      const { elements, partial } = await queryOverpassOnce(endpoint, query, 12_000);
+      const { elements, partial } = await queryOverpassOnce(endpoint, query, Math.min(9_000, remaining));
       const meta: NormalizeMeta = { truncated: false, totalInRadius: 0 };
       const places = normalizeOsm(elements, { lat, lon }, radius, meta, kind);
-      return {
+      const found = {
         places,
         // A partial provider answer, or hitting a provider cap, is truncation
         // even when fewer than 300 places survive normalization.
-        truncated: partial || meta.truncated || elements.length >= careLimit + pharmacyLimit,
+        truncated: partial || meta.truncated ||
+          elements.length >= careLimit + maternityLimit + pharmacyLimit,
         partial,
         totalInRadius: meta.totalInRadius,
       };
+      if (!partial) return found;
+      // A partial answer is kept as a fallback, but another mirror may do
+      // better while budget remains.
+      if (!bestPartial || found.places.length > bestPartial.places.length) bestPartial = found;
     } catch (error) {
       lastError = error;
     }
   }
+  if (bestPartial) return bestPartial;
   throw lastError instanceof Error ? lastError : new Error("Map data provider unavailable");
+}
+
+/**
+ * Union of live and snapshot places. The same real place mapped twice (a
+ * Bangla copy in one source, an English copy in the other) becomes one card:
+ * the live copy is kept, the snapshot copy only fills missing fields. A
+ * snapshot-only place stays, labelled by the payload's dataMode, because the
+ * live answer may simply be partial.
+ */
+function unionPlaces(live: CarePlace[], snapshot: CarePlace[]): CarePlace[] {
+  const kept: CarePlace[] = [];
+  const fields = (place: CarePlace) => ({
+    name: place.name, nameBn: place.nameBn ?? null, kind: place.kind, alsoKinds: place.alsoKinds,
+    lat: place.lat, lon: place.lon, phone: place.phone, address: place.address,
+  });
+  for (const place of [...live, ...snapshot]) {
+    const duplicate = kept.find(other => other.id === place.id || isSamePlace(fields(other), fields(place)));
+    if (!duplicate) { kept.push({ ...place }); continue; }
+    duplicate.phone ??= place.phone;
+    duplicate.website ??= place.website;
+    duplicate.hours ??= place.hours;
+    duplicate.address ??= place.address;
+    duplicate.nameBn ??= place.nameBn;
+    if (/^unnamed/i.test(duplicate.name) && !/^unnamed/i.test(place.name)) duplicate.name = place.name;
+    if (place.kindInferred) duplicate.kindInferred = true;
+    if (!place.specialtyOnly) delete duplicate.specialtyOnly;
+    duplicate.emergencyTagged = duplicate.emergencyTagged || place.emergencyTagged;
+    if (place.accessibility) {
+      duplicate.accessibility ??= { wheelchair: "unknown", accessibleToilet: "unknown", hearingLoop: "unknown" };
+      for (const key of ["wheelchair", "accessibleToilet", "hearingLoop"] as const) {
+        if (duplicate.accessibility[key] === "unknown") duplicate.accessibility[key] = place.accessibility[key];
+      }
+    }
+    if (place.alsoKinds?.length) {
+      duplicate.alsoKinds = [...new Set([...(duplicate.alsoKinds ?? []), ...place.alsoKinds])]
+        .filter(k => k !== duplicate.kind);
+      if (!duplicate.alsoKinds.length) delete duplicate.alsoKinds;
+    }
+  }
+  return kept.sort((a, b) => a.distanceKm - b.distanceKm || a.id.localeCompare(b.id));
 }
 
 export async function GET(request: Request) {
   try {
-    const retryAfter = nearbyLimiter.check(clientKey(request));
+    const retryAfter = nearbyLimiter.check(request);
     if (retryAfter) {
       return apiError("rate-limited", "Too many requests. Please wait a moment and try again.",
         "অনেক বেশি অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।", 429, retryAfter);
@@ -224,15 +282,19 @@ export async function GET(request: Request) {
         void pending.finally(() => inFlight.delete(key)).catch(() => {});
       }
       const found = await pending;
-      // Combine the live provider response with the local, source-labelled snapshot.
-      const byId = new Map(snapshot.places.map(place => [place.id, place]));
-      for (const place of found.places) byId.set(place.id, place);
-      const combined = [...byId.values()].sort((a, b) => a.distanceKm - b.distanceKm || a.id.localeCompare(b.id));
+      // Combine the live provider response with the local, source-labelled
+      // snapshot, merging same-place copies instead of showing both.
+      const combined = unionPlaces(found.places, snapshot.places);
+      const truncated = found.truncated || snapshot.truncated || combined.length > 300;
       const payload: NearbyPayload = {
         places: balancedCap(combined),
-        truncated: found.truncated || snapshot.truncated || combined.length > 300,
+        truncated,
         partial: found.partial,
-        totalInRadius: Math.max(found.totalInRadius, snapshot.totalInRadius, combined.length),
+        // Exact union count when nothing was capped; when a cap bit, the
+        // true total is at least the largest count we actually saw.
+        totalInRadius: truncated
+          ? Math.max(found.totalInRadius, snapshot.totalInRadius, combined.length)
+          : combined.length,
         dataMode: "live-plus-snapshot",
         retrievedAt: new Date().toISOString(),
         stale: false, fallback: false, snapshotDate: null,

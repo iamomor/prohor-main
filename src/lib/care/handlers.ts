@@ -49,6 +49,37 @@ const summaryOnly = (value: unknown): unknown =>
 // Bondhon/Barta operations that also pass through handleCare keep their exact
 // existing RPC sequence; limiting those needs their owners' contract change.
 const isShonketWrite = (rpcName: string) => rpcName.startsWith("mvp_shonket_");
+// Per-user care write limits (in-memory per instance, like the Shusthota
+// buckets): generous for a mother/provider working normally, a hard stop for
+// a runaway client creating grants/requests in a loop. Keyed by actor id,
+// never IP-only, so people sharing one connection do not block each other.
+// Shonket writes keep their database window limit and are not double-counted.
+const careWriteHits = new Map<string, { expires: number; count: number }>();
+const CARE_WRITE_LIMITS: Partial<Record<CareOperation, number>> = {
+  "create-consent": 20, "create-request": 20, "revoke-consent": 30,
+  "revoke-request": 30, "follow-up": 30, acknowledge: 60, respond: 60, close: 60,
+};
+function careWriteRetryAfter(actorId: string, operation: CareOperation): number {
+  const max = CARE_WRITE_LIMITS[operation];
+  if (!max) return 0;
+  const now = Date.now();
+  const key = `${operation}:${actorId}`;
+  if (careWriteHits.size >= 10_000 && !careWriteHits.has(key)) {
+    for (const [candidate, hit] of careWriteHits) if (hit.expires <= now) careWriteHits.delete(candidate);
+    if (careWriteHits.size >= 10_000) {
+      const oldest = careWriteHits.keys().next().value;
+      if (oldest !== undefined) careWriteHits.delete(oldest);
+    }
+  }
+  const hit = careWriteHits.get(key);
+  if (!hit || hit.expires <= now) {
+    careWriteHits.set(key, { expires: now + 60_000, count: 1 });
+    return 0;
+  }
+  hit.count += 1;
+  return hit.count > max ? Math.max(1, Math.ceil((hit.expires - now) / 1000)) : 0;
+}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 function queryInput(request: Request): Record<string, string> | null {
   const result: Record<string, string> = Object.create(null);
@@ -102,7 +133,9 @@ export async function handleCare(
     if (identity.status === 401) return fail("unauthenticated", 401, "Authentication required.");
     if (identity.status !== 200 || !client) return unavailable();
     const { user_id: actorId, role, roles } = identity.profile;
-    const approvedMother = role === "mother" || (roles?.includes("mother") ?? false);
+    // Approved memberships, once known, are the truth (see shusthota/server):
+    // a stale active "mother" role without the membership is a 403.
+    const approvedMother = roles !== undefined ? roles.includes("mother") : role === "mother";
     if ((providerOperations.has(operation) && role !== "provider") || (motherOperations.has(operation) && !approvedMother)) {
       return fail("forbidden", 403, "This action is not permitted for your account.");
     }
@@ -177,6 +210,11 @@ export async function handleCare(
         const parsed = createConsentGrantRequestSchema.safeParse(input);
         if (!parsed.success) return fail("invalid_request", 400, "Review the recipient, record fields, purpose and consent dates.");
         const value = parsed.data;
+        // No far-future scheduled grant she could forget: the start must sit
+        // within a day of the server clock (duration itself is capped at 30
+        // days by the contract schema and again in the database).
+        if (Date.parse(value.startsAt) > Date.now() + DAY_MS)
+          return fail("invalid_request", 400, "Sharing can start at most a day from now. Review the consent dates.");
         verifyRecords = [value.record];
         rpcName = "mvp_care_create_consent";
         params = { p_grantee_user_id: value.granteeUserId, p_record_type: value.record.type,
@@ -213,6 +251,11 @@ export async function handleCare(
         const value = parsed.data;
         if (value.consentGrantIds.length > 0)
           return fail("invalid_request", 400, "Review selected records in this request instead of reusing grants.");
+        // Coordinated permission runs at most 30 days from now (the Bondhon
+        // duration choices already top out there; this stops a direct call
+        // from minting a longer grant through the request path).
+        if (Date.parse(value.coordination.expiresAt) > Date.now() + 30 * DAY_MS + 60 * 60 * 1000)
+          return fail("invalid_request", 400, "Permission may run for at most 30 days. Review the expiry.");
         const { consult, ...coordination } = value.coordination;
         verifyRecords = coordination.records;
         if (consult && coordination.records.length)
@@ -326,6 +369,15 @@ export async function handleCare(
         transform = withProviderMode;
         break;
     }
+    if (!reading && !isShonketWrite(rpcName)) {
+      const retryAfter = careWriteRetryAfter(actorId, operation);
+      if (retryAfter) {
+        const response = fail("rate_limited" as ApiError["error"]["code"], 429,
+          "Too many requests in a short time. Please wait a little and try again. / অল্প সময়ে অনেক অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।");
+        response.headers.set("Retry-After", String(retryAfter));
+        return response;
+      }
+    }
     if (!reading && isShonketWrite(rpcName)) {
       // Window limits live in migration 20261224060000. Until the owner runs it
       // the RPC is missing: log that plainly and let the existing flow proceed
@@ -341,17 +393,44 @@ export async function handleCare(
     if (verifyRecords.length > 0) {
       // Server-side consent check: every selected record id/type/field must be
       // one of this mother's own shareable records, not just client-asserted.
-      const available = await client.rpc("mvp_care_shareable_records", {});
-      const parsedAvailable = z.array(availableRecordSchema).max(100).safeParse(available.data);
-      if (available.error || !parsedAvailable.success) return unavailable();
-      const owned = new Map(parsedAvailable.data.map(entry =>
-        [`${entry.record.type}/${entry.record.id}`,
-          new Set(Object.entries(entry.record.fields).filter(([, v]) => v !== undefined).map(([k]) => k))]));
-      const unverified = verifyRecords.some(record => {
-        const fields = owned.get(`${record.type}/${record.id}`);
-        return !fields || record.fields.some(field => !fields.has(field));
-      });
-      if (unverified) return fail("invalid_request", 400, "Review the selected records; one could not be verified as yours.");
+      // A field present but null (e.g. an unanswered mood) is not shareable:
+      // only fields carrying an actual value count as owned.
+      const ownedFields = (fields: Record<string, unknown>) =>
+        new Set(Object.entries(fields).filter(([, v]) => v !== undefined && v !== null).map(([k]) => k));
+      // Targeted check first (migration 20261224080000): the full list is
+      // capped at her 100 newest records across types, so an older check-in
+      // she legitimately picks would fail verification against it. Until the
+      // migration is applied the RPC is missing and the full-list check runs
+      // exactly as before.
+      let targeted: boolean | null = null;
+      for (const record of verifyRecords) {
+        const one = await client.rpc("mvp_care_shareable_record", { p_record_type: record.type, p_record_id: record.id });
+        if (one.error) {
+          if (one.error.code === "PGRST202" || one.error.code === "42883") { targeted = null; break; }
+          return unavailable();
+        }
+        const parsedOne = availableRecordSchema.nullable().safeParse(one.data);
+        if (!parsedOne.success) return unavailable();
+        const fields = parsedOne.data && parsedOne.data.record.type === record.type && parsedOne.data.record.id === record.id
+          ? ownedFields(parsedOne.data.record.fields as Record<string, unknown>) : null;
+        targeted = Boolean(fields && record.fields.every(field => fields.has(field)));
+        if (!targeted) break;
+      }
+      if (targeted === false)
+        return fail("invalid_request", 400, "Review the selected records; one could not be verified as yours.");
+      if (targeted === null) {
+        const available = await client.rpc("mvp_care_shareable_records", {});
+        const parsedAvailable = z.array(availableRecordSchema).max(100).safeParse(available.data);
+        if (available.error || !parsedAvailable.success) return unavailable();
+        const owned = new Map(parsedAvailable.data.map(entry =>
+          [`${entry.record.type}/${entry.record.id}`,
+            ownedFields(entry.record.fields as Record<string, unknown>)]));
+        const unverified = verifyRecords.some(record => {
+          const fields = owned.get(`${record.type}/${record.id}`);
+          return !fields || record.fields.some(field => !fields.has(field));
+        });
+        if (unverified) return fail("invalid_request", 400, "Review the selected records; one could not be verified as yours.");
+      }
     }
     const result = await client.rpc(rpcName, params);
     if (result.error) {

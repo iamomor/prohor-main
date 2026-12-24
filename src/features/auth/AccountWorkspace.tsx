@@ -49,28 +49,39 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ profile: null, supporters: null, security: null, ai: null });
 
   const load = useCallback(async (signal?: AbortSignal) => {
-    const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal });
-    const body = await response.json();
-    if (!response.ok) throw new Error(typeof body.code === "string" ? body.code : "unconfirmed");
-    const snapshot = snapshotSchema.parse(body);
-    if (signal?.aborted) return;
-    if (accountId.current && accountId.current !== snapshot.account.userId) throw new Error("account-changed");
-    accountId.current = snapshot.account.userId;
-    setAccount(snapshot.account);
-    setEmail(snapshot.email);
-    setPendingEmail(snapshot.pendingEmail);
-    setConnections(snapshot.connections);
-    if (!snapshot.account.onboarded) {
-      const purposes: SignupPurpose[] = snapshot.account.roles
-        .filter((r) => r.status === "approved" && r.role !== "provider").map((r) => r.role as "mother" | "supporter");
-      if (snapshot.account.provider) purposes.push(...snapshot.account.provider.kinds);
-      // Signup accepts only the original detail keys.
-      const { phone, district, careStage, supporterType, qualification, specialty, serviceArea } = snapshot.account.details;
-      setOnboarding((previous) => previous.displayName || previous.purposes.length ? previous : {
-        displayName: snapshot.account.displayName, purposes: purposes.slice(0, 1),
-        organization: snapshot.account.provider?.organization ?? "", registrationNumber: snapshot.account.provider?.registrationNumber ?? "",
-        details: { phone, district, careStage, supporterType, qualification, specialty, serviceArea },
-      });
+    // A hung account read must end in the honest error + retry screen, not an
+    // endless skeleton. The caller's abort (unmount) still wins immediately.
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20_000);
+    const onAbort = () => controller.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal: controller.signal });
+      const body = await response.json();
+      if (!response.ok) throw new Error(typeof body.code === "string" ? body.code : "unconfirmed");
+      const snapshot = snapshotSchema.parse(body);
+      if (signal?.aborted) return;
+      if (accountId.current && accountId.current !== snapshot.account.userId) throw new Error("account-changed");
+      accountId.current = snapshot.account.userId;
+      setAccount(snapshot.account);
+      setEmail(snapshot.email);
+      setPendingEmail(snapshot.pendingEmail);
+      setConnections(snapshot.connections);
+      if (!snapshot.account.onboarded) {
+        const purposes: SignupPurpose[] = snapshot.account.roles
+          .filter((r) => r.status === "approved" && r.role !== "provider").map((r) => r.role as "mother" | "supporter");
+        if (snapshot.account.provider) purposes.push(...snapshot.account.provider.kinds);
+        // Signup accepts only the original detail keys.
+        const { phone, district, careStage, supporterType, qualification, specialty, serviceArea } = snapshot.account.details;
+        setOnboarding((previous) => previous.displayName || previous.purposes.length ? previous : {
+          displayName: snapshot.account.displayName, purposes: purposes.slice(0, 1),
+          organization: snapshot.account.provider?.organization ?? "", registrationNumber: snapshot.account.provider?.registrationNumber ?? "",
+          details: { phone, district, careStage, supporterType, qualification, specialty, serviceArea },
+        });
+      }
+    } finally {
+      window.clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
     }
   }, []);
 
@@ -116,7 +127,7 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
   const isSupporter = account?.activeRole === "supporter";
   const tabs: { id: Tab; label: string }[] = account?.onboarded ? [
     { id: "profile", label: t({ en: "Profile", bn: "প্রোফাইল" }) },
-    ...(isMother || isSupporter ? [{ id: "supporters" as const, label: isMother ? t({ en: "Supporters", bn: "সহায়তাকারী" }) : t({ en: "Mothers you support", bn: "যে মায়েদের সহায়তা করছেন" }) }] : []),
+    ...(isMother || isSupporter ? [{ id: "supporters" as const, label: isMother ? t({ en: "Supporters", bn: "সহায়ক" }) : t({ en: "Mothers you support", bn: "যে মায়েদের সহায়তা করছেন" }) }] : []),
     { id: "security", label: t({ en: "Security", bn: "নিরাপত্তা" }) },
     { id: "ai", label: t({ en: "AI and privacy", bn: "এআই ও গোপনীয়তা" }) },
   ] : [];
@@ -149,7 +160,9 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
 
   if (loading && !account) return (
     <div className="grid gap-6" aria-busy="true">
-      <p role="status" className="sr-only">{t({ en: "Loading your account…", bn: "আপনার অ্যাকাউন্ট খোলা হচ্ছে…" })}</p>
+      <p role="status" className="acct-hint">{t(supporter
+        ? { en: "Loading your supporter account…", bn: "আপনার সহায়ক অ্যাকাউন্ট খোলা হচ্ছে…" }
+        : { en: "Loading your account…", bn: "আপনার অ্যাকাউন্ট খোলা হচ্ছে…" })}</p>
       <div className="acct-skel acct-skel-hero" aria-hidden="true" />
       <div className="acct-skel" aria-hidden="true" />
     </div>
@@ -168,7 +181,7 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
       <header className="acct-hero">
         <span className="acct-hero-avatar" aria-hidden="true">{account.displayName.trim().charAt(0).toUpperCase() || <UserRound size={30} />}</span>
         <div className="acct-hero-text">
-          <p className="acct-hero-kicker">{supporter ? t({ en: "Supporter account", bn: "সহায়তাকারীর অ্যাকাউন্ট" }) : t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</p>
+          <p className="acct-hero-kicker">{supporter ? t({ en: "Supporter account", bn: "সহায়কের অ্যাকাউন্ট" }) : t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</p>
           <h1 className="acct-hero-name">{account.displayName.trim() || t({ en: "Your account", bn: "আপনার অ্যাকাউন্ট" })}</h1>
           <div className="acct-hero-meta">
             {email && <span className="acct-hero-email"><Mail size={15} aria-hidden="true" /><span lang="en" dir="ltr">{email}</span></span>}

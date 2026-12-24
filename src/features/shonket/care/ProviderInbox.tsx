@@ -29,7 +29,7 @@ const toRow = (r: Summary): Row => ({ id: r.id, kind: "coordinated", status: r.s
 const fromShonket = (r: ShonketRequest): Row => ({ id: r.id, kind: "shonket", status: r.status, message: r.message, createdAt: r.createdAt, revision: r.revision, method: r.method,
   expiresAt: r.consent?.expiresAt, concerns: r.concernTypes, onset: r.onset });
 
-export function ProviderInbox({ account, role }: { account: string; role: "doctor" | "health_worker" | "provider" }) {
+export function ProviderInbox({ account, role }: { account: string; role: "doctor" | "health_worker" | "doctor_health_worker" | "provider" }) {
   const { language, t } = useLanguage();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -235,14 +235,15 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
   const canReply = !!current && current.kind === "coordinated" && !!detail && accessOn(current) && detail.request.coordination?.allowReplies !== false
     && (current.status === "acknowledged" || current.status === "responded");
 
-  return <CareFrame layout="wide" mother={false} sheet={{ name: t(role === "doctor" ? w("Doctor", "ডাক্তার") : role === "health_worker" ? w("Community health worker", "কমিউনিটি স্বাস্থ্যকর্মী") : w("Care provider", "সেবাদাতা")), here: [sheetRow], linked: [],
-    settings: [{ href: "/account", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
+  return <CareFrame layout="wide" mother={false} sheet={{ name: t(role === "doctor_health_worker" ? w("Doctor & health worker", "ডাক্তার ও স্বাস্থ্যকর্মী") : role === "doctor" ? w("Doctor", "ডাক্তার") : role === "health_worker" ? w("Community health worker", "স্বাস্থ্যকর্মী") : w("Care provider", "সেবাদাতা")), here: [sheetRow], linked: [],
+    settings: [{ href: "/accessibility", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
     <div className="sec-h"><div><h2 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
       <p className="lead">{t(w("Recent Shonket and Bondhon requests that mothers sent to you. Access depends on each mother’s permission.", "মায়েরা আপনাকে সংকেত ও বন্ধনে সম্প্রতি যে অনুরোধগুলো পাঠিয়েছেন। প্রতিটি মায়ের অনুমতি অনুযায়ী তা দেখা যাবে।"))}</p></div>
       <span className="row"><button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button></span></div>
     <div className="chips" style={{ marginTop: "1rem" }}>{(["new", "ack", "replied", "closed", "all"] as const).map(f => <button type="button" className="chip" key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
       {t(lab[f][0])}{f !== "all" ? (rows === null ? " · …" : ` · ${n(count(f))}`) : ""}</button>)}
-      {rows !== null && <span className="small muted">{t(w("counts are loaded requests only", "সংখ্যা শুধু আনা অনুরোধের"))}</span>}</div>    {partial && !failed && <p className="note w" role="status">{t(w("Some requests could not be loaded. Check again to refresh both queues.", "কিছু অনুরোধ আনা যায়নি। দুই তালিকা আবার আনতে আবার দেখুন।"))}</p>}
+      {rows !== null && <span className="small muted">{t(w("counts are loaded requests only", "সংখ্যা শুধু আনা অনুরোধের"))}</span>}</div>
+    {partial && !failed && <p className="note w" role="status">{t(w("Some requests could not be loaded. Check again to refresh both queues.", "কিছু অনুরোধ আনা যায়নি। দুই তালিকা আবার আনতে আবার দেখুন।"))}</p>}
     {failed && rows !== null && <p className="note e" role="alert" style={{ flexWrap: "wrap", marginTop: "1rem" }}><Icon name="alert" size="sm" /><span>{sessionChanged
       ? t(w("The signed-in account or role changed (for example, a mother account in another tab), so this list could not be refreshed. The requests below are the last confirmed list — nothing was removed. Sign in again as the provider, then check again.", "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে মায়ের অ্যাকাউন্ট), তাই তালিকা আবার আনা যায়নি। নিচের অনুরোধগুলো শেষ নিশ্চিত তালিকা — কিছু সরানো হয়নি। সেবাদাতা হিসেবে আবার সাইন ইন করে দেখুন।"))
       : t(w("The list could not be refreshed. The requests below are the last confirmed list — nothing was removed.", "তালিকা আবার আনা যায়নি। নিচের অনুরোধগুলো শেষ নিশ্চিত তালিকা — কিছু সরানো হয়নি।"))}</span>
@@ -340,7 +341,9 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
             <div className="tools"><span className="count">{n(reply.length)}/{n(2000)}</span><span className="grow" />
               <button type="button" className="btn g" onClick={() => setWriting(false)}>{t(w("Cancel", "বাতিল"))}</button>
               {!reply.trim() && <span className="small muted">{t(w("Write your reply first.", "আগে উত্তর লিখুন।"))}</span>}<button type="submit" className="btn p" disabled={!reply.trim() || busy === "send"}><Icon name="send" size="sm" />{t(busy === "send" ? w("Sending…", "পাঠানো হচ্ছে…") : w("Send reply", "উত্তর পাঠান"))}</button></div></form>}
-          {problem && problem !== "page" && <p className="err" role="alert"><Icon name="alert" size="sm" />{t(problem === "session" ? w("The signed-in account or role changed (for example in another tab), so that did not go through. Sign in again as the provider, then retry — your draft is kept.", "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে), তাই কাজটি হয়নি। সেবাদাতা হিসেবে আবার সাইন ইন করে চেষ্টা করুন — লেখা রাখা আছে।") : problem === "changed" ? w("The request changed. Check again, then retry.", "অনুরোধটি বদলেছে। আবার দেখে চেষ্টা করুন।") : w("That did not go through. Retry.", "কাজটি হয়নি। আবার চেষ্টা করুন।"))}</p>}
+          {problem && problem !== "page" && <p className="err" role="alert"><Icon name="alert" size="sm" />{t(problem === "session"
+            ? w("The signed-in account or role changed (for example in another tab), so that did not go through. Sign in again as the provider, then retry — your draft is kept.", "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে), তাই কাজটি হয়নি। সেবাদাতা হিসেবে আবার সাইন ইন করে চেষ্টা করুন — লেখা রাখা আছে।")
+            : problem === "changed" ? w("The request changed. Check again, then retry.", "অনুরোধটি বদলেছে। আবার দেখে চেষ্টা করুন।") : w("That did not go through. Retry.", "কাজটি হয়নি। আবার চেষ্টা করুন।"))}</p>}
         </article>}
       </div>}
     {rows !== null && !current && list.length > 0 &&

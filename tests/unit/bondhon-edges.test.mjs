@@ -28,7 +28,7 @@ test("support tasks paginate past 500 instead of hard-failing", () => {
   assert.match(route, /prohor_support_tasks_page/);
   assert.match(route, /for \(let page = 0; page < 50; page\+\+\)/);
   assert.match(route, /PGRST202.*page === 0/s); // legacy fallback pre-migration
-  assert.match(sql(), /create function public\.prohor_support_tasks_page/);
+  assert.match(sql(), /create or replace function public\.prohor_support_tasks_page/);
   assert.match(sql(), /\(t\.created_at, t\.id\) < \(p_after_created_at, p_after_id\)/);
   assert.match(sql(), /limit p_limit \+ 1/);
 });
@@ -38,7 +38,7 @@ test("consents aggregate every page; no 100 cap truncation", () => {
   assert.doesNotMatch(route, /\.max\(100\)/);
   assert.match(route, /mvp_care_list_consents_page/);
   assert.match(route, /for \(let page = 0; page < 50; page\+\+\)/);
-  assert.match(sql(), /create function public\.mvp_care_list_consents_page/);
+  assert.match(sql(), /create or replace function public\.mvp_care_list_consents_page/);
 });
 
 test("assign idempotency compares payload hash and serialises races", () => {

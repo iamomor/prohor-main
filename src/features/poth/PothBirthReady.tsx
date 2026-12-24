@@ -14,10 +14,35 @@ type Notes = Record<string, Partial<Record<PothNeed, CallNote>>>;
 const NOTES_KEY = "prohor-poth-call-notes-v1";
 const BIRTH_PLACE_KEY = "prohor-poth-birth-place-v1";
 const asked: PothNeed[] = ["night", "caesarean", "blood", "newborn"];
+const NOTE_LIMIT = 200;
+const STALE_SOURCE_DAYS = 365;
+const NOTE_DATE_REFRESH_DAYS = 30;
 
 /** Account-namespaced keys: another account on this browser never sees these notes. */
 const notesKey = (account?: string) => account ? `${NOTES_KEY}:${account}` : NOTES_KEY;
 const birthPlaceKey = (account?: string) => account ? `${BIRTH_PLACE_KEY}:${account}` : BIRTH_PLACE_KEY;
+/** Over-limit drafts live in this tab (account-namespaced) so a reload cannot lose them. */
+const draftKey = (account: string | undefined, placeId: string) =>
+  `prohor-poth-call-note-drafts:${account ?? "public"}:${placeId}`;
+function readDrafts(account: string | undefined, placeId: string): Partial<Record<PothNeed, string>> {
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(draftKey(account, placeId)) ?? "{}");
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out: Partial<Record<PothNeed, string>> = {};
+    for (const need of asked) {
+      const value = (parsed as Record<string, unknown>)[need];
+      if (typeof value === "string" && value.length > NOTE_LIMIT) out[need] = value.slice(0, 2000);
+    }
+    return out;
+  } catch { return {}; }
+}
+function writeDrafts(account: string | undefined, placeId: string, drafts: Partial<Record<PothNeed, string>>) {
+  try {
+    const over = Object.fromEntries(Object.entries(drafts).filter(([, v]) => v && v.length > NOTE_LIMIT));
+    if (Object.keys(over).length) sessionStorage.setItem(draftKey(account, placeId), JSON.stringify(over));
+    else sessionStorage.removeItem(draftKey(account, placeId));
+  } catch { /* Session storage is optional; the draft stays on screen. */ }
+}
 
 const accessWords: Record<string, { en: string; bn: string }> = {
   wheelchair: { en: "wheelchair entry", bn: "হুইলচেয়ার প্রবেশ" },
@@ -36,7 +61,7 @@ export function unknownFacts(place: Place, verified: (key: string) => boolean) {
   const reviewed = place.reviewedOn ? Date.parse(place.reviewedOn) : Number.NaN;
   if (Number.isNaN(reviewed)) {
     facts.push({ en: "when the source was checked", bn: "উৎস কবে দেখা হয়েছে" });
-  } else if (Date.now() - reviewed > 365 * 24 * 60 * 60 * 1000) {
+  } else if (Date.now() - reviewed > STALE_SOURCE_DAYS * 24 * 60 * 60 * 1000) {
     const when = new Date(reviewed).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" });
     facts.push({ en: `whether details changed since the source was checked on ${when}`, bn: `${when} তারিখে উৎস দেখার পর তথ্য বদলেছে কিনা` });
   }
@@ -59,7 +84,7 @@ function sanitizeNotes(value: unknown): Notes {
       if (!note || typeof note !== "object" || Array.isArray(note)) continue;
       const { answer, on } = note as Record<string, unknown>;
       if (typeof answer === "string" && answer.trim() && typeof on === "string" && !Number.isNaN(Date.parse(on))) {
-        notes[need] = { answer: answer.slice(0, 200), on: on.slice(0, 10) };
+        notes[need] = { answer: answer.slice(0, NOTE_LIMIT), on: on.slice(0, 10) };
       }
     }
     if (Object.keys(notes).length) out[placeId] = notes;
@@ -117,16 +142,20 @@ export function PothBirthReady({ place, bn, verified, showBirthChoice = true, ac
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setNotes(readNotes(account));
-      setDrafts({});
+      setDrafts(readDrafts(account, place.id));
       setStoredBirthId(readBirthPlaceId(account));
     }, 0);
     return () => window.clearTimeout(timer);
   }, [account, place.id]);
 
   const note = (need: PothNeed, answer: string) => {
-    setDrafts(current => ({ ...current, [need]: answer }));
-    if (answer.length > 200) {
-      setStatus(t("That answer is longer than 200 characters, so it was not saved. Shorten it to keep it.", "উত্তরটি ২০০ অক্ষরের বেশি, তাই রাখা হয়নি। ছোট করে লিখলে রাখা যাবে।"));
+    setDrafts(current => {
+      const next = { ...current, [need]: answer };
+      writeDrafts(account, place.id, next);
+      return next;
+    });
+    if (answer.length > NOTE_LIMIT) {
+      setStatus(t(`That answer is longer than ${NOTE_LIMIT} characters, so it is kept as a draft in this tab only. Shorten it to save it.`, `উত্তরটি ${NOTE_LIMIT.toLocaleString("bn-BD")} অক্ষরের বেশি, তাই শুধু এই ট্যাবে খসড়া হিসেবে আছে। ছোট করে লিখলে রাখা যাবে।`));
       return;
     }
     // Re-read before writing so another tab's notes are not overwritten.
@@ -134,8 +163,14 @@ export function PothBirthReady({ place, bn, verified, showBirthChoice = true, ac
     const existing = fresh[place.id]?.[need];
     const next: Notes = { ...fresh, [place.id]: { ...fresh[place.id] } };
     if (!answer.trim()) delete next[place.id]![need];
-    // Editing keeps the original "told by phone" date; only a new note gets today (Asia/Dhaka).
-    else next[place.id]![need] = { answer, on: existing?.on ?? todayInDhaka() };
+    // A small edit keeps the original "told by phone" date; a changed answer
+    // after a month is a new phone answer, so it gets today's date
+    // (Asia/Dhaka) instead of silently keeping the old one.
+    else {
+      const ageDays = existing ? (Date.parse(todayInDhaka()) - Date.parse(existing.on)) / 86_400_000 : 0;
+      const refreshed = existing && ageDays > NOTE_DATE_REFRESH_DAYS && answer.trim() !== existing.answer.trim();
+      next[place.id]![need] = { answer, on: refreshed || !existing ? todayInDhaka() : existing.on };
+    }
     setNotes(next);
     try {
       localStorage.setItem(notesKey(account), JSON.stringify(next));
@@ -146,7 +181,14 @@ export function PothBirthReady({ place, bn, verified, showBirthChoice = true, ac
 
   const toggleBirthChoice = () => {
     const nextId = chosen ? null : place.id;
-    const watchSaved = saveWatch({ ...watch, facilityName: chosen ? undefined : place.name });
+    // The Shonket watch carries the facility id as well as the name, and
+    // clearing only clears the watch when it points at this same place —
+    // a stale id must never ride along with a new or empty name.
+    const watchIsThisPlace = watch.facilityId === place.id ||
+      (!watch.facilityId && watch.facilityName === place.name);
+    const watchSaved = saveWatch(chosen
+      ? (watchIsThisPlace ? { ...watch, facilityName: undefined, facilityId: undefined } : watch)
+      : { ...watch, facilityName: place.name, facilityId: place.id });
     const idSaved = rememberBirthPlace(nextId, account);
     if (!watchSaved || !idSaved) {
       setStatus(t("Could not save this choice on this device, so it was not kept. Try again.", "এই পছন্দটি এই ডিভাইসে রাখা যায়নি, তাই রাখা হয়নি। আবার চেষ্টা করুন।"));
@@ -171,7 +213,7 @@ export function PothBirthReady({ place, bn, verified, showBirthChoice = true, ac
           <label key={need} className="grid gap-1">
             <span>{t(needQuestions[need].en, needQuestions[need].bn)}</span>
             <input className="min-h-11 rounded-field border border-pro-control-border bg-pro-bg px-3" id={`${id}-${need}`} value={value} onChange={(event) => note(need, event.target.value)} placeholder={t("What they told you", "তাঁরা যা বললেন")} />
-            <span className="text-sm text-pro-muted">{value.length.toLocaleString(bn ? "bn-BD" : "en")}/{(200).toLocaleString(bn ? "bn-BD" : "en")}{mine[need] && <> · <span data-told-on>{t(`Told by phone on ${mine[need]!.on}`, `ফোনে জানা, ${mine[need]!.on}`)}</span></>}</span>
+            <span className="text-sm text-pro-muted">{value.length.toLocaleString(bn ? "bn-BD" : "en")}/{NOTE_LIMIT.toLocaleString(bn ? "bn-BD" : "en")}{mine[need] && <> · <span data-told-on>{t(`Told by phone on ${new Date(mine[need]!.on + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}`, `ফোনে জানা, ${new Date(mine[need]!.on + "T00:00:00").toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" })}`)}</span></>}</span>
           </label>
           );
         })}

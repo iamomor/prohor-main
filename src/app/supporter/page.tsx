@@ -1,9 +1,9 @@
-import { AccountWorkspace } from "@/features/auth/AccountWorkspace";
+import type { Metadata } from "next";
 import { SupportTasksPanel } from "@/features/bondhon/SupportTasksPanel";
 import { ShowcaseAccount } from "@/features/shusthota/demo/ShowcaseAccount";
+export const metadata: Metadata = { title: "সহায়তার কাজ | প্রহর · Support tasks | PROHOR" };
 export default function SupporterPage() {
-  // Tasks are the supporter's main job: fetch them in parallel with the
-  // account instead of waiting behind it (slow reload fix). Sign-out lives
-  // once, pinned in the sidebar (drawer on phones) — not repeated here.
-  return <><ShowcaseAccount /><div className="mb-8"><SupportTasksPanel role="supporter" /></div><AccountWorkspace supporter hideSupportTasks /></>;
+  // Tasks are the supporter's main job. Account and sign-out live in the
+  // shell sidebar (same as every role), not duplicated on this page.
+  return <><ShowcaseAccount /><SupportTasksPanel role="supporter" /></>;
 }

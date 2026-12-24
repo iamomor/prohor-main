@@ -18,7 +18,7 @@ const source = stripTypeScriptTypes(readFileSync(new URL('directoryCore.ts', bas
   .replace('"./districtCentres"', JSON.stringify(url(centresSource)))
   .replace('"./geoLabels"', JSON.stringify(url(geoSource)));
 const { buildDirectory, parseDirectoryQuery, searchDirectory, safePhone, safeWebsite, normalizeSearch, PAGE_SIZE } = await import(url(source));
-const { normalizeOsm, distanceInKm } = await import(url(coreSource));
+const { normalizeOsm, distanceInKm, categoriesFromTags, isSamePlace, balancedCap } = await import(url(coreSource));
 const discoverySchema = stripTypeScriptTypes(readFileSync(new URL('../../src/lib/contracts/poth-discovery.ts', import.meta.url), 'utf8'))
   .replace('"zod"', JSON.stringify(import.meta.resolve('zod')));
 const planSource = stripTypeScriptTypes(readFileSync(new URL('poth-plan.ts', base), 'utf8'))
@@ -26,7 +26,7 @@ const planSource = stripTypeScriptTypes(readFileSync(new URL('poth-plan.ts', bas
   .replace('"@/lib/contracts/poth-discovery"', JSON.stringify(url(discoverySchema)))
   .replace('"./nearbyCore"', JSON.stringify(url(coreSource)))
   .replace('"./poth-text"', JSON.stringify(url(textSource)));
-const { mergePlaces, setPlanRole, parsePlan, emptyPlan } = await import(url(planSource));
+const { mergePlaces, mergePlans, setPlanRole, parsePlan, parsePlanWithReport, sanitizePlanWithReport, isSeededDemoQuestion, emptyPlan } = await import(url(planSource));
 const registry = JSON.parse(readFileSync(new URL('registry-records.json', base), 'utf8'));
 const snapshot = JSON.parse(readFileSync(new URL('community-facilities.json', base), 'utf8'));
 const entries = buildDirectory(registry, snapshot);
@@ -55,7 +55,11 @@ test('one saved facility can hold several roles at once', () => {
 test('source profiles cover all eight divisions without inventing access, entrances or phone verification', () => {
  assert.equal(new Set(registry.map(p => p.division)).size, 8);
  const official = entries.filter(p => p.source === 'registry'); assert.equal(official.length, registry.length);
- for (const p of official) { assert.equal(p.lat, null); assert.equal(p.lon, null); assert.ok(Object.values(p.accessibility).every(x => x === 'unknown')); assert.match(p.sourceUrl, /^https:\/\/hrm\.dghs\.gov\.bd\/public\/facility-registry\/facilities\/\d+\/profile$/); }
+ for (const p of official) { assert.ok(Object.values(p.accessibility).every(x => x === 'unknown')); assert.match(p.sourceUrl, /^https:\/\/hrm\.dghs\.gov\.bd\/public\/facility-registry\/facilities\/\d+\/profile$/); }
+ // A registry hospital also mapped in the community snapshot is one card,
+ // enriched with the map point; the community id survives as an alias.
+ const merged = official.filter(p => p.aliasIds?.length);
+ assert.ok(merged.length >= 1 && merged.every(p => p.lat !== null && p.lon !== null));
 });
 test('community index preserves nationwide records with stable OSM pointers, not a 300-entry directory cap', () => {
  assert.equal(snapshot.length, 7535); assert.ok(entries.filter(p => p.source === 'community').length > 7000);
@@ -88,7 +92,11 @@ test('Bangla names and word-order-independent queries match published names', ()
 });
 test('OSM access tags stay reported and unverified; a missing tag is unknown, not inaccessible', () => {
  const data=buildDirectory([], [osm(1,{name:'Alpha',wheelchair:'yes'}), osm(2,{name:'Beta',wheelchair:'limited'}), osm(3,{name:'Gamma',wheelchair:'no'}), osm(4,{name:'Delta'})]);
- assert.equal(searchDirectory(data, query({ access:'wheelchair' })).total,1);
+ // Ticking a need keeps available + limited, removes unknown + unavailable.
+ assert.equal(searchDirectory(data, query({ access:'wheelchair' })).total,2);
+ assert.equal(searchDirectory(data, query({ access:'wheelchair,hearingLoop' })).total,0);
+ assert.equal(query('access=wheelchair,wheelchair'),null);
+ assert.equal(query('access=wheelchair,all'),null);
  assert.equal(data.find(p=>p.id==='node/4').accessibility.wheelchair,'unknown');
  assert.equal(data.find(p=>p.id==='node/2').accessibility.wheelchair,'reported_limited');
 });
@@ -99,7 +107,9 @@ test('malformed tags, deleted/abandoned/private features and duplicate IDs canno
 test('unsafe URLs, credential URLs and malformed telephone values are withheld', () => {
  for(const x of ['javascript:alert(1)','data:text/html,a','https://user:secret@example.com','file:///tmp/x',5])assert.equal(safeWebsite(x),null);
  assert.equal(safeWebsite('https://hospital.example.org'),'https://hospital.example.org/');
- assert.equal(safePhone('+880 1712345678;01799999999'),'+880 1712345678');assert.equal(safePhone('Call 999 now'),null);
+ assert.equal(safePhone('+880 1712345678;01799999999'),'+8801712345678 / 01799999999');
+ assert.equal(safePhone('০১৭১২৩৪৫৬৭৮ / ০১৮৯৯৯৯৯৯৯৯'),'01712345678 / 01899999999');
+ assert.equal(safePhone('123456'),null);assert.equal(safePhone('Call 999 now'),null);
 });
 test('nearby normalization rejects stale/unsafe records, preserves source precision and caps at 300', () => {
  const data=normalizeOsm([osm(1,{name:'A',website:'javascript:x'}),osm(2,{disused:'yes'}),osm(3,{name:55}),{...osm(4,{}),type:'way',center:point}],point,1000);
@@ -115,3 +125,155 @@ test('every source/category filter returns only its requested records and empty 
  const empty=searchDirectory(entries,query({q:'no-match-abcdefghijk'}));assert.equal(empty.total,0);assert.equal(empty.registryCount,registry.length);
 });
 console.log(`Indexed records: ${entries.length}; registry profiles: ${registry.length}; usable community records: ${entries.length-registry.length}; community records with district tags: ${entries.filter(p=>p.source==='community'&&p.district).length}.`);
+
+test('nearby-only places keep their Bangla name and extra kinds through the merge', () => {
+ const nearby = normalizeOsm([osm(7, { name: 'Maternity Home', 'name:bn': 'মাতৃসদন', healthcare: 'hospital', 'healthcare:speciality': 'gynaecology' })], point, 1000);
+ const [merged] = mergePlaces([], nearby, point);
+ assert.equal(merged.nameBn, 'মাতৃসদন');
+ assert.ok(Array.isArray(merged.alsoKinds));
+ const [listed] = buildDirectory([], [osm(8, { name: 'Listed', 'name:bn': 'তালিকাভুক্ত' })]);
+ const nearbySame = normalizeOsm([osm(8, { name: 'Listed' })], point, 1000);
+ assert.equal(mergePlaces([listed], nearbySame, point)[0].nameBn, 'তালিকাভুক্ত');
+});
+test('plan recovery reports what it trimmed and rejects credential URLs and impossible coordinates', () => {
+ const longName = 'ক'.repeat(400);
+ const { plan, notices } = sanitizePlanWithReport({
+   version: 1, purpose: 'checkup', transport: 'x'.repeat(400), donor: '', bag: [],
+   checklist: [true, true],
+   questions: ['প্রশ্ন '.repeat(400), 'ঠিক প্রশ্ন'],
+   nightNotes: [], roles: { visit: 'node/9', birth: '', backup: '' },
+   places: [{ id: 'node/9', name: longName, nameBn: null, kind: 'hospital', source: 'community',
+     sourceUrl: 'https://user:secret@example.com/x', website: 'https://user:secret@example.com',
+     reviewedOn: 'not-a-date', division: null, district: null, area: null, phone: null, email: null,
+     hours: null, lat: 999, lon: -999, accessibility: {}, distanceKm: null, emergencyTagged: false }],
+ });
+ assert.equal(plan.places.length, 1);
+ assert.ok(plan.places[0].name.length <= 300);
+ assert.equal(plan.places[0].website, null);
+ assert.ok(!plan.places[0].sourceUrl.includes('secret'));
+ assert.equal(plan.places[0].lat, null); assert.equal(plan.places[0].lon, null);
+ assert.equal(plan.places[0].reviewedOn, null);
+ assert.equal(plan.roles.visit, 'node/9');
+ assert.ok(notices.includes('question-shortened'));
+ assert.ok(notices.includes('checklist-adjusted'));
+ assert.deepEqual(parsePlanWithReport('{broken').notices, ['unreadable']);
+ assert.deepEqual(parsePlanWithReport(null).notices, []);
+});
+test('guest plan merges into the account plan without losing either side', () => {
+ const [place] = mergePlaces(buildDirectory([], [osm(11, {})]), [], null);
+ const account = { ...emptyPlan, questions: ['অ্যাকাউন্টের প্রশ্ন'], checklist: [true,false,false,false,false,false,false,false] };
+ const guest = { ...emptyPlan, places: [place], roles: { visit: place.id, birth: '', backup: '' },
+   questions: ['অতিথির প্রশ্ন'], transport: 'রিকশা', checklist: [false,true,false,false,false,false,false,false] };
+ const merged = mergePlans(account, guest);
+ assert.deepEqual(merged.questions, ['অ্যাকাউন্টের প্রশ্ন', 'অতিথির প্রশ্ন']);
+ assert.equal(merged.roles.visit, place.id);
+ assert.equal(merged.transport, 'রিকশা');
+ assert.deepEqual(merged.checklist.slice(0, 2), [true, true]);
+});
+test('seeded demo questions are recognisable so they are never shown as her own', () => {
+ assert.equal(isSeededDemoQuestion('সাক্ষাতে কী কী কাগজ নিয়ে আসব?'), true);
+ assert.equal(isSeededDemoQuestion('আমার নিজের প্রশ্ন'), false);
+});
+
+test('same-name branches survive; only a conservative same-place match merges', () => {
+ const branchA = { name: 'City Hospital', nameBn: null, kind: 'hospital', lat: 23.81, lon: 90.41, phone: '01711111111', address: '1 Main Road' };
+ const branchB = { ...branchA, lat: 23.90, lon: 90.50, phone: '01722222222', address: '9 Other Road' };
+ assert.equal(isSamePlace(branchA, branchB), false);
+ // Shared call-centre phone + shared building address, different names: no merge.
+ const neighbour = { name: 'Eye Care Centre', nameBn: null, kind: 'hospital', lat: 23.8101, lon: 90.4101, phone: '01711111111', address: '1 Main Road' };
+ assert.equal(isSamePlace(branchA, neighbour), false);
+ // Bangla + English double-map with a shared phone: one place.
+ const bangla = { name: 'সিটি হাসপাতাল', nameBn: null, kind: 'hospital', lat: 23.8101, lon: 90.4101, phone: '01711111111', address: null };
+ assert.equal(isSamePlace(branchA, bangla), true);
+ // Cross-script neighbours with no shared phone/address: kept apart.
+ assert.equal(isSamePlace({ ...branchA, phone: null, address: null }, { ...bangla, phone: null }), false);
+ // Directory build keeps both same-name branches in one district.
+ const data = buildDirectory([], [
+   osm(1, { name: 'City Hospital', 'addr:district': 'Dhaka' }),
+   osm(2, { name: 'City Hospital', 'addr:district': 'Dhaka' }, { lat: point.lat + 0.05, lon: point.lon + 0.05 }),
+ ]);
+ assert.equal(data.filter(p => p.name === 'City Hospital').length, 2);
+});
+
+test('registry and community copies of one hospital become one card; another branch stays', () => {
+ const reg = [{ id: 7, code: 'x', name: 'Example Medical College Hospital', nameBn: 'উদাহরণ হাসপাতাল', division: 'Dhaka', district: 'Dhaka', area: 'Shahbag', phone: '01711111111', email: null, reviewedOn: '2026-11-19' }];
+ const data = buildDirectory(reg, [
+   osm(1, { name: 'Example Medical College Hospital', 'addr:district': 'Dhaka', wheelchair: 'yes' }),
+   osm(2, { name: 'Example Medical College Hospital', 'addr:district': 'Dhaka' }, { lat: point.lat + 0.05, lon: point.lon + 0.05 }),
+ ]);
+ const cards = data.filter(p => p.name === 'Example Medical College Hospital');
+ assert.equal(cards.length, 2);
+ const registryCard = cards.find(p => p.source === 'registry');
+ assert.deepEqual(registryCard.aliasIds, ['node/1']);
+ assert.equal(registryCard.lat, point.lat);
+ assert.equal(registryCard.accessibility.wheelchair, 'reported_available');
+ assert.equal(registryCard.phone, '01711111111');
+});
+
+test('eye/dental/veterinary-only places are demoted, not removed, and never maternity-inferred', () => {
+ const data = buildDirectory([], [
+   osm(1, { name: 'Aaa Eye Hospital' }),
+   osm(2, { name: 'Zzz General Hospital' }),
+   osm(3, { name: 'Bbb Dental Maternity Hospital' }),
+ ]);
+ const ordered = searchDirectory(data, query({ kind: 'hospital' })).places.map(p => p.name);
+ assert.ok(ordered.indexOf('Zzz General Hospital') < ordered.indexOf('Aaa Eye Hospital'));
+ assert.ok(ordered.includes('Aaa Eye Hospital'));
+ // Searching the specialty itself brings it back to the top.
+ assert.equal(searchDirectory(data, query({ q: 'eye' })).places[0].name, 'Aaa Eye Hospital');
+ const dental = data.find(p => p.name.startsWith('Bbb'));
+ assert.equal(dental.specialtyOnly, undefined); // maternity name = general care signal
+ assert.equal(categoriesFromTags({ amenity: 'hospital', name: 'City Eye Maternity Hospital' }).alsoKinds.includes('maternity'), true);
+ assert.equal(categoriesFromTags({ amenity: 'clinic', name: 'City Dental Clinic' }).specialtyOnly, true);
+});
+
+test('category precedence keeps the real kind: pharmacy/doctor/midwife are not overwritten', () => {
+ assert.equal(categoriesFromTags({ amenity: 'pharmacy', 'healthcare:speciality': 'gynaecology' }).kind, 'pharmacy');
+ assert.deepEqual(categoriesFromTags({ amenity: 'pharmacy', healthcare: 'birthing_centre' }).alsoKinds, []);
+ const doctor = categoriesFromTags({ amenity: 'doctors', 'healthcare:speciality': 'gynaecology' });
+ assert.equal(doctor.kind, 'doctor'); assert.ok(doctor.alsoKinds.includes('maternity'));
+ const hospital = categoriesFromTags({ amenity: 'hospital', healthcare: 'midwife' });
+ assert.equal(hospital.kind, 'hospital'); assert.ok(hospital.alsoKinds.includes('midwife'));
+ assert.equal(categoriesFromTags({ amenity: 'clinic', name: 'City Ambulance Service' }), null);
+ assert.equal(categoriesFromTags({ healthcare: 'hospital', name: '28m Anandi Bridge' }), null);
+ assert.ok(categoriesFromTags({ amenity: 'hospital', name: 'General Hospital, Babubazar Bridge, Dhaka' }));
+});
+
+test('nearby kind filter matches alsoKinds and Bangla-digit phones survive', () => {
+ const maternityHospital = osm(1, { name: 'Example Hospital', 'healthcare:speciality': 'gynaecology', phone: '০১৭১২৩৪৫৬৭৮ / ০১৮৯৯৯৯৯৯৯৯' });
+ const found = normalizeOsm([maternityHospital], point, 1000, undefined, 'hospital');
+ assert.equal(found.length, 1);
+ assert.equal(found[0].phone, '01712345678 / 01899999999');
+ assert.equal(normalizeOsm([maternityHospital], point, 1000, undefined, 'maternity').length, 1);
+ assert.equal(normalizeOsm([osm(2, { name: 'Fake Phone Hospital', phone: '123456' })], point, 1000)[0].phone, null);
+});
+
+test('balanced cap protects rare maternity/midwife places from hospital/pharmacy crowds', () => {
+ const many = [
+   ...Array.from({ length: 400 }, (_, i) => ({ id: 'h' + i, kind: 'hospital' })),
+   ...Array.from({ length: 400 }, (_, i) => ({ id: 'p' + i, kind: 'pharmacy' })),
+   { id: 'mat1', kind: 'maternity' }, { id: 'mid1', kind: 'midwife' },
+ ];
+ const capped = balancedCap(many);
+ assert.equal(capped.length, 300);
+ assert.ok(capped.some(p => p.id === 'mat1') && capped.some(p => p.id === 'mid1'));
+});
+
+test('seeded demo plan is marked sample until the mother confirms or removes it', async () => {
+  const { planHasUnconfirmedDemoSample, confirmPlanAsOwn, removeDemoSampleFromPlan } = await import(url(planSource));
+  const seeded = { ...emptyPlan, demoSample: true, purpose: 'checkup',
+    questions: ['সাক্ষাতে কী কী কাগজ নিয়ে আসব?', 'আমার নিজের প্রশ্ন'],
+    checklist: [true, true, true, true, false, false, false, false], bag: ['records'] };
+  assert.equal(planHasUnconfirmedDemoSample(seeded), true);
+  // Older seeded rows without a marker are recognised by their demo text.
+  assert.equal(planHasUnconfirmedDemoSample({ ...emptyPlan, transport: 'ডেমো: রিকশা' }), true);
+  assert.equal(planHasUnconfirmedDemoSample({ ...emptyPlan, checklist: seeded.checklist }), false);
+  const own = confirmPlanAsOwn(seeded);
+  assert.equal(planHasUnconfirmedDemoSample(own), false);
+  assert.deepEqual(own.checklist, seeded.checklist);
+  const fresh = removeDemoSampleFromPlan(seeded);
+  assert.equal(planHasUnconfirmedDemoSample(fresh), false);
+  assert.deepEqual(fresh.checklist, emptyPlan.checklist);
+  assert.deepEqual(fresh.places, []);
+  assert.deepEqual(fresh.questions, ['আমার নিজের প্রশ্ন']);
+});

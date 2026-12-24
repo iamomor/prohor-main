@@ -52,7 +52,7 @@ test("AI toggle enforced server-side, per-user limits, consent migration", () =>
 });
 
 test("multi-role mother not blocked by active role", () => {
-  assert.match(read("src/lib/shusthota/server.ts"), /roles\?\.includes\("mother"\)/);
+  assert.match(read("src/lib/shusthota/server.ts"), /roles !== undefined\) return profile\.roles\.includes\("mother"\)/);
   assert.match(read("src/lib/care/handlers.ts"), /approvedMother/);
   const migration = read("supabase/migrations/20261224030000_mother_role_membership.sql");
   assert.match(migration, /mvp_private_is_mother/);

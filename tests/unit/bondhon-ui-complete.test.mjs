@@ -144,10 +144,10 @@ test("standalone grants are never presented as active sharing, stop stays", () =
   assert.match(share, /standalone: grant\.standalone/);
   assert.match(share, /Permission saved, but not sent to anyone yet/);
   assert.match(share, /activeShareCount = grants\.filter\(grant => grant\.standalone !== true\)\.length/);
-  assert.match(share, /onShares\?\.\(loading \|\| \(loadError && grants\.length === 0\) \? null : activeShareCount\)/);
+  assert.match(share, /onShares\?\.\(loading \|\| loadError \? null : activeShareCount\)/);
   assert.match(share, /Permission saved for a named person — not sent yet/);
   // Stop ability is untouched for standalone rows.
-  assert.match(share, /onClick=\{\(\) => void stop\(grant\)\}/);
+  assert.match(share, /confirmStopId/); assert.match(share, /void stop\(grant\)/);
   const provider = read("src/features/shusthota/ProviderWellnessSharing.tsx");
   assert.match(provider, /Saved permission — not sent yet/);
 });

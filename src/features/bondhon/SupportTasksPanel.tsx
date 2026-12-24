@@ -54,17 +54,29 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   const [fetched, setFetched] = useState<SupporterConnection[]>([]);
   const [connectionsState, setConnectionsState] = useState<"loading" | "ready" | "error">("loading");
   const connections = given ?? fetched;
-  useEffect(() => {
-    if (given) return;
-    let live = true;
-    fetch("/auth/account", { cache: "no-store", credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then((body: { connections?: unknown } | null) => {
+  const connectionsSeq = useRef(0);
+  // A failed connections read must never look like "no helpers / no mothers":
+  // it surfaces as an honest error with retry (banner below, and in the ask
+  // dialog), and a hung read times out instead of loading forever.
+  const loadConnections = useCallback(async () => {
+    const seq = ++connectionsSeq.current;
+    setConnectionsState("loading");
+    try {
+      const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(20_000) });
+      const body: { connections?: unknown } | null = response.ok ? await response.json() : null;
+      if (seq !== connectionsSeq.current) return;
       const parsed = supporterConnectionSchema.array().safeParse(body?.connections);
-      if (!live) return;
       if (parsed.success) { setFetched(parsed.data); setConnectionsState("ready"); }
       else setConnectionsState("error");
-    }).catch(() => { if (live) setConnectionsState("error"); });
-    return () => { live = false; };
-  }, [given]);
+    } catch {
+      if (seq === connectionsSeq.current) setConnectionsState("error");
+    }
+  }, []);
+  useEffect(() => {
+    if (given) return;
+    const timer = window.setTimeout(() => void loadConnections(), 0);
+    return () => { window.clearTimeout(timer); };
+  }, [given, loadConnections]);
   const { t, language } = useLanguage();
   const id = useId();
   const [tasks, setTasks] = useState<SupportTask[] | null>(null);
@@ -108,9 +120,13 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   const loadSeq = useRef(0);
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
+    // Clearing the failure up front makes a retry visibly load again instead
+    // of leaving the old error sitting there; an already-loaded list stays.
+    setLoadFailed(false);
     try {
       const response = await fetch("/api/support-tasks", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(20_000) });
       const body: unknown = await response.json();
+      if (seq !== loadSeq.current) return;
       const parsed = response.ok && body && typeof body === "object" ? supportTaskListSchema.safeParse((body as { tasks?: unknown }).tasks) : null;
       if (seq !== loadSeq.current) return;
       if (parsed?.success) { setTasks(parsed.data); setLoadFailed(false); } else setLoadFailed(true);
@@ -230,7 +246,12 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
         ? { en: "Helpers only see the task and your note. Never records, diary or location.", bn: "সহায়ক শুধু কাজ আর আপনার নোট দেখেন। রেকর্ড, ডায়েরি বা অবস্থান কখনও নয়।" }
         : { en: "Tasks a mother asked of you. You see them only while she keeps your connection active.", bn: "একজন মা আপনাকে যে কাজগুলো দিয়েছেন। সংযোগ সক্রিয় থাকলেই শুধু দেখতে পাবেন।" })}</p>
 
-      {role === "mother" && eligible.length === 0 && <p className={styles.notice}>{t({ en: "Add your husband, mother or sister as a helper. They can take tasks like a ride or the hospital bag. They never see health records.", bn: "স্বামী, মা বা বোনকে সহায়ক হিসেবে যোগ করুন। তাঁরা যাতায়াত বা হাসপাতালের ব্যাগের মতো কাজ নিতে পারেন। স্বাস্থ্য রেকর্ড কখনও দেখেন না।" })}</p>}
+      {!given && connectionsState === "error" && <p className={styles.error} role="alert">{t(role === "mother"
+        ? { en: "Your helpers could not be loaded, so this list may be incomplete. Nothing was changed.", bn: "আপনার সহায়কদের আনা গেল না, তাই এই তালিকা অসম্পূর্ণ হতে পারে। কিছু বদলায়নি।" }
+        : { en: "The mothers you support could not be loaded, so names may be missing below. Nothing was changed.", bn: "আপনি যাঁদের সহায়তা করছেন তাঁদের আনা গেল না, তাই নিচে নাম নাও থাকতে পারে। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void loadConnections()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
+      {!given && connectionsState === "loading" && role === "supporter" && <p className={styles.meta} role="status">{t({ en: "Loading the mothers you support…", bn: "আপনি যাঁদের সহায়তা করছেন তাঁদের আনা হচ্ছে…" })}</p>}
+
+      {role === "mother" && eligible.length === 0 && (given || connectionsState === "ready") && <p className={styles.notice}>{t({ en: "Add your husband, mother or sister as a helper. They can take tasks like a ride or the hospital bag. They never see health records.", bn: "স্বামী, মা বা বোনকে সহায়ক হিসেবে যোগ করুন। তাঁরা যাতায়াত বা হাসপাতালের ব্যাগের মতো কাজ নিতে পারেন। স্বাস্থ্য রেকর্ড কখনও দেখেন না।" })}</p>}
 
       {role === "mother" && <AppDialog bare open={askOpen} onClose={closeAsk} className={`${styles.confirmDialog} ${styles.askDialog}`} labelledBy={`${id}-ask`}>
         <form className={styles.askForm} onSubmit={event => { event.preventDefault(); if (!kind) return;
@@ -253,7 +274,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
             <button type="button" className={styles.closeX} disabled={busy} aria-label={t({ en: "Close", bn: "বন্ধ করুন" })} onClick={closeAsk}><X size={20} aria-hidden="true" /></button>
           </div>
           {!given && connectionsState === "loading" && <p role="status">{t({ en: "Loading your helpers…", bn: "আপনার সহায়কদের আনা হচ্ছে…" })}</p>}
-          {!given && connectionsState === "error" && <p role="alert">{t({ en: "Your helpers could not be loaded. Close this window and refresh to try again.", bn: "সহায়কদের আনা যায়নি। আবার চেষ্টা করতে এই অংশ বন্ধ করে পাতা নতুন করে আনুন।" })}</p>}
+          {!given && connectionsState === "error" && <p role="alert">{t({ en: "Your helpers could not be loaded.", bn: "সহায়কদের আনা যায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void loadConnections()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
           {(given || connectionsState === "ready") && eligible.length === 0 && <p className={styles.notice}>{t({ en: "No active helper is available yet.", bn: "এখনও কোনো সক্রিয় সহায়ক নেই।" })} <Link href="/app/account#supporters" className={styles.textLink}>{t({ en: "Invite a helper", bn: "সহায়ক আমন্ত্রণ করুন" })}</Link></p>}
           {!editing && <fieldset className={styles.choices} disabled={busy}><legend className={styles.legend}>{t({ en: "Who?", bn: "কে?" })}</legend>
             <div className={styles.pillRow}>{eligible.map(c => <label key={c.id} className={styles.pill}><input type="radio" name={`${id}-who`} checked={chosenConnection === c.id} onChange={() => setConnectionId(c.id)} />{c.supporterName}</label>)}</div></fieldset>}
@@ -307,9 +328,9 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
             onClick={() => { const task = confirmDelete; setConfirmDelete(null); void send({ action: "delete", taskId: task.id }, { en: "Task deleted.", bn: "কাজটি মুছে ফেলা হয়েছে।" }); }}>{t({ en: "Yes, delete it", bn: "হ্যাঁ, মুছুন" })}</button>
         </div>
       </div>}
-      {tasks === null && !loadFailed && <p className={styles.meta}>{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
-      {loadFailed && <p className={styles.error}>{t({ en: "Tasks could not be loaded. Nothing was changed.", bn: "কাজগুলো আনা গেল না। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
-      {tasks !== null && visible.length === 0 && (role === "supporter" || eligible.length > 0) && <p className={styles.meta}>{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
+      {tasks === null && !loadFailed && <p className={styles.meta} role="status">{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
+      {loadFailed && <p className={styles.error} role="alert">{t({ en: "Tasks could not be loaded. Nothing was changed.", bn: "কাজগুলো আনা গেল না। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
+      {tasks !== null && !loadFailed && visible.length === 0 && (role === "supporter" || eligible.length > 0) && <p className={styles.meta}>{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
 
       {role === "mother" && visible.length > 0 && <div className={styles.lanes}>{lanes.map(([label, states, tone]) => <div key={label.en} className={`${styles.lane} ${tone}`}>
         <h3>{t(label)}</h3>

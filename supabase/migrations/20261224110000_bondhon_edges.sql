@@ -45,7 +45,7 @@ create index if not exists supporter_tasks_mother_page
 create index if not exists supporter_tasks_supporter_page
   on public.supporter_tasks(supporter_id, created_at desc, id desc);
 
-create function public.prohor_support_tasks_page(
+create or replace function public.prohor_support_tasks_page(
   p_limit integer default 200, p_after_created_at timestamptz default null, p_after_id uuid default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare actor uuid := auth.uid(); items jsonb; last_created timestamptz; last_id uuid; has_more boolean;
@@ -146,7 +146,7 @@ update public.supporter_tasks t
 -- excludes grants whose only request is closed or permission-revoked
 -- (natural close never revoked the grant, so it lingered as "sharing").
 -- Standalone grants stay listed so the mother can still stop them.
-create function public.mvp_care_list_consents_page(
+create or replace function public.mvp_care_list_consents_page(
   p_limit integer default 200, p_after_created_at timestamptz default null, p_after_id uuid default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare actor_id uuid:=auth.uid(); items jsonb; last_created timestamptz; last_id uuid; has_more boolean;

@@ -42,6 +42,13 @@ function fixture({ role = "mother", expired = false, unconfirmed = false, userId
           source: "self_reported", verification: "self_reported", recordedAt: stamp } } },
         recordedAt: stamp, dataMode: "synthetic",
       }], error: null };
+      // Targeted verification (migration 20261224080000): one record by type/id.
+      if (name === "mvp_care_shareable_record") return {
+        data: params.p_record_type === "maternal_observation" && params.p_record_id === record ? {
+          record: { type: "maternal_observation", id: record, fields: { provenance: {
+            source: "self_reported", verification: "self_reported", recordedAt: stamp } } },
+          recordedAt: stamp, dataMode: "synthetic",
+        } : null, error: null };
       if (throws) throw new Error("PRIVATE_BACKEND_ERROR_SENTINEL");
       return { data: result, error };
     },
@@ -71,7 +78,7 @@ test("care candidate validates persisted owner response and sends no client acto
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(response.headers.get("referrer-policy")).toBe("no-referrer");
   expect(setup.calls).toEqual([
-    { name: "mvp_care_shareable_records", params: {} },
+    { name: "mvp_care_shareable_record", params: { p_record_type: "maternal_observation", p_record_id: record } },
     { name: "mvp_care_create_coordinated_request", params: { p_payload: requestInput, p_idempotency_key: retryKey } }]);
 });
 
@@ -97,7 +104,7 @@ test("consent adapter reuses typed reviewed scopes and validates returned owner 
   const response = await run("create-consent", consentInput, setup);
   expect(response.status).toBe(201);
   expect(consentGrantSchema.parse((await response.json()).data)).toEqual(data);
-  expect(setup.calls.map(call => call.name)).toEqual(["mvp_care_shareable_records", "mvp_care_create_consent"]);
+  expect(setup.calls.map(call => call.name)).toEqual(["mvp_care_shareable_record", "mvp_care_create_consent"]);
   const foreign = fixture({ result: { ...data, ownerUserId: provider } });
   expect((await run("create-consent", consentInput, foreign)).status).toBe(503);
 });
