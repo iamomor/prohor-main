@@ -10,6 +10,4 @@
 .resultLine>div:last-child {color:var(--pro-text-muted);}
 .explanation summary:focus-visible,.explanation a:focus-visible,.explanation button:focus-visible {outline:3px solid var(--pro-focus);outline-offset:3px;}
 @media(min-width:48rem){.resultLine,.columnHead {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.5rem;}.columnHead {padding:0.5rem 1rem;font-size:0.875rem;color:var(--pro-text-muted);}}
-:global(html[data-text-scale="extra-large"]) .resultLine {grid-template-columns:minmax(0,1fr);}
-:global(html[data-text-scale="extra-large"]) .columnHead {display:none;}
-@media(forced-colors:active){.attention {border:2px solid CanvasText;}.resultGroup,.result {border-color:CanvasText;}}
+:global(html[data-text-scale="extra-large"]) .resultLine {grid-template-columns:minmax(0,1fr);}:global(html[data-text-scale="huge"]) .resultLine {grid-template-columns:minmax(0,1fr);}:global(html[data-text-scale="extra-large"]) .columnHead {display:none;}:global(html[data-text-scale="huge"]) .columnHead {display:none;}@media(forced-colors:active){.attention {border:2px solid CanvasText;}.resultGroup,.result {border-color:CanvasText;}}

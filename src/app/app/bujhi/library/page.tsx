@@ -20,5 +20,5 @@ export default async function ReportLibrary({ searchParams }: { searchParams: Pr
   return <ReportLibraryView tab={tab} page={page} rows={result?.data ?? []}
     failed={!result || !!result.error || !!saved?.error || !!rejected?.error || !!pending?.error}
     counts={{saved:saved?.count ?? 0,rejected:rejected?.count ?? 0,pending:pending?.count ?? 0}}
-    href={(next, p = 1) => "?tab=" + next + "&page=" + p} />;
+ />;
 }

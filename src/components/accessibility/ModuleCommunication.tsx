@@ -93,7 +93,7 @@ const copy = {
 } as const;
 
 const toolClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-pro-control-border bg-pro-elevated py-1 ps-1.5 pe-4 text-start text-sm font-semibold text-pro-text transition-colors duration-[var(--pro-duration-fast)] hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-60 motion-reduce:transition-none data-[active=true]:border-pro-primary data-[active=true]:bg-pro-primary data-[active=true]:text-pro-on-primary data-[active=true]:hover:bg-pro-primary-hover";
+  "inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-pro-control-border bg-pro-elevated py-1 ps-1.5 pe-4 text-start text-sm font-semibold text-pro-text transition-colors duration-[var(--pro-duration-fast)] hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-60 motion-reduce:transition-none data-[active=true]:border-pro-primary data-[active=true]:bg-pro-primary data-[active=true]:text-pro-on-primary data-[active=true]:hover:bg-pro-primary-hover max-w-full [overflow-wrap:anywhere]";
 const toolIcon =
   "grid size-8 shrink-0 place-items-center rounded-full bg-pro-surface text-pro-primary";
 function BrailleDots() {

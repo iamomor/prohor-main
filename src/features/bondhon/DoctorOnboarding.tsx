@@ -301,6 +301,7 @@ export function DoctorOnboarding() {
       {(isAdmin || adminViaEnv) && (
         <div className={styles.values}>
           <h3>{t("Doctor approval queue (admin)", "ডাক্তার অনুমোদনের তালিকা (অ্যাডমিন)")}</h3>
+          <div className={styles.actions}><Link className="pro-btn pro-btn-secondary" href="/account/admin">{t("Open admin page", "অ্যাডমিন পাতা খুলুন")}</Link></div>
           {!isAdmin && (
             <p role="alert" className={styles.error}>{t(
               "Your email is in ADMIN_EMAILS, but this account is not registered in prohor_admins yet, so the queue stays locked. Run the one insert shown at the top of migration 20261224100000, then reload this page.",

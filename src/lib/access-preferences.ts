@@ -1,7 +1,7 @@
 /** Optional presentation preferences. NOT diagnostic, clinical, or consent data. */
 export const themeIds = ["quiet-garden", "original-rose", "morning-mist"] as const;
 export type ProhorTheme = (typeof themeIds)[number];
-export type ProhorTextScale = "default" | "large" | "extra-large";
+export type ProhorTextScale = "default" | "large" | "extra-large" | "huge";
 export type ProhorCommunication = "text" | "aac";
 export type ProhorLanguage = "bn" | "en";
 export type ProhorLayoutDensity = "comfortable" | "compact" | "spacious";
@@ -72,7 +72,7 @@ let transientPreferences: ProhorAccessPreferences | null = null;
 export const accessPreferencesAreDurable = () => transientPreferences === null;
 const isTheme = (v: unknown): v is ProhorTheme => themeIds.includes(v as ProhorTheme);
 const isTextScale = (v: unknown): v is ProhorTextScale =>
-  v === "default" || v === "large" || v === "extra-large";
+  v === "default" || v === "large" || v === "extra-large" || v === "huge";
 const isLayoutDensity = (v: unknown): v is ProhorLayoutDensity =>
   v === "comfortable" || v === "compact" || v === "spacious";
 

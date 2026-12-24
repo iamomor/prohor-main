@@ -149,6 +149,7 @@ export function AccessPreferencesPanel({
               { value: "default", label: { bn: "সাধারণ", en: "Standard" }, small: "100%" },
               { value: "large", label: { bn: "বড়", en: "Large" }, small: "112%" },
               { value: "extra-large", label: { bn: "আরো বড়", en: "Extra large" }, small: "125%" },
+              { value: "huge", label: { bn: "সবচেয়ে বড়", en: "Largest" }, small: "200%" },
             ]}
             t={t}
           />

@@ -47,7 +47,7 @@ const HANDS_FREE_COLLAPSE_MS = 2_800;
 /** Said over PROHOR's reply: stop talking and listen (no request of its own). */
 const BARGE_STOP = /^(?:থামো|থামুন|থাম|চুপ|চুপ করো|এক মিনিট|stop|wait|hold on)$/iu;
 const RESTART_LIMIT = { count: 5, withinMs: 10_000 };
-const scales: ProhorTextScale[] = ["default", "large", "extra-large"];
+const scales: ProhorTextScale[] = ["default", "large", "extra-large", "huge"];
 const clock: Clock = { now: () => performance.now(), set: (fn, ms) => window.setTimeout(fn, ms), clear: (id) => window.clearTimeout(id) };
 const clearCommand = (command: string) => {
   const action = parseVoiceCommand(command);
@@ -1822,6 +1822,6 @@ function supportWords(support: WakeSupport | null): Words {
 }
 
 function scaleName(scale: ProhorTextScale, bn: boolean) {
-  const names = { default: ["Standard", "সাধারণ"], large: ["Large", "বড়"], "extra-large": ["Extra large", "আরও বড়"] } as const;
+  const names = { default: ["Standard", "সাধারণ"], large: ["Large", "বড়"], "extra-large": ["Extra large", "আরও বড়"], huge: ["Largest", "সবচেয়ে বড়"] } as const;
   return names[scale][bn ? 1 : 0];
 }

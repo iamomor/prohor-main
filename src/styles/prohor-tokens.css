@@ -316,6 +316,9 @@ html[data-text-scale="large"] {
 html[data-text-scale="extra-large"] {
   font-size: 125%;
 }
+html[data-text-scale="huge"] {
+  font-size: 200%;
+}
 
 :root[data-text-spacing="relaxed"] {
   --pro-leading-body: 1.85;
