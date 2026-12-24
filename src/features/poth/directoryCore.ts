@@ -2,8 +2,8 @@ import { bdDistricts, type Division } from "./bdDistricts";
 import { nearestDistrict } from "./districtCentres";
 import { geoLabel } from "./geoLabels";
 import {
-  accessibilityFromTags, categoriesFromTags, dedupePlaces, insideBangladesh,
-  type CareCategory, type OsmEntry,
+  accessibilityFromTags, categoriesFromTags, coreNameTokens, coreNamesAgree, dedupePlaces, distanceInKm,
+  insideBangladesh, type CareCategory, type OsmEntry,
 } from "./nearbyCore";
 import { normalizeBdPhones, normalizeDigits, truncateGraphemes } from "./poth-text";
 
@@ -37,7 +37,15 @@ export type RegistryEntry = {
   kind?: string;
   lat?: number | null; lon?: number | null;
 };
-export type DirectoryQuery = { q: string; division: string; district: string; kind: string; source: string; access: string; page: number };
+export type DirectoryQuery = {
+  q: string; division: string; district: string; kind: string; source: string; access: string; page: number;
+  /** "name" = true A–Z across the whole result, "near" = nearest first. */
+  sort?: string;
+  /** Need chip that chose the kind (checkup/scan/birth/after/medicine). */
+  intent?: string;
+  /** Rounded centre the list is ranked from, when the client has one. */
+  lat?: number | null; lon?: number | null;
+};
 export type AccessFilterInfo = {
   feature: AccessFeature;
   /** Every access need the filter required (feature is the first). */
@@ -179,32 +187,47 @@ export function buildDirectory(registry: readonly RegistryEntry[], entries: read
       }
     });
   // The same hospital can be in both the DGHS registry and the community
-  // map. Merge only on an exact name (either language) in the same district:
-  // same name in another district is a different branch and stays. The
-  // registry card is kept and enriched with the map point and reported
-  // access tags; the community id survives as an alias so verified evidence
-  // attached to either id still counts for the one card.
-  const registryByName = new Map<string, DirectoryPlace>();
-  for (const place of places) {
-    for (const name of [place.name, place.nameBn]) {
-      if (name) registryByName.set(`${normalizeSearch(name)}|${place.district ?? ""}`, place);
-    }
-  }
+  // map. The map copy often carries a name variant ("Dhaka Medical College
+  // Hospital, Government hospital, Secretariat Rd, Dhaka", "Chittagong
+  // Medical College" for the Chattogram registry card), so an exact-name
+  // rule left it as a second card. Merge on a core-name agreement in the
+  // same district: core-equal, or one full name starting with the other at
+  // a word boundary (the address-tail variant). A unit inside the hospital
+  // ("Burn & Plastic Surgery Unit, …, Dhaka Medical College Hospital")
+  // does not start with the hospital name and keeps its own card. Once the
+  // registry card has a mapped point, further copies must also be near it
+  // (within 1 km, the campus-copy distance) with no conflicting phone, so
+  // a same-name branch across the district keeps its own card. The
+  // registry card is kept and enriched; community ids survive as aliases
+  // so verified evidence attached to either id still counts.
+  const nameStartsWith = (longer: string, shorter: string) => {
+    const [a, b] = [normalizeSearch(longer), normalizeSearch(shorter)];
+    return b.length > 3 && a.startsWith(b) && (a.length === b.length || /[^\p{L}\p{N}]/u.test(a[b.length]));
+  };
+  const registryMatch = (place: DirectoryPlace): DirectoryPlace | undefined =>
+    places.find(registryPlace => {
+      if (registryPlace.district !== place.district) return false;
+      const kindMatch = registryPlace.kind === place.kind ||
+        (place.alsoKinds?.includes(registryPlace.kind) ?? false) ||
+        (registryPlace.alsoKinds?.includes(place.kind) ?? false);
+      if (!kindMatch) return false;
+      const namesMatch = [place.name, place.nameBn].some(name => name &&
+        [registryPlace.name, registryPlace.nameBn].some(other => other &&
+          (coreNamesAgree(name, other) >= 1 || nameStartsWith(name, other) || nameStartsWith(other, name))));
+      if (!namesMatch) return false;
+      const digits = (phone: string | null) => phone?.replace(/\D/g, "").slice(-11) ?? "";
+      if (digits(registryPlace.phone).length >= 9 && digits(place.phone).length >= 9 &&
+          digits(registryPlace.phone) !== digits(place.phone)) return false;
+      if (registryPlace.lat !== null && registryPlace.lon !== null &&
+          place.lat !== null && place.lon !== null &&
+          distanceInKm({ lat: registryPlace.lat, lon: registryPlace.lon },
+            { lat: place.lat, lon: place.lon }) > 1) return false;
+      return true;
+    });
   const communityOnly: DirectoryPlace[] = [];
-  const mergedRegistryIds = new Set<string>();
   for (const place of dedupedCommunity) {
-    const registryPlace = [place.name, place.nameBn]
-      .map(name => name ? registryByName.get(`${normalizeSearch(name)}|${place.district ?? ""}`) : undefined)
-      .find(Boolean);
-    // Only the first exact-name community copy merges; a second same-name
-    // place in the district may be another branch and keeps its own card.
-    const kindMatch = registryPlace && (registryPlace.kind === place.kind ||
-      (place.alsoKinds?.includes(registryPlace.kind) ?? false) ||
-      (registryPlace.alsoKinds?.includes(place.kind) ?? false));
-    if (!registryPlace || !kindMatch || mergedRegistryIds.has(registryPlace.id)) {
-      communityOnly.push(place); continue;
-    }
-    mergedRegistryIds.add(registryPlace.id);
+    const registryPlace = registryMatch(place);
+    if (!registryPlace) { communityOnly.push(place); continue; }
     registryPlace.lat ??= place.lat; registryPlace.lon ??= place.lon;
     registryPlace.phone ??= place.phone; registryPlace.website ??= place.website;
     registryPlace.hours ??= place.hours; registryPlace.area ??= place.area;
@@ -219,16 +242,30 @@ export function buildDirectory(registry: readonly RegistryEntry[], entries: read
       if (!registryPlace.alsoKinds.length) delete registryPlace.alsoKinds;
     }
     if (place.kindInferred) registryPlace.kindInferred = true;
+    if (!place.specialtyOnly) delete registryPlace.specialtyOnly;
     registryPlace.aliasIds = [...new Set([...(registryPlace.aliasIds ?? []), place.id, ...(place.aliasIds ?? [])])];
   }
   return [...places, ...communityOnly]
     .sort((a, b) => (a.source === b.source ? 0 : a.source === "registry" ? -1 : 1) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
+export const directoryIntents = ["checkup", "scan", "birth", "after", "medicine"] as const;
 export function parseDirectoryQuery(params: URLSearchParams): DirectoryQuery | null {
-  const allowed = ["q", "division", "district", "kind", "source", "access", "page"];
+  const allowed = ["q", "division", "district", "kind", "source", "access", "page", "sort", "intent", "lat", "lon"];
   for (const key of params.keys()) if (!allowed.includes(key) || params.getAll(key).length !== 1) return null;
   const q = (params.get("q") ?? "").trim(), division = params.get("division") ?? "", district = params.get("district") ?? "";
   const kind = params.get("kind") ?? "", source = params.get("source") ?? "", accessibility = params.get("access") ?? "";
+  const sort = params.get("sort") ?? "", intent = params.get("intent") ?? "";
+  // Ranking centre: both coordinates or neither, inside Bangladesh, and only
+  // the rounded precision the client sends (never a precise point).
+  const rawLat = params.get("lat"), rawLon = params.get("lon");
+  const lat = rawLat === null ? null : Number(rawLat);
+  const lon = rawLon === null ? null : Number(rawLon);
+  if ((rawLat === null) !== (rawLon === null) ||
+      (lat !== null && (!/^-?\d{1,3}(\.\d{1,3})?$/.test(rawLat ?? "") ||
+        !/^-?\d{1,3}(\.\d{1,3})?$/.test(rawLon ?? "") ||
+        !insideBangladesh({ lat, lon: lon as number }))) ||
+      (sort && !["name", "near"].includes(sort)) ||
+      (intent && !(directoryIntents as readonly string[]).includes(intent))) return null;
   // Page may be typed with Bangla digits.
   const rawPage = normalizeDigits(params.get("page") ?? "1");
   if (q.length > 120 || (division && !Object.keys(bdDistricts).includes(division)) || (district && !districts.includes(district as typeof districts[number])) ||
@@ -238,7 +275,9 @@ export function parseDirectoryQuery(params: URLSearchParams): DirectoryQuery | n
       new Set(accessibility.split(",")).size !== accessibility.split(",").length ||
       accessibility.split(",").some(key => !accessKeys.includes(key as AccessFeature)))) ||
     !/^[1-9]\d{0,5}$/.test(rawPage)) return null;
-  return { q, division, district, kind, source, access: accessibility, page: Number(rawPage) };
+  return { q, division, district, kind, source, access: accessibility, page: Number(rawPage),
+    ...(sort ? { sort } : {}), ...(intent ? { intent } : {}),
+    ...(lat !== null ? { lat, lon } : {}) };
 }
 
 // Common Bangla/English equivalents and spellings, so a mother searching in one
@@ -246,12 +285,15 @@ export function parseDirectoryQuery(params: URLSearchParams): DirectoryQuery | n
 export const SEARCH_SYNONYMS: Record<string, string[]> = {
   hospital: ["হাসপাতাল"], "হাসপাতাল": ["hospital"],
   clinic: ["ক্লিনিক"], "ক্লিনিক": ["clinic"],
-  maternity: ["ম্যাটারনিটি", "মাতৃ"], "ম্যাটারনিটি": ["maternity"],
+  maternity: ["ম্যাটারনিটি", "মেটারনিটি", "মেটার্নিটি", "মাতৃ"],
+  "ম্যাটারনিটি": ["maternity"], "মেটারনিটি": ["maternity"], "মেটার্নিটি": ["maternity"],
+  metarnity: ["maternity", "ম্যাটারনিটি"],
+  centre: ["center", "সেন্টার"], center: ["centre", "সেন্টার"], "সেন্টার": ["centre", "center"],
   pharmacy: ["ফার্মেসি", "ওষুধ"], "ফার্মেসি": ["pharmacy"], "ওষুধ": ["pharmacy"],
   doctor: ["ডাক্তার", "চিকিৎসক"], "ডাক্তার": ["doctor"], "চিকিৎসক": ["doctor"],
   midwife: ["ধাত্রী"], "ধাত্রী": ["midwife"],
   medical: ["মেডিকেল"], "মেডিকেল": ["medical"],
-  college: ["কলেজ"], "কলেজ": ["college"],
+  college: ["কলেজ", "collage"], "কলেজ": ["college"], collage: ["college", "কলেজ"],
   chittagong: ["chattogram", "চট্টগ্রাম"], comilla: ["cumilla", "কুমিল্লা"],
   barisal: ["barishal", "বরিশাল"], bogra: ["bogura", "বগুড়া"], jessore: ["jashore", "যশোর"],
   dhaka: ["ঢাকা"], "ঢাকা": ["dhaka"],
@@ -268,11 +310,18 @@ function withinOneEdit(a: string, b: string): boolean {
   }
   return edits + (a.length - i) + (b.length - j) <= 1;
 }
+const KIND_WORDS: Record<CareCategory, string> = {
+  hospital: "hospital হাসপাতাল", clinic: "clinic ক্লিনিক", maternity: "maternity ম্যাটারনিটি",
+  midwife: "midwife ধাত্রী", doctor: "doctor ডাক্তার চিকিৎসক", pharmacy: "pharmacy ফার্মেসি",
+};
 const haystackCache = new WeakMap<DirectoryPlace, { text: string; tokens: string[] }>();
 function haystack(place: DirectoryPlace): { text: string; tokens: string[] } {
   let cached = haystackCache.get(place);
   if (!cached) {
+    // Kind words are searchable too: typing the full name "…Medical College
+    // Hospital" must not drop a hospital whose mapped name ends at "College".
     const raw = [place.name, place.nameBn ?? "", place.area ?? "", place.district ?? "", place.division ?? "",
+      KIND_WORDS[place.kind], ...(place.alsoKinds ?? []).map(kind => KIND_WORDS[kind]),
       place.district ? geoLabel(place.district, "bn") : "",
       place.division ? geoLabel(place.division, "bn") : ""].join(" ");
     const normalized = normalizeSearch(raw);
@@ -304,6 +353,11 @@ export function accessFeaturesOf(query: DirectoryQuery): AccessFeature[] {
  * other filters, instead of reporting a whole-directory number beside a
  * district-filtered empty result.
  */
+/** She searched for a narrow specialty herself, so specialty places stay. */
+export function queryMentionsSpecialty(q: string): boolean {
+  return /eye|dental|tooth|veterinary|dermatolog|skin|laser|aesthetic|cosmetic|rehabilitation|physiotherap|চক্ষু|ডেন্টাল|দাঁত|পশু|চর্ম|ত্বক|লেজার|ফিজিওথেরাপি|পুনর্বাসন/iu.test(q);
+}
+
 export function matchesDirectoryQuery(place: DirectoryPlace, query: DirectoryQuery): boolean {
   const needles = normalizeSearch(query.q).split(" ").filter(Boolean);
   return (!query.division || place.division === query.division) &&
@@ -311,18 +365,65 @@ export function matchesDirectoryQuery(place: DirectoryPlace, query: DirectoryQue
     (!query.kind || place.kind === query.kind ||
       (place.alsoKinds?.includes(query.kind as CareCategory) ?? false)) &&
     (!query.source || place.source === query.source) &&
+    // A need chip (check-up / scan / birth / after-birth) is a maternal-care
+    // need: a dermatology/laser/dental/rehab-only place does not answer it
+    // and is removed, not just demoted, unless she searched that specialty
+    // by name. Without a chip the place stays findable by type/search.
+    (!query.intent || query.intent === "medicine" || !place.specialtyOnly ||
+      queryMentionsSpecialty(query.q)) &&
     needles.every(n => needleMatches(n, place));
 }
 
-/** Junk names ("__", bare coordinates) and eye/dental/veterinary-only places
- *  sink below general care unless she searched for that specialty herself. */
+/** Junk names ("__", bare coordinates) and specialty-only places sink below
+ *  general care unless she searched for that specialty herself. */
 function orderScore(place: DirectoryPlace, query: DirectoryQuery): number {
   const name = place.name.trim();
   if (/^[_\s(]/.test(name) || /^[\d০-৯]+(?:[.。,][\d০-৯]+)?\s*[, ]\s*[\d০-৯]/.test(name) ||
       !/[a-zA-Z\u0980-\u09FF]/.test(name)) return 2;
-  if (place.specialtyOnly && query.kind !== "pharmacy" &&
-      !/eye|dental|veterinary|চক্ষু|ডেন্টাল|পশু/iu.test(query.q)) return 1;
+  if (place.specialtyOnly && query.kind !== "pharmacy" && !queryMentionsSpecialty(query.q)) return 1;
   return 0;
+}
+
+function tokenMatches(needle: string, token: string): boolean {
+  return needle === token || (SEARCH_SYNONYMS[needle]?.includes(token) ?? false) ||
+    (SEARCH_SYNONYMS[token]?.includes(needle) ?? false);
+}
+/**
+ * How well a place answers the words she typed, best first:
+ * 0 exact name, 1 the name starts with her words ("Dhaka Medical College…",
+ * "ঢাকা মেডিকেল…", "Holy Family Red Crescent…"), 2 the same core name
+ * ("Green Life" / "Green Life Medical College"), 3 every word in the name,
+ * 4 some words in the name, 5 words only in area/district/type.
+ * An exact/near-exact name therefore outranks every nearer "…Medical
+ * College…" and every place that merely sits in Dhaka district, while
+ * same-name branches in one tier are ordered by distance. Shared with the
+ * client, which merges nearby cards into the same list and must not
+ * prepend them over an exact match.
+ */
+export function searchRelevance(place: { name: string; nameBn: string | null }, q: string): number {
+  const query = normalizeSearch(q);
+  if (!query) return 0;
+  const needles = query.split(" ").filter(Boolean);
+  const names = [place.name, place.nameBn].filter((name): name is string => Boolean(name));
+  let best = 5;
+  for (const name of names) {
+    const normalized = normalizeSearch(name);
+    if (normalized === query) return 0;
+    const tokens = normalized.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (normalized.startsWith(query) &&
+        (normalized.length === query.length || /[^\p{L}\p{N}]/u.test(normalized[query.length]))) {
+      best = Math.min(best, 1);
+    }
+    const [coreName, coreQuery] = [coreNameTokens(name), coreNameTokens(q)];
+    if (coreQuery.size >= 2 && coreName.size === coreQuery.size &&
+        [...coreQuery].every(token => coreName.has(token))) best = Math.min(best, 2);
+    if (needles.every(needle => tokens.some(token => tokenMatches(needle, token)))) {
+      best = Math.min(best, 3);
+    } else if (needles.some(needle => tokens.some(token => tokenMatches(needle, token)))) {
+      best = Math.min(best, 4);
+    }
+  }
+  return best;
 }
 
 export function searchDirectory(places: readonly DirectoryPlace[], query: DirectoryQuery): DirectoryResult {
@@ -332,12 +433,42 @@ export function searchDirectory(places: readonly DirectoryPlace[], query: Direct
   // route's evidence merge, verified) available or limited for EVERY ticked
   // need stay. Unknown and reported-unavailable places are removed, so the
   // count she sees is the count that matches her need.
+  const centre = typeof query.lat === "number" && typeof query.lon === "number"
+    ? { lat: query.lat, lon: query.lon } : null;
+  const pharmacyDemoted = (place: DirectoryPlace) =>
+    !query.kind && query.intent !== "medicine" && place.kind === "pharmacy" &&
+    !/pharmacy|medicine|ফার্মেসি|ওষুধ/iu.test(query.q) ? 1 : 0;
   const matches = withinOtherFilters
     .filter(p => features.every(feature =>
       p.accessibility[feature] === "reported_available" ||
       p.accessibility[feature] === "reported_limited"))
-    .map((place, index) => ({ place, index, score: orderScore(place, query) }))
-    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .map((place, index) => ({
+      place, index,
+      score: orderScore(place, query),
+      relevance: searchRelevance(place, query.q),
+      pharmacy: pharmacyDemoted(place),
+      distanceKm: centre && place.lat !== null && place.lon !== null
+        ? distanceInKm(centre, { lat: place.lat, lon: place.lon }) : Infinity,
+    }))
+    .sort((a, b) => {
+      // Name sort is a true A–Z over the whole result before pagination,
+      // junk names last; it is never "directory page, then nearby appended".
+      if (query.sort === "name") {
+        return (a.score === 2 ? 1 : 0) - (b.score === 2 ? 1 : 0) ||
+          a.place.name.localeCompare(b.place.name) || a.place.id.localeCompare(b.place.id);
+      }
+      if (query.sort === "near") {
+        return a.score - b.score || a.distanceKm - b.distanceKm ||
+          a.relevance - b.relevance || a.index - b.index;
+      }
+      // Default: what she typed first (exact name above all), then general
+      // care over specialty-only/pharmacy cards, then nearest to the centre
+      // she is looking from — the first page is nearby relevant care, not a
+      // nationwide alphabetical mix. Without a centre the directory order
+      // (registry first, then A–Z) is kept inside each tier.
+      return a.relevance - b.relevance || a.score - b.score || a.pharmacy - b.pharmacy ||
+        a.distanceKm - b.distanceKm || a.index - b.index;
+    })
     .map(entry => entry.place);
   const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
   const page = Math.min(query.page, pages);

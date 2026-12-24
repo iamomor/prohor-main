@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { directoryQuerySchema } from "@/lib/contracts/poth-current";
 import {
   accessFeaturesOf, matchesDirectoryQuery, normalizeSearch, parseDirectoryQuery,
-  searchDirectory, type AccessFeature, type DirectoryPlace, type ReportedAccess,
+  queryMentionsSpecialty, searchDirectory, type AccessFeature, type DirectoryPlace,
+  type ReportedAccess,
 } from "@/features/poth/directoryCore";
 import { getPothDiscovery, getPothPlace } from "@/features/poth/discoveryStore";
 import { createTwoTierRateLimiter } from "@/features/poth/nearbyCore";
@@ -107,7 +108,12 @@ export async function GET(request: Request) {
       const features = accessFeaturesOf(query);
       const records = getPothDiscovery().filter(place =>
         (!h24.length || place.hours?.trim().toLowerCase() === "24/7") &&
-        (!emergency.length || place.emergencyTagged));
+        // Emergency means general emergency care: a dental/dermatology/
+        // rehab-only place with an emergency tag (a "Tooth Fairy" dental
+        // surgery) is not where a mother in an emergency should be sent,
+        // unless she searched that specialty by name.
+        (!emergency.length || (place.emergencyTagged &&
+          (!place.specialtyOnly || queryMentionsSpecialty(query.q)))));
 
       // Access and verified filtering happen here, server-side, across the
       // whole directory before pagination — a verified place on page 9 is
@@ -205,7 +211,10 @@ export async function GET(request: Request) {
         return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
       }
       return NextResponse.json(searchDirectory(records, query), { headers: {
-        "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
+        // A ranking centre derived from her location is never publicly
+        // cached; the plain directory answer still is.
+        "Cache-Control": query.lat !== undefined
+          ? "no-store" : "public, max-age=60, stale-while-revalidate=300",
       } });
     }
     const parsed = directoryQuerySchema.safeParse({

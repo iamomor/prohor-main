@@ -23,19 +23,19 @@ test("mother sidebar keeps her modules", () => {
 });
 
 test("provider (doctor + CHW) sidebar: own destinations only, no mother modules", () => {
-  assert.deepEqual(hrefs("provider"), ["/provider", "/provider/bondhon", "/account/poth", "/account", "/safety"]);
+  assert.deepEqual(hrefs("provider"), ["/provider", "/provider/bondhon", "/account/poth", "/account", "/account/safety"]);
   for (const href of MOTHER_ONLY) assert.ok(!hrefs("provider").includes(href), href);
   assert.equal(SHELL_NAV.provider.urgentHref, "/account/safety");
 });
 
 test("supporter sidebar: own destinations only, no mother/provider modules", () => {
-  assert.deepEqual(hrefs("supporter"), ["/supporter", "/account/poth", "/account", "/safety"]);
+  assert.deepEqual(hrefs("supporter"), ["/supporter", "/account/poth", "/account", "/account/safety"]);
   for (const href of [...MOTHER_ONLY, "/provider", "/provider/bondhon"])
     assert.ok(!hrefs("supporter").includes(href), href);
 });
 
 test("member sidebar: account + Poth + warning signs", () => {
-  assert.deepEqual(hrefs("member"), ["/account", "/account/poth", "/safety"]);
+  assert.deepEqual(hrefs("member"), ["/account", "/account/poth", "/account/safety"]);
 });
 
 test("every role has mobile bottom nav within its own destinations", () => {

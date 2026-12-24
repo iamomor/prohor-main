@@ -162,7 +162,7 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
   member: {
     home: "/account",
     accountHref: "/account",
-    urgentHref: "/safety",
+    urgentHref: "/account/safety",
     sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [accountItem, pothItem, warningSigns] }],
     mobile: [
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },

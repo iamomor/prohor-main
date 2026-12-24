@@ -8,7 +8,7 @@ import { discoveryResponseSchema } from "@/lib/contracts/poth-discovery";
 import { nearbyResponseSchema } from "@/lib/contracts/poth-current";
 import { subscribeVoiceHandoff, takeVoiceHandoff } from "@/features/voice/voice-handoff";
 import { bdDistricts, divisionNames, type Division } from "./bdDistricts";
-import { accessKeys, directoryKinds, normalizeSearch, SEARCH_SYNONYMS, type AccessFeature } from "./directoryCore";
+import { accessKeys, directoryKinds, normalizeSearch, queryMentionsSpecialty, searchRelevance, SEARCH_SYNONYMS, type AccessFeature } from "./directoryCore";
 import { geoLabel } from "./geoLabels";
 import { ALLOWED_RADII, fillUnknownAccess, insideBangladesh, isSamePlace, type CarePlace, type GeoPoint } from "./nearbyCore";
 import { needQuestions, parsePothIntent, type PothNeed } from "./poth-intent";
@@ -234,6 +234,7 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const needs = readNeeds(get("need"));
   const verified = get("verified") === "1";
   const intent = get("intent");
+  const order = get("sort");
   // Every district (and each division, via its namesake district town) has a map centre.
   const city = area || division ? centreFor(area || division) : null;
   const centre = position ?? city ?? (area || division ? null : defaultCentre);
@@ -273,6 +274,14 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
     "/api/poth/facilities?" + new URLSearchParams({ view: "discovery", q, division, district: area, kind, source: src, page,
       ...(get("h24") === "1" ? { h24: "1" } : {}), ...(get("emerg") === "1" ? { emerg: "1" } : {}),
       ...(verified ? { verified: "1" } : {}),
+      // The need chip, the chosen sort and the rounded centre go to the
+      // server, which filters/ranks the whole directory before pagination:
+      // a need chip never surfaces a dermatology/laser-only place, name
+      // sort is a true A–Z, and the default first page is nearby relevant
+      // care instead of a nationwide alphabetical mix.
+      ...(["checkup", "scan", "birth", "after", "medicine"].includes(intent) ? { intent } : {}),
+      ...(order === "name" || order === "near" ? { sort: order } : {}),
+      ...(centre ? { lat: centre.lat.toFixed(3), lon: centre.lon.toFixed(3) } : {}),
       // Ticked access needs go to the server, which filters the whole
       // directory before pagination — not just the loaded page.
       ...(access.length ? { access: access.join(",") } : {}),
@@ -295,10 +304,19 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const nearbyBase: CarePlace[] = (nearby.data?.places ?? []).filter(place =>
     (!kind || place.kind === kind || (place.alsoKinds?.includes(kind) ?? false)) &&
     (get("h24") !== "1" || place.hours?.trim().toLowerCase() === "24/7") &&
-    (get("emerg") !== "1" || place.emergencyTagged) &&
+    // Same relevance rule as the directory: emergency / a need chip means
+    // general care, so a dental/dermatology/rehab-only place is removed
+    // unless she searched that specialty by name.
+    (get("emerg") !== "1" || (place.emergencyTagged &&
+      (!place.specialtyOnly || queryMentionsSpecialty(q)))) &&
+    (!intent || intent === "medicine" || !place.specialtyOnly || queryMentionsSpecialty(q)) &&
     names.every(term => [...termVariants(term), ...(SEARCH_SYNONYMS[term] ?? [])].some(variant =>
-      normalizeSearch([place.name, place.nameBn ?? "", place.address ?? ""].join(" ")).includes(variant))));
-  const nearbyWindowKey = [nearbyUrl, q, kind, get("h24"), get("emerg"), get("verified"), access.join(",")].join("|");
+      // Kind words count as searchable, like the directory haystack: a
+      // full-name search ending in "Hospital" keeps a hospital whose
+      // mapped name ends at "College".
+      normalizeSearch([place.name, place.nameBn ?? "", place.address ?? "",
+        place.kind, ...(place.alsoKinds ?? [])].join(" ")).includes(variant))));
+  const nearbyWindowKey = [nearbyUrl, q, kind, intent, get("h24"), get("emerg"), get("verified"), access.join(",")].join("|");
   const nearbyLimit = nearbyWindow.key === nearbyWindowKey ? nearbyWindow.limit : 10;
   const directoryPage = directory.data?.places ?? [];
   // Evidence is fetched for the directory page plus, when an access or
@@ -362,7 +380,7 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   // within each group), eye/dental/veterinary-only below general care,
   // unless she asked for a type or searched that specialty herself.
   const specialtyDemoted = (place: CarePlace) => place.specialtyOnly && kind !== "pharmacy" &&
-    !/eye|dental|veterinary|চক্ষু|ডেন্টাল|পশু/iu.test(q) ? 1 : 0;
+    !queryMentionsSpecialty(q) ? 1 : 0;
   const nearbyOrdered = [...nearbyFiltered].sort((a, b) =>
     specialtyDemoted(a) - specialtyDemoted(b) ||
     (!kind && a.kind === "pharmacy" ? 1 : 0) - (!kind && b.kind === "pharmacy" ? 1 : 0) ||
@@ -372,15 +390,21 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
   const onFirstPage = page === "1";
   // Nearby places appear once, at the top of the first page. Later pages are
   // directory-only and never repeat a card already shown as nearby, so
-  // paging forward always shows new places.
-  const candidates = onFirstPage
+  // paging forward always shows new places. Two exceptions keep the list
+  // honest: an exact/near-exact name match outranks the nearby prepend (a
+  // searched hospital is never pushed to #11 by nearer partial matches),
+  // and a chosen name/nearest sort is one true order over the directory
+  // result, so nearby cards are not appended out of order.
+  const hybridOrder = order !== "name" && order !== "near";
+  const candidates = onFirstPage && hybridOrder
     ? (() => {
         const merged = enrichFromNearby(
           dedupePlaces(mergePlaces(directoryPage, nearbyShown, centre)), nearbyShown);
         const nearbyRank = new Map(nearbyShown.map((place, index) => [place.id, index]));
         return merged
-          .map((place, index) => ({ place, index }))
+          .map((place, index) => ({ place, index, relevance: searchRelevance(place, q) }))
           .sort((a, b) => {
+            if (q && a.relevance !== b.relevance) return a.relevance - b.relevance;
             const rankA = nearbyRank.get(a.place.id) ??
               a.place.aliasIds?.map(id => nearbyRank.get(id)).find(rank => rank !== undefined);
             const rankB = nearbyRank.get(b.place.id) ??
@@ -393,13 +417,16 @@ export function PothFind({ params, update, t, language, visible, saved, onSave, 
           .map(entry => entry.place);
       })()
     : enrichFromNearby(dedupePlaces(mergePlaces(
-        directoryPage.filter(place => !nearbyShownIds.has(place.id) &&
-          !(place.aliasIds?.some(id => nearbyShownIds.has(id)) ?? false)),
+        hybridOrder
+          ? directoryPage.filter(place => !nearbyShownIds.has(place.id) &&
+              !(place.aliasIds?.some(id => nearbyShownIds.has(id)) ?? false))
+          : directoryPage,
         [], centre)), nearbyShown);
   const filtered = candidates.filter(place => accessOk(place) &&
     (get("h24") !== "1" || place.hours?.trim().toLowerCase() === "24/7") &&
-    (get("emerg") !== "1" || place.emergencyTagged));
-  const order = get("sort");
+    (get("emerg") !== "1" || (place.emergencyTagged &&
+      (!place.specialtyOnly || queryMentionsSpecialty(q)))) &&
+    (!intent || intent === "medicine" || !place.specialtyOnly || queryMentionsSpecialty(q)));
   const results = order === "name"
     ? [...filtered].sort((a, b) => junkScore(a.name) - junkScore(b.name) || a.name.localeCompare(b.name, language))
     : order === "near" && centre

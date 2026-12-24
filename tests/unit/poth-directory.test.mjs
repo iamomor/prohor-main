@@ -17,7 +17,7 @@ const source = stripTypeScriptTypes(readFileSync(new URL('directoryCore.ts', bas
   .replace('"./poth-text"', JSON.stringify(url(textSource)))
   .replace('"./districtCentres"', JSON.stringify(url(centresSource)))
   .replace('"./geoLabels"', JSON.stringify(url(geoSource)));
-const { buildDirectory, parseDirectoryQuery, searchDirectory, safePhone, safeWebsite, normalizeSearch, PAGE_SIZE } = await import(url(source));
+const { buildDirectory, parseDirectoryQuery, searchDirectory, safePhone, safeWebsite, normalizeSearch, searchRelevance, PAGE_SIZE } = await import(url(source));
 const { normalizeOsm, distanceInKm, categoriesFromTags, isSamePlace, balancedCap } = await import(url(coreSource));
 const discoverySchema = stripTypeScriptTypes(readFileSync(new URL('../../src/lib/contracts/poth-discovery.ts', import.meta.url), 'utf8'))
   .replace('"zod"', JSON.stringify(import.meta.resolve('zod')));
@@ -276,4 +276,97 @@ test('seeded demo plan is marked sample until the mother confirms or removes it'
   assert.deepEqual(fresh.checklist, emptyPlan.checklist);
   assert.deepEqual(fresh.places, []);
   assert.deepEqual(fresh.questions, ['আমার নিজের প্রশ্ন']);
+});
+
+test('name-variant copies of one hospital become one card; distinct branches stay', () => {
+ // Real snapshot: Universal x2, Green Life (Dhaka) x3, Holy Family (Dhaka)
+ // x3 and the BRAC Korail pair were duplicate cards; the same-name places
+ // in other districts are branches and must survive.
+ const universal = searchDirectory(entries, query({ q: 'Universal Medical College Hospital' }));
+ assert.equal(universal.total, 1);
+ const greenLife = searchDirectory(entries, query({ q: 'Green Life', district: 'Dhaka' }));
+ assert.equal(greenLife.total, 1);
+ assert.ok(searchDirectory(entries, query({ q: 'Green Life' })).total > 1);
+ const holy = searchDirectory(entries, query({ q: 'Holy Family', district: 'Dhaka' }));
+ assert.equal(holy.total, 1);
+ assert.ok(searchDirectory(entries, query({ q: 'Holy Family' })).total > 1);
+ // Korail clinic+maternity copies merge; the two Mirpur centres are
+ // distinct branches (different house numbers) and stay.
+ const brac = searchDirectory(entries, query({ q: 'BRAC Maternity', district: 'Dhaka' }));
+ assert.equal(brac.total, 3);
+ // Synthetic: conflicting phone/address = branch, never merged on name.
+ const branch = { name: 'City Hospital', nameBn: null, kind: 'hospital', lat: 23.81, lon: 90.41, phone: '01711111111', address: '1 Main Road' };
+ assert.equal(isSamePlace(branch, { ...branch, lat: 23.813, phone: '01722222222', address: '9 Other Road' }), false);
+ assert.equal(isSamePlace(branch, { ...branch, lat: 23.813, phone: null, address: null }), true);
+ // A one-token core is not an identity: Dhaka Hospital is not DMCH.
+ assert.equal(isSamePlace(
+   { name: 'Dhaka Hospital', nameBn: null, kind: 'hospital', lat: 23.726, lon: 90.398, phone: null, address: null },
+   { name: 'Dhaka Medical College Hospital', nameBn: null, kind: 'hospital', lat: 23.7261, lon: 90.3981, phone: null, address: null }), false);
+ // Unnamed neighbours are not duplicates of each other.
+ assert.equal(isSamePlace(
+   { name: 'Unnamed community-mapped place', nameBn: null, kind: 'pharmacy', lat: 23.81, lon: 90.41, phone: null, address: null },
+   { name: 'Unnamed community-mapped place', nameBn: null, kind: 'pharmacy', lat: 23.8101, lon: 90.4101, phone: null, address: null }), false);
+});
+
+test('registry card absorbs its OSM name variant; a unit inside it stays separate', () => {
+ const dmch = entries.find(p => p.id === 'dghs/31');
+ assert.ok(dmch.aliasIds?.includes('node/11821823342'));
+ assert.ok(dmch.lat !== null && dmch.lon !== null);
+ assert.ok(entries.some(p => p.name.startsWith('Burn & Plastic Surgery Unit')));
+ assert.equal(entries.filter(p => p.name.startsWith('Dhaka Medical College Hospital')).length, 1);
+});
+
+test('exact and near-exact name search ranks first in English and Bangla', () => {
+ const centre = { lat: '23.810', lon: '90.413', district: 'Dhaka', kind: 'hospital' };
+ for (const q of ['Dhaka Medical College Hospital', 'dhaka medical college', 'ঢাকা মেডিকেল']) {
+   const result = searchDirectory(entries, query({ ...centre, q }));
+   assert.equal(result.places[0].id, 'dghs/31', q);
+ }
+ assert.equal(searchRelevance({ name: 'Dhaka Medical College Hospital', nameBn: null }, 'dhaka medical college hospital'), 0);
+ assert.ok(searchRelevance({ name: 'Dhaka Medical College Hospital', nameBn: null }, 'dhaka medical college') <
+   searchRelevance({ name: 'Dhaka Central International Medical College & Hospital', nameBn: null }, 'dhaka medical college'));
+});
+
+test('need chips and emergency exclude specialty-only places, search still finds them', () => {
+ const data = buildDirectory([], [
+   osm(1, { name: 'Laser Treat', amenity: 'doctors', healthcare: 'doctor', 'healthcare:speciality': 'dermatology' }),
+   osm(2, { name: 'General Doctor', amenity: 'doctors', healthcare: 'doctor' }),
+   osm(3, { name: 'Tooth Fairy', emergency: 'yes', 'healthcare:speciality': 'dentist;dental_oral_maxillo_facial_surgery;dentistry' }),
+   osm(4, { name: 'City Rehabilitation Clinic', amenity: 'clinic', healthcare: 'clinic', emergency: 'yes' }),
+   osm(5, { name: 'Advanced Laser Skin Care Center', amenity: 'clinic', healthcare: 'clinic' }),
+ ]);
+ assert.equal(data.find(p => p.name === 'Laser Treat').specialtyOnly, true);
+ assert.equal(data.find(p => p.name === 'Tooth Fairy').specialtyOnly, true);
+ const checkup = searchDirectory(data, query({ kind: 'doctor', intent: 'checkup' }));
+ assert.deepEqual(checkup.places.map(p => p.name), ['General Doctor']);
+ const scan = searchDirectory(data, query({ kind: 'clinic', intent: 'scan' }));
+ assert.ok(!scan.places.some(p => p.name.includes('Laser')));
+ // Without a chip the specialty place is still findable by type and name.
+ assert.ok(searchDirectory(data, query({ kind: 'doctor' })).places.some(p => p.name === 'Laser Treat'));
+ assert.equal(searchDirectory(data, query({ q: 'laser', kind: 'doctor', intent: 'checkup' })).total, 1);
+ // Real snapshot: no dermatology/laser doctor on a check-up page.
+ const real = searchDirectory(entries, query({ kind: 'doctor', intent: 'checkup', lat: '23.810', lon: '90.413' }));
+ assert.ok(!real.places.some(p => /dermatolog|laser/i.test(p.name)));
+});
+
+test('name sort is a true A-Z across pages; near and default rank by centre', () => {
+ const page1 = searchDirectory(entries, query({ sort: 'name', page: '1' })).places.map(p => p.name);
+ const page2 = searchDirectory(entries, query({ sort: 'name', page: '2' })).places.map(p => p.name);
+ const sorted = [...page1, ...page2].sort((a, b) => a.localeCompare(b));
+ // Junk names sink last within the whole order, never interleaved.
+ const junk = name => /^[_\s(]/.test(name) || !/[a-zA-Z\u0980-\u09FF]/.test(name);
+ assert.deepEqual([...page1, ...page2].filter(name => !junk(name)), sorted.filter(name => !junk(name)));
+ // Default with a centre: first page is nearby Dhaka care, not far districts.
+ const local = searchDirectory(entries, query({ lat: '23.810', lon: '90.413' }));
+ assert.ok(local.places.every(p => p.district === 'Dhaka'));
+ assert.ok(local.places.every(p => p.kind !== 'pharmacy'));
+ const near = searchDirectory(entries, query({ sort: 'near', lat: '23.810', lon: '90.413' }));
+ const distances = near.places.filter(p => p.lat !== null)
+   .map(p => distanceInKm({ lat: 23.81, lon: 90.413 }, p));
+ assert.deepEqual(distances, [...distances].sort((a, b) => a - b));
+ // Query validation for the new parameters.
+ for (const bad of ['sort=price', 'intent=whatever', 'lat=23.810', 'lat=10&lon=90.413', 'lat=23.8101234&lon=90.413']) {
+   assert.equal(query(bad), null, bad);
+ }
+ assert.ok(query('sort=name&intent=checkup&lat=23.810&lon=90.413'));
 });
