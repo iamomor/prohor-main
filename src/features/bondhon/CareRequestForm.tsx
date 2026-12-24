@@ -12,11 +12,12 @@ import { careFetch, CareError } from "./client";
 import { DURATIONS, PACKS, countSelection, digits, displayField, expiryAt, formatWhen, packSelection, togglePack } from "./bondhon-view";
 import { accommodations, fieldNames, recordNames, words } from "./bondhon-copy";
 import { RecordPicker } from "./RecordPicker";
-import { composeIssue, consultRecipients, reconcileSelection } from "./bondhon-journey";
+import { NotificationTruth, useNotificationStatus, writtenReplyTruth } from "./notification-truth";
+import { composeIssue, consultRecipients, reconcileSelection, recordDescription, selectionDropCount } from "./bondhon-journey";
 import { addSentence, hasSentence, removeSentence, type BondhonDraft } from "./bondhon-draft";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import Link from "next/link";
-import { Accessibility, Baby, CalendarDays, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert, X } from "lucide-react";
+import { Accessibility, Baby, CalendarDays, Lock, MessageSquareText, Bell, Mic, Milk, PenLine, Phone, ShieldCheck, Siren, TriangleAlert } from "lucide-react";
 import styles from "./bondhon.module.css";
 
 type RecordOption = z.infer<typeof availableRecordSchema>;
@@ -25,11 +26,11 @@ type PendingSubmission = { key: string; body: CreateSupportRequestRequest & { co
 /** "Share again" brings back the person, purpose, message, records and
  * settings, so she reviews and edits instead of rewriting from memory. */
 export type FormInitial = { recipient: string; purpose: string; method: "text" | "aac" | "call"; hours: number; allowReplies: boolean; needs: Accommodation[];
-  message?: string; selection?: Record<string, string[]>; /** Visit shortcut: purpose preset only, method/duration not yet her choice. */ presetOnly?: boolean };
+  message?: string; selection?: Record<string, string[]>; /** Visit shortcut: purpose preset only, method/duration not yet her choice. */ presetOnly?: boolean; /** Share again: everything prefilled from the earlier request, for review. */ shareAgain?: boolean };
 const purposeChoices = [{ key: "visit", ...words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি"), icon: CalendarDays }, { key: "after_birth", ...words("After the birth", "প্রসবের পরের সেবা"), icon: Baby },
   { key: "feeding", ...words("Feeding my baby", "শিশুকে খাওয়ানো"), icon: Milk }, { key: "access", ...words("Access needs", "প্রবেশ ও সুবিধার চাহিদা"), icon: Accessibility }];
 const purposeKeyOf = (purpose?: string) => purposeChoices.find(c => c.en === purpose || c.bn === purpose)?.key ?? "";
-const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text / SMS", "লেখা / এসএমএস"), note: words("Written reply inside PROHOR", "লেখা উত্তর পাঠান") },
+const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Written reply", "লিখিত উত্তর"), note: words("Written reply inside PROHOR", "প্রহরের ভেতরে লিখিত উত্তর") },
   { key: "aac", icon: PenLine, short: words("Talking board", "কথা বলার বোর্ড"), note: undefined },
   { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("No call is placed from here", "এখান থেকে কল করা হয় না") }] as const;
 const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
@@ -50,6 +51,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   closeSignal?: number;
 }) {
   const { language, t } = useLanguage();
+  const notifyStatus = useNotificationStatus();
   const id = useId();
   const [step, setStep] = useState(resumeDraft?.step ?? 0);
   const composeHeading = useRef<HTMLHeadingElement>(null);
@@ -96,9 +98,17 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   useEffect(() => { if (closeAsk) closeAskRef.current?.focus(); }, [closeAsk]);
   const [cutNote, setCutNote] = useState("");
   const [phraseNote, setPhraseNote] = useState("");
-  const [helper, setHelper] = useState<"phrases" | "pictures" | "voice" | null>(initial?.method === "aac" || initialMethod === "aac" ? "pictures" : null);
+  const [helper, setHelper] = useState<"phrases" | "pictures" | "voice">(initial?.method === "aac" || initialMethod === "aac" ? "pictures" : "phrases");
+  const [previewExpanded, setPreviewExpanded] = useState(false);
+  const [recordsTotal, setRecordsTotal] = useState(0);
+  const [droppedSelection, setDroppedSelection] = useState<{ records: number; fields: number } | null>(null);
+  const selectionRef = useRef(selection);
+  useEffect(() => { selectionRef.current = selection; }, [selection]);
   // Reuses Barta's existing safety wording; no new triage rules here.
-  const gate = message.trim() ? getBartaSafetyResponse(message, language === "en" ? "en" : "bn") : undefined;
+  // Her own purpose words count too: an urgent purpose with a calm
+  // message must still surface the urgent-help alert.
+  const gateText = [ownPurpose ? purposeText : "", message].join("\n").trim();
+  const gate = gateText ? getBartaSafetyResponse(gateText, language === "en" ? "en" : "bn") : undefined;
   const safety = gate?.status === "abstained" && (gate.reason === "urgent_care" || gate.reason === "crisis_support") ? gate : undefined;
   const submitting = useRef(false);
   const draftListener = useRef(onDraftChange);
@@ -125,23 +135,25 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    if (!consult) void careFetch("/api/care-records", z.array(availableRecordSchema).max(100), account, { signal: controller.signal })
+    // No .max(100) here: more than 100 records must not fail the whole
+    // load. The first 100 are listed and the cap is stated honestly.
+    if (!consult) void careFetch("/api/care-records", z.array(availableRecordSchema), account, { signal: controller.signal })
       .then(items => {
         if (controller.signal.aborted) return;
-        setRecords(items);
-        setSelection(previous => reconcileSelection(previous, items));
+        const listed = items.slice(0, 100);
+        setRecordsTotal(items.length);
+        setRecords(listed);
+        const reconciled = reconcileSelection(selectionRef.current, listed);
+        const dropped = selectionDropCount(selectionRef.current, reconciled);
+        // Chosen records that are no longer available (or beyond the
+        // 100 listed) are never dropped silently.
+        if (dropped.fields > 0) setDroppedSelection(dropped);
+        setSelection(reconciled);
       })
       .catch(() => { if (!controller.signal.aborted) { setRecordError(true); } })
       .finally(() => { if (!controller.signal.aborted) setRecordsLoading(false); });
     return () => controller.abort();
   }, [account, retryLoad, consult]);
-  useEffect(() => {
-    function warn(event: BeforeUnloadEvent) {
-      if (message || purpose || recipient || needs.length || Object.values(selection).some(fields => fields.length) || uncertain) { event.preventDefault(); }
-    }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [message, purpose, recipient, needs, selection, uncertain]);
   // Preset/initial values are not her writing: only prompt when she
   // actually entered or changed something herself.
   const [initialSnapshot] = useState(() => ({ message: resumeDraft?.message ?? initial?.message ?? initialMessage,
@@ -151,26 +163,57 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     needs: JSON.stringify(resumeDraft?.needs ?? initial?.needs ?? []),
     selection: JSON.stringify(resumeDraft?.selection ?? initial?.selection ?? {}),
     methodChosen: Boolean(consult || resumeDraft || (initial && !initial.presetOnly)),
-    hoursChosen: Boolean(consult || resumeDraft || (initial && !initial.presetOnly)) }));
+    hoursChosen: Boolean(consult || resumeDraft || (initial && !initial.presetOnly)),
+    method: resumeDraft?.method ?? initial?.method ?? initialMethod,
+    hours: String(resumeDraft?.hours ?? (DURATIONS.some(option => option.hours === initial?.hours) ? initial!.hours : 24)),
+    allowReplies: resumeDraft?.allowReplies ?? initial?.allowReplies ?? consult,
+    ownPurpose: resumeDraft ? resumeDraft.ownPurpose : Boolean(initial?.purpose) && !purposeKeyOf(initial?.purpose),
+    step: resumeDraft?.step ?? 0 }));
   // Records loading reconciles the selection (drops stale/empty entries) and
   // consult auto-picks the only doctor: neither is her writing, so neither
   // may make an untouched preset wizard prompt on close.
   const selectionKey = (value: Record<string, string[]>) => JSON.stringify(Object.entries(value)
     .filter(([, fields]) => fields.length).sort(([a], [b]) => a.localeCompare(b)));
+  // Every wizard choice counts, not only the text: changing the reply
+  // method, duration or allow-replies on a resumed/share-again form, or
+  // holding AAC words that did not fit yet, is work she can lose.
   const dirty = Boolean((initial?.message?.trim() && !resumeDraft) || message !== initialSnapshot.message ||
     purposeKey !== initialSnapshot.purposeKey || purposeText !== initialSnapshot.purposeText ||
+    ownPurpose !== initialSnapshot.ownPurpose || step !== initialSnapshot.step ||
     (recipient !== initialSnapshot.recipient && !(consult && !initialSnapshot.recipient)) ||
     JSON.stringify(needs) !== initialSnapshot.needs ||
     selectionKey(selection) !== selectionKey(JSON.parse(initialSnapshot.selection) as Record<string, string[]>) ||
     methodChosen !== initialSnapshot.methodChosen || hoursChosen !== initialSnapshot.hoursChosen ||
+    method !== initialSnapshot.method || hours !== initialSnapshot.hours ||
+    allowReplies !== initialSnapshot.allowReplies || incoming.trim() ||
     review || uncertain);
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (dirty) { event.preventDefault(); }
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   function snapshot(): BondhonDraft {
     return { version: 1, savedAt: new Date().toISOString(), step: review ? 3 : step,
       purposeKey, purpose: ownPurpose ? purposeText : purpose, ownPurpose, message, recipient,
       method, hours: Number(hours), allowReplies, needs: [...needs], selection, consult };
   }
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [saveDraftError, setSaveDraftError] = useState(false);
   async function saveDraftAndClose() {
-    if (onSaveDraft) await onSaveDraft(snapshot());
+    if (savingDraft) return;
+    // Instant feedback: the button says Saving… at once, even on a slow
+    // account save, instead of looking blank/dead until the sheet closes.
+    setSavingDraft(true); setSaveDraftError(false);
+    try {
+      if (onSaveDraft) await onSaveDraft(snapshot());
+    } catch {
+      // A failed save must not close over her writing: stay, say so, and
+      // let her retry or keep writing.
+      setSaveDraftError(true); setCloseAsk(true);
+      return;
+    } finally { setSavingDraft(false); }
     setCloseAsk(false); onClose?.();
   }
   function requestClose() {
@@ -193,7 +236,9 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   }, []);
   const shownRecipients = consult ? consultRecipients(recipients) : recipients;
   const receiver = recipients.find(item => item.id === recipient);
-  const canReceiveRecords = !consult && receiver?.canReceiveRecords !== false;
+  // Only an explicit yes may receive records. An undefined flag (legacy
+  // recipient) is not a yes: the request stays message-only and says so.
+  const canReceiveRecords = !consult && receiver?.canReceiveRecords === true;
   const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
   function preview(event: FormEvent<HTMLFormElement>, reviewedAt: number) {
     event.preventDefault(); setError(null);
@@ -259,10 +304,24 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   }
   const reviewExpired = !!review && Number.isFinite(clock) && Date.parse(review.body.coordination.expiresAt) <= clock;
   const shown = countSelection(canReceiveRecords ? selection : {});
-  const summary = review ? [receiver?.displayName, review.body.purpose, review.body.message,
-    t(words("Permission expires", "অনুমতির মেয়াদ শেষ")), formatWhen(review.body.coordination.expiresAt, language, clock),
-    ...selected.flatMap(item => Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key))
-      .map(([key, value]) => `${t(fieldNames[key] ?? words(key, key))} ${displayField(key, value, language)}`))].join(". ") : "";
+  // Read-aloud must cover everything she is approving, not only the
+  // message and record values: recipient, purpose, reply method, help
+  // asked for, records with their values, expiry and reply permission.
+  const summary = review ? [
+    `${t(words("To", "প্রাপক"))}: ${receiver?.displayName ?? ""}`,
+    `${t(words("About", "বিষয়"))}: ${review.body.purpose}`,
+    `${t(words("Message", "বার্তা"))}: ${review.body.message}`,
+    `${t(words("Answer by", "উত্তরের উপায়"))}: ${t(replyMethods.find(item => item.key === review.body.method)?.short ?? words(review.body.method, review.body.method))}`,
+    `${t(words("Asks for", "চাওয়া সুবিধা"))}: ${needs.length ? needs.map(item => t(accommodations[item])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))}`,
+    selected.length
+      ? `${t(words("Records", "রেকর্ড"))}: ${selected.map(item => `${recordDescription(item.record, language) ?? t(recordNames[item.record.type])}, ${formatWhen(item.recordedAt, language, clock)}: ${Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key))
+          .map(([key, value]) => `${t(fieldNames[key] ?? words(key, key))} ${displayField(key, value, language)}`).join(", ")}`).join("; ")}`
+      : t(words("No health-record fields selected. Only your message, purpose, how to answer and the help you asked for are shared.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি। শুধু বার্তা, উদ্দেশ্য, উত্তরের উপায় ও চাওয়া সুবিধা শেয়ার হবে।")),
+    `${t(words("Permission expires", "অনুমতির মেয়াদ শেষ"))}: ${formatWhen(review.body.coordination.expiresAt, language, clock)}, ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}`,
+    t(allowReplies ? words("They can view, and reply about this request after they accept it.", "তিনি দেখতে পারবেন, এবং গ্রহণ করার পর এই অনুরোধ নিয়ে উত্তর দিতে পারবেন।")
+      : words("They can view only — no replies.", "তিনি শুধু দেখতে পারবেন — উত্তর নয়।")),
+    t(words("You can stop sharing later. What was already seen or copied cannot be taken back. Your diary, AI chats and original files are never included; wellbeing entries go only if you ticked them above.", "পরে শেয়ার বন্ধ করতে পারবেন। যা আগে দেখা বা কপি হয়েছে তা ফেরানো যায় না। ডায়েরি, এআই কথোপকথন ও মূল ফাইল কখনও যায় না; ভালো থাকার নোট শুধু ওপরে টিক দিলেই যায়।")),
+  ].join(". ") : "";
   const stepNames = [words("What you need", "কী সহায়তা চান"), words("Who", "কার কাছে"), words("Reply and access", "উত্তর ও সুবিধা"), words("Information and time", "তথ্য ও সময়"), words("Review and approve", "পর্যালোচনা ও অনুমতি")];
   const quickRequests = [
     words("I would like help preparing for a routine pregnancy visit.", "গর্ভকালীন সাধারণ সাক্ষাতের প্রস্তুতিতে সহায়তা চাই।"),
@@ -283,43 +342,59 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     [words("To", "প্রাপক"), chosenTo ?? notYet],
     [words("About", "বিষয়"), purpose || notYet],
     [words("Message", "বার্তা"), message.trim() || t(words("Not written yet", "এখনও লেখা হয়নি"))],
-    [words("Answer by", "উত্তরের উপায়"), !methodChosen ? notYet : chosenMethod ? `${t(chosenMethod.short)}${method === "call" ? ` · ${t(words("no call is placed from here", "এখান থেকে কল করা হয় না"))}` : method === "text" ? ` · ${t(words("inside PROHOR; no SMS is sent", "প্রহরের ভেতরে; এসএমএস পাঠানো হয় না"))}` : ""}` : notYet],
+    [words("Answer by", "উত্তরের উপায়"), !methodChosen ? notYet : chosenMethod ? `${t(chosenMethod.short)}${method === "call" ? ` · ${t(words("no call is placed from here", "এখান থেকে কল করা হয় না"))}` : method === "text" ? ` · ${t(writtenReplyTruth(notifyStatus))}` : ""}` : notYet],
     [words("Asks for", "চাওয়া সুবিধা"), shownStep < 2 ? notYet : needs.length ? needs.map(item => t(accommodations[item])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
-    [words("Records", "রেকর্ড"), consult ? t(words("None — question only", "কিছু নয় — শুধু প্রশ্ন")) : !reachedSharing ? notYet : shown.fields ? t(words(`${shown.fields} ${shown.fields === 1 ? "item" : "items"} from ${shown.records} ${shown.records === 1 ? "record" : "records"}`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য`)) : t(words("None — message only", "কিছু নয় — শুধু বার্তা"))],
+    [words("Records", "রেকর্ড"), consult ? t(words("None — question only", "কিছু নয় — শুধু প্রশ্ন")) : !reachedSharing ? notYet : shown.fields ? t(words(`${shown.fields} ${shown.fields === 1 ? "item" : "items"} from ${shown.records} ${shown.records === 1 ? "record" : "records"}`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য`)) : countSelection(selection).fields ? t(words("None for this recipient — records you ticked will not be sent to them", "এই প্রাপকের জন্য কিছু নয় — টিক দেওয়া রেকর্ড তাঁর কাছে যাবে না")) : t(words("None — message only", "কিছু নয় — শুধু বার্তা"))],
     [words("Until", "যতক্ষণ"), review ? `${until} · ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}` : !hoursChosen ? notYet : t(words(`${hours} ${hours === "1" ? "hour" : "hours"} from when you approve`, `অনুমোদনের পর ${digits(hours, "bn")} ঘণ্টা`))],
     [words("They can", "তিনি পারবেন"), !reachedSharing ? notYet : t(allowReplies ? words("View, and reply about this request after they accept it", "দেখা, এবং গ্রহণ করার পর এই অনুরোধ নিয়ে উত্তর দেওয়া") : words("View only — no replies", "শুধু দেখা — উত্তর নয়"))],
   ];
   const head = <>
     {sheet ? <div className={styles.wzHead}>
       <span className={styles.meta} role="status">{t(words(`New request · step ${shownStep + 1} of 5 · ${stepNames[shownStep].en}`, `নতুন অনুরোধ · ধাপ ${digits(shownStep + 1, "bn")} / ৫ · ${stepNames[shownStep].bn}`))}</span>
-      <span className={styles.wzHeadActions}>
-        <button type="button" className="pro-btn pro-btn-secondary" disabled={closeDisabled || busy} onClick={() => void saveDraftAndClose()}>{t(words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
-        <button type="button" className={styles.closeX} disabled={closeDisabled || busy} aria-label={t(words("Close", "বন্ধ করুন"))} onClick={requestClose}><X size={20} aria-hidden="true" /></button>
-      </span>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={closeDisabled || busy || savingDraft} aria-busy={savingDraft} onClick={() => void saveDraftAndClose()}>{t(savingDraft ? words("Saving draft…", "খসড়া রাখা হচ্ছে…") : words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
     </div> : <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(shownStep + 1, language)}/{digits(stepNames.length, language)} · {t(stepNames[shownStep])}</p>}
-    <ol className={styles.stepNames} aria-hidden="true">{stepNames.map((name, index) =>
-      <li key={name.en} data-current={index === shownStep ? "true" : undefined}>{digits(index + 1, language)}. {t(name)}</li>)}</ol>
     <ol className={styles.progress} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} data-done={index <= shownStep ? "true" : undefined} aria-current={index === shownStep ? "step" : undefined}><span className="sr-only">{digits(index + 1, language)}. {t(name)}</span></li>)}</ol>
   </>;
   const aside = <aside className={styles.livePreview} aria-label={t(words("What they will get", "তিনি যা পাবেন"))}>
     <h3>{t(words("What they will get", "তিনি যা পাবেন"))}</h3>
     <p>{review ? t(words("This is exactly what will be sent. Nothing else is included.", "ঠিক এটুকুই পাঠানো হবে। এর বাইরে কিছু নয়।")) : t(words("Fills in as you answer. “Not chosen yet” means you have not decided it.", "উত্তর দিতে দিতে ভরে ওঠে। “এখনও বাছা হয়নি” মানে আপনি এখনও ঠিক করেননি।"))}</p>
-    <dl>{live.map(([label, value]) => <div key={label.en}><dt>{t(label)}</dt><dd className={label.en === "Message" ? styles.previewMessage : undefined}>{value}</dd></div>)}</dl>
-    <p className={styles.liveNever}><Lock size={16} aria-hidden="true" /> {t(words("Never included: diary, AI conversations, raw files.", "কখনও যায় না: ডায়েরি, এআই কথোপকথন, মূল ফাইল।"))}</p>
+    <dl>{live.map(([label, value]) => <div key={label.en}><dt>{t(label)}</dt>
+      {/* At review the message is never clamped: she approves exactly
+          what she can see. Earlier, a long message can be expanded. */}
+      <dd className={label.en === "Message" && !review && !previewExpanded ? styles.previewMessage : undefined}>{value}
+        {label.en === "Message" && !review && message.trim().length > 280 && <><br />
+          <button type="button" className={styles.textLink} aria-expanded={previewExpanded}
+            onClick={() => setPreviewExpanded(value => !value)}>{t(previewExpanded ? words("Show less of my message", "বার্তা কম দেখান") : words("Show my full message", "পুরো বার্তা দেখান"))}</button></>}
+      </dd></div>)}</dl>
+    {reachedSharing && selected.length > 0 && <div>
+      <p>{t(words("Records included:", "যে রেকর্ড যাবে:"))}</p>
+      <ul>{selected.map(item => <li key={recordKey(item.record)}>
+        <strong>{recordDescription(item.record, language) ?? t(recordNames[item.record.type])}</strong>
+        {" · "}{formatWhen(item.recordedAt, language, clock)}
+        <br />{Object.entries(item.record.fields).filter(([key]) => selection[recordKey(item.record)]?.includes(key))
+          .map(([key, value]) => `${t(fieldNames[key] ?? words(key, key))}: ${displayField(key, value, language)}`).join(" · ")}
+      </li>)}</ul>
+    </div>}
+    <p className={styles.liveNever}><Lock size={16} aria-hidden="true" /> {t(words("Never included: diary, AI conversations, original files. Wellbeing entries go only if you tick them yourself.", "কখনও যায় না: ডায়েরি, এআই কথোপকথন, মূল ফাইল। ভালো থাকার নোট শুধু নিজে টিক দিলেই যায়।"))}</p>
   </aside>;
+  const closeDialog = closeAsk && <div ref={closeAskRef} tabIndex={-1} className={styles.dangerPanel} role="alertdialog" aria-labelledby={`${id}-close-title`} aria-describedby={`${id}-close-body`}
+    onKeyDown={event => { if (event.key === "Escape" && !savingDraft) { event.preventDefault(); event.stopPropagation(); setCloseAsk(false); } }}>
+    <h3 id={`${id}-close-title`}>{t(words("Close without sending?", "না পাঠিয়ে বন্ধ করবেন?"))}</h3>
+    <p id={`${id}-close-body`}>{t(words("Your writing is not sent yet. Keep it as a draft to finish later, or throw it away.", "আপনার লেখা এখনও পাঠানো হয়নি। পরে শেষ করতে খসড়া হিসেবে রাখুন, অথবা বাদ দিন।"))}</p>
+    {saveDraftError && <p role="alert" className={styles.error}>{t(words("The draft could not be saved, so nothing was closed and your writing is still here. Try again, or keep writing.", "খসড়া রাখা যায়নি, তাই কিছু বন্ধ হয়নি এবং আপনার লেখা এখানেই আছে। আবার চেষ্টা করুন, অথবা লেখা চালিয়ে যান।"))}</p>}
+    <div className={styles.actions}>
+      <button type="button" className="pro-btn pro-btn-primary" disabled={savingDraft} aria-busy={savingDraft} onClick={() => void saveDraftAndClose()}>{t(savingDraft ? words("Saving draft…", "খসড়া রাখা হচ্ছে…") : words("Keep draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={savingDraft} onClick={() => setCloseAsk(false)}>{t(words("Keep writing", "লেখা চালিয়ে যান"))}</button>
+      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={savingDraft} onClick={() => { setCloseAsk(false); (onDiscard ?? onClose)?.(); }}>{t(words("Throw away my writing", "আমার লেখা বাদ দিন"))}</button>
+    </div>
+  </div>;
   if (review) return <div className={styles.wizard}><section className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-review`}>
     {head}
-    {closeAsk && <div ref={closeAskRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-labelledby={`${id}-close-title`} aria-describedby={`${id}-close-body`}
-      onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setCloseAsk(false); } }}>
-      <h3 id={`${id}-close-title`}>{t(words("Close without sending?", "না পাঠিয়ে বন্ধ করবেন?"))}</h3>
-      <p id={`${id}-close-body`}>{t(words("Your writing is not sent yet. Keep it as a draft to finish later, or throw it away.", "আপনার লেখা এখনও পাঠানো হয়নি। পরে শেষ করতে খসড়া হিসেবে রাখুন, অথবা বাদ দিন।"))}</p>
-      <div className={styles.actions}>
-        <button type="button" className="pro-btn pro-btn-primary" onClick={() => void saveDraftAndClose()}>{t(words("Keep draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
-        <button type="button" className="pro-btn pro-btn-secondary" onClick={() => setCloseAsk(false)}>{t(words("Keep writing", "লেখা চালিয়ে যান"))}</button>
-        <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} onClick={() => { setCloseAsk(false); (onDiscard ?? onClose)?.(); }}>{t(words("Throw away my writing", "আমার লেখা বাদ দিন"))}</button>
-      </div>
-    </div>}
-    <h2 id={`${id}-review`} ref={heading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[4])}</h2>
+    {closeDialog}
+    <h2 id={`${id}-review`} ref={heading} tabIndex={-1} className={styles.q1}>{t(initial?.shareAgain
+      ? words("Check it all, then approve this new share", "সব দেখে নিন, তারপর এই নতুন শেয়ারে অনুমতি দিন")
+      : QUESTIONS[4])}</h2>
+    {initial?.shareAgain && <p className={styles.meta} role="status">{t(words("Share again makes a new request with a new permission time. It does not extend the earlier sharing.", "আবার শেয়ার করলে নতুন অনুমতির সময়সহ নতুন অনুরোধ হয়। আগের শেয়ারের মেয়াদ বাড়ে না।"))}</p>}
     <p className={styles.meta}>{t(words(`The “What they will get” panel is exactly what ${receiver?.displayName ?? "they"} will get.`, `“তিনি যা পাবেন” অংশে ঠিক যা আছে, ${receiver?.displayName ?? "তিনি"} সেটুকুই পাবেন।`))}</p>
     {selected.length > 0 ? <details className={styles.softDetails} open>
       <summary>{t(words("Exact values from your records", "আপনার রেকর্ড থেকে ঠিক যে মান যাবে"))}</summary>
@@ -330,7 +405,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       </div>)}
     </details> : <p className={styles.meta}>{t(words("No health-record fields selected. Only your message, purpose, how to answer and the help you asked for are shared.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি। শুধু বার্তা, উদ্দেশ্য, উত্তরের উপায় ও চাওয়া সুবিধা শেয়ার হবে।"))}</p>}
     <div className={styles.readRow}><ReadAloudButton uiLanguage={language} text={summary} language={language} label={t(words("Read it to me", "আমাকে পড়ে শোনান"))} /></div>
-    <div className={styles.noteBox}><ShieldCheck size={22} aria-hidden="true" /><span>{t(words("You can stop sharing later. What was already seen or copied cannot be taken back. Your diary, AI chats and files are never included. The receipt and history stay after you stop.", "পরে শেয়ার বন্ধ করতে পারবেন। যা আগে দেখা বা কপি হয়েছে তা ফেরানো যায় না। ডায়েরি, এআই কথোপকথন ও ফাইল কখনও যায় না। বন্ধ করার পরও রসিদ ও ইতিহাস থাকে।"))}</span></div>
+    <div className={styles.noteBox}><ShieldCheck size={22} aria-hidden="true" /><span>{t(words("You can stop sharing later. What was already seen or copied cannot be taken back. Your diary, AI chats and original files are never included; wellbeing entries go only if you ticked them above. The receipt and history stay after you stop.", "পরে শেয়ার বন্ধ করতে পারবেন। যা আগে দেখা বা কপি হয়েছে তা ফেরানো যায় না। ডায়েরি, এআই কথোপকথন ও মূল ফাইল কখনও যায় না; ভালো থাকার নোট শুধু ওপরে টিক দিলেই যায়। বন্ধ করার পরও রসিদ ও ইতিহাস থাকে।"))}</span></div>
     {reviewExpired && <p role="alert" className={styles.error}>{t(words("The reviewed permission time has ended. Return to edit and review a new end time before sending. If submission was unconfirmed, retry the same request to reconcile its saved result.", "পর্যালোচিত অনুমতির সময় শেষ হয়েছে। সম্পাদনায় ফিরে নতুন শেষ সময় পর্যালোচনা করুন। জমা নিশ্চিত না হলে একই অনুরোধ আবার চেষ্টা করে সংরক্ষিত ফল যাচাই করুন।"))}</p>}
     <label className={`${styles.check} ${styles.approve}`}>
       <input type="checkbox" checked={confirmed} disabled={busy || uncertain} onChange={event => setConfirmed(event.target.checked)} />
@@ -345,18 +420,19 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const retry = () => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); };
   return <div className={styles.wizard}><form onSubmit={event => preview(event, Date.now())} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
     {head}
-    {closeAsk && <div ref={closeAskRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-labelledby={`${id}-close-title`} aria-describedby={`${id}-close-body`}
-      onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setCloseAsk(false); } }}>
-      <h3 id={`${id}-close-title`}>{t(words("Close without sending?", "না পাঠিয়ে বন্ধ করবেন?"))}</h3>
-      <p id={`${id}-close-body`}>{t(words("Your writing is not sent yet. Keep it as a draft to finish later, or throw it away.", "আপনার লেখা এখনও পাঠানো হয়নি। পরে শেষ করতে খসড়া হিসেবে রাখুন, অথবা বাদ দিন।"))}</p>
-      <div className={styles.actions}>
-        <button type="button" className="pro-btn pro-btn-primary" onClick={() => void saveDraftAndClose()}>{t(words("Keep draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
-        <button type="button" className="pro-btn pro-btn-secondary" onClick={() => setCloseAsk(false)}>{t(words("Keep writing", "লেখা চালিয়ে যান"))}</button>
-        <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} onClick={() => { setCloseAsk(false); (onDiscard ?? onClose)?.(); }}>{t(words("Throw away my writing", "আমার লেখা বাদ দিন"))}</button>
-      </div>
-    </div>}
-    <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[step])}</h2>
-    {<p className={styles.meta}>{t(words("Nothing is sent until you review and approve. Replies wait inside PROHOR — no SMS, push or phone call alerts them, so this is never for emergencies. With a demo account, use sample information only.", "পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না। উত্তর প্রহরের ভেতরেই থাকে — এসএমএস, পুশ বা ফোন কলে কাউকে জানানো হয় না, তাই জরুরি অবস্থায় এটি নয়। ডেমো অ্যাকাউন্ট হলে শুধু নমুনা তথ্য ব্যবহার করুন।"))}</p>}
+    {closeDialog}
+    <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1} className={styles.q1}>{t(initial?.shareAgain && step === 0
+      ? words("Check what is filled in — change anything", "ভরা তথ্য দেখে নিন — চাইলে বদলান")
+      : initial?.shareAgain && step === 1
+        ? words("Same person as last time — or choose another", "আগের বার যাঁকে পাঠিয়েছিলেন — অথবা অন্যজন বাছুন")
+        : initial?.shareAgain && step === 2
+          ? words("Same reply way and help as last time — or change", "আগের বারের উত্তরের উপায় ও সুবিধা — অথবা বদলান")
+          : initial?.shareAgain && step === 3
+            ? words("Check the records and time — change anything", "রেকর্ড ও সময় দেখে নিন — চাইলে বদলান")
+            : QUESTIONS[step])}</h2>
+    {initial?.shareAgain && step === 0 && <p className={styles.meta} role="status">{t(words("Share again: the person, purpose, message and records from your earlier request are already filled in. Nothing is sent until you review and approve at the end.", "আবার শেয়ার: আগের অনুরোধের ব্যক্তি, উদ্দেশ্য, বার্তা ও রেকর্ড ভরা আছে। শেষে পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত কিছু পাঠানো হয় না।"))}</p>}
+    {initial?.shareAgain && step > 0 && <p className={styles.meta} role="status">{t(words("Share again: this is filled in from your earlier request. Change anything that is no longer right; nothing is sent until you review and approve.", "আবার শেয়ার: এটি আগের অনুরোধ থেকে ভরা। যা এখন ঠিক নয় তা বদলান; পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না।"))}</p>}
+    {<p className={styles.meta}>{t(words("Nothing is sent until you review and approve. ", "পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না। "))}<NotificationTruth /> {t(words("This is never for emergencies. With a demo account, use sample information only.", "জরুরি অবস্থায় এটি নয়। ডেমো অ্যাকাউন্ট হলে শুধু নমুনা তথ্য ব্যবহার করুন।"))}</p>}
     {loading && <p role="status" className={styles.meta}>{t(words("Loading approved recipients…", "অনুমোদিত প্রাপক আসছে…"))}</p>}
     {failed && <div className={styles.notice}>
       <p role="alert">{t(words("The recipient directory is unavailable. Check your connection and account configuration.", "প্রাপকের তালিকা পাওয়া যাচ্ছে না। সংযোগ ও অ্যাকাউন্টের সেটিং দেখুন।"))}</p>
@@ -405,10 +481,12 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
         </Tabs.List>
         <Tabs.Content value="phrases" className={styles.tray}>
           <div className={styles.starters}>{quickRequests.map(phrase => {
-            const text = t(phrase), added = hasSentence(message, text);
+            // Both language forms count as the same sentence, so switching
+            // language cannot add it a second time in the other language.
+            const text = t(phrase), forms = [text, phrase.en, phrase.bn], added = hasSentence(message, forms);
             return <button key={phrase.en} type="button" aria-pressed={added} onClick={() => {
-              if (added) { setMessage(removeSentence(message, text)); setPhraseNote(""); return; }
-              const result = addSentence(message, text);
+              if (added) { setMessage(removeSentence(message, forms)); setPhraseNote(""); return; }
+              const result = addSentence(message, forms);
               if (result.added) { setMessage(result.text); setIncoming(""); setPhraseNote(""); }
               else if (result.tooLong) setIncoming(text);
             }}><MessageSquareText size={18} aria-hidden="true" />{added ? "✓ " : ""}{text}</button>;
@@ -438,10 +516,14 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       {shownRecipients.map(item => <label key={item.id} className={styles.personCard}>
         <input type="radio" name="recipient" value={item.id} checked={recipient === item.id} onChange={() => setRecipient(item.id)} disabled={loading || failed} />
         <span aria-hidden="true" className={styles.av}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
-        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(consult ? words("Doctor", "ডাক্তার") : words("Approved recipient", "অনুমোদিত প্রাপক"))}</small></span>
+        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(consult || item.canReceiveRecords === true
+          ? words("Doctor — can receive the records you choose", "ডাক্তার — আপনার বাছা রেকর্ড পেতে পারেন")
+          : item.canReceiveRecords === false
+            ? words("Community health worker — messages only, no health records", "স্বাস্থ্যকর্মী — শুধু বার্তা, স্বাস্থ্য রেকর্ড নয়")
+            : words("Approved recipient — record sharing not confirmed, so messages only here", "অনুমোদিত প্রাপক — রেকর্ড শেয়ার নিশ্চিত নয়, তাই এখানে শুধু বার্তা"))}</small></span>
       </label>)}
     </fieldset>
-    <p className={styles.meta}>{t(words("Only approved recipients are listed — doctors and health workers approved by PROHOR, and demo accounts used for testing. Nobody is alerted live; replies wait inside PROHOR. They see only what you choose next.", "শুধু অনুমোদিত প্রাপক দেখানো হয় — প্রহরের অনুমোদিত ডাক্তার ও স্বাস্থ্যকর্মী, আর পরীক্ষার জন্য ডেমো অ্যাকাউন্ট। কাউকে সরাসরি জানানো হয় না; উত্তর প্রহরের ভেতরেই থাকে। পরের ধাপে আপনি যা বাছবেন, তাঁরা শুধু সেটুকু দেখবেন।"))}</p>
+    <p className={styles.meta}>{t(words("Only approved recipients are listed — doctors and community health workers approved by PROHOR, and demo accounts used for testing. A doctor can receive the records you choose; a health worker receives messages only, never your health records. If record sharing is not confirmed for someone, this request to them is message-only. ", "শুধু অনুমোদিত প্রাপক দেখানো হয় — প্রহরের অনুমোদিত ডাক্তার ও স্বাস্থ্যকর্মী, আর পরীক্ষার জন্য ডেমো অ্যাকাউন্ট। ডাক্তার আপনার বাছা রেকর্ড পেতে পারেন; স্বাস্থ্যকর্মী শুধু বার্তা পান, স্বাস্থ্য রেকর্ড কখনও নয়। কারও ক্ষেত্রে রেকর্ড শেয়ার নিশ্চিত না হলে তাঁর কাছে এই অনুরোধ শুধু বার্তার। "))}<NotificationTruth /> {t(words("They see only what you choose next.", "পরের ধাপে আপনি যা বাছবেন, তাঁরা শুধু সেটুকু দেখবেন।"))}</p>
     </>}
     {step === 2 && <>
     <fieldset className={styles.choices}>
@@ -458,13 +540,18 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
         return <button key={key} type="button" className={styles.togglePill} aria-pressed={on} onClick={() => setNeeds(previous => on ? previous.filter(item => item !== key) : [...previous, key as Accommodation])}>{on ? "✓ " : ""}{t(label)}</button>;
       })}</div>
     </fieldset>
-    <p className={styles.meta}>{t(words("These are requests. The clinic must confirm them. Bringing someone does not give them your account.", "এগুলো অনুরোধ। ক্লিনিককে নিশ্চিত করতে হবে। কাউকে সঙ্গে আনলে তিনি আপনার অ্যাকাউন্ট পান না।"))}</p>
+    <p className={styles.meta}>{t(words("These are requests to the person you chose, not confirmed arrangements. They count as agreed only if that person confirms them. Bringing someone does not give them your account.", "এগুলো আপনার বাছা ব্যক্তির কাছে অনুরোধ, নিশ্চিত ব্যবস্থা নয়। তিনি নিশ্চিত করলেই কেবল সম্মত বলে ধরা হবে। কাউকে সঙ্গে আনলে তিনি আপনার অ্যাকাউন্ট পান না।"))}</p>
     </>}
     {step === 3 && <>
-    {canReceiveRecords ? <><p className={styles.meta}>{t(words("Nothing is ticked for you. Pick only what helps, or send just your message.", "আপনার হয়ে কিছু টিক দেওয়া নেই। যা কাজে লাগে শুধু সেটুকু বাছুন, অথবা শুধু বার্তা পাঠান।"))}</p>
+    {canReceiveRecords ? <><p className={styles.meta}>{t(shown.fields
+      ? words("Records ticked below will be included. Untick anything you do not want to share, or send just your message.", "নিচে টিক দেওয়া রেকর্ড যাবে। যা শেয়ার করতে চান না তার টিক তুলুন, অথবা শুধু বার্তা পাঠান।")
+      : words("Nothing is ticked yet. Pick only what helps, or send just your message.", "এখনও কিছুতে টিক দেওয়া নেই। যা কাজে লাগে শুধু সেটুকু বাছুন, অথবা শুধু বার্তা পাঠান।"))}</p>
+    {droppedSelection && <p role="alert" className={styles.notice}>{t(words(
+      `${droppedSelection.fields} previously chosen ${droppedSelection.fields === 1 ? "item" : "items"}${droppedSelection.records ? ` from ${droppedSelection.records} ${droppedSelection.records === 1 ? "record" : "records"}` : ""} could not be kept — ${droppedSelection.fields === 1 ? "it is" : "they are"} no longer available or beyond the first 100 records listed, so ${droppedSelection.fields === 1 ? "it will" : "they will"} not be sent. Check your choices below.`,
+      `আগে বাছা ${digits(droppedSelection.fields, "bn")}টি তথ্য রাখা যায়নি — সেগুলো আর উপলব্ধ নেই অথবা প্রথম ১০০টি রেকর্ডের বাইরে, তাই পাঠানো হবে না। নিচের বাছাই দেখে নিন।`))}</p>}
     <p role="status" className={styles.meta}>{shown.fields ? t(words(`${shown.fields} ${shown.fields === 1 ? "item" : "items"} chosen from ${shown.records} ${shown.records === 1 ? "record" : "records"}.`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য বাছা হয়েছে।`)) : ""}</p>
     {recordError && <div className={styles.notice}><p role="status">{t(words("Records could not be loaded. You can send a message-only request, or retry without losing your text.", "রেকর্ড আনা যায়নি। শুধু বার্তার অনুরোধ পাঠাতে পারেন, অথবা লেখা না হারিয়ে আবার চেষ্টা করুন।"))}</p><button type="button" className="pro-btn pro-btn-secondary" disabled={loading} onClick={retry}>{t(words("Retry records", "রেকর্ড আবার আনুন"))}</button></div>}
-    <RecordPicker records={records} selection={selection} onChange={setSelection} />
+    <RecordPicker records={records} selection={selection} onChange={next => { setSelection(next); setDroppedSelection(null); }} />
     <details className={styles.softDetails}>
       <summary>{t(words("Optional record shortcuts", "রেকর্ড বাছার ঐচ্ছিক শর্টকাট"))}</summary>
       <p>{t(words("Each button adds only what it says. Symptom notes, recorded conditions and wellbeing entries are never added by a quick button; pick those yourself above.", "প্রতিটি বোতাম শুধু যা লেখা আছে তাই যোগ করে। উপসর্গের নোট, লিপিবদ্ধ অবস্থা ও ভালো থাকার নোট কখনও দ্রুত বোতামে যোগ হয় না; চাইলে ওপরে নিজে বাছুন।"))}</p>
@@ -478,7 +565,18 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
         </div>;
       })}
     </details>
-    <p className={styles.meta}>{t(words("Up to 100 available synthetic records are listed. Selected fields from at most 20 records can be included in one request.", "উপলব্ধ সর্বোচ্চ ১০০টি নমুনা রেকর্ড দেখানো হয়। এক অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের বাছা তথ্য যোগ করা যায়।"))}</p></> : <p className={styles.meta}>{t(words("This recipient can receive messages only.", "এই প্রাপক শুধু বার্তা পেতে পারেন।"))}</p>}
+    <p className={styles.meta}>{t(recordError
+      ? words("Records could not be loaded, so none are listed here. Selected fields from at most 20 records can be included in one request.", "রেকর্ড আনা যায়নি, তাই এখানে কোনোটি দেখানো হচ্ছে না। এক অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের বাছা তথ্য যোগ করা যায়।")
+      : recordsTotal > records.length
+      ? words(`You have ${recordsTotal} available synthetic records; only the first ${records.length} are listed here, so records beyond them cannot be chosen in this request. Selected fields from at most 20 records can be included in one request.`, `আপনার ${digits(recordsTotal, "bn")}টি নমুনা রেকর্ড আছে; এখানে প্রথম ${digits(records.length, "bn")}টি দেখানো হচ্ছে, তাই এর বাইরের রেকর্ড এই অনুরোধে বাছা যাবে না। এক অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের বাছা তথ্য যোগ করা যায়।`)
+      : words(`${records.length} available synthetic ${records.length === 1 ? "record is" : "records are"} listed. Selected fields from at most 20 records can be included in one request.`, `${digits(records.length, "bn")}টি নমুনা রেকর্ড দেখানো হচ্ছে। এক অনুরোধে সর্বোচ্চ ২০টি রেকর্ডের বাছা তথ্য যোগ করা যায়।`))}</p></> : <div>
+      <p className={styles.meta}>{t(receiver?.canReceiveRecords === false
+        ? words("This recipient can receive messages only, so no records are included in this request.", "এই প্রাপক শুধু বার্তা পেতে পারেন, তাই এই অনুরোধে কোনো রেকর্ড যাবে না।")
+        : words("Record sharing is not confirmed for this recipient, so no records are included in this request.", "এই প্রাপকের ক্ষেত্রে রেকর্ড শেয়ার নিশ্চিত নয়, তাই এই অনুরোধে কোনো রেকর্ড যাবে না।"))}</p>
+      {countSelection(selection).fields > 0 && <p role="alert" className={styles.notice}>{t(words(
+        `You had ticked records earlier (${countSelection(selection).fields} ${countSelection(selection).fields === 1 ? "item" : "items"}). They will not be sent to this recipient. Go back and choose a doctor if you want to share records.`,
+        `আপনি আগে রেকর্ডে টিক দিয়েছিলেন (${digits(countSelection(selection).fields, "bn")}টি তথ্য)। সেগুলো এই প্রাপকের কাছে যাবে না। রেকর্ড শেয়ার করতে চাইলে ফিরে গিয়ে ডাক্তার বাছুন।`))}</p>}
+    </div>}
     <fieldset className={styles.choices}>
       <legend className={styles.subQ}>{t(words("For how long?", "কতক্ষণের জন্য?"))}</legend>
       <div className={styles.pillRow}>{DURATIONS.map(option => <label key={option.hours} className={styles.pill}>

@@ -1099,6 +1099,11 @@
     max-width: 40rem;
     margin-inline: auto;
   }
+  /* Form first on phones/tablets: Continue must not sit below the fold
+     under the story panel. Story stays, after the form. */
+  .auth-layout > .auth-story { order: 2; }
+  .auth-layout > :not(.auth-story) { order: 1; }
+  .auth-main { padding-block: 1.25rem 3rem; }
   .auth-story {
     position: static;
     gap: 1.5rem;
@@ -1165,3 +1170,31 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 .side-account-sub { font-size: 0.8125rem; color: var(--pro-muted); overflow-wrap: anywhere; line-height: 1.35; }
 .side-account-arrow { flex: none; color: var(--pro-muted); }
 @media (prefers-reduced-motion: reduce) { .side-account { transition: none; } }
+
+/* Bondhon QA 2026-12-24 (auth shell): brand lockup never clips in the
+   sidebar/drawer header, deep-link targets clear sticky chrome, signup
+   Continue above the fold on phones, short-viewport sidebar squeeze. */
+.auth-sidebar-brand, .auth-mobile-brand { min-width: 0; }
+.auth-brand-lockup-link .pro-brand-lockup,
+.auth-header-inner .pro-brand-lockup { display: block; min-width: 0; max-width: 100%; }
+.pro-brand-lockup img { max-width: 100%; height: auto; }
+#auth-main [id] { scroll-margin-top: 5.5rem; scroll-margin-bottom: 11rem; }
+@media (max-width: 767px) {
+  .auth-main { padding-block: 0.75rem 3rem; }
+  .auth-panel { padding: 1rem; }
+  .auth-panel-top { margin-bottom: 0.75rem; }
+  .auth-mode-switch { margin-bottom: 0.875rem; }
+  .auth-form-heading { margin-bottom: 0.875rem; }
+  .auth-form-heading h1 { font-size: 1.375rem; margin-bottom: 0.25rem; }
+  .auth-stepper { margin-bottom: 1rem; }
+  .auth-role-grid { gap: 0.5rem; margin-top: 0.5rem; }
+  .auth-role-option { padding: 0.75rem; }
+  .auth-field { margin-bottom: 0.875rem; }
+  .auth-form-actions { margin-top: 1rem; }
+}
+@media (max-height: 44rem) and (min-width: 64rem) {
+  .auth-sidebar { gap: 0.75rem !important; padding-block: 0.75rem !important; }
+  .auth-sidebar [data-shell-nav] { gap: 1rem; }
+  .auth-sidebar .prohor-secondary-panel { padding: 0.75rem; }
+  .auth-sidebar .prohor-secondary-panel p { display: none; }
+}

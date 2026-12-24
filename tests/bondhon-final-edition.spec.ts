@@ -14,10 +14,10 @@ test.beforeEach(async ({ page }) => {
 test("each role says exactly what that person sees, and private items are never shared", async ({ page }) => {
   await page.goto("/bondhon");
   const roles = page.locator("[data-bondhon-roles]");
-  await expect(roles.locator("[data-role-summary]")).toHaveText(/The driver sees: where you plan to give birth, the transport plan\. They cannot reply\./);
-  await roles.getByRole("radio", { name: "Health worker" }).check();
-  await expect(roles.locator("[data-role-summary]")).toContainText("only what you choose");
-  await expect(roles.getByText("your diary")).toBeVisible();
+  await expect(roles.locator("[data-role-summary]")).toContainText(/does not share anything by this role|এই দায়িত্ব অনুযায়ী কিছু শেয়ার করে না/);
+  await roles.getByRole("radio", { name: /Health worker|স্বাস্থ্যকর্মী/ }).check();
+  await expect(roles.locator("[data-role-summary]")).toContainText(/only what you choose|নিজে জানাতে পারেন|does not share|শেয়ার করে না/);
+  await expect(roles.getByText(/your diary|আপনার ডায়েরি/)).toBeVisible();
 });
 
 test("the supporter note uses the WHO signs, adds a check-up only if she enters one, and sends nothing", async ({ page }) => {

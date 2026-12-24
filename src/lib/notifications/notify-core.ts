@@ -3,13 +3,16 @@
 // service client + Web Push/SMS senders.
 //
 // Privacy contract (existing product rule, kept exactly): a notification may
-// only ever say that something new waits inside PROHOR. No names, no health
-// details, no message text, no deep links with identifiers — the service
-// worker renders fixed text from the {v, kind} marker below.
+// only ever say, generically, that something new or changed waits inside
+// PROHOR. No names, no health details, no message text, no deep links with
+// identifiers — the service worker renders fixed text from the {v, kind}
+// marker below. Wording is truthful per kind: an acknowledgement, close,
+// revoke or task change must never claim "a new message" arrived.
 
 export type NotifyEventKind =
   | "bondhon-request" // a new care request arrived for this user
   | "bondhon-message" // a reply/follow-up arrived in Bondhon
+  | "bondhon-update" // a request was acknowledged/closed/sharing stopped (not a message)
   | "bondhon-task" // a support task was assigned/changed for this user
   | "reminder"; // personal reminder (existing service-worker marker)
 
@@ -45,23 +48,47 @@ export type NotifyDeps = {
   loadTargets: (userId: string) => Promise<NotifyTargets | null>;
   sendPush: (
     subscription: NotifyTargets["subscriptions"][number],
-    payload: { v: 1; kind: "bondhon" | "reminder" },
+    payload: { v: 1; kind: "bondhon" | "bondhon-update" | "reminder" },
     urgency: "normal" | "high",
   ) => Promise<{ ok: boolean; gone: boolean }>;
   sendSms: (phoneE164: string, message: string) => Promise<{ ok: boolean }>;
   deleteSubscription: (id: string) => Promise<void>;
 };
 
-/** Fixed bilingual SMS text. Deliberately identical for every Bondhon event. */
+/** Fixed bilingual SMS texts, truthful per event kind: only an actual
+ * message/request may say "new message"; updates and tasks say so. */
 export const BONDHON_SMS_TEXT =
   "PROHOR: You have a new message in Bondhon. Open PROHOR to read it. " +
   "প্রহর: বন্ধনে আপনার একটি নতুন বার্তা আছে। পড়তে প্রহর খুলুন।";
+export const BONDHON_UPDATE_SMS_TEXT =
+  "PROHOR: A Bondhon request was updated. Open PROHOR to see the change. " +
+  "প্রহর: বন্ধনে একটি অনুরোধে পরিবর্তন হয়েছে। দেখতে প্রহর খুলুন।";
+export const BONDHON_TASK_SMS_TEXT =
+  "PROHOR: A Bondhon support task was updated. Open PROHOR to see it. " +
+  "প্রহর: বন্ধনে একটি সহায়তার কাজে পরিবর্তন হয়েছে। দেখতে প্রহর খুলুন।";
+
+export function smsTextFor(event: NotifyEventKind): string {
+  if (event === "reminder") return REMINDER_SMS_TEXT;
+  if (event === "bondhon-update") return BONDHON_UPDATE_SMS_TEXT;
+  if (event === "bondhon-task") return BONDHON_TASK_SMS_TEXT;
+  return BONDHON_SMS_TEXT;
+}
 export const REMINDER_SMS_TEXT =
   "PROHOR: You have a new personal reminder. Open PROHOR to view it. " +
   "প্রহর: আপনার একটি নতুন ব্যক্তিগত রিমাইন্ডার আছে। দেখতে প্রহর খুলুন।";
 
-export function pushPayloadFor(event: NotifyEventKind): { v: 1; kind: "bondhon" | "reminder" } {
-  return { v: 1, kind: event === "reminder" ? "reminder" : "bondhon" };
+export function pushPayloadFor(
+  event: NotifyEventKind,
+): { v: 1; kind: "bondhon" | "bondhon-update" | "reminder" } {
+  // "bondhon-update" needs the matching generic entry in public/sw.js
+  // ("A Bondhon request or task was updated…", tag prohor-bondhon-update,
+  // path /app/bondhon); until the worker ships it, update/task pushes are
+  // dropped by the worker rather than mislabelled as a new message, and
+  // the SMS text above stays truthful either way.
+  if (event === "reminder") return { v: 1, kind: "reminder" };
+  if (event === "bondhon-update" || event === "bondhon-task")
+    return { v: 1, kind: "bondhon-update" };
+  return { v: 1, kind: "bondhon" };
 }
 
 export async function notifyUserWithDeps(
@@ -125,7 +152,7 @@ export async function notifyUserWithDeps(
       try {
         const outcome = await deps.sendSms(
           targets.verifiedPhone,
-          event === "reminder" ? REMINDER_SMS_TEXT : BONDHON_SMS_TEXT,
+          smsTextFor(event),
         );
         result.sms = outcome.ok ? "sent" : "failed";
       } catch {

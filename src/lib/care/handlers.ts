@@ -448,15 +448,19 @@ export async function handleCare(
       return fail("not_found", 404, "This resource is unavailable.");
     const parsed = responseSchema.safeParse(transform ? transform(result.data) : result.data);
     if (!parsed.success) return unavailable();
-    // Notifications fire only after the write is confirmed. Content-free:
-    // push/SMS only ever say a new message waits inside PROHOR.
+    // Notifications fire only after the write is confirmed. Content-free
+    // and truthful per kind: only a reply/follow-up may alert as a "new
+    // message"; acknowledge/close/revoke alert as a generic request
+    // update, never as a message that does not exist.
     try {
       const { notifyCareCounterpart, notifyUser } = await import("../notifications/server");
       if (operation === "create-request" && rpcName !== "mvp_shonket_submit_request") {
         const recipient = (parsed.data as { recipientUserId?: unknown }).recipientUserId;
         if (typeof recipient === "string") await notifyUser(recipient, "bondhon-request");
-      } else if (["respond", "acknowledge", "follow-up", "close", "revoke-request"].includes(operation) && resourceId) {
+      } else if (["respond", "follow-up"].includes(operation) && resourceId) {
         await notifyCareCounterpart(resourceId, actorId, "bondhon-message");
+      } else if (["acknowledge", "close", "revoke-request"].includes(operation) && resourceId) {
+        await notifyCareCounterpart(resourceId, actorId, "bondhon-update");
       }
     } catch { /* notifications never break the care flow */ }
     return respond({ data: parsed.data, requestId, contractVersion }, created ? 201 : 200);

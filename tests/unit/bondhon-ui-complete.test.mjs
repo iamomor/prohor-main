@@ -24,7 +24,7 @@ test("RecordPicker: indeterminate is real, not aria-checked=mixed on a native ch
 });
 
 test("RecordPicker: search matches every term, in either language", () => {
-  assert.match(picker, /terms\.every\(term => haystack\(item\)\.includes\(term\)\)/);
+  assert.match(picker, /terms\.every\(term => unit\.items\.some\(item => haystack\(item\)\.includes\(term\)\)\)/);
   assert.match(picker, /recordNames\[item\.record\.type\]\.en, recordNames\[item\.record\.type\]\.bn/);
   assert.match(picker, /recordDescription\(item\.record, "en"\) \?\? "", recordDescription\(item\.record, "bn"\)/);
   assert.match(picker, /Clear search/);
@@ -35,8 +35,8 @@ test("RecordPicker: order is selection-independent, group counts are honest", ()
   // No selected-first sort: ticking must not move the record.
   assert.doesNotMatch(picker, /Number\(isSelected\(b\)\) - Number\(isSelected\(a\)\)/);
   assert.match(picker, /Date\.parse\(b\.recordedAt\) - Date\.parse\(a\.recordedAt\)/);
-  assert.match(picker, /of \$\{total\} shown/);
-  assert.match(picker, /Show fewer records/);
+  assert.match(picker, /of \$\{total\} cards shown/);
+  assert.match(picker, /Show fewer cards/);
   assert.match(picker, /No records are available to share yet/);
   // One empty message, not search-empty plus only-chosen-empty together.
   assert.equal(picker.match(/No matching record/g).length, 1);
@@ -56,7 +56,7 @@ test("close-ask (unsent follow-up) is focused, Escape keeps writing, provider se
   // Throwing away also clears the saved follow-up draft.
   assert.match(detail, /localStorage\.removeItem\(`bondhon-followup:/);
   assert.match(form, /closeAskRef\.current\?\.focus\(\)/);
-  assert.equal(form.match(/ref=\{closeAskRef\}/g).length, 2, "review + compose");
+  assert.equal(form.match(/ref=\{closeAskRef\}/g).length, 1, "one shared close dialog");
 });
 
 test("duplicate sign-out removed: supporter page and provider inbox keep the sidebar one", () => {
@@ -72,10 +72,10 @@ test("duplicate account entries cleaned up, destinations preserved", () => {
   // the mother's distinct sharing link stays.
   assert.match(shell, /\{mother && <Link\s+href="\/app\/care"/);
   assert.doesNotMatch(shell, /: t\(\{ en: "Account and roles"/);
-  // Provider Bondhon nav no longer repeats sidebar Dashboard/Account.
-  assert.doesNotMatch(workspace, /href="\/provider">\{t\(words\("Dashboard"/);
-  assert.doesNotMatch(workspace, /href="\/account">\{t\(words\("Account and roles"/);
-  assert.match(workspace, /href="\/poth"/);
+  // Original provider nav restored exactly (UI restore 2026-12-24).
+  assert.match(workspace, /href="\/provider">\{t\(words\("Dashboard"/);
+  assert.match(workspace, /href="\/account">\{t\(words\("Account and roles"/);
+  assert.match(workspace, /href="\/poth"/); // original Find care link restored
 });
 
 test("request cards: no list inside a button, progress still announced", () => {
@@ -83,8 +83,8 @@ test("request cards: no list inside a button, progress still announced", () => {
   assert.match(home, /<span className=\{styles\.dotSteps\} aria-hidden="true">/);
   assert.match(home, /sr-only">\{t\(words\("Progress"/);
   assert.doesNotMatch(css, /\.dotSteps li/);
-  // Pressed filter is a tick, not colour alone.
-  assert.match(home, /filter === key \? "✓ " : ""/);
+  // Original request list restored: no filter pills (UI restore).
+  assert.doesNotMatch(home, /filter === key/);
 });
 
 test("support tasks: no duplicated helper notice, Escape cancels confirms, empty lanes speak", () => {
@@ -127,7 +127,7 @@ test("workspace: one try-again, neutral loading words for mothers", () => {
 test("recipient wording is honest for real and demo recipients alike", () => {
   assert.match(form, /Loading approved recipients…/);
   assert.match(form, /Only approved recipients are listed/);
-  assert.match(form, /words\("Approved recipient", "অনুমোদিত প্রাপক"\)/);
+  assert.match(form, /words\("Approved recipient — record sharing not confirmed, so messages only here", "অনুমোদিত প্রাপক — রেকর্ড শেয়ার নিশ্চিত নয়, তাই এখানে শুধু বার্তা"\)/);
   assert.doesNotMatch(form, /approved demo|Demo provider|demo doctor|demo account", "ডেমো অ্যাকাউন্ট"\}\)\}`/);
 });
 

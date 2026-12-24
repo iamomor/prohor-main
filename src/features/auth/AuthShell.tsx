@@ -129,7 +129,19 @@ export function AuthShell({
   // /app/accessibility#context-wallet) keep their anchor target, and
   // query-only tab changes (same pathname) never scroll.
   useLayoutEffect(() => {
-    if (window.location.hash) return;
+    if (window.location.hash) {
+      // Deep link: the target may render after async data, so retry a few
+      // times; scroll-margin (auth.css) keeps it clear of the sticky header
+      // and the floating Talk button/bottom nav.
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      let tries = 0;
+      const timer = window.setInterval(() => {
+        const target = document.getElementById(id);
+        if (target) { target.scrollIntoView({ block: "start" }); window.clearInterval(timer); }
+        else if (++tries >= 20) window.clearInterval(timer);
+      }, 150);
+      return () => window.clearInterval(timer);
+    }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     document.getElementById("auth-main")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [routePath]);
@@ -358,8 +370,8 @@ export function AuthShell({
             aria-hidden="true"
             className={current ? "text-pro-primary" : "text-pro-muted"}
           />
-          <span className="grid leading-tight">
-            <span>{t(item)}</span>
+          <span className="grid min-w-0 leading-snug">
+            <span className="[overflow-wrap:break-word]">{t(item)}</span>
             {item.module && (
               <span
                 lang="en"
@@ -467,7 +479,7 @@ export function AuthShell({
             en: "Home",
             bn: "প্রথম পাতা",
           });
-    const initial = userName?.trim().charAt(0).toUpperCase();
+    const initial = userName?.trim() ? [...userName.trim()][0].toUpperCase() : undefined;
     // Every module page gets the same frame: back to Home + which PROHOR module you are in.
     const accountModule: ShellNavItem | undefined =
       pathname?.startsWith("/account/safety")
@@ -501,8 +513,8 @@ export function AuthShell({
         </a>
 
         <div inert={menuOpen} aria-hidden={menuOpen || undefined} className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
-          <aside className={`flex flex-col ${jibonrekha ? "sticky! top-0! h-dvh! gap-4 overflow-hidden! px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-hidden px-5 py-6"}`}>
-            <div className="auth-sidebar-brand px-2">{brand(roleNav.home, true)}</div>
+          <aside className={`auth-sidebar flex min-w-0 flex-col ${jibonrekha ? "sticky! top-0! h-dvh! gap-4 overflow-hidden! px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-hidden px-5 py-6"}`}>
+            <div className="auth-sidebar-brand min-w-0 px-2">{brand(roleNav.home, true)}</div>
             {sidebar()}
           </aside>
         </div>
@@ -542,7 +554,7 @@ export function AuthShell({
 
         <div inert={menuOpen} aria-hidden={menuOpen || undefined} className="flex min-h-dvh min-w-0 flex-1 flex-col">
           <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "sticky top-0 bg-pro-bg/95 backdrop-blur-sm lg:px-10"}`}>
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
                 ref={menuButton}
                 data-menu-button
@@ -559,7 +571,7 @@ export function AuthShell({
                 <span className="hidden text-xs text-pro-muted sm:block">
                   <span lang="en">PROHOR</span> / {t(current)}
                 </span>
-                <span className="truncate font-semibold text-pro-text">
+                <span className="font-semibold leading-snug text-pro-text [overflow-wrap:break-word]">
                   {t(current)}
                 </span>
 
@@ -667,10 +679,10 @@ export function AuthShell({
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-field text-xs font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${active ? "bg-pro-surface text-pro-primary" : "text-pro-muted hover:text-pro-text"}`}
+                      className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-field px-0.5 text-xs font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${active ? "bg-pro-surface text-pro-primary" : "text-pro-muted hover:text-pro-text"}`}
                     >
                       <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-                      <span className="max-w-full px-0.5 text-center leading-tight [overflow-wrap:anywhere]">{t(item)}</span>
+                      <span className="min-w-0 max-w-full px-0.5 py-0.5 text-center leading-[1.35] [overflow-wrap:break-word]">{t(item)}</span>
                     </Link>
                   </li>
                 );

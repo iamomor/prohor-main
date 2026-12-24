@@ -7,15 +7,15 @@ test("untouched preset wizard does not prompt; throw-away clears composer and dr
   const form = read("src/features/bondhon/CareRequestForm.tsx");
   assert.match(form, /selectionKey\(selection\) !== selectionKey/);
   assert.match(form, /consult && !initialSnapshot\.recipient/);
-  assert.equal((form.match(/onDiscard \?\? onClose/g) ?? []).length, 2);
+  assert.equal((form.match(/onDiscard \?\? onClose/g) ?? []).length, 1);
   const workspace = read("src/features/bondhon/BondhonWorkspace.tsx");
   assert.match(workspace, /function discardDraft\(\) \{\s+forgetDraft\(\);/);
   assert.match(workspace, /setDraftMessage\(""\); setComposerKey/);
 });
 
-test("newest first on load and her words excerpt on the card", () => {
+test("newest first on load; original card has no excerpt (UI restore 2026-12-24)", () => {
   assert.match(read("src/features/bondhon/BondhonWorkspace.tsx"), /sort\(\(a, b\) => Date\.parse\(b\.createdAt\) - Date\.parse\(a\.createdAt\)\)/);
-  assert.match(read("src/features/bondhon/BondhonHome.tsx"), /styles\.requestExcerpt/);
+  assert.doesNotMatch(read("src/features/bondhon/BondhonHome.tsx"), /styles\.requestExcerpt/);
 });
 
 test("provider source label names the mother; filter matches list; no checking overlay", () => {

@@ -20,6 +20,7 @@ import { SupportersPanel } from "./account/SupportersPanel";
 import type { Act } from "./account/types";
 import { emptyRoleProfile, RoleProfileFields } from "./RoleProfileFields";
 import { AiSettings } from "@/features/shusthota/AiSettings";
+import { NotificationPreferences } from "@/features/bondhon/NotificationPreferences";
 import "./account.css";
 
 // Not strict: the API may add fields (e.g. `activity`); a strict parse rejected every load.
@@ -87,12 +88,22 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
 
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.resolve()
-      .then(() => load(controller.signal))
+    void load(controller.signal)
       .then(() => {
-        // Deep links: /app/account#supporters or #security open that tab.
+        // Deep links: /app/account#supporters or #security open that tab;
+        // #notifications opens Profile and scrolls to the switches once
+        // they render (retry, they mount with the loaded account).
         const fromHash = window.location.hash.slice(1);
         if (fromHash === "profile" || fromHash === "supporters" || fromHash === "security" || fromHash === "ai") setTab(fromHash);
+        if (fromHash === "notifications") {
+          setTab("profile");
+          let tries = 0;
+          const timer = window.setInterval(() => {
+            const target = document.getElementById("notifications");
+            if (target) { target.scrollIntoView({ block: "start" }); window.clearInterval(timer); }
+            else if (++tries >= 20) window.clearInterval(timer);
+          }, 150);
+        }
       })
       .catch((error) => { if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "unconfirmed"); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -114,7 +125,10 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
         router.push(result.redirectTo);
         return { ok: true, code: "saved", data: result };
       }
-      await load().catch(() => undefined);
+      // The one-time invitation code must reach her at once; the full
+      // account reload (3 server reads) refreshes the list behind it.
+      if ((body as { action?: unknown }).action === "invite") void load().catch(() => undefined);
+      else await load().catch(() => undefined);
       return { ok: true, code: typeof result.code === "string" ? result.code : "saved", data: result };
     } catch {
       return { ok: false, code: "unconfirmed" };
@@ -179,7 +193,7 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6" aria-busy={busy}>
       <header className="acct-hero">
-        <span className="acct-hero-avatar" aria-hidden="true">{account.displayName.trim().charAt(0).toUpperCase() || <UserRound size={30} />}</span>
+        <span className="acct-hero-avatar" aria-hidden="true">{[...account.displayName.trim()][0]?.toUpperCase() || <UserRound size={30} />}</span>
         <div className="acct-hero-text">
           <p className="acct-hero-kicker">{supporter ? t({ en: "Supporter account", bn: "সহায়কের অ্যাকাউন্ট" }) : t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</p>
           <h1 className="acct-hero-name">{account.displayName.trim() || t({ en: "Your account", bn: "আপনার অ্যাকাউন্ট" })}</h1>
@@ -240,10 +254,16 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
           </div>
           <div role="tabpanel" id={`acct-panel-${shown}`} aria-labelledby={`acct-tab-${shown}`} className="acct-panel">
             {shown === "profile" && <ProfilePanel account={account} act={act} busy={busy} editing={editingProfile} setEditing={setEditingProfile} />}
+            {shown === "profile" && <section id="notifications" className="mt-6 scroll-mt-24" aria-label={t({ en: "Notification settings", bn: "বিজ্ঞপ্তির সেটিংস" })}>
+              {/* Same component as the Bondhon rail: one set of switches,
+                  one truth, reachable from both places. */}
+              <NotificationPreferences />
+              <p className="acct-hint mt-2">{t({ en: "These are the same switches as in Bondhon — changing them here changes them there too.", bn: "এগুলো বন্ধনের একই সুইচ — এখানে বদলালে সেখানেও বদলাবে।" })}</p>
+            </section>}
             {shown === "supporters" && <SupporterSafetyCards key={account.userId} mother={isMother} connections={connections} />}
             {shown === "supporters" && isSupporter && !hideSupportTasks && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
             {shown === "supporters" && <SupportersPanel account={account} connections={connections} act={act} busy={busy} />}
-            {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">Practical help tasks are in Bondhon · ব্যবহারিক সাহায্যের কাজ বন্ধনে</a></p>}
+            {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">{t({ en: "Practical help tasks are in Bondhon", bn: "ব্যবহারিক সাহায্যের কাজ বন্ধনে" })}</a></p>}
             {shown === "ai" && <AiSettings embedded />}
             {shown === "security" && <SecurityPanel account={account} email={email} pendingEmail={pendingEmail} act={act} busy={busy} />}
           </div>
