@@ -1,5 +1,4 @@
 "use client";
-import { readRequestIds } from "@/features/bondhon/request-history";
 import { useLanguage } from "@/i18n/use-language";
 import type { OwnProfile } from "@/lib/auth/access";
 import {
@@ -77,9 +76,20 @@ const card =
   "rounded-card border border-pro-border bg-pro-elevated shadow-pro-1";
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error(String(response.status));
-  return response.json() as Promise<T>;
+  // Bounded wait: a hung request must reach the honest error/retry state
+  // instead of leaving "Loading…" on screen indefinitely.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Today's calendar date in Bangladesh as UTC midnight, so day counts never drift with time zones. */
@@ -233,23 +243,19 @@ export function MotherDashboard({
       },
       () => setWellness({ state: "error" }),
     );
-    // This device only remembers request IDs; status is always re-read from the server.
-    Promise.all(
-      readRequestIds()
-        .slice(0, 3)
-        .map((id) =>
-          getJson<{ data: unknown }>(`/api/care-requests/${id}`)
-            .then((body) => supportRequestSchema.safeParse(body.data))
-            .then(
-              (parsed) => (parsed.success ? parsed.data : null),
-              () => null,
-            ),
-        ),
-    ).then((items) =>
-      setRequests({
-        state: "ready",
-        data: items.filter((item): item is SupportRequest => item !== null),
-      }),
+    // One list read for the whole card: fetching every remembered request
+    // one by one made the care-request card lag behind the rest of Home.
+    // Status is always re-read from the server, never derived locally.
+    getJson<{ data?: { items?: unknown[] } | unknown[] }>("/api/care-requests?limit=50").then(
+      (body) => {
+        const raw = Array.isArray(body.data) ? body.data : body.data?.items ?? [];
+        const items = raw.flatMap((item) => {
+          const parsed = supportRequestSchema.safeParse(item);
+          return parsed.success ? [parsed.data] : [];
+        });
+        setRequests({ state: "ready", data: items });
+      },
+      () => setRequests({ state: "error" }),
     );
   }, []);
   useEffect(() => {
@@ -360,7 +366,15 @@ export function MotherDashboard({
             href={latestRequest ? `/app/care/status?id=${encodeURIComponent(latestRequest.id)}` : "/app/care"}
             icon={HandHeart}
             title={{ en: "Care requests", bn: "সেবার অনুরোধ" }}
-            detail={latestRequest ? requestLabel[latestRequest.status] : { en: "Ask for a human follow-up, your way", bn: "নিজের মতো করে মানুষের সাহায্য চান" }}
+            detail={
+              latestRequest
+                ? requestLabel[latestRequest.status]
+                : requests.state === "loading"
+                  ? { en: "Loading…", bn: "আনা হচ্ছে…" }
+                  : requests.state === "error"
+                    ? { en: "Could not check your requests — open to see", bn: "অনুরোধ যাচাই করা যায়নি — খুলে দেখুন" }
+                    : { en: "Ask for a human follow-up, your way", bn: "নিজের মতো করে মানুষের সাহায্য চান" }
+            }
           />
           <Row
             href="/app/poth"
@@ -419,8 +433,10 @@ export function MotherDashboard({
               requests.state === "ready" && requests.data.some((item) => item.status !== "closed")
                 ? { en: "You have a shared request — see or stop it in Bondhon", bn: "আপনার একটি শেয়ার করা অনুরোধ আছে — বন্ধনে দেখুন বা বন্ধ করুন" }
                 : requests.state === "loading"
-                  ? { en: "You choose what to share in Bondhon", bn: "বন্ধনে কী শেয়ার করবেন, আপনিই বাছেন" }
-                  : { en: "Sharing is off until you press Send", bn: "পাঠান না চাপা পর্যন্ত শেয়ার বন্ধ" }
+                  ? { en: "Loading…", bn: "আনা হচ্ছে…" }
+                  : requests.state === "error"
+                    ? { en: "Could not check sharing — open Bondhon to see", bn: "শেয়ার যাচাই করা যায়নি — বন্ধন খুলে দেখুন" }
+                    : { en: "Sharing is off until you press Send", bn: "পাঠান না চাপা পর্যন্ত শেয়ার বন্ধ" }
             } />
           </ul>
         </section>
@@ -439,7 +455,18 @@ export function MotherDashboard({
             <p className="text-sm text-pro-muted">
               {records.state === "loading"
                 ? t({ en: "Loading…", bn: "আনা হচ্ছে…" })
-                : t({ en: "No upcoming visit saved. Add your next check-up to keep it on your timeline.", bn: "পরের কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে পরের চেকআপ যোগ করুন।" })}
+                : records.state === "error"
+                  ? <>
+                      {t({ en: "Your visits could not load.", bn: "চেকআপ আনা যায়নি।" })}{" "}
+                      <button
+                        type="button"
+                        onClick={loadRecords}
+                        className="min-h-11 font-semibold text-pro-primary underline"
+                      >
+                        {t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}
+                      </button>
+                    </>
+                  : t({ en: "No upcoming visit saved. Add your next check-up to keep it on your timeline.", bn: "পরের কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে পরের চেকআপ যোগ করুন।" })}
             </p>
           )}
         </section>
@@ -512,9 +539,12 @@ function JourneyCard({
     );
   } else if (dating === null) {
     body = (
-      <div aria-hidden="true" className="grid gap-4">
-        <div className="h-14 w-48 animate-pulse rounded-field bg-pro-surface-2 motion-reduce:animate-none" />
-        <div className="h-1.5 animate-pulse rounded-pill bg-pro-surface-2 motion-reduce:animate-none" />
+      <div className="grid gap-4">
+        <span role="status" className="sr-only">
+          {t({ en: "Loading…", bn: "আনা হচ্ছে…" })}
+        </span>
+        <div aria-hidden="true" className="h-14 w-48 animate-pulse rounded-field bg-pro-surface-2 motion-reduce:animate-none" />
+        <div aria-hidden="true" className="h-1.5 animate-pulse rounded-pill bg-pro-surface-2 motion-reduce:animate-none" />
       </div>
     );
   } else if (dating.kind === "dated") {
@@ -643,7 +673,7 @@ function JourneyCard({
         </h2>
         <Link
           href="/app/jibonrekha"
-          className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary underline underline-offset-4"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-pro-primary underline underline-offset-4"
         >
           {t({ en: "View journey", bn: "পুরো যাত্রা দেখুন" })}
           <ArrowRight size={14} aria-hidden="true" />
@@ -666,7 +696,21 @@ function RecentRecords({
   day: (v: string, s?: "medium" | "short") => string;
 }) {
   const { t } = useLanguage();
-  if (records.state === "loading") return null;
+  if (records.state === "loading") {
+    // Visible honest loading state in the same card: an sr-only note made
+    // the whole section vanish, which read as "nothing saved" (false-empty).
+    return (
+      <ListCard
+        title={{ en: "Latest readings and notes", bn: "সাম্প্রতিক তথ্য ও নোট" }}
+        href="/app/jibonrekha"
+        action={{ en: "See timeline", bn: "টাইমলাইন দেখুন" }}
+      >
+        <li className="py-3 text-sm text-pro-muted" role="status" aria-busy="true">
+          {t({ en: "Loading your readings and notes…", bn: "আপনার তথ্য ও নোট আনা হচ্ছে…" })}
+        </li>
+      </ListCard>
+    );
+  }
   if (records.state === "error") {
     return (
       <p className="text-sm text-pro-muted">
@@ -769,7 +813,7 @@ function CardHead({
       </h2>
       <Link
         href={href}
-        className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary underline underline-offset-4"
+        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-pro-primary underline underline-offset-4"
       >
         {t(action)}
         <ArrowRight size={14} aria-hidden="true" />

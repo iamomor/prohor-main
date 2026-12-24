@@ -91,10 +91,10 @@ export function AccessPreferencesPanel({
     say(message);
   }
 
-  const onOff = (on: boolean): Text =>
-    on
-      ? { bn: "চালু করা হয়েছে।", en: "Turned on." }
-      : { bn: "বন্ধ করা হয়েছে।", en: "Turned off." };
+  const onOff = (on: boolean, label: Text): Text => ({
+    bn: `${label.bn} ${on ? "চালু" : "বন্ধ"} করা হয়েছে।`,
+    en: `${label.en} turned ${on ? "on" : "off"}.`,
+  });
 
   return (
     <div className="pro-access-panel" lang={language}>
@@ -149,6 +149,7 @@ export function AccessPreferencesPanel({
               { value: "default", label: { bn: "সাধারণ", en: "Standard" }, small: "100%" },
               { value: "large", label: { bn: "বড়", en: "Large" }, small: "112%" },
               { value: "extra-large", label: { bn: "আরো বড়", en: "Extra large" }, small: "125%" },
+              { value: "huge", label: { bn: "সবচেয়ে বড়", en: "Largest" }, small: "200%" },
             ]}
             t={t}
           />
@@ -343,7 +344,7 @@ export function AccessPreferencesPanel({
               en: "Buttons become bigger and easier to press.",
             }}
             checked={prefs.largeControls === true}
-            onChange={(on) => update("largeControls", on, onOff(on))}
+            onChange={(on) => update("largeControls", on, onOff(on, { bn: "বড় ছোঁয়ার জায়গা", en: "Larger touch targets" }))}
             t={t}
           />
           <Switch
@@ -353,7 +354,7 @@ export function AccessPreferencesPanel({
               en: "PROHOR will not play sounds on its own.",
             }}
             checked={prefs.quietMode}
-            onChange={(on) => update("quietMode", on, onOff(on))}
+            onChange={(on) => update("quietMode", on, onOff(on, { bn: "শব্দ বন্ধ রাখুন", en: "Keep sounds off" }))}
             t={t}
           />
           <Switch
@@ -363,7 +364,7 @@ export function AccessPreferencesPanel({
               en: "The important things stand out more.",
             }}
             checked={prefs.focusedView}
-            onChange={(on) => update("focusedView", on, onOff(on))}
+            onChange={(on) => update("focusedView", on, onOff(on, { bn: "মনোযোগী দৃশ্য", en: "Focused view" }))}
             t={t}
           />
           <DeviceAccessControls />
@@ -469,7 +470,7 @@ export function AccessPreferencesPanel({
                     en: "Shows reviewed Easy Read only where it exists. The original is always available.",
                   }}
                   checked={prefs.simplifiedContent}
-                  onChange={(on) => update("simplifiedContent", on, onOff(on))}
+                  onChange={(on) => update("simplifiedContent", on, onOff(on, { bn: "সহজ পাঠ", en: "Easy Read" }))}
                   t={t}
                 />
               )}
@@ -497,7 +498,7 @@ export function AccessPreferencesPanel({
                   en: "Short summaries, image descriptions and chart tables.",
                 }}
                 checked={prefs.screenReaderSummaries === true}
-                onChange={(on) => update("screenReaderSummaries", on, onOff(on))}
+                onChange={(on) => update("screenReaderSummaries", on, onOff(on, { bn: "স্ক্রিন রিডার সারাংশ", en: "Screen reader summaries" }))}
                 t={t}
               />
               <Switch
@@ -507,7 +508,7 @@ export function AccessPreferencesPanel({
                   en: "Visual notices and written alternatives to sound.",
                 }}
                 checked={prefs.visualAlerts === true}
-                onChange={(on) => update("visualAlerts", on, onOff(on))}
+                onChange={(on) => update("visualAlerts", on, onOff(on, { bn: "চোখে দেখার সংকেত", en: "Visual alerts" }))}
                 t={t}
               />
               <p className="pro-access-hint">
@@ -523,7 +524,7 @@ export function AccessPreferencesPanel({
                   en: "Main tasks first, extra sections hidden.",
                 }}
                 checked={prefs.simplifiedLayout === true}
-                onChange={(on) => update("simplifiedLayout", on, onOff(on))}
+                onChange={(on) => update("simplifiedLayout", on, onOff(on, { bn: "সহজ করে দেখান", en: "Simpler view" }))}
                 t={t}
               />
             </div>

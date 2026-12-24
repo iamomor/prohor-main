@@ -53,7 +53,24 @@ test("authenticated PDF review links errors and preserves page two and draft", a
   await expect(viewer.getByText("Synthetic page 2: Hemoglobin 105 g/dL", { exact: true })).toBeVisible();
   await expect(viewer.locator("canvas")).toBeVisible();
   await viewer.getByRole("button", { name: /Zoom in|বড় করুন/, exact: true }).click();
+  // Fit page is distinct from Fit width, zoom steps stop at 400% of fit,
+  // and Reset returns to fit width.
+  const fitPage = viewer.getByRole("button", { name: /Fit page|পুরো পৃষ্ঠা/, exact: true });
+  await fitPage.click();
+  await expect(fitPage).toBeDisabled();
+  await expect(viewer.getByText(/% · (Fit page|পুরো পৃষ্ঠা)/)).toBeVisible();
+  await viewer.getByRole("button", { name: /Fit width|প্রস্থ অনুযায়ী/, exact: true }).click();
+  await expect(viewer.getByText(/100%|১০০%/)).toBeVisible();
+  const zoomIn = viewer.getByRole("button", { name: /Zoom in|বড় করুন/, exact: true });
+  for (let step = 0; step < 14 && await zoomIn.isEnabled(); step++) await zoomIn.click();
+  await expect(zoomIn).toBeDisabled();
+  await expect(viewer.getByText(/400%|৪০০%/)).toBeVisible();
+  await viewer.getByRole("button", { name: /Reset|আগের অবস্থায়/, exact: true }).click();
+  await expect(viewer.getByText(/100%|১০০%/)).toBeVisible();
   await page.setViewportSize({ width: 390, height: 1200 });
+  // Narrow screens stack the text under the source instead of hiding it
+  // behind the Read-as-text toggle.
+  await expect(viewer.getByText("Synthetic page 2: Hemoglobin 105 g/dL", { exact: true })).toBeVisible();
   const region = viewer.getByRole("region", { name: /Scrollable report source|স্ক্রল করা যায় এমন মূল রিপোর্ট/ });
   await expect.poll(() => region.evaluate(element => {
     const canvas = element.querySelector("canvas")!;

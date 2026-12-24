@@ -20,6 +20,7 @@ export const educationCopy = {
     timeout: "Barta took too long to respond. Try again.",
     you: "You",
     sources: "Reviewed sources",
+    webSources: "Internet sources",
     referenceDetails: "Citation details",
     sourceVersion: "Source version",
     audioPlaying: "Playing answer.",
@@ -37,11 +38,11 @@ export const educationCopy = {
     findCare: "Find care",
     saveVisitQuestion: "Save question for my doctor",
     visitQuestionPrivacy:
-      "Saving keeps the question in this tab for you to review in Poth.",
+      "Saving keeps the question in the Questions tab and in your Poth visit list.",
     reviewVisitQuestions: "Review saved questions in Poth",
     visitQuestionStatus: {
-      saved: "Question saved in this tab.",
-      full: "Your list is full. Remove a question in Poth to save another.",
+      saved: "Question saved — see it in the Questions tab and in Poth.",
+      full: "Your list is full. Remove a question first to save another.",
       unavailable:
         "This browser could not save the question. You can write it down.",
     },
@@ -52,17 +53,17 @@ export const educationCopy = {
     speaker: "Speaker",
     speakerOn: "on",
     speakerOff: "off",
-    speakerHint: "Turn on to hear questions and replies automatically.",
+    speakerHint: "Press to hear the latest answer. Nothing plays by itself.",
     speakerPress:
-      "Press this button to hear Barta read questions and answers. Press it again to turn sound off.",
+      "Press this button to hear the latest answer. Press it again to turn sound off. Questions and replies never play by themselves.",
     voiceHelp: "Voice help",
     voiceSteps: "Tap mic → Speak → Stop → Review or edit → Send",
     voicePermission:
       "Microphone permission is required. If dictation is unavailable, type in this same field.",
     questionVoiceUnavailable:
-      "An on-device voice couldn’t read the question. Barta can still read the reply when audio is available.",
+      "An on-device voice couldn’t read the question. Your text is unchanged; press Speak or the speaker button to try listening again.",
     speakerBlocked:
-      "Your browser paused automatic playback. Choose Play audio to hear this reply.",
+      "Your browser paused the audio. Choose Play audio to hear this reply.",
     readGuide: "Listen to the Barta guide",
     preparingAudio: "Preparing audio…",
     audioReady: "Audio is ready. Press Play.",
@@ -122,6 +123,7 @@ export const educationCopy = {
     timeout: "বার্তার উত্তর আসতে বেশি সময় লাগছে। আবার চেষ্টা করুন।",
     you: "আপনি",
     sources: "যাচাই করা সূত্র",
+    webSources: "ইন্টারনেটের সূত্র",
     referenceDetails: "সূত্রের বিস্তারিত",
     sourceVersion: "সূত্রের সংস্করণ",
     audioPlaying: "উত্তর পড়ে শোনানো হচ্ছে।",
@@ -139,11 +141,11 @@ export const educationCopy = {
     findCare: "সেবা খুঁজুন",
     saveVisitQuestion: "ডাক্তারকে করার জন্য প্রশ্নটি রাখুন",
     visitQuestionPrivacy:
-      "প্রশ্নটি রাখলে শুধু এই ট্যাবেই থাকবে। পথে গিয়ে দেখতে পারবেন।",
+      "প্রশ্নটি রাখলে ডাক্তারকে জিজ্ঞাসা ট্যাবে ও পথের ভিজিট তালিকায় থাকবে।",
     reviewVisitQuestions: "পথে রাখা প্রশ্নগুলো দেখুন",
     visitQuestionStatus: {
-      saved: "প্রশ্নটি এই ট্যাবে রাখা হয়েছে।",
-      full: "তালিকাটি পূর্ণ। আরেকটি প্রশ্ন রাখতে পথে গিয়ে একটি প্রশ্ন সরান।",
+      saved: "প্রশ্নটি রাখা হয়েছে — ডাক্তারকে জিজ্ঞাসা ট্যাবে ও পথে দেখতে পারবেন।",
+      full: "তালিকাটি পূর্ণ। আরেকটি প্রশ্ন রাখতে আগে একটি প্রশ্ন সরান।",
       unavailable: "এই ব্রাউজারে প্রশ্নটি রাখা যায়নি। চাইলে লিখে রাখুন।",
     },
     scope:
@@ -153,17 +155,17 @@ export const educationCopy = {
     speaker: "স্পিকার",
     speakerOn: "চালু",
     speakerOff: "বন্ধ",
-    speakerHint: "প্রশ্ন ও উত্তর স্বয়ংক্রিয়ভাবে শুনতে স্পিকার চালু করুন।",
+    speakerHint: "সর্বশেষ উত্তর শুনতে চাপুন। নিজে থেকে কিছু বাজবে না।",
     speakerPress:
-      "এই বোতাম চাপলে বার্তার প্রশ্ন ও উত্তর শুনতে পারবেন। আবার চাপলে শব্দ বন্ধ হবে।",
+      "এই বোতাম চাপলে সর্বশেষ উত্তর শুনতে পারবেন। আবার চাপলে শব্দ বন্ধ হবে। প্রশ্ন বা উত্তর নিজে থেকে কখনো বাজবে না।",
     voiceHelp: "ভয়েস সহায়তা",
     voiceSteps: "মাইক্রোফোন চাপুন → বলুন → থামান → লেখা দেখে ঠিক করুন → পাঠান",
     voicePermission:
       "মাইক্রোফোনের অনুমতি লাগবে। মাইক কাজ না করলে এখানেই টাইপ করুন।",
     questionVoiceUnavailable:
-      "ডিভাইসের কণ্ঠে প্রশ্নটি পড়া যায়নি। অডিও পাওয়া গেলে বার্তা উত্তরটি পড়ে শোনাবে।",
+      "ডিভাইসের কণ্ঠে প্রশ্নটি পড়া যায়নি। আপনার লেখা বদলায়নি; আবার শুনতে শুনুন বা স্পিকার বোতাম চাপুন।",
     speakerBlocked:
-      "ব্রাউজার স্বয়ংক্রিয় অডিও আটকে দিয়েছে। এই উত্তর শুনতে অডিও চালান।",
+      "ব্রাউজার অডিও থামিয়ে দিয়েছে। এই উত্তর শুনতে অডিও চালান।",
     readGuide: "বার্তা ব্যবহারের নির্দেশনা শুনুন",
     preparingAudio: "অডিও তৈরি হচ্ছে…",
     audioReady: "অডিও প্রস্তুত। প্লে চাপুন।",

@@ -13,6 +13,7 @@ import { supporterConnectionSchema, type SupporterConnection } from "@/lib/contr
 import { digits, formatWhen } from "./bondhon-view";
 import { supportTaskKinds, supportTaskListSchema, type SupportTask } from "@/lib/contracts/support-tasks";
 import { useNotificationStatus } from "./notification-truth";
+import { sharedJsonGet } from "./client";
 
 type Words = { en: string; bn: string };
 const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
@@ -67,8 +68,8 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     const seq = ++connectionsSeq.current;
     setConnectionsState("loading");
     try {
-      const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(20_000) });
-      const body: { connections?: unknown; account?: { details?: { careStage?: unknown } } } | null = response.ok ? await response.json() : null;
+      const { ok, body: raw } = await sharedJsonGet("/auth/account");
+      const body = (ok ? raw : null) as { connections?: unknown; account?: { details?: { careStage?: unknown } } } | null;
       if (typeof body?.account?.details?.careStage === "string") setCareStage(body.account.details.careStage);
       if (seq !== connectionsSeq.current) return;
       const parsed = supporterConnectionSchema.array().safeParse(body?.connections);
@@ -116,7 +117,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   // fold left it off-screen. Bring it to her and move focus to it.
   useEffect(() => {
     if (!confirmCancel && !confirmDelete) return;
-    confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    confirmRef.current?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     confirmRef.current?.focus({ preventScroll: true });
   }, [confirmCancel, confirmDelete]);
   const [moving, setMoving] = useState<Record<string, string>>({});
@@ -127,23 +128,30 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   const when = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Dhaka" });
   const nameOf = (connection: string) => { const c = connections.find(item => item.id === connection);
     return c ? (role === "mother" ? c.supporterName : c.motherName)
-      : t(role === "mother" ? { en: "Your helper (name not loaded)", bn: "আপনার সহায়ক (নাম আনা হয়নি)" } : { en: "A mother (name not loaded)", bn: "একজন মা (নাম আনা হয়নি)" }); };
+      : t(connections.length ? (role === "mother" ? { en: "Your helper (connection ended)", bn: "আপনার সহায়ক (সংযোগ শেষ)" } : { en: "A mother (connection ended)", bn: "একজন মা (সংযোগ শেষ)" }) : (role === "mother" ? { en: "Your helper", bn: "আপনার সহায়ক" } : { en: "A mother", bn: "একজন মা" })); };
 
   const loadSeq = useRef(0);
   const confirmedTasks = useRef(new Map<string, SupportTask>());
   const confirmedAt = useRef(new Map<string, number>());
   const tasksRef = useRef<SupportTask[] | null>(null);
   useEffect(() => { tasksRef.current = tasks; }, [tasks]);
-  const load = useCallback(async () => {
+  const loadInFlight = useRef<Promise<void> | null>(null);
+  const loadQueued = useRef(false);
+  const loadRef = useRef<(() => Promise<void>) | null>(null);
+  const load = useCallback(async (): Promise<void> => {
+    // Poll, visibility and post-save reconcile used to stack identical
+    // full-list reads. Share the in-flight one; queue at most one
+    // trailing read so a save during a poll still reconciles after it.
+    if (loadInFlight.current) { loadQueued.current = true; return loadInFlight.current; }
+    const run = (async () => {
     const seq = ++loadSeq.current;
     // Clearing the failure up front makes a retry visibly load again instead
     // of leaving the old error sitting there; an already-loaded list stays.
     setLoadFailed(false);
     try {
-      const response = await fetch("/api/support-tasks", { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(20_000) });
-      const body: unknown = await response.json();
+      const { ok, body } = await sharedJsonGet("/api/support-tasks");
       if (seq !== loadSeq.current) return;
-      const parsed = response.ok && body && typeof body === "object" ? supportTaskListSchema.safeParse((body as { tasks?: unknown }).tasks) : null;
+      const parsed = ok && body && typeof body === "object" ? supportTaskListSchema.safeParse((body as { tasks?: unknown }).tasks) : null;
       if (seq !== loadSeq.current) return;
       if (parsed?.success) {
         // A just-confirmed task must never vanish because this read raced
@@ -161,7 +169,14 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
         setTasks([...confirmed, ...parsed.data]); setLoadFailed(false);
       } else setLoadFailed(true);
     } catch { if (seq === loadSeq.current) setLoadFailed(true); }
+    })();
+    loadInFlight.current = run;
+    try { await run; } finally {
+      if (loadInFlight.current === run) loadInFlight.current = null;
+      if (loadQueued.current) { loadQueued.current = false; void loadRef.current?.(); }
+    }
   }, []);
+  useEffect(() => { loadRef.current = load; }, [load]);
   useEffect(() => {
     const timer = window.setTimeout(load, 0);
     const poll = window.setInterval(() => { if (!document.hidden && inFlightRef.current.size === 0) void load(); }, 60_000);
@@ -282,7 +297,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   const motherActions = (task: SupportTask) => <div className={styles.taskActions}>
     {["assigned", "acknowledged"].includes(task.status) && <>
     <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={taskBusy(task.id)} onClick={() => {
-      setConfirmDiscard(false); setEditing(task); setKind(task.kind); setNote(task.note ?? ""); setNoteVisible(task.noteVisible === true);
+      setMessage(null); setConfirmDiscard(false); setEditing(task); setKind(task.kind); setNote(task.note ?? ""); setNoteVisible(task.noteVisible === true);
       setDueAt(task.dueAt ? new Date(Date.parse(task.dueAt) - new Date(task.dueAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""); setPriority(task.priority === "urgent" ? "urgent" : "normal");
       setAsking(true);
     }}>{t({ en: "Edit task", bn: "কাজ বদলান" })}</button>
@@ -314,7 +329,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       {role === "supporter" && tasks !== null && <SupporterHeader tasks={visible} connections={eligible} now={now} />}
       <header className={styles.familyHead}>
         <h2 id={`${id}-title`}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
-        {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => { setEditing(null); resetAskForm(); setAsking(true); }}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
+        {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => { setMessage(null); setEditing(null); resetAskForm(); setAsking(true); }}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
         {role === "supporter" && <span className={styles.meta}>{t({ en: "Newest first", bn: "নতুনগুলো আগে" })}</span>}
       </header>
       <p className={styles.meta}>{t(role === "mother"
@@ -334,7 +349,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       {role === "mother" && eligible.length === 0 && (given || connectionsState === "ready") && <p className={styles.notice}>{t({ en: "Add your husband, mother or sister as a helper. They can take tasks like a ride or the hospital bag. They never see health records.", bn: "স্বামী, মা বা বোনকে সহায়ক হিসেবে যোগ করুন। তাঁরা যাতায়াত বা হাসপাতালের ব্যাগের মতো কাজ নিতে পারেন। স্বাস্থ্য রেকর্ড কখনও দেখেন না।" })}</p>}
 
       {role === "mother" && <AppDialog bare open={askOpen} onClose={closeAsk} className={`${styles.confirmDialog} ${styles.askDialog}`} labelledBy={`${id}-ask`}>
-        <form className={styles.askForm} onSubmit={event => { event.preventDefault(); if (!kind) return;
+        <form className={styles.askForm} ref={form => { const dialog = form?.closest("dialog") ?? null; if (dialog && dialog !== calPortal) setCalPortal(dialog); }} onSubmit={event => { event.preventDefault(); if (!kind) return;
           const due = dueAt ? new Date(dueAt).toISOString() : undefined;
           if (editing) {
             void send({ action: "edit", taskId: editing.id, kind, note: note.trim() || undefined, noteVisible, dueAt: due, priority },
@@ -376,7 +391,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
           {cutNote && <p role="alert" className={styles.error}>{cutNote}</p>}
           <div className={styles.field}><span id={`${id}-when`}>{t({ en: "When? (optional)", bn: "কখন? (ঐচ্ছিক)" })}</span>
             <Popover open={calOpen} onOpenChange={setCalOpen}>
-              <PopoverTrigger disabled={busy} onClick={event => setCalPortal(event.currentTarget.closest("dialog"))} aria-labelledby={`${id}-when ${id}-when-value`} className="pro-input flex min-h-11 items-center justify-between gap-2 text-left font-normal">
+              <PopoverTrigger disabled={busy} onClick={event => setCalPortal(event.currentTarget.closest("dialog"))} aria-disabled={busy || undefined} aria-labelledby={`${id}-when ${id}-when-value`} className="pro-input flex min-h-11 items-center justify-between gap-2 text-left font-normal">
                 <span id={`${id}-when-value`} className={dueAt ? "" : "text-pro-muted"}>{dueAt ? when.format(new Date(dueAt)) : t({ en: "Choose a date", bn: "তারিখ বাছুন" })}</span>
                 <CalendarDays size={20} className="shrink-0 text-pro-primary" aria-hidden="true" />
               </PopoverTrigger>
@@ -411,7 +426,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
           {!busy && (!kind || (!editing && !chosenConnection)) && <p className={styles.meta} role="status">{t(!chosenConnection && !editing ? { en: "Choose a helper first.", bn: "আগে সহায়ক বাছুন।" } : { en: "Choose what you need first.", bn: "আগে কী দরকার তা বাছুন।" })}</p>}
           <div className={styles.dialogFoot}>
             <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => closeAsk()}>{t({ en: "Cancel", bn: "বাতিল" })}</button>
-            <button type="submit" className="pro-btn pro-btn-primary" disabled={busy || !kind || (!editing && !chosenConnection)}>{t(busy ? { en: "Saving…", bn: "রাখা হচ্ছে…" } : editing ? { en: "Save changes", bn: "বদল রাখুন" } : { en: `Ask ${chosen?.supporterName ?? "for this help"}`, bn: `${chosen?.supporterName ?? "সহায়ক"}কে বলুন` })}</button>
+            <button type="submit" className="pro-btn pro-btn-primary" aria-disabled={busy || !kind || (!editing && !chosenConnection) || undefined} disabled={busy || !kind || (!editing && !chosenConnection)}>{t(busy ? { en: "Saving…", bn: "রাখা হচ্ছে…" } : editing ? { en: "Save changes", bn: "বদল রাখুন" } : { en: `Ask ${chosen?.supporterName ?? "for this help"}`, bn: `${chosen?.supporterName ?? "সহায়ক"}কে বলুন` })}</button>
           </div>
         </form>
       </AppDialog>}
@@ -489,7 +504,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
         {items.map(task => <li key={task.id} id={`${id}-task-${task.id}`} tabIndex={-1} className={styles.supporterCard} data-state={task.status}>
           <div className={styles.helperTaskBody}>
             <div className={styles.helperTaskTop}><h3>{t(kindWords[task.kind])}</h3><span className={`${styles.chip} ${task.status === "assigned" ? styles.chipAccent : ""}`}>{t(role === "supporter" ? supporterStatusWords[task.status] : statusWords[task.status])}</span></div>
-            <p className={styles.meta}><Clock size={16} aria-hidden="true" /> {nameOf(task.connectionId)} · {t({ en: "Asked", bn: "বলা হয়েছে" })} {when.format(new Date(task.createdAt))}
+            <p className={styles.meta}><Clock size={16} aria-hidden="true" /> {nameOf(task.connectionId)} · {t({ en: "Asked", bn: "বলা হয়েছে" })} {formatWhen(task.createdAt, language, Date.now())}
             {task.dueAt && <> · {t({ en: "When:", bn: "কখন:" })} {when.format(new Date(task.dueAt))}</>}
             {task.priority === "urgent" && <> · <strong>{t({ en: "Urgent", bn: "জরুরি" })}</strong></>}</p>
             {task.noteVisible === false ? <p className={styles.meta}><Lock size={16} aria-hidden="true" /> {t({ en: "No note is shared with you for this task.", bn: "এই কাজের কোনো নোট আপনার সঙ্গে শেয়ার করা হয়নি।" })}</p>

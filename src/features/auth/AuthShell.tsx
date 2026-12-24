@@ -275,7 +275,7 @@ export function AuthShell({
         aria-pressed={language === "bn"}
         onClick={() => setLanguage("bn")}
       >
-        বাং
+        বাংলা
       </button>
       <span className="auth-lang-sep" aria-hidden="true">
         |
@@ -332,7 +332,7 @@ export function AuthShell({
           <div className="auth-header-inner">
             {brand("/", true)}
             <div className="auth-header-actions">
-              <Link href="/safety" className="inline-flex min-h-11 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
+              <Link href="/safety" className="inline-flex min-h-14 min-w-14 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                 <LifeBuoy size={17} aria-hidden="true" />
                 <span>{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
               </Link>
@@ -385,7 +385,7 @@ export function AuthShell({
             {item.module && !item.hideModuleLabel && (
               <span
                 lang="en"
-                className="text-[0.7rem] font-medium text-pro-muted"
+                className="shell-nav-module text-[0.7rem] font-medium text-pro-muted"
               >
                 {item.module}
               </span>
@@ -395,29 +395,32 @@ export function AuthShell({
         </Link>
       );
     };
-    // Nav scrolls; the footer below it (privacy panel + sign out) is pinned,
-    // so logout is always visible instead of below the sidebar fold.
+    // Account card and footer (privacy panel + sign out) are pinned; only
+    // the nav between them scrolls. The account card used to live inside
+    // the scrolling nav, where scrolling to the current item clipped the
+    // name/avatar at the top and hid Warning/Accessibility below the fold
+    // at 1920x917.
     const sidebar = (onNavigate?: (href: string) => void, compact = false) => (
       <>
+      {/* Account lives at the top, where people look for "who am I signed in as". */}
+      <Link
+        href={roleNav.accountHref}
+        onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
+        aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
+        className="side-account"
+      >
+        <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
+        <span className="side-account-text">
+          <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
+          <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
+      </Link>
       <nav
         data-shell-nav
         aria-label={t({ en: "PROHOR sections", bn: "প্রহরের অংশসমূহ" })}
         className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto"
       >
-        {/* Account lives at the top, where people look for "who am I signed in as". */}
-        <Link
-          href={roleNav.accountHref}
-          onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
-          aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
-          className="side-account"
-        >
-          <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
-          <span className="side-account-text">
-            <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
-            <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
-          </span>
-          <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
-        </Link>
         {roleNav.sections.map((section) => (
           <div key={section.en} className="grid gap-2">
             <h2 className={eyebrow}>{t(section)}</h2>
@@ -457,7 +460,7 @@ export function AuthShell({
             {mother && <Link
               href="/app/bondhon"
               onClick={onNavigate ? () => onNavigate("/app/bondhon") : undefined}
-              className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-pro-primary hover:underline"
             >
               {t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })}
               <ArrowRight size={14} aria-hidden="true" />
@@ -543,7 +546,7 @@ export function AuthShell({
               aria-modal="true"
               aria-label={t({ en: "Menu", bn: "মেনু" })}
               onKeyDown={trapFocus}
-              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 bg-pro-bg px-4 py-4 shadow-pro-3"
+              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-pro-bg px-4 py-4 shadow-pro-3"
             >
               <div className="auth-mobile-brand flex items-center justify-between gap-2">
                 {brand(roleNav.home, true, closeIfCurrentPage)}
@@ -591,7 +594,7 @@ export function AuthShell({
             </div>
             <div className={`flex min-w-0 max-w-full flex-wrap items-center ${jibonrekha ? "jr-shell-pills gap-2" : "gap-1.5 sm:gap-2.5"}`}>
               {mother && (pathname === "/app/poth" || pathname?.startsWith("/app/care")) ? <Link href="/app/safety" aria-haspopup="dialog"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+                className="inline-flex min-h-14 min-w-14 items-center gap-1.5 rounded-pill border border-pro-danger px-3 text-sm font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
                 onClick={event => {
                   if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
                   const handled = !window.dispatchEvent(new CustomEvent(pathname === "/app/poth" ? "prohor:poth-emergency" : "prohor:care-emergency", { detail: event.currentTarget, cancelable: true }));
@@ -607,7 +610,7 @@ export function AuthShell({
                   event.preventDefault();
                   setUrgentTrigger(event.currentTarget);
                 } : undefined}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-pill border border-pro-danger/60 px-2.5 text-[0.8125rem] font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus sm:px-3 sm:text-sm"
+                data-urgent="true" className="inline-flex min-h-14 min-w-14 items-center gap-1.5 rounded-pill border border-pro-danger/60 px-2.5 text-[0.8125rem] font-semibold text-pro-danger hover:bg-pro-danger-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus sm:px-3 sm:text-sm"
               >
                 <LifeBuoy size={16} aria-hidden="true" />
                 <span>{t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}</span>
@@ -721,7 +724,7 @@ export function AuthShell({
           <div className="auth-header-actions">
             <Link
               href="/safety"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+              className="inline-flex min-h-14 min-w-14 items-center gap-1.5 rounded-control border-2 border-pro-danger px-3 font-semibold text-pro-danger focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
             >
               <LifeBuoy size={17} aria-hidden="true" />
               {t({ en: "Urgent help", bn: "জরুরি সাহায্য" })}

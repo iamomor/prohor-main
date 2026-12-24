@@ -316,6 +316,9 @@ html[data-text-scale="large"] {
 html[data-text-scale="extra-large"] {
   font-size: 125%;
 }
+html[data-text-scale="huge"] {
+  font-size: 200%;
+}
 
 :root[data-text-spacing="relaxed"] {
   --pro-leading-body: 1.85;
@@ -729,4 +732,101 @@ html[data-contrast="more"] :where(.bujhi-ui) {
   --pro-bujhi-paper: var(--pro-elevated);
   --pro-bujhi-tint: var(--pro-surface);
   --pro-bujhi-highlight: #ffd23f;
+}
+
+/* ── 12. Adapt PDF closure: clipping, targets, solid, scroll, focus ──
+   Bangla matra/reph sit above the baseline: tight line-height inside
+   overflow-clipped controls cuts them off (language button, switch
+   labels, chapter counter, headings). Give Bangla interactive text and
+   headings room, and never clip control labels vertically. */
+:lang(bn) :is(button, a, summary, label, select, input, textarea),
+:is(button, a, summary, label, select):lang(bn) {
+  line-height: 1.55;
+}
+:lang(bn) :is(h1, h2, h3, h4, h5, h6),
+:is(h1, h2, h3, h4, h5, h6):lang(bn) {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+:is(button, [role="button"], summary, a.pro-btn) {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+/* Routine targets: 44px floor also for plain links in chrome/navigation
+   (inline prose links keep the WCAG inline exception). */
+:is(header, nav, footer, [data-touch-target]) a[href] {
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+/* Urgent actions are large by default, in every density. */
+:is([data-urgent="true"], .pro-urgent, a[href^="tel:999"], a[href^="tel:16263"]) {
+  min-block-size: 56px;
+  min-inline-size: 56px;
+}
+/* Large mode: 56px also for chrome links; adjacent actions wrap/stack
+   with an 8px gap, preserving reading order, large wins over compact. */
+html[data-large-controls="true"] :is(header, nav, footer, [data-touch-target]) a[href] {
+  min-block-size: max(56px, var(--pro-control-h));
+  min-inline-size: 56px;
+}
+html[data-large-controls="true"] :is(div, nav, header, footer, li, section):has(> :is(button, a[href], [role="button"])) {
+  flex-wrap: wrap;
+  gap: max(8px, 0.5rem);
+}
+/* Visible pressed state everywhere (touch feedback, not colour-only). */
+:is(button, [role="button"], summary, a.pro-btn):active {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+/* Solid backgrounds: opaque scrims and any translucent/blurred surface,
+   not only enumerated selectors. */
+html[data-surfaces="solid"] {
+  --pro-scrim: var(--pro-bg);
+}
+html[data-surfaces="solid"] :is([class*="backdrop-blur"], [class*="bg-"][class*="/"], [data-pro-overlay], .sk .scrim.on) {
+  background-color: var(--pro-elevated) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* Always-visible scrollbars on essential scroll regions. */
+:is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, [data-scroll-region]) {
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+}
+:is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, [data-scroll-region])::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+:is(.overflow-auto, .overflow-y-auto, .overflow-x-auto, .overflow-scroll, [data-scroll-region])::-webkit-scrollbar-thumb {
+  background: var(--pro-control-border);
+  border-radius: 6px;
+}
+/* Focus outline never clipped/hidden under sticky chrome. */
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  position: relative;
+  z-index: 5;
+  scroll-margin-block: 6rem;
+  outline-offset: 3px;
+}
+/* Focused view simplifies decoration only: chrome, navigation, help,
+   back/exit and essential regions always stay. */
+html[data-focused="true"] :is(header, nav, footer, [data-essential], [data-help], [data-exit]) {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+/* 320px / 400% reflow: media and tables never force sideways reading;
+   only the report source image may pan in two axes (viewer-owned). */
+:is(img, svg, video, canvas) { max-inline-size: 100%; }
+@media (max-width: 30rem) {
+  table { display: block; overflow-x: auto; scrollbar-gutter: stable; }
+}
+@media (forced-colors: active) {
+  :is(button, [role="button"], summary, a.pro-btn):active {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+  html[data-surfaces="solid"] :is([class*="backdrop-blur"], [data-pro-overlay]) {
+    background-color: Canvas !important;
+    color: CanvasText;
+  }
 }

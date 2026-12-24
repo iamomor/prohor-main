@@ -162,6 +162,7 @@ export function AdaptPage() {
       <AdaptListeningChapter />
       <AACComposer
         adaptBoard
+        initialLanguage={bn ? "bn" : "en"}
         onInsert={dispatchAacInsert}
         targetLabel={bn ? "বার্তার জন্য রাখুন" : "Keep for Barta"}
       />
@@ -246,7 +247,7 @@ export function AdaptPage() {
           <nav className="rail" aria-label={bn ? "অধ্যায়" : "Chapters"} ref={railRef}>
             <div className="rail-head" aria-hidden="true">
               <span lang={language}>{bn ? "অধ্যায় বেছে নিন" : "Choose a chapter"}</span>
-              <span className="rail-count">{bn ? `${"১২৩৪৫৬"[visited.size - 1] ?? visited.size}/৬` : `${visited.size}/6`}</span>
+              <span className="rail-count" lang={language}>{bn ? `অধ্যায় ${"১২৩৪৫৬"[chapter] ?? chapter + 1}/৬` : `Chapter ${chapter + 1}/6`}</span>
             </div>
             <div className="rail-progress" aria-hidden="true">
               <span style={{ transform: `scaleX(${visited.size / CHAPTERS.length})` }} />
@@ -302,7 +303,7 @@ export function AdaptPage() {
                 {i < CHAPTERS.length - 1 && <button type="button" className="btn ghost" onClick={() => {
                   go(i + 1);
                   tabRefs.current[i + 1]?.focus({ preventScroll: true });
-                }}>{bn ? `পরের অধ্যায় · ${CHAPTERS[i + 1].bn}` : `Next chapter · ${CHAPTERS[i + 1].en}`}</button>}
+                }}>{bn ? `আরও নিচে আছে · পরের অধ্যায়: ${CHAPTERS[i + 1].bn}` : `More below · Next chapter: ${CHAPTERS[i + 1].en}`}</button>}
               </div>
             ))}
           </div>

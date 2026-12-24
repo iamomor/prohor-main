@@ -14,6 +14,7 @@ export function PublicFooter() {
         <p>{t(copy("Thoughtfully made for Bangladesh.", "বাংলাদেশের জন্য যত্ন নিয়ে তৈরি।"))}</p>
         <nav aria-label={t(copy("Footer", "ফুটার নেভিগেশন"))}>
           <a href="#trust">{t(copy("Trust & privacy", "আস্থা ও গোপনীয়তা"))}<ArrowUpRight size={16} aria-hidden="true" /></a>
+          <a href="/help">{t(copy("Device help", "ডিভাইস ব্যবহারের সাহায্য"))}<ArrowUpRight size={16} aria-hidden="true" /></a>
           <button onClick={openPreferences} aria-haspopup="dialog">{t(copy("Adjust how you use PROHOR", "প্রহর ব্যবহারের ধরন বদলান"))}</button>
         </nav>
       </div>
