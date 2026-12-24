@@ -33,8 +33,10 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Default language is Bangla everywhere except the homepage; the bootstrap
+  // script in body sets the saved choice (or English on /) before first paint.
   return (
-    <html lang="en" data-theme="quiet-garden" suppressHydrationWarning>
+    <html lang="bn" data-theme="quiet-garden" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

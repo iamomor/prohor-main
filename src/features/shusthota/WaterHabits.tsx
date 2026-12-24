@@ -101,7 +101,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
   const archivedHabits = useRef(new Set<string>());
   const optimisticEvents = useRef(new Map<string, { done: boolean; events: HabitEventRecord[] }>());
   const total = entries.reduce((sum, entry) => sum + entry.amount_ml, 0);
-  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
 
   const load = useCallback(async () => {
     const revision = ++loadRevision.current.value;
@@ -114,7 +114,9 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       if (water.status === "fulfilled") {
         setWaterLoaded(true);
         const known = new Set(water.value.map(entry => entry.id));
-        const missing = [...optimisticWater.current.values()].filter(entry => !known.has(entry.id) && !removedWater.current.has(entry.id));
+        const identical = new Set(water.value.map(entry => `${entry.amount_ml}@${entry.occurred_at}`));
+        const missing = [...optimisticWater.current.values()].filter(entry => !known.has(entry.id)
+          && !identical.has(`${entry.amount_ml}@${entry.occurred_at}`) && !removedWater.current.has(entry.id));
         setEntries([...water.value.filter(entry => !removedWater.current.has(entry.id)), ...missing]);
       }
       const withEvents = active.status === "fulfilled" ? active.value.map(habit => {
@@ -147,7 +149,11 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
             return { ...habit, done: optimistic.done, events };
           });
         const known = new Set(merged.map(habit => habit.id));
-        setHabits([...merged, ...[...optimisticHabits.current.values()].filter(habit => !known.has(habit.id) && !archivedHabits.current.has(habit.id))]);
+        // Stable position: oldest first, newly added habits append at the
+        // end and never jump to the top after the background reload.
+        const ordered = [...merged, ...[...optimisticHabits.current.values()].filter(habit => !known.has(habit.id) && !archivedHabits.current.has(habit.id))]
+          .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
+        setHabits(ordered);
       }
       setLoadError(water.status === "rejected" || active.status === "rejected" || withEvents.some(item => item.done === null));
     } catch {
@@ -185,7 +191,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
 
   const amountRangeError = (): Words => ({
     en: `Enter a whole amount from ${(1).toLocaleString("en-BD")} to ${MAX_ML.toLocaleString("en-BD")} ml.`,
-    bn: `${(1).toLocaleString("bn-BD")} থেকে ${MAX_ML.toLocaleString("bn-BD")} মি.লি.-এর মধ্যে একটি পূর্ণ সংখ্যা লিখুন।`,
+    bn: `${(1).toLocaleString("bn-BD-u-nu-beng")} থেকে ${MAX_ML.toLocaleString("bn-BD-u-nu-beng")} মি.লি.-এর মধ্যে একটি পূর্ণ সংখ্যা লিখুন।`,
   });
   /** Custom amount typed by hand: Bangla digits welcome, decimals not. */
   function pourCustom() {
@@ -210,7 +216,8 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     const tempId = `pending-${attempt.retryKey}`;
     const tempEntry: HydrationRecord = { id: tempId, amount_ml: raw, occurred_at: attempt.occurredAt, created_at: new Date().toISOString() };
     setEntries(list => (list.some(item => item.id === tempId) ? list : [...list, tempEntry]));
-    setWaterLoaded(true);
+    // Not waterLoaded: a pour before today's log loads must not present
+    // its amount as today's total. The total stays unknown until load.
     window.dispatchEvent(new CustomEvent(WATER_CHANGED, { detail: { added: { id: tempId, amount_ml: raw, occurred_at: attempt.occurredAt } } }));
     try {
       const savedPour = await addHydration(raw, { retryKey: attempt.retryKey, occurredAt: attempt.occurredAt });
@@ -277,7 +284,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     if (label.length > MAX_HABIT_CHARS) {
       setHabitError({
         en: `Keep the habit name to ${MAX_HABIT_CHARS.toLocaleString("en-BD")} characters or fewer. Nothing was cut or saved.`,
-        bn: `অভ্যাসের নাম ${MAX_HABIT_CHARS.toLocaleString("bn-BD")} অক্ষর বা তার কম রাখুন। কিছু কাটা বা সংরক্ষণ করা হয়নি।`,
+        bn: `অভ্যাসের নাম ${MAX_HABIT_CHARS.toLocaleString("bn-BD-u-nu-beng")} অক্ষর বা তার কম রাখুন। কিছু কাটা বা সংরক্ষণ করা হয়নি।`,
       });
       return;
     }
@@ -335,7 +342,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
     if (action === "archived") {
       setHabits(list => list.filter(item => item.id !== habit.id));
     } else {
-      setHabits(list => list.map(item => (item.id === habit.id ? { ...item, done: action === "completed" } : item)));
+      setHabits(list => list.map(item => (item.id === habit.id ? { ...item, busy: true, done: action === "completed" } : item)));
       window.dispatchEvent(new CustomEvent(HABIT_EVENT_CHANGED, {
         detail: action === "completed"
           ? { habitId: habit.id, label: habit.label, eventType: "completed", at: new Date().toISOString() }
@@ -486,7 +493,9 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
           </svg>
           <div>
             <p className="sm mu">{t({ en: "Pick a size, then pour", bn: "একটি মাপ বেছে ঢালুন" })}</p>
-            <p className="xs mu">{total > 0
+            <p className="xs mu">{!waterLoaded
+              ? t({ en: `Today's water is still loading. The glass only previews the ${cup.toLocaleString(locale)} ml you chose.`, bn: `আজকের পানির হিসাব এখনও আনা হচ্ছে। গ্লাসে শুধু আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })
+              : total > 0
               ? t({ en: `The glass previews the ${cup.toLocaleString(locale)} ml you chose.`, bn: `গ্লাসে আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })
               : t({ en: `Nothing poured yet today. The pale glass only previews the ${cup.toLocaleString(locale)} ml you chose.`, bn: `আজ এখনও কিছু ঢালা হয়নি। হালকা গ্লাসে শুধু আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })}</p>
             <div className="cups" role="group" aria-label={t({ en: "Amount", bn: "পরিমাণ" })}>
@@ -498,7 +507,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
               ))}
             </div>
             <div className="row">
-              <button type="button" className="btn p" disabled={waterBusy} onClick={() => void pour(cup)}>{`${t({ en: "Pour", bn: "ঢালুন" })} ${cup.toLocaleString(locale)} ${t({ en: "ml", bn: "মি.লি." })}`}</button>
+              <button type="button" className="btn p" disabled={waterBusy} aria-busy={waterBusy || undefined} onClick={() => void pour(cup)}>{`${t({ en: "Pour", bn: "ঢালুন" })} ${cup.toLocaleString(locale)} ${t({ en: "ml", bn: "মি.লি." })}`}</button>
               <button type="button" className="link plain sm" aria-expanded={customOpen} onClick={() => setCustomOpen(value => !value)}>{t({ en: "Other amount", bn: "অন্য পরিমাণ" })}</button>
             </div>
             {customOpen && (
@@ -526,7 +535,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
                 : [...entries].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at)).map(entry => (
                   <span key={entry.id}><time dateTime={entry.occurred_at}>{time(entry.occurred_at)}</time> · {entry.amount_ml.toLocaleString(locale)} {t({ en: "ml", bn: "মি.লি." })}
                     {confirmRemoveWaterId === entry.id ? <>
-                      <button type="button" disabled={removingWater.has(entry.id)} style={{ minHeight: 44, minWidth: 44, paddingInline: 8 }}
+                      <button type="button" autoFocus disabled={removingWater.has(entry.id)} style={{ minHeight: 44, minWidth: 44, paddingInline: 8 }}
                         aria-label={`${t({ en: "Yes, remove", bn: "হ্যাঁ, সরান" })} ${entry.amount_ml.toLocaleString(locale)} ${t({ en: "ml", bn: "মি.লি." })}, ${time(entry.occurred_at)}`}
                         onClick={() => { setConfirmRemoveWaterId(null); void removeWater(entry); }}>{t({ en: "Yes, remove", bn: "হ্যাঁ, সরান" })}</button>
                       <button type="button" style={{ minHeight: 44, minWidth: 44, paddingInline: 8 }}
@@ -550,17 +559,17 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
                 const displayLabel = habitDisplayLabel(habit.label, language);
                 return (
                 <div className={`habit habit-card${habit.done ? " done" : ""}`} key={habit.id}>
-                  <button type="button" className="ck habit-toggle" style={{ width: 44, height: 44, flex: "none", aspectRatio: "1", alignSelf: "center" }} aria-pressed={habit.done ?? undefined} disabled={habit.done === null || habit.busy}
+                  <button type="button" className="ck habit-toggle" style={{ width: 44, height: 44, flex: "none", aspectRatio: "1", alignSelf: "center" }} aria-pressed={habit.done ?? undefined} aria-busy={habit.busy || undefined} aria-describedby={habit.done === null ? `habit-status-${habit.id}` : undefined} disabled={habit.done === null || habit.busy}
                     aria-label={`${displayLabel}, ${habit.done === null ? t({ en: "status unavailable", bn: "অবস্থা জানা যায়নি" }) : habit.done ? t({ en: "done today", bn: "আজ করা হয়েছে" }) : t({ en: "not yet today", bn: "আজ এখনও করা হয়নি" })}`} onClick={() => void habitAction(habit, habit.done ? "completion_undone" : "completed")}><Check size={16} strokeWidth={3} aria-hidden="true" /></button>
                   <span className="hmark habit-mark" aria-hidden="true" style={{ flex: "none", alignSelf: "center" }}>{markFor(habit.icon)}</span><span className="habit-body" style={{ minWidth: 0 }}><b className="hl habit-title">{displayLabel}</b><br />
-                    <span className="xs mu">{habit.done === null ? t({ en: "Status unavailable", bn: "অবস্থা জানা যায়নি" }) : habit.done ? t({ en: "Done today", bn: "আজ করা হয়েছে" }) : t({ en: "Not yet today", bn: "আজ এখনও করা হয়নি" })}
+                    <span className="xs mu" id={`habit-status-${habit.id}`}>{habit.done === null ? t({ en: "Status unavailable — try again above", bn: "অবস্থা জানা যায়নি — ওপরে আবার চেষ্টা করুন" }) : habit.done ? t({ en: "Done today", bn: "আজ করা হয়েছে" }) : t({ en: "Not yet today", bn: "আজ এখনও করা হয়নি" })}
                       {habit.events.length > 0 && <> · <details className="more" style={{ display: "inline" }}><summary className="habit-history-summary">{t({ en: "history", bn: "ইতিহাস" })}</summary>
                         <div>{[...habit.events].sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at)).map(event => `${eventWord(event.event_type)} ${new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(event.occurred_at))}`).join(" · ")} ({language === "bn" ? `সর্বশেষ ${(100).toLocaleString(locale)} টি রাখা হয়` : `newest ${(100).toLocaleString(locale)} kept`})</div></details></>}
                     </span></span>
                   {confirmArchiveId === habit.id ? (
                     <span className="row habit-archive-confirm" style={{ gap: 6, gridColumn: "1 / -1", flexWrap: "wrap", alignItems: "center" }}>
                       <span className="xs">{t({ en: "Archive this habit? It cannot be brought back from here yet, but you can add it again later.", bn: "এই অভ্যাসটি আর্কাইভ করবেন? এখান থেকে এখনও ফেরানো যায় না, তবে পরে আবার যোগ করতে পারবেন।" })}</span>
-                      <button type="button" className="link plain xs" style={{ minHeight: 44, paddingInline: 8 }} disabled={habit.busy}
+                      <button type="button" autoFocus className="link plain xs" style={{ minHeight: 44, paddingInline: 8 }} disabled={habit.busy}
                         aria-label={`${t({ en: "Yes, archive habit", bn: "হ্যাঁ, অভ্যাসটি আর্কাইভ করুন" })}: ${displayLabel}`}
                         onClick={() => void habitAction(habit, "archived")}>{t({ en: "Archive", bn: "আর্কাইভ করুন" })}</button>
                       <button type="button" className="link plain xs" style={{ minHeight: 44, paddingInline: 8 }} disabled={habit.busy}

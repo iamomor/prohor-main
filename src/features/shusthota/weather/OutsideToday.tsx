@@ -58,7 +58,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
   const key = `${district}:${attempt}`;
   const loading = !district || result?.key !== key;
   const data = loading ? null : result.data;
-  const locale = language === "bn" ? "bn-BD" : "en-BD";
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
   const number = (value: number) => Math.round(value).toLocaleString(locale);
 
   useEffect(() => {
@@ -182,10 +182,12 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
       <div className="explain">
         <div className="row sb"><b>{t({ en: "What this means today", bn: "আজ এর মানে কী" })}</b></div>
         <div aria-live="polite">
-          {!ai.enabled.outdoor ? (
+          {!ai.consentLoaded ? (
+            <p className="sm mu" role="status">{t({ en: "Loading your AI choice… The numbers above still work without AI.", bn: "আপনার এআই বাছাই আনা হচ্ছে… ওপরের সংখ্যাগুলো এআই ছাড়াই চলবে।" })}</p>
+          ) : !ai.enabled.outdoor ? (
             <><p className="sm mu">{t({ en: "AI explanation is turned off. The numbers above are still correct and sourced.", bn: "এআই ব্যাখ্যা বন্ধ আছে। ওপরের সংখ্যাগুলো ঠিকই আছে ও উৎসসহ।" })}</p>
               <PlainExplanation facts={data?.weather && !data?.air ? ["current_temperature"] : ["us_aqi"]} />
-              <button type="button" className="link plain xs" style={{ minHeight: 44 }} onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn AI explanation on", bn: "এআই ব্যাখ্যা চালু করুন" })}</button></>
+              <button type="button" className="btn" aria-pressed={false} onClick={() => setAiFeature("outdoor", true)}>{t({ en: "Turn AI explanation on", bn: "এআই ব্যাখ্যা চালু করুন" })}</button></>
           ) : !data?.weather || !data.air ? (
             <><p className="sm mu">{t({ en: "The AI explanation needs both the temperature and the air quality, and one of them is not available right now.", bn: "এআই ব্যাখ্যার জন্য তাপমাত্রা ও বাতাসের মান দুটোই লাগে, এখন একটি পাওয়া যাচ্ছে না।" })}</p>
             <PlainExplanation facts={data?.weather && !data?.air ? ["current_temperature"] : ["us_aqi"]} /></>
@@ -197,12 +199,12 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
               </p>
             </>
           )}
-          {ai.enabled.outdoor && <>
+          {ai.consentLoaded && ai.enabled.outdoor && <>
             <OutdoorExplanation data={data} now={now} />
-            <p className="xs mu"><button type="button" className="link plain xs" onClick={() => setAiFeature("outdoor", false)}>{t({ en: "Turn explanation off", bn: "ব্যাখ্যা বন্ধ করুন" })}</button></p>
+            <p className="xs mu"><button type="button" className="btn" aria-pressed={true} onClick={() => setAiFeature("outdoor", false)}>{t({ en: "Turn explanation off", bn: "ব্যাখ্যা বন্ধ করুন" })}</button></p>
           </>}
         </div>
-        <p className="sm" style={{ marginTop: 12 }}><b>{t({ en: "Ideas for hot days", bn: "গরমের দিনের কিছু ধারণা" })}</b> <StatusLabel kind="future">{t({ en: "Future · needs approval", bn: "ভবিষ্যৎ · অনুমোদন লাগবে" })}</StatusLabel></p>
+        <p className="sm" style={{ marginTop: 12 }}><b>{t({ en: "Ideas for hot days", bn: "গরমের দিনের কিছু ধারণা" })}</b> <StatusLabel kind="future">{t({ en: "Samples shown now · awaiting approval", bn: "নমুনা এখন দেখানো হচ্ছে · অনুমোদনের অপেক্ষায়" })}</StatusLabel></p>
         {hotDay ? <div>
           {templates.map((item, index) => (
             <div key={item.habit} className="tick" style={{ gridTemplateColumns: "minmax(0,1fr) auto", border: index === templates.length - 1 ? 0 : undefined }}>
@@ -214,12 +216,12 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           ? t({ en: `It does not feel that hot today (under ${temperatureC(HOT_FEELS_LIKE_C, language)} feels-like), so the hot-day sample ideas stay hidden. They appear on hotter days.`, bn: `আজ তেমন গরম অনুভূত হচ্ছে না (অনুভূত তাপমাত্রা ${temperatureC(HOT_FEELS_LIKE_C, language)}-এর কম), তাই গরমের দিনের নমুনা ধারণাগুলো লুকানো আছে। বেশি গরমের দিনে এগুলো দেখা যাবে।` })
           : t({ en: "Hot-day sample ideas appear only when the temperature is known and it feels hot, so they are hidden right now.", bn: "তাপমাত্রা জানা থাকলে ও গরম অনুভূত হলেই কেবল গরমের দিনের নমুনা ধারণা দেখা যায়, তাই এখন এগুলো লুকানো আছে।" })}</p>}
         {addError && <p className="xs" role="alert" style={{ color: "var(--warn)" }}>{t({ en: "The habit could not be added. Try again.", bn: "অভ্যাসটি যোগ করা যায়নি। আবার চেষ্টা করুন।" })}</p>}
-        <p className="xs mu">{t({ en: "Sample ideas, not reviewed advice. They would appear only after a midwife approves them, and AI would only pick which one fits the numbers.", bn: "নমুনা ধারণা, যাচাই করা পরামর্শ নয়। মিডওয়াইফ অনুমোদন দিলেই কেবল এগুলো দেখানো হবে, আর এআই শুধু বেছে নেবে সংখ্যার সাথে কোনটি মানায়।" })}</p>
+        <p className="xs mu">{t({ en: "These sample ideas are shown now, before approval, so you can see them — they are not reviewed advice and a midwife has not approved them yet. Adding one only saves it as your own habit.", bn: "এই নমুনা ধারণাগুলো অনুমোদনের আগেই এখন দেখানো হচ্ছে, যাতে আপনি দেখতে পারেন — এগুলো যাচাই করা পরামর্শ নয় এবং মিডওয়াইফ এখনও অনুমোদন দেননি। একটি যোগ করলে তা শুধু আপনার নিজের অভ্যাস হিসেবে সংরক্ষিত হয়।" })}</p>
       </div>
       <p className="src" style={{ marginTop: 6 }}>
         {data?.weather && <>{t({ en: "Modelled for the district centre, ", bn: "জেলার কেন্দ্রের জন্য মডেল, " })}<time dateTime={data.weather.observedAt}>{new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: DISTRICT_TIME_ZONE }).format(new Date(data.weather.observedAt))}</time> {t({ en: "Bangladesh time", bn: "বাংলাদেশ সময়" })}
           {isStale(data.weather.observedAt, now) && <strong> · {t({ en: "Older estimate (2 hours or more)", bn: "পুরোনো অনুমান (২ ঘণ্টা বা তার বেশি)" })}</strong>} · </>}
-        <b><a href="https://open-meteo.com/">Open-Meteo</a></b> (CC BY 4.0), <a href="https://ads.atmosphere.copernicus.eu/datasets/cams-global-atmospheric-composition-forecasts?tab=overview">CAMS Copernicus</a> · <button type="button" className="link plain xs" style={{ minHeight: 24 }} aria-disabled={loading} onClick={() => { if (!loading) setAttempt(value => value + 1); }}>{!loading && !data ? t({ en: "Try again", bn: "আবার চেষ্টা করুন" }) : t({ en: "Refresh", bn: "আবার দেখুন" })}</button>
+        <b><a href="https://open-meteo.com/">Open-Meteo</a></b> (CC BY 4.0), <a href="https://ads.atmosphere.copernicus.eu/datasets/cams-global-atmospheric-composition-forecasts?tab=overview">CAMS Copernicus</a> · <button type="button" className="link plain xs" style={{ minHeight: 44 }} aria-disabled={loading} onClick={() => { if (!loading) setAttempt(value => value + 1); }}>{!loading && !data ? t({ en: "Try again", bn: "আবার চেষ্টা করুন" }) : t({ en: "Refresh", bn: "আবার দেখুন" })}</button>
       </p>
     </div>
   );

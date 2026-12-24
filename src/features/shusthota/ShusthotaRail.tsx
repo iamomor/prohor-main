@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { contactState, dialable, type ContactState } from "@/features/shonket/emergency-contact";
 import { useLanguage } from "@/i18n/use-language";
 import { bdDigits } from "./V6Ui";
-import { countWithWord, numberWithUnit } from "./format";
+import { countWithWord, deviceDateWords, numberWithUnit } from "./format";
 
 /** v6 right rail: today so far, what this page connects to, and someone to talk to (highlighted on a difficult day). No AI here. */
 export type RailToday = {
@@ -28,7 +28,7 @@ function RailSkeleton({ label }: { label: string }) {
 export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }) {
   const { language, t } = useLanguage();
   const [contact, setContact] = useState<ContactState>({ kind: "loading" });
-  const [sleep, setSleep] = useState<number | null>(null);
+  const [sleep, setSleep] = useState<{ minutes: number; date: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -37,7 +37,7 @@ export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }
       .catch(() => setContact({ kind: "failed" }));
     void fetch("/api/google-health/wellbeing?days=7", { cache: "no-store", signal: controller.signal })
       .then(response => (response.ok ? response.json() : null))
-      .then((body: { days?: { minutes: number }[] } | null) => { if (body?.days?.[0]) setSleep(body.days[0].minutes); })
+      .then((body: { days?: { minutes: number; date: string }[] } | null) => { if (body?.days?.[0]) setSleep(body.days[0]); })
       .catch(() => { /* not connected */ });
     return () => controller.abort();
   }, []);
@@ -49,7 +49,7 @@ export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }
           <div><span className="mu">{t({ en: "Feeling", bn: "অনুভূতি" })}</span><b>{!today.moodKnown ? <RailSkeleton label={t({ en: "Loading today’s feeling…", bn: "আজকের অনুভূতি আনা হচ্ছে…" })} /> : today.mood ?? t({ en: "Not said", bn: "লেখা হয়নি" })}</b></div>
           <div><span className="mu">{t({ en: "Water", bn: "পানি" })}</span><b>{today.ml === null ? <RailSkeleton label={t({ en: "Loading today’s water…", bn: "আজকের পানির হিসাব আনা হচ্ছে…" })} /> : numberWithUnit(today.ml, t({ en: "mL", bn: "মি.লি." }), language)}</b></div>
           <div><span className="mu">{t({ en: "Habits", bn: "অভ্যাস" })}</span><b>{today.done === null ? <RailSkeleton label={t({ en: "Loading today’s habits…", bn: "আজকের অভ্যাস আনা হচ্ছে…" })} /> : today.total === 0 ? t({ en: "None yet", bn: "এখনও নেই" }) : `${bdDigits(today.done, language)} ${t({ en: "of", bn: "/" })} ${bdDigits(today.total, language)}`}</b></div>
-          {sleep !== null && <div><span className="mu">{t({ en: "Sleep (device)", bn: "ঘুম (ডিভাইস)" })}</span><b>{bdDigits(Math.floor(sleep / 60), language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep % 60, language)} {t({ en: "m", bn: "মি" })}</b></div>}
+          {sleep !== null && <div><span className="mu">{t({ en: "Sleep (device)", bn: "ঘুম (ডিভাইস)" })} · {t(deviceDateWords(sleep.date, language))}</span><b>{bdDigits(Math.floor(sleep.minutes / 60), language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep.minutes % 60, language)} {t({ en: "m", bn: "মি" })}</b></div>}
         </div></div>
       <div className="conn"><h3>{t({ en: "CONNECTED IN PROHOR", bn: "প্রহরে যুক্ত" })}</h3>
         <div className="cn">
@@ -65,7 +65,7 @@ export function ShusthotaRail({ today, hot }: { today: RailToday; hot: boolean }
           ? <a className="btn" href={`tel:${dialable(contact.phone)}`}>{t({ en: "Call ", bn: "ফোন করুন " })}{contact.name || contact.relation} · {t({ en: "your saved contact", bn: "আপনার সংরক্ষিত পরিচিত" })}</a>
           : contact.kind === "loading" ? <span className="sm mu" role="status">{t({ en: "Loading your saved contact…", bn: "আপনার সংরক্ষিত যোগাযোগ আনা হচ্ছে…" })}</span>
           : <Link className="btn" href="/app/account">{t({ en: "Save an emergency contact", bn: "জরুরি যোগাযোগ সংরক্ষণ করুন" })}</Link>}
-        <div className="row"><a className="btn" href="tel:16263">16263</a><a className="btn p" href="tel:999">{t({ en: "Emergency 999", bn: "জরুরি ৯৯৯" })}</a></div>
+        <div className="row"><a className="btn" href="tel:16263">{t({ en: "16263", bn: "১৬২৬৩" })}</a><a className="btn p" href="tel:999">{t({ en: "Emergency 999", bn: "জরুরি ৯৯৯" })}</a></div>
         <Link className="sm" href="/safety">{t({ en: "Body warning signs (Shonket) →", bn: "শরীরের সতর্ক লক্ষণ (সংকেত) →" })}</Link>
         <p className="xs mu">{t({ en: "No AI here. A request is sent only if you send it.", bn: "এখানে কোনো এআই নেই। আপনি নিজে না পাঠালে কোনো অনুরোধ যায় না।" })}</p></div>
     </aside>

@@ -1,6 +1,5 @@
 import { requireAccount } from "@/lib/auth/require-workspace";
 import { AuthShell } from "@/features/auth/AuthShell";
-import { providerKindLabel } from "@/features/auth/shell-nav";
 export const dynamic = "force-dynamic";
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const profile = await requireAccount();
@@ -20,5 +19,5 @@ export default async function AccountLayout({ children }: { children: React.Reac
               ? { en: "Community health worker", bn: "স্বাস্থ্যকর্মী" }
               : { en: "Care provider", bn: "সেবাদাতা" }
         : { en: "Member", bn: "সদস্য" };
-  return <AuthShell nav={profile.role} userName={profile.display_name} roleLabel={roleLabel}>{children}</AuthShell>;
+  return <AuthShell nav={profile.role} userName={profile.display_name} roleLabel={roleLabel} multiRole={(profile.roles?.length ?? 1) > 1}>{children}</AuthShell>;
 }
