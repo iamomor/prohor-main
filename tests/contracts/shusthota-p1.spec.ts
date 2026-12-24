@@ -147,7 +147,8 @@ test("habits require a user-authored label and allowlisted symbol", () => {
 });
 
 test("activity preferences are optional, unique and non-inferential; habit undo references an event", () => {
-  expect(activityPreferencesRequestSchema.safeParse({ preferences: [], occurredAt: timestamp, retryKey: id }).success).toBe(true);
+  expect(activityPreferencesRequestSchema.safeParse({ preferences: [], occurredAt: timestamp, retryKey: id }).success).toBe(false);
+  expect(activityPreferencesRequestSchema.safeParse({ preferences: ["none"], occurredAt: timestamp, retryKey: id }).success).toBe(true);
   expect(activityPreferencesRequestSchema.safeParse({ preferences: ["walking", "walking"], occurredAt: timestamp, retryKey: id }).success).toBe(false);
   expect(activityPreferencesRequestSchema.safeParse({ preferences: ["none", "resting"], occurredAt: timestamp, retryKey: id }).success).toBe(false);
   expect(habitEventRequestSchema.safeParse({ eventType: "completion_undone", occurredAt: timestamp, retryKey: id, relatedEventId: id }).success).toBe(true);

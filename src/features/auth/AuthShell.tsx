@@ -430,16 +430,16 @@ export function AuthShell({
                     bn: "মা যা শেয়ার করতে চান, শুধু সেটাই আপনি দেখতে পান।",
                   })}
             </p>}
-            <Link
-              href={mother ? "/app/care" : roleNav.accountHref}
-              onClick={onNavigate ? () => onNavigate(mother ? "/app/care" : roleNav.accountHref) : undefined}
+            {/* Non-mother roles already have Account in the sidebar card and
+                nav; only the mother's distinct sharing link belongs here. */}
+            {mother && <Link
+              href="/app/care"
+              onClick={onNavigate ? () => onNavigate("/app/care") : undefined}
               className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary hover:underline"
             >
-              {mother
-                ? t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })
-                : t({ en: "Account and roles", bn: "অ্যাকাউন্ট ও পরিচয়" })}
+              {t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })}
               <ArrowRight size={14} aria-hidden="true" />
-            </Link>
+            </Link>}
           </div>
         <SignOutButton className="flex min-h-11 items-center gap-2 rounded-field px-3 text-sm font-semibold text-pro-muted hover:bg-pro-surface/60 hover:text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus" />
       </div>
@@ -593,7 +593,7 @@ export function AuthShell({
               <Link
                 href={roleNav.accountHref}
                 aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
-                className="account-chip"
+                className="account-chip lg:!hidden"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>
                 <span className="account-chip-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "Account", bn: "অ্যাকাউন্ট" })}</span>

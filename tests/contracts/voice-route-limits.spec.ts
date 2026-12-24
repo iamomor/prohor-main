@@ -10,8 +10,22 @@ import { boundedResponseBytes } from "../../src/lib/bounded-response";
 function load(file: string, imports: Record<string, unknown>, env: Record<string, string> = {}, sandbox: Record<string, unknown> = {}) {
   const exports: Record<string, (...args: never[]) => unknown> = {};
   const code = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const defaults: Record<string, unknown> = {
+    "@/features/shusthota/gemini-json": { geminiApiKey: () => env.GEMINI_API_KEY?.trim() || env.AI_API_KEY?.trim() || undefined },
+    "@/features/shusthota/ai-route-auth": {
+      hasStrictOriginOrReferer: (request: Request) => {
+        const value = request.headers.get("origin") ?? request.headers.get("referer");
+        if (!value) return false;
+        try { return new URL(value).host === new URL(request.url).host; } catch { return false; }
+      },
+      shusthotaVoiceGate: async (request: Request) =>
+        request.headers.get("x-prohor-purpose") === "shusthota-voice"
+          ? { status: 403, reason: "consent_off" } : null,
+    },
+  };
   runInNewContext(code, { exports, require: (name: string) => {
     if (name === "server-only") return {};
+    if (!(name in imports) && name in defaults) return defaults[name];
     if (!(name in imports)) throw new Error(`Unexpected dependency ${name}`);
     return imports[name];
   }, process: { env }, Buffer, Response, Request, URL, AbortSignal, AbortController, Date, Uint8Array, DataView, FormData, Blob,
@@ -27,6 +41,17 @@ function harness(file: string, imports: Record<string, unknown>, env: Record<str
   const seen: string[] = [];
   let fetchCalls = 0;
   const route = load(file, { ...imports, "@/lib/api-response": { jsonNoStore }, "@/lib/same-origin": { isSameOriginRequest },
+    "@/features/shusthota/gemini-json": { geminiApiKey: () => env.GEMINI_API_KEY?.trim() || env.AI_API_KEY?.trim() || undefined },
+    "@/features/shusthota/ai-route-auth": {
+      hasStrictOriginOrReferer: (request: Request) => {
+        const value = request.headers.get("origin") ?? request.headers.get("referer");
+        if (!value) return false;
+        try { return new URL(value).host === new URL(request.url).host; } catch { return false; }
+      },
+      shusthotaVoiceGate: async (request: Request) =>
+        request.headers.get("x-prohor-purpose") === "shusthota-voice"
+          ? { status: 403, reason: "consent_off" } : null,
+    },
     "@/features/barta/chat-rate-limit": { rateBuckets, getRetryAfter: async (_request: Request, bucket: { name: string }) => { seen.push(bucket.name); return retryAfter; } } },
   env, { fetch: async (url: string, init: RequestInit) => { fetchCalls++; return provider(url, init); } });
   const post = route.POST as unknown as (request: Request) => Promise<Response>;

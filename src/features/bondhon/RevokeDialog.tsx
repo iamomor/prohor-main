@@ -38,6 +38,7 @@ export function RevokeDialog({ action, busy, onConfirm, onCancel, details }: {
     };
   }, []);
   return <dialog ref={dialog} className={styles.confirmDialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-consequence`}
+    onClick={event => { if (event.target === dialog.current && !busy) onCancel(); }}
     onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
     <span aria-hidden="true" className={`${styles.dialogIcon} ${action === "close" ? "" : styles.dialogIconDanger}`}>{action === "close" ? <FileX size={22} /> : action === "discard" ? <PencilOff size={22} /> : <Ban size={22} />}</span>
     <h3 id={`${id}-title`}>{t(c.title)}</h3>

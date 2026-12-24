@@ -22,7 +22,7 @@ test("calm count: loading state + visit sessions always counted once", () => {
 test("share dialog never claims nothing shared when active shares exist", () => {
   const share = read(`${S}ShareSupport.tsx`);
   assert.match(share, /grants\.length > 0/);
-  assert.match(share, /active share/);
+  assert.match(share, /not sent to anyone yet/); // standalone grants are not active sharing
   assert.match(share, /Sample \/ demo share/);
 });
 

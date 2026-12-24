@@ -161,7 +161,7 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
   if (loading && !account) return (
     <div className="grid gap-6" aria-busy="true">
       <p role="status" className="acct-hint">{t(supporter
-        ? { en: "Loading your supporter account…", bn: "আপনার সহায়তাকারীর অ্যাকাউন্ট খোলা হচ্ছে…" }
+        ? { en: "Loading your supporter account…", bn: "আপনার সহায়ক অ্যাকাউন্ট খোলা হচ্ছে…" }
         : { en: "Loading your account…", bn: "আপনার অ্যাকাউন্ট খোলা হচ্ছে…" })}</p>
       <div className="acct-skel acct-skel-hero" aria-hidden="true" />
       <div className="acct-skel" aria-hidden="true" />

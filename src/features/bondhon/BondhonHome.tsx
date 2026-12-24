@@ -208,7 +208,7 @@ export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, 
           placeholder={t(words("Words from the purpose or message", "উদ্দেশ্য বা বার্তার শব্দ"))} /></label>
       <div className={styles.pillRow} role="group" aria-label={t(words("Show", "দেখান"))}>
         {([["all", words("All", "সব")], ["open", words("Sharing now", "এখন শেয়ার চলছে")], ["replied", words("Replied", "উত্তর এসেছে")], ["ended", words("Ended", "শেষ হয়েছে")]] as const).map(([key, label]) =>
-          <button key={key} type="button" className={styles.togglePill} aria-pressed={filter === key} onClick={() => setFilter(key)}>{t(label)}</button>)}
+          <button key={key} type="button" className={styles.togglePill} aria-pressed={filter === key} onClick={() => setFilter(key)}>{filter === key ? "✓ " : ""}{t(label)}</button>)}
       </div>
       {searching && <p role="status" className={styles.meta}>{t(words(`${filtered.length} of ${items.length} loaded requests match.`, `আনা ${digits(items.length, "bn")}টি অনুরোধের মধ্যে ${digits(filtered.length, "bn")}টি মিলেছে।`))}</p>}
     </div>}
@@ -226,8 +226,9 @@ export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, 
           <strong>{item.purpose}</strong>
           <span className={styles.meta}>{who} · {formatWhen(item.createdAt, language, now)}</span>
           {item.message.trim() && <span className={styles.requestExcerpt}>{item.message.trim().length > 110 ? `${item.message.trim().slice(0, 110)}…` : item.message.trim()}</span>}
-          <ol className={styles.dotSteps} aria-label={`${t(words("Progress", "অগ্রগতি"))}: ${t(chip.label)}`}>{STEP_LABELS.map((label, index) =>
-            <li key={label.en} data-state={stopped ? undefined : index < reached ? "done" : index === reached ? "now" : undefined}><span>{t(label)}</span></li>)}</ol>
+          <span className={styles.dotSteps} aria-hidden="true">{STEP_LABELS.map((label, index) =>
+            <span key={label.en} data-state={stopped ? undefined : index < reached ? "done" : index === reached ? "now" : undefined}><span>{t(label)}</span></span>)}</span>
+          <span className="sr-only">{t(words("Progress", "অগ্রগতি"))}: {t(chip.label)}</span>
           <span className={styles.nextLine}><strong>{t(words("Next:", "এরপর:"))}</strong> {t(next)}</span>
         </span>
         <span className={`${styles.chip} ${chip.tone}`}>{t(chip.label)}</span>

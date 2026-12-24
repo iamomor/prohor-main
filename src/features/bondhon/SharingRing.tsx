@@ -23,7 +23,7 @@ export function SharingRing({ nodes, label }: { nodes: readonly RingNode[]; labe
       <circle className={`${styles.ringArc} ${node.soon ? styles.ringArcSoon : ""}`} cx={x} cy={y} r={34} strokeDasharray={`${ARC * node.frac} ${ARC}`} transform={`rotate(-90 ${x} ${y})`} />
       <circle className={`${styles.ringNode} ${node.soon ? styles.ringNodeSoon : ""}`} cx={x} cy={y} r={26} />
       <text className={styles.ringInitial} x={x} y={y + 7} textAnchor="middle">{node.initial}</text>
-      <text className={styles.ringName} x={x} y={y + 52} textAnchor="middle">{first(node.name)} · {shortLeft(node.msLeft, language)}</text>
+      <text className={styles.ringName} x={Math.min(Math.max(x, 62), SIZE - 62)} y={y + 52} textAnchor="middle">{first(node.name)} · {shortLeft(node.msLeft, language)}</text>
     </g>)}
     <line className={styles.ringLockLine} x1={CX} y1={CY} x2={CX} y2={262} />
     <circle className={styles.ringMother} cx={CX} cy={CY} r={44} />
