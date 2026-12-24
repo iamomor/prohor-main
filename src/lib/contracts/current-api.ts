@@ -198,6 +198,16 @@ export const currentApiContracts = {
     ]),
     responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
+  "DELETE /api/jibonrekha": {
+    source: "src/app/api/jibonrekha/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.strictObject({ id: z.uuid() }),
+    responses: { 200: z.strictObject({ deleted: z.literal(true) }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "DELETE /api/reports/library": {
+    source: "src/app/api/reports/library/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.strictObject({ reviewId: z.uuid(), fieldId: z.string().min(1).max(200) }),
+    responses: { 200: z.strictObject({ deleted: z.literal(true) }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
   "GET /api/jibonrekha/daily": {
     source: "src/app/api/jibonrekha/daily/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
     request: dailyRangeSchema,

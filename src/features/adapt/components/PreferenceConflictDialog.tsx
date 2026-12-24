@@ -43,6 +43,7 @@ function display(value: unknown, language: "bn" | "en"): string {
     default: { bn: "সাধারণ", en: "Standard" },
     large: { bn: "বড়", en: "Large" },
     "extra-large": { bn: "আরো বড়", en: "Extra large" },
+    huge: { bn: "সবচেয়ে বড়", en: "Largest" },
     increased: { bn: "বেশি ফাঁক", en: "Relaxed" },
     relaxed: { bn: "বেশি ফাঁক", en: "Relaxed" },
     standard: { bn: "সাধারণ", en: "Standard" },

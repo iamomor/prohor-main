@@ -61,6 +61,7 @@ export function AdaptReadingChapter() {
               { value: "default", title: L("সাধারণ", "Default"), size: "1em" },
               { value: "large", title: L("বড়", "Large"), size: "1.2em" },
               { value: "extra-large", title: L("আরও বড়", "Extra large"), size: "1.4em" },
+              { value: "huge", title: L("সবচেয়ে বড়", "Largest"), size: "1.7em" },
             ] as const
           ).map((option) => (
             <AdaptOpt

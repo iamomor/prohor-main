@@ -1033,6 +1033,12 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     {records.symptomNotes.length ? <ul>{[...records.symptomNotes].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)).map((item) => <li key={item.id} className="jr-history-list-item">
                       <p className="[overflow-wrap:anywhere]">{item.note}</p>
                       <p className="text-sm text-pro-muted">{formatBnDate(item.occurred_at)} · আপনার লেখা</p>
+                      <button type="button" className={`${ui.link} w-fit`} onClick={async () => {
+                        if (!window.confirm(L("Delete this note? This cannot be undone.", "এই নোটটি মুছে ফেলবেন? ফেরানো যাবে না।"))) return;
+                        const response = await fetch("/api/jibonrekha", { method: "DELETE", credentials: "same-origin",
+                          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id }) });
+                        if (response.ok) { await load(); } else { setError(L("The note could not be deleted. Try again.", "নোটটি মোছা যায়নি। আবার চেষ্টা করুন।")); }
+                      }}>{L("Delete note", "নোট মুছে ফেলুন")}<span className="sr-only"> · {item.note}</span></button>
                     </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">এখনও উপসর্গের নোট নেই।</p>}
                   </section>
                   <section className="grid content-start gap-2" aria-labelledby="condition-list-title">

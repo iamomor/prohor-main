@@ -17,10 +17,7 @@
 .review button:focus-visible,.review summary:focus-visible {outline:3px solid var(--pro-focus);outline-offset:3px;}
 @media(min-width:40rem){.corrections {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(min-width:64rem){.resultsGrid,.desktopHead {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);gap:1rem;}.desktopHead {display:grid;font-weight:600;border-block-end:1px solid var(--pro-border);padding-block:0.75rem;}.fieldLabel {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}}
-:global(html[data-text-scale="extra-large"]) .resultsGrid {grid-template-columns:repeat(2,minmax(0,1fr));}
-:global(html[data-text-scale="extra-large"]) .desktopHead {display:none;}
-:global(html[data-text-scale="extra-large"]) .fieldLabel {position:static;width:auto;height:auto;overflow:visible;clip-path:none;}
-@media(max-width:25rem){.actions {display:grid;grid-template-columns:minmax(0,1fr);}.supportActions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.actions>*,.secondaryAction {width:100%;}.supportAction {padding-inline:0.5rem;}}
+:global(html[data-text-scale="extra-large"]) .resultsGrid {grid-template-columns:repeat(2,minmax(0,1fr));}:global(html[data-text-scale="huge"]) .resultsGrid {grid-template-columns:repeat(2,minmax(0,1fr));}:global(html[data-text-scale="extra-large"]) .desktopHead {display:none;}:global(html[data-text-scale="huge"]) .desktopHead {display:none;}:global(html[data-text-scale="extra-large"]) .fieldLabel {position:static;width:auto;height:auto;overflow:visible;clip-path:none;}:global(html[data-text-scale="huge"]) .fieldLabel {position:static;width:auto;height:auto;overflow:visible;clip-path:none;}@media(max-width:25rem){.actions {display:grid;grid-template-columns:minmax(0,1fr);}.supportActions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}.actions>*,.secondaryAction {width:100%;}.supportAction {padding-inline:0.5rem;}}
 @media(forced-colors:active){.primaryAction,.secondaryAction,.supportAction {border-color:ButtonText;}}
 
 .primaryAction:lang(bn),.secondaryAction:lang(bn),.supportAction:lang(bn) {line-height:var(--pro-leading-body-bn,1.75);}

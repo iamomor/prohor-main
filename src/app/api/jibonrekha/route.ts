@@ -93,3 +93,22 @@ export async function POST(request: Request) {
   }
   return jsonNoStore({ saved: true, id: result.data }, 201);
 }
+
+const deleteNoteSchema = z.strictObject({ id: z.uuid() });
+
+/** Delete one own symptom note. RLS (owner + mother policy) enforces
+ * ownership in the database; a non-owner gets 404, never another row. */
+export async function DELETE(request: Request) {
+  if (!sameOriginPost(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
+  let raw: unknown;
+  try { raw = await boundedJson(request, 4096); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
+  const parsed = deleteNoteSchema.safeParse(raw);
+  if (!parsed.success) return jsonNoStore({ message: "Check the note and try again." }, 400);
+  const auth = await motherDb();
+  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to delete a note." }, auth.status);
+  const result = await auth.db.from("maternal_symptom_notes").delete()
+    .eq("id", parsed.data.id).select("id");
+  if (result.error) return jsonNoStore({ message: "The note could not be deleted. Try again." }, 503);
+  if (!result.data?.length) return jsonNoStore({ message: "That note is not available in your account." }, 404);
+  return jsonNoStore({ deleted: true }, 200);
+}

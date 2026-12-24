@@ -595,6 +595,9 @@ export function AccountReportReview({
           <p id="account-report-feedback" ref={feedbackFocus} tabIndex={-1} role="status" aria-atomic="true" className={`${feedback ? "rounded-field border p-4 " + (saved ? "border-pro-success bg-pro-success-soft" : "border-pro-info bg-pro-info-soft") : ""} focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus`}>
             {feedback}
           </p>
+          {saved && !rejected && <Link href="/app/bujhi/library" className="inline-flex min-h-12 items-center text-pro-primary underline">
+            {t({ en: "Saved in your library — open My reports and measurements", bn: "আপনার লাইব্রেরিতে সংরক্ষিত — আমার রিপোর্ট ও মাপ খুলুন" })}
+          </Link>}
           <Link href={`/ask?q=${encodeURIComponent(educationTopics.ironFolate.en)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center text-pro-primary underline">
             {t({ en: "Read general education about iron and folic acid (opens a new tab)", bn: "আয়রন ও ফলিক অ্যাসিড নিয়ে সাধারণ শিক্ষামূলক তথ্য পড়ুন (নতুন ট্যাবে খুলবে)" })}
           </Link>

@@ -8,7 +8,7 @@ export default async function Preview({ searchParams }: { searchParams: Promise<
   const { kit, library, empty } = await searchParams;
   const tab: LibraryTab = library === "pending" || library === "rejected" ? library : "saved";
   return <AuthShell nav="mother" previewPath={kit === "1" ? "/app/bujhi/kit" : library ? "/app/bujhi/library" : "/app/bujhi"} userName="Synthetic QA">
-    {kit === "1" ? <KitExperience mode="account" /> : library ? <ReportLibraryView tab={tab} counts={empty ? {saved:0,rejected:0,pending:0} : {saved:1,rejected:1,pending:0}} rows={empty || tab === "pending" ? [] : [{review_id:"synthetic-review",field_id:"synthetic-hb",reviewed_value:tab === "saved" ? "11.4" : "11.2",reviewed_unit:"g/dL",observed_on:"2025-01-14"}]} href={next => "?library=" + next + (empty ? "&empty=1" : "")} /> : <BujhiTasks>
+    {kit === "1" ? <KitExperience mode="account" /> : library ? <ReportLibraryView tab={tab} counts={empty ? {saved:0,rejected:0,pending:0} : {saved:1,rejected:1,pending:0}} empty={Boolean(empty)} rows={empty || tab === "pending" ? [] : [{review_id:"synthetic-review",field_id:"synthetic-hb",reviewed_value:tab === "saved" ? "11.4" : "11.2",reviewed_unit:"g/dL",observed_on:"2025-01-14"}]} /> : <BujhiTasks>
       <div id="report-review"><AccountReportReview pregnancies={[{ id: "synthetic-qa", label: "Synthetic QA record" }]} /></div>
     </BujhiTasks>}
   </AuthShell>;

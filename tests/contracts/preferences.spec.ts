@@ -107,7 +107,7 @@ test("missing-row conditional creation and unconditional atomic patch are both s
 });
 
 for (const body of [{}, { role: "provider" }, { userId: id }, { user_id: id }, { language: null },
-  { language: "fr" }, { highContrast: "true" }, { textScale: "huge" }, { theme: "invented" },
+  { language: "fr" }, { highContrast: "true" }, { textScale: "gigantic" }, { theme: "invented" },
   { communication: "call" }, { schemaVersion: 3 }, [], null]) {
   test(`invalid PATCH ${JSON.stringify(body)} is rejected before any preference write`, async () => {
     const setup = fixture();
