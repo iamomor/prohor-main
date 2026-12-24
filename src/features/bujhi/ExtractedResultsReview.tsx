@@ -2,7 +2,7 @@
 import { Fragment, useId } from "react";
 import { Check, Eye, Pencil, RotateCcw, X } from "lucide-react";
 import type { ExtractedReportField } from "./types";
-import { canConfirmTogether, explanationRows } from "./explanation-review";
+import { canConfirmTogether, explanationRows, referenceNeedsReview } from "./explanation-review";
 import styles from "./extracted-results.module.css";
 const control="min-h-12 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg p-3 focus-visible:outline-3 focus-visible:outline-pro-focus";
 export function ExtractedResultsReview({fields,language,onUpdate,onVerify,onExclude,onSource,errors={}}:{fields:ExtractedReportField[];language:"bn"|"en";onUpdate:(id:string,patch:Partial<ExtractedReportField>)=>void;onVerify:(field:ExtractedReportField)=>void;onExclude:(field:ExtractedReportField)=>void;onSource?:(field:ExtractedReportField)=>void;errors?:Record<string,string>}){
@@ -18,6 +18,7 @@ export function ExtractedResultsReview({fields,language,onUpdate,onVerify,onExcl
     {(index===0||uncertain!==!canConfirmTogether(rows[index-1],fields))&&<h4 className={styles.groupTitle}>{uncertain?w("আলাদা করে যাচাই দরকার","Needs individual checking"):w("পড়া যায় এমন ফল — একসঙ্গে মিলিয়ে নিন","Readable results — review together")}</h4>}
     <div className={styles.resultRow} role="group" aria-label={field.label} data-result-row>
      <dl className={styles.resultsGrid}>{[[w("পরীক্ষা","Test"),field.label],[w("মান ও একক","Value and unit"),(field.value||w("পড়া যায়নি","Unreadable"))+(field.unit?" "+field.unit:"")],[w("ছাপা সীমা","Printed interval"),field.referenceRange||w("দেওয়া নেই","Not available")],[w("যাচাই","Review"),status]].map(([label,value],cellIndex)=><div key={label} className="min-w-0"><dt className={styles.fieldLabel}>{label}</dt><dd id={cellIndex===0?`${prefix}-${field.id}-name`:undefined} className="whitespace-pre-wrap font-semibold [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
+     {uncertain&&!checked&&field.extractionMethod!=="embedded-text"&&referenceNeedsReview(field.referenceRange)&&<p>{w("ছাপা সীমার দশমিক চিহ্ন মূল রিপোর্টের সঙ্গে মিলিয়ে দেখুন। কোনো দশমিক অনুমান করা হয়নি।","Check the decimal points in the printed interval against the original. No missing decimal has been guessed.")}</p>}
      <div className={styles.actions}>
       {uncertain&&!checked&&!excluded&&<button type="button" className={styles.secondaryAction} onClick={()=>{onVerify(field);focusAfter(`${prefix}-${field.id}-correct`);}} aria-label={w(`${field.label} মিলিয়ে দেখেছি`,`Mark ${field.label} as checked`)}><Check aria-hidden="true" size={18}/>{w("মিলিয়ে দেখেছি","Checked against source")}</button>}
       {!excluded&&<details className={styles.editor}><summary id={`${prefix}-${field.id}-correct`} aria-describedby={`${prefix}-${field.id}-name`} className={styles.secondaryAction}><Pencil aria-hidden="true" size={18}/>{w("সংশোধন","Correct value")}</summary><div className={styles.corrections}>

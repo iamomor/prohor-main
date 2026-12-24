@@ -1,0 +1,146 @@
+PASS after cbc 8 rows
+node : node:internal/modules/run_main:107
+At line:2 char:57
++ ... +$env:PATH; node tests/fixtures/bujhi/acceptance/vercel-ocr-repair.br ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+ExpectError: expect(locator).toBeVisible() failed
+
+Locator: getByRole('status').filter({ hasText: 'No reliable findings could be read' })
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" getByRole('status').filter({ hasText: 'No reliable findings could be read' }) with timeout 
+5000ms
+  - waiting for getByRole('status').filter({ hasText: 'No reliable findings could be read' })
+
+    at captureRawStack (F:\prohor-bujhi-integration\node_modules\playwright-core\lib\coreBundle.js:9551:17)
+    at callMatcherAsStep (F:\prohor-bujhi-integration\node_modules\playwright\lib\matchers\expect.js:13342:57)
+    at Object.toBeVisible (F:\prohor-bujhi-integration\node_modules\playwright\lib\matchers\expect.js:13334:23)
+    at F:\prohor-bujhi-integration\tests\fixtures\bujhi\acceptance\vercel-ocr-repair.browser.mjs:15:128 {
+  matcherResult: {
+    message: 'expect(locator).toBeVisible() failed\n' +
+      '\n' +
+      "Locator: getByRole('status').filter({ hasText: 'No reliable findings could be read' })\n" +
+      'Expected: visible\n' +
+      'Timeout: 5000ms\n' +
+      'Error: element(s) not found\n' +
+      '\n' +
+      'Call log:\n' +
+      `  - Expect "toBeVisible" getByRole('status').filter({ hasText: 'No reliable findings could be read' }) with 
+timeout 5000ms\n` +
+      "  - waiting for getByRole('status').filter({ hasText: 'No reliable findings could be read' })\n",
+    pass: false,
+    actual: undefined,
+    name: 'toBeVisible',
+    expected: 'visible',
+    log: [
+      `  - Expect "toBeVisible" getByRole('status').filter({ hasText: 'No reliable findings could be read' }) with 
+timeout 5000ms`,
+      "  - waiting for getByRole('status').filter({ hasText: 'No reliable findings could be read' })"
+    ],
+    timeout: 5000,
+    ariaSnapshot: '- button "Press Enter to talk to PROHOR"\n' +
+      '- link "Skip to content":\n' +
+      '  - /url: "#auth-main"\n' +
+      '- complementary:\n' +
+      '  - link "PROHOR — Home":\n' +
+      '    - /url: /app\n' +
+      '  - link "Synthetic QA Mother · My account & roles":\n' +
+      '    - /url: /app/account\n' +
+      '  - navigation "PROHOR sections":\n' +
+      '    - heading "Your care, your way" [level=2]\n' +
+      '    - list:\n' +
+      '      - listitem:\n' +
+      '        - link "Overview":\n' +
+      '          - /url: /app\n' +
+      '      - listitem:\n' +
+      '        - link "My pregnancy":\n' +
+      '          - /url: /app/jibonrekha\n' +
+      '      - listitem:\n' +
+      '        - link "Ask PROHOR":\n' +
+      '          - /url: /app/ask\n' +
+      '      - listitem:\n' +
+      '        - link "Care & support":\n' +
+      '          - /url: /app/care\n' +
+      '    - heading "Explore" [level=2]\n' +
+      '    - list:\n' +
+      '      - listitem:\n' +
+      '        - link "Sharing & supporters":\n' +
+      '          - /url: /app/bondhon\n' +
+      '      - listitem:\n' +
+      '        - link "Reports":\n' +
+      '          - /url: /app/bujhi\n' +
+      '      - listitem:\n' +
+      '        - link "Wellbeing & diary":\n' +
+      '          - /url: /app/shusthota\n' +
+      '      - listitem:\n' +
+      '        - link "Find care":\n' +
+      '          - /url: /app/poth\n' +
+      '      - listitem:\n' +
+      '        - link "Warning signs":\n' +
+      '          - /url: /app/safety\n' +
+      '      - listitem:\n' +
+      '        - link "Accessibility":\n' +
+      '          - /url: /app/accessibility\n' +
+      '  - text: Private by design\n' +
+      '  - link "Manage what you share":\n' +
+      '    - /url: /app/bondhon\n' +
+      '  - button "Sign out"\n' +
+      '- banner:\n' +
+      '  - text: PROHOR / Home Home\n' +
+      '  - link "Urgent help":\n' +
+      '    - /url: /app/safety\n' +
+      '  - group "Language":\n' +
+      '    - button "বাংলা": বাং\n' +
+      '    - button "EN (English)" [pressed]: EN\n' +
+      '  - button "Accessibility"\n' +
+      '- main:\n' +
+      '  - link "Back to Bujhi":\n' +
+      '    - /url: "#hub"\n' +
+      '  - list "Report steps":\n' +
+      '    - listitem: 1. Upload\n' +
+      '    - listitem: 2. Verify\n' +
+      '    - listitem: 3. Understand\n' +
+      '  - region "Check what was read":\n' +
+      '    - heading "Check what was read" [level=3]\n' +
+      '    - paragraph: Compare the results with the original. Correct a value if needed, and check uncertain items 
+separately.\n' +
+      '    - paragraph: nested-report-preview.png\n' +
+      '    - group "Photo size":\n' +
+      '      - button "Smaller"\n' +
+      '      - status "Zoom": 57%\n' +
+      '      - button "Bigger"\n' +
+      '      - button "Fit page" [pressed]\n' +
+      '      - button "Fit width"\n' +
+      '      - button "Expand preview"\n' +
+      '    - region "Report photo, scroll to see all of it":\n' +
+      '      - img "Your uploaded report photo"\n' +
+      '    - group: Text and assistive viewing options\n' +
+      '    - checkbox "I checked the readable results against the original. Uncertain items remain for individual 
+review."\n' +
+      '    - text: I checked the readable results against the original. Uncertain items remain for individual 
+review.\n' +
+      '    - group: Advanced controls\n' +
+      '    - button "Back to upload"\n' +
+      '    - button "Understand report" [disabled]\n' +
+      '- region "Communication and access":\n' +
+      '  - button "Open communication tools"\n' +
+      '  - button "Talking board — Picture and sentence board — tap pictures to build what you want to say.": Talking 
+board\n' +
+      '  - button "Braille input and reading"\n' +
+      '  - button "Sign and written support"\n' +
+      '- status\n' +
+      '- button "Talk to PROHOR"\n' +
+      '- alert'
+  }
+}
+
+Node.js v24.13.0

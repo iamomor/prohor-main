@@ -22,6 +22,43 @@ const {canConfirmTogether,explanationIssues,explanationRows}=load("./explanation
 const {valueTokenConfidence}=load("./ocr-word-confidence.ts");
 const {reportObservations,reportSummary,applyReviewedText}=load("./report-contract.ts");
 const {alignedLabRows}=load("./lab-table.ts");
+
+test("viewer screenshot filenames and controls cannot become verified findings",()=>{
+ const raw="Screenshot 2026-12-23: ) (+)\n155608.png: got [')\nFit page: 72%\nUnknown antibody: reactive\nHemoglobin: 10.70 g/dL";
+ const report=parseOcrText(raw,"viewer-screenshot");
+ const rows=reportObservations(report);
+ assert.ok(!rows.some(f=>/screenshot|155608|fit page/i.test(f.label)));
+ assert.ok(rows.some(f=>f.label==="Unknown antibody"));
+ assert.ok(rows.some(f=>f.label==="Hemoglobin"&&f.value==="10.70"));
+ assert.equal(report.rawText,raw);
+ const summary=reportSummary([...rows,{id:"stale",label:"Screenshot 2026-12-23",value:") (+)",unit:"",reviewStatus:"verified"}],"en");
+ assert.ok(!summary.checked.some(f=>f.id==="stale"));
+ assert.ok(!summary.text.includes("Screenshot"));
+});
+
+test("punctuation fragments cannot be confirmed, while qualitative symbols and dates survive",()=>{
+ const field={id:"fragment",label:"Unknown assay",value:") (+)",unit:"",reviewStatus:"verified",parsingReliability:"recognized",ocrConfidence:99};
+ assert.ok(explanationIssues(field).length);
+ assert.equal(canConfirmTogether(field,[field]),false);
+ assert.equal(reportSummary([field],"en").checked.length,0);
+ for(const value of ["+","++","(+)" ,"(-)","1+","reactive","2026-12-24","অল্প"] )assert.equal(explanationIssues({...field,value}).length,0,value);
+});
+
+test("colon-split timestamps remain source metadata rather than measurements",()=>{
+ const report=parseOcrText("LABORATORY REPORT\n24/06/2023 08:49 PM\n24/06/2023 09:02 PM\nHaemoglobin: 15 g/dL","timestamp-screenshot");
+ assert.ok(!reportObservations(report).some(f=>/^24\//.test(f.label)));
+ assert.ok(report.rawText.includes("08:49 PM"));
+});
+
+test("uneven reference decimals require individual source review without changing bounds",()=>{
+ const field={id:"range",label:"MCHC",value:"37.50",unit:"g/dL",referenceRange:"31.5-345",reviewStatus:"pending",parsingReliability:"recognized",extractionMethod:"ocr",ocrConfidence:99};
+ assert.equal(canConfirmTogether(field,[field]),false);
+ assert.equal(field.referenceRange,"31.5-345");
+ assert.equal(canConfirmTogether({...field,referenceRange:"31.5-34.5"},[field]),true);
+ assert.equal(canConfirmTogether({...field,referenceRange:"4,000-10000"},[field]),true);
+ assert.equal(canConfirmTogether({...field,extractionMethod:"embedded-text"},[field]),true);
+ assert.equal(explanationIssues(field).length,0); // Explicit source confirmation remains possible for a genuinely broad interval.
+});
 test("far-end units stay separate from reference intervals across padded table rows",()=>{
  const cell=(text,x,y,width=90)=>({text,x,y,width,height:12,order:0});
  const rows=alignedLabRows([cell("TEST DESCRIPTION",0,300,150),cell("RESULT",260,300),cell("REF. RANGE",410,300,100),cell("UNIT",650,300,35),cell("Hemoglobin",0,240,110),cell("10.7",260,240,35),cell("11-16",410,240,50),cell("g/dL",650,240,35),cell("WBC",0,180,50),cell("6800",260,180,40),cell("4000-10000",410,180,100),cell("/cumm",650,180,55)]).table;
