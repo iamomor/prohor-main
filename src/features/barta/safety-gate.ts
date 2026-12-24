@@ -42,8 +42,8 @@ const fixedMessages = {
   // before the last sentence and kept short so the pipeline's 500-char
   // slice (weeks + "bad mother" prefixes included) can never cut it.
   crisis_support: {
-    en: "I’m sorry you’re going through this — you don’t have to face it alone. Please don’t stay alone: ask someone you trust to stay with you, and call 999 or go to the nearest emergency department now. Kaan Pete Roi (listening): 09612-119911, daily 3pm–3am. You can also call 16122 or 16263 for support. If you might hurt yourself or your baby, seek emergency help now.",
-    bn: "এমন কঠিন সময়ের মধ্যে দিয়ে যাচ্ছেন শুনে খুব দুঃখিত আপা — আমি আপনার পাশে আছি, একা থাকবেন না। বিশ্বাসের কাউকে এখনই পাশে থাকতে বলুন, আর ৯৯৯-এ কল করুন বা নিকটস্থ জরুরি বিভাগে এখনই যান। কথা শোনার কান পেতে রই: 09612-119911, প্রতিদিন বিকেল ৩টা–রাত ৩টা। সহায়তার জন্য ১৬১২২ বা ১৬২৬৩ নম্বরেও কল করা যায়। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে দেরি না করে জরুরি সহায়তা নিন।",
+    en: "I’m sorry — please don’t stay alone. Ask someone you trust to stay with you, and call 999 or go to the nearest emergency department now. Kaan Pete Roi (listening): 09612-119911, daily 3pm–3am. You can also call 16122 or 16263 for support. If you might hurt yourself or your baby, seek emergency help now.",
+    bn: "খুব দুঃখিত আপা — একা থাকবেন না। বিশ্বাসের কাউকে পাশে থাকতে বলুন, আর ৯৯৯-এ কল করুন বা নিকটস্থ জরুরি বিভাগে এখনই যান। কথা শোনার কান পেতে রই: 09612-119911, প্রতিদিন বিকেল ৩টা–রাত ৩টা। সহায়তার জন্য ১৬১২২ বা ১৬২৬৩ নম্বরেও কল করা যায়। নিজের বা শিশুর ক্ষতি করার আশঙ্কা থাকলে দেরি না করে জরুরি সহায়তা নিন।",
   },
   mental_health_support: {
     en: "A health professional can help you talk through how you’re feeling during pregnancy or after birth. Kaan Pete Roi (listening): 09612-119911, daily 3pm–3am. You can also call 16122 or 16263 for support. If you might hurt yourself or your baby, call 999 or seek emergency help now.",
