@@ -347,10 +347,15 @@ const Answer = memo(function Answer({
             <p className={styles.trace} data-answer-trace>
               <ShieldCheck size={14} aria-hidden="true" />
               {locale === "bn"
-                ? `নিরাপত্তা যাচাই হয়েছে → ${n(result.citations.length)}টি সূত্র → ${n(result.claims.length)}টি বাক্য, সবগুলো সূত্রে মিলেছে${result.careLinks?.links ? ` → ${n(result.careLinks.links)}টি যুক্ত পরামর্শ` : ""}`
-                : `Safety check passed → ${n(result.citations.length)} ${result.citations.length === 1 ? "source" : "sources"} → ${n(result.claims.length)} ${result.claims.length === 1 ? "sentence" : "sentences"}, each matched to a source${result.careLinks?.links ? ` → ${n(result.careLinks.links)} linked ${result.careLinks.links === 1 ? "step" : "steps"}` : ""}`}
+                ? `নামসহ উৎস থেকে নেওয়া → ${n(result.citations.length)}টি সূত্র → ${n(result.claims.length)}টি বাক্য সূত্রের সঙ্গে মেলানো হয়েছে; চিকিৎসকের যাচাই এখনো বাকি${result.careLinks?.links ? ` → ${n(result.careLinks.links)}টি যুক্ত পরামর্শ` : ""}`
+                : `From named sources → ${n(result.citations.length)} ${result.citations.length === 1 ? "source" : "sources"} → ${n(result.claims.length)} ${result.claims.length === 1 ? "sentence" : "sentences"} matched to a source; clinician review still pending${result.careLinks?.links ? ` → ${n(result.careLinks.links)} linked ${result.careLinks.links === 1 ? "step" : "steps"}` : ""}`}
             </p>
           )}
+          {result.limitations?.length ? (
+            <ul className={styles.trace} data-answer-limitations>
+              {result.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}
+            </ul>
+          ) : null}
           <details className={styles.sources} data-barta-sources>
             <summary>
               <BookOpen size={16} aria-hidden="true" /> {copy.sources} ({n(result.citations.length)})
