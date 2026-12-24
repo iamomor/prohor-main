@@ -1122,12 +1122,8 @@ export function BartaEducationChat({
                 {(["accessVisit", "accessCommunication"] as const).map(topic => <li key={topic}><button type="button" className={styles.wChip} disabled={!ready || busy} onClick={() => onSelect(educationTopics[topic][formLanguage])}><Hand size={20} aria-hidden="true" />{educationTopics[topic][formLanguage]}</button></li>)}
                 {onShowTopics && <li><button type="button" className={styles.wChip} onClick={onShowTopics}><BookOpen size={20} aria-hidden="true" />{formLanguage === "bn" ? "সব বিষয়" : "All topics"}</button></li>}
               </ul>
-              <p className={styles.wTrace}>
-                {sharedStage
-                  ? (formLanguage === "bn" ? "ⓘ Adapt-এ শেয়ার করা ধাপ অনুযায়ী সাজানো · " : "ⓘ Sorted by the stage you shared in Adapt · ")
-                  : (formLanguage === "bn" ? "ⓘ Adapt-এ নিজের ধাপ শেয়ার করলে প্রশ্ন মানানসই হবে · " : "ⓘ Share your stage in Adapt for suggestions that fit · ")}
-                <a href="/accessibility#context-wallet">{formLanguage === "bn" ? "বদলান" : "Change"}</a>
-              </p>
+              {/* The header pill is the one place to share or change the stage. */}
+              {sharedStage && <p className={styles.wTrace}>{formLanguage === "bn" ? "ⓘ Adapt-এ শেয়ার করা ধাপ অনুযায়ী সাজানো" : "ⓘ Sorted by the stage you shared in Adapt"}</p>}
             </div>
           )}
         </div>

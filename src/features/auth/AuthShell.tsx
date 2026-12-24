@@ -35,7 +35,6 @@ import {
 } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { ModuleCommunication } from "@/components/accessibility/ModuleCommunication";
 import {
   useCallback,
   useEffect,
@@ -657,7 +656,6 @@ export function AuthShell({
             {children}
           </main>
 
-          {jibonrekha && <div className="jr-shell-communication"><ModuleCommunication placement="jibonrekha" /></div>}
           {jibonrekha && urgentTrigger && <AppDialog bare open labelledBy="jr-urgent-title" returnFocusTo={urgentTrigger}
             onClose={() => setUrgentTrigger(null)} className="jr-write-dialog">
             <header className="flex items-center justify-between gap-3">

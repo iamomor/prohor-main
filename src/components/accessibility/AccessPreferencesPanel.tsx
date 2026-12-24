@@ -8,6 +8,7 @@
  */
 import { useId, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Check, ChevronDown, X } from "lucide-react";
 import type {
   ProhorAccessPreferences,
@@ -75,6 +76,7 @@ export function AccessPreferencesPanel({
   const { prefs, reading, updatePref, updateReading, resetAll } =
     useAdaptPreferences();
   const { language, setLanguage, t } = useLanguage();
+  const pathname = usePathname();
   const systemMore = useSystemContrastPreference();
   const uid = useId();
   const [announcement, setAnnouncement] = useState<{ text: string } | null>(null);
@@ -393,32 +395,32 @@ export function AccessPreferencesPanel({
           />
           <p className="pro-access-hint" style={{ marginTop: "0.5rem" }}>
             {t({
-              bn: "কথা বলার বোর্ড বাছলে প্রতিটি মডিউলের নিচের যোগাযোগ টুলে ছবি ও বাক্যের বোর্ড সামনে আসবে। লেখা সব জায়গায় কাজ করে।",
-              en: "Choose the talking board and the picture and sentence board comes forward in every module’s communication tools at the bottom. Writing works everywhere.",
+              bn: "কথা বলার বোর্ড বাছলে সহজে ব্যবহার পাতার যোগাযোগ টুলে ছবি ও বাক্যের বোর্ড সামনে আসবে। লেখা সব জায়গায় কাজ করে।",
+              en: "Choose the talking board and the picture and sentence board comes forward in the communication tools on the Accessibility page. Writing works everywhere.",
             })}
           </p>
 
           <ToolRow
             title={{ bn: "কথা বলার বোর্ড", en: "Talking board" }}
             body={{
-              bn: "ছবি ও বাক্য দিয়ে কথা বলুন — ছবি বেছে বেছে নিজের কথা সাজানো যায়। পেজের নিচে ‘কথা বলার বোর্ড’ বোতামে এই সুবিধা পাবেন।",
-              en: "Picture and sentence board — build what you want to say by choosing pictures. You will find it on the “Talking board” button at the bottom of the page.",
+              bn: "ছবি ও বাক্য দিয়ে কথা বলুন — ছবি বেছে বেছে নিজের কথা সাজানো যায়। সহজে ব্যবহার পাতার নিচে ‘কথা বলার বোর্ড’ বোতামে এই সুবিধা পাবেন।",
+              en: "Picture and sentence board — build what you want to say by choosing pictures. You will find it on the “Talking board” button at the bottom of the Accessibility page.",
             }}
             t={t}
           />
           <ToolRow
             title={{ bn: "ব্রেইল", en: "Braille" }}
             body={{
-              bn: "ব্রেইলে লেখা ও পড়ার সুবিধা পেজের নিচের যোগাযোগের সারিতে আছে।",
-              en: "Braille writing and reading are in the communication strip at the bottom of the page.",
+              bn: "ব্রেইলে লেখা ও পড়ার সুবিধা সহজে ব্যবহার পাতার নিচের যোগাযোগের সারিতে আছে।",
+              en: "Braille writing and reading are in the communication strip at the bottom of the Accessibility page.",
             }}
             t={t}
           />
           <ToolRow
             title={{ bn: "ইশারা ও লেখা", en: "Sign and written support" }}
             body={{
-              bn: "ইশারা ভাষার লিখিত সহায়তা পেজের নিচের যোগাযোগের সারিতে আছে। ভিডিও এখনো নেই, সেটা আমরা লুকাই না।",
-              en: "Written sign-language support is in the communication strip at the bottom of the page. There is no video yet, and we do not hide that.",
+              bn: "ইশারা ভাষার লিখিত সহায়তা সহজে ব্যবহার পাতার নিচের যোগাযোগের সারিতে আছে। ভিডিও এখনো নেই, সেটা আমরা লুকাই না।",
+              en: "Written sign-language support is in the communication strip at the bottom of the Accessibility page. There is no video yet, and we do not hide that.",
             }}
             t={t}
           />
@@ -612,7 +614,7 @@ export function AccessPreferencesPanel({
             </div>
           )}
           <div>
-            <Link href="/app/accessibility" className="pro-access-link">
+            <Link href={pathname?.startsWith("/app") ? "/app/accessibility" : "/accessibility"} className="pro-access-link">
               {t({
                 bn: "সব সাজানো এক জায়গায় দেখুন",
                 en: "See every setting in one place",
