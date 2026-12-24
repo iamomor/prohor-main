@@ -159,6 +159,11 @@ export const currentApiContracts = {
     source: "src/app/api/barta/history/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "confirmed-user",
     request: z.undefined(), responses: { 200: bartaHistoryResponseSchema, 401: sessionRequired, 503: z.strictObject({ code: z.enum(["session-required", "history-unavailable"]) }) },
   },
+  "DELETE /api/barta/history": {
+    source: "src/app/api/barta/history/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "confirmed-user",
+    request: z.strictObject({ conversationId: z.uuid() }),
+    responses: { 200: z.strictObject({ deleted: z.literal(true), conversationId: z.uuid(), count: z.number().int().nonnegative() }), 400: z.strictObject({ code: z.literal("invalid-conversation"), message: z.string() }), 401: z.strictObject({ code: z.literal("session-required"), message: z.string() }), 403: z.strictObject({ code: z.literal("request-rejected"), message: z.string() }), 503: z.strictObject({ code: z.enum(["session-required", "history-delete-not-available", "history-unavailable"]), message: z.string() }) },
+  },
   "GET /api/module-drafts": {
     source: "src/app/api/module-drafts/route.ts", status: "Limited", owners: ["Omor"], auth: "confirmed-user",
     request: z.undefined(), responses: { 200: z.strictObject({ userId: z.uuid(), drafts: z.array(z.strictObject({ module: z.enum(["barta", "poth", "shonket", "bujhi"]), payload: z.unknown(), updated_at: z.iso.datetime({ offset: true }) })) }), 401: sessionRequired, 503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }) },
