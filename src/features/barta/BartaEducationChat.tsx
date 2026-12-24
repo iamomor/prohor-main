@@ -690,10 +690,20 @@ export function BartaEducationChat({
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
       document.documentElement.dataset.motion !== "reduce";
     const target = latest.current;
-    const top =
-      toEnd || !target
-        ? box.scrollHeight
-        : box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+    // Anchor the answer top, but if its tail (follow-up chips) would sit
+    // just past the visible bottom, scroll that little extra so the last
+    // chip is fully above the composer instead of half-clipped. A much
+    // taller answer still starts at its top.
+    let top = box.scrollHeight;
+    if (!toEnd && target) {
+      const boxRect = box.getBoundingClientRect();
+      const rect = target.getBoundingClientRect();
+      const answerTop = box.scrollTop + rect.top - boxRect.top - 12;
+      const overflow = rect.bottom + 16 - boxRect.bottom;
+      top = overflow > 0 && overflow <= 112
+        ? box.scrollTop + overflow
+        : answerTop;
+    }
     box.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
   }, []);
   useEffect(() => {
