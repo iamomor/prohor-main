@@ -10,7 +10,7 @@ test("saved contact is read only from her own account response", () => {
   assert.deepEqual(contactState(503, null), { kind: "failed" });
   assert.deepEqual(contactState(200, { nope: 1 }), { kind: "failed" });
   assert.deepEqual(contactState(200, account({ emergencyPhone: "" })), { kind: "none" });
-  assert.deepEqual(contactState(200, account({ emergencyPhone: "12" })), { kind: "none" });
+  assert.deepEqual(contactState(200, account({ emergencyPhone: "12" })), { kind: "invalid" });
   assert.deepEqual(contactState(200, account({ emergencyName: "Test Sister", emergencyRelation: "Sister", emergencyPhone: "01700-000000" })),
     { kind: "ready", name: "Test Sister", relation: "Sister", phone: "01700-000000" });
 });

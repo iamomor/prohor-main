@@ -5,7 +5,7 @@ import { getBundledSpeechUrl } from "@/features/barta/bundled-speech";
 import { approvedBartaCorpus } from "@/features/barta/approved-corpus";
 import { prepareBartaKnowledge } from "@/features/barta/approved-knowledge";
 import { answerBartaQuestion } from "@/features/barta/barta-chat-pipeline";
-import { getBartaOpenRouterSelector } from "@/features/barta/openrouter-intent";
+import { getBartaGlobalSelector } from "@/features/barta/global-selector";
 import { getBartaSafetyResponse } from "@/features/barta/safety-gate";
 import { getBartaDemoLanguage } from "@/features/barta/demo-questions";
 import { getSyntheticBartaAnswer } from "@/features/barta/synthetic-demo";
@@ -124,7 +124,7 @@ async function answerRequest(request: Request) {
       followUpContext,
       knowledge,
       retentionMode: retention.mode,
-      select: getBartaOpenRouterSelector(),
+      select: getBartaGlobalSelector(),
       shadow: retention.mode === "ephemeral" ? getBartaShadowObserver(corpusRevision, after) : undefined,
       onBeforeKnowledge: async () => {
         const retryAfter = await getBartaChatRetryAfter(request);

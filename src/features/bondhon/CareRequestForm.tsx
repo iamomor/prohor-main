@@ -31,7 +31,7 @@ const purposeChoices = [{ key: "visit", ...words("Prepare for a visit", "সা�
 const purposeKeyOf = (purpose?: string) => purposeChoices.find(c => c.en === purpose || c.bn === purpose)?.key ?? "";
 const replyMethods = [{ key: "text", icon: MessageSquareText, short: words("Text / SMS", "লেখা / এসএমএস"), note: words("Written reply inside PROHOR", "লেখা উত্তর পাঠান") },
   { key: "aac", icon: PenLine, short: words("Talking board", "কথা বলার বোর্ড"), note: undefined },
-  { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("This demo places no calls", "এই ডেমো কল করে না") }] as const;
+  { key: "call", icon: Phone, short: words("Phone call", "ফোন কল"), note: words("No call is placed from here", "এখান থেকে কল করা হয় না") }] as const;
 const QUESTIONS = [words("What do you need help with?", "কী নিয়ে সাহায্য চান?"), words("Who should get it?", "কে এটি পাবেন?"), words("How should they answer?", "কীভাবে উত্তর দেবেন?"),
   words("What can they see, and for how long?", "তাঁরা কী দেখবেন, আর কতক্ষণ?"), words("Check it, then approve", "দেখে নিন, তারপর অনুমতি দিন")];
 export function CareRequestForm({ consult = false, account, onCreated, onClose, onDiscard, closeDisabled = false, initial, initialMessage = "", initialMethod = "text", onDraftChange, onSubmissionStateChange, resumeDraft, onSaveDraft, closeSignal = 0 }: {
@@ -62,7 +62,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const [purposeKey, setPurposeKey] = useState(resumeDraft?.purposeKey ?? purposeKeyOf(initial?.purpose));
   const [purposeText, setPurposeText] = useState(resumeDraft?.ownPurpose ? resumeDraft.purpose : purposeKeyOf(initial?.purpose) ? "" : initial?.purpose ?? "");
   const purposeChoice = purposeChoices.find(c => c.key === purposeKey);
-  const purpose = consult ? t(words("Question for a demo doctor", "ডেমো ডাক্তারের কাছে প্রশ্ন")) : purposeChoice ? t(purposeChoice) : purposeText;
+  const purpose = consult ? t(words("Question for a doctor", "ডাক্তারের কাছে প্রশ্ন")) : purposeChoice ? t(purposeChoice) : purposeText;
   const [message, setMessage] = useState(resumeDraft?.message ?? initial?.message ?? initialMessage);
   const [method, setMethod] = useState<"text" | "aac" | "call">(resumeDraft?.method ?? initial?.method ?? initialMethod);
   // A default is not her decision: the preview and radios only show a
@@ -92,6 +92,8 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const setSpeechLanguage = (lang: "bn" | "en") => setSpeechChoice({ ui: language, lang });
   const [ownPurpose, setOwnPurpose] = useState(() => resumeDraft ? resumeDraft.ownPurpose : Boolean(initial?.purpose) && !purposeKeyOf(initial?.purpose));
   const [closeAsk, setCloseAsk] = useState(false);
+  const closeAskRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (closeAsk) closeAskRef.current?.focus(); }, [closeAsk]);
   const [cutNote, setCutNote] = useState("");
   const [phraseNote, setPhraseNote] = useState("");
   const [helper, setHelper] = useState<"phrases" | "pictures" | "voice" | null>(initial?.method === "aac" || initialMethod === "aac" ? "pictures" : null);
@@ -197,7 +199,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     event.preventDefault(); setError(null);
     const issue = composeIssue(step, { purpose, message, recipient }, shownRecipients);
     if (issue) {
-      setError(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available demo recipient before continuing.", "এগোনোর আগে উপলব্ধ ডেমো প্রাপক বাছুন।"));
+      setError(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available approved recipient before continuing.", "এগোনোর আগে উপলব্ধ অনুমোদিত প্রাপক বাছুন।"));
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
@@ -278,10 +280,10 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const notYet = t(words("Not chosen yet", "এখনও বাছা হয়নি"));
   const reachedSharing = shownStep >= 3;
   const live: Array<[{ en: string; bn: string }, string]> = [
-    [words("To", "প্রাপক"), chosenTo ? `${chosenTo} · ${t(words("demo account", "ডেমো অ্যাকাউন্ট"))}` : notYet],
+    [words("To", "প্রাপক"), chosenTo ?? notYet],
     [words("About", "বিষয়"), purpose || notYet],
     [words("Message", "বার্তা"), message.trim() || t(words("Not written yet", "এখনও লেখা হয়নি"))],
-    [words("Answer by", "উত্তরের উপায়"), !methodChosen ? notYet : chosenMethod ? `${t(chosenMethod.short)}${method === "call" ? ` · ${t(words("this demo places no calls", "এই ডেমো কল করে না"))}` : method === "text" ? ` · ${t(words("inside PROHOR; no SMS is sent", "প্রহরের ভেতরে; এসএমএস পাঠানো হয় না"))}` : ""}` : notYet],
+    [words("Answer by", "উত্তরের উপায়"), !methodChosen ? notYet : chosenMethod ? `${t(chosenMethod.short)}${method === "call" ? ` · ${t(words("no call is placed from here", "এখান থেকে কল করা হয় না"))}` : method === "text" ? ` · ${t(words("inside PROHOR; no SMS is sent", "প্রহরের ভেতরে; এসএমএস পাঠানো হয় না"))}` : ""}` : notYet],
     [words("Asks for", "চাওয়া সুবিধা"), shownStep < 2 ? notYet : needs.length ? needs.map(item => t(accommodations[item])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
     [words("Records", "রেকর্ড"), consult ? t(words("None — question only", "কিছু নয় — শুধু প্রশ্ন")) : !reachedSharing ? notYet : shown.fields ? t(words(`${shown.fields} ${shown.fields === 1 ? "item" : "items"} from ${shown.records} ${shown.records === 1 ? "record" : "records"}`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য`)) : t(words("None — message only", "কিছু নয় — শুধু বার্তা"))],
     [words("Until", "যতক্ষণ"), review ? `${until} · ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}` : !hoursChosen ? notYet : t(words(`${hours} ${hours === "1" ? "hour" : "hours"} from when you approve`, `অনুমোদনের পর ${digits(hours, "bn")} ঘণ্টা`))],
@@ -307,7 +309,8 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   </aside>;
   if (review) return <div className={styles.wizard}><section className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-review`}>
     {head}
-    {closeAsk && <div className={styles.closeAsk} role="alertdialog" aria-labelledby={`${id}-close-title`} aria-describedby={`${id}-close-body`}>
+    {closeAsk && <div ref={closeAskRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-labelledby={`${id}-close-title`} aria-describedby={`${id}-close-body`}
+      onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setCloseAsk(false); } }}>
       <h3 id={`${id}-close-title`}>{t(words("Close without sending?", "না পাঠিয়ে বন্ধ করবেন?"))}</h3>
       <p id={`${id}-close-body`}>{t(words("Your writing is not sent yet. Keep it as a draft to finish later, or throw it away.", "আপনার লেখা এখনও পাঠানো হয়নি। পরে শেষ করতে খসড়া হিসেবে রাখুন, অথবা বাদ দিন।"))}</p>
       <div className={styles.actions}>
@@ -317,7 +320,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       </div>
     </div>}
     <h2 id={`${id}-review`} ref={heading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[4])}</h2>
-    <p className={styles.meta}>{t(words(`The panel beside this is exactly what ${receiver?.displayName ?? "they"} will get.`, `পাশের অংশে ঠিক যা আছে, ${receiver?.displayName ?? "তিনি"} সেটুকুই পাবেন।`))}</p>
+    <p className={styles.meta}>{t(words(`The “What they will get” panel is exactly what ${receiver?.displayName ?? "they"} will get.`, `“তিনি যা পাবেন” অংশে ঠিক যা আছে, ${receiver?.displayName ?? "তিনি"} সেটুকুই পাবেন।`))}</p>
     {selected.length > 0 ? <details className={styles.softDetails} open>
       <summary>{t(words("Exact values from your records", "আপনার রেকর্ড থেকে ঠিক যে মান যাবে"))}</summary>
       {selected.map(item => <div className={styles.record} key={item.record.id}>
@@ -342,7 +345,8 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const retry = () => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); };
   return <div className={styles.wizard}><form onSubmit={event => preview(event, Date.now())} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
     {head}
-    {closeAsk && <div className={styles.closeAsk} role="alertdialog" aria-labelledby={`${id}-close-title`} aria-describedby={`${id}-close-body`}>
+    {closeAsk && <div ref={closeAskRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-labelledby={`${id}-close-title`} aria-describedby={`${id}-close-body`}
+      onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setCloseAsk(false); } }}>
       <h3 id={`${id}-close-title`}>{t(words("Close without sending?", "না পাঠিয়ে বন্ধ করবেন?"))}</h3>
       <p id={`${id}-close-body`}>{t(words("Your writing is not sent yet. Keep it as a draft to finish later, or throw it away.", "আপনার লেখা এখনও পাঠানো হয়নি। পরে শেষ করতে খসড়া হিসেবে রাখুন, অথবা বাদ দিন।"))}</p>
       <div className={styles.actions}>
@@ -352,13 +356,13 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       </div>
     </div>}
     <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1} className={styles.q1}>{t(QUESTIONS[step])}</h2>
-    {<p className={styles.meta}>{t(words("Demo: the people here are demo accounts, not real doctors yet. Use sample information only. Nothing is sent until you review and approve.", "ডেমো: এখানকার মানুষেরা ডেমো অ্যাকাউন্ট, এখনও আসল ডাক্তার নন। শুধু নমুনা তথ্য ব্যবহার করুন। পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না।"))}</p>}
-    {loading && <p role="status" className={styles.meta}>{t(words("Loading approved demo recipients…", "অনুমোদিত ডেমো প্রাপক আসছে…"))}</p>}
+    {<p className={styles.meta}>{t(words("Nothing is sent until you review and approve. Replies wait inside PROHOR — no SMS, push or phone call alerts them, so this is never for emergencies. With a demo account, use sample information only.", "পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না। উত্তর প্রহরের ভেতরেই থাকে — এসএমএস, পুশ বা ফোন কলে কাউকে জানানো হয় না, তাই জরুরি অবস্থায় এটি নয়। ডেমো অ্যাকাউন্ট হলে শুধু নমুনা তথ্য ব্যবহার করুন।"))}</p>}
+    {loading && <p role="status" className={styles.meta}>{t(words("Loading approved recipients…", "অনুমোদিত প্রাপক আসছে…"))}</p>}
     {failed && <div className={styles.notice}>
       <p role="alert">{t(words("The recipient directory is unavailable. Check your connection and account configuration.", "প্রাপকের তালিকা পাওয়া যাচ্ছে না। সংযোগ ও অ্যাকাউন্টের সেটিং দেখুন।"))}</p>
       <button type="button" className="pro-btn pro-btn-secondary" onClick={retry}>{t(words("Retry loading", "আবার আনুন"))}</button>
     </div>}
-    {!loading && !failed && !shownRecipients.length && <p className={styles.notice}>{consult ? t(words("No approved demo doctor is available. Nothing was sent.", "অনুমোদিত ডেমো ডাক্তার নেই। কিছু পাঠানো হয়নি।")) : t(words("No approved demo provider is available. An administrator must approve a demo provider account before you can send.", "অনুমোদিত ডেমো সেবাদাতা নেই। পাঠানোর আগে প্রশাসককে একটি ডেমো সেবাদাতার অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
+    {!loading && !failed && !shownRecipients.length && <p className={styles.notice}>{consult ? t(words("No approved doctor is available. Nothing was sent.", "অনুমোদিত ডাক্তার নেই। কিছু পাঠানো হয়নি।")) : t(words("No approved recipient is available. An administrator must approve a doctor or health worker account before you can send.", "অনুমোদিত প্রাপক নেই। পাঠানোর আগে প্রশাসককে একজন ডাক্তার বা স্বাস্থ্যকর্মীর অ্যাকাউন্ট অনুমোদন করতে হবে।"))}</p>}
     {step === 0 && <>
     <div className={`${styles.noteBox} ${styles.noteDanger}`}><Siren size={22} aria-hidden="true" /><span><strong>{t(words("Something wrong right now?", "এখনই সমস্যা হচ্ছে?"))}</strong> {t(words("Bleeding, severe pain, fits or less baby movement: use Urgent help at the top.", "রক্তপাত, তীব্র ব্যথা, খিঁচুনি বা শিশুর নড়াচড়া কম: ওপরের জরুরি সাহায্য ব্যবহার করুন।"))}</span></div>
     {consult ? <p className={styles.meta}>{purpose} · {t(words("Only your question will be shared after review. No records or chat history.", "পর্যালোচনা ও অনুমতির পরে শুধু এই প্রশ্নটি যাবে। রেকর্ড বা চ্যাটের ইতিহাস যাবে না।"))}</p> : <fieldset className={styles.choices}>
@@ -434,10 +438,10 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       {shownRecipients.map(item => <label key={item.id} className={styles.personCard}>
         <input type="radio" name="recipient" value={item.id} checked={recipient === item.id} onChange={() => setRecipient(item.id)} disabled={loading || failed} />
         <span aria-hidden="true" className={styles.av}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
-        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(consult ? words("Doctor · simulated", "ডাক্তার · সিমুলেটেড") : words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</small></span>
+        <span><strong>{item.displayName}</strong><br /><small className={styles.meta}>{t(consult ? words("Doctor", "ডাক্তার") : words("Approved recipient", "অনুমোদিত প্রাপক"))}</small></span>
       </label>)}
     </fieldset>
-    <p className={styles.meta}>{t(words("Only approved demo accounts are listed — these are not real doctors or health workers yet, and nobody is watching live. They see only what you choose next.", "শুধু অনুমোদিত ডেমো অ্যাকাউন্ট দেখানো হয় — এঁরা এখনও আসল ডাক্তার বা স্বাস্থ্যকর্মী নন, এবং কেউ সরাসরি নজর রাখছেন না। পরের ধাপে আপনি যা বাছবেন, তাঁরা শুধু সেটুকু দেখবেন।"))}</p>
+    <p className={styles.meta}>{t(words("Only approved recipients are listed — doctors and health workers approved by PROHOR, and demo accounts used for testing. Nobody is alerted live; replies wait inside PROHOR. They see only what you choose next.", "শুধু অনুমোদিত প্রাপক দেখানো হয় — প্রহরের অনুমোদিত ডাক্তার ও স্বাস্থ্যকর্মী, আর পরীক্ষার জন্য ডেমো অ্যাকাউন্ট। কাউকে সরাসরি জানানো হয় না; উত্তর প্রহরের ভেতরেই থাকে। পরের ধাপে আপনি যা বাছবেন, তাঁরা শুধু সেটুকু দেখবেন।"))}</p>
     </>}
     {step === 2 && <>
     <fieldset className={styles.choices}>

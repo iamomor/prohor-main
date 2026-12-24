@@ -289,7 +289,8 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       </AppDialog>}
 
       <p ref={messageRef} role="status" aria-live="polite" className={message?.tone === "error" ? styles.error : styles.meta}>{busy ? t({ en: "Working on it… buttons pause until the server confirms.", bn: "কাজ হচ্ছে… সার্ভার নিশ্চিত না করা পর্যন্ত বোতাম থেমে থাকবে।" }) : message ? t(message.text) : ""}</p>
-      {confirmCancel && <div ref={confirmRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Cancel this task?", bn: "এই কাজ বাতিল করবেন?" })}>
+      {confirmCancel && <div ref={confirmRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Cancel this task?", bn: "এই কাজ বাতিল করবেন?" })}
+        onKeyDown={event => { if (event.key === "Escape") setConfirmCancel(null); }}>
         <p><strong>{t(kindWords[confirmCancel.kind])}</strong> — {t({ en: "your helper will see it as cancelled. You can undo this afterwards.", bn: "সহায়ক এটিকে বাতিল হিসেবে দেখবেন। পরে ফেরাতে পারবেন।" })}</p>
         <div className={styles.actions}>
           <button type="button" className="pro-btn pro-btn-primary" disabled={busy} onClick={() => setConfirmCancel(null)}>{t({ en: "Keep the task", bn: "কাজটি রাখুন" })}</button>
@@ -297,7 +298,8 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
             onClick={() => { const task = confirmCancel; setConfirmCancel(null); void send({ action: "cancel", taskId: task.id }, { en: "Task cancelled. You can undo it in the Cancelled list.", bn: "কাজটি বাতিল হয়েছে। বাতিলের তালিকা থেকে ফেরাতে পারবেন।" }); }}>{t({ en: "Yes, cancel it", bn: "হ্যাঁ, বাতিল করুন" })}</button>
         </div>
       </div>}
-      {confirmDelete && <div ref={confirmRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Delete this task for good?", bn: "কাজটি একেবারে মুছবেন?" })}>
+      {confirmDelete && <div ref={confirmRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog" aria-label={t({ en: "Delete this task for good?", bn: "কাজটি একেবারে মুছবেন?" })}
+        onKeyDown={event => { if (event.key === "Escape") setConfirmDelete(null); }}>
         <p><strong>{t(kindWords[confirmDelete.kind])}</strong> — {t({ en: "this cannot be undone.", bn: "এটি আর ফেরানো যাবে না।" })}</p>
         <div className={styles.actions}>
           <button type="button" className="pro-btn pro-btn-primary" disabled={busy} onClick={() => setConfirmDelete(null)}>{t({ en: "Keep it", bn: "রেখে দিন" })}</button>
@@ -308,10 +310,11 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       {tasks === null && !loadFailed && <p className={styles.meta}>{t({ en: "Loading tasks…", bn: "কাজগুলো আনা হচ্ছে…" })}</p>}
       {loadFailed && <p className={styles.error}>{t({ en: "Tasks could not be loaded. Nothing was changed.", bn: "কাজগুলো আনা গেল না। কিছু বদলায়নি।" })} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা" })}</button></p>}
       {tasks !== null && visible.length === 0 && (role === "supporter" || eligible.length > 0) && <p className={styles.meta}>{t({ en: "No tasks yet.", bn: "এখনও কোনো কাজ নেই।" })}</p>}
-      {role === "mother" && tasks !== null && visible.length === 0 && eligible.length === 0 && <p className={styles.meta}>{t({ en: "Add your husband, mother or sister as a helper. They can take tasks like a ride or the hospital bag. They never see health records.", bn: "স্বামী, মা বা বোনকে সহায়ক হিসেবে যোগ করুন। তাঁরা যাতায়াত বা হাসপাতালের ব্যাগের মতো কাজ নিতে পারেন। তাঁরা কখনও স্বাস্থ্য রেকর্ড দেখেন না।" })}</p>}
 
       {role === "mother" && visible.length > 0 && <div className={styles.lanes}>{lanes.map(([label, states, tone]) => <div key={label.en} className={`${styles.lane} ${tone}`}>
         <h3>{t(label)}</h3>
+        {!visible.some(task => states.includes(task.status) && (showArchived || !task.archivedAt)) &&
+          <p className={styles.laneNote}>{t({ en: "Nothing here yet.", bn: "এখানে এখনও কিছু নেই।" })}</p>}
         {visible.filter(task => states.includes(task.status) && (showArchived || !task.archivedAt)).slice(0, allTasks ? undefined : LANE_COUNT).map(task => <div key={task.id} className={styles.laneTask} data-state={task.status}>
           {t(kindWords[task.kind])}{task.priority === "urgent" && <span className={styles.chip}> {t({ en: "Urgent", bn: "জরুরি" })}</span>}
           <small>{firstName(nameOf(task.connectionId))}{nameOf(task.connectionId) ? " · " : ""}{t(laneWords[task.status])} {formatWhen(task.status === "completed" && task.completedAt ? task.completedAt : task.createdAt, language, Date.now())}
@@ -347,6 +350,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
           const heading = t(label);
           return <section key={label.en} className={`${styles.lane} ${tone}`} aria-label={heading}>
             <h3>{heading} · {items.length.toLocaleString(language === "bn" ? "bn-BD" : "en-GB")}</h3>
+            {!items.length && <p className={styles.laneNote}>{t({ en: "Nothing here yet.", bn: "এখানে এখনও কিছু নেই।" })}</p>}
             <ul className={styles.helperTasks}>
         {items.map(task => <li key={task.id} id={`${id}-task-${task.id}`} tabIndex={-1} className={styles.supporterCard} data-state={task.status}>
           <div className={styles.helperTaskBody}>

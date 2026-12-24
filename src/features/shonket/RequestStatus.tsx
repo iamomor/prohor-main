@@ -35,7 +35,9 @@ export function RequestStatus({ requestId }: { requestId?: string }) {
       const response = await fetch(`/api/care-requests/${encodeURIComponent(id)}`, { cache: "no-store" });
       const body = await response.json().catch(() => ({})) as { data?: unknown; error?: { message?: string } };
       const parsed = supportRequestSchema.safeParse(body.data);
-      if (!response.ok || !parsed.success) throw new Error(body.error?.message ?? "This request could not be loaded.");
+      if (!response.ok || !parsed.success) throw new Error([401, 403, 409].includes(response.status)
+        ? "The signed-in account or role changed (for example in another tab), so the status could not be checked here. Sign in again as this account, then try again."
+        : body.error?.message ?? "This request could not be loaded.");
       setRequest(parsed.data); setError("");
       // Exact shared records (titles + fields + expiry), or honest unknown.
       try {
@@ -72,6 +74,15 @@ export function RequestStatus({ requestId }: { requestId?: string }) {
   if (!resolved) return <p role="status">Checking status…</p>;
   if (!id) return <CareRequestEmpty screen="status" />;
   const closed = request?.status === "closed";
+  // Heading derives exactly from the server-returned status. "Delivered"
+  // means it reached the demo care queue — never that a provider opened
+  // or acknowledged it; only the acknowledged/responded states say so.
+  const heading = !request ? (error ? "Status unknown — it could not be loaded" : "Checking status…")
+    : request.status === "submitted" ? "Request saved in PROHOR — not yet delivered to the demo care queue"
+    : request.status === "delivered" ? "Delivered to the demo care queue — not yet acknowledged"
+    : request.status === "acknowledged" ? "A provider acknowledged your request"
+    : request.status === "responded" ? "A provider replied to your request"
+    : "This request is closed";
 
   return (
     <div className={styles.experience}>
@@ -82,9 +93,7 @@ export function RequestStatus({ requestId }: { requestId?: string }) {
       </header>
       <AppCard as="section" className={styles.statusCard} aria-labelledby="request-status-heading">
         <div className="grid gap-4">
-          <h2 id="request-status-heading" className={styles.cardTitle}>{!request
-            ? (error ? "Status unknown — it could not be loaded" : "Checking status…")
-            : closed ? "This request is closed" : "Request sent to the demo care queue"}</h2>
+          <h2 id="request-status-heading" className={styles.cardTitle}>{heading}</h2>
           {!request && !error && <p role="status">Checking status…</p>}
           {error && <p role="alert" className="text-pro-danger">{error} This does not mean the request was not sent. <button type="button" className="pro-btn pro-btn-secondary" onClick={() => void load()}>Try again</button></p>}
           {request && <>

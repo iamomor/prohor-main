@@ -180,8 +180,18 @@ verification; text remains available.
 | Method/path | Status | Inputs | Outcomes and limits |
 | --- | --- | --- | --- |
 | `POST /api/auth/phone` | Limited; public same-origin | Bangladesh E.164 number for OTP request, or number + 6–8 digit token for verification | 202 means OTP request accepted by Supabase, not delivered; verified response requires a Supabase session. Assisted-worker authorization is not available (501). |
-| `GET /api/notifications/preferences` | Limited; mother | None | Reads per-account SMS/push opt-in choices. `providerConfigured:false`; no notification is sent. |
-| `PUT /api/notifications/preferences` | Limited; mother | `{channel:'sms'|'push',optedIn:boolean}` | Persists the mother's choice only. No sender, provider receipt, retry queue or delivery claim exists. |
+| `GET /api/notifications/preferences` | Limited; mother | None | Reads per-account SMS/push opt-in choices. `providerConfigured` is true only when push/SMS env + dispatch key + storage migration are all present; content-free notifications only. |
+| `PUT /api/notifications/preferences` | Limited; mother | `{channel:'sms'|'push',optedIn:boolean}` | Persists the mother's choice; SMS opt-in needs a verified phone, push opt-in a stored subscription (409 otherwise). No delivery claim is made. |
+| `GET /api/notifications/status` | Limited; mother | None | Honest push/SMS configuration, device count and masked verified phone. |
+| `POST /api/notifications/push/subscribe` | Limited; mother | Push subscription | Stores this device's web-push subscription for the signed-in mother. |
+| `DELETE /api/notifications/push/subscribe` | Limited; mother | `{endpoint}` | Removes this device's web-push subscription. |
+| `POST /api/notifications/phone/request-otp` | Limited; mother | `{phone}` | Sends a 6-digit SMS code when an SMS provider is configured; rate-limited. |
+| `POST /api/notifications/phone/verify-otp` | Limited; mother | `{phone,code}` | Verifies the SMS code and stores the verified phone for notifications. |
+| `DELETE /api/notifications/phone` | Limited; mother | None | Removes the verified phone and turns SMS notifications off. |
+| `GET /api/doctor-onboarding` | Limited; confirmed-user | None | Own doctor application status; admin flag for the review queue. |
+| `POST /api/doctor-onboarding` | Limited; confirmed-user | Application fields | Applies as a doctor; pending until an admin approves. Never grants access by itself. |
+| `GET /api/doctor-onboarding/queue` | Limited; admin | None | Doctor applications awaiting review, with submitted credentials. |
+| `POST /api/doctor-onboarding/review` | Limited; admin | `{applicationId,decision,reason?}` | Approves (provider role + recipient listing) or rejects with a reason the applicant reads. |
 | `GET /api/poth/access-evidence` | Limited; public | 1–20 repeated `facilityId` values | Returns only database-verified claims; absent claims remain `unknown`. Imported directory values are not promoted. |
 | `GET /api/poth/access-evidence/review` | Limited; signed-in | None | Returns whether the database lists this account as an authorized Poth reviewer. |
 | `POST /api/poth/access-evidence/review` | Limited; reviewer | Facility, allowlisted attribute/value, verification state and source | Database membership is rechecked on every write. Admin-managed membership is required; browser self-assignment is unavailable. |

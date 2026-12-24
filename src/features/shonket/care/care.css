@@ -363,3 +363,42 @@ dl.facts dt{font-size:.84rem;color:var(--muted)}dl.facts dd{margin:0;font-weight
   .sk .flow-nav .row{flex-wrap:wrap}
   .sk .chip{white-space:normal;text-align:center}
 }
+
+/* Mother-surface QA round: crisis-first signs tab, visible print preview,
+   long-text containment at 320px / 200% text. Existing tokens/design only. */
+.sk .crisis-top{display:grid;gap:.8rem;border-radius:24px;padding:1.2rem 1.3rem;margin-bottom:1.2rem;background:var(--err-soft)}
+.sk .crisis-top p{overflow-wrap:anywhere}
+.sk .print-preview{display:grid;gap:.7rem;border-radius:22px;padding:1.2rem 1.3rem;margin-top:1rem;background:var(--paper);overflow-wrap:anywhere}
+.sk .print-preview ul{list-style:disc;padding-inline-start:1.3rem;display:grid;gap:.3rem}
+.sk .status-strip small,.sk .person b,.sk .person small,.sk .path b,.sk .path small,
+.sk .req .msg,.sk .req summary small,.sk .step>summary small,.sk .note span{overflow-wrap:anywhere}
+.sk .status-strip>div{min-width:min(14rem,100%)}
+.sk .btn{max-width:100%;white-space:normal;text-align:center}
+@media print{.sk .print-preview{display:none!important}}
+
+/* Integrator round: 320px/200% containment + print privacy. Existing design
+   only; long Bangla labels wrap instead of clipping or forcing sideways
+   scroll, and printing a care page never prints request/message content —
+   only the family plan sheet (planPrint) is printable. */
+.sk .tag,.sk .chip{white-space:normal;text-align:center;overflow-wrap:anywhere}
+.sk .path-hero{min-width:0}.sk .path-hero>div{min-width:0;overflow-wrap:anywhere}
+.sk .caps summary{flex-wrap:wrap}.sk .caps summary span{overflow-wrap:anywhere}
+.sk .person{min-width:0}.sk .person>div{min-width:0}
+.sk .step>summary{min-width:0}.sk .step>summary>div{min-width:0}
+.sk .iitem{min-width:0}.sk .iitem small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.sk .req .msg{white-space:normal;overflow:visible;text-overflow:clip}
+.sk .status-strip small{white-space:normal;overflow:visible;text-overflow:clip}
+.sk .idetail{min-width:0;overflow-wrap:anywhere}
+.sk table{display:block;overflow-x:auto;max-width:100%}
+.sk table:focus-visible{outline:2px solid var(--focus,var(--primary));outline-offset:2px}
+@media (max-width:640px){
+  .sk .sk-more-row{margin-top:0}
+  .sk .idetail{position:static}
+}
+@media print{
+  /* Privacy: messages, threads, request lists and composers never print.
+     Public sign information and the family plan sheet still can. */
+  .sk .bubble,.sk .bubble-wrap,.sk .thread,.sk .req,.sk .composer,
+  .sk .status-strip,.sk .ilist,.sk .flow-nav,.sk .safe-line{display:none!important}
+  .sk .grid{grid-template-columns:1fr}
+}

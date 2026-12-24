@@ -12,24 +12,32 @@ import { motherSheet, useFirstDay, useMyRequests, useReadiness } from "./care/mo
 import { dialable } from "./emergency-contact";
 import { requestsState } from "./first-24h";
 
-const WELCOME_KEY = "prohor-shonket-welcome-dismissed";
+const welcomeKey = (account: string) => `prohor-shonket-welcome-dismissed:${account}`;
 export const statusWords = {
-  submitted: w("Sent", "পাঠানো হয়েছে"), delivered: w("Delivered · provider opened", "পৌঁছেছে · সেবাদাতা খুলেছেন"),
+  submitted: w("Sent", "পাঠানো হয়েছে"), delivered: w("Delivered to the provider queue", "সেবাদাতার তালিকায় পৌঁছেছে"),
   acknowledged: w("Acknowledged", "প্রাপ্তি স্বীকার করা হয়েছে"), responded: w("Provider replied", "সেবাদাতা উত্তর দিয়েছেন"),
   closed: w("Closed · sharing stopped", "বন্ধ · শেয়ার থেমেছে"),
 } as const;
 const STEP_OF = { submitted: 0, delivered: 1, acknowledged: 2, responded: 3, closed: 3 } as const;
 
 export function whenText(iso: string, lang: "en" | "bn") {
-  return new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+  const date = new Date(iso);
+  const year = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", year: "numeric" }).format(date);
+  const thisYear = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", year: "numeric" }).format(new Date());
+  return new Intl.DateTimeFormat(lang === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "short",
+    ...(year !== thisYear ? { year: "numeric" as const } : {}), hour: "numeric", minute: "2-digit" }).format(date);
 }
 
 function StatusStrip({ item, name }: { item: CareItem; name: string }) {
   const { language, t } = useLanguage();
   const who = name || t(w("Your doctor or health worker", "আপনার সেবাদাতা"));
+  // One vocabulary everywhere: submitted / delivered-to-queue /
+  // acknowledged / responded / closed. "Delivered" never means opened.
   const title = item.status === "submitted" ? t(w(`Sent to ${who}`, `${who}-কে পাঠানো হয়েছে`))
+    : item.status === "delivered" ? t(w(`Delivered to ${who}'s queue`, `${who}-এর তালিকায় পৌঁছেছে`))
+    : item.status === "acknowledged" ? t(w(`${who} acknowledged it`, `${who} প্রাপ্তি স্বীকার করেছেন`))
     : item.status === "responded" ? t(w(`${who} replied`, `${who} উত্তর দিয়েছেন`))
-    : t(w(`${who} opened your message`, `${who} আপনার বার্তা খুলেছেন`));
+    : t(w("This request is closed", "এই অনুরোধ বন্ধ"));
   return <Link className="status-strip" href={`/app/care/status?id=${encodeURIComponent(item.id)}`}>
     <span className="av" aria-hidden="true">{who.replace(/^ডা\.\s*|^Dr\.?\s*/u, "").charAt(0)}</span>
     <div><b>{title}</b><small>“{item.message}” · {whenText(item.createdAt, language)}</small>
@@ -47,18 +55,18 @@ function Person({ initial, name, role, phone }: { initial: string; name: string;
 export function CareHub({ account, name }: { account: string; name: string }) {
   const { language, t } = useLanguage();
   const { items, names, error, partial, reload } = useMyRequests(account);
-  const ready = useReadiness();
-  const { watch, state } = useFirstDay();
+  const ready = useReadiness(account);
+  const { watch, state } = useFirstDay(account);
   const [welcome, setWelcome] = useState(false);
-  useEffect(() => { void Promise.resolve().then(() => { try { setWelcome(localStorage.getItem(WELCOME_KEY) !== "1"); } catch { setWelcome(true); } }); }, []);
+  useEffect(() => { void Promise.resolve().then(() => { try { setWelcome(localStorage.getItem(welcomeKey(account)) !== "1"); } catch { setWelcome(true); } }); }, [account]);
   const n = (value: number) => bnDigits(value, language);
   const list = items ?? [];
-  const open = list.find(item => isOpen(item));
+  const open = list.find(item => isOpen(item) && item.status === "responded") ?? list.find(item => isOpen(item) && item.status === "acknowledged") ?? list.find(item => isOpen(item));
   const reqState = requestsState(items, error, partial);
   const fresh = reqState === "ready" && list.length === 0;
   const requestsSub = (withActions: boolean) => reqState === "error" ? t(w("Could not load · check again", "আনা যায়নি · আবার দেখুন"))
     : reqState === "loading" ? t(w("Loading…", "আনা হচ্ছে…"))
-    : list.length ? t(w(`${list.length} requests${withActions ? " · see status, stop sharing" : ""}${reqState === "partial" ? " · some could not load" : ""}`, `${n(list.length)}টি অনুরোধ${withActions ? " · অবস্থা দেখুন, শেয়ার থামান" : ""}${reqState === "partial" ? " · কিছু আনা যায়নি" : ""}`))
+    : list.length ? t(w(`${list.length} loaded requests${withActions ? " · see status, stop sharing" : ""}${reqState === "partial" ? " · some could not load" : ""}`, `আনা ${n(list.length)}টি অনুরোধ${withActions ? " · অবস্থা দেখুন, শেয়ার থামান" : ""}${reqState === "partial" ? " · কিছু আনা যায়নি" : ""}`))
     : t(w("No requests sent yet", "এখনও কোনো অনুরোধ পাঠাননি"));
   const requestsAlert = reqState === "error"
     ? <p className="note e" role="alert" style={{ flexWrap: "wrap", marginBottom: "1.2rem" }}><Icon name="alert" size="sm" /><span>{t(w("Your requests could not be loaded. They are not lost — check again a little later. If it is urgent, call 999.", "অনুরোধগুলো আনা যায়নি। হারিয়ে যায়নি — একটু পরে আবার দেখুন। জরুরি হলে ৯৯৯-এ কল করুন।"))}</span><button type="button" className="btn s" onClick={reload}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button></p>
@@ -69,15 +77,16 @@ export function CareHub({ account, name }: { account: string; name: string }) {
   const rail = <MotherRail open={null} />;
   const baseSheet = motherSheet(name, list.length, ready.count, language);
   if (items === null) baseSheet.here[0] = { ...baseSheet.here[0], sub: error ? w("Could not load", "আনা যায়নি") : w("Loading…", "আনা হচ্ছে…") };
+  if (ready.contact.kind === "loading") baseSheet.here[1] = { ...baseSheet.here[1], sub: w("Checking your saved plan…", "রাখা পরিকল্পনা দেখা হচ্ছে…") };
   const sheet = { ...baseSheet, children: <CapsList /> };
-  const dismiss = () => { setWelcome(false); try { localStorage.setItem(WELCOME_KEY, "1"); } catch { /* private mode */ } };
+  const dismiss = () => { setWelcome(false); try { localStorage.setItem(welcomeKey(account), "1"); } catch { /* private mode */ } };
 
   if (state.state === "first_day") {
     const birth = watch.birthAt ? new Date(watch.birthAt) : null;
     const next = state.nextCheckin ? new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit" }).format(state.nextCheckin) : null;
     return <CareFrame rail={rail} sheet={sheet}>
       <NetworkStatus message={t(translations.shonket.offline.care)} />
-      <h1 className="h-xl" id="h1" tabIndex={-1} style={{ marginBottom: "1.3rem" }}>{t(w(`Congratulations, ${first}. Let's watch the first day together.`, `অভিনন্দন, ${first}। প্রথম দিনটা আমরা একসাথে দেখি।`))}</h1>
+      <h1 className="h-xl" id="h1" tabIndex={-1} style={{ marginBottom: "1.3rem" }}>{t(first ? w(`Congratulations, ${first}. Let's watch the first day together.`, `অভিনন্দন, ${first}। প্রথম দিনটা আমরা একসাথে দেখি।`) : w("Congratulations. Let's watch the first day together.", "অভিনন্দন। প্রথম দিনটা আমরা একসাথে দেখি।"))}</h1>
       {requestsAlert}
       {open && <StatusStrip item={open} name={(open.recipientId && names[open.recipientId]) || ""} />}
       <section className="watch" aria-labelledby="wt">
@@ -106,29 +115,30 @@ export function CareHub({ account, name }: { account: string; name: string }) {
   return <CareFrame rail={rail} sheet={sheet}>
     <NetworkStatus message={t(translations.shonket.offline.care)} />
     {fresh && welcome ? <section className="welcome" aria-labelledby="wh">
-      <div className="row" style={{ justifyContent: "space-between" }}><h2 className="h-m" id="wh">{t(w(`Welcome, ${first}. Shonket does three things.`, `স্বাগতম, ${first}। সংকেত তিনটি কাজ করে।`))}</h2><button type="button" className="btn g" onClick={dismiss}>{t(w("Got it", "বুঝেছি"))}</button></div>
+      <div className="row" style={{ justifyContent: "space-between" }}><h2 className="h-m" id="wh">{t(first ? w(`Welcome, ${first}. Shonket does three things.`, `স্বাগতম, ${first}। সংকেত তিনটি কাজ করে।`) : w("Welcome. Shonket does three things.", "স্বাগতম। সংকেত তিনটি কাজ করে।"))}</h2><button type="button" className="btn g" onClick={dismiss}>{t(w("Got it", "বুঝেছি"))}</button></div>
       <ol><li><span className="pi"><Icon name="chat" /></span><b>{t(w("Tell a person", "একজন মানুষকে জানানো"))}</b>{t(w("In writing, with pictures, or by asking for a call. You check it before it goes.", "লিখে, ছবি দিয়ে বা ফোনের পছন্দ জানিয়ে। পাঠানোর আগে আপনি দেখে নেবেন।"))}</li>
         <li><span className="pi"><Icon name="alert" /></span><b>{t(w("Know the danger signs", "বিপদচিহ্ন চেনা"))}</b>{t(w("When to go to hospital at once, from WHO guidance.", "কখন সঙ্গে সঙ্গে হাসপাতালে যাবেন, WHO নির্দেশিকা থেকে।"))}</li>
         <li><span className="pi"><Icon name="users" /></span><b>{t(w("Get ready in advance", "আগে থেকে তৈরি থাকা"))}</b>{t(w("Who to call, where to go, who takes you.", "কাকে ফোন করবেন, কোথায় যাবেন, কে নিয়ে যাবেন।"))}</li></ol></section>
       : open ? <StatusStrip item={open} name={(open.recipientId && names[open.recipientId]) || ""} /> : null}
     {requestsAlert}
-    <div className="ask"><h1 className="h-xl" id="h1" tabIndex={-1}>{t(w(`What do you need now, ${first}?`, `এখন কী দরকার, ${first}?`))}</h1>
+    <div className="ask"><h1 className="h-xl" id="h1" tabIndex={-1}>{t(first ? w(`What do you need now, ${first}?`, `এখন কী দরকার, ${first}?`) : w("What do you need now?", "এখন কী দরকার?"))}</h1>
       <p className="lead">{t(w("Pick what fits. Nothing goes to anyone until you press Send.", "যেটা মিলে যায় সেটা বেছে নিন। আপনি পাঠান না চাপা পর্যন্ত কিছুই কারও কাছে যায় না।"))}</p></div>
     <p className="quiet-urgent" style={{ margin: "0 0 1.2rem", paddingTop: 0, borderTop: "none" }}><Icon name="alert" size="sm" /><span>{t(w("In an emergency, do not wait for a reply here.", "জরুরি অবস্থায় এখানে উত্তরের অপেক্ষা করবেন না।"))}</span><a className="link" href="tel:999">{t(w("Call 999", "৯৯৯-এ কল করুন"))}</a><span aria-hidden="true">·</span><button type="button" className="link" onClick={openUrgent}>{t(w("Other urgent options", "অন্য জরুরি পথ"))}</button></p>
     <div className="paths">
       <Link className="path-hero" href="/app/care/new"><div><span className="hero-ic"><Icon name="chat" size="lg" /></span>
-        <span className="kicker">{t(list.length ? w("Tell someone again", "আবার কাউকে জানাতে") : w("The easiest start", "সবচেয়ে সহজ শুরু"))}</span>
+        <span className="kicker">{t(items === null ? w("Tell a person", "একজন মানুষকে জানান") : list.length ? w("Tell someone again", "আবার কাউকে জানাতে") : w("The easiest start", "সবচেয়ে সহজ শুরু"))}</span>
         <h3>{t(w("I want to tell a person", "একজন মানুষকে জানাতে চাই"))}</h3>
         <p>{t(w("Write to a doctor or health worker. You choose what is shared and for how long.", "একজন ডাক্তার বা স্বাস্থ্যকর্মীকে লিখুন। কোন তথ্য যাবে, কতক্ষণ দেখবেন, সব আপনি বাছবেন।"))}</p>
         <div className="meta"><span><Icon name="clock" size="sm" />{t(w("About 2 minutes", "প্রায় ২ মিনিট"))}</span><span><Icon name="lock" size="sm" />{t(w("You check it before sending", "পাঠানোর আগে দেখে নেবেন"))}</span><span className="tag demo">{t(w("Demo providers · not real doctors yet", "ডেমো সেবাদাতা · এখনও আসল ডাক্তার নন"))}</span></div></div>
         <span className="go">{t(w("Start", "শুরু করুন"))} <Icon name="arrowr" size="sm" /></span></Link>
       <Link className="path" href="/app/care/signs"><span className="pi w"><Icon name="alert" size="lg" /></span><div><b>{t(w("I'm worried about a sign", "কোনো লক্ষণ নিয়ে চিন্তা হচ্ছে"))}</b><small>{t(w("Which signs mean go to hospital now, and which mean be seen soon", "কোনটা হলে এখনই হাসপাতালে যাবেন, আর কোনটায় দ্রুত দেখাবেন"))}</small></div><Icon name="chevr" /></Link>
-      <Link className="path" href="/app/care/ready"><span className="ring" style={{ ["--p" as string]: Math.round(ready.count / 3 * 100) }}><b>{n(ready.count)}/{n(3)}</b></span>
-        <div><b>{t(w("I want to be ready in advance", "আগে থেকে তৈরি থাকতে চাই"))}</b><small>{ready.count === 0 ? t(w("Who to call, where to go, who takes you", "কাকে ফোন করবেন, কোথায় যাবেন, কে নিয়ে যাবেন"))
+      <Link className="path" href="/app/care/ready"><span className="ring" style={{ ["--p" as string]: ready.contact.kind === "loading" ? 0 : Math.round(ready.count / 3 * 100) }}><b>{ready.contact.kind === "loading" ? "…" : `${n(ready.count)}/${n(3)}`}</b></span>
+        <div><b>{t(w("I want to be ready in advance", "আগে থেকে তৈরি থাকতে চাই"))}</b><small>{ready.contact.kind === "loading" ? t(w("Checking your saved plan…", "রাখা পরিকল্পনা দেখা হচ্ছে…")) : ready.count === 0 ? t(w("Who to call, where to go, who takes you", "কাকে ফোন করবেন, কোথায় যাবেন, কে নিয়ে যাবেন"))
           : ready.count === 3 ? t(w("All set. Show your family.", "সব ঠিক আছে। পরিবারকে দেখিয়ে রাখুন।"))
           : t(!ready.steps[0] ? w("Still to do: save an emergency contact", "আর বাকি: জরুরি যোগাযোগ রাখুন") : !ready.steps[1] ? w("Still to do: where to go and who drives", "আর বাকি: কোথায় যাবেন, কে নিয়ে যাবেন") : w("One left: confirm a blood donor", "আর একটা বাকি: রক্তদাতা নিশ্চিত করুন"))}</small></div><Icon name="chevr" /></Link>
       <Link className="path" href="/app/care/requests"><span className="pi"><Icon name="inbox" size="lg" /></span><div><b>{t(w("My requests", "আমার অনুরোধ"))}</b><small>{requestsSub(true)}</small></div><Icon name="chevr" /></Link>
     </div>
+    {state.state === "second_day" && <p className="note q" role="status" style={{ marginTop: "1.2rem" }}><Icon name="baby" size="sm" /><span>{t(w("Second day after birth. The danger signs and your saved plan are still here.", "প্রসবের পর দ্বিতীয় দিন। বিপদচিহ্ন আর রাখা পরিকল্পনা এখনও এখানে আছে।"))} <Link className="link" href="/app/safety/first-24-hours">{t(w("Open the first-day page", "প্রথম দিনের পাতা খুলুন"))}</Link></span></p>}
     <CapsList className="hub-caps" />
   </CareFrame>;
 }

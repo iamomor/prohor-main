@@ -9,11 +9,44 @@ import { Icon, type IconName } from "./Icon";
 import "./care.css";
 
 export const w = (en: string, bn: string) => ({ en, bn });
+
+/** Language persistence guard for every Shonket mother surface.
+ * The choice lives in the shared access-preferences store (same key the shell
+ * reads); a page restored from the back/forward cache or a stale snapshot can
+ * otherwise paint Bangla after she chose EN on the previous page. On mount,
+ * focus and pageshow, re-read the stored choice and wake useLanguage if this
+ * page disagrees with it. Never writes a new choice of its own. */
+export function useLanguageSync() {
+  const { language } = useLanguage();
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem("prohor-access-preferences-v1") ?? "null") as { language?: unknown } | null;
+        const chosen = stored?.language === "en" || stored?.language === "bn" ? stored.language : null;
+        if (chosen && chosen !== language) window.dispatchEvent(new CustomEvent("prohor-preferences-change"));
+        if (chosen) document.documentElement.lang = chosen;
+      } catch { /* storage unavailable: the in-page choice still applies */ }
+    };
+    sync();
+    window.addEventListener("pageshow", sync);
+    window.addEventListener("focus", sync);
+    return () => { window.removeEventListener("pageshow", sync); window.removeEventListener("focus", sync); };
+  }, [language]);
+}
 export const bnDigits = (value: number | string, lang: "en" | "bn") => lang === "bn" ? String(value).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)]) : String(value);
 
 /** The saved emergency contact from the mother's own account, plus "add my location" to the SMS. */
 export function useEmergencyContact(enabled: boolean) {
   const [contact, setContact] = useState<ContactState>({ kind: "loading" });
+  const [tick, setTick] = useState(0);
+  // Refetch on focus/return: another tab may have signed in as a different
+  // account, and a fetch-once contact would show the previous mother's.
+  useEffect(() => {
+    const bump = () => { if (!document.hidden) setTick(value => value + 1); };
+    window.addEventListener("focus", bump);
+    document.addEventListener("visibilitychange", bump);
+    return () => { window.removeEventListener("focus", bump); document.removeEventListener("visibilitychange", bump); };
+  }, []);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
@@ -21,7 +54,7 @@ export function useEmergencyContact(enabled: boolean) {
       .then(async response => setContact(contactState(response.status, response.ok ? await response.json() : null)))
       .catch(() => { if (!controller.signal.aborted) setContact({ kind: "failed" }); });
     return () => controller.abort();
-  }, [enabled]);
+  }, [enabled, tick]);
   return contact;
 }
 
@@ -43,8 +76,12 @@ export function ContactBlock({ contact }: { contact: ContactState }) {
   const placeWhen = place.at ? new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB",
     { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit" }).format(new Date(place.at)) : "";
   if (contact.kind === "loading") return <p className="small muted" role="status">{t(w("Checking your saved contact…", "রাখা যোগাযোগ দেখা হচ্ছে…"))}</p>;
-  if (contact.kind === "failed" || contact.kind === "signed-out")
+  if (contact.kind === "signed-out")
+    return <p className="note w"><Icon name="lock" size="sm" /><span>{t(w("You are not signed in here (maybe another tab signed in as someone else), so your saved contact cannot be shown. Sign in again, or use your phone's contact list.", "এখানে সাইন ইন করা নেই (হয়তো অন্য ট্যাবে অন্য কেউ সাইন ইন করেছেন), তাই রাখা যোগাযোগ দেখানো যাচ্ছে না। আবার সাইন ইন করুন, বা ফোনের কন্টাক্ট তালিকা ব্যবহার করুন।"))}</span></p>;
+  if (contact.kind === "failed")
     return <p className="note w"><Icon name="wifix" size="sm" /><span>{t(w("Your saved contact could not be loaded (maybe no internet). Use your phone's contact list.", "রাখা যোগাযোগ আনা যায়নি (হয়তো ইন্টারনেট নেই)। ফোনের কন্টাক্ট তালিকা ব্যবহার করুন।"))}</span></p>;
+  if (contact.kind === "invalid")
+    return <p className="note w"><Icon name="alert" size="sm" /><span>{t(w("The emergency number saved in your account does not look dialable, so it cannot be called from here. Fix it in your account.", "অ্যাকাউন্টে রাখা জরুরি নম্বরটি ডায়াল করার মতো মনে হচ্ছে না, তাই এখান থেকে কল করা যাবে না। অ্যাকাউন্টে ঠিক করুন।"))} <Link href="/app/account">{t(w("Fix it now", "এখনই ঠিক করুন"))}</Link></span></p>;
   if (contact.kind === "none")
     return <p className="muted small">{t(w("Not saved yet.", "রাখা হয়নি।"))} <Link href="/app/account">{t(w("Add it now", "এখনই যোগ করুন"))}</Link></p>;
   if (contact.kind !== "ready")
@@ -57,7 +94,7 @@ export function ContactBlock({ contact }: { contact: ContactState }) {
     : w("The message says “Please call me as soon as you can.” No health information is included. You send it; PROHOR cannot know if it arrived.", "মেসেজে লেখা থাকবে “যত তাড়াতাড়ি পারো আমাকে ফোন দাও।” স্বাস্থ্যের কোনো তথ্য থাকে না। পাঠাবেন আপনি; পৌঁছাল কি না প্রহর জানে না।");
   return <>
     <div className="person" style={{ border: 0, padding: 0 }}><span className="av soft">{contact.name.charAt(0) || "•"}</span>
-      <div><b>{contact.name}</b><small>{contact.relation ? `${contact.relation} · ` : ""}<span dir="ltr">{contact.phone}</span></small></div></div>
+      <div><b>{contact.name || t(w("Emergency contact", "জরুরি যোগাযোগ"))}</b><small>{contact.relation ? `${contact.relation} · ` : ""}<span dir="ltr">{contact.phone}</span></small></div></div>
     <div className="row">
       <a className="btn s" href={`tel:${dialable(contact.phone)}`}><Icon name="phone" size="sm" />{t(w("Call", "কল"))}</a>
       <a className="btn s" href={smsHref(contact.phone, place.link)}><Icon name="chat" size="sm" />{t(w("Text", "মেসেজ"))}</a>
@@ -181,6 +218,7 @@ export function CareFrame({ layout = "", rail, mother = true, sheet, children }:
   sheet?: Omit<Parameters<typeof MoreSheet>[0], "open" | "onClose">; children: ReactNode;
 }) {
   const { t } = useLanguage();
+  useLanguageSync();
   const [drawer, setDrawer] = useState(false);
   const [more, setMore] = useState(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
