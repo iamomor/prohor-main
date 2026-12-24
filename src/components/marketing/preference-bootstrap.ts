@@ -19,6 +19,9 @@ export const homepagePreferenceBootstrap = `(() => {
       path === '/find-care' || path.startsWith('/find-care/');
     // Language follows the saved choice on every route (screen readers read
     // html lang); defaults: homepage English, everywhere else Bangla.
+    if (p && (p.language === 'en' || p.language === 'bn')) {
+      try { document.cookie = 'prohor-language=' + p.language + '; path=/; max-age=31536000; samesite=lax'; } catch {}
+    }
     root.lang = p && (p.language === 'en' || p.language === 'bn')
       ? p.language
       : path === '/' ? 'en' : 'bn';

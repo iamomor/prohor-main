@@ -60,6 +60,9 @@ export const DEFAULT_PROHOR_PREFERENCES: ProhorAccessPreferences = {
 };
 
 export const ACCESS_PREFERENCES_KEY = "prohor-access-preferences-v1";
+/** Language-only cookie mirror so the server can render her saved language
+ * in the first paint instead of flashing Bangla before hydration. */
+export const LANGUAGE_COOKIE = "prohor-language";
 export const READING_PREFERENCES_KEY = "prohor-home-reading-v1";
 const KEY = ACCESS_PREFERENCES_KEY;
 const PREFERENCES_SCHEMA_VERSION = 5;
@@ -217,6 +220,9 @@ export function saveLocalPreferences(preferences: ProhorAccessPreferences): void
       ...canonicalPreferences,
       _schemaVersion: PREFERENCES_SCHEMA_VERSION,
     });
+  try {
+    document.cookie = `${LANGUAGE_COOKIE}=${sanitized.language}; path=/; max-age=31536000; samesite=lax`;
+  } catch { /* cookie mirror is best-effort; localStorage stays the source */ }
   try {
     localStorage.setItem(KEY, storedValue);
     transientPreferences = null;

@@ -106,7 +106,7 @@ test("9: no false zero counts or empty states while loading", () => {
   assert.match(guides, /Checking your saved contact…/, "contact step does not read 'not saved' while loading");
   // First-24h plan/watch before the saved watch is read
   assert.match(fdw, /Loading your saved plan…/);
-  assert.match(fdw, /mounted && state\.state === "not_started"/, "no false 'not started' flash");
+  assert.match(fdw, /planReady && state\.state === "not_started"/, "no false 'not started' flash");
 });
 
 test("10: AAC tools collapse per wizard step; listen reason; location time/accuracy/refresh", () => {

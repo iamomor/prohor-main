@@ -127,6 +127,9 @@ export function FirstDayWatch() {
   const { language } = useLanguage();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
   const watch = draft ?? saved;
+  // The saved plan is account-scoped: until the account is known, the empty
+  // pending scope must never read as "no plan saved" (false-empty flash).
+  const planReady = mounted && account !== PENDING_SCOPE;
   const state = now ? watchState(saved, now) : { state: "not_started" as const };
   const n = (v: number) => v.toLocaleString(language === "bn" ? "bn-BD" : "en");
   const time = (d: Date) => d.toLocaleTimeString(language === "bn" ? "bn-BD" : "en", { hour: "numeric", minute: "2-digit" });
@@ -278,13 +281,13 @@ export function FirstDayWatch() {
 
       <AppCard as="section" aria-labelledby="watch-status">
         <h2 id="watch-status" className="flex items-center gap-2 text-xl font-semibold"><Baby size={20} aria-hidden="true" />{w({ en: "Watch", bn: "নজর" })}</h2>
-        <div role="status" className="mt-2" data-watch-state={mounted ? state.state : "loading"}>
-          {!mounted && <p>{w({ en: "Loading your saved watch…", bn: "রাখা নজর আনা হচ্ছে…" })}</p>}
-          {mounted && state.state === "not_started" && <p>{w({ en: "Not started. Tap when the baby is born, or set the time.", bn: "শুরু হয়নি। শিশু জন্মালে চাপুন, অথবা সময় লিখুন।" })}</p>}
-          {mounted && state.state === "first_day" && <p className="font-semibold">{w({ en: `First day: about ${n(state.hoursLeft)} hours left.`, bn: `প্রথম দিন: আর প্রায় ${n(state.hoursLeft)} ঘণ্টা।` })}</p>}
-          {mounted && state.state === "first_day" && state.nextCheckin && <p>{w({ en: `Next look at the signs: ${time(state.nextCheckin)}. Look at the signs list now. If you see any of them, press Call 999.`, bn: `পরের বার লক্ষণ দেখার সময়: ${time(state.nextCheckin)}। এখনই লক্ষণের তালিকা দেখুন। কোনোটি দেখলে ৯৯৯-এ কল চাপুন।` })}</p>}
-          {mounted && state.state === "second_day" && <p>{w({ en: "Second day. The signs stay here; reminders have stopped.", bn: "দ্বিতীয় দিন। লক্ষণগুলো এখানে থাকবে; মনে করানো বন্ধ।" })}</p>}
-          {mounted && state.state === "ended" && <p>{w({ en: "The first two days are over. The signs list stays in Shonket.", bn: "প্রথম দুই দিন শেষ। লক্ষণের তালিকা সংকেতে থাকবে।" })} <Link className="underline" href="/safety/information/postpartum">{w({ en: "Signs after birth", bn: "প্রসবের পরের লক্ষণ" })}</Link></p>}
+        <div role="status" className="mt-2" data-watch-state={planReady ? state.state : "loading"}>
+          {!planReady && <p>{w({ en: "Loading your saved watch…", bn: "রাখা নজর আনা হচ্ছে…" })}</p>}
+          {planReady && state.state === "not_started" && <p>{w({ en: "Not started. Tap when the baby is born, or set the time.", bn: "শুরু হয়নি। শিশু জন্মালে চাপুন, অথবা সময় লিখুন।" })}</p>}
+          {planReady && state.state === "first_day" && <p className="font-semibold">{w({ en: `First day: about ${n(state.hoursLeft)} hours left.`, bn: `প্রথম দিন: আর প্রায় ${n(state.hoursLeft)} ঘণ্টা।` })}</p>}
+          {planReady && state.state === "first_day" && state.nextCheckin && <p>{w({ en: `Next look at the signs: ${time(state.nextCheckin)}. Look at the signs list now. If you see any of them, press Call 999.`, bn: `পরের বার লক্ষণ দেখার সময়: ${time(state.nextCheckin)}। এখনই লক্ষণের তালিকা দেখুন। কোনোটি দেখলে ৯৯৯-এ কল চাপুন।` })}</p>}
+          {planReady && state.state === "second_day" && <p>{w({ en: "Second day. The signs stay here; reminders have stopped.", bn: "দ্বিতীয় দিন। লক্ষণগুলো এখানে থাকবে; মনে করানো বন্ধ।" })}</p>}
+          {planReady && state.state === "ended" && <p>{w({ en: "The first two days are over. The signs list stays in Shonket.", bn: "প্রথম দুই দিন শেষ। লক্ষণের তালিকা সংকেতে থাকবে।" })} <Link className="underline" href="/safety/information/postpartum">{w({ en: "Signs after birth", bn: "প্রসবের পরের লক্ষণ" })}</Link></p>}
         </div>
         <div className="mt-3 flex flex-wrap items-end gap-2">
           {!saved.birthAt && <button type="button" className="pro-btn pro-btn-primary" onClick={() => { const birth = new Date(); if (!saveWatch({ ...saved, birthAt: birth.toISOString() }, scope)) { setMessage({ kind: "error", text: w({ en: "Could not start the watch on this phone.", bn: "এই ফোনে নজর রাখা শুরু করা গেল না।" }) }); return; } setNow(birth); setMessage({ kind: "ok", text: w({ en: "Started. The watch runs for 24 hours on this phone.", bn: "শুরু হয়েছে। এই ফোনে ২৪ ঘণ্টা চলবে।" }) }); }}>{w({ en: "Baby is here", bn: "শিশু জন্মেছে" })}</button>}
@@ -312,14 +315,14 @@ export function FirstDayWatch() {
 
       <AppCard as="section" aria-labelledby="watch-plan">
         <h2 id="watch-plan" className="text-xl font-semibold">{w({ en: "Where to go, who drives, who gives blood", bn: "কোথায় যাবেন, কে নিয়ে যাবেন, কে রক্ত দেবেন" })}</h2>
-        {!mounted
+        {!planReady
           ? <p role="status" className="mt-2">{w({ en: "Loading your saved plan…", bn: "রাখা পরিকল্পনা আনা হচ্ছে…" })}</p>
           : hasSavedPlan(saved)
             ? <ul className="mt-2 grid gap-1" data-saved-plan>{planPrintLines(saved).map((line, i) => <li key={i}><b>{printLabels[line.label]}:</b> {line.value}</li>)}</ul>
             : <p className="mt-2">{w({ en: "No plan saved on this phone yet. The plan you save here is the same one on Get ready.", bn: "এই ফোনে এখনও কোনো পরিকল্পনা রাখা হয়নি। এখানে রাখা পরিকল্পনাই তৈরি থাকুন পাতার পরিকল্পনা।" })}</p>}
         <SavedHelpers watch={saved} w={w} />
         {saved.facilityName && <p className="mt-2 flex items-center gap-2"><MapPin size={17} aria-hidden="true" />{saved.facilityName}</p>}
-        <details className="mt-3" open={mounted && !saved.facilityName && !saved.transport && !saved.donors.length}>
+        <details className="mt-3" open={planReady && !saved.facilityName && !saved.transport && !saved.donors.length}>
           <summary className="min-h-11 cursor-pointer font-semibold text-pro-primary">{w({ en: "Edit the plan", bn: "পরিকল্পনা বদলান" })}</summary>
           <form className="mt-3 grid grid-cols-1 gap-3" onSubmit={savePlan}>
             <label className="grid min-w-0 grid-cols-1 gap-1"><span className="flex items-center gap-2 font-semibold"><MapPin size={16} aria-hidden="true" />{w({ en: "Chosen facility", bn: "বেছে নেওয়া হাসপাতাল" })}</span>
