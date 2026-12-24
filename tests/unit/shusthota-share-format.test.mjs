@@ -29,15 +29,17 @@ test("shares group truthfully: named, sample-purpose, unnamed recipient", () => 
     { who: "", purpose: "Maternal wellness review and care coordination" },
     { who: "Midwife", purpose: "নমুনা শেয়ার" },
   ]);
-  assert.equal(g.named.length, 1);
-  assert.equal(g.sample.length, 2);
+  // Named wins over sample purpose (bulk-stop protection): the named
+  // sample-purpose share is named, not bulk-stoppable.
+  assert.equal(g.named.length, 2);
+  assert.equal(g.sample.length, 1);
   assert.equal(g.unnamed.length, 1);
   assert.equal(groups.shareGroupKind({ who: "", purpose: "Wellness review" }), "unnamed");
 });
 
 test("stop-all demo/no-recipient shares: confirm, existing revoke API, honest remainder", () => {
   const share = read(`${S}ShareSupport.tsx`);
-  assert.match(share, /groupShares\(grants\)/);
+  assert.match(share, /groupShares\(visibleGrants\)/);
   assert.match(share, /confirmStopAll/);
   assert.match(share, /Yes, stop them all/);
   assert.match(share, /No doctor or midwife is connected in Bondhon/);

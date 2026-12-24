@@ -144,7 +144,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
         </div>
         <div className={styles.stage}>
           <span>{stage ? railStage : t.stageOff}</span>
-          <Link className={styles.stageButton} href="/accessibility#context-wallet">{stage ? t.stageChange : t.stageShare}</Link>
+          <Link className={styles.stageButton} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}>{stage ? t.stageChange : t.stageShare}</Link>
         </div>
       </header>
 

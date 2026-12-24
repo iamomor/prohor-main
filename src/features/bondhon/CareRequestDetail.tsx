@@ -101,7 +101,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
     const counter = loadCounter;
     const activeRead = readController;
     const initial = window.setTimeout(() => { detailHeading.current?.focus(); void load(); }, 0);
-    window.setTimeout(() => setNow(Date.now()), 0); const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    window.setTimeout(() => setNow(Date.now()), 0); const clock = window.setInterval(() => setNow(Date.now()), 60_000);
     const timer = window.setInterval(() => { setNow(Date.now()); if (!running.current && !document.hidden && poll.current) void load(); }, 30_000);
     function visibility() {
       if (document.hidden && provider) { counter.current++; activeRead.current?.abort(); setDetail(null); setEvents([]); setApprovedText(null); }

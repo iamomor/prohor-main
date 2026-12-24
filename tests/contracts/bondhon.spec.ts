@@ -9,8 +9,9 @@ const provider = "e4000000-0000-4000-8000-000000000002";
 const id = "e4000000-0000-4000-8000-000000000003";
 const key = "e4000000-0000-4000-8000-000000000004";
 const stamp = "2026-11-19T00:00:00Z";
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const origin = "http://localhost:3000";
-const coordination = { termsVersion: "bondhon-demo-2026-11-19", expiresAt: "2026-11-20T00:00:00Z", allowReplies: true,
+const coordination = { termsVersion: "bondhon-demo-2026-11-19", expiresAt: inDays(1), allowReplies: true,
   language: "bn", accommodations: ["written"], records: [] };
 const input = { recipientUserId: provider, purpose: "Synthetic purpose", message: "Synthetic message", method: "text",
   consentGrantIds: [], reviewConfirmed: true, coordination };
@@ -41,7 +42,7 @@ function call(operation: CareOperation, setup: ReturnType<typeof fixture>, body?
 }
 
 test("permission state ends at exact expiry and revocation takes precedence", () => {
-  const end = Date.parse("2026-11-20T00:00:00Z");
+  const end = Date.parse(coordination.expiresAt);
   expect(permissionState(coordination.expiresAt, null, end - 1)).toBe("active");
   expect(permissionState(coordination.expiresAt, null, end)).toBe("expired");
   expect(permissionState(coordination.expiresAt, stamp, end)).toBe("revoked");

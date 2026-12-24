@@ -5,7 +5,9 @@ import Link from "next/link";
 import { ArrowUpRight, Check, Eye, Lock, ShieldCheck, UserCheck, XCircle } from "lucide-react";
 import { AppButton } from "@/components/ui/AppButton";
 import { useLanguage } from "@/i18n/use-language";
-import { consentGrantSchema, revokeConsentResponseSchema } from "@/lib/contracts/bondhon";
+import { careRecipientsSchema, supportRequestSchema } from "@/lib/contracts/bondhon";
+import { bondhonDetailSchema } from "@/lib/contracts/bondhon-detail";
+import { bondhonTermsVersion } from "@/lib/contracts/coordination";
 import { apiSuccessSchema } from "@/lib/contracts/transport";
 import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
 import { SHARE_REFRESH_EVENT } from "./ShareSupport";
@@ -14,11 +16,16 @@ import { SHARE_REFRESH_EVENT } from "./ShareSupport";
 const fixturePattern = /\b(fixture|showcase|seeded|demo[- ]seed)\b|^\s*synthetic\b[^.]*\b(fixture|showcase|seed|data|record)\b/i;
 const scrubFixture = (value: string | null | undefined, sample: string) => (value && fixturePattern.test(value.trim()) ? sample : value);
 
+// The care-recipients DTO as the server sends it: {id, displayName,
+// providerMode, canReceiveRecords}. (This component once filtered on
+// invented userId/role/relationshipStatus fields, so the provider list was
+// always empty.) canReceiveRecords is explicit false for a CHW and absent
+// from the pre-20261218193000 RPC; only explicit false is barred.
 type CareRecipient = {
-  userId: string;
-  role: "provider" | "supporter";
+  id: string;
   displayName: string;
-  relationshipStatus: "active" | "pending" | "revoked";
+  providerMode: "simulated";
+  canReceiveRecords?: boolean;
 };
 
 type ShareableField = "mood" | "energy" | "activityNote" | "restNote" | "occurredAt";
@@ -67,6 +74,8 @@ const copy = {
   goToBondhon: { en: "Manage providers in Bondhon", bn: "বন্ধনে সেবাদাতা পরিচালনা করুন" },
 } as const;
 
+const shareExpiry = () => new Date(Date.now() + 14 * 86_400_000).toISOString();
+
 export function ProviderWellnessSharing() {
   const { language, t } = useLanguage();
   const id = useId();
@@ -78,8 +87,12 @@ export function ProviderWellnessSharing() {
   const [selectedRecipientId, setSelectedRecipientId] = useState<string>("");
   const [explicitConsent, setExplicitConsent] = useState(false);
   const [activeGrantId, setActiveGrantId] = useState<string | null>(null);
+  const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
   const [grantStandalone, setGrantStandalone] = useState(false);
-  const shareRetryKey = useRef<string | null>(null);
+  // Frozen attempt (key + expiry): a retry sends the identical payload, so
+  // the server returns the first share instead of conflicting on a
+  // regenerated expiry under the same idempotency key.
+  const shareAttempt = useRef<{ key: string; expiresAt: string } | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -91,21 +104,28 @@ export function ProviderWellnessSharing() {
     setLoading(true);
     setErrorMessage("");
     try {
-      const [wellness, careResponse] = await Promise.all([
-        loadWellnessEntries().catch(() => []),
-        fetch("/api/care-recipients", { credentials: "same-origin", cache: "no-store" })
-          .then(res => res.ok ? res.json() : { data: [] })
-          .catch(() => ({ data: [] })),
+      const [wellness, care] = await Promise.allSettled([
+        loadWellnessEntries(),
+        fetch("/api/care-recipients", { credentials: "same-origin", cache: "no-store" }).then(async res => {
+          if (!res.ok) throw new Error("Care recipients unavailable");
+          const parsed = apiSuccessSchema(careRecipientsSchema).safeParse(await res.json());
+          if (!parsed.success) throw new Error("Care recipients unavailable");
+          return parsed.data.data;
+        }),
       ]);
 
-      setRecords(wellness);
-      setSelectedRecordId(current => (wellness.some(item => item.id === current) ? current : wellness[0]?.id || ""));
-
-      const verifiedProviders = (careResponse.data || careResponse || []).filter(
-        (r: CareRecipient) => r.role === "provider" && r.relationshipStatus === "active",
-      );
-      setRecipients(verifiedProviders);
-      setSelectedRecipientId(current => (verifiedProviders.some((item: CareRecipient) => item.userId === current) ? current : verifiedProviders[0]?.userId || ""));
+      if (wellness.status === "fulfilled") {
+        setRecords(wellness.value);
+        setSelectedRecordId(current => (wellness.value.some(item => item.id === current) ? current : wellness.value[0]?.id || ""));
+      }
+      if (care.status === "fulfilled") {
+        const verifiedProviders = care.value.filter(item => item.canReceiveRecords !== false);
+        setRecipients(verifiedProviders);
+        setSelectedRecipientId(current => (verifiedProviders.some(item => item.id === current) ? current : verifiedProviders[0]?.id || ""));
+      } else {
+        // A failed read is not "no provider connected".
+        setErrorMessage(t({ en: "Your connected providers could not be loaded. This does not mean nobody is connected — try again.", bn: "আপনার সংযুক্ত সেবাদাতার তথ্য আনা যায়নি। এর মানে এই নয় যে কেউ সংযুক্ত নেই — আবার চেষ্টা করুন।" }));
+      }
     } catch {
       setErrorMessage(t({ en: "Could not load sharing information.", bn: "শেয়ারিং তথ্য আনা যায়নি।" }));
     } finally {
@@ -129,6 +149,8 @@ export function ProviderWellnessSharing() {
   // Toggle field selection
   const toggleField = (field: ShareableField) => {
     if (field === "occurredAt") return; // timestamp always included for provenance
+    setExplicitConsent(false);
+    shareAttempt.current = null;
     setSelectedFields(current =>
       current.includes(field)
         ? current.filter(f => f !== field)
@@ -150,51 +172,60 @@ export function ProviderWellnessSharing() {
     privacyGuarantee: "Private diary text is excluded from all sharing contracts.",
   } : null;
 
-  // Handle consent grant submission
+  // Handle consent grant submission. A bare consent grant has no provider
+  // surface — nobody can open it — so sharing creates a coordinated care
+  // request (POST /api/care-requests) carrying exactly the previewed
+  // fields, which the provider opens in Bondhon. Diary never included.
   const handleShare = async () => {
     if (!selectedRecord || !selectedRecipientId || !explicitConsent || submitting) return;
+    // Only fields actually present in this check-in can be shared; sending
+    // an absent field fails server verification.
+    const shownFields = selectedFields.filter(field => field === "occurredAt"
+      || (field === "mood" && selectedRecord.mood) || (field === "energy" && selectedRecord.energy)
+      || (field === "activityNote" && selectedRecord.activity_note) || (field === "restNote" && selectedRecord.rest_note));
+    if (shownFields.length === 0) return;
 
     setSubmitting(true);
     setErrorMessage("");
     setStatusMessage("");
 
     try {
-      const now = new Date();
-      const expires = new Date(now.getTime() + 14 * 86_400_000); // 14 days default grant
-
-      const payload = {
-        granteeUserId: selectedRecipientId,
-        record: {
-          type: "wellness_entry",
-          id: selectedRecord.id,
-          fields: selectedFields,
-        },
-        purpose: "Maternal wellness review and care coordination",
-        startsAt: now.toISOString(),
-        expiresAt: expires.toISOString(),
-        reviewConfirmed: true,
-      };
-
-      const response = await fetch("/api/consents", {
+      const attempt = shareAttempt.current
+        ?? (shareAttempt.current = { key: crypto.randomUUID(), expiresAt: shareExpiry() });
+      const response = await fetch("/api/care-requests", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json", "Idempotency-Key": shareRetryKey.current ?? (shareRetryKey.current = crypto.randomUUID()) },
+        headers: { "Content-Type": "application/json", Accept: "application/json", "Idempotency-Key": attempt.key },
         credentials: "same-origin",
-        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify({
+          coordination: {
+            termsVersion: bondhonTermsVersion, expiresAt: attempt.expiresAt, allowReplies: true,
+            language: language === "bn" ? "bn" : "en", accommodations: [],
+            records: [{ type: "wellness_entry", id: selectedRecord.id, fields: shownFields }],
+          },
+          recipientUserId: selectedRecipientId,
+          message: language === "bn"
+            ? "আমি আমার এই সুস্থতার খোঁজখবর আপনার পর্যালোচনার জন্য শেয়ার করছি।"
+            : "I am sharing this wellness check-in for your review.",
+          method: "text",
+          purpose: "Maternal wellness review and care coordination",
+          consentGrantIds: [], reviewConfirmed: true,
+        }),
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || "Consent creation failed");
-      }
-
-      const result = apiSuccessSchema(consentGrantSchema).safeParse(await response.json());
-      if (!result.success) throw new Error("The server response did not confirm the consent grant.");
-      setActiveGrantId(result.data.data.id);
-      setGrantStandalone(result.data.data.standalone ?? true);
-      shareRetryKey.current = null;
+      if (!response.ok) throw new Error("Share not confirmed");
+      const result = apiSuccessSchema(supportRequestSchema).safeParse(await response.json());
+      if (!result.success || result.data.data.recipientUserId !== selectedRecipientId
+        || result.data.data.consentGrantIds.length === 0)
+        throw new Error("The server response did not confirm the share.");
+      setActiveGrantId(result.data.data.consentGrantIds[0]);
+      setActiveRequestId(result.data.data.id);
+      setGrantStandalone(false);
+      shareAttempt.current = null;
       setStatusMessage(t(copy.sharedSuccess));
     } catch {
-      setErrorMessage(t({ en: "Sharing was not confirmed. Nothing was shared — check the connection and try again.", bn: "শেয়ার নিশ্চিত হয়নি। কিছুই শেয়ার হয়নি — সংযোগ দেখে আবার চেষ্টা করুন।" }));
+      // Never assert "nothing was shared": the request may have landed.
+      setErrorMessage(t({ en: "Sharing could not be confirmed — it may or may not have been created. Check Bondhon before trying again, so you do not share twice.", bn: "শেয়ার নিশ্চিত করা যায়নি — এটি তৈরি হয়ে থাকতেও পারে, নাও পারে। আবার চেষ্টার আগে বন্ধন দেখুন, যাতে দুবার শেয়ার না হয়।" }));
     } finally {
       setSubmitting(false);
     }
@@ -208,22 +239,28 @@ export function ProviderWellnessSharing() {
     setErrorMessage("");
 
     try {
-      const response = await fetch(`/api/consents/${encodeURIComponent(activeGrantId)}/revoke`, {
+      if (!activeRequestId) throw new Error("No request to revoke");
+      const response = await fetch(`/api/care-requests/${encodeURIComponent(activeRequestId)}/revoke`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         credentials: "same-origin",
       });
 
       if (!response.ok) throw new Error("Revocation failed");
-      const result = apiSuccessSchema(revokeConsentResponseSchema).safeParse(await response.json());
-      if (!result.success || result.data.data.id !== activeGrantId) throw new Error("The server response did not confirm revocation.");
+      const result = apiSuccessSchema(bondhonDetailSchema).safeParse(await response.json());
+      const detail = result.success ? result.data.data : null;
+      const stopped = detail !== null && detail.request.id === activeRequestId
+        && (detail.grants.some(item => item.id === activeGrantId && item.revokedAt !== null)
+          || ("coordination" in detail.request && detail.request.coordination?.revokedAt != null));
+      if (!stopped) throw new Error("The server response did not confirm revocation.");
 
       setActiveGrantId(null);
+      setActiveRequestId(null);
       setGrantStandalone(false);
       setExplicitConsent(false);
       setStatusMessage(t(copy.revokedSuccess));
     } catch {
-      setErrorMessage(t({ en: "Failed to revoke consent. Please retry or contact provider.", bn: "সম্মতি প্রত্যাহার করা যায়নি।" }));
+      setErrorMessage(t({ en: "Stopping could not be confirmed — it may still be sharing. Check Bondhon, or try again.", bn: "বন্ধ করা নিশ্চিত করা যায়নি — শেয়ার এখনও চলতে পারে। বন্ধন দেখুন, অথবা আবার চেষ্টা করুন।" }));
     } finally {
       setRevoking(false);
     }
@@ -261,7 +298,8 @@ export function ProviderWellnessSharing() {
               <select
                 id={`${id}-record-select`}
                 value={selectedRecordId}
-                onChange={e => setSelectedRecordId(e.target.value)}
+                disabled={submitting}
+                onChange={e => { setSelectedRecordId(e.target.value); setExplicitConsent(false); shareAttempt.current = null; }}
                 className="min-h-12 rounded-field border border-pro-control-border bg-pro-elevated px-3 text-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
               >
                 {records.map(rec => (
@@ -293,7 +331,7 @@ export function ProviderWellnessSharing() {
                   <input
                     type="checkbox"
                     checked={present && selectedFields.includes(field)}
-                    disabled={!present}
+                    disabled={submitting || !present}
                     onChange={() => toggleField(field)}
                     className="size-4 rounded accent-pro-primary"
                   />
@@ -313,12 +351,13 @@ export function ProviderWellnessSharing() {
               <select
                 id={`${id}-recipient-select`}
                 value={selectedRecipientId}
-                onChange={e => setSelectedRecipientId(e.target.value)}
+                disabled={submitting}
+                onChange={e => { setSelectedRecipientId(e.target.value); setExplicitConsent(false); shareAttempt.current = null; }}
                 className="min-h-12 rounded-field border border-pro-control-border bg-pro-elevated px-3 text-sm focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
               >
                 {recipients.map(provider => (
-                  <option key={provider.userId} value={provider.userId}>
-                    {provider.displayName} ({provider.role})
+                  <option key={provider.id} value={provider.id}>
+                    {provider.displayName}
                   </option>
                 ))}
               </select>

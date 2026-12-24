@@ -1,8 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { outdoorExplanationRequest, outdoorExplanationSelection, outdoorHighlightSelection, publishedOutdoorTemplates } from "@/lib/contracts/shusthota-outdoor";
-import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
-import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry } from "@/features/shusthota/server-limits";
+import { aiConsentStillOn, aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry, singleFlight } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { geminiServiceState, getGeminiJson } from "@/features/shusthota/gemini-json";
 
@@ -43,13 +43,15 @@ export async function POST(request: Request) {
     return response;
   }
   if (demo) {
-    const text = await generate(
+    const text = await singleFlight(`outdoor-demo:${demoCacheKey}`, () => generate(
       "Select one available public measurement to define first. Current temperature explains apparent vs air temperature, today_peak is a modeled maximum, us_aqi is an index, and pm25 is a concentration. Choose an index or unfamiliar unit before a familiar measurement when applicable. Never assess exposure, safety, or health.",
       { facts },
       { type: "object", additionalProperties: false, required: ["fact"],
         properties: { fact: { type: "string", enum: ["no_match", ...facts] } } },
       request.signal,
-    );
+    ));
+    if (!(await aiConsentStillOn(access, ["outdoor"])))
+      return jsonNoStore({ mode: "forbidden", reason: "consent_off" }, 403);
     if (text && !request.signal.aborted) {
       try {
         const result = outdoorHighlightSelection.safeParse(JSON.parse(text));
@@ -65,11 +67,13 @@ export async function POST(request: Request) {
     }
     return jsonNoStore({ mode: "unavailable" }, 200);
   }
-  const text = await generate("Choose one eligible public explainer ID or no_match. Return no text or measurements.",
+  const text = await singleFlight(`outdoor:${language}:${[...facts].sort().join(",")}`, () => generate("Choose one eligible public explainer ID or no_match. Return no text or measurements.",
     { language, facts, options }, {
       type: "object", additionalProperties: false, required: ["templateId"],
       properties: { templateId: { type: "string", enum: ["no_match", ...options.map(option => option.id)] } },
-    }, request.signal);
+    }, request.signal));
+  if (!(await aiConsentStillOn(access, ["outdoor"])))
+    return jsonNoStore({ mode: "forbidden", reason: "consent_off" }, 403);
   if (text && !request.signal.aborted) {
     try {
       const result = outdoorExplanationSelection.safeParse(JSON.parse(text));

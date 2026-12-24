@@ -280,6 +280,20 @@ export function getBartaKnowledgeAnswer(
   return groundedAnswer(knowledge, passage, language);
 }
 
+/** The exact reviewed passage she was just shown, by chunk — for source /
+ * why / repeat follow-ups, which must cite that passage, never a guess. */
+export function getBartaPreviousAnswer(
+  knowledge: BartaKnowledge | null,
+  chunkId: string | undefined,
+  language: Language,
+  opener?: string,
+): BartaAnswer | undefined {
+  if (!knowledge || !chunkId) return undefined;
+  const passage = knowledge.semantic[language].byChunk.get(chunkId)
+    ?? knowledge.semantic[language === "bn" ? "en" : "bn"].byChunk.get(chunkId);
+  return passage ? groundedAnswer(knowledge, passage, language, opener) : undefined;
+}
+
 const relatedTopic: Partial<Record<EducationTopic, EducationTopic>> = {
   anc: "ancVisits",
   ancVisits: "nutrition",
@@ -758,6 +772,27 @@ export async function resolveBartaKnowledgeAnswer(
     const conceptMatch = semantic.find((match) => match.topic === concept.topics[0]);
     if (conceptMatch && conceptMatch.score >= 0.18) {
       return groundedAnswer(knowledge, conceptMatch.passage, language);
+    }
+  }
+  // Meaning-first direct answer: the concept layer recognised her subject
+  // (dialect/Banglish wording the alias index may not carry, e.g. "baccha
+  // kadche") and the corpus has a reviewed passage for exactly that topic.
+  // Serving that passage cited beats a near-match chip menu. Guards keep
+  // symptom reports, dose/number asks and missing concepts out — those
+  // keep their staging / honest-limit paths.
+  if (concept && !concept.missing && !compound && !specificConcerns.test(question)
+    && !/(কয়টা|কতবার|কতটুকু|কতটা|how many|how much|how often|dose|ডোজ|মাত্রা)/iu.test(question)
+    // Statement/report shape only ("baccha kadche onek"): an asked question
+    // keeps the selector + evidence gate, so concept recognition never
+    // bypasses verified selection for questions.
+    && (!/(কী|কি|কেন|কখন|কোথায়|কীভাবে|কত|what|why|when|where|how|can i|explain|checklist|\bki\b|kivabe|kokhon|kothay)/iu.test(question)
+      || !concept.topics.includes(semanticTop?.topic as never))
+    && (/(ছে|চ্ছে|তেছে|তেসে|\w+ing\b|kadche|kadse|kadtese|nortese|ghumacche|khacche)/iu.test(question)
+      || !concept.topics.includes(semanticTop?.topic as never))
+    && normalized.split(/\s+/u).filter(Boolean).length >= 2) {
+    const topicPassage = knowledge.index.get(questionKey(language, educationTopics[concept.topics[0]][language]));
+    if (topicPassage?.topic === concept.topics[0] && compatible(topicPassage)) {
+      return groundedAnswer(knowledge, topicPassage, language);
     }
   }
   const relatedAnswer = (): BartaAnswer | undefined => {

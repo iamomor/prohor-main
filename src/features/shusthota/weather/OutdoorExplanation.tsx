@@ -54,7 +54,7 @@ export function PlainExplanation({ facts }: { facts: OutdoorFact[] }) {
   const { t } = useLanguage();
   const fact = facts.includes("us_aqi") ? "us_aqi" : facts.find(item => item in definitions);
   if (!fact) return null;
-  return <p style={{ marginTop: 6 }}>
+  return <p className="sm mu" style={{ marginTop: 6 }}>
     <span className="xs mu">{t({ en: "Plain explanation (not AI): ", bn: "সহজ ব্যাখ্যা (এআই নয়): " })}</span>
     {t(definitions[fact])}
   </p>;
