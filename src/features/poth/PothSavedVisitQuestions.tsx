@@ -42,7 +42,7 @@ export function PothSavedVisitQuestions({ account, language: languageProp, hasOt
         <>
           <p className={styles.meta}>{account
             ? t("Questions saved from Barta or Bujhi are brought into your account plan here.", "বার্তা বা বুঝি থেকে রাখা প্রশ্ন এখানে আপনার অ্যাকাউন্টের পরিকল্পনায় আনা হয়।")
-            : t("Questions saved from Barta or Bujhi stay in this tab. Sign in and open Poth and they will move into your account.", "বার্তা বা বুঝি থেকে রাখা প্রশ্ন এই ট্যাবে থাকবে। সাইন ইন করে পথ খুললে প্রশ্নগুলো আপনার অ্যাকাউন্টে চলে আসবে।")}</p>
+            : t("Questions saved from Barta or Bujhi stay on this device. Sign in and open Poth and they will move into your account.", "বার্তা বা বুঝি থেকে রাখা প্রশ্ন এই ডিভাইসে থাকবে। সাইন ইন করে পথ খুললে প্রশ্নগুলো আপনার অ্যাকাউন্টে চলে আসবে।")}</p>
           {questions.length === 0 ? (
             <p>{hasOtherQuestions
               ? t("No questions saved from Barta or Bujhi yet — your own questions are listed below.", "বার্তা বা বুঝি থেকে এখনো কোনো প্রশ্ন রাখা হয়নি — আপনার নিজের প্রশ্ন নিচে আছে।")

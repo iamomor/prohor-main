@@ -34,7 +34,7 @@ import { AppDialog } from "@/components/ui/AppDialog";
 import { useAdaptPreferences, VoiceDictationButton } from "@/features/adapt";
 import {
   saveVisitQuestion,
-  visitQuestionsHref,
+  visitQuestionsHrefFor,
 } from "@/features/shared/visit-questions";
 import type { BartaAnswer } from "@/lib/contracts/barta";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -485,7 +485,7 @@ const Answer = memo(function Answer({
               {copy.saveVisitQuestion}
             </button>
             {(saveStatus === "saved" || saveStatus === "full") && (
-              <Link href={visitQuestionsHref} className={styles.read}>
+              <Link href={visitQuestionsHrefFor(account ? "/app/ask" : "/ask")} className={styles.read}>
                 {copy.reviewVisitQuestions}
               </Link>
             )}
