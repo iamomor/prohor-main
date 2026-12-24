@@ -116,6 +116,7 @@ export function parsePothIntent(raw: string, keepNameTerms = false): PothIntent 
   // Bangla digits become Latin so "২৪ ঘণ্টা" is recognised; the name search also
   // matches both digit forms on the client.
   let text = ` ${normalizeDigits(nf(raw)).replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim()} `;
+  const original = text;
   const filters: PothIntentFilters = { q: "", division: "", district: "", kind: "", access: "" };
   const matched: string[] = [];
   const needs: PothNeed[] = [];
@@ -149,13 +150,13 @@ export function parsePothIntent(raw: string, keepNameTerms = false): PothIntent 
   for (const name of districtToDivision.keys()) { places.push([name, name]); if (banglaPlace[name]) places.push([banglaPlace[name], name]); }
   for (const [alias, name] of Object.entries(placeAliases)) places.push([alias, name]);
   places.sort((a, b) => b[0].length - a[0].length);
-  const placeHits: (Hit & { district: string })[] = [];
+  const placeHits: (Hit & { district: string; word: string })[] = [];
   for (const [word, district] of places) {
     for (const hit of findWords(text, word)) {
       if (placeHits.some(other => hit.start < other.end && other.start < hit.end)) continue;
       // "Dhaka division" names a division, not the district town.
       if (/^\s*(division|বিভাগ)/u.test(text.slice(hit.end, hit.end + 16))) { blank(hit); continue; }
-      placeHits.push({ ...hit, district });
+      placeHits.push({ ...hit, district, word: text.slice(hit.start, hit.end) });
     }
   }
   for (const hit of [...placeHits].sort((a, b) => b.start - a.start)) blank(hit);
@@ -207,12 +208,23 @@ export function parsePothIntent(raw: string, keepNameTerms = false): PothIntent 
     const runEnd = tokens[cursor].start + tokens[cursor].token.length;
     return kindStarts.some(start => start > entry.start &&
       /^\s*(?:and\s+|ও\s+|এবং\s+)?$/u.test(text.slice(runEnd, start)));
-  }).map(entry => entry.token);
+  });
   // Words that are not a place, type or access feature may be a facility name.
   // Keep them even beside a district/type so "Square Hospital Dhaka" still
   // searches by name; generic words are stop-words above.
   // (_keepNameTerms stays for callers; name terms are kept either way now.)
-  if (leftover.length) filters.q = leftover.join(" ").slice(0, 120);
+  const leftoverWords = leftover.map(entry => entry.token);
+  // A district word that starts a name chain is part of the name, not just
+  // an area filter: "Dhaka Medical College Hospital" / "ঢাকা মেডিকেল" must
+  // keep "Dhaka"/"ঢাকা" in the search words, or the exact hospital is
+  // buried under every "…Medical College…" in the district. It stays a
+  // district filter too. A district named after the name ("Square Hospital
+  // Dhaka") or after a preposition ("hospital in Dhaka") is area only.
+  if (chosenPlace && leftover.length &&
+      /^\s+$/u.test(original.slice(chosenPlace.end, leftover[0].start))) {
+    leftoverWords.unshift(chosenPlace.word);
+  }
+  if (leftoverWords.length) filters.q = leftoverWords.join(" ").slice(0, 120);
   return { filters, needs, matched };
 }
 

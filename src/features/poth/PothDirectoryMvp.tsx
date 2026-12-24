@@ -17,7 +17,7 @@ import { rememberBirthPlace } from "./PothBirthReady";
 import { pothEmergencyText, readPothEmergency } from "./PothEmergencySOS";
 import { adoptLegacyPothDeviceData } from "./poth-device-storage";
 import { readVisitQuestions } from "@/features/shared/visit-questions";
-import { emptyPlan, maxPlanQuestionLength, maxPlanQuestions, maxSavedPlaces, mergePlaces, mergePlans, parsePlan, parsePlanWithReport, parseRecentPlace, planHasUnconfirmedDemoSample, planIsEmpty, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, sanitizePlanWithReport, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
+import { emptyPlan, maxPlanQuestionLength, maxPlanQuestions, maxSavedPlaces, mergePlaces, mergePlans, parsePlan, parsePlanWithReport, parseRecentPlace, planIsEmpty, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, sanitizePlanWithReport, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import type { PothNeed } from "./poth-intent";
 import styles from "./poth.module.css";
 
@@ -53,7 +53,7 @@ export function PothDirectoryMvp({ embedded = false, mapKey = "", previousVisit 
   return <Suspense fallback={<p role="status">পথ লোড হচ্ছে… · Loading Poth…</p>}><PothModule key={account ?? "public"} embedded={embedded} mapKey={mapKey} previousVisit={previousVisit} account={account} initialPlan={initialPlan} viewerRole={viewerRole} /></Suspense>;
 }
 
-function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, viewerRole }: {
+function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
   embedded: boolean; mapKey: string; previousVisit: PothPreviousVisit | null; account?: string; initialPlan: PothPlanData | null;
   viewerRole: PothViewerRole;
 }) {
@@ -77,20 +77,20 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, vie
   const failedSave = useRef(false);
   const dirtySave = useRef(false);
   const saveInFlight = useRef(false);
-  const queuedSave = useRef<{ plan: PothPlanData; options: SaveOptions; revision: number } | null>(null);
+  const queuedSave = useRef<{ plan: PothPlanData; options: SaveOptions; revision: number; retried?: boolean } | null>(null);
   const baseUpdatedAt = useRef<string | null>(null);
   const conflictSave = useRef(false);
   const editedPlan = useRef(false);
   const pendingBirthSync = useRef<{ birthId: string; facilityName?: string } | null>(null);
   const refreshFailed = useRef(false);
   const refreshedPlaces = useRef(new Set<string>());
+  const tabSenderId = useRef(Math.random().toString(36).slice(2));
   type Status = { en: string; bn: string; kind?: "ok" | "error" | "info" };
   const [status, setStatus] = useState<Status | null>(null);
   // Checklist count comes straight from the plan, so the first render is
   // already correct instead of flashing 0/8 until a child effect reports.
-  const demoSample = planHasUnconfirmedDemoSample(plan);
-  // Sample checklist ticks are not her progress.
-  const count = demoSample ? 0 : plan.checklist.filter(Boolean).length;
+  // Count matches the ticks actually shown, everywhere (tab, dock, Prepare).
+  const count = plan.checklist.filter(Boolean).length;
   const [choice, setChoice] = useState<string[]>([]);
   const [compare, setCompare] = useState(false);
   const [combined, setCombined] = useState(false);
@@ -368,8 +368,8 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, vie
     if (!account || typeof BroadcastChannel === "undefined") return;
     const channel = new BroadcastChannel("prohor-poth-plan");
     channel.onmessage = (event: MessageEvent) => {
-      const data = event.data as { account?: string; updatedAt?: string; plan?: PothPlanData } | null;
-      if (!data || data.account !== account || !data.plan) return;
+      const data = event.data as { account?: string; sender?: string; updatedAt?: string; plan?: PothPlanData } | null;
+      if (!data || data.account !== account || !data.plan || data.sender === tabSenderId.current) return;
       if (JSON.stringify(data.plan) === JSON.stringify(planRef.current)) {
         if (data.updatedAt) baseUpdatedAt.current = data.updatedAt;
         return;
@@ -512,7 +512,7 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, vie
         try {
           if (typeof BroadcastChannel !== "undefined") {
             const channel = new BroadcastChannel("prohor-poth-plan");
-            channel.postMessage({ account, updatedAt: data?.updatedAt, plan: job.plan });
+            channel.postMessage({ account, sender: tabSenderId.current, updatedAt: data?.updatedAt, plan: job.plan });
             channel.close();
           }
         } catch { /* other tabs still get the conflict check on save */ }
@@ -536,7 +536,21 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, vie
           setSaving(false);
           setSaved(false);
           const code = (error as { code?: string }).code;
-          if (code === "plan-changed-elsewhere") {
+          if (code === "plan-changed-elsewhere" && !job.retried) {
+            // Our own earlier save (rapid reload / double-tap) can move the
+            // server stamp first. Refresh the base and retry once silently
+            // instead of frightening her with a conflict banner.
+            try {
+              const latest = await fetch("/api/module-drafts", { credentials: "same-origin" });
+              const latestData = latest.ok ? await latest.json() as { drafts?: { module: string; updated_at?: string }[] } : null;
+              const stamp = latestData?.drafts?.find(item => item.module === "poth")?.updated_at;
+              if (stamp) baseUpdatedAt.current = stamp;
+            } catch { /* retry below still runs */ }
+            failedSave.current = false;
+            setSaving(true);
+            queuedSave.current = { ...job, retried: true };
+            return;
+          } else if (code === "plan-changed-elsewhere") {
             conflictSave.current = true;
             setStatus({ en: "Your plan was changed in another tab or device, so this version was not saved over it. Your changes are kept on this device — press Save to keep this version instead.", bn: "অন্য ট্যাব বা ডিভাইসে পরিকল্পনা বদলেছে, তাই এই সংস্করণ তার ওপর লেখা হয়নি। আপনার বদল এই ডিভাইসে রাখা আছে — এই সংস্করণই রাখতে সংরক্ষণ চাপুন।", kind: "error" });
           } else if (code === "payload-too-large") {
@@ -759,19 +773,6 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan, vie
       <p className={status ? styles.statusNote : styles.srStatus} role="status">{status && <>{status.kind === "error"
         ? <AlertTriangle size={15} aria-hidden="true" />
         : status.kind === "info" ? <Info size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}{t(status.en, status.bn)}</>}</p>
-      {viewerRole !== "mother" && viewerRole !== "public" && <div role="note" className={styles.notice}>
-        <p>{viewerRole === "supporter"
-          ? t("You are signed in as a supporter. This is your own preparation space for helping a mother plan — a mother's private plan appears here only if she shares it with you through Bondhon.", "আপনি সহায়তাকারী হিসেবে সাইন ইন করেছেন। মাকে পরিকল্পনায় সাহায্য করার জন্য এটা আপনার নিজের প্রস্তুতির জায়গা — মায়ের ব্যক্তিগত পরিকল্পনা এখানে শুধু তখনই আসবে, যখন তিনি বন্ধনের মাধ্যমে আপনার সঙ্গে শেয়ার করবেন।")
-          : viewerRole === "provider" || viewerRole === "chw"
-            ? t(viewerRole === "chw" ? "You are signed in as a community health worker. Use Poth to find and compare care places for the mothers you support, and to review or claim facility information." : "You are signed in as a doctor/provider. Use Poth to find and compare care places, and to review or claim your facility's information.", viewerRole === "chw" ? "আপনি স্বাস্থ্যকর্মী হিসেবে সাইন ইন করেছেন। যে মায়েদের সহায়তা করেন তাঁদের জন্য সেবার জায়গা খুঁজতে ও মিলিয়ে দেখতে, আর সেবাকেন্দ্রের তথ্য পর্যালোচনা বা দাবি করতে পথ ব্যবহার করুন।" : "আপনি ডাক্তার/সেবাদাতা হিসেবে সাইন ইন করেছেন। সেবার জায়গা খুঁজতে ও মিলিয়ে দেখতে, আর আপনার সেবাকেন্দ্রের তথ্য পর্যালোচনা বা দাবি করতে পথ ব্যবহার করুন।")
-            : t("You are signed in with your PROHOR account. This preparation belongs to your account.", "আপনি আপনার প্রহর অ্যাকাউন্টে সাইন ইন করেছেন। এই প্রস্তুতি আপনার অ্যাকাউন্টের।")}</p>
-        <div className={styles.actions}>
-          {viewerRole === "supporter" && <><Link href="/supporter" className={styles.textButton}>{t("My support tasks", "আমার সহায়তার কাজ")}</Link><Link href="/account" className={styles.textButton}>{t("Mothers I support", "যে মায়েদের সহায়তা করছি")}</Link></>}
-          {(viewerRole === "provider" || viewerRole === "chw") && <><Link href="/provider" className={styles.textButton}>{t("Care requests", "সহায়তা অনুরোধ")}</Link><Link href="/account/poth/review" className={styles.textButton}>{t("Review or claim a facility", "সেবাকেন্দ্র পর্যালোচনা বা দাবি করুন")}</Link></>}
-          {viewerRole === "member" && <Link href="/account" className={styles.textButton}>{t("My account & roles", "আমার অ্যাকাউন্ট ও পরিচয়")}</Link>}
-        </div>
-      </div>}
-      {demoSample && tab !== "plan" && <p role="note" className={styles.notice}>{t("This plan includes demo/sample content — saved places and checklist ticks are samples, not your own preparation yet. Open Prepare to keep them as yours or start fresh.", "এই পরিকল্পনায় ডেমো/নমুনা তথ্য আছে — রাখা জায়গা আর তালিকার টিক নমুনা, এখনো আপনার নিজের প্রস্তুতি নয়। প্রস্তুতি খুলে এগুলো নিজের করে রাখুন, অথবা নতুন করে শুরু করুন।")} <Link href={tabHref("plan")} className={styles.textButton}>{t("Open Prepare", "প্রস্তুতি খুলুন")}</Link></p>}
       <PothFind params={params} update={update} t={t} language={language} visible={tab === "find"} saved={plan.places} onSave={savePlace} onOpen={openPlace} onVoiceNeeds={voice} mapKey={mapKey} />
       {tab === "find" && <p className={styles.meta}><a className={styles.attribution} href="tel:999">{t("Call 999 in an emergency", "এখনই বিপদ হলে ৯৯৯-এ কল করুন")}</a> · {t("Confirm service details directly with the facility.", "সেবার তথ্য সরাসরি প্রতিষ্ঠানে নিশ্চিত করুন।")}</p>}
 

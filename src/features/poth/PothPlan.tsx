@@ -105,7 +105,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   };
   const demoPresent = planHasUnconfirmedDemoSample(plan);
   // Sample ticks are not her progress: counts start from 0 until confirmed.
-  const checkedCount = demoPresent ? 0 : plan.checklist.filter(Boolean).length;
+  const checkedCount = plan.checklist.filter(Boolean).length;
   void count;
   const bagKeys = Object.keys(bagItems) as BagKey[];
   const suggestedBag = plan.purpose ? bagForPurpose[plan.purpose] : bagKeys;
@@ -278,19 +278,15 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   return <div hidden={!visible} className={styles.planPage}>
     <header className={styles.chooseHead}>
       <h1 id="poth-plan-heading" tabIndex={-1}>{t("Prepare your visit", "সাক্ষাতের প্রস্তুতি নিন")}</h1>
-      <p>{accountSaved ? t("Your saved visit plan belongs to your signed-in account.", "সংরক্ষিত সাক্ষাতের পরিকল্পনা আপনার সাইন-ইন করা অ্যাকাউন্টে থাকে।") : t("Your preparation stays in this browser.", "প্রস্তুতি এই ব্রাউজারে থাকে।")}</p>
+      <p>{accountSaved ? t("Your visit plan is kept with your signed-in account.", "সাক্ষাতের পরিকল্পনা আপনার সাইন-ইন করা অ্যাকাউন্টের সঙ্গে থাকে।") : t("Your preparation stays in this browser.", "প্রস্তুতি এই ব্রাউজারে থাকে।")}</p>
       <p role="status" className={styles.statusNote}>{saving
         ? t("Saving your preparation…", "আপনার প্রস্তুতি সংরক্ষণ হচ্ছে…")
         : saved ? <><Check size={15} aria-hidden="true" />{accountSaved ? t("Saved to your account", "অ্যাকাউন্টে সংরক্ষিত") : t("Saved on this device", "এই ডিভাইসে রাখা হয়েছে")}</>
-        : t("Draft · not saved yet", "খসড়া · এখনো রাখা হয়নি")}{sosDraft?.dirty && ` · ${t("emergency draft not saved yet", "জরুরি তথ্যের খসড়া এখনো রাখা হয়নি")}`}</p>
+        : t("Changes are kept on this device — save to keep them in your account", "বদল এই ডিভাইসে রাখা আছে — অ্যাকাউন্টে রাখতে সংরক্ষণ করুন")}{sosDraft?.dirty && ` · ${t("emergency draft not saved yet", "জরুরি তথ্যের খসড়া এখনো রাখা হয়নি")}`}</p>
     </header>
-    {demoPresent && <div role="note" className={styles.notice} data-no-print>
-      <p>{t("This plan includes demo/sample content. The places, checklist ticks and bag below are samples to try — they are not counted as your own preparation and stay out of print and copy. Look through them, then choose:", "এই পরিকল্পনায় ডেমো/নমুনা তথ্য আছে। নিচের জায়গা, তালিকার টিক আর ব্যাগ দেখে নেওয়ার নমুনা — এগুলো আপনার নিজের প্রস্তুতি হিসেবে গোনা হয় না, প্রিন্ট ও কপিতেও যাবে না। দেখে নিয়ে বেছে নিন:")}</p>
-      <div className={styles.actions}>
+    {demoPresent && <div className={styles.actions} data-no-print>
         <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => change(current => confirmPlanAsOwn(current))}>{t("These are mine — keep them", "এগুলো আমার নিজের — রেখে দিন")}</button>
         <button type="button" className={styles.button} onClick={() => change(current => removeDemoSampleFromPlan(current))}>{t("Remove the sample — start fresh", "নমুনা সরিয়ে নতুন করে শুরু করুন")}</button>
-      </div>
-      <p>{t("Starting fresh keeps your own questions and notes. Nothing is sent anywhere either way.", "নতুন করে শুরু করলে আপনার নিজের প্রশ্ন ও নোট থেকে যাবে। কোনোভাবেই কিছু কোথাও পাঠানো হয় না।")}</p>
     </div>}
     {previousVisit && <section className={styles.panel} aria-labelledby="poth-previous-visit">
       <h2 id="poth-previous-visit">{previousFuture
