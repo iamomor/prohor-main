@@ -32,6 +32,7 @@ export function SafetyHome() {
   const { language, t } = useLanguage();
   const c = translations.shonket.home;
   const base = useSafetyBase();
+  const toolsHref = base === "/app/safety" ? "/app/accessibility" : "/accessibility";
   const [chapter, setChapter] = useState(0);
   const [visited, setVisited] = useState<ReadonlySet<number>>(() => new Set([0]));
   const [indicator, setIndicator] = useState({ x: 0, y: 0, w: 0, h: 0, ready: false });
@@ -207,7 +208,7 @@ export function SafetyHome() {
 
       <section id="sot-panel-3" role="tabpanel" aria-labelledby="sot-tab-3" hidden={chapter !== 3} className={styles.sotPanel}>
         <h2 className={styles.sotH2}>{t({ en: "Ways to communicate", bn: "যোগাযোগের উপায়" })}</h2>
-        <p className={styles.sotSub}>{t({ en: "Say it the way that suits you. The tools below this page open them.", bn: "যেভাবে আপনার সুবিধা, সেভাবেই বলুন। এই পাতার নিচের টুলগুলো দিয়েই এগুলো খুলবে।" })}</p>
+        <p className={styles.sotSub}>{t({ en: "Say it the way that suits you.", bn: "যেভাবে আপনার সুবিধা, সেভাবেই বলুন।" })} <Link href={toolsHref} className="font-semibold underline">{t({ en: "Open these tools on the Accessibility page", bn: "সহজে ব্যবহার পাতায় এই টুলগুলো খুলুন" })}</Link></p>
         <div className={styles.sotDock}>
           <div>
             <span className={styles.sotDockIc}><MessageSquareHeart size={44} aria-hidden="true" /></span>

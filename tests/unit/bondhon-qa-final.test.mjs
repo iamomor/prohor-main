@@ -50,7 +50,7 @@ test("closed history explains no-delete instead of faking one", () => {
   assert.match(read("src/features/bondhon/CareRequestDetail.tsx"), /cannot be deleted here/);
 });
 
-test("account hosts the same notification switches", () => {
+test("account hosts the notification switches", () => {
   const account = read("src/features/auth/AccountWorkspace.tsx");
   assert.match(account, /NotificationPreferences/);
   assert.match(account, /id="notifications"/);

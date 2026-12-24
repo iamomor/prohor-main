@@ -95,3 +95,11 @@ test("fault-12 leftovers: archive clears its input, clear disabled with reason, 
   assert.match(overview, /You are signed out/);
   assert.match(overview, /href="\/sign-in"/);
 });
+
+test("shares with the same person are grouped without losing any, and same-named people stay apart", () => {
+  const shares = [
+    { id: "1", who: "Dr. A", granteeUserId: "a" }, { id: "2", who: "Dr. A", granteeUserId: "b" },
+    { id: "3", who: "Dr. A", granteeUserId: "a" }, { id: "4", who: "Dr. C" }, { id: "5", who: "Dr. C" },
+  ];
+  assert.deepEqual(groups.groupByRecipient(shares).map(list => list.map(share => share.id)), [["1", "3"], ["2"], ["4", "5"]]);
+});

@@ -403,6 +403,7 @@ test("Barta guide uses an installed voice directly and exposes the transcript", 
   await page.locator("[data-barta-settings]").click();
   await page.getByLabel(/Answer language|উত্তরের ভাষা/).selectOption("en");
   await page.locator("[data-barta-settings]").click();
+  await page.locator("summary").filter({ hasText: /How to use Barta|বার্তা/ }).first().click();
   await page.getByRole("button", { name: "Listen to the Barta guide" }).click();
   await expect.poll(() => page.evaluate(() => Reflect.get(window, "bartaGuideSpeech"))).toContain("Welcome");
   await page.getByRole("button", { name: "Stop reading" }).click();

@@ -14,14 +14,12 @@ import {
   FolderOpen,
   HandHeart,
   Leaf,
-  Lock,
   MapPin,
   MessageCircle,
   PhoneCall,
   RotateCw,
   ShieldCheck,
   Smile,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -300,31 +298,14 @@ export function MotherDashboard({
           ? { en: "Good afternoon", bn: "শুভ দুপুর" }
           : { en: "Good evening", bn: "শুভ সন্ধ্যা" };
 
-  const initial = name ? [...name][0].toUpperCase() : undefined;
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
       {/* ════ Main column ════ */}
       <div className="grid min-w-0 gap-6">
-        <header className="flex items-center gap-4">
-          <span
-            aria-hidden="true"
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-pro-primary text-xl font-semibold text-pro-on-primary ring-4 ring-pro-surface"
-          >
-            {initial || "•"}
-          </span>
-          <div className="grid min-w-0 flex-1 gap-0.5">
-            <p className="text-sm text-pro-muted">{t(greeting)},</p>
-            <h1 className="font-display text-2xl font-normal leading-tight text-pro-text sm:text-3xl">
-              {name ? name : t({ en: "Welcome", bn: "স্বাগতম" })}
-            </h1>
-            <p className="text-sm text-pro-muted">
-              {t({
-                en: "A little care, every day. Everything important, in one gentle place.",
-                bn: "প্রতিদিন একটু যত্ন। দরকারি সবকিছু, এক শান্ত জায়গায়।",
-              })}
-            </p>
-          </div>
-        </header>
+        {/* The sidebar owns the account card, so Home only greets. */}
+        <h1 className="font-display text-xl font-normal leading-tight text-pro-text sm:text-2xl">
+          {t(greeting)}{name ? `, ${name}` : ""}
+        </h1>
 
         <JourneyCard
           records={records}
@@ -357,90 +338,12 @@ export function MotherDashboard({
           </p>
         </div>
 
-        <ListCard
-          title={{ en: "Your care, in one place", bn: "আপনার যত্ন, এক জায়গায়" }}
-          href="/app/jibonrekha"
-          action={{ en: "See timeline", bn: "টাইমলাইন দেখুন" }}
-        >
-          <Row
-            href={latestRequest ? `/app/care/status?id=${encodeURIComponent(latestRequest.id)}` : "/app/care"}
-            icon={HandHeart}
-            title={{ en: "Care requests", bn: "সেবার অনুরোধ" }}
-            detail={
-              latestRequest
-                ? requestLabel[latestRequest.status]
-                : requests.state === "loading"
-                  ? { en: "Loading…", bn: "আনা হচ্ছে…" }
-                  : requests.state === "error"
-                    ? { en: "Could not check your requests — open to see", bn: "অনুরোধ যাচাই করা যায়নি — খুলে দেখুন" }
-                    : { en: "Ask for a human follow-up, your way", bn: "নিজের মতো করে মানুষের সাহায্য চান" }
-            }
-          />
-          <Row
-            href="/app/poth"
-            icon={MapPin}
-            title={{ en: "Plan a visit", bn: "চেকআপের প্রস্তুতি" }}
-            detail={{ en: "Find care and prepare your questions", bn: "সেবা খুঁজুন ও প্রশ্ন গুছিয়ে নিন" }}
-          />
-          <Row
-            href="/app/safety"
-            icon={ShieldCheck}
-            title={{ en: "Know the warning signs", bn: "সতর্কতার লক্ষণ জানুন" }}
-            detail={{ en: "Reviewed information, no chat needed", bn: "যাচাইকৃত তথ্য, চ্যাট লাগবে না" }}
-          />
-          <Row
-            href="/app/accessibility"
-            icon={Accessibility}
-            title={{ en: "Adjust how you use PROHOR", bn: "প্রহর নিজের মতো সাজান" }}
-            detail={{ en: "Text size, contrast, language, reading aloud", bn: "লেখার আকার, কনট্রাস্ট, ভাষা, পড়ে শোনানো" }}
-          />
-        </ListCard>
-
         <RecentRecords records={records} onRetry={loadRecords} day={day} />
         <Modules />
       </div>
 
       {/* ════ Side column ════ */}
       <div className="grid min-w-0 gap-5">
-        <section aria-labelledby="dash-shusthota" className={`${card} px-5 pb-2 pt-4`}>
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="dash-shusthota" className="font-semibold text-pro-text">
-              <span lang="en">Shusthota</span>
-            </h2>
-            <span className="rounded-pill bg-pro-surface px-2.5 py-0.5 text-xs font-semibold text-pro-primary">
-              {t({ en: "For you", bn: "আপনার জন্য" })}
-            </span>
-          </div>
-          <p className="mt-1 text-sm text-pro-muted">
-            {t({ en: "A thoughtful place to check in, reflect, and ask for support.", bn: "নিজের খোঁজ নেওয়া, ভাবনা লেখা ও সহায়তা চাওয়ার শান্ত জায়গা।" })}
-          </p>
-          <ul className="mt-1 divide-y divide-pro-border">
-            <Row
-              href="/app/wellbeing"
-              icon={Smile}
-              title={{ en: "How are you feeling?", bn: "আজ কেমন আছেন?" }}
-              detail={
-                lastCheckIn
-                  ? {
-                      en: `Last check-in ${day(lastCheckIn.occurred_at, "short")}${lastCheckIn.mood ? `, ${moodLabel[lastCheckIn.mood]?.en ?? ""}` : ""}`,
-                      bn: `শেষ চেক-ইন ${day(lastCheckIn.occurred_at, "short")}${lastCheckIn.mood ? `, ${moodLabel[lastCheckIn.mood]?.bn ?? ""}` : ""}`,
-                    }
-                  : { en: "Private and optional", bn: "ব্যক্তিগত ও ঐচ্ছিক" }
-              }
-            />
-            <Row href="/app/wellbeing" icon={Lock} title={{ en: "Your private diary", bn: "আপনার ব্যক্তিগত ডায়েরি" }} detail={{ en: "Never shared unless you choose", bn: "আপনি না চাইলে শেয়ার হয় না" }} />
-            <Row href="/app/bondhon" icon={Users} title={{ en: "Your care circle", bn: "আপনার কেয়ার সার্কেল" }} detail={
-              requests.state === "ready" && requests.data.some((item) => item.status !== "closed")
-                ? { en: "You have a shared request — see or stop it in Bondhon", bn: "আপনার একটি শেয়ার করা অনুরোধ আছে — বন্ধনে দেখুন বা বন্ধ করুন" }
-                : requests.state === "loading"
-                  ? { en: "Loading…", bn: "আনা হচ্ছে…" }
-                  : requests.state === "error"
-                    ? { en: "Could not check sharing — open Bondhon to see", bn: "শেয়ার যাচাই করা যায়নি — বন্ধন খুলে দেখুন" }
-                    : { en: "Sharing is off until you press Send", bn: "পাঠান না চাপা পর্যন্ত শেয়ার বন্ধ" }
-            } />
-          </ul>
-        </section>
-
         <section aria-labelledby="dash-upcoming" className={`${card} grid gap-3 p-5`}>
           <CardHead id="dash-upcoming" title={{ en: "Upcoming care", bn: "আসন্ন চেকআপ" }} href="/app/jibonrekha" action={{ en: "View all", bn: "সব দেখুন" }} />
           {nextVisit ? (
@@ -469,6 +372,16 @@ export function MotherDashboard({
                   : t({ en: "No upcoming visit saved. Add your next check-up to keep it on your timeline.", bn: "পরের কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে পরের চেকআপ যোগ করুন।" })}
             </p>
           )}
+          {(latestRequest || requests.state === "error") && (
+            <ul>
+              <Row
+                href={latestRequest ? `/app/care/status?id=${encodeURIComponent(latestRequest.id)}` : "/app/care"}
+                icon={HandHeart}
+                title={{ en: "Your care request", bn: "আপনার সেবার অনুরোধ" }}
+                detail={latestRequest ? requestLabel[latestRequest.status] : { en: "Could not check your requests — open to see", bn: "অনুরোধ যাচাই করা যায়নি — খুলে দেখুন" }}
+              />
+            </ul>
+          )}
         </section>
 
         <section aria-labelledby="dash-help" className="grid gap-3 rounded-card border border-pro-danger/40 bg-pro-elevated p-5">
@@ -480,11 +393,27 @@ export function MotherDashboard({
           </a>
         </section>
 
+        <ul className={`${card} px-5 py-1`}>
+          <Row
+            href="/app/wellbeing"
+            icon={Smile}
+            title={{ en: "How are you feeling?", bn: "আজ কেমন আছেন?" }}
+            detail={
+              lastCheckIn
+                ? {
+                    en: `Last check-in ${day(lastCheckIn.occurred_at, "short")}${lastCheckIn.mood ? `, ${moodLabel[lastCheckIn.mood]?.en ?? ""}` : ""}`,
+                    bn: `শেষ চেক-ইন ${day(lastCheckIn.occurred_at, "short")}${lastCheckIn.mood ? `, ${moodLabel[lastCheckIn.mood]?.bn ?? ""}` : ""}`,
+                  }
+                : { en: "Private and optional", bn: "ব্যক্তিগত ও ঐচ্ছিক" }
+            }
+          />
+        </ul>
+
         {demoAccount && (
-          <p className="rounded-field bg-pro-surface/70 px-4 py-3 text-sm leading-relaxed text-pro-muted">
+          <p className="rounded-field bg-pro-surface/70 px-4 py-2 text-xs leading-relaxed text-pro-muted">
             {t({
-              en: "Demo: use fictional information only. Care providers are demo accounts; no diagnosis or emergency response is connected.",
-              bn: "ডেমো: শুধু কাল্পনিক তথ্য ব্যবহার করুন। সেবাদাতারা ডেমো; কোনো রোগ নির্ণয় বা জরুরি সেবা যুক্ত নেই।",
+              en: "Demo: fictional information only. No diagnosis or emergency response.",
+              bn: "ডেমো: শুধু কাল্পনিক তথ্য দিন। রোগ নির্ণয় বা জরুরি সেবা নেই।",
             })}
           </p>
         )}
