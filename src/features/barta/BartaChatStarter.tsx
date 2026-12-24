@@ -647,6 +647,7 @@ export function BartaChatStarter({
           onShowHistory={onShowHistory}
           languageChoice={answerLanguage}
           formLanguage={formLanguage}
+          siteLanguage={siteLanguage}
           hasPrefill={Boolean(initialQuestion) && !prefillDone}
           question={question}
           questionInput={questionInput}
