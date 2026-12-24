@@ -66,8 +66,10 @@ test("expired or off-allowlist sources cannot supply answers or follow-ups", () 
 });
 
 test("keyword retrieval prioritizes relevant candidates and rejects invented selections", async () => {
-  const result = await resolveBartaKnowledgeAnswer(knowledge, "Explain what exclusive breastfeeding is", "en", async (_, options) => {
-    expect(options[0]?.example).toBe("what does exclusive breastfeeding mean");
+  // A duration/schedule ask the corpus does not cover reaches the selector;
+  // an invented selection id must be rejected to the honest abstention.
+  const result = await resolveBartaKnowledgeAnswer(knowledge, "when is the TT vaccine given", "en", async (_, options) => {
+    expect(options[0]?.topic).toBe("postnatalVisits");
     return "not-a-retrieved-id";
   });
   expect(result).toMatchObject({ status: "abstained", citations: [] });

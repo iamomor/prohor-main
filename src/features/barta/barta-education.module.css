@@ -1366,6 +1366,10 @@ details.sources[open] > summary {
   min-height: 0;
   padding: 1.2rem 1.2rem 0.6rem;
   overflow-y: auto;
+  /* The sticky "latest answer" button and any sticky banner must never
+     sit over the answer she scrolled to: reserve room at both ends. */
+  scroll-padding-top: 1rem;
+  scroll-padding-bottom: 4rem;
   overscroll-behavior: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
@@ -1379,6 +1383,7 @@ details.sources[open] > summary {
 .wLatest {
   position: sticky;
   bottom: 0.4rem;
+  z-index: 2;
   align-self: flex-end;
   margin-inline-end: 0.4rem;
   display: inline-flex;

@@ -188,7 +188,10 @@
   }
   .rail {
     position: sticky;
-    top: 1.5rem;
+    /* Clear the sticky app header instead of sliding underneath it. */
+    top: 5.5rem;
+    max-height: calc(100dvh - 6.5rem);
+    overflow-y: auto;
   }
 }
 
