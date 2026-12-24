@@ -69,6 +69,22 @@ export const STAGE_PICK_RATE_LIMIT = {
 
 export const RATE_LIMIT_DAY_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * Shared synthetic-demo AI budget. Demo calls (signed-out, or the signed-in
+ * demo account) draw from one small bucket across every Shusthota AI route,
+ * not 60/minute per route: the demo exists to show the feature, and the
+ * shared Gemini free quota belongs to mothers first. The daily cap is
+ * in-memory per instance (same caveat as checkUserRateLimit) and only counts
+ * calls that actually reach the model — cached demo picks return before it.
+ */
+export const DEMO_AI_SHARED_PER_MINUTE = 10;
+export const DEMO_AI_SHARED_PER_DAY = 300;
+export function demoAiDailyBudgetRetry(): number {
+  return checkUserRateLimit("shared-demo", {
+    name: "shusthota-demo-ai-day", max: DEMO_AI_SHARED_PER_DAY, windowMs: RATE_LIMIT_DAY_MS,
+  });
+}
+
 /** Plain-language rate-limit copy for clients to show on a 429 / mode:"busy". */
 export const RATE_LIMIT_MESSAGE = {
   bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন। আপনার তথ্য ঠিক আছে।",

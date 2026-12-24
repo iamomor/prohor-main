@@ -115,7 +115,7 @@ test("badge: Available/ঐচ্ছিক beside switches, never চালু �
 
 test("searching state is clear on Find, chips and try-words", () => {
   assert.match(calm, /const searching = result\?\.\kind === "loading"/);
-  assert.match(calm, /disabled=\{searching\} aria-busy=\{searching \|\| undefined\}>\{searching \? t\(\{ en: "Looking…"/);
+  assert.match(calm, /disabled=\{searching \|\| !ai\.consentLoaded\} aria-busy=\{searching \|\| undefined\} aria-describedby=/);
   assert.match(calm, /aria-busy=\{searching \|\| undefined\}/);
   assert.match(calm, /Looking for a guide…/);
 });

@@ -52,7 +52,7 @@ export function FiveMinutes() {
           <p>{w({ en: "Choose one. You can stop any time.", bn: "একটি বেছে নিন। যেকোনো সময় থামাতে পারবেন।" })}</p>
           {done && <p role="status" className="rounded-card border border-pro-border bg-pro-elevated p-3">{w({ en: `Well done — you finished “${done.en}”. This is counted only on this device; it does not appear in the calendar day detail and is not sent anywhere.`, bn: `ভালো করেছেন — “${done.bn}” শেষ করেছেন। এই হিসাব শুধু এই ডিভাইসেই থাকে; ক্যালেন্ডারের দিনের বিবরণে এটি দেখায় না এবং কোথাও পাঠানো হয় না।` })}</p>}
           <div className="flex flex-wrap gap-2">
-            {choices.map((c) => <button key={c.id} type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => { setDone(null); setOpen(c.id); noteCalmSession(); }}>{w(c.label)}</button>)}
+            {choices.map((c) => <button key={c.id} type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => { setDone(null); setOpen(c.id); }}>{w(c.label)}</button>)}
           </div>
         </>
       ) : (
@@ -61,12 +61,12 @@ export function FiveMinutes() {
           <ol className="grid gap-2 text-lg leading-relaxed">{chosen.steps.map((s) => <li key={s.en}>{w(s)}</li>)}</ol>
           <div className="flex flex-wrap items-center gap-2">
             <ReadAloudButton text={chosen.steps.map(w).join(" ")} language={language} label={w({ en: "Read it to me slowly", bn: "ধীরে পড়ে শোনান" })} />
-            <button type="button" className="min-h-11 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary" onClick={() => { setDone(chosen.label); setOpen(null); }}>{w({ en: "I have finished", bn: "শেষ করেছি" })}</button>
-            <button type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => setOpen(null)}>{w({ en: "Close", bn: "বন্ধ করুন" })}</button>
+            <button type="button" className="min-h-11 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary" onClick={() => { noteCalmSession(); setDone(chosen.label); setOpen(null); }}>{w({ en: "I have finished", bn: "শেষ করেছি" })}</button>
+            <button type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => setOpen(null)}>{w({ en: "Stop", bn: "থামুন" })}</button>
           </div>
         </div>
       )}
-      <p className="text-sm text-pro-muted">{w({ en: "Nothing is recorded except that you took a moment, on this device. Draft wording, awaiting review.", bn: "শুধু এটুকু এই ডিভাইসে থাকে যে আপনি একটু সময় নিয়েছেন। খসড়া লেখা, যাচাই বাকি।" })}</p>
+      <p className="text-sm text-pro-muted">{w({ en: "Nothing is recorded unless you finish; then only that count stays on this device. Stopping counts nothing. Draft wording, awaiting review.", bn: "শেষ না করলে কিছুই নথিভুক্ত হয় না; শেষ করলে শুধু সেই হিসাব এই ডিভাইসে থাকে। থামলে হিসাব হয় না। খসড়া লেখা, যাচাই বাকি।" })}</p>
     </section>
   );
 }
