@@ -97,7 +97,7 @@ const copy = {
 
 function ModelTime({ observedAt, now }: { observedAt: string; now: number }) {
   const { language, t } = useLanguage();
-  const formatted = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-BD", {
+  const formatted = new Intl.DateTimeFormat(language === "bn" ? "bn-BD-u-nu-beng" : "en-BD", {
     dateStyle: "medium", timeStyle: "short", timeZone: DISTRICT_TIME_ZONE,
   }).format(new Date(observedAt));
 
@@ -157,7 +157,7 @@ export function OutdoorConditions() {
   }, [data]);
 
   const number = useCallback(
-    (value: number) => Math.round(value).toLocaleString(language === "bn" ? "bn-BD" : "en-BD"),
+    (value: number) => Math.round(value).toLocaleString(language === "bn" ? "bn-BD-u-nu-beng" : "en-BD"),
     [language],
   );
   const names = [...districtNames].sort((a, b) =>
@@ -247,8 +247,8 @@ export function OutdoorConditions() {
       {data && <div className="grid gap-2 text-sm">
         <p className="pro-muted max-w-prose">{t(copy.context)}</p>
         <p className="flex flex-wrap gap-x-5 gap-y-1">
-          <a className="font-semibold text-pro-primary underline" href="#hydration-habits">{t(copy.hydration)}</a>
-          <a className="font-semibold text-pro-primary underline" href="/safety">{t(copy.safety)}</a>
+          <a className="font-semibold text-pro-primary underline" href="#water">{t(copy.hydration)}</a>
+          <a className="font-semibold text-pro-primary underline" href="/app/safety">{t(copy.safety)}</a>
         </p>
       </div>}
 

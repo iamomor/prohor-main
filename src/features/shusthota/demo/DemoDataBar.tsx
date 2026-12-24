@@ -66,7 +66,7 @@ export function DemoDataBar({ showcaseAccount, onSeeded }: { showcaseAccount: bo
       setProgress(t({ en: "Sample records loaded.", bn: "নমুনা তথ্য যোগ হয়েছে।" }));
     } catch {
       // Stay in the dialog so she can retry or cancel with full context.
-      setProgress(t({ en: "Demo loading paused. Nothing was confirmed — try again here to continue, or cancel.", bn: "নমুনা তথ্য যোগ করা থেমেছে। কিছুই নিশ্চিত হয়নি — চালিয়ে যেতে এখানেই আবার চেষ্টা করুন, অথবা বাতিল করুন।" }));
+      setProgress(t({ en: "Demo loading paused. The last step could not be confirmed, so some sample records may already have been added — try again here to continue, or cancel.", bn: "নমুনা তথ্য যোগ করা থেমেছে। শেষ ধাপ নিশ্চিত করা যায়নি, তাই কিছু নমুনা রেকর্ড ইতিমধ্যে যোগ হয়ে থাকতে পারে — চালিয়ে যেতে এখানেই আবার চেষ্টা করুন, অথবা বাতিল করুন।" }));
       onSeeded();
     } finally {
       running.current = false;

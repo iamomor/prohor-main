@@ -366,7 +366,7 @@ export function AdaptListeningChapter() {
       <section className="blk" aria-labelledby="adapt-language">
         <h2 id="adapt-language" lang={language}>{L("ভাষা", "Language")}</h2>
         <AdaptSeg
-          value={prefs.language === "en" ? "en" : "bn"}
+          value={language}
           label={L("প্রহরের ভাষা", "PROHOR language")}
           help={t(translations.adapt.languageHelp)}
           options={[

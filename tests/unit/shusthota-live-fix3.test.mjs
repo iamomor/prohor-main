@@ -15,7 +15,8 @@ const { insertPastedText, normalizePastedText } = await loadTs(new URL(`../../${
 test("greeting boundaries: night after midnight, never সুপ্রভাত at 00:30", () => {
   assert.equal(greetingForHour(0).bn, "শুভ রাত্রি");
   assert.equal(greetingForHour(3).en, "Good night");
-  assert.equal(greetingForHour(4).bn, "সুপ্রভাত");
+  assert.equal(greetingForHour(4).bn, "শুভ রাত্রি"); // live 04:43 must not say Good morning
+  assert.equal(greetingForHour(5).bn, "সুপ্রভাত");
   assert.equal(greetingForHour(11).en, "Good morning");
   assert.equal(greetingForHour(12).bn, "শুভ অপরাহ্ন");
   assert.equal(greetingForHour(16).en, "Good afternoon");
@@ -91,7 +92,9 @@ test("EN parity: share titles/dates, accessibility labels, tile word-break", () 
     /aria-label="Sentence language \/ বাক্যের ভাষা"/);
   // Tiles wrap between words, not inside them.
   assert.match(read(`${S}shusthota-v6.css`), /\.opt,\.sv6 \.guide b[^{]*\{overflow-wrap:break-word;word-break:normal/);
-  assert.doesNotMatch(read(`${S}Wellbeing.tsx`), /overflow-wrap:anywhere/);
+  // Wellbeing.tsx was unmounted dead code and is deleted; the mounted
+  // check-in surface must not wrap inside words either.
+  assert.doesNotMatch(read(`${S}CheckIn.tsx`), /overflow-wrap:anywhere/);
 });
 
 test("history agrees with water panel immediately after add/remove", () => {

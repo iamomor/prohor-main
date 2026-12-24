@@ -35,7 +35,12 @@ export type AiRouteAccess =
   | { allowed: false; status: number; reason: "consent_off" | "forbidden" | "unavailable" };
 
 export function hasMotherRole(profile: OwnProfile): boolean {
-  return profile.role === "mother" || (profile.roles?.includes("mother") ?? false);
+  // Once approved memberships are known they are the truth: a stale active
+  // role of "mother" without an approved mother membership does not count
+  // (the database gate, mvp_private_is_mother, requires the membership too).
+  // Only the pre-membership fallback profile (no roles) uses the active role.
+  if (profile.roles !== undefined) return profile.roles.includes("mother");
+  return profile.role === "mother";
 }
 
 export function hasStrictSameOrigin(request: Request): boolean {
@@ -57,38 +62,52 @@ export function hasStrictSameOrigin(request: Request): boolean {
  * RLS) and verify the returned row belongs to her before trusting it.
  * Returns null when the store cannot be read at all.
  */
-export async function readAiConsent(db: SupabaseClient, userId: string): Promise<AiConsent | null> {
+export async function readAiConsentRow(
+  db: SupabaseClient, userId: string,
+): Promise<{ consent: AiConsent; updatedAt: string | null } | null> {
   const result = await db
     .from("shusthota_ai_consent")
-    .select("user_id, reflection, finder, outdoor, stage, voice")
+    .select("user_id, reflection, finder, outdoor, stage, voice, updated_at")
     .eq("user_id", userId)
     .maybeSingle();
   if (result.error) return null;
-  if (!result.data) return { ...AI_CONSENT_DEFAULTS };
+  if (!result.data) return { consent: { ...AI_CONSENT_DEFAULTS }, updatedAt: null };
   if (result.data.user_id !== userId) return null;
   return {
-    reflection: result.data.reflection === true,
-    finder: result.data.finder === true,
-    outdoor: result.data.outdoor === true,
-    stage: result.data.stage === true,
-    voice: result.data.voice === true,
+    consent: {
+      reflection: result.data.reflection === true,
+      finder: result.data.finder === true,
+      outdoor: result.data.outdoor === true,
+      stage: result.data.stage === true,
+      voice: result.data.voice === true,
+    },
+    updatedAt: typeof result.data.updated_at === "string" ? result.data.updated_at : null,
   };
+}
+
+export async function readAiConsent(db: SupabaseClient, userId: string): Promise<AiConsent | null> {
+  const row = await readAiConsentRow(db, userId);
+  return row ? row.consent : null;
 }
 
 /**
  * @param demoPayload explicit synthetic demo payload (demo: true, or the
  *   reflection demo which only ever sends fixed synthetic facts)
  * @param features consent features that authorise this route; any one ON
- *   allows it. The education route is shared by the calm finder and the
- *   food/movement stage pick, and its request contract carries no purpose
- *   field, so it passes both until the contract gains one.
+ *   allows it. The education route passes exactly the one purpose its
+ *   required request field names, so finder consent cannot run a stage
+ *   pick or the reverse.
  */
 export async function aiRouteAccess(demoPayload: boolean, features: readonly AiConsentFeature[]): Promise<AiRouteAccess> {
   const db = await createServerSupabase();
   const identity = await readIdentity(db);
   const signedInMother = identity.status === 200 && hasMotherRole(identity.profile);
 
-  if (demoPayload && !signedInMother) {
+  // Demo payloads are for signed-out callers only. A signed-in non-mother
+  // (doctor/CHW/supporter) has no AI consent on file and must not be
+  // admitted through the demo door; an identity read failure is not
+  // "signed out" either.
+  if (demoPayload && identity.status === 401) {
     return { allowed: true, bucket: "demo", userId: null };
   }
   if (identity.status !== 200) return { allowed: false, status: identity.status, reason: "forbidden" };
@@ -106,6 +125,24 @@ export async function aiRouteAccess(demoPayload: boolean, features: readonly AiC
   };
 }
 
+/**
+ * Re-check consent after the model call, before returning or caching its
+ * result: turning a feature OFF mid-flight must not still deliver (or
+ * cache for the next caller) a result produced under the old consent.
+ * Signed-out demo access has no consent row and passes.
+ */
+export async function aiConsentStillOn(
+  access: Extract<AiRouteAccess, { allowed: true }>,
+  features: readonly AiConsentFeature[],
+): Promise<boolean> {
+  if (!access.userId) return true;
+  const db = await createServerSupabase();
+  if (!db) return false;
+  const consent = await readAiConsent(db, access.userId);
+  if (!consent) return false;
+  return features.some(feature => consent[feature]);
+}
+
 /** Rate-limit key: her user id when signed in; anonymous demo keyed by address. */
 export function aiRateLimitKey(request: Request, access: Extract<AiRouteAccess, { allowed: true }>): string {
   if (access.userId) return `user:${access.userId}`;
@@ -113,4 +150,63 @@ export function aiRateLimitKey(request: Request, access: Extract<AiRouteAccess, 
     ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
     : request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
   return `anon-demo:${forwarded || "unknown"}`;
+}
+
+/** Header Shusthota's MicButton/SpeakButton send so shared voice routes can
+ *  tell a Shusthota call (voice consent required) from a Barta/Adapt call
+ *  (unchanged behaviour). */
+export const SHUSTHOTA_VOICE_PURPOSE = "shusthota-voice";
+export const PURPOSE_HEADER = "x-prohor-purpose";
+
+/**
+ * Strict origin for paid voice routes: an Origin or Referer header must be
+ * present and name this host. Browsers always send Origin on POST fetch, so
+ * real callers pass; a bare cross-site or headerless script call does not.
+ */
+export function hasStrictOriginOrReferer(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (origin) return hasStrictSameOrigin(request);
+  const referer = request.headers.get("referer");
+  if (!referer) return false;
+  let refererHost: string;
+  try { refererHost = new URL(referer).host; } catch { return false; }
+  const allowed = new Set<string>();
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (host) allowed.add(host);
+  try { allowed.add(new URL(request.url).host); } catch { /* relative URL in tests */ }
+  const site = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (site) { try { allowed.add(new URL(site).host); } catch { /* ignore a malformed value */ } }
+  const deploymentHosts = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+    .map(value => value?.trim().replace(/^https?:\/\//u, "").split("/")[0])
+    .filter((value): value is string => Boolean(value));
+  for (const deploymentHost of deploymentHosts) allowed.add(deploymentHost);
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") return false;
+  return allowed.has(refererHost);
+}
+
+/**
+ * Gate for shared voice routes (transcribe, barta-audio read-back, cartesia)
+ * when the caller declares the Shusthota purpose: signed-in mother with the
+ * persisted voice consent ON, or the call is refused before any provider is
+ * reached. Returns null when the call may proceed (including every
+ * non-Shusthota caller, whose behaviour is unchanged).
+ */
+export async function shusthotaVoiceGate(
+  request: Request,
+): Promise<{ status: number; reason: "consent_off" | "forbidden" | "unavailable" } | null> {
+  if (request.headers.get(PURPOSE_HEADER) !== SHUSTHOTA_VOICE_PURPOSE) return null;
+  if (!hasStrictOriginOrReferer(request)) return { status: 403, reason: "forbidden" };
+  const db = await createServerSupabase();
+  const identity = await readIdentity(db);
+  if (identity.status !== 200 && identity.status !== 401) return { status: 503, reason: "unavailable" };
+  // Signed out, or signed in without an approved mother membership: there is
+  // no voice consent on file for this caller, so the truthful reason is
+  // consent_off, exactly as when the toggle is OFF.
+  if (identity.status !== 200 || !db || !hasMotherRole(identity.profile))
+    return { status: 403, reason: "consent_off" };
+  const consent = await readAiConsent(db, identity.profile.user_id);
+  if (!consent) return { status: 503, reason: "unavailable" };
+  if (!consent.voice) return { status: 403, reason: "consent_off" };
+  return null;
 }

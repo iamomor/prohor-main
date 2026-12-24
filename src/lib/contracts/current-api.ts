@@ -7,7 +7,7 @@ import { supportTaskActionSchema, supportTaskListSchema, supportTaskStatuses } f
 import { currentUserSchema } from "./platform";
 import { bartaRequestSchema, bartaAnswerSchema, bartaAudioRequestSchema } from "./barta";
 import {
-  careRecipientsSchema, closeSupportRequestRequestSchema, consentGrantSchema, createConsentGrantRequestSchema,
+  careRecipientsSchema, closeSupportRequestRequestSchema, consentGrantPageSchema, consentGrantSchema, createConsentGrantRequestSchema,
   createSupportRequestRequestSchema, providerAcknowledgeRequestSchema, providerRequestSchema,
   providerRequestSummarySchema, providerRespondRequestSchema, revokeConsentResponseSchema,
   supportRequestEventSummarySchema, supportRequestSchema,
@@ -42,15 +42,21 @@ import { phoneBatch, phoneLinkRequest, phoneMetric, phoneSecret, savedPhoneMetri
 export const starterBartaRequestSchema = bartaRequestSchema.pick({ question: true });
 export const starterCareRequestSchema = createSupportRequestRequestSchema.pick({ message: true, method: true });
 export const starterBartaResponseSchema = z.strictObject({ message: nonEmptyText(500), status: z.literal("not_connected") });
-const bartaErrorSchema = z.strictObject({ message: nonEmptyText(500) });
+const bartaErrorSchema = z.strictObject({ message: nonEmptyText(500), reason: z.enum(["consent_off", "forbidden", "unavailable"]).optional() });
 const voiceIntentResponseSchema = z.strictObject({
   call: voiceToolCallSchema,
   source: z.enum(["safety", "rules", "model", "fallback"]),
   reason: z.string().max(40).optional(),
 });
 const transcriptionErrorSchema = z.strictObject({
-  code: z.enum(["server-unconfigured", "server-busy", "server-failed", "too-long", "no-speech"]),
+  code: z.enum(["server-unconfigured", "server-busy", "server-failed", "too-long", "no-speech", "forbidden"]),
+  // Present on the Shusthota voice-consent gate refusal (403).
+  reason: z.enum(["consent_off", "forbidden", "unavailable"]).optional(),
   message: nonEmptyText(500),
+});
+// Shusthota history pages: ?offset= pages of 100, shape unchanged per page.
+const offsetQuerySchema = z.strictObject({
+  offset: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(0)).optional(),
 });
 export const currentBartaRequestSchema = z.union([bartaRequestSchema, starterBartaRequestSchema]);
 export const currentBartaResponseSchema = z.union([bartaAnswerSchema, starterBartaResponseSchema, bartaErrorSchema]);
@@ -73,7 +79,7 @@ type CurrentRoute = {
 
 const careErrorResponses = {
   400: apiErrorSchema, 401: apiErrorSchema, 403: apiErrorSchema,
-  404: apiErrorSchema, 409: apiErrorSchema, 503: apiErrorSchema,
+  404: apiErrorSchema, 409: apiErrorSchema, 429: apiErrorSchema, 503: apiErrorSchema,
 } as const;
 
 const sessionRequired = z.strictObject({ code: z.literal("session-required") });
@@ -364,12 +370,56 @@ export const currentApiContracts = {
   },
   "GET /api/notifications/preferences": {
     source: "src/app/api/notifications/preferences/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
-    request: z.undefined(), responses: { 200: z.strictObject({ providerConfigured: z.literal(false), channels: z.array(z.strictObject({ channel: z.enum(["sms", "push"]), optedIn: z.boolean(), updatedAt: z.iso.datetime({ offset: true }).nullable() })) }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    request: z.undefined(), responses: { 200: z.strictObject({ providerConfigured: z.boolean(), channels: z.array(z.strictObject({ channel: z.enum(["sms", "push"]), optedIn: z.boolean(), updatedAt: z.iso.datetime({ offset: true }).nullable() })) }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "PUT /api/notifications/preferences": {
     source: "src/app/api/notifications/preferences/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
     request: z.strictObject({ channel: z.enum(["sms", "push"]), optedIn: z.boolean() }),
-    responses: { 200: z.strictObject({ channel: z.enum(["sms", "push"]), optedIn: z.boolean(), providerConfigured: z.literal(false) }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    responses: { 200: z.strictObject({ channel: z.enum(["sms", "push"]), optedIn: z.boolean(), providerConfigured: z.boolean() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: z.strictObject({ code: z.enum(["phone-not-verified", "no-push-subscription"]) }), 503: starterHealthResponseSchema },
+  },
+  "GET /api/notifications/status": {
+    source: "src/app/api/notifications/status/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.undefined(), responses: { 200: z.strictObject({ pushConfigured: z.boolean(), smsConfigured: z.boolean(), vapidPublicKey: z.string().nullable(), storageReady: z.boolean(), pushDevices: z.number().int().min(0), phone: z.strictObject({ masked: z.string(), verifiedAt: z.iso.datetime({ offset: true }).nullable() }).nullable() }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/notifications/push/subscribe": {
+    source: "src/app/api/notifications/push/subscribe/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.strictObject({ endpoint: z.url().max(2048), keys: z.strictObject({ p256dh: z.string().min(1).max(512), auth: z.string().min(1).max(512) }) }),
+    responses: { 200: z.strictObject({ code: z.literal("subscribed") }), 400: z.strictObject({ code: z.literal("invalid-input") }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: z.strictObject({ code: z.literal("endpoint-in-use") }), 503: z.strictObject({ code: z.enum(["push-not-configured", "unavailable"]) }) },
+  },
+  "DELETE /api/notifications/push/subscribe": {
+    source: "src/app/api/notifications/push/subscribe/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.strictObject({ endpoint: z.url().max(2048) }),
+    responses: { 200: z.strictObject({ code: z.literal("unsubscribed") }), 400: z.strictObject({ code: z.literal("invalid-input") }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: z.strictObject({ code: z.literal("unavailable") }) },
+  },
+  "POST /api/notifications/phone/request-otp": {
+    source: "src/app/api/notifications/phone/request-otp/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.strictObject({ phone: z.string().min(6).max(20) }),
+    responses: { 200: z.strictObject({ code: z.literal("otp-sent"), maskedPhone: z.string() }), 400: z.strictObject({ code: z.enum(["invalid-input", "invalid-phone"]) }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 429: z.strictObject({ code: z.literal("otp-rate-limited"), waitSeconds: z.number() }), 502: z.strictObject({ code: z.literal("sms-send-failed") }), 503: z.strictObject({ code: z.enum(["sms-not-configured", "unavailable"]) }) },
+  },
+  "POST /api/notifications/phone/verify-otp": {
+    source: "src/app/api/notifications/phone/verify-otp/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.strictObject({ phone: z.string().min(6).max(20), code: z.string().regex(/^[0-9]{6}$/) }),
+    responses: { 200: z.strictObject({ code: z.literal("phone-verified"), maskedPhone: z.string() }), 400: z.strictObject({ code: z.enum(["invalid-input", "otp-not-requested", "otp-expired", "otp-mismatch"]) }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 429: z.strictObject({ code: z.literal("otp-too-many-attempts") }), 503: z.strictObject({ code: z.literal("unavailable") }) },
+  },
+  "DELETE /api/notifications/phone": {
+    source: "src/app/api/notifications/phone/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
+    request: z.undefined(), responses: { 200: z.strictObject({ code: z.literal("phone-removed") }), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: z.strictObject({ code: z.literal("unavailable") }) },
+  },
+  "GET /api/doctor-onboarding": {
+    source: "src/app/api/doctor-onboarding/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: z.looseObject({}), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/doctor-onboarding": {
+    source: "src/app/api/doctor-onboarding/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "confirmed-user",
+    request: z.looseObject({}), responses: { 200: z.looseObject({}), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "GET /api/doctor-onboarding/queue": {
+    source: "src/app/api/doctor-onboarding/queue/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: z.looseObject({}), 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/doctor-onboarding/review": {
+    source: "src/app/api/doctor-onboarding/review/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "confirmed-user",
+    request: z.looseObject({}), responses: { 200: z.looseObject({}), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "GET /api/poth/access-evidence": {
     source: "src/app/api/poth/access-evidence/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
@@ -444,11 +494,12 @@ export const currentApiContracts = {
   },
   "GET /api/wellness-habits": {
     source: "src/app/api/wellness-habits/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
-    request: z.undefined(), responses: { 200: habitsResponseSchema, 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    // Stable order by id; ?offset= pages of 100.
+    request: offsetQuerySchema, responses: { 200: habitsResponseSchema, 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "POST /api/wellness-habits": {
     source: "src/app/api/wellness-habits/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: createHabitRequestSchema,
-    responses: { 200: z.strictObject({ saved: z.literal(true), id: z.uuid(), duplicate: z.literal(true) }), 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 429: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    responses: { 200: z.strictObject({ saved: z.literal(true), id: z.uuid(), duplicate: z.literal(true), iconMismatch: z.literal(true).optional() }), 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 429: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "GET /api/wellness-habits/:id/events": {
     source: "src/app/api/wellness-habits/[id]/events/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
@@ -464,11 +515,11 @@ export const currentApiContracts = {
   },
   "GET /api/wellness/activity-preferences": {
     source: "src/app/api/wellness/activity-preferences/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother",
-    request: z.undefined(), responses: { 200: activityPreferencesResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    request: offsetQuerySchema, responses: { 200: activityPreferencesResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "POST /api/wellness/activity-preferences": {
     source: "src/app/api/wellness/activity-preferences/route.ts", status: "Limited", owners: ["Apurbo"], auth: "mother", request: activityPreferencesRequestSchema,
-    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+    responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 429: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "POST /api/ai/chat": {
     source: "src/app/api/ai/chat/route.ts", status: "Limited", owners: ["Iftee", "Omor"], auth: "public",
@@ -491,7 +542,10 @@ export const currentApiContracts = {
     request: z.instanceof(Uint8Array).refine(audio => audio.byteLength > 0 && audio.byteLength <= 3_000_000),
     responses: {
       200: z.strictObject({ text: z.string().max(2000), model: z.string() }),
-      400: transcriptionErrorSchema, 413: transcriptionErrorSchema, 415: transcriptionErrorSchema,
+      // Strict Origin/Referer for every caller; x-prohor-purpose:
+      // shusthota-voice additionally requires her voice consent (403
+      // reason consent_off). Other callers keep their existing behaviour.
+      400: transcriptionErrorSchema, 403: transcriptionErrorSchema, 413: transcriptionErrorSchema, 415: transcriptionErrorSchema,
       429: transcriptionErrorSchema, 502: transcriptionErrorSchema, 503: transcriptionErrorSchema,
     },
   },
@@ -518,8 +572,8 @@ export const currentApiContracts = {
   },
   "POST /api/ai/shusthota-education": {
     source: "src/app/api/ai/shusthota-education/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
-    // purpose ("finder" | "stage") names the one AI consent that authorises
-    // the call; optional only for older clients, which fall back to either.
+    // purpose ("finder" | "stage") is required and names the one AI consent
+    // that authorises the call; neither consent stands in for the other.
     request: shusthotaEducationRequest,
     responses: { 200: shusthotaEducationResponse, 400: shusthotaEducationResponse, 403: shusthotaEducationResponse, 429: shusthotaEducationResponse },
   },
@@ -529,18 +583,34 @@ export const currentApiContracts = {
     // server-side). A missing row reads as every feature OFF.
     request: z.undefined(),
     responses: {
-      200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }) }),
+      200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }), updatedAt: z.string().nullable() }),
       401: z.strictObject({ code: z.literal("forbidden") }), 403: z.strictObject({ code: z.literal("forbidden") }),
       503: z.strictObject({ code: z.enum(["forbidden", "consent-unavailable"]) }),
     },
   },
   "PUT /api/ai/shusthota-consent": {
     source: "src/app/api/ai/shusthota-consent/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
-    request: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }) }),
+    // expectedUpdatedAt (required, null = no row when read) preconditions the write;
+    // a moved row is a 409 and the client re-pulls instead of overwriting.
+    request: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }), expectedUpdatedAt: z.string().nullable() }),
     responses: {
-      200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }) }),
+      200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }), updatedAt: z.string().nullable() }),
       400: z.strictObject({ code: z.literal("invalid") }),
       401: z.strictObject({ code: z.literal("forbidden") }), 403: z.strictObject({ code: z.literal("forbidden") }),
+      409: z.strictObject({ code: z.literal("conflict") }),
+      429: z.strictObject({ code: z.literal("busy") }),
+      503: z.strictObject({ code: z.enum(["forbidden", "consent-unavailable"]) }),
+    },
+  },
+  "PATCH /api/ai/shusthota-consent": {
+    source: "src/app/api/ai/shusthota-consent/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
+    // Per-feature toggle: updates only that consent column.
+    request: z.strictObject({ feature: z.enum(["reflection", "finder", "outdoor", "stage", "voice"]), enabled: z.boolean(), expectedUpdatedAt: z.string().nullable() }),
+    responses: {
+      200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }), updatedAt: z.string().nullable() }),
+      400: z.strictObject({ code: z.literal("invalid") }),
+      401: z.strictObject({ code: z.literal("forbidden") }), 403: z.strictObject({ code: z.literal("forbidden") }),
+      409: z.strictObject({ code: z.literal("conflict") }),
       429: z.strictObject({ code: z.literal("busy") }),
       503: z.strictObject({ code: z.enum(["forbidden", "consent-unavailable"]) }),
     },
@@ -548,11 +618,32 @@ export const currentApiContracts = {
   "POST /api/tts/cartesia": {
     source: "src/app/api/tts/cartesia/route.ts", status: "Limited", owners: ["Iftee"], auth: "public",
     request: z.strictObject({ text: z.string().min(1).max(2500), language: z.enum(["en", "bn"]) }),
-    responses: { 200: z.instanceof(Uint8Array), 400: z.strictObject({ error: z.literal("invalid_request") }), 422: z.strictObject({ error: z.literal("voice_unavailable") }), 502: z.strictObject({ error: z.enum(["voice_unavailable", "provider_failed"]) }), 503: z.strictObject({ error: z.literal("voice_unavailable") }) },
+    // Strict Origin/Referer; x-prohor-purpose: shusthota-voice requires her
+    // voice consent (403 reason consent_off).
+    responses: { 200: z.instanceof(Uint8Array), 400: z.strictObject({ error: z.literal("invalid_request") }), 403: z.strictObject({ error: z.literal("forbidden"), reason: z.enum(["consent_off", "forbidden", "unavailable"]).optional() }), 422: z.strictObject({ error: z.literal("voice_unavailable") }), 429: z.strictObject({ error: z.literal("rate_limited") }), 502: z.strictObject({ error: z.enum(["voice_unavailable", "provider_failed"]) }), 503: z.strictObject({ error: z.literal("voice_unavailable") }) },
   },
   "GET /api/poth/facilities": {
     source: "src/app/api/poth/facilities/route.ts", status: "Limited", owners: ["Iftee", "Samin", "Omor"], auth: "public",
     request: directoryQuerySchema, responses: { 200: directoryResponseSchema, 400: pothErrorSchema },
+  },
+  "GET /api/poth/address": {
+    source: "src/app/api/poth/address/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",
+    request: z.strictObject({ lat: z.string(), lon: z.string(), lang: z.enum(["bn", "en"]).optional() }),
+    responses: { 200: z.looseObject({ address: z.string().nullable() }), 400: z.looseObject({ address: z.null(), code: z.string() }), 429: z.looseObject({ address: z.null(), code: z.string() }) },
+  },
+  "GET /api/poth/facility-claim": {
+    source: "src/app/api/poth/facility-claim/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: z.undefined(), responses: { 200: z.looseObject({}), 401: apiErrorSchema, 429: apiErrorSchema, 503: apiErrorSchema },
+  },
+  "POST /api/poth/facility-claim": {
+    source: "src/app/api/poth/facility-claim/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: z.looseObject({ facilityId: z.string(), facilityName: z.string() }),
+    responses: { 200: z.looseObject({ status: z.literal("pending") }), 400: apiErrorSchema, 401: apiErrorSchema, 409: apiErrorSchema, 429: apiErrorSchema, 503: apiErrorSchema },
+  },
+  "PATCH /api/poth/facility-claim": {
+    source: "src/app/api/poth/facility-claim/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "confirmed-user",
+    request: z.looseObject({ claimId: z.uuid() }),
+    responses: { 200: z.looseObject({}), 400: apiErrorSchema, 401: apiErrorSchema, 403: apiErrorSchema, 429: apiErrorSchema, 503: apiErrorSchema },
   },
   "GET /api/poth/nearby": {
     source: "src/app/api/poth/nearby/route.ts", status: "Limited", owners: ["Iftee", "Samin", "Omor"], auth: "public",
@@ -565,9 +656,14 @@ export const currentApiContracts = {
   "GET /api/consents": {
     source: "src/app/api/consents/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",
     // Her own currently-active grants only (not revoked, inside their
-    // start/expiry window), newest first, capped at 100. Same envelope and
-    // grant DTO as POST /api/consents, so clients parse both the same way.
-    request: z.undefined(), responses: { 200: apiSuccessSchema(z.array(consentGrantSchema).max(100)), ...careErrorResponses },
+    // start/expiry window), newest first, paged (?limit=1..100 default 50,
+    // ?cursor=) with the full total; total is null only on the legacy
+    // capped fallback before migration 20261224080000 is applied.
+    request: z.strictObject({
+      limit: z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().int().min(1).max(100)).optional(),
+      cursor: z.string().min(1).max(2048).optional(),
+    }),
+    responses: { 200: apiSuccessSchema(consentGrantPageSchema), ...careErrorResponses },
   },
   "POST /api/consents": {
     source: "src/app/api/consents/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "mother",

@@ -13,7 +13,14 @@ export const supportTaskSchema = z.object({
   dueAt: timestamp.nullable().optional(), priority: z.enum(["normal", "urgent"]).nullable().optional(),
   archivedAt: timestamp.nullable().optional(),
 }).strict();
-export const supportTaskListSchema = z.array(supportTaskSchema).max(500);
+// The route aggregates every page from prohor_support_tasks_page, so this
+// cap is only a sanity bound (50 pages x 200), never a truncation point:
+// exceeding it answers an honest 503 instead of silently dropping tasks.
+export const supportTaskListSchema = z.array(supportTaskSchema).max(10000);
+export const supportTaskPageSchema = z.strictObject({
+  items: z.array(supportTaskSchema).max(200),
+  nextCursor: z.strictObject({ createdAt: timestamp, id: z.uuid() }).nullable(),
+});
 export type SupportTask = z.infer<typeof supportTaskSchema>;
 
 const dueAt = z.string().refine(v => !Number.isNaN(Date.parse(v))).optional();

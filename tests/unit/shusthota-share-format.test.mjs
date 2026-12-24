@@ -29,15 +29,17 @@ test("shares group truthfully: named, sample-purpose, unnamed recipient", () => 
     { who: "", purpose: "Maternal wellness review and care coordination" },
     { who: "Midwife", purpose: "নমুনা শেয়ার" },
   ]);
-  assert.equal(g.named.length, 1);
-  assert.equal(g.sample.length, 2);
+  // Named wins over sample purpose (bulk-stop protection): the named
+  // sample-purpose share is named, not bulk-stoppable.
+  assert.equal(g.named.length, 2);
+  assert.equal(g.sample.length, 1);
   assert.equal(g.unnamed.length, 1);
   assert.equal(groups.shareGroupKind({ who: "", purpose: "Wellness review" }), "unnamed");
 });
 
 test("stop-all demo/no-recipient shares: confirm, existing revoke API, honest remainder", () => {
   const share = read(`${S}ShareSupport.tsx`);
-  assert.match(share, /groupShares\(grants\)/);
+  assert.match(share, /groupShares\(visibleGrants\)/);
   assert.match(share, /confirmStopAll/);
   assert.match(share, /Yes, stop them all/);
   assert.match(share, /No doctor or midwife is connected in Bondhon/);
@@ -54,9 +56,10 @@ test("weekly aggregates invalidate in-flight loads after deletion", () => {
   assert.match(back, /invalidatedBefore\.current = loadSeq\.current/);
   assert.match(back, /seq <= invalidatedBefore\.current/);
   assert.match(back, /checkIns: current\.checkIns\.filter/);
-  const history = read(`${S}ShusthotaHistory.tsx`);
-  assert.match(history, /prohor-shusthota-checkin-changed/);
-  assert.match(history, /WATER_CHANGED/);
+  // ShusthotaHistory.tsx was unmounted dead code and is deleted; the
+  // mounted LookingBack surface carries the same invalidation contract.
+  assert.match(back, /prohor-shusthota-checkin-changed/);
+  assert.match(back, /WATER_CHANGED/);
 });
 
 test("spacing and Bengali numeral legibility in shared CSS/helpers", () => {

@@ -1,8 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { calmMatchReasons, calmSearchRequest, parseCalmSelection } from "@/lib/contracts/shusthota-calm";
-import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
-import { checkUserRateLimit, FINDER_RATE_LIMIT, RATE_LIMIT_DAY_MS } from "@/features/shusthota/server-limits";
+import { aiConsentStillOn, aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
+import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry, FINDER_RATE_LIMIT, RATE_LIMIT_DAY_MS, singleFlight } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getPublishedReviewedResources } from "@/features/shusthota/reviewed-content";
 import { geminiServiceState, getGeminiJson } from "@/features/shusthota/gemini-json";
@@ -45,7 +45,8 @@ export async function POST(request: Request) {
   const bucketName = demoBucket ? "shusthota-calm-demo" : "shusthota-calm";
   const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: bucketName, max: demoBucket ? FINDER_RATE_LIMIT.demoPerMinute : FINDER_RATE_LIMIT.motherPerMinute })
     || checkUserRateLimit(aiRateLimitKey(request, access), { name: `${bucketName}-day`, max: demoBucket ? FINDER_RATE_LIMIT.demoPerDay : FINDER_RATE_LIMIT.motherPerDay, windowMs: RATE_LIMIT_DAY_MS })
-    || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? 60 : 300, shared: true });
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? DEMO_AI_SHARED_PER_MINUTE : 300, shared: true })
+    || (demoBucket ? demoAiDailyBudgetRetry() : 0);
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retryAfter));
@@ -53,13 +54,15 @@ export async function POST(request: Request) {
   }
   if (request.signal.aborted) return jsonNoStore({ mode: "unavailable" }, 200);
   const ids = options.map(option => option.id);
-  const text = await generate(
+  const text = await singleFlight(`calm:${cacheKey}`, () => generate(
     "Select one allowed resourceId based on the preference, category and available formats, or no_match. Return no prose or instructions.",
     { language, preference, category, options },
     { type: "object", additionalProperties: false, required: ["resourceId"],
       properties: { resourceId: { type: "string", enum: ["no_match", ...ids] } } },
     request.signal,
-  );
+  ));
+  if (!(await aiConsentStillOn(access, ["finder"])))
+    return jsonNoStore({ mode: "forbidden", reason: "consent_off" }, 403);
   if (request.signal.aborted) return jsonNoStore({ mode: "unavailable" }, 200);
   const selection = parseCalmSelection(text ?? "", ids);
   if (selection.mode !== "model") return jsonNoStore(selection, 200);

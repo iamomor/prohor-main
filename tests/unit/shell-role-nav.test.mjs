@@ -1,7 +1,6 @@
 // Role sidebar fix (2026-12-24): provider/supporter/member account pages had
 // no sidebar and no visible logout; only mother got the app shell. Every
 // signed-in role now gets the same sidebar with role-filtered destinations.
-// Round 3: Poth is in every role's sidebar (/account/poth for non-mothers).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,7 +13,7 @@ const { SHELL_NAV, shellNavItems, providerKindLabel } = await loadTs(
 
 const hrefs = (role) => shellNavItems(role).map((i) => i.href);
 const MOTHER_ONLY = ["/app", "/app/jibonrekha", "/app/ask", "/app/care", "/app/bondhon",
-  "/app/bujhi", "/app/wellbeing", "/app/poth", "/app/accessibility", "/app/account"];
+  "/app/bujhi", "/app/shusthota", "/app/poth", "/app/accessibility", "/app/account"];
 
 test("mother sidebar keeps her modules", () => {
   for (const href of MOTHER_ONLY.slice(0, 9)) assert.ok(hrefs("mother").includes(href), href);
@@ -117,9 +116,9 @@ test("CHW label is distinct from doctor in sidebar and account", () => {
   assert.deepEqual(providerKindLabel(["doctor"]), { en: "Doctor", bn: "ডাক্তার" });
   assert.deepEqual(providerKindLabel(["doctor", "chw"]), { en: "Doctor & health worker", bn: "ডাক্তার ও স্বাস্থ্যকর্মী" });
   assert.deepEqual(providerKindLabel(undefined), { en: "Care provider", bn: "সেবাদাতা" });
-  assert.match(read("src/app/provider/layout.tsx"), /roleLabel=\{providerKindLabel\(profile\.providerKinds\)\}/);
-  assert.match(read("src/app/account/layout.tsx"), /profile\.role === "provider" \? providerKindLabel\(profile\.providerKinds\) : null/);
-  assert.match(read("src/features/auth/AuthShell.tsx"), /side-account-sub">\{roleLabel \?/);
+  assert.match(read("src/app/provider/layout.tsx"), /roleLabel=\{roleLabel\}/);
+  assert.match(read("src/app/account/layout.tsx"), /roleLabel=\{roleLabel\}/);
+  assert.match(read("src/features/auth/AuthShell.tsx"), /side-account-sub">\{t\(roleLabel \?\? shellRoleLabel\(nav\)\)\}/);
   // Account page role pills/card use the same distinct label.
   assert.match(read("src/features/auth/account/account-copy.ts"), /role === "provider" \? t\(providerKindLabel\(providerKinds\)\)/);
   assert.match(read("src/features/auth/AccountWorkspace.tsx"), /roleName\(r\.role, t, account\.provider\?\.kinds\)/);
@@ -143,7 +142,7 @@ test("sidebar links register one click: drawer closes on route change, pending +
   // No close-in-onClick unmounting the clicked drawer link.
   assert.doesNotMatch(shell, /sidebar\(\(\) => setMenuOpen\(false\)\)/);
   assert.match(shell, /if \(menuRoute !== routePath\) \{\s*setMenuRoute\(routePath\);\s*setMenuOpen\(false\);/);
-  assert.match(shell, /sidebar\(\(href\) => \{ if \(href === routePath\) setMenuOpen\(false\); \}\)/);
+  assert.match(shell, /sidebar\(closeIfCurrentPage, true\)/);
   // Nav links show pending state; no preventDefault on sidebar links.
   assert.match(shell, /useLinkStatus/);
   assert.match(shell, /<NavPending label=/);

@@ -149,6 +149,7 @@ export function ModuleCommunication({
       key={pathname}
       modulePath={modulePath}
       authenticated={segments[0] === "app"}
+      shellRoute={["app", "provider", "supporter", "account"].includes(segments[0] ?? "")}
       inPage={placement !== "site"}
       centered={placement === "jibonrekha"}
     />
@@ -158,11 +159,13 @@ export function ModuleCommunication({
 function CommunicationPanel({
   modulePath,
   authenticated,
+  shellRoute,
   inPage,
   centered,
 }: {
   modulePath: string;
   authenticated: boolean;
+  shellRoute: boolean;
   inPage: boolean;
   centered: boolean;
 }) {
@@ -201,7 +204,9 @@ function CommunicationPanel({
       className={
         inPage
           ? "min-w-0 text-pro-text"
-          : "mx-auto w-full min-w-0 max-w-6xl px-4 py-4 text-pro-text"
+          : // Signed-in shell pages have a fixed mobile bottom nav: keep the
+            // strip clear of it. Public pages keep the original padding.
+            `mx-auto w-full min-w-0 max-w-6xl px-4 pt-4 text-pro-text ${shellRoute ? "pb-28 lg:pb-4" : "pb-4"}`
       }
     >
       <div className={centered ? "jr-communication-actions flex flex-wrap justify-center" : "flex flex-wrap gap-2"}>
@@ -339,6 +344,10 @@ function CommunicationTools({
       !selection ||
       !element?.closest("main") ||
       !element.closest("main")?.contains(selection.focusNode) ||
+      // Private writing (diary, rest note, day detail) is never copied
+      // into the communication draft, even when she selects it herself.
+      element.closest("[data-private]") ||
+      (selection.focusNode instanceof Node && selection.focusNode.parentElement?.closest("[data-private]")) ||
       toolsRoot.current?.contains(element) ||
       toolsRoot.current?.contains(selection.focusNode)
     ) {

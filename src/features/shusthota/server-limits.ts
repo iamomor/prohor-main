@@ -69,6 +69,22 @@ export const STAGE_PICK_RATE_LIMIT = {
 
 export const RATE_LIMIT_DAY_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * Shared synthetic-demo AI budget. Demo calls (signed-out, or the signed-in
+ * demo account) draw from one small bucket across every Shusthota AI route,
+ * not 60/minute per route: the demo exists to show the feature, and the
+ * shared Gemini free quota belongs to mothers first. The daily cap is
+ * in-memory per instance (same caveat as checkUserRateLimit) and only counts
+ * calls that actually reach the model — cached demo picks return before it.
+ */
+export const DEMO_AI_SHARED_PER_MINUTE = 10;
+export const DEMO_AI_SHARED_PER_DAY = 300;
+export function demoAiDailyBudgetRetry(): number {
+  return checkUserRateLimit("shared-demo", {
+    name: "shusthota-demo-ai-day", max: DEMO_AI_SHARED_PER_DAY, windowMs: RATE_LIMIT_DAY_MS,
+  });
+}
+
 /** Plain-language rate-limit copy for clients to show on a 429 / mode:"busy". */
 export const RATE_LIMIT_MESSAGE = {
   bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন। আপনার তথ্য ঠিক আছে।",
@@ -112,3 +128,22 @@ export const RECORD_DATE_MESSAGE = {
   bn: "তারিখটি ঠিক মনে হচ্ছে না। ভবিষ্যতের তারিখ বা দুই বছরের বেশি পুরোনো তারিখ রাখা যায় না।",
   en: "That date does not look right. Future dates and dates more than two years old cannot be saved.",
 } as const;
+
+/**
+ * Singleflight for identical model picks: concurrent callers with the same
+ * cache key share one in-flight Gemini call instead of stampeding the
+ * shared free quota with duplicates. Per-instance (like the buckets
+ * above); the validated result is cached by callers, so the window is
+ * only until the first call settles. Consent is re-checked by each caller
+ * after awaiting, so sharing the call never shares consent.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+export function singleFlight<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const existing = inFlight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const promise = run().finally(() => {
+    if (inFlight.get(key) === promise) inFlight.delete(key);
+  });
+  inFlight.set(key, promise);
+  return promise;
+}

@@ -88,21 +88,39 @@ export function AACComposer({
 
   // Selection & history
   const [selected, setSelected] = useState<AACPhraseItem[]>([]);
-  const [undoStack, setUndoStack] = useState<AACPhraseItem[][]>([]);
+  const [undoStack, setUndoStack] = useState<{ selected: AACPhraseItem[]; isCustomEdited: boolean; customText: string }[]>([]);
   const [activeCategory, setActiveCategory] = useState<AACCategory>("symptoms");
   const [expandedCategory, setExpandedCategory] = useState<AACCategory | null>(null);
   const catalog = pictureBoard ? bartaCatalog : AAC_CATALOG;
   const [userLanguageOverride, setUserLanguageOverride] = useState<"bn" | "en" | null>(null);
 
-  // Effective language: user manual toggle > explicit initial prop > user preferences
+  // Effective language: user manual toggle > explicit initial prop > user preferences.
+  // When the app language (initialLanguage) changes, a stale board override
+  // must not stick over it (live: EN app, Bangla board button), and a
+  // hand-edited sentence in the old language is marked stale instead of
+  // silently staying untranslated; frozen announcements clear too.
   const language: "bn" | "en" = userLanguageOverride ?? initialLanguage ?? (prefs.language === "en" ? "en" : "bn");
 
   // Manual editing
   const [isCustomEdited, setIsCustomEdited] = useState(false);
   const [customText, setCustomText] = useState("");
+  // Pictures changed after a custom edit: the edited sentence no longer
+  // matches the pictures. Warn (and offer the picture wording) instead of
+  // silently inserting stale text.
+  const [customStale, setCustomStale] = useState(false);
+  // Text already inserted: inserting the same sentence again is disabled
+  // until it changes, so a double-tap cannot add it twice.
+  const [insertedText, setInsertedText] = useState<string | null>(null);
 
   // Live region announcement
   const [announcement, setAnnouncement] = useState("");
+  const [prevInitialLanguage, setPrevInitialLanguage] = useState(initialLanguage);
+  if (prevInitialLanguage !== initialLanguage) {
+    setPrevInitialLanguage(initialLanguage);
+    setUserLanguageOverride(null);
+    setAnnouncement("");
+    if (isCustomEdited) setCustomStale(true);
+  }
 
   // Stable IDs for ARIA attributes
   const composerId = useId();
@@ -123,8 +141,10 @@ export function AACComposer({
   /* ── Selection actions with Undo tracking ─────────────────────── */
 
   function pushHistory() {
-    setUndoStack((prev) => [...prev.slice(-15), selected]);
+    setUndoStack((prev) => [...prev.slice(-15), { selected, isCustomEdited, customText }]);
+    if (isCustomEdited) setCustomStale(true);
   }
+  const num = (value: number) => value.toLocaleString(language === "bn" ? "bn-BD-u-nu-beng" : "en-BD");
 
   function toggleItem(item: AACPhraseItem) {
     pushHistory();
@@ -138,8 +158,8 @@ export function AACComposer({
       }
       setAnnouncement(
         language === "bn"
-          ? `${item.labelBn} বাদ দেওয়া হয়েছে। বাকি ${next.length}টি।`
-          : `Removed ${item.labelEn}. ${next.length} items remaining.`,
+          ? `${item.labelBn} বাদ দেওয়া হয়েছে। বাকি ${num(next.length)} টি।`
+          : `Removed ${item.labelEn}. ${next.length} ${next.length === 1 ? "item" : "items"} remaining.`,
       );
     } else {
       const next = [...selected, item];
@@ -149,8 +169,8 @@ export function AACComposer({
       }
       setAnnouncement(
         language === "bn"
-          ? `${item.labelBn} যুক্ত হয়েছে। মোট ${next.length}টি প্রতীক।`
-          : `Added ${item.labelEn}. ${next.length} items in message.`,
+          ? `${item.labelBn} যুক্ত হয়েছে। মোট ${num(next.length)} টি প্রতীক।`
+          : `Added ${item.labelEn}. ${next.length} ${next.length === 1 ? "item" : "items"} in message.`,
       );
     }
   }
@@ -167,7 +187,7 @@ export function AACComposer({
     }
     setAnnouncement(
       language === "bn"
-        ? `${removedItem.labelBn} বাদ দেওয়া হয়েছে। বাকি ${next.length}টি।`
+        ? `${removedItem.labelBn} বাদ দেওয়া হয়েছে। বাকি ${num(next.length)} টি।`
         : `Removed ${removedItem.labelEn}. ${next.length} items remaining.`,
     );
   }
@@ -188,7 +208,7 @@ export function AACComposer({
     }
     setAnnouncement(
       language === "bn"
-        ? `${item.labelBn} ${direction === "earlier" ? "আগে" : "পরে"} স্থানান্তর করা হয়েছে (অবস্থান ${targetIndex + 1})।`
+        ? `${item.labelBn} ${direction === "earlier" ? "আগে" : "পরে"} স্থানান্তর করা হয়েছে (অবস্থান ${num(targetIndex + 1)})।`
         : `Moved ${item.labelEn} ${direction} to position ${targetIndex + 1}.`,
     );
   }
@@ -197,21 +217,24 @@ export function AACComposer({
     if (undoStack.length === 0) return;
     const previous = undoStack[undoStack.length - 1];
     setUndoStack((prev) => prev.slice(0, -1));
-    setSelected(previous);
-    setIsCustomEdited(false);
+    setSelected(previous.selected);
+    setIsCustomEdited(previous.isCustomEdited);
+    setCustomText(previous.customText);
+    setCustomStale(false);
     setAnnouncement(
       language === "bn"
-        ? `পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে। মোট ${previous.length}টি প্রতীক।`
-        : `Undo applied. ${previous.length} items restored.`,
+        ? `পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে। মোট ${num(previous.selected.length)} টি প্রতীক।`
+        : `Undo applied. ${previous.selected.length} ${previous.selected.length === 1 ? "item" : "items"} restored.`,
     );
   }
 
   function handleClearAll() {
-    if (selected.length === 0) return;
+    if (selected.length === 0 && !customText) return;
     pushHistory();
     setSelected([]);
     setIsCustomEdited(false);
     setCustomText("");
+    setCustomStale(false);
     setAnnouncement(
       language === "bn"
         ? "সব প্রতীক মুছে ফেলা হয়েছে। ফিরিয়ে আনতে Undo চাপুন।"
@@ -222,6 +245,7 @@ export function AACComposer({
   function handleResetToPhrase() {
     setIsCustomEdited(false);
     setCustomText("");
+    setCustomStale(false);
     setAnnouncement(
       language === "bn"
         ? "প্রতীকের মূল বাক্য ফিরিয়ে আনা হয়েছে।"
@@ -231,7 +255,8 @@ export function AACComposer({
 
   function handleInsert() {
     const finalText = currentMessageText.trim();
-    if (!finalText) return;
+    if (!finalText || finalText === insertedText) return;
+    setInsertedText(finalText);
 
     if (onInsert) {
       // Save before invoking the target callback. Barta/Bondhon consume this
@@ -284,7 +309,7 @@ export function AACComposer({
   const selectedOrder = new Map(selected.map((item, index) => [item.id, index + 1]));
   const hasSentence = selected.length > 0 || isCustomEdited;
   const link = "inline-flex min-h-11 items-center gap-1.5 rounded-control px-2.5 text-sm font-semibold transition-colors duration-[var(--pro-duration-fast)] ease-pro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:cursor-not-allowed disabled:opacity-50";
-  const iconButton = "grid size-10 shrink-0 place-items-center rounded-control transition-colors duration-[var(--pro-duration-fast)] ease-pro focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pro-focus disabled:cursor-not-allowed disabled:opacity-35";
+  const iconButton = "grid size-11 shrink-0 place-items-center rounded-control transition-colors duration-[var(--pro-duration-fast)] ease-pro focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pro-focus disabled:cursor-not-allowed disabled:opacity-35";
   const bn = language === "bn";
 
   const languageControls = (
@@ -293,7 +318,7 @@ export function AACComposer({
         const short = pictureBoard && !sentenceFirst;
         const name = code === "bn" ? "বাংলা" : "English";
         const label = short ? (code === "bn" ? "বাং" : "EN") : name;
-        return <button key={code} type="button" lang={code} aria-pressed={language === code} aria-label={short ? `${label} · ${name}` : undefined} onClick={() => { setUserLanguageOverride(code); setAnnouncement(""); }} className={`min-h-8 rounded-pill px-3 text-sm font-semibold ${language === code ? "bg-pro-primary text-pro-on-primary" : "text-pro-muted"}`}>{label}</button>;
+        return <button key={code} type="button" lang={code} aria-pressed={language === code} aria-label={short ? `${label} · ${name}` : undefined} onClick={() => { setUserLanguageOverride(code); setAnnouncement(""); }} className={`min-h-11 rounded-pill px-3 text-sm font-semibold ${language === code ? "bg-pro-primary text-pro-on-primary" : "text-pro-muted"}`}>{label}</button>;
       })}
     </div>
   );
@@ -308,7 +333,7 @@ export function AACComposer({
         {selected.length ? selected.map((item, index) => (
           <span key={item.id} className="inline-flex items-center gap-1 rounded-pill border border-pro-border bg-pro-elevated py-0.5 ps-3 pe-1 font-semibold">
             {!pictureBoard && <span aria-hidden="true">{item.emoji}</span>}{bn ? item.labelBn : item.labelEn}
-            <button type="button" onClick={() => removeItem(index)} aria-label={bn ? `${item.labelBn} সরান` : `Remove ${item.labelEn}`} className="grid size-8 place-items-center rounded-full bg-pro-bg text-pro-muted"><X size={14} aria-hidden="true" /></button>
+            <button type="button" onClick={() => removeItem(index)} aria-label={bn ? `${item.labelBn} সরান` : `Remove ${item.labelEn}`} className="grid size-11 place-items-center rounded-full bg-pro-bg text-pro-muted"><X size={14} aria-hidden="true" /></button>
           </span>
         )) : (sentenceFirst || !pictureBoard) && <p className="text-pro-muted">{bn ? "নিচের ছবিতে চাপ দিয়ে শুরু করুন" : "Tap a picture below to start"}</p>}
       </div>
@@ -317,7 +342,7 @@ export function AACComposer({
       <div data-aac="sentence-actions" className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={handleUndo} disabled={!undoStack.length} aria-label={bn ? "শেষটা মুছুন" : "Undo last selection change"} className={link}><Undo2 size={16} aria-hidden="true" />{bn ? "শেষটা মুছুন" : "Undo"}</button>
         <ReadAloudButton ownVoice compact text={currentMessageText} language={language} label={bn ? "পড়ে শুনুন" : "Listen aloud"} />
-        <button type="button" onClick={handleInsert} disabled={!currentMessageText.trim()} className="ms-auto inline-flex min-h-11 items-center gap-2 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary disabled:bg-pro-surface disabled:text-pro-muted"><Check size={16} aria-hidden="true" />{targetLabel ?? (bn ? "প্রশ্নে বসান" : "Use in question")}</button>
+        <button type="button" onClick={handleInsert} disabled={!currentMessageText.trim() || currentMessageText.trim() === insertedText} className="ms-auto inline-flex min-h-11 items-center gap-2 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary disabled:bg-pro-surface disabled:text-pro-muted"><Check size={16} aria-hidden="true" />{targetLabel ?? (bn ? "প্রশ্নে বসান" : "Use in question")}</button>
       </div>
     </div>
   ) : !hasSentence ? (
@@ -338,7 +363,7 @@ export function AACComposer({
             <p className="flex items-center gap-2 font-semibold text-pro-text">
               <span>{bn ? "বাছাই করা ছবি" : "Picked"}</span>
               <span className="inline-grid min-w-6 place-items-center rounded-pill bg-pro-primary px-1.5 text-xs font-bold leading-6 text-pro-on-primary tabular-nums">
-                {selected.length}
+                {num(selected.length)}
               </span>
             </p>
             <div className="flex items-center gap-1">
@@ -346,7 +371,7 @@ export function AACComposer({
                 <Undo2 size={16} aria-hidden="true" />
                 {bn ? "শেষটা মুছুন" : "Undo"}
               </button>
-              <button type="button" onClick={handleClearAll} disabled={selected.length === 0} aria-label={bn ? "সব মুছে ফেলুন" : "Clear all selected items"} className={`${link} text-pro-danger hover:bg-pro-danger-soft`}>
+              <button type="button" onClick={handleClearAll} disabled={selected.length === 0 && !customText} aria-label={bn ? "সব মুছে ফেলুন" : "Clear all selected items"} className={`${link} text-pro-danger hover:bg-pro-danger-soft`}>
                 <Trash2 size={16} aria-hidden="true" />
                 {bn ? "সব মুছুন" : "Clear all"}
               </button>
@@ -360,7 +385,7 @@ export function AACComposer({
                   key={`${item.id}-${index}`}
                   className="flex min-w-0 max-w-full items-center gap-1 rounded-pill border border-pro-border bg-pro-surface py-0.5 ps-3 pe-0.5 text-pro-text"
                 >
-                  <span className="text-sm font-bold text-pro-primary tabular-nums" aria-hidden="true">{index + 1}</span>
+                  <span className="text-sm font-bold text-pro-primary tabular-nums" aria-hidden="true">{num(index + 1)}</span>
                   <span aria-hidden="true" className="text-lg">{item.emoji}</span>
                   <span className="min-w-0 px-1 text-sm font-semibold leading-tight">
                     {bn ? item.labelBn : item.labelEn}
@@ -418,7 +443,9 @@ export function AACComposer({
               </p>
             )}
             <p id={`${textareaId}-hint`} className="text-sm text-pro-muted">
-              {isCustomEdited
+              {customStale
+                ? (bn ? "ছবি বদলেছে, কিন্তু আপনার লেখা বাক্যটি আগের মতোই আছে — ছবির নতুন বাক্য এতে নেই। ঠিক যেভাবে লিখেছেন সেভাবেই যুক্ত হবে, অথবা ছবির লেখা ফিরিয়ে আনুন।" : "The pictures changed, but your edited sentence stayed as it was — it does not include the new picture wording. It will be added exactly as written, or use the picture wording again.")
+                : isCustomEdited
                 ? (bn ? "আপনি বাক্যটি বদলেছেন। ঠিক যেভাবে লিখেছেন সেভাবেই যুক্ত হবে।" : "You changed this sentence. It will be added exactly as written.")
                 : (bn ? "যুক্ত করার আগে শব্দগুলো বদলাতে পারবেন।" : "You can change the words before adding them.")}
             </p>
@@ -429,8 +456,8 @@ export function AACComposer({
               variant="primary"
               size="lg"
               onClick={handleInsert}
-              disabled={!currentMessageText.trim()}
-              aria-disabled={!currentMessageText.trim()}
+              disabled={!currentMessageText.trim() || currentMessageText.trim() === insertedText}
+              aria-disabled={!currentMessageText.trim() || currentMessageText.trim() === insertedText}
               className="max-sm:w-full"
             >
               <Check size={18} aria-hidden="true" />
@@ -490,7 +517,9 @@ export function AACComposer({
             onChange={(e) => { setIsCustomEdited(true); setCustomText(e.target.value); }}
           />
           <p id={`${textareaId}-hint`} className="devonly" lang={language}>
-            {isCustomEdited
+            {customStale
+              ? (bn ? "ছবি বদলেছে, কিন্তু আপনার লেখা বাক্যটি আগের মতোই আছে। ঠিক যেমন লিখেছেন তেমনই যাবে, অথবা ছবির বাক্য ফিরিয়ে আনুন।" : "The pictures changed, but your edited sentence stayed as it was. It will be added exactly as written, or use the picture wording again.")
+              : isCustomEdited
               ? (bn ? "আপনি বাক্যটি বদলেছেন। ঠিক যেমন লিখেছেন তেমনই যাবে।" : "You changed this sentence. It will be added exactly as written.")
               : (bn ? "পাঠানোর আগে শব্দ বদলাতে পারেন।" : "You can change the words before adding them.")}
             {isCustomEdited && (
@@ -507,7 +536,7 @@ export function AACComposer({
             </p>
           )}
           <div style={{ display: "flex", gap: "0.625rem", flexWrap: "wrap", marginTop: "0.625rem" }}>
-            <button type="button" className="btn" onClick={handleInsert} disabled={!currentMessageText.trim()} lang={language}>
+            <button type="button" className="btn" onClick={handleInsert} disabled={!currentMessageText.trim() || currentMessageText.trim() === insertedText} lang={language}>
               {targetLabel ?? (bn ? "বার্তার জন্য রাখুন" : "Keep for Barta")}
             </button>
             {currentMessageText && (
@@ -517,7 +546,7 @@ export function AACComposer({
               aria-label={bn ? "শেষ পরিবর্তন ফেরান" : "Undo last selection change"} lang={language}>
               {bn ? "শেষটা ফেরান" : "Undo"}
             </button>
-            <button type="button" className="btn plain" onClick={handleClearAll} disabled={selected.length === 0}
+            <button type="button" className="btn plain" onClick={handleClearAll} disabled={selected.length === 0 && !customText}
               aria-label={bn ? "সব বাছাই মুছুন" : "Clear all selected items"} lang={language}>
               {bn ? "সব মুছুন" : "Clear all"}
             </button>
@@ -544,7 +573,6 @@ export function AACComposer({
                 onClick={() => { setActiveCategory(cat.id); setAnnouncement(""); }}
               >
                 <span lang={language}>{bn ? cat.labelBn : cat.labelEn}</span>
-                {bn && <small lang="en">{cat.labelEn}</small>}
               </button>
             );
           })}
@@ -572,7 +600,6 @@ export function AACComposer({
                 {isSelected && <span className="ord" aria-hidden="true">{order}</span>}
                 <AacPictogram id={item.id} />
                 <b lang={language}>{bn ? item.labelBn : item.labelEn}</b>
-                {bn && <small lang="en">{item.labelEn}</small>}
               </button>
             );
           })}
@@ -617,7 +644,7 @@ export function AACComposer({
                 onClick={() => { setUserLanguageOverride(code); setAnnouncement(""); }}
                 aria-pressed={language === code}
                 className={[
-                  "min-h-10 rounded-pill px-3.5 text-sm font-semibold transition-colors duration-[var(--pro-duration-fast)] ease-pro",
+                  "min-h-11 rounded-pill px-3.5 text-sm font-semibold transition-colors duration-[var(--pro-duration-fast)] ease-pro",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus",
                   language === code ? "bg-pro-primary text-pro-on-primary" : "text-pro-text hover:bg-pro-surface",
                 ].join(" ")}
@@ -638,7 +665,7 @@ export function AACComposer({
           role="tablist"
           aria-labelledby={`${composerId}-tabs-label`}
           onKeyDown={onTabKeyDown}
-          className="flex gap-1.5 overflow-x-auto rounded-pill bg-pro-surface p-1 [scrollbar-width:thin] sm:flex-wrap sm:rounded-card"
+          className="flex flex-wrap gap-1.5 rounded-card bg-pro-surface p-1"
         >
           {catalog.map((cat) => {
             const isActive = cat.id === activeCategory;
@@ -660,7 +687,7 @@ export function AACComposer({
                     : "border-transparent bg-transparent text-pro-text hover:bg-pro-elevated",
                 ].join(" ")}
               >
-                {compactBoard ? <span lang={language}>{bn ? (pictureBoard && cat.id === "body-areas" ? "কোথায়" : cat.labelBn) : cat.labelEn}</span> : bn ? <><span lang="bn">{cat.labelBn}</span><span lang="en" className={isActive ? "font-normal text-pro-on-primary-muted" : "font-normal text-pro-muted"}>{cat.labelEn}</span></> : <span lang="en">{cat.labelEn}</span>}
+                {<span lang={language}>{bn ? (pictureBoard && cat.id === "body-areas" ? "কোথায়" : cat.labelBn) : cat.labelEn}</span>}
               </button>
             );
           })}
@@ -684,7 +711,6 @@ export function AACComposer({
           const Icon = pictureIcons[item.id] ?? pictureIcons[activeCategory] ?? Activity;
           const tileLabels = <>
             <span className="block max-w-full text-base font-semibold leading-tight [overflow-wrap:normal] [word-break:normal] [hyphens:none]" lang={language}>{bn ? item.labelBn : item.labelEn}</span>
-            {bn && <span className="block text-xs leading-snug text-pro-muted" lang="en">{item.labelEn}</span>}
           </>;
           return (
             <button
@@ -708,7 +734,7 @@ export function AACComposer({
                   className="absolute end-1.5 top-1.5 inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-pill bg-pro-primary px-1.5 text-xs font-bold text-pro-on-primary tabular-nums"
                 >
                   <Check size={12} strokeWidth={3} />
-                  {order}
+                  {num(order)}
                 </span>
               )}
               <span
@@ -721,7 +747,7 @@ export function AACComposer({
             </button>
           );
         })}
-        {pictureBoard && orderedItems.length > 6 && <button data-aac="more" type="button" aria-expanded={!showMore} onClick={() => setExpandedCategory(showMore ? activeCategory : null)}>{showMore ? (bn ? `আরও ${(orderedItems.length - 6).toLocaleString("bn-BD")}টি দেখান` : `Show ${orderedItems.length - 6} more`) : (bn ? "কম দেখান" : "Show fewer")}</button>}
+        {pictureBoard && orderedItems.length > 6 && <button data-aac="more" type="button" aria-expanded={!showMore} onClick={() => setExpandedCategory(showMore ? activeCategory : null)}>{showMore ? (bn ? `আরও ${(orderedItems.length - 6).toLocaleString("bn-BD-u-nu-beng")}টি দেখান` : `Show ${orderedItems.length - 6} more`) : (bn ? "কম দেখান" : "Show fewer")}</button>}
       </div>
       <p id={`${composerId}-phrase-help`} className="sr-only" lang={language}>
         {language === "bn" ? "বাক্যে যোগ করতে বাছুন। আবার বাছলে বাক্য থেকে বাদ যাবে।" : "Select to add this phrase. Select it again to remove it from the sentence."}

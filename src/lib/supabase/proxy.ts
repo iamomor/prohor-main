@@ -63,12 +63,22 @@ export async function updateSession(request: NextRequest) {
   } else if (request.cookies.getAll().some(({ name }) => name.startsWith("sb-"))) {
     try {
       const { data } = await client.auth.getUser();
-      const target = data.user?.email_confirmed_at && !data.user.is_anonymous ? signedInAppPath(request.nextUrl.pathname) : null;
-      // Only mothers have an /app twin; supporters and providers keep the public pages.
-      if (target && (await client.from("profiles").select("role").eq("user_id", data.user!.id).maybeSingle()).data?.role === "mother") {
-        const url = request.nextUrl.clone();
-        url.pathname = target;
-        return finish(NextResponse.redirect(url));
+      const pathname = request.nextUrl.pathname;
+      const target = data.user?.email_confirmed_at && !data.user.is_anonymous ? signedInAppPath(pathname) : null;
+      if (target) {
+        const role = (await client.from("profiles").select("role").eq("user_id", data.user!.id).maybeSingle()).data?.role;
+        // Warning signs live in every role's shell: mothers keep /app/safety,
+        // other signed-in roles land on the same content at /account/safety
+        // (calm has an account twin too).
+        const safety = pathname === "/safety" || pathname.startsWith("/safety/");
+        const destination = role === "mother" ? target
+          : safety && role ? ("/account" + pathname)
+          : null;
+        if (destination) {
+          const url = request.nextUrl.clone();
+          url.pathname = destination;
+          return finish(NextResponse.redirect(url));
+        }
       }
     } catch { /* Public pages stay public during Auth outages. */ }
   }

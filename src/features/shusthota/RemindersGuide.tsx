@@ -36,20 +36,30 @@ const copy = {
 export function RemindersGuide() {
   const { language, t } = useLanguage();
   const id = useId();
-  const [downloaded, setDownloaded] = useState<string | null>(null);
+  // Structured confirmation so a language switch re-renders it.
+  const [downloaded, setDownloaded] = useState<{ startIso: string; frequency: "once" | "daily" | "weekly" } | null>(null);
   const [time, setTime] = useState("10:00");
   const [frequency, setFrequency] = useState<"once" | "daily" | "weekly">("once");
 
   const downloadIcs = () => {
     const now = new Date();
-    // Tomorrow at the time she chose, on this device's clock.
+    // Today at the time she chose if still ahead, otherwise tomorrow —
+    // never silently tomorrow when today was still possible. The
+    // confirmation names the exact first date either way.
     const [hour, minute] = time.split(":").map(Number);
-    const start = new Date(now.getTime() + 86400000);
+    const start = new Date(now);
     start.setHours(Number.isFinite(hour) ? hour : 10, Number.isFinite(minute) ? minute : 0, 0, 0);
+    if (start.getTime() <= now.getTime()) start.setDate(start.getDate() + 1);
     const end = new Date(start.getTime() + 15 * 60000); // 15 mins
 
     const formatIcsDate = (d: Date) =>
       d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    // Floating local time: calendar reads it in this device's zone and a
+    // daily/weekly rule stays at the same wall-clock time.
+    const localStamp = (d: Date) => {
+      const pad = (value: number) => String(value).padStart(2, "0");
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    };
 
     const icsContent = [
       "BEGIN:VCALENDAR",
@@ -60,11 +70,16 @@ export function RemindersGuide() {
       "BEGIN:VEVENT",
       `UID:prohor-wellness-${Date.now()}@prohor.care`,
       `DTSTAMP:${formatIcsDate(now)}`,
-      `DTSTART:${formatIcsDate(start)}`,
-      `DTEND:${formatIcsDate(end)}`,
-      "SUMMARY:PROHOR · Quiet Self-Care Moment",
-      "DESCRIPTION:A gentle reminder to pause, notice how you feel, and drink water. Take what is useful, leave the rest.",
+      `DTSTART:${localStamp(start)}`,
+      `DTEND:${localStamp(end)}`,
+      language === "bn" ? "SUMMARY:প্রহর · নিজের জন্য শান্ত মুহূর্ত" : "SUMMARY:PROHOR · Quiet Self-Care Moment",
+      language === "bn"
+        ? "DESCRIPTION:একটু থামুন, কেমন লাগছে খেয়াল করুন, আর একটু পানি খান। যা কাজে লাগে নিন, বাকিটা ছেড়ে দিন।"
+        : "DESCRIPTION:A gentle reminder to pause, notice how you feel, and drink water. Take what is useful, leave the rest.",
       ...(frequency === "daily" ? ["RRULE:FREQ=DAILY"] : frequency === "weekly" ? ["RRULE:FREQ=WEEKLY"] : []),
+      "BEGIN:VALARM", "ACTION:DISPLAY",
+      language === "bn" ? "DESCRIPTION:প্রহর · নিজের জন্য শান্ত মুহূর্ত" : "DESCRIPTION:PROHOR · Quiet Self-Care Moment",
+      "TRIGGER:PT0M", "END:VALARM",
       "STATUS:CONFIRMED",
       "END:VEVENT",
       "END:VCALENDAR",
@@ -79,11 +94,7 @@ export function RemindersGuide() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    const when = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(start);
-    setDownloaded(t({
-      en: `Downloaded. Open the file to add it to your calendar: first reminder ${when}${frequency === "daily" ? ", then every day at that time" : frequency === "weekly" ? ", then every week at that time" : ", once only"}. PROHOR itself does not send it.`,
-      bn: `ডাউনলোড হয়েছে। ফাইলটি খুলে ক্যালেন্ডারে যোগ করুন: প্রথম রিমাইন্ডার ${when}${frequency === "daily" ? ", তারপর প্রতিদিন ওই সময়ে" : frequency === "weekly" ? ", তারপর প্রতি সপ্তাহে ওই সময়ে" : ", শুধু একবার"}। প্রহর নিজে এটি পাঠায় না।`,
-    }));
+    setDownloaded({ startIso: start.toISOString(), frequency });
   };
 
   return (
@@ -147,7 +158,10 @@ export function RemindersGuide() {
             </AppButton>
             {downloaded && (
               <p className="mt-1.5 text-sm text-pro-success font-medium" role="status">
-                {downloaded}
+                {t({
+                  en: `Downloaded. Open the file to add it to your calendar: first reminder ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(downloaded.startIso))}${downloaded.frequency === "daily" ? ", then every day at that time" : downloaded.frequency === "weekly" ? ", then every week at that time" : ", once only"}. PROHOR itself does not send it.`,
+                  bn: `ডাউনলোড হয়েছে। ফাইলটি খুলে ক্যালেন্ডারে যোগ করুন: প্রথম রিমাইন্ডার ${new Intl.DateTimeFormat("bn-BD", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(downloaded.startIso))}${downloaded.frequency === "daily" ? ", তারপর প্রতিদিন ওই সময়ে" : downloaded.frequency === "weekly" ? ", তারপর প্রতি সপ্তাহে ওই সময়ে" : ", শুধু একবার"}। প্রহর নিজে এটি পাঠায় না।`,
+                })}
               </p>
             )}
           </div>

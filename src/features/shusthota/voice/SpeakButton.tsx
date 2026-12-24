@@ -13,13 +13,20 @@ import { logAiDemo, useAiDemo } from "../ai-demo-store";
  * but only while the Voice AI setting is on: with it off, read-aloud stays on this device
  * (a local voice sends nothing) and no text is sent for hosted speech.
  */
+// Only one read-aloud plays at a time across every SpeakButton: starting
+// one stops the others, and their buttons return to "Listen" instead of
+// still showing Pause for speech that is no longer playing.
+let activeSpeaker: symbol | null = null;
+const SPEAK_CHANGED = "prohor-shusthota-speak-changed";
+function announceSpeaker() { try { window.dispatchEvent(new Event(SPEAK_CHANGED)); } catch { /* no window */ } }
+
 export function SpeakButton({ text, label, showRate = false, allowHosted = false }: {
   text: string; label?: string; showRate?: boolean; allowHosted?: boolean;
 }) {
   const { language, t } = useLanguage();
   const { prefs } = useAdaptPreferences();
   const ai = useAiDemo();
-  const hostedAllowed = allowHosted && ai.enabled.voice;
+  const hostedAllowed = allowHosted && ai.consentLoaded && ai.enabled.voice;
   const lang = language === "bn" ? "bn" : "en";
   const [playing, setPlaying] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -50,8 +57,19 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     },
     () => null,
   );
-  const cannotSpeak = !hostedAllowed && deviceVoice === false;
+  // Until consent loads, hosted availability is unknown: never declare
+  // read-aloud unavailable (or blame the setting) on the pre-load default.
+  const cannotSpeak = ai.consentLoaded && !hostedAllowed && deviceVoice === false;
   const playback = useRef<AbortController | null>(null);
+  const speakerToken = useRef<symbol | null>(null);
+  const stopRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    const onChange = () => {
+      if (speakerToken.current !== null && activeSpeaker !== speakerToken.current) stopRef.current();
+    };
+    window.addEventListener(SPEAK_CHANGED, onChange);
+    return () => window.removeEventListener(SPEAK_CHANGED, onChange);
+  }, []);
   // New text/language: stop, and clear stale unavailable/paused state.
   useEffect(() => {
     playback.current?.abort();
@@ -90,6 +108,9 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     });
   }
   async function play() {
+    speakerToken.current = Symbol("speaker");
+    activeSpeaker = speakerToken.current;
+    announceSpeaker();
     playback.current?.abort();
     const controller = new AbortController();
     const { signal } = controller;
@@ -106,7 +127,10 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     try {
       for (const piece of speechChunks(text)) {
         if (signal.aborted) break;
-        const clip = hostedAllowed ? await fetchReadBack(piece, lang, (input, init) => fetch(input, { ...init, signal })) : null;
+        // Purpose header: the shared read-back route enforces her persisted
+        // Shusthota voice consent server-side (keep in sync with
+        // SHUSTHOTA_VOICE_PURPOSE in ai-route-auth.ts).
+        const clip = hostedAllowed ? await fetchReadBack(piece, lang, (input, init) => fetch(input, { ...init, signal, headers: { ...init?.headers, "x-prohor-purpose": "shusthota-voice" } })) : null;
         if (signal.aborted) break;
         if (!clip) {
           if (!await deviceSpeak(piece, signal)) {
@@ -134,10 +158,16 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     } catch {
       if (!signal.aborted) setUnavailable(true);
     } finally {
-      if (playback.current === controller && !signal.aborted) { setPlaying(false); setPaused(false); }
+      if (playback.current === controller && !signal.aborted) {
+        setPlaying(false); setPaused(false);
+        if (speakerToken.current !== null && activeSpeaker === speakerToken.current) { activeSpeaker = null; announceSpeaker(); }
+        speakerToken.current = null;
+      }
     }
   }
   function stop() {
+    if (speakerToken.current !== null && activeSpeaker === speakerToken.current) { activeSpeaker = null; announceSpeaker(); }
+    speakerToken.current = null;
     playback.current?.abort();
     try { window.speechSynthesis?.cancel(); } catch { /* no synth */ }
     audioElement.current?.pause();
@@ -157,6 +187,7 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
     void audioElement.current?.play().catch(() => setUnavailable(true));
     setPaused(false);
   }
+  useEffect(() => { stopRef.current = stop; });
   if (prefs.readAloud === false) return null;
   return (
     <span className="speak">
@@ -179,9 +210,10 @@ export function SpeakButton({ text, label, showRate = false, allowHosted = false
         <span className="rate">
           <span className="xs mu">{t({ en: "Speed", bn: "গতি" })}</span>
           <Slider aria-label={t({ en: "Reading speed", bn: "পড়ার গতি" })} className="w-28" min={0.6} max={1.4} step={0.1} value={rate} onValueChange={value => setRate(Array.isArray(value) ? value[0] : value)} />
-          <span className="xs mu" style={{ minWidth: "2.5em" }}>{rate.toFixed(1)}×</span>
+          <span className="xs mu" style={{ minWidth: "2.5em" }}>{rate.toLocaleString(language === "bn" ? "bn-BD-u-nu-beng" : "en-BD", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×</span>
         </span>
       )}
+      {!ai.consentLoaded && allowHosted && deviceVoice === false && <span role="status" className="sm mu">{t({ en: "Loading your voice choice…", bn: "আপনার ভয়েস বাছাই আনা হচ্ছে…" })}</span>}
       {cannotSpeak && <span role="status" className="sm mu">{t(allowHosted
         ? { en: "Read-aloud is not available on this device for this language. Turning Voice AI on can read published text with the hosted voice; otherwise the text is on screen to read.", bn: "এই ডিভাইসে এই ভাষায় পড়ে শোনানো যাচ্ছে না। ভয়েস এআই চালু করলে প্রকাশিত লেখা হোস্টেড কণ্ঠে শোনা যেতে পারে; নইলে লেখাটি পর্দায় পড়তে পারেন।" }
         : { en: "Read-aloud is not available on this device for this language, so this button is off. The text is on screen to read.", bn: "এই ডিভাইসে এই ভাষায় পড়ে শোনানো যাচ্ছে না, তাই এই বোতাম বন্ধ আছে। লেখাটি পর্দায় পড়তে পারেন।" })}</span>}

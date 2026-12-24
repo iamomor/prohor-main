@@ -1,7 +1,7 @@
 /* Prohor Voice: one floating circle on every page (PDF 09). State is shown by icon and words, never colour alone. */
 .prohor-voice {
   position: fixed;
-  z-index: 60;
+  z-index: 45;
   right: max(1rem, env(safe-area-inset-right));
   bottom: max(1rem, env(safe-area-inset-bottom));
   display: grid;
@@ -15,7 +15,7 @@
 .prohor-voice > * { pointer-events: auto; }
 /* Sit above the signed-in bottom navigation on phones and tablets. */
 @media (max-width: 63.99rem) {
-  body:has(.voice-bottom-bar) .prohor-voice { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  body:has(.voice-bottom-bar) .prohor-voice { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 }
 .prohor-voice-fab {
   display: inline-flex;
@@ -253,3 +253,22 @@ html:has(.prohor-voice-fab) { scroll-padding-bottom: 5.5rem; }
   transform: translateY(calc(-100% - 1.5rem));
 }
 .prohor-voice-skip:focus, .prohor-voice-skip:focus-visible { transform: none; outline: 3px solid var(--pro-focus); outline-offset: 2px; }
+
+/* Bondhon QA 2026-12-24: the labelled pill covered Send-reply/family
+   content around 960px. The label stays visible (words, not a guess),
+   but below the sidebar breakpoint the pill is compact, sits clear above
+   the bottom nav, and pages reserve scroll space so the last control can
+   always be scrolled out from under it. */
+@media (max-width: 63.99rem) {
+  .prohor-voice-fab { min-height: 3.5rem; padding: .35rem .95rem .35rem .35rem; gap: .5rem; }
+  .prohor-voice-fab .prohor-orb { width: 2.5rem; height: 2.5rem; }
+  .prohor-voice-fab-label { font-size: .9rem; max-width: 9.5rem; overflow-wrap: break-word; }
+  html:has(.prohor-voice-fab) { scroll-padding-bottom: 11rem; }
+}
+/* Short viewports: the panel and pill shrink instead of squeezing the
+   page content they float over. */
+@media (max-height: 30rem) {
+  .prohor-voice-panel { max-height: calc(100dvh - 6rem); }
+  .prohor-voice-fab { min-height: 3.25rem; }
+  .prohor-voice-fab .prohor-orb { width: 2.25rem; height: 2.25rem; }
+}

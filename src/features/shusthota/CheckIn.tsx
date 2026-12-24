@@ -6,7 +6,8 @@ import { useLanguage } from "@/i18n/use-language";
 import type { FoodStage } from "./nutrition";
 import { deleteWellnessToday, saveWellnessEntry, shusthotaErrorCopy } from "./api";
 import { bdDigits } from "./V6Ui";
-import { characterCount } from "./format";
+import { characterCount, deviceDateWords } from "./format";
+import { deviceKey, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
 
 /** v6 check-in: four drawn faces, a sentence reply, and an optional "+ Energy, activity and rest" reveal. Keeps the existing save contract. */
 type Mood = "comfortable" | "mixed" | "difficult" | "prefer_not_to_say";
@@ -48,14 +49,18 @@ const storedActivity: Record<Activity, string> = {
 type Sleep = { minutes: number; date: string } | null;
 /** Today's already-saved check-in, passed by value so the form can reflect it. */
 export type RecordedCheckIn = { mood: Mood | null; energy: Energy | null; activityNote: string | null; restNote: string | null };
-type Answers = { mood: Mood | null; energy: Energy | null; activity: Activity | null; rest: string };
-const emptyAnswers: Answers = { mood: null, energy: null, activity: null, rest: "" };
+type Answers = { mood: Mood | null; energy: Energy | null; activity: Activity | null; activityNote: string | null; rest: string };
+const emptyAnswers: Answers = { mood: null, energy: null, activity: null, activityNote: null, rest: "" };
 const sameAnswers = (a: Answers, b: Answers) =>
-  a.mood === b.mood && a.energy === b.energy && a.activity === b.activity && a.rest === b.rest;
+  a.mood === b.mood && a.energy === b.energy && a.activity === b.activity
+  && a.activityNote === b.activityNote && a.rest === b.rest;
 const answersOf = (recorded: RecordedCheckIn): Answers => ({
   mood: recorded.mood,
   energy: recorded.energy,
   activity: (Object.keys(storedActivity) as Activity[]).find(key => storedActivity[key] === recorded.activityNote) ?? null,
+  // A note this form does not recognise (older wording, another surface) is
+  // kept exactly as saved; saving must never silently erase it.
+  activityNote: recorded.activityNote,
   rest: recorded.restNote ?? "",
 });
 
@@ -77,6 +82,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
   const [mood, setMoodState] = useState<Mood | null>(null);
   const [energy, setEnergy] = useState<Energy | null>(null);
   const [activity, setActivity] = useState<Activity | null>(null);
+  const [activityNote, setActivityNote] = useState<string | null>(null);
   const [rest, setRest] = useState("");
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -92,6 +98,54 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
   // duplicate. Editing the answers changes the fingerprint and starts a new
   // submission with a fresh key.
   const pendingSave = useRef<{ key: string; fingerprint: string; occurredAt: string } | null>(null);
+  // Unsaved check-in draft, owner-namespaced like the diary draft: a reload
+  // must not lose her answers, and the next user of a shared device must
+  // never see them. Same Dhaka day only; cleared on save/clear.
+  const draftKeyRef = useRef<string | null>(null);
+  const draftRestoredRef = useRef(false);
+  function clearDraft() {
+    try { if (draftKeyRef.current) window.localStorage.removeItem(draftKeyRef.current); } catch { /* ignore */ }
+  }
+  useEffect(() => {
+    let cancelled = false;
+    const apply = () => {
+      if (cancelled) return;
+      const key = deviceKey("prohor-shusthota-checkin-draft-v1");
+      if (!key) {
+        if (draftKeyRef.current !== null) {
+          draftKeyRef.current = null;
+          draftRestoredRef.current = false;
+          setMoodState(null); setEnergy(null); setActivity(null); setActivityNote(null); setRest("");
+        }
+        return;
+      }
+      if (key === draftKeyRef.current) return;
+      const firstOwner = draftKeyRef.current === null;
+      draftKeyRef.current = key;
+      if (!firstOwner) {
+        draftRestoredRef.current = false;
+        setMoodState(null); setEnergy(null); setActivity(null); setActivityNote(null); setRest("");
+      }
+      try {
+        const raw = window.localStorage.getItem(key);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as { day?: string; answers?: Answers };
+        const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now());
+        if (parsed.day !== todayKey || !parsed.answers) { window.localStorage.removeItem(key); return; }
+        const a = parsed.answers;
+        draftRestoredRef.current = true;
+        setMoodState(a.mood ?? null);
+        setEnergy(a.energy ?? null);
+        setActivity(a.activity ?? null);
+        setActivityNote(a.activityNote ?? null);
+        setRest(typeof a.rest === "string" ? a.rest.slice(0, 1000) : "");
+        if (a.energy || a.activity || a.activityNote || a.rest) setOpen(true);
+      } catch { /* storage unavailable */ }
+    };
+    void ensureDeviceOwner().then(apply);
+    const off = subscribeDeviceOwner(apply);
+    return () => { cancelled = true; off(); };
+  }, []);
   const [message, setMessage] = useState<{ kind: "ok" | "cleared" | "error" | "hint"; text: Words } | null>(null);
   const [sleep, setSleep] = useState<Sleep>(null);
 
@@ -101,7 +155,9 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
     void fetch("/api/google-health/wellbeing?days=7", { cache: "no-store", signal: controller.signal })
       .then(response => (response.ok ? response.json() : null))
       .then((body: { days?: { date: string; minutes: number }[] } | null) => {
-        const latest = body?.days?.[0];
+        const latest = [...(body?.days ?? [])]
+          .filter(day => Number.isFinite(day.minutes) && day.minutes >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(day.date))
+          .sort((a, b) => b.date.localeCompare(a.date))[0];
         if (latest) setSleep({ minutes: latest.minutes, date: latest.date });
       })
       .catch(() => { /* not connected or signed out: the line simply does not show */ });
@@ -110,18 +166,20 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
 
   // Any new action retires the previous success/error/hint message, so a
   // stale "Saved" or empty-save hint never sits next to changed answers.
-  const touch = () => setMessage(null);
+  // Any edit retires a pending clear confirmation: it was asked about the
+  // answers as they were, and must never delete a just-saved check-in.
+  const touch = () => { setMessage(null); setConfirmingClear(false); };
   const setMood = (next: Mood | null) => { setMoodState(next); touch(); };
   const chooseEnergy = (next: Energy | null) => { setEnergy(next); touch(); };
-  const chooseActivity = (next: Activity | null) => { setActivity(next); touch(); };
+  const chooseActivity = (next: Activity | null) => { setActivity(next); setActivityNote(next ? storedActivity[next] : null); touch(); };
   // Notify the parent whenever the mood actually changes, whether by a tap,
   // clearing, or reflecting the saved entry below.
   const notifiedMood = useRef<Mood | null>(null);
   useEffect(() => {
     if (notifiedMood.current !== mood) { notifiedMood.current = mood; onMood?.(mood); }
   }, [mood, onMood]);
-  const hasAnswers = Boolean(mood || energy || activity || rest.trim());
-  const answers: Answers = { mood, energy, activity, rest };
+  const hasAnswers = Boolean(mood || energy || activity || activityNote || rest.trim());
+  const answers: Answers = { mood, energy, activity, activityNote, rest };
   const recordedAnswers = recorded ? answersOf(recorded) : null;
   const savedAnswers = baseline ?? recordedAnswers;
   const dirty = savedAnswers ? !sameAnswers(answers, savedAnswers) : hasAnswers;
@@ -129,6 +187,20 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
   // duplicate; any change (a different face, energy, activity or rest note)
   // makes Save available again.
   const saveBlocked = savedAnswers !== null && !dirty;
+  useEffect(() => {
+    const key = draftKeyRef.current;
+    if (!key) return;
+    try {
+      if (dirty && hasAnswers) {
+        const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now());
+        window.localStorage.setItem(key, JSON.stringify({ day, answers }));
+      } else if (!dirty) {
+        window.localStorage.removeItem(key);
+      }
+    } catch { /* draft simply is not kept */ }
+    // answers is rebuilt each render; its fields are the real dependencies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dirty, hasAnswers, mood, energy, activity, activityNote, rest]);
 
   // Reflect today's saved check-in in the form when it arrives (page load or
   // a refresh after save/clear): the saved face shows pressed, with its
@@ -157,7 +229,10 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
         setMoodState(next?.mood ?? null);
         setEnergy(next?.energy ?? null);
         setActivity(next?.activity ?? null);
+        setActivityNote(next?.activityNote ?? null);
         setRest(next?.rest ?? "");
+        // Saved energy/activity/rest must not hide behind the reveal.
+        if (next && (next.energy || next.activity || next.activityNote || next.rest)) setOpen(true);
         if (!next) setSaved(false);
       }
     }
@@ -193,7 +268,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
     setMessage(null);
     try {
       const count = await deleteWellnessToday();
-      setMood(null); setEnergy(null); setActivity(null); setRest(""); setSaved(false); setBaseline(null);
+      setMood(null); setEnergy(null); setActivity(null); setActivityNote(null); setRest(""); setSaved(false); setBaseline(null); clearDraft();
       pendingSave.current = null;
       setMessage(count > 0
         ? { kind: "cleared", text: { en: "All of today's check-ins have been cleared.", bn: "আজকের সব খোঁজখবর মুছে দেওয়া হয়েছে।" } }
@@ -226,7 +301,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
     // field while the others are preserved exactly as shown. The rest note
     // goes exactly as written, blank lines included; only a note with
     // nothing but whitespace counts as cleared.
-    const answers = { mood, energy, activityNote: activity ? storedActivity[activity] : null, restNote: rest.trim() ? rest : null };
+    const answers = { mood, energy, activityNote: activity ? storedActivity[activity] : activityNote, restNote: rest.trim() ? rest : null };
     const fingerprint = JSON.stringify(answers);
     if (!pendingSave.current || pendingSave.current.fingerprint !== fingerprint)
       pendingSave.current = { key: crypto.randomUUID(), fingerprint, occurredAt: new Date().toISOString() };
@@ -235,7 +310,9 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
       await saveWellnessEntry({ ...answers, occurredAt: submission.occurredAt }, { retryKey: submission.key });
       pendingSave.current = null;
       setSaved(true);
-      setBaseline({ mood, energy, activity, rest });
+      setConfirmingClear(false);
+      clearDraft();
+      setBaseline({ mood, energy, activity, activityNote: answers.activityNote, rest });
       setMessage({ kind: "ok", text: demoAccount
         ? { en: "Saved. The server confirmed this test entry.", bn: "সংরক্ষিত। সার্ভার এই পরীক্ষামূলক এন্ট্রি নিশ্চিত করেছে।" }
         : { en: "Saved. Your check-in is recorded.", bn: "সংরক্ষিত। আপনার খোঁজখবর রাখা হয়েছে।" } });
@@ -269,6 +346,11 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
         ))}
       </div>
       <p className="said" aria-live="polite">
+        {!face && (energyLabel || activityLabel || activityNote || rest.trim()) && <>
+          {[energyLabel ? `${t({ en: "Energy", bn: "শক্তি" })} ${w(energyLabel).toLowerCase()}` : null,
+            activityLabel ? w(activityLabel) : activityNote,
+            rest.trim() ? t({ en: "A rest note is written.", bn: "বিশ্রামের নোট লেখা আছে।" }) : null].filter(Boolean).join(" · ")}
+        </>}
         {face && <>
           {`${t({ en: "Today you feel", bn: "আজ আপনি অনুভব করছেন" })} ${w(face.label).toLowerCase()}${energyLabel ? `${t({ en: ", energy", bn: ", শক্তি" })} ${w(energyLabel).toLowerCase()}` : ""}${activityLabel ? `, ${w(activityLabel).toLowerCase()}` : ""}. ${w(face.reply)}`}
           {mood === "difficult" && <><br /><a href="#calm">{t({ en: "Take five calm minutes", bn: "পাঁচ মিনিট শান্ত হয়ে বসুন" })}</a> · <a href="#help">{t({ en: "Someone to talk to", bn: "কারো সাথে কথা বলুন" })}</a></>}
@@ -291,6 +373,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
           </div>
           <div>
             <h3>{t({ en: "Activity today", bn: "আজকের কাজকর্ম" })}</h3>
+            {!activity && activityNote && <p className="sm mu" style={{ marginBottom: 8 }}>{t({ en: "Saved activity note: ", bn: "সংরক্ষিত কাজকর্মের নোট: " })}{activityNote}</p>}
             <div className="chips" role="group" aria-label={t({ en: "Activity today", bn: "আজকের কাজকর্ম" })}>
               {activities.map(item => <button key={item.value} type="button" className="chip" style={{ minHeight: 44 }} disabled={saving || clearing} aria-pressed={activity === item.value} onClick={() => chooseActivity(activity === item.value ? null : item.value)}>{w(item.label)}</button>)}
             </div>
@@ -298,8 +381,8 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
           <div>
             <h3>{t({ en: "Rest", bn: "বিশ্রাম" })}</h3>
             {stage === "after_birth" && <p className="device"><span className="src"><b>{t({ en: "Recovery", bn: "সুস্থ হয়ে ওঠা" })}</b> · {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span><br />{t({ en: "Body symptoms after birth go in your ", bn: "প্রসবের পরের শারীরিক লক্ষণ লিখুন আপনার " })}<a href="/app/jibonrekha">{t({ en: "recovery notes", bn: "রিকভারি নোটে" })}</a>{t({ en: ", not here.", bn: ", এখানে নয়।" })}</p>}
-            {sleep && <p className="device"><span className="src"><b>Google Health</b> · {t({ en: "via Jibonrekha", bn: "জীবনরেখার মাধ্যমে" })}</span><br />{t({ en: "Sleep last night ", bn: "গত রাতের ঘুম " })}<b>{bdDigits(hours, language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep.minutes % 60, language)} {t({ en: "m", bn: "মি" })}</b></p>}
-            <textarea className="restnote" value={rest} maxLength={1000} rows={2} disabled={saving || clearing} onChange={event => { setRest(event.target.value); touch(); }}
+            {sleep && <p className="device"><span className="src"><b>Google Health</b> · {t({ en: "via Jibonrekha", bn: "জীবনরেখার মাধ্যমে" })}</span><br />{t({ en: "Sleep ", bn: "ঘুম " })}{t(deviceDateWords(sleep.date, language))}{" "}<b>{bdDigits(hours, language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep.minutes % 60, language)} {t({ en: "m", bn: "মি" })}</b></p>}
+            <textarea className="restnote" data-private value={rest} maxLength={1000} rows={2} disabled={saving || clearing} onChange={event => { setRest(event.target.value); touch(); }}
               aria-label={t({ en: "A note about rest", bn: "বিশ্রাম নিয়ে একটি নোট" })} placeholder={t({ en: "A note about rest, in your words", bn: "নিজের কথায় বিশ্রাম নিয়ে একটি নোট" })} data-voice-target="shusthota" />
             <p className="xs mu"><span className="num">{characterCount(rest.length, 1000, t({ en: "characters", bn: "অক্ষর" }), language)}</span> · {t({ en: "a note, not sleep tracking", bn: "এটি নোট, ঘুমের ট্র্যাকিং নয়" })}</p>
             <MicButton onText={words => { setRest(current => (current && !/\s$/.test(current) ? current + " " + words : current + words).slice(0, 1000)); touch(); }} />
@@ -307,8 +390,10 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
         </div>
       )}
       <div className="row" style={{ marginTop: 18 }}>
-        <button type="button" className="btn p" onClick={() => void save()} disabled={saving || clearing || saveBlocked || recordedLoading}
+        <button type="button" className="btn p" onClick={() => void save()} disabled={saving || clearing || saveBlocked || recordedLoading} aria-describedby={saveBlocked ? `${id}-save-blocked` : recordedLoading ? `${id}-save-loading` : undefined}
           style={saving || clearing || saveBlocked || recordedLoading ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Save how I feel", bn: "আমার অনুভূতি সংরক্ষণ করুন" })}</button>
+        {saveBlocked && <span className="xs mu" id={`${id}-save-blocked`}>{t({ en: "Already saved as shown. Change something to save again.", bn: "দেখানো অবস্থাতেই সংরক্ষিত আছে। আবার সংরক্ষণ করতে কিছু বদলান।" })}</span>}
+        {recordedLoading && <span className="xs mu" id={`${id}-save-loading`}>{t({ en: "Loading today's check-in first…", bn: "আগে আজকের খোঁজখবর আনা হচ্ছে…" })}</span>}
         <button type="button" className="link plain" aria-expanded={open} aria-controls="ext" onClick={() => setOpen(value => !value)}>{open ? t({ en: "− Fewer questions", bn: "− কম প্রশ্ন" }) : t({ en: "+ Energy, activity and rest", bn: "+ শক্তি, কাজকর্ম ও বিশ্রাম" })}</button>
         <button type="button" className="link plain" style={{ color: "var(--mu)" }}
           disabled={clearing || saving || recordedLoading || nothingToClear}
@@ -319,7 +404,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
       {confirmingClear && (
         <div className="row" style={{ marginTop: 10 }} role="group" aria-label={t({ en: "Confirm clearing all of today's check-ins", bn: "আজকের সব খোঁজখবর মোছা নিশ্চিত করুন" })}>
           <span className="sm">{t({ en: "This deletes all of today's saved check-ins. It cannot be undone.", bn: "এতে আজকের সংরক্ষিত সব খোঁজখবর মুছে যাবে। এটি ফেরানো যাবে না।" })}</span>
-          <button type="button" className="btn p" disabled={clearing || saving} onClick={() => void clear()}
+          <button type="button" autoFocus className="btn p" disabled={clearing || saving} onClick={() => void clear()}
             style={clearing || saving ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{clearing ? t({ en: "Clearing…", bn: "মোছা হচ্ছে…" }) : t({ en: "Yes, clear it", bn: "হ্যাঁ, মুছে দিন" })}</button>
           <button type="button" className="link plain" disabled={clearing || saving} onClick={() => { setConfirmingClear(false); touch(); }}>{t({ en: "Keep it", bn: "রেখে দিন" })}</button>
         </div>

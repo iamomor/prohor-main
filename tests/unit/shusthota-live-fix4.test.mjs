@@ -69,7 +69,7 @@ test("consent toggle ON persists when a row already exists (live Gemini blocker)
   // so this exact write failed live while the UI showed ON.
   const db = fakeDb({ user_id: "mother-1", ...OFF });
   const saved = await writeAiConsent(db, "mother-1", FINDER_ON);
-  assert.deepEqual(saved, FINDER_ON);
+  assert.deepEqual(saved, { ok: true, consent: FINDER_ON, updatedAt: null });
   assert.equal(db.row.finder, true);
   assert.equal(db.row.outdoor, true);
   for (const call of db.calls.filter(c => c.op === "update")) {
@@ -77,13 +77,13 @@ test("consent toggle ON persists when a row already exists (live Gemini blocker)
   }
   // And OFF persists too, so the server gate can block again.
   const off = await writeAiConsent(db, "mother-1", OFF);
-  assert.deepEqual(off, OFF);
+  assert.deepEqual(off, { ok: true, consent: OFF, updatedAt: null });
   assert.equal(db.row.finder, false);
 });
 
 test("consent first write inserts; concurrent first write retries as update", async () => {
   const fresh = fakeDb(null);
-  assert.deepEqual(await writeAiConsent(fresh, "mother-2", FINDER_ON), FINDER_ON);
+  assert.deepEqual(await writeAiConsent(fresh, "mother-2", FINDER_ON), { ok: true, consent: FINDER_ON, updatedAt: null });
   assert.equal(fresh.calls[0].op, "update");
   assert.equal(fresh.calls[1].op, "insert");
 
@@ -108,7 +108,7 @@ test("consent first write inserts; concurrent first write retries as update", as
       };
     },
   };
-  assert.deepEqual(await writeAiConsent(racy, "mother-3", FINDER_ON), FINDER_ON);
+  assert.deepEqual(await writeAiConsent(racy, "mother-3", FINDER_ON), { ok: true, consent: FINDER_ON, updatedAt: null });
   assert.equal(row.finder, true);
 });
 
@@ -123,7 +123,7 @@ test("consent write never claims a save the server did not confirm", async () =>
       };
     },
   };
-  assert.equal(await writeAiConsent(refusing, "mother-4", FINDER_ON), null);
+  assert.deepEqual(await writeAiConsent(refusing, "mother-4", FINDER_ON), { ok: false, conflict: false });
   const route = read("src/app/api/ai/shusthota-consent/route.ts");
   assert.match(route, /writeAiConsent/);
   assert.doesNotMatch(route, /\.upsert\(/);

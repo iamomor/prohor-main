@@ -22,7 +22,7 @@ const example = reflectionMetrics.flatMap(metric => syntheticReflectionFacts.fil
 export function ReflectionDemo() {
   const { language, t } = useLanguage();
   const ai = useAiDemo();
-  const locale = language === "bn" ? "bn-BD" : "en-GB";
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
   const [status, setStatus] = useState<"idle" | "loading" | "cancelled" | "off" | "consent_off" | "busy" | "unavailable" | "demo">("idle");
   const [selected, setSelected] = useState<ReflectionFact[]>([]);
   const pending = useRef<AbortController | null>(null);
@@ -85,7 +85,8 @@ export function ReflectionDemo() {
     <div className="reflection-demo">
       <div data-reflection-mode={status === "demo" ? "demo" : status === "off" ? "off" : "sample"}>
         <p>{t({ en: "The demo sends fixed synthetic facts to AI (Gemini, or a free OpenRouter model if Gemini is unavailable), which can choose and order up to three. None of your entries are sent.", bn: "ডেমো নির্ধারিত কৃত্রিম তথ্য এআই-তে পাঠায় (Gemini, বা Gemini না পাওয়া গেলে ফ্রি OpenRouter মডেল)। সেখান থেকে সর্বোচ্চ তিনটি তথ্য বেছে সাজানো যায়। আপনার কোনো এন্ট্রি পাঠানো হয় না।" })}</p>
-        {!ai.enabled.reflection && <p className="sm mu">{t({ en: "The AI demo is turned off. The fixed example is below. ", bn: "এআই ডেমো বন্ধ আছে। নিচে নির্ধারিত উদাহরণ দেখুন। " })}
+        {!ai.consentLoaded && <p className="sm mu" role="status">{t({ en: "Loading your AI choice…", bn: "আপনার এআই বাছাই আনা হচ্ছে…" })}</p>}
+        {ai.consentLoaded && !ai.enabled.reflection && <p className="sm mu">{t({ en: "The AI demo is turned off. The fixed example is below. ", bn: "এআই ডেমো বন্ধ আছে। নিচে নির্ধারিত উদাহরণ দেখুন। " })}
           <button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button></p>}
         <div className="row">
           <button type="button" ref={trigger} className="btn" aria-disabled={status === "loading" || !ai.enabled.reflection} onClick={() => void run()}>
@@ -98,7 +99,7 @@ export function ReflectionDemo() {
         <div role="status" className="sm mu">
           {status === "loading" && t({ en: "Arranging the synthetic example…", bn: "কৃত্রিম উদাহরণ সাজানো হচ্ছে…" })}
           {status === "off" && t({ en: "AI demo is off. The fixed example is below.", bn: "এআই ডেমো বন্ধ। নিচে নির্ধারিত উদাহরণ দেখুন।" })}
-          {status === "consent_off" && <>{t({ en: "This AI choice is turned off in your settings, so nothing was sent. The fixed example is below. ", bn: "আপনার সেটিংসে এই এআই পছন্দ বন্ধ আছে, তাই কিছু পাঠানো হয়নি। নিচে নির্ধারিত উদাহরণ দেখুন। " })}
+          {status === "consent_off" && <>{t({ en: "This AI choice is turned off in your settings, so the demo was not sent to AI. The fixed example is below. ", bn: "আপনার সেটিংসে এই এআই পছন্দ বন্ধ আছে, তাই ডেমো এআই-তে পাঠানো হয়নি। নিচে নির্ধারিত উদাহরণ দেখুন। " })}
             <button type="button" className="link plain xs" onClick={() => setAiFeature("reflection", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button></>}
           {status === "busy" && t({ en: "AI is busy right now (too many requests). Wait a little, then try again. The fixed example is below.", bn: "এআই এখন ব্যস্ত (অনেক অনুরোধ এসেছে)। একটু অপেক্ষা করে আবার চেষ্টা করুন। নিচে নির্ধারিত উদাহরণ দেখুন।" })}
           {status === "unavailable" && t({ en: "AI demo is unavailable right now. The fixed example is below.", bn: "এআই ডেমো এখন পাওয়া যাচ্ছে না। নিচে নির্ধারিত উদাহরণ দেখুন।" })}
@@ -113,7 +114,7 @@ export function ReflectionDemo() {
           return <li key={fact.id}>
             <b>{t(reflectionMetricLabels[fact.metric])}</b>{" "}
             {fact.unit === "mL" ? t({ en: `${numerator} mL across ${denominator} days with an entry`, bn: `${denominator} দিনে ${numerator} মি.লি. এন্ট্রি` }) :
-              t({ en: `${answer} on ${numerator} of ${denominator} days`, bn: `${denominator} দিনের মধ্যে ${numerator} দিন ${answer}` })}
+              t({ en: `${answer} on ${numerator} of ${denominator} days answered`, bn: `উত্তর দেওয়া ${denominator} দিনের মধ্যে ${numerator} দিন ${answer}` })}
           </li>;
         })}</ul>
       </div>
