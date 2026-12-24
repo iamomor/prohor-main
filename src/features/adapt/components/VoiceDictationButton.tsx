@@ -760,7 +760,15 @@ export function VoiceDictationButton({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="text-sm text-pro-muted empty:hidden"
+          className={
+            // Barta composer (directMic): the long recording/done status
+            // paragraphs break the composer layout — buttons plus the
+            // ● রেকর্ড হচ্ছে timer already say it. Keep them for screen
+            // readers only; errors stay visible.
+            directMic && (message === c.done || message === c.explicitListening || message === c.listening)
+              ? "sr-only"
+              : "text-sm text-pro-muted empty:hidden"
+          }
         >
           {message || (!supported && !canRecord ? unsupported : "")}
         </p>
