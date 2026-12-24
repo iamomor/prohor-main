@@ -178,7 +178,6 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
     urgentHref: "/account/safety",
     sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [accountItem, pothItem, warningSigns] }],
     mobile: [
-      { href: "/account/poth", en: "Find care", bn: "সেবা খুঁজুন", icon: "MapPin" },
       pothItem,
       { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },

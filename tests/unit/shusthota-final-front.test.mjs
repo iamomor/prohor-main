@@ -56,7 +56,7 @@ test("P1-2/P2-6/P2-7 share: care-failed disables bulk stop, server list is truth
   assert.match(share, /disabled=\{careFailed\}/);
   assert.match(share, /justSharedId/);
   assert.match(share, /Date\.parse\(grant\.expiresAt\) > nowMs/);
-  assert.match(share, /onShares\?\.\(loading \|\| loadError \? null : grants\.length\)/);
+  assert.match(share, /onShares\?\.\(loading \|\| loadError \? null : activeShareCount\)/);
   assert.doesNotMatch(share, /Nothing was shared/);
   assert.match(share, /may or may not have been created/);
   assert.doesNotMatch(share, /"verified"/);

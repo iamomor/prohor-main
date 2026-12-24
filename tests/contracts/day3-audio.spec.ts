@@ -39,6 +39,17 @@ function fixture(options: { mode?: string; fish?: Uint8Array; bundled?: Uint8Arr
     // Read-back requests are covered in voice-route-limits.spec.ts; these fixtures never send one.
     "@/lib/auth/access": { readIdentity: async () => ({ status: 401 }) }, "@/lib/supabase/server": { createServerSupabase: async () => null },
     "@/lib/same-origin": { isSameOriginRequest: () => true },
+    "@/features/shusthota/gemini-json": { geminiApiKey: () => process.env.GEMINI_API_KEY?.trim() || process.env.AI_API_KEY?.trim() || undefined },
+    "@/features/shusthota/ai-route-auth": {
+      hasStrictOriginOrReferer: (request: Request) => {
+        const value = request.headers.get("origin") ?? request.headers.get("referer");
+        if (!value) return false;
+        try { return new URL(value).host === new URL(request.url).host; } catch { return false; }
+      },
+      shusthotaVoiceGate: async (request: Request) =>
+        request.headers.get("x-prohor-purpose") === "shusthota-voice"
+          ? { status: 403, reason: "consent_off" } : null,
+    },
   });
   const post = route.POST as unknown as (request: Request) => Promise<Response>;
   return { calls, send: (body: unknown) => post(new Request("http://localhost/api/ai/barta-audio", { method: "POST", body: JSON.stringify(body) })) };

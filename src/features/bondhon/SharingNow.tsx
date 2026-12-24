@@ -103,6 +103,8 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
     // peopleRequests is derived from current items; only the signal retriggers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manageSignal]);
+  const outcomeRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (outcome) outcomeRef.current?.focus(); }, [outcome]);
   const [stopAllItems, setStopAllItems] = useState<SupportRequest[] | null>(null);
   const [stopAllError, setStopAllError] = useState(false);
   async function prepareStopAll() {
@@ -188,13 +190,13 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
       <p className={styles.meta}>{t(words("What was already seen cannot be taken back.", "যা আগে দেখা হয়েছে তা ফিরিয়ে নেওয়া যায় না।"))}</p>
     </div>, stopSlot)}
     {outcome && <div role="status" className={styles.shareCard}>
-      <h3>{t(words(`Access ended for ${summary.stopped + summary.ended} of ${summary.total} requests`, `${digits(summary.total, "bn")}টি অনুরোধের মধ্যে ${digits(summary.stopped + summary.ended, "bn")}টির প্রবেশ বন্ধ নিশ্চিত`))}</h3>
+      <h3 ref={outcomeRef} tabIndex={-1}>{t(words(`Access ended for ${summary.stopped + summary.ended} of ${summary.total} requests`, `${digits(summary.total, "bn")}টি অনুরোধের মধ্যে ${digits(summary.stopped + summary.ended, "bn")}টির প্রবেশ বন্ধ নিশ্চিত`))}</h3>
       <ul className={styles.outcome}>{outcome.map(result => <li key={result.id}>
         <strong>{outcomeNames[result.id]}</strong>
         <span>{result.state === "stopped" || result.state === "ended" ? <Check size={18} aria-hidden="true" /> : <TriangleAlert size={18} aria-hidden="true" />} {t(result.state === "stopped" ? words("Sharing stopped by server confirmation", "সার্ভার শেয়ার বন্ধ নিশ্চিত করেছে") : result.state === "ended" ? words("Request closed; access ended", "অনুরোধ বন্ধ; প্রবেশ শেষ") : result.state === "active" ? words("Server has not confirmed withdrawal", "সার্ভার প্রত্যাহার নিশ্চিত করেনি") : words("Not confirmed; assume access may continue", "নিশ্চিত নয়; প্রবেশ থাকতে পারে ধরে নিন"))}</span>
         {(result.state === "active" || result.state === "unknown") && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void stop([result.id])}><RefreshCw size={18} aria-hidden="true" /> {t(words("Try again", "আবার চেষ্টা করুন"))}</button>}
       </li>)}</ul>
-      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => setOutcome(null)}>{t(words("Dismiss result", "ফলাফল বন্ধ করুন"))}</button>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => { setOutcome(null); document.getElementById(`${id}-now`)?.focus(); }}>{t(words("Dismiss result", "ফলাফল বন্ধ করুন"))}</button>
     </div>}
     </div>
     </div>

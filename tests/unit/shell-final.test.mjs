@@ -158,7 +158,7 @@ test("M8 sign-out lands with a visible signed-out banner", () => {
 test("M9 no duplicate sign-out, member account not stacked, breadcrumb is role home", () => {
   assert.doesNotMatch(read("src/app/supporter/page.tsx"), /SignOutButton/);
   assert.doesNotMatch(read("src/features/auth/Workspace.tsx"), /SignOutButton/);
-  assert.deepEqual(hrefs("member"), ["/account/poth", "/account/safety"]);
+  assert.deepEqual(hrefs("member"), ["/account", "/account/poth", "/account/safety"]);
   assert.match(shell, /homeItem \?\? \{ en: "Home"/);
 });
 

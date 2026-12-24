@@ -27,7 +27,10 @@ type Provider = { id: string; displayName: string; providerMode: "simulated"; ca
 // Grants keep their raw purpose/expiry (and, for a just-created share, the
 // record time and fields) so titles and dates render in the current
 // language — never frozen in the language active when the list loaded.
-type Grant = { id: string; requestId?: string; who: string; purpose: string; expiresAt: string; summary?: { occurredAt: string; fields: Field[] } };
+type Grant = { id: string; who: string; purpose: string; expiresAt: string; summary?: { occurredAt: string; fields: Field[] };
+  /** Server label: no Bondhon care request carries this grant, so nobody
+   * can open the record yet — never present it as active sharing. */
+  standalone?: boolean; requestId?: string | null };
 type Words = { en: string; bn: string };
 const fieldLabels: Record<Field, Words> = {
   mood: { en: "Mood", bn: "মন" }, energy: { en: "Energy", bn: "শক্তি" }, activityNote: { en: "Activity", bn: "কাজকর্ম" },
@@ -174,6 +177,8 @@ export function ShareSupport({ onShares }: {
           who: names.get(grant.granteeUserId) ?? "",
           purpose: grant.purpose,
           expiresAt: grant.expiresAt,
+          standalone: grant.standalone,
+          requestId: grant.requestId ?? undefined,
         });
       }
       cursor = parsed.data.data.nextCursor;
@@ -263,9 +268,10 @@ export function ShareSupport({ onShares }: {
       window.removeEventListener(SHARE_REFRESH_EVENT, refresh);
     };
   }, [load]);
+  const activeShareCount = grants.filter(grant => grant.standalone !== true).length;
   useEffect(() => {
-    onShares?.(loading || loadError ? null : grants.length);
-  }, [loading, loadError, grants.length, onShares]);
+    onShares?.(loading || loadError ? null : activeShareCount);
+  }, [loading, loadError, grants.length, activeShareCount, onShares]);
 
   // Browser reminders run only while this tab is open, and only after she grants the browser's permission.
   // The on/off choice is stored under a key namespaced to the signed-in user
@@ -385,7 +391,7 @@ export function ShareSupport({ onShares }: {
         || parsed.data.data.consentGrantIds.length === 0)
         throw new Error("The server response did not confirm the share.");
       retryKey.current = null;
-      const grant: Grant = { id: parsed.data.data.consentGrantIds[0], requestId: parsed.data.data.id, who: provider?.displayName ?? "", purpose: "Maternal wellness review and care coordination", expiresAt, summary: { occurredAt: record.occurred_at, fields: shown } };
+      const grant: Grant = { id: parsed.data.data.consentGrantIds[0], requestId: parsed.data.data.id, who: provider?.displayName ?? "", purpose: "Maternal wellness review and care coordination", expiresAt, standalone: false, summary: { occurredAt: record.occurred_at, fields: shown } };
       justSharedId.current = grant.id;
       setGrants(list => [grant, ...list.filter(item => item.id !== grant.id)]);
       setAgreed(false);
@@ -464,7 +470,8 @@ export function ShareSupport({ onShares }: {
     <div className="sw" key={grant.id}><span><b>{grant.who || (isSampleSharePurpose(grant.purpose)
       ? t({ en: "Sample / demo share", bn: "নমুনা / ডেমো শেয়ার" })
       : t({ en: "Recipient not shown", bn: "প্রাপক দেখানো হচ্ছে না" }))}</b><br />
-      <span className="sm mu">{grantWhat(grant)} · {t({ en: "until", bn: "পর্যন্ত" })} {stamp(grant.expiresAt)}</span></span>
+      <span className="sm mu">{grantWhat(grant)} · {t({ en: "until", bn: "পর্যন্ত" })} {stamp(grant.expiresAt)}</span>
+      {grant.standalone === true && <><br /><span className="sm mu">{t({ en: "Permission saved, but not sent to anyone yet — no Bondhon request carries it, so they cannot open it. Send it through a Bondhon request to share, or stop it here.", bn: "অনুমতি রাখা আছে, কিন্তু এখনও কাউকে পাঠানো হয়নি — বন্ধনের কোনো অনুরোধে এটি নেই, তাই তাঁরা খুলতে পারবেন না। শেয়ার করতে বন্ধনের অনুরোধে পাঠান, অথবা এখানেই বন্ধ করুন।" })}</span></>}</span>
       {confirmStopId === grant.id ? <span className="row" style={{ gap: 8, flexWrap: "wrap" }} role="group" aria-label={t({ en: "Confirm stopping this share", bn: "এই শেয়ার বন্ধ করা নিশ্চিত করুন" })}>
         <span className="sm">{t({ en: "Stop this share? It cannot be undone.", bn: "এই শেয়ার বন্ধ করবেন? এটি ফেরানো যাবে না।" })}</span>
         <button type="button" className="btn" autoFocus disabled={stopping === grant.id} onClick={() => { setConfirmStopId(null); void stop(grant); }}>{stopping === grant.id ? t({ en: "Stopping…", bn: "বন্ধ হচ্ছে…" }) : t({ en: "Yes, stop it", bn: "হ্যাঁ, বন্ধ করুন" })}</button>
@@ -487,7 +494,7 @@ export function ShareSupport({ onShares }: {
         <div aria-live="polite">{loading ? <p className="sm mu" role="status" style={{ padding: "10px 0" }}>{t({ en: "Loading sharing…", bn: "শেয়ারের তথ্য আনা হচ্ছে…" })}</p>
           : grants.length > 0 ? <>
               {groups.named.length > 0 && <>
-                <p className="sm" style={{ paddingTop: 10 }}><b>{t({ en: "Shared with a named person", bn: "নাম জানা ব্যক্তির সাথে শেয়ার" })}</b> <span className="mu">({countWithWord(groups.named.length, t({ en: groups.named.length === 1 ? "share" : "shares", bn: "টি শেয়ার" }), language)})</span></p>
+                <p className="sm" style={{ paddingTop: 10 }}><b>{t(groups.named.every(grant => grant.standalone === true) ? { en: "Permission saved for a named person — not sent yet", bn: "নাম জানা ব্যক্তির জন্য অনুমতি রাখা আছে — এখনও পাঠানো হয়নি" } : { en: "Shared with a named person", bn: "নাম জানা ব্যক্তির সাথে শেয়ার" })}</b> <span className="mu">({countWithWord(groups.named.length, t({ en: groups.named.length === 1 ? "share" : "shares", bn: "টি শেয়ার" }), language)})</span></p>
                 {groups.named.map(grantRow)}
               </>}
               {bulkGroup.length > 0 && <>
@@ -514,7 +521,7 @@ export function ShareSupport({ onShares }: {
                 ? t({ en: `Stopped ${countWithWord(stopAllResult.stopped, stopAllResult.stopped === 1 ? "share" : "shares", language)}. None of them are sharing now.`, bn: `${countWithWord(stopAllResult.stopped, "টি শেয়ার", language)} বন্ধ হয়েছে। এগুলোর কোনোটিই এখন শেয়ার হচ্ছে না।` })
                 : t({ en: `Stopped ${countWithWord(stopAllResult.stopped, stopAllResult.stopped === 1 ? "share" : "shares", language)}. ${countWithWord(stopAllResult.remaining, stopAllResult.remaining === 1 ? "share" : "shares", language)} could not be stopped and ${stopAllResult.remaining === 1 ? "is" : "are"} still listed above — try again, or stop ${stopAllResult.remaining === 1 ? "it" : "them"} in Bondhon.`, bn: `${countWithWord(stopAllResult.stopped, "টি শেয়ার", language)} বন্ধ হয়েছে। ${countWithWord(stopAllResult.remaining, "টি শেয়ার", language)} বন্ধ করা যায়নি এবং ওপরে এখনও আছে — আবার চেষ্টা করুন, অথবা বন্ধনে বন্ধ করুন।` })}</p>}
         {error && !open && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{t(error)}</p>}
-        <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Every share and stop is recorded on the server. Shown here: your active shares. See and manage all sharing in ", bn: "প্রতিটি শেয়ার ও বন্ধ করা সার্ভারে নথিভুক্ত হয়। এখানে আপনার চলমান শেয়ার দেখানো হয়েছে। সব শেয়ার দেখুন ও পরিচালনা করুন " })}<Link href="/app/bondhon">{t({ en: "Bondhon", bn: "বন্ধনে" })}</Link>.</p>
+        <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Every share and stop is recorded on the server. Shown here: your shares and saved permissions. See and manage all sharing in ", bn: "প্রতিটি শেয়ার ও বন্ধ করা সার্ভারে নথিভুক্ত হয়। এখানে আপনার শেয়ার ও রাখা অনুমতি দেখানো হয়েছে। সব শেয়ার দেখুন ও পরিচালনা করুন " })}<Link href="/app/bondhon">{t({ en: "Bondhon", bn: "বন্ধনে" })}</Link>.</p>
       </div>
       <div className="active">
         <h3>{t({ en: "Reminders", bn: "রিমাইন্ডার" })}</h3>
@@ -560,7 +567,7 @@ export function ShareSupport({ onShares }: {
             <div className="row" style={{ justifyContent: "space-between" }}><h2 id={`${id}-sh`}>{t({ en: "Share a check-in", bn: "একটি খোঁজখবর শেয়ার করুন" })}</h2><button type="button" className="btn" onClick={close}>{t({ en: "Close", bn: "বন্ধ করুন" })}</button></div>
             {justShared && <div className="note" role="status">
                 <p><b>{t({ en: "Sharing permission created.", bn: "শেয়ারের অনুমতি তৈরি হয়েছে।" })}</b></p>
-                <p className="sm">{justShared.who} · {grantWhat(justShared)} · {t({ en: "until", bn: "পর্যন্ত" })} {stamp(justShared.expiresAt)}. {t({ en: "This does not mean they have seen it yet. Your diary was not included.", bn: "এর মানে এই নয় যে তাঁরা ইতিমধ্যে দেখেছেন। আপনার ডায়েরি অন্তর্ভুক্ত হয়নি।" })}</p>
+                <p className="sm">{justShared.who} · {grantWhat(justShared)} · {t({ en: "until", bn: "পর্যন্ত" })} {stamp(justShared.expiresAt)}. {t({ en: justShared.standalone === true ? "It has not been sent to anyone yet — no Bondhon request carries it, so they cannot open it. Send it through a Bondhon request to share. Your diary was not included." : "This does not mean they have seen it yet. Your diary was not included.", bn: justShared.standalone === true ? "এটি এখনও কাউকে পাঠানো হয়নি — বন্ধনের কোনো অনুরোধে এটি নেই, তাই তাঁরা খুলতে পারবেন না। শেয়ার করতে বন্ধনের অনুরোধে পাঠান। আপনার ডায়েরি অন্তর্ভুক্ত হয়নি।" : "এর মানে এই নয় যে তাঁরা ইতিমধ্যে দেখেছেন। আপনার ডায়েরি অন্তর্ভুক্ত হয়নি।" })}</p>
                 {error && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{t(error)}</p>}
                 <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
                   <button type="button" className="btn" disabled={stopping === justShared.id} onClick={() => void stop(justShared)}>{stopping === justShared.id ? t({ en: "Stopping…", bn: "বন্ধ হচ্ছে…" }) : t({ en: "Stop this sharing", bn: "এই শেয়ার বন্ধ করুন" })}</button>
@@ -573,7 +580,7 @@ export function ShareSupport({ onShares }: {
             : providers.length === 0 ? <div className="note">
                 <p><b>{pendingProviders > 0 ? t({ en: "Your provider connection is still waiting for approval.", bn: "আপনার সেবাদাতার সংযোগ এখনও অনুমোদনের অপেক্ষায়।" }) : t({ en: "No doctor or midwife is connected yet, so there is no one to share with.", bn: "এখনও কোনো ডাক্তার বা মিডওয়াইফ সংযুক্ত নেই, তাই শেয়ার করার মতো কেউ নেই।" })}</b></p>
                 <p className="sm">{grants.length > 0
-                  ? t({ en: `You already have ${grants.length} active share${grants.length === 1 ? "" : "s"} listed under “Sharing now” below — those stay as they are and you can stop any of them there. A new check-in share needs a connected doctor or midwife: open Bondhon, add or approve yours there, then come back and open this again.`, bn: `নিচে “এখন শেয়ার হচ্ছে”-তে আপনার ${grants.length.toLocaleString("bn-BD-u-nu-beng")} টি চলমান শেয়ার আছে — সেগুলো যেমন আছে থাকবে, চাইলে সেখান থেকে বন্ধ করতে পারবেন। নতুন খোঁজখবর শেয়ার করতে সংযুক্ত ডাক্তার বা মিডওয়াইফ লাগবে: বন্ধন খুলে সেখানে যোগ বা অনুমোদন দিয়ে ফিরে এসে আবার এটি খুলুন।` })
+                  ? t({ en: `You already have ${grants.length} share${grants.length === 1 ? "" : "s"} or saved permission${grants.length === 1 ? "" : "s"} listed under “Sharing now” below — those stay as they are and you can stop any of them there. A new check-in share needs a connected doctor or midwife: open Bondhon, add or approve yours there, then come back and open this again.`, bn: `নিচে “এখন শেয়ার হচ্ছে”-তে আপনার ${grants.length.toLocaleString("bn-BD-u-nu-beng")} টি শেয়ার বা রাখা অনুমতি আছে — সেগুলো যেমন আছে থাকবে, চাইলে সেখান থেকে বন্ধ করতে পারবেন। নতুন খোঁজখবর শেয়ার করতে সংযুক্ত ডাক্তার বা মিডওয়াইফ লাগবে: বন্ধন খুলে সেখানে যোগ বা অনুমোদন দিয়ে ফিরে এসে আবার এটি খুলুন।` })
                   : t({ en: "Nothing has been shared. To share a check-in: open Bondhon, add or approve your doctor or midwife there, then come back to this page and open this again — you will choose exactly what they see and agree before anything is sent.", bn: "কিছুই শেয়ার হয়নি। খোঁজখবর শেয়ার করতে: বন্ধন খুলুন, সেখানে আপনার ডাক্তার বা মিডওয়াইফকে যোগ করুন বা অনুমোদন দিন, তারপর এই পাতায় ফিরে এসে আবার এটি খুলুন — কিছু পাঠানোর আগেই আপনি ঠিক বেছে নেবেন তাঁরা কী দেখবেন এবং সম্মতি দেবেন।" })}</p>
                 <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
                   <Link className="btn p" href="/app/bondhon#bondhon-circle">{t({ en: "Add a provider in Bondhon", bn: "বন্ধনে সেবাদাতা যোগ করুন" })}</Link>

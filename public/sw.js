@@ -90,6 +90,22 @@ self.addEventListener("fetch", event => {
   );
 });
 
+// Push payloads are fixed markers only ({v:1, kind}) — never names, health
+// details, message text or URLs. The worker renders fixed text and opens a
+// fixed route per kind, so a compromised push service learns nothing.
+const PUSH_KINDS = {
+  reminder: {
+    body: "You have a new personal reminder. Open PROHOR to view it.",
+    tag: "prohor-personal-reminder",
+    path: "/app/account",
+  },
+  bondhon: {
+    body: "You have a new message in Bondhon. Open PROHOR to read it.",
+    tag: "prohor-bondhon-message",
+    path: "/app/bondhon",
+  },
+};
+
 self.addEventListener("push", event => {
   let payload;
   try {
@@ -97,16 +113,19 @@ self.addEventListener("push", event => {
   } catch {
     return;
   }
-  if (!payload || Object.keys(payload).length !== 2 || payload.v !== 1 || payload.kind !== "reminder") return;
+  if (!payload || Object.keys(payload).length !== 2 || payload.v !== 1) return;
+  if (!Object.prototype.hasOwnProperty.call(PUSH_KINDS, payload.kind)) return;
+  const kind = PUSH_KINDS[payload.kind];
 
   event.waitUntil(self.registration.showNotification("PROHOR", {
-    body: "You have a new personal reminder. Open PROHOR to view it.",
-    tag: "prohor-personal-reminder",
+    body: kind.body,
+    tag: kind.tag,
   }));
 });
 
 self.addEventListener("notificationclick", event => {
-  if (event.notification.tag !== "prohor-personal-reminder") return;
+  const kind = Object.values(PUSH_KINDS).find(entry => entry.tag === event.notification.tag);
+  if (!kind) return;
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(new URL("/app/account", self.location.origin).href));
+  event.waitUntil(self.clients.openWindow(new URL(kind.path, self.location.origin).href));
 });

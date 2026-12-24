@@ -249,24 +249,32 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   async function fetchAllActive(): Promise<SupportRequest[]> {
     const collected: SupportRequest[] = [];
     let after: string | null = null;
-    for (let page = 0; page < 25; page++) {
-      const suffix: string = after ? `?limit=20&cursor=${encodeURIComponent(after)}` : "?limit=20";
+    const seenCursors = new Set<string>();
+    // Page until the server says there is no more — stop-all must never
+    // silently cover only the first pages. The bound is a sanity stop
+    // (200 x 50 = 10,000 requests); past it we throw, and the caller
+    // honestly reports that nothing was stopped.
+    for (let page = 0; page < 200; page++) {
+      const suffix: string = after ? `?limit=50&cursor=${encodeURIComponent(after)}` : "?limit=50";
       const result: { items: SupportRequest[]; nextCursor: string | null } =
         await careFetch(`/api/care-requests${suffix}`, pageSchema(supportRequestSchema), profile.user_id);
       collected.push(...result.items);
       after = result.nextCursor;
-      if (!after) break;
+      if (!after) {
+        const unique = [...new Map(collected.map(item => [item.id, item])).values()];
+        return unique.filter(item => isOpenAccess(accessState(item, Date.now())));
+      }
+      if (seenCursors.has(after)) throw new Error("Repeated pagination cursor");
+      seenCursors.add(after);
     }
-    const unique = [...new Map(collected.map(item => [item.id, item])).values()];
-    return unique.filter(item => isOpenAccess(accessState(item, Date.now())));
+    throw new Error("Too many requests to load every share");
   }
   const queue = provider ? queueView(items, now, filter) : null;
   return <div ref={privateRoot} className={`${styles.workspace} ${styles.bondhonPage} ${provider ? `${styles.providerPage} jr-role-prototype` : ""}`} lang={language}>
     {/* Mothers already have the app sidebar; only the provider shell needs these links. */}
     {provider && <nav className={styles.actions} aria-label={t(words("Care navigation", "সেবার পথ"))}>
-      <Link className="pro-btn pro-btn-secondary" href="/provider">{t(words("Dashboard", "ড্যাশবোর্ড"))}</Link>
+      {/* Dashboard and Account already live in the sidebar; only Poth is new here. */}
       <Link className="pro-btn pro-btn-secondary" href="/poth">{t(words("Find care and visit preparation", "সেবা খোঁজা ও সাক্ষাতের প্রস্তুতি"))}</Link>
-      <Link className="pro-btn pro-btn-secondary" href="/account">{t(words("Account and roles", "অ্যাকাউন্ট ও পরিচয়"))}</Link>
     </nav>}
     <header className={styles.pageHeader}>
       <p className={styles.eyebrow}>{t(words("Bondhon · বন্ধন", "বন্ধন · Bondhon"))}</p>
@@ -293,7 +301,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     </AppDialog>}
     <div className={provider ? styles.providerSplit : styles.workspace}>
     {<div className={provider ? styles.queuePane : styles.homeCols}><div className={styles.queuePane}>
-      {busy && !items.length && <p role="status">{t(words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…"))}</p>}
+      {busy && !items.length && <p role="status">{t(provider ? words("Checking the current queue…", "বর্তমান তালিকা যাচাই হচ্ছে…") : words("Checking your requests…", "আপনার অনুরোধ যাচাই হচ্ছে…"))}</p>}
       {failed && items.length > 0 && <p role="alert" className={styles.notice}>{t(words("We could not refresh just now. You are seeing the last list we loaded — nothing was lost.", "এখন নতুন করে আনা যায়নি। আগের আনা তালিকাই দেখছেন — কিছু হারায়নি।"))} <button type="button" className={styles.textLink} disabled={busy} onClick={() => void load()}>{t(words("Try again", "আবার চেষ্টা করুন"))}</button></p>}
       {failed && !items.length && <p role="alert" className={styles.error}>{t(words("Requests could not be loaded. Check your connection and sign-in, then refresh. If the problem continues, contact the project administrator.", "অনুরোধ আনা যায়নি। সংযোগ ও সাইন ইন দেখে আবার আনুন। সমস্যা থাকলে প্রকল্পের প্রশাসকের সঙ্গে যোগাযোগ করুন।"))}</p>}
       {!provider && (draftNote || savedDraft) && view === "list" && <div ref={draftBanner} className={styles.draftBanner} role="status">
@@ -326,7 +334,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
         }); }} onMore={() => { if (cursor) void load(cursor); }} />}
       {!provider && <div id="practical-help" className="scroll-mt-24"><SupportTasksPanel role="mother" openRequest={askFamily} /></div>}
       {!provider && <div className={styles.settingsBanner}><Settings size={20} aria-hidden="true" /><span>{t(words("Notifications, privacy and sharing defaults now live in ", "বিজ্ঞপ্তি, গোপনীয়তা ও শেয়ারের ডিফল্ট এখন "))}<strong>{t(words("Account → Settings", "অ্যাকাউন্ট → সেটিংস"))}</strong>{t(words(".", "-এ।"))}</span><Link className="pro-btn pro-btn-secondary" href="/app/account">{t(words("Open settings", "সেটিংস খুলুন"))}</Link></div>}
-      {failed && !provider && <button className="pro-btn pro-btn-secondary justify-self-start" disabled={busy} onClick={() => void load()}>{t(words("Try again", "আবার চেষ্টা করুন"))}</button>}
+      {failed && !provider && !items.length && <button className="pro-btn pro-btn-secondary justify-self-start" disabled={busy} onClick={() => void load()}>{t(words("Try again", "আবার চেষ্টা করুন"))}</button>}
 
       {provider && <section className={styles.panel} aria-labelledby="queue-title">
         <div className={styles.actions}>
@@ -371,16 +379,19 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     {view === "detail" && provider && <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={provider}
       onChanged={next => setItems(previous => previous.map(item => item.id === next.id ? { ...item, status: next.status, revision: next.revision, updatedAt: next.updatedAt, ...(next.coordination ? { coordination: next.coordination } : {}) } : item))}
       onShareAgain={next => { clearConsultDraft(); setDraftMessage(""); setResumeDraft(null); setInitial(next); setFormKey(value => value + 1); setView("new"); }} onBack={backFromDetail} />}
-    {view === "detail" && !provider && <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}
-      onKeyDown={event => { if (event.key === "Escape") setDetailEscape(value => value + 1); }}
-      onClick={event => { if (event.target === event.currentTarget) setDetailEscape(value => value + 1); }}>
+    {/* Native modal sheet (like the new-request sheet): Tab is trapped,
+        the page behind is inert, Escape/backdrop ask before discarding a
+        follow-up draft, and focus returns to the card she opened. */}
+    {view === "detail" && !provider && <AppDialog bare open className={`${styles.sheet} ${styles.sheetDialog}`} labelledBy="bondhon-detail-title"
+      onClose={() => setDetailEscape(value => value + 1)}>
+      <h2 id="bondhon-detail-title" className="sr-only">{t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
       <div className={`${styles.pane} ${styles.detailSheet}`}>
         <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={false} escapeSignal={detailEscape}
           initialRecipientName={names.names[(items.find(item => item.id === selected) as SupportRequest | undefined)?.recipientUserId ?? ""] ?? ""}
           onChanged={next => setItems(previous => previous.map(item => item.id === next.id ? { ...item, status: next.status, revision: next.revision, updatedAt: next.updatedAt, ...(next.coordination ? { coordination: next.coordination } : {}) } : item))}
           onShareAgain={next => { clearConsultDraft(); setDraftMessage(""); setResumeDraft(null); setInitial(next); setFormKey(value => value + 1); setView("new"); }} onBack={backFromDetail} />
       </div>
-    </div>}
+    </AppDialog>}
     </div>
   </div>;
 }

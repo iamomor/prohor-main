@@ -42,6 +42,8 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   const [text, setText] = useState(() => { try { return localStorage.getItem(`bondhon-followup:${account}:${requestId}`) ?? ""; } catch { return ""; } });
   const [approved, setApproved] = useState(false);
   const [closeAsk, setCloseAsk] = useState(false);
+  const closeAskRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (closeAsk) closeAskRef.current?.focus(); }, [closeAsk]);
   const [cutNote, setCutNote] = useState("");
   const [eventsCursor, setEventsCursor] = useState<string | null>(null);
   const [loadingEvents, setLoadingEvents] = useState(false);
@@ -314,6 +316,17 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
   const recordsText = detail ? (detail.grants.length
     ? t(words(`${detail.grants.reduce((sum, grant) => sum + grant.record.fields.length, 0)} ${detail.grants.reduce((sum, grant) => sum + grant.record.fields.length, 0) === 1 ? "item" : "items"} from ${detail.grants.length} ${detail.grants.length === 1 ? "record" : "records"}`, `${digits(detail.grants.length, "bn")}টি রেকর্ড থেকে ${digits(detail.grants.reduce((sum, grant) => sum + grant.record.fields.length, 0), "bn")}টি তথ্য`))
     : t(words("Message only", "শুধু বার্তা"))) : "";
+  // Shared by mother sheet and provider pane: Back with an unsent
+  // follow-up must ask in both, never silently do nothing.
+  const closeAskBox = closeAsk ? <div ref={closeAskRef} tabIndex={-1} className={styles.closeAsk} role="alertdialog"
+      aria-label={t(words("Close without sending your follow-up?", "পরবর্তী বার্তা না পাঠিয়ে বন্ধ করবেন?"))}
+      onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setCloseAsk(false); } }}>
+      <p><strong>{t(words("Your follow-up is not sent yet.", "আপনার পরবর্তী বার্তা এখনও পাঠানো হয়নি।"))}</strong> {t(words("Keep writing, or throw this draft away and close.", "লেখা চালিয়ে যান, অথবা এই খসড়া বাদ দিয়ে বন্ধ করুন।"))}</p>
+      <div className={styles.actions}>
+        <button type="button" className="pro-btn pro-btn-primary" onClick={() => setCloseAsk(false)}>{t(words("Keep writing", "লেখা চালিয়ে যান"))}</button>
+        <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} onClick={() => { setText(""); setApproved(false); setCloseAsk(false); try { localStorage.removeItem(`bondhon-followup:${account}:${requestId}`); } catch { /* ignore */ } onBack(); }}>{t(words("Throw away and close", "বাদ দিয়ে বন্ধ করুন"))}</button>
+      </div>
+    </div> : null;
   const motherView = <section className={`${styles.workspace} ${styles.detailPane} ${styles.dt}`} aria-labelledby={`${id}-title`}>
     <div className={styles.wzHead}>
       <span className={styles.meta}>{t(words("Request", "অনুরোধ"))} · {person}</span>
@@ -323,13 +336,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       </span>
     </div>
     {feedback}
-    {closeAsk && <div className={styles.closeAsk} role="alertdialog" aria-label={t(words("Close without sending your follow-up?", "পরবর্তী বার্তা না পাঠিয়ে বন্ধ করবেন?"))}>
-      <p><strong>{t(words("Your follow-up is not sent yet.", "আপনার পরবর্তী বার্তা এখনও পাঠানো হয়নি।"))}</strong> {t(words("Keep writing, or throw this draft away and close.", "লেখা চালিয়ে যান, অথবা এই খসড়া বাদ দিয়ে বন্ধ করুন।"))}</p>
-      <div className={styles.actions}>
-        <button type="button" className="pro-btn pro-btn-primary" onClick={() => setCloseAsk(false)}>{t(words("Keep writing", "লেখা চালিয়ে যান"))}</button>
-        <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} onClick={() => { setText(""); setApproved(false); setCloseAsk(false); onBack(); }}>{t(words("Throw away and close", "বাদ দিয়ে বন্ধ করুন"))}</button>
-      </div>
-    </div>}
+    {closeAskBox}
     <div className={styles.dtGrid}>
       <div className={styles.dtMain}>
         <h2 ref={detailHeading} tabIndex={-1} id={`${id}-title`} className={styles.q1}>{r && "purpose" in r ? r.purpose : t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
@@ -386,6 +393,7 @@ export function CareRequestDetail({ account, requestId, provider, onBack, onShar
       </div>
     <h2 ref={detailHeading} tabIndex={-1} id={`${id}-title`} className="text-2xl font-semibold">{t(words("Request and permissions", "অনুরোধ ও অনুমতি"))}</h2>
     {feedback}
+    {closeAskBox}
     {r && detail && (!provider || active) && <>
       {!provider && policy && <section className={styles.summary} aria-labelledby={`${id}-summary`}>
         <h3 id={`${id}-summary`} className={styles.statusWord}>{t(isOpenAccess(access) ? statusNames[r.status] : accessWords[access])}</h3>
