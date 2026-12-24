@@ -29,3 +29,6 @@ credentials.json
 # Local investigation tools and reproducibly copied PDF worker
 /tmp/
 /public/pdf/pdf.worker.min.mjs
+
+# Stray local debug output (never commit; root debug.log was committed once)
+debug.log

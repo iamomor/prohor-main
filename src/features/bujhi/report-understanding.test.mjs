@@ -94,6 +94,7 @@ test("consolidated educational review excludes uncertain and conflicting results
  assert.equal(canConfirmTogether({...field,parsingReliability:"uncertain"},[field]),false);
  assert.equal(canConfirmTogether(field,[field,{...field,id:"b",value:"12.3"}]),false);
  assert.equal(explanationRows([field,{...field,id:"copy"},{...field,id:"page2",sourcePageId:"2"}]).length,2);
+ assert.equal(explanationRows([field,{...field,id:"unreadable",value:"",unit:""}]).length,1);
  assert.equal(explanationIssues({...field,unit:""}).length,0);
 });
 test("prepared OCR source geometry reverses crop and scale without inventing a location",()=>{
