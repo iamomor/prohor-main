@@ -36,6 +36,13 @@ test("synthetic PDF review saves only checked values to the chosen mother record
     await expect.poll(() => canvas.evaluate(node => node.width)).toBeGreaterThan(300);
     await viewer.getByRole("button", { name: "বড় করুন" }).click();
     await expect(viewer.getByText("১২৫%")).toBeVisible();
+    for (let step = 0; step < 11; step++) await viewer.getByRole("button", { name: "বড় করুন" }).click();
+    await expect(viewer.getByText("৪০০%")).toBeVisible();
+    await expect(viewer.getByRole("button", { name: "বড় করুন" })).toBeDisabled();
+    await page.setViewportSize({ width: 320, height: 900 });
+    expect(await viewer.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    await viewer.getByRole("button", { name: "আগের অবস্থায়", exact: true }).click();
+    await expect(viewer.getByRole("button", { name: "ছোট করুন" })).toBeDisabled();
     await viewer.getByRole("button", { name: "লেখা হিসেবে পড়ুন" }).click();
     await expect(viewer.getByText("11.2 g/dL", { exact: true })).toBeVisible();
     await expect(viewer.getByText(/একক পাওয়া যায়নি/)).toBeVisible();
@@ -45,6 +52,7 @@ test("synthetic PDF review saves only checked values to the chosen mother record
     await hb.getByRole("button", { name: "সংশোধন বাতিল করুন" }).click();
     await expect(edit).toBeFocused();
     await expect(draft).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
     await expect(glucose.getByRole("button", { name: "ঠিক আছে" })).toBeDisabled();
     await glucose.getByRole("button", { name: "বাদ" }).click();
     await hb.getByRole("button", { name: "ঠিক আছে" }).click();

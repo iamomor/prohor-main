@@ -20,12 +20,12 @@ test("changing preferences mid-form keeps what she typed and does not remount th
   await search.fill("Mohammadpur maternity");
   await search.evaluate(node => { (node as HTMLInputElement & { __draftMarker?: number }).__draftMarker = 1; });
 
-  const trigger = page.getByRole("button", { name: /সহজে ব্যবহার/ });
+  const trigger = page.getByRole("button", { name: "Accessibility", exact: true });
   await trigger.click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("radio", { name: /আরো বড়/ }).check();
+  await dialog.getByRole("radio", { name: "Extra large", exact: true }).check();
   await dialog.locator('input[value="more"]').check();
-  await dialog.getByRole("switch", { name: /বেশি ফাঁক/ }).click();
+  await dialog.getByRole("switch", { name: /More space/ }).click();
   await dialog.getByRole("radio", { name: "বাংলা", exact: true }).check();
   await dialog.getByRole("button", { name: "বন্ধ করুন" }).click();
 

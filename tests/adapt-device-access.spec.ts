@@ -43,6 +43,7 @@ test("system and device settings update the current page and other tabs", async 
   await page.clock.fastForward(11_000);
   await expect(confirmation).toBeVisible();
   await duration.focus();
+  await page.mouse.move(0, 0);
   await page.clock.fastForward(10_100);
   await expect(confirmation).toHaveCount(0);
   await page.reload();

@@ -334,7 +334,7 @@ export function AccountReportReview({
           </div>
           <div hidden={reviewStage === "save" || saved} className="report-source grid min-w-0 gap-4 lg:sticky lg:top-24">
           {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "Compare the value you enter with the original report before confirming.", bn: "নিশ্চিত করার আগে আপনার লেখা মান মূল রিপোর্টের সঙ্গে মিলিয়ে নিন।" })}</p>}
-          <SourcePreview reference source={draft.source} location={field?.sourceLocation} fields={draft.report.fields} expanded />
+          <SourcePreview reference source={draft.source} location={field?.sourceLocation} fields={draft.report.fields.map(item => item.id === fieldId ? { ...item, value, unit, reviewStatus: saved && !rejected ? "verified" : "pending" } : item)} expanded />
           {(draft.report.rawText ||
             draft.report.fields.some(
               (item) => !isHemoglobinLabel(item.label),

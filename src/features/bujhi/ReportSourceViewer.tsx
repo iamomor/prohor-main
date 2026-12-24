@@ -171,7 +171,8 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
               {fields.map(field => <div className="rounded-field border border-pro-border p-3" key={field.id}>
                 <dt className="font-semibold" lang={/[\u0980-\u09ff]/u.test(field.label) ? "bn" : "en"}>{field.label}</dt>
                 <dd>
-                  <p>{(field.rawValue ?? field.value) || t({ en: "Unreadable value", bn: "মান পড়া যায়নি" })} {(field.originalUnit ?? field.unit) ? <span lang="en">{field.originalUnit ?? field.unit}</span> : t({ en: "Unit unavailable", bn: "একক পাওয়া যায়নি" })}</p>
+                  <p>{field.value || t({ en: "Unreadable value", bn: "মান পড়া যায়নি" })} {field.unit ? <span lang="en">{field.unit}</span> : t({ en: "Unit unavailable", bn: "একক পাওয়া যায়নি" })}</p>
+                  {field.rawValue && field.rawValue !== field.value && <p>{t({ en: "Original extraction", bn: "প্রথমে পড়া মান" })} · {field.rawValue} {field.originalUnit ?? field.unit}</p>}
                   {field.referenceRange && <p>{t({ en: "Printed range", bn: "ছাপা সীমা" })} · {field.referenceRange}</p>}
                   {field.sourceLocation?.page && <p>{t({ en: "Source page", bn: "মূল রিপোর্টের পাতা" })} · {field.sourceLocation.page}</p>}
                   <p>{field.reviewStatus === "verified" ? t({ en: "Checked by you", bn: "আপনি যাচাই করেছেন" }) : field.reviewStatus === "rejected" ? t({ en: "Excluded", bn: "বাদ দেওয়া হয়েছে" }) : t({ en: "Needs review", bn: "যাচাই করা বাকি" })}</p>

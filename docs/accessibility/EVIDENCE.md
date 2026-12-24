@@ -17,6 +17,18 @@ Implementation of the 23 Dec PROHOR Adapt decision brief on branch `accessibilit
 
 **External validation pending.** Paid participant testing, physical Braille input and output in Bangla, eye tracking, switch hardware, actual screen readers and production account journeys still need evidence. See the [validation plan](VALIDATION_PLAN.md).
 
+### Checking the implementation
+
+Open `/accessibility`, choose **Move around**, and use **On this device** for solid backgrounds, the active-control highlight and routine-message duration. The same choices are available through the Accessibility dialog over an unfinished task. Existing text, contrast, layout, motion, sound, communication, account and reset controls remain in their original chapters.
+
+Open `/demo/bujhi`, select the supplied synthetic PDF and start its review. **Enlarge report** opens the source viewer. Compare the text, zoom and reset, then close it and continue the same correction. `/ask` shows a review step before sending when focused view, larger targets or AAC is selected. Cancel returns to the draft.
+
+The PDF's device calibration, Braille translation qualification and paid pilot require human participants and hardware. Their results have not been measured. The implementation provides the help, controls and synthetic journeys needed to perform those checks.
+
+Current automated evidence on Windows covers Chromium keyboard navigation, axe checks and 320px reflow for seven public modules under three preference combinations, plus focused Adapt and Bujhi regression tests. The complete unit run reported 1,051 passes and two failures in `shonket-mother-surfaces.test.mjs`; the same two failures reproduce on the original `7ace209` baseline. Typecheck passes. Production account writes and delivery remain outside this local verification.
+
+Final focused checks passed 54 unit tests and both synthetic Bujhi browser journeys, including 400% report zoom, reset, 320px viewer reflow, correction cancellation and focus restoration. The 21 public module axe/reflow cases and both device/Barta behavior cases passed. Five Adapt screenshots were captured at 320, 360, 390, 768 and 1366px without page overflow. A broader legacy run timed out in the after-loss starter test and was stopped during its older Poth interaction test. That suite is not reported as passing. The current changes passed TypeScript and focused ESLint checks and a separate React code review.
+
 ## Post-STEP 05 re-audit (20 Nov 2026)
 
 Latest verified remote `main`: `b3e60c3`. The accessibility commit `c4dc714bcb7ae2af35eb0b5b7da2e081f110c6c2` is an ancestor, and all 47 paths changed by that commit are present in the current main tree. The existing Adapt test command was restored as `npm run test:adapt` so the documented suite remains directly runnable.
