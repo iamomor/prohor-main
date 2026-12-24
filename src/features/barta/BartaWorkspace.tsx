@@ -29,7 +29,7 @@ type Props = {
 const copy = {
   en: {
     eyebrow: "Barta",
-    eyebrowNote: "answers from reviewed sources",
+    eyebrowNote: "answers from named sources · clinician review pending",
     title: "Ask PROHOR",
     lede: "Ask about pregnancy, birth or newborn care in your own words. Educational answers include sources.",
     languages: "Bangla & English",
@@ -49,7 +49,7 @@ const copy = {
     visitOpen: "Poth",
     historyTitle: "Past conversations",
     howTitle: "How Barta works",
-    howSteps: ["Ask a question by typing, speaking or using pictures.", "Barta looks for an answer in reviewed health sources.", "Sources appear below the answer. For recognized warning signs, Barta shows urgent help."],
+    howSteps: ["Ask a question by typing, speaking or using pictures.", "Barta looks for an answer in named health sources; clinician review of the collection is still pending.", "Sources appear below the answer. For recognized warning signs, Barta shows urgent help."],
     howScope: "Barta provides general information. Speak to a health worker for diagnosis or personal care.",
     historyBody: "Conversations saved with “Save to history” appear here.",
     help: "Help without chat",
@@ -61,7 +61,7 @@ const copy = {
   },
   bn: {
     eyebrow: "বার্তা",
-    eyebrowNote: "যাচাই করা উৎস থেকে উত্তর",
+    eyebrowNote: "নামসহ উৎস থেকে উত্তর · চিকিৎসকের যাচাই বাকি",
     title: "প্রহরকে জিজ্ঞাসা করুন",
     lede: "গর্ভাবস্থা, প্রসব আর নবজাতকের যত্ন নিয়ে যেকোনো প্রশ্ন করুন। তথ্যভিত্তিক উত্তরের সঙ্গে সূত্র দেখুন।",
     languages: "বাংলা ও English",
@@ -81,7 +81,7 @@ const copy = {
     visitOpen: "পথ-এ",
     historyTitle: "আগের কথোপকথন",
     howTitle: "বার্তা কীভাবে কাজ করে",
-    howSteps: ["আপনি প্রশ্ন করেন — লিখে, বলে বা ছবি দিয়ে", "বার্তা যাচাই করা স্বাস্থ্য-উৎস থেকে উত্তর খোঁজে", "উত্তরের নিচে উৎস দেখায়, জরুরি লক্ষণ শনাক্ত হলে সাহায্যের পথ দেখায়"],
+    howSteps: ["আপনি প্রশ্ন করেন — লিখে, বলে বা ছবি দিয়ে", "বার্তা নামসহ স্বাস্থ্য-উৎস থেকে উত্তর খোঁজে; সংগ্রহটির চিকিৎসক-যাচাই এখনো বাকি", "উত্তরের নিচে উৎস দেখায়, জরুরি লক্ষণ শনাক্ত হলে সাহায্যের পথ দেখায়"],
     howScope: "বার্তা সাধারণ তথ্য দেয়। রোগ নির্ণয় বা নিজের চিকিৎসার জন্য স্বাস্থ্যকর্মীর সঙ্গে কথা বলুন।",
     historyBody: "“ইতিহাস রাখুন” চালু থাকলে কথোপকথন এখানে জমা হয়।",
     help: "চ্যাট ছাড়াই সাহায্য নিন",
