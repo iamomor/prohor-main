@@ -42,7 +42,9 @@ const growthKinds: Record<"weight" | "length" | "head_circumference", { units: r
 export type BabyTab = "today" | "growth" | "vax" | "mile" | "visit";
 const babyTabs: readonly [BabyTab, string, string][] = [["today", "Today", "আজ"], ["growth", "Growth", "বৃদ্ধি"], ["vax", "Vaccines", "টিকা"], ["mile", "Milestones", "মাইলফলক"], ["visit", "Visits & learning", "ভিজিট ও জানার বিষয়"]];
 
-const localInput =(now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+// Asia/Dhaka wall clock (UTC+6, no DST), whatever the device timezone is.
+const localInput = (now: number) => new Date(now + 6 * 3600000).toISOString().slice(0, 16);
+const toLatinDigits = (value: string) => value.replace(/[০-৯]/gu, digit => String("০১২৩৪৫৬৭৮৯".indexOf(digit)));
 
 /** My Baby: the selected child's own record. It never shows the mother's or another child's measurements. */
 export function BabyPanel({ babies, babyId, observations, visits, now, healthTab, onHealthTab, initialLogKind = null, onSaved, onRecordVisit, onAddTemperature }: Props) {
@@ -99,6 +101,10 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
 
   async function save(measurement: { kind: string; value: string; unit: string | null }, observedAt: string, sourceNote: string | null, form: HTMLFormElement, onSuccess?: () => void) {
     if (busy) return;
+    if (baby.id !== babyId) { setStatus({ tone: "error", text: t("Nothing was saved — the selected baby changed. Choose the baby again.", "কিছু সংরক্ষণ হয়নি — বাছাই করা শিশু বদলে গেছে। আবার বেছে নিন।") }); return; }
+    if (baby.birth_date && Date.parse(observedAt) < Date.parse(`${baby.birth_date}T00:00:00+06:00`)) {
+      setStatus({ tone: "error", text: t("Nothing was saved — date is before birth.", "কিছু সংরক্ষণ হয়নি — জন্মের আগের তারিখ দেওয়া যাবে না।") }); return;
+    }
     const body = JSON.stringify({ type: "observation", record: { destination: { subject: "baby", babyId: baby.id }, measurement, observedAt, sourceNote } });
     const key = keys.current.get(body) ?? crypto.randomUUID();
     keys.current.set(body, key);
@@ -119,20 +125,33 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
       setStatus({ tone: "error", text: error instanceof Error ? error.message : t("Nothing was saved.", "কিছু সংরক্ষণ হয়নি।") });
     } finally { setBusy(false); }
   }
-  const when = (form: FormData) => new Date(String(form.get("at"))).toISOString();
-  const atField = <label className={ui.field}>{t("When", "কখন")}<input name="at" type="datetime-local" required max={localInput(now)} defaultValue={localInput(now)} className={ui.input} /></label>;
+  const when = (form: FormData) => new Date(`${String(form.get("at"))}:00+06:00`).toISOString();
+  const atField = <label className={ui.field}>{t("When", "কখন")}<input name="at" type="datetime-local" required min={baby.birth_date ? `${baby.birth_date}T00:00` : undefined} max={localInput(now)} defaultValue={localInput(now)} className={ui.input} /></label>;
 
   function submitLog(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const chosen = logKinds[String(data.get("log")) as LogKind];
-    if (chosen) void save({ kind: chosen.kind, value: String(data.get("value")).trim(), unit: chosen.unit }, when(data), null, event.currentTarget, closeLog);
+    if (!chosen) return;
+    const value = toLatinDigits(String(data.get("value")).trim());
+    const numeric = Number(value);
+    const max = chosen.unit === "mL" ? 2000 : chosen.kind.startsWith("diaper") ? 50 : 1440;
+    if (!Number.isFinite(numeric) || numeric <= 0 || numeric > max) {
+      setStatus({ tone: "error", text: t("Check this value — it must be more than zero. Nothing was saved.", "মানটি আবার দেখুন — শূন্যের বেশি হতে হবে। কিছু সংরক্ষণ হয়নি।") }); return;
+    }
+    void save({ kind: chosen.kind, value, unit: chosen.unit }, when(data), null, event.currentTarget, closeLog);
   }
   function submitGrowth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const [kind, unit] = String(data.get("measure")).split("|");
-    void save({ kind, value: String(data.get("value")).trim(), unit }, when(data), t("Measured at a clinic visit", "ক্লিনিকে মাপা"), event.currentTarget);
+    const value = toLatinDigits(String(data.get("value")).trim());
+    const numeric = Number(value);
+    const [min, max] = kind === "weight" ? (unit === "g" ? [200, 500000] : [0.2, 500]) : [10, 250];
+    if (!Number.isFinite(numeric) || numeric < min || numeric > max) {
+      setStatus({ tone: "error", text: t("Check this value. Nothing was saved.", "মানটি আবার দেখুন। কিছু সংরক্ষণ হয়নি।") }); return;
+    }
+    void save({ kind, value, unit }, when(data), null, event.currentTarget);
   }
   function submitText(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -144,7 +163,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
   }
 
   const summary: { label: string; value: string | null }[] = [
-    { label: t("Feeds", "খাওয়ানো"), value: day.feedings ? [t(`${day.feedings.entries} logged`, `${number.format(day.feedings.entries)} বার`), day.feedings.minutes !== null ? t(`${day.feedings.minutes} min`, `${number.format(day.feedings.minutes)} মিনিট`) : null, day.feedings.mL !== null ? t(`${day.feedings.mL} mL`, `${number.format(day.feedings.mL)} মি.লি.`) : null].filter(Boolean).join(" · ") : null },
+    { label: t("Feeds", "খাওয়ানো"), value: day.feedings ? [t(`${day.feedings.entries} logged (minutes/mL may be separate)`, `লেখা হয়েছে ${number.format(day.feedings.entries)} বার (মিনিট/mL আলাদা হতে পারে)`), day.feedings.minutes !== null ? t(`${day.feedings.minutes} min`, `${number.format(day.feedings.minutes)} মিনিট`) : null, day.feedings.mL !== null ? t(`${day.feedings.mL} mL`, `${number.format(day.feedings.mL)} মি.লি.`) : null].filter(Boolean).join(" · ") : null },
     { label: t("Sleep", "ঘুম"), value: day.sleepMinutes === null ? null : t(`${Math.floor(day.sleepMinutes / 60)} h ${day.sleepMinutes % 60} min`, `${number.format(Math.floor(day.sleepMinutes / 60))} ঘণ্টা ${number.format(day.sleepMinutes % 60)} মিনিট`) },
     { label: t("Wet diapers", "ভেজা ডায়াপার"), value: day.wet === null ? null : number.format(day.wet) },
     { label: t("Dirty diapers", "ময়লা ডায়াপার"), value: day.dirty === null ? null : number.format(day.dirty) },
@@ -180,7 +199,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
           <h3 className="[overflow-wrap:anywhere]">{baby.label} · {t(...logKinds[logKind].label)}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
           <label className={ui.field}>{logKind === "sleep" ? t("Minutes", "কত মিনিট") : logKind.startsWith("diaper") ? t("Count", "সংখ্যা") : t("Amount", "পরিমাণ")}
-            <input name="value" required autoFocus={Boolean(initialLogKind)} inputMode={logKind.startsWith("diaper") ? "numeric" : "decimal"} defaultValue={logKind.startsWith("diaper") ? "1" : ""} pattern={logKind.startsWith("diaper") ? "[0-9]+" : "[0-9]+(\\.[0-9]+)?"} className={ui.input} />
+            <input name="value" required autoFocus={Boolean(initialLogKind)} inputMode={logKind.startsWith("diaper") ? "numeric" : "decimal"} defaultValue={logKind.startsWith("diaper") ? "1" : ""} pattern={logKind.startsWith("diaper") ? "[0-9০-৯]+" : "[0-9০-৯]+([.।][0-9০-৯]+)?"} className={ui.input} />
           </label>
           {logKind.startsWith("feeding")
             ? <label className={ui.field}>{t("Unit", "একক")}<select name="log" value={logKind} onChange={event => setLogKind(event.target.value === "feeding-mL" ? "feeding-mL" : "feeding-min")} className={ui.input}><option value="feeding-min">{t("Minutes", "মিনিট")}</option><option value="feeding-mL">{t("Millilitres", "মিলিলিটার")}</option></select></label>
@@ -252,7 +271,7 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
 
     {healthTab === "today" && <section className="jr-health-glance">
       <h2>{t("At a glance", "এক নজরে")}</h2>
-      {([["vax", t("Vaccination card", "টিকার কার্ড"), vaccines[0]?.name],
+      {([["vax", t("Vaccination card", "টিকার কার্ড"), (() => { const latest = [...vaccines].sort((a, b) => b.latestOn.localeCompare(a.latestOn))[0]; return latest && `${latest.name} · ${dateText(latest.latestOn)}`; })()],
         ["growth", t("Last weight", "শেষ ওজন"), lastWeight && `${lastWeight.value} ${lastWeight.unit ?? ""}`],
         ["mile", t("Milestones", "মাইলফলক"), milestones[0]?.value],
         ["visit", t("Visits and learning", "ভিজিট ও জানার বিষয়"), babyVisits[0]?.place_note]] as const).map(([key, label, value]) =>
@@ -263,12 +282,12 @@ export function BabyPanel({ babies, babyId, observations, visits, now, healthTab
     <div className="grid gap-3">
       {tab === "growth" && <RecordSection dialog={Boolean(healthTab)}
         title={t("Growth measurements", "বৃদ্ধির মাপ")}
-        description={t("Enter the weight, length and head circumference from the clinic. Percentile charts are not available yet.", "ক্লিনিকে পাওয়া ওজন, দৈর্ঘ্য ও মাথার পরিধি লিখুন। পারসেন্টাইল চার্ট এখনো চালু নেই।")}
+        description={t("Enter weight, length and head circumference, wherever measured. Percentile charts are not available yet.", "ওজন, দৈর্ঘ্য ও মাথার পরিধি লিখুন — যেখানেই মাপা হোক। পারসেন্টাইল চার্ট এখনো চালু নেই।")}
         action={t("Add a measurement", "+ মাপ লিখুন")}
         busy={busy}
         form={<form onSubmit={submitGrowth} className="grid gap-4 sm:grid-cols-3">
           <label className={ui.field}>{t("Measurement", "মাপ")}<select name="measure" className={ui.input}>{Object.entries(growthKinds).flatMap(([kind, item]) => item.units.map(unit => <option key={`${kind}|${unit}`} value={`${kind}|${unit}`}>{`${t(...item.label)} (${unit})`}</option>))}</select></label>
-          <label className={ui.field}>{t("Value", "মান")}<input name="value" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" className={ui.input} /></label>
+          <label className={ui.field}>{t("Value", "মান")}<input name="value" required inputMode="decimal" pattern="[0-9০-৯]+([.।][0-9০-৯]+)?" className={ui.input} /></label>
           {atField}
           <button type="submit" disabled={busy} className={`${ui.secondary} w-fit`}>{t("Save measurement", "মাপ সংরক্ষণ")}</button>
         </form>}>

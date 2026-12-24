@@ -61,14 +61,25 @@ export async function DELETE(request: Request) {
     if (!sameOriginRequest(request, config.origin)) return jsonNoStore({ code: "request-denied" }, 403);
     const pending = await config.db.from("jibonrekha_google_health_oauth_transactions").delete().eq("owner_id", session.ownerId);
     if (pending.error) return jsonNoStore({ code: "unavailable" }, 503);
-    const { data, error } = await config.db.from("jibonrekha_google_health_connections").delete()
-        .eq("owner_id", session.ownerId).select("refresh_token_ciphertext").maybeSingle();
+    const { data, error } = await config.db.from("jibonrekha_google_health_connections")
+        .select("refresh_token_ciphertext").eq("owner_id", session.ownerId).maybeSingle();
     if (error) return jsonNoStore({ code: "unavailable" }, 503);
-    if (!data) return jsonNoStore({ disconnected: true, providerRevoked: null }, 200);
-    try {
-        await revokeToken(decryptToken(data.refresh_token_ciphertext, config.key, session.ownerId));
-        return jsonNoStore({ disconnected: true, providerRevoked: true }, 200);
-    } catch {
-        return jsonNoStore({ disconnected: true, providerRevoked: false }, 200);
+    // Imported days go first and the provider grant is revoked before the
+    // connection row is dropped; any failure keeps the row so disconnect can
+    // be retried instead of leaving data or a live grant behind.
+    const removed = await config.db.rpc("jibonrekha_delete_google_health_sleep", { p_owner: session.ownerId });
+    if (removed.error) return jsonNoStore({ code: "unavailable" }, 503);
+    let providerRevoked: boolean | null = null;
+    if (data) {
+        try {
+            await revokeToken(decryptToken(data.refresh_token_ciphertext, config.key, session.ownerId));
+            providerRevoked = true;
+        } catch {
+            return jsonNoStore({ code: "unavailable", providerRevoked: false }, 503);
+        }
+        const deleted = await config.db.from("jibonrekha_google_health_connections").delete()
+            .eq("owner_id", session.ownerId);
+        if (deleted.error) return jsonNoStore({ code: "unavailable", providerRevoked }, 503);
     }
+    return jsonNoStore({ disconnected: true, providerRevoked }, 200);
 }

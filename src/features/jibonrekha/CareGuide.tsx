@@ -42,7 +42,7 @@ export function CareGuide({ currentWeek, currentDay, headingRef, onBack, onAddNo
   const items = careForWeek(week);
   const nextModelContact = whoModelContactWeeks.find(value => value >= week);
 
-  const stage = week <= 12 ? "প্রথম ত্রৈমাসিক" : week <= 27 ? "দ্বিতীয় ত্রৈমাসিক" : "তৃতীয় ত্রৈমাসিক";
+  const stage = week < 14 ? "প্রথম ত্রৈমাসিক" : week < 28 ? "দ্বিতীয় ত্রৈমাসিক" : "তৃতীয় ত্রৈমাসিক";
   const isCurrent = currentWeek !== null && week === defaultWeek && day === currentDay;
 
   return <div className="mx-auto grid min-w-0 max-w-5xl gap-8 [overflow-wrap:anywhere]" lang="bn">
@@ -77,7 +77,7 @@ export function CareGuide({ currentWeek, currentDay, headingRef, onBack, onAddNo
       </div>
 
       <p className="text-sm text-pro-muted">{nextModelContact ? `WHO-এর আট যোগাযোগের উদাহরণে পরের সময় ${bn(nextModelContact)} সপ্তাহের কাছাকাছি।` : "৪০ সপ্তাহের পরের যোগাযোগ ও প্রসব পরিকল্পনা চিকিৎসকের সঙ্গে মিলিয়ে নিন।"} এটি আপনার বুক করা ভিজিট নয়; ব্যক্তিগত সময়সূচি আলাদা হতে পারে।</p>
-      {currentWeek === null && <p className="text-sm text-pro-muted">আপনার গর্ভকালের তারিখ জানা নেই। এখানে বেছে নেওয়া সপ্তাহ শুধুই গাইড দেখানোর জন্য; ব্যক্তিগত তারিখ অনুমান করা হয়নি।</p>}
+      {currentWeek === null && <p className="text-sm text-pro-muted">উদাহরণ হিসেবে দেখানো হচ্ছে — আপনার তারিখ দেওয়া নেই। এখানে বেছে নেওয়া সপ্তাহ শুধুই গাইড দেখানোর জন্য; ব্যক্তিগত তারিখ অনুমান করা হয়নি।</p>}
 
     </section>
 

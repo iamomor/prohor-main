@@ -35,7 +35,7 @@ export async function GET() {
         return jsonNoStore({ configured: true }, 200);
     }
     const { data, error } = await db.rpc("jr_phone_state");
-    return jsonNoStore(error ? { configured: true } : { configured: true, connection: data }, 200);
+    return jsonNoStore(error ? { configured: true, connectionError: true } : { configured: true, connection: data }, 200);
 }
 
 export async function POST(request: Request) {
@@ -44,6 +44,12 @@ export async function POST(request: Request) {
     const parsed = phoneLinkRequest.safeParse(await boundedJson(request, 512).catch(() => null));
     if (!parsed.success) return reply("invalid-input", 400);
     const input = parsed.data;
+    // Linking is gated like import (PUT): allowed for real sync or synthetic
+    // review, refused when real data is disabled outside review, so a phone
+    // cannot link into a mode where nothing it sends would ever be accepted.
+    // Revoke stays available in every mode.
+    if (input.action !== "revoke" && process.env.PROHOR_REVIEW_SYNTHETIC_ONLY !== "true" &&
+        process.env.PROHOR_WEARABLE_REAL_DATA_ENABLED !== "true") return reply("real-sync-disabled", 403);
     if (input.action === "redeem") {
         const result = await service.rpc("jr_phone_redeem", { p_ticket: hash(input.code), p_token: hash(input.token) });
         if (result.error) return reply("unavailable", 503);

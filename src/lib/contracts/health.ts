@@ -4,31 +4,43 @@ import {
   rowShape, timestampSchema,
 } from "./common";
 
-/** Decimal strings preserve the recorded precision; bounds here are format, not clinical advice. */
+/** Decimal strings preserve the recorded precision. Ranges below are generous
+ * anti-typo plausibility bounds per kind+unit, not clinical advice or limits:
+ * they only reject values no real report or home reading could carry (an extra
+ * digit, a unit mix-up), so Bujhi extraction of real reports still passes. */
 const decimalSchema = z.string().regex(/^-?\d{1,9}(\.\d{1,6})?$/);
-const numericMeasurement = <T extends string, U extends readonly [string, ...string[]]>(kind: T, units: U) =>
-  z.strictObject({ kind: z.literal(kind), value: decimalSchema, unit: z.enum(units) });
+const numericMeasurement = <T extends string, U extends readonly [string, ...string[]]>(
+  kind: T, units: U, ranges: Record<U[number], readonly [number, number]>,
+) => z.strictObject({ kind: z.literal(kind), value: decimalSchema, unit: z.enum(units) })
+  .refine(measurement => {
+    const [min, max] = ranges[measurement.unit as U[number]];
+    const value = Number(measurement.value);
+    return value >= min && value <= max;
+  }, { message: "Value is outside the possible range for its unit; check the digits and unit." });
 
 const measurements = {
-  weight: numericMeasurement("weight", ["kg", "g"] as const),
-  temperature: numericMeasurement("temperature", ["Cel", "[degF]"] as const),
-  systolic: numericMeasurement("systolic_blood_pressure", ["mm[Hg]"] as const),
-  diastolic: numericMeasurement("diastolic_blood_pressure", ["mm[Hg]"] as const),
-  hemoglobin: numericMeasurement("hemoglobin", ["g/dL"] as const),
-  glucose: numericMeasurement("glucose", ["mg/dL", "mmol/L"] as const),
-  fetalHeartRate: numericMeasurement("fetal_heart_rate", ["/min"] as const),
+  weight: numericMeasurement("weight", ["kg", "g"] as const, { kg: [0.2, 500], g: [200, 500000] }),
+  temperature: numericMeasurement("temperature", ["Cel", "[degF]"] as const, { Cel: [25, 45], "[degF]": [77, 113] }),
+  systolic: numericMeasurement("systolic_blood_pressure", ["mm[Hg]"] as const, { "mm[Hg]": [20, 400] }),
+  diastolic: numericMeasurement("diastolic_blood_pressure", ["mm[Hg]"] as const, { "mm[Hg]": [10, 300] }),
+  hemoglobin: numericMeasurement("hemoglobin", ["g/dL"] as const, { "g/dL": [1, 25] }),
+  glucose: numericMeasurement("glucose", ["mg/dL", "mmol/L"] as const, { "mg/dL": [10, 1000], "mmol/L": [0.5, 60] }),
+  fetalHeartRate: numericMeasurement("fetal_heart_rate", ["/min"] as const, { "/min": [30, 260] }),
   note: z.strictObject({ kind: z.literal("note"), value: nonEmptyText(2000), unit: z.null() }),
 };
 
-/** Baby-only kinds (migration 20261211195242). Positive numbers only; no clinical range is implied. */
-const positiveDecimal = decimalSchema.refine(value => !value.startsWith("-") && !/^0+(\.0+)?$/.test(value));
-const positiveCount = z.string().regex(/^\d{1,9}$/).refine(value => !/^0+$/.test(value));
+/** Baby-only kinds (migration 20261211195242). Positive numbers with the same
+ * generous anti-typo ceilings; no clinical range is implied. */
+const positiveDecimal = (max: number) => decimalSchema.refine(value =>
+  !value.startsWith("-") && !/^0+(\.0+)?$/.test(value) && Number(value) <= max);
+const positiveCount = z.string().regex(/^\d{1,9}$/).refine(value => !/^0+$/.test(value) && Number(value) <= 100);
 const babyText = <T extends string>(kind: T) => z.strictObject({ kind: z.literal(kind), value: nonEmptyText(200), unit: z.null() });
 const newborn = {
-  length: z.strictObject({ kind: z.literal("length"), value: positiveDecimal, unit: z.literal("cm") }),
-  headCircumference: z.strictObject({ kind: z.literal("head_circumference"), value: positiveDecimal, unit: z.literal("cm") }),
-  feeding: z.strictObject({ kind: z.literal("feeding"), value: positiveDecimal, unit: z.enum(["min", "mL"]) }),
-  sleep: z.strictObject({ kind: z.literal("sleep"), value: positiveDecimal, unit: z.literal("min") }),
+  length: z.strictObject({ kind: z.literal("length"), value: positiveDecimal(150), unit: z.literal("cm") }),
+  headCircumference: z.strictObject({ kind: z.literal("head_circumference"), value: positiveDecimal(100), unit: z.literal("cm") }),
+  feeding: z.strictObject({ kind: z.literal("feeding"), value: positiveDecimal(2000), unit: z.enum(["min", "mL"]) })
+    .refine(measurement => measurement.unit !== "min" || Number(measurement.value) <= 1440),
+  sleep: z.strictObject({ kind: z.literal("sleep"), value: positiveDecimal(1440), unit: z.literal("min") }),
   diaperWet: z.strictObject({ kind: z.literal("diaper_wet"), value: positiveCount, unit: z.literal("{count}") }),
   diaperDirty: z.strictObject({ kind: z.literal("diaper_dirty"), value: positiveCount, unit: z.literal("{count}") }),
   vaccineDose: babyText("vaccine_dose"),

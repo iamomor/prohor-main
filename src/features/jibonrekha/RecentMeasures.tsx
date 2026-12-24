@@ -49,9 +49,7 @@ export function RecentMeasures({ readings, onHistory, onAdd, onPressure, onWeigh
             else if (kind === "weight") onWeight?.();
             else onAdd?.(kind);
           } else if (metric) {
-            const source = readings.some(reading => reading.observed_at === latest.at &&
-              maternalRecordMetric(reading.kind, reading.unit) === metric && reading.verification === "clinician_confirmed") ? "clinical" : "manual";
-            window.dispatchEvent(new CustomEvent("prohor:manual-trend", { detail: { metric, date: localDateIn(Date.parse(latest.at)), source } }));
+            window.dispatchEvent(new CustomEvent("prohor:manual-trend", { detail: { metric, date: localDateIn(Date.parse(latest.at)), source: "all" } }));
           } else onHistory();
         }}>
           <small>{t(en, bn)}</small>

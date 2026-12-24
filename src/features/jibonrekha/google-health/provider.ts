@@ -132,7 +132,11 @@ async function dailyRollup(type: "steps" | "active-minutes" | "distance", access
             const date = z.iso.date().parse([year, String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-"));
             if (date < from || date >= until || seen.has(date)) throw new Error("Invalid step rollup date");
             seen.add(date);
-            if (type === "steps" && row.steps) values.set(date, Number(row.steps.countSum));
+            if (type === "steps" && row.steps) {
+                const steps = Number(row.steps.countSum);
+                if (steps > 200000) throw new Error("Implausible Google Health step count");
+                values.set(date, steps);
+            }
             if (type === "distance" && row.distance) values.set(date, Number(row.distance.millimetersSum) / 1000);
             if (type === "active-minutes" && row.activeMinutes) {
                 const levels = row.activeMinutes.activeMinutesRollupByActivityLevel;
@@ -140,7 +144,11 @@ async function dailyRollup(type: "steps" | "active-minutes" | "distance", access
                     throw new Error("Duplicate activity level");
                 // Google documents ACTIVITY_LEVEL_UNSPECIFIED; count only the three named levels.
                 const known = levels.filter(level => level.activityLevel !== "ACTIVITY_LEVEL_UNSPECIFIED");
-                if (known.length) values.set(date, known.reduce((total, level) => total + Number(level.activeMinutesSum), 0));
+                if (known.length) {
+                    const minutes = known.reduce((total, level) => total + Number(level.activeMinutesSum), 0);
+                    if (minutes > 1440) throw new Error("Implausible Google Health active minutes");
+                    values.set(date, minutes);
+                }
             }
         }
         pageToken = result.nextPageToken;
@@ -197,12 +205,15 @@ const weightPointSchema = z.object({
 export async function dailyWeight(accessToken: string, from: string, until: string, request = fetch) {
     const filter = `weight.sample_time.civil_time >= "${z.iso.date().parse(from)}" AND weight.sample_time.civil_time < "${z.iso.date().parse(until)}"`;
     const latest = new Map<string, { date: string; kilograms: number; measuredAt: string }>();
+    let seen = 0;
+    let malformed = 0;
     let pageToken: string | undefined;
     for (let page = 0; page < 5; page++) {
         const result = await listGoogleHealthPage(accessToken, { dataType: "weight", filter, pageToken }, request);
         for (const point of result.dataPoints) {
+            seen++;
             const parsed = weightPointSchema.safeParse(point);
-            if (!parsed.success) continue;
+            if (!parsed.success) { malformed++; continue; }
             const { sampleTime, weightGrams } = parsed.data.weight;
             const offset = Number(sampleTime.utcOffset.slice(0, -1));
             if (Math.abs(offset) > 50400) continue;
@@ -215,7 +226,11 @@ export async function dailyWeight(accessToken: string, from: string, until: stri
                 latest.set(date, { date, kilograms: Math.round(weightGrams / 100) / 10, measuredAt });
         }
         pageToken = result.nextPageToken;
-        if (!pageToken) return [...latest.values()];
+        if (!pageToken) {
+            if (seen > 0 && latest.size === 0 && malformed >= seen)
+                throw new Error(`No usable Google Health weight records (${malformed} malformed)`);
+            return [...latest.values()];
+        }
     }
     throw new Error("Incomplete Google Health weight result");
 }

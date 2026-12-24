@@ -51,9 +51,9 @@ export function recentRecoveryNotes(notes: readonly { note: string; occurred_at:
   for (const item of notes) {
     const at = Date.parse(item.occurred_at);
     if (!(at >= since && at <= now)) continue;
-    const text = item.note.trimStart().toLocaleLowerCase();
+    const firstLine = item.note.split("\n")[0].toLocaleLowerCase().replace(/[\s:：\-–—.,;]+/gu, " ").trim();
     for (const topic of recoveryTopics) {
-      if (topic.notePrefix.some(prefix => text.startsWith(`${prefix.toLocaleLowerCase()}:`))) counts.set(topic.id, (counts.get(topic.id) ?? 0) + 1);
+      if (topic.notePrefix.some(prefix => firstLine.includes(prefix.toLocaleLowerCase().replace(/[\s:：\-–—.,;]+/gu, " ").trim()))) counts.set(topic.id, (counts.get(topic.id) ?? 0) + 1);
     }
   }
   return counts;

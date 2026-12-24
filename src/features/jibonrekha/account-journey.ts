@@ -27,6 +27,6 @@ export function accountJourney(pregnancy: PregnancyDateRecord, currentDay: strin
   const todayDate = calendarDay(currentDay);
   if (date === null || todayDate === null) return null;
   const elapsed = 280 - Math.round((date - todayDate) / dayMs);
-  if (elapsed < 0 || (elapsed > 280 && !options?.recordedBirth)) return null;
+  if (elapsed < 0 || (elapsed > 294 && !options?.recordedBirth)) return null;
   return { weeks: Math.floor(elapsed / 7), days: elapsed % 7, dueDate: new Date(date).toISOString().slice(0, 10), source: entered ? "নথিতে লেখা সম্ভাব্য তারিখ" : "শেষ মাসিকের তারিখ থেকে হিসাব" };
 }
