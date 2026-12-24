@@ -763,7 +763,7 @@ export function BartaChatStarter({
             required
           />
           <VoiceDictationButton
-            requireConsent
+            directMic
             language={formLanguage}
             value={question}
             maxLength={1200}

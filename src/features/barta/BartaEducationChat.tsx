@@ -1206,7 +1206,7 @@ export function BartaEducationChat({
                       compact
                       iconOnlyStart={phone}
                       explicitStop
-                      requireConsent
+                      directMic
                       mixedLanguage={voiceLanguage === "auto"}
                       language={
                         voiceLanguage === "auto" ? micLanguage : voiceLanguage

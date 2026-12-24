@@ -76,8 +76,11 @@ type Props = {
   explicitStop?: boolean;
   /** The speaker may mix Bangla and English; server transcription is told to keep both scripts. */
   mixedLanguage?: boolean;
-  /** Ask for explicit consent before the microphone starts (Barta composer). */
+  /** Ask for explicit consent before the microphone starts. */
   requireConsent?: boolean;
+  /** Barta composer: tap starts the microphone immediately (browser permission
+      prompt handles access); no consent/fallback text panel ever appears. */
+  directMic?: boolean;
 };
 
 /** Visible session cap for explicit-stop dictation. Pieces of at most 25 s keep each upload under the server's 30 s and 3 MB limits. */
@@ -104,10 +107,10 @@ const copy = {
       "Also allow my browser's own speech service if on-device recognition is not installed (the browser may send audio to its provider).",
     fallback: "Voice input is optional. You can always type.",
     needsRemote:
-      "On-device speech recognition is not installed for this language, so nothing was recorded. You can type instead, or choose your browser's speech service. It may send your voice to the browser's provider while you speak. PROHOR does not store audio.",
+      "No on-device speech pack. Use your browser's speech service, or type.",
     useRemote: "Use browser speech service",
     offerRecorder:
-      "Your browser's built-in speech service is not working here. You can record your voice instead: it works in any browser that lets this site use the microphone. When you press Stop, the recording is sent once to PROHOR's server and a speech-to-text service (Google Gemini) to turn it into text. PROHOR does not store the audio. You can always type.",
+      "Browser speech is not working here. Record to turn voice into text, or type.",
     useRecorder: "Record and turn my voice into text",
     transcribing: "Turning your voice into text…",
     waiting: "Waiting for the microphone…",
@@ -129,10 +132,10 @@ const copy = {
       "ডিভাইসে ভাষা প্যাক না থাকলে আমার ব্রাউজারের নিজস্ব স্পিচ সেবাও ব্যবহার করুন (ব্রাউজার অডিও তার সরবরাহকারীকে পাঠাতে পারে)।",
     fallback: "কণ্ঠে বলা ঐচ্ছিক। আপনি সবসময় লিখতে পারেন।",
     needsRemote:
-      "এই ভাষার জন্য ডিভাইসে স্পিচ প্যাক নেই, তাই কিছু রেকর্ড হয়নি। আপনি লিখতে পারেন, অথবা ব্রাউজারের স্পিচ সেবা বেছে নিতে পারেন। কথা বলার সময় ব্রাউজার আপনার কণ্ঠ তার সরবরাহকারীর কাছে পাঠাতে পারে। প্রহর অডিও জমা রাখে না।",
+      "ডিভাইসে স্পিচ প্যাক নেই। ব্রাউজারের স্পিচ সেবা ব্যবহার করুন, অথবা লিখুন।",
     useRemote: "ব্রাউজারের স্পিচ সেবা ব্যবহার করুন",
     offerRecorder:
-      "এখানে ব্রাউজারের নিজস্ব স্পিচ সেবা কাজ করছে না। তার বদলে আপনার কণ্ঠ রেকর্ড করতে পারেন; মাইক্রোফোনের অনুমতি দিলে যেকোনো ব্রাউজারে এটি চলে। থামান চাপলে রেকর্ডিং একবার প্রহরের সার্ভার ও একটি স্পিচ-টু-টেক্সট সেবায় (Google Gemini) গিয়ে লেখায় রূপ নেয়। প্রহর অডিও জমা রাখে না। আপনি সবসময় লিখতে পারেন।",
+      "ব্রাউজারের স্পিচ সেবা কাজ করছে না। রেকর্ড করে লেখায় বদলান, অথবা লিখুন।",
     useRecorder: "রেকর্ড করে কণ্ঠকে লেখায় বদলান",
     transcribing: "কণ্ঠকে লেখায় বদলানো হচ্ছে…",
     waiting: "মাইক্রোফোনের অপেক্ষা…",
@@ -216,6 +219,7 @@ export function VoiceDictationButton({
   mixedLanguage = false,
   helpOnHover = true,
   requireConsent = false,
+  directMic = false,
 }: Props) {
   const { prefs } = useAdaptPreferences();
   const hydrated = useHydrated();
@@ -365,8 +369,11 @@ export function VoiceDictationButton({
       setConsentPrompt(true);
       return;
     }
-    // Never record anything before the mother has agreed to the server notice.
-    if (
+    if (directMic && !server && (!supported || builtInSpeechIsBlocked())) {
+      // Mic on immediately: recorded dictation triggers the browser's own
+      // microphone permission prompt; no panel in between.
+      server = true;
+    } else if (
       !server &&
       canRecordAudio() &&
       (!supported || builtInSpeechIsBlocked())
@@ -433,6 +440,7 @@ export function VoiceDictationButton({
           onListeningChange?.(false);
           setMessage(friendlyError(text, ui));
           if (
+            !directMic &&
             !server &&
             canRecordAudio() &&
             /\((network|service-not-allowed|language-not-supported)\)/.test(text)
@@ -499,6 +507,10 @@ export function VoiceDictationButton({
         error instanceof Error &&
         /on-device language pack is unavailable/i.test(error.message)
       ) {
+        if (directMic && canRecordAudio()) {
+          void start(false, true, true);
+          return;
+        }
         setNeedsRemote(true);
         setOfferRecorder(canRecordAudio());
         setMessage("");
@@ -544,7 +556,7 @@ export function VoiceDictationButton({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [consentPrompt, needsRemote, offerRecorder, focusTargetRef]);
-  const consentPanel = consentPrompt ? (
+  const consentPanel = !directMic && consentPrompt ? (
     <div
       role="alertdialog"
       aria-label={ui === "bn" ? "মাইক চালু হওয়ার আগে জেনে নিন" : "Before the microphone starts"}
@@ -572,7 +584,7 @@ export function VoiceDictationButton({
       </div>
     </div>
   ) : null;
-  const remotePrompt = needsRemote || offerRecorder ? (
+  const remotePrompt = !directMic && (needsRemote || offerRecorder) ? (
     <div
       role="alert"
       className="grid gap-2 rounded-field border border-pro-warning bg-pro-warning-soft p-3 text-sm leading-relaxed text-pro-text"
