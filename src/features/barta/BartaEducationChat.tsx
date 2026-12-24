@@ -507,6 +507,7 @@ export function BartaEducationChat({
   slots,
   languageChoice,
   formLanguage,
+  siteLanguage,
   question,
   questionInput,
   turns,
@@ -533,6 +534,9 @@ export function BartaEducationChat({
 }: {
   languageChoice: Language | "auto";
   formLanguage: Language;
+  /** Site language: in auto mode the composer placeholder stays in it,
+   *  even after an English turn flips the conversation shell. */
+  siteLanguage?: Language;
   account?: string;
   hasPrefill: boolean;
   question: string;
@@ -1171,7 +1175,7 @@ export function BartaEducationChat({
                 data-voice-target="barta"
                 ref={questionInput}
                 value={question}
-                placeholder={phone ? (formLanguage === "bn" ? "প্রশ্ন লিখুন…" : "Write your question…") : (formLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?")}
+                placeholder={(() => { const placeholderLanguage = languageChoice === "auto" ? (siteLanguage ?? formLanguage) : formLanguage; return phone ? (placeholderLanguage === "bn" ? "প্রশ্ন লিখুন…" : "Write your question…") : (placeholderLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?"); })()}
                 aria-describedby="barta-privacy"
                 onChange={(event) => onQuestion(event.currentTarget.value)}
                 onKeyDown={handleBartaQuestionKeyDown}

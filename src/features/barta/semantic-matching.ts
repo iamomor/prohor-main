@@ -28,7 +28,9 @@ const synonyms = new Map<string, string[]>([
   ["khabar", ["খাবার"]], ["khabo", ["খাব"]], ["khete", ["খেতে"]], ["checkup", ["চেকআপ"]],
   ["roja", ["রোজা"]], ["roza", ["রোজা"]], ["dudh", ["দুধ"]], ["baccha", ["বাচ্চা"]],
   ["bachcha", ["বাচ্চা"]], ["betha", ["ব্যথা"]], ["byatha", ["ব্যথা"]], ["gas", ["গ্যাস", "বুক", "জ্বালা", "অম্বল"]],
-  ["gastric", ["গ্যাস্ট্রিক"]], ["berate", ["বেড়াতে", "ভ্রমণ"]], ["ghurte", ["ঘুরতে", "ভ্রমণ"]],
+  ["gastric", ["heartburn", "reflux", "বুক", "জ্বালা", "অম্বল"]],
+  ["acidity", ["heartburn", "reflux", "বুক", "জ্বালা"]],
+  ["berate", ["বেড়াতে", "ভ্রমণ"]], ["ghurte", ["ঘুরতে", "ভ্রমণ"]],
   ["soptaho", ["সপ্তাহ"]], ["saptaho", ["সপ্তাহ"]], ["week", ["সপ্তাহ"]], ["weeks", ["সপ্তাহ"]],
   ["pregnancy", ["গর্ভাবস্থায়"]], ["pregnant", ["গর্ভবতী"]], ["baby", ["বাচ্চা", "শিশু"]],
   ["travel", ["ভ্রমণ"]], ["journey", ["ভ্রমণ", "যাত্রা"]], ["trip", ["ভ্রমণ"]],
@@ -55,6 +57,13 @@ const synonyms = new Map<string, string[]>([
   ["টিটি", ["টিকা"]], ["tt", ["টিকা"]], ["tika", ["টিকা"]], ["vaccine", ["টিকা"]],
   ["sushi", ["raw", "fish", "কাঁচা", "মাছ"]], ["sashimi", ["raw", "fish", "কাঁচা", "মাছ"]],
   ["weaning", ["solid", "food", "বাড়তি", "খাবার"]],
+  // Lab/report shorthand and everyday symptom names mothers actually use.
+  ["hb", ["iron", "আয়রন", "রক্ত"]], ["hemoglobin", ["iron", "আয়রন"]],
+  ["haemoglobin", ["iron", "আয়রন"]], ["usg", ["ultrasound", "আল্ট্রাসাউন্ড", "স্ক্যান"]],
+  ["migraine", ["headache", "মাথা", "ব্যথা"]], ["vomiting", ["nausea", "বমি"]],
+  ["throwing", ["vomiting", "nausea", "বমি"]], ["toys", ["play", "খেলব"]],
+  ["toy", ["play", "খেলব"]], ["dekhabo", ["চেকআপ", "check"]],
+  ["chokhe", ["vision", "দৃষ্টি", "চোখে"]], ["dekhi", ["দেখি", "vision"]],
 ]);
 
 
@@ -142,13 +151,11 @@ export function normalizeSemanticTokens(text: string): string[] {
     tokens.push(stem(raw));
     for (const extra of synonyms.get(raw) ?? []) tokens.push(stem(extra));
   }
-  const kept = tokens.filter((token) => Array.from(token).length >= 2 && !stopwords.has(token));
-  // Preserve the ask dimension after stopword removal. Repeating the
-  // canonical intent token gives why/when/duration variants distinct
-  // vectors while topic tokens still dominate candidate generation.
-  const intent = bartaQuestionIntent(text);
-  if (intent !== "none") kept.push(`intent_${intent}`, `intent_${intent}`);
-  return kept;
+  // Intent is NOT a vector token: injecting it diluted topic vectors and
+  // dropped top-5 recall below the retrieval baseline. Intent agreement
+  // is applied as a small ranking bonus in rankSemanticMatches instead,
+  // and specific-intent evidence is verified after retrieval.
+  return tokens.filter((token) => Array.from(token).length >= 2 && !stopwords.has(token));
 }
 
 function characterGrams(tokens: string[]): string[] {
@@ -190,7 +197,7 @@ function cosine(a: Vector, b: Vector): number {
 
 export type SemanticDocument = { id: string; text: string };
 export type SemanticIndex = {
-  documents: { id: string; tokens: Vector; grams: Vector }[];
+  documents: { id: string; tokens: Vector; grams: Vector; intent: BartaQuestionIntent }[];
   tokenIdf: Map<string, number>;
   gramIdf: Map<string, number>;
 };
@@ -216,6 +223,7 @@ export function buildSemanticIndex(documents: SemanticDocument[]): SemanticIndex
       id: doc.id,
       tokens: tfidfVector(tokenDocs[index], tokenIdf),
       grams: tfidfVector(gramDocs[index], gramIdf),
+      intent: bartaQuestionIntent(doc.text),
     })),
   };
 }
@@ -231,7 +239,8 @@ export function rankSemanticMatches(index: SemanticIndex, question: string, limi
   // A passage is as close as its closest reviewed wording, so variants are
   // scored separately and the best one represents the passage. Concatenating
   // every variant into one bag would dilute passages with many wordings.
-  const contentTokens = new Set(tokens.filter((token) => !token.startsWith("intent_")));
+  const contentTokens = new Set(tokens);
+  const queryIntent = bartaQuestionIntent(question);
   const best = new Map<string, SemanticMatch>();
   for (const doc of index.documents) {
     const tokenScore = cosine(queryTokens, doc.tokens);
@@ -240,8 +249,14 @@ export function rankSemanticMatches(index: SemanticIndex, question: string, limi
     // topic evidence. A candidate needs a shared content token, or a very
     // close character shape for typo/dialect wording.
     const sharesContent = [...contentTokens].some((token) => doc.tokens.has(token));
-    if (contentTokens.size && !sharesContent && gramScore < 0.35) continue;
-    const match = { id: doc.id, tokenScore, gramScore, score: 0.6 * tokenScore + 0.4 * gramScore };
+    // Demote, never exclude: intent-only or shape-only candidates stay in
+    // the ranked list (hybrid fusion and top-5 recall need them) but can
+    // never outrank a passage that shares actual content wording.
+    const demotion = contentTokens.size && !sharesContent && gramScore < 0.35 ? 0.35 : 1;
+    // Small intent-agreement bonus: same-topic why/when/duration wordings
+    // separate without intent words polluting the topic vectors.
+    const intentBonus = sharesContent && queryIntent !== "none" && doc.intent === queryIntent ? 1.04 : 1;
+    const match = { id: doc.id, tokenScore, gramScore, score: (0.6 * tokenScore + 0.4 * gramScore) * demotion * intentBonus };
     if (match.score > (best.get(doc.id)?.score ?? 0)) best.set(doc.id, match);
   }
   return [...best.values()]
