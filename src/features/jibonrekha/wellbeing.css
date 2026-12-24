@@ -2,7 +2,7 @@
    Keep one rule per component so older studio styles cannot change its geometry. */
 
 /* Frame, heading and source strip */
-:root:not([data-text-scale="large"]):not([data-text-scale="extra-large"]):has(.jr-health-destination) { font-size: 106.25%; }
+:root:not([data-text-scale="large"]):not([data-text-scale="extra-large"]):not([data-text-scale="huge"]):has(.jr-health-destination) { font-size: 106.25%; }
 :root:not([data-font="rubik"]):not([data-font="noto-serif"]):not([data-font="roboto-slab"]) .jr-health-destination { --pro-font-body: var(--font-hind-siliguri), system-ui, sans-serif; --pro-font-control: var(--pro-font-body); }
 :root[data-theme="morning-mist"]:not([data-contrast="more"]) .jr-health-destination { --pro-surface: var(--pro-jibonrekha-health-surface); --pro-surface-2: var(--pro-jibonrekha-health-surface-2); --jr-clay-soft: var(--pro-jibonrekha-health-clay-soft); }
 .jr-prototype.jr-health-destination {

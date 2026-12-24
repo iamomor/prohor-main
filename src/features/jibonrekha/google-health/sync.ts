@@ -38,23 +38,32 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
         await config.db.from("jibonrekha_google_health_connections").update(update).eq("owner_id", ownerId).eq("sync_started_at", now.toISOString());
     }
     try {
-        if ((trigger === "manual" || trigger === "history") && !manualSyncAllowed(data.retry_not_before, data.last_failure_reason, now.getTime())) return "rate-limited";
+        if ((trigger === "manual" || trigger === "history") && !manualSyncAllowed(data.retry_not_before, data.last_failure_reason, now.getTime())) {
+            // Already backing off; a manual tap must not extend the penalty.
+            return "rate-limited";
+        }
         const token = await refreshToken(config, decryptToken(data.refresh_token_ciphertext, config.key, ownerId));
         const granted: string[] = token.scope?.split(/\s+/u) ?? data.granted_scopes;
         const sleepAllowed = granted.includes(scopes.sleep) && data.granted_scopes.includes(scopes.sleep);
         const stepsAllowed = granted.includes(scopes.activity) && data.granted_scopes.includes(scopes.activity);
         const heartAllowed = granted.includes(scopes.measurements) && data.granted_scopes.includes(scopes.measurements);
-        if (!sleepAllowed && !stepsAllowed && !heartAllowed) return "permission-required";
+        if (!sleepAllowed && !stepsAllowed && !heartAllowed) {
+            await recordOutcome([new Error("Google Health permission no longer granted")]);
+            return "permission-required";
+        }
         // Use the provider's civil end date so overnight sleep is assigned to the wake date.
         if (token.refresh_token) {
             const rotation = await config.db.from("jibonrekha_google_health_connections")
                 .update({ refresh_token_ciphertext: encryptToken(token.refresh_token, config.key, ownerId) })
                 .eq("owner_id", ownerId).eq("sync_id", syncId).select("owner_id").maybeSingle();
-            if (rotation.error || !rotation.data) return "unavailable";
+            if (rotation.error || !rotation.data) {
+                if (rotation.error) await recordOutcome([rotation.error]);
+                return "unavailable";
+            }
         }
         const today = new Date(now.getTime() + 21600000).toISOString().slice(0, 10);
         const historical = trigger === "history" ? googleBackfillWindow(today, data.history_through) : null;
-        if (trigger === "history" && !historical) return "empty";
+        if (trigger === "history" && !historical) { await recordOutcome(null); return "empty"; }
         const through = historical?.to ?? today;
         const from = historical?.from ?? new Date(Date.parse(through) - 6 * 86400000).toISOString().slice(0, 10);
         const until = new Date(Date.parse(through) + 86400000).toISOString().slice(0, 10);
@@ -127,7 +136,7 @@ export async function syncGoogleHealthSleep(config: NonNullable<ReturnType<typeo
         if (historical && !errors.length) {
             const checkpoint = await config.db.from("jibonrekha_google_health_connections").update({ history_through: historical.nextThrough })
                 .eq("owner_id", ownerId).eq("sync_started_at", now.toISOString());
-            if (checkpoint.error) return "partial";
+            if (checkpoint.error) { await recordOutcome([checkpoint.error]); return "partial"; }
         }
         await recordOutcome(errors.length ? errors : null);
         if (errors.length) return "partial";

@@ -57,7 +57,7 @@ export function PregnancyHero({ pregnancy, preview, selector, onAddDates, onExpl
           </figure>
         </div>
         <div className="grid gap-1.5">
-          <div className="relative h-1.5 rounded-pill bg-pro-border" role="progressbar" aria-label="গর্ভকালের অগ্রগতি" aria-valuemin={0} aria-valuemax={280} aria-valuenow={elapsed} aria-valuetext={`২৮০ দিনের মধ্যে ${bn(elapsed)} দিন`}>
+          <div className="relative h-1.5 rounded-pill bg-pro-border" role="progressbar" aria-label="গর্ভকালের অগ্রগতি" aria-valuemin={0} aria-valuemax={280} aria-valuenow={Math.min(280, elapsed)} aria-valuetext={`২৮০ দিনের মধ্যে ${bn(Math.min(280, elapsed))} দিন`}>
             <div className="h-full rounded-pill bg-pro-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.min(100, (elapsed / 280) * 100)}%` }} />
           </div>
           <ol className="grid grid-cols-3 text-xs text-pro-muted" aria-label="ত্রৈমাসিক">
@@ -66,7 +66,7 @@ export function PregnancyHero({ pregnancy, preview, selector, onAddDates, onExpl
         </div>
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-pro-muted">প্রসবের আনুমানিক তারিখ</dt><dd className="font-semibold">{bnDate(journey.dueDate)}</dd></div>
-          <div><dt className="text-pro-muted">আনুমানিক বাকি</dt><dd className="font-semibold">{bn(left)} দিন</dd></div>
+          <div><dt className="text-pro-muted">আনুমানিক বাকি</dt><dd className="font-semibold">{elapsed > 280 ? "সম্ভাব্য তারিখ পেরিয়ে গেছে" : `${bn(left)} দিন`}</dd></div>
         </dl>
         {onExplore && <button type="button" onClick={onExplore} className="group flex min-h-14 w-full items-center justify-between gap-3 border-t border-pro-border pt-4 text-left focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
           <span className="grid"><span className="font-semibold">আপনার ছোট্টজনকে দেখুন</span><span className="text-sm text-pro-muted">{message ?? "এই সপ্তাহের বিকাশ ঘুরে দেখুন"}</span></span>

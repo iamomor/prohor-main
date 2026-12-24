@@ -30,9 +30,11 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth, onAd
     { key: "due", week: 40, date: dueDate, en: "Estimated due date (from your record)", bn: "প্রসবের আনুমানিক তারিখ (আপনার নথি থেকে)", kind: "general" as const },
     ...visits.map(visit => {
       const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date(visit.occurred_at));
-      return { key: `visit-${visit.id}`, week: Math.floor((Date.parse(`${date}T00:00:00Z`) - start) / (7 * 86_400_000)), date,
-        en: `Visit you recorded${visit.place_note ? `: ${visit.place_note}` : ""}`, bn: `আপনার লেখা ভিজিট${visit.place_note ? `: ${visit.place_note}` : ""}`, kind: "personal" as const };
-    }).filter(visit => visit.week >= 0),
+      const week = Math.floor((Date.parse(`${date}T00:00:00Z`) - start) / (7 * 86_400_000));
+      return { key: `visit-${visit.id}`, week, date,
+        en: `${week < 0 ? "Visit before pregnancy began" : "Visit you recorded"}${visit.place_note ? `: ${visit.place_note}` : ""}`,
+        bn: `${week < 0 ? "গর্ভকাল শুরুর আগের ভিজিট" : "আপনার লেখা ভিজিট"}${visit.place_note ? `: ${visit.place_note}` : ""}`, kind: "personal" as const };
+    }),
   ].sort((a, b) => a.date.localeCompare(b.date) || a.week - b.week);
   const past = items.filter(item => item.week < currentWeek);
   const upcoming = items.filter(item => item.week >= currentWeek);
@@ -57,11 +59,11 @@ export function JourneyTimeline({ dueDate, currentWeek, visits, afterBirth, onAd
               {index < shown.length - 1 && <span className="w-0.5 flex-1 bg-pro-border" />}
             </span>
             <div className="grid gap-0.5 pb-4">
-              <p className="text-sm text-pro-muted"><time dateTime={item.date}>{format.format(new Date(`${item.date}T00:00:00Z`))}</time> · {t(`week ${item.week}`, `${number.format(item.week)} সপ্তাহ`)}
+              <p className="text-sm text-pro-muted"><time dateTime={item.date}>{format.format(new Date(`${item.date}T00:00:00Z`))}</time>{item.week >= 0 && <> · {t(`week ${item.week}`, `${number.format(item.week)} সপ্তাহ`)}</>}
                 {next && <> · <strong className="text-pro-text">{t("Next usual contact", "পরের সাধারণ যোগাযোগ")}</strong></>}</p>
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                 <p className="min-w-0 font-semibold [overflow-wrap:anywhere]">{t(item.en, item.bn)}</p>
-                <span className={ui.tag}>{item.kind === "personal" ? t("You recorded", "আপনার লেখা") : item.key === "due" ? t("Estimate", "আনুমানিক") : t("General", "সবার জন্য")}</span>
+                <span className={ui.tag}>{item.kind === "personal" ? t("You recorded", "আপনার লেখা") : item.key === "due" ? t("Estimate", "আনুমানিক") : afterBirth && item.key.startsWith("who-") ? t("General step (past)", "সাধারণ ধাপ (অতীত)") : t("General", "সবার জন্য")}</span>
               </div>
             </div>
           </li>;

@@ -92,7 +92,7 @@ export function HomePreferences({ open, onClose }: { open: boolean; onClose: () 
         <div className="adapt-card adapt-contrast"><ContrastPreferenceControl value={prefs.highContrast} onChange={value => update("highContrast", value)} compact /></div>
         <div className="adapt-card"><h3>{t(copy("Reading & layout", "পড়া ও বিন্যাস"))}</h3>
           <Segmented legend={t(copy("Text size", "লেখার আকার"))} name="home-text-size" value={prefs.textScale} onChange={value => update("textScale", value)} options={[
-            { value: "default", label: t(copy("Default", "সাধারণ")), sample: "Aa" }, { value: "large", label: t(copy("Large", "বড়")), sample: "Aa" }, { value: "extra-large", label: t(copy("Extra large", "আরও বড়")), sample: "Aa" },
+            { value: "default", label: t(copy("Default", "সাধারণ")), sample: "Aa" }, { value: "large", label: t(copy("Large", "বড়")), sample: "Aa" }, { value: "extra-large", label: t(copy("Extra large", "আরও বড়")), sample: "Aa" }, { value: "huge", label: t(copy("Largest", "সবচেয়ে বড়")), sample: "Aa" },
           ]} />
           <Segmented legend={t(copy("Layout", "বিন্যাস"))} name="home-layout" value={reading.density} onChange={value => updateReading("density", value)} options={[
             { value: "compact", label: t(copy("Compact", "সংক্ষিপ্ত")) }, { value: "comfortable", label: t(copy("Comfortable", "স্বচ্ছন্দ")) }, { value: "spacious", label: t(copy("Spacious", "খোলামেলা")) },

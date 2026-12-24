@@ -13,7 +13,8 @@ async function access(request: Request) {
     const db = await createServerSupabase();
     const actor = await readIdentity(db);
     if (actor.status !== 200) return { error: jsonNoStore({ code: "session-required" }, actor.status) } as const;
-    if (actor.profile.role !== "mother" || process.env.PROHOR_REVIEW_SYNTHETIC_ONLY === "true" ||
+    if (actor.profile.role !== "mother" || process.env.PROHOR_WEARABLE_ENABLED !== "true" ||
+        process.env.PROHOR_REVIEW_SYNTHETIC_ONLY === "true" ||
         process.env.PROHOR_WEARABLE_REAL_DATA_ENABLED !== "true") return { error: jsonNoStore({ code: "disabled" }, 403) } as const;
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.PROHOR_WEARABLE_SERVICE_KEY;

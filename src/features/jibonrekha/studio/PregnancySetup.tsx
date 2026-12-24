@@ -34,11 +34,11 @@ export function PregnancyDatesInline({ today, busy, onSave, onMore }: {
 
 
   const form = event.currentTarget;
-    onSave(form, { label: String(new FormData(form).get("label") ?? "").trim(), estimatedDueDate: due || null, lastMenstrualPeriodDate: period || null });
+    onSave(form, { label: String(new FormData(form).get("label") ?? "").trim() || "আমার গর্ভকাল", estimatedDueDate: due || null, lastMenstrualPeriodDate: period || null });
   }}>
     <label className={ui.field}>গর্ভকালটি কী নামে রাখবেন?
       <span className={ui.hint}>যেমন: প্রথম গর্ভকাল</span>
-      <input name="label" maxLength={100} required className={ui.input} />
+      <input name="label" maxLength={100} required pattern=".*\S.*" className={ui.input} />
     </label>
     <div className="grid gap-4 sm:grid-cols-2">
       <DateField name="due" label="প্রসবের সম্ভাব্য তারিখ" hint="ঐচ্ছিক · রিপোর্ট বা চিকিৎসকের দেওয়া" min={today}
@@ -75,12 +75,17 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
   const monthDate = month === null ? null : new Date(Date.parse(today) + (280 - Math.round(month * 30.4)) * 86_400_000).toISOString().slice(0, 10);
   const dates: Dates = {
     estimatedDueDate: method === "month" ? monthDate : method === "edd" ? due || null : null,
-    lastMenstrualPeriodDate: method === "lmp" ? period || null : previous?.last_menstrual_period_date ?? null,
+    lastMenstrualPeriodDate: method === "lmp" ? period || null
+      : method === "month" ? null
+      : due === (previous?.estimated_due_date ?? "") ? previous?.last_menstrual_period_date ?? null : null,
   };
   const hasDate = method === "month" ? Boolean(monthDate) : method === "lmp" ? Boolean(period) : Boolean(due);
   const preview = hasDate ? accountJourney({ estimated_due_date: dates.estimatedDueDate, last_menstrual_period_date: dates.lastMenstrualPeriodDate }, today) : null;
 
-  const dateError = wizard && hasDate && !preview
+  const dateChanged = method === "month" ? true
+    : method === "edd" ? due !== (previous?.estimated_due_date ?? "")
+    : period !== (previous?.last_menstrual_period_date ?? "");
+  const dateError = hasDate && !preview && dateChanged
     ? method === "edd"
       ? due < today ? "প্রসবের সম্ভাব্য তারিখ আজ বা তার পরে দিন।" : "প্রসবের সম্ভাব্য তারিখ আজ থেকে ২৮০ দিনের মধ্যে দিন।"
       : "শেষ মাসিকের প্রথম দিন আজ বা গত ২৮০ দিনের মধ্যে দিন।"
@@ -94,7 +99,7 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
     }
     if (dateError) return;
     const form = event.currentTarget;
-    onSave(form, { ...dates, label: String(new FormData(form).get("label") ?? "").trim() });
+    onSave(form, { ...dates, label: String(new FormData(form).get("label") ?? "").trim() || "আমার গর্ভকাল" });
   }
 
   const saveButton = <button type="submit" disabled={busy} className={`${ui.primary} jr-clay-button w-fit`}>
@@ -102,11 +107,11 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
   </button>;
 
   const recordLabel = previous ? <label className={ui.field}>গর্ভকালটি কী নামে রাখবেন?
-          <input name="label" required maxLength={100} defaultValue={previous?.label ?? "আমার গর্ভকাল"} className={ui.input} />
+          <input name="label" required pattern=".*\S.*" maxLength={100} defaultValue={previous?.label ?? "আমার গর্ভকাল"} className={ui.input} />
         </label> : <details>
           <summary className={`${ui.link} cursor-pointer`}>নথির নাম বদলান</summary>
           <label className={ui.field}>গর্ভকালটি কী নামে রাখবেন?
-            <input name="label" maxLength={100} defaultValue="আমার গর্ভকাল" className={ui.input} />
+            <input name="label" maxLength={100} pattern=".*\S.*" defaultValue="আমার গর্ভকাল" className={ui.input} />
           </label>
         </details>;
 
@@ -129,9 +134,13 @@ export function PregnancySetup({ previous, today, busy, onSave, onBack, onBirth,
             aria-invalid={dateError ? true : undefined} aria-describedby={dateError ? dateErrorId : undefined}
             onChange={event => { (method === "edd" ? setDue : setPeriod)(event.target.value); setError(""); }} />
         </label> : null}
-        {!wizard && method === "edd" && <DateField native={nativeDateFields} key="due" name="due" label="প্রসবের সম্ভাব্য তারিখ" defaultValue={due} min={previous ? undefined : today} endMonth={dueCalendarEnd} onChange={(value) => { setDue(value); setError(""); }} />}
+        {!wizard && method === "edd" && <DateField native={nativeDateFields} key="due" name="due" label="প্রসবের সম্ভাব্য তারিখ"
+          hint={previous?.last_menstrual_period_date ? "সংরক্ষণ করলে আগের শেষ মাসিকের তারিখ বদলে এই তারিখ ধরে হিসাব হবে।" : undefined}
+          invalid={Boolean(dateError)} describedBy={dateError ? dateErrorId : undefined}
+          defaultValue={due} min={previous ? undefined : today} endMonth={dueCalendarEnd} onChange={(value) => { setDue(value); setError(""); }} />}
         {!wizard && method === "lmp" && <DateField native={nativeDateFields} key="period" name="period" label="শেষ মাসিকের প্রথম দিন"
           hint={previous?.estimated_due_date ? "সংরক্ষণ করলে আগের সম্ভাব্য তারিখের বদলে শেষ মাসিকের তারিখ ধরে হিসাব হবে।" : undefined}
+          invalid={Boolean(dateError)} describedBy={dateError ? dateErrorId : undefined}
           defaultValue={period} max={today} onChange={(value) => { setPeriod(value); setError(""); }} />}
         {method === "month" && <>
         {wizard && <p className="font-semibold">কত মাস চলছে?</p>}

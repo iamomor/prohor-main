@@ -11,9 +11,7 @@
 .account :global([role="group"]) {scroll-margin-block:6rem;}
 @media(min-width:64rem){.account .workspace {grid-template-columns:minmax(0,2fr) minmax(0,3fr);}.account .source {position:sticky;top:6rem;align-self:start;}}
 @media(prefers-reduced-motion:reduce){.account * {scroll-behavior:auto;}}
-:global(html[data-text-scale="extra-large"]) .account .workspace {grid-template-columns:minmax(0,1fr);}
-:global(html[data-text-scale="extra-large"]) .account .source {position:static;}
-
+:global(html[data-text-scale="extra-large"]) .account .workspace {grid-template-columns:minmax(0,1fr);}:global(html[data-text-scale="huge"]) .account .workspace {grid-template-columns:minmax(0,1fr);}:global(html[data-text-scale="extra-large"]) .account .source {position:static;}:global(html[data-text-scale="huge"]) .account .source {position:static;}
 /* Prevent report controls from covering mobile navigation. */
 .account :global(.flow-nav) {position:static;flex-wrap:wrap;margin:1rem 0 0;padding:0.75rem 0;background:var(--pro-bg);backdrop-filter:none;}
 .account :global(.flow-nav .row) {display:flex;flex-wrap:wrap;min-width:0;margin-inline-start:0;gap:0.75rem;}

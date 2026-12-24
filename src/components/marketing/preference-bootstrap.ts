@@ -53,7 +53,7 @@ export const homepagePreferenceBootstrap = `(() => {
 
     // ── Text scale ──
     // Only set when non-default to avoid overriding CSS defaults.
-    if (p && ['large','extra-large'].includes(p.textScale)) {
+    if (p && ['large','extra-large','huge'].includes(p.textScale)) {
       root.dataset.textScale = p.textScale;
     }
 

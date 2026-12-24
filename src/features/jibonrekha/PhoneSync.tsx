@@ -22,7 +22,8 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
     const [code, setCode] = useState("");
     const [copied, setCopied] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [result, setResult] = useState<"error" | "revoked" | "deleted" | "expired" | "copy-error" | null>(null);
+    const [result, setResult] = useState<"error" | "revoked" | "deleted" | "expired" | "copy-error" | "nothing" | "refreshed" | null>(null);
+    const statusFetched = useRef(false);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [connection, setConnection] = useState<PhoneConnection | null>(null);
     const [check, setCheck] = useState(0);
@@ -34,14 +35,18 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
     }, [focusRequest, hidden]);
 
     useEffect(() => {
+        // While hidden, only the first status fetch runs (it feeds the rail label).
+        if (hidden && statusFetched.current) return;
         const request = new AbortController();
         let next: ReturnType<typeof setTimeout>;
         async function refresh() {
+            if (document.hidden) { if (code && !request.signal.aborted) next = setTimeout(() => void refresh(), 4000); return; }
             try {
                 const response = await fetch("/api/jibonrekha/phone-sync", { signal: request.signal, cache: "no-store" });
                 if (!response.ok) throw new Error();
                 const status = await response.json();
                 if (request.signal.aborted) return;
+                statusFetched.current = true;
                 setConfigured(status.configured === true);
                 setCheckFailed(false);
                 setConnection(status.connection ?? null);
@@ -57,7 +62,7 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
         }
         void refresh();
         return () => { request.abort(); clearTimeout(next); };
-    }, [check, code]);
+    }, [check, code, hidden]);
 
     useEffect(() => {
         if (!code) return;
@@ -82,9 +87,12 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
 
     async function perform(action: "prepare" | "revoke", deleteImports = false) {
         if (busy) return;
+        const wasLinked = connection?.state === "linked";
+        const hadImports = savedTypes.length > 0;
+        const previousCode = code;
         setBusy(true);
         setResult(null);
-        setCode("");
+        if (action === "revoke") setCode("");
         setCopied(false);
         try {
             const response = await fetch("/api/jibonrekha/phone-sync", {
@@ -96,11 +104,13 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
             if (action === "prepare") setCode(result.code);
             else {
                 setConfirmDelete(false);
-                setResult(deleteImports ? "deleted" : "revoked");
+                setResult(!wasLinked && !hadImports ? "nothing" : deleteImports ? "deleted" : "revoked");
                 setCheck(value => value + 1);
                 onRefresh?.();
             }
         } catch {
+            // A failed prepare leaves the still-valid code in place.
+            if (action === "prepare" && previousCode) setCode(previousCode);
             setResult("error");
         } finally {
             setBusy(false);
@@ -155,6 +165,7 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
                 </div>}
                 <button type="button" className={`${ui.link} w-fit`} onClick={() => {
                     setCheck(value => value + 1);
+                    setResult("refreshed");
                     onRefresh?.();
                 }}>{t("Refresh saved measurements", "সংরক্ষিত মাপ হালনাগাদ করুন")}</button>
                 <details>
@@ -180,6 +191,8 @@ export function PhoneSync({ onRefresh, focusRequest = 0, hidden = false, onConne
                 : result === "copy-error" ? t("Copy did not work. Select and copy the code above.", "কপি হয়নি। ওপরের কোড বেছে নিয়ে কপি করুন।")
                 : result === "expired" ? t("This code expired. Get a new one to link.", "কোডের মেয়াদ শেষ। সংযোগের জন্য নতুন কোড নিন।")
                 : result === "revoked" ? t("Phone disconnected. Saved measurements remain.", "ফোন বিচ্ছিন্ন হয়েছে। সংরক্ষিত মাপ থাকবে।")
+                : result === "nothing" ? t("No phone was linked; nothing to remove.", "ফোন যুক্ত ছিল না; মোছার মতো আমদানি ছিল না।")
+                : result === "refreshed" ? t("Refreshed.", "হালনাগাদ হয়েছে।")
                 : t("Phone measurements removed and the phone disconnected.", "ফোনের মাপ মুছে ফোন বিচ্ছিন্ন করা হয়েছে।")}</p>}
         </div>
     </section>;

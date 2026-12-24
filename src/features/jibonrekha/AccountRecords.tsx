@@ -2,10 +2,12 @@
 
 import { ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 import { AppDialog } from "@/components/ui/AppDialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import Link from "next/link";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { parseVisitQuestions, readVisitQuestionSnapshot, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
+import { adoptLegacyVisitQuestions, parseVisitQuestions, readVisitQuestionSnapshot, removeVisitQuestion, saveVisitQuestion, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
+import { deleteDiaryEntry, loadDiaryEntriesPage } from "@/features/shusthota/api";
 import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, Heart, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck, Smartphone, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
 import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
@@ -52,7 +54,7 @@ import { filterAccountHistory } from "./account-history";
 import type { GuideSelection } from "./account-records-model";
 
 import { accountSourceLabel } from "./account-provenance";
-import { recordKindLabel, useL } from "./use-l";
+import { recordKindLabel, unitLabel, useL } from "./use-l";
 import { ActionTile, Segmented, SubviewHeader, ViewSwitch, ui } from "./jibonrekha-ui";
 
 
@@ -148,7 +150,36 @@ const unitOptions: Record<string, string[]> = {
   weight: ["kg", "g"],
   temperature: ["Cel", "[degF]"],
   glucose: ["mmol/L", "mg/dL"],
+  hemoglobin: ["g/dL"],
+  fetal_heart_rate: ["/min"],
+  systolic_blood_pressure: ["mm[Hg]"],
+  diastolic_blood_pressure: ["mm[Hg]"],
 };
+
+/** Bangla keyboards type ০-৯; accept them everywhere and store Latin digits. */
+const toLatinDigits = (value: unknown) => String(value ?? "").replace(/[০-৯]/g, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit)));
+/** Generous anti-typo plausibility ranges (not clinical limits), mirrored in the server contract. */
+const plausibleRanges: Record<string, Record<string, [number, number]>> = {
+  weight: { kg: [0.2, 500], g: [200, 500000] },
+  temperature: { Cel: [25, 45], "[degF]": [77, 113] },
+  hemoglobin: { "g/dL": [1, 25] },
+  glucose: { "mmol/L": [0.5, 60], "mg/dL": [10, 1000] },
+  fetal_heart_rate: { "/min": [30, 260] },
+  systolic_blood_pressure: { "mm[Hg]": [20, 400] },
+  diastolic_blood_pressure: { "mm[Hg]": [10, 300] },
+};
+function implausible(kind: string, value: unknown, unit: string | null) {
+  const range = unit ? plausibleRanges[kind]?.[unit] : undefined;
+  if (!range) return false;
+  const n = Number(toLatinDigits(value));
+  return !Number.isFinite(n) || n < range[0] || n > range[1];
+}
+/** True when a form/dialog holds typed text that differs from its defaults. */
+function formDirty(root: ParentNode | null) {
+  if (!root) return false;
+  return [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")]
+    .some((field) => field.type !== "hidden" && field.value !== field.defaultValue);
+}
 
 type Task = "home" | "guide" | "share" | "observation" | "pregnancy" | "baby" | "note" | "visit" | "records";
 
@@ -208,7 +239,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   });
   const [dismissedSetup, setDismissedSetup] = useState(() => {
     if (typeof window === "undefined") return false;
-    try { return localStorage.getItem(setupKey) === "done"; } catch { return false; }
+    try { return localStorage.getItem(setupKey) === "done" || sessionStorage.getItem(setupKey) === "skipped"; } catch { return false; }
   });
   const [pinnedSetup, setPinnedSetup] = useState(false);
   // Re-renders at midnight so every date-based figure (week, days left) moves on by itself.
@@ -261,7 +292,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     if (connections) url.searchParams.set("view", "connections");
     else url.searchParams.delete("view");
     url.hash = "";
-    window.history.replaceState(null, "", url);
+    window.history.pushState(null, "", url);
     window.scrollTo({ top: 0 });
   }, []);
   useEffect(() => {
@@ -290,6 +321,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingNoteDelete, setPendingNoteDelete] = useState<{ id: string; note: string } | null>(null);
+  const [deletingNote, setDeletingNote] = useState(false);
   const [subject, setSubject] = useState<"mother" | "baby">("mother");
   const [kind, setKind] = useState("weight");
   const [unit, setUnit] = useState("kg");
@@ -333,26 +366,65 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
         if (!result.connection) return googleBangla ? "যুক্ত নয়" : "Not connected";
         const scopes: unknown = result.connection.granted_scopes;
         if (!Array.isArray(scopes)) throw new Error("Invalid connection");
-        const full = [".sleep.readonly", ".activity_and_fitness.readonly", ".health_metrics_and_measurements.readonly"]
-          .every(suffix => scopes.some(scope => typeof scope === "string" && scope.endsWith(suffix)));
-        return full ? googleBangla ? "যুক্ত" : "Connected" : googleBangla ? "আংশিক যুক্ত" : "Partially connected";
+        const groups = [[".sleep.readonly", "ঘুম", "sleep"], [".activity_and_fitness.readonly", "কার্যকলাপ", "activity"], [".health_metrics_and_measurements.readonly", "মাপ", "measurements"]] as const;
+        const granted = groups.filter(([suffix]) => scopes.some(scope => typeof scope === "string" && scope.endsWith(suffix)));
+        if (granted.length === groups.length) return googleBangla ? "যুক্ত" : "Connected";
+        const names = granted.map(([, bn, en]) => googleBangla ? bn : en).join(", ");
+        return googleBangla ? `যুক্ত · ${names}` : `Connected · ${names}`;
       })
       .then(label => { if (!controller.signal.aborted) setGoogleConnectionLabel(label); })
       .catch(() => { if (!controller.signal.aborted) setGoogleConnectionLabel(googleBangla ? "সংযোগের অবস্থা জানা যাচ্ছে না" : "Connection status unavailable"); });
     return () => controller.abort();
   }, [googleConfigured, showConnections, googleBangla]);
   const [todayProgress, setTodayProgress] = useState<{ written: number; total: number } | null>(null);
-  const [feelingEntry, setFeelingEntry] = useState<{ feeling: string; date: string; day: string } | null>(null);
+  const [feelingEntry, setFeelingEntry] = useState<{ feeling: string; date: string; day: string; id?: string } | null>(null);
+  const [diaryFeelings, setDiaryFeelings] = useState<{ day: string; feeling: string }[]>([]);
+  // The feeling check-in saves to the private Shusthota diary; read it back so
+  // a reload still shows today's feeling instead of "not said" (and a repeat
+  // tap does not write a duplicate).
+  useEffect(() => {
+    let cancelled = false;
+    void loadDiaryEntriesPage(undefined, { limit: 100 }).then(({ entries }) => {
+      if (cancelled) return;
+      const feelings = entries.flatMap((entry) => {
+        const match = /^(?:মনের অবস্থা|Feeling):\s*(.+)$/u.exec(entry.text.trim());
+        return match ? [{ id: entry.id, feeling: match[1].trim(), day: localDateIn(Date.parse(entry.occurred_at)), at: entry.occurred_at }] : [];
+      });
+      setDiaryFeelings(feelings.map(({ day, feeling }) => ({ day, feeling })));
+      const todayEntry = feelings.find((item) => item.day === deviceDay);
+      if (todayEntry) setFeelingEntry((previous) => previous?.day === deviceDay ? previous : {
+        feeling: todayEntry.feeling, day: todayEntry.day, id: todayEntry.id,
+        date: new Intl.DateTimeFormat(L.bn ? "bn-BD" : "en", { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(todayEntry.at)),
+      });
+    }).catch(() => { /* diary unavailable: keep the previous behaviour */ });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deviceDay]);
+  const handleFeelingSaved = (entry: { feeling: string; date: string; day: string }) => {
+    const previous = feelingEntry;
+    setFeelingEntry(entry);
+    setDiaryFeelings((list) => [...list.filter((item) => item.day !== entry.day), { day: entry.day, feeling: entry.feeling }]);
+    // One auto feeling entry per day: remove yesterday's machine-written page
+    // for today when she changes her answer, never her own written pages.
+    if (previous?.id && previous.day === entry.day && previous.feeling !== entry.feeling) {
+      void deleteDiaryEntry(previous.id).catch(() => { /* a duplicate auto entry is harmless */ });
+    }
+  };
   const [planTab, setPlanTab] = useState<"birth" | "bag" | "visit" | "pass" | "pack" | null>(null);
   const [preparationProgress, setPreparationProgress] = useState<PreparationProgress | null>(null);
   // Saved visit questions live in shared storage (Bujhi/Barta/Poth); read
   // them here so the count and list are never stale at zero. Local edits in
   // the preparation panel take over once she changes the list.
-  const sharedQuestions = parseVisitQuestions(useSyncExternalStore(subscribeToVisitQuestions, readVisitQuestionSnapshot, () => "[]"));
-  const [localVisitQuestions, setLocalVisitQuestions] = useState<string[] | null>(null);
-  const visitQuestions = localVisitQuestions ?? sharedQuestions;
-  const setVisitQuestions = (next: string[] | ((current: string[]) => string[])) =>
-    setLocalVisitQuestions(typeof next === "function" ? next(visitQuestions) : next);
+  // Visit questions persist in the shared, account-namespaced store so they
+  // survive reload and never leak to the next account on a shared phone.
+  useEffect(() => { adoptLegacyVisitQuestions(accountId); }, [accountId]);
+  const sharedQuestions = parseVisitQuestions(useSyncExternalStore(subscribeToVisitQuestions, () => readVisitQuestionSnapshot(accountId), () => "[]"));
+  const visitQuestions = sharedQuestions;
+  const setVisitQuestions = (next: string[] | ((current: string[]) => string[])) => {
+    const wanted = (typeof next === "function" ? next(visitQuestions) : next).slice(0, 15);
+    for (const question of wanted) if (!visitQuestions.includes(question)) saveVisitQuestion(question, accountId);
+    for (const question of visitQuestions) if (!wanted.includes(question)) removeVisitQuestion(question, accountId);
+  };
   const [composer, setComposer] = useState<null | "sym" | "feel" | "cond">(null);
   const [composerText, setComposerText] = useState("");
   const composerInput = useRef<HTMLTextAreaElement>(null);
@@ -395,18 +467,22 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     const heading = next === "home" ? homeHeading : taskHeading;
     requestAnimationFrame(() => heading.current?.focus());
   }
-  const load = useCallback(async () => {
+  const loadSequence = useRef(0);
+  const load = useCallback(async (): Promise<boolean> => {
+    const sequence = ++loadSequence.current;
     try {
-      const response = await fetch("/api/jibonrekha", { cache: "no-store" });
+      const response = await fetch("/api/jibonrekha", { cache: "no-store", signal: AbortSignal.timeout(15_000) });
       if (!response.ok)
 
         throw new Error("নথি আনা যায়নি। আবার চেষ্টা করুন।");
       const next = (await response.json()) as Records;
-
+      if (sequence !== loadSequence.current) return true; // a newer load already won
       setRecords(next);
       setBabyId((previous) => next.babies.some((baby) => baby.id === previous) ? previous : "");
       setError("");
+      return true;
     } catch (cause) {
+      if (sequence !== loadSequence.current) return true;
       setError(
         cause instanceof Error
           ? cause.message
@@ -415,8 +491,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
 
       );
       requestAnimationFrame(() => errorFocus.current?.focus());
+      return false;
     } finally {
-      setLoading(false);
+      if (sequence === loadSequence.current) setLoading(false);
     }
   }, []);
   useEffect(() => {
@@ -430,7 +507,10 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     const open = params.get("open");
     const id = params.get("id") ?? "";
     if (open) {
-      window.history.replaceState(null, "", window.location.pathname);
+      const cleaned = new URL(window.location.href);
+      cleaned.searchParams.delete("open");
+      cleaned.searchParams.delete("id");
+      window.history.replaceState(null, "", cleaned);
       void Promise.resolve().then(() => {
         if (open === "edit-pregnancy" && records.pregnancies.some((item) => item.id === id)) editRecord("pregnancy", id);
         else if (open === "edit-baby" && records.babies.some((item) => item.id === id)) editRecord("baby", id);
@@ -475,16 +555,19 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
         if (!response.ok || !result?.saved || !result.id)
           throw new Error(
             result?.message ||
-              "কিছু সংরক্ষণ হয়নি। ঘরগুলো দেখে আবার চেষ্টা করুন।",
+              L("Nothing was saved. Check the fields and try again.", "কিছু সংরক্ষণ হয়নি। ঘরগুলো দেখে আবার চেষ্টা করুন।"),
           );
-        pendingRequests.current.delete(body);
       }
-      setMessage(`${label} আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে। কাউকে পাঠানো হয়নি।`);
-
+      // Idempotency keys are released only after the whole payload saved, so
+      // a partial failure retries with the same keys and cannot duplicate.
+      for (const item of Array.isArray(payload) ? payload : [payload]) pendingRequests.current.delete(JSON.stringify(item));
       form?.reset();
       setCorrectingId(null);
       historyDialog.current?.close();
-      await load();
+      const reloaded = await load();
+      setMessage(reloaded
+        ? L(`${label} saved to your account. It was not sent to anyone.`, `${label} আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে। কাউকে পাঠানো হয়নি।`)
+        : L(`${label} was saved, but the list could not be refreshed just now. It will appear when you reopen the page.`, `${label} সংরক্ষিত হয়েছে, কিন্তু তালিকা এখনই হালনাগাদ করা যায়নি। পাতা আবার খুললে দেখা যাবে।`));
       if (afterTab === "measures") window.dispatchEvent(new Event("prohor:daily-entry-saved"));
       if (!options.keepView) openTask(healthArea ? "home" : "records", afterTab);
       if (options.focusSaved !== false) requestAnimationFrame(() => statusFocus.current?.focus());
@@ -492,11 +575,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     } catch (cause) {
       setError(
         cause instanceof TypeError
-          ? "সংরক্ষণ নিশ্চিত হয়নি। সংযোগ দেখে একই তথ্য আবার চেষ্টা করুন।"
+          ? L("Saving was not confirmed. Check your connection and try the same information again.", "সংরক্ষণ নিশ্চিত হয়নি। সংযোগ দেখে একই তথ্য আবার চেষ্টা করুন।")
           : cause instanceof Error
           ? cause.message
 
-          : "কিছু সংরক্ষণ হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+          : L("Nothing was saved. Check your connection and try again.", "কিছু সংরক্ষণ হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"),
 
       );
       requestAnimationFrame(() => errorFocus.current?.focus());
@@ -574,8 +657,10 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const printChildren = new Map(records?.babies.map((baby, index) => [baby.id, { number: index + 1, label: baby.label }]));
   const printRows = recent.filter((item) => item.unit && Number.isFinite(Number(item.value)) && item.value.trim()).map((item) => ({
     id: item.id, subject: item.subject, child: item.subject === "baby" ? printChildren.get(item.baby_id ?? "") : undefined,
-    label: labels[item.kind] ?? item.kind, value: item.value,
-    unit: item.unit, observedAt: formatBnDate(item.observed_at), source: accountSourceLabel(item),
+    label: labels[item.kind] ?? recordKindLabel(item.kind, L.bn), value: item.value,
+    unit: unitLabel(item.unit, L.bn), observedAt: formatBnDate(item.observed_at), source: accountSourceLabel(item),
+    pregnancyLabel: records?.pregnancies.find((pregnancy) => pregnancy.id === item.pregnancy_id)?.label
+      ?? L("Pregnancy not recorded", "গর্ভকাল লেখা নেই"),
   }));
 
   function addForMother() { selectSubject("mother"); openTask("observation"); }
@@ -747,7 +832,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     requestAnimationFrame(() => document.querySelector<HTMLElement>(".jr-health-baby")?.focus());
   }
   function switchRecord(nextBabyId: string | null, log: LogKind | null = null) {
-    if (savingRequest.current) return;
+    if (savingRequest.current) { setMessage(L("Saving… please wait a moment.", "সংরক্ষণ হচ্ছে, একটু অপেক্ষা করুন।")); return; }
     if (task === "observation") openTask("home");
     setAfterBirthView(nextBabyId ? "baby" : "recovery");
     setBabyLog(log);
@@ -918,13 +1003,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                           <span className="jr-record-value"><strong>{L.bn ? item.value.replace(/\d/g, digit => "০১২৩৪৫৬৭৮৯"[Number(digit)]) : item.value} {item.unit}</strong><span data-source={item.source} data-verification={item.verification} className={provenanceClass(item)}>{item.source === "document_extracted" ? <RecordFile size={12} aria-hidden="true" /> : <RecordEdit size={12} aria-hidden="true" />}{item.source === "self_reported" ? L("Self entered", "নিজে লেখা") : item.source === "document_extracted" && item.verification === "user_verified" ? L("From Bujhi", "বুঝি থেকে") : accountSourceLabel(item, L.bn)}<span className="sr-only"> · {accountSourceLabel(item, L.bn)}</span></span></span>
                         </button>
                         {detailId === item.id && <dialog ref={historyDialog} aria-labelledby="jr-history-detail"
-                          className="jr-history-dialog" onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => { setDetailId(null); setCorrectingId(null); setCorrectionReview(null); detailTrigger.current?.focus(); }}>
+                          className="jr-history-dialog" onCancel={event => {
+                            if (busy) { event.preventDefault(); return; }
+                            if (formDirty(event.currentTarget) && !window.confirm(L("Discard what you typed?", "লেখা তথ্য বাদ দেবেন?"))) event.preventDefault();
+                          }} onClose={() => { setDetailId(null); setCorrectingId(null); setCorrectionReview(null); detailTrigger.current?.focus(); }}>
                         <div className="grid gap-4">
                           <button type="button" disabled={busy} className={`${ui.link} w-fit`} onClick={() => historyDialog.current?.close()}>✕ বন্ধ</button>
                           <h2 id="jr-history-detail">{title}</h2>
                           <div className="flex flex-wrap items-center gap-2">{subjectMark(item.subject)} <span className="[overflow-wrap:anywhere]">{child?.label ?? pregnancy?.label}</span></div>
                           <dl className="jr-history-detail">
-                            <div><dt>মান</dt><dd className="font-semibold">{item.value} {item.unit}</dd></div>
+                            <div><dt>মান</dt><dd className="font-semibold">{item.value} {unitLabel(item.unit, L.bn)}</dd></div>
                             <div><dt>পর্যবেক্ষণের তারিখ</dt><dd>{day}</dd></div>
                             <div><dt>উৎস ও যাচাই</dt><dd>{source}</dd></div>
                           </dl>
@@ -933,7 +1021,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                             <ol className="jr-history-visits">
                               <li>
                                 <p className="text-sm text-pro-muted">বর্তমান · {formatBnDate(item.observed_at)}</p>
-                                <strong>{item.value} {item.unit}</strong>
+                                <strong>{item.value} {unitLabel(item.unit, L.bn)}</strong>
                                 {previous[0] && <p className="text-sm text-pro-muted">কারণ: {previous[0].reason}</p>}
                               </li>
                               {previous.map(({ record }, index) => <li key={record.id}>
@@ -955,20 +1043,27 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                             const form = event.currentTarget;
                             const data = new FormData(form);
                             setError("");
-                            setCorrectionReview({ form, value: String(data.get("value")), unit: item.kind === "note" ? null : String(data.get("unit")), reason: String(data.get("reason")) });
+                            const correctedValue = item.kind === "note" ? String(data.get("value")) : toLatinDigits(data.get("value")).trim();
+                            const correctedUnit = item.kind === "note" ? null : String(data.get("unit"));
+                            if (item.kind !== "note" && implausible(item.kind, correctedValue, correctedUnit)) {
+                              setError(L("That value looks mistyped. Check it and try again — nothing was saved.", "মানটি ভুল লেখা মনে হচ্ছে। দেখে আবার চেষ্টা করুন — কিছু সংরক্ষণ হয়নি।"));
+                              return;
+                            }
+                            setCorrectionReview({ form, value: correctedValue, unit: correctedUnit, reason: String(data.get("reason")) });
                             requestAnimationFrame(() => correctionHeading.current?.focus());
                           }}
                         >
                           <h3 className="sm:col-span-2">সংশোধন করুন</h3>
-                          <label className={ui.field}>নতুন মান<input name="value" defaultValue={item.value} required maxLength={2000} className={ui.input} /></label>
-                          {item.kind !== "note" && <label className={ui.field}>একক<select name="unit" defaultValue={item.unit ?? ""} className={ui.input}>{(unitOptions[item.kind] ?? [item.unit ?? ""]).map((value) => <option key={value} value={value}>{value}</option>)}</select></label>}
+                          <label className={ui.field}>নতুন মান<input name="value" defaultValue={item.value} required maxLength={2000} pattern={item.kind === "note" ? undefined : "[0-9০-৯]{1,9}([.।][0-9০-৯]{1,6})?"} title={L("Numbers only — Bangla digits are fine", "শুধু সংখ্যা — বাংলা সংখ্যাও চলবে")} className={ui.input} /></label>
+                          {item.kind !== "note" && <label className={ui.field}>একক<select name="unit" defaultValue={item.unit ?? ""} className={ui.input}>{(unitOptions[item.kind] ?? [item.unit ?? ""]).map((value) => <option key={value} value={value}>{unitLabel(value, L.bn)}</option>)}</select></label>}
                           <label className={`${ui.field} sm:col-span-2`}>সংশোধনের কারণ<span className={ui.hint}>যেমন: ভুল সংখ্যা লিখেছিলাম</span><textarea name="reason" required rows={2} maxLength={500} className={ui.input} /></label>
                           <p className="text-sm text-pro-muted sm:col-span-2">আগের মান ইতিহাসে থাকবে, মুছে যাবে না। রিপোর্টের মান সংশোধন করলে নতুন মান আপনার নিজের লেখা হিসেবে থাকবে।</p>
                           <button type="submit" className={`${ui.primary} w-fit max-sm:w-full`}>দেখে নিন →</button>
                         </form>}
                         {correctionReview && <section className="grid gap-3 rounded-card bg-pro-surface p-4" aria-labelledby="jr-correction-review">
                           <h3 id="jr-correction-review" ref={correctionHeading} tabIndex={-1}>সংরক্ষণের আগে দেখুন</h3>
-                          <p className="[overflow-wrap:anywhere]">নতুন মান: <strong>{correctionReview.value} {correctionReview.unit}</strong></p>
+                          <p className="[overflow-wrap:anywhere]">নতুন মান: <strong>{correctionReview.value} {unitLabel(correctionReview.unit, L.bn)}</strong></p>
+                          <p className="text-sm text-pro-muted">{child?.label ?? pregnancy?.label ?? (item.subject === "mother" ? "মা" : "শিশু")} · {day} · আগের মান: {item.value} {unitLabel(item.unit, L.bn)}</p>
                           <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">কারণ: {correctionReview.reason}</p>
                           <div className="flex flex-wrap gap-2">
                             <button type="button" disabled={busy} className={ui.primary} onClick={() => {
@@ -1000,8 +1095,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   addForBaby(shownBabyId); setKind("note"); setUnit("");
                 }}>{L("Write a baby note", "শিশুর নোট লিখুন")}</button>
               </section>}
-              {recordsTab === "notes" && !babyHistory && <section className="grid gap-5" aria-label="নোটের ইতিহাস">
-                {composer ? <form className="jr-note-composer grid gap-4 rounded-card bg-pro-surface p-4" aria-label="নতুন নোট"
+              {recordsTab === "notes" && !babyHistory && <section className="grid gap-5" aria-label={L("Note history", "নোটের ইতিহাস")}>
+                {composer ? <form className="jr-note-composer grid gap-4 rounded-card bg-pro-surface p-4" aria-label={L("New note", "নতুন নোট")}
                   onSubmit={(event) => {
                     event.preventDefault();
                     const form = event.currentTarget;
@@ -1013,39 +1108,60 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                       ? save({ type: "condition", record: { pregnancyId: pregnancy, label: text, documentedAt: when, sourceNote: null } }, form, "আপনার লেখা অবস্থা", "notes", { keepView: true })
                       : save({ type: "symptom_note", record: { pregnancyId: pregnancy, note: composer === "feel" ? `মনের অবস্থা: ${text}` : text, occurredAt: when } }, form, "নোট", "notes", { keepView: true })).then((saved) => { if (saved) closeComposer(); });
                   }}>
-                  <b>নতুন নোট</b>
-                  <div className="grid gap-1.5"><span className="font-semibold">কী নিয়ে লিখছেন?</span>
-                    <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-pill bg-pro-surface-2 p-1" role="group" aria-label="নোটের ধরন">{([["sym", "শরীরে কেমন লাগছে"], ["feel", "মনের অবস্থা"], ["cond", "আগের বা চলমান অসুখ"]] as const).map(([kind, text]) => <button key={kind} type="button" aria-pressed={composer === kind} onClick={() => setComposer(kind)}
+                  <b>{L("New note", "নতুন নোট")}</b>
+                  <div className="grid gap-1.5"><span className="font-semibold">{L("What are you writing about?", "কী নিয়ে লিখছেন?")}</span>
+                    <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-pill bg-pro-surface-2 p-1" role="group" aria-label={L("Note type", "নোটের ধরন")}>{([["sym", L("How your body feels", "শরীরে কেমন লাগছে")], ["feel", L("Mood", "মনের অবস্থা")], ["cond", L("Past or ongoing illness", "আগের বা চলমান অসুখ")]] as const).map(([kind, text]) => <button key={kind} type="button" aria-pressed={composer === kind} onClick={() => setComposer(kind)}
                       className={`min-h-11 rounded-pill px-4 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${composer === kind ? "bg-pro-elevated text-pro-text shadow-sm" : "text-pro-muted"}`}>{text}</button>)}</div>
                   </div>
-                  <label className={ui.field}>{composer === "cond" ? "অসুখের নাম ও কবে থেকে" : "নিজের ভাষায় লিখুন"}
+                  <label className={ui.field}>{composer === "cond" ? L("Illness name and since when", "অসুখের নাম ও কবে থেকে") : L("Write in your own words", "নিজের ভাষায় লিখুন")}
                     <span className={ui.hint}>{composer === "sym" ? "যেমন: সন্ধ্যায় কোমরে ব্যথা, বাঁ কাতে শুলে কমে" : composer === "feel" ? "শুধু আপনি দেখবেন। চাইলে সুস্থতার ডায়েরিতেও লেখা যায়।" : "যেমন: থাইরয়েড, ২০২৪ থেকে ওষুধ খাচ্ছি — এটা রোগনির্ণয় নয়, আপনার নোট"}</span>
                     <textarea ref={composerInput} name="text" required maxLength={composer === "cond" ? 300 : 2000} value={composerText} onChange={event => setComposerText(event.target.value)} className={`${ui.input} min-h-24`} />
                   </label>
                   {composer !== "cond" && <VoiceDictationButton compact language={L.bn ? "bn" : "en"} value={composerText}
                     maxLength={2000} onChange={setComposerText} focusTargetRef={composerInput} disabled={busy} />}
-                  <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className={`${ui.primary} ${ui.small}`}>{busy ? "সংরক্ষণ হচ্ছে…" : "নোট রাখুন"}</button><button type="button" disabled={busy} onClick={() => { closeComposer(); requestAnimationFrame(() => composerButton.current?.focus()); }} className={ui.link}>বাতিল</button>
-                    <button type="button" disabled={busy} onClick={openDatedNote} className={`${ui.link} text-sm`}>তারিখ বা গর্ভকাল বদলে লিখুন</button></div>
-                </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { if (healthArea) { openNote(); return; } setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button><span className="text-sm text-pro-muted">শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।</span></div>}
+                  <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className={`${ui.primary} ${ui.small}`}>{busy ? L("Saving…", "সংরক্ষণ হচ্ছে…") : L("Keep note", "নোট রাখুন")}</button><button type="button" disabled={busy} onClick={() => { closeComposer(); requestAnimationFrame(() => composerButton.current?.focus()); }} className={ui.link}>{L("Cancel", "বাতিল")}</button>
+                    <button type="button" disabled={busy} onClick={openDatedNote} className={`${ui.link} text-sm`}>{L("Write with a different date or stage", "তারিখ বা গর্ভকাল বদলে লিখুন")}</button></div>
+                </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { if (healthArea) { openNote(); return; } setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />{L("Write a new note", "নতুন নোট লিখুন")}</button><span className="text-sm text-pro-muted">{L("How your body feels, your mood, past illness — useful when you talk to a doctor.", "শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।")}</span></div>}
                 <div className="grid gap-5 lg:grid-cols-2">
                   <section className="grid content-start gap-2" aria-labelledby="symptom-list-title">
-                    <h2 id="symptom-list-title" className="text-lg font-semibold">উপসর্গ ও অনুভূতি</h2>
+                    <h2 id="symptom-list-title" className="text-lg font-semibold">{L("Symptoms and feelings", "উপসর্গ ও অনুভূতি")}</h2>
                     {records.symptomNotes.length ? <ul>{[...records.symptomNotes].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)).map((item) => <li key={item.id} className="jr-history-list-item">
                       <p className="[overflow-wrap:anywhere]">{item.note}</p>
-                      <p className="text-sm text-pro-muted">{formatBnDate(item.occurred_at)} · আপনার লেখা</p>
-                    </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">এখনও উপসর্গের নোট নেই।</p>}
+                      <p className="text-sm text-pro-muted">{formatBnDate(item.occurred_at)} · {L("written by you", "আপনার লেখা")}</p>
+                      <button type="button" className={`${ui.link} w-fit`} onClick={() => setPendingNoteDelete({ id: item.id, note: item.note })}>{L("Delete note", "নোট মুছে ফেলুন")}<span className="sr-only"> · {item.note}</span></button>
+                    </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">{L("No symptom notes yet.", "এখনও উপসর্গের নোট নেই।")}</p>}
                   </section>
                   <section className="grid content-start gap-2" aria-labelledby="condition-list-title">
-                    <h2 id="condition-list-title" className="text-lg font-semibold">নিজের লক্ষ্য করা অবস্থা</h2>
+                    <h2 id="condition-list-title" className="text-lg font-semibold">{L("Conditions you noted", "নিজের লক্ষ্য করা অবস্থা")}</h2>
                     {records.conditions.length ? <ul>{[...records.conditions].sort((a, b) => b.documented_at.localeCompare(a.documented_at)).map((item) => <li key={item.id} className="jr-history-list-item">
                       <p className="font-semibold [overflow-wrap:anywhere]">{item.label}</p>
                       <p className="text-sm text-pro-muted">{formatBnDate(item.documented_at)} · আপনার লেখা · নিশ্চিত রোগনির্ণয় নয়</p>
                       {item.source_note && <p className="text-sm [overflow-wrap:anywhere]">উৎসের নোট: {item.source_note}</p>}
-                    </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">এখনও কিছু লেখা নেই।</p>}
+                    </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">{L("Nothing written yet.", "এখনও কিছু লেখা নেই।")}</p>}
                   </section>
                 </div>
               </section>}
 
+              <ConfirmDialog
+                open={pendingNoteDelete !== null}
+                busy={deletingNote}
+                title={L("Delete this note?", "এই নোটটি মুছে ফেলবেন?")}
+                body={L("This cannot be undone.", "ফেরানো যাবে না।")}
+                confirmLabel={deletingNote ? L("Deleting…", "মুছে ফেলা হচ্ছে…") : L("Delete note", "নোট মুছে ফেলুন")}
+                cancelLabel={L("Keep it", "রেখে দিন")}
+                onClose={() => setPendingNoteDelete(null)}
+                onConfirm={async () => {
+                  if (!pendingNoteDelete) return;
+                  setDeletingNote(true);
+                  try {
+                    const response = await fetch("/api/jibonrekha", { method: "DELETE", credentials: "same-origin",
+                      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pendingNoteDelete.id }) });
+                    if (response.ok) { setPendingNoteDelete(null); await load(); }
+                    else { setError(L("The note could not be deleted. Try again.", "নোটটি মোছা যায়নি। আবার চেষ্টা করুন।")); }
+                  } catch { setError(L("The note could not be deleted. Try again.", "নোটটি মোছা যায়নি। আবার চেষ্টা করুন।")); }
+                  finally { setDeletingNote(false); }
+                }}
+              />
               {recordsTab === "visits" && <section className="grid gap-4" aria-label="ভিজিটের ইতিহাস">
                 <div className="flex flex-wrap gap-3"><button type="button" onClick={() => babyHistory ? (shownBabyId ? openBabyVisit(shownBabyId) : openTask("baby")) : openMaternalVisit()} className={`${ui.secondary} ${ui.small}`}><CalendarPlus className="size-4" aria-hidden="true" />নতুন ভিজিট লিখুন</button></div>
                 {recordVisits.length ? <ol className="jr-history-visits">{recordVisits.map((item) => <li key={item.id}>
@@ -1077,7 +1193,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}>+ শিশুর নথি যোগ করুন</button>
   </section>;
   function revealHealthCard(card: "google-health" | "smartwatch" | "phone-sync", connect = false) {
-    if (savingRequest.current) return;
+    if (savingRequest.current) { setMessage(L("Saving… please wait a moment.", "সংরক্ষণ হচ্ছে, একটু অপেক্ষা করুন।")); return; }
     if (task === "observation") setTask("home");
     setShowConnections(true);
     setArea("wellbeing");
@@ -1150,12 +1266,12 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
         <div className="jr-write-options" lang={L("en", "bn")}>
           {([
             [WriteGauge, L("Blood pressure", "রক্তচাপ"), L("Two numbers from your monitor", "মেশিনের দুটি মান"), () => addBloodPressure(deviceDay)],
-            [WriteScale, L("Weight", "ওজন"), "kg", () => addWeightOn(deviceDay)],
+            [WriteScale, L("Weight", "ওজন"), L("kg", "কেজি"), () => addWeightOn(deviceDay)],
             ...(healthArea ? ([
               [WriteOther, L("Glucose", "গ্লুকোজ"), L("From your meter or report", "মিটার বা রিপোর্ট থেকে"), () => addMaternalReading("glucose")],
-              [WriteOther, L("Hemoglobin", "হিমোগ্লোবিন"), "g/dL", () => addMaternalReading("hemoglobin")],
-              [WriteOther, L("Temperature", "তাপমাত্রা"), "°C", () => addMaternalReading("temperature")],
-              [WriteGauge, L("Pulse", "নাড়ি"), "BPM", () => editDailyMetric("pulse")],
+              [WriteOther, L("Hemoglobin", "হিমোগ্লোবিন"), L("g/dL", "গ্রাম/ডেসিলিটার"), () => addMaternalReading("hemoglobin")],
+              [WriteOther, L("Temperature", "তাপমাত্রা"), L("°C", "°সে"), () => addMaternalReading("temperature")],
+              [WriteGauge, L("Pulse", "নাড়ি"), L("BPM", "প্রতি মিনিটে"), () => editDailyMetric("pulse")],
             ] as const) : []),
             [WriteMoon, L("Sleep", "ঘুম"), L("Time asleep", "কতক্ষণ ঘুমিয়েছেন"), () => editDailyMetric("sleep")],
             [WriteWalk, L("Steps", "পদক্ষেপ"), L("Daily step count", "দিনে কত পা"), () => editDailyMetric("steps")],
@@ -1175,7 +1291,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             <button type="button" className={ui.secondary} onClick={() => { setWriteTrigger(null); openBabyVisit(shownBabyId); }}>শিশুর ভিজিট লিখুন</button>
           </div>
         </section>}
-        <p className="jr-write-voice-hint"><WriteMic size={20} aria-hidden="true" />নোটের ঘরে মাইক্রোফোনে বলেও লেখা যায়।</p>
+        <p className="jr-write-voice-hint"><WriteMic size={20} aria-hidden="true" />{L("You can also speak into the note field with the microphone.", "নোটের ঘরে মাইক্রোফোনে বলেও লেখা যায়।")}</p>
       </AppDialog>;
 
   const healthRail = <div className="jr-health-rail">
@@ -1243,12 +1359,12 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 event.preventDefault();
                 const form = event.currentTarget;
                 const data = new FormData(form);
-                const record = { label: data.get("label"), pregnancyId: data.get("pregnancy") || null, birthDate: data.get("birth") || null };
+                const record = { label: String(data.get("label") ?? "").trim() || "আমার শিশু", pregnancyId: data.get("pregnancy") || null, birthDate: data.get("birth") || null };
                 void save(editingBaby ? { type: "edit_baby", record: { ...record, id: editingBaby.id } } : { type: "baby", record }, form, "শিশুর নথি", "profiles");
               }}
             >
               <label className={ui.field}>শিশুর নথির নাম<span className={ui.hint}>যেমন: শিশু ক</span>
-                <input name="label" maxLength={100} required defaultValue={editingBaby?.label} className={ui.input} />
+                <input name="label" maxLength={100} required pattern=".*\S.*" title={L("Write a name", "একটি নাম লিখুন")} defaultValue={editingBaby?.label} className={ui.input} />
               </label>
               {healthArea ? <details><summary>কোন গর্ভকালের সঙ্গে · ঐচ্ছিক</summary><label className={ui.field}><span className="sr-only">গর্ভকাল</span>{pregnancySelect("pregnancy", editingBaby?.pregnancy_id ?? "")}</label></details> : <label className={ui.field}>কোন গর্ভকালের সঙ্গে<span className={ui.hint}>ঐচ্ছিক</span>{pregnancySelect("pregnancy", editingBaby?.pregnancy_id ?? "")}</label>}
               <DateField native={healthArea} name="birth" label="জন্মের তারিখ" hint="ঐচ্ছিক" max={today()} defaultValue={editingBaby?.birth_date?.slice(0, 10) ?? ""} />
@@ -1322,10 +1438,14 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             {task === "records" && <div className="grid gap-5">{recordsBody}</div>}
   </>;
 
-  if (task === "home" && area === "today" && records && !dismissedSetup &&
+  const setupEligible = task === "home" && area === "today" && records && !dismissedSetup &&
     (pinnedSetup || resumedSetup || (!records.pregnancies.length && !records.babies.length && !records.observations.length &&
-      !records.visits.length && !records.conditions.length && !records.symptomNotes.length))) {
-    return <div className="jr-prototype" lang="bn">
+      !records.visits.length && !records.conditions.length && !records.symptomNotes.length));
+  // Once the setup wizard is on screen it stays until she finishes or skips:
+  // adding a record through Write must not unmount it and lose her draft.
+  if (setupEligible && !pinnedSetup) setPinnedSetup(true);
+  if (setupEligible) {
+    return <div className="jr-prototype" lang={L("en", "bn")}>
       {moduleRow}
       <AreaNav area="today" afterBirth={false} busy={busy} onAdd={healthArea ? undefined : setWriteTrigger} onChange={next => { if (!savingRequest.current) changeArea(next); }} />
       {recordFeedback}
@@ -1338,9 +1458,14 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
         onAuthorize={() => { try { sessionStorage.setItem(setupKey, "google"); } catch { /* the saved profile remains available after sign-in */ } }}
         onDone={(next = "today") => {
           setDismissedSetup(true);
+          setPinnedSetup(false);
           try {
-            localStorage.setItem(setupKey, "done");
-            sessionStorage.removeItem(setupKey);
+            // Skipping without saving anything only dismisses setup for this
+            // session; it returns next visit instead of vanishing forever.
+            const setUp = records.pregnancies.length || records.babies.length || records.observations.length;
+            if (setUp) localStorage.setItem(setupKey, "done");
+            else sessionStorage.setItem(setupKey, "skipped");
+            sessionStorage.removeItem(`${setupKey}:draft`);
           } catch { /* the overview is still available on this visit */ }
           const url = new URL(window.location.href);
           url.searchParams.delete("googleHealth");
@@ -1352,7 +1477,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   }
 
   return (
-    <div className={`jr-prototype${records && healthArea ? " jr-health-destination" : ""}`} lang={records && healthArea ? L("en", "bn") : "bn"}>
+    <div className={`jr-prototype${records && healthArea ? " jr-health-destination" : ""}`} lang={L("en", "bn")}>
       {inWorkspace ? <div className="jr-workspace-header">
         {moduleRow}
         {records ? <header className={`jr-v4-header ${healthArea ? "jr-health-masthead" : ""} ${area === "care" && planTab !== null ? "jr-detail-header" : ""}`}>
@@ -1539,7 +1664,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 {journey && !(previewing && guideSelection)
                   ? <>{records.pregnancies.length > 1 && <label className="grid max-w-sm gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন<select value={selectedPregnancy?.id ?? ""} onChange={(event) => setPregnancyId(event.target.value)} className={ui.input}>{records.pregnancies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}<TodayHero weeks={journey.weeks} pressure={latestBp && localDateIn(Date.parse(latestBp.at)) === deviceDay ? latestBp.value : null} topic={heroCare?.title ?? null}
                     onExplore={() => { changeArea("journey"); requestAnimationFrame(() => homeHeading.current?.focus()); }} onAddReading={() => addBloodPressure(deviceDay)} onAddNote={openNote}
-                    feeling={<FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}>{todayTracker}</TodayHero></>
+                    feeling={<FeelingRow today={deviceDay} entry={feelingEntry} onSaved={handleFeelingSaved} />}>{todayTracker}</TodayHero></>
                   : <PregnancyHero pregnancy={selectedPregnancy ?? null} preview={previewing && guideSelection ? { week: guideSelection.week, day: guideSelection.day } : null} onAddDates={() => openTask("pregnancy")} onExplore={() => changeArea("journey")} message={heroMessage}
                   selector={records.pregnancies.length > 1
                       ? <label className="grid min-w-0 gap-1 text-sm font-semibold">কোন গর্ভকাল দেখছেন
@@ -1564,9 +1689,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   </section>}
                   <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")}>{todayTracker}</RecoveryPanel>
                 </div> : !showTodayStage && records.pregnancies.length ? todayTracker : null}
-                {shellStage === "pregnancy" && !showTodayStage && <FeelingRow today={deviceDay} entry={feelingEntry} onSaved={setFeelingEntry} />}
+                {shellStage === "pregnancy" && !showTodayStage && <FeelingRow today={deviceDay} entry={feelingEntry} onSaved={handleFeelingSaved} />}
                 {(() => {
-                  const note = records.symptomNotes.find(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !/^(মনের অবস্থা:|Feeling:)/u.test(note.note));
+                  const note = [...records.symptomNotes].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)).find(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !/^(মনের অবস্থা:|Feeling:)/u.test(note.note));
                   return note && <section className="jr-today-journal" aria-labelledby="jr-today-note">
                     <h2 id="jr-today-note">{L("Latest note", "সর্বশেষ নোট")}</h2>
                     <p className="line-clamp-2 break-words">{note.note}</p>
@@ -1619,7 +1744,12 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 <div className="jr-secondary-content"><MemoriesPanel /></div>
               </div>}
               {area === "wellbeing" && !showConnections && task === "observation" && <AppDialog bare open labelledBy="jr-observation-dialog-title" className="jr-write-dialog"
-                onClose={() => { if (!savingRequest.current) openTask("home"); }}>
+                onClose={() => {
+                  if (savingRequest.current) return;
+                  const form = document.querySelector(".jr-observation form");
+                  if (!pendingObservation && formDirty(form) && !window.confirm(L("Discard what you typed?", "লেখা তথ্য বাদ দেবেন?"))) return;
+                  openTask("home");
+                }}>
                 <div className="jr-observation">
                   <span id="jr-observation-dialog-title" className="sr-only">{L("Measurement entry", "মাপ লিখুন")}</span>
                   {recordFeedback}
@@ -1662,11 +1792,22 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                         },
                       });
                       const isBp = kind === "blood_pressure";
+                      const systolic = Number(toLatinDigits(data.get("systolic")));
+                      const diastolic = Number(toLatinDigits(data.get("diastolic")));
+                      const rawValue = kind === "note" ? String(data.get("value") ?? "") : toLatinDigits(data.get("value")).trim();
+                      if (isBp && (!(systolic >= 20 && systolic <= 400) || !(diastolic >= 10 && diastolic <= 300) || systolic <= diastolic)) {
+                        setError(L("Check the two blood-pressure numbers — the top number is normally larger than the bottom one. Nothing was saved.", "রক্তচাপের দুটি সংখ্যা দেখুন — ওপরের সংখ্যা সাধারণত নিচেরটার চেয়ে বড় হয়। কিছু সংরক্ষণ হয়নি।"));
+                        return;
+                      }
+                      if (!isBp && kind !== "note" && implausible(kind, rawValue, unit)) {
+                        setError(L("That value looks mistyped. Check it and try again — nothing was saved.", "মানটি ভুল লেখা মনে হচ্ছে। দেখে আবার চেষ্টা করুন — কিছু সংরক্ষণ হয়নি।"));
+                        return;
+                      }
+                      setError("");
                       const payload = isBp
-                        ? { type: "blood_pressure_pair", record: { pregnancyId: pregnancyId || null, observedAt,
-                            systolic: Number(data.get("systolic")), diastolic: Number(data.get("diastolic")) } }
-                        : record(kind, data.get("value"), kind === "note" ? null : unit);
-                      const shownValue = isBp ? `${String(data.get("systolic") ?? "")}/${String(data.get("diastolic") ?? "")}` : String(data.get("value") ?? "");
+                        ? { type: "blood_pressure_pair", record: { pregnancyId: pregnancyId || null, observedAt, systolic, diastolic } }
+                        : record(kind, rawValue, kind === "note" ? null : unit);
+                      const shownValue = isBp ? `${systolic}/${diastolic}` : rawValue;
                       const destination = subject === "mother"
                         ? [L("Maternal record", "মায়ের নথি"), records.pregnancies.find((item) => item.id === pregnancyId)?.label].filter(Boolean).join(" · ")
                         : `${L("Baby record", "শিশুর নথি")} · ${visibleBabies.find((item) => item.id === selectedBabyId)?.label ?? ""}`;
@@ -1676,7 +1817,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                         payload, form, details: [
                           { label: L("Record", "কার নথি"), value: destination },
                           { label: L("Measurement", "তথ্য"), value: labels[kind] },
-                          { label: L("Value", "মান"), value: kind === "note" ? shownValue : `${shownValue} ${isBp ? "mmHg" : unit}` },
+                          { label: L("Value", "মান"), value: kind === "note" ? shownValue : `${shownValue} ${isBp ? "mmHg" : unitLabel(unit, L.bn)}` },
                           { label: L("Date", "তারিখ"), value: L.bn ? formatBnDate(date) : date },
                         ],
                       });
@@ -1690,18 +1831,18 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                       </select>
                     </label>
                     {kind === "blood_pressure" && <div className="grid gap-5 sm:grid-cols-2">
-                      <label className={ui.field}>{L("Top number (systolic)", "ওপরের সংখ্যা (সিস্টোলিক)")}<span className={ui.hint}>{L("Example 112 mmHg", "যেমন ১১২ · mmHg")}</span><input name="systolic" required inputMode="numeric" pattern="[0-9]{2,3}" className={ui.input} /></label>
-                      <label className={ui.field}>{L("Bottom number (diastolic)", "নিচের সংখ্যা (ডায়াস্টোলিক)")}<span className={ui.hint}>{L("Example 72 mmHg", "যেমন ৭২ · mmHg")}</span><input name="diastolic" required inputMode="numeric" pattern="[0-9]{2,3}" className={ui.input} /></label>
+                      <label className={ui.field}>{L("Top number (systolic)", "ওপরের সংখ্যা (সিস্টোলিক)")}<span className={ui.hint}>{L("Example 112 mmHg", "যেমন ১১২ · mmHg")}</span><input name="systolic" required inputMode="numeric" pattern="[0-9০-৯]{2,3}" title={L("Two or three digits — Bangla digits are fine", "দুই বা তিন অঙ্ক — বাংলা সংখ্যাও চলবে")} className={ui.input} /></label>
+                      <label className={ui.field}>{L("Bottom number (diastolic)", "নিচের সংখ্যা (ডায়াস্টোলিক)")}<span className={ui.hint}>{L("Example 72 mmHg", "যেমন ৭২ · mmHg")}</span><input name="diastolic" required inputMode="numeric" pattern="[0-9০-৯]{2,3}" title={L("Two or three digits — Bangla digits are fine", "দুই বা তিন অঙ্ক — বাংলা সংখ্যাও চলবে")} className={ui.input} /></label>
                     </div>}
                     {kind !== "blood_pressure" && <div className="grid gap-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                       <label className={ui.field}>{kind === "note" ? L("Note", "নোট") : L(`${labels[kind]} value`, `${labels[kind]}-এর মান`)}
                         {kind === "note"
                           ? <textarea name="value" required maxLength={2000} className={`${ui.input} min-h-28`} />
-                          : <input name="value" required inputMode="decimal" pattern="-?[0-9]{1,9}(\.[0-9]{1,6})?" className={ui.input} />}
+                          : <input name="value" required inputMode="decimal" pattern="[0-9০-৯]{1,9}([.।][0-9০-৯]{1,6})?" title={L("Numbers only — Bangla digits are fine", "শুধু সংখ্যা — বাংলা সংখ্যাও চলবে")} className={ui.input} />}
                       </label>
                       {kind !== "note" && (unitOptions[kind]
-                        ? <label className={ui.field}>{L("Unit", "একক")}<select value={unit} onChange={(event) => setUnit(event.target.value)} className={ui.input}>{unitOptions[kind].map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
-                        : <p className={ui.field}>{L("Unit", "একক")}<span className="flex min-h-12 items-center font-normal">{unit}</span></p>)}
+                        ? <label className={ui.field}>{L("Unit", "একক")}<select value={unit} onChange={(event) => setUnit(event.target.value)} className={ui.input}>{unitOptions[kind].map((value) => <option key={value} value={value}>{unitLabel(value, L.bn)}</option>)}</select></label>
+                        : <p className={ui.field}>{L("Unit", "একক")}<span className="flex min-h-12 items-center font-normal">{unitLabel(unit, L.bn)}</span></p>)}
                     </div>}
                     <DateField native={healthArea} name="date" label={L("Date measured", "কবে মাপা হয়েছে")} defaultValue={observationDate || deviceDay} max={deviceDay} required />
                     {kind === "blood_pressure" && <p className="flex gap-2 text-sm text-pro-muted"><Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("Enter both numbers exactly as shown on your monitor.", "মেশিনে যেমন দেখা যাচ্ছে, দুটি সংখ্যা তেমনই লিখুন।")}</p>}
@@ -1743,7 +1884,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     onImportsChanged={() => setGoogleReadRevision(value => value + 1)} onConnectionLabel={reportGoogle} /> : <GoogleHealthNotSetUp onLog={editDailyMetric} />}
                 </GoogleHealthSection>}
                 {phoneSyncEnabled && <PhoneSync hidden={!showConnections || area !== "wellbeing"} onConnectionLabel={reportPhone} focusRequest={phoneFocusRequest}
-                  onRefresh={() => window.dispatchEvent(new Event("prohor:phone-sync-change"))} />}
+                  onRefresh={() => { window.dispatchEvent(new Event("prohor:phone-sync-change")); void load(); }} />}
                 {area === "wellbeing" && showConnections && !phoneSyncEnabled && <section className="jr-health-manual-source">
                   <h2><Smartphone size={24} aria-hidden="true" />{L("Phone sync · Android", "ফোন সিঙ্ক · Android")} <small>{L("Not available", "চালু নেই")}</small></h2>
                   <p>{L("Phone sync is not enabled here. You can still enter your measurements manually.", "এই সংস্করণে ফোন সিঙ্ক চালু নেই। মাপ নিজে লিখে রাখতে পারেন।")}</p>
@@ -1782,7 +1923,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                 <div className="jr-health-journal" lang={L("en", "bn")}>
 
                 {(() => {
-                  const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id);
+                  const notes = records.symptomNotes.filter(note => !note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id).sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
                   return <section className="jr-health-notes grid gap-3" aria-labelledby="jr-health-notes-title">
                     <header className="jr-sec-h"><h2 id="jr-health-notes-title">{L("Notes", "নোট")}</h2><button type="button" className={`${ui.secondary} ${ui.small}`} onClick={openNote}><Plus size={18} aria-hidden="true" />{L("Write a note", "নোট লিখুন")}</button></header>
                     {notes.length ? <ul className="jr-health-journal-list">{notes.slice(0, 3).map(note => {
@@ -1862,7 +2003,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     { label: L("Glucose", "গ্লুকোজ"), readings: series(maternalMeasures, "glucose", L.bn) },
                   ]}
                   dayNotes={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !note.note.startsWith("মনের অবস্থা:"))}
-                  feelingEntries={records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && note.note.startsWith("মনের অবস্থা:")).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^মনের অবস্থা:\s*/, "")}))} />}
+                  feelingEntries={[...records.symptomNotes.filter(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && /^(মনের অবস্থা:|Feeling:)/u.test(note.note)).map(note => ({day:localDateIn(Date.parse(note.occurred_at)),feeling:note.note.replace(/^(মনের অবস্থা:|Feeling:)\s*/u, "")})), ...diaryFeelings]} />}
 
 
                 <div className="grid gap-0.5">
@@ -1889,9 +2030,9 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   <button type="button" onClick={() => openPreparation(null)} className={ui.link}><ArrowLeft size={18} aria-hidden="true" />প্রস্তুতি</button>
                 </div>}
                 <div className="grid gap-6">
-                  <div hidden={planTab !== "birth" && planTab !== "bag"}><BirthPlanPanel onProgress={setPreparationProgress} bagOnly={planTab === "bag"} /></div>
-                  <div hidden={planTab !== "visit"}><VisitPrepPanel records={records} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} questions={visitQuestions} setQuestions={setVisitQuestions} /></div>
-                  <div hidden={planTab !== "pass"}><CarePassportPanel records={records} pregnancyId={selectedPregnancy?.id ?? null} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? kind} /></div>
+                  <div hidden={planTab !== "birth" && planTab !== "bag"}><BirthPlanPanel onProgress={setPreparationProgress} bagOnly={planTab === "bag"} accountId={accountId} active={planTab === "birth" || planTab === "bag"} /></div>
+                  <div hidden={planTab !== "visit"}><VisitPrepPanel records={records} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? recordKindLabel(kind, L.bn)} questions={visitQuestions} setQuestions={setVisitQuestions} /></div>
+                  <div hidden={planTab !== "pass"}><CarePassportPanel records={records} pregnancyId={selectedPregnancy?.id ?? null} stage={heroWeeksLabel} kindLabel={(kind) => labels[kind] ?? recordKindLabel(kind, L.bn)} accountId={accountId} /></div>
                   <div hidden={planTab !== "pack"} className="jr-plan-panel rounded-[20px] border border-pro-border bg-pro-elevated"><AccountVisitPack inline headingRef={taskHeading} rows={printRows} onBack={() => openPreparation(null)} /></div>
                 </div>
                 {afterBirth && latestBaby && <PostpartumHero babyLabel={latestBaby.label} birthDate={latestBaby.birth_date}
@@ -1913,7 +2054,12 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             </>)}
 
 
-            {healthTaskDialog ? <AppDialog open onClose={() => { if (!savingRequest.current) openTask("home"); }} labelledBy="jr-health-entry-title" className="jr-health-entry-dialog">
+            {healthTaskDialog ? <AppDialog open onClose={() => {
+                if (savingRequest.current) return;
+                const form = document.querySelector(".jr-health-entry-dialog form");
+                if (formDirty(form) && !window.confirm(L("Discard what you typed?", "লেখা তথ্য বাদ দেবেন?"))) return;
+                openTask("home");
+              }} labelledBy="jr-health-entry-title" className="jr-health-entry-dialog">
               <header><h2 id="jr-health-entry-title" ref={taskHeading} tabIndex={-1}>{task === "baby" ? L("Baby profile", "শিশুর প্রোফাইল") : task === "visit" ? L("Visit", "ভিজিট") : editCopy?.title ?? (healthEntryCopy ? L(healthEntryCopy.titleEn, healthEntryCopy.title) : "")}</h2><button type="button" aria-label={L("Close", "বন্ধ করুন")} disabled={busy} onClick={() => openTask("home")}><X size={20} aria-hidden="true" /></button></header>
               {recordFeedback}{taskForms}
             </AppDialog> : taskForms}
@@ -1930,7 +2076,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
         <details><summary>সব {bengaliNumber(careGuideItems.length)}টি বিষয়</summary>{careGuideItems.map(item => <button type="button" className="jr-health-guide-topic" key={item.id} onClick={() => setHealthGuideWeek(item.firstWeek)}><CalendarPlus size={18} aria-hidden="true" /><span><b>{item.title}</b><small>সপ্তাহ {bengaliNumber(item.firstWeek)}–{bengaliNumber(item.lastWeek)}</small></span><ChevronRight size={18} aria-hidden="true" /></button>)}</details>
         <p className="text-sm text-pro-muted">শিক্ষামূলক। পরীক্ষার সময় ও ফল চিকিৎসক ঠিক করবেন।</p>
       </AppDialog>
-      <p className="flex flex-wrap items-start gap-2 border-t border-pro-border pt-4 text-sm text-pro-muted"><span className={ui.limitedTag}>{L("Preview", "পরীক্ষামূলক")}</span><span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">{L("Use sample information in this preview. Entries here stay in your account, separate from entries in the demo.", "এই সংস্করণে শুধু নমুনা তথ্য লিখুন। এখানে লেখা তথ্য আপনার অ্যাকাউন্টে থাকে; ডেমোতে লেখা তথ্য এখানে আসে না।")}</span></p>
+      <p className="flex flex-wrap items-start gap-2 border-t border-pro-border pt-4 text-sm text-pro-muted"><span className={ui.limitedTag}>{L("Preview", "পরীক্ষামূলক")}</span><span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">{L("Entries here stay in your account, separate from entries in the demo. Nothing is sent to anyone.", "এখানে লেখা তথ্য আপনার অ্যাকাউন্টে থাকে; ডেমোতে লেখা তথ্য এখানে আসে না। কাউকে পাঠানো হয় না।")}</span></p>
       <nav className="jr-large-controls-dock" aria-label="বড় বোতামে দ্রুত কাজ">
         <button type="button" disabled={busy} onClick={() => viewingBaby && shownBabyId ? addForBaby(shownBabyId) : addForMother()} className={ui.primary}>+ মাপ</button>
         <button type="button" disabled={busy} onClick={() => {

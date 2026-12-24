@@ -4,7 +4,7 @@ import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { readMaternalObservations, type MaternalObservationRow } from "@/features/jibonrekha/read-maternal-observations";
-import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema, measurementFitsDestination, newbornKinds } from "@/lib/contracts/health";
+import { createBabyRequestSchema, createMaternalConditionRequestSchema, createObservationRequestSchema, createPregnancyRequestSchema, createSymptomNoteRequestSchema, measurementFitsDestination, measurementSchema, newbornKinds } from "@/lib/contracts/health";
 
 const saveSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("pregnancy"), record: createPregnancyRequestSchema }),
@@ -33,6 +33,24 @@ async function motherDb() {
 const durableBabyKinds = ["weight", "length", "head_circumference", "vaccine_dose", "vaccine_missed", "vaccine_unknown", "milestone"];
 const newbornKind = new Set<string>(newbornKinds);
 
+type CorrectionRow = { id: string; subject: string; old_observation_id: string; new_observation_id: string; reason: string; corrected_at: string };
+
+/** Corrections are paginated in full: a capped list would resurrect superseded
+ * values in the client, which hides old rows only via this list. */
+async function readAllCorrections(db: NonNullable<Awaited<ReturnType<typeof motherDb>>["db"]>) {
+  const data: CorrectionRow[] = [];
+  const pageSize = 500;
+  for (let page = 0; ; page++) {
+    const result = await db.from("jr_observation_corrections")
+      .select("id,subject,old_observation_id,new_observation_id,reason,corrected_at")
+      .order("corrected_at", { ascending: false }).order("id")
+      .range(page * pageSize, (page + 1) * pageSize - 1);
+    if (result.error || !result.data) return { data, error: true };
+    data.push(...result.data);
+    if (result.data.length < pageSize) return { data, error: false };
+  }
+}
+
 export async function GET() {
   const { db, status } = await motherDb();
   if (!db) return jsonNoStore({ message: "Sign in as a mother to view account records." }, status);
@@ -40,34 +58,61 @@ export async function GET() {
     db.from("pregnancy_records").select("id,label,estimated_due_date,last_menstrual_period_date,created_at").order("created_at", { ascending: false }).limit(50),
     db.from("baby_records").select("id,pregnancy_id,label,birth_date,created_at").order("created_at", { ascending: false }).limit(100),
     readMaternalObservations(fields => db.from("health_observations").select(fields)
-      .order("observed_at", { ascending: false }).limit(100).overrideTypes<MaternalObservationRow[], { merge: false }>()),
-    db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").order("observed_at", { ascending: false }).limit(100),
+      .order("observed_at", { ascending: false }).limit(500).overrideTypes<MaternalObservationRow[], { merge: false }>()),
+    db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").order("observed_at", { ascending: false }).limit(500),
     // Growth, vaccines and milestones are kept in view even when daily feeding and diaper logs fill the recent list.
-    db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").in("kind", durableBabyKinds).order("observed_at", { ascending: false }).limit(300),
+    db.from("baby_observations").select("id,baby_id,kind,value,unit,observed_at,source,verification,source_note").in("kind", durableBabyKinds).order("observed_at", { ascending: false }).limit(500),
     db.from("maternal_conditions").select("id,pregnancy_id,label,documented_at,source_note").order("documented_at", { ascending: false }).limit(100),
     db.from("maternal_symptom_notes").select("id,pregnancy_id,note,occurred_at").order("occurred_at", { ascending: false }).limit(100),
     db.from("jr_visits").select("id,subject,pregnancy_id,baby_id,occurred_at,place_note,note").order("occurred_at", { ascending: false }).limit(100),
-    db.from("jr_observation_corrections").select("id,subject,old_observation_id,new_observation_id,reason,corrected_at").order("corrected_at", { ascending: false }).limit(100),
+    readAllCorrections(db),
   ]);
   if (pregnancies.error || babies.error || maternal.error || baby.error || babyHistory.error || conditions.error || symptomNotes.error || visits.error || corrections.error) return jsonNoStore({ message: "Account records are unavailable. Try again." }, 503);
   return jsonNoStore({ pregnancies: pregnancies.data, babies: babies.data, observations: [
     ...maternal.data.map(row => ({ ...row, subject: "mother" as const })),
     ...[...new Map([...baby.data, ...babyHistory.data].map(row => [row.id, row])).values()].map(row => ({ ...row, subject: "baby" as const })),
   ].sort((a, b) => b.observed_at.localeCompare(a.observed_at)), conditions: conditions.data, symptomNotes: symptomNotes.data,
-  visits: visits.data, corrections: corrections.data }, 200);
+  visits: visits.data, corrections: corrections.data,
+  // True when a capped list may be hiding older rows, so the client can say so
+  // instead of silently presenting a partial history as complete.
+  truncated: {
+    pregnancies: pregnancies.data.length >= 50, babies: babies.data.length >= 100,
+    observations: maternal.data.length >= 500 || baby.data.length >= 500 || babyHistory.data.length >= 500,
+    conditions: conditions.data.length >= 100, symptomNotes: symptomNotes.data.length >= 100,
+    visits: visits.data.length >= 100, corrections: false,
+  } }, 200);
 }
 
 export async function POST(request: Request) {
   if (!sameOriginPost(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
+  const auth = await motherDb();
+  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to save account records." }, auth.status);
   let raw: unknown;
   try { raw = await boundedJson(request, 8192); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
   const parsed = saveSchema.safeParse(raw);
   if (!parsed.success) return jsonNoStore({ message: "Check the required fields, date and unit." }, 400);
   const key = request.headers.get("idempotency-key");
   if (!key || !z.uuid().safeParse(key).success) return jsonNoStore({ message: "A retry key is required. Reload and try again." }, 400);
-  const auth = await motherDb();
-  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to save account records." }, auth.status);
   const { type, record } = parsed.data;
+  // Interim volume cap matching the GET list caps, so a runaway client cannot
+  // create records the account view can never show. Edits are not capped.
+  if (type === "pregnancy" || type === "baby") {
+    const table = type === "pregnancy" ? "pregnancy_records" : "baby_records";
+    const cap = type === "pregnancy" ? 50 : 100;
+    const { count, error } = await auth.db.from(table).select("id", { count: "exact", head: true });
+    if (error) return jsonNoStore({ message: "Account save is unavailable. Try again." }, 503);
+    if ((count ?? 0) >= cap) return jsonNoStore({ message: type === "pregnancy"
+      ? "This account already has 50 pregnancy records, the most it can show. Nothing was saved."
+      : "This account already has 100 baby records, the most it can show. Nothing was saved." }, 400);
+  }
+  if (type === "correction") {
+    // A corrected value must pass the same plausibility ranges as a new entry.
+    const table = record.subject === "mother" ? "health_observations" : "baby_observations";
+    const { data: old } = await auth.db.from(table).select("kind,unit").eq("id", record.observationId).maybeSingle();
+    if (old && measurementSchema.options.some(option => option.shape.kind.value === old.kind) &&
+      !measurementSchema.safeParse({ kind: old.kind, value: record.value, unit: record.unit ?? old.unit }).success)
+      return jsonNoStore({ message: "Check the corrected value and unit." }, 400);
+  }
   if (type === "observation" && !measurementFitsDestination(record.destination, record.measurement)) return jsonNoStore({ message: "That measurement is not supported for this record." }, 400);
   const newborn = type === "observation" && newbornKind.has(record.measurement.kind);
   if (newborn && Date.parse(record.observedAt) > Date.now()) return jsonNoStore({ message: "Check the date, value, unit and destination." }, 400);
@@ -92,4 +137,23 @@ export async function POST(request: Request) {
     return jsonNoStore({ message: status === 409 ? "This record changed. Reload to review before trying again." : status === 403 ? "That record is not available in your account." : status === 400 ? "Check the date, value, unit and destination." : "Account save is unavailable. Try again." }, status);
   }
   return jsonNoStore({ saved: true, id: result.data }, 201);
+}
+
+const deleteNoteSchema = z.strictObject({ id: z.uuid() });
+
+/** Delete one own symptom note. RLS (owner + mother policy) enforces
+ * ownership in the database; a non-owner gets 404, never another row. */
+export async function DELETE(request: Request) {
+  if (!sameOriginPost(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
+  const auth = await motherDb();
+  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to delete a note." }, auth.status);
+  let raw: unknown;
+  try { raw = await boundedJson(request, 4096); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
+  const parsed = deleteNoteSchema.safeParse(raw);
+  if (!parsed.success) return jsonNoStore({ message: "Check the note and try again." }, 400);
+  const result = await auth.db.from("maternal_symptom_notes").delete()
+    .eq("id", parsed.data.id).select("id");
+  if (result.error) return jsonNoStore({ message: "The note could not be deleted. Try again." }, 503);
+  if (!result.data?.length) return jsonNoStore({ message: "That note is not available in your account." }, 404);
+  return jsonNoStore({ deleted: true }, 200);
 }

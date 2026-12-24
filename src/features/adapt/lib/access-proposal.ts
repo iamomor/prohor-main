@@ -7,10 +7,10 @@ export type Words = { en: string; bn: string };
 export type AccessChange = { [K in keyof ProhorAccessPreferences]-?: { key: K; value: Exclude<ProhorAccessPreferences[K], undefined>; label: Words } }[keyof ProhorAccessPreferences];
 
 type Rule = { match: RegExp; change: (current: ProhorAccessPreferences) => AccessChange | null };
-const larger = (scale: ProhorAccessPreferences["textScale"]) => (scale === "default" ? "large" : "extra-large") as ProhorAccessPreferences["textScale"];
+const larger = (scale: ProhorAccessPreferences["textScale"]) => (scale === "default" ? "large" : scale === "large" ? "extra-large" : "huge") as ProhorAccessPreferences["textScale"];
 const rules: Rule[] = [
   { match: /(bigger|larger|big) (text|letters|font)|text (bigger|larger)|can'?t read small|small (text|letters)|লেখা বড়|বড় লেখা|বড় করে|ছোট লেখা|অক্ষর বড়|lekha boro/iu,
-    change: (c) => c.textScale === "extra-large" ? null : { key: "textScale", value: larger(c.textScale), label: { en: "Larger text", bn: "বড় লেখা" } } },
+    change: (c) => c.textScale === "huge" ? null : { key: "textScale", value: larger(c.textScale), label: { en: "Larger text", bn: "বড় লেখা" } } },
   { match: /read (it |them |things )?(aloud|out|to me)|listen|পড়ে শোনা|শুনতে চাই|শোনালে|শুনে বুঝি|pore shona/iu,
     change: (c) => c.readAloud === true ? null : { key: "readAloud", value: true, label: { en: "Show Listen buttons", bn: "শুনুন বোতাম দেখান" } } },
   { match: /less (motion|movement|animation)|no animation|reduce motion|stop moving|motion sick|নড়াচড়া কম|নড়াচড়া বন্ধ|অ্যানিমেশন|মাথা ঘোরে/iu,

@@ -263,7 +263,9 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
     }).format(new Date(value));
     const displayUnit = (item: HealthMetric) => item === "distance" ? t("km", "কিমি")
         : item === "sleep" ? t("min", "মিনিট") : t(metrics[item][2], metrics[item][2] === "min" ? "মিনিট" : metrics[item][2]);
-    const displayNumber = (value: number, item: HealthMetric) => number(item === "distance" ? value / 1000 : value);
+    const displayNumber = (value: number, item: HealthMetric) => item === "glucose_mmol"
+        ? new Intl.NumberFormat(t("en", "bn-BD"), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+        : number(item === "distance" ? value / 1000 : value);
     const reading = (value: number, item: HealthMetric, second?: number): [string, string] => {
         if (item === "sleep" && Math.abs(value) >= 60) {
             const minutes = Math.round(Math.abs(value));
@@ -272,7 +274,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         return [displayNumber(value, item) + (second === undefined ? "" : ` / ${number(second)}`), displayUnit(item)];
     };
     const measure = (value: number, item: HealthMetric, second?: number) => reading(value, item, second).filter(Boolean).join(" ");
-    const statistic = (value: number, second?: number) => number(metric === "sleep" ? value / 60 : metric === "distance" ? value / 1000 : value) + (second === undefined ? "" : ` / ${number(second)}`) + ` ${metric === "sleep" ? t("h", "ঘণ্টা") : displayUnit(metric)}`;
+    const statistic = (value: number, second?: number) => (metric === "glucose_mmol" ? displayNumber(value, metric) : number(metric === "sleep" ? value / 60 : metric === "distance" ? value / 1000 : value)) + (second === undefined ? "" : ` / ${number(second)}`) + ` ${metric === "sleep" ? t("h", "ঘণ্টা") : displayUnit(metric)}`;
     const provider = (point: HealthPoint) => point.provenance === "reviewed-report" ? t("Reviewed report", "যাচাই করা রিপোর্ট") : ({ google: "Google Health", phone: "Health Connect", manual: t("Manual entry", "নিজের লেখা"),
         clinical: t("Clinical record", "চিকিৎসকের নথি"), bluetooth: t("Direct Bluetooth", "সরাসরি ব্লুটুথ") })[point.source];
     const source = (point: HealthPoint) => point.synthetic || data?.synthetic
@@ -338,7 +340,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         <header className="jr-health-trends-header">
             <h2 id={id} tabIndex={-1}>{t("Over time", "সময়ের সঙ্গে")}</h2>
             <button type="button" className={`${ui.secondary} ${ui.small}`} aria-haspopup="dialog" onClick={event => setChooserTrigger(event.currentTarget)}>
-                <Search size={17} aria-hidden="true" />{t("All 22 measurements", "সব ২২টি মাপ")}
+                <Search size={17} aria-hidden="true" />{t(`All ${metricOptions.length} measurements`, `সব ${number(metricOptions.length)}টি মাপ`)}
             </button>
         </header>
         {savedReading && <div className="jr-history-sync" role="status">
@@ -425,7 +427,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
         </div>
         <div className="jr-health-period">
             <button type="button" aria-label={t("Previous period", "আগের সময়")} onClick={() => movePeriod(-1)} disabled={period === "pregnancy" || weekNumber === 1 || trimesterNumber === 1}><ChevronLeft size={18} aria-hidden="true" /></button>
-            <span>{compactDate(range.from)}{range.from !== range.to && <> – {compactDate(range.to)}</>} · {sourceFilter === "all" ? t("All sources", "সব উৎস") : sourceFilter === "google" ? "Google Health" : sourceFilter === "phone" ? "Health Connect" : sourceFilter === "bluetooth" ? "Bluetooth" : sourceFilter === "clinical" ? t("Clinical", "চিকিৎসকের মাপ") : t("Manual entries", "নিজের লেখা")}</span>
+            <span>{compactDate(range.from)}{range.from !== range.to && <> – {compactDate(range.to)}</>} · {sourceFilter === "all" ? t("All sources", "সব উৎস") : sourceFilter === "google" ? "Google Health" : sourceFilter === "phone" ? "Health Connect" : sourceFilter === "bluetooth" ? "Bluetooth" : sourceFilter === "clinical" ? t("Clinical", "চিকিৎসকের মাপ") : t("Manual entries", "নিজের লেখা")}{sourceFilter !== "all" && <> · {t("by chosen source", "উৎস বাছাই অনুযায়ী")}</>}</span>
             <button type="button" aria-label={t("Next period", "পরের সময়")} onClick={() => movePeriod(1)} disabled={period === "pregnancy" || (weekNumber ? weekNumber === 41 : trimesterNumber ? trimesterNumber === 3 : range.to >= day)}><ChevronRight size={18} aria-hidden="true" /></button>
         </div>
         {response?.key !== key ? <p role="status">{t("Loading history…", "ইতিহাস দেখা হচ্ছে…")}</p> : !data
@@ -449,7 +451,7 @@ export function HealthHistory({ accountId, pregnancy, birth, revision, day, phon
                             <h3><Icon size={17} aria-hidden="true" />{name(item)}</h3>
                             <p>{value !== undefined ? <><strong>{item === "sleep" ? number(value / 60) : item === "blood_pressure"
                                 ? reading(value, item, result.secondAverage ?? result.latest?.second)[0] : displayNumber(value, item)}</strong> {item === "sleep" ? t("hours", "ঘণ্টা") : displayUnit(item)} · {result.average === null ? t("latest", "সর্বশেষ") : t("average", "গড়")}</> : unavailable}</p>
-                            {values.size > 0 ? <DailyBars today={grouped === 1 ? day : ""} dates={barDates} values={values} format={value => item === "sleep" ? number(value / 60) : item === "steps" ? number(value / 1000) + t("k", "হা") : displayNumber(value, item)} /> : <button type="button" className={`${ui.link} jr-health-empty-entry`} onClick={() => onAddReading(item)}><Plus size={16} aria-hidden="true" />{t("Write", "লিখুন")}</button>}
+                            {values.size > 0 ? <DailyBars today={grouped === 1 ? day : ""} dates={barDates} values={values} format={value => item === "sleep" ? number(value / 60) : item === "steps" ? number(value) : displayNumber(value, item)} /> : <button type="button" className={`${ui.link} jr-health-empty-entry`} onClick={() => onAddReading(item)}><Plus size={16} aria-hidden="true" />{t("Write", "লিখুন")}</button>}
                             {grouped > 1 && values.size > 0 && <small>{t("Bars show period averages", "বারে কয়েক দিনের গড়")}</small>}
                             <footer><small>{[...new Set(inRange.filter(row => row.metric === item).flatMap(row => row.primary.map(provider)))].join(" · ")}</small>
                                 <button type="button" className={ui.link} aria-label={`${name(item)} · ${t("Details", "বিস্তারিত")}`} onClick={event => openDetail(item, event.currentTarget)}>{t("Details", "বিস্তারিত")}</button></footer>
