@@ -1,0 +1,128 @@
+[
+  {
+    "id": "written-visit",
+    "title": "WRITTEN VISIT RECORD - SYNTHETIC",
+    "columns": [
+      [
+        [
+          "Report date",
+          "2026-12-23"
+        ],
+        [
+          "Findings",
+          "Written follow-up remains pending"
+        ],
+        [
+          "Impression",
+          "Clinical review requested"
+        ]
+      ],
+      [
+        [
+          "Patient name",
+          "Synthetic Example"
+        ],
+        [
+          "Recommendation",
+          "Bring original record"
+        ],
+        [
+          "Email",
+          "example@example.com"
+        ]
+      ]
+    ],
+    "facts": [
+      [
+        "Report date",
+        "2026-12-23"
+      ],
+      [
+        "Findings",
+        "Written follow-up remains pending"
+      ],
+      [
+        "Impression",
+        "Clinical review requested"
+      ],
+      [
+        "Recommendation",
+        "Bring original record"
+      ]
+    ]
+  },
+  {
+    "id": "serif-lab",
+    "title": "LABORATORY REPORT - SYNTHETIC",
+    "table": [
+      [
+        "Glucose",
+        "6.03",
+        "mmol/L"
+      ],
+      [
+        "Creatinine",
+        "0.91",
+        "mg/dL"
+      ],
+      [
+        "Bilirubin",
+        "0.67",
+        "mg/dL"
+      ]
+    ],
+    "facts": [
+      [
+        "Glucose",
+        "6.03",
+        "mmol/L"
+      ],
+      [
+        "Creatinine",
+        "0.91",
+        "mg/dL"
+      ],
+      [
+        "Bilirubin",
+        "0.67",
+        "mg/dL"
+      ]
+    ]
+  },
+  {
+    "id": "unfilled-clinic",
+    "title": "PREGNANCY VERIFICATION",
+    "template": true,
+    "columns": [
+      [
+        [
+          "First Name",
+          "[First Name]"
+        ],
+        [
+          "Last Name",
+          "[Last Name]"
+        ],
+        [
+          "Email",
+          "sample@example.com"
+        ]
+      ],
+      [
+        [
+          "Pregnancy status",
+          "[select status]"
+        ],
+        [
+          "Date",
+          "mm/dd/yyyy"
+        ],
+        [
+          "Weeks pregnant",
+          "______"
+        ]
+      ]
+    ],
+    "facts": []
+  }
+]

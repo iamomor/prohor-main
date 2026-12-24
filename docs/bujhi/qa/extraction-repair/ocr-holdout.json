@@ -1,0 +1,601 @@
+{
+  "fixtureCount": 3,
+  "synthetic": true,
+  "metrics": {
+    "original": {
+      "expected": 7,
+      "correct": 7,
+      "fieldAccuracy": 1,
+      "decimals": 3,
+      "correctDecimals": 3,
+      "decimalAccuracy": 1,
+      "units": 3,
+      "correctUnits": 3,
+      "unitAccuracy": 1,
+      "missing": 0,
+      "incorrectAssociations": 0,
+      "recoveredNoFields": 0
+    }
+  },
+  "predictions": [
+    {
+      "id": "written-visit",
+      "variant": "original",
+      "ms": 20196,
+      "rawText": "‘WRITTEN VISIT RECORD - SYNTHETIC\nSYNTHETIC ENGINEERING EXAM\n\nReport date:\n\n2026-12-23\n\nFindings:\n\nWritten follow-up remains pending\n\nImpression:\n\nClinical review requested\n\nPatient name:\n\nSynthetic Example\n\nRecommendation:\n\nBring original record\n\nEmail:\n\nexample@example.com\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "Clinical review requested                                                    example@example.com",
+        "category": "Written findings",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-2",
+            "label": "Report date",
+            "value": "2026-12-23",
+            "unit": "",
+            "kind": "date",
+            "group": "metadata",
+            "confidence": 95,
+            "sourceText": "Report date: 2026-12-23",
+            "sourceLocation": {
+              "line": 3
+            }
+          },
+          {
+            "id": "text-3",
+            "label": "Patient name",
+            "value": "Synthetic Example",
+            "unit": "",
+            "kind": "finding",
+            "group": "patient",
+            "confidence": 95,
+            "sourceText": "Patient name: Synthetic Example",
+            "sourceLocation": {
+              "line": 4
+            }
+          },
+          {
+            "id": "text-4",
+            "label": "Findings",
+            "value": "Written follow-up remains pending",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 91,
+            "sourceText": "Findings: Written follow-up remains pending",
+            "sourceLocation": {
+              "line": 5
+            }
+          },
+          {
+            "id": "text-5",
+            "label": "Recommendation",
+            "value": "Bring original record",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 93,
+            "sourceText": "Recommendation: Bring original record",
+            "sourceLocation": {
+              "line": 6
+            }
+          },
+          {
+            "id": "text-6",
+            "label": "Impression",
+            "value": "Clinical review requested",
+            "unit": "",
+            "kind": "finding",
+            "group": "result",
+            "confidence": 94,
+            "sourceText": "Impression: Clinical review requested",
+            "sourceLocation": {
+              "line": 7
+            }
+          },
+          {
+            "id": "text-7",
+            "label": "Email",
+            "value": "example@example.com",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 91,
+            "sourceText": "Email: example@example.com",
+            "sourceLocation": {
+              "line": 8
+            }
+          }
+        ],
+        "retainedLines": [
+          "Clinical review requested                                                    example@example.com",
+          "SYNTHETIC ENGINEERING EXAM",
+          "Report date: 2026-12-23",
+          "Patient name: Synthetic Example",
+          "Findings: Written follow-up remains pending",
+          "Recommendation: Bring original record",
+          "Impression: Clinical review requested",
+          "Email: example@example.com"
+        ],
+        "narrative": [
+          "SYNTHETIC ENGINEERING EXAM"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": true
+      },
+      "confidence": 95,
+      "ocrMode": "prepared-columns",
+      "ocrAttempts": [
+        {
+          "mode": "original-auto",
+          "text": "‘WRITTEN VISIT RECORD - SYNTHETIC\nSYNTHETIC ENGINEERING EXAMPLE\nReport date:                                                                        Patient name:\n2026-12-23                                                                     Synthetic Example\nFindings:                                                                       Recommendation:\nWritten follow-up remains pending                              Bring original record\nImpression:                                                                  Email:\nClinical review requested                                                    example@example.com\n",
+          "confidence": 94
+        },
+        {
+          "mode": "prepared-auto",
+          "text": "WRITTEN VISIT RECORD - SYNTHETIC\n\nSYNTHETIC ENGINEERING EXAMPLE\n\nReport date:\n\n2026-12-23\n\nFindings:\n\nWritten follow-up remains pending\n\nImpression:\n\nClinical review requested\n\nPatient name:\n\nSynthetic Example\n\nRecommendation:\n\nBring original record\n\nEmail:\n\nexample@example.com\n",
+          "confidence": 94
+        },
+        {
+          "mode": "prepared-columns",
+          "text": "‘WRITTEN VISIT RECORD - SYNTHETIC\nSYNTHETIC ENGINEERING EXAM\n\nReport date:\n\n2026-12-23\n\nFindings:\n\nWritten follow-up remains pending\n\nImpression:\n\nClinical review requested\n\nPatient name:\n\nSynthetic Example\n\nRecommendation:\n\nBring original record\n\nEmail:\n\nexample@example.com\n",
+          "confidence": 95
+        }
+      ],
+      "ocrEvidence": [
+        {
+          "text": "SYNTHETIC ENGINEERING EXAM",
+          "confidence": 95
+        },
+        {
+          "text": "Report date: 2026-12-23",
+          "confidence": 95
+        },
+        {
+          "text": "Patient name: Synthetic Example",
+          "confidence": 95
+        },
+        {
+          "text": "Findings: Written follow-up remains pending",
+          "confidence": 91
+        },
+        {
+          "text": "Recommendation: Bring original record",
+          "confidence": 93
+        },
+        {
+          "text": "Impression: Clinical review requested",
+          "confidence": 94
+        },
+        {
+          "text": "Email: example@example.com",
+          "confidence": 91
+        }
+      ],
+      "reviewText": "Clinical review requested                                                    example@example.com\nSYNTHETIC ENGINEERING EXAM\nReport date: 2026-12-23\nPatient name: Synthetic Example\nFindings: Written follow-up remains pending\nRecommendation: Bring original record\nImpression: Clinical review requested\nEmail: example@example.com"
+    },
+    {
+      "id": "serif-lab",
+      "variant": "original",
+      "ms": 5547,
+      "rawText": "LABORATORY REPORT - SYNTHETIC\n\nSYNTHETIC ENGINEERING EXAMPLE\n\nTest Name                                           Result                            Unit\nGlucose                                         6.03                           mmol/L\nCreatinine                                     0.91                           mg/dL\nBilirubin                                       0.67                           mg/dL\n",
+      "fields": [
+        {
+          "id": "table-4",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "6.03",
+          "rawValue": "6.03",
+          "unit": "mmol/L",
+          "originalUnit": "mmol/L",
+          "referenceRange": "",
+          "sourceText": "Glucose  6.03  mmol/L",
+          "sourceLocation": {
+            "line": 4
+          },
+          "reportDate": "",
+          "observedAt": "",
+          "destination": "",
+          "reviewStatus": "pending",
+          "category": "laboratory_tests",
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          },
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 95,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "6.03"
+          }
+        },
+        {
+          "id": "table-5",
+          "label": "Creatinine",
+          "originalLabel": "Creatinine",
+          "value": "0.91",
+          "rawValue": "0.91",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "referenceRange": "",
+          "sourceText": "Creatinine  0.91  mg/dL",
+          "sourceLocation": {
+            "line": 5
+          },
+          "reportDate": "",
+          "observedAt": "",
+          "destination": "",
+          "reviewStatus": "pending",
+          "category": "laboratory_tests",
+          "laboratory": {
+            "originalTestLabel": "Creatinine"
+          },
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 95,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "0.91"
+          }
+        },
+        {
+          "id": "table-6",
+          "label": "Bilirubin",
+          "originalLabel": "Bilirubin",
+          "value": "0.67",
+          "rawValue": "0.67",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "referenceRange": "",
+          "sourceText": "Bilirubin  0.67  mg/dL",
+          "sourceLocation": {
+            "line": 6
+          },
+          "reportDate": "",
+          "observedAt": "",
+          "destination": "",
+          "reviewStatus": "pending",
+          "category": "laboratory_tests",
+          "laboratory": {
+            "originalTestLabel": "Bilirubin"
+          },
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 95,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "0.67"
+          }
+        }
+      ],
+      "document": {
+        "version": 1,
+        "title": "LABORATORY REPORT - SYNTHETIC",
+        "category": "Glucose / mixed laboratory",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-3",
+            "label": "Glucose",
+            "value": "6.03",
+            "unit": "mmol/L",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Glucose                                         6.03                           mmol/L",
+            "sourceLocation": {
+              "box": {
+                "x0": 61,
+                "y0": 273,
+                "x1": 731,
+                "y1": 295
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-4",
+            "label": "Creatinine",
+            "value": "0.91",
+            "unit": "mg/dL",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Creatinine                                     0.91                           mg/dL",
+            "sourceLocation": {
+              "box": {
+                "x0": 61,
+                "y0": 354,
+                "x1": 717,
+                "y1": 384
+              },
+              "page": 1
+            }
+          },
+          {
+            "id": "text-5",
+            "label": "Bilirubin",
+            "value": "0.67",
+            "unit": "mg/dL",
+            "kind": "numeric",
+            "group": "result",
+            "confidence": 95,
+            "sourceText": "Bilirubin                                       0.67                           mg/dL",
+            "sourceLocation": {
+              "box": {
+                "x0": 61,
+                "y0": 439,
+                "x1": 717,
+                "y1": 469
+              },
+              "page": 1
+            }
+          }
+        ],
+        "retainedLines": [
+          "LABORATORY REPORT - SYNTHETIC",
+          "SYNTHETIC ENGINEERING EXAMPLE",
+          "Test Name                                           Result                            Unit",
+          "Glucose                                         6.03                           mmol/L",
+          "Creatinine                                     0.91                           mg/dL",
+          "Bilirubin                                       0.67                           mg/dL"
+        ],
+        "narrative": [
+          "SYNTHETIC ENGINEERING EXAMPLE",
+          "Test Name                                           Result                            Unit"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": false
+      },
+      "confidence": 95,
+      "ocrMode": "original-auto",
+      "ocrAttempts": [
+        {
+          "mode": "original-auto",
+          "text": "LABORATORY REPORT - SYNTHETIC\n\nSYNTHETIC ENGINEERING EXAMPLE\n\nTest Name                                           Result                            Unit\nGlucose                                         6.03                           mmol/L\nCreatinine                                     0.91                           mg/dL\nBilirubin                                       0.67                           mg/dL\n",
+          "confidence": 95
+        },
+        {
+          "mode": "prepared-auto",
+          "text": "LABORATORY REPORT - SYNTHETIC\nSYNTHETIC ENGINEERING EXAMPLE\n\nTest Name                                           Result\nGlucose                                                   6.03\nCreatinine                                              0.91\nBilirubin                                                 0.67\n\nUnit\n\nmmol/L\n\nmg/dL\n\nmg/dL\n",
+          "confidence": 95
+        }
+      ],
+      "ocrEvidence": [
+        {
+          "text": "LABORATORY REPORT - SYNTHETIC",
+          "confidence": 93,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 70,
+              "x1": 610,
+              "y1": 90
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "SYNTHETIC ENGINEERING EXAMPLE",
+          "confidence": 96,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 117,
+              "x1": 387,
+              "y1": 130
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Test Name                                           Result                            Unit",
+          "confidence": 94,
+          "location": {
+            "box": {
+              "x0": 60,
+              "y0": 199,
+              "x1": 693,
+              "y1": 230
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Glucose                                         6.03                           mmol/L",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 273,
+              "x1": 731,
+              "y1": 295
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Creatinine                                     0.91                           mg/dL",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 354,
+              "x1": 717,
+              "y1": 384
+            },
+            "page": 1
+          }
+        },
+        {
+          "text": "Bilirubin                                       0.67                           mg/dL",
+          "confidence": 95,
+          "location": {
+            "box": {
+              "x0": 61,
+              "y0": 439,
+              "x1": 717,
+              "y1": 469
+            },
+            "page": 1
+          }
+        }
+      ],
+      "reviewText": "LABORATORY REPORT - SYNTHETIC\n\nSYNTHETIC ENGINEERING EXAMPLE\n\nTest Name                                           Result                            Unit\nGlucose                                         6.03                           mmol/L\nCreatinine                                     0.91                           mg/dL\nBilirubin                                       0.67                           mg/dL\n"
+    },
+    {
+      "id": "unfilled-clinic",
+      "variant": "original",
+      "ms": 13679,
+      "rawText": "PREGNANCY VERIFICATION\nSYNTHETIC ENGINEERING EXAM\n\nFirst Name:\n\n[First Name]\n\nLast Name:\n\n[Last Name]\n\nEmail:\n\nsample@example.com\n\nPregnancy status\n\n[select status]\n\nDate:\n\nmm/dd/yyyy\n\nWeeks pregnant:\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "PREGNANCY VERIFICATION",
+        "category": "Pregnancy verification",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-2",
+            "label": "First Name",
+            "value": "[First Name]",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 94,
+            "sourceText": "First Name: [First Name]",
+            "sourceLocation": {
+              "line": 3
+            }
+          },
+          {
+            "id": "text-5",
+            "label": "Last Name",
+            "value": "[Last Name]",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 93,
+            "sourceText": "Last Name: [Last Name]",
+            "sourceLocation": {
+              "line": 6
+            }
+          },
+          {
+            "id": "text-6",
+            "label": "Date",
+            "value": "mm/dd/yyyy",
+            "unit": "",
+            "kind": "date",
+            "group": "template",
+            "confidence": 90,
+            "sourceText": "Date: mm/dd/yyyy",
+            "sourceLocation": {
+              "line": 7
+            }
+          },
+          {
+            "id": "text-7",
+            "label": "Email",
+            "value": "sample@example.com",
+            "unit": "",
+            "kind": "finding",
+            "group": "template",
+            "confidence": 91,
+            "sourceText": "Email: sample@example.com",
+            "sourceLocation": {
+              "line": 8
+            }
+          },
+          {
+            "id": "text-8",
+            "label": "Weeks pregnant",
+            "value": "",
+            "unit": "",
+            "kind": "incomplete",
+            "group": "template",
+            "confidence": 96,
+            "sourceText": "Weeks pregnant:",
+            "sourceLocation": {
+              "line": 9
+            }
+          }
+        ],
+        "retainedLines": [
+          "PREGNANCY VERIFICATION",
+          "SYNTHETIC ENGINEERING EXAM",
+          "First Name: [First Name]",
+          "Pregnancy status",
+          "[select status]",
+          "Last Name: [Last Name]",
+          "Date: mm/dd/yyyy",
+          "Email: sample@example.com",
+          "Weeks pregnant:"
+        ],
+        "narrative": [
+          "SYNTHETIC ENGINEERING EXAM",
+          "Pregnancy status",
+          "[select status]"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": true
+      },
+      "confidence": 94.5,
+      "ocrMode": "prepared-columns",
+      "ocrAttempts": [
+        {
+          "mode": "original-auto",
+          "text": "PREGNANCY VERIFICATION\n\nSYNTHETIC ENGINEERING EXAMPLE\n\nFirst Name:                                                                         Pregnancy status:\n[First Name]                                                                   [select status]\nLast Name:                                                                                 Date:\n\n[Last Name]                                                                    mm/dd/yyyy\nEmail:                                                                                           ‘Weeks pregnant:\nsample@example.com\n",
+          "confidence": 94
+        },
+        {
+          "mode": "prepared-auto",
+          "text": "PREGNANCY VERIFICATION\n\nSYNTHETIC ENGINEERING EXAMPLE\n\nFirst Name:\n\n[First Name]\n\nLast Name:\n\n[Last Name]\n\nEmail:\n\nsample@example.com\n\nPregnancy status:\n\n[select status]\n\nDate:\n\nmm/dd/yyyy\n\nWeeks pregnant:\n",
+          "confidence": 94
+        },
+        {
+          "mode": "prepared-columns",
+          "text": "PREGNANCY VERIFICATION\nSYNTHETIC ENGINEERING EXAM\n\nFirst Name:\n\n[First Name]\n\nLast Name:\n\n[Last Name]\n\nEmail:\n\nsample@example.com\n\nPregnancy status\n\n[select status]\n\nDate:\n\nmm/dd/yyyy\n\nWeeks pregnant:\n",
+          "confidence": 94.5
+        }
+      ],
+      "ocrEvidence": [
+        {
+          "text": "SYNTHETIC ENGINEERING EXAM",
+          "confidence": 96
+        },
+        {
+          "text": "First Name: [First Name]",
+          "confidence": 94
+        },
+        {
+          "text": "Pregnancy status",
+          "confidence": 95
+        },
+        {
+          "text": "[select status]",
+          "confidence": 95
+        },
+        {
+          "text": "Last Name: [Last Name]",
+          "confidence": 93
+        },
+        {
+          "text": "Date: mm/dd/yyyy",
+          "confidence": 90
+        },
+        {
+          "text": "Email: sample@example.com",
+          "confidence": 91
+        },
+        {
+          "text": "Weeks pregnant:",
+          "confidence": 96
+        }
+      ],
+      "reviewText": "PREGNANCY VERIFICATION\nSYNTHETIC ENGINEERING EXAM\nFirst Name: [First Name]\nPregnancy status\n[select status]\nLast Name: [Last Name]\nDate: mm/dd/yyyy\nEmail: sample@example.com\nWeeks pregnant:"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "unit": {
+    "passed": 843,
+    "failed": 0
+  },
+  "browserRegression": {
+    "passed": 18,
+    "failed": 0
+  },
+  "actualProcessingJourneys": {
+    "passed": 10,
+    "includesSafeRecovery": 1
+  },
+  "typecheck": "passed",
+  "productionBuild": "passed",
+  "scopedLint": "passed",
+  "fullRepositoryLint": {
+    "status": "failed",
+    "errors": 704,
+    "warnings": 2187
+  },
+  "productionAudit": {
+    "total": 0
+  },
+  "fullAudit": {
+    "moderate": 7,
+    "high": 0,
+    "critical": 0
+  },
+  "authenticatedPersistence": "blocked: auth-unavailable",
+  "finalAcceptance": "not met",
+  "clinicalApproval": "not approved"
+}

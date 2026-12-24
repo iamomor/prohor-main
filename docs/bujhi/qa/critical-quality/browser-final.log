@@ -1,0 +1,170 @@
+PASS quiet-garden en actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+PASS morning-mist en actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+PASS original-rose en actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+node : node:internal/modules/run_main:107
+At line:4 char:126
++ ... t-test.cjs; node tests/fixtures/bujhi/acceptance/critical-quality.bro ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+ExpectError: expect(locator).toBeFocused() failed
+
+Locator: getByTestId('bujhi-image-entry').getByRole('heading', { name: /Reading your report|রিপোর্ট পড়া হচ্ছে/ })
+Expected: focused
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeFocused" getByTestId('bujhi-image-entry').getByRole('heading', { name: /Reading your report|রিপোর্ট 
+পড়া হচ্ছে/ }) with timeout 5000ms
+  - waiting for getByTestId('bujhi-image-entry').getByRole('heading', { name: /Reading your report|রিপোর্ট পড়া হচ্ছে/ 
+})
+
+    at captureRawStack (F:\prohor-main\node_modules\playwright-core\lib\coreBundle.js:9551:17)
+    at callMatcherAsStep (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13342:57)
+    at Object.toBeFocused (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13334:23)
+    at F:\prohor-main\tests\fixtures\bujhi\acceptance\critical-quality.browser.mjs:5:763 {
+  matcherResult: {
+    message: 'expect(locator).toBeFocused() failed\n' +
+      '\n' +
+      "Locator: getByTestId('bujhi-image-entry').getByRole('heading', { name: /Reading your report|রিপোর্ট পড়া হচ্ছে/ 
+})\n" +
+      'Expected: focused\n' +
+      'Timeout: 5000ms\n' +
+      'Error: element(s) not found\n' +
+      '\n' +
+      'Call log:\n' +
+      `  - Expect "toBeFocused" getByTestId('bujhi-image-entry').getByRole('heading', { name: /Reading your 
+report|রিপোর্ট পড়া হচ্ছে/ }) with timeout 5000ms\n` +
+      "  - waiting for getByTestId('bujhi-image-entry').getByRole('heading', { name: /Reading your report|রিপোর্ট পড়া 
+হচ্ছে/ })\n",
+    pass: false,
+    actual: undefined,
+    name: 'toBeFocused',
+    expected: 'focused',
+    log: [
+      `  - Expect "toBeFocused" getByTestId('bujhi-image-entry').getByRole('heading', { name: /Reading your 
+report|রিপোর্ট পড়া হচ্ছে/ }) with timeout 5000ms`,
+      "  - waiting for getByTestId('bujhi-image-entry').getByRole('heading', { name: /Reading your report|রিপোর্ট পড়া 
+হচ্ছে/ })"
+    ],
+    timeout: 5000,
+    ariaSnapshot: '- button "প্রহরের সাথে কথা বলতে Enter চাপুন"\n' +
+      '- link "মূল বিষয়বস্তুতে যান":\n' +
+      '  - /url: "#auth-main"\n' +
+      '- complementary:\n' +
+      '  - link "PROHORপ্রহর প্রথম পাতা":\n' +
+      '    - /url: /app\n' +
+      '  - navigation "প্রহরের অংশসমূহ":\n' +
+      '    - link "Synthetic QAআমার অ্যাকাউন্ট ও পরিচয়":\n' +
+      '      - /url: /app/account\n' +
+      '    - heading "আপনার যত্ন, আপনার মতো" [level=2]\n' +
+      '    - list:\n' +
+      '      - listitem:\n' +
+      '        - link "সংক্ষিপ্ত বিবরণ":\n' +
+      '          - /url: /app\n' +
+      '      - listitem:\n' +
+      '        - link "আমার গর্ভাবস্থা Jibonrekha":\n' +
+      '          - /url: /app/jibonrekha\n' +
+      '      - listitem:\n' +
+      '        - link "প্রহরকে জিজ্ঞাসা Barta":\n' +
+      '          - /url: /app/ask\n' +
+      '      - listitem:\n' +
+      '        - link "সেবা ও সহায়তা Shonket":\n' +
+      '          - /url: /app/care\n' +
+      '    - heading "আরও দেখুন" [level=2]\n' +
+      '    - list:\n' +
+      '      - listitem:\n' +
+      '        - link "শেয়ার ও সহায়ক Bondhon":\n' +
+      '          - /url: /app/bondhon\n' +
+      '      - listitem:\n' +
+      '        - link "রিপোর্ট Bujhi":\n' +
+      '          - /url: /app/bujhi\n' +
+      '      - listitem:\n' +
+      '        - link "সুস্থতা ও ডায়েরি Shusthota":\n' +
+      '          - /url: /app/wellbeing\n' +
+      '      - listitem:\n' +
+      '        - link "সেবা খুঁজুন Poth":\n' +
+      '          - /url: /app/poth\n' +
+      '      - listitem:\n' +
+      '        - link "সতর্কতার লক্ষণ":\n' +
+      '          - /url: /app/safety\n' +
+      '      - listitem:\n' +
+      '        - link "অ্যাক্সেসিবিলিটি Adapt":\n' +
+      '          - /url: /app/accessibility\n' +
+      '    - text: গোপনীয়তা সুরক্ষিত\n' +
+      '    - paragraph: আপনার জায়গা, আপনার সিদ্ধান্ত।\n' +
+      '    - paragraph: ডায়েরি গোপন থাকে। কী শেয়ার করবেন, আপনিই ঠিক করেন।\n' +
+      '    - link "শেয়ার নিয়ন্ত্রণ করুন":\n' +
+      '      - /url: /app/care\n' +
+      '    - button "সাইন আউট"\n' +
+      '- banner:\n' +
+      '  - text: PROHOR / রিপোর্ট রিপোর্ট\n' +
+      '  - link "জরুরি সাহায্য":\n' +
+      '    - /url: /app/safety\n' +
+      '  - group "ভাষা":\n' +
+      '    - button "বাংলা" [pressed]: বাং\n' +
+      '    - button "EN (English)": EN\n' +
+      '  - button "সহজে ব্যবহার Accessibility"\n' +
+      '  - link "Synthetic QA · অ্যাকাউন্ট ও পরিচয়":\n' +
+      '    - /url: /app/account\n' +
+      '- main:\n' +
+      '  - link "হোম":\n' +
+      '    - /url: /app\n' +
+      '  - text: Bujhi · রিপোর্ট\n' +
+      '  - link "বুঝিতে ফিরুন":\n' +
+      '    - /url: "#hub"\n' +
+      '  - list "রিপোর্টের ধাপ":\n' +
+      '    - listitem: ১. আপলোড\n' +
+      '    - listitem: ২. যাচাই\n' +
+      '    - listitem: ৩. বুঝুন\n' +
+      '  - region "রিপোর্টের ছবি দিন":\n' +
+      '    - group "রিপোর্টের ছবি বাছুন":\n' +
+      '      - text: রিপোর্টের ছবি বাছুন\n' +
+      '      - region "আপনার রিপোর্ট দিন":\n' +
+      '        - heading "আপনার রিপোর্ট দিন" [level=1]\n' +
+      '        - paragraph: রিপোর্টের ছবি বা PDF দিয়ে শুরু করুন। একাধিক পৃষ্ঠার জন্য নিচের বিকল্পটি ব্যবহার করুন।\n' +
+      '        - button "ছবি তুলুন ফোনের ক্যামেরা খুলবে":\n' +
+      '          - img\n' +
+      '          - text: ছবি তুলুন ফোনের ক্যামেরা খুলবে\n' +
+      '        - button "গ্যালারি থেকে বাছুন আগে তোলা ছবি বা ফাইল":\n' +
+      '          - img\n' +
+      '          - text: গ্যালারি থেকে বাছুন আগে তোলা ছবি বা ফাইল\n' +
+      '        - paragraph:\n' +
+      '          - text: JPG, PNG বা WebP · সর্বোচ্চ ১০ MB · একবারে এক পাতা। আসল রিপোর্ট না দিয়ে আগে চেষ্টা করতে 
+চাইলে\n' +
+      '          - link "নমুনা রিপোর্ট নিন":\n' +
+      '            - /url: /bujhi/prohor-synthetic-lab-v1.png\n' +
+      '        - checkbox "রিপোর্ট রিডার এই ফোনে নামাতে রাজি প্রথমবার ইন্টারনেট লাগবে। এরপর ছবি এই ফোনেই পড়া হয়।" 
+[checked]\n' +
+      '        - text: রিপোর্ট রিডার এই ফোনে নামাতে রাজি প্রথমবার ইন্টারনেট লাগবে। এরপর ছবি এই ফোনেই পড়া হয়।\n' +
+      '        - group: পরিষ্কার ছবির জন্য তিনটি কথা\n' +
+      '        - status\n' +
+      '        - link "ফিরে যান":\n' +
+      '          - /url: "#hub"\n' +
+      '          - img\n' +
+      '          - text: ফিরে যান\n' +
+      '        - link "ছবি ছাড়া নিজে লিখব":\n' +
+      '          - /url: "#manual"\n' +
+      '          - img\n' +
+      '          - text: ছবি ছাড়া নিজে লিখব\n' +
+      '        - button "রিপোর্ট পড়ুন" [disabled]:\n' +
+      '          - text: রিপোর্ট পড়ুন\n' +
+      '          - img\n' +
+      '      - group: PDF বা রিপোর্টের একাধিক পৃষ্ঠা\n' +
+      '    - status\n' +
+      '- region "যোগাযোগ ও প্রবেশগম্যতা":\n' +
+      '  - button "যোগাযোগের সহায়ক টুল খুলুন"\n' +
+      '  - button "ব্রেইল লেখা ও পড়া"\n' +
+      '  - button "ইশারা ও লিখিত সহায়তা"\n' +
+      '- status\n' +
+      '- button "প্রহরের সাথে কথা বলুন"\n' +
+      '- alert'
+  }
+}
+
+Node.js v24.13.0

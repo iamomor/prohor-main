@@ -11,3 +11,7 @@ for (const [from, to] of files) copyFileSync(new URL(from, import.meta.url), new
 
 const { version } = createRequire(import.meta.url)("pdfjs-dist/package.json");
 copyFileSync(new URL("../node_modules/pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), new URL(`pdf.worker-${version}.mjs`, out));
+
+const pdfOut = new URL("../public/pdf/", import.meta.url);
+mkdirSync(pdfOut, { recursive: true });
+copyFileSync(new URL("../node_modules/pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), new URL("pdf.worker.min.mjs", pdfOut));

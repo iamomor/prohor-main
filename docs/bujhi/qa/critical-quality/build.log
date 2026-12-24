@@ -1,0 +1,33 @@
+
+> prohor@0.1.0 prebuild
+> node scripts/copy-ocr-assets.mjs
+
+
+> prohor@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+✓ Running next.config.ts took 1332ms
+- Experiments (use with caution):
+  · cpus: 2
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.6min
+  Running TypeScript ...
+src/features/bujhi/ReportUpload.tsx(189,44): error TS2304: Cannot find name 'interactive'.
+src/features/bujhi/ReportUpload.tsx(190,64): error TS2304: Cannot find name 'interactive'.
+src/features/bujhi/ReportUpload.tsx(195,25): error TS2304: Cannot find name 'interactive'.
+src/features/bujhi/ReportUpload.tsx(196,25): error TS2304: Cannot find name 'interactive'.
+src/features/bujhi/ReportUpload.tsx(197,65): error TS2304: Cannot find name 'interactive'.
+src/features/bujhi/ReportUpload.tsx(225,27): error TS2304: Cannot find name 'interactive'.
+src/features/bujhi/ReportUpload.tsx(226,27): error TS2304: Cannot find name 'interactive'.
+src/features/bujhi/ReportUpload.tsx(244,97): error TS2304: Cannot find name 'interactive'.
+node : Failed to type check.
+At line:2 char:63
++ ... +$env:PATH; node tmp/npm-tools/package/bin/npm-cli.js run build *> tm ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Failed to type check.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

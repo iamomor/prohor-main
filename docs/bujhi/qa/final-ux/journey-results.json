@@ -1,0 +1,57 @@
+[
+  {
+    "id": "cbc-no-date",
+    "text": "A clearer picture, one result at a time\n\nYour report, in simple words\n\nThese explanations use only the information you checked. This is educational guidance, not a clinician review.\n\nKey results checked by you: WBC: 6200 /mm3; MCV: 88.4 fL; MCH: 29.6 pg\n\nresults checked by you\n3\noutside the printed interval\n0\nwithout a confirmed comparison\n3\n\nAn interval comparison alone cannot establish a diagnosis or confirm good health.\n\nSome results still need checking. They are excluded from these explanations.\n\nWBC\n\n6200 /mm3\n\nWhite blood cells help your body fight infection. This test measures their number in your blood.\n\nPrinted reference interval: 4000-10000\n\nConfirm the printed interval unit\n\nSource, corrections and more information\nMCV\n\n88.4 fL\n\nMCV describes the average size of your red blood cells.\n\nPrinted reference interval: 82-98\n\nConfirm the printed interval unit\n\nSource, corrections and more information\nMCH\n\n29.6 pg\n\nMCH describes the average amount of hemoglobin in a red blood cell.\n\nPrinted reference interval: 27-31\n\nConfirm the printed interval unit\n\nSource, corrections and more information\nSource text and patient details\nFor your next care visit\nKeep the original report. Ask the lab to clarify unreadable dates, units or wording.\nBring your pregnancy details, previous reports and anything you want your clinician to know.\nDo not start, stop or change medicines based on this explanation.\nSafety information and urgent help\nFind care\n\nNo report, explanation or question has been automatically sent to a clinician or family member.",
+    "axe": 0,
+    "steps": {
+      "upload": 1,
+      "consent": 1,
+      "consolidatedReview": 1,
+      "explain": 1
+    }
+  },
+  {
+    "id": "urine-qualitative",
+    "text": "A clearer picture, one result at a time\n\nYour report, in simple words\n\nThese explanations use only the information you checked. This is educational guidance, not a clinician review.\n\nKey results checked by you: Appearance: Clear ; Protein: Negative ; Glucose: Negative\n\nresults checked by you\n3\noutside the printed interval\n0\nwithout a confirmed comparison\n3\n\nAn interval comparison alone cannot establish a diagnosis or confirm good health.\n\nAppearance\n\nClear\n\nA urinalysis examines the appearance, chemical contents or cells in a urine sample. This result is one part of that examination.\n\nNo printed reference\n\nSource, corrections and more information\nProtein\n\nNegative\n\nA urinalysis examines the appearance, chemical contents or cells in a urine sample. This result is one part of that examination.\n\nNo printed reference\n\nSource, corrections and more information\nGlucose\n\nNegative\n\nA urinalysis examines the appearance, chemical contents or cells in a urine sample. This result is one part of that examination.\n\nNo printed reference\n\nSource, corrections and more information\nSource text and patient details\nFor your next care visit\nKeep the original report. Ask the lab to clarify unreadable dates, units or wording.\nBring your pregnancy details, previous reports and anything you want your clinician to know.\nDo not start, stop or change medicines based on this explanation.\nSafety information and urgent help\nFind care\n\nNo report, explanation or question has been automatically sent to a clinician or family member.",
+    "axe": 0,
+    "steps": {
+      "upload": 1,
+      "consent": 1,
+      "consolidatedReview": 1,
+      "explain": 1
+    }
+  },
+  {
+    "id": "written-ultrasound",
+    "text": "A clearer picture, one result at a time\n\nYour report, in simple words\n\nThese explanations use only the information you checked. This is educational guidance, not a clinician review.\n\nKey results checked by you: Findings: Placenta described as anterior ; Impression: See original scan images\n\nresults checked by you\n2\noutside the printed interval\n0\nwithout a confirmed comparison\n2\n\nAn interval comparison alone cannot establish a diagnosis or confirm good health.\n\nFindings\n\nPlacenta described as anterior\n\nThis is a finding or measurement documented in your scan. Its original wording and value are preserved here.\n\nNo printed reference\n\nSource, corrections and more information\nImpression\n\nSee original scan images\n\nThis is a finding or measurement documented in your scan. Its original wording and value are preserved here.\n\nNo printed reference\n\nSource, corrections and more information\nDocument summary\n\nWRITTEN ULTRASOUND REPORT\n\nBelow are the results and written statements you checked against the original report.\n\nKey recorded information: Recommendation: Discuss the report at the next visit\n\nRecommendation\nDiscuss the report at the next visit \nSource wording\nSource details and patient information\n\nThis is an educational explanation of the source wording. Discuss the original with your clinician; do not change medication based on this explanation alone.\n\nFor your next care visit\nKeep the original report. Ask the lab to clarify unreadable dates, units or wording.\nBring your pregnancy details, previous reports and anything you want your clinician to know.\nDo not start, stop or change medicines based on this explanation.\nSafety information and urgent help\nFind care\n\nNo report, explanation or question has been automatically sent to a clinician or family member.",
+    "axe": 0,
+    "steps": {
+      "upload": 1,
+      "consent": 1,
+      "consolidatedReview": 1,
+      "explain": 1
+    }
+  },
+  {
+    "id": "verification",
+    "text": "A clearer picture, one result at a time\n\nYour report, in simple words\n\nThese explanations use only the information you checked. This is educational guidance, not a clinician review.\n\nDocument summary\n\nPregnancy verification document\n\nThis type of document records pregnancy-related information from its issuer. Below is the wording you verified; the app does not authenticate the document.\n\nKey recorded information: Documented status: Pregnancy recorded by clinic\n\nDocumented status\nPregnancy recorded by clinic \nSource wording\nDates and document information\nVerification method:\nDocumented clinic test\nUncertain or missing information\n\nEmpty or placeholder fields: First Name, Email. These were not used as findings.\n\nSource details and patient information\n\nThis is an educational explanation of the source wording. Discuss the original with your clinician; do not change medication based on this explanation alone.\n\nFor your next care visit\nKeep the original report. Ask the lab to clarify unreadable dates, units or wording.\nBring your pregnancy details, previous reports and anything you want your clinician to know.\nDo not start, stop or change medicines based on this explanation.\nSafety information and urgent help\nFind care\n\nNo report, explanation or question has been automatically sent to a clinician or family member.",
+    "axe": 0,
+    "steps": {
+      "upload": 1,
+      "consent": 1,
+      "consolidatedReview": 1,
+      "explain": 1
+    }
+  },
+  {
+    "id": "unclear-lab",
+    "text": "A clearer picture, one result at a time\n\nYour report, in simple words\n\nThese explanations use only the information you checked. This is educational guidance, not a clinician review.\n\nKey results checked by you: Hemoglobin: 13.7 g/dL\n\nresults checked by you\n1\noutside the printed interval\n0\nwithout a confirmed comparison\n0\n\nAn interval comparison alone cannot establish a diagnosis or confirm good health.\n\nSome results still need checking. They are excluded from these explanations.\n\nHemoglobin\n\n13.7 g/dL\n\nHemoglobin is a protein in red blood cells that carries oxygen around your body.\n\nPrinted reference interval: 12-16\n\nWithin the printed interval\n\nSource, corrections and more information\nSource text and patient details\nFor your next care visit\nKeep the original report. Ask the lab to clarify unreadable dates, units or wording.\nBring your pregnancy details, previous reports and anything you want your clinician to know.\nDo not start, stop or change medicines based on this explanation.\nSafety information and urgent help\nFind care\n\nNo report, explanation or question has been automatically sent to a clinician or family member.",
+    "axe": 0,
+    "steps": {
+      "upload": 1,
+      "consent": 1,
+      "consolidatedReview": 1,
+      "explain": 1
+    }
+  }
+]

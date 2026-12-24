@@ -1,0 +1,782 @@
+node : node:internal/modules/run_main:107
+At line:16 char:63
++ ... +$env:PATH; node tests/fixtures/bujhi/acceptance/critical-quality.bro ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+ExpectError: expect(locator).not.toContainText(expected) failed
+
+Locator: getByRole('region', { name: /^Your report explained$|^আপনার রিপোর্টের ব্যাখ্যা$/ })
+Expected substring: not "sample@example.com"
+Received string: "Blood testsYour report, in simple wordsListen to the summaryReading optionsSpeech voiceMicrosoft 
+David - English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English 
+(United States) (en-US)Speech rate1×Ready. Your text remains available to read.This report contains blood cell 
+measurements.These results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved 
+in clotting.The report records: Hemoglobin: 12.8 g/dL.Of 6 checked findings, 6 have a usable printed reference. The 
+comparable findings match the printed interval or expectation.An educational explanation of the information you 
+checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.Results and 
+what they meanBlood cell measurementsTest and resultPrinted reference and comparisonHemoglobin12.8 g/dL11-16Within 
+printed intervalMeaning and sourceHemoglobin is a protein in red blood cells that carries oxygen around your 
+body.Pregnancy and your other health information matter when interpreting this result. This number alone cannot 
+establish the cause of anemia or which treatment you need.Hemoglobin  12.8  11-16  g/dLMedlinePlus · Hemoglobin 
+testListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - 
+English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech rate1×Ready. Your text remains 
+available to read.WBC7400 /cumm4000-10000Within printed intervalMeaning and sourceWhite blood cells help your body 
+fight infection. This test measures their number in your blood.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.WBC  7400  
+4000-10000  /cummMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - 
+English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United 
+States) (en-US)Speech rate1×Ready. Your text remains available to read.Platelet Count245000 /cumm150000-400000Within 
+printed intervalMeaning and sourcePlatelets help blood clot. This test measures how many platelets are in your 
+blood.Your clinician considers this alongside other blood tests and your health information. This number is not being 
+used on its own to determine a diagnosis or bleeding risk.Platelet Count  245000  150000-400000  /cummMedlinePlus · 
+Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.MCV86.7 fL80-100Within printed intervalMeaning and sourceMCV 
+describes the average size of your red blood cells.Your clinician interprets this alongside your other blood results 
+and health history. This result alone is not being used to determine a diagnosis or treatment.MCV  86.7  80-100  
+fLMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United 
+States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.Hct39.9 %35-47Within printed intervalMeaning and sourceHematocrit 
+measures how much of your blood is made up of red blood cells.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.Hct  39.9  
+35-47  %MedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English 
+(United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) 
+(en-US)Speech rate1×Ready. Your text remains available to read.RDW-CV12.9 %11-15Within printed intervalMeaning and 
+sourceRDW describes how much red blood cells vary in size. RDW-SD and RDW-CV express that variation differently.Read 
+this with the other red-cell indices. Do not substitute one RDW method or unit for another.RDW-CV  12.9  11-15  
+%MedlinePlus · RDWListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.What remains uncertainAwaiting your check; excluded from the summary: 
+RBC Count, MCHComplete source wordingCOMPLETE BLOOD COUNT
+
+SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD
+
+Patient: Synthetic Example Email: sample@example.com
+
+TEST DESCRIPTION
+
+Hemoglobin
+
+WBC
+
+Platelet Count
+
+RBC Count
+
+MCV
+
+MCH
+
+Hct
+
+RDW-CV
+
+RESULT
+
+12.8
+
+7400
+
+245000
+
+4.61
+
+86.7
+
+27.8
+
+39.9
+
+12.9
+
+REF. RANGE
+
+11-16
+
+4000-10000
+
+150000-400000
+
+40-55
+
+80-100
+
+27-33
+
+35-47
+
+11-15
+
+UNIT
+
+g/dL
+
+/cumm
+
+/cumm
+
+10M2/L
+
+fL
+
+Pg
+
+%
+
+%
+Questions for your care visitWhat does this hemoglobin result mean at my stage of pregnancy? Do I need any other 
+tests?What does this result mean alongside my other blood tests? Is follow-up needed?What does this platelet result 
+mean alongside my other blood tests? Does it need repeating?Save to my visit questionsLearn about a term with 
+BartaChoose the term to ask aboutChoose a termHemoglobinWBCPlatelet CountMCVHctRDW-CVFind care with PothSafety 
+information and urgent helpDo not diagnose a condition or change medicines from this explanation. No report has been 
+sent or saved automatically."
+Timeout: 5000ms
+
+Call log:
+  - Expect "not toContainText" getByRole('region', { name: /^Your report explained$|^আপনার রিপোর্টের ব্যাখ্যা$/ }) 
+with timeout 5000ms
+  - waiting for getByRole('region', { name: /^Your report explained$|^আপনার রিপোর্টের ব্যাখ্যা$/ })
+    13 × locator resolved to <section lang="en" aria-label="Your report explained" 
+class="report-explanation-module__QY-ewa__explanation">…</section>
+       - unexpected value "Blood testsYour report, in simple wordsListen to the summaryReading optionsSpeech 
+voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - 
+English (United States) (en-US)Speech rate1×Ready. Your text remains available to read.This report contains blood cell 
+measurements.These results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved 
+in clotting.The report records: Hemoglobin: 12.8 g/dL.Of 6 checked findings, 6 have a usable printed reference. The 
+comparable findings match the printed interval or expectation.An educational explanation of the information you 
+checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.Results and 
+what they meanBlood cell measurementsTest and resultPrinted reference and comparisonHemoglobin12.8 g/dL11-16Within 
+printed intervalMeaning and sourceHemoglobin is a protein in red blood cells that carries oxygen around your 
+body.Pregnancy and your other health information matter when interpreting this result. This number alone cannot 
+establish the cause of anemia or which treatment you need.Hemoglobin  12.8  11-16  g/dLMedlinePlus · Hemoglobin 
+testListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - 
+English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech rate1×Ready. Your text remains 
+available to read.WBC7400 /cumm4000-10000Within printed intervalMeaning and sourceWhite blood cells help your body 
+fight infection. This test measures their number in your blood.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.WBC  7400  
+4000-10000  /cummMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - 
+English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United 
+States) (en-US)Speech rate1×Ready. Your text remains available to read.Platelet Count245000 /cumm150000-400000Within 
+printed intervalMeaning and sourcePlatelets help blood clot. This test measures how many platelets are in your 
+blood.Your clinician considers this alongside other blood tests and your health information. This number is not being 
+used on its own to determine a diagnosis or bleeding risk.Platelet Count  245000  150000-400000  /cummMedlinePlus · 
+Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.MCV86.7 fL80-100Within printed intervalMeaning and sourceMCV 
+describes the average size of your red blood cells.Your clinician interprets this alongside your other blood results 
+and health history. This result alone is not being used to determine a diagnosis or treatment.MCV  86.7  80-100  
+fLMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United 
+States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.Hct39.9 %35-47Within printed intervalMeaning and sourceHematocrit 
+measures how much of your blood is made up of red blood cells.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.Hct  39.9  
+35-47  %MedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English 
+(United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) 
+(en-US)Speech rate1×Ready. Your text remains available to read.RDW-CV12.9 %11-15Within printed intervalMeaning and 
+sourceRDW describes how much red blood cells vary in size. RDW-SD and RDW-CV express that variation differently.Read 
+this with the other red-cell indices. Do not substitute one RDW method or unit for another.RDW-CV  12.9  11-15  
+%MedlinePlus · RDWListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.What remains uncertainAwaiting your check; excluded from the summary: 
+RBC Count, MCHComplete source wordingCOMPLETE BLOOD COUNT
+
+SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD
+
+Patient: Synthetic Example Email: sample@example.com
+
+TEST DESCRIPTION
+
+Hemoglobin
+
+WBC
+
+Platelet Count
+
+RBC Count
+
+MCV
+
+MCH
+
+Hct
+
+RDW-CV
+
+RESULT
+
+12.8
+
+7400
+
+245000
+
+4.61
+
+86.7
+
+27.8
+
+39.9
+
+12.9
+
+REF. RANGE
+
+11-16
+
+4000-10000
+
+150000-400000
+
+40-55
+
+80-100
+
+27-33
+
+35-47
+
+11-15
+
+UNIT
+
+g/dL
+
+/cumm
+
+/cumm
+
+10M2/L
+
+fL
+
+Pg
+
+%
+
+%
+Questions for your care visitWhat does this hemoglobin result mean at my stage of pregnancy? Do I need any other 
+tests?What does this result mean alongside my other blood tests? Is follow-up needed?What does this platelet result 
+mean alongside my other blood tests? Does it need repeating?Save to my visit questionsLearn about a term with 
+BartaChoose the term to ask aboutChoose a termHemoglobinWBCPlatelet CountMCVHctRDW-CVFind care with PothSafety 
+information and urgent helpDo not diagnose a condition or change medicines from this explanation. No report has been 
+sent or saved automatically."
+
+    at captureRawStack (F:\prohor-main\node_modules\playwright-core\lib\coreBundle.js:9551:17)
+    at callMatcherAsStep (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13342:57)
+    at Object.toContainText (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13334:23)
+    at F:\prohor-main\tests\fixtures\bujhi\acceptance\critical-quality.browser.mjs:8:1087 {
+  matcherResult: {
+    name: 'toContainText',
+    expected: 'sample@example.com',
+    message: 'expect(locator).not.toContainText(expected) failed\n' +
+      '\n' +
+      "Locator: getByRole('region', { name: /^Your report explained$|^আপনার রিপোর্টের ব্যাখ্যা$/ })\n" +
+      'Expected substring: not "sample@example.com"\n' +
+      'Received string: "Blood testsYour report, in simple wordsListen to the summaryReading optionsSpeech 
+voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - 
+English (United States) (en-US)Speech rate1×Ready. Your text remains available to read.This report contains blood cell 
+measurements.These results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved 
+in clotting.The report records: Hemoglobin: 12.8 g/dL.Of 6 checked findings, 6 have a usable printed reference. The 
+comparable findings match the printed interval or expectation.An educational explanation of the information you 
+checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.Results and 
+what they meanBlood cell measurementsTest and resultPrinted reference and comparisonHemoglobin12.8 g/dL11-16Within 
+printed intervalMeaning and sourceHemoglobin is a protein in red blood cells that carries oxygen around your 
+body.Pregnancy and your other health information matter when interpreting this result. This number alone cannot 
+establish the cause of anemia or which treatment you need.Hemoglobin  12.8  11-16  g/dLMedlinePlus · Hemoglobin 
+testListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - 
+English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech rate1×Ready. Your text remains 
+available to read.WBC7400 /cumm4000-10000Within printed intervalMeaning and sourceWhite blood cells help your body 
+fight infection. This test measures their number in your blood.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.WBC  7400  
+4000-10000  /cummMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - 
+English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United 
+States) (en-US)Speech rate1×Ready. Your text remains available to read.Platelet Count245000 /cumm150000-400000Within 
+printed intervalMeaning and sourcePlatelets help blood clot. This test measures how many platelets are in your 
+blood.Your clinician considers this alongside other blood tests and your health information. This number is not being 
+used on its own to determine a diagnosis or bleeding risk.Platelet Count  245000  150000-400000  /cummMedlinePlus · 
+Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.MCV86.7 fL80-100Within printed intervalMeaning and sourceMCV 
+describes the average size of your red blood cells.Your clinician interprets this alongside your other blood results 
+and health history. This result alone is not being used to determine a diagnosis or treatment.MCV  86.7  80-100  
+fLMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United 
+States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.Hct39.9 %35-47Within printed intervalMeaning and sourceHematocrit 
+measures how much of your blood is made up of red blood cells.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.Hct  39.9  
+35-47  %MedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English 
+(United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) 
+(en-US)Speech rate1×Ready. Your text remains available to read.RDW-CV12.9 %11-15Within printed intervalMeaning and 
+sourceRDW describes how much red blood cells vary in size. RDW-SD and RDW-CV express that variation differently.Read 
+this with the other red-cell indices. Do not substitute one RDW method or unit for another.RDW-CV  12.9  11-15  
+%MedlinePlus · RDWListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.What remains uncertainAwaiting your check; excluded from the summary: 
+RBC Count, MCHComplete source wordingCOMPLETE BLOOD COUNT\n' +
+      '\n' +
+      'SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n' +
+      '\n' +
+      'Patient: Synthetic Example Email: sample@example.com\n' +
+      '\n' +
+      'TEST DESCRIPTION\n' +
+      '\n' +
+      'Hemoglobin\n' +
+      '\n' +
+      'WBC\n' +
+      '\n' +
+      'Platelet Count\n' +
+      '\n' +
+      'RBC Count\n' +
+      '\n' +
+      'MCV\n' +
+      '\n' +
+      'MCH\n' +
+      '\n' +
+      'Hct\n' +
+      '\n' +
+      'RDW-CV\n' +
+      '\n' +
+      'RESULT\n' +
+      '\n' +
+      '12.8\n' +
+      '\n' +
+      '7400\n' +
+      '\n' +
+      '245000\n' +
+      '\n' +
+      '4.61\n' +
+      '\n' +
+      '86.7\n' +
+      '\n' +
+      '27.8\n' +
+      '\n' +
+      '39.9\n' +
+      '\n' +
+      '12.9\n' +
+      '\n' +
+      'REF. RANGE\n' +
+      '\n' +
+      '11-16\n' +
+      '\n' +
+      '4000-10000\n' +
+      '\n' +
+      '150000-400000\n' +
+      '\n' +
+      '40-55\n' +
+      '\n' +
+      '80-100\n' +
+      '\n' +
+      '27-33\n' +
+      '\n' +
+      '35-47\n' +
+      '\n' +
+      '11-15\n' +
+      '\n' +
+      'UNIT\n' +
+      '\n' +
+      'g/dL\n' +
+      '\n' +
+      '/cumm\n' +
+      '\n' +
+      '/cumm\n' +
+      '\n' +
+      '10M2/L\n' +
+      '\n' +
+      'fL\n' +
+      '\n' +
+      'Pg\n' +
+      '\n' +
+      '%\n' +
+      '\n' +
+      '%\n' +
+      'Questions for your care visitWhat does this hemoglobin result mean at my stage of pregnancy? Do I need any 
+other tests?What does this result mean alongside my other blood tests? Is follow-up needed?What does this platelet 
+result mean alongside my other blood tests? Does it need repeating?Save to my visit questionsLearn about a term with 
+BartaChoose the term to ask aboutChoose a termHemoglobinWBCPlatelet CountMCVHctRDW-CVFind care with PothSafety 
+information and urgent helpDo not diagnose a condition or change medicines from this explanation. No report has been 
+sent or saved automatically."\n' +
+      'Timeout: 5000ms\n' +
+      '\n' +
+      'Call log:\n' +
+      `  - Expect "not toContainText" getByRole('region', { name: /^Your report explained$|^আপনার রিপোর্টের ব্যাখ্যা$/ 
+}) with timeout 5000ms\n` +
+      "  - waiting for getByRole('region', { name: /^Your report explained$|^আপনার রিপোর্টের ব্যাখ্যা$/ })\n" +
+      '    13 × locator resolved to <section lang="en" aria-label="Your report explained" 
+class="report-explanation-module__QY-ewa__explanation">…</section>\n' +
+      '       - unexpected value "Blood testsYour report, in simple wordsListen to the summaryReading optionsSpeech 
+voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - 
+English (United States) (en-US)Speech rate1×Ready. Your text remains available to read.This report contains blood cell 
+measurements.These results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved 
+in clotting.The report records: Hemoglobin: 12.8 g/dL.Of 6 checked findings, 6 have a usable printed reference. The 
+comparable findings match the printed interval or expectation.An educational explanation of the information you 
+checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.Results and 
+what they meanBlood cell measurementsTest and resultPrinted reference and comparisonHemoglobin12.8 g/dL11-16Within 
+printed intervalMeaning and sourceHemoglobin is a protein in red blood cells that carries oxygen around your 
+body.Pregnancy and your other health information matter when interpreting this result. This number alone cannot 
+establish the cause of anemia or which treatment you need.Hemoglobin  12.8  11-16  g/dLMedlinePlus · Hemoglobin 
+testListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - 
+English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech rate1×Ready. Your text remains 
+available to read.WBC7400 /cumm4000-10000Within printed intervalMeaning and sourceWhite blood cells help your body 
+fight infection. This test measures their number in your blood.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.WBC  7400  
+4000-10000  /cummMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - 
+English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United 
+States) (en-US)Speech rate1×Ready. Your text remains available to read.Platelet Count245000 /cumm150000-400000Within 
+printed intervalMeaning and sourcePlatelets help blood clot. This test measures how many platelets are in your 
+blood.Your clinician considers this alongside other blood tests and your health information. This number is not being 
+used on its own to determine a diagnosis or bleeding risk.Platelet Count  245000  150000-400000  /cummMedlinePlus · 
+Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.MCV86.7 fL80-100Within printed intervalMeaning and sourceMCV 
+describes the average size of your red blood cells.Your clinician interprets this alongside your other blood results 
+and health history. This result alone is not being used to determine a diagnosis or treatment.MCV  86.7  80-100  
+fLMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United 
+States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.Hct39.9 %35-47Within printed intervalMeaning and sourceHematocrit 
+measures how much of your blood is made up of red blood cells.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.Hct  39.9  
+35-47  %MedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David'... 1841 
+more characters,
+    pass: true,
+    actual: 'Blood testsYour report, in simple wordsListen to the summaryReading optionsSpeech voiceMicrosoft David - 
+English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United 
+States) (en-US)Speech rate1×Ready. Your text remains available to read.This report contains blood cell 
+measurements.These results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved 
+in clotting.The report records: Hemoglobin: 12.8 g/dL.Of 6 checked findings, 6 have a usable printed reference. The 
+comparable findings match the printed interval or expectation.An educational explanation of the information you 
+checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.Results and 
+what they meanBlood cell measurementsTest and resultPrinted reference and comparisonHemoglobin12.8 g/dL11-16Within 
+printed intervalMeaning and sourceHemoglobin is a protein in red blood cells that carries oxygen around your 
+body.Pregnancy and your other health information matter when interpreting this result. This number alone cannot 
+establish the cause of anemia or which treatment you need.Hemoglobin  12.8  11-16  g/dLMedlinePlus · Hemoglobin 
+testListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - 
+English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech rate1×Ready. Your text remains 
+available to read.WBC7400 /cumm4000-10000Within printed intervalMeaning and sourceWhite blood cells help your body 
+fight infection. This test measures their number in your blood.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.WBC  7400  
+4000-10000  /cummMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - 
+English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United 
+States) (en-US)Speech rate1×Ready. Your text remains available to read.Platelet Count245000 /cumm150000-400000Within 
+printed intervalMeaning and sourcePlatelets help blood clot. This test measures how many platelets are in your 
+blood.Your clinician considers this alongside other blood tests and your health information. This number is not being 
+used on its own to determine a diagnosis or bleeding risk.Platelet Count  245000  150000-400000  /cummMedlinePlus · 
+Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.MCV86.7 fL80-100Within printed intervalMeaning and sourceMCV 
+describes the average size of your red blood cells.Your clinician interprets this alongside your other blood results 
+and health history. This result alone is not being used to determine a diagnosis or treatment.MCV  86.7  80-100  
+fLMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United 
+States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.Hct39.9 %35-47Within printed intervalMeaning and sourceHematocrit 
+measures how much of your blood is made up of red blood cells.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.Hct  39.9  
+35-47  %MedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English 
+(United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) 
+(en-US)Speech rate1×Ready. Your text remains available to read.RDW-CV12.9 %11-15Within printed intervalMeaning and 
+sourceRDW describes how much red blood cells vary in size. RDW-SD and RDW-CV express that variation differently.Read 
+this with the other red-cell indices. Do not substitute one RDW method or unit for another.RDW-CV  12.9  11-15  
+%MedlinePlus · RDWListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.What remains uncertainAwaiting your check; excluded from the summary: 
+RBC Count, MCHComplete source wordingCOMPLETE BLOOD COUNT\n' +
+      '\n' +
+      'SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n' +
+      '\n' +
+      'Patient: Synthetic Example Email: sample@example.com\n' +
+      '\n' +
+      'TEST DESCRIPTION\n' +
+      '\n' +
+      'Hemoglobin\n' +
+      '\n' +
+      'WBC\n' +
+      '\n' +
+      'Platelet Count\n' +
+      '\n' +
+      'RBC Count\n' +
+      '\n' +
+      'MCV\n' +
+      '\n' +
+      'MCH\n' +
+      '\n' +
+      'Hct\n' +
+      '\n' +
+      'RDW-CV\n' +
+      '\n' +
+      'RESULT\n' +
+      '\n' +
+      '12.8\n' +
+      '\n' +
+      '7400\n' +
+      '\n' +
+      '245000\n' +
+      '\n' +
+      '4.61\n' +
+      '\n' +
+      '86.7\n' +
+      '\n' +
+      '27.8\n' +
+      '\n' +
+      '39.9\n' +
+      '\n' +
+      '12.9\n' +
+      '\n' +
+      'REF. RANGE\n' +
+      '\n' +
+      '11-16\n' +
+      '\n' +
+      '4000-10000\n' +
+      '\n' +
+      '150000-400000\n' +
+      '\n' +
+      '40-55\n' +
+      '\n' +
+      '80-100\n' +
+      '\n' +
+      '27-33\n' +
+      '\n' +
+      '35-47\n' +
+      '\n' +
+      '11-15\n' +
+      '\n' +
+      'UNIT\n' +
+      '\n' +
+      'g/dL\n' +
+      '\n' +
+      '/cumm\n' +
+      '\n' +
+      '/cumm\n' +
+      '\n' +
+      '10M2/L\n' +
+      '\n' +
+      'fL\n' +
+      '\n' +
+      'Pg\n' +
+      '\n' +
+      '%\n' +
+      '\n' +
+      '%\n' +
+      'Questions for your care visitWhat does this hemoglobin result mean at my stage of pregnancy? Do I need any 
+other tests?What does this result mean alongside my other blood tests? Is follow-up needed?What does this platelet 
+result mean alongside my other blood tests? Does it need repeating?Save to my visit questionsLearn about a term with 
+BartaChoose the term to ask aboutChoose a termHemoglobinWBCPlatelet CountMCVHctRDW-CVFind care with PothSafety 
+information and urgent helpDo not diagnose a condition or change medicines from this explanation. No report has been 
+sent or saved automatically.',
+    log: [
+      `  - Expect "not toContainText" getByRole('region', { name: /^Your report explained$|^আপনার রিপোর্টের ব্যাখ্যা$/ 
+}) with timeout 5000ms`,
+      "  - waiting for getByRole('region', { name: /^Your report explained$|^আপনার রিপোর্টের ব্যাখ্যা$/ })",
+      '    13 × locator resolved to <section lang="en" aria-label="Your report explained" 
+class="report-explanation-module__QY-ewa__explanation">…</section>',
+      '       - unexpected value "Blood testsYour report, in simple wordsListen to the summaryReading optionsSpeech 
+voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - 
+English (United States) (en-US)Speech rate1×Ready. Your text remains available to read.This report contains blood cell 
+measurements.These results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved 
+in clotting.The report records: Hemoglobin: 12.8 g/dL.Of 6 checked findings, 6 have a usable printed reference. The 
+comparable findings match the printed interval or expectation.An educational explanation of the information you 
+checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.Results and 
+what they meanBlood cell measurementsTest and resultPrinted reference and comparisonHemoglobin12.8 g/dL11-16Within 
+printed intervalMeaning and sourceHemoglobin is a protein in red blood cells that carries oxygen around your 
+body.Pregnancy and your other health information matter when interpreting this result. This number alone cannot 
+establish the cause of anemia or which treatment you need.Hemoglobin  12.8  11-16  g/dLMedlinePlus · Hemoglobin 
+testListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) (en-US)Microsoft Mark - 
+English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech rate1×Ready. Your text remains 
+available to read.WBC7400 /cumm4000-10000Within printed intervalMeaning and sourceWhite blood cells help your body 
+fight infection. This test measures their number in your blood.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.WBC  7400  
+4000-10000  /cummMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - 
+English (United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United 
+States) (en-US)Speech rate1×Ready. Your text remains available to read.Platelet Count245000 /cumm150000-400000Within 
+printed intervalMeaning and sourcePlatelets help blood clot. This test measures how many platelets are in your 
+blood.Your clinician considers this alongside other blood tests and your health information. This number is not being 
+used on its own to determine a diagnosis or bleeding risk.Platelet Count  245000  150000-400000  /cummMedlinePlus · 
+Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.MCV86.7 fL80-100Within printed intervalMeaning and sourceMCV 
+describes the average size of your red blood cells.Your clinician interprets this alongside your other blood results 
+and health history. This result alone is not being used to determine a diagnosis or treatment.MCV  86.7  80-100  
+fLMedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English (United 
+States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.Hct39.9 %35-47Within printed intervalMeaning and sourceHematocrit 
+measures how much of your blood is made up of red blood cells.Your clinician interprets this alongside your other 
+blood results and health history. This result alone is not being used to determine a diagnosis or treatment.Hct  39.9  
+35-47  %MedlinePlus · Complete blood countListen to this resultReading optionsSpeech voiceMicrosoft David - English 
+(United States) (en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) 
+(en-US)Speech rate1×Ready. Your text remains available to read.RDW-CV12.9 %11-15Within printed intervalMeaning and 
+sourceRDW describes how much red blood cells vary in size. RDW-SD and RDW-CV express that variation differently.Read 
+this with the other red-cell indices. Do not substitute one RDW method or unit for another.RDW-CV  12.9  11-15  
+%MedlinePlus · RDWListen to this resultReading optionsSpeech voiceMicrosoft David - English (United States) 
+(en-US)Microsoft Mark - English (United States) (en-US)Microsoft Zira - English (United States) (en-US)Speech 
+rate1×Ready. Your text remains available to read.What remains uncertainAwaiting your check; excluded from the summary: 
+RBC Count, MCHComplete source wordingCOMPLETE BLOOD COUNT\n' +
+        '\n' +
+        'SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n' +
+        '\n' +
+        'Patient: Synthetic Example Email: sample@example.com\n' +
+        '\n' +
+        'TEST DESCRIPTION\n' +
+        '\n' +
+        'Hemoglobin\n' +
+        '\n' +
+        'WBC\n' +
+        '\n' +
+        'Platelet Count\n' +
+        '\n' +
+        'RBC Count\n' +
+        '\n' +
+        'MCV\n' +
+        '\n' +
+        'MCH\n' +
+        '\n' +
+        'Hct\n' +
+        '\n' +
+        'RDW-CV\n' +
+        '\n' +
+        'RESULT\n' +
+        '\n' +
+        '12.8\n' +
+        '\n' +
+        '7400\n' +
+        '\n' +
+        '245000\n' +
+        '\n' +
+        '4.61\n' +
+        '\n' +
+        '86.7\n' +
+        '\n' +
+        '27.8\n' +
+        '\n' +
+        '39.9\n' +
+        '\n' +
+        '12.9\n' +
+        '\n' +
+        'REF. RANGE\n' +
+        '\n' +
+        '11-16\n' +
+        '\n' +
+        '4000-10000\n' +
+        '\n' +
+        '150000-400000\n' +
+        '\n' +
+        '40-55\n' +
+        '\n' +
+        '80-100\n' +
+        '\n' +
+        '27-33\n' +
+        '\n' +
+        '35-47\n' +
+        '\n' +
+        '11-15\n' +
+        '\n' +
+        'UNIT\n' +
+        '\n' +
+        'g/dL\n' +
+        '\n' +
+        '/cumm\n' +
+        '\n' +
+        '/cumm\n' +
+        '\n' +
+        '10M2/L\n' +
+        '\n' +
+        'fL\n' +
+        '\n' +
+        'Pg\n' +
+        '\n' +
+        '%\n' +
+        '\n' +
+        '%\n' +
+        'Questions for your care visitWhat does this hemoglobin result mean at my stage of pregnancy? Do I need any 
+other tests?What does this result mean alongside my other blood tests? Is follow-up needed?What does this platelet 
+result mean alongside my other blood tests? Does it need repeating?Save to my visit questionsLearn about a term with 
+BartaChoose the term to ask aboutChoose a termHemoglobinWBCPlatelet CountMCVHctRDW-CVFind care with PothSafety 
+information and urgent helpDo not diagnose a condition or change medicines from this explanation. No report has been 
+sent or saved automatically."'
+    ],
+    timeout: 5000,
+    ariaSnapshot: '- region "Your report explained":\n' +
+      '  - paragraph: Blood tests\n' +
+      '  - heading "Your report, in simple words" [level=2]\n' +
+      '  - button "Listen to the summary"\n' +
+      '  - group: Reading options\n' +
+      '  - status: Ready. Your text remains available to read.\n' +
+      '  - status: This report contains blood cell measurements.\n' +
+      '  - paragraph: These results describe oxygen-carrying red cells, white cells involved in defense, and platelets 
+involved in clotting.\n' +
+      '  - paragraph:\n' +
+      '    - text: "The report records:"\n' +
+      `    - 'link "Hemoglobin: 12.8 g/dL"':\n` +
+      '      - /url: "#explained-table-5"\n' +
+      '    - text: .\n' +
+      '  - paragraph: Of 6 checked findings, 6 have a usable printed reference. The comparable findings match the 
+printed interval or expectation.\n' +
+      '  - paragraph: An educational explanation of the information you checked. Matching a printed interval does not 
+confirm good health; a difference alone is not a diagnosis.\n' +
+      '  - region "All checked results":\n' +
+      '    - heading "Results and what they mean" [level=3]\n' +
+      '    - heading "Blood cell measurements" [level=4]\n' +
+      '    - article:\n' +
+      '      - heading "Hemoglobin" [level=5]\n' +
+      '      - paragraph: 12.8 g/dL\n' +
+      '      - paragraph: 11-16\n' +
+      '      - paragraph: Within printed interval\n' +
+      '      - group: Meaning and source\n' +
+      '    - article:\n' +
+      '      - heading "WBC" [level=5]\n' +
+      '      - paragraph: 7400 /cumm\n' +
+      '      - paragraph: 4000-10000\n' +
+      '      - paragraph: Within printed interval\n' +
+      '      - group: Meaning and source\n' +
+      '    - article:\n' +
+      '      - heading "Platelet Count" [level=5]\n' +
+      '      - paragraph: 245000 /cumm\n' +
+      '      - paragraph: 150000-400000\n' +
+      '      - paragraph: Within printed interval\n' +
+      '      - group: Meaning and source\n' +
+      '    - article:\n' +
+      '      - heading "MCV" [level=5]\n' +
+      '      - paragraph: 86.7 fL\n' +
+      '      - paragraph: 80-100\n' +
+      '      - paragraph: Within printed interval\n' +
+      '      - group: Meaning and source\n' +
+      '    - article:\n' +
+      '      - heading "Hct" [level=5]\n' +
+      '      - paragraph: 39.9 %\n' +
+      '      - paragraph: 35-47\n' +
+      '      - paragraph: Within printed interval\n' +
+      '      - group: Meaning and source\n' +
+      '    - article:\n' +
+      '      - heading "RDW-CV" [level=5]\n' +
+      '      - paragraph: 12.9 %\n' +
+      '      - paragraph: 11-15\n' +
+      '      - paragraph: Within printed interval\n' +
+      '      - group: Meaning and source\n' +
+      '  - complementary "Incomplete and uncertain information":\n' +
+      '    - heading "What remains uncertain" [level=3]\n' +
+      '    - paragraph: "Awaiting your check; excluded from the summary: RBC Count, MCH"\n' +
+      '  - group: Complete source wording\n' +
+      '  - region "Next steps":\n' +
+      '    - heading "Questions for your care visit" [level=3]\n' +
+      '    - list:\n' +
+      '      - listitem: What does this hemoglobin result mean at my stage of pregnancy? Do I need any other tests?\n' 
++
+      '      - listitem: What does this result mean alongside my other blood tests? Is follow-up needed?\n' +
+      '      - listitem: What does this platelet result mean alongside my other blood tests? Does it need 
+repeating?\n' +
+      '    - button "Save to my visit questions"\n' +
+      '    - status\n' +
+      '    - group: Learn about a term with Barta\n' +
+      '    - link "Find care with Poth":\n' +
+      '      - /url: /poth\n' +
+      '    - link "Safety information and urgent help":\n' +
+      '      - /url: /safety\n' +
+      '    - paragraph: Do not diagnose a condition or change medicines from this explanation. No report has been sent 
+or saved automatically.'
+  }
+}
+
+Node.js v24.13.0

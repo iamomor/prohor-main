@@ -1,0 +1,31 @@
+node : node:internal/modules/run_main:107
+At line:2 char:63
++ ... +$env:PATH; node tests/fixtures/bujhi/acceptance/kit-simple-keyboard. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+ExpectError: expect(received).toBe(expected) // Object.is equality
+
+Expected: true
+Received: false
+    at captureRawStack (F:\prohor-main\node_modules\playwright-core\lib\coreBundle.js:9551:17)
+    at callMatcherAsStep (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13342:57)
+    at Object.toBe (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13334:23)
+    at F:\prohor-main\tests\fixtures\bujhi\acceptance\kit-simple-keyboard.browser.mjs:4:206 {
+  matcherResult: {
+    actual: false,
+    expected: true,
+    message: 'expect(received).toBe(expected) // Object.is equality\n' +
+      '\n' +
+      'Expected: true\n' +
+      'Received: false',
+    name: 'toBe',
+    pass: false
+  }
+}
+
+Node.js v24.13.0

@@ -1,0 +1,74 @@
+[
+  {
+    "path": "src/features/bujhi/ImageMedicalEntry.tsx",
+    "sha256": "b034d29d33ceb2f361078a3fe189ac9646c87175eb28e784658d98b44a18108e"
+  },
+  {
+    "path": "src/features/bujhi/report-processing.module.css",
+    "sha256": "c08c1891ab3eb7f3eec6f36e9eb4c9365d332c9563263e48f253bb0192af8043"
+  },
+  {
+    "path": "src/features/bujhi/document-content.ts",
+    "sha256": "ae9308f421ca88ad9df885e3855b4cf2decdc384b99c623612951f0133c9875c"
+  },
+  {
+    "path": "src/features/bujhi/document-understanding.ts",
+    "sha256": "270405ef50addb65946f99168ed6f0c979744792a096257fb8e4cd3d7d22f546"
+  },
+  {
+    "path": "src/features/bujhi/explanation-review.ts",
+    "sha256": "31ccb3fb1f3ceed823abad9088ebbcc0e8c53e2aa8dcae2ee04e6e502377c6d6"
+  },
+  {
+    "path": "src/features/bujhi/report-contract.ts",
+    "sha256": "da17d7067ac5f7971e215b7571762fc1c85c4dd5dfdaf784866e9cfa563a6e2b"
+  },
+  {
+    "path": "src/features/bujhi/ocr-parser.ts",
+    "sha256": "f4cc0bb79163ca4961791fa3aa28984cd04d5a5fe914e74ba76565908c29b279"
+  },
+  {
+    "path": "src/features/bujhi/ocr-service.ts",
+    "sha256": "7b2b8ada5039f659a6000a49b9677dc84d9a05a1b5a05a48fafdb27d11641a14"
+  },
+  {
+    "path": "src/features/bujhi/DocumentTextReview.tsx",
+    "sha256": "5e00bdf7d6792dcfce56e50d5d75882712bab2baa460f5cbb792d207eed3a126"
+  },
+  {
+    "path": "src/features/bujhi/AccountReportReview.tsx",
+    "sha256": "e702eb8cacdf37d07a1fb542fc4dd4193c3d31663674892bb31dd9d7caae98c3"
+  },
+  {
+    "path": "src/features/bujhi/ReportReview.tsx",
+    "sha256": "27b2e832d995b1036d7b84a4db9ce2fa1b80227e23997247d9a20323018b9b46"
+  },
+  {
+    "path": "src/features/bujhi/ExtractedResultsReview.tsx",
+    "sha256": "625fd7e6ab974d3f59eee41e487f2efc68db64f30d9f7cfbacd0bc0597b52bbd"
+  },
+  {
+    "path": "src/features/bujhi/ReportUpload.tsx",
+    "sha256": "d13f5ae708ae5e0ffaac52ae2c4134a484c99ba750b5c927f92d78a724a7ddc9"
+  },
+  {
+    "path": "src/features/bujhi/report-understanding.test.mjs",
+    "sha256": "dd8036095f9b6dc56cd1a9f9a55c6c2fb46b784742c393086f6d11b706780e92"
+  },
+  {
+    "path": "src/features/bujhi/validation.test.mjs",
+    "sha256": "2ab33659745ea9fa3a906c2ece236df4d44ef7dc63347516c954a36d5ea3d4e0"
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/critical-quality.browser.mjs",
+    "sha256": "28fa6b660ac0b8a4a94c207dc7f1aed8ef778457773d2cf07000118850f9e340"
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/critical-processing.browser.mjs",
+    "sha256": "5d072cd1e5d7654eedcc7d7e25590a2a2361a4314f03485191c69abb0f7bd879"
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/critical-timeout.browser.mjs",
+    "sha256": "df341eaa9bcf406566a7a557f510712b3e54357e5198dc7e05876746590b9d4d"
+  }
+]

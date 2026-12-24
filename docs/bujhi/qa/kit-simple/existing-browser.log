@@ -1,0 +1,26 @@
+✔ faint strip mark gives a cautious path and saves only an optional self-reported note (13368.9288ms)
+✔ urgent symptoms take priority over a kit mark and offer direct help (6972.4859ms)
+✔ missing control line and late reads do not get treated as confirmed results (7630.4444ms)
+✔ guide, text-only view, digital choice, back path, offline notice, and failed local save remain usable (6366.3054ms)
+✔ manual results must be checked before explanation and save (10395.8502ms)
+✔ real English OCR starts after consent and saves only checked synthetic fields (11435.4328ms)
+✔ sample report explains its printed range in Auto Bangla, English, and explicit Bangla (5778.9143ms)
+✔ browser speech provider produces an editable transcript without automatic saving (5856.996ms)
+✔ unsupported speech falls back to manual transcript; only three input methods are available (5562.9004ms)
+✔ Bujhi exposes keyboard-accessible input methods without video inputs (4792.4222ms)
+✔ maternal laboratory save recovers from storage failure and survives refresh (8303.1214ms)
+✔ complete ANC entry exposes A-J progressively and reports missing context (4246.7915ms)
+✔ an explicitly kept draft restores corrections and exclusions after refresh (6363.9605ms)
+✔ downloadable PNG goes through local OCR and keeps the original optional (7851.1298ms)
+✔ Bujhi validates image signatures and revokes local preview URLs on removal (7170.1758ms)
+✔ Bujhi keeps the original while rotating, cropping and restoring a synthetic report (6855.2606ms)
+✔ Bujhi warns about a synthetic unreadable photo without a medical score (4876.1799ms)
+✔ Bujhi OCR of a cropped image keeps the original source without a false highlight (7509.4953ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 137494.2831

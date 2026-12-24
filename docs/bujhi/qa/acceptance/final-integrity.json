@@ -1,0 +1,33 @@
+{
+  "checks": [
+    {
+      "file": "ocr-service.ts",
+      "unchanged": true
+    },
+    {
+      "file": "ocr-parser.ts",
+      "unchanged": true
+    },
+    {
+      "file": "lab-table.ts",
+      "unchanged": true
+    },
+    {
+      "file": "document-pages.ts",
+      "unchanged": true
+    },
+    {
+      "file": "ocr-word-confidence.ts",
+      "unchanged": true
+    },
+    {
+      "file": "ocr-preparation.ts",
+      "unchanged": true
+    },
+    {
+      "file": "ocr-form-lines.ts",
+      "unchanged": true
+    }
+  ],
+  "postEvaluationChanges": "Review-safety policy (Bangla numeral OCR requires individual source checks) and report-contract projection, summary category, report ownership IDs and derived eligibility changed after evaluation. Raw extraction was not tuned against final holdout answers. Review eligibility is retrospective, not independently validated."
+}

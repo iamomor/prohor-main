@@ -1,0 +1,45 @@
+✔ far-end units stay separate from reference intervals across padded table rows (7.4567ms)
+✔ verified summary consumes corrected observations without save dates or metadata (87.8988ms)
+✔ consolidated review does not trust the observed medium-confidence decimal loss or corrupted unit case (2.8915ms)
+✔ column spacing does not discard value confidence, while ambiguous source lines stay uncertain (1.0841ms)
+✔ written findings use every word's evidence rather than a page-average confidence (0.8468ms)
+✔ consolidated educational review excludes uncertain and conflicting results without demanding saving metadata (0.9144ms)
+✔ prepared OCR source geometry reverses crop and scale without inventing a location (0.9986ms)
+✔ template names, emails, empty boxes and identity details are not findings (3.9691ms)
+✔ OCR confidence and unsupported fragments remain uncertain after a global review (1.2365ms)
+✔ duplicate facts do not inflate a summary (0.9433ms)
+✔ form geometry joins only the immediately aligned lower value (5.4235ms)
+✔ readable non-numeric and unknown documents retain every source line (19.5622ms)
+✔ generic numerical facts keep decimal strings, units and printed intervals (3.2171ms)
+✔ qualitative negation and source recommendations are not rewritten (0.5113ms)
+✔ incomplete and blank forms never gain patient results (0.7015ms)
+✔ historical date columns abstain from first-number association (3.9383ms)
+✔ explicit source-line geometry remains available for textual facts (0.9796ms)
+✔ explanations require review and never infer intervals or units (1.2409ms)
+✔ same-unit comparison preserves exact boundaries and Bangla values (0.7648ms)
+✔ unsupported tests and scans abstain without invented explanations (5.0396ms)
+✔ whole-report summary excludes pending and skipped values (1.0148ms)
+✔ test-specific educational copy is bilingual and has explicit primary sources (5.9484ms)
+✔ OCR recognizes additional CBC labels and count units without inventing values (4.7048ms)
+✔ Bangla test names and Bangla digits read as the same allow-listed fields; the proof line stays as printed (7.0784ms)
+✔ explicit printed qualitative expectations stay separate from numeric intervals (0.5147ms)
+✔ column headers govern reordered values, units and intervals (0.563ms)
+✔ report story uses corrected, eligible results and preserves traceable reference differences (2.2253ms)
+✔ SI prefixes and unit case are not silently treated as interchangeable (0.3098ms)
+✔ report story groups urine separately and retains narrative source statements without diagnosis (1.8616ms)
+✔ supported educational descriptions remain specimen-aware and bilingual (2.4402ms)
+✔ source fit-page scales original pixels to both available dimensions without cropping (0.3745ms)
+✔ fit width, explicit focus and manual zoom are distinct display-only modes (0.2426ms)
+✔ correcting a name neither expands nor mislabels the original Hb-only saving contract (0.2384ms)
+✔ PDF value geometry follows the captured render matrix, including rotated coordinates (1.6252ms)
+✔ contact values and low-confidence administrative labels cannot become medical results (1.9082ms)
+✔ metadata exclusion preserves unfamiliar clinical values, printed decimals and raw source (1.4735ms)
+✔ patient narrative wording is retained while explanatory test prose remains uncertain (0.8225ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4702.2597

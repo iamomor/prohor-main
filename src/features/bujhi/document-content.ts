@@ -1,0 +1,7 @@
+﻿/** Administrative identifiers stay in the lossless source; they are not clinical observations. */
+export function administrativeContent(label:string,value=""){
+ const text=`${label} ${value}`;
+ const key=label.trim().replace(/[.:#]+$/u,"").replace(/\s+/g," ");
+ const clinicalNarrative=/(?:findings?|impression|conclusion|recommendation|comments?|notes?|observation|মন্তব্য|পর্যবেক্ষণ)/iu.test(label);
+ return (!clinicalNarrative&&/(?:https?\s*[:/]|www\s*\.|[\w.+-]+\s*@\s*[\w.-]+\.[a-z]{2,})/i.test(text))||/^(?:e[- ]?mail(?: address)?|web(?:site)?|phone(?:\s*(?:no|number))?|telephone|tel|mobile(?: no| number)?|fax|contact(?: number| details)?|patient(?:\s*(?:name|id|no|number))?|name|first\s*name|last\s*name|age(?:\s*\/\s*gender)?|gender|sex|address|signature|referred\s*by|report\s*(?:id|no|number)|registration\s*(?:id|no|number)|barcode|qr\s*code|laboratory\s*(?:name|contact)|lab\s*(?:name|contact)|নাম|ঠিকানা|ফোন)$/iu.test(key);
+}

@@ -1,0 +1,21 @@
+{
+  "development": [
+    "end-unit-grid",
+    "qualitative-grid",
+    "timed-grid",
+    "small-grid",
+    "chemistry-grid",
+    "written-survey",
+    "visit-grid",
+    "bangla-grid",
+    "mixed-pages",
+    "unreadable"
+  ],
+  "holdout": [
+    "held-serif-quote",
+    "held-large-borderless",
+    "held-narrow-note"
+  ],
+  "rule": "All formats/variants of a family remain in its partition. Holdout keys written before prediction; no post-evaluation tuning allowed.",
+  "hash": "16e5e243f0d88b01285942d433c92ca0aee9dc8fb07884526d6698cd7c61ce12"
+}

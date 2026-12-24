@@ -1,0 +1,24 @@
+[
+  {
+    "stage": "verify",
+    "before": {
+      "width": 1440,
+      "height": 3088
+    },
+    "after": {
+      "width": 1440,
+      "height": 1665
+    }
+  },
+  {
+    "stage": "understand",
+    "before": {
+      "width": 1440,
+      "height": 2103
+    },
+    "after": {
+      "width": 1440,
+      "height": 2384
+    }
+  }
+]

@@ -1,0 +1,256 @@
+{
+  "total": {
+    "expected": 16,
+    "labels": 11,
+    "exactValues": 10,
+    "unitSlots": 6,
+    "exactUnits": 4,
+    "decimals": 6,
+    "exactDecimals": 6,
+    "missing": 5,
+    "associationErrors": 0,
+    "extra": 0,
+    "valueAccuracy": 0.625,
+    "candidatePrecision": 0.9090909090909091,
+    "candidateRecall": 0.625
+  },
+  "aggregate": {
+    "Liver / kidney | pdf": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 3,
+      "exactDecimals": 3,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Liver / kidney | png": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 1,
+      "decimals": 3,
+      "exactDecimals": 3,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Urine | pdf": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Urine | png": {
+      "files": 1,
+      "expected": 3,
+      "labels": 0,
+      "exactValues": 0,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 3,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Written ultrasound | pdf": {
+      "files": 1,
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Written ultrasound | png": {
+      "files": 1,
+      "expected": 2,
+      "labels": 0,
+      "exactValues": 0,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 2,
+      "associationErrors": 0,
+      "extra": 0
+    }
+  },
+  "perFile": [
+    {
+      "file": "final-panel.pdf",
+      "category": "Liver / kidney",
+      "format": "pdf",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 3,
+      "exactDecimals": 3,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "final-panel.png",
+      "category": "Liver / kidney",
+      "format": "png",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 1,
+      "decimals": 3,
+      "exactDecimals": 3,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "ALT",
+          "expectedValue": "28.4",
+          "actualValue": "28.4",
+          "expectedUnit": "U/L",
+          "actualUnit": "u/L"
+        },
+        {
+          "label": "AST",
+          "expectedValue": "26.2",
+          "actualValue": "26.2",
+          "expectedUnit": "U/L",
+          "actualUnit": "u/L"
+        }
+      ]
+    },
+    {
+      "file": "final-urine.pdf",
+      "category": "Urine",
+      "format": "pdf",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "Glucose",
+          "expectedValue": "Negative",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        }
+      ]
+    },
+    {
+      "file": "final-urine.png",
+      "category": "Urine",
+      "format": "png",
+      "expected": 3,
+      "labels": 0,
+      "exactValues": 0,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 3,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "Protein",
+          "expectedValue": "Trace",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        },
+        {
+          "label": "Glucose",
+          "expectedValue": "Negative",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        },
+        {
+          "label": "Appearance",
+          "expectedValue": "Pale yellow",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        }
+      ]
+    },
+    {
+      "file": "final-written.pdf",
+      "category": "Written ultrasound",
+      "format": "pdf",
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "final-written.png",
+      "category": "Written ultrasound",
+      "format": "png",
+      "expected": 2,
+      "labels": 0,
+      "exactValues": 0,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 2,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "Findings",
+          "expectedValue": "Fetal presentation recorded as breech",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        },
+        {
+          "label": "Comment",
+          "expectedValue": "Original images require clinician review",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        }
+      ]
+    }
+  ],
+  "definition": "Candidate extraction metrics, not medical correctness. All nonempty extra candidates are penalized. One-to-one matching; no best-answer selection from duplicates."
+}

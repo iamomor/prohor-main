@@ -1,0 +1,115 @@
+{
+  "scope": "Eligibility for consolidated HUMAN source review, not automatic clinical verification. Whitespace-only unit differences ignored; case preserved.",
+  "results": [
+    {
+      "file": "antenatal.pdf",
+      "eligible": 3,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "antenatal.png",
+      "eligible": 1,
+      "incorrectEligible": [],
+      "requiresIndividual": 2
+    },
+    {
+      "file": "bangla.pdf",
+      "eligible": 0,
+      "incorrectEligible": [],
+      "requiresIndividual": 2
+    },
+    {
+      "file": "bangla.png",
+      "eligible": 0,
+      "incorrectEligible": [],
+      "requiresIndividual": 2
+    },
+    {
+      "file": "cbc.pdf",
+      "eligible": 8,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "cbc.png",
+      "eligible": 6,
+      "incorrectEligible": [],
+      "requiresIndividual": 2
+    },
+    {
+      "file": "liver-kidney.pdf",
+      "eligible": 4,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "liver-kidney.png",
+      "eligible": 0,
+      "incorrectEligible": [],
+      "requiresIndividual": 4
+    },
+    {
+      "file": "low-quality.png",
+      "eligible": 0,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "mixed.pdf",
+      "eligible": 4,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "ogtt.pdf",
+      "eligible": 3,
+      "incorrectEligible": [],
+      "requiresIndividual": 1
+    },
+    {
+      "file": "ogtt.png",
+      "eligible": 3,
+      "incorrectEligible": [],
+      "requiresIndividual": 1
+    },
+    {
+      "file": "thyroid.pdf",
+      "eligible": 2,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "thyroid.png",
+      "eligible": 0,
+      "incorrectEligible": [],
+      "requiresIndividual": 2
+    },
+    {
+      "file": "ultrasound.pdf",
+      "eligible": 3,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "ultrasound.png",
+      "eligible": 3,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "urine.pdf",
+      "eligible": 6,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "urine.png",
+      "eligible": 5,
+      "incorrectEligible": [],
+      "requiresIndividual": 1
+    }
+  ],
+  "eligible": 51,
+  "incorrectEligible": 0
+}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 test("first-24h never claims empty plan while account scope is pending", () => {
   const s = read("src/features/shonket/FirstDayWatch.tsx");

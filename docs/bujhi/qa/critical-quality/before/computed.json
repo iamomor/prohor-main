@@ -1,0 +1,129 @@
+{
+  "parents": [
+    {
+      "tag": "H1",
+      "class": "q-title",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "SECTION",
+      "class": "grid min-w-0 gap-6",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "DIV",
+      "class": "",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "DIV",
+      "class": "report-workspace-module__Fn8upq__account account-report grid w-full min-w-0 gap-6 py-6 text-pro-text [overflow-wrap:anywhere]",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "DIV",
+      "class": "",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "DIV",
+      "class": "report-screen",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "DIV",
+      "class": "bujhi-ui",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "MAIN",
+      "class": "app-module mx-auto w-full max-w-[1200px] flex-1 px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8 ",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "DIV",
+      "class": "flex min-h-dvh min-w-0 flex-1 flex-col",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "DIV",
+      "class": "flex min-h-dvh bg-pro-bg text-pro-text",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgb(255, 252, 245)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "BODY",
+      "class": "",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgb(255, 252, 245)",
+      "color": "rgb(35, 53, 45)"
+    },
+    {
+      "tag": "HTML",
+      "class": "",
+      "opacity": "1",
+      "filter": "none",
+      "backdropFilter": "none",
+      "animation": "none",
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "rgb(0, 0, 0)"
+    }
+  ],
+  "selection": "",
+  "selectionStyle": {
+    "background": "rgb(228, 239, 230)",
+    "color": "rgb(47, 107, 84)"
+  }
+}

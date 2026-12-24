@@ -1,0 +1,35 @@
+# Bujhi target architecture
+
+Phase 0 recommendation only. Keep the active account and demo journeys in their existing shells. Build a local document pipeline behind the existing review boundary and explicitly gate additional formats and record writes.
+
+## Data boundaries
+
+- **Capture** owns ephemeral files and previews. Record MIME, size, page order, quality flags and an opaque local source ID. Preserve originals when deriving previews and release image buffers on cancel or exit. Never log filenames, raw text or values.
+- **Candidates** carry page, original coordinates, transformation, raw label/value/unit, extraction engine version, confidence signals, missing and conflict states, and proposed subject and measurement code. Numeric values are decimal strings. A report date and observation date have separate precision and provenance. Preserve qualifiers such as estimated and inequality.
+- **Reviewed observations** bind an immutable decision to the candidate version, observed date, original and canonical units, user-confirmed patient/subject and pregnancy or baby IDs. Preserve who reviewed it and when. Clinician verification requires an independent authorized actor and audit trail.
+- **Reference and summary** consume only supported, reviewed observations and an applicable interval or approved source. Record source and version, reviewer approval, language, applicability and abstention reason. Preserve printed intervals separately from reference rules. Never derive diagnosis, urgency or reassurance from a report or an image.
+- **Persistence** keeps current review and commit as the narrow write boundary. Future schema changes need separate approval, owner and record-scoped RLS, atomic idempotency, conflict handling and explicit retention/deletion policy. Never deploy a generic observation metadata contract through the existing single-field RPC by bypassing its allowlist.
+
+## Extensions
+
+Each row names likely existing files to revisit and proposed local modules. The tests and safety conditions are gates, not implementation claims.
+
+| Capability | Existing code → proposed module or contract | Runtime, privacy, dependencies and verification |
+| --- | --- | --- |
+| A. Capture | `ReportUpload.tsx`, `ImageMedicalEntry.tsx`, `upload-validation.ts` → `capture-contract.ts` | Local browser, no API or DB. Keep labelled picker, cancel, keyboard and manual paths. Test file types, limits, permission refusal and physical phones. Avoid new dependencies. |
+| B. Preprocessing | `ocr-service.ts`, `SourcePreview.tsx` → `image-preprocess.ts` | Local Canvas/worker. Preserve original and coordinate transform, warn for unusable quality, never adjust a value. Test rotation, blur, distortion and memory budgets with synthetic fixtures. |
+| C. PDF | `BujhiExperience.tsx` fixture boundary and upload UI → `pdf-source.ts` | Optional open-source PDF.js evaluation after approval. Local text layer and bounded render fallback. Reject unsupported/encrypted inputs, cap page count and resources, disable document scripting/external fetch. Test malformed and oversized synthetic PDFs. |
+| D. Multiple pages | `MedicalEntry.tsx`, `SourcePreview.tsx` → `document-pages.ts` | Local ordered pages and explicit grouping. Keyboard reorder and accessible page selectors. Never merge observations or patient identity from guessed grouping. Test mixed reports and repeated pages. |
+| E. OCR | `ocr-service.ts`, `ocr-word-confidence.ts` → `ocr-page-result.ts` | Reuse same-origin Tesseract worker, language assets, cancellation. Calibrate confidence by fixture and language, benchmark devices and memory. No external OCR or paid service required. |
+| F. Classification | `ultrasound.ts`, `report-normalization.ts` → `document-classifier.ts` | Local template/heading rules first with unknown and mixed outcomes. User override, no routing to diagnostic actions. Test near-miss documents and unrecognized layouts. |
+| G. Structured extraction | `ocr-parser.ts`, `report-schema.ts`, `ReportReview.tsx` → `observation-candidate.ts` | Local evidence spans and unit/subject checks. Human review before save; server schema only for capabilities explicitly approved. Test missing, duplicate, inconsistent, mixed subject and multilingual data. |
+| H. References | `report-understanding.ts`, `ReportContextEditor.tsx` → `reference-context.ts` and versioned reviewed catalog | Local catalog possible. Verify units, timing, measurement method and clinical applicability. Treat missing stage or conflicting references as abstention. Require clinical and Bangla review before release. |
+| I. Terminology | `glossary.ts`, `QuickAnswers.tsx` → `terminology-catalog.ts` | Local versioned bilingual content, source links, terminology search and text equivalent for speech. Test long Bangla text and ambiguous aliases. |
+| J. Summaries | `ReportUnderstanding.tsx`, `ReportOverviewCard.tsx` → `reviewed-summary.ts` | Start with deterministic reviewed-fact templates and source links. Local, no paid API. Clinical editorial review, accessible print/text, explicit omissions. Test unsupported facts are excluded. |
+| K. Kit images | `KitExperience.tsx`, `kit-result.ts`, `kit-copy.ts` → `kit-capture.ts`, `kit-format-catalog.ts` | Separate local image experiment. Physical and synthetic fixtures, supported-model and instructions version, time gate and reject path. User confirms observations, keep urgent help and manual alternative. Require clinical and device validation before release. |
+| L. History | `ReportLibraryView.tsx`, Jibonrekha history → `report-comparison.ts` | Local comparison for local data, owner-scoped API for account retrieval. Same subject, code, compatible units and valid observation time only. Show tabular equivalent, exclude incompatible values, test records and pregnancies cannot be mixed. |
+| M. Jibonrekha | reviews/commit APIs, account history → `reviewed-observation-mapper.ts` | Existing Supabase infrastructure. Expand only via reviewed allowlist and transactional migration after approval. Test ownership, race/retry, correction history, delete and provenance. |
+| N. Barta | Existing education entry and Barta approved retrieval → `report-education-context.ts` | Start with terminology-only links. Sending reviewed data would require opt-in, minimization, an approved server-side deployment, citations and abstention tests. Existing external provider availability and cost require review; local glossary works independently. |
+| O. Doctor sharing | Bondhon and report/library UI → `report-share-preview.ts` | Use existing consent infrastructure after permission review. Exact records, purpose, verified recipient, expiry and explicit confirmation, revocation and audit. Requires authorized server storage and a real verified delivery path. Test access isolation and status accuracy, and review retention/privacy before release. |
+
+No paid API is required for the proposed local capture, parsing, rule-based content or review foundation. Real account writes and remote handoffs require infrastructure and authorization. See the [roadmap](05-implementation-roadmap.md) for the implementation sequence.

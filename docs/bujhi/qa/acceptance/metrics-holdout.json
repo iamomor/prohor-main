@@ -1,0 +1,212 @@
+{
+  "total": {
+    "expected": 14,
+    "labels": 14,
+    "exactValues": 12,
+    "unitSlots": 4,
+    "exactUnits": 4,
+    "decimals": 4,
+    "exactDecimals": 4,
+    "missing": 0,
+    "associationErrors": 0,
+    "extra": 0,
+    "valueAccuracy": 0.8571428571428571,
+    "candidatePrecision": 0.8571428571428571,
+    "candidateRecall": 0.8571428571428571
+  },
+  "aggregate": {
+    "Thyroid | pdf": {
+      "files": 1,
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 2,
+      "exactDecimals": 2,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Thyroid | png": {
+      "files": 1,
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 2,
+      "exactDecimals": 2,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Urine | pdf": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Urine | png": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Written ultrasound | pdf": {
+      "files": 1,
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Written ultrasound | png": {
+      "files": 1,
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    }
+  },
+  "perFile": [
+    {
+      "file": "held-thyroid.pdf",
+      "category": "Thyroid",
+      "format": "pdf",
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 2,
+      "exactDecimals": 2,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "held-thyroid.png",
+      "category": "Thyroid",
+      "format": "png",
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 2,
+      "exactDecimals": 2,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "held-urine.pdf",
+      "category": "Urine",
+      "format": "pdf",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "Glucose",
+          "expectedValue": "Absent",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        }
+      ]
+    },
+    {
+      "file": "held-urine.png",
+      "category": "Urine",
+      "format": "png",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "Glucose",
+          "expectedValue": "Absent",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        }
+      ]
+    },
+    {
+      "file": "held-written.pdf",
+      "category": "Written ultrasound",
+      "format": "pdf",
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "held-written.png",
+      "category": "Written ultrasound",
+      "format": "png",
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    }
+  ],
+  "definition": "Candidate extraction metrics, not medical correctness. All nonempty extra candidates are penalized. One-to-one matching; no best-answer selection from duplicates."
+}

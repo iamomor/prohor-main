@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Clock, FileText, FlaskConical, HandHeart, Info, Pencil, Phone, RotateCcw, TriangleAlert } from "./BujhiIcons";
 import { AppDialog } from "@/components/ui/AppDialog";
 import { DateField } from "@/features/jibonrekha/DateField";
 import { dhakaToday, calendarDate } from "@/features/jibonrekha/records-model";
 import { explainKit, retestWindow, type KitPick, type Timing, type Window } from "./kit-result";
 import { kitCautionCopy, kitResultCopy } from "./kit-copy";
+import { KitImageInput, useKitPhotoSession, emptyKitPhotoSession } from "./KitImageInput";
+import { KitPhotoWorkspace } from "./KitPhotoWorkspace";
+import { useLanguage } from "@/i18n/use-language";
 import "./bujhi.css";
 import "./bujhi-reference.css";
 
@@ -38,6 +41,10 @@ function Choice({ name, value, checked, onSelect, title, detail, icon }: {
 }
 
 export function AccountKit() {
+  const photoSession = useKitPhotoSession();
+  const [manual,setManual]=useState(false);
+  const {t}=useLanguage();
+  const photoRoot=useRef<HTMLDivElement>(null);
   const router = useRouter();
   const [guide, setGuide] = useState<"guide" | "text" | "states" | null>(null);
   const [guideTrigger, setGuideTrigger] = useState<HTMLButtonElement | null>(null);
@@ -50,6 +57,7 @@ export function AccountKit() {
   const [date, setDate] = useState("");
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{if(manual)heading.current?.focus();else photoRoot.current?.querySelector("h1")?.focus();},[manual]);
   const go = (next: number) => { setError(""); setStep(next); requestAnimationFrame(() => heading.current?.focus()); };
   const complete = [!!kind, !!timing, !!window, urgent !== null, !!pick][step - 1];
   function next() {
@@ -57,6 +65,7 @@ export function AccountKit() {
     go(step === 4 && urgent ? 6 : step + 1);
   }
   function restart() {
+    photoSession[1](emptyKitPhotoSession());
     setKind(""); setTiming(""); setWindow(""); setUrgent(null); setPick(""); setDate(""); go(1);
   }
   const outcome = kind && timing && window && (pick || urgent) ? explainKit({ pick: pick || "unsure", timing, window, urgentSymptoms: urgent === true }) : null;
@@ -70,12 +79,13 @@ export function AccountKit() {
     "এক পাশে তীব্র তলপেট ব্যথা, বেশি রক্তপাত, অজ্ঞান লাগা বা অজ্ঞান হওয়া, অথবা কাঁধের আগায় ব্যথা।",
     "ছবির পাশে লেখাও আছে। যেটা আপনার কিটের মতো, সেটা বাছুন।",
   ][step - 1];
-  return <div className="bujhi-ui account-kit" lang="bn"><div className="focus-screen">
+  return <><div ref={photoRoot} hidden={manual}><KitPhotoWorkspace onManual={()=>setManual(true)} /></div><div hidden={!manual}><div className="bujhi-ui account-kit" lang="bn"><button type="button" className="btn s" onClick={()=>setManual(false)}>{t({en:"Back to photo assistance",bn:"ছবির সহায়তায় ফিরুন"})}</button><div className="focus-screen">
     {step < 6 && <>
       <div className="flow-top"><div className="prog" aria-hidden="true">{[1, 2, 3, 4, 5].map(n => <i key={n} className={n <= step ? "on" : ""} />)}</div><span className="stepn">প্রশ্ন {digits(step)} / ৫</span></div>
       <fieldset>
         <legend className="sr-only">{title}</legend>
         <h1 className="q-title" ref={heading} tabIndex={-1}>{title}</h1><p className="q-help">{help}</p>
+        {step === 5 && <KitImageInput session={photoSession} />}
         <div className={step === 5 ? "kitpic" : "choices"}>
           {step === 1 && <><Choice name="kit-type" value="strip" checked={kind === "strip"} onSelect={() => { setKind("strip"); setPick(""); }} title="রেখাযুক্ত স্ট্রিপ বা কার্ড" detail="C আর T লেখা জানালায় রেখা আসে" icon={<FlaskConical />} /><Choice name="kit-type" value="digital" checked={kind === "digital"} onSelect={() => { setKind("digital"); setPick(""); }} title="ডিজিটাল কিট" detail="পর্দায় লেখা আসে" icon={<FileText />} /></>}
           {step === 2 && ([["after", "মাসিকের নির্ধারিত দিন পেরিয়ে গেছে"], ["before", "তার আগেই পরীক্ষা করেছি"], ["irreg", "তারিখ জানি না, বা মাসিক অনিয়মিত"]] as const).map(([value, title]) => <Choice key={value} name="timing" value={value} checked={timing === value} onSelect={() => setTiming(value)} title={title} icon={<Clock />} />)}
@@ -110,5 +120,5 @@ export function AccountKit() {
       {guide === "states" ? <dl className="grid gap-4 mt-4">{Object.entries(kitResultCopy).map(([key,copy]) => <div key={key}><dt className="font-semibold">{copy[1]}</dt><dd>{copy[2]}</dd></div>)}</dl> : <dl className="grid gap-4 mt-4">{(Object.keys(names) as KitPick[]).map(key => <div key={key} className="flex flex-wrap items-center gap-4">{guide === "guide" && <KitDrawing pick={key} />}<div><dt className="font-semibold">{names[key]}</dt><dd>{key === "none" ? "C রেখা না থাকলে নতুন কিট নিন।" : key === "unsure" ? "চিহ্ন অস্পষ্ট হলে অনুমান করবেন না।" : "নির্দেশনার সময়ের মধ্যে নিজের কিটের চিহ্ন মিলিয়ে নিন।"}</dd></div></div>)}</dl>}
       <div className="grid gap-2 mt-4"><a className="link" href="https://www.nhs.uk/pregnancy/trying-for-a-baby/doing-a-pregnancy-test/" target="_blank" rel="noreferrer">NHS · পরীক্ষার তথ্য</a><a className="link" href="https://www.nhs.uk/conditions/ectopic-pregnancy/symptoms/" target="_blank" rel="noreferrer">NHS · জরুরি লক্ষণের উৎস</a><a className="link" href="https://www.gloshospitals.nhs.uk/our-services/services-we-offer/pathology/tests-and-investigations/pregnancy-test-beta-hcg/" target="_blank" rel="noreferrer">NHS Gloucestershire · আবার পরীক্ষার সময়</a></div>
     </AppDialog>}
-  </div></div>;
+  </div></div></div></>;
 }

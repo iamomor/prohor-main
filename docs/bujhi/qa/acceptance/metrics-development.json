@@ -1,0 +1,712 @@
+{
+  "total": {
+    "expected": 66,
+    "labels": 61,
+    "exactValues": 49,
+    "unitSlots": 50,
+    "exactUnits": 35,
+    "decimals": 31,
+    "exactDecimals": 21,
+    "missing": 5,
+    "associationErrors": 9,
+    "extra": 0,
+    "valueAccuracy": 0.7424242424242424,
+    "candidatePrecision": 0.8032786885245902,
+    "candidateRecall": 0.7424242424242424
+  },
+  "aggregate": {
+    "Antenatal | pdf": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 2,
+      "exactDecimals": 2,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Antenatal | png": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 1,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 2,
+      "exactDecimals": 1,
+      "missing": 0,
+      "associationErrors": 2,
+      "extra": 0
+    },
+    "Bangla laboratory | pdf": {
+      "files": 1,
+      "expected": 2,
+      "labels": 0,
+      "exactValues": 0,
+      "unitSlots": 2,
+      "exactUnits": 0,
+      "decimals": 1,
+      "exactDecimals": 0,
+      "missing": 2,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Bangla laboratory | png": {
+      "files": 1,
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 1,
+      "unitSlots": 2,
+      "exactUnits": 1,
+      "decimals": 1,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 1,
+      "extra": 0
+    },
+    "CBC | pdf": {
+      "files": 1,
+      "expected": 8,
+      "labels": 8,
+      "exactValues": 8,
+      "unitSlots": 8,
+      "exactUnits": 8,
+      "decimals": 6,
+      "exactDecimals": 6,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "CBC | png": {
+      "files": 1,
+      "expected": 8,
+      "labels": 8,
+      "exactValues": 7,
+      "unitSlots": 8,
+      "exactUnits": 1,
+      "decimals": 6,
+      "exactDecimals": 5,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Liver / kidney | pdf": {
+      "files": 1,
+      "expected": 4,
+      "labels": 4,
+      "exactValues": 4,
+      "unitSlots": 4,
+      "exactUnits": 4,
+      "decimals": 4,
+      "exactDecimals": 4,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Liver / kidney | png": {
+      "files": 1,
+      "expected": 4,
+      "labels": 4,
+      "exactValues": 0,
+      "unitSlots": 4,
+      "exactUnits": 2,
+      "decimals": 4,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 4,
+      "extra": 0
+    },
+    "Recovery | png": {
+      "files": 1,
+      "expected": 0,
+      "labels": 0,
+      "exactValues": 0,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Mixed multi-page | pdf": {
+      "files": 1,
+      "expected": 4,
+      "labels": 4,
+      "exactValues": 4,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 1,
+      "exactDecimals": 1,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Glucose / OGTT | pdf": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Glucose / OGTT | png": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Thyroid | pdf": {
+      "files": 1,
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 2,
+      "exactDecimals": 2,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Thyroid | png": {
+      "files": 1,
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 0,
+      "unitSlots": 2,
+      "exactUnits": 1,
+      "decimals": 2,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 2,
+      "extra": 0
+    },
+    "Written ultrasound | pdf": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Written ultrasound | png": {
+      "files": 1,
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Urine | pdf": {
+      "files": 1,
+      "expected": 6,
+      "labels": 6,
+      "exactValues": 6,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    },
+    "Urine | png": {
+      "files": 1,
+      "expected": 6,
+      "labels": 3,
+      "exactValues": 1,
+      "unitSlots": 2,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 3,
+      "associationErrors": 0,
+      "extra": 0
+    }
+  },
+  "perFile": [
+    {
+      "file": "antenatal.pdf",
+      "category": "Antenatal",
+      "format": "pdf",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 2,
+      "exactDecimals": 2,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "antenatal.png",
+      "category": "Antenatal",
+      "format": "png",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 1,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 2,
+      "exactDecimals": 1,
+      "missing": 0,
+      "associationErrors": 2,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "Blood pressure",
+          "expectedValue": "112/72",
+          "actualValue": "1272",
+          "expectedUnit": "mmHg",
+          "actualUnit": "mmHg"
+        },
+        {
+          "label": "Hemoglobin",
+          "expectedValue": "11.8",
+          "actualValue": "18",
+          "expectedUnit": "g/dL",
+          "actualUnit": "g/dL"
+        }
+      ]
+    },
+    {
+      "file": "bangla.pdf",
+      "category": "Bangla laboratory",
+      "format": "pdf",
+      "expected": 2,
+      "labels": 0,
+      "exactValues": 0,
+      "unitSlots": 2,
+      "exactUnits": 0,
+      "decimals": 1,
+      "exactDecimals": 0,
+      "missing": 2,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "হিমোগ্লোবিন",
+          "expectedValue": "১১.৬",
+          "actualValue": "",
+          "expectedUnit": "g/dL",
+          "actualUnit": ""
+        },
+        {
+          "label": "রক্তচাপ",
+          "expectedValue": "১১০/৭০",
+          "actualValue": "",
+          "expectedUnit": "mmHg",
+          "actualUnit": ""
+        }
+      ]
+    },
+    {
+      "file": "bangla.png",
+      "category": "Bangla laboratory",
+      "format": "png",
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 1,
+      "unitSlots": 2,
+      "exactUnits": 1,
+      "decimals": 1,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 1,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "হিমোগ্লোবিন",
+          "expectedValue": "১১.৬",
+          "actualValue": "১১৬",
+          "expectedUnit": "g/dL",
+          "actualUnit": "90"
+        }
+      ]
+    },
+    {
+      "file": "cbc.pdf",
+      "category": "CBC",
+      "format": "pdf",
+      "expected": 8,
+      "labels": 8,
+      "exactValues": 8,
+      "unitSlots": 8,
+      "exactUnits": 8,
+      "decimals": 6,
+      "exactDecimals": 6,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "cbc.png",
+      "category": "CBC",
+      "format": "png",
+      "expected": 8,
+      "labels": 8,
+      "exactValues": 7,
+      "unitSlots": 8,
+      "exactUnits": 1,
+      "decimals": 6,
+      "exactDecimals": 5,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "WBC",
+          "expectedValue": "7400",
+          "actualValue": "7400",
+          "expectedUnit": "/cumm",
+          "actualUnit": ""
+        },
+        {
+          "label": "Platelet Count",
+          "expectedValue": "245000",
+          "actualValue": "245000",
+          "expectedUnit": "/cumm",
+          "actualUnit": ""
+        },
+        {
+          "label": "RBC Count",
+          "expectedValue": "4.61",
+          "actualValue": "",
+          "expectedUnit": "10^12/L",
+          "actualUnit": ""
+        },
+        {
+          "label": "MCV",
+          "expectedValue": "86.7",
+          "actualValue": "86.7",
+          "expectedUnit": "fL",
+          "actualUnit": ""
+        },
+        {
+          "label": "MCH",
+          "expectedValue": "27.8",
+          "actualValue": "27.8",
+          "expectedUnit": "pg",
+          "actualUnit": ""
+        },
+        {
+          "label": "Hct",
+          "expectedValue": "39.9",
+          "actualValue": "39.9",
+          "expectedUnit": "%",
+          "actualUnit": ""
+        },
+        {
+          "label": "RDW-CV",
+          "expectedValue": "12.9",
+          "actualValue": "12.9",
+          "expectedUnit": "%",
+          "actualUnit": ""
+        }
+      ]
+    },
+    {
+      "file": "liver-kidney.pdf",
+      "category": "Liver / kidney",
+      "format": "pdf",
+      "expected": 4,
+      "labels": 4,
+      "exactValues": 4,
+      "unitSlots": 4,
+      "exactUnits": 4,
+      "decimals": 4,
+      "exactDecimals": 4,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "liver-kidney.png",
+      "category": "Liver / kidney",
+      "format": "png",
+      "expected": 4,
+      "labels": 4,
+      "exactValues": 0,
+      "unitSlots": 4,
+      "exactUnits": 2,
+      "decimals": 4,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 4,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "ALT",
+          "expectedValue": "24.6",
+          "actualValue": "246",
+          "expectedUnit": "U/L",
+          "actualUnit": "un"
+        },
+        {
+          "label": "AST",
+          "expectedValue": "22.7",
+          "actualValue": "227",
+          "expectedUnit": "U/L",
+          "actualUnit": "un"
+        },
+        {
+          "label": "Creatinine",
+          "expectedValue": "0.83",
+          "actualValue": "083",
+          "expectedUnit": "mg/dL",
+          "actualUnit": "mg/dL"
+        },
+        {
+          "label": "Bilirubin",
+          "expectedValue": "0.7",
+          "actualValue": "07",
+          "expectedUnit": "mg/dL",
+          "actualUnit": "mg/dL"
+        }
+      ]
+    },
+    {
+      "file": "low-quality.png",
+      "category": "Recovery",
+      "format": "png",
+      "expected": 0,
+      "labels": 0,
+      "exactValues": 0,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "mixed.pdf",
+      "category": "Mixed multi-page",
+      "format": "pdf",
+      "expected": 4,
+      "labels": 4,
+      "exactValues": 4,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 1,
+      "exactDecimals": 1,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "ogtt.pdf",
+      "category": "Glucose / OGTT",
+      "format": "pdf",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "ogtt.png",
+      "category": "Glucose / OGTT",
+      "format": "png",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 3,
+      "exactUnits": 3,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "thyroid.pdf",
+      "category": "Thyroid",
+      "format": "pdf",
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 2,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 2,
+      "exactDecimals": 2,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "thyroid.png",
+      "category": "Thyroid",
+      "format": "png",
+      "expected": 2,
+      "labels": 2,
+      "exactValues": 0,
+      "unitSlots": 2,
+      "exactUnits": 1,
+      "decimals": 2,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 2,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "TSH",
+          "expectedValue": "1.74",
+          "actualValue": "174",
+          "expectedUnit": "mIU/L",
+          "actualUnit": "miu/L"
+        },
+        {
+          "label": "FT4",
+          "expectedValue": "1.13",
+          "actualValue": "113",
+          "expectedUnit": "ng/dL",
+          "actualUnit": "ng/dL"
+        }
+      ]
+    },
+    {
+      "file": "ultrasound.pdf",
+      "category": "Written ultrasound",
+      "format": "pdf",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "ultrasound.png",
+      "category": "Written ultrasound",
+      "format": "png",
+      "expected": 3,
+      "labels": 3,
+      "exactValues": 3,
+      "unitSlots": 0,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "urine.pdf",
+      "category": "Urine",
+      "format": "pdf",
+      "expected": 6,
+      "labels": 6,
+      "exactValues": 6,
+      "unitSlots": 2,
+      "exactUnits": 2,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": []
+    },
+    {
+      "file": "urine.png",
+      "category": "Urine",
+      "format": "png",
+      "expected": 6,
+      "labels": 3,
+      "exactValues": 1,
+      "unitSlots": 2,
+      "exactUnits": 0,
+      "decimals": 0,
+      "exactDecimals": 0,
+      "missing": 3,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "Protein",
+          "expectedValue": "Negative",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        },
+        {
+          "label": "Glucose",
+          "expectedValue": "Absent",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        },
+        {
+          "label": "Leukocytes",
+          "expectedValue": "Absent",
+          "actualValue": "",
+          "expectedUnit": "",
+          "actualUnit": ""
+        },
+        {
+          "label": "RBC",
+          "expectedValue": "0-2",
+          "actualValue": "",
+          "expectedUnit": "/hpf",
+          "actualUnit": ""
+        },
+        {
+          "label": "Pus cells",
+          "expectedValue": "1-3",
+          "actualValue": "",
+          "expectedUnit": "/hpf",
+          "actualUnit": ""
+        }
+      ]
+    }
+  ],
+  "definition": "Candidate extraction metrics, not medical correctness. All nonempty extra candidates are penalized. One-to-one matching; no best-answer selection from duplicates."
+}

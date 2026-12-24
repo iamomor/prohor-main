@@ -1,0 +1,14 @@
+[
+  {
+    "name": "homepage",
+    "raw": 36571,
+    "product": 0,
+    "excluded": "Shared assistive dock and development badge area x<750,y>=936; raw counts and bounds retained separately"
+  },
+  {
+    "name": "kit",
+    "raw": 25947,
+    "product": 0,
+    "excluded": "Shared assistive dock and development badge area x<750,y>=936; raw counts and bounds retained separately"
+  }
+]
