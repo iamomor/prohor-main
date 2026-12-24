@@ -142,6 +142,21 @@ test("6: unsaved plan edits persist as a draft and restore; malformed drafts are
   }
 });
 
+test("6b: an all-blank restored draft never masks a saved plan", () => {
+  const blank = f.parsePlanDraft(f.serializePlanDraft({ ...f.EMPTY_PLAN_FIELDS }));
+  assert.equal(f.planFieldsBlank(blank), true, "all-blank draft parses as blank");
+  assert.equal(f.planDraftMasksSavedPlan(blank, saved), true, "blank draft over a saved plan is discarded on restore");
+  assert.equal(f.planDraftMasksSavedPlan(blank, f.EMPTY_WATCH), false, "no saved plan: nothing to mask");
+  const partial = { ...f.EMPTY_PLAN_FIELDS, facility: "Clinic" };
+  assert.equal(f.planFieldsBlank(partial), false);
+  assert.equal(f.planDraftMasksSavedPlan(partial, saved), false, "a real unsaved edit still restores");
+  const whitespace = { facility: "  ", driver: " ", driverPhone: "", donor: "\t", group: "" };
+  assert.equal(f.planDraftMasksSavedPlan(whitespace, saved), true, "whitespace-only counts as blank");
+  const guides = read("src/features/shonket/care/CareGuides.tsx");
+  assert.match(guides, /planDraftMasksSavedPlan\(restored, readWatch\(account\)\)/, "Get ready restore applies the guard");
+  assert.match(guides, /removeItem\(planDraftKey\(account\)\)/, "the masking draft key is discarded");
+});
+
 test("7: hub request states never turn an error or loading into 0 requests", () => {
   assert.equal(f.requestsState(null, true, false), "error");
   assert.equal(f.requestsState(null, false, false), "loading");

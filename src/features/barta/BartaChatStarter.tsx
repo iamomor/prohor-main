@@ -13,7 +13,7 @@ import {
 import { useLanguage } from "@/i18n/use-language";
 import { useHydrated } from "@/lib/use-hydrated";
 import { bartaAnswerSchema, type BartaAnswer } from "@/lib/contracts/barta";
-import { Bookmark, History, Image as PictureIcon, LayoutGrid, X } from "lucide-react";
+import { Bookmark, History, Image as PictureIcon, LayoutGrid, Trash2, X } from "lucide-react";
 import { AppDialog } from "@/components/ui/AppDialog";
 import {
   useCallback,
@@ -213,6 +213,8 @@ export function BartaChatStarter({
   }, [saveHistory, onHistoryChange]);
   const [savedTurns, setSavedTurns] = useState<SavedBartaTurn[] | null>(null);
   const [historyNotice, setHistoryNotice] = useState("");
+  const [deletingConversation, setDeletingConversation] = useState<string | null>(null);
+  const [historyDeleteNotice, setHistoryDeleteNotice] = useState("");
   const conversation = useRef<string | null>(null);
   const savedRequest = useRef<{ key: string; text: string; language: string } | null>(null);
   const loadHistory = useCallback(async (signal?: AbortSignal) => {
@@ -590,8 +592,10 @@ export function BartaChatStarter({
     setPrefillDone(true);
     void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text);
     // submit is re-created each render; the latest closure is what we want.
+    // webConsent must be a dependency: without it a chip tap after she
+    // toggles internet search off could send the stale captured consent.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs]);
+  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs, webConsent]);
 
   const webToggle = (
     <button
@@ -600,10 +604,10 @@ export function BartaChatStarter({
       role="switch"
       aria-checked={webConsent}
       disabled={busy}
-      title={siteLanguage === "bn" ? "চালু করলে, তথ্যভাণ্ডারে উত্তর না থাকলে আপনার প্রশ্নটি নাম-যোগাযোগ বাদ দিয়ে AI ও ওয়েব সার্চ সেবায় পাঠানো হবে" : "When on, if the dataset has no answer, your question is sent without name/contact details to an AI and web-search service"}
+      title={siteLanguage === "bn" ? "চালু করলে আপনার প্রশ্নটি নাম-যোগাযোগ বাদ দিয়ে তথ্যভাণ্ডারে মিল খুঁজতে AI সেবায়, আর উত্তর না থাকলে ওয়েব সার্চে পাঠানো হবে" : "When on, your question is sent without name/contact details to an AI service to match the dataset and, if it has no answer, to web search"}
       onClick={toggleWebConsent}
     >
-      {phone ? <><span>{siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}<small>{siteLanguage === "bn" ? "তথ্যভাণ্ডারে না থাকলে প্রশ্ন AI/ওয়েব সার্চে যাবে" : "Question goes to AI/web search if dataset has no answer"}</small></span><span className={styles.settingsSwitch} aria-hidden="true" /></>
+      {phone ? <><span>{siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}<small>{siteLanguage === "bn" ? "প্রশ্ন AI মিল খোঁজা/ওয়েব সার্চে যাবে" : "Question goes to AI matching/web search"}</small></span><span className={styles.settingsSwitch} aria-hidden="true" /></>
         : webConsent
           ? siteLanguage === "bn" ? "ইন্টারনেট খোঁজা চালু" : "Internet search on"
           : siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}
@@ -644,6 +648,43 @@ export function BartaChatStarter({
     });
   }
 
+  async function deleteConversation(id: string) {
+    if (deletingConversation) return;
+    // Deleting saved history cannot be undone, so confirm first (the
+    // native confirm other PROHOR panels already use; no new dialog design).
+    if (!window.confirm(siteLanguage === "bn"
+      ? "এই সংরক্ষিত কথোপকথনটি মুছে ফেলবেন? মুছে ফেললে আর ফেরত আনা যাবে না।"
+      : "Delete this saved conversation? It cannot be brought back.")) return;
+    setDeletingConversation(id);
+    setHistoryDeleteNotice("");
+    try {
+      const response = await fetch("/api/barta/history", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId: id }),
+      });
+      if (!response.ok) throw new Error("Delete failed");
+      setSavedTurns((turns) => turns?.filter(turn => turn.conversation_id !== id) ?? turns);
+      if (conversation.current === id) {
+        // The open conversation is gone: clear its thread from this tab too,
+        // keeping any unsent draft she is writing.
+        conversation.current = null;
+        savedRequest.current = null;
+        setTurns([]);
+        setState({ status: "idle" });
+        setPreviousChunkId(undefined);
+        try { sessionStorage.removeItem(threadKey); } catch { /* unavailable */ }
+      }
+      setHistoryDeleteNotice(siteLanguage === "bn" ? "কথোপকথনটি মুছে ফেলা হয়েছে।" : "Conversation deleted.");
+    } catch {
+      // Honest failure: the row stays, nothing claims it was deleted.
+      setHistoryDeleteNotice(siteLanguage === "bn" ? "কথোপকথনটি মোছা যায়নি। আবার চেষ্টা করুন।" : "The conversation could not be deleted. Try again.");
+    } finally {
+      setDeletingConversation(null);
+    }
+  }
+
   const historyPanel = account ? (
     <div>
       <label className={workspaceStyles.historyToggle}>
@@ -654,9 +695,16 @@ export function BartaChatStarter({
         <ul className={workspaceStyles.plainList}>
           {recentConversations.map(turn => (
             <li key={turn.conversation_id}>
-              <button type="button" className={workspaceStyles.historyRow} disabled={busy} onClick={() => openConversation(turn.conversation_id)}>
+              <button type="button" className={workspaceStyles.historyRow} style={{ flex: "1 1 auto", minWidth: 0 }} disabled={busy || deletingConversation === turn.conversation_id} onClick={() => openConversation(turn.conversation_id)}>
                 <History size={16} aria-hidden="true" />
                 <span><time dateTime={turn.created_at}>{new Date(turn.created_at).toLocaleDateString(siteLanguage === "bn" ? "bn-BD" : "en", { dateStyle: "medium" })}</time> · <span lang={turn.language}>{turn.question.slice(0, 80)}</span></span>
+              </button>
+              <button type="button" className={workspaceStyles.removeQuestion} disabled={busy || deletingConversation !== null}
+                onClick={() => void deleteConversation(turn.conversation_id)}
+                aria-label={siteLanguage === "bn" ? `এই সংরক্ষিত কথোপকথন মুছুন: ${turn.question.slice(0, 40)}` : `Delete this saved conversation: ${turn.question.slice(0, 40)}`}>
+                <Trash2 size={16} aria-hidden="true" />{deletingConversation === turn.conversation_id
+                  ? (siteLanguage === "bn" ? "মোছা হচ্ছে…" : "Deleting…")
+                  : (siteLanguage === "bn" ? "মুছুন" : "Delete")}
               </button>
             </li>
           ))}
@@ -666,6 +714,7 @@ export function BartaChatStarter({
           ? (siteLanguage === "bn" ? "এখনও কোনো কথোপকথন রাখা হয়নি।" : "No saved conversations yet.")
           : (siteLanguage === "bn" ? "ইতিহাস আনা হচ্ছে…" : "Loading history…")}</p>
       )}
+      {historyDeleteNotice && <p role="status">{historyDeleteNotice}</p>}
       {historyNotice && <><p role="status">{historyNotice}</p><button className="pro-btn pro-btn-secondary" type="button" onClick={() => void loadHistory()}>{siteLanguage === "bn" ? "আবার আনুন" : "Retry history"}</button></>}
     </div>
   ) : null;
