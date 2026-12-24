@@ -84,5 +84,3 @@ export function MedicalEntry({ recordsHref = "/demo/jibonrekha", initialMethod =
     </div>
   </div>;
 }
-
-

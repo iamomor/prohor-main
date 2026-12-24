@@ -1,4 +1,4 @@
-﻿.workspace { display:grid; gap:var(--pro-gap-group,1.5rem); width:100%; max-width:48rem; margin-inline:auto; padding-block:1rem 3rem; color:var(--pro-text); line-height:var(--pro-leading-body,1.6); min-width:0; }
+.workspace { display:grid; gap:var(--pro-gap-group,1.5rem); width:100%; max-width:48rem; margin-inline:auto; padding-block:1rem 3rem; color:var(--pro-text); line-height:var(--pro-leading-body,1.6); min-width:0; }
 .workspace:lang(bn) { line-height:var(--pro-leading-body-bn,1.75); }
 .stack { display:grid;gap:1rem;min-width:0; }
 .entry { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem; }

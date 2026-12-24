@@ -1,4 +1,4 @@
-﻿import { AxeBuilder } from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 ﻿import { chromium, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const out=process.env.BUJHI_QA_DIR ?? 'docs/bujhi/qa/accuracy-sprint/explainer'; mkdirSync(out,{recursive:true});
@@ -32,11 +32,3 @@ await panel.getByLabel('Language · ভাষা').selectOption('bn'); await exp
 await page.screenshot({path:out+'/digital-review-390.png',fullPage:true});
 for (const width of [320,360,390,768,1366,1440]) { await page.setViewportSize({width,height:1000}); await page.screenshot({path:out+'/review-'+width+'.png',fullPage:true}); if(await page.evaluate(()=>document.documentElement.scrollWidth > window.innerWidth)) (() => { throw new Error('Page overflow at '+width); })(); } const results=await new AxeBuilder({page}).include('details:has(input[multiple])').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze(); console.log('AXE',JSON.stringify(results.violations.map(v=>({id:v.id,count:v.nodes.length})))); if(results.violations.length) throw new Error('Accessibility violations'); console.log('PASS shared correction, source navigation, six viewport reflow and axe');
 }finally{await browser.close();}
-
-
-
-
-
-
-
-

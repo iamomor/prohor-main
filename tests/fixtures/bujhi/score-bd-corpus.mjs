@@ -1,4 +1,4 @@
-﻿// Offline development scorer. The browser receives fixture bytes and application code only.
+// Offline development scorer. The browser receives fixture bytes and application code only.
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
@@ -105,4 +105,3 @@ function score(items) {
 const summary = { all: score(predictions.filter(item => /^BD/.test(item.file))), base: score(predictions.filter(item => /^BD\d\d\.pdf$/.test(item.file))), byFamily: Object.fromEntries([...new Set([...records.values()].map(record => record.family))].map(family => [family, score(predictions.filter(item => records.get(item.file.match(/^BD\d\d/)?.[0])?.family === family))])), mixed: predictions.find(item => item.file === "different_records.pdf")?.pages?.length };
 fs.writeFileSync(destination, JSON.stringify({ summary, predictions }, null, 2));
 console.log(JSON.stringify(summary));
-

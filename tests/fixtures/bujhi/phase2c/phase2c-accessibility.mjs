@@ -1,4 +1,4 @@
-﻿import { AxeBuilder } from "@axe-core/playwright";
+import { AxeBuilder } from "@axe-core/playwright";
 ﻿import { chromium, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const out='docs/bujhi/qa/phase2c'; mkdirSync(out,{recursive:true});
@@ -20,7 +20,3 @@ await panel.getByText(/Edit field|সংশোধন করুন/).first().clic
 await page.screenshot({path:out+'/digital-review-390.png',fullPage:true});
 for (const width of [320,360,390,768,1366,1440]) { await page.setViewportSize({width,height:1000}); await page.screenshot({path:out+'/review-'+width+'.png',fullPage:true}); if(await page.evaluate(()=>document.documentElement.scrollWidth > window.innerWidth)) console.log('OVERFLOW',width,await page.evaluate(()=>Array.from(document.querySelectorAll('*')).filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>[e.tagName,e.className,e.getBoundingClientRect().width]).slice(-12))); } const results=await new AxeBuilder({page}).include('details:has(input[multiple])').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze(); console.log('AXE',JSON.stringify(results.violations.map(v=>({id:v.id,count:v.nodes.length})))); if(results.violations.length) throw new Error('Accessibility violations'); console.log('PASS shared correction, source navigation, six viewport reflow and axe');
 }finally{await browser.close();}
-
-
-
-

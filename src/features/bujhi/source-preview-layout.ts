@@ -1,4 +1,4 @@
-﻿export type SourceFitMode = "page" | "width" | "focus" | "manual";
+export type SourceFitMode = "page" | "width" | "focus" | "manual";
 /** Display-only scaling in original-image pixels. Source geometry is never rewritten. */
 export function sourceZoom(mode:SourceFitMode,natural:{width:number;height:number},viewport:{width:number;height:number},manual=100){
  if(!natural.width||!natural.height||!viewport.width||!viewport.height)return 100;

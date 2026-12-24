@@ -1,4 +1,4 @@
-﻿// Offline development scorer. The browser receives fixture bytes and application code only.
+// Offline development scorer. The browser receives fixture bytes and application code only.
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";

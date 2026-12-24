@@ -1,4 +1,4 @@
-﻿import { chromium, expect } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const out='docs/bujhi/qa/phase2b'; mkdirSync(out,{recursive:true});
 const stream='BT /F1 18 Tf 40 700 Td (SYNTHETIC REPORT - fictional person) Tj 0 -30 Td (Hemoglobin 11.2 g/dL) Tj 0 -30 Td (Platelets 250 10^9/L) Tj ET';
@@ -19,4 +19,3 @@ await panel.locator('li details summary').first().click();await expect(panel.loc
 await page.screenshot({path:out+'/digital-review-390.png',fullPage:true});
 console.log('PASS: two-page digital PDF upload, native extraction, decimal and unit review');
 }finally{await browser.close();}
-

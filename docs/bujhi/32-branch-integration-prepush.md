@@ -10,4 +10,22 @@ Known product limits remain: unvalidated kit recognition and clinical rules stay
 
 Commit author authorized by the user: Md. Iftee Raiyan <238271823+MdIfteeRaiyan@users.noreply.github.com>.
 
-Security audit of the fetched main dependency tree found cross-spawn 7.0.6 affected by GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, through eslint and shadcn/execa; Windows spawning of untrusted arguments is the relevant environment. A targeted update to patched 7.1.1 is being validated. PDF.js 5.6.205 is in GHSA-hq66-cqwq-w95j (>=5.6.83,<6.2.108); pinning the previously tested 5.4.624 keeps the existing v5 interface outside that affected range and avoids an unreviewed v6 major change. Both viewer workers are generated from the installed package so their versions match. These justified security changes supersede the initial plan to leave main dependencies unchanged.
+Security audit of the fetched main dependency tree found cross-spawn 7.0.6 affected by GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f, through eslint and shadcn/execa; Windows spawning of untrusted arguments is the relevant environment. A targeted update resolved to patched 7.1.2 and is being validated. PDF.js 5.6.205 is in GHSA-hq66-cqwq-w95j (>=5.6.83,<6.2.108); pinning the previously tested 5.4.624 keeps the existing v5 interface outside that affected range and avoids an unreviewed v6 major change. Both viewer workers are generated from the installed package so their versions match. These justified security changes supersede the initial plan to leave main dependencies unchanged.
+
+The fresh audit reports zero production findings; seven moderate development-only TypeScript ESLint/minimatch findings remain. The first full unit pass found two existing source-regex checks sensitive to Windows CRLF; the test helper now normalizes CRLF before unchanged assertions. Its six checks pass, with no Shonket runtime changes.
+
+Remote main advanced during preparation to 902b92a3665b5dae696699686b1df6b70e377ded (Bondhon/auth regression fixes). The branch merged it cleanly as c24748a without overwriting those changes. The pre-refresh full suite passed 1185/1185; fresh build/lint/units on the refreshed tree are recorded separately. One existing Shusthota hook-dependency lint warning is retained; no runtime code was altered merely to silence it.
+
+## Fresh integration acceptance
+
+- Latest integrated remote main: 902b92a3665b5dae696699686b1df6b70e377ded; ancestor check passed. Main was not checked out or pushed.
+- Full refreshed-main unit suite: 1214 passed, 0 failed, 0 skipped. Focused Bujhi suite: 151 passed. Windows source assertions: 6 passed.
+- Actual report OCR/browser regression: 37 passed across Bangla/English, three themes, responsive/text-size/contrast/motion preferences, consolidated verification, summaries and Back navigation. PDF/scanned-PDF/multiple-image checks: 3 passed. Kit regression: 42 passed. These are bounded software checks, not independent medical or universal accessibility validation.
+- Lint: exit 0, no errors, one existing LookingBack.tsx:333 hook-dependency warning.
+- Production audit: zero vulnerabilities. Full audit: seven moderate development-only findings; zero high/critical.
+- An initial build failed on malformed generated .next/dev route types while preview was active. The preview was stopped and generated dev artifacts archived outside this integration tree before an isolated rebuild; no source workaround was added.
+- Browser hydration readiness uses a 30-second enabled-state timeout; the assertion remains unchanged. Terminal blank lines in introduced test fixtures were normalized; TSV empty columns are preserved.
+- The explicit push destination is origin HEAD:refs/heads/rework/bujhi-quality-integration. Dry run passed; no force push, merge request, deployment or main push is performed.
+
+Evidence lives in qa/branch-integration; regenerated screenshots remain in qa/critical-quality, qa/finishing and qa/kit-simple. Historical phase records are preserved. Authenticated persistence, clinical approval and independent recognition accuracy remain unverified or blocked as documented in those phase records. Preparing a review branch does not certify production readiness.
+- Final isolated production build: exit 0; all 95 static pages generated. Standalone typecheck: exit 0. Generated next-env.d.ts was restored to the tracked main baseline after validation.
