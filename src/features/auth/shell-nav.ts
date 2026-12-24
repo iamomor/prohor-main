@@ -146,6 +146,7 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
     mobile: [
       { href: "/provider", en: "Home", bn: "হোম", icon: "House", exact: true },
       { href: "/provider/bondhon", en: "Bondhon", bn: "বন্ধন", icon: "Users" },
+      pothItem,
       { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],
@@ -166,6 +167,7 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
     ],
     mobile: [
       { href: "/supporter", en: "Home", bn: "হোম", icon: "House", exact: true },
+      pothItem,
       { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],
@@ -174,9 +176,10 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
     home: "/account",
     accountHref: "/account",
     urgentHref: "/account/safety",
-    sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [pothItem, warningSigns] }],
+    sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [accountItem, pothItem, warningSigns] }],
     mobile: [
       { href: "/account/poth", en: "Find care", bn: "সেবা খুঁজুন", icon: "MapPin" },
+      pothItem,
       { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],

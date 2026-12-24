@@ -391,7 +391,7 @@ export function AuthShell({
         >
           <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
           <span className="side-account-text">
-            <span className="side-account-name">{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
+            <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
             <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
           </span>
           <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
@@ -596,8 +596,8 @@ export function AuthShell({
                 className="account-chip"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>
-                <span className="account-chip-name">{userName?.trim() || t({ en: "Account", bn: "অ্যাকাউন্ট" })}</span>
-                <span className="sr-only"> · {t({ en: "Account and roles", bn: "অ্যাকাউন্ট ও পরিচয়" })}</span>
+                <span className="account-chip-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "Account", bn: "অ্যাকাউন্ট" })}</span>
+                <span className="sr-only">{roleLabel ? ` · ${t(roleLabel)}` : ""} · {t({ en: "Account and roles", bn: "অ্যাকাউন্ট ও পরিচয়" })}</span>
                 <ChevronRight size={16} aria-hidden="true" className="account-chip-arrow" />
               </Link>
             </div>

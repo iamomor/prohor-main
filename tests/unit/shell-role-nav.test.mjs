@@ -33,8 +33,8 @@ test("supporter sidebar: own destinations only, no mother/provider modules", () 
     assert.ok(!hrefs("supporter").includes(href), href);
 });
 
-test("member sidebar: poth + warning signs (account card is the account entry)", () => {
-  assert.deepEqual(hrefs("member"), ["/account/poth", "/account/safety"]);
+test("member sidebar: account + Poth + warning signs", () => {
+  assert.deepEqual(hrefs("member"), ["/account", "/account/poth", "/account/safety"]);
 });
 
 test("every role has mobile bottom nav within its own destinations", () => {
@@ -101,7 +101,7 @@ test("signed-in non-mother roles keep warning signs + urgent help in shell, publ
 });
 
 test("account item highlights exact only, so /account/safety is not Account", () => {
-  for (const role of ["provider", "supporter"]) {
+  for (const role of ["provider", "supporter", "member"]) {
     const item = shellNavItems(role).find((i) => i.href === "/account");
     assert.equal(item.exact, true, role);
     const safety = shellNavItems(role).find((i) => i.href === "/account/safety");
@@ -116,8 +116,8 @@ test("CHW label is distinct from doctor in sidebar and account", () => {
   assert.deepEqual(providerKindLabel(["doctor"]), { en: "Doctor", bn: "ডাক্তার" });
   assert.deepEqual(providerKindLabel(["doctor", "chw"]), { en: "Doctor & health worker", bn: "ডাক্তার ও স্বাস্থ্যকর্মী" });
   assert.deepEqual(providerKindLabel(undefined), { en: "Care provider", bn: "সেবাদাতা" });
-  assert.match(read("src/app/provider/layout.tsx"), /roleLabel=\{providerKindLabel\(profile\.providerKinds\)\}/);
-  assert.match(read("src/app/account/layout.tsx"), /profile\.role === "provider" \? providerKindLabel\(profile\.providerKinds\) : null/);
+  assert.match(read("src/app/provider/layout.tsx"), /roleLabel=\{roleLabel\}/);
+  assert.match(read("src/app/account/layout.tsx"), /roleLabel=\{roleLabel\}/);
   assert.match(read("src/features/auth/AuthShell.tsx"), /side-account-sub">\{t\(roleLabel \?\? shellRoleLabel\(nav\)\)\}/);
   // Account page role pills/card use the same distinct label.
   assert.match(read("src/features/auth/account/account-copy.ts"), /role === "provider" \? t\(providerKindLabel\(providerKinds\)\)/);
