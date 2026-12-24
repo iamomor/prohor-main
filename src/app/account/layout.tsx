@@ -5,11 +5,11 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const profile = await requireAccount();
   // /account (and /account/poth) serves every role, so the label follows the
   // signed-in role instead of assuming one.
+  const kinds = profile.providerKinds ?? [];
   const roleLabel = profile.role === "mother"
     ? { en: "Mother", bn: "মা" }
     : profile.role === "supporter"
       ? { en: "Supporter", bn: "সহায়তাকারী" }
-
       : profile.role === "provider"
         ? kinds.includes("doctor") && kinds.includes("chw")
           ? { en: "Doctor & community health worker", bn: "ডাক্তার ও স্বাস্থ্যকর্মী" }

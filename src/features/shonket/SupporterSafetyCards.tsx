@@ -46,11 +46,6 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
   // therefore means "never loaded yet", not "this poll failed".
   const loadedRef = useRef(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
-  const accountRef = useRef<string | null>(null);
-  const failures = useRef(0);
-  // Raw UUIDs must never be a person's label.
-  const personLabel = (name: string | undefined, id: string, fallback: { en: string; bn: string }) =>
-    name?.trim() && !/^[0-9a-f-]{36}$/i.test(name.trim()) ? name : `${t(fallback)} ${shortRef(id)}`;
 
   useEffect(() => {
     let pending: AbortController;

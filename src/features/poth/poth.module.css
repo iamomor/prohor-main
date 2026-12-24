@@ -450,8 +450,7 @@
   .root .searchPill input[type="search"] { flex-basis: calc(100% - 6rem); }
   .pillArea { flex: 1 1 auto; max-width: none; }
   .pillSubmit { flex: 1 1 auto; }
-  .intentRow, .filterBar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
-  .intentRow::-webkit-scrollbar, .filterBar::-webkit-scrollbar { display: none; }
+  .intentRow, .filterBar { flex-wrap: nowrap; overflow-x: auto; scrollbar-gutter: stable; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
   .intentRow > *, .filterBar > * { flex: none; }
   .root :is(.intent, .filterChip, .filterMore) { white-space: nowrap; }
   .placeRow { grid-template-columns: auto minmax(0, 1fr); padding-inline: .25rem; }

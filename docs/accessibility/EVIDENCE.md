@@ -2,6 +2,21 @@
 
 **Source of truth for what is verified.** This document preserves the STEP 05 implementation results and records later audits separately.
 
+## Adapt decision brief (24 Dec 2026)
+
+Implementation of the 23 Dec PROHOR Adapt decision brief on branch `accessibility`, based on GitHub `main` at `7ace209`. The PDF supplies the product requirements. Its pilot, hardware qualification and rollout steps require separate validation.
+
+| Brief | Implementation and boundaries |
+|---|---|
+| 01–02 · Shared settings | The public Adapt page and the in-place settings dialog use the same versioned device store. Solid backgrounds, control highlighting, larger targets and confirmation duration stay local through account changes. Existing contrast, language, density and account conflict behavior use their existing contract. |
+| 03 · Visual effects | Manual solid backgrounds also respect supported OS transparency preferences. Reduced motion combines app and OS preferences and uses Jibonrekha’s static illustration with its original week, caption and controls. Adapt and Poth scrollbars remain available, and Adapt has a next-chapter action. Only routine settings confirmations can time out. Errors, urgent guidance and consent stay available in their task. |
+| 04 · Pointer and touch | The larger-target preference expands shared controls and lets actions wrap, including Barta and Bujhi. The optional static highlight applies on focus and press with a forced-colors rule. Pointer appearance, trails, shadow, touch indicators and dwell belong to the device. |
+| 05 · Magnification | The Bujhi viewer uses independent 25-point zoom from fit-width to 400%, page and directional buttons, reset, an original-file download and text. The review stays mounted while the modal is open. The renderer loads a single PDF page at a time and caps its canvas at approximately four million pixels. Dense reports can look softer at high magnification. Scanned PDF pages can lack readable text. Signed-in PDF entry is manual and uses the existing supported hemoglobin save workflow. |
+| 06 · Assistive devices | Built-in device help links to Narrator, TalkBack, Windows Magnifier and Windows eye control guidance. Screen readers and Braille displays can use the same DOM controls, text and labels. Barta keeps typing and the editable picture board. Focused view, larger targets or AAC enables an explicit review before sending from the workspace composer, with a separate Speak action and a cancel path that preserves the draft. |
+| 07 · Release evidence | Use matched synthetic tasks on the previous and candidate builds. Report independent completions over attempts, median time and requested assistance, alongside missed notices, wrong selections, misread value–unit pairs, successful muted Braille reviews and unintended gaze actions. Alternate task order and collect consented aggregate results only. A lost draft, wrong value, unintended send, trapped focus, unreachable help or broken settings save blocks rollout. Revert the affected UI change while preserving saved data and preference records. |
+
+**External validation pending.** Paid participant testing, physical Braille input and output in Bangla, eye tracking, switch hardware, actual screen readers and production account journeys still need evidence. See the [validation plan](VALIDATION_PLAN.md).
+
 ## Post-STEP 05 re-audit (20 Nov 2026)
 
 Latest verified remote `main`: `b3e60c3`. The accessibility commit `c4dc714bcb7ae2af35eb0b5b7da2e081f110c6c2` is an ancestor, and all 47 paths changed by that commit are present in the current main tree. The existing Adapt test command was restored as `npm run test:adapt` so the documented suite remains directly runnable.

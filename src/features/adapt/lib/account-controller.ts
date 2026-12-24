@@ -50,7 +50,13 @@ export class PreferenceSyncController {
   private transition(identity: AccountIdentity | null) {
     this.session ??= this.deps.readSession();
     if (this.session && this.session.userId !== identity?.id) {
-      this.writeDevice(this.session.backup); this.session = null; this.persist();
+      const { surfaces, feedbackSeconds, highlightControl, largeControls } = this.deps.readDevice().access;
+      this.writeDevice({
+        ...this.session.backup,
+        access: { ...this.session.backup.access, surfaces, feedbackSeconds, highlightControl, largeControls },
+      });
+      this.session = null;
+      this.persist();
     }
     if (identity && !this.session) {
       this.session = { userId: identity.id, backup: this.deps.readDevice(), enabled: false }; this.persist();

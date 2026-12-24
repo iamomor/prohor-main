@@ -15,6 +15,8 @@ import type {
 } from "../../lib/access-preferences";
 import { useAdaptPreferences } from "@/features/adapt/hooks/useAdaptPreferences";
 import { CloudSyncSection } from "@/features/adapt/components/CloudSyncSection";
+import { DeviceAccessControls, PreferenceConfirmation } from "@/features/adapt/components/DeviceAccessControls";
+import { AssistiveDeviceHelp } from "@/features/adapt/components/AssistiveDeviceHelp";
 import { useSystemContrastPreference } from "./ContrastPreferenceControl";
 import { hasApprovedEasyRead } from "@/features/adapt/lib/easy-read";
 import { useLanguage } from "@/i18n/use-language";
@@ -75,10 +77,10 @@ export function AccessPreferencesPanel({
   const { language, setLanguage, t } = useLanguage();
   const systemMore = useSystemContrastPreference();
   const uid = useId();
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<{ text: string } | null>(null);
   const [confirmRestore, setConfirmRestore] = useState(false);
 
-  const say = (text: Text) => setAnnouncement(t(text));
+  const say = (text: Text) => setAnnouncement({ text: t(text) });
 
   function update<K extends keyof ProhorAccessPreferences>(
     key: K,
@@ -364,6 +366,8 @@ export function AccessPreferencesPanel({
             onChange={(on) => update("focusedView", on, onOff(on))}
             t={t}
           />
+          <DeviceAccessControls />
+          <AssistiveDeviceHelp />
         </section>
 
         <section className="pro-access-section" aria-labelledby={`${uid}-talk`}>
@@ -535,7 +539,7 @@ export function AccessPreferencesPanel({
             onChange={(value) => {
               setLanguage(value);
               setAnnouncement(
-                value === "bn" ? "ভাষা বাংলা করা হয়েছে।" : "Language set to English.",
+                { text: value === "bn" ? "ভাষা বাংলা করা হয়েছে।" : "Language set to English." },
               );
             }}
             options={[
@@ -615,9 +619,7 @@ export function AccessPreferencesPanel({
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
-          <p className="pro-access-status" role="status" aria-live="polite">
-            {announcement}
-          </p>
+          <PreferenceConfirmation className="pro-access-status" message={announcement} />
         </section>
       </div>
     </div>

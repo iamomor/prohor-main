@@ -15,14 +15,13 @@ import { useSystemContrastPreference } from "@/components/accessibility/Contrast
 import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
 import { AdaptOpt, AdaptSeg, AdaptSwitch } from "./AdaptControls";
+import { DeviceAccessControls, PreferenceConfirmation } from "./DeviceAccessControls";
+import { AssistiveDeviceHelp } from "./AssistiveDeviceHelp";
 import type { ProhorTheme } from "../types/adapt.types";
 
 function useAnnounce() {
-  const [announcement, setAnnouncement] = useState("");
-  const announce = (msg: string) => {
-    setAnnouncement("");
-    setTimeout(() => setAnnouncement(msg), 20);
-  };
+  const [announcement, setAnnouncement] = useState<{ text: string } | null>(null);
+  const announce = (text: string) => setAnnouncement({ text });
   return { announcement, announce };
 }
 
@@ -50,7 +49,7 @@ export function AdaptReadingChapter() {
 
   return (
     <>
-      <InlineLiveRegion message={announcement} />
+      <PreferenceConfirmation message={announcement} className="font-semibold text-pro-primary" />
       <section className="blk" aria-labelledby="adapt-text-size">
         <h2 id="adapt-text-size" lang={language}>{L("লেখার আকার", "Text size")}</h2>
         <p className="sub" lang={language}>
@@ -323,7 +322,7 @@ export function AdaptListeningChapter() {
 
   return (
     <>
-      <InlineLiveRegion message={announcement} />
+      <InlineLiveRegion message={announcement?.text ?? ""} />
       <section className="blk" aria-labelledby="adapt-listen">
         <h2 id="adapt-listen" lang={language}>{L("শোনা", "Listening")}</h2>
         <AdaptSwitch
@@ -509,7 +508,7 @@ export function AdaptNavigationChapter() {
 
   return (
     <>
-      <InlineLiveRegion message={announcement} />
+      <PreferenceConfirmation message={announcement} className="font-semibold text-pro-primary" />
       <section className="blk" aria-labelledby="adapt-motion">
         <h2 id="adapt-motion" lang={language}>{L("নড়াচড়া, ছোঁয়া ও শব্দ", "Motion, touch and sound")}</h2>
         <AdaptSwitch
@@ -544,6 +543,12 @@ export function AdaptNavigationChapter() {
             announce(bn ? (next ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : next ? "Turned on." : "Turned off.");
           }}
         />
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-device">
+        <h2 id="adapt-device">{L("ডিভাইসের পছন্দ", "Device preferences")}</h2>
+        <DeviceAccessControls />
+        <AssistiveDeviceHelp />
       </section>
 
       <section className="blk" aria-labelledby="adapt-moving">
@@ -636,7 +641,7 @@ export function AdaptRestoreSection() {
 
   return (
     <section className="blk restore-zone" aria-labelledby="adapt-restore">
-      <InlineLiveRegion message={announcement} />
+      <PreferenceConfirmation message={announcement} className="font-semibold text-pro-primary" />
       <div className="restore-head">
         <span className="restore-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 6M4 16v-6h6" /></svg>

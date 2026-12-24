@@ -2409,6 +2409,15 @@ details.sources[open] > summary {
   .wField:focus-within .wMic > div > div > button { opacity: 1; }
   .wTools > .wMic [data-dictation-start] { background: var(--pro-primary); color: var(--pro-on-primary); }
   .wSend { grid-row: 1; grid-column: 4; }
+  :global(html[data-large-controls="true"]) .wField {
+    grid-template-columns: 56px minmax(0, 1fr) auto auto;
+    gap: .5rem;
+  }
+  :global(html[data-large-controls="true"]) :is(.wTool, .wSend, .wTools > .wMic [data-dictation-start]) {
+    width: 56px;
+    min-width: 56px;
+    min-height: 56px;
+  }
   .wField:not([data-draft]) .wSend { display: none; }
   .wUnder { justify-content: center; gap: .2rem .45rem; }
   .wUnder p:last-child svg { display: none; }
