@@ -8,10 +8,10 @@ import { useLanguage } from "@/i18n/use-language";
  * role (e.g. a doctor opening mother-only Shusthota). The redirect used to
  * be silent, landing on an account page with no explanation or navigation.
  */
-export function RoleRedirectNotice({ notice, role }: { notice?: string; role: string }) {
+export function RoleRedirectNotice({ notice, role, multiRole = false }: { notice?: string; role: string; multiRole?: boolean }) {
   const { t } = useLanguage();
   if (!notice || notice === role) return null;
-  const home = role === "provider" ? "/provider" : role === "supporter" ? "/supporter" : "/account";
+  const home = role === "mother" ? "/app" : role === "provider" ? "/provider" : role === "supporter" ? "/supporter" : "/account";
   return (
     <div
       role="status"
@@ -22,13 +22,14 @@ export function RoleRedirectNotice({ notice, role }: { notice?: string; role: st
         <span>
           {notice === "mother"
             ? t({
-                en: "That page is only for mothers, so it cannot open from your account. Your own work is in the menu on the left.",
-                bn: "ওই পাতাটি শুধু মায়েদের জন্য, তাই আপনার অ্যাকাউন্ট থেকে খোলা যাবে না। আপনার কাজ বাম দিকের মেনুতে আছে।",
+                en: "That page is only for mothers, so it cannot open from your account. Your own work is in the menu.",
+                bn: "ওই পাতাটি শুধু মায়েদের জন্য, তাই আপনার অ্যাকাউন্ট থেকে খোলা যাবে না। আপনার কাজ মেনুতে আছে।",
               })
             : t({
-                en: "That page belongs to another role, so it cannot open from your account. Your own work is in the menu on the left.",
-                bn: "ওই পাতাটি অন্য পরিচয়ের জন্য, তাই আপনার অ্যাকাউন্ট থেকে খোলা যাবে না। আপনার কাজ বাম দিকের মেনুতে আছে।",
+                en: "That page belongs to another role, so it cannot open from your account. Your own work is in the menu.",
+                bn: "ওই পাতাটি অন্য পরিচয়ের জন্য, তাই আপনার অ্যাকাউন্ট থেকে খোলা যাবে না। আপনার কাজ মেনুতে আছে।",
               })}
+          {multiRole && <> {t({ en: "You have more than one role — see them all in Account below.", bn: "আপনার একাধিক পরিচয় আছে — নিচে অ্যাকাউন্টে সবগুলো দেখুন।" })}</>}
         </span>
       </p>
       <Link href={home} className="pro-btn pro-btn-secondary shrink-0">

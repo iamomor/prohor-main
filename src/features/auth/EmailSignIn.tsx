@@ -89,8 +89,8 @@ export function EmailSignIn({
       bn: "অ্যাকাউন্ট তৈরি হয়ে থাকতে পারে। সাইন ইন চেষ্টা করুন।",
     },
     "signed-out": {
-      en: "Sign in to access your account.",
-      bn: "অ্যাকাউন্টে প্রবেশ করতে সাইন ইন করুন।",
+      en: "You have signed out. Sign in again to access your account.",
+      bn: "আপনি সাইন আউট করেছেন। আবার প্রবেশ করতে সাইন ইন করুন।",
     },
     "session-required": {
       en: "Sign in to continue. Your previous session may have expired.",
@@ -309,6 +309,12 @@ export function EmailSignIn({
             </p>
           </div>
 
+          {(message === "signed-out" || message === "session-required") && (
+            <p role="status" className="auth-status" data-banner="true">
+              {t(messages[message])}
+            </p>
+          )}
+
           {/* Stepper (sign-up only) */}
           {signup && (
             <ol
@@ -362,8 +368,8 @@ export function EmailSignIn({
                         t(
                           {
                             mother: { en: "Mother", bn: "মা" },
-                            supporter: { en: "Supporter", bn: "সহায়তাকারী" },
-                            doctor: { en: "Doctor", bn: "চিকিৎসক" },
+                            supporter: { en: "Supporter", bn: "সহায়ক" },
+                            doctor: { en: "Doctor", bn: "ডাক্তার" },
                             chw: { en: "CHW", bn: "স্বাস্থ্যকর্মী" },
                           }[r] ?? { en: r, bn: r },
                         ),

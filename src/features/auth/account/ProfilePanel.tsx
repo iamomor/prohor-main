@@ -70,7 +70,7 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
         <div className="acct-card-head">
           <div className="grid gap-1">
             <h2 id="acct-details-title" className="acct-h2">{t({ en: "Personal details", bn: "ব্যক্তিগত তথ্য" })}</h2>
-            <p className="acct-hint">{t({ en: "Only you can see these. Supporters see your name only.", bn: "এগুলো শুধু আপনি দেখতে পান। সহায়তাকারীরা শুধু আপনার নাম দেখেন।" })}</p>
+            <p className="acct-hint">{t({ en: "Only you can see these. Supporters see your name only.", bn: "এগুলো শুধু আপনি দেখতে পান। সহায়করা শুধু আপনার নাম দেখেন।" })}</p>
           </div>
           {!editing && (
             <button ref={editButton} type="button" className="acct-btn acct-btn-sm" onClick={() => { setStatus(null); setEditing(true); }}>

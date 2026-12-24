@@ -52,14 +52,14 @@ export const careStages: { value: string; label: Text }[] = [
 export const supporterTypes: { value: string; label: Text }[] = [
   { value: "family", label: { en: "Family member", bn: "পরিবারের সদস্য" } },
   { value: "caregiver", label: { en: "Caregiver", bn: "যত্নকারী" } },
-  { value: "supporter", label: { en: "Friend or other supporter", bn: "বন্ধু বা অন্য সহায়তাকারী" } },
+  { value: "supporter", label: { en: "Friend or other supporter", bn: "বন্ধু বা অন্য সহায়ক" } },
 ];
 
 export const roleName = (role: string, t: T, providerKinds?: readonly ("doctor" | "chw")[] | null) =>
   role === "mother" ? t({ en: "Mother", bn: "মা" })
     // Doctor and স্বাস্থ্যকর্মী are distinct labels, never one generic provider.
     : role === "provider" ? t(providerKindLabel(providerKinds))
-      : role === "supporter" ? t({ en: "Supporter", bn: "সহায়তাকারী" })
+      : role === "supporter" ? t({ en: "Supporter", bn: "সহায়ক" })
         : t({ en: "Account", bn: "অ্যাকাউন্ট" });
 
 /** One place for every API result code shown on this page. */

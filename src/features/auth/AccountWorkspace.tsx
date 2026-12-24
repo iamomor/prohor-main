@@ -127,7 +127,7 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
   const isSupporter = account?.activeRole === "supporter";
   const tabs: { id: Tab; label: string }[] = account?.onboarded ? [
     { id: "profile", label: t({ en: "Profile", bn: "প্রোফাইল" }) },
-    ...(isMother || isSupporter ? [{ id: "supporters" as const, label: isMother ? t({ en: "Supporters", bn: "সহায়তাকারী" }) : t({ en: "Mothers you support", bn: "যে মায়েদের সহায়তা করছেন" }) }] : []),
+    ...(isMother || isSupporter ? [{ id: "supporters" as const, label: isMother ? t({ en: "Supporters", bn: "সহায়ক" }) : t({ en: "Mothers you support", bn: "যে মায়েদের সহায়তা করছেন" }) }] : []),
     { id: "security", label: t({ en: "Security", bn: "নিরাপত্তা" }) },
     { id: "ai", label: t({ en: "AI and privacy", bn: "এআই ও গোপনীয়তা" }) },
   ] : [];
@@ -181,7 +181,7 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
       <header className="acct-hero">
         <span className="acct-hero-avatar" aria-hidden="true">{account.displayName.trim().charAt(0).toUpperCase() || <UserRound size={30} />}</span>
         <div className="acct-hero-text">
-          <p className="acct-hero-kicker">{supporter ? t({ en: "Supporter account", bn: "সহায়তাকারীর অ্যাকাউন্ট" }) : t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</p>
+          <p className="acct-hero-kicker">{supporter ? t({ en: "Supporter account", bn: "সহায়কের অ্যাকাউন্ট" }) : t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</p>
           <h1 className="acct-hero-name">{account.displayName.trim() || t({ en: "Your account", bn: "আপনার অ্যাকাউন্ট" })}</h1>
           <div className="acct-hero-meta">
             {email && <span className="acct-hero-email"><Mail size={15} aria-hidden="true" /><span lang="en" dir="ltr">{email}</span></span>}
