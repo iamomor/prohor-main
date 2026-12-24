@@ -1395,6 +1395,22 @@ async function answerBartaQuestionTurn(
   const stickyExempt = /কোনোটাই নেই|কোনোটা নেই|none of these|এখন নড়ছে|আবার নড়ছে|রক্তপাত বন্ধ|এখন আর হচ্ছে না|moving again|bleeding stopped/iu
     .test(question.normalize("NFKC"));
   const shortFollowUp = question.normalize("NFKC").trim().split(/\s+/u).filter(Boolean).length <= 16;
+  // Crisis never downgrades inside a conversation: any later turn,
+  // however long or new-topic it looks, stays crisis until she
+  // explicitly says she is safe / someone is with her now.
+  const crisisResolved = /(?:এখন নিরাপদ|পাশে আছে এখন|কেউ পাশে এসেছে|i am safe now|someone is with me now|safe achi ekhon|pashe ache ekhon)/iu
+    .test(question.normalize("NFKC"));
+  if (recentUserMessages.length > 0 && !stickyExempt && !crisisResolved) {
+    const previous = previousSafetyState();
+    if (previous?.kind === "crisis" || previous?.kind === "safeguarding") {
+      return {
+        ...previous.answer,
+        message: language === "bn"
+          ? `অপেক্ষা করবেন না। আজই, এখনই সাহায্য নিন। ${"message" in previous.answer ? previous.answer.message : ""}`
+          : `Do not wait. Get help now. ${"message" in previous.answer ? previous.answer.message : ""}`,
+      } as BartaAnswer;
+    }
+  }
   if (recentUserMessages.length > 0 && !stickyExempt && (shortFollowUp || followUpAction)) {
     const previous = previousSafetyState();
     if (previous?.kind === "safeguarding") return previous.answer;
