@@ -26,7 +26,7 @@ test("stages without reviewed content show nothing rather than invented advice",
 
 test("no diet prescription, calorie deficit, weight-loss target or restriction programme is written", () => {
   const noComments = text => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  const src = noComments(readFileSync("src/features/shusthota/nutrition.ts", "utf8") + readFileSync("src/features/shusthota/FoodForYourStage.tsx", "utf8"));
+  const src = noComments(readFileSync("src/features/shusthota/nutrition.ts", "utf8") + readFileSync("src/features/shusthota/FoodMovement.tsx", "utf8"));
   const shown = [...foodFor("pregnancy", "en"), ...foodFor("after_birth", "en")].map(i => i.text).join(" ");
   for (const bad of [/\bkcal\b/i, /calorie deficit/i, /lose weight/i, /weight.loss/i, /\bdiet plan for you\b(?!, )/i]) {
     assert.equal(bad.test(shown), false, String(bad));
@@ -37,8 +37,8 @@ test("no diet prescription, calorie deficit, weight-loss target or restriction p
 test("outdoor card: no invented advice; model estimates labelled; hydration and Shonket linked", () => {
   const src = readFileSync("src/features/shusthota/weather/OutdoorConditions.tsx", "utf8");
   assert.match(src, /not a reading of your home or your health/);
-  assert.match(src, /href="#hydration-habits"/);
-  assert.match(readFileSync("src/features/shusthota/HydrationHabits.tsx", "utf8"), /id="hydration-habits"/);
+  assert.match(src, /href="#water"/);
+  assert.match(readFileSync("src/features/shusthota/WaterHabits.tsx", "utf8"), /id="water"/);
   assert.doesNotMatch(src, /drink \d|stay indoors|unhealthy|hazardous|dangerous/i);
   const route = readFileSync("src/app/api/outdoor-conditions/route.ts", "utf8");
   assert.match(route, /if \(!result\.success \|\| \(!weather && !air\)\)/);
