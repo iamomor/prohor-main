@@ -2,7 +2,7 @@ import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { calmMatchReasons, calmSearchRequest, parseCalmSelection } from "@/lib/contracts/shusthota-calm";
 import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
-import { checkUserRateLimit, FINDER_RATE_LIMIT, RATE_LIMIT_DAY_MS } from "@/features/shusthota/server-limits";
+import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry, FINDER_RATE_LIMIT, RATE_LIMIT_DAY_MS } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { getPublishedReviewedResources } from "@/features/shusthota/reviewed-content";
 import { geminiServiceState, getGeminiJson } from "@/features/shusthota/gemini-json";
@@ -45,7 +45,8 @@ export async function POST(request: Request) {
   const bucketName = demoBucket ? "shusthota-calm-demo" : "shusthota-calm";
   const retryAfter = checkUserRateLimit(aiRateLimitKey(request, access), { name: bucketName, max: demoBucket ? FINDER_RATE_LIMIT.demoPerMinute : FINDER_RATE_LIMIT.motherPerMinute })
     || checkUserRateLimit(aiRateLimitKey(request, access), { name: `${bucketName}-day`, max: demoBucket ? FINDER_RATE_LIMIT.demoPerDay : FINDER_RATE_LIMIT.motherPerDay, windowMs: RATE_LIMIT_DAY_MS })
-    || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? 60 : 300, shared: true });
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-calm-demo-total" : "shusthota-calm-total", max: demoBucket ? DEMO_AI_SHARED_PER_MINUTE : 300, shared: true })
+    || (demoBucket ? demoAiDailyBudgetRetry() : 0);
   if (retryAfter) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retryAfter));

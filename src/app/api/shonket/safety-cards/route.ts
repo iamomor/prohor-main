@@ -17,7 +17,11 @@ function failure(code: string | undefined) {
   if (code !== "42501" && code !== "22023") console.error("shonket safety-cards unavailable", code ?? "unknown");
   if (code === "42501") return jsonNoStore({ code: "access-denied" }, 403);
   if (code === "22023") return jsonNoStore({ code: "invalid-input" }, 400);
-  return jsonNoStore({ code: "unavailable" }, 503);
+  // Transient unavailability: tell the client when a retry is worthwhile
+  // instead of leaving the supporter with a dead error.
+  const response = jsonNoStore({ code: "unavailable" }, 503);
+  response.headers.set("Retry-After", "5");
+  return response;
 }
 
 export async function GET() {
