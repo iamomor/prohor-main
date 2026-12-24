@@ -164,7 +164,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   }, []);
   useEffect(() => {
     const timer = window.setTimeout(load, 0);
-    const poll = window.setInterval(() => { if (!document.hidden && inFlightRef.current.size === 0) void load(); }, 30_000);
+    const poll = window.setInterval(() => { if (!document.hidden && inFlightRef.current.size === 0) void load(); }, 60_000);
     const vis = () => { if (!document.hidden && inFlightRef.current.size === 0) void load(); };
     document.addEventListener("visibilitychange", vis);
     return () => { window.clearTimeout(timer); window.clearInterval(poll); document.removeEventListener("visibilitychange", vis); };

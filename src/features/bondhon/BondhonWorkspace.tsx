@@ -10,7 +10,9 @@ import { useLanguage } from "@/i18n/use-language";
 import type { OwnProfile } from "@/lib/auth/access";
 import { providerRequestSummarySchema, supportRequestSchema, type ProviderRequestSummary, type SupportRequest } from "@/lib/contracts/bondhon";
 import { pageSchema } from "@/lib/contracts/transport";
-import { CareRequestForm, type FormInitial } from "./CareRequestForm";
+import dynamic from "next/dynamic";
+import type { FormInitial } from "./CareRequestForm";
+const CareRequestForm = dynamic(() => import("./CareRequestForm").then(m => m.CareRequestForm), { ssr: false });
 import { CareRequestDetail } from "./CareRequestDetail";
 import { RevokeDialog } from "./RevokeDialog";
 import { SharingNow } from "./SharingNow";
@@ -20,7 +22,7 @@ import { accommodations, statusNames, words } from "./bondhon-copy";
 import { accessState, digits, formatLeft, formatWhen, isOpenAccess, msLeft, queueView, type QueueFilter } from "./bondhon-view";
 import { clearLocalDraft, parseBondhonDraft, readLocalDraft, writeLocalDraft, type BondhonDraft } from "./bondhon-draft";
 import styles from "./bondhon.module.css";
-import { NotificationPreferences } from "./NotificationPreferences";
+const NotificationPreferences = dynamic(() => import("./NotificationPreferences").then(m => m.NotificationPreferences), { ssr: false });
 import { BondhonRail, EndingSoonest, HomeStrip, NeedComposer, RailNotifications, RequestList, useRecipientNames } from "./BondhonHome";
 
 const filterNames: Record<QueueFilter, { en: string; bn: string }> = {
@@ -56,6 +58,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
   const controller = useRef<AbortController | null>(null);
   const loadedPages = useRef(1);
   const [checked, setChecked] = useState(false);
+  const checkedRef = useRef(false);
   const [savedDraft, setSavedDraft] = useState<BondhonDraft | null>(null);
   const [resumeDraft, setResumeDraft] = useState<BondhonDraft | null>(null);
   const [draftNote, setDraftNote] = useState<{ en: string; bn: string } | null>(null);
@@ -79,7 +82,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     const seq = ++sequence.current;
     const request = new AbortController();
     controller.current = request;
-    setBusy(true); setFailed(false);
+    if (!checkedRef.current) setBusy(true); setFailed(false);
     try {
       const path = provider ? "/api/provider/requests" : "/api/care-requests";
       const schema = provider ? pageSchema(providerRequestSummarySchema) : pageSchema(supportRequestSchema);
@@ -105,8 +108,12 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       // request must be at the top immediately, not after a refresh.
       const fresh = [...new Map(collected.map(item => [item.id, item])).values()]
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-      setItems(previous => after ? [...previous.filter(item => !fresh.some(next => next.id === item.id)), ...fresh] : fresh);
-      setCursor(nextCursor); setNow(Date.now()); setChecked(true); setFailed(false);
+      setItems(previous => {
+        if (after) return [...previous.filter(item => !fresh.some(next => next.id === item.id)), ...fresh];
+        const same = previous.length === fresh.length && previous.every((item, i) => item.id === fresh[i].id && item.updatedAt === fresh[i].updatedAt && item.status === fresh[i].status);
+        return same ? previous : fresh;
+      });
+      setCursor(nextCursor); setNow(Date.now()); checkedRef.current = true; setChecked(true); setFailed(false);
       return fresh;
     } catch {
       // A failed refresh (including the 30-second auto-refresh) must never
@@ -123,14 +130,14 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
     const counter = sequence;
     const activeController = controller;
     const loadLock = loading;
-    window.setTimeout(() => setNow(Date.now()), 0); const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    window.setTimeout(() => setNow(Date.now()), 0); const clock = window.setInterval(() => setNow(Date.now()), 60_000);
     const initialLoad = window.setTimeout(() => void load(), 0);
     function visibility() {
       if (document.hidden && provider) { counter.current++; activeController.current?.abort(); loadLock.current = false; setBusy(false); setChecked(false); setItems([]); setCursor(null); }
       if (!document.hidden) void load();
     }
     document.addEventListener("visibilitychange", visibility);
-    const interval = window.setInterval(() => { if (!document.hidden) void load(); }, 30_000);
+    const interval = window.setInterval(() => { if (!document.hidden) void load(); }, 60_000);
     return () => { counter.current++; activeController.current?.abort(); loadLock.current = false; window.clearInterval(clock); window.clearTimeout(initialLoad); document.removeEventListener("visibilitychange", visibility); window.clearInterval(interval); };
   }, [load, view, refresh, provider]);
   const firstList = useRef(true);

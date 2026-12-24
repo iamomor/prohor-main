@@ -28,7 +28,7 @@ test("family task assign prepends the confirmed task in place", () => {
 test("sharing counts carry units (people vs requests)", () => {
   const sharing = read("src/features/bondhon/SharingNow.tsx");
   assert.match(sharing, /across \$\{count\}/);
-  assert.match(sharing, /Stop all sharing \(\$\{count\}/);
+  assert.match(sharing, /Stop all sharing \(\$\{count \+ uncheckedItems\.length\}/);
   assert.doesNotMatch(sharing, /sr-only" : styles\.meta/);
 });
 
