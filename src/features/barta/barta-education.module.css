@@ -157,7 +157,7 @@
 /* The conversation lives in one fixed-height box. The page never jumps; older messages scroll inside it. */
 .stage {
   position: relative;
-  height: clamp(8.5rem, 52svh, 34rem);
+  height: clamp(14rem, 62svh, 42rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -1269,7 +1269,7 @@ details.sources[open] > summary {
   flex-direction: column;
   min-width: 0;
   /* The card fits the screen like a phone chat: header on top, composer at the bottom, only the middle scrolls. */
-  height: clamp(32rem, calc(100svh - 5rem), 54rem);
+  height: clamp(38rem, calc(100svh - 2rem), 62rem);
   overflow: hidden;
   border: 1px solid var(--w-line);
   border-radius: 22px;
@@ -1366,6 +1366,10 @@ details.sources[open] > summary {
   min-height: 0;
   padding: 1.2rem 1.2rem 0.6rem;
   overflow-y: auto;
+  /* The sticky "latest answer" button and any sticky banner must never
+     sit over the answer she scrolled to: reserve room at both ends. */
+  scroll-padding-top: 1rem;
+  scroll-padding-bottom: 5.5rem;
   overscroll-behavior: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
@@ -1379,6 +1383,7 @@ details.sources[open] > summary {
 .wLatest {
   position: sticky;
   bottom: 0.4rem;
+  z-index: 2;
   align-self: flex-end;
   margin-inline-end: 0.4rem;
   display: inline-flex;
@@ -2087,7 +2092,7 @@ details.sources[open] > summary {
   }
   .wThread {
     flex: none;
-    height: 64svh;
+    height: 72svh;
     padding: 1rem 0.8rem 0.4rem;
   }
   .wTray[data-open] {
@@ -2149,9 +2154,10 @@ details.sources[open] > summary {
 /* Render the supplied Barta prototype with the shared appearance tokens. */
 .wChat {
   --w-canvas: var(--pro-barta-canvas);
-  /* Header, tabs and shell sit above the card: leave room for them so the
-     composer is on the first screen, not below the fold. */
-  height: clamp(480px, calc(100svh - 320px), 900px);
+  /* Taller main chat window: welcome, chips and the picture board were
+     squashed/clipped when this reserved 320px for the shell above.
+     Reserve only 96px now so the window uses nearly the full screen. */
+  height: clamp(720px, calc(100svh - 96px), 1080px);
   border-radius: 24px;
   box-shadow: var(--pro-shadow-1), 0 18px 48px -24px color-mix(in srgb,var(--pro-text) 28%,transparent);
 }
@@ -2178,7 +2184,7 @@ details.sources[open] > summary {
 .settingsMenu select { min-height: 44px; max-width: 100%; padding: .25rem .4rem; border: 1px solid var(--pro-control-border); border-radius: 10px; background: var(--pro-elevated); }
 .settingsMenu a { padding: .6rem; color: var(--pro-primary); font-weight: 600; }
 .wThread { padding: 0; background: radial-gradient(120% 70% at 50% 0%,var(--pro-elevated),transparent 60%),radial-gradient(60% 50% at 85% 100%,color-mix(in srgb,var(--pro-primary) 16%,transparent),transparent 70%),radial-gradient(50% 45% at 10% 90%,color-mix(in srgb,var(--pro-accent) 22%,transparent),transparent 70%),var(--w-canvas); }
-.wWelcome { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1.4rem; gap: .9rem; }
+.wWelcome { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.25rem 1.4rem; gap: .75rem; }
 .wWelcome > .wAva { width: 76px; height: 76px; font-size: 1.9rem; }
 .wWelcome > .wAva {
   box-shadow: 0 0 0 12px color-mix(in srgb, var(--pro-primary) 12%, transparent), 0 10px 26px -8px var(--pro-primary);
@@ -2210,7 +2216,9 @@ details.sources[open] > summary {
 .wChip svg { color: var(--pro-primary); }
 .wLink { min-height: 44px; }
 .wTrace { font-size: .8rem; }
-.wThread .thread { width: 100%; max-width: 760px; margin: 0 auto; padding: 1.6rem 1.4rem 1.2rem; gap: 1.1rem; }
+/* Generous bottom padding: after auto-scroll the answer tail and its
+   follow-up chips sit fully above the composer, never half-clipped. */
+.wThread .thread { width: 100%; max-width: 760px; margin: 0 auto; padding: 1.6rem 1.4rem 2.75rem; gap: 1.1rem; }
 .wThread .question { background: var(--pro-primary); color: var(--pro-on-primary); border-radius: 20px 20px 6px 20px; padding: .7rem 1.1rem; font-size: 1.02rem; }
 .wThread .question span { color: inherit; }
 .wThread .answer { position: relative; margin-inline-start: 42px; display: block; padding: 1.1rem 1.25rem 1rem; border: 1px solid var(--w-line); border-radius: 6px 22px 22px 22px; background: var(--pro-elevated); box-shadow: 0 10px 28px -22px color-mix(in srgb,var(--pro-text) 50%,transparent); }
@@ -2316,18 +2324,22 @@ details.sources[open] > summary {
 .wTrayHead h2 { font-family: var(--pro-font-body); }
 .wTrayHead h2 small { display: block; color: var(--pro-muted); font-family: var(--pro-font-body); font-size: .82rem; font-weight: 400; }
 .wTrayClose { border: 1px solid var(--w-line); min-height: 40px; flex: none; font-size: .88rem; font-weight: 500; padding-inline: .9rem; }
-.wTrayBody { display: flex; padding: 0 1.2rem .8rem; overflow: auto; }
+.wTrayBody { display: flex; padding: 0 1.2rem 1.2rem; overflow: auto; }
 .wTrayBody > section { display: flex; flex-direction: column; gap: .7rem; min-width: 0; min-height: 0; width: 100%; }
-.wTrayBody [data-aac="sentence"] { flex: 0 1 auto; min-height: 0; max-height: 55%; overflow-y: auto; margin-bottom: 0; }
+/* The sentence box never shrinks or scrolls internally: its action row
+   (শেষটা মুছুন / পড়ে শুনুন / আমার প্রশ্নে যোগ করুন) and the বাংলা toggle
+   must be fully visible the moment the board opens. The tray body and
+   the tile grid scroll instead. */
+.wTrayBody [data-aac="sentence"] { flex: none; min-height: 0; max-height: none; overflow: visible; margin-bottom: 0; }
 .wTrayBody [data-aac="categories"] { flex: none; min-width: 0; }
-.wTrayBody [data-aac="tiles"] { flex: 1; min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: thin; }
+.wTrayBody [data-aac="tiles"] { flex: 1; min-height: 11rem; overflow-y: auto; align-content: start; scrollbar-width: thin; padding-bottom: .25rem; }
 .wTrayBody [data-aac="sentence-actions"] > button:first-child { border: 1px solid var(--w-line); background: var(--pro-elevated); border-radius: 999px; font-weight: 500; }
 
 .wTrayBody [data-aac="categories"] [role="tablist"] { padding: .25rem; background: var(--pro-surface); border-radius: 16px; }
 .wTrayBody [data-aac="categories"] [role="tab"] { flex: 1 0 auto; justify-content: center; padding-inline: .65rem; border-color: transparent; background: transparent; }
 .wTrayBody [data-aac="categories"] [role="tab"][aria-selected="true"] { background: var(--pro-elevated); color: var(--pro-primary); border-color: transparent; }
 .wTrayBody [data-aac="tiles"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.wTrayBody [data-aac="tiles"] > button { display: flex; flex-direction: row; justify-content: start; gap: .6rem; min-height: 68px; padding: .5rem .6rem; text-align: start; border-radius: 18px; }
+.wTrayBody [data-aac="tiles"] > button { display: flex; flex-direction: row; justify-content: start; gap: .6rem; min-height: 88px; padding: .6rem .7rem; text-align: start; border-radius: 18px; }
 .wTrayBody [data-aac="tiles"] > button > span[aria-hidden="true"]:not([class*="absolute"]) { flex: none; width: 40px; height: 40px; border-radius: 12px; color: var(--pro-primary); background: var(--pro-surface); }
 .wTrayBody [data-aac="tile-label"] { min-width: 0; overflow-wrap: anywhere; }
 .wTrayBody [data-aac="tiles"] > button[data-aac="more"] { grid-column: 1 / -1; justify-content: center; min-height: 44px; border: 0; color: var(--pro-primary); text-decoration: underline; background: transparent; }
@@ -2369,7 +2381,7 @@ details.sources[open] > summary {
 .mobileSheet .wTrayHead h2 small { display: block; }
 .mobileSheet .wTrayClose { display: grid; place-items: center; width: 44px; padding: 0; border: 0; }
 .mobileSheet .wTrayBody > section { gap: .6rem; }
-.mobileSheet .wTrayBody [data-aac="sentence"] { flex: 0 0 auto; max-height: min(34dvh, 16rem); background: var(--pro-surface); border: 0; border-radius: 12px; }
+.mobileSheet .wTrayBody [data-aac="sentence"] { flex: 0 0 auto; max-height: none; overflow: visible; background: var(--pro-surface); border: 0; border-radius: 12px; }
 .mobileSheet .wTrayBody [data-aac="sentence"] > div:nth-child(2):empty { display: none; }
 .mobileSheet [data-aac="sentence-actions"] { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; }
 .mobileSheet [data-aac="sentence-actions"] > button:last-child { width: 100%; justify-content: center; margin: 0; border-radius: 16px; }
@@ -2378,7 +2390,7 @@ details.sources[open] > summary {
 .mobileSheet :is([data-aac="sentence-actions"], [data-aac="categories"]) button:focus-visible { outline-offset: -2px; }
 
 @media (max-width: 640px) {
-  .wChat { height: max(420px, calc(100svh - 9rem)); }
+  .wChat { height: max(520px, calc(100svh - 7rem)); }
   .wHead { padding-inline: .75rem; }
   .wActions { gap: .15rem; }
   .mobileUrgent { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-height: 44px; padding-inline: .55rem; border: 1px solid var(--pro-danger); border-radius: 999px; color: var(--pro-danger); font-size: .85rem; font-weight: 600; }
@@ -2409,6 +2421,15 @@ details.sources[open] > summary {
   .wField:focus-within .wMic > div > div > button { opacity: 1; }
   .wTools > .wMic [data-dictation-start] { background: var(--pro-primary); color: var(--pro-on-primary); }
   .wSend { grid-row: 1; grid-column: 4; }
+  :global(html[data-large-controls="true"]) .wField {
+    grid-template-columns: 56px minmax(0, 1fr) auto auto;
+    gap: .5rem;
+  }
+  :global(html[data-large-controls="true"]) :is(.wTool, .wSend, .wTools > .wMic [data-dictation-start]) {
+    width: 56px;
+    min-width: 56px;
+    min-height: 56px;
+  }
   .wField:not([data-draft]) .wSend { display: none; }
   .wUnder { justify-content: center; gap: .2rem .45rem; }
   .wUnder p:last-child svg { display: none; }

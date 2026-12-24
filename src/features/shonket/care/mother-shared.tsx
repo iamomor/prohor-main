@@ -2,15 +2,15 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { careFetch } from "@/features/bondhon/client";
 import { careRecipientsSchema } from "@/lib/contracts/bondhon";
-import { EMPTY_WATCH, readWatch, subscribeWatch, watchState, type Watch } from "../first-24h";
+import { EMPTY_WATCH, readWatch, readinessSteps, subscribeWatch, watchState, type Watch } from "../first-24h";
 import { loadMyRequests, type CareItem } from "./care-data";
 import { useEmergencyContact, w, type SheetRow } from "./CareFrame";
 
-export function useWatch(): Watch {
-  return useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
+export function useWatch(account?: string | null): Watch {
+  return useSyncExternalStore(subscribeWatch, () => readWatch(account), () => EMPTY_WATCH);
 }
-export function useFirstDay() {
-  const watch = useWatch();
+export function useFirstDay(account?: string | null) {
+  const watch = useWatch(account);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(id); }, []);
   return { watch, state: watchState(watch, new Date(now)) };
@@ -20,27 +20,35 @@ export function useFirstDay() {
 export function useMyRequests(account: string) {
   const [items, setItems] = useState<CareItem[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [namesFailed, setNamesFailed] = useState(false);
   const [error, setError] = useState(false);
   const [partial, setPartial] = useState(false);
   const [tick, setTick] = useState(0);
+  // Account change: never keep the previous mother's list/names on screen
+  // (render-phase reset; a same-account reload keeps the confirmed list).
+  const [seenAccount, setSeenAccount] = useState(account);
+  if (seenAccount !== account) {
+    setSeenAccount(account);
+    setItems(null); setNames({}); setNamesFailed(false); setError(false); setPartial(false);
+  }
   useEffect(() => {
     const controller = new AbortController();
     loadMyRequests(account, controller.signal)
       .then(result => { setItems(result.items); setPartial(result.partial); setError(false); })
       .catch(() => { if (!controller.signal.aborted) setError(true); });
     careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
-      .then(list => setNames(Object.fromEntries(list.map(person => [person.id, person.displayName]))))
-      .catch(() => undefined); // names are optional; the request still shows without them
+      .then(list => { setNames(Object.fromEntries(list.map(person => [person.id, person.displayName]))); setNamesFailed(false); })
+      .catch(() => { if (!controller.signal.aborted) setNamesFailed(true); });
     return () => controller.abort();
   }, [account, tick]);
-  return { items, names, error, partial, reload: () => setTick(value => value + 1) };
+  return { items, names, namesFailed, error, partial, reload: () => setTick(value => value + 1) };
 }
 
 /** "Get ready" progress: saved contact, where to go + who drives, a blood donor. */
-export function useReadiness() {
+export function useReadiness(account?: string | null) {
   const contact = useEmergencyContact(true);
-  const watch = useWatch();
-  const steps = [contact.kind === "ready", Boolean(watch.facilityName && watch.transport), watch.donors.length > 0];
+  const watch = useWatch(account);
+  const steps = readinessSteps(contact.kind === "ready", watch);
   return { contact, watch, steps, count: steps.filter(Boolean).length };
 }
 

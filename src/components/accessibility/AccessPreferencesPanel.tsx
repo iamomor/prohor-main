@@ -15,6 +15,8 @@ import type {
 } from "../../lib/access-preferences";
 import { useAdaptPreferences } from "@/features/adapt/hooks/useAdaptPreferences";
 import { CloudSyncSection } from "@/features/adapt/components/CloudSyncSection";
+import { DeviceAccessControls, PreferenceConfirmation } from "@/features/adapt/components/DeviceAccessControls";
+import { AssistiveDeviceHelp } from "@/features/adapt/components/AssistiveDeviceHelp";
 import { useSystemContrastPreference } from "./ContrastPreferenceControl";
 import { hasApprovedEasyRead } from "@/features/adapt/lib/easy-read";
 import { useLanguage } from "@/i18n/use-language";
@@ -75,10 +77,10 @@ export function AccessPreferencesPanel({
   const { language, setLanguage, t } = useLanguage();
   const systemMore = useSystemContrastPreference();
   const uid = useId();
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<{ text: string } | null>(null);
   const [confirmRestore, setConfirmRestore] = useState(false);
 
-  const say = (text: Text) => setAnnouncement(t(text));
+  const say = (text: Text) => setAnnouncement({ text: t(text) });
 
   function update<K extends keyof ProhorAccessPreferences>(
     key: K,
@@ -96,13 +98,11 @@ export function AccessPreferencesPanel({
 
   return (
     <div className="pro-access-panel" lang={language}>
-      <div className="pro-access-head">
+      <div className="pro-access-head" style={{ paddingTop: "max(1.15rem, env(safe-area-inset-top))", overflow: "visible" }}>
         <div>
-          <h2 id={titleId}>
+          <h2 id={titleId} style={{ lineHeight: 1.45, overflowWrap: "anywhere" }}>
             {t({ bn: "সহজে ব্যবহার", en: "Accessibility" })}{" "}
-            <span className="pro-access-en" lang={language === "bn" ? "en" : "bn"}>
-              {language === "bn" ? "Accessibility" : "সহজে ব্যবহার"}
-            </span>
+            {language === "bn" && <span className="pro-access-en" lang="en">Accessibility</span>}
           </h2>
           <p>
             {t({
@@ -149,6 +149,7 @@ export function AccessPreferencesPanel({
               { value: "default", label: { bn: "সাধারণ", en: "Standard" }, small: "100%" },
               { value: "large", label: { bn: "বড়", en: "Large" }, small: "112%" },
               { value: "extra-large", label: { bn: "আরো বড়", en: "Extra large" }, small: "125%" },
+              { value: "huge", label: { bn: "সবচেয়ে বড়", en: "Largest" }, small: "200%" },
             ]}
             t={t}
           />
@@ -366,6 +367,8 @@ export function AccessPreferencesPanel({
             onChange={(on) => update("focusedView", on, onOff(on))}
             t={t}
           />
+          <DeviceAccessControls />
+          <AssistiveDeviceHelp />
         </section>
 
         <section className="pro-access-section" aria-labelledby={`${uid}-talk`}>
@@ -384,22 +387,22 @@ export function AccessPreferencesPanel({
             }
             options={[
               { value: "text", label: { bn: "লিখে কথা", en: "Write" } },
-              { value: "aac", label: { bn: "ছবি ও লেখা", en: "Pictures and text" }, small: "AAC" },
+              { value: "aac", label: { bn: "কথা বলার বোর্ড", en: "Talking board" }, small: { bn: "ছবি ও বাক্য দিয়ে", en: "Pictures & sentences" } },
             ]}
             t={t}
           />
           <p className="pro-access-hint" style={{ marginTop: "0.5rem" }}>
             {t({
-              bn: "ছবি ও লেখা বাছলে প্রতিটি মডিউলের যোগাযোগ টুলে ছবির বোর্ড সামনে আসবে। লেখা সব জায়গায় কাজ করে।",
-              en: "Choose Pictures and text and the picture board comes forward in every module’s communication tools. Writing works everywhere.",
+              bn: "কথা বলার বোর্ড বাছলে প্রতিটি মডিউলের নিচের যোগাযোগ টুলে ছবি ও বাক্যের বোর্ড সামনে আসবে। লেখা সব জায়গায় কাজ করে।",
+              en: "Choose the talking board and the picture and sentence board comes forward in every module’s communication tools at the bottom. Writing works everywhere.",
             })}
           </p>
 
           <ToolRow
-            title={{ bn: "ছবি ও চিহ্ন", en: "Pictures and symbols" }}
+            title={{ bn: "কথা বলার বোর্ড", en: "Talking board" }}
             body={{
-              bn: "ছবি বেছে বেছে কথা সাজানো যায়। পেজের নিচের যোগাযোগের সারিতে এই সুবিধা পাবেন।",
-              en: "Build what you want to say by choosing pictures. You will find it in the communication strip at the bottom of the page.",
+              bn: "ছবি ও বাক্য দিয়ে কথা বলুন — ছবি বেছে বেছে নিজের কথা সাজানো যায়। পেজের নিচে ‘কথা বলার বোর্ড’ বোতামে এই সুবিধা পাবেন।",
+              en: "Picture and sentence board — build what you want to say by choosing pictures. You will find it on the “Talking board” button at the bottom of the page.",
             }}
             t={t}
           />
@@ -537,7 +540,7 @@ export function AccessPreferencesPanel({
             onChange={(value) => {
               setLanguage(value);
               setAnnouncement(
-                value === "bn" ? "ভাষা বাংলা করা হয়েছে।" : "Language set to English.",
+                { text: value === "bn" ? "ভাষা বাংলা করা হয়েছে।" : "Language set to English." },
               );
             }}
             options={[
@@ -617,9 +620,7 @@ export function AccessPreferencesPanel({
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </div>
-          <p className="pro-access-status" role="status" aria-live="polite">
-            {announcement}
-          </p>
+          <PreferenceConfirmation className="pro-access-status" message={announcement} />
         </section>
       </div>
     </div>
@@ -678,7 +679,7 @@ function Segmented<T extends string>({
   legend: Text;
   name: string;
   value: T;
-  options: { value: T; label: Text; small?: string }[];
+  options: { value: T; label: Text; small?: string | Text }[];
   onChange: (value: T) => void;
   t: (text: Text) => string;
 }) {
@@ -708,7 +709,7 @@ function Segmented<T extends string>({
               onChange={() => onChange(option.value)}
             />
             <span>{t(option.label)}</span>
-            {option.small && <small>{option.small}</small>}
+            {option.small && <small>{typeof option.small === "string" ? option.small : t(option.small)}</small>}
           </label>
         ))}
       </div>

@@ -2,7 +2,7 @@ import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { boundedResponseBytes } from "@/lib/bounded-response";
-import { isSameOriginRequest } from "@/lib/same-origin";
+import { hasStrictOriginOrReferer, shusthotaVoiceGate } from "@/features/shusthota/ai-route-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +12,12 @@ const maxRequestBytes = 12_000;
 const maxAudioBytes = 20_000_000;
 
 export async function POST(request: Request) {
-  if (!isSameOriginRequest(request)) return jsonNoStore({ error: "forbidden" }, 403);
+  // Strict origin: Origin/Referer must be present and name this host.
+  if (!hasStrictOriginOrReferer(request)) return jsonNoStore({ error: "forbidden" }, 403);
+  // Shusthota-purpose calls require her persisted voice consent; Adapt/Barta
+  // callers (no purpose header) are unchanged.
+  const voiceGate = await shusthotaVoiceGate(request);
+  if (voiceGate) return jsonNoStore({ error: "forbidden", reason: voiceGate.reason }, voiceGate.status);
   const apiKey = process.env.CARTESIA_API_KEY;
   if (!apiKey) return jsonNoStore({ error: "voice_unavailable" }, 503);
   const retryAfter = await getRetryAfter(request, rateBuckets.tts);

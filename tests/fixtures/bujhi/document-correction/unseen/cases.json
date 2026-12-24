@@ -1,0 +1,115 @@
+[
+  {
+    "id": "memo",
+    "lines": [
+      "PREGNANCY CONFIRMATION MEMO - SYNTHETIC",
+      "Issue date: 2026-12-22",
+      "Recorded status: Status supplied by the clinic",
+      "Comment: Authenticity has not been independently verified"
+    ],
+    "facts": [
+      [
+        "Issue date",
+        "2026-12-22"
+      ],
+      [
+        "Recorded status",
+        "Status supplied by the clinic"
+      ],
+      [
+        "Comment",
+        "Authenticity has not been independently verified"
+      ]
+    ]
+  },
+  {
+    "id": "non-colon",
+    "lines": [
+      "LABORATORY RESULTS - SYNTHETIC",
+      "Magnesium 0.79 mmol/L",
+      "Sodium 138.6 mmol/L",
+      "Potassium 4.17 mmol/L",
+      "Comment: Refer to the complete source report"
+    ],
+    "facts": [
+      [
+        "Magnesium",
+        "0.79",
+        "mmol/L"
+      ],
+      [
+        "Sodium",
+        "138.6",
+        "mmol/L"
+      ],
+      [
+        "Potassium",
+        "4.17",
+        "mmol/L"
+      ],
+      [
+        "Comment",
+        "Refer to the complete source report"
+      ]
+    ]
+  },
+  {
+    "id": "mixed-memo",
+    "lines": [
+      "CHEMISTRY AND WRITTEN FINDINGS - SYNTHETIC",
+      "Alkaline phosphatase: 83.6 U/L",
+      "Written findings: Further clinical review requested",
+      "Date of collection: 21/12/2026"
+    ],
+    "facts": [
+      [
+        "Alkaline phosphatase",
+        "83.6",
+        "U/L"
+      ],
+      [
+        "Written findings",
+        "Further clinical review requested"
+      ],
+      [
+        "Date of collection",
+        "21/12/2026"
+      ]
+    ]
+  },
+  {
+    "id": "empty-scan",
+    "lines": [
+      "OBSTETRIC ULTRASOUND TEMPLATE - SYNTHETIC",
+      "BPD:",
+      "FL:",
+      "Conclusion:",
+      "Instructions: Empty boxes are not findings"
+    ],
+    "facts": [
+      [
+        "Instructions",
+        "Empty boxes are not findings"
+      ]
+    ],
+    "blank": true
+  },
+  {
+    "id": "bangla-memo",
+    "lines": [
+      "নমুনা রিপোর্ট",
+      "রিপোর্টের তারিখ: ২০২৬-১২-২১",
+      "পর্যবেক্ষণ: মূল রিপোর্ট চিকিৎসককে দেখান"
+    ],
+    "facts": [
+      [
+        "রিপোর্টের তারিখ",
+        "২০২৬-১২-২১"
+      ],
+      [
+        "পর্যবেক্ষণ",
+        "মূল রিপোর্ট চিকিৎসককে দেখান"
+      ]
+    ]
+  }
+]

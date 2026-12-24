@@ -8,7 +8,7 @@ import styles from "./shonket.module.css";
 
 const methods: { value: CareRequestMethod; label: string; description: string; Icon: typeof MessageSquareText }[] = [
   { value: "text", label: "Text message", description: "Communicate using written text.", Icon: MessageSquareText },
-  { value: "aac", label: "AAC-friendly", description: "Use text and communication shortcuts.", Icon: Speech },
+  { value: "aac", label: "Talking board", description: "Picture and sentence board, plus text shortcuts.", Icon: Speech },
   { value: "call", label: "Phone call", description: "The provider sees that you prefer a call. No call is placed automatically.", Icon: Phone },
 ];
 

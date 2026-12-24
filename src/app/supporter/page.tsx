@@ -1,3 +1,9 @@
-import { AccountWorkspace } from "@/features/auth/AccountWorkspace";
+import type { Metadata } from "next";
+import { SupportTasksPanel } from "@/features/bondhon/SupportTasksPanel";
 import { ShowcaseAccount } from "@/features/shusthota/demo/ShowcaseAccount";
-export default function SupporterPage() { return <><ShowcaseAccount /><AccountWorkspace supporter /></>; }
+export const metadata: Metadata = { title: "সহায়তার কাজ · Support tasks" };
+export default function SupporterPage() {
+  // Tasks are the supporter's main job. Account and sign-out live in the
+  // shell sidebar (same as every role), not duplicated on this page.
+  return <><ShowcaseAccount /><SupportTasksPanel role="supporter" /></>;
+}

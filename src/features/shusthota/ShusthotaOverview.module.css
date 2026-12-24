@@ -10,6 +10,9 @@
    (never colour alone). Works for <label> wrapping a native input
    (:has(:checked)) and for <button aria-pressed>. */
 .tile {
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
   position: relative;
   border: 1.5px solid var(--pro-control-border);
   background: var(--pro-elevated);

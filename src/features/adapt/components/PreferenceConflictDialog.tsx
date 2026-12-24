@@ -43,11 +43,12 @@ function display(value: unknown, language: "bn" | "en"): string {
     default: { bn: "সাধারণ", en: "Standard" },
     large: { bn: "বড়", en: "Large" },
     "extra-large": { bn: "আরো বড়", en: "Extra large" },
+    huge: { bn: "সবচেয়ে বড়", en: "Largest" },
     increased: { bn: "বেশি ফাঁক", en: "Relaxed" },
     relaxed: { bn: "বেশি ফাঁক", en: "Relaxed" },
     standard: { bn: "সাধারণ", en: "Standard" },
     text: { bn: "লিখে কথা", en: "Write" },
-    aac: { bn: "ছবি ও লেখা", en: "Pictures and text" },
+    aac: { bn: "কথা বলার বোর্ড", en: "Talking board" },
     bn: { bn: "বাংলা", en: "বাংলা" },
     en: { bn: "English", en: "English" },
   };

@@ -11,6 +11,7 @@ const grant = "e3000000-0000-4000-8000-000000000011";
 const record = "e3000000-0000-4000-8000-000000000012";
 const retryKey = "e3000000-0000-4000-8000-000000000013";
 const stamp = "2026-11-18T00:00:00Z";
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 const origin = "http://localhost:3000";
 const row = { id: resource, ownerUserId: actor, createdAt: stamp, updatedAt: stamp, revision: 2, dataMode: "synthetic" };
 const ownerRequest = { ...row, recipientUserId: provider, message: "Synthetic reviewed message", method: "text", purpose: "Synthetic support",
@@ -18,8 +19,8 @@ const ownerRequest = { ...row, recipientUserId: provider, message: "Synthetic re
 const providerRequest = { id: resource, createdAt: stamp, updatedAt: stamp, revision: 2, status: "delivered", providerMode: "simulated",
   method: "text", message: "Synthetic reviewed message", consentedRecords: [] };
 const consentInput = { granteeUserId: provider, record: { type: "maternal_observation", id: record, fields: ["provenance"] },
-  purpose: "Synthetic support", startsAt: stamp, expiresAt: "2026-11-19T00:00:00Z", reviewConfirmed: true };
-const coordination = { termsVersion: "bondhon-demo-2026-11-19", expiresAt: "2026-11-20T00:00:00Z", allowReplies: true, language: "en", accommodations: [], records: [{ type: "maternal_observation", id: record, fields: ["provenance"] }] };
+  purpose: "Synthetic support", startsAt: inDays(0), expiresAt: inDays(1), reviewConfirmed: true };
+const coordination = { termsVersion: "bondhon-demo-2026-11-19", expiresAt: inDays(2), allowReplies: true, language: "en", accommodations: [], records: [{ type: "maternal_observation", id: record, fields: ["provenance"] }] };
 const requestInput = { recipientUserId: provider, message: "Synthetic reviewed message", method: "text", purpose: "Synthetic support",
   consentGrantIds: [], reviewConfirmed: true, coordination };
 
@@ -35,6 +36,20 @@ function fixture({ role = "mother", expired = false, unconfirmed = false, userId
     rpc: async (name: string, params: Record<string, unknown>) => {
       if (name === "prohor_account_access") return { data: null, error: { code: "PGRST202" } };
       calls.push({ name, params });
+      // Server-side consent check: selected records are verified against the
+      // mother's own shareable records before any write RPC runs.
+      if (name === "mvp_care_shareable_records") return { data: [{
+        record: { type: "maternal_observation", id: record, fields: { provenance: {
+          source: "self_reported", verification: "self_reported", recordedAt: stamp } } },
+        recordedAt: stamp, dataMode: "synthetic",
+      }], error: null };
+      // Targeted verification (migration 20261224080000): one record by type/id.
+      if (name === "mvp_care_shareable_record") return {
+        data: params.p_record_type === "maternal_observation" && params.p_record_id === record ? {
+          record: { type: "maternal_observation", id: record, fields: { provenance: {
+            source: "self_reported", verification: "self_reported", recordedAt: stamp } } },
+          recordedAt: stamp, dataMode: "synthetic",
+        } : null, error: null };
       if (throws) throw new Error("PRIVATE_BACKEND_ERROR_SENTINEL");
       return { data: result, error };
     },
@@ -63,7 +78,9 @@ test("care candidate validates persisted owner response and sends no client acto
   expect(body.contractVersion).toBe(contractVersion);
   expect(response.headers.get("cache-control")).toBe("private, no-store");
   expect(response.headers.get("referrer-policy")).toBe("no-referrer");
-  expect(setup.calls).toEqual([{ name: "mvp_care_create_coordinated_request", params: { p_payload: requestInput, p_idempotency_key: retryKey } }]);
+  expect(setup.calls).toEqual([
+    { name: "mvp_care_shareable_record", params: { p_record_type: "maternal_observation", p_record_id: record } },
+    { name: "mvp_care_create_coordinated_request", params: { p_payload: requestInput, p_idempotency_key: retryKey } }]);
 });
 
 test("recipient selection exposes only approved simulated DTOs and is restricted to mothers", async () => {
@@ -88,7 +105,7 @@ test("consent adapter reuses typed reviewed scopes and validates returned owner 
   const response = await run("create-consent", consentInput, setup);
   expect(response.status).toBe(201);
   expect(consentGrantSchema.parse((await response.json()).data)).toEqual(data);
-  expect(setup.calls[0].name).toBe("mvp_care_create_consent");
+  expect(setup.calls.map(call => call.name)).toEqual(["mvp_care_shareable_record", "mvp_care_create_consent"]);
   const foreign = fixture({ result: { ...data, ownerUserId: provider } });
   expect((await run("create-consent", consentInput, foreign)).status).toBe(503);
 });

@@ -261,3 +261,9 @@ test("create_account: 'আমার নাম রিনা' gives the name Rina,
   const step = answerTask(nameAsk.state, "আমার নাম রিনা", visitor, "bn", NOW, key);
   expect(step).toMatchObject({ kind: "ask", state: { awaiting: "email", slots: { name: "রিনা" } } });
 });
+
+test("spoken yes and no in everyday wording; a mixed or longer sentence is neither", () => {
+  for (const yes of ["জি হ্যাঁ", "হ্যাঁ ঠিক আছে", "হ্যাঁ করো", "yes please", "ওকে", "হ্যাঁ, করেন", "পাঠিয়ে দাও"]) expect(isYes(yes), yes).toBe(true);
+  for (const no of ["না না", "না থাক", "লাগবে না", "দরকার নেই", "no thanks", "করো না", "না, পাঠিও না"]) expect(isNo(no), no).toBe(true);
+  for (const other of ["হ্যাঁ না", "হ্যাঁ কিন্তু পরে", "yes but not my weight", "না হ্যাঁ", "", "আচ্ছা", "please"]) { expect(isYes(other), other).toBe(false); expect(isNo(other), other).toBe(false); }
+});

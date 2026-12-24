@@ -1,0 +1,70 @@
+[
+  {
+    "path": "src/features/bujhi/SourcePreview.tsx",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/source-preview.module.css",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/source-preview-layout.ts",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/ExtractedResultsReview.tsx",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/extracted-results.module.css",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/AccountReportReview.tsx",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/account-save-eligibility.ts",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/ReportUpload.tsx",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/report-workspace.module.css",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/ReportReview.tsx",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/document-pages.ts",
+    "unchanged": true
+  },
+  {
+    "path": "src/features/bujhi/report-understanding.test.mjs",
+    "unchanged": true
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/journey.mjs",
+    "unchanged": true
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/finishing-targeted.browser.mjs",
+    "unchanged": true
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/finishing-responsive.browser.mjs",
+    "unchanged": true
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/finishing-pdf.browser.mjs",
+    "unchanged": true
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/finishing-progress.browser.mjs",
+    "unchanged": true
+  }
+]

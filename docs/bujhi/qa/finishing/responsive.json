@@ -1,0 +1,2804 @@
+[
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 360,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Checked against source",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 141
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 141
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 328,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 360,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 278
+      },
+      {
+        "text": "Show source",
+        "height": 96,
+        "width": 131.5
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 131.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 320,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 390,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 324
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 156
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 156
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 358,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 390,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 308
+      },
+      {
+        "text": "Show source",
+        "height": 96,
+        "width": 146.5
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 146.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 350,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 768,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 720,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 768,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 708,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1024,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 379.203125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1024,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 564,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1366,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 584.40625,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1366,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 906,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1440,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 628.8125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1440,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 980,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1920,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 657.609375,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1920,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 1100,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 360,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "মিলিয়ে দেখেছি",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 74,
+        "width": 141
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 141
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 328,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 360,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 278
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 102,
+        "width": 131.5
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 131.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 320,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 390,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 324
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 156
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 156
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 358,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 390,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 308
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 102,
+        "width": 146.5
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 146.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 350,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 768,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 720,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 768,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 708,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1024,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 379.203125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1024,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 564,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1366,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 584.40625,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1366,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 906,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1440,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 628.8125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1440,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 980,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1920,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 657.609375,
+    "scopedAxe": null
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1920,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 1100,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 360,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Checked against source",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 141
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 141
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 328,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 360,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 278
+      },
+      {
+        "text": "Show source",
+        "height": 96,
+        "width": 131.5
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 131.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 320,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 390,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 324
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 156
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 156
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 358,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 390,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 308
+      },
+      {
+        "text": "Show source",
+        "height": 96,
+        "width": 146.5
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 146.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 350,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 768,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 720,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 768,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 708,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1024,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 379.203125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1024,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 564,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1366,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 584.40625,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1366,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 906,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1440,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 628.8125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1440,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 980,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1920,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 657.609375,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1920,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 1100,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 360,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "মিলিয়ে দেখেছি",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 74,
+        "width": 141
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 141
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 328,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 360,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 278
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 102,
+        "width": 131.5
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 131.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 320,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 390,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 324
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 156
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 156
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 358,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 390,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 308
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 102,
+        "width": 146.5
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 146.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 350,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 768,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 720,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 768,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 708,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1024,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 379.203125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1024,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 564,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1366,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 584.40625,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1366,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 906,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1440,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 628.8125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1440,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 980,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1920,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 657.609375,
+    "scopedAxe": null
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1920,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 1100,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 360,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Checked against source",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 141
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 141
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 328,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 360,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 278
+      },
+      {
+        "text": "Show source",
+        "height": 96,
+        "width": 131.5
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 131.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 320,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 390,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 324
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 156
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 156
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 358,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 390,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 308
+      },
+      {
+        "text": "Show source",
+        "height": 96,
+        "width": 146.5
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 146.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 350,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 768,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 720,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 768,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 708,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1024,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 379.203125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1024,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 564,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1366,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 584.40625,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1366,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 906,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1440,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 628.8125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1440,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 980,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1920,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 48,
+        "width": 157.109375
+      },
+      {
+        "text": "Show source",
+        "height": 48,
+        "width": 148.9375
+      },
+      {
+        "text": "Exclude",
+        "height": 48,
+        "width": 111.921875
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 657.609375,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1920,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "Correct value",
+        "height": 70,
+        "width": 197.6875
+      },
+      {
+        "text": "Show source",
+        "height": 70,
+        "width": 185.078125
+      },
+      {
+        "text": "Exclude",
+        "height": 70,
+        "width": 137.203125
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 1100,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 360,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "মিলিয়ে দেখেছি",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 294
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 74,
+        "width": 141
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 141
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 328,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 360,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 278
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 102,
+        "width": 131.5
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 131.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 320,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 390,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 324
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 156
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 156
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 358,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 390,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 308
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 102,
+        "width": 146.5
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 146.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 350,
+    "scopedAxe": 0
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 768,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 720,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 768,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 708,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1024,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 379.203125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1024,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 564,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1366,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 584.40625,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1366,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 906,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1440,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 628.8125,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1440,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 980,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1920,
+    "large": false,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 48,
+        "width": 109.28125
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 48,
+        "width": 150.875
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 48,
+        "width": 100
+      }
+    ],
+    "rootFont": "16px",
+    "reviewWidth": 657.609375,
+    "scopedAxe": null
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1920,
+    "large": true,
+    "pageOverflow": false,
+    "previewFit": true,
+    "zoomWhiteSpace": "nowrap",
+    "zoomFits": true,
+    "aspectError": 0,
+    "touchTargets": true,
+    "actionOverlap": false,
+    "buttons": [
+      {
+        "text": "সংশোধন",
+        "height": 70,
+        "width": 131.109375
+      },
+      {
+        "text": "মূল ছবিতে দেখুন",
+        "height": 70,
+        "width": 183.09375
+      },
+      {
+        "text": "বাদ দিন",
+        "height": 70,
+        "width": 119.5
+      }
+    ],
+    "rootFont": "20px",
+    "reviewWidth": 1100,
+    "scopedAxe": null
+  }
+]

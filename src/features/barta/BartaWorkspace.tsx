@@ -2,15 +2,16 @@
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Bookmark, ChevronRight, History, Info, MapPin, MessageCircle, Share2, Stethoscope } from "lucide-react";
+import { ArrowLeft, BookOpen, Bookmark, ChevronRight, History, Info, MapPin, MessageCircle, Share2, Stethoscope, Trash2 } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
 import {
   parseVisitQuestions,
   readVisitQuestionSnapshot,
+  removeVisitQuestion,
   subscribeToVisitQuestions,
-  visitQuestionsHref,
+  visitQuestionsHrefFor,
 } from "@/features/shared/visit-questions";
 import { BartaChatStarter } from "./BartaChatStarter";
 import { educationTopicIds } from "./education-topics";
@@ -29,7 +30,7 @@ type Props = {
 const copy = {
   en: {
     eyebrow: "Barta",
-    eyebrowNote: "answers from reviewed sources",
+    eyebrowNote: "answers from named sources · clinician review pending",
     title: "Ask PROHOR",
     lede: "Ask about pregnancy, birth or newborn care in your own words. Educational answers include sources.",
     languages: "Bangla & English",
@@ -44,12 +45,12 @@ const copy = {
     tabs: { chat: "Chat", topics: "Topics", visit: "Questions for my doctor", history: "Past conversations", how: "How it works" },
     sections: "Barta sections",
     visitTitle: "Questions to ask your doctor",
-    visitBody: "Questions saved from chat stay in this tab. Take them to your next visit with",
+    visitBody: "Questions saved from chat are kept in your visit list here and in Poth. Take them to your next visit with",
     visitEmpty: "No questions saved yet. Choose “Save question for my doctor” under an answer.",
     visitOpen: "Poth",
     historyTitle: "Past conversations",
     howTitle: "How Barta works",
-    howSteps: ["Ask a question by typing, speaking or using pictures.", "Barta looks for an answer in reviewed health sources.", "Sources appear below the answer. For recognized warning signs, Barta shows urgent help."],
+    howSteps: ["Ask a question by typing, speaking or using pictures.", "Barta looks for an answer in named health sources; clinician review of the collection is still pending.", "Sources appear below the answer. For recognized warning signs, Barta shows urgent help."],
     howScope: "Barta provides general information. Speak to a health worker for diagnosis or personal care.",
     historyBody: "Conversations saved with “Save to history” appear here.",
     help: "Help without chat",
@@ -61,7 +62,7 @@ const copy = {
   },
   bn: {
     eyebrow: "বার্তা",
-    eyebrowNote: "যাচাই করা উৎস থেকে উত্তর",
+    eyebrowNote: "নামসহ উৎস থেকে উত্তর · চিকিৎসকের যাচাই বাকি",
     title: "প্রহরকে জিজ্ঞাসা করুন",
     lede: "গর্ভাবস্থা, প্রসব আর নবজাতকের যত্ন নিয়ে যেকোনো প্রশ্ন করুন। তথ্যভিত্তিক উত্তরের সঙ্গে সূত্র দেখুন।",
     languages: "বাংলা ও English",
@@ -76,12 +77,12 @@ const copy = {
     tabs: { chat: "কথা বলুন", topics: "বিষয়সমূহ", visit: "ডাক্তারকে জিজ্ঞাসা", history: "আগের কথোপকথন", how: "কীভাবে কাজ করে" },
     sections: "বার্তার অংশ",
     visitTitle: "ডাক্তারকে জিজ্ঞেস করবেন",
-    visitBody: "চ্যাট থেকে রাখা প্রশ্নগুলো এই ট্যাবে থাকে। পরের ভিজিটে নিয়ে যান",
+    visitBody: "চ্যাট থেকে রাখা প্রশ্নগুলো এখানে ও পথের ভিজিট তালিকায় থাকে। পরের ভিজিটে নিয়ে যান",
     visitEmpty: "এখনো কোনো প্রশ্ন রাখা হয়নি। উত্তরের নিচে “চিকিৎসককে জিজ্ঞাসার জন্য রাখুন” চাপুন।",
     visitOpen: "পথ-এ",
     historyTitle: "আগের কথোপকথন",
     howTitle: "বার্তা কীভাবে কাজ করে",
-    howSteps: ["আপনি প্রশ্ন করেন — লিখে, বলে বা ছবি দিয়ে", "বার্তা যাচাই করা স্বাস্থ্য-উৎস থেকে উত্তর খোঁজে", "উত্তরের নিচে উৎস দেখায়, জরুরি লক্ষণ শনাক্ত হলে সাহায্যের পথ দেখায়"],
+    howSteps: ["আপনি প্রশ্ন করেন — লিখে, বলে বা ছবি দিয়ে", "বার্তা নামসহ স্বাস্থ্য-উৎস থেকে উত্তর খোঁজে; সংগ্রহটির চিকিৎসক-যাচাই এখনো বাকি", "উত্তরের নিচে উৎস দেখায়, জরুরি লক্ষণ শনাক্ত হলে সাহায্যের পথ দেখায়"],
     howScope: "বার্তা সাধারণ তথ্য দেয়। রোগ নির্ণয় বা নিজের চিকিৎসার জন্য স্বাস্থ্যকর্মীর সঙ্গে কথা বলুন।",
     historyBody: "“ইতিহাস রাখুন” চালু থাকলে কথোপকথন এখানে জমা হয়।",
     help: "চ্যাট ছাড়াই সাহায্য নিন",
@@ -107,8 +108,19 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const [historyEl, setHistoryEl] = useState<HTMLElement | null>(null);
   const [howEl, setHowEl] = useState<HTMLElement | null>(null);
   const [guideEl, setGuideEl] = useState<HTMLElement | null>(null);
-  const visitSnapshot = useSyncExternalStore(subscribeToVisitQuestions, readVisitQuestionSnapshot, () => "[]");
+  // Saved questions live under the signed-in account's namespace (guests use
+  // the shared key). Reading the un-namespaced key here showed "none saved"
+  // in this tab/rail while the question sat in the account's Poth plan.
+  const visitSnapshot = useSyncExternalStore(subscribeToVisitQuestions, () => readVisitQuestionSnapshot(account), () => "[]");
+  const visitHref = visitQuestionsHrefFor(account ? "/app/ask" : "/ask");
   const visitQuestions = parseVisitQuestions(visitSnapshot);
+  const [visitRemoval, setVisitRemoval] = useState<"removed" | "failed">();
+  const removeSavedQuestion = (item: string) => setVisitRemoval(removeVisitQuestion(item, account) ? "removed" : "failed");
+  const visitRemovalStatus = visitRemoval && (
+    <p role="status" className={styles.dim}>{visitRemoval === "removed"
+      ? (language === "bn" ? "প্রশ্নটি সরানো হয়েছে — পথের তালিকা থেকেও সরবে।" : "Question removed — it will also leave your Poth list.")
+      : (language === "bn" ? "প্রশ্নটি সরানো যায়নি।" : "Could not remove the question.")}</p>
+  );
   const showChat = useCallback(() => setTab("chat"), []);
   const showSection = useCallback((section: Tab) => {
     setTab(section);
@@ -144,7 +156,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
         </div>
         <div className={styles.stage}>
           <span>{stage ? railStage : t.stageOff}</span>
-          <Link className={styles.stageButton} href="/accessibility#context-wallet">{stage ? t.stageChange : t.stageShare}</Link>
+          <Link className={styles.stageButton} href={account ? "/app/accessibility#context-wallet" : "/accessibility#context-wallet"}>{stage ? t.stageChange : t.stageShare}</Link>
         </div>
       </header>
 
@@ -189,16 +201,21 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           <section id="barta-panel-topics" hidden={tab !== "topics"} className={styles.panel} ref={setTopicsEl} />
           <section id="barta-panel-visit" hidden={tab !== "visit"} className={styles.panel} aria-labelledby="barta-visit-title">
             <h2 id="barta-visit-title">{t.tabs.visit}</h2>
-            <p className={styles.panelIntro}>{t.visitBody} <Link href={visitQuestionsHref}>{t.visitOpen}</Link>{lang === "bn" ? "।" : "."}</p>
+            <p className={styles.panelIntro}>{t.visitBody} <Link href={visitHref}>{t.visitOpen}</Link>{lang === "bn" ? "।" : "."}</p>
             {visitQuestions.length ? (
               <ul className={styles.plainList}>
-                {visitQuestions.map((item) => (
-                  <li key={item}><Bookmark size={16} aria-hidden="true" />{item}</li>
+                {visitQuestions.map((item, index) => (
+                  <li key={item}><Bookmark size={16} aria-hidden="true" /><span style={{ flex: "1 1 auto", minWidth: 0 }}>{item}</span>
+                    <button type="button" className={styles.removeQuestion} onClick={() => removeSavedQuestion(item)}
+                      aria-label={language === "bn" ? `রাখা ${num(index + 1)} নম্বর প্রশ্ন সরান` : `Remove saved question ${index + 1}`}>
+                      <Trash2 size={16} aria-hidden="true" />{language === "bn" ? "সরান" : "Remove"}
+                    </button></li>
                 ))}
               </ul>
             ) : (
               <p className={styles.empty}>{t.visitEmpty}</p>
             )}
+            {visitRemovalStatus}
           </section>
           <section id="barta-panel-history" hidden={tab !== "history"} className={styles.panel} aria-labelledby="barta-history-title">
               <h2 id="barta-history-title">{t.historyTitle}</h2>
@@ -215,8 +232,8 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
         <aside className={styles.rail} aria-label={t.sections}>
           <section>
             <h2 className={styles.railHead}>{t.visitTitle}</h2>
-            {visitQuestions.length ? <ul className={styles.plainList}>{visitQuestions.map(item => <li key={item}><Bookmark size={16} aria-hidden="true" />{item}</li>)}</ul> : <p className={styles.dim}>{language === "bn" ? "এখনও কোনো প্রশ্ন সংরক্ষণ করা হয়নি।" : "No saved questions yet."}</p>}
-            <Link className={styles.railLink} href={visitQuestionsHref}><span className={styles.helpIcon}><MapPin size={16} aria-hidden="true" /></span><span>{language === "bn" ? "পথ-এ পরের ভিজিটে নিন" : "Take to your next Poth visit"}<small>{language === "bn" ? "তালিকাটি ডাক্তারকে দেখাতে পারবেন" : "Show your list to your doctor"}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+            {visitQuestions.length ? <ul className={styles.plainList}>{visitQuestions.map((item, index) => <li key={item}><Bookmark size={16} aria-hidden="true" /><span style={{ flex: "1 1 auto", minWidth: 0 }}>{item}</span><button type="button" className={styles.removeQuestion} onClick={() => removeSavedQuestion(item)} aria-label={language === "bn" ? `রাখা ${num(index + 1)} নম্বর প্রশ্ন সরান` : `Remove saved question ${index + 1}`}><Trash2 size={16} aria-hidden="true" />{language === "bn" ? "সরান" : "Remove"}</button></li>)}</ul> : <p className={styles.dim}>{language === "bn" ? "এখনও কোনো প্রশ্ন সংরক্ষণ করা হয়নি।" : "No saved questions yet."}</p>}
+            <Link className={styles.railLink} href={visitHref}><span className={styles.helpIcon}><MapPin size={16} aria-hidden="true" /></span><span>{language === "bn" ? "পথ-এ পরের ভিজিটে নিন" : "Take to your next Poth visit"}<small>{language === "bn" ? "তালিকাটি ডাক্তারকে দেখাতে পারবেন" : "Show your list to your doctor"}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
           </section>
           <section id="barta-help" tabIndex={-1} aria-labelledby="barta-help-title">
             <h2 id="barta-help-title" className={styles.railHead}>{t.help}</h2>

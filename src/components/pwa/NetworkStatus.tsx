@@ -22,8 +22,8 @@ export function NetworkStatus({ message }: { message: string }) {
       <p className="mt-2">
         <span lang="en">Static emergency information, not advice for your situation:</span>{" "}
         <span lang="bn">স্থির জরুরি তথ্য, আপনার অবস্থার জন্য পরামর্শ নয়:</span>{" "}
-        <a className="font-semibold underline" href="tel:999">999</a>{" · "}
-        <a className="font-semibold underline" href="tel:16263">16263</a>{" · "}
+        <a className="font-semibold underline" href="tel:999">999 <span lang="en">(emergency)</span> / <span lang="bn">(জরুরি)</span></a>{" · "}
+        <a className="font-semibold underline" href="tel:16263">16263 <span lang="en">(health helpline)</span> / <span lang="bn">(স্বাস্থ্য বাতায়ন)</span></a>{" · "}
         <a className="font-semibold underline" href="/offline"><span lang="en">Offline help page</span> / <span lang="bn">অফলাইন সাহায্য পাতা</span></a>
       </p>
     </div>

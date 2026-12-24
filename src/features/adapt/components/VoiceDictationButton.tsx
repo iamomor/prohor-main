@@ -14,6 +14,11 @@ import {
 
 /** The mother's yes to server transcription lasts for this browser tab only. */
 const SERVER_CONSENT_KEY = "prohor-dictation-server-consent";
+/** Composer consent (Barta): agreed before any mic start, this tab only. */
+const DICTATION_CONSENT_KEY = "prohor-dictation-consent";
+function readDictationConsent() {
+  try { return sessionStorage.getItem(DICTATION_CONSENT_KEY) === "yes"; } catch { return false; }
+}
 function readServerConsent() {
   try {
     return sessionStorage.getItem(SERVER_CONSENT_KEY) === "yes";
@@ -71,6 +76,11 @@ type Props = {
   explicitStop?: boolean;
   /** The speaker may mix Bangla and English; server transcription is told to keep both scripts. */
   mixedLanguage?: boolean;
+  /** Ask for explicit consent before the microphone starts. */
+  requireConsent?: boolean;
+  /** Barta composer: tap starts the microphone immediately (browser permission
+      prompt handles access); no consent/fallback text panel ever appears. */
+  directMic?: boolean;
 };
 
 /** Visible session cap for explicit-stop dictation. Pieces of at most 25 s keep each upload under the server's 30 s and 3 MB limits. */
@@ -97,10 +107,10 @@ const copy = {
       "Also allow my browser's own speech service if on-device recognition is not installed (the browser may send audio to its provider).",
     fallback: "Voice input is optional. You can always type.",
     needsRemote:
-      "On-device speech recognition is not installed for this language, so nothing was recorded. You can type instead, or choose your browser's speech service. It may send your voice to the browser's provider while you speak. PROHOR does not store audio.",
+      "No on-device speech pack. Use your browser's speech service, or type.",
     useRemote: "Use browser speech service",
     offerRecorder:
-      "Your browser's built-in speech service is not working here. You can record your voice instead: it works in any browser that lets this site use the microphone. When you press Stop, the recording is sent once to PROHOR's server and a speech-to-text service (Google Gemini) to turn it into text. PROHOR does not store the audio. You can always type.",
+      "Browser speech is not working here. Record to turn voice into text, or type.",
     useRecorder: "Record and turn my voice into text",
     transcribing: "Turning your voice into text…",
     waiting: "Waiting for the microphone…",
@@ -122,10 +132,10 @@ const copy = {
       "ডিভাইসে ভাষা প্যাক না থাকলে আমার ব্রাউজারের নিজস্ব স্পিচ সেবাও ব্যবহার করুন (ব্রাউজার অডিও তার সরবরাহকারীকে পাঠাতে পারে)।",
     fallback: "কণ্ঠে বলা ঐচ্ছিক। আপনি সবসময় লিখতে পারেন।",
     needsRemote:
-      "এই ভাষার জন্য ডিভাইসে স্পিচ প্যাক নেই, তাই কিছু রেকর্ড হয়নি। আপনি লিখতে পারেন, অথবা ব্রাউজারের স্পিচ সেবা বেছে নিতে পারেন। কথা বলার সময় ব্রাউজার আপনার কণ্ঠ তার সরবরাহকারীর কাছে পাঠাতে পারে। প্রহর অডিও জমা রাখে না।",
+      "ডিভাইসে স্পিচ প্যাক নেই। ব্রাউজারের স্পিচ সেবা ব্যবহার করুন, অথবা লিখুন।",
     useRemote: "ব্রাউজারের স্পিচ সেবা ব্যবহার করুন",
     offerRecorder:
-      "এখানে ব্রাউজারের নিজস্ব স্পিচ সেবা কাজ করছে না। তার বদলে আপনার কণ্ঠ রেকর্ড করতে পারেন; মাইক্রোফোনের অনুমতি দিলে যেকোনো ব্রাউজারে এটি চলে। থামান চাপলে রেকর্ডিং একবার প্রহরের সার্ভার ও একটি স্পিচ-টু-টেক্সট সেবায় (Google Gemini) গিয়ে লেখায় রূপ নেয়। প্রহর অডিও জমা রাখে না। আপনি সবসময় লিখতে পারেন।",
+      "ব্রাউজারের স্পিচ সেবা কাজ করছে না। রেকর্ড করে লেখায় বদলান, অথবা লিখুন।",
     useRecorder: "রেকর্ড করে কণ্ঠকে লেখায় বদলান",
     transcribing: "কণ্ঠকে লেখায় বদলানো হচ্ছে…",
     waiting: "মাইক্রোফোনের অপেক্ষা…",
@@ -208,6 +218,8 @@ export function VoiceDictationButton({
   explicitStop = false,
   mixedLanguage = false,
   helpOnHover = true,
+  requireConsent = false,
+  directMic = false,
 }: Props) {
   const { prefs } = useAdaptPreferences();
   const hydrated = useHydrated();
@@ -225,6 +237,8 @@ export function VoiceDictationButton({
   const [needsRemote, setNeedsRemote] = useState(false);
   const [offerRecorder, setOfferRecorder] = useState(false);
   const [useServer, setUseServer] = useState(readServerConsent);
+  const [consentGiven, setConsentGiven] = useState(readDictationConsent);
+  const [consentPrompt, setConsentPrompt] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [popupPlace, setPopupPlace] = useState<CSSProperties>();
   const [popupContainer, setPopupContainer] = useState<HTMLElement | null>(null);
@@ -330,6 +344,27 @@ export function VoiceDictationButton({
 
   useEffect(() => () => session.current?.cancel(), []);
 
+  // Barta composer (directMic): status text must never sit inline and
+  // break the composer layout (ছবি দিয়ে / পাঠান collapse). Quiet
+  // statuses (done/listening/cancelled) are screen-reader only; real
+  // errors (no speech heard, mic blocked…) float as a small popup
+  // above the composer and auto-dismiss.
+  const quietMessage =
+    message === c.done ||
+    message === c.explicitListening ||
+    message === c.listening ||
+    message === c.transcribing ||
+    message === c.explicitTranscribing ||
+    message === c.waiting ||
+    message.startsWith("কথা বাতিল করা হয়েছে") ||
+    message.startsWith("Dictation cancelled");
+  const popupMessage = directMic && message && !quietMessage ? message : "";
+  useEffect(() => {
+    if (!popupMessage) return;
+    const timer = window.setTimeout(() => setMessage(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [popupMessage]);
+
   // Never truncates: words that would pass the limit are kept visible below until there is room.
   function add(words: string) {
     const { value: current, maxLength: max, onChange: change } = latest.current;
@@ -347,10 +382,19 @@ export function VoiceDictationButton({
     );
   }
 
-  async function start(remoteOverride = false, server = useServer) {
+  async function start(remoteOverride = false, server = useServer, consented = consentGiven) {
     if (state !== "idle") return;
-    // Never record anything before the mother has agreed to the server notice.
-    if (
+    // Consent before any microphone start, like the floating voice button:
+    // she reads where her voice goes and can choose typing instead.
+    if (requireConsent && !consented && !server) {
+      setConsentPrompt(true);
+      return;
+    }
+    if (directMic && !server && (!supported || builtInSpeechIsBlocked())) {
+      // Mic on immediately: recorded dictation triggers the browser's own
+      // microphone permission prompt; no panel in between.
+      server = true;
+    } else if (
       !server &&
       canRecordAudio() &&
       (!supported || builtInSpeechIsBlocked())
@@ -417,6 +461,7 @@ export function VoiceDictationButton({
           onListeningChange?.(false);
           setMessage(friendlyError(text, ui));
           if (
+            !directMic &&
             !server &&
             canRecordAudio() &&
             /\((network|service-not-allowed|language-not-supported)\)/.test(text)
@@ -483,6 +528,10 @@ export function VoiceDictationButton({
         error instanceof Error &&
         /on-device language pack is unavailable/i.test(error.message)
       ) {
+        if (directMic && canRecordAudio()) {
+          void start(false, true, true);
+          return;
+        }
         setNeedsRemote(true);
         setOfferRecorder(canRecordAudio());
         setMessage("");
@@ -506,10 +555,61 @@ export function VoiceDictationButton({
     : ui === "bn" ? "রেকর্ড চলছে" : "Recording";
 
   const canRecord = hydrated && canRecordAudio();
-  const remotePrompt = needsRemote || offerRecorder ? (
+  const dismissPrompts = () => {
+    setNeedsRemote(false);
+    setOfferRecorder(false);
+    setConsentPrompt(false);
+    focusTargetRef?.current?.focus();
+  };
+  // Escape must dismiss the consent/failure prompt wherever focus is:
+  // after tapping বলুন focus stays on the mic button, outside the panel,
+  // so a panel-local key handler never sees the key.
+  useEffect(() => {
+    if (!consentPrompt && !needsRemote && !offerRecorder) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setNeedsRemote(false);
+      setOfferRecorder(false);
+      setConsentPrompt(false);
+      focusTargetRef?.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [consentPrompt, needsRemote, offerRecorder, focusTargetRef]);
+  const consentPanel = !directMic && consentPrompt ? (
+    <div
+      role="alertdialog"
+      aria-label={ui === "bn" ? "মাইক চালু হওয়ার আগে জেনে নিন" : "Before the microphone starts"}
+      className="grid gap-2 rounded-field border border-pro-warning bg-pro-warning-soft p-3 text-sm leading-relaxed text-pro-text"
+      onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); dismissPrompts(); } }}
+    >
+      <p>{ui === "bn"
+        ? "মাইক চালু হওয়ার আগে জেনে নিন: আপনার কথা লেখায় বদলাতে অনলাইনে পাঠানো হতে পারে (ব্রাউজারের কণ্ঠ-সেবা, অথবা প্রহরের লেখা-করার সেবা)। প্রহর অডিও জমা রাখে না; শুধু লেখা কথাটিই ঘরে যোগ হয়, কিছু পাঠানো হয় না।"
+        : "Before the microphone starts: your voice may be sent online to turn it into text (your browser's speech service, or PROHOR's transcription service). PROHOR does not store audio; only the written words are added to the box, and nothing is sent."}</p>
+      <div className="flex flex-wrap gap-2">
+        <AppButton variant="primary" size="sm" disabled={disabled || state !== "idle"}
+          onClick={() => {
+            setConsentGiven(true);
+            try { sessionStorage.setItem(DICTATION_CONSENT_KEY, "yes"); } catch { /* this page only */ }
+            setConsentPrompt(false);
+            void start(false, useServer, true);
+          }}>
+          <Mic size={15} aria-hidden="true" />
+          {ui === "bn" ? "রাজি, বলব" : "Agree and speak"}
+        </AppButton>
+        <AppButton variant="ghost" size="sm" onClick={dismissPrompts}>
+          <X size={15} aria-hidden="true" />
+          {ui === "bn" ? "লিখে দেব" : "Type instead"}
+        </AppButton>
+      </div>
+    </div>
+  ) : null;
+  const remotePrompt = !directMic && (needsRemote || offerRecorder) ? (
     <div
       role="alert"
       className="grid gap-2 rounded-field border border-pro-warning bg-pro-warning-soft p-3 text-sm leading-relaxed text-pro-text"
+      onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); dismissPrompts(); } }}
     >
       {needsRemote && <p>{c.needsRemote}</p>}
       {offerRecorder && <p>{c.offerRecorder}</p>}
@@ -536,7 +636,31 @@ export function VoiceDictationButton({
             {c.useRecorder}
           </AppButton>
         )}
+        <AppButton variant="ghost" size="sm" onClick={dismissPrompts}>
+          <X size={15} aria-hidden="true" />
+          {ui === "bn" ? "বন্ধ করে লিখুন" : "Close and type"}
+        </AppButton>
       </div>
+    </div>
+  ) : null;
+
+  const errorPopup = popupMessage ? (
+    <div
+      role="alert"
+      className="absolute bottom-full left-0 z-50 mb-2 flex w-[min(20rem,80vw)] items-start gap-2 rounded-card border border-pro-control-border bg-pro-elevated p-3 text-sm leading-relaxed text-pro-text shadow-[0_1rem_2.5rem_-1rem_rgb(var(--pro-shadow-rgb)/0.45)]"
+    >
+      <p className="min-w-0 flex-1">{popupMessage}</p>
+      <button
+        type="button"
+        aria-label={ui === "bn" ? "বন্ধ করুন" : "Close"}
+        onClick={() => {
+          setMessage("");
+          focusTargetRef?.current?.focus();
+        }}
+        className="grid size-8 shrink-0 place-items-center rounded-pill hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+      >
+        <X size={16} aria-hidden="true" />
+      </button>
     </div>
   ) : null;
 
@@ -644,6 +768,8 @@ export function VoiceDictationButton({
             <span>{helpTitle}</span>
           </button>
         </div>
+        {errorPopup}
+        {consentPanel}
         {remotePrompt}
         {held && (
           <div className="grid gap-2 rounded-field border border-pro-warning p-3">
@@ -676,7 +802,12 @@ export function VoiceDictationButton({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="text-sm text-pro-muted empty:hidden"
+          className={
+            // Barta composer (directMic): no visible status text inline —
+            // it collapses ছবি দিয়ে / পাঠান. Screen readers still hear
+            // it; errors float in the popup above instead.
+            directMic ? "sr-only" : "text-sm text-pro-muted empty:hidden"
+          }
         >
           {message || (!supported && !canRecord ? unsupported : "")}
         </p>
@@ -726,7 +857,8 @@ export function VoiceDictationButton({
   }
 
   return (
-    <div className={`grid gap-2 ${className}`} lang={ui}>
+    <div className={`relative grid gap-2 ${className}`} lang={ui}>
+      {errorPopup}
       {!hideLanguageSelect && (
         <label className="grid max-w-xs gap-1 text-sm font-medium">
           {ui === "bn" ? "কথার ভাষা" : "Spoken language"}
@@ -800,6 +932,7 @@ export function VoiceDictationButton({
             : "Voice input is not supported in this browser. Please type."}
         </p>
       )}
+      {consentPanel}
       {remotePrompt}
       {held && (
         <div className="grid gap-2 rounded-field border border-pro-warning p-3">
@@ -840,11 +973,11 @@ export function VoiceDictationButton({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="text-sm text-pro-muted"
+          className={directMic ? "sr-only" : "text-sm text-pro-muted"}
         >
           {message}
         </p>
-      ) : (
+      ) : directMic ? null : (
         <p className="text-sm text-pro-muted">
           {supported
             ? c.fallback

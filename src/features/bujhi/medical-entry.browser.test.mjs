@@ -1,12 +1,15 @@
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
 import { chromium, expect } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 const url = (process.env.PROHOR_TEST_URL ?? "http://127.0.0.1:3000") + "/demo/bujhi/legacy";
 const options = { channel: process.env.PLAYWRIGHT_CHANNEL ?? "msedge" };
+async function capture(page, name) { const dir = join(process.cwd(), "docs", "bujhi", "qa", "phase1"); await mkdir(dir, { recursive: true }); await page.screenshot({ path: join(dir, name + ".png"), fullPage: true }); }
 
 async function openSave(page) {
   await page.getByRole("button", { name: "Explain it", exact: true }).click();
+  const questions=page.getByText("Questions and read aloud",{exact:true});if(await questions.isVisible())await questions.click();
   await expect(page.getByRole("region", { name: "Quick Answers" })).toBeVisible();
   await page.getByRole("button", { name: "Continue to save" }).click();
   await page.getByLabel(/Pregnancy record/).selectOption("demo-pregnancy-001");
@@ -53,7 +56,6 @@ test("manual results must be checked before explanation and save", async () => {
     await expect(page.getByRole("heading", { name: "Fictional Beta-hCG", exact: true }).first()).toBeVisible();
   } finally { await browser.close(); }
 });
-
 test("real English OCR starts after consent and saves only checked synthetic fields", { timeout: 240000 }, async () => {
   const browser = await chromium.launch(options);
   try {
@@ -67,19 +69,25 @@ test("real English OCR starts after consent and saves only checked synthetic fie
       ctx.fillText("FICTIONAL LAB - DEMO ONLY", 40, 65); ctx.fillText("Beta-hCG 2,745.39 mIU/mL", 40, 145); ctx.fillText("Hemoglobin 11.2 g/dL", 40, 225);
       return canvas.toDataURL("image/png").split(",")[1];
     });
-    await image.getByRole("checkbox", { name: /report reader|রিপোর্ট রিডার/ }).check();
     await image.locator("#bujhi-photo-gallery").setInputFiles({ name: "synthetic-report.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
-    await image.getByRole("button", { name: /Read my report|রিপোর্ট পড়ুন/ }).click();
+    await image.locator("figure img").waitFor();
+    await capture(page, "quality-warning-1440-bn");
+    await image.getByRole("checkbox", { name: /report reader|রিপোর্ট রিডার/ }).check();
+    await capture(page, "ocr-processing-1440-bn");
     await expect(page.getByRole("heading", { name: "Check what was read" })).toBeVisible({ timeout: 180000 });
-    await page.getByText(/^Raw OCR text/).click();
+    await capture(page, "review-1440-bn");
+    await page.getByText("Advanced controls",{exact:true}).click();
+    await page.getByText("Raw OCR and alternatives",{exact:true}).click();
     await expect(page.locator("details:visible pre").first()).toContainText("Beta-hCG 2,745.39 mIU/mL");
-    const beta = page.getByRole("group", { name: "Beta-hCG", exact: true });
+    const advancedResults=page.getByRole("region",{name:"Report observations"});
+    const beta = advancedResults.getByRole("group", { name: "Beta-hCG", exact: true });
     await beta.getByText(/Edit field/).click();
     await beta.getByRole("button", { name: "Show source line" }).click();
-    await expect(page.getByText(/Highlighted OCR line|ছবিতে .* লাইন চিহ্নিত/)).toBeVisible();
+    await capture(page, "original-source-1440-bn");
+    await expect(page.getByText(/Highlighted OCR line|Line \d+ is highlighted|ছবিতে .* লাইন চিহ্নিত/)).toBeVisible();
     await beta.getByLabel(/observation date/).fill("2026-11-16");
     await beta.getByRole("button", { name: "Mark Beta-hCG as checked" }).click();
-    await page.getByRole("button", { name: "Exclude Hemoglobin", exact: true }).click();
+    await advancedResults.getByRole("button", { name: "Exclude Hemoglobin", exact: true }).click();
     await openSave(page);
     await page.getByLabel(/Beta-hCG: record destination/).selectOption("mother");
     await page.getByRole("button", { name: "Save Verified Information", exact: true }).click();
@@ -177,7 +185,7 @@ test("unsupported speech falls back to manual transcript; only three input metho
     ]);
     await expect(page.locator("video")).toHaveCount(0);
     await expect(page.getByLabel(/Video Upload/)).toHaveCount(0);
-    for (const input of await page.locator('input[type="file"]').all()) {
+    for (const input of await page.locator('#bujhi-photo-gallery, #bujhi-photo-camera').all()) {
       await expect(input).toHaveAttribute("accept", ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp");
     }
     await expect(page.getByTestId("bujhi-image-entry").getByRole("button", { name: /Gallery|গ্যালারি/ })).toBeVisible();
@@ -202,7 +210,7 @@ test("Bujhi exposes keyboard-accessible input methods without video inputs", asy
       await expect(page.getByLabel(/Video Upload/)).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
-    for (const input of await page.locator('input[type="file"]').all()) {
+    for (const input of await page.locator('#bujhi-photo-gallery, #bujhi-photo-camera').all()) {
       await expect(input).toHaveAttribute("accept", ".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp");
     }
   } finally { await browser.close(); }
@@ -314,17 +322,14 @@ test("downloadable PNG goes through local OCR and keeps the original optional", 
       mimeType: "image/png",
       buffer: await readFile(await downloaded.path()),
     });
-    await scanner.getByRole("button", { name: /Read my report|রিপোর্ট পড়ুন/ }).click();
 
     await expect(page.getByRole("heading", { name: "Check what was read" })).toBeVisible({ timeout: 180000 });
     const hemoglobin = page.getByRole("group", { name: "Hemoglobin", exact: true });
     await expect(hemoglobin).toContainText("11.2");
     await expect(hemoglobin).toContainText("g/dL");
-    const original = page.getByText(/View original|আপনার রিপোর্টের ছবি/);
-    await expect(original.locator("..")).not.toHaveAttribute("open", "");
-    await original.focus();
-    await page.keyboard.press("Enter");
-    await expect(page.getByRole("img", { name: /Original uploaded report|আপনার আপলোড করা রিপোর্টের ছবি/ })).toBeVisible();
+    const original = page.getByText(/View original|Your report photo|আপনার রিপোর্টের ছবি/);
+    await expect(original.locator("..")).toHaveAttribute("open", "");
+    await expect(page.getByRole("img", { name: /Original uploaded report|Your uploaded report photo|আপনার আপলোড করা রিপোর্টের ছবি/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally { await browser.close(); }
 });

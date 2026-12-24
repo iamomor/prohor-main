@@ -16,7 +16,7 @@ test("typing a welcome-chip label reaches the same answer as tapping the chip", 
   }
 });
 
-test("a clear lexical winner answers directly; a weak match still clarifies", async () => {
+test("a clear lexical winner answers directly; a model-selected verified passage answers labelled", async () => {
   const direct = await resolveBartaKnowledgeAnswer(
     knowledge, "বাচ্চা পর্যাপ্ত দুধ পাচ্ছে কি না বুঝব কী করে?", "bn",
   );
@@ -27,7 +27,8 @@ test("a clear lexical winner answers directly; a weak match still clarifies", as
     knowledge, "প্রথম চেকআপে কী নিয়ে যাব?", "bn",
     async (_question, options) => options[0]?.id ?? null,
   );
-  expect(ambiguous.status).toBe("clarification");
+  expect(ambiguous.status).toBe("grounded");
+  if (ambiguous.status === "grounded") expect(ambiguous.citations.length).toBeGreaterThan(0);
 });
 
 test("dialect and typo wordings route to the pain, appetite and fever concepts", () => {

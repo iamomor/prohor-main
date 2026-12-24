@@ -1,0 +1,43 @@
+{
+  "scope": "Eligibility for consolidated HUMAN source review, not automatic clinical verification. Whitespace-only unit differences ignored; case preserved.",
+  "results": [
+    {
+      "file": "final-panel.pdf",
+      "eligible": 3,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "final-panel.png",
+      "eligible": 1,
+      "incorrectEligible": [],
+      "requiresIndividual": 2
+    },
+    {
+      "file": "final-urine.pdf",
+      "eligible": 2,
+      "incorrectEligible": [],
+      "requiresIndividual": 1
+    },
+    {
+      "file": "final-urine.png",
+      "eligible": 0,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "final-written.pdf",
+      "eligible": 2,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    },
+    {
+      "file": "final-written.png",
+      "eligible": 0,
+      "incorrectEligible": [],
+      "requiresIndividual": 0
+    }
+  ],
+  "eligible": 8,
+  "incorrectEligible": 0
+}

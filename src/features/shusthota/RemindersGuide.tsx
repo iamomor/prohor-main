@@ -36,17 +36,30 @@ const copy = {
 export function RemindersGuide() {
   const { language, t } = useLanguage();
   const id = useId();
-  const [downloaded, setDownloaded] = useState(false);
+  // Structured confirmation so a language switch re-renders it.
+  const [downloaded, setDownloaded] = useState<{ startIso: string; frequency: "once" | "daily" | "weekly" } | null>(null);
+  const [time, setTime] = useState("10:00");
+  const [frequency, setFrequency] = useState<"once" | "daily" | "weekly">("once");
 
   const downloadIcs = () => {
     const now = new Date();
-    // Schedule for tomorrow 10:00 AM Asia/Dhaka
-    const start = new Date(now.getTime() + 86400000);
-    start.setHours(10, 0, 0, 0);
+    // Today at the time she chose if still ahead, otherwise tomorrow —
+    // never silently tomorrow when today was still possible. The
+    // confirmation names the exact first date either way.
+    const [hour, minute] = time.split(":").map(Number);
+    const start = new Date(now);
+    start.setHours(Number.isFinite(hour) ? hour : 10, Number.isFinite(minute) ? minute : 0, 0, 0);
+    if (start.getTime() <= now.getTime()) start.setDate(start.getDate() + 1);
     const end = new Date(start.getTime() + 15 * 60000); // 15 mins
 
     const formatIcsDate = (d: Date) =>
       d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+    // Floating local time: calendar reads it in this device's zone and a
+    // daily/weekly rule stays at the same wall-clock time.
+    const localStamp = (d: Date) => {
+      const pad = (value: number) => String(value).padStart(2, "0");
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+    };
 
     const icsContent = [
       "BEGIN:VCALENDAR",
@@ -57,16 +70,38 @@ export function RemindersGuide() {
       "BEGIN:VEVENT",
       `UID:prohor-wellness-${Date.now()}@prohor.care`,
       `DTSTAMP:${formatIcsDate(now)}`,
-      `DTSTART:${formatIcsDate(start)}`,
-      `DTEND:${formatIcsDate(end)}`,
-      "SUMMARY:PROHOR · Quiet Self-Care Moment",
-      "DESCRIPTION:A gentle reminder to pause, notice how you feel, and drink water. Take what is useful, leave the rest.",
+      `DTSTART:${localStamp(start)}`,
+      `DTEND:${localStamp(end)}`,
+      language === "bn" ? "SUMMARY:প্রহর · নিজের জন্য শান্ত মুহূর্ত" : "SUMMARY:PROHOR · Quiet Self-Care Moment",
+      language === "bn"
+        ? "DESCRIPTION:একটু থামুন, কেমন লাগছে খেয়াল করুন, আর একটু পানি খান। যা কাজে লাগে নিন, বাকিটা ছেড়ে দিন।"
+        : "DESCRIPTION:A gentle reminder to pause, notice how you feel, and drink water. Take what is useful, leave the rest.",
+      ...(frequency === "daily" ? ["RRULE:FREQ=DAILY"] : frequency === "weekly" ? ["RRULE:FREQ=WEEKLY"] : []),
+      "BEGIN:VALARM", "ACTION:DISPLAY",
+      language === "bn" ? "DESCRIPTION:প্রহর · নিজের জন্য শান্ত মুহূর্ত" : "DESCRIPTION:PROHOR · Quiet Self-Care Moment",
+      "TRIGGER:PT0M", "END:VALARM",
       "STATUS:CONFIRMED",
       "END:VEVENT",
       "END:VCALENDAR",
-    ].join("\r\n");
+    ];
+    // RFC 5545: fold content lines at 75 octets (Bangla DESCRIPTION
+    // exceeds it unfolded) and end the file with a final CRLF.
+    const fold = (line: string) => {
+      if (new TextEncoder().encode(line).length <= 75) return line;
+      const parts: string[] = [];
+      let current = "";
+      let currentBytes = 0;
+      for (const char of line) {
+        const size = new TextEncoder().encode(char).length;
+        if (currentBytes + size > (parts.length === 0 ? 75 : 74)) { parts.push(current); current = char; currentBytes = size; }
+        else { current += char; currentBytes += size; }
+      }
+      parts.push(current);
+      return parts.join("\r\n ");
+    };
+    const icsText = icsContent.map(fold).join("\r\n") + "\r\n";
 
-    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+    const blob = new Blob([icsText], { type: "text/calendar;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -75,7 +110,7 @@ export function RemindersGuide() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    setDownloaded(true);
+    setDownloaded({ startIso: start.toISOString(), frequency });
   };
 
   return (
@@ -108,9 +143,26 @@ export function RemindersGuide() {
               </span>
             </div>
             <h3 className="font-semibold text-base text-pro-text">{t(copy.calendarTitle)}</h3>
-            <p className="pro-muted text-xs leading-relaxed">{t(copy.calendarDesc)}</p>
+            <p className="pro-muted text-sm leading-relaxed">{t(copy.calendarDesc)}</p>
           </div>
-          <div>
+          <div className="grid gap-3">
+            <label className="grid gap-1 text-sm font-medium text-pro-text">
+              {t({ en: "Remind me at (this device's time)", bn: "কখন মনে করাবেন (এই ডিভাইসের সময়)" })}
+              <input type="time" value={time} onChange={event => { setTime(event.target.value); setDownloaded(null); }}
+                className="min-h-11 rounded-control border border-pro-control-border bg-pro-bg px-3 text-base text-pro-text" />
+            </label>
+            <fieldset className="grid gap-1">
+              <legend className="text-sm font-medium text-pro-text">{t({ en: "How often", bn: "কতবার" })}</legend>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t({ en: "How often", bn: "কতবার" })}>
+                {([["once", { en: "Once", bn: "একবার" }], ["daily", { en: "Every day", bn: "প্রতিদিন" }], ["weekly", { en: "Every week", bn: "প্রতি সপ্তাহে" }]] as const).map(([value, label]) => (
+                  <button key={value} type="button" role="radio" aria-checked={frequency === value}
+                    onClick={() => { setFrequency(value); setDownloaded(null); }}
+                    className={`min-h-11 rounded-pill px-4 text-sm font-semibold ${frequency === value ? "bg-pro-primary text-pro-on-primary" : "border border-pro-control-border bg-pro-elevated text-pro-text"}`}>
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <AppButton
               type="button"
               variant="secondary"
@@ -121,8 +173,11 @@ export function RemindersGuide() {
               {t(copy.downloadIcsBtn)}
             </AppButton>
             {downloaded && (
-              <p className="mt-1.5 text-xs text-pro-success font-medium text-center">
-                {t({ en: ".ics file generated.", bn: ".ics ফাইল প্রস্তুত হয়েছে।" })}
+              <p className="mt-1.5 text-sm text-pro-success font-medium" role="status">
+                {t({
+                  en: `Downloaded. Open the file to add it to your calendar: first reminder ${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(downloaded.startIso))}${downloaded.frequency === "daily" ? ", then every day at that time" : downloaded.frequency === "weekly" ? ", then every week at that time" : ", once only"}. PROHOR itself does not send it.`,
+                  bn: `ডাউনলোড হয়েছে। ফাইলটি খুলে ক্যালেন্ডারে যোগ করুন: প্রথম রিমাইন্ডার ${new Intl.DateTimeFormat("bn-BD", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(downloaded.startIso))}${downloaded.frequency === "daily" ? ", তারপর প্রতিদিন ওই সময়ে" : downloaded.frequency === "weekly" ? ", তারপর প্রতি সপ্তাহে ওই সময়ে" : ", শুধু একবার"}। প্রহর নিজে এটি পাঠায় না।`,
+                })}
               </p>
             )}
           </div>
@@ -140,7 +195,7 @@ export function RemindersGuide() {
               </span>
             </div>
             <h3 className="font-semibold text-base text-pro-text">{t(copy.browserTitle)}</h3>
-            <p className="pro-muted text-xs leading-relaxed">{t(copy.browserDesc)}</p>
+            <p className="pro-muted text-sm leading-relaxed">{t(copy.browserDesc)}</p>
           </div>
           <div className="rounded-control bg-pro-elevated p-2.5 text-xs text-pro-muted">
             {t({ en: "Requires browser window to remain open.", bn: "ব্রাউজার উইন্ডো খোলা থাকা প্রয়োজন।" })}
@@ -159,7 +214,7 @@ export function RemindersGuide() {
               </span>
             </div>
             <h3 className="font-semibold text-base text-pro-text">{t(copy.pushTitle)}</h3>
-            <p className="pro-muted text-xs leading-relaxed">{t(copy.pushDesc)}</p>
+            <p className="pro-muted text-sm leading-relaxed">{t(copy.pushDesc)}</p>
           </div>
           <div className="rounded-control bg-pro-surface p-2.5 text-xs text-pro-muted">
             {t({ en: "Scheduled background workers are not configured.", bn: "নির্ধারিত ব্যাকগ্রাউন্ড ওয়ার্কার সংযুক্ত নেই।" })}

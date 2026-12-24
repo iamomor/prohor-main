@@ -17,9 +17,9 @@ const SETTING_NAMES: Partial<Record<keyof ProhorAccessPreferences, Copy>> = {
   readAloud: { en: "Listen buttons", bn: "শোনার বোতাম" },
 };
 const VALUE_NAMES: Record<string, Copy> = {
-  default: { en: "Default", bn: "সাধারণ" }, large: { en: "Large", bn: "বড়" }, "extra-large": { en: "Extra large", bn: "আরও বড়" },
+  default: { en: "Default", bn: "সাধারণ" }, large: { en: "Large", bn: "বড়" }, "extra-large": { en: "Extra large", bn: "আরও বড়" }, huge: { en: "Largest", bn: "সবচেয়ে বড়" },
   comfortable: { en: "Comfortable", bn: "আরামদায়ক" }, compact: { en: "Compact", bn: "ঘন" }, spacious: { en: "Spacious", bn: "প্রশস্ত" },
-  text: { en: "Text", bn: "লেখা" }, aac: { en: "Pictures and text", bn: "ছবি ও লেখা" },
+  text: { en: "Text", bn: "লেখা" }, aac: { en: "Talking board", bn: "কথা বলার বোর্ড" },
   true: { en: "On", bn: "চালু" }, false: { en: "Off", bn: "বন্ধ" }, null: { en: "Follow my device", bn: "ডিভাইস অনুসরণ" },
 };
 const btn = "btn ghost";

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { PothDirectoryMvp } from "@/features/poth/PothDirectoryMvp";
 
 export const metadata: Metadata = {
-  title: "Poth | Find Care",
-  description: "PROHOR Poth accessible healthcare directory preview.",
+  title: "পথ | সেবা খুঁজুন · Poth | Find Care",
+  description: "প্রহর পথ: উৎসসহ মাতৃসেবার জায়গার তালিকা। যাচাই করা তথ্য যেখানে আছে সেখানে চিহ্নিত, বাকি community তথ্য — যাওয়ার আগে ফোন করে নিশ্চিত করুন। · PROHOR Poth care directory with sources shown; phone to confirm before you go.",
 };
 
 export default function PothPage() {

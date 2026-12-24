@@ -9,7 +9,7 @@ type Item = { href: string; label: string; bn: string; hint: string; hintBn: str
 
 const items: Record<"app" | "public", Item[]> = {
   app: [
-    { href: "/safety", label: "Warning signs", bn: "সতর্কতার লক্ষণ", hint: "Know when to get help right away", hintBn: "কখন দ্রুত সাহায্য নিতে হবে", Icon: TriangleAlert },
+    { href: "/app/safety", label: "Warning signs", bn: "সতর্কতার লক্ষণ", hint: "Know when to get help right away", hintBn: "কখন দ্রুত সাহায্য নিতে হবে", Icon: TriangleAlert },
     { href: "/app/care", label: "Ask a person", bn: "কারও সঙ্গে কথা বলুন", hint: "Ask the care team for help", hintBn: "সেবাদলের কাছে সাহায্য চান", Icon: UserRound },
   ],
   public: [

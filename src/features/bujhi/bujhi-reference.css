@@ -357,7 +357,9 @@ html[data-font]:not([data-font=default]) .bujhi-ui .hub-grid {
 .bujhi-ui:has(.tabs) {max-width:776px}
 .bujhi-ui .source-preview .bar2 {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .bujhi-ui .source-preview .bar2 p {margin:0;font-weight:700;color:var(--ink)}
-.bujhi-ui .source-preview .bar2 [role=group] {margin:0;flex-wrap:nowrap}
+.bujhi-ui .source-preview .bar2 [role=group] {margin:0;flex-wrap:wrap}
+:root[data-large-controls="true"] .bujhi-ui .flow-nav {position:static;flex-wrap:wrap}
+:root[data-large-controls="true"] .bujhi-ui .flow-nav .row {flex-wrap:wrap}
 .bujhi-ui .source-preview .bar2 button {min-height:40px;min-width:44px;background:var(--elev);border-color:var(--border)}
 .bujhi-ui .source-preview [role=region] {background:var(--paper);border-color:var(--paperline)}
 .bujhi-ui .check-fields .fh {margin-top:.25rem}

@@ -1,0 +1,56 @@
+[
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 390,
+    "extraLarge": true,
+    "highContrast": true,
+    "reducedAnimation": "none",
+    "cancel": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 390,
+    "extraLarge": true,
+    "highContrast": true,
+    "reducedAnimation": "none",
+    "cancel": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 390,
+    "extraLarge": true,
+    "highContrast": true,
+    "reducedAnimation": "none",
+    "cancel": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 390,
+    "extraLarge": true,
+    "highContrast": true,
+    "reducedAnimation": "none",
+    "cancel": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 390,
+    "extraLarge": true,
+    "highContrast": true,
+    "reducedAnimation": "none",
+    "cancel": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 390,
+    "extraLarge": true,
+    "highContrast": true,
+    "reducedAnimation": "none",
+    "cancel": true
+  }
+]

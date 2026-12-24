@@ -3,7 +3,7 @@
 import { Moon, Route } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { saveVisitQuestion, visitQuestionsHref } from "@/features/shared/visit-questions";
+import { saveVisitQuestion, visitQuestionsHrefFor } from "@/features/shared/visit-questions";
 import type { BartaAnswer } from "@/lib/contracts/barta";
 import type { Language } from "./barta-education-copy";
 import styles from "./barta-education.module.css";
@@ -11,12 +11,12 @@ import styles from "./barta-education.module.css";
 type Links = NonNullable<Extract<BartaAnswer, { status: "grounded" }>["careLinks"]>;
 const t = (locale: Language, en: string, bn: string) => (locale === "bn" ? bn : en);
 
-function SaveAll({ items, locale, label }: { items: string[]; locale: Language; label: string }) {
+function SaveAll({ items, locale, label, account }: { items: string[]; locale: Language; label: string; account?: string }) {
   const [status, setStatus] = useState<"saved" | "full" | "unavailable">();
   const save = () => {
     let last: typeof status = "saved";
     for (const item of items) {
-      const result = saveVisitQuestion(item);
+      const result = saveVisitQuestion(item, account);
       if (result !== "saved") { last = result; break; }
     }
     setStatus(last);
@@ -24,18 +24,18 @@ function SaveAll({ items, locale, label }: { items: string[]; locale: Language; 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
       <button type="button" className={styles.read} onClick={save}>{label}</button>
-      {status === "saved" && <Link href={visitQuestionsHref} className={styles.read}>{t(locale, "See my visit questions", "আমার ভিজিটের প্রশ্ন দেখুন")}</Link>}
+      {status === "saved" && <Link href={visitQuestionsHrefFor(account ? "/app/ask" : "/ask")} className={styles.read}>{t(locale, "See my visit questions", "আমার ভিজিটের প্রশ্ন দেখুন")}</Link>}
       <p role="status" className="w-full text-sm">
-        {status === "saved" ? t(locale, "Saved in this tab for your visit.", "ভিজিটের জন্য এই ট্যাবে রাখা হয়েছে।")
+        {status === "saved" ? t(locale, "Saved for your visit — see it in the Questions tab and in Poth.", "ভিজিটের জন্য রাখা হয়েছে — ডাক্তারকে জিজ্ঞাসা ট্যাবে ও পথে দেখতে পারবেন।")
           : status === "full" ? t(locale, "Your visit list is full. Remove one first.", "ভিজিটের তালিকা ভরে গেছে। আগে একটি সরান।")
-            : status === "unavailable" ? t(locale, "Could not save in this tab.", "এই ট্যাবে রাখা গেল না।") : ""}
+            : status === "unavailable" ? t(locale, "Could not save the question.", "প্রশ্নটি রাখা গেল না।") : ""}
       </p>
     </div>
   );
 }
 
 /** Care Graph next steps under an answer: one action card, visit questions, and the caesarean list. */
-export function BartaCareSteps({ links, locale }: { links: Links; locale: Language }) {
+export function BartaCareSteps({ links, locale, account }: { links: Links; locale: Language; account?: string }) {
   return (
     <section className={styles.careSteps} aria-label={t(locale, "Next steps", "পরের ধাপ")} data-care-links>
       {links.action && (
@@ -48,7 +48,7 @@ export function BartaCareSteps({ links, locale }: { links: Links; locale: Langua
         <div>
           <h3>{t(locale, "Questions for your doctor", "ডাক্তারকে যা জিজ্ঞেস করবেন")}</h3>
           <ul>{links.questions.map((item) => <li key={item}>{item}</li>)}</ul>
-          <SaveAll items={links.questions} locale={locale} label={t(locale, "Save these to my visit", "ভিজিটের তালিকায় রাখুন")} />
+          <SaveAll account={account} items={links.questions} locale={locale} label={t(locale, "Save these to my visit", "ভিজিটের তালিকায় রাখুন")} />
         </div>
       )}
       {links.caesareanQuestions && (
@@ -56,7 +56,7 @@ export function BartaCareSteps({ links, locale }: { links: Links; locale: Langua
           <h3>{t(locale, "Before a caesarean: questions to ask", "সিজারের আগে জেনে নিন")}</h3>
           <p className="text-sm">{t(locale, "PROHOR does not recommend for or against a caesarean. These questions help you ask.", "প্রহর সিজারের পক্ষে বা বিপক্ষে কিছু বলে না। এই প্রশ্নগুলো আপনাকে জিজ্ঞেস করতে সাহায্য করবে।")}</p>
           <ul>{links.caesareanQuestions.map((item) => <li key={item}>{item}</li>)}</ul>
-          <SaveAll items={links.caesareanQuestions} locale={locale} label={t(locale, "Save all to my visit", "সবগুলো ভিজিটের তালিকায় রাখুন")} />
+          <SaveAll account={account} items={links.caesareanQuestions} locale={locale} label={t(locale, "Save all to my visit", "সবগুলো ভিজিটের তালিকায় রাখুন")} />
         </div>
       )}
       <p className="text-sm text-pro-muted">

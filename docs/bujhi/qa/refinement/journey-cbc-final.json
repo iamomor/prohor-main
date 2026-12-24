@@ -1,0 +1,16 @@
+[
+  {
+    "id": "cbc",
+    "format": "png",
+    "corrections": 2,
+    "correctionRows": 2,
+    "inspectionActions": 16,
+    "individualChecks": 1,
+    "missing": [],
+    "mandatoryBaseActions": 4,
+    "minimumActionsForFullReviewedSubset": 9,
+    "text": "Blood tests\n\nYour report, in simple words\nListen to the summary\nReading options\n\nReady. Your text remains available to read.\n\nThis report contains blood cell measurements.\n\nThese results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved in clotting.\n\nThe report records: Hemoglobin: 12.8 g/dL.\n\nOf 8 checked findings, 6 have a usable printed reference. The comparable findings match the printed interval or expectation.\n\nAn educational explanation of the information you checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.\n\nResults and what they mean\nBlood cell measurements\nTest and result\nPrinted reference and comparison\nHemoglobin\n\n12.8 g/dL\n\n11-16\n\nWithin printed interval\n\nMeaning and source\nWBC\n\n7400 /cumm\n\n4000-10000\n\nWithin printed interval\n\nMeaning and source\nPlatelet Count\n\n245000 /cumm\n\n150000-400000\n\nWithin printed interval\n\nMeaning and source\nRBC Count\n\n4.61 10^12/L\n\n40-55\n\nComparison uncertain\n\nMeaning and source\nMCV\n\n86.7 fL\n\n80-100\n\nWithin printed interval\n\nMeaning and source\nMCH\n\n27.8 pg\n\n27-33\n\nUnits need checking\n\nMeaning and source\nHct\n\n39.9 %\n\n35-47\n\nWithin printed interval\n\nMeaning and source\nRDW-CV\n\n12.9 %\n\n11-15\n\nWithin printed interval\n\nMeaning and source\nWhat remains uncertain\n\nResults retained without a reliable comparison: RBC Count, MCH\n\nComplete source wording\nQuestions for your care visit\nWhich units, methods or contextual information are needed for results without a reliable comparison?\nWhat does this hemoglobin result mean at my stage of pregnancy? Do I need any other tests?\nWhat does this result mean alongside my other blood tests? Is follow-up needed?\nSave to my visit questions\n\nLearn about a term with Barta\nFind care with Poth\nSafety information and urgent help\n\nDo not diagnose a condition or change medicines from this explanation. No report has been sent or saved automatically.",
+    "axe": 0,
+    "posts": []
+  }
+]

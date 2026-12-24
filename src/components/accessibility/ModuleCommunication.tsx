@@ -8,7 +8,7 @@ import { maxSpeechText } from "@/features/barta/barta-spoken-text";
 import { useBartaAudio } from "@/features/barta/use-barta-audio";
 import { useLanguage } from "@/i18n/use-language";
 import { useHydrated } from "@/lib/use-hydrated";
-import { Mic, PenLine } from "lucide-react";
+import { LayoutGrid, Mic, PenLine } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -18,6 +18,8 @@ const copy = {
   en: {
     title: "Communication and access",
     open: "Open communication tools",
+    board: "Talking board",
+    boardHelp: "Picture and sentence board — tap pictures to build what you want to say.",
     brailleEntry: "Braille input and reading",
     signEntry: "Sign and written support",
     microphone: "Microphone and read aloud",
@@ -54,6 +56,8 @@ const copy = {
   bn: {
     title: "যোগাযোগ ও প্রবেশগম্যতা",
     open: "যোগাযোগের সহায়ক টুল খুলুন",
+    board: "কথা বলার বোর্ড",
+    boardHelp: "ছবি ও বাক্য দিয়ে কথা বলুন — ছবিতে চাপ দিয়ে নিজের কথা সাজান।",
     brailleEntry: "ব্রেইল লেখা ও পড়া",
     signEntry: "ইশারা ও লিখিত সহায়তা",
     microphone: "মাইক্রোফোন ও পড়ে শোনানো",
@@ -89,7 +93,7 @@ const copy = {
 } as const;
 
 const toolClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-pro-control-border bg-pro-elevated py-1 ps-1.5 pe-4 text-start text-sm font-semibold text-pro-text transition-colors duration-[var(--pro-duration-fast)] hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-60 motion-reduce:transition-none data-[active=true]:border-pro-primary data-[active=true]:bg-pro-primary data-[active=true]:text-pro-on-primary data-[active=true]:hover:bg-pro-primary-hover";
+  "inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-pro-control-border bg-pro-elevated py-1 ps-1.5 pe-4 text-start text-sm font-semibold text-pro-text transition-colors duration-[var(--pro-duration-fast)] hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-60 motion-reduce:transition-none data-[active=true]:border-pro-primary data-[active=true]:bg-pro-primary data-[active=true]:text-pro-on-primary data-[active=true]:hover:bg-pro-primary-hover max-w-full [overflow-wrap:anywhere]";
 const toolIcon =
   "grid size-8 shrink-0 place-items-center rounded-full bg-pro-surface text-pro-primary";
 function BrailleDots() {
@@ -129,6 +133,7 @@ export function ModuleCommunication({
 }: { placement?: "site" | "barta" | "poth" | "jibonrekha" } = {}) {
   const route = usePathname() ?? "";
   const pathname = process.env.NODE_ENV === "development" && route === "/qa-jibonrekha-local" ? "/app/jibonrekha" : route;
+  if (pathname === "/") return null;
   const onBarta = pathname === "/ask" || pathname === "/app/ask";
   const onPoth = pathname === "/poth" || pathname === "/app/poth";
   const onJibonrekha = pathname === "/app/jibonrekha";
@@ -144,6 +149,7 @@ export function ModuleCommunication({
       key={pathname}
       modulePath={modulePath}
       authenticated={segments[0] === "app"}
+      shellRoute={["app", "provider", "supporter", "account"].includes(segments[0] ?? "")}
       inPage={placement !== "site"}
       centered={placement === "jibonrekha"}
     />
@@ -153,11 +159,13 @@ export function ModuleCommunication({
 function CommunicationPanel({
   modulePath,
   authenticated,
+  shellRoute,
   inPage,
   centered,
 }: {
   modulePath: string;
   authenticated: boolean;
+  shellRoute: boolean;
   inPage: boolean;
   centered: boolean;
 }) {
@@ -166,6 +174,20 @@ function CommunicationPanel({
   const [open, setOpen] = useState(false);
   const [brailleOpen, setBrailleOpen] = useState(false);
   const [signOpen, setSignOpen] = useState(false);
+  const [boardOpen, setBoardOpen] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  // The strip sits at the page bottom, so an opened panel starts below the
+  // fold behind the fixed bar: bring it into view as soon as it opens.
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      panelRef.current?.scrollIntoView({
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start",
+      });
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [open, brailleOpen, signOpen, boardOpen]);
   const wasOpen = useRef(false);
   useEffect(() => {
     if (wasOpen.current && !open && centered && matchMedia("(max-width:1023px)").matches) {
@@ -182,7 +204,9 @@ function CommunicationPanel({
       className={
         inPage
           ? "min-w-0 text-pro-text"
-          : "mx-auto w-full min-w-0 max-w-6xl px-4 py-4 text-pro-text"
+          : // Signed-in shell pages have a fixed mobile bottom nav: keep the
+            // strip clear of it. Public pages keep the original padding.
+            `mx-auto w-full min-w-0 max-w-6xl px-4 pt-4 text-pro-text ${shellRoute ? "pb-28 lg:pb-4" : "pb-4"}`
       }
     >
       <div className={centered ? "jr-communication-actions flex flex-wrap justify-center" : "flex flex-wrap gap-2"}>
@@ -195,10 +219,28 @@ function CommunicationPanel({
           onClick={() => {
             setBrailleOpen(false);
             setSignOpen(false);
+            setBoardOpen(false);
             setOpen(!open);
           }}
         >
           {labels.open}
+        </ToolButton>
+        <ToolButton
+          icon={<LayoutGrid size={20} aria-hidden="true" />}
+          disabled={!ready}
+          data-active={open && boardOpen}
+          aria-expanded={open && boardOpen}
+          aria-controls={id}
+          aria-label={`${labels.board} — ${labels.boardHelp}`}
+          title={labels.boardHelp}
+          onClick={() => {
+            setBrailleOpen(false);
+            setSignOpen(false);
+            setOpen(true);
+            setBoardOpen(!boardOpen);
+          }}
+        >
+          {labels.board}
         </ToolButton>
         <ToolButton
           icon={<BrailleDots />}
@@ -229,7 +271,7 @@ function CommunicationPanel({
           {labels.signEntry}
         </ToolButton>
       </div>
-      <div id={id} hidden={!open}>
+      <div id={id} ref={panelRef} hidden={!open} style={{ scrollMarginTop: "5rem" }}>
         {open && (
           <CommunicationTools
             language={language}
@@ -239,6 +281,7 @@ function CommunicationPanel({
             onBrailleToggle={setBrailleOpen}
             signOpen={signOpen}
             onSignToggle={setSignOpen}
+            boardOpen={boardOpen}
           />
         )}
       </div>
@@ -254,6 +297,7 @@ function CommunicationTools({
   onBrailleToggle,
   signOpen,
   onSignToggle,
+  boardOpen,
 }: {
   language: "en" | "bn";
   modulePath: string;
@@ -262,6 +306,7 @@ function CommunicationTools({
   onBrailleToggle: (open: boolean) => void;
   signOpen: boolean;
   onSignToggle: (open: boolean) => void;
+  boardOpen: boolean;
 }) {
   const toolsRoot = useRef<HTMLDivElement>(null);
   const [speechOverride, setSpeechOverride] = useState<"en" | "bn" | null>(null);
@@ -299,6 +344,10 @@ function CommunicationTools({
       !selection ||
       !element?.closest("main") ||
       !element.closest("main")?.contains(selection.focusNode) ||
+      // Private writing (diary, rest note, day detail) is never copied
+      // into the communication draft, even when she selects it herself.
+      element.closest("[data-private]") ||
+      (selection.focusNode instanceof Node && selection.focusNode.parentElement?.closest("[data-private]")) ||
       toolsRoot.current?.contains(element) ||
       toolsRoot.current?.contains(selection.focusNode)
     ) {
@@ -316,15 +365,20 @@ function CommunicationTools({
 
   function loadPageExcerpt() {
     const main = document.querySelector("main");
+    // Privacy: an excerpt is for reading the page aloud, never for lifting
+    // her private writing into a copy box. Skip anything inside details,
+    // dialogs, cards/lists (tasks, requests, messages, notes), and drop
+    // internal code names, private-note markers and IDs wherever they sit.
+    const privateText = /only you see|শুধু আপনি দেখেন|\b[a-z]+_[a-z_]+\b|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/iu;
     const excerpt = Array.from(main?.querySelectorAll("h1, h2, h3, p") ?? [])
       .filter(
         (node) =>
           !toolsRoot.current?.contains(node) &&
-          !node.closest('[hidden], [aria-hidden="true"], [inert], .sr-only') &&
+          !node.closest('[hidden], [aria-hidden="true"], [inert], .sr-only, details, dialog, [role="dialog"], article, li, [data-private]') &&
           node.getClientRects().length > 0,
       )
       .map((node) => node.textContent?.trim())
-      .filter(Boolean)
+      .filter((text): text is string => Boolean(text) && !privateText.test(text))
       .join("\n")
       .slice(0, maxSpeechText);
     if (excerpt) setDraft(excerpt);
@@ -394,8 +448,8 @@ function CommunicationTools({
           <Link href={settings} className={buttonClass}>
             {labels.settings}
           </Link>
-          {authenticated && (
-            <Link href="/app/care/new" className={buttonClass}>
+          {authenticated && modulePath !== "/bondhon" && (
+            <Link href="/app/bondhon" className={buttonClass}>
               {labels.request}
             </Link>
           )}
@@ -450,13 +504,14 @@ function CommunicationTools({
         <label className="grid gap-1">
           {labels.draft}
           <textarea
-            className="w-full min-w-0 rounded-lg border border-pro-control-border bg-pro-bg p-2"
+            className="w-full min-w-0 rounded-lg border border-pro-control-border bg-pro-bg p-2 placeholder:text-pro-muted placeholder:opacity-100"
+            placeholder={language === "bn" ? "এখানে লিখুন, বলে লিখুন, অথবা কথা বলার বোর্ড থেকে বাক্য আনুন" : "Type here, dictate, or bring a sentence from the talking board"}
             rows={3}
             lang={speechLanguage}
             maxLength={maxSpeechText}
             value={draft}
             readOnly={audio.listening}
-            onChange={(event) => setDraft(event.currentTarget.value)}
+            onChange={(event) => { setStatus(""); setDraft(event.currentTarget.value); }}
           />
         </label>
         {audio.listening && (
@@ -467,7 +522,7 @@ function CommunicationTools({
             )}
           </p>
         )}
-        {(aacChosen || modulePath === "/poth") && <>
+        {(aacChosen || boardOpen || modulePath === "/poth") && <>
           <AACComposer initialLanguage={language} targetLabel={language === "bn" ? "যোগাযোগের খসড়ায় যোগ করুন" : "Add to communication draft"}
             onInsert={phrase => {
               const next = mergeAacText(draft, phrase);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ReadAloudButton } from "@/features/adapt";
 import { useLanguage } from "@/i18n/use-language";
+import { useSafetyBase } from "@/features/shonket/safety-base";
 import { noteCalmSession } from "./weekly-recap";
 
 type Words = { en: string; bn: string };
@@ -40,6 +41,7 @@ export function FiveMinutes() {
   const { language } = useLanguage();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
   const [open, setOpen] = useState<string | null>(null);
+  const [done, setDone] = useState<Words | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const chosen = choices.find((c) => c.id === open);
   useEffect(() => { if (open) heading.current?.focus(); }, [open]);
@@ -49,8 +51,9 @@ export function FiveMinutes() {
       {!chosen ? (
         <>
           <p>{w({ en: "Choose one. You can stop any time.", bn: "একটি বেছে নিন। যেকোনো সময় থামাতে পারবেন।" })}</p>
+          {done && <p role="status" className="rounded-card border border-pro-border bg-pro-elevated p-3">{w({ en: `Well done — you finished “${done.en}”. This is counted only on this device; it does not appear in the calendar day detail and is not sent anywhere.`, bn: `ভালো করেছেন — “${done.bn}” শেষ করেছেন। এই হিসাব শুধু এই ডিভাইসেই থাকে; ক্যালেন্ডারের দিনের বিবরণে এটি দেখায় না এবং কোথাও পাঠানো হয় না।` })}</p>}
           <div className="flex flex-wrap gap-2">
-            {choices.map((c) => <button key={c.id} type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => { setOpen(c.id); noteCalmSession(); }}>{w(c.label)}</button>)}
+            {choices.map((c) => <button key={c.id} type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => { setDone(null); setOpen(c.id); }}>{w(c.label)}</button>)}
           </div>
         </>
       ) : (
@@ -59,11 +62,12 @@ export function FiveMinutes() {
           <ol className="grid gap-2 text-lg leading-relaxed">{chosen.steps.map((s) => <li key={s.en}>{w(s)}</li>)}</ol>
           <div className="flex flex-wrap items-center gap-2">
             <ReadAloudButton text={chosen.steps.map(w).join(" ")} language={language} label={w({ en: "Read it to me slowly", bn: "ধীরে পড়ে শোনান" })} />
-            <button type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => setOpen(null)}>{w({ en: "Close", bn: "বন্ধ করুন" })}</button>
+            <button type="button" className="min-h-11 rounded-pill bg-pro-primary px-4 font-semibold text-pro-on-primary" onClick={() => { noteCalmSession(); setDone(chosen.label); setOpen(null); }}>{w({ en: "I have finished", bn: "শেষ করেছি" })}</button>
+            <button type="button" className="min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 font-semibold text-pro-primary" onClick={() => setOpen(null)}>{w({ en: "Stop", bn: "থামুন" })}</button>
           </div>
         </div>
       )}
-      <p className="text-sm text-pro-muted">{w({ en: "Nothing is recorded except that you took a moment, on this device. Draft wording, awaiting review.", bn: "শুধু এটুকু এই ডিভাইসে থাকে যে আপনি একটু সময় নিয়েছেন। খসড়া লেখা, যাচাই বাকি।" })}</p>
+      <p className="text-sm text-pro-muted">{w({ en: "Nothing is recorded unless you finish; then only that count stays on this device. Stopping counts nothing. Draft wording, awaiting review.", bn: "শেষ না করলে কিছুই নথিভুক্ত হয় না; শেষ করলে শুধু সেই হিসাব এই ডিভাইসে থাকে। থামলে হিসাব হয় না। খসড়া লেখা, যাচাই বাকি।" })}</p>
     </section>
   );
 }
@@ -71,6 +75,7 @@ export function FiveMinutes() {
 /** Someone to talk to (F1): reviewed help and a person, never a model. */
 export function TalkToSomeone({ difficult = false }: { difficult?: boolean }) {
   const { language } = useLanguage();
+  const safetyBase = useSafetyBase();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
   const id = useId();
   // Inside the mood check-in (an h3 card) this sits one level lower.
@@ -80,7 +85,7 @@ export function TalkToSomeone({ difficult = false }: { difficult?: boolean }) {
       <Heading id={id} className="flex items-center gap-2 text-xl font-semibold"><HeartHandshake className="size-5 text-pro-primary" aria-hidden="true" />{w({ en: "Someone to talk to", bn: "কারো সাথে কথা বলুন" })}</Heading>
       {difficult && <p className="font-semibold">{w({ en: "It sounds like a hard day. You are not alone.", bn: "কঠিন দিন যাচ্ছে, বুঝতে পারছি। আপনি একা নন।" })}</p>}
       <div className="flex flex-wrap gap-2">
-        <Link href="/safety/information/perinatal-mental-health" className="pro-btn pro-btn-secondary">{w({ en: "Read what can help now", bn: "এখন কী সাহায্য করতে পারে, পড়ুন" })}</Link>
+        <Link href={`${safetyBase}/information/perinatal-mental-health`} className="pro-btn pro-btn-secondary">{w({ en: "Read what can help now", bn: "এখন কী সাহায্য করতে পারে, পড়ুন" })}</Link>
         <Link href="/app/care/new" className="pro-btn pro-btn-secondary">{w({ en: "Ask a person to contact me", bn: "কেউ আমার সাথে যোগাযোগ করুক" })}</Link>
         <a href="tel:16263" className="pro-btn pro-btn-secondary"><Phone size={16} aria-hidden="true" />{w({ en: "Health line 16263", bn: "স্বাস্থ্য বাতায়ন ১৬২৬৩" })}</a>
         <a href="tel:999" className="pro-btn pro-btn-primary"><Phone size={16} aria-hidden="true" />{w({ en: "Emergency 999", bn: "জরুরি ৯৯৯" })}</a>

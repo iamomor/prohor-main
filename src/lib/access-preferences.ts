@@ -1,7 +1,7 @@
 /** Optional presentation preferences. NOT diagnostic, clinical, or consent data. */
 export const themeIds = ["quiet-garden", "original-rose", "morning-mist"] as const;
 export type ProhorTheme = (typeof themeIds)[number];
-export type ProhorTextScale = "default" | "large" | "extra-large";
+export type ProhorTextScale = "default" | "large" | "extra-large" | "huge";
 export type ProhorCommunication = "text" | "aac";
 export type ProhorLanguage = "bn" | "en";
 export type ProhorLayoutDensity = "comfortable" | "compact" | "spacious";
@@ -31,6 +31,9 @@ export type ProhorAccessPreferences = {
   screenReaderSummaries?: boolean;
   visualAlerts?: boolean;
   largeControls?: boolean;
+  surfaces?: "system" | "solid";
+  feedbackSeconds?: 0 | 10 | 30;
+  highlightControl?: boolean;
   simplifiedLayout?: boolean;
 };
 
@@ -50,20 +53,26 @@ export const DEFAULT_PROHOR_PREFERENCES: ProhorAccessPreferences = {
   screenReaderSummaries: false,
   visualAlerts: false,
   largeControls: false,
+  surfaces: "system",
+  feedbackSeconds: 0,
+  highlightControl: false,
   simplifiedLayout: false,
 };
 
 export const ACCESS_PREFERENCES_KEY = "prohor-access-preferences-v1";
+/** Language-only cookie mirror so the server can render her saved language
+ * in the first paint instead of flashing Bangla before hydration. */
+export const LANGUAGE_COOKIE = "prohor-language";
 export const READING_PREFERENCES_KEY = "prohor-home-reading-v1";
 const KEY = ACCESS_PREFERENCES_KEY;
-const PREFERENCES_SCHEMA_VERSION = 4;
+const PREFERENCES_SCHEMA_VERSION = 5;
 let lastSnapshotKey: string | null | undefined;
 let lastSnapshot = DEFAULT_PROHOR_PREFERENCES;
 let transientPreferences: ProhorAccessPreferences | null = null;
 export const accessPreferencesAreDurable = () => transientPreferences === null;
 const isTheme = (v: unknown): v is ProhorTheme => themeIds.includes(v as ProhorTheme);
 const isTextScale = (v: unknown): v is ProhorTextScale =>
-  v === "default" || v === "large" || v === "extra-large";
+  v === "default" || v === "large" || v === "extra-large" || v === "huge";
 const isLayoutDensity = (v: unknown): v is ProhorLayoutDensity =>
   v === "comfortable" || v === "compact" || v === "spacious";
 
@@ -99,6 +108,9 @@ export function sanitizePreferences(value: unknown): ProhorAccessPreferences {
     screenReaderSummaries: v.screenReaderSummaries === true,
     visualAlerts: v.visualAlerts === true,
     largeControls: v.largeControls === true,
+    surfaces: v.surfaces === "solid" ? "solid" : "system",
+    feedbackSeconds: v.feedbackSeconds === 10 || v.feedbackSeconds === 30 ? v.feedbackSeconds : 0,
+    highlightControl: v.highlightControl === true,
     simplifiedLayout: v.simplifiedLayout === true,
   };
 }
@@ -165,7 +177,7 @@ export function applyPreferences(preferences: ProhorAccessPreferences): void {
     delete html.dataset.textScale;
   }
   html.dataset.layout = preferences.layoutDensity;
-  if (preferences.reducedMotion) {
+  if (preferences.reducedMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     html.dataset.motion = "reduce";
   } else {
     delete html.dataset.motion;
@@ -181,7 +193,12 @@ export function applyPreferences(preferences: ProhorAccessPreferences): void {
   } else {
     delete html.dataset.quiet;
   }
-  for (const key of ["screenReaderSummaries", "visualAlerts", "largeControls", "simplifiedLayout"] as const) {
+  if (preferences.surfaces === "solid" || window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches) {
+    html.dataset.surfaces = "solid";
+  } else {
+    delete html.dataset.surfaces;
+  }
+  for (const key of ["screenReaderSummaries", "visualAlerts", "largeControls", "simplifiedLayout", "highlightControl"] as const) {
     if (preferences[key]) html.dataset[key] = "true";
     else delete html.dataset[key];
   }
@@ -203,6 +220,9 @@ export function saveLocalPreferences(preferences: ProhorAccessPreferences): void
       ...canonicalPreferences,
       _schemaVersion: PREFERENCES_SCHEMA_VERSION,
     });
+  try {
+    document.cookie = `${LANGUAGE_COOKIE}=${sanitized.language}; path=/; max-age=31536000; samesite=lax`;
+  } catch { /* cookie mirror is best-effort; localStorage stays the source */ }
   try {
     localStorage.setItem(KEY, storedValue);
     transientPreferences = null;

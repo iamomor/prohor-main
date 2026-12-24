@@ -1749,7 +1749,7 @@
 .sotRailHead { display: flex; justify-content: space-between; color: var(--pro-muted); font-size: .92rem; margin: 2.1rem 0 .5rem; }
 .sotProgress { height: 3px; background: var(--pro-border); border-radius: 99px; overflow: hidden; }
 .sotProgress i { display: block; height: 100%; background: var(--pro-primary); transition: width .45s ease; }
-.sotRail { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin-top: .6rem; }
+.sotRail { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: .6rem; }
 .sotRailBtn { text-align: start; padding: .85rem .85rem .75rem; border-radius: 14px; position: relative; z-index: 1; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; transition: transform .2s; min-height: var(--pro-control-h); }
 .sotRailBtn:hover { transform: translateY(-3px); }
 .sotRailBtn b { display: block; font-size: 1.02rem; }
@@ -1764,11 +1764,15 @@
 .sotPanel[hidden] { display: none; }
 .sotH2 { font-family: var(--pro-font-display); font-weight: 500; font-size: 2.1rem; line-height: 1.22; margin: 0 0 .35rem; }
 .sotSub { color: var(--pro-muted); margin: 0 0 1.4rem; max-width: 44em; line-height: 1.7; }
-.sotCall999 { display: flex; align-items: center; gap: 1.6rem; width: 100%; background: var(--sot-burgundy); color: var(--sot-cream); border: 1px solid var(--sot-burgundy-deep); border-radius: 22px; padding: 1.6rem 2rem; text-decoration: none; animation: sotRing 3.2s ease-out infinite; transition: transform .18s, background .18s; }
+/* One tap anywhere on a call button must reach the tel: link itself:
+   children never swallow the tap, no double-tap zoom delay, clear pointer. */
+.sotCall999, .sotCall16263, .sotCallBtn, .sotSvcNum { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }
+.sotCall999 > *, .sotCall16263 > *, .sotCallBtn > *, .sotChip > * { pointer-events: none; }
+.sotCall999 { display: flex; flex-wrap: wrap; align-items: center; gap: 1.6rem; width: 100%; background: var(--sot-burgundy); color: var(--sot-cream); border: 1px solid var(--sot-burgundy-deep); border-radius: 22px; padding: 1.6rem 2rem; text-decoration: none; animation: sotRing 3.2s ease-out infinite; transition: transform .18s, background .18s; }
 .sotCall999:hover { background: var(--sot-burgundy-hover); transform: translateY(-2px); }
 .sotCall999:focus-visible, .sotCall16263:focus-visible, .sotRailBtn:focus-visible, .sotChip:focus-visible, .sotPath:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
 .sotBig999 { font-family: var(--pro-font-display); font-weight: 500; font-size: clamp(3.2rem, 8vw, 4.7rem); line-height: 1; letter-spacing: .015em; }
-.sotCall999Text { font-family: var(--pro-font-display); font-size: clamp(1.25rem, 3vw, 1.6rem); text-align: start; }
+.sotCall999Text { font-family: var(--pro-font-display); font-size: clamp(1.25rem, 3vw, 1.6rem); text-align: start; min-width: 0; overflow-wrap: anywhere; }
 .sotCall999Text small { display: block; font-family: var(--pro-font-body); font-size: .95rem; opacity: .9; margin-top: .3rem; line-height: 1.55; }
 .sotDisc { color: var(--pro-muted); font-size: .95rem; margin: .75rem .15rem 0; line-height: 1.65; }
 .sotCall16263 { display: flex; align-items: center; justify-content: center; gap: .7rem; flex-wrap: wrap; width: 100%; margin-top: 1rem; border: 1.5px solid var(--pro-control-border); background: var(--pro-elevated); border-radius: 16px; padding: 1rem; font-size: 1.1rem; font-weight: 700; text-decoration: none; color: var(--pro-text); transition: transform .18s, border-color .18s; text-align: center; }
@@ -1851,3 +1855,19 @@
   .sot *, .sot *::before, .sot *::after { animation: none !important; transition: none !important; }
 }
 .sot h1:focus{outline:none}
+
+/* Shonket plan/hub print summary: screen hides it; print hides chrome and form controls. */
+.planPrint { display: none; }
+@media print {
+  .planNoPrint { display: none !important; }
+  .planPrint { display: block; color: #000; background: #fff; font-size: 12pt; line-height: 1.6; }
+  .planPrint h2 { font-size: 16pt; margin: 0 0 .6rem; }
+  .planPrint ul { margin: 0 0 .8rem; padding-inline-start: 1.2rem; }
+  .planPrint li { margin-bottom: .35rem; }
+  .planPrint .planPrintUrgent { font-size: 14pt; font-weight: 700; }
+  .planPrint a { color: #000; text-decoration: none; }
+}
+
+/* Bangla must never be letter-spaced (breaks conjuncts); eyebrow tracking is Latin-only. */
+:lang(bn) .sotEyebrow, [lang="bn"] .sotEyebrow { letter-spacing: 0; }
+.sotRailBtn { min-width: 0; overflow-wrap: anywhere; }

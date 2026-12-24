@@ -1,6 +1,6 @@
 "use client";
 
-import { Pause, Play, Square, Volume2, VolumeX } from "lucide-react";
+import { Copy, Pause, Play, Square, Type, Volume2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { AppButton } from "@/components/ui/AppButton";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
@@ -21,6 +21,9 @@ type ReadAloudButtonProps = {
   compact?: boolean;
   /** AAC speak-my-message: her own voice output, exempt from Listen off. */
   ownVoice?: boolean;
+  /** Language for status text; defaults to content language. Bondhon passes
+   * the interface language so English mode never shows Bangla status. */
+  uiLanguage?: SpeechLanguage;
 };
 
 const statusCopy: Record<SpeechLanguage, Record<SpeechStatus, string>> = {
@@ -31,8 +34,8 @@ const statusCopy: Record<SpeechLanguage, Record<SpeechStatus, string>> = {
     playing: "Playing aloud.",
     paused: "Paused.",
     completed: "Finished reading.",
-    "voice-unavailable": "A matching voice is unavailable in this browser or on this device. Your original text remains available to read.",
-    unsupported: "Speech synthesis is not supported in this browser. Your original text remains available to read.",
+    "voice-unavailable": "No voice for this language on this device yet. Press the button to see the text large and copy it.",
+    unsupported: "This browser cannot read aloud. Press the button to see the text large and copy it.",
     failed: "Speech could not be played. Your original text remains available to read.",
   },
   bn: {
@@ -42,8 +45,8 @@ const statusCopy: Record<SpeechLanguage, Record<SpeechStatus, string>> = {
     playing: "পড়ে শোনানো হচ্ছে।",
     paused: "পড়া থামানো হয়েছে।",
     completed: "পড়া শেষ হয়েছে।",
-    "voice-unavailable": "এই ব্রাউজার বা ডিভাইসে মেলার মতো কণ্ঠ নেই। মূল লেখাটি পড়ার জন্য এখানেই আছে।",
-    unsupported: "এই ব্রাউজারে পড়ে শোনানোর সুবিধা নেই। মূল লেখাটি পড়ার জন্য এখানেই আছে।",
+    "voice-unavailable": "এই ডিভাইসে এই ভাষার কণ্ঠ এখনো পাওয়া যায়নি। বোতাম চাপলে লেখা বড় করে দেখতে ও কপি করতে পারবেন।",
+    unsupported: "এই ব্রাউজারে পড়ে শোনানো যায় না। বোতাম চাপলে লেখা বড় করে দেখতে ও কপি করতে পারবেন।",
     failed: "পড়ে শোনানো যায়নি। মূল লেখাটি পড়ার জন্য এখানেই আছে।",
   },
 };
@@ -61,10 +64,11 @@ export function ReadAloudButton({
   sensitive = false,
   compact = false,
   ownVoice = false,
+  uiLanguage,
 }: ReadAloudButtonProps) {
   const { prefs } = useAdaptPreferences();
   const language = contentLanguage ?? prefs.language;
-  const actions = actionCopy[language];
+  const actions = actionCopy[uiLanguage ?? language];
   const voiceId = useId();
   const rateId = useId();
   const speech = useSpeechSynthesis(text, language);
@@ -75,7 +79,25 @@ export function ReadAloudButton({
   const objectUrlRef = useRef<string | null>(null);
   const audioOwner = useRef(Symbol("prohor-cartesia-audio"));
   const active = speech.status === "starting" || speech.status === "playing" || speech.status === "paused" || ["playing", "paused", "loading"].includes(cloudStatus ?? "");
-  const canStart = speech.voicesLoaded && Boolean(text.trim()) && (speech.matchingVoices.length > 0 || cloudConsent);
+  // The button is never dead for lack of a voice: with no matching voice it
+  // opens the large-text / copy fallback below instead of sitting disabled.
+  const canStart = Boolean(text.trim());
+  const [showFallback, setShowFallback] = useState(false);
+  const [copyNote, setCopyNote] = useState<string | null>(null);
+  const ui = uiLanguage ?? language;
+  const fallbackCopy = ui === "bn"
+    ? { title: "বড় লেখায় পড়ুন", copy: "লেখা কপি করুন", copied: "কপি হয়েছে। অন্য ফোনে বা কাউকে পাঠিয়ে পড়ে শোনাতে পারবেন।", copyFailed: "কপি করা যায়নি। লেখাটি চেপে ধরে নিজে কপি করুন।", close: "বন্ধ করুন",
+        why: speech.voicesLoaded
+          ? "এই ডিভাইসে এই ভাষায় পড়ে শোনানোর কণ্ঠ নেই, তাই আওয়াজ হচ্ছে না। লেখাটি বড় করে দেওয়া হলো — নিজে পড়ুন, বা কপি করে পরিবারের কাউকে পাঠান। কণ্ঠ পরে এলে বোতামটি আবার চাপলেই শুনতে পাবেন।"
+          : "কণ্ঠ এখনো খোঁজা হচ্ছে। ততক্ষণ লেখাটি বড় করে পড়ুন বা কপি করুন; একটু পরে বোতামটি আবার চাপলে হয়তো শুনতে পাবেন।" }
+    : { title: "Read it in large text", copy: "Copy the text", copied: "Copied. You can send it to someone or another phone to hear it read.", copyFailed: "Copy did not work. Press and hold the text to copy it yourself.", close: "Close",
+        why: speech.voicesLoaded
+          ? "This device has no voice for this language, so there is no sound. Here is the text large — read it, or copy it for family. If a voice appears later, pressing the button again will play it."
+          : "Voices are still loading. Meanwhile read the text large or copy it; pressing the button again in a moment may play it." };
+  const copyText = async () => {
+    try { await navigator.clipboard.writeText(text); setCopyNote(fallbackCopy.copied); }
+    catch { setCopyNote(fallbackCopy.copyFailed); }
+  };
   useEffect(() => {
     const ownerId = audioOwner.current;
     const timer = window.setTimeout(() => setCloudConsent(localStorage.getItem("prohor-cartesia-cloud-consent-v1") === "yes"), 0);
@@ -84,8 +106,13 @@ export function ReadAloudButton({
   useEffect(() => { if (prefs.readAloud === false && !ownVoice) { audioRef.current?.pause(); releaseSpeech(audioOwner.current); stopSpeech(); } }, [prefs.readAloud, ownVoice, stopSpeech]);
   const start = async () => {
     setCloudStatus(null);
-    if (speech.matchingVoices.length) { speech.start(); return; }
-    if (!cloudConsent) return;
+    if (speech.matchingVoices.length) { setShowFallback(false); speech.start(); return; }
+    if (!cloudConsent) {
+      // No voice (yet): explain calmly and offer large text + copy, on this
+      // press — never a silent dead button. voiceschanged in the hook means
+      // a late-arriving voice makes the next press speak.
+      setShowFallback(true); setCopyNote(null); return;
+    }
     if (sensitive && !window.confirm(language === "bn" ? "এই ব্যক্তিগত লেখাটি Cartesia ক্লাউডে পাঠিয়ে পড়ে শোনাব?" : "Send this private text to Cartesia for cloud reading?")) return;
     setCloudStatus("loading");
     try {
@@ -98,7 +125,7 @@ export function ReadAloudButton({
       audio.onended = () => { releaseSpeech(audioOwner.current); setCloudStatus("completed"); }; audio.onerror = () => { releaseSpeech(audioOwner.current); setCloudStatus(language === "bn" ? "অডিও চালানো যায়নি।" : "Audio could not be played."); };
       claimSpeech({ id: audioOwner.current, stop: () => { audio.pause(); audio.currentTime = 0; setCloudStatus(null); } });
       await audio.play(); setCloudStatus("playing");
-    } catch (error) { setCloudStatus(error instanceof Error ? error.message : (language === "bn" ? "ক্লাউডে পড়ে শোনানো যায়নি।" : "Cloud reading is unavailable right now.")); }
+    } catch (error) { setShowFallback(true); setCloudStatus(error instanceof Error ? error.message : (language === "bn" ? "ক্লাউডে পড়ে শোনানো যায়নি।" : "Cloud reading is unavailable right now.")); }
   };
   const stop = () => { audioRef.current?.pause(); if (audioRef.current) audioRef.current.currentTime = 0; releaseSpeech(audioOwner.current); speech.stop(); setCloudStatus(null); };
   const pause = () => { audioRef.current?.pause(); speech.pause(); setCloudStatus("paused"); };
@@ -134,7 +161,7 @@ export function ReadAloudButton({
             disabled={!canStart}
             aria-label={label ?? (language === "bn" ? "পড়ে শোনান" : "Read aloud")}
           >
-            {canStart ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
+            <Volume2 size={15} aria-hidden="true" />
             {label ?? (language === "bn" ? "পড়ে শোনান" : "Read aloud")}
           </AppButton>
         )}
@@ -187,8 +214,26 @@ export function ReadAloudButton({
       )}
 
       </details>}
-      <p className={compact && !active && !cloudStatus && speech.status !== "failed" ? "sr-only" : "text-xs text-pro-muted"} role="status" aria-live="polite" aria-atomic="true" lang={language}>
-        {cloudStatus ?? statusCopy[language][speech.status]}
+      {showFallback && (
+        <div className="flex max-w-prose flex-col gap-2 rounded-field border border-pro-control-border bg-pro-elevated p-3">
+          <p className="flex items-center gap-2 text-sm font-medium text-pro-text">
+            <Type size={16} aria-hidden="true" />{fallbackCopy.title}
+          </p>
+          <p className="text-sm text-pro-muted" lang={ui}>{fallbackCopy.why}</p>
+          <p className="text-lg leading-relaxed text-pro-text" lang={language}>{text}</p>
+          <div className="inline-flex flex-wrap items-center gap-2">
+            <AppButton variant="ghost" size="sm" onClick={() => void copyText()}>
+              <Copy size={15} aria-hidden="true" />{fallbackCopy.copy}
+            </AppButton>
+            <AppButton variant="ghost" size="sm" onClick={() => setShowFallback(false)}>
+              {fallbackCopy.close}
+            </AppButton>
+          </div>
+          {copyNote && <p className="text-xs text-pro-muted" role="status" aria-live="polite" lang={ui}>{copyNote}</p>}
+        </div>
+      )}
+      <p className={compact && !active && !cloudStatus && !showFallback && speech.status !== "failed" ? "sr-only" : "text-xs text-pro-muted"} role="status" aria-live="polite" aria-atomic="true" lang={uiLanguage ?? language}>
+        {cloudStatus ?? statusCopy[uiLanguage ?? language][speech.status]}
       </p>
     </div>
   );

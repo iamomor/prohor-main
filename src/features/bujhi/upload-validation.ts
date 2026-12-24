@@ -1,6 +1,12 @@
 ﻿/** Local photo format gate; not medical extraction or a security scanner. */
 export type ReportMediaKind = "photo";
 export const PHOTO_LIMIT_BYTES = 10 * 1024 * 1024;
+export const PDF_LIMIT_BYTES = 5 * 1024 * 1024;
+
+export async function validReportPdf(file: File): Promise<boolean> {
+  if (file.size === 0 || file.size > PDF_LIMIT_BYTES || !/\.pdf$/i.test(file.name) || (file.type && file.type !== "application/pdf")) return false;
+  return await file.slice(0, 5).text() === "%PDF-";
+}
 
 export async function validateReportFile(file: File, kind: ReportMediaKind): Promise<{ en: string; bn: string } | null> {
   if (kind !== "photo") return { en: "Only photos are supported.", bn: "শুধু ছবি দেওয়া যাবে।" };

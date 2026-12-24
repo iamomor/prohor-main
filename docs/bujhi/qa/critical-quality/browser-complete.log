@@ -1,0 +1,140 @@
+PASS quiet-garden en actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+PASS morning-mist en actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+PASS original-rose en actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+PASS quiet-garden bn actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+PASS morning-mist bn actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+PASS original-rose bn actual OCR, processing, minimal verification, meaningful summary, Back, reflow and preferences
+node : node:internal/modules/run_main:107
+At line:4 char:110
++ ... dy-fix.cjs; node tests/fixtures/bujhi/acceptance/critical-quality.bro ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+ExpectError: expect(locator).toBeVisible() failed
+
+Locator: getByTestId('bujhi-image-entry').getByRole('button', { name: 'Retry reading this report' })
+Expected: visible
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeVisible" getByTestId('bujhi-image-entry').getByRole('button', { name: 'Retry reading this report' }) 
+with timeout 5000ms
+  - waiting for getByTestId('bujhi-image-entry').getByRole('button', { name: 'Retry reading this report' })
+
+    at captureRawStack (F:\prohor-main\node_modules\playwright-core\lib\coreBundle.js:9551:17)
+    at callMatcherAsStep (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13342:57)
+    at Object.toBeVisible (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13334:23)
+    at F:\prohor-main\tests\fixtures\bujhi\acceptance\critical-quality.browser.mjs:10:837 {
+  matcherResult: {
+    message: 'expect(locator).toBeVisible() failed\n' +
+      '\n' +
+      "Locator: getByTestId('bujhi-image-entry').getByRole('button', { name: 'Retry reading this report' })\n" +
+      'Expected: visible\n' +
+      'Timeout: 5000ms\n' +
+      'Error: element(s) not found\n' +
+      '\n' +
+      'Call log:\n' +
+      `  - Expect "toBeVisible" getByTestId('bujhi-image-entry').getByRole('button', { name: 'Retry reading this 
+report' }) with timeout 5000ms\n` +
+      "  - waiting for getByTestId('bujhi-image-entry').getByRole('button', { name: 'Retry reading this report' })\n",
+    pass: false,
+    actual: undefined,
+    name: 'toBeVisible',
+    expected: 'visible',
+    log: [
+      `  - Expect "toBeVisible" getByTestId('bujhi-image-entry').getByRole('button', { name: 'Retry reading this 
+report' }) with timeout 5000ms`,
+      "  - waiting for getByTestId('bujhi-image-entry').getByRole('button', { name: 'Retry reading this report' })"
+    ],
+    timeout: 5000,
+    ariaSnapshot: '- button "Press Enter to talk to PROHOR"\n' +
+      '- link "Skip to content":\n' +
+      '  - /url: "#auth-main"\n' +
+      '- complementary:\n' +
+      '  - link "PROHORপ্রহর Home":\n' +
+      '    - /url: /app\n' +
+      '  - navigation "PROHOR sections":\n' +
+      '    - link "Synthetic QAMy account & roles":\n' +
+      '      - /url: /app/account\n' +
+      '    - heading "Your care, your way" [level=2]\n' +
+      '    - list:\n' +
+      '      - listitem:\n' +
+      '        - link "Overview":\n' +
+      '          - /url: /app\n' +
+      '      - listitem:\n' +
+      '        - link "My pregnancy Jibonrekha":\n' +
+      '          - /url: /app/jibonrekha\n' +
+      '      - listitem:\n' +
+      '        - link "Ask PROHOR Barta":\n' +
+      '          - /url: /app/ask\n' +
+      '      - listitem:\n' +
+      '        - link "Care & support Shonket":\n' +
+      '          - /url: /app/care\n' +
+      '    - heading "Explore" [level=2]\n' +
+      '    - list:\n' +
+      '      - listitem:\n' +
+      '        - link "Sharing & supporters Bondhon":\n' +
+      '          - /url: /app/bondhon\n' +
+      '      - listitem:\n' +
+      '        - link "Reports Bujhi":\n' +
+      '          - /url: /app/bujhi\n' +
+      '      - listitem:\n' +
+      '        - link "Wellbeing & diary Shusthota":\n' +
+      '          - /url: /app/wellbeing\n' +
+      '      - listitem:\n' +
+      '        - link "Find care Poth":\n' +
+      '          - /url: /app/poth\n' +
+      '      - listitem:\n' +
+      '        - link "Warning signs":\n' +
+      '          - /url: /app/safety\n' +
+      '      - listitem:\n' +
+      '        - link "Accessibility Adapt":\n' +
+      '          - /url: /app/accessibility\n' +
+      '    - text: Private by design\n' +
+      '    - paragraph: Your space, your choices.\n' +
+      '    - paragraph: Your diary stays private. You choose what to share.\n' +
+      '    - link "Manage what you share":\n' +
+      '      - /url: /app/care\n' +
+      '    - button "Sign out"\n' +
+      '- banner:\n' +
+      '  - text: PROHOR / Reports Reports\n' +
+      '  - link "Urgent help":\n' +
+      '    - /url: /app/safety\n' +
+      '  - group "Language":\n' +
+      '    - button "বাংলা": বাং\n' +
+      '    - button "EN (English)" [pressed]: EN\n' +
+      '  - button "Accessibility সহজে ব্যবহার"\n' +
+      '  - link "Synthetic QA · Account and roles":\n' +
+      '    - /url: /app/account\n' +
+      '- main:\n' +
+      '  - link "Home":\n' +
+      '    - /url: /app\n' +
+      '  - text: Bujhi · Reports\n' +
+      '  - link "Back to Bujhi":\n' +
+      '    - /url: "#hub"\n' +
+      '  - list "Report steps":\n' +
+      '    - listitem: 1. Upload\n' +
+      '    - listitem: 2. Verify\n' +
+      '    - listitem: 3. Understand\n' +
+      '  - region "Add a report photo":\n' +
+      '    - heading "The photo could not be read" [level=3]\n' +
+      '    - paragraph: Reading took too long. Retry this report or choose a clearer image. Nothing was saved.\n' +
+      '    - button "Type the hemoglobin value myself"\n' +
+      '    - button "Try another photo"\n' +
+      '    - status\n' +
+      '- region "Communication and access":\n' +
+      '  - button "Open communication tools"\n' +
+      '  - button "Braille input and reading"\n' +
+      '  - button "Sign and written support"\n' +
+      '- status\n' +
+      '- button "Talk to PROHOR"\n' +
+      '- alert'
+  }
+}
+
+Node.js v24.13.0

@@ -8,7 +8,8 @@
 /* PROHOR page frame: shared by every module (prototype) */
 :root[data-motion="reduce"] .sv6 *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 .sv6 *{box-sizing:border-box;min-width:0}
-.sv6{scroll-behavior:smooth;scroll-padding-top:80px}
+.sv6{scroll-behavior:smooth;scroll-padding-top:96px}
+.sv6 [id]{scroll-margin-top:96px}
 .sv6{margin:0;background:var(--bg);color:var(--tx);font:var(--fz)/1.6 var(--body);overflow-x:clip}
 .sv6:lang(bn),.sv6 :lang(bn){line-height:var(--pro-leading-body-bn);letter-spacing:0}
 .sv6 h1,.sv6 h2,.sv6 h3{font-family:var(--head);margin:0;line-height:1.2;color:var(--tx);font-weight:700}
@@ -16,9 +17,13 @@
 .sv6 p{margin:0}.sv6 a{color:var(--pr)}.sv6 button,.sv6 input,.sv6 select,.sv6 textarea{font:inherit;color:inherit}.sv6 button{cursor:pointer}
 .sv6 :focus-visible{outline:3px solid var(--pr);outline-offset:3px}
 .sv6 .mu{color:var(--mu)}.sv6 .sm{font-size:.86em}.sv6 .xs{font-size:.78em}
+/* Bengali numerals at small sizes: floor the size and add weight so digits
+   stay legible in counters, dates and units (never below ~13px). */
+.sv6:lang(bn) .xs,.sv6 :lang(bn) .xs{font-size:max(.84em,13px)}
+.sv6 .num{font-size:max(.92em,13.5px);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .sv6 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1.5px solid var(--bd2);background:var(--bg);font-weight:600;text-decoration:none;color:var(--tx);font-size:.94em}
 .sv6 .btn.p{background:var(--pr);border-color:var(--pr);color:var(--on)}
-.sv6 .btn.q{border-color:transparent;background:transparent;color:var(--pr);padding:0 6px;min-height:40px}
+.sv6 .btn.q{border-color:transparent;background:transparent;color:var(--pr);padding:0 6px;min-height:44px;min-width:44px}
 .sv6 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .sv6 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .sv6 .chip{min-height:44px;padding:0 15px;border-radius:999px;border:1.5px solid var(--bd2);background:var(--bg);font-weight:500;display:inline-flex;align-items:center;gap:8px;font-size:.94em}
@@ -29,7 +34,7 @@
 .sv6 .tag{display:inline-flex;align-items:center;gap:6px;font-size:.76em;font-weight:600;color:var(--pr);background:var(--sf);border-radius:999px;padding:2px 10px;white-space:nowrap}
 .sv6 .tag.w{color:var(--warn);background:var(--wsoft)}
 
-.sv6 .page{max-width:1200px;margin:0 auto;padding:26px clamp(14px,3vw,32px) 80px}
+.sv6 .page{max-width:1200px;margin:0 auto;padding:26px 0 80px}
 .sv6 .ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end}
 .sv6 .mod{font-size:.82em;font-weight:600;color:var(--pr);margin-bottom:4px}
 .sv6 .ph p.pur{color:var(--mu);margin-top:6px;max-width:40em}
@@ -44,7 +49,7 @@
 .sv6 .cn{display:grid}.sv6 .cn a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 0;border-bottom:1px solid var(--bd);text-decoration:none;color:var(--tx)}
 .sv6 .cn a small{grid-column:1;color:var(--mu);font-size:.84em}.sv6 .cn a::after{content:"→";color:var(--pr);grid-row:1/3;grid-column:2;align-self:center}
 .sv6 .help{background:var(--sf);border-radius:16px;padding:16px;display:grid;gap:10px}
-.sv6 .help .btn{min-height:42px;font-size:.88em;justify-content:flex-start}
+.sv6 .help .btn{min-height:44px;font-size:.88em;justify-content:flex-start}
 .sv6 .focus{background:var(--sf);border-radius:16px;padding:clamp(18px,2.4vw,28px)}
 .sv6 .sec{margin-top:calc(44px*var(--sp));padding-top:calc(26px*var(--sp));border-top:1px solid var(--bd)}
 .sv6 .sh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;margin-bottom:16px}
@@ -53,7 +58,7 @@
 .sv6 .rows li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--bd)}
 .sv6 .rows li:first-child{border-top:1px solid var(--bd)}
 .sv6 .ic{width:38px;height:38px;border-radius:12px;background:var(--sf);color:var(--pr);display:grid;place-items:center;font-weight:700;font-size:.82em}
-.sv6 .go{color:var(--pr);font-weight:600;font-size:.88em;text-decoration:none;white-space:nowrap;background:none;border:0;min-height:40px}
+.sv6 .go{color:var(--pr);font-weight:600;font-size:.88em;text-decoration:none;white-space:nowrap;background:none;border:0;min-height:44px}
 .sv6 .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px}
 .sv6 .note{border-inline-start:3px solid var(--pr);padding:3px 0 3px 14px;font-size:.92em}
 .sv6 .note.w{border-color:var(--warn)}
@@ -61,12 +66,21 @@
 .sv6 .fold summary{list-style:none;min-height:52px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:600}
 .sv6 .fold summary::-webkit-details-marker{display:none}.sv6 .fold summary::after{content:"+";font-size:1.3em;color:var(--pr)}.sv6 .fold[open] summary::after{content:"–"}
 .sv6 .fold>div{padding:4px 0 18px}
-.sv6 .num{width:26px;height:26px;border-radius:8px;background:var(--pr);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:.78em}
+.sv6 .stepnum{width:26px;height:26px;border-radius:8px;background:var(--pr);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:.78em}
 .sv6 .easy{font-size:.84em;background:var(--sf);border-radius:10px;padding:8px 12px}
 .sv6 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
 .sv6 .scrim{position:fixed;inset:0;background:#0006;z-index:40}
-.sv6 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--bg);z-index:41;overflow:auto;padding:22px;display:grid;align-content:start;gap:16px;border-inline-start:1px solid var(--bd)}
+.sv6 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(420px,100vw);background:var(--bg);z-index:41;overflow:auto;padding:22px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px;border-inline-start:1px solid var(--bd)}
+.sv6 .drawer select,.sv6 .drawer input{max-width:100%}
 .sv6 .drawer h3{font-family:var(--body);font-size:.9em;margin-bottom:6px}
+/* Share dialog: portalled to <body> and centred in the viewport, so page layout,
+   scroll position and same-named global .drawer/.sheet rules cannot push it off screen. */
+.sv6.share-dialog-wrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:transparent;overflow:visible}
+.sv6.share-dialog-wrap .scrim{position:absolute;inset:0;z-index:0}
+.sv6 .drawer.share-dialog{position:relative;top:auto;right:auto;bottom:auto;left:auto;transform:none;visibility:visible;margin:0;width:min(560px,100%);max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;border:1px solid var(--bd);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.28);z-index:1}
+.sv6 .share-dialog>.row{flex-wrap:nowrap}
+.sv6 .share-dialog h2{min-width:0}
+.sv6 .share-dialog>.row .btn{flex:none;white-space:nowrap}
 .sv6 [hidden]{display:none!important}
 @media(max-width:1279px){.sv6 .body{grid-template-columns:minmax(0,1fr) 280px;gap:32px}}
 @media(max-width:1023px){.sv6 .body{grid-template-columns:minmax(0,1fr)}.sv6 .rail{position:static}.sv6 .rail .tocw{display:none}}
@@ -76,7 +90,18 @@
 .sv6 .opts{display:flex;flex-wrap:wrap;gap:4px 18px}
 .sv6 .opt{border:0;background:none;min-height:44px;padding:0 2px;display:inline-flex;align-items:center;gap:8px;color:var(--mu);font-weight:500;border-bottom:2px solid transparent}
 .sv6 .opt[aria-pressed=true]{color:var(--tx);font-weight:600;border-color:var(--pr)}
+/* AI finder topic chips must read as tappable buttons, not plain words. */
+.sv6 .opts:has(.topic-chip){gap:8px;margin-top:10px}
+.sv6 .topic-chip{border:1.5px solid var(--pr);border-radius:999px;padding:0 18px;min-height:44px;color:var(--pr);font-weight:600;background:var(--sf);cursor:pointer}
+.sv6 .topic-chip:hover{background:color-mix(in srgb,var(--pr) 10%,var(--sf))}
+.sv6 .topic-chip[aria-pressed=true]{background:var(--pr);color:var(--on);border-color:var(--pr)}
+.sv6 .topic-chip:disabled{opacity:.65;cursor:wait}
+/* Movement choices are tappable chips too, not plain words in a list. */
+.sv6 .vlist{gap:8px}.sv6 .vlist .topic-chip{min-height:44px;justify-content:flex-start;border-bottom:1.5px solid var(--pr)}
 .sv6 .opt svg{width:20px;height:20px;color:var(--pr)}
+/* Tile/option labels wrap between words, never inside a word ("Headache"
+   must not become "Headac/he"); long Bangla labels still wrap safely. */
+.sv6 .opt,.sv6 .guide b,.sv6 .faces button,.sv6 .chip{overflow-wrap:break-word;word-break:normal;hyphens:none}
 .sv6 .link{border:0;background:none;color:var(--pr);font-weight:600;min-height:44px;padding:0;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .sv6 .link::after{content:"→"}
 .sv6 .link.plain::after{content:none}
@@ -97,7 +122,7 @@
 .sv6 .batt{display:flex;gap:5px;align-items:flex-end}
 .sv6 .batt button{width:30px;border:0;border-radius:6px;background:color-mix(in srgb,var(--pr) 16%,var(--bg));padding:0}
 .sv6 .batt button.on{background:var(--pr)}
-.sv6 .vlist{display:grid}.sv6 .vlist .opt{justify-content:flex-start;min-height:38px;border:0}
+.sv6 .vlist{display:grid}.sv6 .vlist .opt{justify-content:flex-start;min-height:44px;border:0}
 .sv6 .vlist .opt[aria-pressed=true]::before{content:"✓";color:var(--pr)}
 .sv6 .device{font-size:.86em;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg)}
 .sv6 .restnote{width:100%;border:0;border-bottom:1.5px solid var(--bd2);border-radius:0;background:transparent;min-height:44px;padding:8px 0;resize:none}
@@ -111,7 +136,7 @@
 .sv6 .cup[aria-pressed=true]{background:var(--bg);color:var(--tx);font-weight:700}
 .sv6 .pours{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:.8em}
 .sv6 .pours span{background:var(--bg);border-radius:999px;padding:3px 10px;display:inline-flex;gap:6px;align-items:center}
-.sv6 .pours button{border:0;background:none;color:var(--mu);padding:0 2px;min-height:24px}
+.sv6 .pours button{border:0;background:none;color:var(--mu);padding:0 8px;min-height:44px;min-width:44px}
 .sv6 .tick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
 .sv6 .tick .ck{width:30px;height:30px;border-radius:50%;border:2px solid var(--bd2);background:var(--bg);display:grid;place-items:center;color:var(--on);font-weight:700;padding:0}
 .sv6 .tick .ck[aria-pressed=true]{background:var(--pr);border-color:var(--pr)}
@@ -135,7 +160,7 @@
 .sv6 .grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .sv6 .dw{font-size:.72em;font-weight:600;color:var(--mu);padding:4px 0}
 .sv6 .day{min-height:44px;border-radius:10px;border:1.5px solid transparent;background:none;position:relative;font-size:.86em}
-.sv6 .day.o{opacity:.4}.sv6 .day.t{border-color:var(--pr)}.sv6 .day[aria-pressed=true]{background:var(--pr);color:var(--on)}
+.sv6 .day.o{opacity:.85;color:var(--mu)}.sv6 .day.t{border-color:var(--pr)}.sv6 .day[aria-pressed=true]{background:var(--pr);color:var(--on)}
 .sv6 .day .d{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px}.sv6 .day .d i{width:5px;height:5px;border-radius:50%}
 .sv6 .lg{display:flex;flex-wrap:wrap;gap:10px;font-size:.74em;color:var(--mu);margin-top:8px}.sv6 .lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:4px}
 .sv6 .c-m{background:#c0567a}.sv6 .c-e{background:#c98a1b}.sv6 .c-w{background:#2f7fb5}.sv6 .c-a{background:#3d8b5f}.sv6 .c-r{background:#7a5bb0}.sv6 .c-h{background:#8a6b4f}
@@ -145,14 +170,14 @@
 .sv6 .bar .t{height:8px;border-radius:4px;background:var(--sf2);overflow:hidden}.sv6 .bar .t i{display:block;height:100%;background:var(--pr)}
 /* diary */
 .sv6 .diary{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:30px}
-.sv6 .paper{background:#fffdf6;border-radius:6px 16px 16px 6px;box-shadow:0 1px 0 var(--bd),0 18px 30px -22px #0005;padding:22px 26px 18px 46px;position:relative;color:#2d2a24}
-.sv6 .paper::before{content:"";position:absolute;left:30px;top:0;bottom:0;width:1.5px;background:#e9a9a9}
-.sv6 .paper .date{font-family:"Caveat",var(--head);font-size:1.7em;color:#6b4b3a;line-height:1}
-.sv6 .paper textarea{width:100%;border:0;border-radius:0;background:transparent repeating-linear-gradient(to bottom,transparent 0 31px,#cfdde3 31px 32px);line-height:32px;min-height:224px;padding:0;margin-top:10px;font-family:var(--body);font-size:1.0625rem;resize:vertical;color:inherit}
-.sv6 .paper .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:.8em;color:#7a7265}
+.sv6 .paper{background:var(--sf);border-radius:6px 16px 16px 6px;box-shadow:0 1px 0 var(--bd),0 18px 30px -22px #0005;padding:22px 26px 18px 46px;position:relative;color:var(--tx)}
+.sv6 .paper::before{content:"";position:absolute;left:30px;top:0;bottom:0;width:1.5px;background:color-mix(in srgb,var(--warn) 45%,transparent)}
+.sv6 .paper .date{font-family:"Caveat",var(--head);font-size:1.7em;color:var(--pr);line-height:1}
+.sv6 .paper textarea{width:100%;border:0;border-radius:0;background:transparent repeating-linear-gradient(to bottom,transparent 0 31px,var(--bd) 31px 32px);line-height:32px;min-height:224px;padding:0;margin-top:10px;font-family:var(--body);font-size:1.0625rem;resize:vertical;color:inherit}
+.sv6 .paper .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:.8em;color:var(--mu)}
 .sv6 .pages{display:grid;gap:10px}
-.sv6 .pg{border:0;text-align:start;background:#fffdf6;border-radius:4px 10px 10px 4px;padding:12px 14px;box-shadow:0 1px 0 var(--bd),3px 3px 0 -1px #f3eee2,3px 3px 0 0 var(--bd);font-family:var(--head);font-size:.88em;color:#2d2a24}
-.sv6 .pg b{font-family:"Caveat",serif;font-size:1.3em;color:#6b4b3a;display:block;font-weight:600}
+.sv6 .pg{border:0;text-align:start;background:var(--sf);border-radius:4px 10px 10px 4px;padding:12px 14px;box-shadow:0 1px 0 var(--bd),3px 3px 0 -1px var(--sf2),3px 3px 0 0 var(--bd);font-family:var(--head);font-size:.88em;color:var(--tx)}
+.sv6 .pg b{font-family:"Caveat",serif;font-size:1.3em;color:var(--pr);display:block;font-weight:600}
 /* sharing */
 .sv6 .who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .sv6 .who>div{display:grid;gap:8px;align-content:start}
@@ -175,7 +200,7 @@
 .sv6 .ai::before{content:"✦"}
 .sv6 .aicard{border:1.5px dashed #c9b6ea;border-radius:16px;padding:16px 18px;display:grid;gap:8px;background:color-mix(in srgb,#efe7fb 35%,var(--bg))}
 .sv6 .pbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;font-size:0.8125rem;padding:6px 12px;background:#16302a;color:#fff}
-.sv6 .pbar button{border:1px solid #fff6;background:none;color:#fff;border-radius:999px;min-height:32px;padding:0 12px;font-weight:600}
+.sv6 .pbar button{border:1px solid #fff6;background:none;color:#fff;border-radius:999px;min-height:44px;padding:0 12px;font-weight:600}
 .sv6 .pbar button[aria-pressed=true]{background:#f4c96b;color:#2a1d10;border-color:#f4c96b}
 .sv6 .pbar a{color:#f4c96b;font-weight:600}
 .sv6 .from{display:flex;gap:10px;align-items:center;font-size:.88em;background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:14px}
@@ -183,9 +208,9 @@
 .sv6 [data-oneq=on] #ext{display:block;border:0;padding-top:0}
 .sv6 [data-oneq=on] #ext>div{display:none}.sv6 [data-oneq=on] #ext>div.cur{display:block}
 .sv6 [data-oneq=on] [data-q]:not(.cur){display:none}
-.sv6 .symr{display:flex;gap:2px}.sv6 .symr button{border:0;background:none;width:40px;height:40px;border-radius:10px;font-size:1.125rem}.sv6 .symr button[aria-pressed=true]{background:var(--bg);box-shadow:inset 0 0 0 2px var(--pr)}
+.sv6 .symr{display:flex;gap:2px}.sv6 .symr button{border:0;background:none;width:44px;height:44px;border-radius:10px;font-size:1.125rem}.sv6 .symr button[aria-pressed=true]{background:var(--bg);box-shadow:inset 0 0 0 2px var(--pr)}
 .sv6 .hhist{font-size:.8em;color:var(--mu);padding:4px 0 8px 42px}
-.sv6 details.more summary{list-style:none;cursor:pointer;color:var(--pr);font-weight:600;font-size:.8em;min-height:32px;display:inline-flex;align-items:center}
+.sv6 details.more summary{list-style:none;cursor:pointer;color:var(--pr);font-weight:600;font-size:.8em;min-height:44px;display:inline-flex;align-items:center}
 .sv6 details.more summary::-webkit-details-marker{display:none}
 .sv6 details.more>div{font-size:.8em;color:var(--mu);padding:2px 0 8px}
 .sv6 .sb{justify-content:space-between}
@@ -200,7 +225,7 @@
 .sv6 .rcard{display:grid;gap:8px;padding:14px 16px;border-radius:12px;background:var(--bg)}
 .sv6 .rcard p:not(.xs){font-family:var(--head);font-size:1.02em;line-height:1.45}
 .sv6 .finder{margin-top:26px;padding-top:20px;border-top:1px solid var(--bd)}
-.sv6 #fsug .link{min-height:28px}
+.sv6 #fsug .link{min-height:44px}
 .sv6 .res{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd)}
 .sv6 .res .cap{grid-column:1/-1;margin:0;padding:8px 12px;border-radius:10px;background:var(--sf)}
 .sv6 .review{display:grid;gap:8px;padding:12px 14px;border-radius:12px;background:var(--sf);margin-top:10px}
@@ -208,11 +233,11 @@
 .sv6 .rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:#c0392b;margin-inline-end:6px;vertical-align:middle}
 @media(prefers-reduced-motion:no-preference){:root:not([data-motion="reduce"]) .sv6 .rec{animation:blink 1.2s infinite}}
 @keyframes blink{50%{opacity:.25}}
-.sv6 .phr{display:flex;flex-wrap:wrap;gap:0 16px}.sv6 .phr .link{min-height:36px}
+.sv6 .phr{display:flex;flex-wrap:wrap;gap:0 16px}.sv6 .phr .link{min-height:44px}
 .sv6 .lock{font-size:.85em;font-weight:600;color:var(--mu);white-space:nowrap}
 .sv6 .alog{margin:6px 0 0;padding:0;list-style:none;font-size:.84em;display:grid;gap:4px}
 .sv6 .alog li{padding:6px 0;border-bottom:1px dashed var(--bd)}
-.sv6 .pbar select{min-height:32px;border-radius:999px;padding:0 10px;font:inherit;font-weight:600}
+.sv6 .pbar select{min-height:44px;border-radius:999px;padding:0 10px;font:inherit;font-weight:600}
 .sv6 .pbar label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .sv6 .pbar{row-gap:8px;padding:8px 14px}
 .sv6 .aiR{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start;padding:18px 0;border-bottom:1px solid var(--bd)}
@@ -229,7 +254,7 @@
 @media(max-width:600px){.sv6 .aiR{grid-template-columns:minmax(0,1fr)}.sv6 .aiR .toggle{justify-self:start}}
 /* Voice controls (mic + listen): compact pills, one line, no settings clutter. */
 .sv6 .micwrap,.sv6 .speak{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.sv6 .mic{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--bd2);background:var(--pro-surface,#fff);color:var(--pr);font-weight:600;font-size:.9em;cursor:pointer;transition:background .2s,border-color .2s}
+.sv6 .mic{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--bd2);background:var(--pro-surface,#fff);color:var(--pr);font-weight:600;font-size:.9em;cursor:pointer;transition:background .2s,border-color .2s}
 .sv6 .mic:hover{border-color:var(--pr)}
 .sv6 .mic.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
 .sv6 .mic.on svg{animation:sv6pulse 1.2s ease-in-out infinite}
@@ -242,14 +267,14 @@
 /* Check-in: energy levels with labels, activity as chips, steady spacing. */
 .sv6 .grp{margin-bottom:14px}
 .sv6 .batt{gap:10px}
-.sv6 .batt .lvl{width:auto;background:none;display:grid;justify-items:center;align-content:end;gap:6px;min-width:56px;min-height:72px;padding:6px 4px;border-radius:12px;cursor:pointer;color:var(--mu);font-size:.82em;font-weight:600}
+.sv6 .batt .lvl{width:auto;background:none;display:grid;justify-items:center;align-content:end;gap:6px;min-width:56px;min-height:72px;padding:6px 4px;border-radius:12px;cursor:pointer;color:var(--tx);font-size:.95em;font-weight:600}
 .sv6 .batt .lvl i{display:block;width:26px;border-radius:6px;background:color-mix(in srgb,var(--pr) 16%,var(--bg));transition:background .2s}
 .sv6 .batt .lvl.on i{background:var(--pr)}
 .sv6 .batt .lvl[aria-pressed=true]{color:var(--pr);background:color-mix(in srgb,var(--pr) 8%,transparent)}
 .sv6 .batt .lvl:hover i{background:color-mix(in srgb,var(--pr) 45%,var(--bg))}
 .sv6 .ext .link[aria-pressed=true]{text-decoration:underline}
 .sv6 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.sv6 .chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--bd2);background:var(--pro-surface,#fff);color:var(--tx);font-size:.88em;font-weight:500;cursor:pointer}
+.sv6 .chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--bd2);background:var(--pro-surface,#fff);color:var(--tx);font-size:.88em;font-weight:500;cursor:pointer}
 .sv6 .chip[aria-pressed=true]{background:var(--pr);color:var(--on);border-color:var(--pr)}
 .sv6 .chip[aria-pressed=true]::before{content:"✓ "}
 .sv6 .restnote{width:100%;border:1px solid var(--bd2);border-radius:12px;padding:10px 12px;background:var(--pro-surface,#fff);resize:vertical}
@@ -257,7 +282,8 @@
 /* Habits: card rows with a round check, and one composer bar (symbol, name, add). */
 .sv6 .habit{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;margin-bottom:8px;border:1px solid var(--bd);border-radius:14px;background:var(--pro-surface,#fff);transition:border-color .2s,background .2s}
 .sv6 .habit.done{background:color-mix(in srgb,var(--pr) 7%,var(--pro-surface,#fff));border-color:color-mix(in srgb,var(--pr) 35%,transparent)}
-.sv6 .habit .hl{font-weight:600}
+.sv6 .habit .hl{font-weight:600;overflow-wrap:anywhere}
+.sv6 .habit>button:last-child{white-space:nowrap}
 .sv6 .habit.done .hl{color:var(--mu)}
 .sv6 .hmark{font-size:1.2em;line-height:1}
 .sv6 .ck{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;border:2px solid var(--bd2);background:transparent;color:transparent;cursor:pointer;padding:0;transition:all .2s}
@@ -265,9 +291,9 @@
 .sv6 .ck[aria-pressed=true]{background:var(--pr);border-color:var(--pr);color:var(--on)}
 .sv6 .hadd{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding:6px;border:1px solid var(--bd2);border-radius:16px;background:var(--pro-surface,#fff)}
 .sv6 .hadd .symr{display:flex;gap:0;padding-right:6px;border-right:1px solid var(--bd)}
-.sv6 .hadd .symr button{width:34px;height:34px;font-size:1rem}
-.sv6 .hadd input{flex:1;min-width:10em;border:0;background:transparent;outline:none;min-height:38px;padding:0 6px}
-.sv6 .hadd .btn{min-height:38px;border-radius:12px;display:inline-flex;align-items:center;gap:6px}
+.sv6 .hadd .symr button{width:44px;height:44px;font-size:1rem}
+.sv6 .hadd input{flex:1;min-width:10em;border:0;background:transparent;outline:none;min-height:44px;padding:0 6px}
+.sv6 .hadd .btn{min-height:44px;border-radius:12px;display:inline-flex;align-items:center;gap:6px}
 .sv6 .hadd:focus-within{border-color:var(--pr);box-shadow:0 0 0 3px color-mix(in srgb,var(--pr) 18%,transparent)}
 /* Food questions as quiet accordions: the question first, details on tap. */
 .sv6 .faq{border-bottom:1px solid var(--bd)}
@@ -276,3 +302,225 @@
 .sv6 .faq summary::after{content:"+";font-size:1.3em;color:var(--pr);line-height:1;transition:transform .2s}
 .sv6 .faq[open] summary::after{transform:rotate(45deg)}
 .sv6 .faq>div{padding:0 0 14px;display:grid;gap:8px;justify-items:start}
+
+/* Embedded Tailwind components (AAC board, history calendar): the unlayered
+   .sv6 button{color:inherit} above beats Tailwind's layered text-pro-*
+   utilities, leaving inherited dark-green text on green active tabs/toggles
+   (green-on-green). Restore each utility's intended token colour inside
+   Shusthota only; specificity (0,2,0) beats .sv6 button (0,1,1).
+   text-pro-primary-contrast/-on have no token (dead utilities used on
+   bg-pro-primary), so they map to the on-primary colour they meant. */
+.sv6 .bg-pro-primary{color:var(--on)}
+.sv6 .text-pro-on-primary{color:var(--pro-on-primary)}
+.sv6 .text-pro-on-primary-muted{color:var(--pro-on-primary-muted)}
+.sv6 .text-pro-primary-contrast,.sv6 .text-pro-primary-on{color:var(--pro-on-primary)}
+.sv6 .text-pro-primary{color:var(--pro-primary)}
+.sv6 .text-pro-text{color:var(--pro-text)}
+.sv6 .text-pro-muted{color:var(--pro-muted)}
+.sv6 .text-pro-danger{color:var(--pro-danger)}
+.sv6 .text-pro-success{color:var(--pro-success)}
+.sv6 .text-pro-warning{color:var(--pro-warning)}
+/* Outside-month calendar days: /70 muted plus layered opacity-50 was
+   near-illegible; keep them muted but readable. */
+.sv6 .text-pro-muted\/70{color:var(--pro-muted);opacity:.85}
+
+/* Layout breathing room (marked "chepta" screenshots): the rail was squeezing
+   the main column, and water/habits + calendar/detail split it again. Give the
+   main column the width, habits more than water, calendar a readable fixed
+   share, and clear the fixed bottom communication bar. */
+.sv6 .page{padding-bottom:176px}
+.sv6{scroll-padding-bottom:120px}
+.sv6 .body{grid-template-columns:minmax(0,1fr) 272px;gap:40px}
+.sv6 #water .two{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:36px}
+.sv6 #history .split{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:36px}
+.sv6 #history .tick{grid-template-columns:7.5em minmax(0,1fr)!important}
+.sv6 .dayd .row>label.f{flex:1 1 150px}
+.sv6 .dayd input[type=date]{width:100%}
+.sv6 .habit{align-items:center}
+.sv6 .habit .ck,.sv6 .tick .ck{width:44px;height:44px;min-width:44px;min-height:44px;flex:none;aspect-ratio:1;align-self:center;border-radius:50%}
+.sv6 .habit>span{min-width:0}
+.sv6 .hl{overflow-wrap:anywhere}
+@media(max-width:1280px){.sv6 .body{grid-template-columns:minmax(0,1fr)}.sv6 .rail{position:static}}
+@media(max-width:1100px){
+  .sv6 #water .two,.sv6 #history .split{grid-template-columns:minmax(0,1fr);gap:24px}
+  .sv6 .water{grid-template-columns:auto minmax(0,1fr);gap:18px}
+  .sv6 .glass{width:88px;height:118px}
+  .sv6 .page{padding-bottom:200px}
+}
+
+/* QA fix round: classes introduced by LookingBack/WaterHabits/Overview JSX. */
+.sv6 #history .lb-cal-layout{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:36px;align-items:start}
+.sv6 .lb-calendar,.sv6 .lb-day-detail{min-width:0}
+.sv6 .lb-filters,.sv6 .lb-filter-row{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:20px}
+.sv6 .lb-filters label,.sv6 .lb-filter-row label{flex:1 1 180px;min-width:180px}
+.sv6 .lb-filters input,.sv6 .lb-filters select,.sv6 .lb-filter-row input,.sv6 .lb-filter-row select{width:100%;min-height:44px}
+.sv6 .lb-timeline{width:100%}
+.sv6 .lb-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sv6 .water-habits-grid{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:36px}
+.sv6 .habit-list{display:grid;gap:12px}
+.sv6 .habit-card{align-items:center}
+.sv6 .habit-body{min-width:0}
+.sv6 .habit-title{overflow-wrap:anywhere}
+.sv6 .outside-summary{font-size:1.05rem;line-height:1.6;margin:8px 0 16px}
+.sv6 .shusthota-anchors{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.sv6 .shusthota-anchors a{min-height:44px;display:inline-flex;align-items:center;padding:8px 16px;border:1px solid var(--bd2);border-radius:999px;color:var(--pr);text-decoration:none}
+@media(max-width:1100px){
+  .sv6 #history .lb-cal-layout,.sv6 .water-habits-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+  .sv6 .lb-stats{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Slice C: calendar/history + water-habits layout + EN parity.
+   Water column math at 1440px: page 1200 - rail 272 - gap 40 = 824 main;
+   water share ~.95/2 of (824-28) = ~378, minus glass 88 + gap 18 = ~272
+   for cups, so three minmax(0,1fr) cups (~85px each) can never spill
+   into the habits column. At 1280/1024 the grid stacks (<=1280 rail,
+   <=1100 water/habits), and on mobile/large text every track is
+   minmax(0,1fr) with wrapping text, so overflow stays 0. */
+.sv6 #water .water-habits-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:28px;align-items:start}
+.sv6 .water-panel{grid-template-columns:88px minmax(0,1fr);gap:18px;align-items:start}
+.sv6 .water-panel .glass{width:88px;height:118px}
+.sv6 .water-panel .cups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:26em}
+.sv6 .water-panel .cup{min-width:0;min-height:44px;padding:6px 2px;overflow-wrap:anywhere;line-height:1.25}
+.sv6 .water-panel .btn{white-space:normal;text-align:center;height:auto;padding-block:8px}
+.sv6 .water-custom-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px;max-width:26em}
+.sv6 .water-custom-form input{width:100%;min-width:0}
+.sv6 .water-error,.sv6 .habit-error{color:var(--warn);margin-top:6px;overflow-wrap:anywhere}
+.sv6 .pours>span{flex-wrap:wrap;max-width:100%;min-width:0}
+.sv6 .pours time{white-space:nowrap}
+.sv6 .pours button{min-height:44px;min-width:44px}
+.sv6 .habit-add-hint{margin-top:6px;overflow-wrap:anywhere}
+.sv6 .habit-history-summary{min-height:44px;display:inline-flex;align-items:center;padding-inline:6px}
+.sv6 .lb-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sv6 .lb-skeleton,.sv6 .wh-skeleton-rows{display:grid;gap:10px}
+.sv6 .lb-skeleton i,.sv6 .wh-skeleton-rows i{display:block;height:44px;border-radius:12px;background:var(--sf2)}
+.sv6 .lb-skeleton i:nth-child(2){width:82%}.sv6 .lb-skeleton i:nth-child(3){width:64%}.sv6 .lb-skeleton i:nth-child(4){width:74%}
+.sv6 .wh-skeleton{display:inline-block;border-radius:10px;background:var(--sf2);vertical-align:middle}
+.sv6 .wh-skeleton-total{width:4.5em;height:1.6em}
+.sv6 .wh-skeleton-chip{width:11em;max-width:100%;height:44px;border-radius:999px}
+.sv6 .rail .wh-skeleton-chip{width:5em;height:1.15em;border-radius:8px}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion="reduce"]) .sv6 .lb-skeleton i,
+  :root:not([data-motion="reduce"]) .sv6 .wh-skeleton-rows i,
+  :root:not([data-motion="reduce"]) .sv6 .wh-skeleton{animation:sv6skeleton 1.4s ease-in-out infinite}
+}
+@keyframes sv6skeleton{0%,100%{opacity:.55}50%{opacity:1}}
+.sv6 .lb-filter-banner{margin-bottom:12px}
+.sv6 .lb-filters{align-items:end}
+.sv6 .lb-filter-row{flex:2 1 340px;min-width:min(340px,100%);margin-top:0}
+.sv6 .lb-filters label,.sv6 .lb-filter-row label{flex:1 1 150px;min-width:min(150px,100%)}
+.sv6 .lb-filter-error{flex-basis:100%;color:var(--warn)}
+.sv6 .lb-month-nav{min-width:44px;min-height:44px}
+.sv6 .lb-month-nav:disabled{opacity:.45;cursor:not-allowed}
+.sv6 .day.future{opacity:.55;cursor:not-allowed}
+.sv6 .day .future-label{display:block;font-size:.58em;line-height:1.15;color:var(--mu);overflow-wrap:anywhere}
+@media(max-width:1100px){
+  .sv6 #water .water-habits-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+}
+@media(max-width:560px){
+  .sv6 .water-panel{grid-template-columns:minmax(0,1fr);gap:12px}
+  .sv6 .water-panel .glass{width:72px;height:96px;justify-self:center}
+  .sv6 .habit{grid-template-columns:auto auto minmax(0,1fr)}
+  .sv6 .habit-archive{grid-column:1/-1;justify-self:start}
+  .sv6 .lb-filters label,.sv6 .lb-filter-row label{flex-basis:100%}
+}
+
+/* Slice G: disabled/placeholder/help contrast. Disabled stays readable
+   (never washed out below legibility) and clearly non-interactive;
+   placeholders and help text use the muted token at full strength with a
+   text-ward mix, still secondary to entered text. */
+.sv6 .btn:disabled,.sv6 .opt:disabled,.sv6 .chip:disabled{opacity:.62;cursor:not-allowed}
+.sv6 .btn.p:disabled{opacity:.68}
+.sv6 input::placeholder,.sv6 textarea::placeholder{color:color-mix(in srgb,var(--mu) 88%,var(--tx));opacity:1}
+.sv6 .help{color:var(--tx)}
+.sv6 .help .mu,.sv6 .help .sm.mu{color:color-mix(in srgb,var(--mu) 85%,var(--tx))}
+:root[data-contrast="more"] .sv6 .btn:disabled{opacity:.75}
+
+/* Live fix round 3: header squeeze, calendar filter alignment, mobile.
+   The read-aloud explanation is a long sentence inside the header's auto
+   column; uncapped, it starved the title column into a word-stacked
+   sliver ("খাবার ও নড়াচড়া" broken). Cap the side column and let the
+   explanation wrap under its button instead. */
+.sv6 .sh{grid-template-columns:minmax(0,1fr) minmax(0,22rem)}
+.sv6 .sh>*{min-width:0}
+.sv6 .sh .speak{max-width:min(24rem,100%);justify-content:flex-end}
+.sv6 .speak [role=status]{flex-basis:100%;overflow-wrap:break-word}
+.sv6 .two>*{min-width:0}
+/* Calendar filters: one aligned grid — From, To, Show, Clear — labels on
+   one line, fields on one line, hints below. */
+.sv6 .lb-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px 16px;align-items:start;margin-top:20px}
+.sv6 .lb-filter-row{display:contents}
+.sv6 .lb-filters label{min-width:0}
+.sv6 .lb-filters>button{align-self:start;margin-top:1.7em;white-space:nowrap}
+.sv6 .lb-filter-error{grid-column:1/-1}
+@media(max-width:900px){
+  .sv6 .two,.sv6 .split{grid-template-columns:minmax(0,1fr)}
+  .sv6 .lb-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .sv6 .lb-filters>button{margin-top:0;justify-self:start}
+}
+@media(max-width:560px){
+  .sv6 .sh{grid-template-columns:minmax(0,1fr)}
+  .sv6 .sh .speak{justify-content:flex-start}
+  .sv6 .lb-filters{grid-template-columns:minmax(0,1fr)}
+  .sv6 .lb-filters label{flex-basis:auto}
+  .sv6 .faces{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sv6 .player{grid-template-columns:minmax(0,1fr);justify-items:start}
+  .sv6 .guides{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Final-front live fixes: contrast, clipping, spacing, squeeze. */
+.sv6 .wx b,.sv6 .outside-summary,.sv6 .explain{color:var(--tx)}
+.sv6 .explain .mu{color:var(--mu)}
+.sv6 .paper textarea{color:var(--tx);caret-color:var(--tx)}
+.sv6 .paper textarea::placeholder{color:var(--mu);opacity:1}
+.sv6 .gl div{grid-template-columns:minmax(0,1fr) auto;display:grid}
+.sv6 .gl b{min-width:0;overflow:visible;white-space:normal;overflow-wrap:anywhere}
+.sv6 .rail{min-width:0}
+.sv6 .tag{white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.sv6 .page{padding-bottom:128px}
+.sv6 .explain p+p,.sv6 .finder p+p{margin-top:8px}
+.sv6 .hello{min-width:0}
+.sv6 .hello .tag{justify-self:end}
+.sv6 .faces button{min-width:0;overflow-wrap:anywhere}
+.sv6 .sw>span{min-width:0;overflow-wrap:anywhere}
+.sv6 .sw select{max-width:100%}
+.sv6 .habit-title{overflow-wrap:anywhere}
+.sv6 .ctx a{min-width:0;overflow-wrap:anywhere}
+@media(max-width:720px){.sv6 .hello{grid-template-columns:minmax(0,1fr)}.sv6 .hello .tag{justify-self:start}.sv6 .gl div{gap:12px}}
+
+/* Shell/nav round: on stacked layouts the rail's help/999 block comes first,
+   not after the whole page; the connected-links block duplicates the
+   sidebar destinations, so it only shows where the rail stacks (no
+   simultaneous sidebar+rail). */
+@media(max-width:1280px){
+  .sv6 .body{display:flex;flex-direction:column;gap:28px}
+  .sv6 .rail{display:contents}
+  .sv6 .rail .help{order:-1}
+  .sv6 .rail .glance,.sv6 .rail .conn{order:1}
+}
+@media(min-width:1281px){
+  .sv6 .rail .conn{display:none}
+}
+
+/* Clean-front round: .num collision, nowrap pills, 320px overflow.
+   Existing UI exactly; wrapping guards only, no resizing. */
+.sv6 .num{width:auto;height:auto;background:none;color:inherit;display:inline;white-space:nowrap}
+.sv6 .tag,.sv6 .st,.sv6 .ai,.sv6 .lock,.sv6 .go{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.sv6 img,.sv6 svg{max-width:100%}
+.sv6 .bar{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto}
+.sv6 .tick,.sv6 .res,.sv6 .habit{max-width:100%}
+@media(max-width:400px){
+  .sv6 .wx{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .sv6 .bar{grid-template-columns:minmax(0,5.5em) minmax(0,1fr) auto;gap:6px}
+  .sv6 .breath{width:min(150px,70vw);height:min(150px,70vw)}
+  .sv6 .grid7{gap:2px}
+  .sv6 .day{padding-inline:0}
+  .sv6 .paper{padding-inline:12px}
+  .sv6 .ctx{gap:6px 12px}
+  .sv6 .shusthota-anchors a{padding-inline:10px}
+}
+@media(max-width:340px){
+  .sv6 .faces{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .sv6 .wx{grid-template-columns:minmax(0,1fr)}
+  .sv6 h1{font-size:1.4em}
+
+}

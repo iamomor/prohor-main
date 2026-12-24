@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import styles from "./poth.module.css";
@@ -65,6 +65,9 @@ export function TileMap<T extends PothMapPin>({ center, places, selected, onSele
     return { place, x: p.x - mapCenter.x + 450, y: p.y - mapCenter.y + 300 };
   }).filter(({ x, y }) => Math.abs(x - 450) <= size.width / 2 - 22 && Math.abs(y - 300) <= size.height / 2 - 22)
     .filter(({ x, y }) => x < 450 + size.width / 2 - 155 || Math.abs(y - 300) < size.height / 2 - 152);
+  const omittedPins = size.width ? places.length - pins.length : 0;
+  const canZoomIn = zoom < 16 && zoomOffset < 3;
+  const canZoomOut = zoom > 8 && zoomOffset > -3;
   return (
     <div className={`relative w-full overflow-hidden rounded-xl border ${styles.mapCanvas}`} style={{ borderColor: "var(--pro-border)" }}>
       <div ref={viewport} role="group" aria-label={t("Healthcare map with selectable place markers", "বাছাই করা যায় এমন স্থানসহ স্বাস্থ্যসেবার মানচিত্র")} className="relative h-[360px] w-full overflow-hidden sm:h-[430px]">
@@ -74,14 +77,14 @@ export function TileMap<T extends PothMapPin>({ center, places, selected, onSele
           {tiles.map(tile => <img key={tile.key} src={tile.src} alt="" aria-hidden="true" referrerPolicy="origin" onError={onTileError} loading="lazy" draggable={false} width={256} height={256} className={`absolute h-64 w-64 max-w-none ${styles.mapCanvas}`} style={{ left: tile.left, top: tile.top }} />)}
           <div aria-hidden="true" className={`pointer-events-none absolute rounded-full ${styles.mapRadius}`} style={{ left: 450 - pan.x - radiusPixels, top: 300 - pan.y - radiusPixels, width: radiusPixels * 2, height: radiusPixels * 2 }} />
           <div aria-hidden="true" className={`pointer-events-none absolute h-3 w-3 rounded-full ${styles.mapCenter}`} style={{ left: 444 - pan.x, top: 294 - pan.y }} />
-          {pins.map(({ place, x, y }) => { const n = place.number ?? places.indexOf(place) + 1; return <button type="button" key={place.id} title={place.name} aria-label={t(`${n}. Select ${place.name} on map`, `${n}. মানচিত্রে ${place.name} বাছুন`)}
+          {pins.map(({ place, x, y }) => { const n = place.number ?? places.indexOf(place) + 1; const shown = n.toLocaleString(language); return <button type="button" key={place.id} title={place.name} aria-label={t(`${shown}. Select ${place.name} on map`, `${shown}। মানচিত্রে ${place.name} বাছুন`)}
             onClick={event => onSelect(place, event.currentTarget)} className={`absolute flex h-11 w-11 items-center justify-center rounded-full font-bold ${styles.mapMarker} ${selected?.id === place.id ? styles.mapSelected : ""}`}
-            style={{ left: x - 22, top: y - 22 }}>{n}</button>; })}
+            style={{ left: x - 22, top: y - 22 }}>{shown}</button>; })}
           <span aria-hidden="true" className={styles.mapYou} style={{ left: 450 - pan.x + 10, top: 300 - pan.y - 10 }}>{t("Search centre", "খোঁজার কেন্দ্র")}</span>
         </div>
         <div className="absolute right-2 top-2 flex flex-col gap-1" aria-label={t("Map controls", "মানচিত্রের নিয়ন্ত্রণ")}>
-          <button type="button" onClick={() => setZoomOffset(z => clamp(z + 1, -3, 3))} aria-label={t("Zoom in", "জুম বাড়ান")} className={`h-11 w-11 rounded-lg font-bold ${styles.mapControl}`}>+</button>
-          <button type="button" onClick={() => setZoomOffset(z => clamp(z - 1, -3, 3))} aria-label={t("Zoom out", "জুম কমান")} className={`h-11 w-11 rounded-lg font-bold ${styles.mapControl}`}>−</button>
+          <button type="button" disabled={!canZoomIn} onClick={() => setZoomOffset(z => clamp(z + 1, -3, 3))} aria-label={t("Zoom in", "জুম বাড়ান")} className={`h-11 w-11 rounded-lg font-bold ${styles.mapControl}`}>+</button>
+          <button type="button" disabled={!canZoomOut} onClick={() => setZoomOffset(z => clamp(z - 1, -3, 3))} aria-label={t("Zoom out", "জুম কমান")} className={`h-11 w-11 rounded-lg font-bold ${styles.mapControl}`}>−</button>
           <button type="button" onClick={() => { setPan({ x: 0, y: 0 }); setZoomOffset(0); }} aria-label={t("Reset map position", "মানচিত্র আবার কেন্দ্রে আনুন")} className={`min-h-11 rounded-lg px-2 font-bold ${styles.mapControl}`}>{t("Reset", "রিসেট")}</button>
         </div>
         <div className={`absolute bottom-2 right-2 grid grid-cols-3 gap-1 rounded-lg p-1 ${styles.mapControl}`} aria-label={t("Pan map", "মানচিত্র সরান")}>
@@ -92,7 +95,10 @@ export function TileMap<T extends PothMapPin>({ center, places, selected, onSele
           <span/><button type="button" onClick={() => setPan(p => ({ ...p, y: p.y + 170 }))} aria-label={t("Move map south", "মানচিত্র দক্ষিণে সরান")} className={`h-11 w-11 rounded border ${styles.mapControl}`}>↓</button><span/>
         </div>
       </div>
-      <p className="px-3 py-2 text-sm">{t("Numbers match the list. Only facts checked by a PROHOR reviewer say “verified”.", "নম্বরগুলো তালিকার সঙ্গে মেলে। শুধু প্রহরের পর্যালোচকের যাচাই করা তথ্যে “যাচাইকৃত” লেখা থাকে।")} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors · ODbL</a> · {t("Pins are map positions, not verified entrances.", "পিনগুলো মানচিত্রের অবস্থান, যাচাইকৃত প্রবেশপথ নয়।")}</p>
+      <p className="px-3 py-2 text-sm">{t("Numbers match the list. Only facts checked by a PROHOR reviewer say “verified”.", "নম্বরগুলো তালিকার সঙ্গে মেলে। শুধু প্রহরের পর্যালোচকের যাচাই করা তথ্যে “যাচাইকৃত” লেখা থাকে।")} {t("Map data", "মানচিত্রের তথ্য")} © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors · ODbL</a> · {t("Pins are map positions, not verified entrances.", "পিনগুলো মানচিত্রের অবস্থান, যাচাইকৃত প্রবেশপথ নয়।")}
+        {omittedPins > 0 && <> {t(`${omittedPins} place(s) are outside this view, so no pin is shown for them here; the list has every place. Zoom out or move the map to see more pins.`, `${omittedPins.toLocaleString("bn-BD")}টি জায়গা এই দৃশ্যের বাইরে, তাই এখানে তাদের পিন দেখানো হয়নি; তালিকায় সব জায়গা আছে। জুম কমালে বা মানচিত্র সরালে আরও পিন দেখা যাবে।`)}</>}
+        {!canZoomIn && <> {t("Zoomed in as far as this map goes.", "এই মানচিত্রে এর বেশি জুম বাড়ানো যায় না।")}</>}
+        {!canZoomOut && <> {t("Zoomed out as far as this map goes.", "এই মানচিত্রে এর বেশি জুম কমানো যায় না।")}</>}</p>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { ShonketCareNavigation } from "@/features/shonket/ShonketPublicFrame";
 import { requireWorkspace } from "@/lib/auth/require-workspace";
 
 export const metadata: Metadata = {
-  title: "Review and send | Shonket",
+  title: "Review and send · দেখে পাঠান | Shonket · সংকেত",
   description: "Choose a recipient and what to share, then send your care request.",
 };
 

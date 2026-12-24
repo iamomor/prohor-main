@@ -14,7 +14,9 @@ export const knowledgeSourceSchema = z.strictObject({
 export const citationSchema = z.strictObject({
   sourceId: idSchema, chunkId: idSchema, sourceVersion: nonEmptyText(100),
   title: nonEmptyText(300), publisher: nonEmptyText(200),
-  url: z.url({ protocol: /^https$/ }), locator: nonEmptyText(200), reviewedAt: timestampSchema,
+  url: z.url({ protocol: /^https$/ }), locator: nonEmptyText(200),
+  // Absent only on an answer with origin "web": nobody has reviewed that page for PROHOR.
+  reviewedAt: timestampSchema.optional(),
   publicationYear: z.number().int().min(1900).max(2100).optional(),
   page: z.number().int().positive().optional(),
 });
@@ -29,6 +31,9 @@ export const bartaRequestSchema = z.strictObject({
   // the server reads slots from it and never stores or logs the raw text.
   recentUserMessages: z.array(nonEmptyText(300)).max(6).optional(),
   previousChunkId: idSchema.optional(),
+  // Explicit opt-in before her question may be sent to an AI/web-search
+  // service for an internet answer. Absent/false = never sent.
+  webConsent: z.boolean().optional(),
   followUpContext: bartaFollowUpSchema.optional(),
   retention: z.discriminatedUnion("mode", [
     z.strictObject({ mode: z.literal("ephemeral") }),
@@ -70,6 +75,8 @@ export const bartaAnswerSchema = z.discriminatedUnion("status", [
   z.strictObject({
     ...decisionFields,
     status: z.literal("grounded"), answer: nonEmptyText(12000),
+    // "web" = found on a trusted health site, not in the reviewed dataset. Always shown with its label.
+    origin: z.literal("web").optional(),
     citations: z.array(citationSchema).min(1).max(20),
     limitations: z.array(nonEmptyText(500)).min(1).max(10),
     followUp: nonEmptyText(200).optional(),
@@ -110,7 +117,9 @@ export const bartaAnswerSchema = z.discriminatedUnion("status", [
     message: nonEmptyText(500),
   }),
   z.strictObject({ status: z.literal("not_connected"), answer: z.null(), message: nonEmptyText(500) }),
-]);
+]).refine(answer => answer.status !== "grounded" || answer.origin === "web" || answer.citations.every(citation => citation.reviewedAt), {
+  message: "A reviewed answer needs the review date of every source.",
+});
 
 export type KnowledgeSource = z.infer<typeof knowledgeSourceSchema>;
 export type BartaRequest = z.infer<typeof bartaRequestSchema>;

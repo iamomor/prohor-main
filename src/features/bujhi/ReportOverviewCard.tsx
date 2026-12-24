@@ -7,8 +7,9 @@ import { useLanguage } from "@/i18n/use-language";
 import { buildReportOverview } from "./report-overview";
 
 /** Plain-language "what is in this report" card. Explains words only; never judges values. */
-export function ReportOverviewCard({ rawText }: { rawText: string }) {
-  const { t } = useLanguage();
+export function ReportOverviewCard({ rawText, language }: { rawText: string; language?: "bn"|"en" }) {
+  const { t: translate } = useLanguage();
+  const t = (copy:{en:string;bn:string}) => language ? copy[language] : translate(copy);
   const overview = useMemo(() => buildReportOverview(rawText), [rawText]);
   if (overview.kind === "unknown" && !overview.terms.length) return null;
   return <section className="grid min-w-0 gap-4" aria-label={t({ en: "What is in this report", bn: "এই রিপোর্টে কী আছে" })}>

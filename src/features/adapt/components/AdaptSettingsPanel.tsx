@@ -15,14 +15,13 @@ import { useSystemContrastPreference } from "@/components/accessibility/Contrast
 import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
 import { AdaptOpt, AdaptSeg, AdaptSwitch } from "./AdaptControls";
+import { DeviceAccessControls, PreferenceConfirmation } from "./DeviceAccessControls";
+import { AssistiveDeviceHelp } from "./AssistiveDeviceHelp";
 import type { ProhorTheme } from "../types/adapt.types";
 
 function useAnnounce() {
-  const [announcement, setAnnouncement] = useState("");
-  const announce = (msg: string) => {
-    setAnnouncement("");
-    setTimeout(() => setAnnouncement(msg), 20);
-  };
+  const [announcement, setAnnouncement] = useState<{ text: string } | null>(null);
+  const announce = (text: string) => setAnnouncement({ text });
   return { announcement, announce };
 }
 
@@ -50,7 +49,7 @@ export function AdaptReadingChapter() {
 
   return (
     <>
-      <InlineLiveRegion message={announcement} />
+      <PreferenceConfirmation message={announcement} className="font-semibold text-pro-primary" />
       <section className="blk" aria-labelledby="adapt-text-size">
         <h2 id="adapt-text-size" lang={language}>{L("লেখার আকার", "Text size")}</h2>
         <p className="sub" lang={language}>
@@ -62,6 +61,7 @@ export function AdaptReadingChapter() {
               { value: "default", title: L("সাধারণ", "Default"), size: "1em" },
               { value: "large", title: L("বড়", "Large"), size: "1.2em" },
               { value: "extra-large", title: L("আরও বড়", "Extra large"), size: "1.4em" },
+              { value: "huge", title: L("সবচেয়ে বড়", "Largest"), size: "1.7em" },
             ] as const
           ).map((option) => (
             <AdaptOpt
@@ -305,7 +305,7 @@ export function AdaptReadingChapter() {
   );
 }
 
-/* ── Chapter 3 controls: শোনা ও বলা (AAC board rendered by AdaptPage) ── */
+/* ── Chapter 3 controls: শোনা ও বলা (talking board rendered by AdaptPage) ── */
 export function AdaptListeningChapter() {
   const { prefs, updatePref } = useAdaptPreferences();
   const { language, setLanguage, t } = useLanguage();
@@ -323,7 +323,7 @@ export function AdaptListeningChapter() {
 
   return (
     <>
-      <InlineLiveRegion message={announcement} />
+      <InlineLiveRegion message={announcement?.text ?? ""} />
       <section className="blk" aria-labelledby="adapt-listen">
         <h2 id="adapt-listen" lang={language}>{L("শোনা", "Listening")}</h2>
         <AdaptSwitch
@@ -366,7 +366,7 @@ export function AdaptListeningChapter() {
       <section className="blk" aria-labelledby="adapt-language">
         <h2 id="adapt-language" lang={language}>{L("ভাষা", "Language")}</h2>
         <AdaptSeg
-          value={prefs.language === "en" ? "en" : "bn"}
+          value={language}
           label={L("প্রহরের ভাষা", "PROHOR language")}
           help={t(translations.adapt.languageHelp)}
           options={[
@@ -391,21 +391,21 @@ export function AdaptListeningChapter() {
             sub={L("কিবোর্ডে লিখুন — সব জায়গায় চলে।", "Type with a keyboard — works everywhere.")}
             onSelect={() => {
               updatePref("communication", "text");
-              announce("Text communication selected.");
+              announce(L("লিখে কথা বলা বাছাই করা হয়েছে।", "Typing selected."));
             }}
           />
           <AdaptOpt
             name="prohor-communication"
             value="aac"
             checked={prefs.communication === "aac"}
-            title={L("ছবি ও লেখা দিয়ে", "With pictures and words")}
+            title={L("কথা বলার বোর্ড", "Talking board")}
             sub={L(
-              "ছবি বেছে বাক্য বানান। পাঠানোর আগে আপনি দেখে নেবেন।",
-              "Pick pictures to build a sentence. You review before anything is sent.",
+              "ছবি ও বাক্য দিয়ে কথা বলুন। ছবি বেছে বাক্য বানান, পাঠানোর আগে দেখে নেবেন।",
+              "Picture and sentence board. Pick pictures to build a sentence; you review before anything is sent.",
             )}
             onSelect={() => {
               updatePref("communication", "aac");
-              announce("Picture-and-text AAC selected.");
+              announce(L("কথা বলার বোর্ড বাছাই করা হয়েছে।", "Talking board selected."));
             }}
           />
         </div>
@@ -482,7 +482,7 @@ export function AdaptNavigationChapter() {
     </div>
   );
   const status: [string, "now" | "lim" | "plan"][] = [
-    [L("কণ্ঠে লেখা ও ছবি দিয়ে কথা", "Voice typing and picture talk"), "now"],
+    [L("কণ্ঠে লেখা ও কথা বলার বোর্ড", "Voice typing and the talking board"), "now"],
     [L("লেখার আকার, স্পষ্টতা, কম অ্যানিমেশন, কিবোর্ড", "Text size, contrast, less animation, keyboard"), "now"],
     [
       L(
@@ -509,7 +509,7 @@ export function AdaptNavigationChapter() {
 
   return (
     <>
-      <InlineLiveRegion message={announcement} />
+      <PreferenceConfirmation message={announcement} className="font-semibold text-pro-primary" />
       <section className="blk" aria-labelledby="adapt-motion">
         <h2 id="adapt-motion" lang={language}>{L("নড়াচড়া, ছোঁয়া ও শব্দ", "Motion, touch and sound")}</h2>
         <AdaptSwitch
@@ -544,6 +544,12 @@ export function AdaptNavigationChapter() {
             announce(bn ? (next ? "চালু করা হয়েছে।" : "বন্ধ করা হয়েছে।") : next ? "Turned on." : "Turned off.");
           }}
         />
+      </section>
+
+      <section className="blk" aria-labelledby="adapt-device">
+        <h2 id="adapt-device">{L("ডিভাইসের পছন্দ", "Device preferences")}</h2>
+        <DeviceAccessControls />
+        <AssistiveDeviceHelp />
       </section>
 
       <section className="blk" aria-labelledby="adapt-moving">
@@ -636,7 +642,7 @@ export function AdaptRestoreSection() {
 
   return (
     <section className="blk restore-zone" aria-labelledby="adapt-restore">
-      <InlineLiveRegion message={announcement} />
+      <PreferenceConfirmation message={announcement} className="font-semibold text-pro-primary" />
       <div className="restore-head">
         <span className="restore-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 6M4 16v-6h6" /></svg>

@@ -53,7 +53,7 @@ export function HomePreferences({ open, onClose }: { open: boolean; onClose: () 
   }
 
   function restoreDefaults() {
-    // Only what this dialog shows: language, Listen, AAC, quiet and my-needs
+    // Only what this dialog shows: language, Listen, talking board, quiet and my-needs
     // choices made in the modules stay exactly as she left them.
     updatePref("theme", "quiet-garden");
     updatePref("highContrast", null);
@@ -92,7 +92,7 @@ export function HomePreferences({ open, onClose }: { open: boolean; onClose: () 
         <div className="adapt-card adapt-contrast"><ContrastPreferenceControl value={prefs.highContrast} onChange={value => update("highContrast", value)} compact /></div>
         <div className="adapt-card"><h3>{t(copy("Reading & layout", "পড়া ও বিন্যাস"))}</h3>
           <Segmented legend={t(copy("Text size", "লেখার আকার"))} name="home-text-size" value={prefs.textScale} onChange={value => update("textScale", value)} options={[
-            { value: "default", label: t(copy("Default", "সাধারণ")), sample: "Aa" }, { value: "large", label: t(copy("Large", "বড়")), sample: "Aa" }, { value: "extra-large", label: t(copy("Extra large", "আরও বড়")), sample: "Aa" },
+            { value: "default", label: t(copy("Default", "সাধারণ")), sample: "Aa" }, { value: "large", label: t(copy("Large", "বড়")), sample: "Aa" }, { value: "extra-large", label: t(copy("Extra large", "আরও বড়")), sample: "Aa" }, { value: "huge", label: t(copy("Largest", "সবচেয়ে বড়")), sample: "Aa" },
           ]} />
           <Segmented legend={t(copy("Layout", "বিন্যাস"))} name="home-layout" value={reading.density} onChange={value => updateReading("density", value)} options={[
             { value: "compact", label: t(copy("Compact", "সংক্ষিপ্ত")) }, { value: "comfortable", label: t(copy("Comfortable", "স্বচ্ছন্দ")) }, { value: "spacious", label: t(copy("Spacious", "খোলামেলা")) },
@@ -106,7 +106,7 @@ export function HomePreferences({ open, onClose }: { open: boolean; onClose: () 
         <div className="adapt-card"><Segmented legend={t(copy("Homepage language", "প্রথম পাতার ভাষা"))} name="home-language" value={locale} onChange={value => setLocale(value)} options={[
           { value: "en", label: "English", lang: "en" }, { value: "bn", label: "বাংলা", lang: "bn" },
         ]} /></div>
-        <div className="home-preferences-note"><strong>{t(copy("Keyboard access is always on.", "কিবোর্ড দিয়ে ব্যবহার সব সময় চালু।"))}</strong><p>{t(copy("Picture-and-text AAC and read-aloud live in the modules’ communication tools. Reviewed simpler wording is still being prepared. The communication preview on this page is illustrative, not an active care tool.", "ছবি ও লেখা দিয়ে যোগাযোগ আর পড়ে শোনানো মডিউলগুলোর যোগাযোগ টুলে আছে। পর্যালোচিত সহজ ভাষা এখনো তৈরি হচ্ছে। এই পাতার যোগাযোগের নমুনা সক্রিয় চিকিৎসাসেবার উপকরণ নয়।"))}</p></div>
+        <div className="home-preferences-note"><strong>{t(copy("Keyboard access is always on.", "কিবোর্ড দিয়ে ব্যবহার সব সময় চালু।"))}</strong><p>{t(copy("The talking board (picture and sentence board) and read-aloud live in the modules’ communication tools. Reviewed simpler wording is still being prepared. The communication preview on this page is illustrative, not an active care tool.", "ছবি ও বাক্য দিয়ে কথা বলুন — কথা বলার বোর্ড আর পড়ে শোনানো মডিউলগুলোর যোগাযোগ টুলে আছে। পর্যালোচিত সহজ ভাষা এখনো তৈরি হচ্ছে। এই পাতার যোগাযোগের নমুনা সক্রিয় চিকিৎসাসেবার উপকরণ নয়।"))}</p></div>
         <p role="status" className="home-small adapt-status">{storageMessage}</p>
         <button className="home-text-link" onClick={restoreDefaults}>{t(copy("Restore default appearance", "মূল চেহারা ফিরিয়ে আনুন"))}</button>
         <CloudSyncSection />

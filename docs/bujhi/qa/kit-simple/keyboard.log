@@ -1,0 +1,22 @@
+node : node:internal/modules/run_main:107
+At line:9 char:63
++ ... +$env:PATH; node tests/fixtures/bujhi/acceptance/kit-simple-keyboard. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+locator.check: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('radio', { name: 'নিশ্চিত নই', exact: true })[22m
+
+    at F:\prohor-main\tests\fixtures\bujhi\acceptance\kit-simple-keyboard.browser.mjs:3:565 {
+  log: [
+    "  - waiting for getByRole('radio', { name: 'নিশ্চিত নই', exact: true })"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.13.0

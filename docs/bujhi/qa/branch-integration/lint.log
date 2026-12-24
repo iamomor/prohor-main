@@ -1,0 +1,10 @@
+
+> prohor@0.1.0 lint
+> eslint .
+
+
+F:\prohor-bujhi-integration\src\features\shusthota\LookingBack.tsx
+  333:6  warning  React Hook useCallback has an unnecessary dependency: 't'. Either exclude it or remove the dependency array  react-hooks/exhaustive-deps
+
+✖ 1 problem (0 errors, 1 warning)
+

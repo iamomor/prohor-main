@@ -96,8 +96,6 @@ details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-
 .caps{margin-top:1.4rem}.caps summary{display:flex;gap:.6rem;align-items:center;min-height:var(--t);color:var(--muted);font-size:.94rem}
 .caps summary b{color:var(--ink);font-weight:600}.caps[open] .chev{transform:rotate(90deg)}.caps .chev{transition:transform .25s}
 .caps ul{list-style:none;margin:.4rem 0 0;padding:0}.caps li{display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:.7rem 0;border-bottom:1px solid var(--line);font-size:.95rem}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:#fff;border-radius:999px;padding:.7rem 1.3rem;font-size:.92rem;z-index:120;transition:opacity .3s,transform .4s var(--ease);pointer-events:none;max-width:92vw}
-.toast.on{opacity:1;transform:translate(-50%,0)}
 .path-hero h3{font-family:var(--head);font-size:1.6rem;font-weight:600}
 .path-hero p{color:var(--muted);margin-top:.35rem;max-width:44ch}
 .path-hero .go{display:inline-flex;align-items:center;gap:.5rem;background:var(--primary);color:#fff;border-radius:999px;min-height:52px;padding:0 1.5rem;font-weight:600;white-space:nowrap}
@@ -263,6 +261,7 @@ dl.facts dt{font-size:.84rem;color:var(--muted)}dl.facts dd{margin:0;font-weight
 .scrim.on{opacity:1;pointer-events:auto}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--bg);z-index:101;transform:translateX(102%);visibility:hidden;transition:transform .4s var(--ease),visibility 0s .4s;overflow-y:auto;padding:1.4rem 1.5rem 3rem;display:grid;gap:1.4rem;align-content:start;box-shadow:-30px 0 60px -30px rgba(0,0,0,.4)}
 .drawer.on{transform:none;visibility:visible;transition:transform .4s var(--ease)}
+.drawer,.sheet{scrollbar-gutter:stable}
 .drawer fieldset{min-width:0}.drawer .dh{display:flex;justify-content:space-between;align-items:center}
 .call999{display:grid;gap:.5rem;border-radius:24px;padding:1.3rem;background:var(--err);color:#fff;text-decoration:none}
 .call999 b{font-size:1.5rem;font-family:var(--head);display:flex;align-items:center;gap:.6rem}
@@ -313,7 +312,7 @@ dl.facts dt{font-size:.84rem;color:var(--muted)}dl.facts dd{margin:0;font-weight
 @media (max-width:1023px){.menu-more{display:inline-flex}}
 }
 @media (prefers-reduced-motion:reduce){.sk *,.sk{animation:none!important;transition:none!important}}
-@media print{.sk .rail,.sk .no-print{display:none!important}.sk .grid{grid-template-columns:1fr}}
+@media print{.sk .rail,.sk .no-print,.sk .sk-more-row,.scrim,.drawer,.sheet{display:none!important}.sk .grid{grid-template-columns:1fr}}
 /* App adaptations: links that look like the prototype's buttons, and the ⋮ entry (header lives in AuthShell). */
 .sk a.path,.sk a.path-hero,.sk a.status-strip,.sk a.person,.sk a.iitem{text-decoration:none;color:inherit}
 .sk .pill{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--border);background:var(--elev);border-radius:999px;min-height:44px;min-width:44px;justify-content:center;padding:0 .7rem;font-weight:600}
@@ -324,3 +323,81 @@ dl.facts dt{font-size:.84rem;color:var(--muted)}dl.facts dd{margin:0;font-weight
 .sk .thread li.me{justify-self:end;text-align:right}
 .sk .thread li.me .bubble{background:var(--tint);border-radius:20px 20px 6px 20px;box-shadow:none;text-align:left}
 .sk .thread small{color:var(--muted);font-size:.84rem}
+
+/* Wizard containment (Shonket care/new): the talking board and wizard rows
+   must stay inside the 680px focus column at desktop, 390px, 320px and
+   200% text — no squeezed/clipped tabs, no tray overlap, no sideways scroll.
+   Existing design only; these rules contain, they do not restyle. */
+.sk .btn:disabled{opacity:.5;cursor:not-allowed}
+.sk .sk-aac-wrap,.sk .sk-aac{min-width:0;max-width:100%}
+.sk .sk-aac>section{grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
+.sk .sk-aac [data-aac="sentence"],.sk .sk-aac [data-aac="sentence-empty"]{
+  position:static;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.sk .sk-aac [data-aac="sentence"] *{min-width:0}
+.sk .sk-aac [data-aac="sentence-actions"]{flex-wrap:wrap}
+.sk .sk-aac [data-aac="sentence-actions"]>button{flex:0 1 auto;white-space:normal;text-align:center}
+.sk .sk-aac [data-aac="categories"]{min-width:0;max-width:100%}
+.sk .sk-aac [data-aac="categories"] [role="tablist"]{
+  flex-wrap:wrap;overflow-x:visible;max-width:100%}
+.sk .sk-aac [data-aac="categories"] [role="tab"]{
+  flex:1 1 7rem;min-width:0;justify-content:center;white-space:normal;
+  text-align:center;line-height:1.35;padding-inline:.6rem}
+.sk .sk-aac [data-aac="tiles"]{
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,7.25rem),1fr));
+  min-width:0;max-width:100%}
+.sk .sk-aac [data-aac="tiles"]>button{min-width:0;overflow-wrap:anywhere}
+.sk .sk-aac [data-aac="tile-label"]{min-width:0;overflow-wrap:anywhere}
+.sk .composer,.sk .bubble-wrap,.sk .defaults,.sk .choices{min-width:0;max-width:100%}
+.sk .bubble{overflow-wrap:anywhere}
+.sk dl.facts{grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr))}
+.sk dl.facts dd{overflow-wrap:anywhere}
+.sk .drow{flex-wrap:wrap}
+.sk .flow-nav .row{min-width:0}
+@media (max-width:640px){
+  .sk .sk-aac [data-aac="tiles"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sk .sk-aac [data-aac="tiles"]>button{min-height:0;padding:.7rem .5rem}
+  .sk .sk-aac [data-aac="categories"] [role="tab"]{flex-basis:5.5rem}
+  .sk .sk-aac [data-aac="sentence-actions"]>button:last-child{flex:1 1 100%;justify-content:center}
+  .sk .flow-nav{flex-wrap:wrap}
+  .sk .flow-nav .row{flex-wrap:wrap}
+  .sk .chip{white-space:normal;text-align:center}
+}
+
+/* Mother-surface QA round: crisis-first signs tab, visible print preview,
+   long-text containment at 320px / 200% text. Existing tokens/design only. */
+.sk .crisis-top{display:grid;gap:.8rem;border-radius:24px;padding:1.2rem 1.3rem;margin-bottom:1.2rem;background:var(--err-soft)}
+.sk .crisis-top p{overflow-wrap:anywhere}
+.sk .print-preview{display:grid;gap:.7rem;border-radius:22px;padding:1.2rem 1.3rem;margin-top:1rem;background:var(--paper);overflow-wrap:anywhere}
+.sk .print-preview ul{list-style:disc;padding-inline-start:1.3rem;display:grid;gap:.3rem}
+.sk .status-strip small,.sk .person b,.sk .person small,.sk .path b,.sk .path small,
+.sk .req .msg,.sk .req summary small,.sk .step>summary small,.sk .note span{overflow-wrap:anywhere}
+.sk .status-strip>div{min-width:min(14rem,100%)}
+.sk .btn{max-width:100%;white-space:normal;text-align:center}
+@media print{.sk .print-preview{display:none!important}}
+
+/* Integrator round: 320px/200% containment + print privacy. Existing design
+   only; long Bangla labels wrap instead of clipping or forcing sideways
+   scroll, and printing a care page never prints request/message content —
+   only the family plan sheet (planPrint) is printable. */
+.sk .tag,.sk .chip{white-space:normal;text-align:center;overflow-wrap:anywhere}
+.sk .path-hero{min-width:0}.sk .path-hero>div{min-width:0;overflow-wrap:anywhere}
+.sk .caps summary{flex-wrap:wrap}.sk .caps summary span{overflow-wrap:anywhere}
+.sk .person{min-width:0}.sk .person>div{min-width:0}
+.sk .step>summary{min-width:0}.sk .step>summary>div{min-width:0}
+.sk .iitem{min-width:0}.sk .iitem small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.sk .req .msg{white-space:normal;overflow:visible;text-overflow:clip}
+.sk .status-strip small{white-space:normal;overflow:visible;text-overflow:clip}
+.sk .idetail{min-width:0;overflow-wrap:anywhere}
+.sk table{display:block;overflow-x:auto;max-width:100%}
+.sk table:focus-visible{outline:2px solid var(--focus,var(--primary));outline-offset:2px}
+@media (max-width:640px){
+  .sk .sk-more-row{margin-top:0}
+  .sk .idetail{position:static}
+}
+@media print{
+  /* Privacy: messages, threads, request lists and composers never print.
+     Public sign information and the family plan sheet still can. */
+  .sk .bubble,.sk .bubble-wrap,.sk .thread,.sk .req,.sk .composer,
+  .sk .status-strip,.sk .ilist,.sk .flow-nav,.sk .safe-line{display:none!important}
+  .sk .grid{grid-template-columns:1fr}
+}

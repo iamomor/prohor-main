@@ -1,0 +1,67 @@
+✔ far-end units stay separate from reference intervals across padded table rows (4.5297ms)
+✔ verified summary consumes corrected observations without save dates or metadata (47.8505ms)
+✔ consolidated review does not trust the observed medium-confidence decimal loss or corrupted unit case (1.1481ms)
+✔ column spacing does not discard value confidence, while ambiguous source lines stay uncertain (0.4903ms)
+✔ written findings use every word's evidence rather than a page-average confidence (0.5305ms)
+✔ consolidated educational review excludes uncertain and conflicting results without demanding saving metadata (0.5453ms)
+✔ prepared OCR source geometry reverses crop and scale without inventing a location (0.6384ms)
+✖ template names, emails, empty boxes and identity details are not findings (4.7247ms)
+✔ OCR confidence and unsupported fragments remain uncertain after a global review (0.7698ms)
+✔ duplicate facts do not inflate a summary (0.7705ms)
+✔ form geometry joins only the immediately aligned lower value (2.6253ms)
+✔ readable non-numeric and unknown documents retain every source line (4.8238ms)
+✔ generic numerical facts keep decimal strings, units and printed intervals (1.1603ms)
+✔ qualitative negation and source recommendations are not rewritten (0.1777ms)
+✔ incomplete and blank forms never gain patient results (0.3853ms)
+✔ historical date columns abstain from first-number association (2.5962ms)
+✔ explicit source-line geometry remains available for textual facts (1.8545ms)
+✔ explanations require review and never infer intervals or units (1.2351ms)
+✔ same-unit comparison preserves exact boundaries and Bangla values (0.5899ms)
+✔ unsupported tests and scans abstain without invented explanations (2.219ms)
+✔ whole-report summary excludes pending and skipped values (0.344ms)
+✔ test-specific educational copy is bilingual and has explicit primary sources (1.6066ms)
+✔ OCR recognizes additional CBC labels and count units without inventing values (1.6205ms)
+✔ Bangla test names and Bangla digits read as the same allow-listed fields; the proof line stays as printed (3.6186ms)
+✔ explicit printed qualitative expectations stay separate from numeric intervals (0.2463ms)
+✔ column headers govern reordered values, units and intervals (0.388ms)
+✔ report story uses corrected, eligible results and preserves traceable reference differences (1.2817ms)
+✔ SI prefixes and unit case are not silently treated as interchangeable (0.1654ms)
+✔ report story groups urine separately and retains narrative source statements without diagnosis (2.0712ms)
+✔ supported educational descriptions remain specimen-aware and bilingual (2.1755ms)
+✔ source fit-page scales original pixels to both available dimensions without cropping (0.3088ms)
+✔ fit width, explicit focus and manual zoom are distinct display-only modes (0.1624ms)
+✔ correcting a name neither expands nor mislabels the original Hb-only saving contract (0.277ms)
+✔ PDF value geometry follows the captured render matrix, including rotated coordinates (1.2751ms)
+✔ contact values and low-confidence administrative labels cannot become medical results (0.9581ms)
+✔ metadata exclusion preserves unfamiliar clinical values, printed decimals and raw source (4.3323ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 35
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1332.1526
+
+✖ failing tests:
+
+test at src\features\bujhi\report-understanding.test.mjs:66:1
+✖ template names, emails, empty boxes and identity details are not findings (4.7247ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 4
+  
+      at TestContext.<anonymous> (file:///F:/prohor-main/src/features/bujhi/report-understanding.test.mjs:69:9)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 4,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

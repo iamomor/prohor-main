@@ -7,7 +7,11 @@ import { ACCESS_PREFERENCES_KEY, READING_PREFERENCES_KEY, readLocalPreferences }
 /** One account lifecycle for all settings views; no browser-readable auth token. Mounted once in the layout. */
 export function PreferenceRuntime() {
   useEffect(() => {
-    applyAllPreferences(readLocalPreferences(), readReadingPreferences());
+    const apply = () => applyAllPreferences(readLocalPreferences(), readReadingPreferences());
+    apply();
+    const systemPreferences = ["(prefers-contrast: more)", "(prefers-reduced-motion: reduce)", "(prefers-reduced-transparency: reduce)"]
+      .map(query => window.matchMedia(query));
+    systemPreferences.forEach(media => media.addEventListener("change", apply));
     void accountPreferences.refresh();
     const refresh = () => { void accountPreferences.refresh(); };
     const changed = () => {
@@ -17,7 +21,7 @@ export function PreferenceRuntime() {
     // Another tab changed settings: show them here too, but only mark the account as different — never auto-save.
     const storage = (event: StorageEvent) => {
       if (event.key !== null && event.key !== ACCESS_PREFERENCES_KEY && event.key !== READING_PREFERENCES_KEY) return;
-      applyAllPreferences(readLocalPreferences(), readReadingPreferences());
+      apply();
       changed();
     };
     window.addEventListener("focus", refresh);
@@ -25,6 +29,7 @@ export function PreferenceRuntime() {
     window.addEventListener("prohor-reading-change", changed);
     window.addEventListener("storage", storage);
     return () => {
+      systemPreferences.forEach(media => media.removeEventListener("change", apply));
       window.removeEventListener("focus", refresh);
       window.removeEventListener("prohor-preferences-change", changed);
       window.removeEventListener("prohor-reading-change", changed);

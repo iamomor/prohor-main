@@ -1,5 +1,5 @@
 "use client";
-// Shared Shonket care frame: content grid + right rail, urgent-help drawer, ⋮ sheet (≤1023px), toast.
+// Shared Shonket care frame: content grid + right rail, urgent-help drawer and ⋮ sheet.
 // Markup and class names follow prototypes/shonket-redesign-prototype.html one to one; styles live in care.css.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -9,11 +9,44 @@ import { Icon, type IconName } from "./Icon";
 import "./care.css";
 
 export const w = (en: string, bn: string) => ({ en, bn });
+
+/** Language persistence guard for every Shonket mother surface.
+ * The choice lives in the shared access-preferences store (same key the shell
+ * reads); a page restored from the back/forward cache or a stale snapshot can
+ * otherwise paint Bangla after she chose EN on the previous page. On mount,
+ * focus and pageshow, re-read the stored choice and wake useLanguage if this
+ * page disagrees with it. Never writes a new choice of its own. */
+export function useLanguageSync() {
+  const { language } = useLanguage();
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const stored = JSON.parse(localStorage.getItem("prohor-access-preferences-v1") ?? "null") as { language?: unknown } | null;
+        const chosen = stored?.language === "en" || stored?.language === "bn" ? stored.language : null;
+        if (chosen && chosen !== language) window.dispatchEvent(new CustomEvent("prohor-preferences-change"));
+        if (chosen) document.documentElement.lang = chosen;
+      } catch { /* storage unavailable: the in-page choice still applies */ }
+    };
+    sync();
+    window.addEventListener("pageshow", sync);
+    window.addEventListener("focus", sync);
+    return () => { window.removeEventListener("pageshow", sync); window.removeEventListener("focus", sync); };
+  }, [language]);
+}
 export const bnDigits = (value: number | string, lang: "en" | "bn") => lang === "bn" ? String(value).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)]) : String(value);
 
 /** The saved emergency contact from the mother's own account, plus "add my location" to the SMS. */
 export function useEmergencyContact(enabled: boolean) {
   const [contact, setContact] = useState<ContactState>({ kind: "loading" });
+  const [tick, setTick] = useState(0);
+  // Refetch on focus/return: another tab may have signed in as a different
+  // account, and a fetch-once contact would show the previous mother's.
+  useEffect(() => {
+    const bump = () => { if (!document.hidden) setTick(value => value + 1); };
+    window.addEventListener("focus", bump);
+    document.addEventListener("visibilitychange", bump);
+    return () => { window.removeEventListener("focus", bump); document.removeEventListener("visibilitychange", bump); };
+  }, []);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
@@ -21,42 +54,51 @@ export function useEmergencyContact(enabled: boolean) {
       .then(async response => setContact(contactState(response.status, response.ok ? await response.json() : null)))
       .catch(() => { if (!controller.signal.aborted) setContact({ kind: "failed" }); });
     return () => controller.abort();
-  }, [enabled]);
+  }, [enabled, tick]);
   return contact;
 }
 
 export function ContactBlock({ contact }: { contact: ContactState }) {
-  const { t } = useLanguage();
-  const [place, setPlace] = useState<{ kind: "none" | "asking" | "added" | "denied" | "unsupported"; link?: string }>({ kind: "none" });
-  function addLocation() {
-    if (place.kind === "asking" || place.kind === "added") return;
+  const { language, t } = useLanguage();
+  const [place, setPlace] = useState<{ kind: "none" | "asking" | "added" | "denied" | "unsupported"; link?: string; at?: number; accuracy?: number }>({ kind: "none" });
+  function addLocation(refresh = false) {
+    if (place.kind === "asking") return;
     if (!("geolocation" in navigator)) { setPlace({ kind: "unsupported" }); return; }
-    setPlace({ kind: "asking" });
+    setPlace(current => ({ ...current, kind: "asking" }));
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => setPlace({ kind: "added", link: `https://maps.google.com/?q=${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}` }),
-      () => setPlace({ kind: "denied" }),
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
+      position => setPlace({ kind: "added", at: position.timestamp, accuracy: position.coords.accuracy,
+        link: `https://maps.google.com/?q=${position.coords.latitude.toFixed(5)},${position.coords.longitude.toFixed(5)}` }),
+      () => setPlace(current => current.link ? { ...current, kind: "added" } : { kind: "denied" }),
+      // A refresh must be a fresh fix, never the cached one shown as new.
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: refresh ? 0 : 120000 },
     );
   }
+  const placeWhen = place.at ? new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB",
+    { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit" }).format(new Date(place.at)) : "";
   if (contact.kind === "loading") return <p className="small muted" role="status">{t(w("Checking your saved contact…", "রাখা যোগাযোগ দেখা হচ্ছে…"))}</p>;
-  if (contact.kind === "failed" || contact.kind === "signed-out")
+  if (contact.kind === "signed-out")
+    return <p className="note w"><Icon name="lock" size="sm" /><span>{t(w("You are not signed in here (maybe another tab signed in as someone else), so your saved contact cannot be shown. Sign in again, or use your phone's contact list.", "এখানে সাইন ইন করা নেই (হয়তো অন্য ট্যাবে অন্য কেউ সাইন ইন করেছেন), তাই রাখা যোগাযোগ দেখানো যাচ্ছে না। আবার সাইন ইন করুন, বা ফোনের কন্টাক্ট তালিকা ব্যবহার করুন।"))}</span></p>;
+  if (contact.kind === "failed")
     return <p className="note w"><Icon name="wifix" size="sm" /><span>{t(w("Your saved contact could not be loaded (maybe no internet). Use your phone's contact list.", "রাখা যোগাযোগ আনা যায়নি (হয়তো ইন্টারনেট নেই)। ফোনের কন্টাক্ট তালিকা ব্যবহার করুন।"))}</span></p>;
+  if (contact.kind === "invalid")
+    return <p className="note w"><Icon name="alert" size="sm" /><span>{t(w("The emergency number saved in your account does not look dialable, so it cannot be called from here. Fix it in your account.", "অ্যাকাউন্টে রাখা জরুরি নম্বরটি ডায়াল করার মতো মনে হচ্ছে না, তাই এখান থেকে কল করা যাবে না। অ্যাকাউন্টে ঠিক করুন।"))} <Link href="/app/account">{t(w("Fix it now", "এখনই ঠিক করুন"))}</Link></span></p>;
   if (contact.kind === "none")
     return <p className="muted small">{t(w("Not saved yet.", "রাখা হয়নি।"))} <Link href="/app/account">{t(w("Add it now", "এখনই যোগ করুন"))}</Link></p>;
   if (contact.kind !== "ready")
     return <p className="muted small" role="status">{t(contact.kind === "loading" ? w("Loading…", "আনা হচ্ছে…") : w("The contact could not be loaded.", "যোগাযোগ আনা যায়নি।"))}</p>;
-  const placeNote = place.kind === "added" ? w("Your location is added to the message. It goes only if you send the message.", "মেসেজে অবস্থান যোগ হয়েছে। আপনি মেসেজ পাঠালেই শুধু তা যাবে।")
+  const placeNote = place.kind === "added" ? w(`Your location from ${placeWhen}${place.accuracy ? ` (about ${Math.round(place.accuracy)} metres accurate)` : ""} is added to the message. It goes only if you send the message. If you have moved since then, update it.`,
+      `${placeWhen}-এর অবস্থান${place.accuracy ? ` (প্রায় ${bnDigits(Math.round(place.accuracy), "bn")} মিটার নির্ভুল)` : ""} মেসেজে যোগ হয়েছে। আপনি মেসেজ পাঠালেই শুধু তা যাবে। এরপর সরে গিয়ে থাকলে হালনাগাদ করুন।`)
     : place.kind === "asking" ? w("Finding your location…", "অবস্থান খোঁজা হচ্ছে…")
     : place.kind === "denied" ? w("Location was not shared. The message still works without it.", "অবস্থান দেওয়া হয়নি। অবস্থান ছাড়াও মেসেজ কাজ করে।")
     : place.kind === "unsupported" ? w("This browser cannot share location.", "এই ব্রাউজার অবস্থান দিতে পারে না।")
     : w("The message says “Please call me as soon as you can.” No health information is included. You send it; PROHOR cannot know if it arrived.", "মেসেজে লেখা থাকবে “যত তাড়াতাড়ি পারো আমাকে ফোন দাও।” স্বাস্থ্যের কোনো তথ্য থাকে না। পাঠাবেন আপনি; পৌঁছাল কি না প্রহর জানে না।");
   return <>
     <div className="person" style={{ border: 0, padding: 0 }}><span className="av soft">{contact.name.charAt(0) || "•"}</span>
-      <div><b>{contact.name}</b><small>{contact.relation ? `${contact.relation} · ` : ""}<span dir="ltr">{contact.phone}</span></small></div></div>
+      <div><b>{contact.name || t(w("Emergency contact", "জরুরি যোগাযোগ"))}</b><small>{contact.relation ? `${contact.relation} · ` : ""}<span dir="ltr">{contact.phone}</span></small></div></div>
     <div className="row">
       <a className="btn s" href={`tel:${dialable(contact.phone)}`}><Icon name="phone" size="sm" />{t(w("Call", "কল"))}</a>
       <a className="btn s" href={smsHref(contact.phone, place.link)}><Icon name="chat" size="sm" />{t(w("Text", "মেসেজ"))}</a>
-      <button type="button" className="btn g" onClick={addLocation}><Icon name="map" size="sm" />{t(w("Add my location to the text", "মেসেজে আমার অবস্থান যোগ করুন"))}</button>
+      <button type="button" className="btn g" disabled={place.kind === "asking"} onClick={() => addLocation(Boolean(place.link))}><Icon name="map" size="sm" />{t(place.link ? w("Update my location", "আমার অবস্থান হালনাগাদ করুন") : w("Add my location to the text", "মেসেজে আমার অবস্থান যোগ করুন"))}</button>
     </div>
     <p className="small muted" role="status">{t(placeNote)}</p>
   </>;
@@ -68,7 +110,7 @@ function useDialog(open: boolean, close: () => void, focusSelector: string) {
   useEffect(() => {
     if (!open) return;
     opener.current = document.activeElement;
-    const timer = window.setTimeout(() => ref.current?.querySelector<HTMLElement>(focusSelector)?.focus(), 60);
+    ref.current?.querySelector<HTMLElement>(focusSelector)?.focus();
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
       if (event.key !== "Tab" || !ref.current) return;
@@ -79,7 +121,7 @@ function useDialog(open: boolean, close: () => void, focusSelector: string) {
     };
     document.addEventListener("keydown", key);
     const back = opener.current;
-    return () => { window.clearTimeout(timer); document.removeEventListener("keydown", key); (back as HTMLElement | null)?.focus?.(); };
+    return () => { document.removeEventListener("keydown", key); (back as HTMLElement | null)?.focus?.(); };
   }, [open, close, focusSelector]);
   return ref;
 }
@@ -138,7 +180,7 @@ export function CapsList({ className = "" }: { className?: string }) {
   return <details className={`caps ${className}`}><summary><Icon name="chevr" /><b>{t(w("What you can do here", "এই অংশে কী কী করা যায়"))}</b>
     <span>{t(w("2 live now · 1 partly live · 1 planned", "২ এখন চালু · ১ সীমিতভাবে চালু · ১ পরিকল্পনায়"))}</span></summary><ul>
     <li><span>{t(w("Danger-sign information and direct calls to 999 / 16263", "বিপদের লক্ষণ সম্পর্কিত তথ্য ও ৯৯৯ / ১৬২৬৩-এ সরাসরি কল"))}</span><span className="tag ok"><Icon name="check" size="sm" />{t(w("Live now", "এখন চালু"))}</span></li>
-    <li><span>{t(w("Concern messages in AAC and read aloud", "AAC-তে উদ্বেগের বার্তা ও পড়ে শোনানো"))}</span><span className="tag ok"><Icon name="check" size="sm" />{t(w("Live now", "এখন চালু"))}</span></li>
+    <li><span>{t(w("Concern messages with the talking board and read aloud", "কথা বলার বোর্ডে উদ্বেগের বার্তা ও পড়ে শোনানো"))}</span><span className="tag ok"><Icon name="check" size="sm" />{t(w("Live now", "এখন চালু"))}</span></li>
     <li><span>{t(w("Some urgent information works offline; check your connection status", "কিছু জরুরি তথ্য অফলাইনেও পাওয়া যায়; সংযোগের অবস্থা দেখে নিন"))}</span><span className="tag w"><Icon name="clock" size="sm" />{t(w("Partly live", "সীমিতভাবে চালু"))}</span></li>
     <li><span>{t(w("Human-made Bangla sign-language videos of danger signs and more reviewed safety information", "মানুষের তৈরি বাংলা ইশারা ভাষায় বিপদের লক্ষণের ভিডিও ও আরও পর্যালোচিত নিরাপত্তা তথ্য"))}</span><span className="tag n"><Icon name="info" size="sm" />{t(w("Planned", "পরিকল্পনায়"))}</span></li></ul>
     <p className="demo-note" style={{ marginTop: ".6rem" }}>{t(w("Preview · no emergency service or care worker is connected.", "প্রিভিউ · কোনো জরুরি সেবা বা সেবাকর্মী যুক্ত নেই।"))}</p></details>;
@@ -162,20 +204,13 @@ export function MotherRail({ open }: { open?: { id: string; label: string; sub: 
   </aside>;
 }
 
-export function useToast() {
-  const [text, setText] = useState("");
-  const timer = useRef<number | undefined>(undefined);
-  const show = useCallback((message: string) => { setText(message); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setText(""), 2600); }, []);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  return { show, node: <div className={`toast${text ? " on" : ""}`} role="status" aria-live="polite">{text}</div> };
-}
-
 /** The page frame. The header's "Urgent help" pill (AuthShell) and the ⋮ button both open their panels here. */
 export function CareFrame({ layout = "", rail, mother = true, sheet, children }: {
   layout?: "" | "focus" | "wide"; rail?: ReactNode; mother?: boolean;
   sheet?: Omit<Parameters<typeof MoreSheet>[0], "open" | "onClose">; children: ReactNode;
 }) {
   const { t } = useLanguage();
+  useLanguageSync();
   const [drawer, setDrawer] = useState(false);
   const [more, setMore] = useState(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);

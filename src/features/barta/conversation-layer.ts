@@ -79,7 +79,7 @@ export function extractBartaContext(messages: string[]): BartaContext {
   const details: string[] = [];
   for (const message of messages) {
     const text = toAsciiDigits(message.normalize("NFKC"));
-    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|ফুপু|মামি|চাচি|রোগী|মেয়ে)|(?:বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর) (?:বাচ্চা|গর্ভ|সন্তান)|আমি মামা|আমি চাচা|my (?:sister|wife|patient|niece|nephew|daughter|aunt)|boner baccha|meyer baccha|amar (?:bon|khala|fupu|mami|chachi|bhabi|stri|meye)\b/iu.test(text)) aboutOther = true;
+    if (/আমার (?:বোন|স্ত্রী|ভাবি|খালা|ফুপু|মামি|চাচি|রোগী|মেয়ে|ভাতিজি|ভাগ্নি|চাচাতো বোন|মামাতো বোন|খালাতো বোন|ফুপাতো বোন|প্রতিবেশী)|(?:বোনের|মেয়ের|স্ত্রীর|ভাবির|খালার|ফুপুর|ভাতিজির|ভাগ্নির|চাচির মেয়ের|মামির মেয়ের) (?:বাচ্চা|গর্ভ|সন্তান)?|আমি (?:মামা|চাচা|স্বামী|খালা|ফুপু|দাদি|নানি)|(?:নানি|দাদি|মা|শাশুড়ি) বলছেন?|my (?:sister|wife|patient|niece|nephew|daughter|aunt|cousin|neighbour|neighbor)|i am (?:the )?(?:husband|uncle|aunt|grandmother)|boner baccha|meyer baccha|amar (?:bon|khala|fupu|mami|chachi|bhabi|stri|meye|bhatiji|bhagni|chachir meye|mamir meye|nani|dadi)\b|(?:boner|meyer|strir|khalar|fupur|bhatijir|bhagnir)\b|(?:nani|dadi|shashuri) bolche|ami (?:husband|mama|chacha|khala|fupu|dadi|nani)\b|wife(?:'s| er)? \d|amar protibeshi|আমার প্রতিবেশী|স্ত্রী \d/iu.test(text)) aboutOther = true;
     if (/এবার আমার নিজের|আমি নিজে|now about me|my own pregnancy/iu.test(text)) aboutOther = false;
     const weekMatch = /(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(text)
       ?? /(?:সপ্তাহ|week)\s*(\d{1,2})/iu.exec(text);
@@ -253,15 +253,22 @@ export function getConversationTurn(
   const weekCorrection = /(?:না|not|na)[^।.!?]{0,24}?(\d{1,2})\s*(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.exec(asciiText);
   if ((twoNumberCorrection || weekCorrection) && /না|\bna\b|not/iu.test(text) && recentUserMessages.length > 0) {
     const weeks = Number(twoNumberCorrection ? twoNumberCorrection[2] === twoNumberCorrection[1] ? twoNumberCorrection[1] : (/(?:সপ্তাহ|soptaho|saptaho|weeks?)/iu.test(asciiText.slice(asciiText.indexOf(twoNumberCorrection[2]))) && asciiText.indexOf(twoNumberCorrection[2]) > asciiText.indexOf(twoNumberCorrection[1]) ? twoNumberCorrection[2] : twoNumberCorrection[1]) : weekCorrection![1]);
+    const ageCorrection = /(?:বয়স|boyosh|age)\s*(\d{1,2})\s*(?:না|na|not)[,،\s]+(\d{1,2})/iu.exec(asciiText)
+      ?? /(\d{1,2})\s*(?:না|na)[,،\s]+(\d{1,2})\s*(?:বছর|bochor|years?)/iu.exec(asciiText);
+    const ageNote = ageCorrection
+      ? language === "bn" ? ` বয়স ${toBanglaDigits(Number(ageCorrection[2]))} বছর — সেটাও সংশোধন করে মনে রাখলাম।`
+        : ` I have also corrected your age to ${ageCorrection[2]}.`
+      : "";
     return clarifyWith(
       language === "bn"
-        ? `বুঝেছি আপা, দুঃখিত — আপনার ${toBanglaDigits(weeks)} সপ্তাহ চলছে, এই কথোপকথনে সেটাই মনে রাখলাম। এই সময়ে কী জানতে চান?`
-        : `Understood, sorry — you are ${weeks} weeks along, and I will keep that in this conversation. What would you like to know?`,
+        ? `বুঝেছি আপা, দুঃখিত — আপনার ${toBanglaDigits(weeks)} সপ্তাহ চলছে, এই কথোপকথনে সেটাই মনে রাখলাম।${ageNote} এই সময়ে কী জানতে চান?`
+        : `Understood, sorry — you are ${weeks} weeks along, and I will keep that in this conversation.${ageNote} What would you like to know?`,
       ["balancedMeals", "ancVisits", "warningSigns"], language);
   }
   // Any mother, any age, asking for a relative: route to the reviewed
   // topic with her context acknowledged instead of a chip menu.
-  if (/চেকআপ|check ?up/iu.test(text) && /কী কী|কি কি|লাগবে|কতবার|কখন|কোথায়|কী হবে|porikkha|ki ki|kothay/iu.test(text)) {
+  if (/চেকআপ|check ?up/iu.test(text) && /কী কী|কি কি|লাগবে|কতবার|কখন|কোথায়|কী হবে|porikkha|ki ki|kothay|lagbe/iu.test(text)
+    || (/checkup/iu.test(text) && /(kobe|kokhon|koybar)/iu.test(text) && /(khabo|khawa|food|খাব)/iu.test(text))) {
     return { kind: "rewrite", query: educationTopics.ancVisits[language],
       acknowledgement: language === "bn" ? "চেকআপের কথাই বলছি আপা।" : "About check-ups:" };
   }

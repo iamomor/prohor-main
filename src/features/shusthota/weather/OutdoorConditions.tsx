@@ -6,30 +6,61 @@ import { outdoorResponseSchema, type OutdoorResponse } from "@/lib/contracts/out
 import { SunMedium, ThermometerSun, Wind } from "lucide-react";
 import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
 import { fieldClass, SectionHeader } from "../ShusthotaUi";
+import { deviceKey, deviceOwnerId, ensureDeviceOwner, subscribeDeviceOwner } from "../device-prefs";
 import { districtCentres, districtNames, isDistrictName, type DistrictName } from "./districts";
 import { DISTRICT_TIME_ZONE, isStale, isTodayInDhaka } from "./outdoor";
 
 // The district choice stays on this device; it is not health data and is never saved to her account.
+// It is stored under a key namespaced to the signed-in user (see device-prefs),
+// so the next user of a shared browser does not inherit it. Until the owner is
+// verified nothing is read from or written to storage and the default shows.
 const KEY = "prohor.shusthota.district";
 const CHANGED = "prohor-district-change";
-let chosen: DistrictName | null = null; // keeps the choice working when storage is blocked
+// In-memory choice, tagged with its owner; keeps the choice working when
+// storage is blocked, without leaking it to a different signed-in user.
+let chosen: { owner: string | null; district: DistrictName } | null = null;
 
 export function readDistrict(): DistrictName {
-  if (chosen) return chosen;
-  try {
-    const stored = window.localStorage.getItem(KEY);
-    if (isDistrictName(stored)) return stored;
-  } catch { /* storage unavailable */ }
+  const owner = deviceOwnerId();
+  if (chosen && chosen.owner === owner) return chosen.district;
+  if (chosen && chosen.owner === null && owner) {
+    // Picked before identity resolved, in this same session: adopt and persist.
+    chosen = { owner, district: chosen.district };
+    const key = deviceKey(KEY);
+    try { if (key) window.localStorage.setItem(key, chosen.district); } catch { /* storage unavailable */ }
+    return chosen.district;
+  }
+  const key = deviceKey(KEY);
+  if (key) {
+    try {
+      const stored = window.localStorage.getItem(key);
+      if (isDistrictName(stored)) return stored;
+    } catch { /* storage unavailable */ }
+  }
   return "Dhaka";
 }
 export function saveDistrict(next: DistrictName) {
-  chosen = next;
-  try { window.localStorage.setItem(KEY, next); } catch { /* storage unavailable */ }
+  chosen = { owner: deviceOwnerId(), district: next };
+  const key = deviceKey(KEY);
+  if (key) {
+    try { window.localStorage.setItem(key, next); } catch { /* storage unavailable */ }
+  } else {
+    // Persist once identity resolves, if this is still the current choice.
+    void ensureDeviceOwner().then(owner => {
+      const resolved = deviceKey(KEY);
+      if (owner && resolved && chosen?.district === next && chosen.owner === null) {
+        chosen = { owner, district: next };
+        try { window.localStorage.setItem(resolved, next); } catch { /* storage unavailable */ }
+      }
+    });
+  }
   window.dispatchEvent(new Event(CHANGED));
 }
 export function subscribeDistrict(callback: () => void) {
+  void ensureDeviceOwner();
   window.addEventListener(CHANGED, callback);
-  return () => window.removeEventListener(CHANGED, callback);
+  const unsubscribeOwner = subscribeDeviceOwner(callback);
+  return () => { window.removeEventListener(CHANGED, callback); unsubscribeOwner(); };
 }
 
 const copy = {
@@ -66,7 +97,7 @@ const copy = {
 
 function ModelTime({ observedAt, now }: { observedAt: string; now: number }) {
   const { language, t } = useLanguage();
-  const formatted = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-BD", {
+  const formatted = new Intl.DateTimeFormat(language === "bn" ? "bn-BD-u-nu-beng" : "en-BD", {
     dateStyle: "medium", timeStyle: "short", timeZone: DISTRICT_TIME_ZONE,
   }).format(new Date(observedAt));
 
@@ -126,7 +157,7 @@ export function OutdoorConditions() {
   }, [data]);
 
   const number = useCallback(
-    (value: number) => Math.round(value).toLocaleString(language === "bn" ? "bn-BD" : "en-BD"),
+    (value: number) => Math.round(value).toLocaleString(language === "bn" ? "bn-BD-u-nu-beng" : "en-BD"),
     [language],
   );
   const names = [...districtNames].sort((a, b) =>
@@ -216,8 +247,8 @@ export function OutdoorConditions() {
       {data && <div className="grid gap-2 text-sm">
         <p className="pro-muted max-w-prose">{t(copy.context)}</p>
         <p className="flex flex-wrap gap-x-5 gap-y-1">
-          <a className="font-semibold text-pro-primary underline" href="#hydration-habits">{t(copy.hydration)}</a>
-          <a className="font-semibold text-pro-primary underline" href="/safety">{t(copy.safety)}</a>
+          <a className="font-semibold text-pro-primary underline" href="#water">{t(copy.hydration)}</a>
+          <a className="font-semibold text-pro-primary underline" href="/app/safety">{t(copy.safety)}</a>
         </p>
       </div>}
 

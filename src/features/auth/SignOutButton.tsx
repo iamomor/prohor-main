@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { clearFlowDrafts } from "@/features/shonket/care/care-flow-draft";
+import { clearPothDeviceStorageOnSignOut } from "@/features/poth/poth-device-storage";
 import { LogOut } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 
@@ -18,6 +19,35 @@ export function SignOutButton({ className }: { className?: string }) {
       // Network error: still navigate; the protected layout re-checks the session server-side.
     } finally {
       clearFlowDrafts();
+      clearPothDeviceStorageOnSignOut();
+      // Every known session-only, account/role-tied key goes too (BirthReady
+      // note drafts, visit questions, checklist ticks, call drafts, recent
+      // place), so the next person on a shared device inherits nothing from
+      // this role's session. Deliberately an explicit list, not a blanket
+      // "prohor-" sweep: preference keys may legitimately survive sign-out.
+      const sessionPrefixes = [
+        "prohor-poth-call-note-drafts:",
+        "prohor-visit-questions",
+        "prohor-poth-visit-checklist",
+        "prohor-poth-call-draft",
+        "prohor-poth-recent-place-v1",
+      ];
+      try {
+        // Bondhon composer/follow-up drafts are account-scoped in
+        // localStorage; sign-out must not leave them for the next role.
+        for (let i = window.localStorage.length - 1; i >= 0; i--) {
+          const key = window.localStorage.key(i);
+          if (key && (key.startsWith("bondhon-composer:") || key.startsWith("bondhon-followup:")))
+            window.localStorage.removeItem(key);
+        }
+      } catch { /* storage blocked: nothing to clear */ }
+      try {
+        for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+          const key = window.sessionStorage.key(i);
+          if (key && sessionPrefixes.some(prefix => key.startsWith(prefix)))
+            window.sessionStorage.removeItem(key);
+        }
+      } catch { /* storage blocked: nothing to clear */ }
       // Full navigation on purpose: drops all client state from the signed-in session.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign("/sign-in?status=signed-out");

@@ -1,0 +1,22 @@
+✔ manual results must be checked before explanation and save (79003.2563ms)
+✔ real English OCR starts after consent and saves only checked synthetic fields (62598.0268ms)
+✔ sample report explains its printed range in Auto Bangla, English, and explicit Bangla (14235.5922ms)
+✔ browser speech provider produces an editable transcript without automatic saving (12576.4283ms)
+✔ unsupported speech falls back to manual transcript; only three input methods are available (12660.9327ms)
+✔ Bujhi exposes keyboard-accessible input methods without video inputs (14028.0602ms)
+✔ maternal laboratory save recovers from storage failure and survives refresh (20404.9552ms)
+✔ complete ANC entry exposes A-J progressively and reports missing context (23072.4292ms)
+✔ an explicitly kept draft restores corrections and exclusions after refresh (25378.6313ms)
+✔ downloadable PNG goes through local OCR and keeps the original optional (20258.9004ms)
+✔ Bujhi validates image signatures and revokes local preview URLs on removal (10443.0848ms)
+✔ Bujhi keeps the original while rotating, cropping and restoring a synthetic report (13245.2638ms)
+✔ Bujhi warns about a synthetic unreadable photo without a medical score (7446.4613ms)
+✔ Bujhi OCR of a cropped image keeps the original source without a false highlight (14937.5238ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 336407.4003

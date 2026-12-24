@@ -148,7 +148,7 @@ export const shonket = {
     safetyHelp: { en: "Safety and emergency help", bn: "নিরাপত্তা ও জরুরি সহায়তা" },
     chooseMethodError: { en: "Choose how you prefer to communicate.", bn: "কোন উপায়ে যোগাযোগ করতে চান বেছে নিন।" },
     messageLengthError: { en: "Enter a message from 1 to 1,000 characters.", bn: "১ থেকে ১,০০০ অক্ষরের মধ্যে বার্তা লিখুন।" },
-    aacLimitError: { en: "This AAC phrase would exceed the 1,000 character limit. Your message is unchanged.", bn: "এই AAC বাক্যাংশটি ১,০০০ অক্ষরের সীমা ছাড়িয়ে যাবে। আপনার বার্তা বদলানো হয়নি।" },
+    aacLimitError: { en: "This talking-board phrase would exceed the 1,000 character limit. Your message is unchanged.", bn: "কথা বলার বোর্ডের এই বাক্যটি ১,০০০ অক্ষরের সীমা ছাড়িয়ে যাবে। আপনার বার্তা বদলানো হয়নি।" },
     unconfirmed: { en: "Unconfirmed — we could not verify whether this was saved. Your draft is still here. Keep this page open and retry the same request.", bn: "নিশ্চিত করা যায়নি—অনুরোধটি সংরক্ষিত হয়েছে কি না যাচাই করা যায়নি। আপনার খসড়া এখানেই আছে। পাতাটি খোলা রেখে একই অনুরোধ আবার চেষ্টা করুন।" },
     notSent: { en: "Not sent — check your connection and the request, then try again.", bn: "পাঠানো হয়নি—সংযোগ ও অনুরোধটি দেখে আবার চেষ্টা করুন।" },
   },
@@ -166,7 +166,7 @@ export const shonket = {
       this_week: { en: "This week", bn: "এই সপ্তাহে" }, longer: { en: "Longer ago", bn: "এর আগে" },
     },
     method: {
-      text: { en: "Text", bn: "লিখে" }, aac: { en: "AAC-friendly", bn: "AAC সহায়তায়" },
+      text: { en: "Text", bn: "লিখে" }, aac: { en: "Talking board", bn: "কথা বলার বোর্ড" },
       call: { en: "Phone call (you choose)", bn: "ফোন কল (আপনার পছন্দ)" },
       callProvider: { en: "Phone call (chosen by the mother)", bn: "ফোন কল (মায়ের পছন্দ)" },
     },

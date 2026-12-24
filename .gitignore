@@ -24,3 +24,11 @@ credentials.json
 # Copied from node_modules by scripts/copy-ocr-assets.mjs
 /public/ocr/worker.min.js
 /public/ocr/tesseract-core-*.js
+/public/ocr/pdf.worker-*.mjs
+
+# Local investigation tools and reproducibly copied PDF worker
+/tmp/
+/public/pdf/pdf.worker.min.mjs
+
+# Stray local debug output (never commit; root debug.log was committed once)
+debug.log

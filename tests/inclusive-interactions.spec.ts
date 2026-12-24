@@ -28,18 +28,18 @@ async function watchChannels(page: Page) {
   return () => page.evaluate(() => Reflect.get(window, "__channels") as { vibrate: number; play: number; speak: number });
 }
 
-test("AAC: the new Talking-with-me symbols work by keyboard, compose text, and never send by themselves", async ({ page }) => {
+test("Talking board: the new Talking-with-me symbols work by keyboard, compose text, and never send by themselves", async ({ page }) => {
   let sent = 0;
   page.on("request", request => { if (request.url().endsWith("/api/ai/chat")) sent++; });
   await open(page, "/ask");
-  // One launcher only: the full-width "Say it with pictures" disclosure.
+  // One launcher only: the full-width picture-board disclosure in Barta.
   await expect(page.getByRole("button", { name: /Use symbols|প্রতীক ব্যবহার/ })).toHaveCount(0);
   const openAac = page.locator("#barta-symbol-toggle");
   await openAac.focus();
   await page.keyboard.press("Enter");
   await expect(openAac).toHaveAttribute("aria-expanded", "true");
   expect(sent, "opening never sends").toBe(0);
-  const aac = page.getByRole("region", { name: /Say it with pictures/ });
+  const aac = page.getByRole("region", { name: /Talking board/ });
   const tab = aac.getByRole("tab", { name: /Talking with me/ });
   await tab.focus();
   await page.keyboard.press("Enter");

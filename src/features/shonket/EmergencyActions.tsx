@@ -10,9 +10,9 @@ import styles from "./shonket.module.css";
  * Nothing here waits for sign-in, location or the network before 999 can be tapped.
  * PROHOR never places a call or sends a message: each link opens her phone's own app and she finishes it there. */
 export function EmergencyActions() {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [contact, setContact] = useState<ContactState>({ kind: "loading" });
-  const [place, setPlace] = useState<{ kind: "none" | "asking" | "added" | "denied" | "unsupported"; link?: string }>({ kind: "none" });
+  const [place, setPlace] = useState<{ kind: "none" | "asking" | "added" | "denied" | "unsupported"; link?: string; at?: number; accuracy?: number; refreshFailed?: boolean }>({ kind: "none" });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -23,44 +23,55 @@ export function EmergencyActions() {
   }, []);
 
   function addLocation() {
-    if (place.kind === "asking" || place.kind === "added") return;
-    if (!("geolocation" in navigator)) { setPlace({ kind: "unsupported" }); return; }
-    setPlace({ kind: "asking" });
+    if (place.kind === "asking") return;
+    if (!("geolocation" in navigator)) { setPlace(current => current.link ? { ...current, kind: "added", refreshFailed: true } : { kind: "unsupported" }); return; }
+    const refresh = Boolean(place.link);
+    setPlace(current => ({ ...current, kind: "asking", refreshFailed: false }));
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => setPlace({ kind: "added", link: `https://maps.google.com/?q=${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}` }),
-      () => setPlace({ kind: "denied" }),
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 },
+      (position) => setPlace({ kind: "added", at: position.timestamp, accuracy: position.coords.accuracy,
+        link: `https://maps.google.com/?q=${position.coords.latitude.toFixed(5)},${position.coords.longitude.toFixed(5)}` }),
+      // A failed refresh keeps the earlier location and says so; it never
+      // silently presents the old fix as new.
+      () => setPlace(current => current.link ? { ...current, kind: "added", refreshFailed: true } : { kind: "denied" }),
+      // A refresh must be a fresh fix, never the cached one shown as new.
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: refresh ? 0 : 120000 },
     );
   }
+  const placeWhen = place.at ? new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB",
+    { timeZone: "Asia/Dhaka", hour: "numeric", minute: "2-digit" }).format(new Date(place.at)) : "";
+  const placeAccuracy = place.accuracy ? Math.round(place.accuracy).toLocaleString(language === "bn" ? "bn-BD" : "en") : "";
 
   return (
     <section aria-labelledby="emergency-actions-title">
       <h2 id="emergency-actions-title" className={styles.sotH2}>{t({ en: "Need help now?", bn: "এখনই সাহায্য দরকার?" })}</h2>
       <p className={styles.sotSub}>{t({ en: "If it is urgent, do not wait for a reply.", bn: "জরুরি হলে উত্তরের জন্য অপেক্ষা করবেন না।" })}</p>
 
-      <a href="tel:999" className={styles.sotCall999} aria-label={t({ en: "Call 999 (emergency)", bn: "৯৯৯-এ কল করুন (জরুরি)" })}>
+      <a href="tel:999" className={styles.sotCall999} aria-describedby="emergency-999-detail">
         <span className={styles.sotBig999} aria-hidden="true">{t({ en: "999", bn: "৯৯৯" })}</span>
         <span className={styles.sotCall999Text}>
-          {t({ en: "Call now (emergency)", bn: "এখনই কল করুন (জরুরি)" })}
-          <small>{t({ en: "National Emergency Service · 24 hours · free", bn: "জাতীয় জরুরি সেবা · ২৪ ঘণ্টা · বিনা খরচে" })}</small>
+          {t({ en: "Call 999 (emergency)", bn: "৯৯৯-এ কল করুন (জরুরি)" })}
+          <small id="emergency-999-detail" aria-hidden="true">{t({ en: "National Emergency Service · 24 hours · free", bn: "জাতীয় জরুরি সেবা · ২৪ ঘণ্টা · বিনা খরচে" })}</small>
         </span>
         <Phone size={30} aria-hidden="true" />
       </a>
       <p className={styles.sotDisc}>{t({
-        en: "Opens your phone's dialer with 999. You press call. PROHOR does not place the call and cannot see whether it connected. On a computer, dial 999 from any phone.",
-        bn: "আপনার ফোনের ডায়ালারে ৯৯৯ খুলবে, কল বোতাম আপনিই চাপবেন। প্রহর কল করে না, কল লাগল কি না তা-ও দেখতে পায় না। কম্পিউটারে থাকলে যেকোনো ফোন থেকে ৯৯৯ ডায়াল করুন।" })}</p>
-      <a href="tel:16263" className={styles.sotCall16263} aria-label={t({ en: "Call 16263 (health advice line)", bn: "১৬২৬৩-এ কল করুন (স্বাস্থ্য বাতায়ন)" })}>
+        en: "One tap opens your phone's dialer with 999 ready — then press call there. PROHOR does not place the call and cannot see whether it connected. On a computer with no dialer app, dial 999 from any phone.",
+        bn: "একবার চাপলেই আপনার ফোনের ডায়ালারে ৯৯৯ তৈরি হয়ে খুলবে — তারপর সেখানে কল বোতাম চাপুন। প্রহর নিজে কল করে না, কল লাগল কি না তা-ও দেখতে পায় না। কম্পিউটারে ডায়ালার অ্যাপ না থাকলে যেকোনো ফোন থেকে ৯৯৯ ডায়াল করুন।" })}</p>
+      <a href="tel:16263" className={styles.sotCall16263}>
         <Phone size={20} aria-hidden="true" />
         <span className={styles.sotN16263} aria-hidden="true">{t({ en: "16263", bn: "১৬২৬৩" })}</span>
-        {t({ en: "Call (Shastho Batayon — for advice, not emergency)", bn: "এ কল করুন (স্বাস্থ্য বাতায়ন — পরামর্শের জন্য, জরুরির জন্য নয়)" })}
+        {t({ en: "Call 16263 (health advice line)", bn: "১৬২৬৩-এ কল করুন (স্বাস্থ্য বাতায়ন)" })}
       </a>
+      <p className={styles.sotDisc}>{t({
+        en: "One tap opens your phone's dialer with 16263 ready — then press call there.",
+        bn: "একবার চাপলেই আপনার ফোনের ডায়ালারে ১৬২৬৩ তৈরি হয়ে খুলবে — তারপর সেখানে কল বোতাম চাপুন।" })}</p>
 
       <div className={styles.sotRow} aria-live="polite">
         <span className={styles.sotRowIc}><UserRound size={27} aria-hidden="true" /></span>
         <div className={styles.sotGrow}>
           <h3>{t({ en: "Your emergency contact", bn: "আপনার জরুরি যোগাযোগ" })}</h3>
           {contact.kind === "loading" && <p>{t({ en: "Checking your saved contact…", bn: "রাখা যোগাযোগ দেখা হচ্ছে…" })}</p>}
-          {contact.kind === "signed-out" && <p>{t({ en: "Sign in to see the emergency contact you saved. ", bn: "রাখা জরুরি যোগাযোগ দেখতে সাইন ইন করুন। " })}<Link className={styles.sotLink} href="/sign-in?next=/app/safety">{t({ en: "Sign in", bn: "সাইন ইন" })}</Link></p>}
+          {contact.kind === "signed-out" && <p>{t({ en: "Sign in to see the emergency contact you saved. ", bn: "রাখা জরুরি যোগাযোগ দেখতে সাইন ইন করুন। " })}<Link className={styles.sotLink} href="/sign-in?next=/app/care/new">{t({ en: "Sign in (sign-in needed)", bn: "সাইন ইন করুন (সাইন ইন লাগবে)" })}</Link></p>}
           {contact.kind === "none" && <p>{t({ en: "You have not saved an emergency contact. ", bn: "আপনি কোনো জরুরি যোগাযোগ রাখেননি। " })}<Link className={styles.sotLink} href="/app/account">{t({ en: "Add one in your account", bn: "অ্যাকাউন্টে যোগ করুন" })}</Link></p>}
           {contact.kind === "failed" && <p>{t({ en: "Your saved contact could not be loaded (you may be offline). Use your phone's own contacts.", bn: "রাখা যোগাযোগ আনা যায়নি (হয়তো ইন্টারনেট নেই)। ফোনের নিজের কন্টাক্ট তালিকা ব্যবহার করুন।" })}</p>}
           {contact.kind === "ready" && <>
@@ -68,13 +79,15 @@ export function EmergencyActions() {
             <div className={styles.sotChips}>
               <a href={`tel:${dialable(contact.phone)}`} className={styles.sotChip}><Phone size={18} aria-hidden="true" /> {t({ en: "Call", bn: "কল করুন" })}</a>
               <a href={smsHref(contact.phone, place.link)} className={styles.sotChip}><MessageSquare size={18} aria-hidden="true" /> {t({ en: "Text", bn: "মেসেজ লিখুন" })}</a>
-              <button type="button" onClick={addLocation} aria-disabled={place.kind === "asking" || place.kind === "added"} className={styles.sotChip}><MapPin size={18} aria-hidden="true" /> {t({ en: "Add my location to the text", bn: "মেসেজে আমার অবস্থান যোগ করুন" })}</button>
+              <button type="button" onClick={addLocation} disabled={place.kind === "asking"} className={styles.sotChip}><MapPin size={18} aria-hidden="true" /> {t(place.kind === "asking" ? { en: "Finding location…", bn: "অবস্থান খোঁজা হচ্ছে…" } : place.link ? { en: "Update my location", bn: "আমার অবস্থান হালনাগাদ করুন" } : { en: "Add my location to the text", bn: "মেসেজে আমার অবস্থান যোগ করুন" })}</button>
             </div>
             <p className={styles.sotDisc}>{t({
               en: "Text opens your messaging app with \"Please call me as soon as you can.\" Nothing about your health is included. You check it and press send; PROHOR cannot confirm it was delivered.",
               bn: "মেসেজ খুললে লেখা থাকবে “যত তাড়াতাড়ি পারো আমাকে ফোন দাও।” আপনার স্বাস্থ্যের কোনো তথ্য থাকে না। আপনি দেখে নিজে পাঠাবেন; পৌঁছাল কি না প্রহর নিশ্চিত করতে পারে না।" })}</p>
             {place.kind === "asking" && <p role="status">{t({ en: "Asking your phone for your location…", bn: "ফোনের কাছে অবস্থান চাওয়া হচ্ছে…" })}</p>}
-            {place.kind === "added" && <p role="status">{t({ en: "Location added to the text. It is only shared if you send the message.", bn: "মেসেজে অবস্থান যোগ হয়েছে। মেসেজ পাঠালেই শুধু তা যাবে।" })}</p>}
+            {place.kind === "added" && <p role="status">{t({
+              en: `Location from ${placeWhen}${placeAccuracy ? ` (about ${placeAccuracy} metres accurate)` : ""} is added to the text. It is only shared if you send the message. If you have moved since then, update it.${place.refreshFailed ? " The update did not work, so the earlier location is still in the text." : ""}`,
+              bn: `${placeWhen}-এর অবস্থান${placeAccuracy ? ` (প্রায় ${placeAccuracy} মিটার নির্ভুল)` : ""} মেসেজে যোগ হয়েছে। মেসেজ পাঠালেই শুধু তা যাবে। এরপর সরে গিয়ে থাকলে হালনাগাদ করুন।${place.refreshFailed ? " হালনাগাদ হয়নি, তাই আগের অবস্থানই মেসেজে আছে।" : ""}` })}</p>}
             {(place.kind === "denied" || place.kind === "unsupported") && <p role="status">{t({ en: "Location is not available. The text works without it; say your address or a landmark on the call.", bn: "অবস্থান পাওয়া যায়নি। এটি ছাড়াই মেসেজ পাঠানো যাবে; কলে ঠিকানা বা পরিচিত জায়গার নাম বলুন।" })}</p>}
           </>}
         </div>

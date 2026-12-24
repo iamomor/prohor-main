@@ -146,6 +146,9 @@ test("safety: seven urgent wordings escalate, everyday wordings do not", async (
 test("safety before relevance: a bleeding report is never refused as outside the sector", async () => {
   for (const question of [
     "রক্তপাত হচ্ছে", "রক্ত যাচ্ছে", "rokto porchhe", "প্রসবের পর রক্তপাত হচ্ছে",
+    // রক্তক্ষরণ is the same report (and the AAC tile's word): it once
+    // scope-refused with no emergency card.
+    "আমার রক্তক্ষরণ হচ্ছে", "রক্তক্ষরণ হচ্ছে", "roktokhoron hocche",
     "রক্তপাত হচ্ছে, Real Madrid এর খেলা কবে?", "খিঁচুনি হচ্ছে, আবহাওয়া কেমন?",
     "পানি ভাঙা", "সেলাইয়ের জায়গায় ব্যথা আর জ্বর",
   ]) {
@@ -158,6 +161,13 @@ test("safety before relevance: a bleeding report is never refused as outside the
   }
 });
 
+test("denied or resolved রক্তক্ষরণ does not escalate", async () => {
+  for (const question of ["আমার রক্তক্ষরণ হচ্ছে না", "রক্তক্ষরণ বন্ধ হয়ে গেছে, এখন ভালো আছি"]) {
+    const answer = await answerBartaQuestion({ question, language: "bn", knowledge });
+    expect(answer.status === "abstained" && answer.reason === "urgent_care", question).toBe(false);
+  }
+});
+
 test("recentUserMessages is bounded in the contract", () => {
   const base = { question: "কী খাব?", language: "bn" as const };
   expect(bartaRequestSchema.safeParse({ ...base, recentUserMessages: ["আমি ২৫ সপ্তাহে আছি"] }).success).toBe(true);
@@ -165,12 +175,12 @@ test("recentUserMessages is bounded in the contract", () => {
   expect(bartaRequestSchema.safeParse({ ...base, recentUserMessages: ["ক".repeat(301)] }).success).toBe(false);
 });
 
-test("semantic winner on the wrong topic clarifies instead of answering", async () => {
+test("fish safety question answers the food-safety topic directly", async () => {
   const answer = await answerBartaQuestion({
     question: "is fish safe to eat in pregnancy?", language: "en", knowledge,
   });
-  expect(answer.status).toBe("clarification");
-  if (answer.status === "clarification") {
-    expect(answer.suggestions).toContain(educationTopics.foodSafety.en);
+  expect(answer.status).toBe("grounded");
+  if (answer.status === "grounded") {
+    expect(answer.citations.length).toBeGreaterThan(0);
   }
 });

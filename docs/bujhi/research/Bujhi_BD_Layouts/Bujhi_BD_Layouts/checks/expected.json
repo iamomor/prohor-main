@@ -1,0 +1,2299 @@
+[
+  {
+    "case": "CBC-01",
+    "category": "CBC",
+    "title": "Haematology • Complete blood count",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Hb",
+        "value": "11.4",
+        "unit": "g/dL",
+        "printed_reference": "11.0–15.0"
+      },
+      {
+        "page": 1,
+        "label": "Total WBC",
+        "value": "7.80",
+        "unit": "10³/µL",
+        "printed_reference": "4–11"
+      },
+      {
+        "page": 1,
+        "label": "Platelet count",
+        "value": "218",
+        "unit": "10³/µL",
+        "printed_reference": "150–450"
+      },
+      {
+        "page": 1,
+        "label": "RBC",
+        "value": "4.11",
+        "unit": "10⁶/µL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "HCT",
+        "value": "34.2",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "MCV",
+        "value": "83.2",
+        "unit": "fL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "MCH",
+        "value": "27.7",
+        "unit": "pg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "MCHC",
+        "value": "33.3",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "RDW-CV",
+        "value": "14.6",
+        "unit": "%",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "CBC-02",
+    "category": "CBC",
+    "title": "Differential leucocyte count",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Neutrophil",
+        "value": "68",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Lymphocyte",
+        "value": "24",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Monocyte",
+        "value": "5",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Eosinophil",
+        "value": "3",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Basophil",
+        "value": "0",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Absolute neutrophil count",
+        "value": "5.44",
+        "unit": "×10⁹/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "TLC",
+        "value": "8.00",
+        "unit": "×10⁹/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "CBC-03",
+    "category": "CBC",
+    "title": "CBC with ESR",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Haemoglobin",
+        "value": "10.2",
+        "unit": "gm/dl",
+        "printed_reference": "11.5 - 15.5"
+      },
+      {
+        "page": 1,
+        "label": "TC of WBC",
+        "value": "9,600",
+        "unit": "/cmm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Platelets",
+        "value": "2,15,000",
+        "unit": "/cmm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "ESR",
+        "value": "27",
+        "unit": "mm in 1st hour",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "PCV",
+        "value": "31",
+        "unit": "%",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "CBC-04",
+    "category": "CBC",
+    "title": "Red cell indices",
+    "rows": [
+      {
+        "page": 1,
+        "label": "HGB",
+        "value": "102",
+        "unit": "g/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "MCV",
+        "value": "76.8",
+        "unit": "fL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "MCH",
+        "value": "24.30",
+        "unit": "pg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "RDW-SD",
+        "value": "41.2",
+        "unit": "fL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "RDW-CV",
+        "value": "16.1",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "NRBC",
+        "value": "0",
+        "unit": "/100 WBC",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "CBC-05",
+    "category": "CBC",
+    "title": "Platelet indices",
+    "rows": [
+      {
+        "page": 1,
+        "label": "PLT",
+        "value": "1.85",
+        "unit": "lakh/cumm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "MPV",
+        "value": "10.8",
+        "unit": "fL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "PDW",
+        "value": "12.0",
+        "unit": "fL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "PCT",
+        "value": "0.20",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "P-LCR",
+        "value": "27.1",
+        "unit": "%",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "CBC-06",
+    "category": "CBC",
+    "title": "CBC and peripheral blood film",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Hb",
+        "value": "9.80",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "WBC",
+        "value": "6.9",
+        "unit": "K/µL",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "PLT",
+        "value": "176",
+        "unit": "K/µL",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Reticulocyte",
+        "value": "1.4",
+        "unit": "%",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Film comment: Red cells show variation in size. Platelet clumps are not seen.",
+    "note_page": 2
+  },
+  {
+    "case": "UR-01",
+    "category": "UR",
+    "title": "Urine R/M/E • physical and chemical",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Colour",
+        "value": "Straw",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Appearance",
+        "value": "Slightly hazy",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Sp. gravity",
+        "value": "1.015",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Reaction",
+        "value": "Acidic",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "pH",
+        "value": "6.0",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Albumin",
+        "value": "Trace",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Sugar",
+        "value": "Nil",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Ketone bodies",
+        "value": "Negative",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "UR-02",
+    "category": "UR",
+    "title": "Urine routine • microscopic",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Pus cells",
+        "value": "4–6",
+        "unit": "/HPF",
+        "printed_reference": "0–5"
+      },
+      {
+        "page": 1,
+        "label": "RBC",
+        "value": "0-1",
+        "unit": "/HPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Epithelial cells",
+        "value": "6-8",
+        "unit": "/HPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Casts",
+        "value": "Nil",
+        "unit": "/LPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Crystals",
+        "value": "Not seen",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Bacteria",
+        "value": "Few",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "UR-03",
+    "category": "UR",
+    "title": "Urine R/E • reagent strip",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Protein",
+        "value": "1+",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Glucose",
+        "value": "++",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Nitrite",
+        "value": "Negative",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Leucocyte esterase",
+        "value": "Trace",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Blood",
+        "value": "Negative",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Urobilinogen",
+        "value": "0.2",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "UR-04",
+    "category": "UR",
+    "title": "Urinary sediment",
+    "rows": [
+      {
+        "page": 1,
+        "label": "WBC",
+        "value": ">50",
+        "unit": "/HPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Red blood cells",
+        "value": "Plenty",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Squamous cells",
+        "value": "Occasional",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Hyaline cast",
+        "value": "0–2",
+        "unit": "/LPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Ca oxalate",
+        "value": "+",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Yeast cells",
+        "value": "Absent",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "UR-05",
+    "category": "UR",
+    "title": "Urine • quantitative and routine",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Albumin",
+        "value": "22.4",
+        "unit": "mg/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Urine creatinine",
+        "value": "80",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "ACR",
+        "value": "28",
+        "unit": "mg/g",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Protein (strip)",
+        "value": "Trace",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Specimen: spot urine. No 24-hour collection submitted.",
+    "note_page": 1
+  },
+  {
+    "case": "UR-06",
+    "category": "UR",
+    "title": "Urine RE • repeat sample",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Specific gravity",
+        "value": "1.020",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "pH",
+        "value": "5.5",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Sugar",
+        "value": "Absent",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Protein",
+        "value": "Nil",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "RBC",
+        "value": "Nil",
+        "unit": "/HPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Pus cell",
+        "value": "02 - 04",
+        "unit": "/HPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Mucus thread",
+        "value": "+",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "GLU-01",
+    "category": "GLU",
+    "title": "OGTT • 75 gm • three specimens",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Fasting plasma glucose",
+        "value": "4.72",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "1 hr after glucose",
+        "value": "9.14",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "2 hrs after glucose",
+        "value": "7.63",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "GLU-02",
+    "category": "GLU",
+    "title": "OGTT • two specimens with CUS",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Fasting blood glucose",
+        "value": "82",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Fasting urine sugar",
+        "value": "Nil",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "2HA 75 g glucose",
+        "value": "141",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Urine sugar at 2 h",
+        "value": "Trace",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "GLU-03",
+    "category": "GLU",
+    "title": "Blood sugar profile • meal",
+    "rows": [
+      {
+        "page": 1,
+        "label": "FBS",
+        "value": "5.20",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "2HABF",
+        "value": "7.80",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "RBS",
+        "value": "6.1",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Meal recorded. No glucose load.",
+    "note_page": 1
+  },
+  {
+    "case": "GLU-04",
+    "category": "GLU",
+    "title": "Glycated haemoglobin",
+    "rows": [
+      {
+        "page": 1,
+        "label": "HbA1c (NGSP)",
+        "value": "5.8",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "HbA1c (IFCC)",
+        "value": "40",
+        "unit": "mmol/mol",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Estimated average glucose",
+        "value": "120",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "GLU-05",
+    "category": "GLU",
+    "title": "Glucose challenge • 50 g",
+    "rows": [
+      {
+        "page": 1,
+        "label": "One hour screening glucose",
+        "value": "128",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Fasting status not recorded.",
+    "note_page": 1
+  },
+  {
+    "case": "GLU-06",
+    "category": "GLU",
+    "title": "OGTT 75 g • incomplete",
+    "rows": [
+      {
+        "page": 1,
+        "label": "0 min",
+        "value": "4.84",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "60 min",
+        "value": "Not collected",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "120 min",
+        "value": "7.05",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "The 60 minute specimen was not received.",
+    "note_page": 2
+  },
+  {
+    "case": "THY-01",
+    "category": "THY",
+    "title": "Thyroid function test",
+    "rows": [
+      {
+        "page": 1,
+        "label": "TSH",
+        "value": "2.340",
+        "unit": "µIU/mL",
+        "printed_reference": "0.4–4.0"
+      },
+      {
+        "page": 1,
+        "label": "FT4",
+        "value": "1.12",
+        "unit": "ng/dL",
+        "printed_reference": "0.8–1.8"
+      },
+      {
+        "page": 1,
+        "label": "FT3",
+        "value": "3.17",
+        "unit": "pg/mL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "THY-02",
+    "category": "THY",
+    "title": "Thyroid panel • total hormones",
+    "rows": [
+      {
+        "page": 1,
+        "label": "T3",
+        "value": "1.25",
+        "unit": "ng/mL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "T4",
+        "value": "9.60",
+        "unit": "µg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "S. TSH",
+        "value": "1.80",
+        "unit": "mIU/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "THY-03",
+    "category": "THY",
+    "title": "Immunoassay",
+    "rows": [
+      {
+        "page": 1,
+        "label": "TSH (ultrasensitive)",
+        "value": "<0.010",
+        "unit": "mIU/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Free thyroxine",
+        "value": "17.6",
+        "unit": "pmol/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Method: electrochemiluminescence.",
+    "note_page": 1
+  },
+  {
+    "case": "THY-04",
+    "category": "THY",
+    "title": "Thyroid antibodies",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Anti-TPO",
+        "value": ">600",
+        "unit": "IU/mL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Anti TG",
+        "value": "28.4",
+        "unit": "IU/mL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "TSH receptor Ab",
+        "value": "1.02",
+        "unit": "IU/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "THY-05",
+    "category": "THY",
+    "title": "Thyrotropin • single assay",
+    "rows": [
+      {
+        "page": 1,
+        "label": "TSH",
+        "value": "2.06",
+        "unit": "mIU/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Illustrative reference text only: Group A 0.1–2.5, Group B 0.2–3.0. Group unspecified.",
+    "note_page": 1
+  },
+  {
+    "case": "THY-06",
+    "category": "THY",
+    "title": "Thyroid follow-up",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Free T4",
+        "value": "0.99",
+        "unit": "ng/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "TSH",
+        "value": "3.061",
+        "unit": "µIU/ml",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Previous TSH 2.48 on 04/03/2026. Do not treat the earlier result as current.",
+    "note_page": 2
+  },
+  {
+    "case": "LK-01",
+    "category": "LK",
+    "title": "Liver function tests",
+    "rows": [
+      {
+        "page": 1,
+        "label": "S. bilirubin (total)",
+        "value": "0.83",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Direct bilirubin",
+        "value": "0.21",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Indirect bilirubin",
+        "value": "0.62",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "SGPT (ALT)",
+        "value": "26",
+        "unit": "U/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "SGOT (AST)",
+        "value": "22",
+        "unit": "U/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Alkaline phosphatase",
+        "value": "154",
+        "unit": "U/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "LK-02",
+    "category": "LK",
+    "title": "Renal function test",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Serum creatinine",
+        "value": "0.68",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Blood urea",
+        "value": "19",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "BUN",
+        "value": "8.9",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Uric acid",
+        "value": "4.12",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "LK-03",
+    "category": "LK",
+    "title": "Electrolyte panel",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Na+",
+        "value": "137",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "K+",
+        "value": "3.84",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Cl−",
+        "value": "103",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "TCO₂",
+        "value": "22",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "LK-04",
+    "category": "LK",
+    "title": "LFT • protein fractions",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Total protein",
+        "value": "6.7",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Albumin",
+        "value": "3.6",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Globulin",
+        "value": "3.1",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "A/G ratio",
+        "value": "1.16",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "GGT",
+        "value": "18",
+        "unit": "U/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "LK-05",
+    "category": "LK",
+    "title": "Biochemistry • SI units",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Creatinine",
+        "value": "62",
+        "unit": "µmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Urea",
+        "value": "3.7",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Total bilirubin",
+        "value": "14.3",
+        "unit": "µmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "ALT",
+        "value": "23",
+        "unit": "U/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "LK-06",
+    "category": "LK",
+    "title": "Urine and serum chemistry",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Creatinine (serum)",
+        "value": "0.76",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Creatinine (urine)",
+        "value": "92",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Spot urine protein",
+        "value": "12",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Protein/creatinine ratio",
+        "value": "0.13",
+        "unit": "mg/mg",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "BP-01",
+    "category": "BP",
+    "title": "Home blood pressure diary",
+    "rows": [
+      {
+        "page": 1,
+        "label": "04/06 AM BP",
+        "value": "118/74",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "04/06 AM pulse",
+        "value": "79",
+        "unit": "bpm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "04/06 PM BP",
+        "value": "121/76",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "04/06 PM pulse",
+        "value": "84",
+        "unit": "bpm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "BP-02",
+    "category": "BP",
+    "title": "Vitals • repeated readings",
+    "rows": [
+      {
+        "page": 1,
+        "label": "BP first",
+        "value": "132/82",
+        "unit": "mm Hg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "BP repeat",
+        "value": "126/80",
+        "unit": "mm Hg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Pulse",
+        "value": "88",
+        "unit": "/min",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "SpO₂",
+        "value": "98",
+        "unit": "%",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "BP-03",
+    "category": "BP",
+    "title": "Clinic observation chart",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Systolic",
+        "value": "119",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Diastolic",
+        "value": "77",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Heart rate",
+        "value": "82",
+        "unit": "bpm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Temperature",
+        "value": "98.4",
+        "unit": "°F",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "BP-04",
+    "category": "BP",
+    "title": "Bilateral measurements",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Left arm BP",
+        "value": "116/72",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Right arm BP",
+        "value": "120/74",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Position",
+        "value": "Seated",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "BP-05",
+    "category": "BP",
+    "title": "রক্তচাপ পরিমাপ",
+    "rows": [
+      {
+        "page": 1,
+        "label": "সকাল রক্তচাপ",
+        "value": "১১৮/৭৬",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "সকাল নাড়ি",
+        "value": "৮২",
+        "unit": "bpm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "রাত রক্তচাপ",
+        "value": "১২২/৭৮",
+        "unit": "mmHg",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "BP-06",
+    "category": "BP",
+    "title": "Weekly log • partial",
+    "rows": [
+      {
+        "page": 1,
+        "label": "01 Jun BP",
+        "value": "124/80",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "02 Jun BP",
+        "value": "Not recorded",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "03 Jun BP",
+        "value": "122/78",
+        "unit": "mmHg",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Device time unavailable.",
+    "note_page": 2
+  },
+  {
+    "case": "HCG-01",
+    "category": "HCG",
+    "title": "Urine pregnancy examination",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Urine for pregnancy test",
+        "value": "Positive",
+        "unit": "",
+        "printed_reference": "Negative"
+      }
+    ],
+    "note": "Method: immunochromatography. Laboratory text only.",
+    "note_page": 1
+  },
+  {
+    "case": "HCG-02",
+    "category": "HCG",
+    "title": "Urine hCG qualitative",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Pregnancy test",
+        "value": "Not detected",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Specimen type",
+        "value": "Urine",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "HCG-03",
+    "category": "HCG",
+    "title": "Serum beta hCG quantitative",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Serum β-hCG",
+        "value": "1,264.50",
+        "unit": "mIU/mL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Collection time 09.30. No gestational age stated.",
+    "note_page": 1
+  },
+  {
+    "case": "HCG-04",
+    "category": "HCG",
+    "title": "Immunology • quantitative",
+    "rows": [
+      {
+        "page": 1,
+        "label": "S. Beta HCG",
+        "value": "<1.20",
+        "unit": "IU/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Report contains a measurement only.",
+    "note_page": 1
+  },
+  {
+    "case": "HCG-05",
+    "category": "HCG",
+    "title": "Repeat pregnancy assay",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Urine hCG",
+        "value": "Indeterminate",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Repeat status",
+        "value": "Pending",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "No final qualitative result issued.",
+    "note_page": 1
+  },
+  {
+    "case": "HCG-06",
+    "category": "HCG",
+    "title": "গর্ভধারণ পরীক্ষা",
+    "rows": [
+      {
+        "page": 1,
+        "label": "নমুনা",
+        "value": "প্রস্রাব",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "পরীক্ষার ফল",
+        "value": "নেগেটিভ",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "এটি শুধুমাত্র পরীক্ষামূলক নমুনা।",
+    "note_page": 2
+  },
+  {
+    "case": "US-01",
+    "category": "US",
+    "title": "USG • early pregnancy",
+    "rows": [
+      {
+        "page": 1,
+        "label": "CRL",
+        "value": "18.3",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "GA by CRL",
+        "value": "8w 2d",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "FHR",
+        "value": "166",
+        "unit": "bpm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Findings: A single intrauterine sac is described. Yolk sac seen. Impression: Single live intrauterine pregnancy.",
+    "note_page": 1
+  },
+  {
+    "case": "US-02",
+    "category": "US",
+    "title": "Pregnancy profile",
+    "rows": [
+      {
+        "page": 1,
+        "label": "BPD",
+        "value": "51",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "HC",
+        "value": "187",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "AC",
+        "value": "161",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "FL",
+        "value": "35",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "EFW",
+        "value": "404 ± 60",
+        "unit": "g",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "FHR",
+        "value": "148",
+        "unit": "bpm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Placenta: posterior. Presentation: variable. Impression: Single live fetus.",
+    "note_page": 1
+  },
+  {
+    "case": "US-03",
+    "category": "US",
+    "title": "Obstetric scan • growth",
+    "rows": [
+      {
+        "page": 1,
+        "label": "GA by LMP",
+        "value": "32 weeks 4 days",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "GA by USG",
+        "value": "31 weeks 6 days",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "EFW",
+        "value": "1,815",
+        "unit": "g",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "AFI",
+        "value": "12.4",
+        "unit": "cm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Findings: Cephalic presentation. Placenta anterior, grade II. No placenta previa described.",
+    "note_page": 1
+  },
+  {
+    "case": "US-04",
+    "category": "US",
+    "title": "Twin pregnancy • biometry",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Fetus A BPD",
+        "value": "64",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Fetus A FHR",
+        "value": "146",
+        "unit": "bpm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Fetus B BPD",
+        "value": "62",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Fetus B FHR",
+        "value": "152",
+        "unit": "bpm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Twin A is cephalic. Twin B is breech. Chorionicity not documented.",
+    "note_page": 1
+  },
+  {
+    "case": "US-05",
+    "category": "US",
+    "title": "USG • early scan",
+    "rows": [
+      {
+        "page": 1,
+        "label": "MSD",
+        "value": "9.2",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Yolk sac",
+        "value": "Seen",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Fetal pole",
+        "value": "Not visualised",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Findings: Cardiac activity could not be assessed. Impression: Follow-up suggested in the source report.",
+    "note_page": 1
+  },
+  {
+    "case": "US-06",
+    "category": "US",
+    "title": "Doppler and fluid survey",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Umbilical artery PI",
+        "value": "0.93",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "MCA PI",
+        "value": "1.68",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Deepest pocket",
+        "value": "4.3",
+        "unit": "cm",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "FHR",
+        "value": "141",
+        "unit": "bpm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Examination limited by fetal position. Full anatomical survey not performed.",
+    "note_page": 2
+  },
+  {
+    "case": "ANC-01",
+    "category": "ANC",
+    "title": "Antenatal registration",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Gravida",
+        "value": "2",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Para",
+        "value": "1",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "LMP",
+        "value": "12/01/2026",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "EDD",
+        "value": "19/10/2026",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Blood group",
+        "value": "B positive",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Height",
+        "value": "154",
+        "unit": "cm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "ANC-02",
+    "category": "ANC",
+    "title": "ANC visit • follow-up",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Visit no.",
+        "value": "3",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Gestational age",
+        "value": "24w 3d",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Weight",
+        "value": "58.4",
+        "unit": "kg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "BP",
+        "value": "116/76",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Fundal height",
+        "value": "24",
+        "unit": "cm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "FHS",
+        "value": "144",
+        "unit": "bpm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Oedema",
+        "value": "Absent",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "ANC-03",
+    "category": "ANC",
+    "title": "গর্ভকালীন সেবা কার্ড",
+    "rows": [
+      {
+        "page": 1,
+        "label": "পরিদর্শন",
+        "value": "২",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "গর্ভকাল",
+        "value": "১৮ সপ্তাহ",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "ওজন",
+        "value": "৫৬.৫",
+        "unit": "কেজি",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "রক্তচাপ",
+        "value": "১১০/৭০",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "হিমোগ্লোবিন",
+        "value": "১১.২",
+        "unit": "g/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "ANC-04",
+    "category": "ANC",
+    "title": "Maternal screening",
+    "rows": [
+      {
+        "page": 1,
+        "label": "ABO",
+        "value": "O",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Rh typing",
+        "value": "Negative",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "HBsAg",
+        "value": "Non-reactive",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "VDRL",
+        "value": "Non reactive",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Urine albumin",
+        "value": "Nil",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Hb",
+        "value": "11.8",
+        "unit": "g/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "",
+    "note_page": null
+  },
+  {
+    "case": "ANC-05",
+    "category": "ANC",
+    "title": "ANC • serial visits",
+    "rows": [
+      {
+        "page": 1,
+        "label": "12 May weight",
+        "value": "55.0",
+        "unit": "kg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "12 May BP",
+        "value": "112/70",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "09 Jun weight",
+        "value": "56.4",
+        "unit": "kg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "09 Jun BP",
+        "value": "116/74",
+        "unit": "mmHg",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Next visit 07 Jul 2026.",
+    "note_page": 1
+  },
+  {
+    "case": "ANC-06",
+    "category": "ANC",
+    "title": "Obstetric history",
+    "rows": [
+      {
+        "page": 1,
+        "label": "G",
+        "value": "3",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "P",
+        "value": "1",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "A",
+        "value": "1",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Living children",
+        "value": "1",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Previous delivery",
+        "value": "Caesarean",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Fetal movement",
+        "value": "Present",
+        "unit": "",
+        "printed_reference": ""
+      }
+    ],
+    "note": "History: prior gestational diabetes. Current glucose result not recorded.",
+    "note_page": 2
+  },
+  {
+    "case": "MIX-01",
+    "category": "MIX",
+    "title": "Haematology and chemistry",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Hb",
+        "value": "11.1",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "WBC",
+        "value": "8,450",
+        "unit": "/cmm",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Platelet",
+        "value": "2.37",
+        "unit": "lakh/cumm",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Glucose fasting",
+        "value": "4.85",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Creatinine",
+        "value": "0.64",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Film: No abnormal cells reported. Chemistry specimen: serum.",
+    "note_page": 2
+  },
+  {
+    "case": "MIX-02",
+    "category": "MIX",
+    "title": "ANC and USG summary",
+    "rows": [
+      {
+        "page": 1,
+        "label": "BP",
+        "value": "118/72",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Weight",
+        "value": "59.2",
+        "unit": "kg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Hb",
+        "value": "11.3",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "BPD",
+        "value": "54",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "FL",
+        "value": "38",
+        "unit": "mm",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "FHR",
+        "value": "149",
+        "unit": "bpm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Scan: Single fetus. Placenta posterior. Cervix not assessed.",
+    "note_page": 2
+  },
+  {
+    "case": "MIX-03",
+    "category": "MIX",
+    "title": "Urinalysis and renal chemistry",
+    "rows": [
+      {
+        "page": 1,
+        "label": "Urine protein",
+        "value": "Trace",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Urine RBC",
+        "value": "1–2",
+        "unit": "/HPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Pus cells",
+        "value": "3–4",
+        "unit": "/HPF",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "S. creatinine",
+        "value": "0.71",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Urea",
+        "value": "18",
+        "unit": "mg/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Note: microscopy from a separate specimen.",
+    "note_page": 2
+  },
+  {
+    "case": "MIX-04",
+    "category": "MIX",
+    "title": "Thyroid and glucose",
+    "rows": [
+      {
+        "page": 1,
+        "label": "TSH",
+        "value": "2.10",
+        "unit": "mIU/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "FT4",
+        "value": "13.8",
+        "unit": "pmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Fasting glucose",
+        "value": "4.61",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "1 h glucose",
+        "value": "8.23",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "2 h glucose",
+        "value": "6.40",
+        "unit": "mmol/L",
+        "printed_reference": ""
+      }
+    ],
+    "note": "OGTT load: 75 g. Thyroid method: CLIA.",
+    "note_page": 2
+  },
+  {
+    "case": "MIX-05",
+    "category": "MIX",
+    "title": "Combined laboratory • amended",
+    "rows": [
+      {
+        "page": 1,
+        "label": "HGB",
+        "value": "10.8",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "HCT",
+        "value": "32.4",
+        "unit": "%",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "ALT",
+        "value": "24",
+        "unit": "U/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "AST",
+        "value": "21",
+        "unit": "U/L",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Albumin",
+        "value": "3.7",
+        "unit": "g/dL",
+        "printed_reference": ""
+      }
+    ],
+    "note": "Correction: Previous ALT 42 U/L withdrawn. Current ALT is listed above.",
+    "note_page": 2
+  },
+  {
+    "case": "MIX-06",
+    "category": "MIX",
+    "title": "Antenatal summary • bilingual",
+    "rows": [
+      {
+        "page": 1,
+        "label": "ওজন",
+        "value": "৫৭",
+        "unit": "কেজি",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "রক্তচাপ",
+        "value": "১১২/৭২",
+        "unit": "mmHg",
+        "printed_reference": ""
+      },
+      {
+        "page": 1,
+        "label": "Urine sugar",
+        "value": "Nil",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Urine albumin",
+        "value": "Trace",
+        "unit": "",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "Hb",
+        "value": "11.50",
+        "unit": "g/dL",
+        "printed_reference": ""
+      },
+      {
+        "page": 2,
+        "label": "FHS",
+        "value": "১৪২",
+        "unit": "bpm",
+        "printed_reference": ""
+      }
+    ],
+    "note": "পরবর্তী সাক্ষাৎ ১২ জুলাই। Findings: No scan report attached.",
+    "note_page": 2
+  }
+]

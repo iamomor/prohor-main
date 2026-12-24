@@ -1,0 +1,12 @@
+{
+  "before": {
+    "width": 1440,
+    "height": 3766
+  },
+  "after": {
+    "width": 1440,
+    "height": 2888
+  },
+  "heightReductionPercent": 23.31,
+  "scope": "Matching synthetic CBC, desktop full-page captures; runtime shell/dock placement is not a pixel-equality claim."
+}

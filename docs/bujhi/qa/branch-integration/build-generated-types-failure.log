@@ -1,0 +1,32 @@
+
+> prohor@0.1.0 prebuild
+> node scripts/copy-ocr-assets.mjs
+
+
+> prohor@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+✓ Running next.config.ts took 303ms
+- Experiments (use with caution):
+  · cpus: 2
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 3.4min
+  Running TypeScript ...
+.next/dev/types/routes.d.ts(224,3): error TS1128: Declaration or statement expected.
+.next/dev/types/routes.d.ts(225,1): error TS1128: Declaration or statement expected.
+.next/dev/types/validator.ts(2131,1): error TS1435: Unknown keyword or identifier. Did you mean 'keyof'?
+.next/dev/types/validator.ts(2131,34): error TS1005: ';' expected.
+.next/dev/types/validator.ts(2132,8): error TS1005: ';' expected.
+.next/dev/types/validator.ts(2132,64): error TS1005: '?' expected.
+.next/dev/types/validator.ts(2137,1): error TS1128: Declaration or statement expected.
+node : Failed to type check.
+At line:2 char:57
++ ... +$env:PATH; node F:/prohor-main/tmp/npm-tools/package/bin/npm-cli.js  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Failed to type check.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

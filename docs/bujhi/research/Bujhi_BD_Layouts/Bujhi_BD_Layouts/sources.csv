@@ -1,0 +1,36 @@
+﻿topic,scope,url
+MIX,"DGHS report example • identifier, dates, performer and conclusion",https://fhir.dghs.gov.bd/core/0.5.0/DiagnosticReport-BDLabReportExample.html
+CBC,DGHS panel example • link panel to child observations,https://fhir.dghs.gov.bd/core/0.5.0/Observation-BDLabPanelObservationExample.html
+CBC,DGHS haemoglobin • quantity and units,https://fhir.dghs.gov.bd/core/Observation-BDLabResultHemoglobinExample.html
+CBC,DGHS WBC • powers of ten,https://fhir.dghs.gov.bd/core/Observation-BDLabResultWBCExample.html
+CBC,DGHS platelet result,https://fhir.dghs.gov.bd/core/Observation-BDLabResultPlateletsExample.html
+MIX,DGHS HBsAg qualitative example,https://fhir.dghs.gov.bd/core/0.5.0/Observation-BDLabResultHBsAgExample.html
+MIX,DGHS laboratory report profile,https://fhir.dghs.gov.bd/core/0.4.7/StructureDefinition-bd-lab-report.html
+MIX,DGHS resource inventory,https://fhir.dghs.gov.bd/core/artifacts.html
+UR,Urine R/E • specimen and department,https://healthaidhospital.com.bd/diagnostics/urine-re-1
+UR,Parkview R/M/E and neighbouring catalogue entries,https://parkview.com.bd/investigation-price/
+UR,"Microscopy terminology • cell types, casts and crystals",https://www.banglajol.info/index.php/JDMC/article/download/33972/22909#page=3
+GLU,Three specimen OGTT context,https://file-dhaka.portal.gov.bd/uploads/c1124d76-9c11-4f4a-98ba-020b19f169d5/650/f19/044/650f1904450cf817616463.pdf#page=41
+GLU,NITOR two versus three samples and CUS,https://nitor.gov.bd/department/laboratory-medicine/
+GLU,FBS vs 2HABF vs OGTT abbreviations,https://www.unimedmedical.com.bd/prices
+GLU,Glucose load wording,https://file-dhaka.portal.gov.bd/uploads/c1124d76-9c11-4f4a-98ba-020b19f169d5/650/f19/044/650f1904450cf817616463.pdf#page=42
+THY,Kumudini • immunological test names and codes,https://kumudinihospital.org.bd/images/file/LabTestList_KumudiniLab_for%20Kumudni%20Hospital%20Team_03122024.pdf#page=4
+THY,Historical reference table • separate trimester rows from results,https://www.banglajol.info/index.php/BSMMUJ/article/download/28928/19313#page=2
+THY,Thyroid assay methods,https://www.banglajol.info/index.php/BJOG/article/download/30440/20410#page=2
+LK,Kumudini • bilirubin fractions and SGPT,https://kumudinihospital.org.bd/images/file/LabTestList_KumudiniLab_for%20Kumudni%20Hospital%20Team_03122024.pdf#page=1
+LK,BMU • chemistry aliases,https://ssh.bmu.ac.bd/investigation-all-list
+BP,Printable month diary • BP and pulse,https://medicart.com.bd/health-tools/bp-log
+HCG,Marie Stopes Bangladesh • testing context,https://mariestopes.org.bd/services/menstrual-regulation-and-aftercare/pregnancy-test/
+HCG,OGSB • beta HCG and R/M/E names,https://www.ogsbh-irch.ac.bd/ogsb-sub-category-service/eyJpdiI6IjR0SEFYU29pS1BOR3JGRTVvd2xaaUE9PSIsInZhbHVlIjoiSE4vak56SE1kRFJ3Wi8zL3J1a2tXQT09IiwibWFjIjoiY2IwMjk1MWJmMTUzNDljZDNhMzE4Yjc3NmIyNWY1Njk2MzhiYmE2M2E4MTQ1MjBmYzU1NmUxMDkzODY1YjJhOCIsInRhZyI6IiJ9
+HCG,Biomed • beta hCG listing,https://diagnostics.biomed.com.bd/bn/test-and-service-charges/
+US,Marie Stopes Bangladesh • scan context,https://mariestopes.org.bd/services/ultrasounding/
+US,Bangladesh fetal biometry study • distinguish estimated quantities,https://www.banglajol.info/index.php/ICMJ/article/download/13549/9755#page=2
+ANC,PKSF • maternal and child monitoring card,https://pksf.org.bd/wp-content/uploads/2014/05/04.-1000-Diner-Seba.pdf#page=23
+ANC,DGHS registration • history and dates,https://smarthealthbd.dghs.gov.bd/assets/pdf/manual_1.pdf#page=51
+ANC,DGHS form illustrations,https://smarthealthbd.dghs.gov.bd/assets/pdf/manual_1.pdf#page=52
+ANC,DGHS height field,https://smarthealthbd.dghs.gov.bd/assets/pdf/manual_1.pdf#page=55
+ANC,DGHS haemoglobin and dependent fields,https://smarthealthbd.dghs.gov.bd/assets/pdf/manual_1.pdf#page=57
+ANC,DGHS counselling and visit completion,https://smarthealthbd.dghs.gov.bd/assets/pdf/manual_1.pdf#page=59
+ANC,DGHS longitudinal history,https://smarthealthbd.dghs.gov.bd/assets/pdf/manual_1.pdf#page=82
+ANC,Government-hosted antenatal examination table,https://file-chittagong.portal.gov.bd/uploads/6b9a9df8-2650-4326-bbfd-55418d77e00d/66d/6ef/0b1/66d6ef0b196fa815778442.pdf#page=12
+MIX,Hospital DGHS maternity service standards,https://hospitaldghs.gov.bd/wp-content/uploads/2023/05/MNH-Service-Accreditation-Manual_Clean_Cor-14-4-23.pdf#page=41

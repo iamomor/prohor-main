@@ -1,0 +1,3361 @@
+[
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 360,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": "",
+      "navigationDuringProcessing": true
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 360,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": "",
+      "navigationDuringProcessing": true
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 768,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": "",
+      "navigationDuringProcessing": true
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 768,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": "",
+      "navigationDuringProcessing": true
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1366,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": "",
+      "navigationDuringProcessing": true
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "en",
+    "width": 1366,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": "",
+      "navigationDuringProcessing": true
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 360,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 360,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 768,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 768,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1366,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "en",
+    "width": 1366,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 360,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 360,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 768,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 768,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1366,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "en",
+    "width": 1366,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 360,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 360,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 768,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 768,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1366,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "quiet-garden",
+    "language": "bn",
+    "width": 1366,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(35, 53, 45)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 360,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 360,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 768,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 768,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1366,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "morning-mist",
+    "language": "bn",
+    "width": 1366,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(23, 55, 59)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 360,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 360,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 768,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 768,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1366,
+    "large": false,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "theme": "original-rose",
+    "language": "bn",
+    "width": 1366,
+    "large": true,
+    "computed": {
+      "chain": [
+        {
+          "tag": "H1",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "SECTION",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "MAIN",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "DIV",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "BODY",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        },
+        {
+          "tag": "HTML",
+          "opacity": "1",
+          "filter": "none",
+          "backdrop": "none"
+        }
+      ],
+      "color": "rgb(67, 44, 54)",
+      "selected": ""
+    },
+    "noRawDefault": true,
+    "checkboxes": 1,
+    "summary": true
+  },
+  {
+    "case": "worker-failure-or-timeout",
+    "safeRecovery": true,
+    "successMocked": false
+  }
+]

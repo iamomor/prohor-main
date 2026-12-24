@@ -5,7 +5,7 @@
  * (prohor-adapt-prototype.html): cartoon hero with tappable Listen switch,
  * live নমুনা preview, six chapters, hairlines + whitespace, no stacked
  * boxes. Every control writes to the real preference store; account sync,
- * wallet, access card and AAC keep their existing logic.
+ * wallet, access card and the talking board keep their existing logic.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useAdaptPreferences } from "../hooks/useAdaptPreferences";
@@ -29,7 +29,7 @@ import "./adapt.css";
 const CHAPTERS = [
   { n: "১", bn: "শুরু করুন", en: "Start", subBn: "একসঙ্গে সাজানো", subEn: "Bundles & your words" },
   { n: "২", bn: "দেখা ও পড়া", en: "See & read", subBn: "লেখা, রং, ফাঁক", subEn: "Text, colour, space" },
-  { n: "৩", bn: "শোনা ও বলা", en: "Listen & talk", subBn: "কণ্ঠ, ভাষা, ছবি", subEn: "Voice, language, pictures" },
+  { n: "৩", bn: "শোনা ও বলা", en: "Listen & talk", subBn: "কণ্ঠ, ভাষা, কথা বলার বোর্ড", subEn: "Voice, language, talking board" },
   { n: "৪", bn: "চলাফেরা ও নড়াচড়া", en: "Move around", subBn: "কিবোর্ড, গতি, ছোঁয়া", subEn: "Keyboard, motion, touch" },
   { n: "৫", bn: "আমার তথ্য ও কার্ড", en: "My info & card", subBn: "গোপনীয়তা, সাক্ষাৎ কার্ড", subEn: "Privacy, visit card" },
   { n: "৬", bn: "অ্যাকাউন্ট ও ফেরত", en: "Account & reset", subBn: "সেভ, আগের মতো", subEn: "Save, restore" },
@@ -162,6 +162,7 @@ export function AdaptPage() {
       <AdaptListeningChapter />
       <AACComposer
         adaptBoard
+        initialLanguage={bn ? "bn" : "en"}
         onInsert={dispatchAacInsert}
         targetLabel={bn ? "বার্তার জন্য রাখুন" : "Keep for Barta"}
       />
@@ -298,7 +299,11 @@ export function AdaptPage() {
                 className="panel"
                 hidden={chapter !== i}
               >
-                {chapter === i ? panel : panel}
+                {panel}
+                {i < CHAPTERS.length - 1 && <button type="button" className="btn ghost" onClick={() => {
+                  go(i + 1);
+                  tabRefs.current[i + 1]?.focus({ preventScroll: true });
+                }}>{bn ? `পরের অধ্যায় · ${CHAPTERS[i + 1].bn}` : `Next chapter · ${CHAPTERS[i + 1].en}`}</button>}
               </div>
             ))}
           </div>

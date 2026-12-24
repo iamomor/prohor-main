@@ -23,19 +23,47 @@ const consentGrantShape = {
   startsAt: timestampSchema,
   expiresAt: timestampSchema,
 };
+/** Longest a single consent grant may run; renewal is a fresh reviewed grant. */
+export const MAX_CONSENT_GRANT_MS = 30 * 24 * 60 * 60 * 1000;
 export const createConsentGrantRequestSchema = z.strictObject({
   ...consentGrantShape,
   reviewConfirmed: z.literal(true),
 }).refine(value => Date.parse(value.expiresAt) > Date.parse(value.startsAt), {
   path: ["expiresAt"], message: "Consent must expire after it starts.",
+}).refine(value => Date.parse(value.expiresAt) - Date.parse(value.startsAt) <= MAX_CONSENT_GRANT_MS, {
+  path: ["expiresAt"], message: "Consent may run for at most 30 days.",
 });
+// The start must also sit within a day of the server clock (no far-future
+// scheduled share she could forget); that half is time-relative, so the care
+// handler and the database RPC enforce it, not this structural schema.
+
 export const consentGrantSchema = z.strictObject({
   ...rowShape, ...consentGrantShape,
   revokedAt: timestampSchema.nullable(),
+  // Sharing-list labelling (migration 20261224110000): a grant only reaches a
+  // provider through a care request (request_grants). `standalone: true`
+  // means no request carries it, so nobody can see the record yet — it must
+  // never be presented as active sharing. Absent on create/detail DTOs and
+  // before the migration runs.
+  standalone: z.boolean().optional(),
+  requestId: idSchema.nullable().optional(),
+  // Grantee's display name from the list RPC (migration 20261224140000), so
+  // a share to a supporter/CHW who is not in the care-recipients DTO still
+  // shows a name and is never bulk-grouped as "no named recipient".
+  granteeDisplayName: z.string().max(120).nullable().optional(),
 }).refine(value => Date.parse(value.expiresAt) > Date.parse(value.startsAt), {
   path: ["expiresAt"], message: "Consent must expire after it starts.",
 }).refine(value => value.ownerUserId !== value.granteeUserId, {
   path: ["granteeUserId"], message: "Choose a recipient other than the record owner.",
+});
+
+/** One page of her active grants (GET /api/consents), with the full total. */
+export const consentGrantPageSchema = z.strictObject({
+  items: z.array(consentGrantSchema).max(100),
+  // Null only while the paged RPC migration is unapplied and the route falls
+  // back to the capped legacy list, where the true total is unknowable.
+  total: z.number().int().min(0).nullable(),
+  nextCursor: z.string().min(1).max(2048).nullable(),
 });
 
 export const supportRequestStatuses = ["submitted", "delivered", "acknowledged", "responded", "closed"] as const;
@@ -63,9 +91,16 @@ export const providerRequestSummarySchema = z.strictObject({
   id: idSchema, createdAt: timestampSchema, updatedAt: timestampSchema,
   revision: revisionSchema, status: supportRequestStatusSchema,
   providerMode: z.literal("simulated"), method: communicationMethodSchema,
-  message: nonEmptyText(1000),
+  // Queue summaries never carry the message body: the list RPC strips it
+  // (migration 20261224110000) and this transform drops it again server-side
+  // if an older database still sends it, so the body cannot reach a queue
+  // client before the provider explicitly opens the request. Output stays
+  // "" so existing queue rendering (excerpt guards) keeps working.
+  message: z.string().max(1000).optional().transform(() => "" as const),
 });
 export const providerRequestSchema = providerRequestSummarySchema.extend({
+  // Detail (explicit open / acknowledge / respond) keeps the real body.
+  message: nonEmptyText(1000),
   consentedRecords: z.array(sharedRecordProjectionSchema).max(20),
 });
 export const supportRequestEventSummarySchema = z.strictObject({

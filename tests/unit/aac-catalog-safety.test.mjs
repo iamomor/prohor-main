@@ -11,6 +11,7 @@ const load = (source) => import(`data:text/javascript;base64,${Buffer.from(strip
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const aac = await load(read("../../src/features/adapt/lib/aac-phrases.ts"));
 const gate = await load(read("../../src/features/barta/safety-gate.ts")
+  .replace('import { isNegatedOrHypothetical, matchSafetyConcept } from "./safety-concepts.mjs";', readFileSync(new URL("../../src/features/barta/safety-concepts.mjs", import.meta.url), "utf8").replace(/^export /gmu, ""))
   .replace('import { currentBartaConcerns } from "./normalize-question";', read("../../src/features/barta/normalize-question.ts"))
   .replace(/import \{[^}]*\} from "@\/lib\/contracts\/barta";/u, "const bartaAnswerSchema = { parse: (value) => value };"));
 const route = (q, lang) => {
@@ -91,7 +92,7 @@ test("the 808-question bank matches the expected safety routing fixture", () => 
   // Keyed by row position: bank ids are not unique.
   const escalated = new Map(read("../fixtures/barta-bank-escalations.tsv").trim().split(/\r?\n/u)
     .map(line => line.split("\t")).map(([row, id, reason]) => [Number(row), { id, reason }]));
-  assert.equal(escalated.size, 55);
+  assert.equal(escalated.size, 63);
   bank.forEach(([id, , language, question], row) => {
     const want = escalated.get(row);
     if (want) assert.equal(want.id, id, `fixture row ${row} still points at ${id}`);

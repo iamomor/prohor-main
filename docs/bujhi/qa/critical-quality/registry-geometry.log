@@ -1,0 +1,16 @@
+✔ candidate evidence cannot be used as an active clinical rule (1.8886ms)
+✔ all candidates have distinct IDs and verified source links (0.9628ms)
+✔ growth standards contain dataset identifiers but no invented curves (1.4153ms)
+(node:20072) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///F:/prohor-main/src/features/bujhi/source-geometry.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to F:\prohor-main\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ source rows retain decimal text and missing cells without invented associations (3.2411ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 251.1925

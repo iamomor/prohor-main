@@ -50,14 +50,31 @@ export class PreferenceSyncController {
   private transition(identity: AccountIdentity | null) {
     this.session ??= this.deps.readSession();
     if (this.session && this.session.userId !== identity?.id) {
-      this.writeDevice(this.session.backup); this.session = null; this.persist();
+      const { surfaces, feedbackSeconds, highlightControl, largeControls } = this.deps.readDevice().access;
+      this.writeDevice({
+        ...this.session.backup,
+        access: { ...this.session.backup.access, surfaces, feedbackSeconds, highlightControl, largeControls },
+      });
+      this.session = null;
+      this.persist();
     }
     if (identity && !this.session) {
       this.session = { userId: identity.id, backup: this.deps.readDevice(), enabled: false }; this.persist();
     }
   }
   deviceChanged = () => {
-    if (this.applying || !this.state.account) return;
+    if (this.applying) return;
+    // An explicit EN/BN toggle is a device choice: keep it in the
+    // pre-sign-in backup too, so a later identity refresh/sign-out
+    // restore never flips the language back.
+    if (this.session) {
+      const language = this.deps.readDevice().access.language;
+      if (this.session.backup.access.language !== language) {
+        this.session = { ...this.session, backup: { ...this.session.backup, access: { ...this.session.backup.access, language } } };
+        this.persist();
+      }
+    }
+    if (!this.state.account) return;
     const patch = accountPatch(this.deps.readDevice(), this.state.account);
     this.publish({ patch, ...(["saving", "error", "loading"].includes(this.state.phase) ? {} : {
       phase: Object.keys(patch).length ? "review" as const : "ready" as const,

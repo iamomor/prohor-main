@@ -59,3 +59,25 @@ An operator can use the source discovery command to retrieve passages from a dir
 The importer validates every redirect against exact approved publisher hosts, bounds the response size, and stores source text as pending. Review the original location, applicability, translation and reuse basis before adding an entry to additions.json. The clinical reviewer must complete the existing source/passage approval metadata. Discovery never approves or publishes a passage.
 
 A source entry identifies a reviewed reference. Finding a publisher URL does not establish that a passage has passed review. Keep discovery candidates in the review workflow until the source and passage are checked.
+
+## Dataset push pipeline (additive, no-regression)
+
+`node tools/barta-retrieval/dataset-pipeline.mjs [additions.json] [outDir]`
+validates schema/version/review provenance, generates candidate safety
+prototypes from approved danger question wordings (current prototypes in
+`src/features/barta/safety-concepts.mjs` are kept; candidates only add),
+builds the approved-alias retrieval manifest with checksum, and
+shadow-compares candidate vs current on the unseen-variant safety
+holdout (`tests/fixtures/barta-eval/safety-holdout.json`). It promotes
+only when candidate recall and escalation are not below current and
+false positives are not above current; otherwise it keeps current and
+reports why. A dataset push can never make safety worse than the
+working layer.
+
+Promotion writes a versioned snapshot
+(`safety-prototypes.snapshot.json`: version checksum, metrics, added
+prototypes, rollback note) plus `retrieval-manifest.json` to the output
+directory. The runtime safety file is never auto-rewritten: adopting a
+promoted snapshot is a reviewed commit, and rollback is restoring the
+previous snapshot. Pending/withdrawn passages never contribute
+prototypes or aliases. Invalid datasets exit non-zero.

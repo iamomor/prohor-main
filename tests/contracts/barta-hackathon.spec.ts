@@ -54,12 +54,12 @@ test("two explicit supported questions assemble cited claims from both sources",
 test("semantic preview can only offer options backed by the approved shortlist", async () => {
   let evidence: string | undefined;
   const result = await resolveBartaKnowledgeAnswer(knowledge, "hospital bag checklist for delivery", "en", async (_question, options) => {
-    const candidate = options.find(({ example }) => example === "how do i prepare a birth plan");
+    const candidate = options.find(({ topic }) => topic === "birthPlan");
     evidence = candidate?.evidence;
     return candidate?.id ?? null;
   });
   expect(evidence).toContain("where you plan to give birth");
-  expect(result).toMatchObject({ status: "clarification", suggestions: ["How do I prepare a birth plan?"] });
+  expect(result.status).toBe("grounded");
 });
 
 test("every qualified corpus prompt works in both requested answer languages", async () => {

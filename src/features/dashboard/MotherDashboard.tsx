@@ -77,9 +77,20 @@ const card =
   "rounded-card border border-pro-border bg-pro-elevated shadow-pro-1";
 
 async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { cache: "no-store" });
-  if (!response.ok) throw new Error(String(response.status));
-  return response.json() as Promise<T>;
+  // Bounded wait: a hung request must reach the honest error/retry state
+  // instead of leaving "Loading…" on screen indefinitely.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(String(response.status));
+    return (await response.json()) as T;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Today's calendar date in Bangladesh as UTC midnight, so day counts never drift with time zones. */
@@ -234,22 +245,36 @@ export function MotherDashboard({
       () => setWellness({ state: "error" }),
     );
     // This device only remembers request IDs; status is always re-read from the server.
+    // Every remembered ID is checked: reading only the first three made the
+    // dashboard derive "shared request" from stale/old requests while the
+    // newest one was already closed. A request the server says is gone
+    // (404/410) is dropped; any other failure is an honest error state,
+    // never a silently partial list presented as complete.
     Promise.all(
-      readRequestIds()
-        .slice(0, 3)
-        .map((id) =>
-          getJson<{ data: unknown }>(`/api/care-requests/${id}`)
-            .then((body) => supportRequestSchema.safeParse(body.data))
-            .then(
-              (parsed) => (parsed.success ? parsed.data : null),
-              () => null,
-            ),
-        ),
-    ).then((items) =>
-      setRequests({
-        state: "ready",
-        data: items.filter((item): item is SupportRequest => item !== null),
+      readRequestIds().map(async (id) => {
+        try {
+          const body = await getJson<{ data: unknown }>(
+            `/api/care-requests/${id}`,
+          );
+          const parsed = supportRequestSchema.safeParse(body.data);
+          if (!parsed.success) throw new Error("unreadable");
+          return parsed.data;
+        } catch (error) {
+          if (error instanceof Error && (error.message === "404" || error.message === "410")) {
+            return null;
+          }
+          throw error;
+        }
       }),
+    ).then(
+      (items) =>
+        setRequests({
+          state: "ready",
+          data: items.filter(
+            (item): item is SupportRequest => item !== null,
+          ),
+        }),
+      () => setRequests({ state: "error" }),
     );
   }, []);
   useEffect(() => {
@@ -294,7 +319,7 @@ export function MotherDashboard({
           ? { en: "Good afternoon", bn: "শুভ দুপুর" }
           : { en: "Good evening", bn: "শুভ সন্ধ্যা" };
 
-  const initial = name?.charAt(0).toUpperCase();
+  const initial = name ? [...name][0].toUpperCase() : undefined;
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
       {/* ════ Main column ════ */}
@@ -360,7 +385,15 @@ export function MotherDashboard({
             href={latestRequest ? `/app/care/status?id=${encodeURIComponent(latestRequest.id)}` : "/app/care"}
             icon={HandHeart}
             title={{ en: "Care requests", bn: "সেবার অনুরোধ" }}
-            detail={latestRequest ? requestLabel[latestRequest.status] : { en: "Ask for a human follow-up, your way", bn: "নিজের মতো করে মানুষের সাহায্য চান" }}
+            detail={
+              latestRequest
+                ? requestLabel[latestRequest.status]
+                : requests.state === "loading"
+                  ? { en: "Loading…", bn: "আনা হচ্ছে…" }
+                  : requests.state === "error"
+                    ? { en: "Could not check your requests — open to see", bn: "অনুরোধ যাচাই করা যায়নি — খুলে দেখুন" }
+                    : { en: "Ask for a human follow-up, your way", bn: "নিজের মতো করে মানুষের সাহায্য চান" }
+            }
           />
           <Row
             href="/app/poth"
@@ -369,7 +402,7 @@ export function MotherDashboard({
             detail={{ en: "Find care and prepare your questions", bn: "সেবা খুঁজুন ও প্রশ্ন গুছিয়ে নিন" }}
           />
           <Row
-            href="/safety"
+            href="/app/safety"
             icon={ShieldCheck}
             title={{ en: "Know the warning signs", bn: "সতর্কতার লক্ষণ জানুন" }}
             detail={{ en: "Reviewed information, no chat needed", bn: "যাচাইকৃত তথ্য, চ্যাট লাগবে না" }}
@@ -415,7 +448,15 @@ export function MotherDashboard({
               }
             />
             <Row href="/app/wellbeing" icon={Lock} title={{ en: "Your private diary", bn: "আপনার ব্যক্তিগত ডায়েরি" }} detail={{ en: "Never shared unless you choose", bn: "আপনি না চাইলে শেয়ার হয় না" }} />
-            <Row href="/app/bondhon" icon={Users} title={{ en: "Your care circle", bn: "আপনার কেয়ার সার্কেল" }} detail={{ en: "Sharing is off until you press Send", bn: "পাঠান না চাপা পর্যন্ত শেয়ার বন্ধ" }} />
+            <Row href="/app/bondhon" icon={Users} title={{ en: "Your care circle", bn: "আপনার কেয়ার সার্কেল" }} detail={
+              requests.state === "ready" && requests.data.some((item) => item.status !== "closed")
+                ? { en: "You have a shared request — see or stop it in Bondhon", bn: "আপনার একটি শেয়ার করা অনুরোধ আছে — বন্ধনে দেখুন বা বন্ধ করুন" }
+                : requests.state === "loading"
+                  ? { en: "Loading…", bn: "আনা হচ্ছে…" }
+                  : requests.state === "error"
+                    ? { en: "Could not check sharing — open Bondhon to see", bn: "শেয়ার যাচাই করা যায়নি — বন্ধন খুলে দেখুন" }
+                    : { en: "Sharing is off until you press Send", bn: "পাঠান না চাপা পর্যন্ত শেয়ার বন্ধ" }
+            } />
           </ul>
         </section>
 
@@ -433,7 +474,18 @@ export function MotherDashboard({
             <p className="text-sm text-pro-muted">
               {records.state === "loading"
                 ? t({ en: "Loading…", bn: "আনা হচ্ছে…" })
-                : t({ en: "No upcoming visit saved. Add your next check-up to keep it on your timeline.", bn: "পরের কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে পরের চেকআপ যোগ করুন।" })}
+                : records.state === "error"
+                  ? <>
+                      {t({ en: "Your visits could not load.", bn: "চেকআপ আনা যায়নি।" })}{" "}
+                      <button
+                        type="button"
+                        onClick={loadRecords}
+                        className="min-h-11 font-semibold text-pro-primary underline"
+                      >
+                        {t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}
+                      </button>
+                    </>
+                  : t({ en: "No upcoming visit saved. Add your next check-up to keep it on your timeline.", bn: "পরের কোনো চেকআপ সংরক্ষিত নেই। টাইমলাইনে রাখতে পরের চেকআপ যোগ করুন।" })}
             </p>
           )}
         </section>
@@ -506,9 +558,12 @@ function JourneyCard({
     );
   } else if (dating === null) {
     body = (
-      <div aria-hidden="true" className="grid gap-4">
-        <div className="h-14 w-48 animate-pulse rounded-field bg-pro-surface-2 motion-reduce:animate-none" />
-        <div className="h-1.5 animate-pulse rounded-pill bg-pro-surface-2 motion-reduce:animate-none" />
+      <div className="grid gap-4">
+        <span role="status" className="sr-only">
+          {t({ en: "Loading…", bn: "আনা হচ্ছে…" })}
+        </span>
+        <div aria-hidden="true" className="h-14 w-48 animate-pulse rounded-field bg-pro-surface-2 motion-reduce:animate-none" />
+        <div aria-hidden="true" className="h-1.5 animate-pulse rounded-pill bg-pro-surface-2 motion-reduce:animate-none" />
       </div>
     );
   } else if (dating.kind === "dated") {
@@ -660,7 +715,13 @@ function RecentRecords({
   day: (v: string, s?: "medium" | "short") => string;
 }) {
   const { t } = useLanguage();
-  if (records.state === "loading") return null;
+  if (records.state === "loading") {
+    return (
+      <p role="status" className="sr-only">
+        {t({ en: "Loading…", bn: "আনা হচ্ছে…" })}
+      </p>
+    );
+  }
   if (records.state === "error") {
     return (
       <p className="text-sm text-pro-muted">
@@ -844,7 +905,7 @@ const modules: { href: string; name: string; icon: LucideIcon; text: Text }[] = 
   { href: "/app/wellbeing", name: "Shusthota", icon: Smile, text: { en: "Rest, mood, diary", bn: "বিশ্রাম, মন, ডায়েরি" } },
   { href: "/app/poth", name: "Poth", icon: MapPin, text: { en: "Find care", bn: "সেবা খুঁজুন" } },
   { href: "/app/bondhon", name: "Bondhon", icon: HandHeart, text: { en: "Share with consent", bn: "সম্মতিতে শেয়ার" } },
-  { href: "/safety", name: "Shonket", icon: ShieldCheck, text: { en: "Warning signs", bn: "সতর্কতার লক্ষণ" } },
+  { href: "/app/safety", name: "Shonket", icon: ShieldCheck, text: { en: "Warning signs", bn: "সতর্কতার লক্ষণ" } },
   { href: "/app/accessibility", name: "Adapt", icon: Accessibility, text: { en: "Your preferences", bn: "আপনার পছন্দ" } },
 ];
 

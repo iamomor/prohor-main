@@ -1,0 +1,25 @@
+key	aliases	bn	guard
+hb	Hb|Hb%|Haemoglobin|Hemoglobin	অক্সিজেন বহনকারী হিমোগ্লোবিন	HbA1c separate
+wbc	TLC|WBC|Total leucocyte count	শ্বেত রক্তকণিকার সংখ্যা	specimen blood only
+plt	PLT|Platelets|Platelet count	রক্ত জমাট বাঁধতে সাহায্য করে যে অণুচক্রিকা	lakh multiplier 100000
+mcv	MCV	লোহিত রক্তকণিকার গড় আকার	never infer iron deficiency
+hct	Hct|PCV	রক্তের কত অংশ লোহিত কণিকা	check percent vs fraction
+fpg	FPG|FBS	খালি পেটে রক্তের শর্করা	confirm sample and fasting
+abf	2HABF|2 hrs ABF	নাশতার দুই ঘণ্টা পরের শর্করা	no OGTT mapping
+tsh	TSH|S. TSH	থাইরয়েডকে কাজের সংকেত দেয় যে হরমোন	method required
+ft4	FT4|Free T4	থাইরয়েড হরমোনের মুক্ত অংশ	exclude total T4
+ure	Urine R/E|Urine R/M/E|Urine RE	প্রস্রাবের সাধারণ পরীক্ষা	separate culture
+ucs	Urine C/S|Urine CS	প্রস্রাবে জীবাণু জন্মায় কি না দেখার পরীক্ষা	no drug advice
+pus	Pus cells|WBC/HPF	প্রস্রাবে শ্বেত রক্তকণিকা	preserve range
+alt	ALT|SGPT	যকৃতের সঙ্গে সম্পর্কিত একটি এনজাইম	keep unit
+ast	AST|SGOT	যকৃত ও অন্যান্য টিস্যুতে থাকা এনজাইম	keep unit
+creat	S. Creatinine|Serum creatinine	কিডনির কাজ বোঝার একটি সূচক	separate urine
+crl	CRL	ভ্রূণের মাথা থেকে নিতম্ব পর্যন্ত দৈর্ঘ্য	mm vs cm
+fhr	FHR|FHB rate	শিশুর হৃদস্পন্দনের হার	separate maternal pulse
+efw	EFW	শিশুর আনুমানিক ওজন	chart and formula
+ac	AC	শিশুর পেটের পরিধি	scan only
+hc	HC	শিশুর মাথার পরিধি	scan only
+bpd	BPD	শিশুর মাথার দুপাশের দূরত্ব	scan only
+fl	FL	শিশুর উরুর হাড়ের দৈর্ঘ্য	scan only
+edd	EDD|EDC	প্রসবের সম্ভাব্য তারিখ	keep LMP and USG distinct
+ga	GA|G.A.	গর্ভের বয়স	weeks plus days not decimal

@@ -5,6 +5,8 @@
  * Keep this file server-safe: guard all DOM access with `typeof document`.
  */
 import {
+  ACCESS_PREFERENCES_KEY,
+  accessPreferencesAreDurable,
   applyPreferences,
   readLocalPreferences,
   type ProhorAccessPreferences,
@@ -23,8 +25,8 @@ export function applyAllPreferences(
   applyPreferences(prefs);
   if (typeof document !== "undefined") {
     // Homepage defaults to English until a language is actually saved.
-    const stored = (() => { try { return localStorage.getItem("prohor-access-preferences-v1"); } catch { return null; } })();
-    if (stored || window.location.pathname !== "/") document.documentElement.lang = prefs.language;
+    const stored = (() => { try { return localStorage.getItem(ACCESS_PREFERENCES_KEY); } catch { return null; } })();
+    document.documentElement.lang = stored || !accessPreferencesAreDurable() || window.location.pathname !== "/" ? prefs.language : "en";
   }
   if (reading && typeof document !== "undefined") {
     const html = document.documentElement;

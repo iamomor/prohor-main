@@ -35,7 +35,7 @@ test("hub chapters hold every feature and keyboard moves between them", async ({
 
   // Chapter 3: message / information / first 24 hours stay in public shell
   await page.getByRole("tab", { name: /কী সহায়ক হবে/ }).click();
-  await expect(page.getByRole("link", { name: /বার্তা তৈরি করুন/ })).toHaveAttribute("href", "/app/care/new");
+  await expect(page.getByRole("link", { name: /বার্তা তৈরি করুন/ })).toHaveAttribute("href", "/sign-in?next=/app/care/new");
   await expect(page.getByRole("link", { name: /নিরাপত্তার তথ্য দেখুন/ })).toHaveAttribute("href", "/safety/information");
   await expect(page.getByRole("link", { name: /প্রথম ২৪ ঘণ্টা/ })).toHaveAttribute("href", "/safety/first-24-hours");
 
@@ -47,6 +47,41 @@ test("hub chapters hold every feature and keyboard moves between them", async ({
   await expect(page.getByRole("heading", { name: "এই অংশে কী কী করা যায়" })).toBeVisible();
 });
 
+test("one tap anywhere on 999/16263 starts the tel: call flow, no in-app step", async ({ page }) => {
+  await page.goto("/safety");
+  // Intercept in capture phase: record the tel: href a real tap would hand to
+  // the phone dialer, without actually dialling from the test browser.
+  await page.evaluate(() => {
+    const w = window as unknown as { __telTaps: string[] };
+    w.__telTaps = [];
+    document.addEventListener("click", event => {
+      const anchor = (event.target as HTMLElement).closest?.('a[href^="tel:"]');
+      if (anchor) { event.preventDefault(); w.__telTaps.push(anchor.getAttribute("href") ?? ""); }
+    }, true);
+  });
+  const tapEverywhere = async (name: string) => {
+    const link = page.getByRole("link", { name });
+    const box = await link.boundingBox();
+    expect(box, name).not.toBeNull();
+    // corners + centre: the whole button surface must activate the link
+    for (const [fx, fy] of [[0.02, 0.1], [0.98, 0.1], [0.5, 0.5], [0.02, 0.9], [0.98, 0.9]]) {
+      await link.click({ position: { x: box!.width * fx, y: box!.height * fy } });
+    }
+  };
+  await tapEverywhere("৯৯৯-এ কল করুন (জরুরি)");
+  await tapEverywhere("১৬২৬৩-এ কল করুন (স্বাস্থ্য বাতায়ন)");
+  // Chapter 2 service call buttons behave the same
+  await page.getByRole("tab", { name: /সরাসরি সেবা/ }).click();
+  await page.getByRole("link", { name: "জাতীয় জরুরি সেবায় ৯৯৯ নম্বরে কল করুন" }).click();
+  await page.getByRole("link", { name: "স্বাস্থ্য বাতায়নে ১৬২৬৩ নম্বরে কল করুন" }).click();
+  const taps = await page.evaluate(() => (window as unknown as { __telTaps: string[] }).__telTaps);
+  expect(taps).toEqual([
+    "tel:999", "tel:999", "tel:999", "tel:999", "tel:999",
+    "tel:16263", "tel:16263", "tel:16263", "tel:16263", "tel:16263",
+    "tel:999", "tel:16263",
+  ]);
+});
+
 test("information list and pregnancy detail keep every action", async ({ page }) => {
   await page.goto("/safety/information");
   await expect(page.getByRole("heading", { name: "বিষয় অনুযায়ী দেখুন" })).toBeVisible();
@@ -56,8 +91,8 @@ test("information list and pregnancy detail keep every action", async ({ page })
   await page.getByRole("link", { name: /গর্ভাবস্থা/ }).first().click();
   await expect(page).toHaveURL(/\/safety\/information\/pregnancy$/);
   await expect(page.getByRole("link", { name: "এখনই ৯৯৯-এ কল করুন" })).toHaveAttribute("href", "tel:999");
-  await expect(page.getByRole("link", { name: "কোনো মানুষের সাহায্য চান" })).toHaveAttribute("href", "/app/care/new");
-  await expect(page.getByRole("heading", { name: "পর্যালোচিত তথ্যের অপেক্ষায়" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "কোনো মানুষের সাহায্য চান (সাইন ইন লাগবে)" })).toHaveAttribute("href", "/sign-in?next=/app/care/new");
+  await expect(page.getByRole("heading", { name: "ডব্লিউএইচও নির্দেশিকার সতর্কতার লক্ষণ" })).toBeVisible();
 });
 
 test("no horizontal overflow at largest settings, desktop and mobile", async ({ page }) => {

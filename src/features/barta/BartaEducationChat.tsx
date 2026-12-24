@@ -34,7 +34,7 @@ import { AppDialog } from "@/components/ui/AppDialog";
 import { useAdaptPreferences, VoiceDictationButton } from "@/features/adapt";
 import {
   saveVisitQuestion,
-  visitQuestionsHref,
+  visitQuestionsHrefFor,
 } from "@/features/shared/visit-questions";
 import type { BartaAnswer } from "@/lib/contracts/barta";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -307,6 +307,12 @@ const Answer = memo(function Answer({
       )}
       {result.status === "grounded" ? (
         <>
+          {result.origin === "web" && (
+            <p className={styles.trace} data-web-answer>
+              <Globe size={14} aria-hidden="true" />
+              {result.limitations[0]}
+            </p>
+          )}
           {shownClaims ? (
             result.citations.map((citation, index) => {
               const claims = shownClaims.filter(
@@ -343,17 +349,22 @@ const Answer = memo(function Answer({
           )}
           {/* Evidence sits under the answer in a quieter, smaller voice: the answer leads, the proof is one tap away. */}
           <div className={styles.evidence}>
-          {allMatched && result.claims && (
+          {allMatched && result.claims && result.origin !== "web" && (
             <p className={styles.trace} data-answer-trace>
               <ShieldCheck size={14} aria-hidden="true" />
               {locale === "bn"
-                ? `নিরাপত্তা যাচাই হয়েছে → ${n(result.citations.length)}টি সূত্র → ${n(result.claims.length)}টি বাক্য, সবগুলো সূত্রে মিলেছে${result.careLinks?.links ? ` → ${n(result.careLinks.links)}টি যুক্ত পরামর্শ` : ""}`
-                : `Safety check passed → ${n(result.citations.length)} ${result.citations.length === 1 ? "source" : "sources"} → ${n(result.claims.length)} ${result.claims.length === 1 ? "sentence" : "sentences"}, each matched to a source${result.careLinks?.links ? ` → ${n(result.careLinks.links)} linked ${result.careLinks.links === 1 ? "step" : "steps"}` : ""}`}
+                ? `নামসহ উৎস থেকে নেওয়া → ${n(result.citations.length)}টি সূত্র → ${n(result.claims.length)}টি বাক্য সূত্রের সঙ্গে মেলানো হয়েছে; চিকিৎসকের যাচাই এখনো বাকি${result.careLinks?.links ? ` → ${n(result.careLinks.links)}টি যুক্ত পরামর্শ` : ""}`
+                : `From named sources → ${n(result.citations.length)} ${result.citations.length === 1 ? "source" : "sources"} → ${n(result.claims.length)} ${result.claims.length === 1 ? "sentence" : "sentences"} matched to a source; clinician review still pending${result.careLinks?.links ? ` → ${n(result.careLinks.links)} linked ${result.careLinks.links === 1 ? "step" : "steps"}` : ""}`}
             </p>
           )}
+          {result.limitations?.length ? (
+            <ul className={styles.trace} data-answer-limitations>
+              {result.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}
+            </ul>
+          ) : null}
           <details className={styles.sources} data-barta-sources>
             <summary>
-              <BookOpen size={16} aria-hidden="true" /> {copy.sources} ({n(result.citations.length)})
+              <BookOpen size={16} aria-hidden="true" /> {result.origin === "web" ? copy.webSources : copy.sources} ({n(result.citations.length)})
             </summary>
             <ul>
               {result.citations.map((citation, index) => (
@@ -456,7 +467,7 @@ const Answer = memo(function Answer({
           </a>
         </div>
       )}
-      {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
+      {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} account={account} />}
       {!urgent && careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/find-care" className={styles.read}>
@@ -475,12 +486,12 @@ const Answer = memo(function Answer({
               className={styles.read}
               disabled={!ready}
               aria-describedby={`${turnId}-visit-privacy`}
-              onClick={() => setSaveStatus(saveVisitQuestion(question))}
+              onClick={() => setSaveStatus(saveVisitQuestion(question, account))}
             >
               {copy.saveVisitQuestion}
             </button>
             {(saveStatus === "saved" || saveStatus === "full") && (
-              <Link href={visitQuestionsHref} className={styles.read}>
+              <Link href={visitQuestionsHrefFor(account ? "/app/ask" : "/ask")} className={styles.read}>
                 {copy.reviewVisitQuestions}
               </Link>
             )}
@@ -507,6 +518,7 @@ export function BartaEducationChat({
   slots,
   languageChoice,
   formLanguage,
+  siteLanguage,
   question,
   questionInput,
   turns,
@@ -533,6 +545,9 @@ export function BartaEducationChat({
 }: {
   languageChoice: Language | "auto";
   formLanguage: Language;
+  /** Site language: in auto mode the composer placeholder stays in it,
+   *  even after an English turn flips the conversation shell. */
+  siteLanguage?: Language;
   account?: string;
   hasPrefill: boolean;
   question: string;
@@ -595,6 +610,13 @@ export function BartaEducationChat({
     retry,
   } = useBartaReplyAudio();
   const { prefs: adaptPrefs } = useAdaptPreferences();
+  const reviewBeforeSend = adaptPrefs.focusedView || adaptPrefs.largeControls || adaptPrefs.communication === "aac";
+  const reviewTitle = useId();
+  const [review, setReview] = useState<{ text: string; opener: HTMLElement | null } | null>(null);
+  function closeReview() {
+    if (audio.speaking === "barta-question") stopSpeaking();
+    setReview(null);
+  }
   const { night, turnOff: turnOffNight, toggle: toggleNight } = useBartaNight();
   // Explicit "off" in Adapt hides Barta's speaker switch and keeps replies text-only.
   const audioAllowed = adaptPrefs.readAloud !== false;
@@ -608,6 +630,9 @@ export function BartaEducationChat({
     [formLanguage],
   );
   const [moreQuestions, setMoreQuestions] = useState(false);
+  // Remounts the composer mic on "নতুন কথা" so a stale dictation
+  // error/status (e.g. mic blocked) never leaks into the fresh chat.
+  const [chatEpoch, setChatEpoch] = useState(0);
   const [voiceLanguage, setVoiceLanguage] = useState<Language | "auto">("auto");
   const micLanguage =
     voiceLanguage === "auto"
@@ -668,10 +693,21 @@ export function BartaEducationChat({
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
       document.documentElement.dataset.motion !== "reduce";
     const target = latest.current;
-    const top =
-      toEnd || !target
-        ? box.scrollHeight
-        : box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+    // Anchor the answer top, but if its tail (follow-up chips plus the
+    // save-for-doctor button below them) would sit just past the visible
+    // bottom, scroll that extra so the whole tail is fully above the
+    // composer instead of half-clipped. A much taller answer still
+    // starts at its top.
+    let top = box.scrollHeight;
+    if (!toEnd && target) {
+      const boxRect = box.getBoundingClientRect();
+      const rect = target.getBoundingClientRect();
+      const answerTop = box.scrollTop + rect.top - boxRect.top - 12;
+      const overflow = rect.bottom + 24 - boxRect.bottom;
+      top = overflow > 0 && overflow <= 288
+        ? box.scrollTop + overflow
+        : answerTop;
+    }
     box.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
   }, []);
   useEffect(() => {
@@ -718,7 +754,7 @@ export function BartaEducationChat({
   );
 
   useEffect(() => {
-    if (!speakerEnabled || audio.listening) return;
+    if (!speakerEnabled || audio.listening || reviewBeforeSend) return;
     const next = reply?.result ?? error?.message;
     if (!next || delivered.current === next) return;
     if (
@@ -731,6 +767,7 @@ export function BartaEducationChat({
     else if (error) playAudio("barta-reply", error.message, error.language);
   }, [
     speakerEnabled,
+    reviewBeforeSend,
     audio.listening,
     audio.speaking,
     reply,
@@ -920,7 +957,7 @@ export function BartaEducationChat({
               />
             )}
             <button type="button" className={styles.wToggle} disabled={!ready || busy} aria-label={formLanguage === "bn" ? "নতুন কথা" : "New conversation"} onClick={() => {
-              audio.resetAudio(); onClear();
+              audio.resetAudio(); setVoiceListening(false); setChatEpoch(epoch => epoch + 1); onClear();
             }}><Plus size={16} aria-hidden="true" /><span>{formLanguage === "bn" ? "নতুন কথা" : "New conversation"}</span></button>
             <div ref={settings} className={styles.settings} data-open={settingsOpen || undefined} onKeyDown={event => { if (event.key === "Escape" && settingsOpen) { event.preventDefault(); setSettingsOpen(false); settings.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}>
               <button type="button" data-barta-settings data-ready={ready} disabled={!ready} aria-expanded={settingsOpen} aria-haspopup={phone ? "dialog" : undefined} aria-controls="barta-settings-panel" onClick={() => setSettingsOpen(value => !value)} aria-label={phone ? (formLanguage === "bn" ? "মেনু" : "Menu") : (formLanguage === "bn" ? "সেটিংস" : "Settings")} className={styles.wToggle}>{phone ? <Ellipsis size={20} aria-hidden="true" /> : <SlidersHorizontal size={16} aria-hidden="true" />}<span>{formLanguage === "bn" ? "সেটিংস" : "Settings"}</span></button>
@@ -1131,6 +1168,11 @@ export function BartaEducationChat({
                 event.preventDefault();
                 return;
               }
+              if (reviewBeforeSend && !busy && question.trim()) {
+                event.preventDefault();
+                setReview({ text: question.trim(), opener: document.activeElement as HTMLElement | null });
+                return;
+              }
               if (speakerEnabled && !busy && question.trim()) {
                 delivered.current = undefined;
                 stopReplyAudio();
@@ -1156,9 +1198,10 @@ export function BartaEducationChat({
               <textarea
                 id="barta-question"
                 data-voice-target="barta"
+                data-sent={(busy && question.trim() === pendingQuestion) || undefined}
                 ref={questionInput}
                 value={question}
-                placeholder={phone ? (formLanguage === "bn" ? "প্রশ্ন লিখুন…" : "Write your question…") : (formLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?")}
+                placeholder={(() => { const placeholderLanguage = languageChoice === "auto" ? (siteLanguage ?? formLanguage) : formLanguage; return phone ? (placeholderLanguage === "bn" ? "প্রশ্ন লিখুন…" : "Write your question…") : (placeholderLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?"); })()}
                 aria-describedby="barta-privacy"
                 onChange={(event) => onQuestion(event.currentTarget.value)}
                 onKeyDown={handleBartaQuestionKeyDown}
@@ -1174,9 +1217,11 @@ export function BartaEducationChat({
                 <div className={styles.wTools}>
                   <div className={styles.wMic}>
                     <VoiceDictationButton
+                      key={chatEpoch}
                       compact
                       iconOnlyStart={phone}
                       explicitStop
+                      directMic
                       mixedLanguage={voiceLanguage === "auto"}
                       language={
                         voiceLanguage === "auto" ? micLanguage : voiceLanguage
@@ -1220,7 +1265,7 @@ export function BartaEducationChat({
                     // button between mousedown and mouseup so the first
                     // click never lands (Enter worked, click did not).
                     onMouseDown={(event) => event.preventDefault()}
-                    aria-label={formLanguage === "bn" ? "পাঠান · বার্তাকে জিজ্ঞেস করুন" : "Send to Barta"}
+                    aria-label={reviewBeforeSend ? (formLanguage === "bn" ? "বার্তায় পাঠানোর আগে দেখুন" : "Review before sending to Barta") : (formLanguage === "bn" ? "পাঠান · বার্তাকে জিজ্ঞেস করুন" : "Send to Barta")}
                     disabled={
                       !ready ||
                       busy ||
@@ -1229,7 +1274,7 @@ export function BartaEducationChat({
                       !question.trim()
                     }
                   >
-                    <span>{formLanguage === "bn" ? "পাঠান" : "Send"}</span>
+                    <span>{reviewBeforeSend ? (formLanguage === "bn" ? "দেখে নিন" : "Review") : (formLanguage === "bn" ? "পাঠান" : "Send")}</span>
                     <ArrowUp size={16} aria-hidden="true" />
                   </button>
                 </div>
@@ -1255,6 +1300,23 @@ export function BartaEducationChat({
                   : ""}
             </p>
           </form>
+          {review && <AppDialog open onClose={closeReview} labelledBy={reviewTitle} returnFocusTo={review.opener}>
+            <form lang={formLanguage} className="grid gap-4 p-4 sm:p-6" onSubmit={event => {
+              event.preventDefault();
+              if (busy || audio.listening || voiceListening || question.trim() !== review.text) return;
+              closeReview();
+              onSubmit(event);
+            }}>
+              <h2 id={reviewTitle} className="text-xl font-semibold">{formLanguage === "bn" ? "বার্তায় পাঠানোর আগে দেখে নিন" : "Review your message to Barta"}</h2>
+              <p className="whitespace-pre-wrap break-words" dir="auto" lang={detectBartaLanguage(review.text) ?? formLanguage}>{review.text}</p>
+              {question.trim() !== review.text && <p role="status">{formLanguage === "bn" ? "খসড়া বদলেছে। ফিরে গিয়ে আবার দেখুন।" : "Your draft changed. Go back to review it again."}</p>}
+              {audioAllowed && !adaptPrefs.quietMode && <button type="button" className="pro-btn pro-btn-secondary w-fit" onClick={() => playAudio("barta-question", review.text, detectBartaLanguage(review.text) ?? formLanguage, true)}>{formLanguage === "bn" ? "শুনুন" : "Speak"}</button>}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <button type="button" className="pro-btn pro-btn-secondary" onClick={closeReview}>{formLanguage === "bn" ? "বাতিল করে লেখায় ফিরুন" : "Cancel and return to draft"}</button>
+                <button type="submit" className="pro-btn pro-btn-primary" disabled={busy || question.trim() !== review.text}>{formLanguage === "bn" ? "বার্তায় পাঠান" : "Send to Barta"}</button>
+              </div>
+            </form>
+          </AppDialog>}
         </div>
       </section>
 

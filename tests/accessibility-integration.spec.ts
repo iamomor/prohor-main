@@ -226,7 +226,7 @@ test("Barta voice input: explicit start, stop appends editable text, and cancel 
   await expect(field).toHaveValue("short please help");
 });
 
-test("Poth call-ahead: AAC phrase stays editable and is not sent", async ({ page }) => {
+test("Poth call-ahead: talking-board phrase stays editable and is not sent", async ({ page }) => {
   test.setTimeout(20_000);
   const fixture = {
     places: [{ id: "synthetic-clinic", name: "Synthetic Maternity Clinic", nameBn: "নমুনা মাতৃসেবা কেন্দ্র", kind: "clinic", source: "registry", sourceUrl: "https://example.org/clinic", reviewedOn: null, division: null, district: null, area: "Synthetic area", phone: null, email: null, website: null, hours: null, lat: null, lon: null, accessibility: { wheelchair: "unknown", accessibleToilet: "unknown", hearingLoop: "unknown" } }],
@@ -252,12 +252,12 @@ test("Poth call-ahead: AAC phrase stays editable and is not sent", async ({ page
   const field = page.getByLabel("Editable call-ahead script");
   await expect(field).toBeVisible();
   await page.getByRole("tab", { name: /Talking with me/ }).click();
-  const aac = page.getByRole("region", { name: /Say it with pictures/ }).last();
+  const aac = page.getByRole("region", { name: /Talking board/ }).last();
   const phrase = aac.getByRole("button", { name: /Say it again/ });
   await phrase.click();
   await aac.getByRole("button", { name: /Add to call-ahead script/ }).click();
   await expect.poll(() => field.inputValue()).toContain("Please say that again.");
-  expect(submitted, "AAC composition must not contact a facility or send data").toBe(false);
+  expect(submitted, "Talking-board composition must not contact a facility or send data").toBe(false);
 });
 
 for (const route of ROUTES) {

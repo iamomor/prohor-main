@@ -76,7 +76,7 @@ export function SecurityPanel({ account, email, pendingEmail, act, busy }: {
           <div className="acct-setting-body">
             <p className="acct-setting-label">{t({ en: "Account ID", bn: "অ্যাকাউন্ট আইডি" })}</p>
             <p className="acct-setting-value"><code lang="en" dir="ltr">{account.userId}</code></p>
-            <p className="acct-hint">{t({ en: "Needed only when connecting a supporter. It is not a password.", bn: "শুধু সহায়তাকারী যুক্ত করার সময় লাগে। এটি পাসওয়ার্ড নয়।" })}</p>
+            <p className="acct-hint">{t({ en: "Needed only when connecting a supporter. It is not a password.", bn: "শুধু সহায়ক যুক্ত করার সময় লাগে। এটি পাসওয়ার্ড নয়।" })}</p>
           </div>
           <button type="button" className="acct-btn acct-btn-sm" onClick={() => void navigator.clipboard.writeText(account.userId).then(() => setCopied(true), () => undefined)}>
             {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
@@ -88,7 +88,6 @@ export function SecurityPanel({ account, email, pendingEmail, act, busy }: {
           <span className="acct-fact-icon" aria-hidden="true"><LogOut size={18} strokeWidth={1.75} /></span>
           <div className="acct-setting-body">
             <p className="acct-setting-label">{t({ en: "Sign out", bn: "সাইন আউট" })}</p>
-            <p className="acct-hint">{t({ en: "Use this on a shared phone. Your saved records stay in your account.", bn: "অন্যের সঙ্গে ভাগ করা ফোনে এটি ব্যবহার করুন। আপনার সংরক্ষিত তথ্য অ্যাকাউন্টেই থাকবে।" })}</p>
           </div>
           <SignOutButton className="acct-btn acct-btn-sm acct-btn-danger" />
         </li>

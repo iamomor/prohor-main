@@ -1,0 +1,66 @@
+[
+  {
+    "file": "eslint.config.mjs",
+    "sha256": "4b4b6dfc52df4014d4d322d173a362b59ad0ed3ea338405a1e022c778e008927"
+  },
+  {
+    "file": "src/features/bujhi/AccountReportReview.tsx",
+    "sha256": "af37d119a59e7f7088eb7ca2a675e1c048a820dd82bc4b1046158c3f4ef912ab"
+  },
+  {
+    "file": "src/features/bujhi/ReportReview.tsx",
+    "sha256": "e1b4c331eac9419b2d9975faf70e425d3f37c03cff78fefb4bcab7fa6d760315"
+  },
+  {
+    "file": "src/features/bujhi/ReportUnderstanding.tsx",
+    "sha256": "62964effa2df32b4ec8c514f527de77641af3ef4b90ff66753e5ee3391c9824a"
+  },
+  {
+    "file": "src/features/bujhi/ReportUpload.tsx",
+    "sha256": "52953c001ef17dda93030fd6633b3268a5329e1b65b0f4c943253ef13779fc18"
+  },
+  {
+    "file": "src/features/bujhi/report-understanding.ts",
+    "sha256": "527f2f8e880769593926a79836d1cfd939209fa5a0ba0e52499744f31d361124"
+  },
+  {
+    "file": "src/features/bujhi/report-understanding.test.mjs",
+    "sha256": "3eeca2be6921c2a3fa132644890d88bc13cd3018c58068f4a94e11f9147e0c36"
+  },
+  {
+    "file": "src/features/bujhi/report-education.ts",
+    "sha256": "3283e584ac438de0264d523618d75dadb83715aecf34deec1042d04cf28bf104"
+  },
+  {
+    "file": "src/features/bujhi/report-story.ts",
+    "sha256": "2d8ef4ecf19c11487cd605dd28f8058f4d61cd4580fdae863cf515a48f27d556"
+  },
+  {
+    "file": "src/features/bujhi/report-explanation.module.css",
+    "sha256": "49f7c68b32a411336a9ec2b1b512ed7cfa5183ce552d7606f610d24ebf6eaf39"
+  },
+  {
+    "file": "src/features/bujhi/report-workspace.module.css",
+    "sha256": "c78f1ddc670916147ff857d5026c187a724161d2f804cca884547d7aa81978f8"
+  },
+  {
+    "file": "src/features/bujhi/ReportNextActions.tsx",
+    "sha256": "7ecd0dc1c3922ea533c818e14f78500ca27cb40b69ff0501d037c343953bef78"
+  },
+  {
+    "file": "tests/fixtures/bujhi/acceptance/refinement.browser.mjs",
+    "sha256": "eca3b8a1e40657f088cddf5aede63b6f52ad305f608555138ff522d7a875b8ed"
+  },
+  {
+    "file": "tests/fixtures/bujhi/phase2c/phase2c-account-protected.mjs",
+    "sha256": "46df306d4e28d4ca490da65dab09a185e47f885f19de68dc40d44fce8ba34555"
+  },
+  {
+    "file": "tests/fixtures/bujhi/phase2c/phase2c-failures.mjs",
+    "sha256": "b0569c675aec355f5b65dbaf8d5c8a775bca8c8625d7402d41c62a6a29d541d7"
+  },
+  {
+    "file": "tests/fixtures/bujhi/acceptance/refinement-read-aloud.browser.mjs",
+    "sha256": "2b12ee7b829b2d161936e251ae76bbfd1ff62715cf3cd9ca88dfe862c66e3031"
+  }
+]
