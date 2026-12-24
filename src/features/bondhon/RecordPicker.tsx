@@ -6,89 +6,19 @@ import type { availableRecordSchema } from "@/lib/contracts/coordination";
 import { fieldNames, recordNames, words } from "./bondhon-copy";
 import { digits, displayField, formatWhen } from "./bondhon-view";
 import { measurementDescription, recordDescription, type JourneySelection } from "./bondhon-journey";
+import { buildRecordUnits, normalizeRecordSearchText, recordSearchMatches, type RecordUnit } from "./bondhon-draft";
 import styles from "./bondhon.module.css";
 type RecordOption = z.infer<typeof availableRecordSchema>;
 const PAGE = 12;
-const normalize = (value: string) => value.normalize("NFKC").toLocaleLowerCase();
 const kindOf = (item: RecordOption) => {
   const m = (item.record.fields as Record<string, unknown>).measurement;
   return m && typeof m === "object" && "kind" in m && typeof m.kind === "string" ? m.kind : "";
 };
-/** Stable text for a fields object: key order never makes two records
- * look different, and every field counts — value, unit, note, source. */
-const stableFields = (value: unknown): string => {
-  if (Array.isArray(value)) return `[${value.map(stableFields).join(",")}]`;
-  if (value && typeof value === "object")
-    return `{${Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, entry]) => `${JSON.stringify(key)}:${stableFields(entry)}`).join(",")}}`;
-  return JSON.stringify(value) ?? "undefined";
-};
-const sameInstant = (a: string, b: string) => {
-  const [left, right] = [Date.parse(a), Date.parse(b)];
-  return Number.isFinite(left) && Number.isFinite(right) ? left === right : a === b;
-};
-/** Identical means identical: same type, same recorded time and every
- * stored field equal. Same kind and value alone is not enough — a
- * different unit, note or source makes it a different record. */
-const identical = (a: RecordOption, b: RecordOption) =>
-  a.record.type === b.record.type && sameInstant(a.recordedAt, b.recordedAt)
-  && stableFields(a.record.fields) === stableFields(b.record.fields);
-
-/**
- * Presentation units, not raw rows. Root cause of the "83 flat rows,
- * Haemoglobin twice, BP split" report: grouping was only by record type,
- * so every measurement row rendered as its own card. Now:
- * - a systolic + diastolic pair recorded close together (timestamps a
- *   few seconds apart still pair) is ONE blood-pressure card, and
- *   identical copies of that pair merge into the same card;
- * - exact duplicates (every field and the recorded time equal) merge
- *   into one card that honestly says how many identical copies it
- *   covers; records differing in any field never merge;
- * - cards group by kind inside each record type, with honest counts.
- * Selection keys stay per-record, so consent/receipts are unchanged.
- */
-type Unit = { key: string; items: RecordOption[]; recordedAt: string; title: { en: string; bn: string } | null; copies: number };
-function buildUnits(records: readonly RecordOption[]): Unit[] {
-  const sorted = [...records].sort((a, b) =>
-    Date.parse(b.recordedAt) - Date.parse(a.recordedAt) || a.record.id.localeCompare(b.record.id));
-  const used = new Set<string>();
-  const units: Unit[] = [];
-  const keyOf = (item: RecordOption) => `${item.record.type}/${item.record.id}`;
-  const copiesOf = (item: RecordOption) =>
-    sorted.filter(other => !used.has(keyOf(other)) && identical(item, other));
-  for (const item of sorted) {
-    if (used.has(keyOf(item))) continue;
-    const kind = kindOf(item);
-    // Blood pressure pair: upper + lower recorded close together. The
-    // two halves are often stamped seconds apart, so pairing tolerates
-    // a small gap and takes the nearest partner, not an exact string.
-    if (kind === "systolic_blood_pressure" || kind === "diastolic_blood_pressure") {
-      const partnerKind = kind === "systolic_blood_pressure" ? "diastolic_blood_pressure" : "systolic_blood_pressure";
-      const at = Date.parse(item.recordedAt);
-      const partner = sorted
-        .filter(other => !used.has(keyOf(other)) && other !== item
-          && other.record.type === item.record.type && kindOf(other) === partnerKind
-          && Number.isFinite(at) && Math.abs(Date.parse(other.recordedAt) - at) <= 120_000)
-        .sort((a, b) => Math.abs(Date.parse(a.recordedAt) - at) - Math.abs(Date.parse(b.recordedAt) - at)
-          || a.record.id.localeCompare(b.record.id))[0];
-      if (partner) {
-        // Identical copies of either half join the same card, so a
-        // duplicated reading never shows as a second blood-pressure card.
-        const items = [...copiesOf(item), ...copiesOf(partner)];
-        items.forEach(entry => used.add(keyOf(entry)));
-        units.push({ key: items.map(keyOf).join("+"), items, recordedAt: item.recordedAt,
-          title: words("Blood pressure (upper + lower)", "রক্তচাপ (ওপরের + নিচের)"),
-          copies: items.length > 2 ? items.length : 1 });
-        continue;
-      }
-    }
-    // Exact duplicates merge; any field or time difference never does.
-    const items = copiesOf(item);
-    items.forEach(entry => used.add(keyOf(entry)));
-    units.push({ key: items.map(keyOf).join("+"), items, recordedAt: item.recordedAt, title: null, copies: items.length });
-  }
-  return units;
-}
+/** Presentation units come from buildRecordUnits (bondhon-draft.ts):
+ * a blood-pressure pair is one card, exact duplicates merge into one
+ * card that honestly says how many identical copies it covers, and
+ * records differing in any field or time never merge. */
+type Unit = RecordUnit<RecordOption> & { title: { en: string; bn: string } | null };
 
 /** Records grouped by kind, newest first inside each group, a page at a
  * time — never one flat scroll. Order never depends on selection, so
@@ -104,20 +34,23 @@ export function RecordPicker({ records, selection, onChange }: {
   const [onlySelected, setOnlySelected] = useState(false);
   const keyOf = (item: RecordOption) => `${item.record.type}/${item.record.id}`;
   const isSelected = (item: RecordOption) => (selection[keyOf(item)]?.length ?? 0) > 0;
-  const haystack = (item: RecordOption) => normalize([
+  const haystack = (item: RecordOption) => [
     recordNames[item.record.type].en, recordNames[item.record.type].bn,
     recordDescription(item.record, "en") ?? "", recordDescription(item.record, "bn") ?? "",
+    kindOf(item),
     kindOf(item) === "systolic_blood_pressure" || kindOf(item) === "diastolic_blood_pressure"
       ? "blood pressure রক্তচাপ bp" : "",
+    kindOf(item) === "hemoglobin" ? "hemoglobin haemoglobin hb hgb হিমোগ্লোবিন" : "",
     ...Object.entries(item.record.fields).flatMap(([field, value]) => [
       field, fieldNames[field]?.en ?? "", fieldNames[field]?.bn ?? "",
       displayField(field, value, "en"), displayField(field, value, "bn")]),
-  ].join(" "));
-  const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
-  const units = useMemo(() => buildUnits(records), [records]);
+  ].join(" ");
+  const terms = normalizeRecordSearchText(query.trim()).split(/\s+/).filter(Boolean);
+  const units = useMemo<Unit[]>(() => buildRecordUnits(records).map(unit => ({ ...unit,
+    title: unit.bloodPressure ? words("Blood pressure (upper + lower)", "রক্তচাপ (ওপরের + নিচের)") : null })), [records]);
   const visible = useMemo(() => units
     .filter(unit => !onlySelected || unit.items.some(isSelected))
-    .filter(unit => !terms.length || terms.every(term => unit.items.some(item => haystack(item).includes(term)))),
+    .filter(unit => recordSearchMatches(unit.items.map(haystack), query)),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [units, query, onlySelected, selection]);
   const page = visible.slice(0, shown);

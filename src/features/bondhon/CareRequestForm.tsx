@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { z } from "zod";
 import { Tabs } from "radix-ui";
 import { HeldAacText, ReadAloudButton, VoiceDictationButton, mergeAacText } from "@/features/adapt";
@@ -54,8 +54,26 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const notifyStatus = useNotificationStatus();
   const id = useId();
   const [step, setStep] = useState(resumeDraft?.step ?? 0);
-  const composeHeading = useRef<HTMLHeadingElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
+  // Furthest step she has actually reached (share-again arrives with
+  // every choice already made). The live preview reads this, not the
+  // current step, so going back to edit never resets a made choice to
+  // "Not chosen yet".
+  const [furthestStep, setFurthestStep] = useState(initial?.shareAgain ? 3 : resumeDraft?.step ?? 0);
+  // Who opened the wizard, captured before the heading takes focus, so
+  // closing can return focus there even if the dialog wrapper's own
+  // return target has unmounted (share-again opens from a detail sheet).
+  const [opener] = useState<HTMLElement | null>(() =>
+    typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+      && document.activeElement !== document.body ? document.activeElement : null);
+  useEffect(() => () => {
+    // Only when focus was lost with the wizard (body), never steal it
+    // from whatever opened next.
+    if (opener?.isConnected && (document.activeElement === document.body || !document.activeElement))
+      opener.focus({ preventScroll: true });
+  }, [opener]);
+  const composeHeading = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLElement>(null);
+  const wizardRef = useRef<HTMLDivElement>(null);
   const messageInput = useRef<HTMLTextAreaElement>(null);
   const [recipients, setRecipients] = useState<z.infer<typeof careRecipientsSchema>>([]);
   const [records, setRecords] = useState<RecordOption[]>([]);
@@ -111,6 +129,8 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const gate = gateText ? getBartaSafetyResponse(gateText, language === "en" ? "en" : "bn") : undefined;
   const safety = gate?.status === "abstained" && (gate.reason === "urgent_care" || gate.reason === "crisis_support") ? gate : undefined;
   const submitting = useRef(false);
+  const advancing = useRef(false);
+  const sentKey = useRef<string | null>(null);
   const draftListener = useRef(onDraftChange);
   useEffect(() => { draftListener.current = onDraftChange; }, [onDraftChange]);
   useEffect(() => { draftListener.current?.({ message, method }); }, [message, method]);
@@ -241,7 +261,13 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const canReceiveRecords = !consult && receiver?.canReceiveRecords === true;
   const selected = (canReceiveRecords ? records : []).filter(item => selection[recordKey(item.record)]?.length);
   function preview(event: FormEvent<HTMLFormElement>, reviewedAt: number) {
-    event.preventDefault(); setError(null);
+    event.preventDefault();
+    // A double submit (double tap / Enter) must not advance two steps
+    // or mint two review keys: one submit per frame.
+    if (advancing.current || submitting.current) return;
+    advancing.current = true;
+    window.requestAnimationFrame(() => { advancing.current = false; });
+    setError(null);
     const issue = composeIssue(step, { purpose, message, recipient }, shownRecipients);
     if (issue) {
       setError(issue === "message" ? words("Write a purpose and message using your own words or the starting phrases.", "নিজের ভাষায় বা শুরুর বাক্য দিয়ে উদ্দেশ্য ও বার্তা লিখুন।") : words("Choose an available approved recipient before continuing.", "এগোনোর আগে উপলব্ধ অনুমোদিত প্রাপক বাছুন।"));
@@ -254,6 +280,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       return;
     }
     if (step < 3) {
+      setFurthestStep(value => Math.max(value, step + 1));
       setStep(value => value + 1);
       window.requestAnimationFrame(() => composeHeading.current?.focus());
       return;
@@ -279,14 +306,17 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       window.requestAnimationFrame(() => document.getElementById(`${id}-error`)?.focus());
       return;
     }
+    setFurthestStep(4);
     setReview({ key: crypto.randomUUID(), body: { ...parsed.data, coordination: parsed.data.coordination } }); setConfirmed(false);
     window.requestAnimationFrame(() => heading.current?.focus());
   }
   async function send() {
-    if (!review || !confirmed || submitting.current || (Date.parse(review.body.coordination.expiresAt) <= Date.now() && !uncertain)) return;
+    if (!review || !confirmed || submitting.current || sentKey.current === review.key
+      || (Date.parse(review.body.coordination.expiresAt) <= Date.now() && !uncertain)) return;
     submitting.current = true; setBusy(true); setError(null); onSubmissionStateChange?.("sending");
     try {
       const result = await careFetch("/api/care-requests", supportRequestSchema, account, { post: true, key: review.key, body: review.body });
+      sentKey.current = review.key;
       setUncertain(false); setMessage(""); onSubmissionStateChange?.("idle"); onCreated(result);
     } catch (cause) {
       const ambiguous = !(cause instanceof CareError) || cause.status >= 500;
@@ -337,26 +367,37 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
   const chosenMethod = replyMethods.find(item => item.key === method);
   const until = review ? formatWhen(review.body.coordination.expiresAt, language, clock) : Number.isFinite(clock) ? formatWhen(expiryAt(Number(hours), clock), language, clock) : "";
   const notYet = t(words("Not chosen yet", "এখনও বাছা হয়নি"));
-  const reachedSharing = shownStep >= 3;
+  const reachedSharing = shownStep >= 3 || furthestStep >= 3;
+  const reachedAccess = shownStep >= 2 || furthestStep >= 2;
+  const chosenSelection = countSelection(selection);
   const live: Array<[{ en: string; bn: string }, string]> = [
-    [words("To", "প্রাপক"), chosenTo ?? notYet],
+    [words("To", "প্রাপক"), chosenTo ?? (recipient
+      ? t(loading ? words("Chosen — name loading…", "বাছা হয়েছে — নাম আসছে…")
+        : words("Chosen — name could not be loaded", "বাছা হয়েছে — নাম আনা যায়নি"))
+      : notYet)],
     [words("About", "বিষয়"), purpose || notYet],
     [words("Message", "বার্তা"), message.trim() || t(words("Not written yet", "এখনও লেখা হয়নি"))],
     [words("Answer by", "উত্তরের উপায়"), !methodChosen ? notYet : chosenMethod ? `${t(chosenMethod.short)}${method === "call" ? ` · ${t(words("no call is placed from here", "এখান থেকে কল করা হয় না"))}` : method === "text" ? ` · ${t(writtenReplyTruth(notifyStatus))}` : ""}` : notYet],
-    [words("Asks for", "চাওয়া সুবিধা"), shownStep < 2 ? notYet : needs.length ? needs.map(item => t(accommodations[item])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
-    [words("Records", "রেকর্ড"), consult ? t(words("None — question only", "কিছু নয় — শুধু প্রশ্ন")) : !reachedSharing ? notYet : shown.fields ? t(words(`${shown.fields} ${shown.fields === 1 ? "item" : "items"} from ${shown.records} ${shown.records === 1 ? "record" : "records"}`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য`)) : countSelection(selection).fields ? t(words("None for this recipient — records you ticked will not be sent to them", "এই প্রাপকের জন্য কিছু নয় — টিক দেওয়া রেকর্ড তাঁর কাছে যাবে না")) : t(words("None — message only", "কিছু নয় — শুধু বার্তা"))],
+    [words("Asks for", "চাওয়া সুবিধা"), !reachedAccess && !needs.length ? notYet : needs.length ? needs.map(item => t(accommodations[item])).join(", ") : t(words("Nothing extra", "বাড়তি কিছু নয়"))],
+    [words("Records", "রেকর্ড"), consult ? t(words("None — question only", "কিছু নয় — শুধু প্রশ্ন"))
+      : shown.fields ? t(words(`${shown.fields} ${shown.fields === 1 ? "item" : "items"} from ${shown.records} ${shown.records === 1 ? "record" : "records"}`, `${digits(shown.records, "bn")}টি রেকর্ড থেকে ${digits(shown.fields, "bn")}টি তথ্য`))
+      : chosenSelection.fields && receiver && !canReceiveRecords ? t(words("None for this recipient — records you ticked will not be sent to them", "এই প্রাপকের জন্য কিছু নয় — টিক দেওয়া রেকর্ড তাঁর কাছে যাবে না"))
+      : chosenSelection.fields ? t(words(`${chosenSelection.fields} ${chosenSelection.fields === 1 ? "item" : "items"} from ${chosenSelection.records} ${chosenSelection.records === 1 ? "record" : "records"} chosen`, `${digits(chosenSelection.records, "bn")}টি রেকর্ড থেকে ${digits(chosenSelection.fields, "bn")}টি তথ্য বাছা হয়েছে`))
+      : reachedSharing ? t(words("None — message only", "কিছু নয় — শুধু বার্তা")) : notYet],
     [words("Until", "যতক্ষণ"), review ? `${until} · ${t(words("Bangladesh time", "বাংলাদেশ সময়"))}` : !hoursChosen ? notYet : t(words(`${hours} ${hours === "1" ? "hour" : "hours"} from when you approve`, `অনুমোদনের পর ${digits(hours, "bn")} ঘণ্টা`))],
     [words("They can", "তিনি পারবেন"), !reachedSharing ? notYet : t(allowReplies ? words("View, and reply about this request after they accept it", "দেখা, এবং গ্রহণ করার পর এই অনুরোধ নিয়ে উত্তর দেওয়া") : words("View only — no replies", "শুধু দেখা — উত্তর নয়"))],
   ];
   const head = <>
     {sheet ? <div className={styles.wzHead}>
-      <span className={styles.meta} role="status">{t(words(`New request · step ${shownStep + 1} of 5 · ${stepNames[shownStep].en}`, `নতুন অনুরোধ · ধাপ ${digits(shownStep + 1, "bn")} / ৫ · ${stepNames[shownStep].bn}`))}</span>
+      <span className={styles.meta} role="status">{t(initial?.shareAgain
+        ? words(`Share again · step ${shownStep + 1} of 5 · ${stepNames[shownStep].en}`, `আবার শেয়ার · ধাপ ${digits(shownStep + 1, "bn")} / ৫ · ${stepNames[shownStep].bn}`)
+        : words(`New request · step ${shownStep + 1} of 5 · ${stepNames[shownStep].en}`, `নতুন অনুরোধ · ধাপ ${digits(shownStep + 1, "bn")} / ৫ · ${stepNames[shownStep].bn}`))}</span>
       <button type="button" className="pro-btn pro-btn-secondary" disabled={closeDisabled || busy || savingDraft} aria-busy={savingDraft} onClick={() => void saveDraftAndClose()}>{t(savingDraft ? words("Saving draft…", "খসড়া রাখা হচ্ছে…") : words("Save draft and close", "খসড়া রেখে বন্ধ করুন"))}</button>
     </div> : <p role="status" className={styles.eyebrow}>{t(words("Step", "ধাপ"))} {digits(shownStep + 1, language)}/{digits(stepNames.length, language)} · {t(stepNames[shownStep])}</p>}
     <ol className={styles.progress} aria-label={t(words("Request steps", "অনুরোধের ধাপ"))}>{stepNames.map((name, index) => <li key={name.en} data-done={index <= shownStep ? "true" : undefined} aria-current={index === shownStep ? "step" : undefined}><span className="sr-only">{digits(index + 1, language)}. {t(name)}</span></li>)}</ol>
   </>;
-  const aside = <aside className={styles.livePreview} aria-label={t(words("What they will get", "তিনি যা পাবেন"))}>
-    <h3>{t(words("What they will get", "তিনি যা পাবেন"))}</h3>
+  const aside = <aside className={styles.livePreview} aria-labelledby={`${id}-preview-title`}>
+    <h3 id={`${id}-preview-title`}>{t(words("What they will get", "তিনি যা পাবেন"))}</h3>
     <p>{review ? t(words("This is exactly what will be sent. Nothing else is included.", "ঠিক এটুকুই পাঠানো হবে। এর বাইরে কিছু নয়।")) : t(words("Fills in as you answer. “Not chosen yet” means you have not decided it.", "উত্তর দিতে দিতে ভরে ওঠে। “এখনও বাছা হয়নি” মানে আপনি এখনও ঠিক করেননি।"))}</p>
     <dl>{live.map(([label, value]) => <div key={label.en}><dt>{t(label)}</dt>
       {/* At review the message is never clamped: she approves exactly
@@ -366,7 +407,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
           <button type="button" className={styles.textLink} aria-expanded={previewExpanded}
             onClick={() => setPreviewExpanded(value => !value)}>{t(previewExpanded ? words("Show less of my message", "বার্তা কম দেখান") : words("Show my full message", "পুরো বার্তা দেখান"))}</button></>}
       </dd></div>)}</dl>
-    {reachedSharing && selected.length > 0 && <div>
+    {selected.length > 0 && <div>
       <p>{t(words("Records included:", "যে রেকর্ড যাবে:"))}</p>
       <ul>{selected.map(item => <li key={recordKey(item.record)}>
         <strong>{recordDescription(item.record, language) ?? t(recordNames[item.record.type])}</strong>
@@ -388,12 +429,68 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
       <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={savingDraft} onClick={() => { setCloseAsk(false); (onDiscard ?? onClose)?.(); }}>{t(words("Throw away my writing", "আমার লেখা বাদ দিন"))}</button>
     </div>
   </div>;
-  if (review) return <div className={styles.wizard}><section className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-review`}>
+  // Full keyboard cycle inside the wizard: Tab/Shift+Tab wrap within
+  // the sheet (or within the close confirmation while it is open),
+  // including when focus starts on the step heading (tabIndex -1).
+  // A nested dialog keeps its own cycle.
+  function trapTab(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab" || !wizardRef.current) return;
+    const target = event.target instanceof Element ? event.target : null;
+    const ownDialog = wizardRef.current.closest("dialog");
+    if (target && ownDialog && target.closest("dialog") !== ownDialog) return;
+    // Standalone (no dialog sheet) Tab must be free to leave the form;
+    // only the close confirmation traps there.
+    if (!ownDialog && !closeAsk) return;
+    const root = closeAsk && closeAskRef.current ? closeAskRef.current : wizardRef.current;
+    const focusable = Array.from(root.querySelectorAll<HTMLElement>(
+      'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'))
+      .filter(element => !element.closest("[inert]") && element.getClientRects().length > 0)
+      // Radio groups are one Tab stop (the checked radio, or the first
+      // when none is checked), exactly as native keyboard behaviour.
+      .filter((element, _index, all) => !(element instanceof HTMLInputElement) || element.type !== "radio"
+        || element.checked || (!all.some(other => other instanceof HTMLInputElement
+          && other.type === "radio" && other.name === element.name && other.checked)
+          && all.find(other => other instanceof HTMLInputElement && other.type === "radio" && other.name === element.name) === element));
+    if (!focusable.length) return;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const index = active ? focusable.indexOf(active) : -1;
+    let next: HTMLElement | undefined;
+    if (index >= 0) next = focusable[(index + (event.shiftKey ? -1 : 1) + focusable.length) % focusable.length];
+    else if (active && root.contains(active)) {
+      // Heading/error (tabIndex -1): move to the nearest focusable in
+      // document order, wrapping at the ends.
+      const after = focusable.filter(element =>
+        Boolean(active.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING));
+      next = event.shiftKey ? (after.length < focusable.length ? focusable[focusable.length - after.length - 1] : focusable[focusable.length - 1])
+        : (after[0] ?? focusable[0]);
+    } else next = event.shiftKey ? focusable[focusable.length - 1] : focusable[0];
+    if (next && next !== active) { event.preventDefault(); next.focus(); }
+  }
+  // Share-again banner must claim only what is actually filled in:
+  // records carried over, none in the earlier request, records that
+  // could not be kept, or a message-only recipient they cannot go to.
+  const shareAgainBanner = !initial?.shareAgain ? null
+    : receiver && !canReceiveRecords && chosenSelection.fields
+      ? words("Share again: the person, purpose and message from your earlier request are already filled in. This recipient can receive messages only, so the records from the earlier request will not be sent to them. Choose a doctor at the next step if you want to share records. Nothing is sent until you review and approve at the end.",
+        "আবার শেয়ার: আগের অনুরোধের ব্যক্তি, উদ্দেশ্য ও বার্তা ভরা আছে। এই প্রাপক শুধু বার্তা পেতে পারেন, তাই আগের অনুরোধের রেকর্ড তাঁর কাছে যাবে না। রেকর্ড শেয়ার করতে চাইলে পরের ধাপে ডাক্তার বাছুন। শেষে পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত কিছু পাঠানো হয় না।")
+      : chosenSelection.fields
+        ? words(`Share again: the person, purpose, message and records (${chosenSelection.fields} ${chosenSelection.fields === 1 ? "item" : "items"}) from your earlier request are already filled in. Nothing is sent until you review and approve at the end.`,
+          `আবার শেয়ার: আগের অনুরোধের ব্যক্তি, উদ্দেশ্য, বার্তা ও রেকর্ড (${digits(chosenSelection.fields, "bn")}টি তথ্য) ভরা আছে। শেষে পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত কিছু পাঠানো হয় না।`)
+        : droppedSelection
+          ? words("Share again: the person, purpose and message from your earlier request are already filled in. The records from the earlier request could not be kept, so none are filled in — choose records again at the records step if you want to share any. Nothing is sent until you review and approve at the end.",
+            "আবার শেয়ার: আগের অনুরোধের ব্যক্তি, উদ্দেশ্য ও বার্তা ভরা আছে। আগের অনুরোধের রেকর্ড রাখা যায়নি, তাই কোনো রেকর্ড ভরা নেই — শেয়ার করতে চাইলে রেকর্ডের ধাপে আবার বাছুন। শেষে পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত কিছু পাঠানো হয় না।")
+          : words("Share again: the person, purpose and message from your earlier request are already filled in. No records are filled in — choose records at the records step if you want to share any. Nothing is sent until you review and approve at the end.",
+            "আবার শেয়ার: আগের অনুরোধের ব্যক্তি, উদ্দেশ্য ও বার্তা ভরা আছে। কোনো রেকর্ড ভরা নেই — শেয়ার করতে চাইলে রেকর্ডের ধাপে বাছুন। শেষে পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত কিছু পাঠানো হয় না।");
+  if (review) return <div className={styles.wizard} ref={wizardRef} onKeyDown={trapTab}><section className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-review`}>
     {head}
     {closeDialog}
-    <h2 id={`${id}-review`} ref={heading} tabIndex={-1} className={styles.q1}>{t(initial?.shareAgain
-      ? words("Check it all, then approve this new share", "সব দেখে নিন, তারপর এই নতুন শেয়ারে অনুমতি দিন")
-      : QUESTIONS[4])}</h2>
+    {sheet
+      ? <p id={`${id}-review`} ref={node => { heading.current = node; }} tabIndex={-1} className={styles.q1}>{t(initial?.shareAgain
+        ? words("Check it all, then approve this new share", "সব দেখে নিন, তারপর এই নতুন শেয়ারে অনুমতি দিন")
+        : QUESTIONS[4])}</p>
+      : <h2 id={`${id}-review`} ref={node => { heading.current = node; }} tabIndex={-1} className={styles.q1}>{t(initial?.shareAgain
+        ? words("Check it all, then approve this new share", "সব দেখে নিন, তারপর এই নতুন শেয়ারে অনুমতি দিন")
+        : QUESTIONS[4])}</h2>}
     {initial?.shareAgain && <p className={styles.meta} role="status">{t(words("Share again makes a new request with a new permission time. It does not extend the earlier sharing.", "আবার শেয়ার করলে নতুন অনুমতির সময়সহ নতুন অনুরোধ হয়। আগের শেয়ারের মেয়াদ বাড়ে না।"))}</p>}
     <p className={styles.meta}>{t(words(`The “What they will get” panel is exactly what ${receiver?.displayName ?? "they"} will get.`, `“তিনি যা পাবেন” অংশে ঠিক যা আছে, ${receiver?.displayName ?? "তিনি"} সেটুকুই পাবেন।`))}</p>
     {selected.length > 0 ? <details className={styles.softDetails} open>
@@ -418,19 +515,22 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     {error && <p id={`${id}-error`} tabIndex={-1} role="alert" className={styles.error}>{t(error)}</p>}
   </section>{aside}</div>;
   const retry = () => { setLoading(true); setFailed(false); setRecordError(false); setRetryLoad(value => value + 1); };
-  return <div className={styles.wizard}><form onSubmit={event => preview(event, Date.now())} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
+  const composeTitle = t(initial?.shareAgain && step === 0
+    ? words("Check what is filled in — change anything", "ভরা তথ্য দেখে নিন — চাইলে বদলান")
+    : initial?.shareAgain && step === 1
+      ? words("Same person as last time — or choose another", "আগের বার যাঁকে পাঠিয়েছিলেন — অথবা অন্যজন বাছুন")
+      : initial?.shareAgain && step === 2
+        ? words("Same reply way and help as last time — or change", "আগের বারের উত্তরের উপায় ও সুবিধা — অথবা বদলান")
+        : initial?.shareAgain && step === 3
+          ? words("Check the records and time — change anything", "রেকর্ড ও সময় দেখে নিন — চাইলে বদলান")
+          : QUESTIONS[step]);
+  return <div className={styles.wizard} ref={wizardRef} onKeyDown={trapTab}><form onSubmit={event => preview(event, Date.now())} className={`${styles.panel} ${styles.formPanel}`} aria-labelledby={`${id}-compose`}>
     {head}
     {closeDialog}
-    <h2 id={`${id}-compose`} ref={composeHeading} tabIndex={-1} className={styles.q1}>{t(initial?.shareAgain && step === 0
-      ? words("Check what is filled in — change anything", "ভরা তথ্য দেখে নিন — চাইলে বদলান")
-      : initial?.shareAgain && step === 1
-        ? words("Same person as last time — or choose another", "আগের বার যাঁকে পাঠিয়েছিলেন — অথবা অন্যজন বাছুন")
-        : initial?.shareAgain && step === 2
-          ? words("Same reply way and help as last time — or change", "আগের বারের উত্তরের উপায় ও সুবিধা — অথবা বদলান")
-          : initial?.shareAgain && step === 3
-            ? words("Check the records and time — change anything", "রেকর্ড ও সময় দেখে নিন — চাইলে বদলান")
-            : QUESTIONS[step])}</h2>
-    {initial?.shareAgain && step === 0 && <p className={styles.meta} role="status">{t(words("Share again: the person, purpose, message and records from your earlier request are already filled in. Nothing is sent until you review and approve at the end.", "আবার শেয়ার: আগের অনুরোধের ব্যক্তি, উদ্দেশ্য, বার্তা ও রেকর্ড ভরা আছে। শেষে পর্যালোচনা ও অনুমতি না দেওয়া পর্যন্ত কিছু পাঠানো হয় না।"))}</p>}
+    {sheet
+      ? <p id={`${id}-compose`} ref={node => { composeHeading.current = node; }} tabIndex={-1} className={styles.q1}>{composeTitle}</p>
+      : <h2 id={`${id}-compose`} ref={node => { composeHeading.current = node; }} tabIndex={-1} className={styles.q1}>{composeTitle}</h2>}
+    {initial?.shareAgain && step === 0 && shareAgainBanner && <p className={styles.meta} role="status">{t(shareAgainBanner)}</p>}
     {initial?.shareAgain && step > 0 && <p className={styles.meta} role="status">{t(words("Share again: this is filled in from your earlier request. Change anything that is no longer right; nothing is sent until you review and approve.", "আবার শেয়ার: এটি আগের অনুরোধ থেকে ভরা। যা এখন ঠিক নয় তা বদলান; পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না।"))}</p>}
     {<p className={styles.meta}>{t(words("Nothing is sent until you review and approve. ", "পর্যালোচনা ও অনুমতি ছাড়া কিছু পাঠানো হয় না। "))}<NotificationTruth /> {t(words("This is never for emergencies. With a demo account, use sample information only.", "জরুরি অবস্থায় এটি নয়। ডেমো অ্যাকাউন্ট হলে শুধু নমুনা তথ্য ব্যবহার করুন।"))}</p>}
     {loading && <p role="status" className={styles.meta}>{t(words("Loading approved recipients…", "অনুমোদিত প্রাপক আসছে…"))}</p>}
@@ -442,7 +542,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     {step === 0 && <>
     <div className={`${styles.noteBox} ${styles.noteDanger}`}><Siren size={22} aria-hidden="true" /><span><strong>{t(words("Something wrong right now?", "এখনই সমস্যা হচ্ছে?"))}</strong> {t(words("Bleeding, severe pain, fits or less baby movement: use Urgent help at the top.", "রক্তপাত, তীব্র ব্যথা, খিঁচুনি বা শিশুর নড়াচড়া কম: ওপরের জরুরি সাহায্য ব্যবহার করুন।"))}</span></div>
     {consult ? <p className={styles.meta}>{purpose} · {t(words("Only your question will be shared after review. No records or chat history.", "পর্যালোচনা ও অনুমতির পরে শুধু এই প্রশ্নটি যাবে। রেকর্ড বা চ্যাটের ইতিহাস যাবে না।"))}</p> : <fieldset className={styles.choices}>
-      <legend className="sr-only">{t(QUESTIONS[0])}</legend>
+      <legend className="sr-only">{t(words("Purpose", "উদ্দেশ্য"))}</legend>
       <div className={styles.purposeGrid}>{purposeChoices.map(({ icon: Icon, key, ...choice }) => <label key={key} className={styles.purposeCard}>
         <input type="radio" name="purpose-choice" checked={!ownPurpose && purposeKey === key} onChange={() => { setPurposeKey(key); setOwnPurpose(false); }} />
         <Icon size={22} aria-hidden="true" /><span>{t(choice)}</span>
@@ -512,7 +612,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     </>}
     {step === 1 && <>
     <fieldset className={styles.choices}>
-      <legend className="sr-only">{t(QUESTIONS[1])}</legend>
+      <legend className="sr-only">{t(words("Recipient", "প্রাপক"))}</legend>
       {shownRecipients.map(item => <label key={item.id} className={styles.personCard}>
         <input type="radio" name="recipient" value={item.id} checked={recipient === item.id} onChange={() => setRecipient(item.id)} disabled={loading || failed} />
         <span aria-hidden="true" className={styles.av}>{[...item.displayName][0]?.toUpperCase() ?? "?"}</span>
@@ -527,7 +627,7 @@ export function CareRequestForm({ consult = false, account, onCreated, onClose, 
     </>}
     {step === 2 && <>
     <fieldset className={styles.choices}>
-      <legend className="sr-only">{t(QUESTIONS[2])}</legend>
+      <legend className="sr-only">{t(words("Reply method", "উত্তরের উপায়"))}</legend>
       <div className={styles.purposeGrid}>{replyMethods.map(({ key, icon: Icon, short, note }) => <label key={key} className={styles.purposeCard}>
         <input type="radio" name="reply-method" checked={methodChosen && method === key} onChange={() => { setMethod(key); setMethodChosen(true); }} />
         <Icon size={22} aria-hidden="true" /><span>{t(short)}{note && <small className={styles.meta}><br />{t(note)}</small>}</span>
