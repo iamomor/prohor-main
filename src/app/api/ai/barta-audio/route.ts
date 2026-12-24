@@ -9,6 +9,8 @@ import { bundledSpeechId, readBundledSpeech } from "@/features/barta/bundled-spe
 import { boundedResponseBytes } from "@/lib/bounded-response";
 import { getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
 import { isSameOriginRequest } from "@/lib/same-origin";
+import { shusthotaVoiceGate } from "@/features/shusthota/ai-route-auth";
+import { geminiApiKey } from "@/features/shusthota/gemini-json";
 
 export const runtime = "nodejs";
 
@@ -97,6 +99,10 @@ export async function POST(request: Request) {
   if (readBack) {
     // Open to visitors too (voice-only use needs no account): same-site, 300 characters, per-client audio limit below.
     if (!isSameOriginRequest(request)) return jsonNoStore({ message: "Cross-site requests are refused." }, 403);
+    // Shusthota-purpose read-backs additionally require her persisted voice
+    // consent; Barta read-backs (no purpose header) are unchanged.
+    const voiceGate = await shusthotaVoiceGate(request);
+    if (voiceGate) return jsonNoStore({ message: voiceGate.reason === "consent_off" ? "Voice is turned off in your Shusthota AI settings, so nothing was sent." : "Voice is unavailable. Try again.", reason: voiceGate.reason }, voiceGate.status);
   }
 
   const retryAfter = await getRetryAfter(request, rateBuckets.audio);
@@ -111,7 +117,7 @@ export async function POST(request: Request) {
   } });
   // A read-back is live text: only a hosted voice can say it (Azure, else Gemini). Without either the words stay on screen.
   if (readBack && config?.provider !== "azure") {
-    const key = process.env.GEMINI_API_KEY?.trim();
+    const key = geminiApiKey();
     if (!key) return jsonNoStore({ message: "No hosted voice is configured for read-backs." }, 503);
     return geminiSpeech(key, text);
   }

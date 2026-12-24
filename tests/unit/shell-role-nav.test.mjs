@@ -13,7 +13,7 @@ const { SHELL_NAV, shellNavItems, providerKindLabel } = await loadTs(
 
 const hrefs = (role) => shellNavItems(role).map((i) => i.href);
 const MOTHER_ONLY = ["/app", "/app/jibonrekha", "/app/ask", "/app/care", "/app/bondhon",
-  "/app/bujhi", "/app/wellbeing", "/app/poth", "/app/accessibility", "/app/account"];
+  "/app/bujhi", "/app/shusthota", "/app/poth", "/app/accessibility", "/app/account"];
 
 test("mother sidebar keeps her modules", () => {
   for (const href of MOTHER_ONLY.slice(0, 9)) assert.ok(hrefs("mother").includes(href), href);
@@ -22,19 +22,19 @@ test("mother sidebar keeps her modules", () => {
 });
 
 test("provider (doctor + CHW) sidebar: own destinations only, no mother modules", () => {
-  assert.deepEqual(hrefs("provider"), ["/provider", "/provider/bondhon", "/account", "/account/safety"]);
+  assert.deepEqual(hrefs("provider"), ["/provider", "/provider/bondhon", "/account/poth", "/account", "/account/safety"]);
   for (const href of MOTHER_ONLY) assert.ok(!hrefs("provider").includes(href), href);
   assert.equal(SHELL_NAV.provider.urgentHref, "/account/safety");
 });
 
 test("supporter sidebar: own destinations only, no mother/provider modules", () => {
-  assert.deepEqual(hrefs("supporter"), ["/supporter", "/account", "/account/safety"]);
+  assert.deepEqual(hrefs("supporter"), ["/supporter", "/account/poth", "/account", "/account/safety"]);
   for (const href of [...MOTHER_ONLY, "/provider", "/provider/bondhon"])
     assert.ok(!hrefs("supporter").includes(href), href);
 });
 
-test("member sidebar: account + warning signs only", () => {
-  assert.deepEqual(hrefs("member"), ["/account", "/account/safety"]);
+test("member sidebar: poth + warning signs (account card is the account entry)", () => {
+  assert.deepEqual(hrefs("member"), ["/account/poth", "/account/safety"]);
 });
 
 test("every role has mobile bottom nav within its own destinations", () => {
@@ -101,7 +101,7 @@ test("signed-in non-mother roles keep warning signs + urgent help in shell, publ
 });
 
 test("account item highlights exact only, so /account/safety is not Account", () => {
-  for (const role of ["provider", "supporter", "member"]) {
+  for (const role of ["provider", "supporter"]) {
     const item = shellNavItems(role).find((i) => i.href === "/account");
     assert.equal(item.exact, true, role);
     const safety = shellNavItems(role).find((i) => i.href === "/account/safety");
@@ -118,7 +118,7 @@ test("CHW label is distinct from doctor in sidebar and account", () => {
   assert.deepEqual(providerKindLabel(undefined), { en: "Care provider", bn: "সেবাদাতা" });
   assert.match(read("src/app/provider/layout.tsx"), /roleLabel=\{providerKindLabel\(profile\.providerKinds\)\}/);
   assert.match(read("src/app/account/layout.tsx"), /profile\.role === "provider" \? providerKindLabel\(profile\.providerKinds\) : null/);
-  assert.match(read("src/features/auth/AuthShell.tsx"), /side-account-sub">\{roleLabel \?/);
+  assert.match(read("src/features/auth/AuthShell.tsx"), /side-account-sub">\{t\(roleLabel \?\? shellRoleLabel\(nav\)\)\}/);
   // Account page role pills/card use the same distinct label.
   assert.match(read("src/features/auth/account/account-copy.ts"), /role === "provider" \? t\(providerKindLabel\(providerKinds\)\)/);
   assert.match(read("src/features/auth/AccountWorkspace.tsx"), /roleName\(r\.role, t, account\.provider\?\.kinds\)/);
@@ -142,7 +142,7 @@ test("sidebar links register one click: drawer closes on route change, pending +
   // No close-in-onClick unmounting the clicked drawer link.
   assert.doesNotMatch(shell, /sidebar\(\(\) => setMenuOpen\(false\)\)/);
   assert.match(shell, /if \(menuRoute !== routePath\) \{\s*setMenuRoute\(routePath\);\s*setMenuOpen\(false\);/);
-  assert.match(shell, /sidebar\(\(href\) => \{ if \(href === routePath\) setMenuOpen\(false\); \}\)/);
+  assert.match(shell, /sidebar\(closeIfCurrentPage, true\)/);
   // Nav links show pending state; no preventDefault on sidebar links.
   assert.match(shell, /useLinkStatus/);
   assert.match(shell, /<NavPending label=/);

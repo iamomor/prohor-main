@@ -32,7 +32,7 @@ export function SupportersPanel({ account, connections, act, busy }: {
   async function revoke(c: SupporterConnection, name: string) {
     const question = isMother
       ? t({ en: `Stop ${name}'s access? They will no longer be connected to you.`, bn: `${name}-এর সহায়তা বন্ধ করবেন? তিনি আর আপনার সঙ্গে যুক্ত থাকবেন না।` })
-      : t({ en: `Leave ${name}'s support circle?`, bn: `${name}-এর সহায়তাকারী তালিকা থেকে সরে যাবেন?` });
+      : t({ en: `Leave ${name}'s support circle?`, bn: `${name}-এর সহায়ক তালিকা থেকে সরে যাবেন?` });
     if (!window.confirm(question)) return;
     const result = await act({ action: "revoke", connectionId: c.id });
     announce(result.ok, result.ok ? "saved" : result.code);
@@ -49,7 +49,7 @@ export function SupportersPanel({ account, connections, act, busy }: {
   };
 
   const person = (c: SupporterConnection) => {
-    const name = isMother ? c.supporterName || t({ en: "Supporter", bn: "সহায়তাকারী" }) : c.motherName || t({ en: "Mother", bn: "মা" });
+    const name = isMother ? c.supporterName || t({ en: "Supporter", bn: "সহায়ক" }) : c.motherName || t({ en: "Mother", bn: "মা" });
     return (
       <li key={c.id} className="acct-person" data-ended={c.status === "revoked" || c.status === "expired" || undefined}>
         <span className="acct-person-avatar acct-person-initial" aria-hidden="true">{name.trim().charAt(0).toUpperCase() || "•"}</span>
@@ -83,7 +83,7 @@ export function SupportersPanel({ account, connections, act, busy }: {
         <div className="acct-card-head">
           <div className="grid gap-1">
             <h2 id="acct-supporters-title" className="acct-h2">
-              {isMother ? t({ en: "Your supporters", bn: "আপনার সহায়তাকারী" }) : t({ en: "Mothers you support", bn: "যে মায়েদের সহায়তা করছেন" })}
+              {isMother ? t({ en: "Your supporters", bn: "আপনার সহায়ক" }) : t({ en: "Mothers you support", bn: "যে মায়েদের সহায়তা করছেন" })}
             </h2>
             <p className="acct-hint">{isMother
               ? t({ en: "Family or friends who help you during pregnancy and after birth. You decide who, with what, and for how long.", bn: "গর্ভকালে ও সন্তান জন্মের পর যাঁরা আপনাকে সাহায্য করেন — পরিবার বা বন্ধু। কে, কোন কাজে, কতদিন — সব আপনিই ঠিক করেন।" })
@@ -91,7 +91,7 @@ export function SupportersPanel({ account, connections, act, busy }: {
           </div>
           {isMother && !inviting && (
             <button ref={openButton} type="button" className="acct-btn acct-btn-primary" onClick={() => { setInviting(true); setStatus(null); setInvitation(""); }}>
-              <UserPlus size={17} aria-hidden="true" />{t({ en: "Add a supporter", bn: "সহায়তাকারী যোগ করুন" })}
+              <UserPlus size={17} aria-hidden="true" />{t({ en: "Add a supporter", bn: "সহায়ক যোগ করুন" })}
             </button>
           )}
         </div>
@@ -112,7 +112,7 @@ export function SupportersPanel({ account, connections, act, busy }: {
         ) : !inviting && (
           <div className="acct-empty">
             <span className="acct-empty-icon" aria-hidden="true"><HeartHandshake size={26} /></span>
-            <p className="font-semibold">{isMother ? t({ en: "No supporters yet", bn: "এখনও কোনো সহায়তাকারী নেই" }) : t({ en: "You are not connected to a mother yet", bn: "এখনও কোনো মায়ের সঙ্গে যুক্ত হননি" })}</p>
+            <p className="font-semibold">{isMother ? t({ en: "No supporters yet", bn: "এখনও কোনো সহায়ক নেই" }) : t({ en: "You are not connected to a mother yet", bn: "এখনও কোনো মায়ের সঙ্গে যুক্ত হননি" })}</p>
             <p className="acct-hint">{isMother
               ? t({ en: "Add your husband, mother, sister or a friend so they know how to help you.", bn: "স্বামী, মা, বোন বা বন্ধুকে যোগ করুন, যাতে তাঁরা জানেন কীভাবে আপনাকে সাহায্য করবেন।" })
               : t({ en: "Share your account ID with the mother, then enter the code she gives you above.", bn: "মাকে আপনার অ্যাকাউন্ট আইডি দিন, তারপর তিনি যে কোড দেবেন সেটি উপরে লিখুন।" })}</p>
@@ -128,7 +128,7 @@ export function SupportersPanel({ account, connections, act, busy }: {
 
       {isMother && (
         <section className="acct-card" aria-labelledby="acct-privacy-title">
-          <h2 id="acct-privacy-title" className="acct-h2"><Lock size={19} aria-hidden="true" className="text-pro-primary" />{t({ en: "What supporters can see", bn: "সহায়তাকারীরা কী দেখতে পান" })}</h2>
+          <h2 id="acct-privacy-title" className="acct-h2"><Lock size={19} aria-hidden="true" className="text-pro-primary" />{t({ en: "What supporters can see", bn: "সহায়করা কী দেখতে পান" })}</h2>
           <div className="acct-see-grid">
             <div className="acct-see" data-tone="ok">
               <h3 className="acct-h3"><Eye size={17} aria-hidden="true" />{t({ en: "They can see", bn: "তাঁরা দেখতে পান" })}</h3>
@@ -187,13 +187,13 @@ function InviteForm({ act, busy, onCancel, onCreated, onError }: {
   return (
     <form className="acct-wizard" onSubmit={submit} aria-labelledby="acct-invite-title" noValidate>
       <div className="acct-card-head">
-        <h3 id="acct-invite-title" className="acct-h3 text-lg"><UserPlus size={18} aria-hidden="true" />{t({ en: "Add a supporter", bn: "সহায়তাকারী যোগ করুন" })}</h3>
+        <h3 id="acct-invite-title" className="acct-h3 text-lg"><UserPlus size={18} aria-hidden="true" />{t({ en: "Add a supporter", bn: "সহায়ক যোগ করুন" })}</h3>
         <button type="button" className="acct-icon-btn" onClick={onCancel} aria-label={t({ en: "Close without adding", bn: "যোগ না করে বন্ধ করুন" })}><X size={18} aria-hidden="true" /></button>
       </div>
 
       <div className="acct-step">
         <label htmlFor="supporter-id" className="acct-step-title"><span className="acct-num" aria-hidden="true">১</span>{t({ en: "Their PROHOR account ID", bn: "তাঁর প্রহর অ্যাকাউন্ট আইডি" })}</label>
-        <p id="supporter-id-hint" className="acct-hint">{t({ en: "Your supporter makes a free PROHOR account as a supporter, then copies the ID from Account → Mothers you support and sends it to you.", bn: "সহায়তাকারী প্রহরে ‘সহায়তাকারী’ হিসেবে বিনামূল্যে অ্যাকাউন্ট খুলবেন, তারপর ‘অ্যাকাউন্ট → যে মায়েদের সহায়তা করছেন’ থেকে আইডি কপি করে আপনাকে পাঠাবেন।" })}</p>
+        <p id="supporter-id-hint" className="acct-hint">{t({ en: "Your supporter makes a free PROHOR account as a supporter, then copies the ID from Account → Mothers you support and sends it to you.", bn: "সহায়ক প্রহরে ‘সহায়ক’ হিসেবে বিনামূল্যে অ্যাকাউন্ট খুলবেন, তারপর ‘অ্যাকাউন্ট → যে মায়েদের সহায়তা করছেন’ থেকে আইডি কপি করে আপনাকে পাঠাবেন।" })}</p>
         <input id="supporter-id" className="acct-input acct-code" required autoComplete="off" spellCheck={false} maxLength={36} lang="en" dir="ltr"
           placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value={supporterId} aria-describedby="supporter-id-hint supporter-id-error"
           aria-invalid={touched && !idValid} onChange={(e) => setSupporterId(e.target.value.trim())} />
@@ -221,7 +221,7 @@ function InviteForm({ act, busy, onCancel, onCreated, onError }: {
         {touched && !areas.length && <p id="areas-error" className="acct-field-error">{t({ en: "Choose at least one.", bn: "অন্তত একটি বেছে নিন।" })}</p>}
         <div className="acct-callout"><Lock size={18} aria-hidden="true" /><span>{t({
           en: "This tells your supporter how you would like help. It does not open your health records, reports, diary or AI conversations, and PROHOR does not send reminders or book transport by itself yet.",
-          bn: "এতে সহায়তাকারী জানবেন আপনি কীভাবে সাহায্য চান। এতে আপনার স্বাস্থ্য নথি, রিপোর্ট, ডায়েরি বা এআই কথোপকথন খুলে যায় না। প্রহর এখনও নিজে থেকে রিমাইন্ডার পাঠায় না বা গাড়ি ডাকে না।",
+          bn: "এতে সহায়ক জানবেন আপনি কীভাবে সাহায্য চান। এতে আপনার স্বাস্থ্য নথি, রিপোর্ট, ডায়েরি বা এআই কথোপকথন খুলে যায় না। প্রহর এখনও নিজে থেকে রিমাইন্ডার পাঠায় না বা গাড়ি ডাকে না।",
         })}</span></div>
       </fieldset>
 
@@ -262,7 +262,7 @@ function InvitationCode({ code, onDone }: { code: string; onDone: () => void }) 
   return (
     <div className="acct-invite-code" role="region" aria-labelledby="acct-code-title">
       <h3 id="acct-code-title" ref={heading} tabIndex={-1} className="acct-h3"><KeyRound size={18} aria-hidden="true" />{t({ en: "Invitation code created", bn: "আমন্ত্রণ কোড তৈরি হয়েছে" })}</h3>
-      <p className="acct-hint">{t({ en: "Send this code privately to your supporter (for example by SMS or WhatsApp). It is shown only now and works once.", bn: "কোডটি গোপনে আপনার সহায়তাকারীকে পাঠান (যেমন এসএমএস বা হোয়াটসঅ্যাপে)। এটি শুধু এখনই দেখানো হচ্ছে এবং একবারই কাজ করবে।" })}</p>
+      <p className="acct-hint">{t({ en: "Send this code privately to your supporter (for example by SMS or WhatsApp). It is shown only now and works once.", bn: "কোডটি গোপনে আপনার সহায়ককে পাঠান (যেমন এসএমএস বা হোয়াটসঅ্যাপে)। এটি শুধু এখনই দেখানো হচ্ছে এবং একবারই কাজ করবে।" })}</p>
       <textarea className="acct-input acct-code" readOnly rows={2} value={code} aria-label={t({ en: "Invitation code", bn: "আমন্ত্রণ কোড" })} onFocus={(e) => e.currentTarget.select()} />
       <div className="acct-actions">
         <button type="button" className="acct-btn acct-btn-primary" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => undefined)}>
@@ -279,12 +279,18 @@ function AcceptForm({ account, act, busy, onResult }: { account: AccountAccess; 
   const { t } = useLanguage();
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
+  const [showId, setShowId] = useState(false);
   return (
     <div className="acct-wizard">
       <div className="acct-step">
         <span className="acct-step-title"><span className="acct-num" aria-hidden="true">১</span>{t({ en: "Give the mother your account ID", bn: "মাকে আপনার অ্যাকাউন্ট আইডি দিন" })}</span>
         <div className="acct-id-row">
-          <code lang="en" dir="ltr">{account.userId}</code>
+          {showId
+            ? <code lang="en" dir="ltr">{account.userId}</code>
+            : <span className="acct-hint">{t({ en: "Your account ID is hidden. Copy it, or show it only to the mother you support.", bn: "আপনার অ্যাকাউন্ট আইডি লুকানো আছে। কপি করুন, অথবা শুধু যে মাকে সহায়তা করেন তাঁকেই দেখান।" })}</span>}
+          <button type="button" className="acct-btn acct-btn-sm" aria-expanded={showId} onClick={() => setShowId(!showId)}>
+            {showId ? t({ en: "Hide ID", bn: "আইডি লুকান" }) : t({ en: "Show ID", bn: "আইডি দেখান" })}
+          </button>
           <button type="button" className="acct-btn acct-btn-sm" onClick={() => void navigator.clipboard.writeText(account.userId).then(() => setCopied(true), () => undefined)}>
             {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}{copied ? t({ en: "Copied", bn: "কপি হয়েছে" }) : t({ en: "Copy ID", bn: "আইডি কপি করুন" })}
           </button>
@@ -297,8 +303,13 @@ function AcceptForm({ account, act, busy, onResult }: { account: AccountAccess; 
         if (result.ok) setCode("");
       }}>
         <label htmlFor="accept-code" className="acct-step-title"><span className="acct-num" aria-hidden="true">২</span>{t({ en: "Enter the invitation code she sends you", bn: "তিনি যে আমন্ত্রণ কোড পাঠাবেন, সেটি লিখুন" })}</label>
-        <textarea id="accept-code" className="acct-input acct-code" required maxLength={64} rows={2} lang="en" dir="ltr" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value.trim())} />
-        <button className="acct-btn acct-btn-primary w-fit" disabled={busy || code.length !== 64}><Check size={16} aria-hidden="true" />{t({ en: "Accept invitation", bn: "আমন্ত্রণ গ্রহণ করুন" })}</button>
+        <textarea id="accept-code" className="acct-input acct-code" required maxLength={64} rows={2} lang="en" dir="ltr" spellCheck={false} value={code} aria-describedby="accept-code-hint" onChange={(e) => setCode(e.target.value.trim())} />
+        <p id="accept-code-hint" className="acct-hint" role="status">
+          {code.length === 64
+            ? t({ en: "Code complete — you can accept the invitation.", bn: "কোড সম্পূর্ণ — এখন আমন্ত্রণ গ্রহণ করতে পারবেন।" })
+            : t({ en: "Paste the full 64-character invitation code to enable Accept.", bn: "গ্রহণ চালু করতে পুরো ৬৪ অক্ষরের আমন্ত্রণ কোড বসান।" })}
+        </p>
+        <button className="acct-btn acct-btn-primary w-fit" disabled={busy || code.length !== 64} aria-describedby="accept-code-hint"><Check size={16} aria-hidden="true" />{t({ en: "Accept invitation", bn: "আমন্ত্রণ গ্রহণ করুন" })}</button>
       </form>
     </div>
   );

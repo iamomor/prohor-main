@@ -42,6 +42,16 @@ const warningSigns: ShellNavItem = {
   icon: "ShieldCheck",
   module: "Shonket",
 };
+// Poth is intentionally for every signed-in role; non-mothers reach the same
+// module under /account/poth (mother keeps /app/poth), so it belongs in
+// their nav instead of being an orphan route.
+const pothItem: ShellNavItem = {
+  href: "/account/poth",
+  en: "Find care",
+  bn: "সেবা খুঁজুন",
+  icon: "MapPin",
+  module: "Poth",
+};
 const accountItem: ShellNavItem = {
   href: "/account",
   en: "Account",
@@ -68,6 +78,17 @@ export function providerKindLabel(
   return { en: "Care provider", bn: "সেবাদাতা" };
 }
 
+/** Sidebar role label for every role (provider kinds stay distinct). */
+export function shellRoleLabel(
+  role: ShellRole,
+  kinds?: readonly ("doctor" | "chw")[] | null,
+): { en: string; bn: string } {
+  if (role === "provider") return providerKindLabel(kinds);
+  if (role === "mother") return { en: "Mother", bn: "মা" };
+  if (role === "supporter") return { en: "Supporter", bn: "সহায়ক" };
+  return { en: "Member", bn: "সদস্য" };
+}
+
 export const SHELL_NAV: Record<ShellRole, ShellNav> = {
   mother: {
     home: "/app",
@@ -90,10 +111,10 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
         items: [
           { href: "/app/bondhon", en: "Sharing & supporters", bn: "শেয়ার ও সহায়ক", icon: "HandHeart", module: "Bondhon" },
           { href: "/app/bujhi", en: "Reports", bn: "রিপোর্ট", icon: "FolderOpen", module: "Bujhi" },
-          { href: "/app/wellbeing", en: "Wellbeing & diary", bn: "সুস্থতা ও ডায়েরি", icon: "Sprout", module: "Shusthota" },
+          { href: "/app/shusthota", en: "Wellbeing & diary", bn: "সুস্থতা ও ডায়েরি", icon: "Sprout", module: "Shusthota" },
           { href: "/app/poth", en: "Find care", bn: "সেবা খুঁজুন", icon: "MapPin", module: "Poth" },
           // Same reviewed content as public /safety; an expired session lands on sign-in, which links to /safety.
-          { href: "/app/safety", en: "Warning signs", bn: "সতর্কতার লক্ষণ", icon: "ShieldCheck" },
+          { href: "/app/safety", en: "Warning signs", bn: "সতর্কতার লক্ষণ", icon: "ShieldCheck", module: "Shonket" },
           { href: "/app/accessibility", en: "Accessibility", bn: "অ্যাক্সেসিবিলিটি", icon: "Accessibility", module: "Adapt" },
         ],
       },
@@ -103,6 +124,7 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
       { href: "/app/jibonrekha", en: "Journey", bn: "সফর", icon: "Activity" },
       { href: "/app/ask", en: "Ask", bn: "জিজ্ঞাসা", icon: "MessageCircle" },
       { href: "/app/care", en: "Care", bn: "সেবা", icon: "HandHeart" },
+      { href: "/app/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
     ],
   },
   // Doctor + স্বাস্থ্যকর্মী (CHW): care queue, Bondhon sharing, account.
@@ -119,11 +141,12 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
           { href: "/provider/bondhon", en: "Bondhon requests & sharing", bn: "বন্ধনের অনুরোধ ও শেয়ার", icon: "Users", module: "Bondhon" },
         ],
       },
-      { en: "More", bn: "আরও", items: [accountItem, warningSigns] },
+      { en: "More", bn: "আরও", items: [pothItem, accountItem, warningSigns] },
     ],
     mobile: [
       { href: "/provider", en: "Home", bn: "হোম", icon: "House", exact: true },
       { href: "/provider/bondhon", en: "Bondhon", bn: "বন্ধন", icon: "Users" },
+      { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],
   },
@@ -139,10 +162,11 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
           { href: "/supporter", en: "Support tasks", bn: "সহায়তার কাজ", icon: "HandHeart", exact: true },
         ],
       },
-      { en: "More", bn: "আরও", items: [accountItem, warningSigns] },
+      { en: "More", bn: "আরও", items: [pothItem, accountItem, warningSigns] },
     ],
     mobile: [
       { href: "/supporter", en: "Home", bn: "হোম", icon: "House", exact: true },
+      { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
     ],
   },
@@ -150,8 +174,12 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
     home: "/account",
     accountHref: "/account",
     urgentHref: "/account/safety",
-    sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [accountItem, warningSigns] }],
-    mobile: [{ href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true }],
+    sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [pothItem, warningSigns] }],
+    mobile: [
+      { href: "/account/poth", en: "Find care", bn: "সেবা খুঁজুন", icon: "MapPin" },
+      { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
+      { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },
+    ],
   },
 };
 

@@ -993,6 +993,15 @@
   color: var(--pro-muted);
 }
 
+.auth-status[data-banner="true"] {
+  border: 1.5px solid var(--pro-primary);
+  background: var(--pro-surface);
+  border-radius: var(--pro-radius-card);
+  padding: 0.75rem 1rem;
+  color: var(--pro-text);
+  font-weight: 600;
+}
+
 .auth-status[data-invalid="true"] {
   color: var(--pro-danger);
   font-weight: 500;
@@ -1152,6 +1161,6 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 .side-account-avatar { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--pro-primary); color: var(--pro-on-primary); font-weight: 650; }
 .side-account-text { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
 .side-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
-.side-account-sub { font-size: 0.8125rem; color: var(--pro-muted); }
+.side-account-sub { font-size: 0.8125rem; color: var(--pro-muted); overflow-wrap: anywhere; line-height: 1.35; }
 .side-account-arrow { flex: none; color: var(--pro-muted); }
 @media (prefers-reduced-motion: reduce) { .side-account { transition: none; } }

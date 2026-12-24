@@ -2,12 +2,19 @@ import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson } from "@/lib/auth/validation";
 import { outdoorExplanationRequest, outdoorExplanationSelection, outdoorHighlightSelection, publishedOutdoorTemplates } from "@/lib/contracts/shusthota-outdoor";
 import { aiRateLimitKey, aiRouteAccess, hasStrictSameOrigin } from "@/features/shusthota/ai-route-auth";
-import { checkUserRateLimit } from "@/features/shusthota/server-limits";
+import { checkUserRateLimit, DEMO_AI_SHARED_PER_MINUTE, demoAiDailyBudgetRetry } from "@/features/shusthota/server-limits";
 import { getRetryAfter } from "@/features/barta/chat-rate-limit";
 import { geminiServiceState, getGeminiJson } from "@/features/shusthota/gemini-json";
 
 export const runtime = "nodejs";
 export const maxDuration = 5;
+
+// The demo pick depends only on the fixed synthetic fact list, so a validated
+// demo highlight is cached per fact set: repeat demo taps neither burn the
+// shared Gemini quota nor count against the demo budget. Consent and the
+// server AI switch are still checked before a cached pick is returned.
+const demoPickCache = new Map<string, { fact: string; expires: number }>();
+const DEMO_PICK_CACHE_MS = 6 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
   if (!hasStrictSameOrigin(request)) return jsonNoStore({ mode: "forbidden", reason: "forbidden" }, 403);
@@ -20,9 +27,16 @@ export async function POST(request: Request) {
   if (!demo && !options.length) return jsonNoStore({ mode: "no_match" }, 200);
   const generate = getGeminiJson(process.env.PROHOR_SHUSTHOTA_OUTDOOR_AI, process.env.PROHOR_SHUSTHOTA_OUTDOOR_MODEL);
   if (!generate) { const state = geminiServiceState(process.env.PROHOR_SHUSTHOTA_OUTDOOR_AI, process.env.PROHOR_SHUSTHOTA_OUTDOOR_MODEL); return jsonNoStore({ mode: "off", reason: state === "ready" ? "unavailable" : state }, 200); }
+  const demoCacheKey = demo ? [...facts].sort().join(",") : "";
+  if (demo) {
+    const cached = demoPickCache.get(demoCacheKey);
+    if (cached && cached.expires > Date.now() && facts.includes(cached.fact as typeof facts[number]))
+      return jsonNoStore({ mode: "highlight", fact: cached.fact }, 200);
+  }
   const demoBucket = access.bucket === "demo";
   const retry = checkUserRateLimit(aiRateLimitKey(request, access), { name: demoBucket ? "shusthota-outdoor-demo" : "shusthota-outdoor", max: demoBucket ? 3 : 6 })
-    || await getRetryAfter(request, { name: demoBucket ? "shusthota-outdoor-demo-total" : "shusthota-outdoor-total", max: demoBucket ? 60 : 300, shared: true });
+    || await getRetryAfter(request, { name: demoBucket ? "shusthota-outdoor-demo-total" : "shusthota-outdoor-total", max: demoBucket ? DEMO_AI_SHARED_PER_MINUTE : 300, shared: true })
+    || (demoBucket ? demoAiDailyBudgetRetry() : 0);
   if (retry) {
     const response = jsonNoStore({ mode: "busy" }, 429);
     response.headers.set("Retry-After", String(retry));
@@ -42,7 +56,10 @@ export async function POST(request: Request) {
         if (result.success) {
           const { fact } = result.data;
           if (fact === "no_match") return jsonNoStore({ mode: "no_match" }, 200);
-          if (facts.includes(fact)) return jsonNoStore({ mode: "highlight", fact }, 200);
+          if (facts.includes(fact)) {
+          demoPickCache.set(demoCacheKey, { fact, expires: Date.now() + DEMO_PICK_CACHE_MS });
+          return jsonNoStore({ mode: "highlight", fact }, 200);
+        }
         }
       } catch { /* Source measurements still work. */ }
     }

@@ -7,6 +7,7 @@ import { logAiDemo, setAiFeature, syncAiConsent, useAiDemo } from "./ai-demo-sto
 import type { FoodStage } from "./nutrition";
 import { publicEducationOptions } from "./public-education";
 import { AiBadge } from "./V6Ui";
+import { busyWaitWords } from "./format";
 import { SpeakButton } from "./voice/SpeakButton";
 
 type Match = ReturnType<typeof publicEducationOptions>[number];
@@ -106,25 +107,26 @@ function EducationControl({ focus, stage }: { focus: "food" | "movement"; stage?
   const { language, t } = useLanguage();
   const ai = useAiDemo();
   const request = useRef<AbortController | null>(null);
-  const [result, setResult] = useState<Awaited<ReturnType<typeof selectPublicEducation>> | { kind: "off" } | { kind: "sync_failed" } | null>(null);
+  const [result, setResult] = useState<Awaited<ReturnType<typeof selectPublicEducation>> | { kind: "off" } | { kind: "sync_failed" } | { kind: "loading_choice" } | null>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => () => request.current?.abort(), []);
   // Turning the stage AI off stops any pending pick and clears its result.
   // Aborting is external cleanup (effect); clearing state adjusts during
   // render when the toggle changes, per React's recommended pattern.
   useEffect(() => {
-    if (!ai.enabled.stage) request.current?.abort();
-  }, [ai.enabled.stage]);
+    if (ai.consentLoaded && !ai.enabled.stage) request.current?.abort();
+  }, [ai.consentLoaded, ai.enabled.stage]);
   const [prevStageEnabled, setPrevStageEnabled] = useState(ai.enabled.stage);
   if (ai.enabled.stage !== prevStageEnabled) {
     setPrevStageEnabled(ai.enabled.stage);
-    if (!ai.enabled.stage) {
+    if (ai.consentLoaded && !ai.enabled.stage) {
       setLoading(false);
       setResult(current => (current && current.kind !== "off" ? null : current));
     }
   }
 
   async function run() {
+    if (!ai.consentLoaded) { setResult({ kind: "loading_choice" }); return; }
     if (!ai.enabled.stage) { setResult({ kind: "off" }); return; }
     const allowed = stage ? stageTopics[focus][stage] : undefined;
     // No reviewed topic fits this stage: say so without calling Gemini.
@@ -149,20 +151,22 @@ function EducationControl({ focus, stage }: { focus: "food" | "movement"; stage?
   }
 
   return <div className="sm">
-    <button type="button" className="link plain sm" disabled={loading} onClick={() => void run()}>
+    <button type="button" className="btn" aria-pressed={ai.consentLoaded ? ai.enabled.stage : undefined} disabled={loading || !ai.consentLoaded} aria-describedby={!ai.consentLoaded ? "stage-ai-loading" : undefined} onClick={() => void run()}>
       {focus === "food" ? t({ en: "Find food information with AI", bn: "এআই দিয়ে খাবারের তথ্য খুঁজুন" }) :
         t({ en: "Find movement information with AI", bn: "এআই দিয়ে নড়াচড়ার তথ্য খুঁজুন" })}
     </button>
+    {!ai.consentLoaded && <span className="xs mu" role="status" id="stage-ai-loading">{t({ en: "Loading your AI choice…", bn: "আপনার এআই বাছাই আনা হচ্ছে…" })}</span>}
     <div role="status">
       {loading && t({ en: "Looking in Barta’s published sources…", bn: "বার্তার প্রকাশিত উৎসে খোঁজা হচ্ছে…" })}
+      {result?.kind === "loading_choice" && t({ en: "Loading your AI choice… try again in a moment. The reviewed information above still works without AI.", bn: "আপনার এআই বাছাই আনা হচ্ছে… একটু পরে আবার চেষ্টা করুন। ওপরের যাচাই করা তথ্য এআই ছাড়াই চলবে।" })}
       {result?.kind === "off" && <>{t({ en: "Stage suggestions are turned off. ", bn: "ধাপ অনুযায়ী পরামর্শ বন্ধ আছে। " })}
-        <button type="button" className="link plain xs" onClick={() => setAiFeature("stage", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
+        <button type="button" className="btn" aria-pressed={false} onClick={() => setAiFeature("stage", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
         {t({ en: " The reviewed information above still works without AI.", bn: " ওপরের যাচাই করা তথ্য এআই ছাড়াই চলবে।" })}</>}
       {result?.kind === "none" && t({ en: "No approved topic matched.", bn: "অনুমোদিত কোনো বিষয় মেলেনি।" })}
       {result?.kind === "consent_off" && <>{t({ en: "This AI choice is turned off in your settings, so nothing was sent. ", bn: "আপনার সেটিংসে এই এআই পছন্দ বন্ধ আছে, তাই কিছু পাঠানো হয়নি। " })}
-        <button type="button" className="link plain xs" onClick={() => setAiFeature("stage", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
+        <button type="button" className="btn" aria-pressed={false} onClick={() => setAiFeature("stage", true)}>{t({ en: "Turn it on", bn: "চালু করুন" })}</button>
         {t({ en: " The reviewed information above still works without AI.", bn: " ওপরের যাচাই করা তথ্য এআই ছাড়াই চলবে।" })}</>}
-      {result?.kind === "busy" && t({ en: "AI is busy right now (too many requests). Wait a little, then try again. The reviewed information above still works.", bn: "এআই এখন ব্যস্ত (অনেক অনুরোধ এসেছে)। একটু অপেক্ষা করে আবার চেষ্টা করুন। ওপরের যাচাই করা তথ্য ঠিকই চলবে।" })}
+      {result?.kind === "busy" && <>{t({ en: "AI is busy right now (too many requests). ", bn: "এআই এখন ব্যস্ত (অনেক অনুরোধ এসেছে)। " })}{t(busyWaitWords(result.retryAfter))}{t({ en: " The reviewed information above still works.", bn: " ওপরের যাচাই করা তথ্য ঠিকই চলবে।" })}</>}
       {result?.kind === "service_off" && t({ en: "Your AI choice is on, but the AI service is switched off on our server right now, so nothing was sent. The reviewed information above still works.", bn: "আপনার এআই পছন্দ চালু আছে, কিন্তু আমাদের সার্ভারে এআই সেবা এখন বন্ধ, তাই কিছু পাঠানো হয়নি। ওপরের যাচাই করা তথ্য ঠিকই চলবে।" })}
       {result?.kind === "sync_failed" && t({ en: "Your AI choice could not be saved to your account, so nothing was sent. Check your connection and try again.", bn: "আপনার এআই পছন্দ অ্যাকাউন্টে রাখা যায়নি, তাই কিছু পাঠানো হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।" })}
       {result?.kind === "unavailable" && t({ en: "AI is unavailable right now. You can still open Barta.", bn: "এআই এখন পাওয়া যাচ্ছে না। বার্তা খুলতে পারেন।" })}

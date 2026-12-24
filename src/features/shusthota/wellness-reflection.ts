@@ -137,8 +137,10 @@ export function reflectionFacts(snapshot: WellnessReflection, metrics: readonly 
       if (total(values) - values.prefer_not_to_say < 5) continue;
       for (const [answer, numerator] of Object.entries(values)) {
         if (answer === "prefer_not_to_say" || numerator === 0) continue;
+        // Denominator is days she answered this metric, not the whole
+        // window: "3 of 7 days" must not imply she answered all 7.
         facts.push({ id: `${window}-${metric}-${answer}`, metric, window, numerator,
-          denominator: window, unit: "days", templateId: "days_with_answer" });
+          denominator: total(values), unit: "days", templateId: "days_with_answer" });
       }
     }
   }

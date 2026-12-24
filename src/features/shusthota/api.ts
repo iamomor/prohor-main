@@ -77,7 +77,13 @@ export function shusthotaErrorCopy(error: unknown, action: ShusthotaErrorAction)
         : { en: "That was a lot of requests at once. Please wait a minute and try again.", bn: "একটু বেশি অনুরোধ হয়ে গেছে। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।" };
     }
     if (error.status === 409) {
-      return { en: "This check-in is shared with a provider. Stop sharing in Bondhon first, then clear it.", bn: "এই খোঁজখবর একজন সেবাদাতার সঙ্গে শেয়ার করা আছে। আগে বন্ধনে শেয়ার বন্ধ করে তারপর মুছুন।" };
+      // Only clearing is blocked by an active share; a 409 on save/load is a
+      // retry/conflict the server could not confirm, not a sharing claim.
+      return action === "delete"
+        ? { en: "This check-in is shared with a provider. Stop sharing in Bondhon first, then clear it.", bn: "এই খোঁজখবর একজন সেবাদাতার সঙ্গে শেয়ার করা আছে। আগে বন্ধনে শেয়ার বন্ধ করে তারপর মুছুন।" }
+        : action === "save"
+        ? { en: "This entry could not be confirmed. Check your history before retrying.", bn: "এই লেখাটি নিশ্চিত করা যায়নি। আবার চেষ্টার আগে আপনার ইতিহাস দেখুন।" }
+        : { en: "Your history changed while loading. Reload the page and try again.", bn: "আনার সময় আপনার ইতিহাস বদলে গেছে। পাতা নতুন করে খুলে আবার চেষ্টা করুন।" };
     }
     if (error.status === 400) {
       return action === "delete"
@@ -425,7 +431,7 @@ export async function getHabits(signal?: AbortSignal): Promise<HabitRecord[]> {
 }
 // The server returns the existing habit with `duplicate: true` (200) when an
 // active habit already has the same normalized label, instead of inserting.
-const habitCreatedSchema = z.object({ saved: z.literal(true), id: z.uuid(), duplicate: z.boolean().optional() });
+const habitCreatedSchema = z.object({ saved: z.literal(true), id: z.uuid(), duplicate: z.boolean().optional(), iconMismatch: z.boolean().optional() });
 export function createHabit(label: string, icon: HabitRecord["icon"], options?: { retryKey?: string }): Promise<z.infer<typeof habitCreatedSchema>> {
   return mutate(() => requestJson("/api/wellness-habits", habitCreatedSchema, {
     method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },

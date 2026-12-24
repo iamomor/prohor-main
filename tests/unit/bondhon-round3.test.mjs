@@ -24,7 +24,7 @@ test("provider source label names the mother; filter matches list; no checking o
   assert.match(inbox, /displayField\(source\[0\], source\[1\], language, "provider"\)/);
   assert.doesNotMatch(inbox, /bucket\(r\.status\) === filter \|\| r\.id === selected/);
   assert.match(inbox, /if \(!keep\) setDetailState\("loading"\)/);
-  assert.match(inbox, /SignOutButton/);
+  assert.match(read("src/features/auth/AuthShell.tsx"), /SignOutButton/); // sign-out pinned in sidebar, not duplicated in inbox
 });
 
 test("stop-sharing reconciles summary and close dialog immediately", () => {
@@ -43,6 +43,6 @@ test("provider list fetch is not an opening; detail open still audits", () => {
 
 test("task confirm scrolls into view; supporter sign-out visible; EN copy complete", () => {
   assert.match(read("src/features/bondhon/SupportTasksPanel.tsx"), /confirmRef\.current\?\.scrollIntoView/);
-  assert.match(read("src/app/supporter/page.tsx"), /SignOutButton/);
+  assert.match(read("src/features/auth/AuthShell.tsx"), /SignOutButton/); // supporter sign-out pinned in sidebar
   assert.match(read("src/features/bondhon/CareRequestForm.tsx"), /Written reply inside PROHOR/);
 });
