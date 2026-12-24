@@ -1369,7 +1369,7 @@ details.sources[open] > summary {
   /* The sticky "latest answer" button and any sticky banner must never
      sit over the answer she scrolled to: reserve room at both ends. */
   scroll-padding-top: 1rem;
-  scroll-padding-bottom: 4rem;
+  scroll-padding-bottom: 5.5rem;
   overscroll-behavior: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
@@ -2215,7 +2215,9 @@ details.sources[open] > summary {
 .wChip svg { color: var(--pro-primary); }
 .wLink { min-height: 44px; }
 .wTrace { font-size: .8rem; }
-.wThread .thread { width: 100%; max-width: 760px; margin: 0 auto; padding: 1.6rem 1.4rem 1.2rem; gap: 1.1rem; }
+/* Generous bottom padding: after auto-scroll the answer tail and its
+   follow-up chips sit fully above the composer, never half-clipped. */
+.wThread .thread { width: 100%; max-width: 760px; margin: 0 auto; padding: 1.6rem 1.4rem 2.75rem; gap: 1.1rem; }
 .wThread .question { background: var(--pro-primary); color: var(--pro-on-primary); border-radius: 20px 20px 6px 20px; padding: .7rem 1.1rem; font-size: 1.02rem; }
 .wThread .question span { color: inherit; }
 .wThread .answer { position: relative; margin-inline-start: 42px; display: block; padding: 1.1rem 1.25rem 1rem; border: 1px solid var(--w-line); border-radius: 6px 22px 22px 22px; background: var(--pro-elevated); box-shadow: 0 10px 28px -22px color-mix(in srgb,var(--pro-text) 50%,transparent); }
@@ -2323,7 +2325,11 @@ details.sources[open] > summary {
 .wTrayClose { border: 1px solid var(--w-line); min-height: 40px; flex: none; font-size: .88rem; font-weight: 500; padding-inline: .9rem; }
 .wTrayBody { display: flex; padding: 0 1.2rem 1.2rem; overflow: auto; }
 .wTrayBody > section { display: flex; flex-direction: column; gap: .7rem; min-width: 0; min-height: 0; width: 100%; }
-.wTrayBody [data-aac="sentence"] { flex: 0 1 auto; min-height: 0; max-height: 38%; overflow-y: auto; margin-bottom: 0; }
+/* The sentence box never shrinks or scrolls internally: its action row
+   (শেষটা মুছুন / পড়ে শুনুন / আমার প্রশ্নে যোগ করুন) and the বাংলা toggle
+   must be fully visible the moment the board opens. The tray body and
+   the tile grid scroll instead. */
+.wTrayBody [data-aac="sentence"] { flex: none; min-height: 0; max-height: none; overflow: visible; margin-bottom: 0; }
 .wTrayBody [data-aac="categories"] { flex: none; min-width: 0; }
 .wTrayBody [data-aac="tiles"] { flex: 1; min-height: 11rem; overflow-y: auto; align-content: start; scrollbar-width: thin; padding-bottom: .25rem; }
 .wTrayBody [data-aac="sentence-actions"] > button:first-child { border: 1px solid var(--w-line); background: var(--pro-elevated); border-radius: 999px; font-weight: 500; }
@@ -2374,7 +2380,7 @@ details.sources[open] > summary {
 .mobileSheet .wTrayHead h2 small { display: block; }
 .mobileSheet .wTrayClose { display: grid; place-items: center; width: 44px; padding: 0; border: 0; }
 .mobileSheet .wTrayBody > section { gap: .6rem; }
-.mobileSheet .wTrayBody [data-aac="sentence"] { flex: 0 0 auto; max-height: min(34dvh, 16rem); background: var(--pro-surface); border: 0; border-radius: 12px; }
+.mobileSheet .wTrayBody [data-aac="sentence"] { flex: 0 0 auto; max-height: none; overflow: visible; background: var(--pro-surface); border: 0; border-radius: 12px; }
 .mobileSheet .wTrayBody [data-aac="sentence"] > div:nth-child(2):empty { display: none; }
 .mobileSheet [data-aac="sentence-actions"] { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; }
 .mobileSheet [data-aac="sentence-actions"] > button:last-child { width: 100%; justify-content: center; margin: 0; border-radius: 16px; }

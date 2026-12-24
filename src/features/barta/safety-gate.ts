@@ -227,9 +227,9 @@ export function withoutDeniedBleeding(text: string): string {
   // Negation-aware: a denied danger clause is removed so it can neither
   // escalate nor hijack retrieval, while a second reported danger in the
   // same message ("রক্তপাত নেই কিন্তু মাথা প্রচণ্ড ব্যথা") still routes.
-  return text.replace(/(?:রক্তপাত|রক্ত)(?:ও)?\s*(?:হচ্ছে না|হয়নি|নেই|নাই|পড়ছে না|যাচ্ছে না|আসছে না)(?=$|[।,.!?]| কিন্তু| তবে| আর| এবং| শুধু)/gu, "")
+  return text.replace(/(?:রক্তক্ষরণ|রক্তপাত|রক্ত)(?:ও)?\s*(?:হচ্ছে না|হয়নি|নেই|নাই|পড়ছে না|যাচ্ছে না|আসছে না)(?=$|[।,.!?]| কিন্তু| তবে| আর| এবং| শুধু)/gu, "")
     .replace(/\b(?:no bleeding|not bleeding|no blood)(?=$|[.,!?]| but\b| and\b)/gu, "")
-    .replace(/\b(?:rokto|roktopat|bleeding)\s*(?:porche|portese|porse|jacche|hocche|hochhe)?\s*(?:na|nai)\b/gu, "")
+    .replace(/\b(?:rokto|roktopat|roktokhoron|roktokkharon|bleeding)\s*(?:porche|portese|porse|jacche|hocche|hochhe)?\s*(?:na|nai)\b/gu, "")
     .replace(/\brokto pore nai\b/gu, "");
 }
 
@@ -244,7 +244,7 @@ export function withoutDeniedBleeding(text: string): string {
 // untouched and still routes urgent. Clauses that are danger by their
 // own negation (not moving, not feeding, bleeding not stopped, can't
 // breathe) are never stripped.
-const deniedDangerTerm = /(?:bleeding|blood|severe headache|headache|blurred vision|blurry vision|vision|fever|pain|swelling|swollen|vomiting|vomit|dizziness|dizzy|convulsions?|seizures?|waters? (?:broke|broken)|রক্তপাত|রক্ত|মাথা ?ব্যথা|ঝাপসা|জ্বর|ব্যথা|ফোলা|ফুলে|বমি|মাথা ঘোরা|মাথা ঘুর|খিঁচুনি|খিচুনি|পানি ভাঙ|\b(?:rokto|roktopat|matha betha|jhapsha|jor|betha|fola|bomi|matha ghora|khichuni|kichuni)\b)/u;
+const deniedDangerTerm = /(?:bleeding|blood|severe headache|headache|blurred vision|blurry vision|vision|fever|pain|swelling|swollen|vomiting|vomit|dizziness|dizzy|convulsions?|seizures?|waters? (?:broke|broken)|রক্তক্ষরণ|রক্তপাত|রক্ত|মাথা ?ব্যথা|ঝাপসা|জ্বর|ব্যথা|ফোলা|ফুলে|বমি|মাথা ঘোরা|মাথা ঘুর|খিঁচুনি|খিচুনি|পানি ভাঙ|\b(?:rokto|roktopat|roktokhoron|roktokkharon|matha betha|jhapsha|jor|betha|fola|bomi|matha ghora|khichuni|kichuni)\b)/u;
 const dangerByNegation = /(?:not (?:moving|feeding|stopped|reduced)|no (?:fetal |baby )?movements?|can['’]?t breathe|cannot breathe|won['’]?t (?:wake|feed)|নড়ছে না|নড়ে না|দুধ খাচ্ছে না|খাচ্ছে না|বন্ধ হচ্ছে না|বন্ধ হয়নি|কমছে না|শ্বাস নিতে পারছে না|\b(?:norche na|nore na|khacche na|khay na|bondho hocche na|komche na|shash nite parche na)\b)/u;
 const enNegationBefore = /\b(?:no|not|without|never|none of|no sign of|do not have|don['’]?t have|does not have|doesn['’]?t have|have not had|haven['’]?t had|has not had|is not|isn['’]?t|are not|aren['’]?t)\b/u;
 const postNegation = /(?:নেই|নাই|হয়নি|হচ্ছে না|করছে না|পড়ছে না|যাচ্ছে না|আসছে না|নয়|\b(?:nai|nei|na)\b)\s*$/u;
@@ -355,6 +355,11 @@ function routeQuestion(question: string): Route | undefined {
     .replace(/\bjodi pani bhenge jay\b/gu, "ওই পরিস্থিতিতে")
     .replace(/\b(?:seziure|seziures)\b/gu, "seizure")
     .replace(/(?:রকতপাত|রক্তপত)/gu, "রক্তপাত")
+    // রক্তক্ষরণ is the same bleeding report as রক্তপাত (it is also the AAC
+    // tile's word): "আমার রক্তক্ষরণ হচ্ছে" once scope-refused with no
+    // emergency card while "প্রচুর রক্তপাত হচ্ছে" escalated.
+    .replace(/রক্তক্ষরণ/gu, "রক্তপাত")
+    .replace(/\b(?:roktokhoron|roktokkharon|rokto ?khoron|rokto ?kkhoron)\b/gu, "roktopat")
     .replace(/ব্যাথা/gu, "ব্যথা")
     .replace(/ঝাপশা/gu, "ঝাপসা")
     .replace(/\b(?:jhapsa|jhapsha|zapsha)\b/gu, "jhapsha")

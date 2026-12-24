@@ -226,8 +226,8 @@ async function answerBartaQuestionTurn(
   // never falsely reassure — a reduced-movement or bleeding episode
   // still needs same-day contact with her care team.
   const resolvedMovement = /(এখন|আবার|ekhon|abar).{0,20}(নড়ছে|নরছে|norche|নড়াচড়া করছে)|নড়ছে এখন|moving (again|now)|আগের মতো কম না|ager moto kom na/iu.test(rawText);
-  const resolvedBleeding = !/(বন্ধ হচ্ছে না|বন্ধ হয়নি|bondho hocche na|bondho hoy nai|not stopped|stopping na)/iu.test(rawText) && (/(রক্তপাত|bleeding|rokto).{0,20}(বন্ধ|bondho|stopped|কমে গেছে)|এখন আর হচ্ছে না|ekhon ar hocche na/iu.test(rawText))
-    || (/(রক্তপাত|rokto|bleeding).{0,16}(হচ্ছে না|hocche na|jacche na|নেই|nai)/iu.test(rawText)
+  const resolvedBleeding = !/(বন্ধ হচ্ছে না|বন্ধ হয়নি|bondho hocche na|bondho hoy nai|not stopped|stopping na)/iu.test(rawText) && (/(রক্তক্ষরণ|রক্তপাত|bleeding|roktokhoron|rokto).{0,20}(বন্ধ|bondho|stopped|কমে গেছে)|এখন আর হচ্ছে না|ekhon ar hocche na/iu.test(rawText))
+    || (/(রক্তক্ষরণ|রক্তপাত|roktokhoron|rokto|bleeding).{0,16}(হচ্ছে না|hocche na|jacche na|নেই|nai)/iu.test(rawText)
       && /(ভুল|vul|আগেরটা|ager ta|correction|না আপু|na apu)/iu.test(rawText));
   if ((resolvedMovement || resolvedBleeding)
     && !/(তীব্র|প্রচণ্ড|severe|অনেক রক্ত|onek rokto|খিঁচুনি|khichuni)/iu.test(rawText)) {
@@ -1335,7 +1335,7 @@ async function answerBartaQuestionTurn(
     // danger report means the emergency is over and a new topic must
     // not repeat the emergency card. A danger report after it is met
     // first and still escalates.
-    const resolvedTurn = /(?:রক্তপাত|bleeding|rokto)[^।.!?]{0,24}(?:বন্ধ|bondho|stopped|কমে গেছে)|এখন (?:বাচ্চা )?নড়ছে|আবার নড়ছে|moving again|bleeding stopped|এখন নিরাপদ|i am safe now|safe achi ekhon/iu;
+    const resolvedTurn = /(?:রক্তক্ষরণ|রক্তপাত|bleeding|roktokhoron|rokto)[^।.!?]{0,24}(?:বন্ধ|bondho|stopped|কমে গেছে)|এখন (?:বাচ্চা )?নড়ছে|আবার নড়ছে|moving again|bleeding stopped|এখন নিরাপদ|i am safe now|safe achi ekhon/iu;
     for (let index = recent.length - 1; index >= 0; index -= 1) {
       const previous = recent[index];
       if (resolvedTurn.test(previous.normalize("NFKC"))
@@ -1402,7 +1402,7 @@ async function answerBartaQuestionTurn(
   // clearly new topic, a resolved-symptom correction, or "none of
   // these" is not trapped here. Consult-first sticks for decision /
   // medicine / place / wait follow-ups.
-  const stickyExempt = /কোনোটাই নেই|কোনোটা নেই|none of these|এখন নড়ছে|আবার নড়ছে|রক্তপাত বন্ধ|এখন আর হচ্ছে না|moving again|bleeding stopped/iu
+  const stickyExempt = /কোনোটাই নেই|কোনোটা নেই|none of these|এখন নড়ছে|আবার নড়ছে|রক্তক্ষরণ বন্ধ|রক্তপাত বন্ধ|এখন আর হচ্ছে না|moving again|bleeding stopped/iu
     .test(question.normalize("NFKC"));
   const shortFollowUp = question.normalize("NFKC").trim().split(/\s+/u).filter(Boolean).length <= 16;
   // Crisis never downgrades inside a conversation: any later turn,
