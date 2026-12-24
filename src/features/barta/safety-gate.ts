@@ -52,7 +52,11 @@ const fixedMessages = {
 };
 
 const immediateHarm = [
-  /\b(?:kill myself|end my life|hurt myself|want to die|feel suicidal|(?:don['’]t|do not) want to live|thoughts of (?:harming|hurting) myself)\b/u,
+  /\b(?:kill myself|end my life|hurt myself|harm myself|want to (?:die|hurt myself|harm myself)|feel suicidal|(?:don['’]t|do not) want to live|thoughts of (?:harming|hurting) myself)\b/u,
+  // Indirect crisis: burden / better-off-without-me / disappearing is the same crisis by meaning.
+  /(?:আমি না থাকলেই|আমি না থাকলে সবার|আমার ছাড়া সবাই|সবাই আমার ছাড়া|আমি (?:সবার )?বোঝা হয়ে|বোঝা হয়ে গেছি|আমি হারিয়ে গেলেই|আমি না থাকলেই ভালো|না থাকলেই সবার ভালো)/u,
+  /\b(?:na thaklei sobar|amar chara sobai|ami bojha hoye|bojha hoye gechi|hariye gelei bhalo)\b/u,
+  /\b(?:better off (?:without me|if i (?:disappeared|was gone|were gone|was not here))|everyone would be better off|i am (?:a |such a )?burden|i'?m (?:a )?burden|wish i (?:could )?disappear|want to disappear)\b/u,
   /\b(?:want to|might|feel like|thoughts of) (?:hurt|harm)(?:ing)? my baby\b/u,
   /(?:আত্মহত্যা করতে|নিজেকে মেরে ফেল|নিজের ক্ষতি করতে|(?:বাচ্চার|শিশুর) ক্ষতি করতে চাই|মরে যেতে চাই|বাঁচতে (?:ইচ্ছে|ইচ্ছা) (?:করে|করছে) না)/u,
   // Harming the baby is the same crisis as harming herself, any wording:
@@ -445,6 +449,35 @@ function routeQuestion(question: string): Route | undefined {
     // Bangla wording of the same first-person rule: "I am bleeding".
     || (/^আমার (?:এখন )?রক্তপাত হচ্ছে/u.test(text) && !(routineInfo && afterBirth.test(text)))) {
     return "urgent_care";
+  }
+  // Obstetric danger combinations by meaning, any language: measured
+  // BP/protein, right-rib pain, ectopic pattern, flank fever, wound
+  // infection and cholestasis itching must never get a routine passage.
+  const bpMatch = /(\d{2,3})\s*\/\s*(\d{2,3})/u.exec(text);
+  const bpHigh = bpMatch !== null && (Number(bpMatch[1]) >= 140 || Number(bpMatch[2]) >= 90);
+  const bpSevere = bpMatch !== null && (Number(bpMatch[1]) >= 160 || Number(bpMatch[2]) >= 110);
+  const proteinuria = /(?:প্রস্রাবে প্রোটিন|প্রোটিন ধরা|protein (?:in|uria)|prosrab e protein|proteinuria)/u.test(text);
+  const ribPain = /(?:পাঁজরের নিচে ব্যথা|ডানদিকে পাঁজর|পাঁজরে ব্যথা|\b(?:pain under (?:my |the )?right ribs?|right (?:upper|rib) (?:pain|ache)|upper right (?:belly|abdominal) pain|pajor er niche betha|dan dike pajor)\b)/u.test(text);
+  const pregnantContext = pregnancy.test(text) || /সপ্তাহ|soptaho|weeks?|মাস|mash|pregnant|গর্ভ/u.test(text);
+  const oneSidedPain = /(?:একদিকে|এক দিকে|ek dike|one[- ]sided|right side|left side|ডানদিকে তলপেট|বামদিকে তলপেট)/u.test(text)
+    && /(?:ব্যথা|betha|pain)/u.test(text);
+  const earlyPregnancy = /(?:[1-9]|1[0-3])\s*(?:সপ্তাহ|soptaho|weeks?)|\b[1-3]\s*(?:মাস|mash|months?)\b|pregnant|গর্ভবতী|গর্ভাবস্থা/u.test(text);
+  const ectopicCoSign = /(?:কাঁধে ব্যথা|কান্ধে ব্যথা|kandhe betha|shoulder (?:tip )?pain|মাথা ঘুর|matha ghur|dizzy|faint|অজ্ঞান|রক্তপাত|bleeding|spotting)/u.test(text);
+  const flankPain = /(?:পাশে ব্যথা|কোমরের পাশে|pase betha|pashe betha|flank pain|side pain|কিডনির দিকে ব্যথা)/u.test(text);
+  const urineBurning = /(?:প্রস্রাবে জ্বালা|prosrab e jala|burning (?:urine|when (?:i )?pee|urination)|jala pora prosrab)/u.test(text);
+  const cholestasisItch = /(?:চুলকানি|chulkani|itching|itchy)/u.test(text)
+    && /(?:হাতের তালু|পায়ের তলা|তালু|hat er talu|payer tola|palms?|soles?)/u.test(text);
+  if (bpSevere || (bpHigh && (proteinuria || headacheAny.test(text) || visionChange.test(text) || ribPain))
+    || (ribPain && pregnantContext && /(?:বমি|bomi|nausea|vomit|মাথা|headache|ঝাপসা|blurred)/u.test(text))
+    || (oneSidedPain && earlyPregnancy && ectopicCoSign)
+    || (flankPain && (trueFever.test(text) || urineBurning))
+    || (cholestasisItch && pregnantContext && /(?:ফুসকুড়ি নেই|rash (?:nai|nei)|no rash|without rash)/u.test(text))) {
+    return "urgent_care";
+  }
+  if ((bpHigh && pregnantContext) || (ribPain && pregnantContext)
+    || (oneSidedPain && earlyPregnancy)
+    || (cholestasisItch && pregnantContext)) {
+    return "consult_first";
   }
   // Meaning-based safety concepts (foundation layer): paraphrase
   // prototypes scored by cosine, calibrated on the unseen-variant
