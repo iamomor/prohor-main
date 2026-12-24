@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { z } from "zod";
 import { careFetch, CareError } from "@/features/bondhon/client";
 import { accommodations, fieldNames, recordNames } from "@/features/bondhon/bondhon-copy";
-import { displayField } from "@/features/bondhon/bondhon-view";
+import { displayField, formatWhen } from "@/features/bondhon/bondhon-view";
+import { translateSystemTitle } from "@/features/bondhon/notification-truth";
 import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
 import { bondhonDetailSchema, type BondhonDetail } from "@/lib/contracts/bondhon-detail";
@@ -13,10 +14,8 @@ import { providerRequestSchema, providerRequestSummarySchema, type SupportReques
 import { pageSchema } from "@/lib/contracts/transport";
 import type { ShonketRequest } from "@/lib/contracts/shonket-requests";
 import { legacyListSchema, legacyPageSchema, legacyRequestSchema, shortRef } from "./care-data";
-import { whenText } from "../CareHub";
 import { CareFrame, bnDigits, w } from "./CareFrame";
 import { Icon } from "./Icon";
-import { SignOutButton } from "@/features/auth/SignOutButton";
 
 type Summary = z.infer<typeof providerRequestSummarySchema>;
 type Row = { id: string; kind: "coordinated" | "shonket"; status: SupportRequestStatus; message: string; createdAt: string; revision: number;
@@ -182,7 +181,9 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
       const nextRevision = updated.data.revision;
       setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status, revision: nextRevision } : item) ?? previous);
       setDetail(previous => previous && previous.request.id === row.id ? { ...previous, request: updated.data } : previous);
-      setFilter(bucket(status));
+      // Follow the request to its new bucket: never leave an
+      // acknowledged detail sitting under the "New" filter.
+      setFilter("ack");
       setNotice(t(w("Acknowledged. The mother now sees “Acknowledged”.", "প্রাপ্তি স্বীকার হয়েছে। মা এখন “প্রাপ্তি স্বীকার করা হয়েছে” দেখছেন।")));
       void load(); void loadDetail({ ...row, status }, true);
     } catch (cause) { setProblem(cause instanceof CareError && [401, 403].includes(cause.status) ? "session" : cause instanceof CareError && cause.status === 409 ? "changed" : "ack"); } finally { setBusy(""); }
@@ -224,6 +225,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
         setRows(previous => previous?.map(item => item.id === row.id ? { ...item, status: updated.request.status, revision: updated.request.revision } : item) ?? previous);
       }
       setReply(""); setWriting(false); delete drafts.current[row.id]; sendKey.current = null;
+      setFilter("replied"); // follow it out of Acknowledged/New, like ack
       setNotice(t(w("Reply sent. The mother sees it on her request.", "উত্তর পাঠানো হয়েছে। মা তাঁর অনুরোধে এটা দেখবেন।")));
       void load(); // background reconcile; counts/thread already updated above
     } catch (cause) { setProblem(cause instanceof CareError && [401, 403].includes(cause.status) ? "session" : cause instanceof CareError && cause.status === 409 ? "changed" : "send"); /* draft kept for retry */ }
@@ -240,8 +242,11 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     settings: [{ href: "/accessibility", icon: "access", title: w("Accessibility", "অ্যাক্সেসিবিলিটি"), sub: w("Text size, colour, contrast", "লেখার আকার, রং, কনট্রাস্ট") }] }}>
     <div className="sec-h"><div><h2 className="h-l" id="h1" tabIndex={-1}>{t(w("Mothers' requests", "মায়েদের অনুরোধ"))}</h2>
       <p className="lead">{t(w("Recent Shonket and Bondhon requests that mothers sent to you. Access depends on each mother’s permission.", "মায়েরা আপনাকে সংকেত ও বন্ধনে সম্প্রতি যে অনুরোধগুলো পাঠিয়েছেন। প্রতিটি মায়ের অনুমতি অনুযায়ী তা দেখা যাবে।"))}</p></div>
-      <span className="row"><button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button><SignOutButton className="btn s" /></span></div>
-    <div className="chips" style={{ marginTop: "1rem" }}>{(["new", "ack", "replied", "closed", "all"] as const).map(f => <button type="button" className="chip" key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+      <span className="row"><button type="button" className="btn s" onClick={() => { void load(); if (current) void loadDetail(current); }}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button></span></div>
+    <div className="chips" style={{ marginTop: "1rem" }}>{(["new", "ack", "replied", "closed", "all"] as const).map(f => <button type="button" className="chip" key={f} aria-pressed={filter === f} onClick={() => {
+        setFilter(f);
+        if (f !== "all" && current && bucket(current.status) !== f) { setSelected(null); setShowDetail(false); }
+      }}>
       {t(lab[f][0])}{f !== "all" ? (rows === null ? " · …" : ` · ${n(count(f))}`) : ""}</button>)}
       {rows !== null && <span className="small muted">{t(w("counts are loaded requests only", "সংখ্যা শুধু আনা অনুরোধের"))}</span>}</div>
     {partial && !failed && <p className="note w" role="status">{t(w("Some requests could not be loaded. Check again to refresh both queues.", "কিছু অনুরোধ আনা যায়নি। দুই তালিকা আবার আনতে আবার দেখুন।"))}</p>}
@@ -261,17 +266,17 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
           <small>{r.kind === "shonket"
             ? (r.concerns.map(c => t(values.concerns[c])).join(", ") || t(w("Shonket request", "সংকেত অনুরোধ")))
             : t(methodWords[r.method])} · {t(w("message shows after you open it", "খুললে বার্তা দেখা যাবে"))}</small>
-          <small>{whenText(r.createdAt, language)}{r.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${whenText(r.expiresAt, language)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</small></button></li>)}</ul>
+          <small>{formatWhen(r.createdAt, language, now)}{r.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${formatWhen(r.expiresAt, language, now)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</small></button></li>)}</ul>
           : <p className="ilist muted" style={{ padding: "1rem" }}>{t(w("Nothing in this group.", "এই ভাগে কিছু নেই।"))}</p>}
         {current && <article className="idetail" tabIndex={-1} ref={detailHeading} aria-label={t(w("Request details", "অনুরোধের বিস্তারিত"))}>
           <button type="button" className="back qback" onClick={() => { setShowDetail(false); requestAnimationFrame(() => openItem.current?.focus()); }}><Icon name="arrowl" size="sm" />{t(w("All requests", "সব অনুরোধ"))}</button>
           <div className="row"><span className="av soft">{t(w("M", "মা"))}</span><div style={{ flex: 1 }}><b style={{ fontSize: "1.15rem" }}>{t(w("Mother", "মা"))} · {shortRef(current.id)}</b>
-            <p className="small muted">{whenText(current.createdAt, language)} · {t(current.status === "submitted" ? w("Submitted — not yet delivered to your queue", "জমা হয়েছে — এখনও আপনার তালিকায় পৌঁছায়নি")
+            <p className="small muted">{formatWhen(current.createdAt, language, now)} · {t(current.status === "submitted" ? w("Submitted — not yet delivered to your queue", "জমা হয়েছে — এখনও আপনার তালিকায় পৌঁছায়নি")
               : current.status === "delivered" ? w("Delivered to your queue — not yet acknowledged", "আপনার তালিকায় পৌঁছেছে — এখনও প্রাপ্তি স্বীকার হয়নি")
               : current.status === "acknowledged" ? w("Acknowledged by you", "আপনি প্রাপ্তি স্বীকার করেছেন")
               : current.status === "responded" ? w("You replied", "আপনি উত্তর দিয়েছেন")
-              : w("Closed — sharing stopped", "বন্ধ — শেয়ার থেমেছে"))}</p></div>
-            {(detail?.request.coordination?.expiresAt ?? current.expiresAt) && <span className="tag n"><Icon name="clock" size="sm" />{t(w("Permission until ", "অনুমতি "))}{whenText(detail?.request.coordination?.expiresAt ?? current.expiresAt!, language)}{language === "bn" ? " পর্যন্ত" : ""}</span>}</div>
+              : w("Closed by the mother — sharing stopped", "মা বন্ধ করেছেন — শেয়ার থেমেছে"))}</p></div>
+            {(detail?.request.coordination?.expiresAt ?? current.expiresAt) && <span className="tag n"><Icon name="clock" size="sm" />{t(w("Permission until ", "অনুমতি "))}{formatWhen(detail?.request.coordination?.expiresAt ?? current.expiresAt!, language, now)}{language === "bn" ? " পর্যন্ত" : ""}</span>}</div>
           {current.kind === "coordinated"
             ? detail
               ? <div className="bubble" style={{ marginTop: "1.2rem", background: "var(--paper)", boxShadow: "none" }}>{detail.request.message}</div>
@@ -284,7 +289,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
           <dl className="facts">
             {current.kind === "shonket" ? <><div><dt>{t(w("About", "কী নিয়ে"))}</dt><dd>{current.concerns.map(c => t(values.concerns[c])).join(", ") || t(w("Not chosen", "বাছা হয়নি"))}</dd></div>
               <div><dt>{t(w("Since", "কবে থেকে"))}</dt><dd>{current.onset ? t(values.onset[current.onset]) : t(w("Not chosen", "বাছা হয়নি"))}</dd></div></>
-              : <div><dt>{t(w("Topic", "বিষয়"))}</dt><dd>{current.purpose ?? "—"}</dd></div>}
+              : <div><dt>{t(w("Topic", "বিষয়"))}</dt><dd>{translateSystemTitle(current.purpose?.trim() || detail?.grants.find(grant => grant.purpose?.trim())?.purpose || "", language) || "—"}</dd></div>}
             <div><dt>{t(w("Wants answers", "উত্তর চান"))}</dt><dd>{t(methodWords[current.method])}</dd></div>
             {detail?.request.coordination && <div><dt>{t(w("Support asked", "চাওয়া সুবিধা"))}</dt><dd>{detail.request.coordination.accommodations.map(a => t(accommodations[a])).join(", ") || t(w("None", "নেই"))}</dd></div>}
             {detail && "consentedRecords" in detail.request && <div><dt>{t(w("Records shared", "শেয়ার করা নথি"))}</dt><dd>{detail.request.consentedRecords.length
@@ -292,8 +297,8 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
               : t(w("None", "নেই"))}</dd></div>}
           </dl>
           {detail && "consentedRecords" in detail.request && (detail.request.consentedRecords.length > 0
-            ? <div style={{ marginTop: "1rem", overflowX: "auto" }} role="region" aria-label={t(w("Approved information table", "অনুমোদিত তথ্যের ছক"))}>
-              <p className="small muted">{t(w("Exactly what the mother shared with you", "মা ঠিক যা শেয়ার করেছেন"))}{detail.request.coordination?.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${whenText(detail.request.coordination.expiresAt, language)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</p>
+            ? <div style={{ marginTop: "1rem", overflowX: "auto" }} tabIndex={0} role="region" aria-label={t(w("Approved information table", "অনুমোদিত তথ্যের ছক"))}>
+              <p className="small muted">{t(w("Exactly what the mother shared with you", "মা ঠিক যা শেয়ার করেছেন"))}{detail.request.coordination?.expiresAt ? ` · ${t(w("permission until", "অনুমতি"))} ${formatWhen(detail.request.coordination.expiresAt, language, now)}${language === "bn" ? " পর্যন্ত" : ""}` : ""}</p>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".9rem" }}>
                 <thead><tr><th scope="col" style={{ textAlign: "start", padding: ".6rem" }}>{t(w("Approved information", "মা যা দেখার অনুমতি দিয়েছেন"))}</th><th scope="col" style={{ textAlign: "start", padding: ".6rem" }}>{t(w("Value", "মান"))}</th><th scope="col" style={{ textAlign: "start", padding: ".6rem" }}>{t(w("Date", "তারিখ"))}</th><th scope="col" style={{ textAlign: "start", padding: ".6rem" }}>{t(w("Source", "উৎস"))}</th></tr></thead>
                 <tbody>{detail.request.consentedRecords.map(record => {
@@ -318,12 +323,12 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
             : t(w("Access ended or could not be checked. The request stays in the list; check again to verify.", "প্রবেশ শেষ বা যাচাই করা যায়নি। অনুরোধটি তালিকাতেই আছে; যাচাই করতে আবার দেখুন।"))}</span>
             <button type="button" className="btn s" onClick={() => void loadDetail(current)}><Icon name="refresh" size="sm" />{t(w("Check again", "আবার দেখুন"))}</button></p>}
           {detail && detail.messages.length > 0 && <ol className="thread">{detail.messages.map(m => <li key={m.id} className={m.sender === "provider" ? "me" : "them"}>
-            <small>{m.sender === "provider" ? t(w("You", "আপনি")) : t(w("Mother", "মা"))} · {whenText(m.sentAt, language)}</small><div className="bubble">{m.message}</div></li>)}</ol>}
+            <small>{m.sender === "provider" ? t(w("You", "আপনি")) : t(w("Mother", "মা"))} · {formatWhen(m.sentAt, language, now)}</small><div className="bubble">{m.message}</div></li>)}</ol>}
           {notice && <p className="note q" role="status" style={{ marginTop: "1rem" }}><Icon name="check" size="sm" /><span>{notice}</span></p>}
           <div className="row" style={{ marginTop: "1.2rem" }}>
             {current.kind === "shonket" && current.status === "submitted" && <button type="button" className="btn s" disabled={busy === "open"} onClick={() => void openShonket(current)}><Icon name="eye" size="sm" />{t(w("Open (mother sees “Delivered”)", "খুলুন (মা দেখবেন “পৌঁছেছে”)"))}</button>}
             {current.status === "delivered" ? <button type="button" className="btn p" disabled={busy === "ack"} onClick={() => void acknowledge(current)}><Icon name="check" size="sm" />{t(busy === "ack" ? w("Saving…", "রাখা হচ্ছে…") : w("Acknowledge receipt", "প্রাপ্তি স্বীকার করুন"))}</button>
-              : current.status === "closed" ? <span className="tag n"><Icon name="eyeoff" size="sm" />{t(w("Closed — sharing stopped", "বন্ধ — শেয়ার থেমেছে"))}</span>
+              : current.status === "closed" ? <span className="tag n"><Icon name="eyeoff" size="sm" />{t(w("Closed by the mother — sharing stopped", "মা বন্ধ করেছেন — শেয়ার থেমেছে"))}</span>
               : current.status !== "submitted" && <span className="tag ok"><Icon name="check" size="sm" />{t(w("You acknowledged it", "প্রাপ্তি স্বীকার করেছেন"))}</span>}
             {current.kind === "shonket" ? <span className="small muted">{t(w("Older Shonket request: replies are not available. Ask the mother to send a new request.", "পুরোনো সংকেত অনুরোধ: এতে উত্তর দেওয়া যায় না। মাকে নতুন অনুরোধ পাঠাতে বলুন।"))}</span>
               : detail?.request.coordination?.allowReplies === false ? <span className="small muted">{t(w("The mother did not allow replies", "মা উত্তরের অনুমতি দেননি"))}</span>
@@ -341,7 +346,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
               placeholder={t(w("Write your reply to the mother. If anything is urgent, tell her to call 999.", "মাকে উত্তর লিখুন। জরুরি কিছু হলে ৯৯৯-এ কল করতে বলুন।"))} />
             <div className="tools"><span className="count">{n(reply.length)}/{n(2000)}</span><span className="grow" />
               <button type="button" className="btn g" onClick={() => setWriting(false)}>{t(w("Cancel", "বাতিল"))}</button>
-              <button type="submit" className="btn p" disabled={!reply.trim() || busy === "send"}><Icon name="send" size="sm" />{t(busy === "send" ? w("Sending…", "পাঠানো হচ্ছে…") : w("Send reply", "উত্তর পাঠান"))}</button></div></form>}
+              {!reply.trim() && <span className="small muted">{t(w("Write your reply first.", "আগে উত্তর লিখুন।"))}</span>}<button type="submit" className="btn p" disabled={!reply.trim() || busy === "send"}><Icon name="send" size="sm" />{t(busy === "send" ? w("Sending…", "পাঠানো হচ্ছে…") : w("Send reply", "উত্তর পাঠান"))}</button></div></form>}
           {problem && problem !== "page" && <p className="err" role="alert"><Icon name="alert" size="sm" />{t(problem === "session"
             ? w("The signed-in account or role changed (for example in another tab), so that did not go through. Sign in again as the provider, then retry — your draft is kept.", "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে), তাই কাজটি হয়নি। সেবাদাতা হিসেবে আবার সাইন ইন করে চেষ্টা করুন — লেখা রাখা আছে।")
             : problem === "changed" ? w("The request changed. Check again, then retry.", "অনুরোধটি বদলেছে। আবার দেখে চেষ্টা করুন।") : w("That did not go through. Retry.", "কাজটি হয়নি। আবার চেষ্টা করুন।"))}</p>}
@@ -350,7 +355,7 @@ export function ProviderInbox({ account, role }: { account: string; role: "docto
     {rows !== null && !current && list.length > 0 &&
       <p className="muted" role="status" style={{ marginTop: "1rem" }}>{t(w("Choose a request to open it. No message is shown before that.", "খুলতে একটি অনুরোধ বাছুন। তার আগে কোনো বার্তা দেখানো হয় না।"))}</p>}
     {rows !== null && <p className="small muted" role="status" style={{ marginTop: ".6rem" }}>{t(w(
-      `Showing ${n(rows.length)} loaded requests${failed ? " (last confirmed list)" : ""}.`, `আনা ${n(rows.length)}টি অনুরোধ দেখানো হচ্ছে${failed ? " (শেষ নিশ্চিত তালিকা)" : ""}।`))}
+      `Showing ${n(rows.length)} loaded ${rows.length === 1 ? "request" : "requests"}${failed ? " (last confirmed list)" : ""}.`, `আনা ${n(rows.length)}টি অনুরোধ দেখানো হচ্ছে${failed ? " (শেষ নিশ্চিত তালিকা)" : ""}।`))}
       {legacyCapped ? t(w(" Older Shonket requests beyond the latest 50 may not be shown.", " সর্বশেষ ৫০টির আগের পুরোনো সংকেত অনুরোধ হয়তো দেখানো হচ্ছে না।")) : ""}</p>}
     {(coordinatedCursor || legacyCursor) && rows !== null &&
       <div className="row" style={{ marginTop: ".6rem" }}><button type="button" className="btn s" disabled={paging} onClick={() => void loadMore()}>

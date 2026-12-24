@@ -7,6 +7,7 @@ import {
   type ProhorLanguage,
 } from "@/lib/access-preferences";
 import { translations, type Language } from "./translations";
+import { useInitialLanguage } from "./initial-language-provider";
 
 function subscribe(callback: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -22,12 +23,11 @@ function getSnapshot(): ProhorLanguage {
   return readLocalPreferences().language;
 }
 
-function getServerSnapshot(): ProhorLanguage {
-  return "bn";
-}
-
 export function useLanguage() {
-  const language: Language = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  // Server snapshot = her saved language (cookie mirror), so the first paint
+  // is already in her language; the client store then confirms it.
+  const initial = useInitialLanguage();
+  const language: Language = useSyncExternalStore(subscribe, getSnapshot, () => initial);
 
   function setLanguage(next: ProhorLanguage) {
     const prefs = readLocalPreferences();

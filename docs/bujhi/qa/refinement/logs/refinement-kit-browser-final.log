@@ -1,0 +1,12 @@
+✔ faint strip mark gives a cautious path and saves only an optional self-reported note (15283.2446ms)
+✔ urgent symptoms take priority over a kit mark and offer direct help (10623.6463ms)
+✔ missing control line and late reads do not get treated as confirmed results (7763.6609ms)
+✔ guide, text-only view, digital choice, back path, offline notice, and failed local save remain usable (6637.8605ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42586.0755

@@ -94,7 +94,11 @@ export function AACComposer({
   const catalog = pictureBoard ? bartaCatalog : AAC_CATALOG;
   const [userLanguageOverride, setUserLanguageOverride] = useState<"bn" | "en" | null>(null);
 
-  // Effective language: user manual toggle > explicit initial prop > user preferences
+  // Effective language: user manual toggle > explicit initial prop > user preferences.
+  // When the app language (initialLanguage) changes, a stale board override
+  // must not stick over it (live: EN app, Bangla board button), and a
+  // hand-edited sentence in the old language is marked stale instead of
+  // silently staying untranslated; frozen announcements clear too.
   const language: "bn" | "en" = userLanguageOverride ?? initialLanguage ?? (prefs.language === "en" ? "en" : "bn");
 
   // Manual editing
@@ -110,6 +114,21 @@ export function AACComposer({
 
   // Live region announcement
   const [announcement, setAnnouncement] = useState("");
+  const [prevInitialLanguage, setPrevInitialLanguage] = useState(initialLanguage);
+  if (prevInitialLanguage !== initialLanguage) {
+    setPrevInitialLanguage(initialLanguage);
+    setUserLanguageOverride(null);
+    setAnnouncement("");
+    if (isCustomEdited) setCustomStale(true);
+  }
+  // A frozen announcement must never outlive its language (live: Bangla
+  // live-region text sitting in the English board). Any effective
+  // language change clears it; the next tap announces in the new language.
+  const [prevLanguage, setPrevLanguage] = useState(language);
+  if (prevLanguage !== language) {
+    setPrevLanguage(language);
+    setAnnouncement("");
+  }
 
   // Stable IDs for ARIA attributes
   const composerId = useId();
@@ -147,7 +166,7 @@ export function AACComposer({
       }
       setAnnouncement(
         language === "bn"
-          ? `${item.labelBn} বাদ দেওয়া হয়েছে। বাকি ${num(next.length)}টি।`
+          ? `${item.labelBn} বাদ দেওয়া হয়েছে। বাকি ${num(next.length)} টি।`
           : `Removed ${item.labelEn}. ${next.length} ${next.length === 1 ? "item" : "items"} remaining.`,
       );
     } else {
@@ -158,7 +177,7 @@ export function AACComposer({
       }
       setAnnouncement(
         language === "bn"
-          ? `${item.labelBn} যুক্ত হয়েছে। মোট ${num(next.length)}টি প্রতীক।`
+          ? `${item.labelBn} যুক্ত হয়েছে। মোট ${num(next.length)} টি প্রতীক।`
           : `Added ${item.labelEn}. ${next.length} ${next.length === 1 ? "item" : "items"} in message.`,
       );
     }
@@ -176,7 +195,7 @@ export function AACComposer({
     }
     setAnnouncement(
       language === "bn"
-        ? `${removedItem.labelBn} বাদ দেওয়া হয়েছে। বাকি ${num(next.length)}টি।`
+        ? `${removedItem.labelBn} বাদ দেওয়া হয়েছে। বাকি ${num(next.length)} টি।`
         : `Removed ${removedItem.labelEn}. ${next.length} items remaining.`,
     );
   }
@@ -212,7 +231,7 @@ export function AACComposer({
     setCustomStale(false);
     setAnnouncement(
       language === "bn"
-        ? `পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে। মোট ${num(previous.selected.length)}টি প্রতীক।`
+        ? `পূর্বাবস্থায় ফিরিয়ে আনা হয়েছে। মোট ${num(previous.selected.length)} টি প্রতীক।`
         : `Undo applied. ${previous.selected.length} ${previous.selected.length === 1 ? "item" : "items"} restored.`,
     );
   }

@@ -66,10 +66,12 @@ test("3: counted readiness steps are contact, place+driver, donor — in that or
   // Facility without a driver (or the reverse) is not step 2.
   assert.deepEqual(f.readinessSteps(false, { birthAt: null, facilityName: "Clinic", donors: [], checkins: false }), [false, false, false]);
   const guides = read("src/features/shonket/care/CareGuides.tsx");
-  assert.match(guides, /Step n=\{2\} ok=\{steps\[1\]\}/, "step 2 shown is place+driver");
-  assert.match(guides, /Step n=\{3\} ok=\{steps\[2\]\}/, "step 3 shown is the donor");
-  assert.match(guides, /counted=\{false\}/, "care circle is shown but honestly not counted");
-  assert.doesNotMatch(guides, /ok=\{false\} title=\{t\(w\("My care circle"/, "care circle is no longer a fake un-ticked counted step");
+  // Original (baseline/prototype) step order restored: 1 contact, 2 care
+  // circle, 3 where/driver/donor combined. The ring count stays honest via
+  // the caption naming what is counted.
+  assert.match(guides, /Step n=\{2\} ok=\{false\} title=\{t\(w\("My care circle"/, "step 2 is the care circle, as in the original UI");
+  assert.match(guides, /Step n=\{3\} ok=\{steps\[1\] && steps\[2\]\}/, "step 3 is place+driver+donor combined, as in the original UI");
+  assert.match(guides, /The count is: emergency contact, place and transport, blood donor/, "ring caption names the counted items honestly");
   const hub = read("src/features/shonket/CareHub.tsx");
   assert.match(hub, /`\$\{n\(ready\.count\)\}\/\$\{n\(3\)\}`/, "hub ring is x/3 like the ready page");
   assert.match(hub, /ready\.contact\.kind === "loading" \? "…"/, "ring shows … while the contact loads, never a false count");

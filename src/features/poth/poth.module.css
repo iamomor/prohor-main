@@ -450,8 +450,7 @@
   .root .searchPill input[type="search"] { flex-basis: calc(100% - 6rem); }
   .pillArea { flex: 1 1 auto; max-width: none; }
   .pillSubmit { flex: 1 1 auto; }
-  .intentRow, .filterBar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
-  .intentRow::-webkit-scrollbar, .filterBar::-webkit-scrollbar { display: none; }
+  .intentRow, .filterBar { flex-wrap: nowrap; overflow-x: auto; scrollbar-gutter: stable; margin-inline: -1rem; padding-inline: 1rem; scroll-padding-inline: 1rem; }
   .intentRow > *, .filterBar > * { flex: none; }
   .root :is(.intent, .filterChip, .filterMore) { white-space: nowrap; }
   .placeRow { grid-template-columns: auto minmax(0, 1fr); padding-inline: .25rem; }
@@ -765,7 +764,7 @@
      999 line) can always scroll clear. The dock never prints. */
 .planDock { z-index: 35; }
 .viewSwitch { z-index: 36; }
-.root:has(.planDock) { padding-block-end: 6.25rem; }
+.root:has(.planDock) { padding-block-end: 7.5rem; scroll-padding-block-end: 7.5rem; }
 @media (min-width: 64rem) {
   .planDock { padding-inline-end: 13rem; }
 }

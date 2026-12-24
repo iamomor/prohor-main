@@ -1,0 +1,17 @@
+[
+  {
+    "name": "homepage",
+    "raw": 0,
+    "protectedPixels": 0,
+    "exclusions": []
+  },
+  {
+    "name": "kit",
+    "raw": 25947,
+    "protectedPixels": 0,
+    "exclusions": [
+      "y >= 1000: existing floating Adapt dock",
+      "x < 160 and y >= 936: development badge"
+    ]
+  }
+]

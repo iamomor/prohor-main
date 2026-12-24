@@ -1,0 +1,3367 @@
+{
+  "partition": "reports",
+  "predictions": [
+    {
+      "file": "antenatal.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "a6dca04a-c731-4696-bbf3-58b2959d6b1d",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "a6dca04a-c731-4696-bbf3-58b2959d6b1d-table-5",
+              "label": "Blood pressure",
+              "originalLabel": "Blood pressure",
+              "value": "112/72",
+              "rawValue": "112/72",
+              "unit": "mmHg",
+              "originalUnit": "mmHg",
+              "referenceRange": "",
+              "sourceText": "Blood pressure  112/72  mmHg",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "vital_signs",
+              "observationCode": "blood_pressure",
+              "parsingReliability": "recognized",
+              "section": "vitals",
+              "structuredResult": {
+                "type": "compound",
+                "original": "112/72",
+                "components": [
+                  {
+                    "label": "systolic",
+                    "original": "112"
+                  },
+                  {
+                    "label": "diastolic",
+                    "original": "72"
+                  }
+                ]
+              },
+              "reportId": "a6dca04a-c731-4696-bbf3-58b2959d6b1d",
+              "sourcePageId": "a6dca04a-c731-4696-bbf3-58b2959d6b1d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "a6dca04a-c731-4696-bbf3-58b2959d6b1d-table-6",
+              "label": "Weight",
+              "originalLabel": "Weight",
+              "value": "58.4",
+              "rawValue": "58.4",
+              "unit": "kg",
+              "originalUnit": "kg",
+              "referenceRange": "",
+              "sourceText": "Weight  58.4  kg",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Weight"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "58.4"
+              },
+              "reportId": "a6dca04a-c731-4696-bbf3-58b2959d6b1d",
+              "sourcePageId": "a6dca04a-c731-4696-bbf3-58b2959d6b1d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "a6dca04a-c731-4696-bbf3-58b2959d6b1d-table-7",
+              "label": "Hemoglobin",
+              "originalLabel": "Hemoglobin",
+              "value": "11.8",
+              "rawValue": "11.8",
+              "unit": "g/dL",
+              "originalUnit": "g/dL",
+              "referenceRange": "",
+              "sourceText": "Hemoglobin  11.8  g/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Hemoglobin"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "11.8"
+              },
+              "reportId": "a6dca04a-c731-4696-bbf3-58b2959d6b1d",
+              "sourcePageId": "a6dca04a-c731-4696-bbf3-58b2959d6b1d",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "ANTENATAL VISIT RECORD",
+            "category": "ANC / vital signs",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-4",
+                "label": "Blood pressure",
+                "value": "112/72",
+                "unit": "mmHg",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "Blood pressure     112/72     mmHg",
+                "sourceLocation": {
+                  "line": 5
+                }
+              },
+              {
+                "id": "text-5",
+                "label": "Weight",
+                "value": "58.4",
+                "unit": "kg",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "Weight     58.4     kg",
+                "sourceLocation": {
+                  "line": 6
+                }
+              },
+              {
+                "id": "text-6",
+                "label": "Hemoglobin",
+                "value": "11.8",
+                "unit": "g/dL",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "Hemoglobin     11.8     g/dL",
+                "sourceLocation": {
+                  "line": 7
+                }
+              }
+            ],
+            "retainedLines": [
+              "ANTENATAL VISIT RECORD",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Blood pressure     112/72     mmHg",
+              "Weight     58.4     kg",
+              "Hemoglobin     11.8     g/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "ANTENATAL VISIT RECORD  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nBlood pressure     112/72     mmHg\nWeight     58.4     kg\nHemoglobin     11.8     g/dL  "
+        }
+      ]
+    },
+    {
+      "file": "antenatal.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "d253e28c-ca93-41a2-9d34-9001c3a08723",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "d253e28c-ca93-41a2-9d34-9001c3a08723-table-5",
+              "label": "Blood pressure",
+              "originalLabel": "Blood pressure",
+              "value": "1272",
+              "rawValue": "1272",
+              "unit": "mmHg",
+              "originalUnit": "mmHg",
+              "referenceRange": "",
+              "sourceText": "Blood pressure  1272  mmHg",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "vital_signs",
+              "observationCode": "blood_pressure",
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 81,
+              "section": "vitals",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "1272"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-1c0cbf4d53cdf26d866e2812c7b139e4157de99a80ddaf827281ae36042c65c1",
+              "sourcePageId": "d253e28c-ca93-41a2-9d34-9001c3a08723"
+            },
+            {
+              "id": "d253e28c-ca93-41a2-9d34-9001c3a08723-table-6",
+              "label": "Weight",
+              "originalLabel": "Weight",
+              "value": "58.4",
+              "rawValue": "58.4",
+              "unit": "kg",
+              "originalUnit": "kg",
+              "referenceRange": "",
+              "sourceText": "Weight  58.4  kg",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Weight"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 94,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "58.4"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-1c0cbf4d53cdf26d866e2812c7b139e4157de99a80ddaf827281ae36042c65c1",
+              "sourcePageId": "d253e28c-ca93-41a2-9d34-9001c3a08723"
+            },
+            {
+              "id": "d253e28c-ca93-41a2-9d34-9001c3a08723-table-7",
+              "label": "Hemoglobin",
+              "originalLabel": "Hemoglobin",
+              "value": "18",
+              "rawValue": "18",
+              "unit": "g/dL",
+              "originalUnit": "g/dL",
+              "referenceRange": "",
+              "sourceText": "Hemoglobin  18  g/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Hemoglobin"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 86,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "18"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-1c0cbf4d53cdf26d866e2812c7b139e4157de99a80ddaf827281ae36042c65c1",
+              "sourcePageId": "d253e28c-ca93-41a2-9d34-9001c3a08723"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "ANTENATAL VISIT RECORD",
+            "category": "ANC / vital signs",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-4",
+                "label": "Blood pressure",
+                "value": "1272",
+                "unit": "mmHg",
+                "kind": "numeric",
+                "group": "uncertain",
+                "confidence": 81,
+                "sourceText": "Blood pressure                                                                           1272                                                                                                mmHg",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 69,
+                    "y0": 289,
+                    "x1": 1290,
+                    "y1": 304
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-5",
+                "label": "Weight",
+                "value": "58.4",
+                "unit": "kg",
+                "kind": "numeric",
+                "group": "uncertain",
+                "confidence": 70,
+                "sourceText": "Weight                                                                                                     58.4                                                                                                                      kg",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 68,
+                    "y0": 330,
+                    "x1": 1259,
+                    "y1": 359
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-6",
+                "label": "Hemoglobin",
+                "value": "18",
+                "unit": "g/dL",
+                "kind": "numeric",
+                "group": "uncertain",
+                "confidence": 46,
+                "sourceText": "Hemoglobin                                                                   18                                                                                     g/dL",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 69,
+                    "y0": 391,
+                    "x1": 1274,
+                    "y1": 406
+                  },
+                  "page": 1
+                }
+              }
+            ],
+            "retainedLines": [
+              "ANTENATAL VISIT RECORD",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION                                                                                RESULT                                       REF. RANGE                                                      UNIT",
+              "Blood pressure                                                                           1272                                                                                                mmHg",
+              "Weight                                                                                                     58.4                                                                                                                      kg",
+              "Hemoglobin                                                                   18                                                                                     g/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION                                                                                RESULT                                       REF. RANGE                                                      UNIT"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": true
+          },
+          "rawText": "ANTENATAL VISIT RECORD\n\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example Email: sample@example.com\nTEST DESCRIPTION                                                                                RESULT                                       REF. RANGE                                                      UNIT\nBlood pressure                                                                           1272                                                                                                mmHg\nWeight                                                                                                     58.4                                                                                                                      kg\nHemoglobin                                                                   18                                                                                     g/dL\n",
+          "confidence": 91
+        }
+      ]
+    },
+    {
+      "file": "bangla.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "692bb585-a22d-4737-afd2-c54f5ff21edf",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "692bb585-a22d-4737-afd2-c54f5ff21edf-table-4",
+              "label": "Hemoglobin",
+              "originalLabel": "হিমোগ্লোবিন",
+              "value": "১১৬",
+              "rawValue": "১১৬",
+              "unit": "g/dL",
+              "originalUnit": "g/dL",
+              "referenceRange": "",
+              "sourceText": "হিমোগ্লোবিন  ১১৬  g/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "হিমোগ্লোবিন"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 93,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "১১৬"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-e100eb707e84c809bdbe476e61a62f72c4c1e55154b8299778549262a39d5508",
+              "sourcePageId": "692bb585-a22d-4737-afd2-c54f5ff21edf"
+            },
+            {
+              "id": "692bb585-a22d-4737-afd2-c54f5ff21edf-table-5",
+              "label": "Blood pressure",
+              "originalLabel": "রক্তচাপ",
+              "value": "১১০/৭০",
+              "rawValue": "১১০/৭০",
+              "unit": "mmHg",
+              "originalUnit": "mmHg",
+              "referenceRange": "",
+              "sourceText": "রক্তচাপ  ১১০/৭০  mmHg",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "vital_signs",
+              "observationCode": "blood_pressure",
+              "parsingReliability": "recognized",
+              "ocrConfidence": 91,
+              "section": "vitals",
+              "structuredResult": {
+                "type": "textual",
+                "original": "১১০/৭০"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-e100eb707e84c809bdbe476e61a62f72c4c1e55154b8299778549262a39d5508",
+              "sourcePageId": "692bb585-a22d-4737-afd2-c54f5ff21edf"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+            "category": "Unknown document",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "পরীক্ষা                                                              ফলাফল                                               সীমা                               একক",
+              "হিমোগ্লোবিন                                                          ১১৬                                                                                       g/dL",
+              "রক্তচাপ                                                               ১১০/৭০                                                                                     mmHg"
+            ],
+            "narrative": [
+              "Patient: Synthetic Example Email: sample@example.com",
+              "পরীক্ষা                                                              ফলাফল                                               সীমা                               একক",
+              "হিমোগ্লোবিন                                                          ১১৬                                                                                       g/dL",
+              "রক্তচাপ                                                               ১১০/৭০                                                                                     mmHg"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\nPatient: Synthetic Example Email: sample@example.com\n\nপরীক্ষা                                                              ফলাফল                                               সীমা                               একক\nহিমোগ্লোবিন                                                          ১১৬                                                                                       g/dL\nরক্তচাপ                                                               ১১০/৭০                                                                                     mmHg\n",
+          "confidence": 93
+        }
+      ]
+    },
+    {
+      "file": "bangla.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "34260076-7845-4db0-87da-6d6b3055f0a9",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "34260076-7845-4db0-87da-6d6b3055f0a9-table-5",
+              "label": "Hemoglobin",
+              "originalLabel": "হিমোগ্লোবিন",
+              "value": "১১৬",
+              "rawValue": "১১৬",
+              "unit": "90",
+              "originalUnit": "90",
+              "referenceRange": "",
+              "sourceText": "হিমোগ্লোবিন  ১১৬  90",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "হিমোগ্লোবিন"
+              },
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "১১৬"
+              },
+              "valueCandidates": [
+                "১১৬",
+                "১১.৬"
+              ],
+              "extractionMethod": "ocr",
+              "reportId": "ocr-22f7811f7b28dad1c54acafb2ea644f7ed7b6991c04153a3d156ff069b6b401b",
+              "sourcePageId": "34260076-7845-4db0-87da-6d6b3055f0a9"
+            },
+            {
+              "id": "34260076-7845-4db0-87da-6d6b3055f0a9-table-6",
+              "label": "Blood pressure",
+              "originalLabel": "রক্তচাপ",
+              "value": "১১০/৭০",
+              "rawValue": "১১০/৭০",
+              "unit": "mmHg",
+              "originalUnit": "mmHg",
+              "referenceRange": "",
+              "sourceText": "রক্তচাপ  ১১০/৭০  mmHg",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "vital_signs",
+              "observationCode": "blood_pressure",
+              "parsingReliability": "recognized",
+              "ocrConfidence": 91,
+              "section": "vitals",
+              "structuredResult": {
+                "type": "textual",
+                "original": "১১০/৭০"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-22f7811f7b28dad1c54acafb2ea644f7ed7b6991c04153a3d156ff069b6b401b",
+              "sourcePageId": "34260076-7845-4db0-87da-6d6b3055f0a9"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+            "category": "Unknown document",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "কৃত্রিম পরীক্ষার রিপোর্ট",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "পরীক্ষা                                                                     ফলাফল                                                    সীমা                                  একক",
+              "হিমোগ্লোবিন                                                                ১১৬                                                                                                 90",
+              "রক্তচাপ                                                                      ১১০/৭০                                                                                              mmHg"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "পরীক্ষা                                                                     ফলাফল                                                    সীমা                                  একক",
+              "হিমোগ্লোবিন                                                                ১১৬                                                                                                 90",
+              "রক্তচাপ                                                                      ১১০/৭০                                                                                              mmHg"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "কৃত্রিম পরীক্ষার রিপোর্ট\n\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example Email: sample@example.com\n\nপরীক্ষা                                                                     ফলাফল                                                    সীমা                                  একক\nহিমোগ্লোবিন                                                                ১১৬                                                                                                 90\nরক্তচাপ                                                                      ১১০/৭০                                                                                              mmHg\n",
+          "confidence": 93
+        }
+      ]
+    },
+    {
+      "file": "cbc.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a-table-5",
+              "label": "Hemoglobin",
+              "originalLabel": "Hemoglobin",
+              "value": "12.8",
+              "rawValue": "12.8",
+              "unit": "g/dL",
+              "originalUnit": "g/dL",
+              "referenceRange": "11-16",
+              "sourceText": "Hemoglobin  12.8  11-16  g/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Hemoglobin",
+                "referenceIntervalUnit": "g/dL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "12.8"
+              },
+              "reportId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "sourcePageId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a-table-6",
+              "label": "WBC",
+              "originalLabel": "WBC",
+              "value": "7400",
+              "rawValue": "7400",
+              "unit": "/cumm",
+              "originalUnit": "/cumm",
+              "referenceRange": "4000-10000",
+              "sourceText": "WBC  7400  4000-10000  /cumm",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "WBC",
+                "referenceIntervalUnit": "/cumm"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "7400"
+              },
+              "reportId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "sourcePageId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a-table-7",
+              "label": "Platelet Count",
+              "originalLabel": "Platelet Count",
+              "value": "245000",
+              "rawValue": "245000",
+              "unit": "/cumm",
+              "originalUnit": "/cumm",
+              "referenceRange": "150000-400000",
+              "sourceText": "Platelet Count  245000  150000-400000  /cumm",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Platelet Count",
+                "referenceIntervalUnit": "/cumm"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "245000"
+              },
+              "reportId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "sourcePageId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a-table-8",
+              "label": "RBC Count",
+              "originalLabel": "RBC Count",
+              "value": "4.61",
+              "rawValue": "4.61",
+              "unit": "10^12/L",
+              "originalUnit": "10^12/L",
+              "referenceRange": "4.0-5.5",
+              "sourceText": "RBC Count  4.61  4.0-5.5  10^12/L",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RBC Count",
+                "referenceIntervalUnit": "10^12/L"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "4.61"
+              },
+              "reportId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "sourcePageId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a-table-9",
+              "label": "MCV",
+              "originalLabel": "MCV",
+              "value": "86.7",
+              "rawValue": "86.7",
+              "unit": "fL",
+              "originalUnit": "fL",
+              "referenceRange": "80-100",
+              "sourceText": "MCV  86.7  80-100  fL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "MCV",
+                "referenceIntervalUnit": "fL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "86.7"
+              },
+              "reportId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "sourcePageId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a-table-10",
+              "label": "MCH",
+              "originalLabel": "MCH",
+              "value": "27.8",
+              "rawValue": "27.8",
+              "unit": "pg",
+              "originalUnit": "pg",
+              "referenceRange": "27-33",
+              "sourceText": "MCH  27.8  27-33  pg",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "MCH",
+                "referenceIntervalUnit": "pg"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "27.8"
+              },
+              "reportId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "sourcePageId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a-table-11",
+              "label": "Hct",
+              "originalLabel": "Hct",
+              "value": "39.9",
+              "rawValue": "39.9",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "35-47",
+              "sourceText": "Hct  39.9  35-47  %",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Hct",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "39.9"
+              },
+              "reportId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "sourcePageId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a-table-12",
+              "label": "RDW-CV",
+              "originalLabel": "RDW-CV",
+              "value": "12.9",
+              "rawValue": "12.9",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "11-15",
+              "sourceText": "RDW-CV  12.9  11-15  %",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RDW-CV",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "12.9"
+              },
+              "reportId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "sourcePageId": "175dcf8c-f552-4c7f-b70e-0c9c71c2c35a",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "COMPLETE BLOOD COUNT",
+            "category": "CBC",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "COMPLETE BLOOD COUNT",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Hemoglobin     12.8     11-16     g/dL",
+              "WBC     7400     4000-10000     /cumm",
+              "Platelet Count     245000     150000-400000     /cumm",
+              "RBC Count     4.61     4.0-5.5     10^12/L",
+              "MCV     86.7     80-100     fL",
+              "MCH     27.8     27-33     pg",
+              "Hct     39.9     35-47     %",
+              "RDW-CV     12.9     11-15     %"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Hemoglobin     12.8     11-16     g/dL",
+              "WBC     7400     4000-10000     /cumm",
+              "Platelet Count     245000     150000-400000     /cumm",
+              "RBC Count     4.61     4.0-5.5     10^12/L",
+              "MCV     86.7     80-100     fL",
+              "MCH     27.8     27-33     pg",
+              "Hct     39.9     35-47     %",
+              "RDW-CV     12.9     11-15     %"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "COMPLETE BLOOD COUNT  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nHemoglobin     12.8     11-16     g/dL\nWBC     7400     4000-10000     /cumm\nPlatelet Count     245000     150000-400000     /cumm\nRBC Count     4.61     4.0-5.5     10^12/L\nMCV     86.7     80-100     fL\nMCH     27.8     27-33     pg\nHct     39.9     35-47     %\nRDW-CV     12.9     11-15     %  "
+        }
+      ]
+    },
+    {
+      "file": "cbc.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e-table-5",
+              "label": "Hemoglobin",
+              "originalLabel": "Hemoglobin",
+              "value": "12.8",
+              "rawValue": "12.8",
+              "unit": "g/dL",
+              "originalUnit": "g/dL",
+              "referenceRange": "11-16",
+              "sourceText": "Hemoglobin  12.8  11-16  g/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Hemoglobin",
+                "referenceIntervalUnit": "g/dL"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "12.8"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+              "sourcePageId": "1d8e08d2-975f-4318-b6ae-4519d31a671e"
+            },
+            {
+              "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e-table-6",
+              "label": "WBC",
+              "originalLabel": "WBC",
+              "value": "7400",
+              "rawValue": "7400",
+              "unit": "/cumm",
+              "originalUnit": "/cumm",
+              "referenceRange": "4000-10000",
+              "sourceText": "WBC  7400  4000-10000  /cumm",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "WBC",
+                "referenceIntervalUnit": "/cumm"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "7400"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+              "sourcePageId": "1d8e08d2-975f-4318-b6ae-4519d31a671e"
+            },
+            {
+              "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e-table-7",
+              "label": "Platelet Count",
+              "originalLabel": "Platelet Count",
+              "value": "245000",
+              "rawValue": "245000",
+              "unit": "/cumm",
+              "originalUnit": "/cumm",
+              "referenceRange": "150000-400000",
+              "sourceText": "Platelet Count  245000  150000-400000  /cumm",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Platelet Count",
+                "referenceIntervalUnit": "/cumm"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "245000"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+              "sourcePageId": "1d8e08d2-975f-4318-b6ae-4519d31a671e"
+            },
+            {
+              "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e-table-8",
+              "label": "RBC Count",
+              "originalLabel": "RBC Count",
+              "value": "4.61",
+              "rawValue": "4.61",
+              "unit": "10M2/L",
+              "originalUnit": "10M2/L",
+              "referenceRange": "40-55",
+              "sourceText": "RBC Count  4.61  40-55  10M2/L",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RBC Count",
+                "referenceIntervalUnit": "10M2/L"
+              },
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 84,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "4.61"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+              "sourcePageId": "1d8e08d2-975f-4318-b6ae-4519d31a671e"
+            },
+            {
+              "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e-table-9",
+              "label": "MCV",
+              "originalLabel": "MCV",
+              "value": "86.7",
+              "rawValue": "86.7",
+              "unit": "fL",
+              "originalUnit": "fL",
+              "referenceRange": "80-100",
+              "sourceText": "MCV  86.7  80-100  fL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "MCV",
+                "referenceIntervalUnit": "fL"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "86.7"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+              "sourcePageId": "1d8e08d2-975f-4318-b6ae-4519d31a671e"
+            },
+            {
+              "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e-table-10",
+              "label": "MCH",
+              "originalLabel": "MCH",
+              "value": "27.8",
+              "rawValue": "27.8",
+              "unit": "Pg",
+              "originalUnit": "Pg",
+              "referenceRange": "27-33",
+              "sourceText": "MCH  27.8  27-33  Pg",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "MCH",
+                "referenceIntervalUnit": "Pg"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 92,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "27.8"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+              "sourcePageId": "1d8e08d2-975f-4318-b6ae-4519d31a671e"
+            },
+            {
+              "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e-table-11",
+              "label": "Hct",
+              "originalLabel": "Hct",
+              "value": "39.9",
+              "rawValue": "39.9",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "35-47",
+              "sourceText": "Hct  39.9  35-47  %",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Hct",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 95,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "39.9"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+              "sourcePageId": "1d8e08d2-975f-4318-b6ae-4519d31a671e"
+            },
+            {
+              "id": "1d8e08d2-975f-4318-b6ae-4519d31a671e-table-12",
+              "label": "RDW-CV",
+              "originalLabel": "RDW-CV",
+              "value": "12.9",
+              "rawValue": "12.9",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "11-15",
+              "sourceText": "RDW-CV  12.9  11-15  %",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RDW-CV",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 94,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "12.9"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+              "sourcePageId": "1d8e08d2-975f-4318-b6ae-4519d31a671e"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "COMPLETE BLOOD COUNT",
+            "category": "CBC",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "COMPLETE BLOOD COUNT",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION",
+              "Hemoglobin",
+              "WBC",
+              "Platelet Count",
+              "RBC Count",
+              "MCV",
+              "MCH",
+              "Hct",
+              "RDW-CV",
+              "RESULT",
+              "12.8",
+              "7400",
+              "245000",
+              "4.61",
+              "86.7",
+              "27.8",
+              "39.9",
+              "12.9",
+              "REF. RANGE",
+              "11-16",
+              "4000-10000",
+              "150000-400000",
+              "40-55",
+              "80-100",
+              "27-33",
+              "35-47",
+              "11-15",
+              "UNIT",
+              "g/dL",
+              "/cumm",
+              "/cumm",
+              "10M2/L",
+              "fL",
+              "Pg",
+              "%",
+              "%"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION",
+              "Hemoglobin",
+              "WBC",
+              "Platelet Count",
+              "RBC Count",
+              "MCV",
+              "MCH",
+              "Hct",
+              "RDW-CV",
+              "RESULT",
+              "12.8",
+              "7400",
+              "245000",
+              "4.61",
+              "86.7",
+              "27.8",
+              "39.9",
+              "12.9",
+              "REF. RANGE",
+              "11-16",
+              "4000-10000",
+              "150000-400000",
+              "40-55",
+              "80-100",
+              "27-33",
+              "35-47",
+              "11-15",
+              "UNIT",
+              "g/dL",
+              "/cumm",
+              "/cumm",
+              "10M2/L",
+              "fL",
+              "Pg",
+              "%",
+              "%"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "COMPLETE BLOOD COUNT\n\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example Email: sample@example.com\n\nTEST DESCRIPTION\n\nHemoglobin\n\nWBC\n\nPlatelet Count\n\nRBC Count\n\nMCV\n\nMCH\n\nHct\n\nRDW-CV\n\nRESULT\n\n12.8\n\n7400\n\n245000\n\n4.61\n\n86.7\n\n27.8\n\n39.9\n\n12.9\n\nREF. RANGE\n\n11-16\n\n4000-10000\n\n150000-400000\n\n40-55\n\n80-100\n\n27-33\n\n35-47\n\n11-15\n\nUNIT\n\ng/dL\n\n/cumm\n\n/cumm\n\n10M2/L\n\nfL\n\nPg\n\n%\n\n%\n",
+          "confidence": 91
+        }
+      ]
+    },
+    {
+      "file": "liver-kidney.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "e5c4a27f-77a0-4364-8e82-3e4254769398-table-5",
+              "label": "ALT",
+              "originalLabel": "ALT",
+              "value": "24.6",
+              "rawValue": "24.6",
+              "unit": "U/L",
+              "originalUnit": "U/L",
+              "referenceRange": "7-40",
+              "sourceText": "ALT  24.6  7-40  U/L",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "ALT",
+                "referenceIntervalUnit": "U/L"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "24.6"
+              },
+              "reportId": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+              "sourcePageId": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "e5c4a27f-77a0-4364-8e82-3e4254769398-table-6",
+              "label": "AST",
+              "originalLabel": "AST",
+              "value": "22.7",
+              "rawValue": "22.7",
+              "unit": "U/L",
+              "originalUnit": "U/L",
+              "referenceRange": "5-40",
+              "sourceText": "AST  22.7  5-40  U/L",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "AST",
+                "referenceIntervalUnit": "U/L"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "22.7"
+              },
+              "reportId": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+              "sourcePageId": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "e5c4a27f-77a0-4364-8e82-3e4254769398-table-7",
+              "label": "Creatinine",
+              "originalLabel": "Creatinine",
+              "value": "0.83",
+              "rawValue": "0.83",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "0.5-1.2",
+              "sourceText": "Creatinine  0.83  0.5-1.2  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Creatinine",
+                "referenceIntervalUnit": "mg/dL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "0.83"
+              },
+              "reportId": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+              "sourcePageId": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "e5c4a27f-77a0-4364-8e82-3e4254769398-table-8",
+              "label": "Bilirubin",
+              "originalLabel": "Bilirubin",
+              "value": "0.7",
+              "rawValue": "0.7",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "0.2-1.2",
+              "sourceText": "Bilirubin  0.7  0.2-1.2  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Bilirubin",
+                "referenceIntervalUnit": "mg/dL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "0.7"
+              },
+              "reportId": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+              "sourcePageId": "e5c4a27f-77a0-4364-8e82-3e4254769398",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "LIVER AND KIDNEY FUNCTION",
+            "category": "Kidney / liver laboratory",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "LIVER AND KIDNEY FUNCTION",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "ALT     24.6     7-40     U/L",
+              "AST     22.7     5-40     U/L",
+              "Creatinine     0.83     0.5-1.2     mg/dL",
+              "Bilirubin     0.7     0.2-1.2     mg/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "ALT     24.6     7-40     U/L",
+              "AST     22.7     5-40     U/L",
+              "Creatinine     0.83     0.5-1.2     mg/dL",
+              "Bilirubin     0.7     0.2-1.2     mg/dL"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "LIVER AND KIDNEY FUNCTION  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nALT     24.6     7-40     U/L\nAST     22.7     5-40     U/L\nCreatinine     0.83     0.5-1.2     mg/dL\nBilirubin     0.7     0.2-1.2     mg/dL  "
+        }
+      ]
+    },
+    {
+      "file": "liver-kidney.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6-table-5",
+              "label": "ALT",
+              "originalLabel": "ALT",
+              "value": "246",
+              "rawValue": "246",
+              "unit": "un",
+              "originalUnit": "un",
+              "referenceRange": "7-40",
+              "sourceText": "ALT  246  7-40  un",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "ALT",
+                "referenceIntervalUnit": "un"
+              },
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 95,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "246"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-5da2ae13c8f03007ada08c2ee9ebe52c5a1388a2b5b0657f172ac046a661d2a6",
+              "sourcePageId": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6"
+            },
+            {
+              "id": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6-table-6",
+              "label": "AST",
+              "originalLabel": "AST",
+              "value": "227",
+              "rawValue": "227",
+              "unit": "un",
+              "originalUnit": "un",
+              "referenceRange": "5-40",
+              "sourceText": "AST  227  5-40  un",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "AST",
+                "referenceIntervalUnit": "un"
+              },
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 89,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "227"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-5da2ae13c8f03007ada08c2ee9ebe52c5a1388a2b5b0657f172ac046a661d2a6",
+              "sourcePageId": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6"
+            },
+            {
+              "id": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6-table-7",
+              "label": "Creatinine",
+              "originalLabel": "Creatinine",
+              "value": "0.83",
+              "rawValue": "083",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "05-12",
+              "sourceText": "Creatinine  083  05-12  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Creatinine",
+                "referenceIntervalUnit": "mg/dL"
+              },
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "083"
+              },
+              "valueCandidates": [
+                "083",
+                "0.83"
+              ],
+              "extractionMethod": "ocr",
+              "reportId": "ocr-5da2ae13c8f03007ada08c2ee9ebe52c5a1388a2b5b0657f172ac046a661d2a6",
+              "sourcePageId": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6"
+            },
+            {
+              "id": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6-table-8",
+              "label": "Bilirubin",
+              "originalLabel": "Bilirubin",
+              "value": "0.7",
+              "rawValue": "07",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "02-12",
+              "sourceText": "Bilirubin  07  02-12  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Bilirubin",
+                "referenceIntervalUnit": "mg/dL"
+              },
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "07"
+              },
+              "valueCandidates": [
+                "07",
+                "0.7"
+              ],
+              "extractionMethod": "ocr",
+              "reportId": "ocr-5da2ae13c8f03007ada08c2ee9ebe52c5a1388a2b5b0657f172ac046a661d2a6",
+              "sourcePageId": "f0ca30f7-4e32-4ef3-a6cd-dcd01a9930d6"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "LIVER AND KIDNEY FUNCTION",
+            "category": "Kidney / liver laboratory",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "LIVER AND KIDNEY FUNCTION",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION                                                                                 RESULT                                       REF. RANGE                                                       UNIT",
+              "ALT                                                                                        246                                      7-40                                                        un",
+              "AST                                                                                        227                                      5-40                                                        un",
+              "Creatinine                                                                           083                                   05-12                                                 mg/dL",
+              "Bilirubin                                                                             07                                    02-12                                                 mg/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION                                                                                 RESULT                                       REF. RANGE                                                       UNIT",
+              "ALT                                                                                        246                                      7-40                                                        un",
+              "AST                                                                                        227                                      5-40                                                        un",
+              "Creatinine                                                                           083                                   05-12                                                 mg/dL",
+              "Bilirubin                                                                             07                                    02-12                                                 mg/dL"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "LIVER AND KIDNEY FUNCTION\n\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example Email: sample@example.com\n\nTEST DESCRIPTION                                                                                 RESULT                                       REF. RANGE                                                       UNIT\nALT                                                                                        246                                      7-40                                                        un\nAST                                                                                        227                                      5-40                                                        un\nCreatinine                                                                           083                                   05-12                                                 mg/dL\nBilirubin                                                                             07                                    02-12                                                 mg/dL\n",
+          "confidence": 92
+        }
+      ]
+    },
+    {
+      "file": "low-quality.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "64d4138e-fcce-45ed-b4fe-65da9b63aaa6",
+          "method": "image-reader",
+          "fields": [],
+          "document": {
+            "version": 1,
+            "title": "",
+            "category": "Unknown document",
+            "readable": false,
+            "facts": [],
+            "retainedLines": [],
+            "narrative": [],
+            "multipleDateColumns": false,
+            "incomplete": true
+          },
+          "rawText": "",
+          "confidence": 0
+        }
+      ]
+    },
+    {
+      "file": "mixed.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "3200e68f-fad7-4410-9a9a-9851a7444987",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "3200e68f-fad7-4410-9a9a-9851a7444987-table-5",
+              "label": "Hemoglobin",
+              "originalLabel": "Hemoglobin",
+              "value": "11.9",
+              "rawValue": "11.9",
+              "unit": "g/dL",
+              "originalUnit": "g/dL",
+              "referenceRange": "",
+              "sourceText": "Hemoglobin  11.9  g/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Hemoglobin"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "11.9"
+              },
+              "reportId": "3200e68f-fad7-4410-9a9a-9851a7444987",
+              "sourcePageId": "3200e68f-fad7-4410-9a9a-9851a7444987",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "3200e68f-fad7-4410-9a9a-9851a7444987-table-6",
+              "label": "WBC",
+              "originalLabel": "WBC",
+              "value": "8100",
+              "rawValue": "8100",
+              "unit": "/cumm",
+              "originalUnit": "/cumm",
+              "referenceRange": "",
+              "sourceText": "WBC  8100  /cumm",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "WBC"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "8100"
+              },
+              "reportId": "3200e68f-fad7-4410-9a9a-9851a7444987",
+              "sourcePageId": "3200e68f-fad7-4410-9a9a-9851a7444987",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "BLOOD TEST",
+            "category": "CBC",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-4",
+                "label": "Hemoglobin",
+                "value": "11.9",
+                "unit": "g/dL",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "Hemoglobin     11.9     g/dL",
+                "sourceLocation": {
+                  "line": 5
+                }
+              }
+            ],
+            "retainedLines": [
+              "BLOOD TEST",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Hemoglobin     11.9     g/dL",
+              "WBC     8100     /cumm"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "WBC     8100     /cumm"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "BLOOD TEST  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nHemoglobin     11.9     g/dL\nWBC     8100     /cumm  "
+        },
+        {
+          "page": 2,
+          "id": "d56bda33-6c2d-46b5-a421-51232f9de426",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "d56bda33-6c2d-46b5-a421-51232f9de426-table-5",
+              "label": "Protein",
+              "originalLabel": "Protein",
+              "value": "Absent",
+              "rawValue": "Absent",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "",
+              "sourceText": "Protein  Absent",
+              "sourceLocation": {
+                "page": 2,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Protein"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Absent"
+              },
+              "reportId": "d56bda33-6c2d-46b5-a421-51232f9de426",
+              "sourcePageId": "d56bda33-6c2d-46b5-a421-51232f9de426",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "d56bda33-6c2d-46b5-a421-51232f9de426-table-6",
+              "label": "Glucose",
+              "originalLabel": "Glucose",
+              "value": "Absent",
+              "rawValue": "Absent",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "",
+              "sourceText": "Glucose  Absent",
+              "sourceLocation": {
+                "page": 2,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Glucose"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Absent"
+              },
+              "reportId": "d56bda33-6c2d-46b5-a421-51232f9de426",
+              "sourcePageId": "d56bda33-6c2d-46b5-a421-51232f9de426",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "URINE EXAMINATION",
+            "category": "Urine report",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "URINE EXAMINATION",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Protein     Absent",
+              "Glucose     Absent"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Protein     Absent",
+              "Glucose     Absent"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "URINE EXAMINATION  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nProtein     Absent\nGlucose     Absent  "
+        }
+      ]
+    },
+    {
+      "file": "ogtt.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "48da7120-69e0-4317-90a8-150384984f28",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "48da7120-69e0-4317-90a8-150384984f28-table-5",
+              "label": "Fasting",
+              "originalLabel": "Fasting",
+              "value": "92",
+              "rawValue": "92",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "",
+              "sourceText": "Fasting  92  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "observationCode": "ogtt",
+              "laboratory": {
+                "originalTestLabel": "Fasting",
+                "sampleTiming": {
+                  "type": "fasting",
+                  "original": "Fasting"
+                }
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "92"
+              },
+              "reportId": "48da7120-69e0-4317-90a8-150384984f28",
+              "sourcePageId": "48da7120-69e0-4317-90a8-150384984f28",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "48da7120-69e0-4317-90a8-150384984f28-table-6",
+              "label": "1 hour",
+              "originalLabel": "1 hour",
+              "value": "141",
+              "rawValue": "141",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "",
+              "sourceText": "1 hour  141  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "observationCode": "ogtt",
+              "laboratory": {
+                "originalTestLabel": "1 hour",
+                "sampleTiming": {
+                  "type": "timed",
+                  "original": "1 hour"
+                }
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "141"
+              },
+              "reportId": "48da7120-69e0-4317-90a8-150384984f28",
+              "sourcePageId": "48da7120-69e0-4317-90a8-150384984f28",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "48da7120-69e0-4317-90a8-150384984f28-table-7",
+              "label": "2 hours",
+              "originalLabel": "2 hours",
+              "value": "116",
+              "rawValue": "116",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "",
+              "sourceText": "2 hours  116  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "observationCode": "ogtt",
+              "laboratory": {
+                "originalTestLabel": "2 hours",
+                "sampleTiming": {
+                  "type": "timed",
+                  "original": "2 hours"
+                }
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "116"
+              },
+              "reportId": "48da7120-69e0-4317-90a8-150384984f28",
+              "sourcePageId": "48da7120-69e0-4317-90a8-150384984f28",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "48da7120-69e0-4317-90a8-150384984f28-field-0",
+              "label": "GLUCOSE",
+              "originalLabel": "GLUCOSE",
+              "value": "",
+              "rawValue": "",
+              "unit": "",
+              "originalUnit": "",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "GLUCOSE TOLERANCE TEST - OGTT",
+              "reviewStatus": "pending",
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": ""
+              },
+              "laboratory": {
+                "originalTestLabel": "GLUCOSE"
+              },
+              "reportId": "48da7120-69e0-4317-90a8-150384984f28",
+              "sourcePageId": "48da7120-69e0-4317-90a8-150384984f28",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "GLUCOSE TOLERANCE TEST - OGTT",
+            "category": "Glucose / mixed laboratory",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-4",
+                "label": "Fasting",
+                "value": "92",
+                "unit": "mg/dL",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "Fasting     92     mg/dL",
+                "sourceLocation": {
+                  "line": 5
+                }
+              }
+            ],
+            "retainedLines": [
+              "GLUCOSE TOLERANCE TEST - OGTT",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Fasting     92     mg/dL",
+              "1 hour     141     mg/dL",
+              "2 hours     116     mg/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "1 hour     141     mg/dL",
+              "2 hours     116     mg/dL"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "GLUCOSE TOLERANCE TEST - OGTT  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nFasting     92     mg/dL\n1 hour     141     mg/dL\n2 hours     116     mg/dL  "
+        }
+      ]
+    },
+    {
+      "file": "ogtt.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "8486ce94-b201-4d17-a132-97ee6df4e922",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "8486ce94-b201-4d17-a132-97ee6df4e922-table-5",
+              "label": "Fasting",
+              "originalLabel": "Fasting",
+              "value": "92",
+              "rawValue": "92",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "",
+              "sourceText": "Fasting  92  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "observationCode": "ogtt",
+              "laboratory": {
+                "originalTestLabel": "Fasting",
+                "sampleTiming": {
+                  "type": "fasting",
+                  "original": "Fasting"
+                }
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "92"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-1c00da91755111aa737f427b62d91a9659e5a4788dec9ee99dcb558f851b4ea0",
+              "sourcePageId": "8486ce94-b201-4d17-a132-97ee6df4e922"
+            },
+            {
+              "id": "8486ce94-b201-4d17-a132-97ee6df4e922-table-6",
+              "label": "1 hour",
+              "originalLabel": "1 hour",
+              "value": "141",
+              "rawValue": "141",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "",
+              "sourceText": "1 hour  141  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "observationCode": "ogtt",
+              "laboratory": {
+                "originalTestLabel": "1 hour",
+                "sampleTiming": {
+                  "type": "timed",
+                  "original": "1 hour"
+                }
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "141"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-1c00da91755111aa737f427b62d91a9659e5a4788dec9ee99dcb558f851b4ea0",
+              "sourcePageId": "8486ce94-b201-4d17-a132-97ee6df4e922"
+            },
+            {
+              "id": "8486ce94-b201-4d17-a132-97ee6df4e922-table-7",
+              "label": "2 hours",
+              "originalLabel": "2 hours",
+              "value": "116",
+              "rawValue": "116",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "",
+              "sourceText": "2 hours  116  mg/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "observationCode": "ogtt",
+              "laboratory": {
+                "originalTestLabel": "2 hours",
+                "sampleTiming": {
+                  "type": "timed",
+                  "original": "2 hours"
+                }
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "116"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-1c00da91755111aa737f427b62d91a9659e5a4788dec9ee99dcb558f851b4ea0",
+              "sourcePageId": "8486ce94-b201-4d17-a132-97ee6df4e922"
+            },
+            {
+              "id": "8486ce94-b201-4d17-a132-97ee6df4e922-field-0",
+              "label": "GLUCOSE",
+              "originalLabel": "GLUCOSE",
+              "value": "",
+              "rawValue": "",
+              "unit": "",
+              "originalUnit": "",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "GLUCOSE TOLERANCE TEST - OGTT",
+              "reviewStatus": "pending",
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": ""
+              },
+              "laboratory": {
+                "originalTestLabel": "GLUCOSE"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-1c00da91755111aa737f427b62d91a9659e5a4788dec9ee99dcb558f851b4ea0",
+              "sourcePageId": "8486ce94-b201-4d17-a132-97ee6df4e922"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "GLUCOSE TOLERANCE TEST - OGTT",
+            "category": "Glucose / mixed laboratory",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-4",
+                "label": "Fasting",
+                "value": "92",
+                "unit": "mg/dL",
+                "kind": "numeric",
+                "group": "uncertain",
+                "confidence": 78,
+                "sourceText": "Fasting                                                                                    92                                                                                                      mg/dL",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 69,
+                    "y0": 289,
+                    "x1": 1295,
+                    "y1": 304
+                  },
+                  "page": 1
+                }
+              }
+            ],
+            "retainedLines": [
+              "GLUCOSE TOLERANCE TEST - OGTT",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION                                                          RESULT                            REF. RANGE                                       UNIT",
+              "Fasting                                                                                    92                                                                                                      mg/dL",
+              "1 hour                                                                141                                                                           mg/dL",
+              "2 hours                                                                        116                                                                                      mg/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION                                                          RESULT                            REF. RANGE                                       UNIT",
+              "1 hour                                                                141                                                                           mg/dL",
+              "2 hours                                                                        116                                                                                      mg/dL"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": true
+          },
+          "rawText": "GLUCOSE TOLERANCE TEST - OGTT\n\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example Email: sample@example.com\n\nTEST DESCRIPTION                                                          RESULT                            REF. RANGE                                       UNIT\nFasting                                                                                    92                                                                                                      mg/dL\n1 hour                                                                141                                                                           mg/dL\n2 hours                                                                        116                                                                                      mg/dL\n",
+          "confidence": 93
+        }
+      ]
+    },
+    {
+      "file": "thyroid.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "730825ce-2212-42dc-b505-ff7233e8c8b3",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "730825ce-2212-42dc-b505-ff7233e8c8b3-table-5",
+              "label": "TSH",
+              "originalLabel": "TSH",
+              "value": "1.74",
+              "rawValue": "1.74",
+              "unit": "mIU/L",
+              "originalUnit": "mIU/L",
+              "referenceRange": "0.4-4.0",
+              "sourceText": "TSH  1.74  0.4-4.0  mIU/L",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "TSH",
+                "referenceIntervalUnit": "mIU/L"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "1.74"
+              },
+              "reportId": "730825ce-2212-42dc-b505-ff7233e8c8b3",
+              "sourcePageId": "730825ce-2212-42dc-b505-ff7233e8c8b3",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "730825ce-2212-42dc-b505-ff7233e8c8b3-table-6",
+              "label": "FT4",
+              "originalLabel": "FT4",
+              "value": "1.13",
+              "rawValue": "1.13",
+              "unit": "ng/dL",
+              "originalUnit": "ng/dL",
+              "referenceRange": "0.8-1.8",
+              "sourceText": "FT4  1.13  0.8-1.8  ng/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "FT4",
+                "referenceIntervalUnit": "ng/dL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "1.13"
+              },
+              "reportId": "730825ce-2212-42dc-b505-ff7233e8c8b3",
+              "sourcePageId": "730825ce-2212-42dc-b505-ff7233e8c8b3",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "THYROID FUNCTION REPORT",
+            "category": "Thyroid",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "THYROID FUNCTION REPORT",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "TSH     1.74     0.4-4.0     mIU/L",
+              "FT4     1.13     0.8-1.8     ng/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "TSH     1.74     0.4-4.0     mIU/L",
+              "FT4     1.13     0.8-1.8     ng/dL"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "THYROID FUNCTION REPORT  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nTSH     1.74     0.4-4.0     mIU/L\nFT4     1.13     0.8-1.8     ng/dL  "
+        }
+      ]
+    },
+    {
+      "file": "thyroid.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "8b7c16bc-62bd-45d9-8ae5-5b6a0cd43690",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "8b7c16bc-62bd-45d9-8ae5-5b6a0cd43690-table-5",
+              "label": "TSH",
+              "originalLabel": "TSH",
+              "value": "1.74",
+              "rawValue": "174",
+              "unit": "miu/L",
+              "originalUnit": "miu/L",
+              "referenceRange": "04-40",
+              "sourceText": "TSH  174  04-40  miu/L",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "TSH",
+                "referenceIntervalUnit": "miu/L"
+              },
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "174"
+              },
+              "valueCandidates": [
+                "174",
+                "1.74"
+              ],
+              "extractionMethod": "ocr",
+              "reportId": "ocr-5c693f8201d743d96393fc4ff8366f7f6d525c6d5a8d0873d40d0e8322f7b805",
+              "sourcePageId": "8b7c16bc-62bd-45d9-8ae5-5b6a0cd43690"
+            },
+            {
+              "id": "8b7c16bc-62bd-45d9-8ae5-5b6a0cd43690-table-6",
+              "label": "FT4",
+              "originalLabel": "FT4",
+              "value": "1.13",
+              "rawValue": "113",
+              "unit": "ng/dL",
+              "originalUnit": "ng/dL",
+              "referenceRange": "08-18",
+              "sourceText": "FT4  113  08-18  ng/dL",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "FT4",
+                "referenceIntervalUnit": "ng/dL"
+              },
+              "parsingReliability": "uncertain",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "113"
+              },
+              "valueCandidates": [
+                "113",
+                "1.13"
+              ],
+              "extractionMethod": "ocr",
+              "reportId": "ocr-5c693f8201d743d96393fc4ff8366f7f6d525c6d5a8d0873d40d0e8322f7b805",
+              "sourcePageId": "8b7c16bc-62bd-45d9-8ae5-5b6a0cd43690"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "THYROID FUNCTION REPORT",
+            "category": "Thyroid",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "THYROID FUNCTION REPORT",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION                                                          RESULT                            REF. RANGE                                       UNIT",
+              "TSH                                                                                            174                                        04-40                                                        miu/L",
+              "FT4                                                                       113                              08-18                                           ng/dL"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "TEST DESCRIPTION                                                          RESULT                            REF. RANGE                                       UNIT",
+              "TSH                                                                                            174                                        04-40                                                        miu/L",
+              "FT4                                                                       113                              08-18                                           ng/dL"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "THYROID FUNCTION REPORT\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\nPatient: Synthetic Example Email: sample@example.com\nTEST DESCRIPTION                                                          RESULT                            REF. RANGE                                       UNIT\nTSH                                                                                            174                                        04-40                                                        miu/L\nFT4                                                                       113                              08-18                                           ng/dL\n",
+          "confidence": 92
+        }
+      ]
+    },
+    {
+      "file": "ultrasound.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "9c87079c-d60b-4338-a555-f030be822efd",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "9c87079c-d60b-4338-a555-f030be822efd-scan-3-findings",
+              "section": "ultrasound",
+              "category": "ultrasound_report_notes",
+              "label": "Findings",
+              "rawValue": "Fetal position recorded as cephalic",
+              "value": "Fetal position recorded as cephalic",
+              "unit": "",
+              "destination": "",
+              "observedAt": "",
+              "reviewStatus": "pending",
+              "sourceText": "Findings: Fetal position recorded as cephalic",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "unitUnavailable": false,
+              "parsingReliability": "recognized",
+              "ultrasound": {
+                "group": "narrative",
+                "originalLabel": "Findings",
+                "originalUnit": ""
+              },
+              "reportDate": "",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Fetal position recorded as cephalic"
+              },
+              "reportId": "9c87079c-d60b-4338-a555-f030be822efd",
+              "sourcePageId": "9c87079c-d60b-4338-a555-f030be822efd",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "9c87079c-d60b-4338-a555-f030be822efd-scan-4-impression",
+              "section": "ultrasound",
+              "category": "ultrasound_report_notes",
+              "label": "Impression",
+              "rawValue": "Compare with original scan images",
+              "value": "Compare with original scan images",
+              "unit": "",
+              "destination": "",
+              "observedAt": "",
+              "reviewStatus": "pending",
+              "sourceText": "Impression: Compare with original scan images",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "unitUnavailable": false,
+              "parsingReliability": "recognized",
+              "ultrasound": {
+                "group": "narrative",
+                "originalLabel": "Impression",
+                "originalUnit": ""
+              },
+              "reportDate": "",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Compare with original scan images"
+              },
+              "reportId": "9c87079c-d60b-4338-a555-f030be822efd",
+              "sourcePageId": "9c87079c-d60b-4338-a555-f030be822efd",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "9c87079c-d60b-4338-a555-f030be822efd-9c87079c-d60b-4338-a555-f030be822efd:text-5",
+              "label": "Recommendation",
+              "value": "Discuss the recorded findings at the next visit",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "general_notes",
+              "sourceText": "Recommendation: Discuss the recorded findings at the next visit",
+              "rawValue": "Discuss the recorded findings at the next visit",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Recommendation"
+              },
+              "sourcePageId": "9c87079c-d60b-4338-a555-f030be822efd",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "9c87079c-d60b-4338-a555-f030be822efd",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "WRITTEN ULTRASOUND REPORT",
+            "category": "Written ultrasound",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "Findings",
+                "value": "Fetal position recorded as cephalic",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "sourceText": "Findings: Fetal position recorded as cephalic",
+                "sourceLocation": {
+                  "line": 4
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "Impression",
+                "value": "Compare with original scan images",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "sourceText": "Impression: Compare with original scan images",
+                "sourceLocation": {
+                  "line": 5
+                }
+              },
+              {
+                "id": "text-5",
+                "label": "Recommendation",
+                "value": "Discuss the recorded findings at the next visit",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "sourceText": "Recommendation: Discuss the recorded findings at the next visit",
+                "sourceLocation": {
+                  "line": 6
+                }
+              }
+            ],
+            "retainedLines": [
+              "WRITTEN ULTRASOUND REPORT",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "Findings: Fetal position recorded as cephalic",
+              "Impression: Compare with original scan images",
+              "Recommendation: Discuss the recorded findings at the next visit"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "WRITTEN ULTRASOUND REPORT  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nFindings: Fetal position recorded as cephalic\nImpression: Compare with original scan images\nRecommendation: Discuss the recorded findings at the next visit  "
+        }
+      ]
+    },
+    {
+      "file": "ultrasound.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "16e3e569-d86f-4467-a45c-936b74c8fdcc",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "16e3e569-d86f-4467-a45c-936b74c8fdcc-scan-3-findings",
+              "section": "ultrasound",
+              "category": "ultrasound_report_notes",
+              "label": "Findings",
+              "rawValue": "Fetal position recorded as cephalic",
+              "value": "Fetal position recorded as cephalic",
+              "unit": "",
+              "destination": "",
+              "observedAt": "",
+              "reviewStatus": "pending",
+              "sourceText": "Findings: Fetal position recorded as cephalic",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "unitUnavailable": false,
+              "parsingReliability": "recognized",
+              "ultrasound": {
+                "group": "narrative",
+                "originalLabel": "Findings",
+                "originalUnit": ""
+              },
+              "reportDate": "",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Fetal position recorded as cephalic"
+              },
+              "ocrConfidence": 96,
+              "extractionMethod": "ocr",
+              "reportId": "ocr-7adfbf5f7495c619f65a24ca31686b66ec513118ae593732f97a7916ef2558c7",
+              "sourcePageId": "16e3e569-d86f-4467-a45c-936b74c8fdcc"
+            },
+            {
+              "id": "16e3e569-d86f-4467-a45c-936b74c8fdcc-scan-4-impression",
+              "section": "ultrasound",
+              "category": "ultrasound_report_notes",
+              "label": "Impression",
+              "rawValue": "Compare with original scan images",
+              "value": "Compare with original scan images",
+              "unit": "",
+              "destination": "",
+              "observedAt": "",
+              "reviewStatus": "pending",
+              "sourceText": "Impression: Compare with original scan images",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "unitUnavailable": false,
+              "parsingReliability": "recognized",
+              "ultrasound": {
+                "group": "narrative",
+                "originalLabel": "Impression",
+                "originalUnit": ""
+              },
+              "reportDate": "",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Compare with original scan images"
+              },
+              "ocrConfidence": 96,
+              "extractionMethod": "ocr",
+              "reportId": "ocr-7adfbf5f7495c619f65a24ca31686b66ec513118ae593732f97a7916ef2558c7",
+              "sourcePageId": "16e3e569-d86f-4467-a45c-936b74c8fdcc"
+            },
+            {
+              "id": "16e3e569-d86f-4467-a45c-936b74c8fdcc-ocr-7adfbf5f7495c619f65a24ca31686b66ec513118ae593732f97a7916ef2558c7:text-5",
+              "label": "Recommendation",
+              "value": "Discuss the recorded findings at the next visit",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "general_notes",
+              "sourceText": "Recommendation: Discuss the recorded findings at the next visit",
+              "rawValue": "Discuss the recorded findings at the next visit",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Recommendation"
+              },
+              "ocrConfidence": 96,
+              "sourcePageId": "16e3e569-d86f-4467-a45c-936b74c8fdcc",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "ocr-7adfbf5f7495c619f65a24ca31686b66ec513118ae593732f97a7916ef2558c7",
+              "extractionMethod": "ocr"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "WRITTEN ULTRASOUND REPORT",
+            "category": "Written ultrasound",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "Findings",
+                "value": "Fetal position recorded as cephalic",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "confidence": 95,
+                "sourceText": "Findings: Fetal position recorded as cephalic",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 62,
+                    "y0": 227,
+                    "x1": 535,
+                    "y1": 249
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "Impression",
+                "value": "Compare with original scan images",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "confidence": 96,
+                "sourceText": "Impression: Compare with original scan images",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 62,
+                    "y0": 300,
+                    "x1": 564,
+                    "y1": 322
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-5",
+                "label": "Recommendation",
+                "value": "Discuss the recorded findings at the next visit",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "confidence": 96,
+                "sourceText": "Recommendation: Discuss the recorded findings at the next visit",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 62,
+                    "y0": 373,
+                    "x1": 743,
+                    "y1": 395
+                  },
+                  "page": 1
+                }
+              }
+            ],
+            "retainedLines": [
+              "WRITTEN ULTRASOUND REPORT",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com",
+              "Findings: Fetal position recorded as cephalic",
+              "Impression: Compare with original scan images",
+              "Recommendation: Discuss the recorded findings at the next visit"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example Email: sample@example.com"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "WRITTEN ULTRASOUND REPORT\n\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example Email: sample@example.com\n\nFindings: Fetal position recorded as cephalic\n\nImpression: Compare with original scan images\nRecommendation: Discuss the recorded findings at the next visit\n",
+          "confidence": 95
+        }
+      ]
+    },
+    {
+      "file": "urine.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "d211f79a-7edc-4fd4-b364-85197dc66f23-table-5",
+              "label": "Appearance",
+              "originalLabel": "Appearance",
+              "value": "Clear",
+              "rawValue": "Clear",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "Clear",
+              "sourceText": "Appearance  Clear  Clear",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Appearance",
+                "specimen": "urine"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Clear"
+              },
+              "reportId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "sourcePageId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "d211f79a-7edc-4fd4-b364-85197dc66f23-table-6",
+              "label": "Protein",
+              "originalLabel": "Protein",
+              "value": "Negative",
+              "rawValue": "Negative",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "Negative",
+              "sourceText": "Protein  Negative  Negative",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Protein",
+                "specimen": "urine"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "qualitative",
+                "original": "Negative"
+              },
+              "reportId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "sourcePageId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "d211f79a-7edc-4fd4-b364-85197dc66f23-table-7",
+              "label": "Glucose",
+              "originalLabel": "Glucose",
+              "value": "Absent",
+              "rawValue": "Absent",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "Absent",
+              "sourceText": "Glucose  Absent  Absent",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Glucose",
+                "specimen": "urine"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Absent"
+              },
+              "reportId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "sourcePageId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "d211f79a-7edc-4fd4-b364-85197dc66f23-table-8",
+              "label": "Leukocytes",
+              "originalLabel": "Leukocytes",
+              "value": "Absent",
+              "rawValue": "Absent",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "Absent",
+              "sourceText": "Leukocytes  Absent  Absent",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Leukocytes",
+                "specimen": "urine"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Absent"
+              },
+              "reportId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "sourcePageId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "d211f79a-7edc-4fd4-b364-85197dc66f23-table-9",
+              "label": "RBC",
+              "originalLabel": "RBC",
+              "value": "0-2",
+              "rawValue": "0-2",
+              "unit": "/hpf",
+              "originalUnit": "/hpf",
+              "referenceRange": "0-2",
+              "sourceText": "RBC  0-2  0-2  /hpf",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RBC",
+                "referenceIntervalUnit": "/hpf",
+                "specimen": "urine"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "0-2"
+              },
+              "reportId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "sourcePageId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "d211f79a-7edc-4fd4-b364-85197dc66f23-table-10",
+              "label": "Pus cells",
+              "originalLabel": "Pus cells",
+              "value": "1-3",
+              "rawValue": "1-3",
+              "unit": "/hpf",
+              "originalUnit": "/hpf",
+              "referenceRange": "0-5",
+              "sourceText": "Pus cells  1-3  0-5  /hpf",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Pus cells",
+                "referenceIntervalUnit": "/hpf",
+                "specimen": "urine"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "1-3"
+              },
+              "reportId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "sourcePageId": "d211f79a-7edc-4fd4-b364-85197dc66f23",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "URINE ROUTINE EXAMINATION",
+            "category": "Urine report",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "URINE ROUTINE EXAMINATION",
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Appearance     Clear     Clear",
+              "Protein     Negative     Negative",
+              "Glucose     Absent     Absent",
+              "Leukocytes     Absent     Absent",
+              "RBC     0-2     0-2     /hpf",
+              "Pus cells     1-3     0-5     /hpf"
+            ],
+            "narrative": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example     Email: sample@example.com",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Appearance     Clear     Clear",
+              "Protein     Negative     Negative",
+              "Glucose     Absent     Absent",
+              "Leukocytes     Absent     Absent",
+              "RBC     0-2     0-2     /hpf",
+              "Pus cells     1-3     0-5     /hpf"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "URINE ROUTINE EXAMINATION  \nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD  \nPatient: Synthetic Example     Email: sample@example.com  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nAppearance     Clear     Clear\nProtein     Negative     Negative\nGlucose     Absent     Absent\nLeukocytes     Absent     Absent\nRBC     0-2     0-2     /hpf\nPus cells     1-3     0-5     /hpf  "
+        }
+      ]
+    },
+    {
+      "file": "urine.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8-table-4",
+              "label": "Appearance",
+              "originalLabel": "Appearance",
+              "value": "Clear",
+              "rawValue": "Clear",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "Clear",
+              "sourceText": "Appearance  Clear  Clear",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Appearance",
+                "specimen": "urine"
+              },
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Clear"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-fd7deb9e0bdee4e2b440ea0e0a5cea7401e74c90534a9057c404b979494fd912",
+              "sourcePageId": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8"
+            },
+            {
+              "id": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8-table-5",
+              "label": "Protein",
+              "originalLabel": "Protein",
+              "value": "Negative",
+              "rawValue": "Negative",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "Negative",
+              "sourceText": "Protein  Negative  Negative",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Protein",
+                "specimen": "urine"
+              },
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "qualitative",
+                "original": "Negative"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-fd7deb9e0bdee4e2b440ea0e0a5cea7401e74c90534a9057c404b979494fd912",
+              "sourcePageId": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8"
+            },
+            {
+              "id": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8-table-6",
+              "label": "Glucose",
+              "originalLabel": "Glucose",
+              "value": "Absent",
+              "rawValue": "Absent",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "Absent",
+              "sourceText": "Glucose  Absent  Absent",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Glucose",
+                "specimen": "urine"
+              },
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Absent"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-fd7deb9e0bdee4e2b440ea0e0a5cea7401e74c90534a9057c404b979494fd912",
+              "sourcePageId": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8"
+            },
+            {
+              "id": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8-table-7",
+              "label": "Leukocytes",
+              "originalLabel": "Leukocytes",
+              "value": "Absent",
+              "rawValue": "Absent",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "Absent",
+              "sourceText": "Leukocytes  Absent  Absent",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Leukocytes",
+                "specimen": "urine"
+              },
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Absent"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-fd7deb9e0bdee4e2b440ea0e0a5cea7401e74c90534a9057c404b979494fd912",
+              "sourcePageId": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8"
+            },
+            {
+              "id": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8-table-8",
+              "label": "RBC",
+              "originalLabel": "RBC",
+              "value": "0-2",
+              "rawValue": "0-2",
+              "unit": "Ihpf",
+              "originalUnit": "Ihpf",
+              "referenceRange": "0-2",
+              "sourceText": "RBC  0-2  0-2  Ihpf",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RBC",
+                "referenceIntervalUnit": "Ihpf",
+                "specimen": "urine"
+              },
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "0-2"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-fd7deb9e0bdee4e2b440ea0e0a5cea7401e74c90534a9057c404b979494fd912",
+              "sourcePageId": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8"
+            },
+            {
+              "id": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8-table-9",
+              "label": "Pus cells",
+              "originalLabel": "Pus cells",
+              "value": "1-3",
+              "rawValue": "1-3",
+              "unit": "/hpf",
+              "originalUnit": "/hpf",
+              "referenceRange": "0-5",
+              "sourceText": "Pus cells  1-3  0-5  /hpf",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Pus cells",
+                "referenceIntervalUnit": "/hpf",
+                "specimen": "urine"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": "1-3"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-fd7deb9e0bdee4e2b440ea0e0a5cea7401e74c90534a9057c404b979494fd912",
+              "sourcePageId": "e14d298c-4282-40e3-bfa1-0ed0161f5dd8"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+            "category": "Glucose / mixed laboratory",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-1",
+                "label": "Patient",
+                "value": "Synthetic Example",
+                "unit": "",
+                "kind": "finding",
+                "group": "patient",
+                "confidence": 96,
+                "sourceText": "Patient: Synthetic Example",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 61.178333333333285,
+                    "y0": 158.6855,
+                    "x1": 274.62999999999994,
+                    "y1": 175.9535
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-2",
+                "label": "Email",
+                "value": "sample@example.com",
+                "unit": "",
+                "kind": "finding",
+                "group": "template",
+                "confidence": 91,
+                "sourceText": "Email: sample@example.com",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 291.4183333333333,
+                    "y0": 158.6855,
+                    "x1": 527.4143333333333,
+                    "y1": 175.9535
+                  },
+                  "page": 1
+                }
+              }
+            ],
+            "retainedLines": [
+              "SYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD",
+              "Patient: Synthetic Example",
+              "Email: sample@example.com",
+              "TEST DESCRIPTION",
+              "RESULT",
+              "REF. RANGE",
+              "UNIT",
+              "Appearance",
+              "Clear",
+              "Protein",
+              "Negative",
+              "Glucose",
+              "Absent",
+              "Leukocytes",
+              "RBC",
+              "0-2",
+              "Ihpf",
+              "Pus cells",
+              "1-3",
+              "0-5",
+              "/hpf"
+            ],
+            "narrative": [
+              "TEST DESCRIPTION",
+              "RESULT",
+              "REF. RANGE",
+              "UNIT",
+              "Appearance",
+              "Clear",
+              "Protein",
+              "Negative",
+              "Glucose",
+              "Absent",
+              "Leukocytes",
+              "RBC",
+              "0-2",
+              "Ihpf",
+              "Pus cells",
+              "1-3",
+              "0-5",
+              "/hpf"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "URINE ROUTINE EXAMINATION\nSYNTHETIC ENGINEERING MATERIAL — NOT A PATIENT RECORD\n\nPatient: Synthetic Example\n\nEmail: sample@example.com\n\nTEST DESCRIPTION\n\nAppearance\n\nProtein\n\nGlucose\n\nLeukocytes\n\nRBC\n\nPus cells\n\nRESULT\n\nREF. RANGE\n\nUNIT\n\nClear\n\nClear\n\nNegative\n\nNegative\n\nAbsent\n\nAbsent\n\nAbsent\n\nAbsent\n\n0-2\n\n0-2\n\nIhpf\n\n1-3\n\n0-5\n\n/hpf\n",
+          "confidence": 89.5
+        }
+      ]
+    }
+  ]
+}

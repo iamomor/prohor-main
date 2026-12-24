@@ -55,7 +55,7 @@ test("internal fixture wording is scrubbed at render, demo tag gated", () => {
 
 test("loading states never present false zeros or false empty", () => {
   assert.match(read(`${S}WaterHabits.tsx`), /waterLoaded/);
-  assert.match(read(`${S}ShareSupport.tsx`), /loadError/);
+  assert.match(read(`${S}ShareSupport.tsx`), /consentsFailed/);
   assert.match(read(`${S}LookingBack.tsx`), /showBodies/);
 });
 

@@ -551,7 +551,43 @@ html:not([data-layout]) :where(button, [role="button"], summary, a.pro-btn, a.mo
 html[data-large-controls="true"] :where(button, [role="button"], summary,
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select, textarea) {
-  min-block-size: 3.75rem;
+  min-block-size: max(56px, var(--pro-control-h));
+}
+html[data-large-controls="true"] :is(button, [role="button"], a.pro-btn, a.module-chip) {
+  min-inline-size: 56px;
+  min-block-size: max(56px, var(--pro-control-h));
+  overflow-wrap: anywhere;
+}
+html[data-large-controls="true"] :is(.pro-access-actions, .adapt-page .row, .auth-header-actions) {
+  flex-wrap: wrap;
+  gap: max(8px, .5rem);
+}
+html[data-highlight-control="true"] :is(button, a, input, select, textarea, summary, [role="button"], [tabindex]):is(:focus, :active) {
+  outline: 3px solid var(--pro-focus) !important;
+  outline-offset: 3px;
+}
+@media (forced-colors: active) {
+  html[data-highlight-control="true"] :is(button, a, input, select, textarea, summary, [role="button"], [tabindex]):is(:focus, :active) {
+    outline-color: Highlight !important;
+  }
+}
+html[data-surfaces="solid"] :is(.auth-header, .pro-shell-header, .pro-floating-card, .pro-home .home-header, .pro-home .story-floating-answer, .pro-home .story-floating-timeline, .bujhi-ui .flow-nav) {
+  background: var(--pro-elevated) !important;
+  backdrop-filter: none !important;
+}
+html[data-surfaces="solid"] dialog::backdrop,
+html[data-surfaces="solid"] :is(.sk .scrim.on, [data-pro-overlay]) {
+  background: var(--pro-bg) !important;
+  backdrop-filter: none !important;
+  opacity: 1 !important;
+}
+html[data-surfaces="solid"] dialog[open] {
+  border-color: var(--pro-control-border);
+}
+html[data-surfaces="solid"] *,
+html[data-surfaces="solid"] *::backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 /* Relaxed text spacing reaches module paragraphs/lists, Bangla included. */
 html[data-text-spacing="relaxed"] :is(p, li, dd, dt, td, th) {

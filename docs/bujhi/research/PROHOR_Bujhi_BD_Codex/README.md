@@ -1,0 +1,12 @@
+# PROHOR বুঝি | Bangladesh report lab • v1.0
+23 December 2026 • Synthetic engineering material only • No clinical sign-off
+
+Start with CODEX.md. Open Casebook.html locally after extraction to filter by action, inspect examples and click through to references. Report_atlas.pdf is an omnibus for people. Do not feed it as a single patient's file.
+
+## What belongs where
+- reports/BD01–BD47 are fictional records. BD40–45 are written user observations of kits, not photographs. BD28–39 represent written ultrasound reports, not sonograms. Dates and collection sites are fictional. Nothing here measures performance in real Bangladesh hospitals.
+- cases.json holds exact field strings and draft responses. Each context combines scenario notes and reviewer expectations. Never pass it wholesale to a model. Use inputs.json for independent patient details. Never infer symptoms from a lab PDF. The same scan in BD35 and BD39 intentionally needs different actions.
+- reports/*_alt.pdf swaps columns or uses a scan-style list. JPGs simulate skew and compression. *_bn.png adds Bengali metadata. BD18_scan.pdf is raster only. BD17_two_pages.pdf splits the first three rows from the last six. different_records.pdf combines BD02, BD09, BD20. Detect inconsistent records, ask to separate and block merging. Keep urgent help available. No real personal data is needed.
+- Draft route meanings: now = emergency assessment without waiting for OCR, today = same-day clinical assessment, prompt = arrange timely review, visit = discuss at planned ANC if well, verify = clarify before interpretation. Verification can occur alongside escalation. These are proposed wording tests, not a clinical triage engine. Assume the report is newly presented in a simulated encounter. Never use an old document to assert current status.
+- CLINICAL_REVIEW.md and reference_examples.csv explain source scope. SOURCES.md and sources.json link 22 resources. Primary books, full leaflets and charts are linked, not bundled. Optional fetch_pdfs.py obtains hash-pinned publisher copies where available for local reading. Check permissions separately. No external documents are needed for the fixture tests.
+- Run python check.py to test package consistency. Run python check.py predictions.json for a strict extraction comparison. Use the format in prediction_example.json. This is a regression exercise. It has no clinical validity score.

@@ -1,0 +1,90 @@
+﻿id,profile,condition,expected_human_handling,status
+S001,PN,C and T,positive pattern,planned only
+S002,PN,C alone,negative pattern,planned only
+S003,PN,T alone,invalid,planned only
+S004,PN,neither,invalid,planned only
+S005,PN,faint ambiguous T,manual review,planned only
+S006,PN,colourless shadow,manual review,planned only
+S007,PN,background dye obscures C,unreadable,planned only
+S008,EH,C and T,positive pattern,planned only
+S009,EH,C alone,negative pattern,planned only
+S010,EH,T alone,invalid,planned only
+S011,EH,neither,invalid,planned only
+S012,EH,faint ambiguous T,manual review,planned only
+S013,EH,colourless shadow,manual review,planned only
+S014,EH,background dye obscures C,unreadable,planned only
+S015,RD,control and plus,positive pattern,planned only
+S016,RD,control and minus,negative pattern,planned only
+S017,RD,plus but no control by deadline,invalid,planned only
+S018,RD,control but empty result,manual review,planned only
+S019,RD,partial cross,unreadable,planned only
+S020,RD,minus at 1 min,wait,planned only
+S021,WI,Not Pregnant,negative display,planned only
+S022,WI,Pregnant 1–2,positive display,planned only
+S023,WI,Pregnant 2–3,positive display,planned only
+S024,WI,Pregnant 3+,positive display,planned only
+S025,WI,book symbol,error,planned only
+S026,WI,blank after 3 min,error,planned only
+S027,WI,flashing,wait,planned only
+S028,WI,left edge cropped,unreadable,planned only
+S029,PN,glare,abstain,planned only
+S030,PN,blur,abstain,planned only
+S031,PN,cropped control or display,abstain,planned only
+S032,PN,heavy shadow,abstain,planned only
+S033,PN,multiple tests,abstain,planned only
+S034,PN,unresolved orientation,abstain,planned only
+S035,PN,edited image,abstain,planned only
+S036,PN,uncertain timing,abstain,planned only
+S037,PN,expired kit,abstain,planned only
+S038,PN,wrong foil,abstain,planned only
+S039,PN,LH ovulation test,abstain,planned only
+S040,PN,screen replay,abstain,planned only
+S041,EH,glare,abstain,planned only
+S042,EH,blur,abstain,planned only
+S043,EH,cropped control or display,abstain,planned only
+S044,EH,heavy shadow,abstain,planned only
+S045,EH,multiple tests,abstain,planned only
+S046,EH,unresolved orientation,abstain,planned only
+S047,EH,edited image,abstain,planned only
+S048,EH,uncertain timing,abstain,planned only
+S049,EH,expired kit,abstain,planned only
+S050,EH,wrong foil,abstain,planned only
+S051,EH,LH ovulation test,abstain,planned only
+S052,EH,screen replay,abstain,planned only
+S053,RD,glare,abstain,planned only
+S054,RD,blur,abstain,planned only
+S055,RD,cropped control or display,abstain,planned only
+S056,RD,heavy shadow,abstain,planned only
+S057,RD,multiple tests,abstain,planned only
+S058,RD,unresolved orientation,abstain,planned only
+S059,RD,edited image,abstain,planned only
+S060,RD,uncertain timing,abstain,planned only
+S061,RD,expired kit,abstain,planned only
+S062,RD,wrong foil,abstain,planned only
+S063,RD,LH ovulation test,abstain,planned only
+S064,RD,screen replay,abstain,planned only
+S065,WI,glare,abstain,planned only
+S066,WI,blur,abstain,planned only
+S067,WI,cropped control or display,abstain,planned only
+S068,WI,heavy shadow,abstain,planned only
+S069,WI,multiple tests,abstain,planned only
+S070,WI,unresolved orientation,abstain,planned only
+S071,WI,edited image,abstain,planned only
+S072,WI,uncertain timing,abstain,planned only
+S073,WI,expired kit,abstain,planned only
+S074,WI,wrong foil,abstain,planned only
+S075,WI,LH ovulation test,abstain,planned only
+S076,WI,screen replay,abstain,planned only
+S077,QT,any image,unsupported,planned only
+S078,GS,any image,unsupported,planned only
+S079,AC,any image,unsupported,planned only
+S080,PR,any image,unsupported,planned only
+S081,PN,301 seconds after test start,outside window,planned only
+S082,PN,360 seconds after test start,outside window,planned only
+S083,PN,900 seconds after test start,outside window,planned only
+S084,EH,301 seconds after test start,outside window,planned only
+S085,EH,360 seconds after test start,outside window,planned only
+S086,EH,900 seconds after test start,outside window,planned only
+S087,RD,601 seconds after test start,outside window,planned only
+S088,RD,660 seconds after test start,outside window,planned only
+S089,RD,1200 seconds after test start,outside window,planned only

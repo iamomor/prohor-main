@@ -1,0 +1,46 @@
+{
+  "BD01": [
+    {
+      "label": "Hb",
+      "value": "11.6",
+      "unit": "g/dL",
+      "printed_interval": "12-16"
+    },
+    {
+      "label": "RBC",
+      "value": "4.15",
+      "unit": "10^12/L",
+      "printed_interval": ""
+    },
+    {
+      "label": "PCV",
+      "value": "35",
+      "unit": "%",
+      "printed_interval": ""
+    },
+    {
+      "label": "MCV",
+      "value": "84",
+      "unit": "fL",
+      "printed_interval": ""
+    },
+    {
+      "label": "MCH",
+      "value": "28",
+      "unit": "pg",
+      "printed_interval": ""
+    },
+    {
+      "label": "WBC",
+      "value": "10900",
+      "unit": "/cmm",
+      "printed_interval": ""
+    },
+    {
+      "label": "Platelet",
+      "value": "2.35",
+      "unit": "lakh/cmm",
+      "printed_interval": ""
+    }
+  ]
+}

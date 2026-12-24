@@ -1,0 +1,44 @@
+node : node:internal/modules/run_main:107
+At line:9 char:92
++ ... polish.cjs; node tests/fixtures/bujhi/acceptance/kit-simple.browser.m ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+locator.check: Clicking the checkbox did not change its state
+Call log:
+[2m  - waiting for locator('section[aria-label="Pregnancy kit photo assistance"],section[aria-label="কিটের ছবি দেখতে 
+সহায়তা"]').getByRole('checkbox')[22m
+[2m    - locator resolved to <input type="checkbox"/>[22m
+[2m  - attempting click action[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+[2m    - element is visible, enabled and stable[22m
+[2m    - scrolling into view if needed[22m
+[2m    - done scrolling[22m
+[2m    - performing click action[22m
+[2m    - click action done[22m
+[2m    - waiting for scheduled navigations to finish[22m
+[2m    - navigations have finished[22m
+
+    at F:\prohor-main\tests\fixtures\bujhi\acceptance\kit-simple.browser.mjs:23:632 {
+  log: [
+    `  - waiting for locator('section[aria-label="Pregnancy kit photo assistance"],section[aria-label="কিটের ছবি দেখতে 
+সহায়তা"]').getByRole('checkbox')`,
+    '    - locator resolved to <input type="checkbox"/>',
+    '  - attempting click action',
+    '    - waiting for element to be visible, enabled and stable',
+    '    - element is visible, enabled and stable',
+    '    - scrolling into view if needed',
+    '    - done scrolling',
+    '    - performing click action',
+    '    - click action done',
+    '    - waiting for scheduled navigations to finish',
+    '    - navigations have finished'
+  ],
+  name: 'Error'
+}
+
+Node.js v24.13.0

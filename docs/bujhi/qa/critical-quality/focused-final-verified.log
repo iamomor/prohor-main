@@ -1,0 +1,81 @@
+✔ far-end units stay separate from reference intervals across padded table rows (7.2145ms)
+✔ verified summary consumes corrected observations without save dates or metadata (72.9676ms)
+✔ consolidated review does not trust the observed medium-confidence decimal loss or corrupted unit case (3.7746ms)
+✔ column spacing does not discard value confidence, while ambiguous source lines stay uncertain (1.0655ms)
+✔ written findings use every word's evidence rather than a page-average confidence (0.7325ms)
+✔ consolidated educational review excludes uncertain and conflicting results without demanding saving metadata (0.8691ms)
+✔ prepared OCR source geometry reverses crop and scale without inventing a location (0.8986ms)
+✔ template names, emails, empty boxes and identity details are not findings (2.239ms)
+✔ OCR confidence and unsupported fragments remain uncertain after a global review (0.9189ms)
+✔ duplicate facts do not inflate a summary (1.2082ms)
+✔ form geometry joins only the immediately aligned lower value (2.7054ms)
+✔ readable non-numeric and unknown documents retain every source line (10.6011ms)
+✔ generic numerical facts keep decimal strings, units and printed intervals (1.6118ms)
+✔ qualitative negation and source recommendations are not rewritten (0.3466ms)
+✔ incomplete and blank forms never gain patient results (0.5695ms)
+✔ historical date columns abstain from first-number association (3.5247ms)
+✔ explicit source-line geometry remains available for textual facts (0.6212ms)
+✔ explanations require review and never infer intervals or units (1.535ms)
+✔ same-unit comparison preserves exact boundaries and Bangla values (1.0193ms)
+✔ unsupported tests and scans abstain without invented explanations (4.6131ms)
+✔ whole-report summary excludes pending and skipped values (0.6381ms)
+✔ test-specific educational copy is bilingual and has explicit primary sources (2.3716ms)
+✔ OCR recognizes additional CBC labels and count units without inventing values (2.9309ms)
+✔ Bangla test names and Bangla digits read as the same allow-listed fields; the proof line stays as printed (11.4016ms)
+✔ explicit printed qualitative expectations stay separate from numeric intervals (0.4243ms)
+✔ column headers govern reordered values, units and intervals (0.5435ms)
+✔ report story uses corrected, eligible results and preserves traceable reference differences (5.6183ms)
+✔ SI prefixes and unit case are not silently treated as interchangeable (0.3558ms)
+✔ report story groups urine separately and retains narrative source statements without diagnosis (3.0762ms)
+✔ supported educational descriptions remain specimen-aware and bilingual (3.8631ms)
+✔ source fit-page scales original pixels to both available dimensions without cropping (0.7333ms)
+✔ fit width, explicit focus and manual zoom are distinct display-only modes (2.6651ms)
+✔ correcting a name neither expands nor mislabels the original Hb-only saving contract (1.0253ms)
+✔ PDF value geometry follows the captured render matrix, including rotated coordinates (2.8433ms)
+✔ contact values and low-confidence administrative labels cannot become medical results (1.6416ms)
+✔ metadata exclusion preserves unfamiliar clinical values, printed decimals and raw source (2.2383ms)
+✖ patient narrative wording is retained while explanatory test prose remains uncertain (15.0417ms)
+✔ decimal and grouped thousands normalization is exact and never rounded (5.2123ms)
+✔ notes remain valid without numeric values; dates and missing units are checked (5.2321ms)
+✔ OCR parser preserves numerical strings, unicode units, source snippets and real confidence (69.8702ms)
+✔ OCR never promotes a reference-only range to a patient result (11.0627ms)
+✔ A-J context is optional for simple reports and incomplete ANC is identified (3.6906ms)
+✔ early and later scans preserve source dates, biometry, narratives and unknown terms (18.9611ms)
+✔ anomaly and multiple-fetus observations retain source wording and have no inferred destination (7.1302ms)
+✔ Doppler uses header order and preserves adjacent rows, units, and OCR boxes (2.2651ms)
+✔ conflicting scan dates keep observations unlinked and mixed sections are retained (1.6284ms)
+✔ speech drafts separate explicit measurements and preserve ambiguous clauses (88.7824ms)
+✔ screen-photo layouts keep explicit biometry, source dating, and questionable AFI units (14.9217ms)
+✔ anomaly scan keeps its subtype, Doppler columns, anatomy and limitations (1.8736ms)
+✔ early scan narrative separates CRL, reported gestational age and findings (3.2269ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 49
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2898.9007
+
+✖ failing tests:
+
+test at src\features\bujhi\report-understanding.test.mjs:245:1
+✖ patient narrative wording is retained while explanatory test prose remains uncertain (15.0417ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(rows.some(f=>f.label==="Recommendation"&&f.value.includes("https://example.test/care")))
+  
+      at TestContext.<anonymous> (file:///F:/prohor-main/src/features/bujhi/report-understanding.test.mjs:246:341)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

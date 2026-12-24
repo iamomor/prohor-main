@@ -56,7 +56,7 @@ test("P1-2/P2-6/P2-7 share: care-failed disables bulk stop, server list is truth
   assert.match(share, /disabled=\{careFailed\}/);
   assert.match(share, /justSharedId/);
   assert.match(share, /Date\.parse\(grant\.expiresAt\) > nowMs/);
-  assert.match(share, /onShares\?\.\(loading \|\| loadError \? null : grants\.length\)/);
+  assert.match(share, /onShares\?\.\(loading \|\| consentsFailed \? null : activeShareCount\)/);
   assert.doesNotMatch(share, /Nothing was shared/);
   assert.match(share, /may or may not have been created/);
   assert.doesNotMatch(share, /"verified"/);
@@ -106,7 +106,7 @@ test("P1-5/P2-10 diary: user-namespaced draft, offset shrinks after delete, no d
 
 test("P2-8/P2-9/P2-11 food chips, water total, sleep/steps dates", () => {
   const food = read(`${S}FoodMovement.tsx`);
-  assert.match(food, /disabled=\{!loaded\}/);
+  assert.match(food, /disabled=\{!loaded \|\| busy\}/);
   assert.match(food, /loadFailed/);
   assert.match(food, /deviceDateWords\(steps\.date/);
   const water = read(`${S}WaterHabits.tsx`);
@@ -133,8 +133,7 @@ test("P2-15/P2-16/P2-17 privacy, anchors, timeline cap", () => {
   assert.match(read(`${S}LookingBack.tsx`), /lb-day-detail" data-private/);
   const overview = read(`${S}ShusthotaOverview.tsx`);
   assert.match(overview, /anchorId="share"/);
-  assert.match(overview, /href: "#water"/);
-  assert.match(overview, /href: "#diary"/);
+  assert.doesNotMatch(overview, /shusthota-anchors/); // UI restore 85e9222: no added top pills
   assert.match(read(`${S}shusthota-v6.css`), /scroll-margin-top:96px/);
   const back = read(`${S}LookingBack.tsx`);
   assert.match(back, /timelineShown/);
@@ -192,7 +191,7 @@ test("live H3/H5/H6/H10/M2/M7 loading, contrast, diary text, rail, numerals, gre
 });
 
 test("live H8/M5/M6/M11 week dedupe, board EN leaks, range swap, habit order", () => {
-  assert.match(read(`${S}LookingBack.tsx`), /row\.amount_ml === added\.amount_ml/);
+  assert.match(read(`${S}LookingBack.tsx`), /row\.id === added\.id/); // identical pours both count; dedupe by row id only
   assert.match(read(`${S}LookingBack.tsx`), /swap the dates/);
   const aac = read("src/features/adapt/components/AACComposer.tsx");
   assert.doesNotMatch(aac, /<small lang="en">\{cat\.labelEn\}/);

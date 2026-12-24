@@ -215,6 +215,8 @@ export async function handleCare(
         // days by the contract schema and again in the database).
         if (Date.parse(value.startsAt) > Date.now() + DAY_MS)
           return fail("invalid_request", 400, "Sharing can start at most a day from now. Review the consent dates.");
+        if (Date.parse(value.expiresAt) <= Date.now())
+          return fail("invalid_request", 400, "Sharing must end in the future. Review the consent dates.");
         verifyRecords = [value.record];
         rpcName = "mvp_care_create_consent";
         params = { p_grantee_user_id: value.granteeUserId, p_record_type: value.record.type,
@@ -256,6 +258,10 @@ export async function handleCare(
         // from minting a longer grant through the request path).
         if (Date.parse(value.coordination.expiresAt) > Date.now() + 30 * DAY_MS + 60 * 60 * 1000)
           return fail("invalid_request", 400, "Permission may run for at most 30 days. Review the expiry.");
+        // An already-expired permission would create a dead request whose
+        // grants never appear anywhere: refuse it up front instead.
+        if (Date.parse(value.coordination.expiresAt) <= Date.now())
+          return fail("invalid_request", 400, "Permission must end in the future. Review the expiry.");
         const { consult, ...coordination } = value.coordination;
         verifyRecords = coordination.records;
         if (consult && coordination.records.length)
@@ -425,11 +431,20 @@ export async function handleCare(
         const owned = new Map(parsedAvailable.data.map(entry =>
           [`${entry.record.type}/${entry.record.id}`,
             ownedFields(entry.record.fields as Record<string, unknown>)]));
-        const unverified = verifyRecords.some(record => {
+        const fieldMismatch = verifyRecords.some(record => {
           const fields = owned.get(`${record.type}/${record.id}`);
-          return !fields || record.fields.some(field => !fields.has(field));
+          return fields !== undefined && record.fields.some(field => !fields.has(field));
         });
-        if (unverified) return fail("invalid_request", 400, "Review the selected records; one could not be verified as yours.");
+        if (fieldMismatch) return fail("invalid_request", 400, "Review the selected records; one could not be verified as yours.");
+        const missing = verifyRecords.some(record => !owned.has(`${record.type}/${record.id}`));
+        if (missing) {
+          // The fallback list is capped at her 100 newest records: absence
+          // from a full page proves nothing (the record may simply be
+          // older), so answer honestly unavailable, not "not yours". Only
+          // a short page makes absence definitive.
+          if (parsedAvailable.data.length >= 100) return unavailable();
+          return fail("invalid_request", 400, "Review the selected records; one could not be verified as yours.");
+        }
       }
     }
     const result = await client.rpc(rpcName, params);
@@ -448,6 +463,21 @@ export async function handleCare(
       return fail("not_found", 404, "This resource is unavailable.");
     const parsed = responseSchema.safeParse(transform ? transform(result.data) : result.data);
     if (!parsed.success) return unavailable();
+    // Notifications fire only after the write is confirmed. Content-free
+    // and truthful per kind: only a reply/follow-up may alert as a "new
+    // message"; acknowledge/close/revoke alert as a generic request
+    // update, never as a message that does not exist.
+    try {
+      const { notifyCareCounterpart, notifyUser } = await import("../notifications/server");
+      if (operation === "create-request" && rpcName !== "mvp_shonket_submit_request") {
+        const recipient = (parsed.data as { recipientUserId?: unknown }).recipientUserId;
+        if (typeof recipient === "string") await notifyUser(recipient, "bondhon-request");
+      } else if (["respond", "follow-up"].includes(operation) && resourceId) {
+        await notifyCareCounterpart(resourceId, actorId, "bondhon-message");
+      } else if (["acknowledge", "close", "revoke-request"].includes(operation) && resourceId) {
+        await notifyCareCounterpart(resourceId, actorId, "bondhon-update");
+      }
+    } catch { /* notifications never break the care flow */ }
     return respond({ data: parsed.data, requestId, contractVersion }, created ? 201 : 200);
   } catch { return unavailable(); }
 }

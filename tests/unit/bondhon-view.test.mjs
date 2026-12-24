@@ -135,7 +135,7 @@ test("home splits who can see now from earlier, soonest-ending first, and builds
   const nodes = v.ringNodes(active, { u1: "farhan Hossain", u2: "Nasrin Akter" }, NOW);
   assert.deepEqual(plain(nodes.map(n => [n.initial, n.soon])), [["F", true], ["N", false]]);
   assert.ok(nodes[0].frac > 0 && nodes[0].frac < 0.1);
-  assert.equal(v.ringNodes(active, {}, NOW)[0].initial, "?");
+  assert.equal(v.ringNodes(active, {}, NOW)[0].initial, "•"); // stable seed while name loads, never "?" flicker
   assert.equal(v.ringNodes(Array.from({ length: 5 }, (_, i) => listItem(String(i), "delivered", "u1", receipt(24, HOUR * 5))), {}, NOW).length, 1);
 });
 test("provider queue hides ended access, sorts by time left, keeps old requests last, and counts per tab", () => {

@@ -1,0 +1,179 @@
+{
+  "name": "public-dummy-cbc",
+  "observations": [
+    [
+      "Haemoglobin",
+      "15 g/dL",
+      "13-17",
+      "Ready for your review"
+    ],
+    [
+      "Total Leucocyte Count",
+      "5000 /cumm",
+      "4000 - 10000",
+      "Ready for your review"
+    ],
+    [
+      "Neutrophils",
+      "50 %",
+      "40-80",
+      "Ready for your review"
+    ],
+    [
+      "Lymphocytes",
+      "40 %",
+      "20-40",
+      "Ready for your review"
+    ],
+    [
+      "Eosinophils",
+      "1 %",
+      "1-6",
+      "Ready for your review"
+    ],
+    [
+      "Monocytes",
+      "9 %",
+      "2-10",
+      "Ready for your review"
+    ],
+    [
+      "Basophils",
+      "0.00 %",
+      "0-1",
+      "Ready for your review"
+    ],
+    [
+      "Absolute Neutrophils",
+      "2500.00 /cumm",
+      "2000-7000",
+      "Ready for your review"
+    ],
+    [
+      "Absolute Lymphocytes",
+      "2000.00 /cumm",
+      "1000 - 3000",
+      "Ready for your review"
+    ],
+    [
+      "Absolute Monocytes",
+      "450.00 /cumm",
+      "200-1000",
+      "Ready for your review"
+    ],
+    [
+      "MCV",
+      "80.00 fL",
+      "81-101",
+      "Ready for your review"
+    ],
+    [
+      "Hct",
+      "40 %",
+      "40-50",
+      "Ready for your review"
+    ],
+    [
+      "RDW-CV",
+      "12 %",
+      "11.6-14.0",
+      "Ready for your review"
+    ],
+    [
+      "RDW-SD",
+      "40 fL",
+      "39-46",
+      "Ready for your review"
+    ],
+    [
+      "MPV",
+      "8 fL",
+      "7.5-11.5",
+      "Ready for your review"
+    ],
+    [
+      "Absolute Eosinophils",
+      "50.00 /eumm",
+      "20-500",
+      "Needs individual checking"
+    ],
+    [
+      "RBC Count",
+      "Unreadable",
+      "45-55",
+      "Needs individual checking"
+    ],
+    [
+      "MCH",
+      "30.00 Pg",
+      "27-32",
+      "Needs individual checking"
+    ],
+    [
+      "MCHC",
+      "37.50 g/dL",
+      "31.5-345",
+      "Needs individual checking"
+    ],
+    [
+      "Platelet Count",
+      "300000 /eumm",
+      "150000 - 410000",
+      "Needs individual checking"
+    ],
+    [
+      "PCT",
+      "35",
+      "Not available",
+      "Needs individual checking"
+    ],
+    [
+      "PDW",
+      "9",
+      "Not available",
+      "Needs individual checking"
+    ],
+    [
+      "RBC",
+      "Unreadable",
+      "Not available",
+      "Needs individual checking"
+    ],
+    [
+      "Platelets",
+      "Unreadable",
+      "Not available",
+      "Needs individual checking"
+    ]
+  ],
+  "rows": [
+    "TestHaemoglobinValue and unit15 g/dLPrinted interval13-17ReviewReady for your reviewCorrect valueHaemoglobin: valueHaemoglobin: unit (if printed)Haemoglobin: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestTotal Leucocyte CountValue and unit5000 /cummPrinted interval4000 - 10000ReviewReady for your reviewCorrect valueTotal Leucocyte Count: valueTotal Leucocyte Count: unit (if printed)Total Leucocyte Count: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestNeutrophilsValue and unit50 %Printed interval40-80ReviewReady for your reviewCorrect valueNeutrophils: valueNeutrophils: unit (if printed)Neutrophils: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestLymphocytesValue and unit40 %Printed interval20-40ReviewReady for your reviewCorrect valueLymphocytes: valueLymphocytes: unit (if printed)Lymphocytes: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestEosinophilsValue and unit1 %Printed interval1-6ReviewReady for your reviewCorrect valueEosinophils: valueEosinophils: unit (if printed)Eosinophils: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestMonocytesValue and unit9 %Printed interval2-10ReviewReady for your reviewCorrect valueMonocytes: valueMonocytes: unit (if printed)Monocytes: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestBasophilsValue and unit0.00 %Printed interval0-1ReviewReady for your reviewCorrect valueBasophils: valueBasophils: unit (if printed)Basophils: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestAbsolute NeutrophilsValue and unit2500.00 /cummPrinted interval2000-7000ReviewReady for your reviewCorrect valueAbsolute Neutrophils: valueAbsolute Neutrophils: unit (if printed)Absolute Neutrophils: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestAbsolute LymphocytesValue and unit2000.00 /cummPrinted interval1000 - 3000ReviewReady for your reviewCorrect valueAbsolute Lymphocytes: valueAbsolute Lymphocytes: unit (if printed)Absolute Lymphocytes: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestAbsolute MonocytesValue and unit450.00 /cummPrinted interval200-1000ReviewReady for your reviewCorrect valueAbsolute Monocytes: valueAbsolute Monocytes: unit (if printed)Absolute Monocytes: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestMCVValue and unit80.00 fLPrinted interval81-101ReviewReady for your reviewCorrect valueMCV: valueMCV: unit (if printed)MCV: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestHctValue and unit40 %Printed interval40-50ReviewReady for your reviewCorrect valueHct: valueHct: unit (if printed)Hct: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestRDW-CVValue and unit12 %Printed interval11.6-14.0ReviewReady for your reviewCorrect valueRDW-CV: valueRDW-CV: unit (if printed)RDW-CV: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestRDW-SDValue and unit40 fLPrinted interval39-46ReviewReady for your reviewCorrect valueRDW-SD: valueRDW-SD: unit (if printed)RDW-SD: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestMPVValue and unit8 fLPrinted interval7.5-11.5ReviewReady for your reviewCorrect valueMPV: valueMPV: unit (if printed)MPV: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestAbsolute EosinophilsValue and unit50.00 /eummPrinted interval20-500ReviewNeeds individual checkingChecked against sourceCorrect valueAbsolute Eosinophils: valueAbsolute Eosinophils: unit (if printed)Absolute Eosinophils: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestRBC CountValue and unitUnreadablePrinted interval45-55ReviewNeeds individual checkingChecked against sourceCorrect valueRBC Count: valueRBC Count: unit (if printed)RBC Count: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestMCHValue and unit30.00 PgPrinted interval27-32ReviewNeeds individual checkingChecked against sourceCorrect valueMCH: valueMCH: unit (if printed)MCH: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestMCHCValue and unit37.50 g/dLPrinted interval31.5-345ReviewNeeds individual checkingCheck the decimal points in the printed interval against the original. No missing decimal has been guessed.Checked against sourceCorrect valueMCHC: valueMCHC: unit (if printed)MCHC: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestPlatelet CountValue and unit300000 /eummPrinted interval150000 - 410000ReviewNeeds individual checkingChecked against sourceCorrect valuePlatelet Count: valuePlatelet Count: unit (if printed)Platelet Count: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestPCTValue and unit35Printed intervalNot availableReviewNeeds individual checkingChecked against sourceCorrect valuePCT: valuePCT: unit (if printed)PCT: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestPDWValue and unit9Printed intervalNot availableReviewNeeds individual checkingChecked against sourceCorrect valuePDW: valuePDW: unit (if printed)PDW: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestRBCValue and unitUnreadablePrinted intervalNot availableReviewNeeds individual checkingChecked against sourceCorrect valueRBC: valueRBC: unit (if printed)RBC: printed reference (if available)Test name (if needed)Show sourceExclude",
+    "TestPlateletsValue and unitUnreadablePrinted intervalNot availableReviewNeeds individual checkingChecked against sourceCorrect valuePlatelets: valuePlatelets: unit (if printed)Platelets: printed reference (if available)Test name (if needed)Show sourceExclude"
+  ],
+  "summary": "Blood tests\n\nYour report, in simple words\nListen to the summary\nReading options\n\nReady. Your text remains available to read.\n\nThis report contains blood cell measurements and other recorded findings.\n\nThese results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved in clotting.\n\nOriginal words and values are retained. Unavailable term-specific explanations are identified explicitly.\n\nThe report records: MCV: 80.00 fL; MCHC: 37.50 g/dL.\n\nOf 16 checked findings, 16 have a usable printed reference. 2 differ from that reference and are listed below.\n\nAn educational explanation of the information you checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.\n\nFindings to discuss\nMCV: 80.00 fL — Below printed interval (81-101)\nMCHC: 37.50 g/dL — Above printed interval (31.5-34.5)\n\nThese are differences from the report's own reference, not severity ratings or treatment decisions.\n\nResults and what they mean\nBlood cell measurements\nTest and result\nPrinted reference and comparison\nHaemoglobin\n\n15 g/dL\n\n13-17\n\nWithin printed interval\n\nMeaning and source\nTotal Leucocyte Count\n\n5000 /cumm\n\n4000 - 10000\n\nWithin printed interval\n\nMeaning and source\nNeutrophils\n\n50 %\n\n40-80\n\nWithin printed interval\n\nMeaning and source\nLymphocytes\n\n40 %\n\n20-40\n\nWithin printed interval\n\nMeaning and source\nEosinophils\n\n1 %\n\n1-6\n\nWithin printed interval\n\nMeaning and source\nMonocytes\n\n9 %\n\n2-10\n\nWithin printed interval\n\nMeaning and source\nBasophils\n\n0.00 %\n\n0-1\n\nWithin printed interval\n\nMeaning and source\nAbsolute Neutrophils\n\n2500.00 /cumm\n\n2000-7000\n\nWithin printed interval\n\nMeaning and source\nAbsolute Lymphocytes\n\n2000.00 /cumm\n\n1000 - 3000\n\nWithin printed interval\n\nMeaning and source\nAbsolute Monocytes\n\n450.00 /cumm\n\n200-1000\n\nWithin printed interval\n\nMeaning and source\nMCV\n\n80.00 fL\n\n81-101\n\nBelow printed interval\n\nMeaning and source\nMCHC\n\n37.50 g/dL\n\n31.5-34.5\n\nAbove printed interval\n\nMeaning and source\nHct\n\n40 %\n\n40-50\n\nWithin printed interval\n\nMeaning and source\nRDW-CV\n\n12 %\n\n11.6-14.0\n\nWithin printed interval\n\nMeaning and source\nRDW-SD\n\n40 fL\n\n39-46\n\nWithin printed interval\n\nMeaning and source\nOther recorded findings\nTest and result\nPrinted reference and comparison\nMPV\n\n8 fL\n\n7.5-11.5\n\nWithin printed interval\n\nMeaning and source\nWhat remains uncertain\n\nAwaiting your check; excluded from the summary: Absolute Eosinophils, RBC Count, MCH, Platelet Count, PCT, PDW, RBC, Platelets\n\nComplete source wording\nQuestions for your care visit\nWhat do MCV, MCHC mean alongside the other findings, given their difference from the printed reference?\nWhat does this hemoglobin result mean at my stage of pregnancy? Do I need any other tests?\nWhat does this documented finding mean, and what follow-up is needed?\nSave to my visit questions\n\nLearn about a term with Barta\nFind care with Poth\nSafety information and urgent help\n\nDo not diagnose a condition or change medicines from this explanation. No report has been sent or saved automatically.",
+  "errors": [],
+  "writes": [],
+  "actualOcr": true
+}

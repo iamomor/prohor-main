@@ -129,7 +129,19 @@ export function AuthShell({
   // /app/accessibility#context-wallet) keep their anchor target, and
   // query-only tab changes (same pathname) never scroll.
   useLayoutEffect(() => {
-    if (window.location.hash) return;
+    if (window.location.hash) {
+      // Deep link: the target may render after async data, so retry a few
+      // times; scroll-margin (auth.css) keeps it clear of the sticky header
+      // and the floating Talk button/bottom nav.
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      let tries = 0;
+      const timer = window.setInterval(() => {
+        const target = document.getElementById(id);
+        if (target) { target.scrollIntoView({ block: "start" }); window.clearInterval(timer); }
+        else if (++tries >= 20) window.clearInterval(timer);
+      }, 150);
+      return () => window.clearInterval(timer);
+    }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     document.getElementById("auth-main")?.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [routePath]);
@@ -189,11 +201,21 @@ export function AuthShell({
     if (heading) heading.tabIndex = -1;
     (heading ?? main)?.focus();
   }, [routePath, menuOpen]);
+  const closeMenuRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMenuRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>("[data-menu-button]")?.focus());
   }, []);
+  useEffect(() => { closeMenuRef.current = closeMenu; }, [closeMenu]);
   const closeIfCurrentPage = useCallback((href: string) => {
     if (href === window.location.pathname) closeMenu();
   }, [closeMenu]);
@@ -223,7 +245,7 @@ export function AuthShell({
     }
     if (event.key !== "Tab" || !drawer.current) return;
     const focusable = drawer.current.querySelectorAll<HTMLElement>(
-      "a[href], button:not([disabled])",
+      "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex='-1'])",
     );
     const first = focusable[0],
       last = focusable[focusable.length - 1];
@@ -358,12 +380,12 @@ export function AuthShell({
             aria-hidden="true"
             className={current ? "text-pro-primary" : "text-pro-muted"}
           />
-          <span className="grid leading-tight">
-            <span>{t(item)}</span>
-            {item.module && (
+          <span className="grid min-w-0 leading-snug">
+            <span className="[overflow-wrap:break-word]">{t(item)}</span>
+            {item.module && !item.hideModuleLabel && (
               <span
                 lang="en"
-                className="text-[0.7rem] font-medium text-pro-muted"
+                className="shell-nav-module text-[0.7rem] font-medium text-pro-muted"
               >
                 {item.module}
               </span>
@@ -373,29 +395,32 @@ export function AuthShell({
         </Link>
       );
     };
-    // Nav scrolls; the footer below it (privacy panel + sign out) is pinned,
-    // so logout is always visible instead of below the sidebar fold.
+    // Account card and footer (privacy panel + sign out) are pinned; only
+    // the nav between them scrolls. The account card used to live inside
+    // the scrolling nav, where scrolling to the current item clipped the
+    // name/avatar at the top and hid Warning/Accessibility below the fold
+    // at 1920x917.
     const sidebar = (onNavigate?: (href: string) => void, compact = false) => (
       <>
+      {/* Account lives at the top, where people look for "who am I signed in as". */}
+      <Link
+        href={roleNav.accountHref}
+        onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
+        aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
+        className="side-account"
+      >
+        <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
+        <span className="side-account-text">
+          <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
+          <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
+      </Link>
       <nav
         data-shell-nav
         aria-label={t({ en: "PROHOR sections", bn: "প্রহরের অংশসমূহ" })}
         className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto"
       >
-        {/* Account lives at the top, where people look for "who am I signed in as". */}
-        <Link
-          href={roleNav.accountHref}
-          onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
-          aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
-          className="side-account"
-        >
-          <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
-          <span className="side-account-text">
-            <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
-            <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
-          </span>
-          <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
-        </Link>
         {roleNav.sections.map((section) => (
           <div key={section.en} className="grid gap-2">
             <h2 className={eyebrow}>{t(section)}</h2>
@@ -430,16 +455,16 @@ export function AuthShell({
                     bn: "মা যা শেয়ার করতে চান, শুধু সেটাই আপনি দেখতে পান।",
                   })}
             </p>}
-            <Link
-              href={mother ? "/app/care" : roleNav.accountHref}
-              onClick={onNavigate ? () => onNavigate(mother ? "/app/care" : roleNav.accountHref) : undefined}
+            {/* Non-mother roles already have Account in the sidebar card and
+                nav; only the mother's distinct sharing link belongs here. */}
+            {mother && <Link
+              href="/app/bondhon"
+              onClick={onNavigate ? () => onNavigate("/app/bondhon") : undefined}
               className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary hover:underline"
             >
-              {mother
-                ? t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })
-                : t({ en: "Account and roles", bn: "অ্যাকাউন্ট ও পরিচয়" })}
+              {t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })}
               <ArrowRight size={14} aria-hidden="true" />
-            </Link>
+            </Link>}
           </div>
         <SignOutButton className="flex min-h-11 items-center gap-2 rounded-field px-3 text-sm font-semibold text-pro-muted hover:bg-pro-surface/60 hover:text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus" />
       </div>
@@ -467,7 +492,7 @@ export function AuthShell({
             en: "Home",
             bn: "প্রথম পাতা",
           });
-    const initial = userName?.trim().charAt(0).toUpperCase();
+    const initial = userName?.trim() ? [...userName.trim()][0].toUpperCase() : undefined;
     // Every module page gets the same frame: back to Home + which PROHOR module you are in.
     const accountModule: ShellNavItem | undefined =
       pathname?.startsWith("/account/safety")
@@ -501,8 +526,8 @@ export function AuthShell({
         </a>
 
         <div inert={menuOpen} aria-hidden={menuOpen || undefined} className={`hidden w-72 shrink-0 border-r border-pro-border bg-pro-surface/40 lg:block ${jibonrekha ? "jr-shell-sidebar" : ""}`}>
-          <aside className={`flex flex-col ${jibonrekha ? "sticky! top-0! h-dvh! gap-4 overflow-hidden! px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-hidden px-5 py-6"}`}>
-            <div className="auth-sidebar-brand px-2">{brand(roleNav.home, true)}</div>
+          <aside className={`auth-sidebar flex min-w-0 flex-col ${jibonrekha ? "sticky! top-0! h-dvh! gap-4 overflow-hidden! px-3 py-[18px]" : "sticky top-0 h-dvh gap-8 overflow-hidden px-5 py-6"}`}>
+            <div className="auth-sidebar-brand min-w-0 px-2">{brand(roleNav.home, true)}</div>
             {sidebar()}
           </aside>
         </div>
@@ -516,11 +541,12 @@ export function AuthShell({
             />
             <div
               ref={drawer}
+              id="auth-menu-drawer"
               role="dialog"
               aria-modal="true"
               aria-label={t({ en: "Menu", bn: "মেনু" })}
               onKeyDown={trapFocus}
-              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 bg-pro-bg px-4 py-4 shadow-pro-3"
+              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-pro-bg px-4 py-4 shadow-pro-3"
             >
               <div className="auth-mobile-brand flex items-center justify-between gap-2">
                 {brand(roleNav.home, true, closeIfCurrentPage)}
@@ -541,14 +567,15 @@ export function AuthShell({
         )}
 
         <div inert={menuOpen} aria-hidden={menuOpen || undefined} className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "sticky top-0 bg-pro-bg/95 backdrop-blur-sm lg:px-10"}`}>
-            <div className="flex min-w-0 items-center gap-3">
+          <header className={`pro-shell-header z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "relative bg-pro-bg/95 backdrop-blur-sm sm:sticky sm:top-0 lg:px-10"}`}>
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
                 ref={menuButton}
                 data-menu-button
                 type="button"
                 onClick={() => setMenuOpen(true)}
                 aria-expanded={menuOpen}
+                aria-controls="auth-menu-drawer"
                 aria-label={t({ en: "Open menu", bn: "মেনু খুলুন" })}
                 className="grid size-11 shrink-0 place-items-center rounded-control border border-pro-border text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus lg:hidden"
               >
@@ -559,7 +586,7 @@ export function AuthShell({
                 <span className="hidden text-xs text-pro-muted sm:block">
                   <span lang="en">PROHOR</span> / {t(current)}
                 </span>
-                <span className="truncate font-semibold text-pro-text">
+                <span className="font-semibold leading-snug text-pro-text [overflow-wrap:break-word]">
                   {t(current)}
                 </span>
 
@@ -593,7 +620,7 @@ export function AuthShell({
               <Link
                 href={roleNav.accountHref}
                 aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
-                className="account-chip"
+                className="account-chip lg:!hidden"
               >
                 <span className="account-chip-avatar" aria-hidden="true">{initial || "•"}</span>
                 <span className="account-chip-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "Account", bn: "অ্যাকাউন্ট" })}</span>
@@ -642,7 +669,7 @@ export function AuthShell({
               {([
                 ["tel:999", Phone, { en: "999 · National emergency service", bn: "৯৯৯ · জাতীয় জরুরি সেবা" }, { en: "Opens your phone dialer", bn: "ফোনের ডায়ালার খুলবে" }],
                 ["tel:16263", Phone, { en: "16263 · Health advice line", bn: "১৬২৬৩ · স্বাস্থ্য বাতায়ন" }, { en: "Opens your phone dialer", bn: "ফোনের ডায়ালার খুলবে" }],
-                ["/safety/information", ShieldCheck, { en: "Read or listen to warning signs", bn: "বিপদচিহ্ন দেখুন ও শুনুন" }, { en: "Shonket", bn: "সংকেত" }],
+                ["/app/safety/information", ShieldCheck, { en: "Read or listen to warning signs", bn: "বিপদচিহ্ন দেখুন ও শুনুন" }, { en: "Shonket", bn: "সংকেত" }],
                 ["/app/care/new", MessageCircle, { en: "Write a help request", bn: "সাহায্যের বার্তা লিখুন" }, { en: "Review before sending", bn: "পাঠানোর আগে দেখে নিন" }],
                 ["/app/safety/first-24-hours", CalendarDays, { en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" }, { en: "After birth", bn: "জন্মের পরের দিনের পরিকল্পনা" }],
               ] as const).map(([href, Icon, title, hint]) => {
@@ -667,10 +694,10 @@ export function AuthShell({
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-field text-xs font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${active ? "bg-pro-surface text-pro-primary" : "text-pro-muted hover:text-pro-text"}`}
+                      className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-field px-0.5 text-xs font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${active ? "bg-pro-surface text-pro-primary" : "text-pro-muted hover:text-pro-text"}`}
                     >
                       <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
-                      <span className="max-w-full px-0.5 text-center leading-tight [overflow-wrap:anywhere]">{t(item)}</span>
+                      <span className="min-w-0 max-w-full px-0.5 py-0.5 text-center leading-[1.35] [overflow-wrap:break-word]">{t(item)}</span>
                     </Link>
                   </li>
                 );

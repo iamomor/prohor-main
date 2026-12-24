@@ -13,8 +13,8 @@ const order: Record<SupportRequestStatus, number> = { submitted: 0, delivered: 1
 
 /** Status text on every step (never colour alone). Only renders states the server returned. */
 export function RequestTracker({ status, updatedAt }: { status: SupportRequestStatus; updatedAt: string }) {
-  const { t } = useLanguage();
-  const time = new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(updatedAt));
+  const { language, t } = useLanguage();
+  const time = new Intl.DateTimeFormat(language === "bn" ? "bn-BD" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date(updatedAt));
   if (status === "closed") return <p className="font-semibold">{t({ en: "Closed", bn: "বন্ধ" })} · <span className="font-normal text-pro-muted">{time}</span></p>;
   const reached = order[status];
   return <ol className="grid gap-2" aria-label={t({ en: "Request progress", bn: "অনুরোধের অগ্রগতি" })}>

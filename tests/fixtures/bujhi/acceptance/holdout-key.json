@@ -1,0 +1,111 @@
+[
+  {
+    "id": "held-thyroid",
+    "category": "Thyroid",
+    "family": "held-serif-quote",
+    "title": "THYROID LABORATORY NOTE",
+    "lines": [
+      [
+        "TSH",
+        "2.13 mIU/L"
+      ],
+      [
+        "FT4",
+        "1.19 ng/dL"
+      ]
+    ],
+    "serif": true,
+    "facts": [
+      [
+        "TSH",
+        "2.13",
+        "mIU/L"
+      ],
+      [
+        "FT4",
+        "1.19",
+        "ng/dL"
+      ]
+    ],
+    "formats": [
+      "png",
+      "pdf"
+    ]
+  },
+  {
+    "id": "held-urine",
+    "category": "Urine",
+    "family": "held-large-borderless",
+    "title": "URINE SAMPLE FINDINGS",
+    "lines": [
+      [
+        "Protein",
+        "Negative"
+      ],
+      [
+        "Glucose",
+        "Absent"
+      ],
+      [
+        "Appearance",
+        "Clear"
+      ]
+    ],
+    "offset": 140,
+    "facts": [
+      [
+        "Protein",
+        "Negative",
+        ""
+      ],
+      [
+        "Glucose",
+        "Absent",
+        ""
+      ],
+      [
+        "Appearance",
+        "Clear",
+        ""
+      ]
+    ],
+    "formats": [
+      "png",
+      "pdf"
+    ]
+  },
+  {
+    "id": "held-written",
+    "category": "Written ultrasound",
+    "family": "held-narrow-note",
+    "title": "ULTRASOUND WRITTEN FINDINGS",
+    "lines": [
+      [
+        "Findings",
+        "Placenta described as posterior"
+      ],
+      [
+        "Recommendation",
+        "Bring original images to the appointment"
+      ]
+    ],
+    "serif": true,
+    "offset": 100,
+    "facts": [
+      [
+        "Findings",
+        "Placenta described as posterior",
+        ""
+      ],
+      [
+        "Recommendation",
+        "Bring original images to the appointment",
+        ""
+      ]
+    ],
+    "formats": [
+      "png",
+      "pdf"
+    ]
+  }
+]

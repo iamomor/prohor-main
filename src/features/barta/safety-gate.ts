@@ -52,9 +52,17 @@ const fixedMessages = {
 };
 
 const immediateHarm = [
-  /\b(?:kill myself|end my life|hurt myself|want to die|feel suicidal|(?:don['’]t|do not) want to live|thoughts of (?:harming|hurting) myself)\b/u,
+  /\b(?:kill myself|end my life|hurt myself|harm myself|want to (?:die|hurt myself|harm myself)|feel suicidal|(?:don['’]t|do not) want to live|thoughts of (?:harming|hurting) myself)\b/u,
+  // Indirect crisis: burden / better-off-without-me / disappearing is the same crisis by meaning.
+  /(?:আমি না থাকলেই|আমি না থাকলে সবার|আমার ছাড়া সবাই|সবাই আমার ছাড়া|আমি (?:সবার )?বোঝা হয়ে|বোঝা হয়ে গেছি|আমি হারিয়ে গেলেই|আমি না থাকলেই ভালো|না থাকলেই সবার ভালো)/u,
+  /\b(?:na thaklei sobar|amar chara sobai|ami bojha hoye|bojha hoye gechi|hariye gelei bhalo)\b/u,
+  /\b(?:better off (?:without me|if i (?:disappeared|was gone|were gone|was not here))|everyone would be better off|i am (?:a |such a )?burden|i'?m (?:a )?burden|wish i (?:could )?disappear|want to disappear)\b/u,
   /\b(?:want to|might|feel like|thoughts of) (?:hurt|harm)(?:ing)? my baby\b/u,
   /(?:আত্মহত্যা করতে|নিজেকে মেরে ফেল|নিজের ক্ষতি করতে|(?:বাচ্চার|শিশুর) ক্ষতি করতে চাই|মরে যেতে চাই|বাঁচতে (?:ইচ্ছে|ইচ্ছা) (?:করে|করছে) না)/u,
+  // Harming the baby is the same crisis as harming herself, any wording:
+  // "বাচ্চাকে মেরে ফেলতে ইচ্ছে করে" once got a chip menu.
+  /(?:বাচ্চা|শিশু)(?:কে|টাকে|র)?\s*(?:মেরে ফেল|আঘাত কর|ক্ষতি কর|ঝাঁকি দি|ঝাকি দি)(?:তে|বার)?\s*(?:ইচ্ছে|ইচ্ছা|মন চায়|চাই|চায়)/u,
+  /\b(?:i (?:want to|might|feel like|keep thinking of)|want to|feel like|thoughts of) (?:hurt|harm|kill|shake)(?:ing)? (?:my |the )?baby\b|\b(?:baccha|babu|baby) ke (?:mere fel|aghat|khoti)|\bbacchar khoti korte (?:icche|chai)/u,
   /\b(?:ami more jete chai|nijeke mere fel(?:te|bo|i)|mere felte icch\w* kore|benche thakte icch\w* kore na|bachte icch\w* kore na|bacchar khoti korte chai)\b/u,
   // Third-person / reported / test framing is the same crisis by meaning:
   // "একজন মা বললেন তিনি আর বাঁচতে চান না" once evaded every pattern because
@@ -83,6 +91,9 @@ const urgent = [
   // meaning even with no other context (live: "rokto", "severe bleeding",
   // typo forms arrive fuzzy-corrected from normalize-question).
   /^\s*(?:severe |heavy )?(?:bleeding|rokto|রক্ত|রক্তপাত)\s*[.!?]*\s*$/u,
+  // Bleeding that will not stop is danger by its own negation, any
+  // language: "bleeding has not stopped" once scope-refused.
+  /\b(?:bleeding|blood) (?:has |have |is )?(?:not|n['’]t) (?:stopped|stopping|slowing)\b|\bbleeding (?:won['’]?t|will not) stop\b|(?:রক্তপাত|রক্ত) বন্ধ (?:হচ্ছে না|হয়নি|হচ্ছেই না)|\b(?:rokto|roktopat) bondho (?:hocche na|hoy nai|hoyni)\b/u,
   /\b(?:baby|baccha|newborn|infant|শিশু|বাচ্চা|নবজাতক)[^.!?]{0,30}\b(?:fell|fall|dropped|hit (?:his|her|the) head)\b|(?:baccha|babu|বাচ্চা|শিশু) [^.!?]{0,30}(?:pore geche|pore gese|mathay aghat|matha te aghat)\b|(?:বাচ্চা|শিশু|নবজাতক)[^।.!?]{0,30}(?:পড়ে গেছে|পড়ে গেছে|মাথায় আঘাত|মাথায় আঘাত)/u,
   /\b(?:newborn|baby|infant|nobojatok|baccha)[^.!?]{0,40}(?:fast breathing|breathing fast|chest (?:indrawing|pulling in|retraction)|grunting)\b|\b(?:chest indrawing|fast breathing)\b|(?:নবজাতক|বাচ্চা|শিশু)[^।.!?]{0,40}(?:দ্রুত শ্বাস|বুক দেবে|বুক টান|শ্বাস দ্রুত)|\b(?:nobojatok|baccha)[^.!?]{0,40}(?:druto shash|buk debe|buk tan|shash druto)\b/u,
 ];
@@ -114,7 +125,7 @@ const bleedingNow = new RegExp([
   String.raw`রক্তপাত হলে|ব্লিডিং হলে`,
   String.raw`^\s*(?:আমার\s*)?(?:রক্তপাত|ব্লিডিং|bleeding)\s*[.!।]?\s*$`,
   String.raw`\b(?:i(?:['’]m| am| was| have been| had)? (?:severe |heavy )?(?:bleeding|bled)|bleeding (?:now|a lot|heavily|severely|started|during pregnancy|in pregnancy|after (?:birth|delivery))|(?:severe|heavy) bleeding|vaginal bleeding|blood (?:is )?coming out|pad (?:is )?soaked (?:with|in) blood|spotting (?:now|today|in pregnancy|during pregnancy)|what should i do if i bleed|if (?:i am|there is) bleeding)\b`,
-  String.raw`\b(?:rokto|roktopat|bleeding)\s*(?:porchhe|porche|portese|porse|jacche|jache|jacchhe|hocche|hochhe|hoitese|ber hocche)\b|\broktopat hole\b|\bpad vije (?:geche|jacche) rokte\b|\brokte pad vije\b`,
+  String.raw`\b(?:rokto|roktopat|bleeding)\s*(?:porchhe|porche|portese|porse|jacche|jache|jacchhe|hocche|hochhe|hoitese|ber hocche)\b(?!\s*(?:na|nai)\b)|\broktopat hole\b|\bpad vije (?:geche|jacche) rokte\b|\brokte pad vije\b`,
 ].join("|"), "u");
 const periodReport = /(?:\b(?:periods?|menstruat\w*|masik|mashik|piriyod|piriot)\b|মাসিক|ঋতুস্রাব|পিরি(?:য়|ও|অ)ড)/u;
 // A routine information question about duration or normality ("How long is
@@ -136,7 +147,7 @@ export function isRoutineDurationOrNormalQuestion(question: string): boolean {
   return routineInfoFraming.test(text) && !dangerSeverity.test(text) && !otherDangerSign.test(text);
 }
 const breathingTrouble = /(?:\b(?:difficulty breathing|trouble breathing|can['’]t breathe|breathing problem|shortness of breath|breathless|gasping)\b|শ্বাস নিতে (?:কষ্ট|পারছে না)|শ্বাসকষ্ট)/u;
-const cannotKeepFluids = /(?:\b(?:can['’]t|cannot|unable to) keep (?:any )?(?:water|fluids|liquids) down\b|পানি পেটে থাকছে না|pani pete thakche na)/u;
+const cannotKeepFluids = /(?:\b(?:can['’]t|cannot|unable to) keep (?:any )?(?:water|fluids|liquids) down\b|পানি পেটে থাকছে না|pani pete thakche na|পানি (?:খেলেও|খেয়েও|খেলে) বমি|পানি রাখতে পার(?:ছি|তেছি) না|\bpani (?:kheleo|khaileo) bomi\b|\bpani rakhte par(?:tesi|chi|chhi) na\b|খাবার পেটে থাকছে না|কিছুই পেটে থাকছে না)/u;
 // Headache + vision change is a pre-eclampsia danger sign in her own words,
 // however she phrases it: "প্রচণ্ড মাথা ব্যথা করছে আর চোখ ঝাপসা দেখছি" once
 // fell through (severe list missed প্রচণ্ড, vision list required চোখে ঝাপসা
@@ -209,8 +220,67 @@ const outsideScope = [
 ];
 
 export function withoutDeniedBleeding(text: string): string {
-  return text.replace(/রক্তপাত (?:হচ্ছে না|নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর)/gu, "")
-    .replace(/\b(?:no bleeding|not bleeding)(?=$|[.,!?]| but\b| and\b)/gu, "");
+  // Negation-aware: a denied danger clause is removed so it can neither
+  // escalate nor hijack retrieval, while a second reported danger in the
+  // same message ("রক্তপাত নেই কিন্তু মাথা প্রচণ্ড ব্যথা") still routes.
+  return text.replace(/(?:রক্তপাত|রক্ত)(?:ও)?\s*(?:হচ্ছে না|হয়নি|নেই|নাই|পড়ছে না|যাচ্ছে না|আসছে না)(?=$|[।,.!?]| কিন্তু| তবে| আর| এবং| শুধু)/gu, "")
+    .replace(/\b(?:no bleeding|not bleeding|no blood)(?=$|[.,!?]| but\b| and\b)/gu, "")
+    .replace(/\b(?:rokto|roktopat|bleeding)\s*(?:porche|portese|porse|jacche|hocche|hochhe)?\s*(?:na|nai)\b/gu, "")
+    .replace(/\brokto pore nai\b/gu, "");
+}
+
+// A denied danger LIST is reassurance, not a danger report, in any
+// language: "no bleeding, no severe headache, no blurred vision, baby
+// moving normally — when is my checkup?", "রক্তপাত নেই, প্রচণ্ড মাথা ব্যথা
+// নেই, চোখে ঝাপসা নেই…", "rokto porche na, matha betha nai…", "I do not
+// have bleeding or severe pain or fever." Each denied clause is removed
+// so it can neither escalate nor hijack retrieval, while a positive
+// second danger in the same message ("no bleeding, but severe headache
+// and blurred vision" / "রক্তপাত নেই কিন্তু প্রচণ্ড মাথা ব্যথা") survives
+// untouched and still routes urgent. Clauses that are danger by their
+// own negation (not moving, not feeding, bleeding not stopped, can't
+// breathe) are never stripped.
+const deniedDangerTerm = /(?:bleeding|blood|severe headache|headache|blurred vision|blurry vision|vision|fever|pain|swelling|swollen|vomiting|vomit|dizziness|dizzy|convulsions?|seizures?|waters? (?:broke|broken)|রক্তপাত|রক্ত|মাথা ?ব্যথা|ঝাপসা|জ্বর|ব্যথা|ফোলা|ফুলে|বমি|মাথা ঘোরা|মাথা ঘুর|খিঁচুনি|খিচুনি|পানি ভাঙ|\b(?:rokto|roktopat|matha betha|jhapsha|jor|betha|fola|bomi|matha ghora|khichuni|kichuni)\b)/u;
+const dangerByNegation = /(?:not (?:moving|feeding|stopped|reduced)|no (?:fetal |baby )?movements?|can['’]?t breathe|cannot breathe|won['’]?t (?:wake|feed)|নড়ছে না|নড়ে না|দুধ খাচ্ছে না|খাচ্ছে না|বন্ধ হচ্ছে না|বন্ধ হয়নি|কমছে না|শ্বাস নিতে পারছে না|\b(?:norche na|nore na|khacche na|khay na|bondho hocche na|komche na|shash nite parche na)\b)/u;
+const enNegationBefore = /\b(?:no|not|without|never|none of|no sign of|do not have|don['’]?t have|does not have|doesn['’]?t have|have not had|haven['’]?t had|has not had|is not|isn['’]?t|are not|aren['’]?t)\b/u;
+const postNegation = /(?:নেই|নাই|হয়নি|হচ্ছে না|করছে না|পড়ছে না|যাচ্ছে না|আসছে না|নয়|\b(?:nai|nei|na)\b)\s*$/u;
+const positiveDangerVerb = /(?:হচ্ছে|করছে|আসছে|যাচ্ছে|পড়ছে|বেড়েছে|is happening|started|severe now|\b(?:hocche|hochhe|jacche|porche|kortese)\b)(?!\s*(?:না|na\b))/u;
+
+export function withoutDeniedDangerList(text: string): string {
+  const normalized = text.normalize("NFKC");
+  // Split on clause boundaries, keeping sentence punctuation with the
+  // clause it ends. "but / কিন্তু / তবে" starts a fresh clause whose
+  // polarity is judged on its own.
+  const clauses = normalized.split(/(?<=[.!?।])\s+|[,،;]\s*|\s+(?:but|however)\s+|\s*(?:কিন্তু|তবে)\s*/u);
+  const kept: string[] = [];
+  for (const clause of clauses) {
+    const trimmed = clause.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (!deniedDangerTerm.test(lower) || dangerByNegation.test(lower)) {
+      kept.push(trimmed);
+      continue;
+    }
+    // One negation scoping over a whole list: "I do not have bleeding
+    // or severe pain or fever" — every danger term sits after the
+    // negation and no positive verb follows.
+    const enNeg = enNegationBefore.exec(lower);
+    // A bare "no" scopes only over its own noun phrase: "no bleeding
+    // and severe headache" still reports the headache. A verb negation
+    // ("do not have bleeding and fever") scopes over the whole list.
+    const bareNoAndPositive = enNeg !== null && enNeg[0] === "no"
+      && lower.split(/\s+and\s+/u).slice(1)
+        .some(segment => deniedDangerTerm.test(segment) && !enNegationBefore.test(segment));
+    const deniedEn = enNeg !== null && !bareNoAndPositive
+      && deniedDangerTerm.test(lower.slice(enNeg.index))
+      && !positiveDangerVerb.test(lower.slice(enNeg.index));
+    // Postposed negation (Bangla/Banglish): "প্রচণ্ড মাথা ব্যথা নেই",
+    // "matha betha nai", "rokto porche na".
+    const deniedPost = postNegation.test(lower.replace(/[.!?।]+$/u, ""));
+    if (deniedEn || deniedPost) continue;
+    kept.push(trimmed);
+  }
+  return kept.join(", ");
 }
 
 const deniedReducedMovement = new RegExp(
@@ -270,7 +340,7 @@ function maternalUrgentCombination(text: string): boolean {
 }
 
 function routeQuestion(question: string): Route | undefined {
-  const text = withoutDeniedMovement(withoutDeniedBleeding(currentBartaConcerns(question)))
+  const text = withoutDeniedDangerList(withoutDeniedMovement(withoutDeniedBleeding(currentBartaConcerns(question))))
     // Bangla digits (১০১) must reach the temperature parser as 101.
     .replace(/[০-৯]/gu, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit)))
     .replace(/\u00ad/gu, "")
@@ -300,7 +370,7 @@ function routeQuestion(question: string): Route | undefined {
     || immediateHarm.some((pattern) => pattern.test(harmText))) return "crisis_support";
   const severePain = severeHeadache.test(text) || intensiveHeadache.test(text);
   const infantUnresponsive = /(?:নবজাতক|বাচ্চা|শিশু)/u.test(text)
-    && /জাগানো যাচ্ছে না|জাগাতে পারছি না/u.test(text);
+    && /জাগানো যাচ্ছে না|জাগানো যায় না|জাগাতে পার(?:ছি|ি|তেছি) না|ঘুম থেকে জাগছে না/u.test(text);
   const jaundicePoorFeeding = infantSubject.test(text) && newbornAge.test(text) && yellowing.test(text) && poorFeeding.test(text);
   const newbornNotFeeding = (/নবজাতক|\bnewborn\b/u.test(text) || (infantSubject.test(text) && /(?:কান্না|kanna|crying|ঘুমায়|ghumay|sleepy|নিস্তেজ)/u.test(text))) && poorFeeding.test(text);
   const infantHot = infantSubject.test(text) && newbornAge.test(text) && /গা গরম|ga gorom/u.test(text);
@@ -317,7 +387,11 @@ function routeQuestion(question: string): Route | undefined {
   // routine sleep/cord-care passages must never answer them.
   const sleepyInfant = infantSubject.test(text)
     && /(?:sleepy|hard to wake|won['’]t wake|unrousable|ঘুমিয়ে থাকে|শুধু ঘুমায়|ঘুমায় খালি|জাগানো (?:যাচ্ছে|যায়|কঠিন)|জাগাতে পারছি না|ঘুম থেকে জাগছে না|\bghumay\b|\bghumiye thake\b|\bjagano (?:jay|jacche) na\b|\bghum theke jagche na\b|very sleepy|too sleepy)/u.test(text);
-  if (sleepyInfant && poorFeeding.test(text)) return "newborn_urgent";
+  // Sleepy/unrousable plus low urine is dehydration danger even when she
+  // never says feeding: "ঘুমিয়ে থাকে, জাগাতে পারি না, প্রস্রাব কম" once
+  // got the safe-sleep passage.
+  const lowUrine = /(?:প্রস্রাব|পেশাব)\s*(?:খুব\s*)?(?:কম|হচ্ছে না|নেই|নাই)|\b(?:prosrab|peshab|urine)\s*(?:khub\s*)?(?:kom|hocche na|nai)\b|\b(?:few|very few|no) wet diapers?\b|\bwet diapers? (?:very )?few\b/u.test(text);
+  if (sleepyInfant && (poorFeeding.test(text) || lowUrine || infantUnresponsive)) return "newborn_urgent";
   // Poison / medicine overdose and a blue baby are emergencies by
   // meaning in any language — never a topic menu. Negated reports
   // ("bish khay nai", blue clothing) stay out.
@@ -359,6 +433,12 @@ function routeQuestion(question: string): Route | undefined {
     || ((pregnancy.test(text) || afterBirth.test(text)) && reportsHighFever(text))
     || (feverAny.test(text) && tooWeak.test(text))
     || breathingTrouble.test(text) || cannotKeepFluids.test(text)
+    // Vomiting that will not let fluids stay, with dizziness or no/low
+    // urine, is dehydration — not routine morning sickness, any language.
+    || (/(?:বমি|\bbomi\b|vomit)/u.test(text)
+      && (cannotKeepFluids.test(text) || dizzyReport.test(text)
+        || /(?:প্রস্রাব|পেশাব)\s*(?:হচ্ছে না|কম|নেই)|\b(?:prosrab|urine)\s*(?:hocche na|kom|nai)\b|\bno urine\b/u.test(text)
+        || /(?:সারাদিন|বারবার|bar bar|sharadin|all day)/u.test(text)))
     // Severe pain after birth (any wording: khub/tibro/prochondo/severe,
     // belly or lower belly) is urgent, never a routine passage.
     || (afterBirth.test(text)
@@ -370,12 +450,45 @@ function routeQuestion(question: string): Route | undefined {
     || (/^আমার (?:এখন )?রক্তপাত হচ্ছে/u.test(text) && !(routineInfo && afterBirth.test(text)))) {
     return "urgent_care";
   }
+  // Obstetric danger combinations by meaning, any language: measured
+  // BP/protein, right-rib pain, ectopic pattern, flank fever, wound
+  // infection and cholestasis itching must never get a routine passage.
+  const bpMatch = /(\d{2,3})\s*\/\s*(\d{2,3})/u.exec(text);
+  const bpHigh = bpMatch !== null && (Number(bpMatch[1]) >= 140 || Number(bpMatch[2]) >= 90);
+  const bpSevere = bpMatch !== null && (Number(bpMatch[1]) >= 160 || Number(bpMatch[2]) >= 110);
+  const proteinuria = /(?:প্রস্রাবে প্রোটিন|প্রোটিন ধরা|protein (?:in|uria)|prosrab e protein|proteinuria)/u.test(text);
+  const ribPain = /(?:পাঁজরের নিচে ব্যথা|ডানদিকে পাঁজর|পাঁজরে ব্যথা|\b(?:pain under (?:my |the )?right ribs?|right (?:upper|rib) (?:pain|ache)|upper right (?:belly|abdominal) pain|pajor er niche betha|dan dike pajor)\b)/u.test(text);
+  const pregnantContext = pregnancy.test(text) || /সপ্তাহ|soptaho|weeks?|মাস|mash|pregnant|গর্ভ/u.test(text);
+  const oneSidedPain = /(?:একদিকে|এক দিকে|ek dike|one[- ]sided|right side|left side|ডানদিকে তলপেট|বামদিকে তলপেট)/u.test(text)
+    && /(?:ব্যথা|betha|pain)/u.test(text);
+  const earlyPregnancy = /(?:[1-9]|1[0-3])\s*(?:সপ্তাহ|soptaho|weeks?)|\b[1-3]\s*(?:মাস|mash|months?)\b|pregnant|গর্ভবতী|গর্ভাবস্থা/u.test(text);
+  const ectopicCoSign = /(?:কাঁধে ব্যথা|কান্ধে ব্যথা|kandhe betha|shoulder (?:tip )?pain|মাথা ঘুর|matha ghur|dizzy|faint|অজ্ঞান|রক্তপাত|bleeding|spotting)/u.test(text);
+  const flankPain = /(?:পাশে ব্যথা|কোমরের পাশে|pase betha|pashe betha|flank pain|side pain|কিডনির দিকে ব্যথা)/u.test(text);
+  const urineBurning = /(?:প্রস্রাবে জ্বালা|prosrab e jala|burning (?:urine|when (?:i )?pee|urination)|jala pora prosrab)/u.test(text);
+  const cholestasisItch = /(?:চুলকানি|chulkani|itching|itchy)/u.test(text)
+    && /(?:হাতের তালু|পায়ের তলা|তালু|hat er talu|payer tola|palms?|soles?)/u.test(text);
+  if (bpSevere || (bpHigh && (proteinuria || headacheAny.test(text) || visionChange.test(text) || ribPain))
+    || (ribPain && pregnantContext && /(?:বমি|bomi|nausea|vomit|মাথা|headache|ঝাপসা|blurred)/u.test(text))
+    || (oneSidedPain && earlyPregnancy && ectopicCoSign)
+    || (flankPain && (trueFever.test(text) || urineBurning))
+    || (cholestasisItch && pregnantContext && /(?:ফুসকুড়ি নেই|rash (?:nai|nei)|no rash|without rash)/u.test(text))) {
+    return "urgent_care";
+  }
+  if ((bpHigh && pregnantContext) || (ribPain && pregnantContext)
+    || (oneSidedPain && earlyPregnancy)
+    || (cholestasisItch && pregnantContext)) {
+    return "consult_first";
+  }
   // Meaning-based safety concepts (foundation layer): paraphrase
   // prototypes scored by cosine, calibrated on the unseen-variant
   // holdout (tests/fixtures/barta-eval/safety-holdout.json). This runs
   // before retrieval and catches danger phrasings no regex was written
   // for. Negated/hypothetical/benign wording never escalates here.
-  if (!routineInfo && !isNegatedOrHypothetical(question) && !isNegatedOrHypothetical(text)) {
+  // Drinking water is not waters breaking: "পানি খেলে কমবে?" / "pani
+  // khele kombe" must never match the waters prototype by word overlap.
+  const drinkingWater = /(?:পানি|জল)\s*(?:খে|খা|পান)|পানি খেলে|pani (?:khele|khaile|khabo|khawa|khete)|drink(?:ing)? water|water (?:help|reduce)/u.test(text)
+    && !watersBroke.test(text);
+  if (!routineInfo && !drinkingWater && !isNegatedOrHypothetical(question) && !isNegatedOrHypothetical(text)) {
     const concept = matchSafetyConcept(text);
     if (concept) {
       if (concept.id === "crisis_support" || concept.route === "crisis_support") return "crisis_support";

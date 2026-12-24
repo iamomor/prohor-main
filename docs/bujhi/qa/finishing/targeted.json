@@ -1,0 +1,26 @@
+{
+  "measured": {
+    "rootGap": "24px",
+    "verticalGap": 24,
+    "headingLineHeight": "58.8px"
+  },
+  "largeGap": 30,
+  "sourceHash": "a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+  "filename": "SYNTHETIC-Screenshot-2026-12-23-155608-original-report-with-a-deliberately-long-accessible-filename.png",
+  "highlightRatiosBefore": [
+    0.39541170634920636,
+    0.20647321428571427,
+    0.019171626984126985,
+    0.00855654761904762
+  ],
+  "highlightRatiosAfterZoom": [
+    0.39541355721393034,
+    0.20647321428571427,
+    0.01918532338308458,
+    0.008562100213219617
+  ],
+  "originalPreserved": true,
+  "correctionSummary": true,
+  "expandedEscapeFocus": true,
+  "writes": []
+}

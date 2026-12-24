@@ -3,7 +3,7 @@ import { appendFile } from "node:fs/promises";
 import path from "node:path";
 import type { EducationTopic } from "./education-topics";
 
-export type BartaReviewGap = { category: "near_match" | "missing_concept" | "no_match"; topic?: EducationTopic };
+export type BartaReviewGap = { category: "near_match" | "missing_concept" | "no_match" | "intent_mismatch"; topic?: EducationTopic };
 const gaps = new AsyncLocalStorage<Map<string, BartaReviewGap>>();
 
 export function collectBartaReviewGap(gap: BartaReviewGap) {

@@ -20,6 +20,7 @@ import { SupportersPanel } from "./account/SupportersPanel";
 import type { Act } from "./account/types";
 import { emptyRoleProfile, RoleProfileFields } from "./RoleProfileFields";
 import { AiSettings } from "@/features/shusthota/AiSettings";
+import { NotificationPreferences } from "@/features/bondhon/NotificationPreferences";
 import "./account.css";
 
 // Not strict: the API may add fields (e.g. `activity`); a strict parse rejected every load.
@@ -87,12 +88,14 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
 
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.resolve()
-      .then(() => load(controller.signal))
+    void load(controller.signal)
       .then(() => {
-        // Deep links: /app/account#supporters or #security open that tab.
+        // Deep links: /app/account#supporters or #security open that tab;
+        // #notifications opens Profile and scrolls to the switches once
+        // they render (retry, they mount with the loaded account).
         const fromHash = window.location.hash.slice(1);
         if (fromHash === "profile" || fromHash === "supporters" || fromHash === "security" || fromHash === "ai") setTab(fromHash);
+        if (fromHash === "notifications") setTab("profile");
       })
       .catch((error) => { if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "unconfirmed"); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
@@ -114,7 +117,15 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
         router.push(result.redirectTo);
         return { ok: true, code: "saved", data: result };
       }
-      await load().catch(() => undefined);
+      // The save already succeeded server-side. Awaiting a full account
+      // reload here kept "Saving…" up for 10s+ behind a saved profile.
+      // Use the account the POST returned; refresh connections behind the
+      // result only for actions that change them.
+      const action = (body as { action?: unknown }).action;
+      const returned = accountAccessSchema.safeParse(result.account);
+      if (returned.success && returned.data.userId === account.userId) setAccount(returned.data);
+      if (action !== "profile" && action !== "email" && action !== "password")
+        void load().catch(() => undefined);
       return { ok: true, code: typeof result.code === "string" ? result.code : "saved", data: result };
     } catch {
       return { ok: false, code: "unconfirmed" };
@@ -132,6 +143,35 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
     { id: "ai", label: t({ en: "AI and privacy", bn: "এআই ও গোপনীয়তা" }) },
   ] : [];
   const shown = tabs.some((item) => item.id === tab) ? tab : "profile";
+  // #notifications deep link: scroll only once the profile tab (and its
+  // notifications section) has actually rendered, then re-scroll a few
+  // times while async panels above it finish expanding — scrolling on
+  // data-load alone landed back at the profile top. Once per hash
+  // entry, so later account reloads never yank her back down.
+  const notificationsScrolled = useRef(false);
+  useEffect(() => {
+    const scrollToNotifications = () => {
+      if (window.location.hash !== "#notifications" || notificationsScrolled.current) return;
+      const target = document.getElementById("notifications");
+      if (!target) return;
+      notificationsScrolled.current = true;
+      target.scrollIntoView({ block: "start" });
+      [150, 450, 1000, 1800].forEach((ms) => window.setTimeout(() => {
+        if (window.location.hash === "#notifications")
+          document.getElementById("notifications")?.scrollIntoView({ block: "start" });
+      }, ms));
+    };
+    if (account && shown === "profile") scrollToNotifications();
+    const onHash = () => {
+      if (window.location.hash === "#notifications") {
+        notificationsScrolled.current = false;
+        setTab("profile");
+        window.requestAnimationFrame(scrollToNotifications);
+      }
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [account, shown]);
   function choose(next: Tab, focus = false) {
     setTab(next);
     window.history.replaceState(null, "", `#${next}`);
@@ -161,7 +201,7 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
   if (loading && !account) return (
     <div className="grid gap-6" aria-busy="true">
       <p role="status" className="acct-hint">{t(supporter
-        ? { en: "Loading your supporter account…", bn: "আপনার সহায়তাকারীর অ্যাকাউন্ট খোলা হচ্ছে…" }
+        ? { en: "Loading your supporter account…", bn: "আপনার সহায়ক অ্যাকাউন্ট খোলা হচ্ছে…" }
         : { en: "Loading your account…", bn: "আপনার অ্যাকাউন্ট খোলা হচ্ছে…" })}</p>
       <div className="acct-skel acct-skel-hero" aria-hidden="true" />
       <div className="acct-skel" aria-hidden="true" />
@@ -179,7 +219,7 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
   return (
     <div className="grid min-w-0 grid-cols-1 gap-6" aria-busy={busy}>
       <header className="acct-hero">
-        <span className="acct-hero-avatar" aria-hidden="true">{account.displayName.trim().charAt(0).toUpperCase() || <UserRound size={30} />}</span>
+        <span className="acct-hero-avatar" aria-hidden="true">{[...account.displayName.trim()][0]?.toUpperCase() || <UserRound size={30} />}</span>
         <div className="acct-hero-text">
           <p className="acct-hero-kicker">{supporter ? t({ en: "Supporter account", bn: "সহায়কের অ্যাকাউন্ট" }) : t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</p>
           <h1 className="acct-hero-name">{account.displayName.trim() || t({ en: "Your account", bn: "আপনার অ্যাকাউন্ট" })}</h1>
@@ -240,10 +280,16 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
           </div>
           <div role="tabpanel" id={`acct-panel-${shown}`} aria-labelledby={`acct-tab-${shown}`} className="acct-panel">
             {shown === "profile" && <ProfilePanel account={account} act={act} busy={busy} editing={editingProfile} setEditing={setEditingProfile} />}
+            {shown === "profile" && <section id="notifications" className="mt-6 scroll-mt-24" aria-label={t({ en: "Notification settings", bn: "বিজ্ঞপ্তির সেটিংস" })}>
+              {/* Same component as the Bondhon rail: one set of switches,
+                  one truth, reachable from both places. */}
+              <NotificationPreferences />
+              <p className="acct-hint mt-2">{t({ en: "These are the same switches as in Bondhon — changing them here changes them there too.", bn: "এগুলো বন্ধনের একই সুইচ — এখানে বদলালে সেখানেও বদলাবে।" })}</p>
+            </section>}
             {shown === "supporters" && <SupporterSafetyCards key={account.userId} mother={isMother} connections={connections} />}
             {shown === "supporters" && isSupporter && !hideSupportTasks && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
             {shown === "supporters" && <SupportersPanel account={account} connections={connections} act={act} busy={busy} />}
-            {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">Practical help tasks are in Bondhon · ব্যবহারিক সাহায্যের কাজ বন্ধনে</a></p>}
+            {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">{t({ en: "Practical help tasks are in Bondhon", bn: "ব্যবহারিক সাহায্যের কাজ বন্ধনে" })}</a></p>}
             {shown === "ai" && <AiSettings embedded />}
             {shown === "security" && <SecurityPanel account={account} email={email} pendingEmail={pendingEmail} act={act} busy={busy} />}
           </div>

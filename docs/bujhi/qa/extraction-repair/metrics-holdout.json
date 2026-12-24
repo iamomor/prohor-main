@@ -1,0 +1,53 @@
+{
+  "synthetic": true,
+  "documents": 3,
+  "expected": 7,
+  "candidates": 7,
+  "matchedLabels": 7,
+  "exactValues": 7,
+  "unitSlots": 3,
+  "exactUnits": 3,
+  "strictUnits": 3,
+  "decimalSlots": 3,
+  "exactDecimals": 3,
+  "promoted": 6,
+  "truePromoted": 6,
+  "falseFindings": 0,
+  "missing": 0,
+  "unresolved": 0,
+  "templateFalseFindings": 0,
+  "fieldPrecision": 1,
+  "fieldRecall": 1,
+  "labelRecall": 1,
+  "valueAccuracy": 1,
+  "unitAccuracy": 1,
+  "strictUnitAccuracy": 1,
+  "decimalAccuracy": 1,
+  "expectedResults": 6,
+  "rows": [
+    {
+      "id": "written-visit",
+      "promoted": 3,
+      "falseFindings": 0,
+      "uncertain": 0,
+      "template": 1,
+      "ocrMode": "prepared-columns"
+    },
+    {
+      "id": "serif-lab",
+      "promoted": 3,
+      "falseFindings": 0,
+      "uncertain": 0,
+      "template": 0,
+      "ocrMode": "original-auto"
+    },
+    {
+      "id": "unfilled-clinic",
+      "promoted": 0,
+      "falseFindings": 0,
+      "uncertain": 0,
+      "template": 5,
+      "ocrMode": "prepared-columns"
+    }
+  ]
+}

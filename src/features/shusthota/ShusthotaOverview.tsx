@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { loadWellnessEntries, ShusthotaApiError, type WellnessHistoryEntry } from "./api";
-import { temperatureC } from "./format";
+import { ageWords, temperatureC } from "./format";
 import { districtCentres } from "./weather/districts";
 import { useLanguage } from "@/i18n/use-language";
 import { CalmSupport } from "./CalmSupport";
@@ -54,6 +54,28 @@ function useFirstName() {
 function DeferredSection({ children, anchorId }: { children: ReactNode; anchorId?: string }) {
   const [show, setShow] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // A #share deep link / anchor tap must mount the section now, not land on
+  // the empty placeholder and wait for scroll proximity (the anchor fault:
+  // the id existed before mount, so the jump "worked" but showed nothing).
+  useEffect(() => {
+    if (!anchorId) return;
+    const wanted = () => window.location.hash === `#${anchorId}`;
+    const frame = window.requestAnimationFrame(() => { if (wanted()) setShow(true); });
+    const onHash = () => { if (wanted()) setShow(true); };
+    const onClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.(`a[href="#${anchorId}"]`);
+      if (link) setShow(true);
+    };
+    window.addEventListener("hashchange", onHash);
+    document.addEventListener("click", onClick);
+    return () => { window.cancelAnimationFrame(frame); window.removeEventListener("hashchange", onHash); document.removeEventListener("click", onClick); };
+  }, [anchorId]);
+  // Once mounted for a hash that names it, land on the real section (the
+  // placeholder jump happened before its height existed).
+  useEffect(() => {
+    if (!show || !anchorId || window.location.hash !== `#${anchorId}`) return;
+    document.getElementById(anchorId)?.scrollIntoView();
+  }, [show, anchorId]);
   useEffect(() => {
     if (show) return;
     const node = ref.current;
@@ -133,6 +155,14 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
     bump();
   }, [bump]);
   const name = useFirstName();
+  // This page takes no query parameters: unknown ones are removed from the
+  // address bar instead of being silently ignored (they can carry tracking
+  // or personal values into screenshots and shared links).
+  useEffect(() => {
+    if (window.location.search) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
+    }
+  }, []);
   const [nowMs, setNowMs] = useState(renderedAt);
   useEffect(() => {
     const tick = () => setNowMs(Date.now());
@@ -184,19 +214,8 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
         <Link href="/app/jibonrekha">{stage.loaded
           ? <><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week.toLocaleString(locale)} · ` : ""}{t(stageLabel[stage.stage])}</b> <span>· {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span></>
           : <span role="status" aria-label={t({ en: "Loading your stage…", bn: "আপনার ধাপ আনা হচ্ছে…" })}><span className="wh-skeleton wh-skeleton-chip" aria-hidden="true" /></span>}</Link>
-        {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? ` ${temperatureC(outside.feels, language)}` : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
+        {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? ` ${temperatureC(outside.feels, language)}` : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}{outside.observedAt ? ` · ${t(ageWords(outside.observedAt, nowMs))}` : ""}</span></a>}
         {demoAccount && <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>}
-      </nav>
-      <nav className="shusthota-anchors" aria-label={t({ en: "On this page", bn: "এই পাতায়" })} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
-        {[
-          { href: "#checkin", label: { en: "Today's check-in", bn: "আজকের খোঁজখবর" } },
-          { href: "#water", label: { en: "Water and habits", bn: "পানি ও অভ্যাস" } },
-          { href: "#diary", label: { en: "My diary", bn: "আমার ডায়েরি" } },
-          { href: "#history", label: { en: "Looking back", bn: "পেছনে ফিরে দেখা" } },
-          { href: "#calm", label: { en: "Calm and support", bn: "শান্ত থাকা ও সহায়তা" } },
-          { href: "#help", label: { en: "Someone to talk to", bn: "কারো সাথে কথা বলুন" } },
-          { href: "#share", label: { en: "Share and get support", bn: "শেয়ার করুন ও সহায়তা নিন" } },
-        ].map(link => <a key={link.href} href={link.href} className="chip" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>{t(link.label)}</a>)}
       </nav>
       {signedOut && (
         <p className="note w" role="alert" style={{ marginTop: 14 }}>

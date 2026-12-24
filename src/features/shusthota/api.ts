@@ -139,13 +139,21 @@ async function requestJson<TSchema extends z.ZodType>(
 ): Promise<z.infer<TSchema>> {
   let response: Response;
   try {
+    // Bounded: a hung request used to leave sections on their loading
+    // line for 10-30s with no error and no retry. Reads give up sooner;
+    // writes get longer, and their error copy already says to check
+    // history before retrying, so a timeout never claims "not saved".
+    const timeout = AbortSignal.timeout(init.method && init.method !== "GET" ? 30_000 : 15_000);
     response = await fetch(path, {
       ...init,
       credentials: "same-origin",
       cache: "no-store",
+      signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
   } catch (error) {
-    if (isAbortError(error)) throw error;
+    // A caller abort stays an abort; our own timeout is a network failure
+    // with honest retry copy, never a silent stuck loading state.
+    if (isAbortError(error) && init.signal?.aborted) throw error;
     throw new ShusthotaApiError("network");
   }
 
@@ -174,13 +182,35 @@ function pagePath(base: string, offset: number): string {
 }
 
 async function loadAllPages<T>(fetchPage: (offset: number) => Promise<T[]>): Promise<T[]> {
-  const all: T[] = [];
-  for (let page = 0; page < HISTORY_MAX_PAGES; page += 1) {
-    const entries = await fetchPage(page * HISTORY_PAGE_SIZE);
-    all.push(...entries);
-    if (entries.length < HISTORY_PAGE_SIZE) break;
+  // Offset paging over a list that changes mid-load can repeat rows (an
+  // insert shifts every later page) or skip them (a delete shifts them the
+  // other way). Rows are deduped by id, and a repeated id restarts the
+  // sweep once so the result is one consistent pass, never a fabricated
+  // total. Hitting the page cap is an honest load error, not a silent
+  // truncation presented as the whole history.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const all: T[] = [];
+    const seen = new Set<string>();
+    let shifted = false;
+    for (let page = 0; page < HISTORY_MAX_PAGES; page += 1) {
+      const entries = await fetchPage(page * HISTORY_PAGE_SIZE);
+      for (const entry of entries) {
+        const id = (entry as { id?: unknown } | null)?.id;
+        if (typeof id === "string") {
+          if (seen.has(id)) { shifted = true; continue; }
+          seen.add(id);
+        }
+        all.push(entry);
+      }
+      if (entries.length < HISTORY_PAGE_SIZE) {
+        if (shifted && attempt === 0) break;
+        return all;
+      }
+      if (page === HISTORY_MAX_PAGES - 1) throw new ShusthotaApiError("invalid-response");
+    }
+    if (!shifted) return all;
   }
-  return all;
+  throw new ShusthotaApiError("invalid-response");
 }
 
 /**

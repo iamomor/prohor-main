@@ -1,0 +1,9 @@
+git : info: please complete authentication in your browser...
+At line:2 char:1
++ git push --dry-run origin HEAD:refs/heads/rework/bujhi-quality-integr ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (info: please co...your browser...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+To https://github.com/iamomor/prohor-main.git
+ * [new branch]      HEAD -> rework/bujhi-quality-integration

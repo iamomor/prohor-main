@@ -1,0 +1,13 @@
+
+> prohor@0.1.0 lint
+> eslint .
+
+
+F:\prohor-main\src\features\bujhi\ReportUpload.tsx
+   4:46  warning  'useSyncExternalStore' is defined but never used     @typescript-eslint/no-unused-vars
+  10:7   warning  'subscribeReady' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  11:7   warning  'clientReady' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  12:7   warning  'serverReady' is assigned a value but never used     @typescript-eslint/no-unused-vars
+
+✖ 4 problems (0 errors, 4 warnings)
+

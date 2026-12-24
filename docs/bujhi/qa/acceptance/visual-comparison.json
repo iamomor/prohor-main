@@ -1,0 +1,14 @@
+[
+  {
+    "name": "homepage",
+    "raw": 10332,
+    "product": 0,
+    "excluded": "Development badge rectangle x<160, 936<=y<=1020; raw bounds recorded separately"
+  },
+  {
+    "name": "kit",
+    "raw": 0,
+    "product": 0,
+    "excluded": "none"
+  }
+]

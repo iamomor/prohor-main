@@ -68,7 +68,7 @@ test("F6 urgent help text visible at small widths in shell and entry headers", (
 test("F7 provider/supporter homes drop duplicate sign-out/account; tasks and queue stay", () => {
   const workspace = read("src/features/auth/Workspace.tsx");
   assert.doesNotMatch(workspace, /SignOutButton|href="\/account"/);
-  assert.match(workspace, /href="\/account\/poth"/);
+  assert.doesNotMatch(workspace, /href="\/account\/poth"|href="\/provider\/bondhon"/); // sidebar/mobile own Poth+Bondhon once
   const supporter = read("src/app/supporter/page.tsx");
   assert.doesNotMatch(supporter, /SignOutButton|AccountWorkspace/);
   assert.match(supporter, /<SupportTasksPanel role="supporter" \/>/);
@@ -116,7 +116,7 @@ test("F11 bilingual metadata, loading skeleton, html lang, signed-in /safety in-
   assert.match(read("src/app/layout.tsx"), /<html lang="bn"/);
   const proxy = read("src/lib/supabase/proxy.ts");
   assert.match(proxy, /"\/account" \+ pathname/);
-  assert.match(proxy, /pathname === "\/safety\/calm" \? "\/account\/safety"/);
+  assert.doesNotMatch(proxy, /safety\/calm/); // calm keeps its account twin
 });
 
 test("F12 bottom nav warning signs for mother/provider/supporter; member not a single duplicate", () => {
@@ -158,7 +158,7 @@ test("M8 sign-out lands with a visible signed-out banner", () => {
 test("M9 no duplicate sign-out, member account not stacked, breadcrumb is role home", () => {
   assert.doesNotMatch(read("src/app/supporter/page.tsx"), /SignOutButton/);
   assert.doesNotMatch(read("src/features/auth/Workspace.tsx"), /SignOutButton/);
-  assert.deepEqual(hrefs("member"), ["/account/poth", "/account/safety"]);
+  assert.deepEqual(hrefs("member"), ["/account", "/account/poth", "/account/safety"]);
   assert.match(shell, /homeItem \?\? \{ en: "Home"/);
 });
 

@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { accountMessage, careStages, roleName, supporterTypes } from "./account-copy";
+import { accountMessage, careStages, effectiveCareStage, roleName, supporterTypes } from "./account-copy";
 import type { Act } from "./types";
 
 type Family = {
@@ -25,6 +25,17 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
   const isMother = account.roles.some((r) => r.role === "mother" && r.status === "approved");
   const isSupporter = account.roles.some((r) => r.role === "supporter");
   const [status, setStatus] = useState<{ ok: boolean; code: string } | null>(null);
+  const [family, setFamily] = useState<Family | null>(null);
+  const [familyFailed, setFamilyFailed] = useState(false);
+  useEffect(() => {
+    if (!isMother) return;
+    const controller = new AbortController();
+    fetch("/api/jibonrekha", { cache: "no-store", signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unavailable"))))
+      .then((body: Family) => setFamily({ pregnancies: body.pregnancies ?? [], babies: body.babies ?? [] }))
+      .catch(() => { if (!controller.signal.aborted) setFamilyFailed(true); });
+    return () => controller.abort();
+  }, [isMother]);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
 
@@ -61,7 +72,12 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
       </div>
     </div>
   );
-  const careStage = careStages.find((s) => s.value === d.careStage);
+  const pregnancyRecord = family?.pregnancies.length ? selectAccountPregnancy(family.pregnancies as never, "") as Family["pregnancies"][number] : undefined;
+  const derivedStage = effectiveCareStage(d.careStage, {
+    pregnant: Boolean(pregnancyRecord && accountJourney(pregnancyRecord, dhakaToday())),
+    babyBorn: Boolean(family?.babies.some((baby) => baby.birth_date && baby.birth_date <= dhakaToday())),
+  });
+  const careStage = careStages.find((s) => s.value === derivedStage);
   const supporterType = supporterTypes.find((s) => s.value === d.supporterType);
 
   return (
@@ -123,11 +139,11 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
             )}
           </div>
         ) : (
-          <ProfileForm account={account} busy={busy} isMother={isMother} isSupporter={isSupporter} onSave={save} onCancel={cancel} />
+          <ProfileForm account={account} derivedStage={derivedStage} busy={busy} isMother={isMother} isSupporter={isSupporter} onSave={save} onCancel={cancel} />
         )}
       </section>
 
-      {isMother && <FamilyCard />}
+      {isMother && <FamilyCard family={family} failed={familyFailed} />}
 
       {(account.roles.length > 1 || account.roles.some((r) => r.status !== "approved")) && (
         <RolesCard account={account} act={act} busy={busy} />
@@ -137,19 +153,9 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
 }
 
 /** Mother's pregnancy and each baby, read from Jibonrekha. Editing happens there, on the real record form. */
-function FamilyCard() {
+function FamilyCard({ family, failed }: { family: Family | null; failed: boolean }) {
   const { t, language } = useLanguage();
   const bn = language === "bn";
-  const [family, setFamily] = useState<Family | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/jibonrekha", { cache: "no-store", signal: controller.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unavailable"))))
-      .then((body: Family) => setFamily({ pregnancies: body.pregnancies ?? [], babies: body.babies ?? [] }))
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
-    return () => controller.abort();
-  }, []);
   const number = (value: number) => new Intl.NumberFormat(bn ? "bn-BD" : "en-GB").format(value);
   const date = (value: string) => new Intl.DateTimeFormat(bn ? "bn-BD" : "en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
   const pregnancy = family?.pregnancies.length ? selectAccountPregnancy(family.pregnancies as never, "") as Family["pregnancies"][number] : undefined;
@@ -261,13 +267,16 @@ function RolesCard({ account, act, busy }: { account: AccountAccess; act: Act; b
 }
 
 /** Mounted only while editing, so it always starts from the saved values; typing survives language/theme changes. */
-function ProfileForm({ account, busy, isMother, isSupporter, onSave, onCancel }: {
-  account: AccountAccess; busy: boolean; isMother: boolean; isSupporter: boolean;
+function ProfileForm({ account, derivedStage, busy, isMother, isSupporter, onSave, onCancel }: {
+  account: AccountAccess; derivedStage: string; busy: boolean; isMother: boolean; isSupporter: boolean;
   onSave: (name: string, details: ProfileDetails) => void; onCancel: () => void;
 }) {
   const { t } = useLanguage();
   const [name, setName] = useState(account.displayName);
-  const [details, setDetails] = useState<ProfileDetails>(account.details);
+  const [details, setDetails] = useState<ProfileDetails>(() => ({
+    ...account.details,
+    careStage: (derivedStage || account.details.careStage) as ProfileDetails["careStage"],
+  }));
   const firstField = useRef<HTMLInputElement>(null);
   useEffect(() => { firstField.current?.focus(); }, []);
   const set = (key: keyof ProfileDetails) => (value: string) => setDetails((prev) => ({ ...prev, [key]: value }));
@@ -283,7 +292,7 @@ function ProfileForm({ account, busy, isMother, isSupporter, onSave, onCancel }:
           </label>
           <label className="acct-field">
             <span>{t({ en: "Mobile number", bn: "মোবাইল নম্বর" })}</span>
-            <input className="acct-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={32} pattern="[0-9+() \-]*" placeholder="01XXXXXXXXX" lang="en" dir="ltr" value={details.phone} onChange={(e) => set("phone")(e.target.value)} />
+            <input className="acct-input" type="tel" inputMode="tel" autoComplete="tel" maxLength={32} pattern="[0-9০-৯+() \-]*" placeholder="01XXXXXXXXX" lang="en" dir="ltr" value={details.phone} onChange={(e) => set("phone")(e.target.value)} />
             <small>{t({ en: "Digits, +, spaces or dashes only.", bn: "শুধু সংখ্যা, +, ফাঁকা বা ড্যাশ।" })}</small>
           </label>
           <label className="acct-field">

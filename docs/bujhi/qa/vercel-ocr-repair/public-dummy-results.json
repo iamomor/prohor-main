@@ -1,0 +1,208 @@
+{
+  "source": "Existing local public dummy CBC, first PDF page rasterized at 1.5x; no binary redistribution",
+  "independentHoldout": false,
+  "clinicalApproval": false,
+  "expected": 22,
+  "candidates": 24,
+  "exactValues": 21,
+  "unitSlots": 20,
+  "exactNonemptyUnits": 16,
+  "scores": [
+    {
+      "label": "Haemoglobin",
+      "expectedValue": "15",
+      "expectedUnit": "g/dL",
+      "extracted": "15 g/dL",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Total Leucocyte Count",
+      "expectedValue": "5000",
+      "expectedUnit": "/cumm",
+      "extracted": "5000 /cumm",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Neutrophils",
+      "expectedValue": "50",
+      "expectedUnit": "%",
+      "extracted": "50 %",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Lymphocytes",
+      "expectedValue": "40",
+      "expectedUnit": "%",
+      "extracted": "40 %",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Eosinophils",
+      "expectedValue": "1",
+      "expectedUnit": "%",
+      "extracted": "1 %",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Monocytes",
+      "expectedValue": "9",
+      "expectedUnit": "%",
+      "extracted": "9 %",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Basophils",
+      "expectedValue": "0.00",
+      "expectedUnit": "%",
+      "extracted": "0.00 %",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Absolute Neutrophils",
+      "expectedValue": "2500.00",
+      "expectedUnit": "/cumm",
+      "extracted": "2500.00 /cumm",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Absolute Lymphocytes",
+      "expectedValue": "2000.00",
+      "expectedUnit": "/cumm",
+      "extracted": "2000.00 /cumm",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Absolute Eosinophils",
+      "expectedValue": "50.00",
+      "expectedUnit": "/cumm",
+      "extracted": "50.00 /eumm",
+      "exactValue": true,
+      "exactUnit": false
+    },
+    {
+      "label": "Absolute Monocytes",
+      "expectedValue": "450.00",
+      "expectedUnit": "/cumm",
+      "extracted": "450.00 /cumm",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "RBC Count",
+      "expectedValue": "5",
+      "expectedUnit": "Million/cumm",
+      "extracted": "Unreadable",
+      "exactValue": false,
+      "exactUnit": false
+    },
+    {
+      "label": "MCV",
+      "expectedValue": "80.00",
+      "expectedUnit": "fL",
+      "extracted": "80.00 fL",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "MCH",
+      "expectedValue": "30.00",
+      "expectedUnit": "pg",
+      "extracted": "30.00 Pg",
+      "exactValue": true,
+      "exactUnit": false
+    },
+    {
+      "label": "MCHC",
+      "expectedValue": "37.50",
+      "expectedUnit": "g/dL",
+      "extracted": "37.50 g/dL",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Hct",
+      "expectedValue": "40",
+      "expectedUnit": "%",
+      "extracted": "40 %",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "RDW-CV",
+      "expectedValue": "12",
+      "expectedUnit": "%",
+      "extracted": "12 %",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "RDW-SD",
+      "expectedValue": "40",
+      "expectedUnit": "fL",
+      "extracted": "40 fL",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "Platelet Count",
+      "expectedValue": "300000",
+      "expectedUnit": "/cumm",
+      "extracted": "300000 /eumm",
+      "exactValue": true,
+      "exactUnit": false
+    },
+    {
+      "label": "PCT",
+      "expectedValue": "35",
+      "expectedUnit": "",
+      "extracted": "35",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "MPV",
+      "expectedValue": "8",
+      "expectedUnit": "fL",
+      "extracted": "8 fL",
+      "exactValue": true,
+      "exactUnit": true
+    },
+    {
+      "label": "PDW",
+      "expectedValue": "9",
+      "expectedUnit": "",
+      "extracted": "9",
+      "exactValue": true,
+      "exactUnit": true
+    }
+  ],
+  "extraCandidates": [
+    {
+      "label": "RBC",
+      "value": "Unreadable",
+      "status": "Needs individual checking"
+    },
+    {
+      "label": "Platelets",
+      "value": "Unreadable",
+      "status": "Needs individual checking"
+    }
+  ],
+  "referenceCorrection": {
+    "label": "MCHC",
+    "ocr": "31.5-345",
+    "sourceCheckedCorrection": "31.5-34.5",
+    "automaticRepair": false
+  },
+  "noExternalWrites": true,
+  "pageErrors": []
+}

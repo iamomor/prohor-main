@@ -16,9 +16,11 @@ export function shusthotaNumber(value: number, language: string): string {
   return value.toLocaleString(shusthotaLocale(language));
 }
 
-/** "২৫০ মি.লি." / "250 ml" — numeral and unit, always spaced. */
+/** "২৫০ মি.লি." / "250 ml" — numeral and unit, always spaced. A plain
+ * space, not NBSP: the non-breaking joiner rendered glued ("500mL",
+ * "25shares") in some fonts and text extraction. */
 export function numberWithUnit(value: number, unit: string, language: string): string {
-  return `${shusthotaNumber(value, language)}${NBSP}${unit}`;
+  return `${shusthotaNumber(value, language)} ${unit}`;
 }
 
 /** "১৭ °C" / "17 °C" — never glued to the place or word before it. */
@@ -28,12 +30,40 @@ export function temperatureC(value: number, language: string): string {
 
 /** "৭ দিন" / "7 days" (caller picks the singular/plural word). */
 export function countWithWord(value: number, word: string, language: string): string {
-  return `${shusthotaNumber(value, language)}${NBSP}${word}`;
+  return `${shusthotaNumber(value, language)} ${word}`;
 }
 
 /** "০ / ৬০ অক্ষর" / "0 / 60 characters" for character counters. */
 export function characterCount(used: number, max: number, word: string, language: string): string {
   return `${shusthotaNumber(used, language)} / ${shusthotaNumber(max, language)}${NBSP}${word}`;
+}
+
+/** Preview cut on a grapheme boundary: never split a Bangla conjunct,
+ *  combining mark, emoji or surrogate pair in half. */
+export function graphemePreview(text: string, maxGraphemes: number): string {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    const parts = [...segmenter.segment(text)];
+    if (parts.length <= maxGraphemes) return text;
+    return `${parts.slice(0, maxGraphemes).map(part => part.segment).join("")}…`;
+  }
+  const chars = [...text];
+  return chars.length <= maxGraphemes ? text : `${chars.slice(0, maxGraphemes).join("")}…`;
+}
+
+/** Honest age of a reading, for headers that show its value. */
+export function ageWords(observedAt: string, now: number): { en: string; bn: string } {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(observedAt)) / 60_000));
+  if (!Number.isFinite(minutes) || minutes < 1) return { en: "just now", bn: "এইমাত্র" };
+  if (minutes < 60) return {
+    en: `${minutes.toLocaleString("en-BD")} ${minutes === 1 ? "minute" : "minutes"} ago`,
+    bn: `${minutes.toLocaleString("bn-BD-u-nu-beng")} মিনিট আগে`,
+  };
+  const hours = Math.floor(minutes / 60);
+  return {
+    en: `${hours.toLocaleString("en-BD")} ${hours === 1 ? "hour" : "hours"} ago`,
+    bn: `${hours.toLocaleString("bn-BD-u-nu-beng")} ঘণ্টা আগে`,
+  };
 }
 
 /** Dhaka calendar day (YYYY-MM-DD) for a timestamp. */

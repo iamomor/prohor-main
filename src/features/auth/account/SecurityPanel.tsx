@@ -88,7 +88,6 @@ export function SecurityPanel({ account, email, pendingEmail, act, busy }: {
           <span className="acct-fact-icon" aria-hidden="true"><LogOut size={18} strokeWidth={1.75} /></span>
           <div className="acct-setting-body">
             <p className="acct-setting-label">{t({ en: "Sign out", bn: "সাইন আউট" })}</p>
-            <p className="acct-hint">{t({ en: "Use this on a shared phone. Your saved records stay in your account.", bn: "অন্যের সঙ্গে ভাগ করা ফোনে এটি ব্যবহার করুন। আপনার সংরক্ষিত তথ্য অ্যাকাউন্টেই থাকবে।" })}</p>
           </div>
           <SignOutButton className="acct-btn acct-btn-sm acct-btn-danger" />
         </li>

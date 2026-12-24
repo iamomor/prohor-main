@@ -13,10 +13,10 @@ const groups = await loadTs(new URL(`../../${S}share-groups.ts`, import.meta.url
 test("numerals never run together with units, counts or temperature", () => {
   assert.equal(fmt.temperatureC(17, "en"), "17\u00a0°C");
   assert.equal(fmt.temperatureC(17, "bn"), "১৭\u00a0°C");
-  assert.equal(fmt.countWithWord(7, "days", "en"), "7\u00a0days");
-  assert.equal(fmt.countWithWord(7, "দিন", "bn"), "৭\u00a0দিন");
+  assert.equal(fmt.countWithWord(7, "days", "en"), "7 days");
+  assert.equal(fmt.countWithWord(7, "দিন", "bn"), "৭ দিন");
   assert.equal(fmt.characterCount(0, 60, "অক্ষর", "bn"), "০ / ৬০\u00a0অক্ষর");
-  assert.equal(fmt.numberWithUnit(250, "মি.লি.", "bn"), "২৫০\u00a0মি.লি.");
+  assert.equal(fmt.numberWithUnit(250, "মি.লি.", "bn"), "২৫০ মি.লি.");
   for (const out of [fmt.temperatureC(17, "bn"), fmt.countWithWord(21, "টি শেয়ার", "bn")]) {
     assert.doesNotMatch(out, /[\u0980-\u09ff0-9][A-Za-z°]/u);
   }
@@ -29,15 +29,17 @@ test("shares group truthfully: named, sample-purpose, unnamed recipient", () => 
     { who: "", purpose: "Maternal wellness review and care coordination" },
     { who: "Midwife", purpose: "নমুনা শেয়ার" },
   ]);
-  assert.equal(g.named.length, 1);
-  assert.equal(g.sample.length, 2);
+  // Named wins over sample purpose (bulk-stop protection): the named
+  // sample-purpose share is named, not bulk-stoppable.
+  assert.equal(g.named.length, 2);
+  assert.equal(g.sample.length, 1);
   assert.equal(g.unnamed.length, 1);
   assert.equal(groups.shareGroupKind({ who: "", purpose: "Wellness review" }), "unnamed");
 });
 
 test("stop-all demo/no-recipient shares: confirm, existing revoke API, honest remainder", () => {
   const share = read(`${S}ShareSupport.tsx`);
-  assert.match(share, /groupShares\(grants\)/);
+  assert.match(share, /groupShares\(visibleGrants\)/);
   assert.match(share, /confirmStopAll/);
   assert.match(share, /Yes, stop them all/);
   assert.match(share, /No doctor or midwife is connected in Bondhon/);

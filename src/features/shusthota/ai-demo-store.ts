@@ -155,7 +155,7 @@ function pushConsent(): Promise<boolean> {
       const response = await fetch("/api/ai/shusthota-consent", {
         method: "PUT", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: sent, ...(serverUpdatedAt ? { expectedUpdatedAt: serverUpdatedAt } : {}) }),
+        body: JSON.stringify({ enabled: sent, expectedUpdatedAt: serverUpdatedAt }),
       });
       if (response.status === 409) return repullAfterConflict();
       const savedBody = response.ok ? parseConsentBody(await response.json().catch(() => null)) : null;
@@ -228,7 +228,7 @@ function patchFeature(feature: AiFeature, on: boolean): Promise<boolean> {
         const response = await fetch("/api/ai/shusthota-consent", {
           method: "PATCH", credentials: "same-origin", cache: "no-store",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ feature: nextFeature, enabled: nextOn, ...(serverUpdatedAt ? { expectedUpdatedAt: serverUpdatedAt } : {}) }),
+          body: JSON.stringify({ feature: nextFeature, enabled: nextOn, expectedUpdatedAt: serverUpdatedAt }),
         });
         if (response.status === 409 && !conflictRetried) {
           // The row moved (another tab/device): re-pull, merge her intended

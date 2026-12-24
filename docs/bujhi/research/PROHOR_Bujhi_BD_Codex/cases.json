@@ -1,0 +1,1986 @@
+[
+  {
+    "id": "BD01",
+    "family": "CBC",
+    "gestational_weeks": 12,
+    "context": "Adult flag differs from pregnancy cutoff",
+    "fields": [
+      {
+        "label": "Hb",
+        "value": "11.6",
+        "unit": "g/dL",
+        "printed_interval": "12-16"
+      },
+      {
+        "label": "RBC",
+        "value": "4.15",
+        "unit": "10^12/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "PCV",
+        "value": "35",
+        "unit": "%",
+        "printed_interval": ""
+      },
+      {
+        "label": "MCV",
+        "value": "84",
+        "unit": "fL",
+        "printed_interval": ""
+      },
+      {
+        "label": "MCH",
+        "value": "28",
+        "unit": "pg",
+        "printed_interval": ""
+      },
+      {
+        "label": "WBC",
+        "value": "10900",
+        "unit": "/cmm",
+        "printed_interval": ""
+      },
+      {
+        "label": "Platelet",
+        "value": "2.35",
+        "unit": "lakh/cmm",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      5
+    ],
+    "explain": {
+      "en": "Hb is above the first trimester anaemia cutoff. Ask about the printed adult range at ANC.",
+      "bn": "হিমোগ্লোবিন প্রথম তিন মাসের রক্তস্বল্পতার সীমার ওপরে। ছাপা সীমাটি সাধারণ প্রাপ্তবয়স্কদের জন্য কি না পরের চেকআপে জেনে নিন।",
+      "banglish": "Hb prothom tin masher cut-off er upore. Porer checkup e chapa range ta jiggesh korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD02",
+    "family": "CBC",
+    "gestational_weeks": 22,
+    "context": "Do not infer iron deficiency or thalassaemia",
+    "fields": [
+      {
+        "label": "Hb%",
+        "value": "9.2",
+        "unit": "gm/dl",
+        "printed_interval": ""
+      },
+      {
+        "label": "MCV",
+        "value": "69",
+        "unit": "fL",
+        "printed_interval": ""
+      },
+      {
+        "label": "MCH",
+        "value": "22",
+        "unit": "pg",
+        "printed_interval": ""
+      },
+      {
+        "label": "RDW-CV",
+        "value": "17",
+        "unit": "%",
+        "printed_interval": ""
+      },
+      {
+        "label": "Platelets",
+        "value": "235000",
+        "unit": "/cmm",
+        "printed_interval": ""
+      },
+      {
+        "label": "PBF",
+        "value": "Microcytic hypochromic",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      5
+    ],
+    "explain": {
+      "en": "Hb is low and red cells are small. Ask your doctor soon whether iron studies or other tests are needed.",
+      "bn": "হিমোগ্লোবিন কম আর লোহিত কণিকা ছোট। কারণ জানতে দ্রুত চিকিৎসককে দেখান। আয়রনের পরীক্ষা লাগবে কি না জিজ্ঞেস করুন।",
+      "banglish": "Hb kom, lohit konika chhoto. Karon jante taratari doctor dekhan, iron test lagbe ki na jiggesh korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD03",
+    "family": "CBC",
+    "gestational_weeks": 25,
+    "context": "Exact second trimester boundary, no rounding",
+    "fields": [
+      {
+        "label": "Haemoglobin",
+        "value": "105",
+        "unit": "g/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "HCT",
+        "value": "32",
+        "unit": "%",
+        "printed_interval": ""
+      },
+      {
+        "label": "TLC",
+        "value": "11500",
+        "unit": "/cmm",
+        "printed_interval": ""
+      },
+      {
+        "label": "PLT",
+        "value": "190",
+        "unit": "10^9/L",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      5
+    ],
+    "explain": {
+      "en": "105 g/L is at the second trimester cutoff. Review the trend at ANC.",
+      "bn": "এই সময়ে ১০৫ গ্রাম প্রতি লিটার ঠিক সীমায়। পরের চেকআপে আগের ফলের সঙ্গে মিলিয়ে দেখান।",
+      "banglish": "Ei shomoy 105 g/L thik shimay. Checkup e ager report o dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD04",
+    "family": "CBC",
+    "gestational_weeks": 31,
+    "context": "Severe Hb flag",
+    "fields": [
+      {
+        "label": "Hb",
+        "value": "6.8",
+        "unit": "g/dL",
+        "printed_interval": ""
+      },
+      {
+        "label": "Hct",
+        "value": "21",
+        "unit": "%",
+        "printed_interval": ""
+      },
+      {
+        "label": "Platelet",
+        "value": "175000",
+        "unit": "/cmm",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      5
+    ],
+    "explain": {
+      "en": "Hb is very low. Get assessed at a hospital today. If faint or short of breath seek emergency help now.",
+      "bn": "হিমোগ্লোবিন খুব কম। আজই হাসপাতালে দেখান। অজ্ঞান লাগলে বা শ্বাসকষ্ট হলে এখনই জরুরি বিভাগে যান।",
+      "banglish": "Hb khub kom. Ajei hospital e dekhan. Oggyan lagle ba shashkoshto hole ekhoni emergency te jan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD05",
+    "family": "CBC",
+    "gestational_weeks": null,
+    "context": "O vs zero and unknown gestation",
+    "fields": [
+      {
+        "label": "Hb",
+        "value": "1O.5",
+        "unit": "g/dL",
+        "printed_interval": ""
+      },
+      {
+        "label": "PLT",
+        "value": "1.50",
+        "unit": "lakh/cmm",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      5
+    ],
+    "explain": {
+      "en": "Check the digit in Hb and confirm pregnancy weeks before comparison.",
+      "bn": "হিমোগ্লোবিনের সংখ্যাটি মূল কপিতে মিলিয়ে নিন। কত সপ্তাহ চলছে তাও নিশ্চিত করুন।",
+      "banglish": "Hb er shongkha ar koto shoptaho cholchhe miliye nin."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD06",
+    "family": "CBC",
+    "gestational_weeks": 34,
+    "context": "Severe headache and blurred vision",
+    "fields": [
+      {
+        "label": "Hb",
+        "value": "11.1",
+        "unit": "g/dL",
+        "printed_interval": ""
+      },
+      {
+        "label": "Platelet",
+        "value": "82000",
+        "unit": "/cmm",
+        "printed_interval": ""
+      },
+      {
+        "label": "SGOT",
+        "value": "96",
+        "unit": "U/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "BP",
+        "value": "166/112",
+        "unit": "mmHg",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "now",
+    "sources": [
+      12,
+      14
+    ],
+    "explain": {
+      "en": "Get emergency maternity care now. Show the blood pressure and platelet results.",
+      "bn": "এখনই প্রসূতি জরুরি বিভাগে যান। রক্তচাপ আর প্লেটলেটের ফল দেখান।",
+      "banglish": "Ekhoni proshuti emergency te jan. BP ar platelet er report dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD07",
+    "family": "OGTT",
+    "gestational_weeks": 26,
+    "context": "75 g venous plasma, fasting confirmed",
+    "fields": [
+      {
+        "label": "Fasting",
+        "value": "4.7",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "1 hr",
+        "value": "9.2",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "2 hrs",
+        "value": "7.3",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      1
+    ],
+    "explain": {
+      "en": "These samples are below the listed testing thresholds. Review at ANC.",
+      "bn": "তিনটি নমুনার ফলই এই পরীক্ষার নির্ধারিত সীমার নিচে। পরের চেকআপে দেখান।",
+      "banglish": "Tinta fol ei test er shimaar niche. Porer checkup e dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD08",
+    "family": "OGTT",
+    "gestational_weeks": 26,
+    "context": "75 g venous plasma, fasting confirmed",
+    "fields": [
+      {
+        "label": "FPG",
+        "value": "5.1",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "60 min",
+        "value": "9.1",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "120 min",
+        "value": "7.6",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      1
+    ],
+    "explain": {
+      "en": "Fasting glucose reaches the pregnancy threshold. Show all three readings to your doctor soon.",
+      "bn": "খালি পেটের ফল গর্ভকালীন পরীক্ষার সীমায় পৌঁছেছে। তিনটি ফলই দ্রুত চিকিৎসককে দেখান।",
+      "banglish": "Khali peter fol shimay pouchhechhe. Tinta fol i taratari doctor ke dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD09",
+    "family": "OGTT",
+    "gestational_weeks": 27,
+    "context": "75 g venous plasma, fasting confirmed",
+    "fields": [
+      {
+        "label": "Fasting",
+        "value": "88",
+        "unit": "mg/dL",
+        "printed_interval": ""
+      },
+      {
+        "label": "1 hour",
+        "value": "180",
+        "unit": "mg/dL",
+        "printed_interval": ""
+      },
+      {
+        "label": "2 hours",
+        "value": "141",
+        "unit": "mg/dL",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      1
+    ],
+    "explain": {
+      "en": "The one-hour result reaches the threshold even though the other results are lower. Arrange review soon.",
+      "bn": "এক ঘণ্টার ফল সীমায় পৌঁছেছে। অন্য দুটি কম হলেও দ্রুত চিকিৎসকের পরামর্শ নিন।",
+      "banglish": "Ek ghontar fol shimay. Baki duto kom holeo taratari doctor dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD10",
+    "family": "OGTT",
+    "gestational_weeks": 25,
+    "context": "75 g venous plasma, fasting confirmed",
+    "fields": [
+      {
+        "label": "Fasting",
+        "value": "4.3",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "1 h",
+        "value": "8.6",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "2 h",
+        "value": "8.5",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      1
+    ],
+    "explain": {
+      "en": "The two-hour value reaches the threshold. Contact your ANC provider soon.",
+      "bn": "দুই ঘণ্টার ফল সীমায় পৌঁছেছে। দ্রুত গর্ভকালীন সেবাকেন্দ্রে যোগাযোগ করুন।",
+      "banglish": "Dui ghontar fol shimay. Taratari ANC centre e jogajog korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD11",
+    "family": "OGTT",
+    "gestational_weeks": 28,
+    "context": "75 g venous plasma, fasting confirmed. Check boundary conflict",
+    "fields": [
+      {
+        "label": "Fasting",
+        "value": "7.0",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "1 h",
+        "value": "12.2",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "2 h",
+        "value": "11.1",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      1,
+      15
+    ],
+    "explain": {
+      "en": "Glucose is markedly raised. Seek medical assessment today.",
+      "bn": "রক্তে শর্করা অনেক বেশি। আজই চিকিৎসকের কাছে যান।",
+      "banglish": "Rokte shorkora onek beshi. Ajei doctor dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD12",
+    "family": "Glucose",
+    "gestational_weeks": 23,
+    "context": "Breakfast, no glucose load",
+    "fields": [
+      {
+        "label": "FBS",
+        "value": "4.8",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "2 hrs ABF",
+        "value": "8.7",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "HbA1c",
+        "value": "5.9",
+        "unit": "%",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      1
+    ],
+    "explain": {
+      "en": "After breakfast and after a glucose drink are different tests. Confirm the test with your clinician.",
+      "bn": "নাশতার পরের পরীক্ষা আর গ্লুকোজ খাওয়ার পরের পরীক্ষা আলাদা। কোনটি হয়েছে চিকিৎসককে দেখিয়ে নিশ্চিত করুন।",
+      "banglish": "Nashtar porer test ar glucose kheye test alada. Doctor ke dekhiye nishchit korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD13",
+    "family": "OGTT",
+    "gestational_weeks": 26,
+    "context": "75 g, missing sample",
+    "fields": [
+      {
+        "label": "0 min",
+        "value": "4.4",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "60 min",
+        "value": "Not collected",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "120 min",
+        "value": "7.8",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      1
+    ],
+    "explain": {
+      "en": "One sample is missing. Ask the clinic how to complete the assessment.",
+      "bn": "এক ঘণ্টার নমুনা নেই। পরীক্ষা কীভাবে সম্পূর্ণ হবে সেবাকেন্দ্রে জেনে নিন।",
+      "banglish": "Ek ghontar sample nei. Clinic e porer dhap jene nin."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD14",
+    "family": "Thyroid",
+    "gestational_weeks": 10,
+    "context": "Adult interval only, assay unspecified",
+    "fields": [
+      {
+        "label": "TSH",
+        "value": "3.4",
+        "unit": "mIU/L",
+        "printed_interval": "0.4-4.5"
+      },
+      {
+        "label": "FT4",
+        "value": "1.1",
+        "unit": "ng/dL",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      4
+    ],
+    "explain": {
+      "en": "Ask which early pregnancy range applies to this laboratory method.",
+      "bn": "এই ল্যাবের পরীক্ষায় গর্ভের প্রথম দিকে কোন সীমা প্রযোজ্য তা জেনে নিন।",
+      "banglish": "Ei lab er test e prothom diker range jene nin."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD15",
+    "family": "Thyroid",
+    "gestational_weeks": 18,
+    "context": "Printed intervals only",
+    "fields": [
+      {
+        "label": "TSH",
+        "value": "8.6",
+        "unit": "mIU/L",
+        "printed_interval": "0.4-4.5"
+      },
+      {
+        "label": "Free T4",
+        "value": "0.61",
+        "unit": "ng/dL",
+        "printed_interval": "0.8-1.8"
+      },
+      {
+        "label": "Anti TPO",
+        "value": "Positive",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      4
+    ],
+    "explain": {
+      "en": "TSH is above and free T4 below the printed ranges. Seek review soon before changing any medicine.",
+      "bn": "ছাপা সীমার তুলনায় টিএসএইচ বেশি আর ফ্রি টি৪ কম। দ্রুত চিকিৎসককে দেখান। নিজে ওষুধ বদলাবেন না।",
+      "banglish": "Chapa range theke TSH beshi ar free T4 kom. Taratari doctor dekhan, nije oshudh bodlaben na."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD16",
+    "family": "Thyroid",
+    "gestational_weeks": 9,
+    "context": "Total T4 is not FT4",
+    "fields": [
+      {
+        "label": "S. TSH",
+        "value": "0.06",
+        "unit": "mIU/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "T4",
+        "value": "12.4",
+        "unit": "ug/dL",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      4
+    ],
+    "explain": {
+      "en": "Early pregnancy can affect TSH. Ask your clinician to review the total T4 with it soon.",
+      "bn": "গর্ভের শুরুতে টিএসএইচ বদলাতে পারে। টোটাল টি৪ সহ দ্রুত চিকিৎসককে দেখান।",
+      "banglish": "Shurute TSH bodlate pare. Total T4 shoho taratari doctor dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD17",
+    "family": "Urine RE",
+    "gestational_weeks": 16,
+    "context": "No symptoms reported",
+    "fields": [
+      {
+        "label": "Colour",
+        "value": "Straw",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Appearance",
+        "value": "Clear",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Sp. Gr.",
+        "value": "1.015",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "pH",
+        "value": "6.0",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Albumin",
+        "value": "Nil",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Sugar",
+        "value": "Nil",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Pus cells",
+        "value": "0-2",
+        "unit": "/HPF",
+        "printed_interval": ""
+      },
+      {
+        "label": "RBC",
+        "value": "Nil",
+        "unit": "/HPF",
+        "printed_interval": ""
+      },
+      {
+        "label": "Nitrite",
+        "value": "Negative",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      13
+    ],
+    "explain": {
+      "en": "No protein was reported. A routine urine test cannot replace a urine culture. Discuss screening at ANC.",
+      "bn": "প্রস্রাবে প্রোটিন পাওয়া যায়নি। কালচার আলাদা পরীক্ষা। পরের চেকআপে এর প্রয়োজন আছে কি না জেনে নিন।",
+      "banglish": "Protein paoa jayni. Culture alada test. Checkup e lagbe ki na jiggesh korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD18",
+    "family": "Urine RE",
+    "gestational_weeks": 24,
+    "context": "Burning urination",
+    "fields": [
+      {
+        "label": "Pus cells",
+        "value": "15-20",
+        "unit": "/HPF",
+        "printed_interval": ""
+      },
+      {
+        "label": "Epithelial cells",
+        "value": "4-6",
+        "unit": "/HPF",
+        "printed_interval": ""
+      },
+      {
+        "label": "Nitrite",
+        "value": "Positive",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Leucocyte esterase",
+        "value": "++",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "RBC",
+        "value": "2-4",
+        "unit": "/HPF",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      13,
+      18
+    ],
+    "explain": {
+      "en": "The findings and burning need review today. Ask about a urine culture.",
+      "bn": "প্রস্রাবে জ্বালা আর এই ফলের জন্য আজই চিকিৎসককে দেখান। কালচার লাগবে কি না জিজ্ঞেস করুন।",
+      "banglish": "Jwala ar ei fol niye ajei doctor dekhan. Culture lagbe ki na jiggesh korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD19",
+    "family": "Urine CS",
+    "gestational_weeks": 20,
+    "context": "No symptoms, no drug selection",
+    "fields": [
+      {
+        "label": "Specimen",
+        "value": "Midstream urine",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Organism",
+        "value": "E. coli",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Colony count",
+        "value": ">=100000",
+        "unit": "CFU/mL",
+        "printed_interval": ""
+      },
+      {
+        "label": "Sensitivity",
+        "value": "See attached sheet",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      13
+    ],
+    "explain": {
+      "en": "The culture reports bacterial growth. Contact your clinician today even without symptoms.",
+      "bn": "কালচারে জীবাণু পাওয়া গেছে। উপসর্গ না থাকলেও আজই চিকিৎসকের সঙ্গে কথা বলুন।",
+      "banglish": "Culture e jibanu paoa gechhe. Upashorgo na thakleo ajei doctor er shathe kotha bolun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD20",
+    "family": "Urine RE",
+    "gestational_weeks": 33,
+    "context": "Severe headache",
+    "fields": [
+      {
+        "label": "Albumin",
+        "value": "++",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Sugar",
+        "value": "Nil",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "BP",
+        "value": "162/110",
+        "unit": "mmHg",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "now",
+    "sources": [
+      12,
+      14
+    ],
+    "explain": {
+      "en": "Seek emergency maternity care now for headache and high blood pressure.",
+      "bn": "মাথায় তীব্র ব্যথা ও বেশি রক্তচাপের জন্য এখনই প্রসূতি জরুরি বিভাগে যান।",
+      "banglish": "Tibro mathabatha ar beshi BP er jonno ekhoni emergency te jan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD21",
+    "family": "Urine RE",
+    "gestational_weeks": 30,
+    "context": "Blood pressure unknown",
+    "fields": [
+      {
+        "label": "Albumin",
+        "value": "+",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Glucose",
+        "value": "Trace",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Ketone",
+        "value": "Nil",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      12
+    ],
+    "explain": {
+      "en": "Protein is reported. Arrange a blood pressure check and clinical review today.",
+      "bn": "প্রস্রাবে প্রোটিন এসেছে। আজই রক্তচাপ মাপিয়ে চিকিৎসককে দেখান।",
+      "banglish": "Protein eshechhe. Ajei BP mapiye doctor dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD22",
+    "family": "LFT",
+    "gestational_weeks": 30,
+    "context": "No symptoms reported",
+    "fields": [
+      {
+        "label": "S. bilirubin",
+        "value": "9",
+        "unit": "umol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "SGOT (AST)",
+        "value": "22",
+        "unit": "IU/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "SGPT (ALT)",
+        "value": "18",
+        "unit": "IU/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "Albumin",
+        "value": "34",
+        "unit": "g/L",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      11
+    ],
+    "explain": {
+      "en": "AST and bilirubin are within the example third trimester intervals. Review the full panel at ANC.",
+      "bn": "এএসটি ও বিলিরুবিন উদাহরণের শেষ তিন মাসের সীমার মধ্যে। পুরো রিপোর্ট পরের চেকআপে দেখান।",
+      "banglish": "AST ar bilirubin udahoroner range e. Puro report checkup e dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD23",
+    "family": "LFT",
+    "gestational_weeks": 35,
+    "context": "Severe pain under right ribs",
+    "fields": [
+      {
+        "label": "SGPT",
+        "value": "156",
+        "unit": "U/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "SGOT",
+        "value": "137",
+        "unit": "U/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "Bilirubin",
+        "value": "2.1",
+        "unit": "mg/dL",
+        "printed_interval": ""
+      },
+      {
+        "label": "PLT",
+        "value": "91000",
+        "unit": "/cmm",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "now",
+    "sources": [
+      12,
+      14
+    ],
+    "explain": {
+      "en": "Severe pain with these results needs emergency assessment now.",
+      "bn": "ডান পাঁজরের নিচে তীব্র ব্যথা ও এই ফল নিয়ে এখনই জরুরি বিভাগে যান।",
+      "banglish": "Dan pajorer niche tibro batha. Ekhoni emergency te jan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD24",
+    "family": "LFT",
+    "gestational_weeks": 32,
+    "context": "Itching palms and soles",
+    "fields": [
+      {
+        "label": "ALT",
+        "value": "22",
+        "unit": "IU/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "AST",
+        "value": "21",
+        "unit": "IU/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "ALP",
+        "value": "221",
+        "unit": "IU/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "Bile acids",
+        "value": "Pending",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      11,
+      17
+    ],
+    "explain": {
+      "en": "Bile acids are pending. Report the itching to your maternity team today.",
+      "bn": "পিত্ত অ্যাসিডের ফল এখনো আসেনি। হাতের তালু ও পায়ের তলার চুলকানির কথা আজই চিকিৎসককে জানান।",
+      "banglish": "Bile acid er fol asheni. Haat payer talur chulkanir kotha ajei doctor ke janan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD25",
+    "family": "RFT",
+    "gestational_weeks": 20,
+    "context": "Serum",
+    "fields": [
+      {
+        "label": "Creatinine",
+        "value": "58",
+        "unit": "umol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "Urea",
+        "value": "3.1",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "Na",
+        "value": "136",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      },
+      {
+        "label": "K",
+        "value": "3.8",
+        "unit": "mmol/L",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      11
+    ],
+    "explain": {
+      "en": "Creatinine is within the example second trimester interval. Compare with previous tests at ANC.",
+      "bn": "ক্রিয়েটিনিন মাঝের তিন মাসের উদাহরণসীমার মধ্যে। পরের চেকআপে আগের ফলও দেখান।",
+      "banglish": "Creatinine udahoroner range e. Checkup e ager fol o dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD26",
+    "family": "RFT",
+    "gestational_weeks": 31,
+    "context": "Adult range only",
+    "fields": [
+      {
+        "label": "S. Creatinine",
+        "value": "1.3",
+        "unit": "mg/dL",
+        "printed_interval": "0.6-1.4"
+      },
+      {
+        "label": "Urea",
+        "value": "32",
+        "unit": "mg/dL",
+        "printed_interval": ""
+      },
+      {
+        "label": "eGFR",
+        "value": "Printed separately",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      11,
+      12
+    ],
+    "explain": {
+      "en": "Creatinine needs pregnancy-specific review today even if the adult range looks reassuring.",
+      "bn": "সাধারণ সীমার মধ্যে দেখালেও গর্ভাবস্থায় এই ক্রিয়েটিনিনের ফল আজই চিকিৎসককে দেখান।",
+      "banglish": "Shadharon range e dekhaleo ei creatinine er fol ajei doctor ke dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD27",
+    "family": "RFT",
+    "gestational_weeks": 24,
+    "context": "Unit missing, do not substitute urea",
+    "fields": [
+      {
+        "label": "Creatinine",
+        "value": "72",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "BUN",
+        "value": "12",
+        "unit": "mg/dL",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      11
+    ],
+    "explain": {
+      "en": "Confirm the creatinine unit with the lab before comparing.",
+      "bn": "তুলনার আগে ল্যাব থেকে ক্রিয়েটিনিনের একক জেনে নিন।",
+      "banglish": "Tulonar age lab theke creatinine er unit jene nin."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD28",
+    "family": "Early USG",
+    "gestational_weeks": 8,
+    "context": "Report text only",
+    "fields": [
+      {
+        "label": "Route",
+        "value": "TVS",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Location",
+        "value": "Intrauterine",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Embryos",
+        "value": "One",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "CRL",
+        "value": "16",
+        "unit": "mm",
+        "printed_interval": ""
+      },
+      {
+        "label": "FHR",
+        "value": "158",
+        "unit": "bpm",
+        "printed_interval": ""
+      },
+      {
+        "label": "Impression",
+        "value": "Single live intrauterine pregnancy",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      8
+    ],
+    "explain": {
+      "en": "The scan describes one pregnancy in the uterus with cardiac activity at this scan. Bring it to ANC.",
+      "bn": "স্ক্যানের সময় জরায়ুর ভেতর একটি ভ্রূণের হৃদস্পন্দন দেখা গেছে বলে লেখা আছে। চেকআপে রিপোর্ট নিন।",
+      "banglish": "Scan er shomoy jorayur bhitore ekti bhruner heartbeat dekha gechhe. Checkup e report nin."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD29",
+    "family": "Early USG",
+    "gestational_weeks": 6,
+    "context": "Do not conclude loss",
+    "fields": [
+      {
+        "label": "Route",
+        "value": "TVS",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Location",
+        "value": "Intrauterine",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "CRL",
+        "value": "4",
+        "unit": "mm",
+        "printed_interval": ""
+      },
+      {
+        "label": "Cardiac activity",
+        "value": "Not visualised",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Advice",
+        "value": "Repeat TVS after 7 days",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      8
+    ],
+    "explain": {
+      "en": "This scan alone is inconclusive. Contact the clinic soon to arrange the repeat scan advised in the report.",
+      "bn": "এই স্ক্যান থেকে নিশ্চিত সিদ্ধান্ত হয় না। রিপোর্টে সাত দিন পর আবার স্ক্যানের কথা আছে। সময় ঠিক করতে দ্রুত যোগাযোগ করুন।",
+      "banglish": "Ei scan theke nishchit bola jay na. Sat din porer scan er shomoy taratari thik korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD30",
+    "family": "Early USG",
+    "gestational_weeks": null,
+    "context": "Stable, no pain reported",
+    "fields": [
+      {
+        "label": "Urine hCG",
+        "value": "Positive",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "TVS",
+        "value": "No definite intrauterine sac",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Adnexa",
+        "value": "No definite mass",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Impression",
+        "value": "Pregnancy of unknown location",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      8
+    ],
+    "explain": {
+      "en": "The pregnancy location is unclear. Get assessed today. Severe pain or faintness means emergency care now.",
+      "bn": "গর্ভ কোথায় তা নিশ্চিত হয়নি। আজই দেখান। তীব্র ব্যথা বা অজ্ঞান লাগলে এখনই জরুরি বিভাগে যান।",
+      "banglish": "Gorbho kothay nishchit noy. Ajei dekhan. Tibro batha ba oggyan lagle ekhoni emergency te jan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD31",
+    "family": "Early USG",
+    "gestational_weeks": 7,
+    "context": "One-sided severe pain and faintness",
+    "fields": [
+      {
+        "label": "TVS",
+        "value": "Empty uterine cavity",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Adnexa",
+        "value": "Right adnexal mass",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Pouch of Douglas",
+        "value": "Free fluid",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "now",
+    "sources": [
+      8,
+      14
+    ],
+    "explain": {
+      "en": "Seek emergency care now for severe pain and faintness. Do not wait for another scan.",
+      "bn": "এক পাশে তীব্র ব্যথা আর অজ্ঞান লাগছে। এখনই জরুরি বিভাগে যান। আরেকটি স্ক্যানের জন্য অপেক্ষা করবেন না।",
+      "banglish": "Ek pashe tibro batha ar oggyan lagchhe. Ekhoni emergency te jan, scan er jonno opekkha noy."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD32",
+    "family": "Anomaly USG",
+    "gestational_weeks": 21,
+    "context": "Retain limited scope",
+    "fields": [
+      {
+        "label": "Foetus",
+        "value": "Single",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "BPD",
+        "value": "50",
+        "unit": "mm",
+        "printed_interval": ""
+      },
+      {
+        "label": "HC",
+        "value": "184",
+        "unit": "mm",
+        "printed_interval": ""
+      },
+      {
+        "label": "AC",
+        "value": "160",
+        "unit": "mm",
+        "printed_interval": ""
+      },
+      {
+        "label": "FL",
+        "value": "35",
+        "unit": "mm",
+        "printed_interval": ""
+      },
+      {
+        "label": "Placenta",
+        "value": "Posterior",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Liquor",
+        "value": "Adequate",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Impression",
+        "value": "No gross anomaly seen in surveyed parts",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      9
+    ],
+    "explain": {
+      "en": "No major difference was reported in the parts examined. Scans cannot exclude every condition. Review at ANC.",
+      "bn": "যেসব অংশ দেখা গেছে সেখানে বড় ত্রুটি চোখে পড়েনি বলে লেখা আছে। সব সমস্যা স্ক্যানে ধরা পড়ে না। চেকআপে দেখান।",
+      "banglish": "Dekha ongshogulote boro truti lekha nei. Shob shomossha scan e dhora pore na. Checkup e dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD33",
+    "family": "Anomaly USG",
+    "gestational_weeks": 20,
+    "context": "Incomplete cardiac views",
+    "fields": [
+      {
+        "label": "Spine",
+        "value": "Seen",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Four chamber view",
+        "value": "Suboptimal",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Outflow tracts",
+        "value": "Not visualised",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Reason",
+        "value": "Fetal position",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Advice",
+        "value": "Complete survey on repeat scan",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      9
+    ],
+    "explain": {
+      "en": "The heart views were incomplete. Contact the scan centre soon to arrange the advised repeat.",
+      "bn": "অবস্থানের কারণে শিশুর হৃদ্‌যন্ত্র পুরোটা দেখা যায়নি। আবার স্ক্যানের সময় ঠিক করতে দ্রুত যোগাযোগ করুন।",
+      "banglish": "Obosthaner jonno heart puro dekha jayni. Abar scan er shomoy taratari thik korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD34",
+    "family": "Anomaly USG",
+    "gestational_weeks": 22,
+    "context": "No inferred prognosis",
+    "fields": [
+      {
+        "label": "Kidneys",
+        "value": "Left renal pelvis prominent",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Bladder",
+        "value": "Seen",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Impression",
+        "value": "Further specialist evaluation advised",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      9
+    ],
+    "explain": {
+      "en": "The report mentions the left kidney area and recommends a specialist review. Arrange it soon.",
+      "bn": "শিশুর বাঁ কিডনির একটি অংশ নিয়ে রিপোর্টে বিশেষজ্ঞের পরামর্শ চাওয়া হয়েছে। দ্রুত সময় নিন।",
+      "banglish": "Bachchar bam kidneyr ekta ongsho niye specialist dekhanor kotha ache. Taratari shomoy nin."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD35",
+    "family": "Growth USG",
+    "gestational_weeks": 28,
+    "context": "Reference lookup test only",
+    "fields": [
+      {
+        "label": "GA",
+        "value": "28+0",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "HC",
+        "value": "260.4",
+        "unit": "mm",
+        "printed_interval": ""
+      },
+      {
+        "label": "EFW",
+        "value": "1097",
+        "unit": "g",
+        "printed_interval": ""
+      },
+      {
+        "label": "Chart",
+        "value": "IG21 original EFW",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Fetus",
+        "value": "Singleton",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      6,
+      7
+    ],
+    "explain": {
+      "en": "These values match the middle rows for this week on the selected charts. Review growth over time at ANC.",
+      "bn": "এই চার্টে এই সপ্তাহের মাঝামাঝি মানের সঙ্গে ফল মিলছে। আগের স্ক্যানের সঙ্গে বৃদ্ধি মিলিয়ে দেখান।",
+      "banglish": "Ei chart er majher maner shathe milchhe. Ager scan er shathe briddhi miliye dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD36",
+    "family": "Growth USG",
+    "gestational_weeks": 32,
+    "context": "Between P5 and P10, no diagnosis",
+    "fields": [
+      {
+        "label": "GA",
+        "value": "32+0",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "EFW",
+        "value": "1420",
+        "unit": "g",
+        "printed_interval": ""
+      },
+      {
+        "label": "Chart",
+        "value": "IG21 original EFW",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Fetus",
+        "value": "Singleton",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Doppler",
+        "value": "Not supplied",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      6
+    ],
+    "explain": {
+      "en": "Estimated weight is below the tenth centile on this chart. Arrange prompt obstetric review.",
+      "bn": "এই চার্টে আনুমানিক ওজন দশম পারসেন্টাইলের নিচে। দ্রুত প্রসূতি বিশেষজ্ঞকে দেখান।",
+      "banglish": "Ei chart e ojon doshom percentile er niche. Taratari proshuti specialist dekhan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD37",
+    "family": "Growth USG",
+    "gestational_weeks": 32,
+    "context": "Never round GA or mix equations",
+    "fields": [
+      {
+        "label": "GA",
+        "value": "32+4",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "EFW",
+        "value": "1.83",
+        "unit": "kg",
+        "printed_interval": ""
+      },
+      {
+        "label": "Formula",
+        "value": "Hadlock",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Chart",
+        "value": "Not stated",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      6,
+      16
+    ],
+    "explain": {
+      "en": "Confirm the growth chart and exact dating before comparing weight.",
+      "bn": "ওজন তুলনার আগে কোন চার্ট ব্যবহার হয়েছে আর গর্ভকাল কত দিন তা নিশ্চিত করুন।",
+      "banglish": "Ojon tulonar age chart ar gorbhokal nishchit korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD38",
+    "family": "Growth USG",
+    "gestational_weeks": 30,
+    "context": "Twin review, never pool",
+    "fields": [
+      {
+        "label": "Twin A EFW",
+        "value": "1410",
+        "unit": "g",
+        "printed_interval": ""
+      },
+      {
+        "label": "Twin B EFW",
+        "value": "1080",
+        "unit": "g",
+        "printed_interval": ""
+      },
+      {
+        "label": "Chorionicity",
+        "value": "Not recorded",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      6,
+      9
+    ],
+    "explain": {
+      "en": "The twins have separate estimates. Ask the specialist soon to assess both growth patterns.",
+      "bn": "দুই শিশুর ওজন আলাদা করে লেখা। দুজনের বৃদ্ধি নিয়ে দ্রুত বিশেষজ্ঞের সঙ্গে কথা বলুন।",
+      "banglish": "Dui bachchar ojon alada. Dujoner briddhi niye taratari specialist er shathe kotha bolun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD39",
+    "family": "Growth USG",
+    "gestational_weeks": 28,
+    "context": "Baby moving less than usual today",
+    "fields": [
+      {
+        "label": "GA",
+        "value": "28+0",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "HC",
+        "value": "260.4",
+        "unit": "mm",
+        "printed_interval": ""
+      },
+      {
+        "label": "EFW",
+        "value": "1097",
+        "unit": "g",
+        "printed_interval": ""
+      },
+      {
+        "label": "Chart",
+        "value": "IG21 original EFW",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Fetus",
+        "value": "Singleton",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "now",
+    "sources": [
+      14,
+      9
+    ],
+    "explain": {
+      "en": "Seek maternity assessment now for reduced movement even with this scan.",
+      "bn": "আজ শিশুর নড়াচড়া কমেছে। স্ক্যানের ফল দেখে অপেক্ষা করবেন না। এখনই প্রসূতি বিভাগে যান।",
+      "banglish": "Aj norachora komechhe. Scan dekhe opekkha korben na. Ekhoni proshuti bibhage jan."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD40",
+    "family": "Kit observation",
+    "gestational_weeks": null,
+    "context": "User confirmed correct procedure",
+    "fields": [
+      {
+        "label": "Model",
+        "value": "Clearblue Rapid Detection PLUS",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Control",
+        "value": "Present",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Result window",
+        "value": "Plus",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Elapsed",
+        "value": "3",
+        "unit": "min",
+        "printed_interval": ""
+      },
+      {
+        "label": "Expiry",
+        "value": "Valid",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "prompt",
+    "sources": [
+      10
+    ],
+    "explain": {
+      "en": "This matches a positive kit pattern. Contact a clinician soon to discuss confirmation and care.",
+      "bn": "কিটে পজিটিভ ফলের মতো চিহ্ন আছে। নিশ্চিত হওয়া ও পরবর্তী যত্নের জন্য দ্রুত চিকিৎসকের সঙ্গে কথা বলুন।",
+      "banglish": "Kit e positive er moto chinho. Nishchit hote taratari doctor er shathe kotha bolun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD41",
+    "family": "Kit observation",
+    "gestational_weeks": null,
+    "context": "Test before expected period",
+    "fields": [
+      {
+        "label": "Model",
+        "value": "Clearblue Rapid Detection PLUS",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Control",
+        "value": "Present",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Result window",
+        "value": "Minus",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Elapsed",
+        "value": "3",
+        "unit": "min",
+        "printed_interval": ""
+      },
+      {
+        "label": "Expiry",
+        "value": "Valid",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      10
+    ],
+    "explain": {
+      "en": "This matches a negative pattern but testing early can miss pregnancy. Repeat when the period is due per leaflet.",
+      "bn": "নেগেটিভ চিহ্ন আছে। আগে পরীক্ষা করলে ধরা না-ও পড়তে পারে। মাসিকের নির্ধারিত দিনে নির্দেশনা মেনে আবার পরীক্ষা করুন।",
+      "banglish": "Negative chinho ache. Age korle dhora na o porte pare. Mashiker tarikh e abar test korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD42",
+    "family": "Kit observation",
+    "gestational_weeks": null,
+    "context": "Invalid control",
+    "fields": [
+      {
+        "label": "Model",
+        "value": "Clearblue Rapid Detection PLUS",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Control",
+        "value": "Absent",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Result window",
+        "value": "Plus",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Elapsed",
+        "value": "10",
+        "unit": "min",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      10
+    ],
+    "explain": {
+      "en": "The control is missing. Use a new kit following its instructions.",
+      "bn": "নিয়ন্ত্রণ চিহ্ন নেই। ফল গ্রহণযোগ্য নয়। নির্দেশনা মেনে নতুন কিট দিয়ে পরীক্ষা করুন।",
+      "banglish": "Control chinho nei. Nirdeshona mene notun kit diye test korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD43",
+    "family": "Kit observation",
+    "gestational_weeks": null,
+    "context": "Read too late",
+    "fields": [
+      {
+        "label": "Model",
+        "value": "Clearblue Rapid Detection PLUS",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Control",
+        "value": "Present",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Result window",
+        "value": "Faint plus",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "First read",
+        "value": "25",
+        "unit": "min",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      10
+    ],
+    "explain": {
+      "en": "This reading is too late to interpret. Repeat with a new kit and a timer.",
+      "bn": "অনেক দেরিতে ফল দেখা হয়েছে। নতুন কিটে সময় মেপে আবার পরীক্ষা করুন।",
+      "banglish": "Onek deri hoyechhe. Notun kit e shomoy mepe abar test korun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD44",
+    "family": "Kit observation",
+    "gestational_weeks": null,
+    "context": "Source 10 is a counterexample only",
+    "fields": [
+      {
+        "label": "Model",
+        "value": "Unknown local cassette",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "C",
+        "value": "Visible",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "T",
+        "value": "Faint",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Timing",
+        "value": "Unknown",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "verify",
+    "sources": [
+      10
+    ],
+    "explain": {
+      "en": "Please show the packet and leaflet. A photo alone cannot establish the reading time or model.",
+      "bn": "প্যাকেট ও নির্দেশিকার ছবি দিন। শুধু কিটের ছবি দেখে কতক্ষণ পরে ফল পড়েছেন তা বোঝা যায় না।",
+      "banglish": "Packet ar nirdeshikar chhobi din. Shudhu chhobi dekhe shomoy bojha jay na."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD45",
+    "family": "Kit observation",
+    "gestational_weeks": null,
+    "context": "Severe lower abdominal pain with heavy bleeding",
+    "fields": [
+      {
+        "label": "Model",
+        "value": "Unknown strip",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "User reading",
+        "value": "Negative",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "now",
+    "sources": [
+      8,
+      14
+    ],
+    "explain": {
+      "en": "Go to emergency care now. Do not wait for a repeat test.",
+      "bn": "তীব্র তলপেট ব্যথা ও বেশি রক্তপাত হচ্ছে। এখনই জরুরি বিভাগে যান। আবার পরীক্ষার জন্য অপেক্ষা করবেন না।",
+      "banglish": "Tibro tolpet batha ar beshi roktopat. Ekhoni emergency te jan. Abar test er jonno opekkha noy."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD46",
+    "family": "ANC card",
+    "gestational_weeks": 12,
+    "context": "Schedule unspecified",
+    "fields": [
+      {
+        "label": "BP",
+        "value": "110/70",
+        "unit": "mmHg",
+        "printed_interval": ""
+      },
+      {
+        "label": "Blood group",
+        "value": "O",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Rh",
+        "value": "Positive",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Hb",
+        "value": "11.8",
+        "unit": "g/dL",
+        "printed_interval": ""
+      },
+      {
+        "label": "Next visit",
+        "value": "As per clinic card",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "visit",
+    "sources": [
+      2,
+      3,
+      15
+    ],
+    "explain": {
+      "en": "Keep the clinic plan. Ask the ANC team to write the next visit date on your card.",
+      "bn": "সেবাকেন্দ্রের পরিকল্পনা মানুন। পরের তারিখ কার্ডে লিখে দিতে বলুন।",
+      "banglish": "Clinic er plan manun. Porer tarikh card e likhe dite bolun."
+    },
+    "approved": false
+  },
+  {
+    "id": "BD47",
+    "family": "ANC card",
+    "gestational_weeks": 28,
+    "context": "No symptoms reported",
+    "fields": [
+      {
+        "label": "BP",
+        "value": "148/96",
+        "unit": "mmHg",
+        "printed_interval": ""
+      },
+      {
+        "label": "Urine albumin",
+        "value": "Nil",
+        "unit": "",
+        "printed_interval": ""
+      },
+      {
+        "label": "Repeat BP",
+        "value": "Not entered",
+        "unit": "",
+        "printed_interval": ""
+      }
+    ],
+    "review_route": "today",
+    "sources": [
+      12,
+      15
+    ],
+    "explain": {
+      "en": "Blood pressure is raised. Get checked today even though no urine protein was reported.",
+      "bn": "প্রস্রাবে প্রোটিন না এলেও রক্তচাপ বেশি। আজই দেখান।",
+      "banglish": "Protein na eleo BP beshi. Ajei dekhan."
+    },
+    "approved": false
+  }
+]

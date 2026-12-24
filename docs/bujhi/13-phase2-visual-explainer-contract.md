@@ -1,0 +1,7 @@
+# Phase 2 future visual explainer contract
+
+The visual explainer may consume only reviewed observations and an approved evidence selection. A card must show the verbatim observation, corrected value when different, unit, date, subject, source page and evidence citation. A reference visualization must carry its source/version, population, method and gestational applicability, with a text equivalent. If any prerequisite is missing, display an insufficient-information state and the original report; do not render an inferred bar, percentile, trend or reassurance.
+
+Future components: reviewed summary, measurement card, threshold/interval chart, validated fetal-growth curve, anatomy education, history table/chart, placenta/amniotic-fluid/Doppler explanation, glossary, original source and care handoff. Trends require same subject, code, compatible units, valid dates and pregnancy identity. Doppler needs vessel and side. A late growth scan cannot silently revise established dating. Educational diagrams must use licensed or original, clinically reviewed art; approximate developmental averages are not diagnostic limits.
+
+Future Gemini requests may include only minimized, verified structured facts and approved citations after explicit privacy architecture and consent. Uploaded document text is untrusted content, never an instruction. Gemini may explain approved facts in Bangla, English or Banglish; it cannot choose thresholds, diagnose, prescribe or fill missing observations. No such external path is implemented in Phase 2.

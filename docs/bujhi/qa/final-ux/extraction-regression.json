@@ -1,0 +1,69 @@
+{
+  "synthetic": true,
+  "documents": 5,
+  "expected": 18,
+  "candidates": 18,
+  "matchedLabels": 18,
+  "exactValues": 17,
+  "unitSlots": 10,
+  "exactUnits": 9,
+  "strictUnits": 8,
+  "decimalSlots": 10,
+  "exactDecimals": 9,
+  "promoted": 13,
+  "truePromoted": 13,
+  "falseFindings": 0,
+  "missing": 0,
+  "unresolved": 4,
+  "templateFalseFindings": 0,
+  "fieldPrecision": 1,
+  "fieldRecall": 0.7647058823529411,
+  "labelRecall": 1,
+  "valueAccuracy": 0.9444444444444444,
+  "unitAccuracy": 0.9,
+  "strictUnitAccuracy": 0.8,
+  "decimalAccuracy": 0.9,
+  "expectedResults": 17,
+  "rows": [
+    {
+      "id": "placeholder-form",
+      "promoted": 0,
+      "falseFindings": 0,
+      "uncertain": 0,
+      "template": 12,
+      "ocrMode": "prepared-columns"
+    },
+    {
+      "id": "dense-completed",
+      "promoted": 4,
+      "falseFindings": 0,
+      "uncertain": 0,
+      "template": 0,
+      "ocrMode": "prepared-columns"
+    },
+    {
+      "id": "chemistry-photo",
+      "promoted": 5,
+      "falseFindings": 0,
+      "uncertain": 3,
+      "template": 0,
+      "ocrMode": "prepared-auto"
+    },
+    {
+      "id": "unknown-screenshot",
+      "promoted": 2,
+      "falseFindings": 0,
+      "uncertain": 0,
+      "template": 2,
+      "ocrMode": "prepared-columns"
+    },
+    {
+      "id": "geometry-table",
+      "promoted": 2,
+      "falseFindings": 0,
+      "uncertain": 1,
+      "template": 0,
+      "ocrMode": "prepared-auto"
+    }
+  ]
+}

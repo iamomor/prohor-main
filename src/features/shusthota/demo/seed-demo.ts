@@ -1,6 +1,6 @@
 import { localDateIn } from "@/features/jibonrekha/day-status";
 import { accountRecordsSchema } from "@/features/jibonrekha/account-records-model";
-import { getActivityPreferences, getHabitEvents, getHabits, getHydration, loadDiaryEntries, loadWellnessEntries } from "../api";
+import { getActivityPreferences, getHabitEvents, getHabits, getHydration, loadDiaryEntries, loadWellnessEntries, normalizeHabitLabel } from "../api";
 import demo from "./shusthota-demo.json";
 
 /** Writes the demo JSON into the signed-in test account through the normal APIs. Nothing is invented server-side; every record is an ordinary user record. */
@@ -133,7 +133,10 @@ export async function prepareDemoSeed(now = Date.now(), showcaseAccount = false)
     steps.push(() => post("/api/wellness/activity-preferences", { preferences: demo.activityPreferences, occurredAt: at(0, 8), retryKey }));
   }
   for (const habit of demo.habits) {
-    let id = habits.find(entry => entry.label === habit.label && entry.icon === habit.icon)?.id;
+    // Match by meaning, not exact label: the same known habit added in
+    // Bangla (weather ideas) is this habit, and re-seeding must reuse it
+    // (and its existing done-days) instead of creating a second copy.
+    let id = habits.find(entry => normalizeHabitLabel(entry.label) === normalizeHabitLabel(habit.label))?.id;
     if (!id) {
       const retryKey = crypto.randomUUID();
       steps.push(async () => {

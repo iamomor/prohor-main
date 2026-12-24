@@ -1,0 +1,9 @@
+{
+  "scope": "Task implementation files only; no secret values emitted. Not a guarantee against all possible secrets.",
+  "secretPatternFiles": [],
+  "answerKeyRuntimeImports": [],
+  "publicAssetsAddedThisTask": [],
+  "databaseChangesThisTask": [],
+  "unrelatedModuleCodeChangesThisTask": [],
+  "note": "Prior dirty workspace remains preserved. Do not stage tmp or the whole working tree."
+}

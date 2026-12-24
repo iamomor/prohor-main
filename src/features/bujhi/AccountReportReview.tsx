@@ -1,13 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import { ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 
 import { ArrowRight, Check, CircleCheckBig, RotateCcw } from "lucide-react";
 import { ImageMedicalEntry } from "./ImageMedicalEntry";
-import { ReportOverviewCard } from "./ReportOverviewCard";
+
+import { DocumentTextReview } from "./DocumentTextReview";
+import workspace from "./report-workspace.module.css";
+import type {SourceLocation} from "./report-schema";
+import { reportObservations, applyReviewedText } from "./report-contract";
+import { ReportUnderstanding } from "./ReportUnderstanding";
+import { ExtractedResultsReview } from "./ExtractedResultsReview";
+import { canConfirmTogether, explanationIssues, explanationRows } from "./explanation-review";
 import { SaveReportSummary } from "./SaveReportSummary";
 
 import { fileSha256 } from "./sha256";
@@ -15,6 +22,8 @@ import { fileSha256 } from "./sha256";
 import { DateField } from "@/features/jibonrekha/DateField";
 import { dhakaToday } from "@/features/jibonrekha/records-model";
 import { SourcePreview } from "./SourcePreview";
+import { validReportPdf } from "./upload-validation";
+import {accountSaveEligible} from "./account-save-eligibility";
 
 import type { ExtractedReport, ExtractedReportField } from "./types";
 import { isHemoglobinLabel, validDate } from "./validation";
@@ -28,10 +37,11 @@ const digit = (n: number, language: string) => language === "bn" ? String(n).rep
 
 function ReportSteps({ current }: { current: number }) {
   const { t, language } = useLanguage();
-  const steps = [t({ en: "Photo", bn: "ছবি" }), t({ en: "Read", bn: "পড়া" }), t({ en: "Check", bn: "মিলানো" }), t({ en: "Save", bn: "রাখা" })];
+  const steps = [t({ en: "Upload", bn: "আপলোড" }), t({ en: "Verify", bn: "যাচাই" }), t({ en: "Understand", bn: "বুঝুন" })];
+  const active=current>=3?2:current>=2?1:0;
   return <ol className="stepper" aria-label={t({ en: "Report steps", bn: "রিপোর্টের ধাপ" })}>
-    {steps.map((label, i) => <li key={label} className={i < current ? "done" : i === current ? "on" : ""} aria-current={i === current ? "step" : undefined}>
-      <span>{i < current && <Check aria-hidden="true" />}{digit(i + 1, language)}. {label}</span>
+    {steps.map((label, i) => <li key={label} className={i < active ? "done" : i === active ? "on" : ""} aria-current={i === active ? "step" : undefined}>
+      <span>{i < active && <Check aria-hidden="true" />}{digit(i + 1, language)}. {label}</span>
     </li>)}
   </ol>;
 }
@@ -47,13 +57,22 @@ function Part({ letter, title, hint }: { letter: string; title: string; hint: st
 export function AccountReportReview({
   pregnancies,
   sampleDraft,
+  savingAvailable=true,
 }: {
   pregnancies: Pregnancy[];
+  savingAvailable?:boolean;
   sampleDraft?: { label: string; value: string; unit: string; observedOn: string };
 }) {
   const { language, t } = useLanguage();
   const [reviewStage, setReviewStage] = useState<"check" | "save">("check");
   const [draft, setDraft] = useState<Draft>();
+  const [showUpload,setShowUpload]=useState(false);
+  const [reviewedText, setReviewedText] = useState("");
+  const [textChecked, setTextChecked] = useState(false);
+  const [explanationFields,setExplanationFields]=useState<ExtractedReportField[]>([]);
+  const [sourceReturn,setSourceReturn]=useState("");
+  const [sourceLocation,setSourceLocation]=useState<SourceLocation>();
+  const [documentStage,setDocumentStage]=useState<"verify"|"understand">("verify");
   const [fieldId, setFieldId] = useState("");
   const [value, setValue] = useState("");
   const [unit, setUnit] = useState("");
@@ -63,6 +82,11 @@ export function AccountReportReview({
   );
   const [confirmed, setConfirmed] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const invalidValue = validationAttempted && !/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(value);
+  const invalidUnit = validationAttempted && unit.trim() !== "g/dL";
+  const invalidDate = validationAttempted && (!validDate(date) || date > dhakaToday());
+  const [openingPdf, setOpeningPdf] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -75,6 +99,22 @@ export function AccountReportReview({
   const uploadFocus = useRef<HTMLHeadingElement>(null);
 
   const feedbackFocus = useRef<HTMLParagraphElement>(null);
+  function goDocument(next:"verify"|"understand",upload=false){
+    setDocumentStage(next);setShowUpload(upload);
+    if(next==="verify")requestAnimationFrame(()=>(upload?uploadFocus:reviewFocus).current?.focus());
+    window.history.pushState({...window.history.state,bujhiAccount:draft?.reportId,bujhiDocumentStage:next,bujhiUpload:upload},"",window.location.href);
+  }
+  useEffect(()=>{
+    if(!draft)return;
+    const pathname=window.location.pathname;
+    window.history.pushState({...window.history.state,bujhiAccount:draft.reportId,bujhiDocumentStage:"verify",bujhiUpload:false},"",window.location.href);
+    const back=(event:PopStateEvent)=>{if(window.location.pathname!==pathname)return;if(event.state?.bujhiAccount===draft.reportId){setDocumentStage(event.state.bujhiDocumentStage==="understand"?"understand":"verify");setShowUpload(Boolean(event.state.bujhiUpload));}else setShowUpload(true);};
+    window.addEventListener("popstate",back);return()=>window.removeEventListener("popstate",back);
+  },[draft]);
+  useEffect(()=>{
+    if(!draft||saved||reviewedText===(draft.report.reviewText??draft.report.rawText??"")&&!explanationFields.some(field=>field.correctionHistory?.length))return;
+    const protect=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue="";};window.addEventListener("beforeunload",protect);return()=>window.removeEventListener("beforeunload",protect);
+  },[draft,saved,reviewedText,explanationFields]);
   async function openSavedSample() {
     if (!sampleDraft) return;
     try {
@@ -92,7 +132,7 @@ export function AccountReportReview({
     }
   }
 
-  // OCR failed or found nothing: the mother types the printed value from the same image. rawValue stays empty, so it is never recorded as an OCR read.
+  // Manual input keeps rawValue empty so it is never recorded as an OCR read.
   async function openManual(file: File) {
     const sourceFileId = await fileSha256(file);
     openReview(
@@ -109,7 +149,7 @@ export function AccountReportReview({
             id: "manual-hemoglobin",
             label: "Hemoglobin",
             value: "",
-            unit: "g/dL",
+            unit: /\.pdf$/i.test(file.name) ? "" : "g/dL",
             rawValue: "",
             destination: "",
             reviewStatus: "pending",
@@ -121,8 +161,38 @@ export function AccountReportReview({
     );
   }
 
+  async function openPdf(file: File) {
+    setOpeningPdf(true);
+    setFeedback("");
+    try {
+      if (!await validReportPdf(file)) {
+        setFeedback(t({ en: "Choose a valid PDF of 5 MiB or less.", bn: "৫ MiB বা তার কম আকারের সঠিক PDF বাছুন।" }));
+        return;
+      }
+      await openManual(file);
+    } catch {
+      setFeedback(t({ en: "This PDF could not be opened. Choose it again or try another file.", bn: "PDF খোলা যায়নি। আবার বাছুন বা অন্য ফাইল দিন।" }));
+    } finally {
+      setOpeningPdf(false);
+    }
+  }
+
+  function updateExplanation(id:string,patch:Partial<ExtractedReportField>){
+    setTextChecked(false);setConfirmed(false);
+    setExplanationFields(current=>current.map(field=>field.id===id?{...field,...patch,reviewStatus:"pending",correctionHistory:[...(field.correctionHistory??[]),...Object.entries(patch).map(([property,next])=>({property,before:String(field[property as keyof ExtractedReportField]??""),after:String(next??""),at:new Date().toISOString()}))]}:field));
+    if(id===fieldId){if(patch.value!==undefined)setValue(patch.value);if(patch.unit!==undefined)setUnit(patch.unit);snapshot.current=undefined;reviewId.current=undefined;}
+  }
+  function checkExplanation(field:ExtractedReportField){
+    const issues=explanationIssues(field);if(issues.length){setFeedback(issues.join(" "));return;}
+    setExplanationFields(current=>current.map(item=>item.id===field.id?{...item,reviewStatus:"verified"}:item));
+    if(field.id===fieldId){setValue(field.value);setUnit(field.unit);setConfirmed(false);}
+  }
   function openReview(report: ExtractedReport, file?: File) {
     if (!file) return;
+    setValidationAttempted(false);
+    setShowUpload(false);setSourceLocation(undefined);
+    setExplanationFields(reportObservations(report).map(field=>({...field,reviewStatus:"pending"})));
+    setReviewedText(report.reviewText ?? report.rawText ?? ""); setTextChecked(false);setDocumentStage("verify");
     const supported = report.fields.filter((field) =>
       isHemoglobinLabel(field.label),
     );
@@ -148,15 +218,12 @@ export function AccountReportReview({
     requestAnimationFrame(() => reviewFocus.current?.focus());
   }
 
-  const field: ExtractedReportField | undefined = draft?.report.fields.find(
-    (item) => item.id === fieldId,
-  );
-  const supported =
-    draft?.report.fields.filter((item) => isHemoglobinLabel(item.label)) ?? [];
-
+  const supported = draft?.report.fields.filter(original=>accountSaveEligible(original,explanationFields.find(reviewed=>reviewed.id===original.id)))??[];
+  const field:ExtractedReportField|undefined=supported.find(item=>item.id===fieldId);
+  const pdfSource=draft&&/\.pdf$/i.test(draft.source.name);
 
   async function save() {
-    if (pending.current || !draft || !field || saved) return;
+    if (!savingAvailable || pending.current || !draft || !field || saved) return;
     if (!snapshot.current) {
 
       if (
@@ -267,9 +334,9 @@ export function AccountReportReview({
     "min-h-12 w-full rounded-field border border-pro-control-border bg-pro-bg px-3 text-pro-text focus-visible:outline-3 focus-visible:outline-pro-focus";
 
   return (
-    <div data-review-stage={saved ? "done" : reviewStage} className="account-report grid w-full min-w-0 gap-6 py-6 text-pro-text [overflow-wrap:anywhere]">
+    <div data-review-stage={saved ? "done" : reviewStage} data-document-stage={documentStage} className={workspace.account+" account-report grid w-full min-w-0 gap-6 py-6 text-pro-text [overflow-wrap:anywhere]"}>
       <header className="grid gap-5 border-b border-pro-border pb-6">
-        <div className="grid gap-2">
+        <div className={documentStage === "understand" ? "hidden" : "grid gap-2"}>
           <h2 ref={uploadFocus} tabIndex={-1} className="text-2xl font-semibold sm:text-3xl">
             {t({ en: "Check your medical report", bn: "রিপোর্ট যাচাই" })}
           </h2>
@@ -277,21 +344,29 @@ export function AccountReportReview({
             {t({ en: "You don't need to know medical words. We guide you through each step, and nothing is saved unless you choose to save it.", bn: "চিকিৎসার শব্দ জানা লাগবে না। প্রতিটি ধাপে আমরা পথ দেখাব, আর আপনি না চাইলে কিছুই সংরক্ষণ হবে না।" })}
           </p>
         </div>
-        <ReportSteps current={rejected ? 2 : saved || summaryStage === "saved" ? 4 : reviewStage === "save" ? 3 : draft || summaryStage === "read" ? 2 : summaryStage === "reading" ? 1 : 0} />
-        <p className="max-w-[80ch] text-sm text-pro-muted">
-          <span className="font-semibold text-pro-text">{t({ en: "What can be saved now:", bn: "এখন যা সংরক্ষণ করা যায়:" })}</span>{" "}
-          {t({ en: "hemoglobin (g/dL) from a blood test. Other parts of a report are explained in simple words, but not saved.", bn: "রক্তপরীক্ষার হিমোগ্লোবিন (g/dL)। রিপোর্টের অন্য অংশ সহজ ভাষায় বোঝানো হয়, তবে সংরক্ষণ হয় না।" })}
-        </p>
+        <ReportSteps current={documentStage==="understand"?3:rejected ? 2 : saved || summaryStage === "saved" ? 4 : reviewStage === "save" ? 3 : draft || summaryStage === "read" ? 2 : summaryStage === "reading" ? 1 : 0} />
+
       </header>
       {!draft && sampleDraft && <button className="pro-btn pro-btn-secondary" onClick={() => void openSavedSample()}>{t({ en: "Review my saved fictional sample", bn: "অ্যাকাউন্টে রাখা কৃত্রিম নমুনা যাচাই করুন" })}</button>}
       {!draft && feedback && <p role="alert">{feedback}</p>}
-      {!draft && <ImageMedicalEntry reference onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={setSummaryStage} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} />}
-      {draft && (
+      {!draft && summaryStage === "start" && <label className="grid gap-2 font-semibold">
+        {t({ en: "Open a PDF to enter a value by hand", bn: "মান নিজে লিখতে PDF খুলুন" })}
+        <input type="file" accept=".pdf,application/pdf" className={control} disabled={openingPdf} onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void openPdf(file);
+        }} />
+        {openingPdf && <span role="status">{t({ en: "Opening PDF…", bn: "PDF খোলা হচ্ছে…" })}</span>}
+      </label>}
+      {draft&&(showUpload||documentStage==="understand")&&<button type="button" className="min-h-12 justify-self-start rounded-control border border-pro-control-border px-4" onClick={()=>documentStage==="understand"?goDocument("verify"):goDocument(documentStage,false)}>{documentStage==="understand"?t({en:"Back to verify",bn:"যাচাইয়ে ফিরুন"}):t({en:"Resume verification",bn:"যাচাইয়ে ফিরুন"})}</button>}
+      <div hidden={Boolean(draft)&&!showUpload}><ImageMedicalEntry reference active={!draft||showUpload} onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={setSummaryStage} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} /></div>
+      {draft && !showUpload && (
         <section
-          className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8"
-          aria-labelledby="account-report-heading"
+          className={workspace.workspace}
+          aria-labelledby={documentStage==="understand"?undefined:"account-report-heading"}
+          aria-label={documentStage==="understand"?t({en:"Report explanation workspace",bn:"রিপোর্টের ব্যাখ্যা"}):undefined}
         >
-          <div className="grid gap-2 lg:col-span-2">
+          <div className={documentStage === "understand" ? "hidden" : "grid gap-2 lg:col-span-2"}>
           <h3
             id="account-report-heading"
             ref={reviewFocus}
@@ -301,41 +376,23 @@ export function AccountReportReview({
             {saved && !rejected ? t({ en: "Saved", bn: "সংরক্ষিত হয়েছে" }) : reviewStage === "save" ? t({en:"Keep this in your account?",bn:"অ্যাকাউন্টে রাখবেন?"}) : draft.report.inputMethod === "manual" ? t({ en: "Type the value from your report", bn: "রিপোর্ট দেখে মানটি লিখুন" }) : t({ en: "Check what was read", bn: "কাগজের সঙ্গে মিলিয়ে নিন" })}
           </h3>
           {!saved && <p className="max-w-[70ch] text-pro-muted">
-            {t({ en: "Keep your paper report next to you. Your photo is shown here so you can compare. Fill in or correct each part, then save.", bn: "বাঁয়ে আপনার ছবি, হলুদ দাগ দেওয়া লাইন থেকে পড়া হয়েছে। প্রতিটি মান কাগজে দেখে নিশ্চিত করুন।" })}
+            {t({ en: "Compare the results with the original. Correct a value if needed, and check uncertain items separately.", bn: "মূল রিপোর্টের সঙ্গে ফল মিলিয়ে নিন। প্রয়োজনে মান সংশোধন করুন; অনিশ্চিত ফল আলাদা করে যাচাই করুন।" })}
           </p>}
           </div>
-          <div hidden={reviewStage === "save" || saved} className="report-source grid min-w-0 gap-4 lg:sticky lg:top-24">
+          <div hidden={reviewStage === "save" || saved} id="account-source" tabIndex={-1} className={workspace.source+" report-source grid min-w-0 gap-4"}>
           {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "This value was entered manually. Compare it with the source image before confirming.", bn: "মানটি হাতে দেওয়া হয়েছে। নিশ্চিত করার আগে মূল ছবির সঙ্গে মিলিয়ে নিন।" })}</p>}
-          <SourcePreview reference source={draft.source} location={field?.sourceLocation} expanded />
-          {(draft.report.rawText ||
-            draft.report.fields.some(
-              (item) => !isHemoglobinLabel(item.label),
-            )) && (
-            <details className="rounded-field border border-pro-border px-3">
-              <summary className="min-h-12 cursor-pointer py-3 font-semibold text-pro-primary">
-
-                {t({ en: "Other parts of this report, in simple words", bn: "রিপোর্টের অন্য অংশ, সহজ ভাষায়" })}
-
-              </summary>
-              <div className="grid min-w-0 gap-3 pb-3">
-                {draft.report.rawText && <ReportOverviewCard rawText={draft.report.rawText} />}
-                {draft.report.rawText && (
-                  <pre className="whitespace-pre-wrap font-body [overflow-wrap:anywhere]">
-                    {draft.report.rawText}
-                  </pre>
-                )}
-                {draft.report.fields
-                  .filter((item) => !isHemoglobinLabel(item.label))
-                  .map((item) => (
-                    <p key={item.id}>
-                      {item.label} · {item.value} {item.unit}. {t({ en: "Read from image, unsupported for account saving.", bn: "ছবি থেকে পড়া; অ্যাকাউন্টে সংরক্ষণের জন্য সমর্থিত নয়।" })}
-                    </p>
-                  ))}
-              </div>
-            </details>
-          )}
+          <SourcePreview language={language} reference onReturn={sourceReturn?()=>document.getElementById(sourceReturn)?.focus():undefined} source={draft.source} location={sourceLocation} fields={explanationFields} expanded />
           </div>
-          <div className="report-fields grid min-w-0 gap-5 rounded-card border border-pro-border bg-pro-elevated p-4 sm:p-6">
+          {draft.report.rawText && <div className="report-fields grid min-w-0 gap-4 rounded-card border border-pro-border bg-pro-elevated p-4 sm:p-6">
+            {documentStage==="verify"?<>
+              {explanationFields.length>0?<ExtractedResultsReview fields={explanationFields} language={language} onUpdate={updateExplanation} onSource={field=>{setSourceLocation(field.sourceLocation?{...field.sourceLocation,box:field.sourceLocation.box?{...field.sourceLocation.box}:undefined}:undefined);setSourceReturn("source-"+field.id);document.getElementById("account-source")?.focus();}} onVerify={checkExplanation} onExclude={field=>setExplanationFields(current=>current.map(item=>item.id===field.id?{...item,reviewStatus:item.reviewStatus==="rejected"?"pending":"rejected"}:item))} />:<DocumentTextReview compact text={reviewedText} checked={textChecked} onChange={text=>{setReviewedText(text);setTextChecked(false);setExplanationFields(current=>applyReviewedText(current,text));}} onChecked={setTextChecked} evidence={draft.report.ocrEvidence} language={language} />}
+              {explanationFields.length>0&&<DocumentTextReview compact omitLabels={explanationFields.map(field=>field.label)} text={reviewedText} checked={textChecked} onChange={text=>{setReviewedText(text);setTextChecked(false);setExplanationFields(current=>applyReviewedText(current,text));}} onChecked={setTextChecked} evidence={draft.report.ocrEvidence} language={language}/>}
+              <label className="flex min-h-12 gap-3"><input type="checkbox" checked={textChecked} onChange={event=>{setTextChecked(event.target.checked);setExplanationFields(current=>current.map(field=>canConfirmTogether(field,current)?{...field,reviewStatus:event.target.checked?"verified":"pending"}:field));}}/>{t({en:"I checked the readable results against the original. Uncertain items remain for individual review.",bn:"মূল রিপোর্টের সঙ্গে পড়া যায় এমন ফল মিলিয়েছি। অনিশ্চিত ফল আলাদাভাবে যাচাই বাকি থাকবে।"})}</label>
+              <details><summary className="min-h-12 cursor-pointer">{t({en:"Advanced controls",bn:"উন্নত নিয়ন্ত্রণ"})}</summary><p>{t({en:"Original OCR diagnostics may contain broken words and administrative details. They are not findings.",bn:"মূল OCR-এ ভাঙা শব্দ বা প্রশাসনিক তথ্য থাকতে পারে। এগুলো ফল নয়।"})}</p><pre className="whitespace-pre-wrap">{draft.report.rawText}</pre><DocumentTextReview editingOnly text={reviewedText} checked={textChecked} onChange={text=>{setReviewedText(text);setTextChecked(false);setExplanationFields(current=>applyReviewedText(current,text));}} onChecked={setTextChecked} evidence={draft.report.ocrEvidence} language={language} /></details>
+              <div className={workspace.navigation}><button type="button" className="min-h-12 rounded-control border border-pro-control-border px-4" onClick={()=>goDocument("verify",true)}>{t({en:"Back to upload",bn:"আপলোডে ফিরুন"})}</button>              <button type="button" className={workspace.primaryAction} disabled={!explanationFields.some(field=>field.reviewStatus==="verified"&&explanationIssues(field).length===0)} onClick={()=>goDocument("understand")}>{t({en:"Understand report",bn:"রিপোর্ট বুঝুন"})}</button></div>
+            </>:<><ReportUnderstanding fields={explanationRows(explanationFields)} documentText={textChecked?reviewedText:undefined} originalDocumentText={draft.report.reviewText??draft.report.rawText} documentEvidence={draft.report.ocrEvidence} language={language} /></>}
+          </div>}
+          <details open={!draft.report.rawText||undefined} hidden={!savingAvailable||Boolean(draft.report.rawText)&&(documentStage!=="understand"||!supported.length)} className="report-fields grid min-w-0 gap-5 lg:col-span-2 rounded-card border border-pro-border bg-pro-elevated p-4 sm:p-6"><summary className="min-h-12 cursor-pointer font-semibold">{t({en:"Save supported hemoglobin (optional)",bn:"হিমোগ্লোবিন সংরক্ষণ (ঐচ্ছিক)"})}</summary>
           {!(saved && !rejected) && <p className="border-b border-pro-border pb-4 font-semibold text-pro-primary">{t({ en: "Your review · nothing saves until you confirm", bn: "আপনার যাচাই · নিশ্চিত না করা পর্যন্ত সংরক্ষণ হবে না" })}</p>}
           {saved && !rejected && <div className="grid gap-4 rounded-card border-2 border-pro-success bg-pro-success-soft p-5">
             <p className="flex items-center gap-3 text-xl font-semibold"><CircleCheckBig aria-hidden="true" className="size-7 shrink-0 text-pro-success" />{t({ en: "Saved to your pregnancy record", bn: "আপনার গর্ভকালের রেকর্ডে সংরক্ষিত হয়েছে" })}</p>
@@ -409,6 +466,8 @@ export function AccountReportReview({
                     <input
                       className={control}
                       value={value}
+                      aria-invalid={invalidValue || undefined}
+                      aria-describedby={invalidValue ? "account-report-feedback" : undefined}
                       disabled={locked || saved}
                       onChange={(event) => {
                         setValue(event.target.value);
@@ -428,6 +487,8 @@ export function AccountReportReview({
                     <input
                       className={control}
                       value={unit}
+                      aria-invalid={invalidUnit || undefined}
+                      aria-describedby={invalidUnit ? "account-report-feedback" : undefined}
                       disabled={locked || saved}
                       onChange={(event) => {
                         setUnit(event.target.value);
@@ -436,7 +497,7 @@ export function AccountReportReview({
                     />
                   </label>
                   <Part letter={t({ en: "B", bn: "খ" })} title={t({ en: "Date of the test", bn: "পরীক্ষার তারিখ" })} hint={t({ en: "The date printed on the report, not today's date.", bn: "রিপোর্টে ছাপা তারিখ, আজকের তারিখ নয়।" })} />
-                  {language === "bn" ? <fieldset className="sm:col-span-2" disabled={locked || saved}><DateField name="observedOn" label="তথ্যের তারিখ" value={date} max={dhakaToday()} onChange={(next) => { setDate(next); setConfirmed(false); }} /></fieldset> : <label className="grid gap-2 font-semibold sm:col-span-2">
+                  {language === "bn" ? <fieldset className="sm:col-span-2" disabled={locked || saved}><DateField name="observedOn" label="তথ্যের তারিখ" value={date} max={dhakaToday()} invalid={invalidDate} describedBy={invalidDate ? "account-report-feedback" : "account-report-date-hint"} onChange={(next) => { setDate(next); setConfirmed(false); }} /></fieldset> : <label className="grid gap-2 font-semibold sm:col-span-2">
 
                     {t({ en: "Observation date", bn: "তথ্যের তারিখ" })}
 
@@ -445,7 +506,8 @@ export function AccountReportReview({
                       type="date"
                       value={date}
                       disabled={locked || saved}
-                      aria-describedby="account-report-date-hint"
+                      aria-invalid={invalidDate || undefined}
+                      aria-describedby={invalidDate ? "account-report-date-hint account-report-feedback" : "account-report-date-hint"}
                       onChange={(event) => {
                         setDate(event.target.value);
                         setConfirmed(false);
@@ -458,7 +520,8 @@ export function AccountReportReview({
                   </p>
                   <button type="button" className="btn s" onClick={() => { setFeedback(""); setReviewStage("save"); requestAnimationFrame(() => reviewFocus.current?.focus()); }}>{t({en:"Do not save this value",bn:"রাখব না"})}</button>
                   <button type="button" className="btn p lg" onClick={() => {
-                    if (!validDate(date) || date > dhakaToday() || !/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(value) || unit.trim() !== "g/dL") { setFeedback(t({en:"Check the printed value, g/dL unit and test date.",bn:"ছাপা মান, g/dL একক ও তারিখ মিলিয়ে নিন।"})); return; }
+                    setValidationAttempted(true);
+                    if (!validDate(date) || date > dhakaToday() || !/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(value) || unit.trim() !== "g/dL") { setFeedback(t({en:"Check the printed value, g/dL unit and test date.",bn:"ছাপা মান, g/dL একক ও তারিখ মিলিয়ে নিন।"})); requestAnimationFrame(() => document.querySelector<HTMLElement>('.account-report [aria-invalid="true"]')?.focus()); return; }
                     setFeedback(""); setReviewStage("save"); requestAnimationFrame(() => reviewFocus.current?.focus());
                   }}>{t({en:"Continue to save",bn:"মিলেছে, পরের ধাপ"})}<ArrowRight /></button>
                   </div>
@@ -500,7 +563,7 @@ export function AccountReportReview({
                     {t({ en: "I checked the value, unit and date against the report and chose the correct pregnancy record.", bn: "রিপোর্টের সঙ্গে মান, একক ও তারিখ মিলিয়েছি এবং সঠিক গর্ভকালের রেকর্ড বেছে নিয়েছি।" })}
 
                   </label>
-                  {!saved && !reviewId.current && !locked && (
+                  {!saved && !locked && (
                     <button type="button" disabled={saving} onClick={() => void reject()} className="min-h-12 text-left text-pro-primary underline disabled:opacity-60">
                       {t({ en: "Do not save this value (record that I rejected it)", bn: "এই মান সংরক্ষণ করব না (আমি বাতিল করেছি বলে নথিভুক্ত করুন)" })}
                     </button>
@@ -527,7 +590,7 @@ export function AccountReportReview({
               )}
             </>
           )}
-          <p ref={feedbackFocus} tabIndex={-1} role="status" aria-atomic="true" className={`${feedback ? "rounded-field border p-4 " + (saved ? "border-pro-success bg-pro-success-soft" : "border-pro-info bg-pro-info-soft") : ""} focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus`}>
+          <p id="account-report-feedback" ref={feedbackFocus} tabIndex={-1} role="status" aria-atomic="true" className={`${feedback ? "rounded-field border p-4 " + (saved ? "border-pro-success bg-pro-success-soft" : "border-pro-info bg-pro-info-soft") : ""} focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus`}>
             {feedback}
           </p>
           <Link href={`/ask?q=${encodeURIComponent(educationTopics.ironFolate.en)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center text-pro-primary underline">
@@ -544,11 +607,11 @@ export function AccountReportReview({
                 requestAnimationFrame(() => uploadFocus.current?.focus());
               }}
             >
-              <RotateCcw aria-hidden="true" className="mr-2 inline size-4" />{saved ? t({ en: "Check another report", bn: "আরেকটি রিপোর্ট যাচাই করুন" }) : t({ en: "Start again with another photo", bn: "অন্য ছবি দিয়ে আবার শুরু করুন" })}
+              <RotateCcw aria-hidden="true" className="mr-2 inline size-4" />{saved || pdfSource ? t({ en: "Check another report", bn: "আরেকটি রিপোর্ট যাচাই করুন" }) : t({ en: "Start again with another photo", bn: "অন্য ছবি দিয়ে আবার শুরু করুন" })}
             </button>
             
           </div>
-          </div>
+          </details>
         </section>
       )}
     </div>

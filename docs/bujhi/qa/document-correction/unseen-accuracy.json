@@ -1,0 +1,537 @@
+{
+  "fixtureCount": 5,
+  "synthetic": true,
+  "metrics": {
+    "original": {
+      "expected": 13,
+      "correct": 13,
+      "fieldAccuracy": 1,
+      "decimals": 4,
+      "correctDecimals": 4,
+      "decimalAccuracy": 1,
+      "units": 4,
+      "correctUnits": 4,
+      "unitAccuracy": 1,
+      "missing": 0,
+      "incorrectAssociations": 0,
+      "recoveredNoFields": 0
+    }
+  },
+  "predictions": [
+    {
+      "id": "memo",
+      "variant": "original",
+      "ms": 1937,
+      "rawText": "PREGNANCY CONFIRMATION MEMO - SYNTHETIC\nIssue date: 2026-12-22\n\nRecorded status: Status supplied by the clinic\n\nComment: Authenticity has not been independently verified\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "PREGNANCY CONFIRMATION MEMO - SYNTHETIC",
+        "category": "Pregnancy verification",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-1",
+            "label": "Issue date",
+            "value": "2026-12-22",
+            "unit": "",
+            "kind": "date",
+            "sourceText": "Issue date: 2026-12-22",
+            "sourceLocation": {
+              "line": 2,
+              "page": 1,
+              "box": {
+                "x0": 58,
+                "y0": 177,
+                "x1": 383,
+                "y1": 200
+              }
+            }
+          },
+          {
+            "id": "text-2",
+            "label": "Recorded status",
+            "value": "Status supplied by the clinic",
+            "unit": "",
+            "kind": "finding",
+            "sourceText": "Recorded status: Status supplied by the clinic",
+            "sourceLocation": {
+              "line": 3,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 277,
+                "x1": 700,
+                "y1": 306
+              }
+            }
+          },
+          {
+            "id": "text-3",
+            "label": "Comment",
+            "value": "Authenticity has not been independently verified",
+            "unit": "",
+            "kind": "finding",
+            "sourceText": "Comment: Authenticity has not been independently verified",
+            "sourceLocation": {
+              "line": 4,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 377,
+                "x1": 889,
+                "y1": 406
+              }
+            }
+          }
+        ],
+        "retainedLines": [
+          "PREGNANCY CONFIRMATION MEMO - SYNTHETIC",
+          "Issue date: 2026-12-22",
+          "Recorded status: Status supplied by the clinic",
+          "Comment: Authenticity has not been independently verified"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": false
+      },
+      "confidence": 95
+    },
+    {
+      "id": "non-colon",
+      "variant": "original",
+      "ms": 1238,
+      "rawText": "LABORATORY RESULTS - SYNTHETIC\nMagnesium 0.79 mmol/L\n\nSodium 138.6 mmol/L\n\nPotassium 4.17 mmol/L\n\nComment: Refer to the complete source report\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "LABORATORY RESULTS - SYNTHETIC",
+        "category": "Unknown document",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-1",
+            "label": "Magnesium",
+            "value": "0.79",
+            "unit": "mmol/L",
+            "kind": "numeric",
+            "sourceText": "Magnesium 0.79 mmol/L",
+            "sourceLocation": {
+              "line": 2,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 177,
+                "x1": 404,
+                "y1": 206
+              }
+            }
+          },
+          {
+            "id": "text-2",
+            "label": "Sodium",
+            "value": "138.6",
+            "unit": "mmol/L",
+            "kind": "numeric",
+            "sourceText": "Sodium 138.6 mmol/L",
+            "sourceLocation": {
+              "line": 3,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 277,
+                "x1": 365,
+                "y1": 300
+              }
+            }
+          },
+          {
+            "id": "text-3",
+            "label": "Potassium",
+            "value": "4.17",
+            "unit": "mmol/L",
+            "kind": "numeric",
+            "sourceText": "Potassium 4.17 mmol/L",
+            "sourceLocation": {
+              "line": 4,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 377,
+                "x1": 388,
+                "y1": 400
+              }
+            }
+          },
+          {
+            "id": "text-4",
+            "label": "Comment",
+            "value": "Refer to the complete source report",
+            "unit": "",
+            "kind": "finding",
+            "sourceText": "Comment: Refer to the complete source report",
+            "sourceLocation": {
+              "line": 5,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 477,
+                "x1": 715,
+                "y1": 506
+              }
+            }
+          }
+        ],
+        "retainedLines": [
+          "LABORATORY RESULTS - SYNTHETIC",
+          "Magnesium 0.79 mmol/L",
+          "Sodium 138.6 mmol/L",
+          "Potassium 4.17 mmol/L",
+          "Comment: Refer to the complete source report"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": false
+      },
+      "confidence": 95
+    },
+    {
+      "id": "mixed-memo",
+      "variant": "original",
+      "ms": 1626,
+      "rawText": "CHEMISTRY AND WRITTEN FINDINGS - SYNTHETIC\nAlkaline phosphatase: 83.6 U/L\n\nWritten findings: Further clinical review requested\n\nDate of collection: 21/12/2026\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "CHEMISTRY AND WRITTEN FINDINGS - SYNTHETIC",
+        "category": "Written findings",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-1",
+            "label": "Alkaline phosphatase",
+            "value": "83.6",
+            "unit": "U/L",
+            "kind": "numeric",
+            "sourceText": "Alkaline phosphatase: 83.6 U/L",
+            "sourceLocation": {
+              "line": 2,
+              "page": 1,
+              "box": {
+                "x0": 55,
+                "y0": 177,
+                "x1": 497,
+                "y1": 206
+              }
+            }
+          },
+          {
+            "id": "text-2",
+            "label": "Written findings",
+            "value": "Further clinical review requested",
+            "unit": "",
+            "kind": "finding",
+            "sourceText": "Written findings: Further clinical review requested",
+            "sourceLocation": {
+              "line": 3,
+              "page": 1,
+              "box": {
+                "x0": 55,
+                "y0": 277,
+                "x1": 751,
+                "y1": 306
+              }
+            }
+          },
+          {
+            "id": "text-3",
+            "label": "Date of collection",
+            "value": "21/12/2026",
+            "unit": "",
+            "kind": "date",
+            "sourceText": "Date of collection: 21/12/2026",
+            "sourceLocation": {
+              "line": 4,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 377,
+                "x1": 477,
+                "y1": 400
+              }
+            }
+          }
+        ],
+        "retainedLines": [
+          "CHEMISTRY AND WRITTEN FINDINGS - SYNTHETIC",
+          "Alkaline phosphatase: 83.6 U/L",
+          "Written findings: Further clinical review requested",
+          "Date of collection: 21/12/2026"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": false
+      },
+      "confidence": 95
+    },
+    {
+      "id": "empty-scan",
+      "variant": "original",
+      "ms": 1629,
+      "rawText": "OBSTETRIC ULTRASOUND TEMPLATE - SYNTHETIC\nBPD:\n\nFL:\n\nConclusion:\n\nInstructions: Empty boxes are not findings\n",
+      "fields": [
+        {
+          "id": "scan-1-bpd",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "BPD",
+          "rawValue": "",
+          "value": "",
+          "unit": "",
+          "destination": "",
+          "observedAt": "",
+          "reviewStatus": "pending",
+          "sourceText": "BPD:",
+          "sourceLocation": {
+            "line": 2,
+            "page": 1,
+            "box": {
+              "x0": 57,
+              "y0": 177,
+              "x1": 127,
+              "y1": 200
+            }
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "biometry",
+            "originalLabel": "BPD",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          }
+        },
+        {
+          "id": "scan-2-fl",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "FL",
+          "rawValue": "",
+          "value": "",
+          "unit": "",
+          "destination": "",
+          "observedAt": "",
+          "reviewStatus": "pending",
+          "sourceText": "FL:",
+          "sourceLocation": {
+            "line": 3,
+            "page": 1,
+            "box": {
+              "x0": 58,
+              "y0": 277,
+              "x1": 99,
+              "y1": 300
+            }
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "biometry",
+            "originalLabel": "FL",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          }
+        },
+        {
+          "id": "scan-3-conclusion",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Conclusion",
+          "rawValue": "",
+          "value": "",
+          "unit": "",
+          "destination": "",
+          "observedAt": "",
+          "reviewStatus": "pending",
+          "sourceText": "Conclusion:",
+          "sourceLocation": {
+            "line": 4,
+            "page": 1,
+            "box": {
+              "x0": 57,
+              "y0": 377,
+              "x1": 220,
+              "y1": 400
+            }
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "narrative",
+            "originalLabel": "Conclusion",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          }
+        }
+      ],
+      "document": {
+        "version": 1,
+        "title": "OBSTETRIC ULTRASOUND TEMPLATE - SYNTHETIC",
+        "category": "Written ultrasound",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-1",
+            "label": "BPD",
+            "value": "",
+            "unit": "",
+            "kind": "incomplete",
+            "sourceText": "BPD:",
+            "sourceLocation": {
+              "line": 2,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 177,
+                "x1": 127,
+                "y1": 200
+              }
+            }
+          },
+          {
+            "id": "text-2",
+            "label": "FL",
+            "value": "",
+            "unit": "",
+            "kind": "incomplete",
+            "sourceText": "FL:",
+            "sourceLocation": {
+              "line": 3,
+              "page": 1,
+              "box": {
+                "x0": 58,
+                "y0": 277,
+                "x1": 99,
+                "y1": 300
+              }
+            }
+          },
+          {
+            "id": "text-3",
+            "label": "Conclusion",
+            "value": "",
+            "unit": "",
+            "kind": "incomplete",
+            "sourceText": "Conclusion:",
+            "sourceLocation": {
+              "line": 4,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 377,
+                "x1": 220,
+                "y1": 400
+              }
+            }
+          },
+          {
+            "id": "text-4",
+            "label": "Instructions",
+            "value": "Empty boxes are not findings",
+            "unit": "",
+            "kind": "finding",
+            "sourceText": "Instructions: Empty boxes are not findings",
+            "sourceLocation": {
+              "line": 5,
+              "page": 1,
+              "box": {
+                "x0": 58,
+                "y0": 477,
+                "x1": 648,
+                "y1": 506
+              }
+            }
+          }
+        ],
+        "retainedLines": [
+          "OBSTETRIC ULTRASOUND TEMPLATE - SYNTHETIC",
+          "BPD:",
+          "FL:",
+          "Conclusion:",
+          "Instructions: Empty boxes are not findings"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": true
+      },
+      "confidence": 95
+    },
+    {
+      "id": "bangla-memo",
+      "variant": "original",
+      "ms": 2306,
+      "rawText": "নমুনা রিপোর্ট\nরিপোর্টের তারিখ: ২০২৬-১২-২১\nপর্যবেক্ষণ: মূল রিপোর্ট চিকিৎসককে দেখান\n",
+      "fields": [],
+      "document": {
+        "version": 1,
+        "title": "নমুনা রিপোর্ট",
+        "category": "Unknown document",
+        "readable": true,
+        "facts": [
+          {
+            "id": "text-1",
+            "label": "রিপোর্টের তারিখ",
+            "value": "২০২৬-১২-২১",
+            "unit": "",
+            "kind": "date",
+            "sourceText": "রিপোর্টের তারিখ: ২০২৬-১২-২১",
+            "sourceLocation": {
+              "line": 2,
+              "page": 1,
+              "box": {
+                "x0": 54,
+                "y0": 166,
+                "x1": 475,
+                "y1": 201
+              }
+            }
+          },
+          {
+            "id": "text-2",
+            "label": "পর্যবেক্ষণ",
+            "value": "মূল রিপোর্ট চিকিৎসককে দেখান",
+            "unit": "",
+            "kind": "finding",
+            "sourceText": "পর্যবেক্ষণ: মূল রিপোর্ট চিকিৎসককে দেখান",
+            "sourceLocation": {
+              "line": 3,
+              "page": 1,
+              "box": {
+                "x0": 57,
+                "y0": 266,
+                "x1": 634,
+                "y1": 308
+              }
+            }
+          }
+        ],
+        "retainedLines": [
+          "নমুনা রিপোর্ট",
+          "রিপোর্টের তারিখ: ২০২৬-১২-২১",
+          "পর্যবেক্ষণ: মূল রিপোর্ট চিকিৎসককে দেখান"
+        ],
+        "multipleDateColumns": false,
+        "incomplete": false
+      },
+      "confidence": 93
+    }
+  ]
+}

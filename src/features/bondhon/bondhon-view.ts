@@ -22,8 +22,9 @@ export function formatWhen(iso: string, lang: Lang, now: number): string {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return "—";
   const p = Object.fromEntries(dhakaParts.formatToParts(new Date(ms)).map(x => [x.type, x.value]));
-  const year = Number(p.year) !== Number(dhakaParts.formatToParts(new Date(Number.isFinite(now) ? now : ms)).find(x => x.type === "year")?.value)
-    ? ` ${digits(p.year, lang)}` : "";
+  const nowYear = Number.isFinite(now) && now > 0
+    ? Number(dhakaParts.formatToParts(new Date(now)).find(x => x.type === "year")?.value) : Number.NaN;
+  const year = Number(p.year) !== nowYear ? ` ${digits(p.year, lang)}` : "";
   const hour = Number(p.hour), minute = String(p.minute).padStart(2, "0"), clock = `${hour % 12 || 12}:${minute}`;
   const month = Number(p.month) - 1;
   return lang === "bn"
@@ -104,9 +105,20 @@ export function shortLeft(ms: number, lang: Lang): string {
   if (!Number.isFinite(ms) || !(ms > 0)) return lang === "bn" ? "শেষ" : "ended";
   const mins = Math.ceil(ms / MINUTE), n = (v: number) => digits(v, lang);
   if (mins < 60) return lang === "bn" ? `${n(mins)} মিনিট` : `${mins} min`;
-  if (mins < 2880) { const h = Math.floor(mins / 60); return lang === "bn" ? `${n(h)} ঘণ্টা` : `${h} h`; }
-  const d = Math.floor(mins / 1440);
-  return lang === "bn" ? `${n(d)} দিন` : `${d} days`;
+  if (mins < 180) { const h = Math.floor(mins / 60), m = mins % 60;
+    return lang === "bn" ? `${n(h)} ঘণ্টা${m ? ` ${n(m)} মিনিট` : ""}` : `${h} h${m ? ` ${m} min` : ""}`; }
+  if (mins < 2880) { const h = Math.round(mins / 60); return lang === "bn" ? `${n(h)} ঘণ্টা` : `${h} h`; }
+  const d = Math.round(mins / 1440);
+  return lang === "bn" ? `${n(d)} দিন` : `${d} ${d === 1 ? "day" : "days"}`;
+}
+/** Plain length of a permission window: "24 hours", "7 days" (receipts, share-again). */
+export function durationLabel(windowMs: number, lang: Lang): string {
+  if (!Number.isFinite(windowMs) || !(windowMs > 0)) return "—";
+  const mins = Math.round(windowMs / MINUTE), n = (v: number) => digits(v, lang);
+  if (mins < 120) return lang === "bn" ? `${n(mins)} মিনিট` : `${mins} ${mins === 1 ? "minute" : "minutes"}`;
+  if (mins < 2880) { const h = Math.round(mins / 60); return lang === "bn" ? `${n(h)} ঘণ্টা` : `${h} ${h === 1 ? "hour" : "hours"}`; }
+  const d = Math.round(mins / 1440);
+  return lang === "bn" ? `${n(d)} দিন` : `${d} ${d === 1 ? "day" : "days"}`;
 }
 
 // ---------- access state: one word for "can the provider see this right now?"
@@ -146,13 +158,15 @@ export function nextStep(status: SupportRequestStatus, access: Access): { meanin
     next: w("What they already saw can’t be taken back. You can close it, or start a new request.", "আগে যা দেখা হয়েছে তা ফিরিয়ে নেওয়া যায় না। বন্ধ করতে পারেন, অথবা নতুন অনুরোধ করুন।") };
   if (access === "expired") return { meaning: w("The sharing time ended, so the provider can no longer see this request.", "শেয়ারের সময় শেষ, তাই সেবাদাতা আর এই অনুরোধ দেখতে পাবেন না।"),
     next: w("Close it to tidy up, or share again with a new request.", "গুছিয়ে রাখতে বন্ধ করুন, অথবা নতুন অনুরোধে আবার শেয়ার করুন।") };
-  if (access === "unknown" || access === "scheduled") return { meaning: w("Current access could not be confirmed from the permission times.", "অনুমতির সময় থেকে বর্তমান প্রবেশ নিশ্চিত করা যায়নি।"), next: w("Refresh current access. Do not assume sharing has stopped.", "বর্তমান অনুমতি আবার যাচাই করুন। শেয়ার বন্ধ হয়েছে ধরে নেবেন না।") };
-  if (access === "legacy") return { meaning: w("This is an older request with no sharing receipt.", "এটি পুরোনো অনুরোধ, এতে সম্মতির রসিদ নেই।"),
-    next: w("Close it, then make a new reviewed request.", "বন্ধ করে পর্যালোচনা করে নতুন অনুরোধ করুন।") };
+  if (access === "scheduled") return { meaning: w("Sharing has not started yet. The provider cannot see this request until the approved start time.", "শেয়ার এখনও শুরু হয়নি। অনুমোদিত শুরুর সময়ের আগে সেবাদাতা এই অনুরোধ দেখতে পাবেন না।"),
+    next: w("You can stop sharing now so it never starts, or wait for the start time.", "এখনই শেয়ার বন্ধ করে দিতে পারেন যাতে শুরুই না হয়, অথবা শুরুর সময় পর্যন্ত অপেক্ষা করুন।") };
+  if (access === "unknown") return { meaning: w("Current access could not be confirmed from the permission times.", "অনুমতির সময় থেকে বর্তমান প্রবেশ নিশ্চিত করা যায়নি।"), next: w("Refresh current access, or stop sharing to be sure. Do not assume sharing has stopped.", "বর্তমান অনুমতি আবার যাচাই করুন, অথবা নিশ্চিত হতে শেয়ার বন্ধ করুন। শেয়ার বন্ধ হয়েছে ধরে নেবেন না।") };
+  if (access === "legacy") return { meaning: w("This is an older request with no sharing receipt, so its exact sharing times cannot be shown.", "এটি পুরোনো অনুরোধ, এতে সম্মতির রসিদ নেই, তাই শেয়ারের নির্দিষ্ট সময় দেখানো যায় না।"),
+    next: w("Stop sharing to end any access, then make a new reviewed request if you still need help.", "কোনো প্রবেশ থাকলে শেষ করতে শেয়ার বন্ধ করুন, তারপর দরকার হলে পর্যালোচনা করে নতুন অনুরোধ করুন।") };
   const byStatus: Record<Exclude<SupportRequestStatus, "closed">, { meaning: Words; next: Words }> = {
-    submitted: { meaning: w("Saved on PROHOR. It has not been delivered to the demo queue yet.", "প্রহরে সংরক্ষিত। এখনও ডেমো তালিকায় পৌঁছায়নি।"),
+    submitted: { meaning: w("Saved on PROHOR. Submitted is not delivered, and neither means a provider has acknowledged it.", "প্রহরে সংরক্ষিত। জমা দেওয়া মানেই পৌঁছেছে নয়, আর কোনোটিতেই সেবাদাতা গ্রহণ নিশ্চিত করেছেন বোঝায় না।"),
       next: w("Refresh in a moment. If it stays like this, check your connection.", "একটু পরে আবার দেখুন। একই থাকলে সংযোগ দেখুন।") },
-    delivered: { meaning: w("Your request reached the demo queue. A demo provider has not acknowledged it yet.", "আপনার অনুরোধ ডেমো তালিকায় পৌঁছেছে। ডেমো সেবাদাতা এখনও গ্রহণের বিষয়টি নিশ্চিত করেননি।"),
+    delivered: { meaning: w("Your request reached the demo queue. A demo provider has not acknowledged it yet — acknowledgement is a separate step from delivery, and from merely opening it.", "আপনার অনুরোধ ডেমো তালিকায় পৌঁছেছে। ডেমো সেবাদাতা এখনও গ্রহণের বিষয়টি নিশ্চিত করেননি — গ্রহণ নিশ্চিত করা পৌঁছানো থেকে আলাদা ধাপ, শুধু খোলা থেকেও আলাদা।"),
       next: w("Nothing for you to do. Refresh in a moment, or close the request if you no longer need it.", "আপনার কিছু করার নেই। একটু পরে আবার দেখুন, অথবা আর দরকার না হলে বন্ধ করুন।") },
     acknowledged: { meaning: w("A demo provider has acknowledged your request.", "একজন ডেমো সেবাদাতা আপনার অনুরোধ গ্রহণ করেছেন।"),
       next: w("A reply may come. Nothing is guaranteed, and nobody watches this live.", "উত্তর আসতে পারে। নিশ্চয়তা নেই, এবং কেউ সরাসরি নজর রাখছেন না।") },
@@ -336,8 +350,9 @@ export function ringNodes(active: readonly ListRequest[], names: Readonly<Record
   const people = new Map<string, ListRequest[]>();
   for (const item of active) people.set(item.recipientUserId, [...(people.get(item.recipientUserId) ?? []), item]);
   return [...people.entries()].sort((a, b) => Math.min(...a[1].map(item => item.coordination ? msLeft(item.coordination.expiresAt, now) : Infinity)) - Math.min(...b[1].map(item => item.coordination ? msLeft(item.coordination.expiresAt, now) : Infinity))).slice(0, 6).map(([personId, requests]) => {
-    const name = (names[personId] ?? "").trim() || "?";
-    return { id: personId, name, initial: [...name][0]?.toUpperCase() ?? "?",
+    const known = (names[personId] ?? "").trim();
+    const name = known;
+    return { id: personId, name, initial: known ? [...known][0]?.toUpperCase() ?? "•" : "•",
       frac: Math.min(...requests.map(item => item.coordination ? fractionLeft(item.coordination, now) : 0)),
       soon: requests.some(item => accessState(item, now) === "ending_soon"),
       msLeft: Math.min(...requests.map(item => item.coordination ? msLeft(item.coordination.expiresAt, now) : 0)) };
@@ -349,8 +364,11 @@ export type QueueFilter = "new" | "progress" | "replied" | "all";
 type QueueRow = { id: string; status: SupportRequestStatus; createdAt: string; coordination?: Receipt };
 const FILTER_STATUS: Record<Exclude<QueueFilter, "all">, readonly SupportRequestStatus[]> = { new: ["submitted", "delivered"], progress: ["acknowledged"], replied: ["responded"] };
 export function queueView<T extends QueueRow>(items: readonly T[], now: number, filter: QueueFilter) {
-  // Same rule the workspace already applied: closed, revoked and expired requests never reach a provider's list.
-  const open = items.filter(item => item.status !== "closed" && (!item.coordination || isOpenAccess(accessState(item, now))));
+  // Closed, revoked and expired requests never reach a provider's list.
+  // Scheduled, unconfirmed and legacy requests stay listed and counted so
+  // the tab numbers match the loaded requests; the detail view hides
+  // their content until access is actually open.
+  const open = items.filter(item => item.status !== "closed" && !["revoked", "expired", "closed"].includes(accessState(item, now)));
   const count = (f: QueueFilter) => f === "all" ? open.length : open.filter(item => FILTER_STATUS[f].includes(item.status)).length;
   const rows = open.filter(item => filter === "all" || FILTER_STATUS[filter].includes(item.status)).sort((a, b) => {
     const x = a.coordination ? Date.parse(a.coordination.expiresAt) : Infinity, y = b.coordination ? Date.parse(b.coordination.expiresAt) : Infinity;

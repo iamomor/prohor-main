@@ -97,3 +97,17 @@ test("facility names with generic words are not distorted", () => {
   assert.equal(p("find a good hospital near me").filters.q, "");
   assert.equal(p("আমার বাসার কাছে ভালো হাসপাতাল কোথায়").filters.q, "");
 });
+
+test("a district word starting a facility name stays in the search words", () => {
+  const en = p("Dhaka Medical College Hospital", true);
+  assert.equal(en.filters.q, "dhaka medical college");
+  assert.equal(en.filters.district, "Dhaka");
+  assert.equal(en.filters.kind, "hospital");
+  const bn = p("ঢাকা মেডিকেল", true);
+  assert.equal(bn.filters.q, "ঢাকা মেডিকেল");
+  assert.equal(bn.filters.district, "Dhaka");
+  // Area-only mentions still leave the name search alone.
+  assert.equal(p("hospital in Dhaka", true).filters.q, "");
+  assert.equal(p("Square Hospital Dhaka", true).filters.q, "square");
+  assert.equal(p("Dhaka hospital", true).filters.q, "");
+});

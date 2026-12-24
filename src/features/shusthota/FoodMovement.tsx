@@ -7,7 +7,7 @@ import { getActivityPreferences, saveActivityPreferences, ShusthotaApiError } fr
 import { foodFor, type FoodStage } from "./nutrition";
 import { getPublishedActivityPlans } from "./reviewed-content";
 import { PublicEducationPick } from "./PublicEducationPick";
-import { deviceKey, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
+import { deviceKey, deviceOwnerId, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
 import { deviceDateWords } from "./format";
 import { bdDigits } from "./V6Ui";
 
@@ -47,8 +47,15 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
   const saveAttempt = useRef<{ selection: string; retryKey: string; occurredAt: string } | null>(null);
   // Her own stage choice persists on this device (namespaced to the verified
   // signed-in user, like other Shusthota device prefs) so it survives reload.
+  const stageOwnerRef = useRef<string | null | undefined>(undefined);
   useEffect(() => {
     const read = () => {
+      const owner = deviceOwnerId();
+      if (stageOwnerRef.current !== undefined && stageOwnerRef.current !== owner) {
+        // Account switch: the previous user's stage choice must not stay.
+        setChosen(null);
+      }
+      stageOwnerRef.current = owner;
       const key = deviceKey("prohor.shusthota.food-stage");
       if (!key) return;
       try {
@@ -75,7 +82,7 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
   }
   const current = chosen ?? stage;
   const stageKnown = stageLoaded || chosen !== null;
-  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-GB";
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
   const items = stageKnown ? foodFor(current, language === "bn" ? "bn" : "en") : [];
   const reviewDate = (value: string) => {
     const date = new Date(`${value}T12:00:00Z`);
@@ -83,13 +90,22 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
   };
   const plans = getPublishedActivityPlans(language === "bn" ? "bn" : "en");
 
+  const loadSeq = useRef(0);
+  const dirtyRef = useRef(false);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     try {
       const entries = await getActivityPreferences();
-      setSelected(entries[0]?.preferences ?? []);
+      if (seq !== loadSeq.current) return;
+      // A background reload must never overwrite toggles she just made.
+      if (!dirtyRef.current) {
+        const latest = [...entries].sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))[0];
+        setSelected(latest?.preferences ?? []);
+      }
       setLoaded(true);
       setLoadFailed(false);
     } catch {
+      if (seq !== loadSeq.current) return;
       setLoaded(false);
       setLoadFailed(true);
       setMessage({ kind: "error", text: { en: "Movement choices could not be loaded, so the choices below are off until they load.", bn: "নড়াচড়ার পছন্দ আনা যায়নি, তাই সেগুলো না আসা পর্যন্ত নিচের পছন্দগুলো বন্ধ আছে।" } });
@@ -100,12 +116,18 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
     const controller = new AbortController();
     void fetch("/api/google-health/wellbeing?days=1", { cache: "no-store", signal: controller.signal })
       .then(response => (response.ok ? response.json() : null))
-      .then((body: { steps?: { date: string; steps?: number; activeMinutes?: number }[] } | null) => { if (body?.steps?.[0]) setSteps(body.steps[0]); })
+      .then((body: { steps?: { date: string; steps?: number; activeMinutes?: number }[] } | null) => {
+        const latest = [...(body?.steps ?? [])]
+          .filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day.date))
+          .sort((a, b) => b.date.localeCompare(a.date))[0];
+        if (latest) setSteps(latest);
+      })
       .catch(() => { /* not connected: the line does not show */ });
     return () => controller.abort();
   }, []);
 
   function toggle(value: Pref) {
+    dirtyRef.current = true;
     setSelected(list => (value === "none" ? (list.includes("none") ? [] : ["none"]) : list.includes(value) ? list.filter(item => item !== value) : [...list.filter(item => item !== "none"), value]));
     setMessage(null);
   }
@@ -125,6 +147,7 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
         { retryKey: attempt.retryKey, occurredAt: attempt.occurredAt },
       );
       saveAttempt.current = null;
+      dirtyRef.current = false;
       setMessage({ kind: "ok", text: { en: "Saved. It shows in Looking back.", bn: "সংরক্ষিত। এটি ‘পেছনে ফিরে দেখা’ অংশে দেখা যাবে।" } });
       onSaved?.();
     } catch (cause) {
@@ -159,7 +182,9 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
                 <details className="faq" key={item.topic}>
                   <summary>{item.question}</summary>
                   <div><p className="sm">{item.text}</p>
-                    <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "Reviewed", bn: "যাচাই করা" })}{item.reviewDue && <> · {t({ en: "next review", bn: "পরবর্তী পর্যালোচনা" })} <time dateTime={item.reviewDue}>{reviewDate(item.reviewDue)}</time></>} · <a href={item.url}>{t({ en: "Source", bn: "উৎস" })}</a></p>
+                    <p className="xs mu" style={{ marginTop: 6 }}>{item.reviewDue && item.reviewDue < new Date().toISOString().slice(0, 10)
+                    ? t({ en: "Review overdue", bn: "পর্যালোচনার সময় পেরিয়ে গেছে" })
+                    : t({ en: "Reviewed", bn: "যাচাই করা" })}{item.reviewDue && <> · {t({ en: "next review", bn: "পরবর্তী পর্যালোচনা" })} <time dateTime={item.reviewDue}>{reviewDate(item.reviewDue)}</time></>} · <a href={item.url}>{t({ en: "Source", bn: "উৎস" })}</a></p>
                     <SpeakButton allowHosted text={`${item.question}. ${item.text}`} /></div>
                 </details>
               ))}
@@ -172,7 +197,7 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
           {steps && <p className="device" style={{ background: "var(--sf)", margin: 0 }}><span className="src"><b>Google Health</b> · {t({ en: "via Jibonrekha", bn: "জীবনরেখার মাধ্যমে" })}</span><br />{t(deviceDateWords(steps.date, language))}{" "}{steps.steps !== undefined && <b>{steps.steps.toLocaleString(locale)} {t({ en: "steps", bn: "ধাপ" })}</b>}{steps.steps !== undefined && steps.activeMinutes !== undefined && " · "}{steps.activeMinutes !== undefined && <b>{steps.activeMinutes.toLocaleString(locale)} {t({ en: "active minutes", bn: "সক্রিয় মিনিট" })}</b>} <span className="mu xs">{t({ en: "(information only)", bn: "(শুধু তথ্য)" })}</span></p>}
           <h3 style={{ marginTop: 16 }}>{t({ en: "Movement you enjoy", bn: "যে নড়াচড়া আপনার ভালো লাগে" })}</h3>
           <div className="vlist" role="group" aria-label={t({ en: "Movement you enjoy", bn: "যে নড়াচড়া আপনার ভালো লাগে" })} style={{ marginTop: 4 }}>
-            {prefs.map(item => <button key={item.value} type="button" className="opt topic-chip" aria-pressed={selected.includes(item.value)} disabled={!loaded} aria-describedby={!loaded ? "movement-load-state" : undefined} onClick={() => toggle(item.value)}>{t(item.label)}</button>)}
+            {prefs.map(item => <button key={item.value} type="button" className="opt topic-chip" aria-pressed={selected.includes(item.value)} disabled={!loaded || busy} aria-describedby={!loaded ? "movement-load-state" : undefined} onClick={() => toggle(item.value)}>{t(item.label)}</button>)}
           </div>
           {!loaded && <p className="sm mu" id="movement-load-state" role="status" style={{ marginTop: 8 }}>{loadFailed
             ? <>{t({ en: "Your saved choices could not be loaded. ", bn: "আপনার সংরক্ষিত পছন্দ আনা যায়নি। " })}<button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></>

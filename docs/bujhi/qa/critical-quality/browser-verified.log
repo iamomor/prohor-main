@@ -1,0 +1,55 @@
+node : node:internal/modules/run_main:107
+At line:6 char:260
++ ... ntract.log; node tests/fixtures/bujhi/acceptance/critical-quality.bro ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+ExpectError: expect(locator).toBeEnabled() failed
+
+Locator: getByTestId('bujhi-image-entry').locator('#bujhi-photo-gallery')
+Expected: enabled
+Timeout: 5000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeEnabled" getByTestId('bujhi-image-entry').locator('#bujhi-photo-gallery') with timeout 5000ms
+  - waiting for getByTestId('bujhi-image-entry').locator('#bujhi-photo-gallery')
+
+    at captureRawStack (F:\prohor-main\node_modules\playwright-core\lib\coreBundle.js:9551:17)
+    at callMatcherAsStep (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13342:57)
+    at Object.toBeEnabled (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13334:23)
+    at F:\prohor-main\tests\fixtures\bujhi\acceptance\critical-quality.browser.mjs:5:526 {
+  matcherResult: {
+    message: 'expect(locator).toBeEnabled() failed\n' +
+      '\n' +
+      "Locator: getByTestId('bujhi-image-entry').locator('#bujhi-photo-gallery')\n" +
+      'Expected: enabled\n' +
+      'Timeout: 5000ms\n' +
+      'Error: element(s) not found\n' +
+      '\n' +
+      'Call log:\n' +
+      `  - Expect "toBeEnabled" getByTestId('bujhi-image-entry').locator('#bujhi-photo-gallery') with timeout 
+5000ms\n` +
+      "  - waiting for getByTestId('bujhi-image-entry').locator('#bujhi-photo-gallery')\n",
+    pass: false,
+    actual: undefined,
+    name: 'toBeEnabled',
+    expected: 'enabled',
+    log: [
+      `  - Expect "toBeEnabled" getByTestId('bujhi-image-entry').locator('#bujhi-photo-gallery') with timeout 5000ms`,
+      "  - waiting for getByTestId('bujhi-image-entry').locator('#bujhi-photo-gallery')"
+    ],
+    timeout: 5000,
+    ariaSnapshot: '- img\n' +
+      '- heading "This page couldn’t load" [level=1]\n' +
+      '- paragraph: Reload to try again, or go back.\n' +
+      '- button "Reload"\n' +
+      '- button "Back"'
+  }
+}
+
+Node.js v24.13.0

@@ -28,6 +28,25 @@ const ACCOUNTS = {
   b: accountOf({ language: "en" }),
 };
 
+test("new device settings validate independently and stay outside account sync", () => {
+  const access = prefs.sanitizePreferences({
+    _schemaVersion: 4, highContrast: false, surfaces: "solid",
+    feedbackSeconds: 30, highlightControl: true, largeControls: true,
+  });
+  assert.equal(access.highContrast, false);
+  assert.deepEqual(
+    [access.surfaces, access.feedbackSeconds, access.highlightControl, access.largeControls],
+    ["solid", 30, true, true],
+  );
+  const invalid = prefs.sanitizePreferences({ surfaces: "opaque", feedbackSeconds: "10", highlightControl: "true" });
+  assert.deepEqual([invalid.surfaces, invalid.feedbackSeconds, invalid.highlightControl], ["system", 0, false]);
+  const device = { access, reading };
+  for (const localKey of ["surfaces", "feedbackSeconds", "highlightControl", "largeControls"]) {
+    assert.equal(Object.hasOwn(mapping.accountPatch(device, ACCOUNTS.a), localKey), false);
+    assert.equal(mapping.applyAccount(ACCOUNTS.b, device).access[localKey], access[localKey]);
+  }
+});
+
 function harness() {
   let device = structuredClone(guest), session = null, who = null;
   const saves = [];
@@ -75,8 +94,11 @@ test("A: guest → mother A → sign out restores the guest's own device setting
   assert.equal(h.controller.useAccount().status, "applied");
   assert.equal(h.device().access.textScale, "extra-large");
   assert.equal(h.device().access.readAloud, null, "never chosen on this device: buttons stay shown");
+  const deviceOnly = { surfaces: "solid", highlightControl: true, largeControls: true, feedbackSeconds: 10 };
+  h.deps.writeDevice({ ...h.device(), access: { ...h.device().access, ...deviceOnly } });
+  h.controller.deviceChanged();
   h.signIn(null); await h.controller.refresh();
-  assert.deepEqual(h.device(), guest);
+  assert.deepEqual(h.device(), { ...guest, access: { ...guest.access, ...deviceOnly } });
   assert.equal(h.session(), null);
 });
 

@@ -150,6 +150,29 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const [support, setSupport] = useState<WakeSupport | null>(null);
   const [micBlocked, setMicBlocked] = useState(false);
   const [open, setOpen] = useState(false);
+  // The FAB must not sit over a modal dialog/panel or the page's bottom
+  // controls (side panel, save bars). Behaviour only: it steps aside
+  // while either is in the way and returns on scroll-up/close. Never
+  // while its own panel is open or it is listening.
+  const [obscured, setObscured] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const modal = document.querySelector('dialog[open][aria-modal="true"]');
+      const root = document.documentElement;
+      const nearBottom = root.scrollHeight > window.innerHeight + 240
+        && window.innerHeight + window.scrollY >= root.scrollHeight - 120;
+      setObscured(Boolean(modal) || nearBottom);
+    };
+    const queue = () => { if (!frame) frame = window.requestAnimationFrame(check); };
+    check();
+    const observer = new MutationObserver(queue);
+    observer.observe(document.body, { attributes: true, attributeFilter: ["open"], childList: true, subtree: true });
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    return () => { observer.disconnect(); window.removeEventListener("scroll", queue); window.removeEventListener("resize", queue); if (frame) window.cancelAnimationFrame(frame); };
+  }, []);
   const openRef = useRef(false);
   useEffect(() => { openRef.current = open; }, [open]);
   const [typing, setTyping] = useState(false); // she asked to type: the text box stays open
@@ -1514,7 +1537,7 @@ function VoiceCircle({ pathname }: { pathname: string }) {
   const showForm = typing || state.s === "error" || isSecret(pending) || listensInEnglish(pending) || pending?.type === "task";
 
   return (
-    <div className="prohor-voice" lang={language} data-open={open ? "true" : undefined}>
+    <div className="prohor-voice" lang={language} data-open={open ? "true" : undefined} style={obscured && !open ? { visibility: "hidden", pointerEvents: "none" } : undefined} aria-hidden={obscured && !open || undefined}>
       {open && (
         <div ref={panel} id={panelId} className="prohor-voice-panel" role="region" aria-label={label}>
           <div className="prohor-voice-top">

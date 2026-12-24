@@ -1,0 +1,8 @@
+warning: in the working copy of 'src/features/bujhi/AccountReportReview.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/features/bujhi/ImageMedicalEntry.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/features/bujhi/ReportReview.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/features/bujhi/ReportUpload.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/features/bujhi/ocr-parser.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/features/bujhi/ocr-service.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/features/bujhi/report-understanding.test.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/features/bujhi/validation.test.mjs', LF will be replaced by CRLF the next time Git touches it

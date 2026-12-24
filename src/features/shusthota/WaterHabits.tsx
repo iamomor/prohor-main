@@ -151,8 +151,22 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
         const known = new Set(merged.map(habit => habit.id));
         // Stable position: oldest first, newly added habits append at the
         // end and never jump to the top after the background reload.
-        const ordered = [...merged, ...[...optimisticHabits.current.values()].filter(habit => !known.has(habit.id) && !archivedHabits.current.has(habit.id))]
+        const sorted = [...merged, ...[...optimisticHabits.current.values()].filter(habit => !known.has(habit.id) && !archivedHabits.current.has(habit.id))]
           .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
+        // One habit, one row, in either language: a Bangla-labelled and an
+        // English-labelled copy of the same known habit (created before
+        // the duplicate guard, or seeded in one language after being added
+        // in the other) rendered as two rows and doubled the rail count
+        // (live: BN 8/8 vs EN 4/4 for the same data). Keep the oldest row;
+        // done is true when either copy was completed today.
+        const byLabel = new Map<string, Habit>();
+        for (const habit of sorted) {
+          const key = normalizeHabitLabel(habit.label);
+          const prior = byLabel.get(key);
+          if (!prior) byLabel.set(key, habit);
+          else byLabel.set(key, { ...prior, done: prior.done === null || habit.done === null ? (prior.done ?? habit.done) : prior.done || habit.done, events: [...prior.events, ...habit.events.filter(event => !prior.events.some(item => item.id === event.id))] });
+        }
+        const ordered = [...byLabel.values()];
         setHabits(ordered);
       }
       setLoadError(water.status === "rejected" || active.status === "rejected" || withEvents.some(item => item.done === null));
@@ -176,7 +190,8 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
         const habit: Habit = { id: detail.id, label: detail.label, icon, created_at: new Date().toISOString(), events: [], done: false, busy: false };
         optimisticHabits.current.set(habit.id, habit);
         setHabits(list => (list.some(item => item.id === habit.id) ? list : [...list, habit]));
-        setHabitsLoaded(true);
+        // Not habitsLoaded: one optimistic habit is not the whole list, and
+        // the rail must not present a partial total as the true one.
       }
       void load();
     };
@@ -190,7 +205,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
   }, [total, habits, onToday, waterLoaded, habitsLoaded]);
 
   const amountRangeError = (): Words => ({
-    en: `Enter a whole amount from ${(1).toLocaleString("en-BD")} to ${MAX_ML.toLocaleString("en-BD")} ml.`,
+    en: `Enter a whole amount from ${(1).toLocaleString("en-BD")} to ${MAX_ML.toLocaleString("en-BD")} mL.`,
     bn: `${(1).toLocaleString("bn-BD-u-nu-beng")} থেকে ${MAX_ML.toLocaleString("bn-BD-u-nu-beng")} মি.লি.-এর মধ্যে একটি পূর্ণ সংখ্যা লিখুন।`,
   });
   /** Custom amount typed by hand: Bangla digits welcome, decimals not. */
@@ -315,7 +330,7 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
       const habit: Habit = { id: savedHabit.id, label, icon: symbol, created_at: new Date().toISOString(), events: [], done: false, busy: false };
       optimisticHabits.current.set(habit.id, habit);
       setHabits(list => (list.some(item => item.id === habit.id) ? list : [...list, habit]));
-      setHabitsLoaded(true);
+      // Not habitsLoaded until a real load settles (see above).
       setName("");
       // Reload this list (via its own listener) and resync the weather
       // heat-idea buttons, which listen for the same event.
@@ -494,26 +509,26 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
           <div>
             <p className="sm mu">{t({ en: "Pick a size, then pour", bn: "একটি মাপ বেছে ঢালুন" })}</p>
             <p className="xs mu">{!waterLoaded
-              ? t({ en: `Today's water is still loading. The glass only previews the ${cup.toLocaleString(locale)} ml you chose.`, bn: `আজকের পানির হিসাব এখনও আনা হচ্ছে। গ্লাসে শুধু আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })
+              ? t({ en: `Today's water is still loading. The glass only previews the ${cup.toLocaleString(locale)} mL you chose.`, bn: `আজকের পানির হিসাব এখনও আনা হচ্ছে। গ্লাসে শুধু আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })
               : total > 0
-              ? t({ en: `The glass previews the ${cup.toLocaleString(locale)} ml you chose.`, bn: `গ্লাসে আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })
-              : t({ en: `Nothing poured yet today. The pale glass only previews the ${cup.toLocaleString(locale)} ml you chose.`, bn: `আজ এখনও কিছু ঢালা হয়নি। হালকা গ্লাসে শুধু আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })}</p>
+              ? t({ en: `The glass previews the ${cup.toLocaleString(locale)} mL you chose.`, bn: `গ্লাসে আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })
+              : t({ en: `Nothing poured yet today. The pale glass only previews the ${cup.toLocaleString(locale)} mL you chose.`, bn: `আজ এখনও কিছু ঢালা হয়নি। হালকা গ্লাসে শুধু আপনার বেছে নেওয়া ${cup.toLocaleString(locale)} মি.লি. দেখানো হচ্ছে।` })}</p>
             <div className="cups" role="group" aria-label={t({ en: "Amount", bn: "পরিমাণ" })}>
               {cups.map(item => (
                 <button key={item.ml} type="button" className="cup" aria-pressed={cup === item.ml} onClick={() => { setCup(item.ml); setLevel(item.ml); setWaterError(null); setWaterNotice(null); }}>
                   <svg viewBox="0 0 32 34" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true"><path d={item.shape} /></svg>
-                  {`${item.ml.toLocaleString(locale)} ${t({ en: "ml", bn: "মি.লি." })}`}<span className="xs">{t(item.name)}</span>
+                  {`${item.ml.toLocaleString(locale)} ${t({ en: "mL", bn: "মি.লি." })}`}<span className="xs">{t(item.name)}</span>
                 </button>
               ))}
             </div>
             <div className="row">
-              <button type="button" className="btn p" disabled={waterBusy} aria-busy={waterBusy || undefined} onClick={() => void pour(cup)}>{`${t({ en: "Pour", bn: "ঢালুন" })} ${cup.toLocaleString(locale)} ${t({ en: "ml", bn: "মি.লি." })}`}</button>
+              <button type="button" className="btn p" disabled={waterBusy} aria-busy={waterBusy || undefined} onClick={() => void pour(cup)}>{`${t({ en: "Pour", bn: "ঢালুন" })} ${cup.toLocaleString(locale)} ${t({ en: "mL", bn: "মি.লি." })}`}</button>
               <button type="button" className="link plain sm" aria-expanded={customOpen} onClick={() => setCustomOpen(value => !value)}>{t({ en: "Other amount", bn: "অন্য পরিমাণ" })}</button>
             </div>
             {customOpen && (
               <form className="water-custom-form" onSubmit={event => { event.preventDefault(); pourCustom(); }}>
                 <input value={custom} inputMode="numeric" autoComplete="off"
-                  aria-label={t({ en: `Amount in ml, ${(1).toLocaleString(locale)} to ${MAX_ML.toLocaleString(locale)}`, bn: `মিলিলিটারে পরিমাণ, ${(1).toLocaleString(locale)} থেকে ${MAX_ML.toLocaleString(locale)}` })}
+                  aria-label={t({ en: `Amount in mL, ${(1).toLocaleString(locale)} to ${MAX_ML.toLocaleString(locale)}`, bn: `মিলিলিটারে পরিমাণ, ${(1).toLocaleString(locale)} থেকে ${MAX_ML.toLocaleString(locale)}` })}
                   aria-invalid={waterError ? true : undefined}
                   placeholder={language === "bn" ? `যেমন ${(250).toLocaleString(locale)}` : `e.g. ${(250).toLocaleString(locale)}`}
                   onChange={event => { setCustom(event.target.value); setWaterError(null); setWaterNotice(null); }} />
@@ -526,22 +541,22 @@ export function WaterHabits({ onSaved, onToday, refreshVersion = 0, children }: 
               {loading && !waterLoaded
                 ? <span role="status" aria-label={t({ en: "Loading today's water…", bn: "আজকের পানির হিসাব আনা হচ্ছে…" })}><span className="lb-sr-only">{t({ en: "Loading today's water…", bn: "আজকের পানির হিসাব আনা হচ্ছে…" })}</span><span className="wh-skeleton wh-skeleton-total" aria-hidden="true" /></span>
                 : <b className="big" aria-live="polite" style={{ fontFamily: "var(--head)", fontSize: "1.6em" }}>{waterLoaded ? total.toLocaleString(locale) : "—"}</b>}
-              {" "}<span className="mu sm">{t({ en: "ml today", bn: "মি.লি. আজ" })}</span>
+              {" "}<span className="mu sm">{t({ en: "mL today", bn: "মি.লি. আজ" })}</span>
             </p>
             <div className="pours">
               {entries.length === 0 ? (loading && !waterLoaded
                   ? <span role="status" aria-label={t({ en: "Loading…", bn: "আনা হচ্ছে…" })}><span className="lb-sr-only">{t({ en: "Loading…", bn: "আনা হচ্ছে…" })}</span><span className="wh-skeleton wh-skeleton-chip" aria-hidden="true" /></span>
                   : <span className="mu">{!waterLoaded ? t({ en: "Water log unavailable", bn: "পানির হিসাব পাওয়া যায়নি" }) : t({ en: "No water noted yet today", bn: "আজকের পানির হিসাব এখনও রাখা হয়নি" })}</span>)
                 : [...entries].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at)).map(entry => (
-                  <span key={entry.id}><time dateTime={entry.occurred_at}>{time(entry.occurred_at)}</time> · {entry.amount_ml.toLocaleString(locale)} {t({ en: "ml", bn: "মি.লি." })}
+                  <span key={entry.id}><time dateTime={entry.occurred_at}>{time(entry.occurred_at)}</time> · {entry.amount_ml.toLocaleString(locale)} {t({ en: "mL", bn: "মি.লি." })}
                     {confirmRemoveWaterId === entry.id ? <>
                       <button type="button" autoFocus disabled={removingWater.has(entry.id)} style={{ minHeight: 44, minWidth: 44, paddingInline: 8 }}
-                        aria-label={`${t({ en: "Yes, remove", bn: "হ্যাঁ, সরান" })} ${entry.amount_ml.toLocaleString(locale)} ${t({ en: "ml", bn: "মি.লি." })}, ${time(entry.occurred_at)}`}
+                        aria-label={`${t({ en: "Yes, remove", bn: "হ্যাঁ, সরান" })} ${entry.amount_ml.toLocaleString(locale)} ${t({ en: "mL", bn: "মি.লি." })}, ${time(entry.occurred_at)}`}
                         onClick={() => { setConfirmRemoveWaterId(null); void removeWater(entry); }}>{t({ en: "Yes, remove", bn: "হ্যাঁ, সরান" })}</button>
                       <button type="button" style={{ minHeight: 44, minWidth: 44, paddingInline: 8 }}
                         onClick={() => setConfirmRemoveWaterId(null)}>{t({ en: "Keep", bn: "রাখুন" })}</button>
                     </> : <button type="button" disabled={removingWater.has(entry.id)} style={{ minHeight: 44, minWidth: 44, paddingInline: 8 }}
-                      aria-label={`${t({ en: "Remove", bn: "সরান" })} ${entry.amount_ml.toLocaleString(locale)} ${t({ en: "ml", bn: "মি.লি." })}, ${time(entry.occurred_at)}`}
+                      aria-label={`${t({ en: "Remove", bn: "সরান" })} ${entry.amount_ml.toLocaleString(locale)} ${t({ en: "mL", bn: "মি.লি." })}, ${time(entry.occurred_at)}`}
                       onClick={() => setConfirmRemoveWaterId(entry.id)}>{t({ en: "Remove", bn: "সরান" })}</button>}
                   </span>
                 ))}

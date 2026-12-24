@@ -1,0 +1,27 @@
+[
+  {
+    "name": "cbc",
+    "rows": [
+      "TestHemoglobinValue and unit12.8 g/dLPrinted interval11-16ReviewReady for your reviewCorrect valueHemoglobin: valueHemoglobin: unit (if printed)Hemoglobin: printed reference (if available)Test name (if needed)Show sourceExclude",
+      "TestWBCValue and unit7400 /cummPrinted interval4000-10000ReviewReady for your reviewCorrect valueWBC: valueWBC: unit (if printed)WBC: printed reference (if available)Test name (if needed)Show sourceExclude",
+      "TestPlatelet CountValue and unit245000 /cummPrinted interval150000-400000ReviewReady for your reviewCorrect valuePlatelet Count: valuePlatelet Count: unit (if printed)Platelet Count: printed reference (if available)Test name (if needed)Show sourceExclude",
+      "TestMCVValue and unit86.7 fLPrinted interval80-100ReviewReady for your reviewCorrect valueMCV: valueMCV: unit (if printed)MCV: printed reference (if available)Test name (if needed)Show sourceExclude",
+      "TestHctValue and unit39.9 %Printed interval35-47ReviewReady for your reviewCorrect valueHct: valueHct: unit (if printed)Hct: printed reference (if available)Test name (if needed)Show sourceExclude",
+      "TestRDW-CVValue and unit12.9 %Printed interval11-15ReviewReady for your reviewCorrect valueRDW-CV: valueRDW-CV: unit (if printed)RDW-CV: printed reference (if available)Test name (if needed)Show sourceExclude",
+      "TestRBC CountValue and unit4.61 10M2/LPrinted interval40-55ReviewNeeds individual checkingChecked against sourceCorrect valueRBC Count: valueRBC Count: unit (if printed)RBC Count: printed reference (if available)Test name (if needed)Show sourceExclude",
+      "TestMCHValue and unit27.8 PgPrinted interval27-33ReviewNeeds individual checkingChecked against sourceCorrect valueMCH: valueMCH: unit (if printed)MCH: printed reference (if available)Test name (if needed)Show sourceExclude"
+    ],
+    "summary": "Blood tests\n\nYour report, in simple words\nListen to the summary\nReading options\n\nReady. Your text remains available to read.\n\nThis report contains blood cell measurements.\n\nThese results describe oxygen-carrying red cells, white cells involved in defense, and platelets involved in clotting.\n\nThe report records: Hemoglobin: 12.8 g/dL.\n\nOf 6 checked findings, 6 have a usable printed reference. The comparable findings match the printed interval or expectation.\n\nAn educational explanation of the information you checked. Matching a printed interval does not confirm good health; a difference alone is not a diagnosis.\n\nResults and what they mean\nBlood cell measurements\nTest and result\nPrinted reference and comparison\nHemoglobin\n\n12.8 g/dL\n\n11-16\n\nWithin printed interval\n\nMeaning and source\nWBC\n\n7400 /cumm\n\n4000-10000\n\nWithin printed interval\n\nMeaning and source\nPlatelet Count\n\n245000 /cumm\n\n150000-400000\n\nWithin printed interval\n\nMeaning and source\nMCV\n\n86.7 fL\n\n80-100\n\nWithin printed interval\n\nMeaning and source\nHct\n\n39.9 %\n\n35-47\n\nWithin printed interval\n\nMeaning and source\nRDW-CV\n\n12.9 %\n\n11-15\n\nWithin printed interval\n\nMeaning and source\nWhat remains uncertain\n\nAwaiting your check; excluded from the summary: RBC Count, MCH\n\nComplete source wording\nQuestions for your care visit\nWhat does this hemoglobin result mean at my stage of pregnancy? Do I need any other tests?\nWhat does this result mean alongside my other blood tests? Is follow-up needed?\nWhat does this platelet result mean alongside my other blood tests? Does it need repeating?\nSave to my visit questions\n\nLearn about a term with Barta\nFind care with Poth\nSafety information and urgent help\n\nDo not diagnose a condition or change medicines from this explanation. No report has been sent or saved automatically.",
+    "errors": [],
+    "writes": [],
+    "actualOcr": true
+  },
+  {
+    "name": "nested-preview",
+    "rows": [],
+    "summary": "",
+    "errors": [],
+    "writes": [],
+    "actualOcr": true
+  }
+]

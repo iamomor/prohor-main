@@ -7,7 +7,7 @@ import type { SupportRequest } from "@/lib/contracts/bondhon";
 import { careFetch } from "./client";
 import { fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
 import { createPortal } from "react-dom";
-import { accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, shortLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
+import { accessState, accessWords, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, shortLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
 import { RevokeDialog } from "./RevokeDialog";
 import { recipientLabel, type RecipientNames } from "./BondhonHome";
 import { SharingRing } from "./SharingRing";
@@ -17,32 +17,45 @@ import styles from "./bondhon.module.css";
 function SeeList({ account, id, now }: { account: string; id: string; now: number }) {
   const { language, t } = useLanguage();
   const [detail, setDetail] = useState<BondhonDetail | "loading" | "error" | null>(null);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => { const current = controller; return () => current.current?.abort(); }, []);
-  function open(event: SyntheticEvent<HTMLDetailsElement>) {
+  function refresh() {
     controller.current?.abort();
-    if (!event.currentTarget.open) { setDetail(null); return; }
     const request = new AbortController();
     controller.current = request;
-    setDetail("loading");
+    setDetail(previous => previous && typeof previous === "object" ? previous : "loading");
     void careFetch(`/api/care-requests/${id}/coordination`, bondhonDetailSchema, account, { signal: request.signal })
-      .then(value => { if (!request.signal.aborted) setDetail(value); }, () => { if (!request.signal.aborted) setDetail("error"); });
+      .then(value => { if (!request.signal.aborted) { setDetail(value); setCheckedAt(Date.now()); } },
+        () => { if (!request.signal.aborted) setDetail(previous => previous && typeof previous === "object" ? previous : "error"); });
   }
-  const snapshot = typeof detail === "object" ? detail : null;
-  const verified = !!snapshot && snapshot.request.id === id && isOpenAccess(accessState(snapshot.request, now)) && snapshot.grants.every(g =>
-    !g.revokedAt && Date.parse(g.startsAt) <= now && Date.parse(g.expiresAt) > now);
+  function open(event: SyntheticEvent<HTMLDetailsElement>) {
+    if (!event.currentTarget.open) { controller.current?.abort(); setDetail(null); setCheckedAt(null); return; }
+    refresh();
+  }
+  const snapshot = detail !== null && typeof detail === "object" && detail.request.id === id ? detail : null;
+  const requestAccess = snapshot ? accessState(snapshot.request, now) : null;
+  const grantState = (g: BondhonDetail["grants"][number]) => g.revokedAt ? words("stopped", "বন্ধ করা হয়েছে")
+    : Date.parse(g.expiresAt) <= now ? words("expired", "মেয়াদ শেষ")
+    : Date.parse(g.startsAt) > now ? words("not started", "এখনও শুরু হয়নি")
+    : requestAccess && isOpenAccess(requestAccess) ? words("can be seen now", "এখন দেখা যাবে")
+    : words("not accessible now", "এখন প্রবেশ নেই");
   return <details onToggle={open}>
     <summary className="pro-btn pro-btn-secondary"><Eye size={18} aria-hidden="true" /> {t(words("What can they see?", "তিনি কী দেখতে পাবেন?"))}</summary>
     {detail === "loading" && <p role="status">{t(words("Checking…", "যাচাই হচ্ছে…"))}</p>}
     {detail === "error" && <p role="alert">{t(words("Could not verify access. Close and reopen this section to retry.", "প্রবেশাধিকার নিশ্চিত হয়নি। আবার চেষ্টা করতে এই অংশ বন্ধ করে খুলুন।"))}</p>}
-    {snapshot && (!verified ? <p>{t(words("Current access is not confirmed. Open the request to review its permission history.", "বর্তমান প্রবেশ নিশ্চিত নয়। অনুমতির ইতিহাস দেখতে অনুরোধ খুলুন।"))}</p> : <>
+    {snapshot && <>
+      {requestAccess && !isOpenAccess(requestAccess) && <p role="status">{t(words(`Access for this request is ${accessWords[requestAccess].en.toLowerCase()} — the list below is what was approved, not proof it can be seen now.`, `এই অনুরোধের প্রবেশ: ${accessWords[requestAccess].bn} — নিচের তালিকা অনুমোদিত তথ্য, এখন দেখা যাবে তার প্রমাণ নয়।`))}</p>}
       <p><strong>{t(words("Purpose:", "উদ্দেশ্য:"))}</strong> {snapshot.request.purpose}</p>
       <p className="whitespace-pre-wrap"><strong>{t(words("Your message:", "আপনার বার্তা:"))}</strong> {snapshot.request.message}</p>
       <p>{t(snapshot.request.coordination?.allowReplies ? words("They can view and reply about this request.", "তিনি দেখতে ও এই অনুরোধ নিয়ে উত্তর দিতে পারবেন।") : words("View only — no replies.", "শুধু দেখা — উত্তর নয়।"))}
       {snapshot.request.coordination && <> {t(words("Until", "যতক্ষণ"))} {formatWhen(snapshot.request.coordination.expiresAt, language, now)}.</>}</p>
-      <p>{t(words("Only the health-record fields listed below are included.", "নিচে দেখানো স্বাস্থ্য রেকর্ডের তথ্যই অন্তর্ভুক্ত।"))}</p>
-      {snapshot.grants.length ? <ul className={styles.chips}>{snapshot.grants.map(g => <li className={styles.chip} key={g.id}>{t(recordNames[g.record.type])}: {g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}</li>)}</ul> : <p>{t(words("No health-record fields selected.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি।"))}</p>}
-    </>)}
+      <p>{t(words("Only the health-record fields listed below are included.", "নিচে দেখানো স্বাস্থ্য রেকর্ডের তথ্যই অন্তর্ভুক্ত।"))}
+        {snapshot.grants.length > 0 && <> {t(words(`${snapshot.grants.length} ${snapshot.grants.length === 1 ? "record" : "records"} · ${snapshot.grants.reduce((sum, g) => sum + g.record.fields.length, 0)} ${snapshot.grants.reduce((sum, g) => sum + g.record.fields.length, 0) === 1 ? "field" : "fields"}.`, `${digits(snapshot.grants.length, "bn")}টি রেকর্ড · ${digits(snapshot.grants.reduce((sum, g) => sum + g.record.fields.length, 0), "bn")}টি তথ্য।`))}</>}</p>
+      {snapshot.grants.length ? <ul className={styles.chips}>{snapshot.grants.map(g => <li className={styles.chip} key={g.id}>{t(recordNames[g.record.type])}: {g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")} · {t(grantState(g))} · {t(words("until", "যতক্ষণ"))} {formatWhen(g.expiresAt, language, now)}</li>)}</ul> : <p>{t(words("No health-record fields selected.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি।"))}</p>}
+      <p className={styles.meta}>{checkedAt && <>{t(words("Checked", "যাচাই হয়েছে"))} {formatWhen(new Date(checkedAt).toISOString(), language, now)}. </>}
+        <button type="button" className={styles.textLink} onClick={refresh}><RefreshCw size={16} aria-hidden="true" /> {t(words("Check again", "আবার যাচাই করুন"))}</button></p>
+    </>}
   </details>;
 }
 
@@ -68,10 +81,11 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
   const peopleRequests = new Map<string, SupportRequest[]>();
   for (const item of active) peopleRequests.set(item.recipientUserId, [...(peopleRequests.get(item.recipientUserId) ?? []), item]);
   const { people, unchecked } = sharingOverview(items, now, ready, complete);
+  const uncheckedItems = items.filter(item => item.status !== "closed" && ["legacy", "unknown", "scheduled"].includes(accessState(item, now)));
   const heading = !ready ? t(words("Checking your sharing…", "আপনার শেয়ার যাচাই হচ্ছে…"))
     : !count && (!complete || unchecked) ? t(words("Some earlier permissions need a look", "আগের কিছু অনুমতি একবার দেখে নিন"))
     : count === 0 ? t(words("Nothing is shared through these requests right now.", "এই অনুরোধগুলোতে এখন কিছুই শেয়ার করা নেই।"))
-    : t(words(`Sharing with ${!complete ? "at least " : ""}${people} ${people === 1 ? "person" : "people"}.`, `${!complete ? "অন্তত " : ""}${digits(people, "bn")} জনের সঙ্গে শেয়ার চলছে।`));
+    : t(words(`Sharing with ${!complete ? "at least " : ""}${people} ${people === 1 ? "person" : "people"} across ${count} ${count === 1 ? "request" : "requests"}.`, `${!complete ? "অন্তত " : ""}${digits(people, "bn")} জনের সঙ্গে ${digits(count, "bn")}টি অনুরোধে শেয়ার চলছে।`));
   async function stop(ids: string[]) {
     if (running.current) return;
     running.current = true; setBusy(true);
@@ -103,16 +117,22 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
     // peopleRequests is derived from current items; only the signal retriggers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manageSignal]);
+  const outcomeRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (outcome) outcomeRef.current?.focus(); }, [outcome]);
   const [stopAllItems, setStopAllItems] = useState<SupportRequest[] | null>(null);
   const [stopAllError, setStopAllError] = useState(false);
   async function prepareStopAll() {
     setStopAllError(false);
-    if (!fetchAllActive) { setDialog({ ids: active.map(item => item.id) }); return; }
+    // "Stop all" must also stop loaded legacy/unconfirmed/not-yet-started
+    // sharing, not only the currently-open list.
+    const extra = uncheckedItems.filter(item => !active.some(entry => entry.id === item.id));
+    if (!fetchAllActive) { setDialog({ ids: [...active, ...extra].map(item => item.id) }); return; }
     setBusy(true);
     try {
       const all = await fetchAllActive();
-      setStopAllItems(all);
-      setDialog({ ids: all.map(item => item.id) });
+      const merged = [...all, ...extra.filter(item => !all.some(entry => entry.id === item.id))];
+      setStopAllItems(merged);
+      setDialog({ ids: merged.map(item => item.id) });
     } catch { setStopAllError(true); }
     finally { setBusy(false); }
   }
@@ -132,7 +152,7 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
     <div className={styles.connectedBody}>
     <div className={styles.connectedRing}><SharingRing nodes={ready ? nodes : []} label={heading} /></div>
     <div className={styles.connectedList}>
-      <p className={ready && count > 0 ? "sr-only" : styles.meta} role="status">{heading}</p>
+      <p className={styles.meta} role="status">{heading}</p>
       {ready && !complete && <p className={styles.notice}>{t(words("More requests remain to load. This is not your complete sharing history.", "আরও অনুরোধ আনা বাকি। এটি আপনার সম্পূর্ণ শেয়ারের ইতিহাস নয়।"))}</p>}
       {ready && unchecked && <p className={styles.notice}>{t(words("Older or unconfirmed permissions need review under Earlier requests. Do not assume that access has ended.", "আগের বা অনিশ্চিত অনুমতি ‘আগের অনুরোধ’ অংশে পর্যালোচনা করুন। প্রবেশ বন্ধ হয়েছে ধরে নেবেন না।"))}</p>}
       {ready && people > 6 && <p>{t(words(`The diagram shows 6 of ${people} people. All loaded requests are listed below.`, `চিত্রে ${digits(people, "bn")} জনের মধ্যে ৬ জন আছেন। আনা সব অনুরোধ নিচে আছে।`))}</p>}
@@ -151,9 +171,9 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
       const open = managing === personId;
       const left = fc ? shortLeft(msLeft(fc.expiresAt, now), language) : "";
       return <article key={personId} className={styles.personRow} aria-label={person}>
-        <span aria-hidden="true" className={`${styles.av} ${firstSoon ? styles.avSoon : ""}`}>{[...person][0]?.toUpperCase()}</span>
+        <span aria-hidden="true" className={`${styles.av} ${firstSoon ? styles.avSoon : ""}`}>{names.names[personId]?.trim() ? [...person][0]?.toUpperCase() : "•"}</span>
         <div className={styles.personMain}>
-          <p className={styles.personTop}><strong>{person}</strong> <span className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</span></p>
+          <p className={styles.personTop}><strong>{person}</strong> <span className={styles.meta}>{t(accessWords[accessState(first, now)])}</span></p>
           <p className={styles.personSees}><strong>{t(words("About:", "বিষয়:"))}</strong> {first.purpose}{requests.length > 1 && <span className={styles.meta}> {t(words(`+ ${requests.length - 1} more`, `+ আরও ${digits(requests.length - 1, "bn")}টি`))}</span>}</p>
           {fc && <div aria-hidden="true" className={`${styles.bar} ${firstSoon ? styles.barSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(fc, now) * 100)}%` }} /></div>}
           {fc && <p className={`${styles.personLeft} ${firstSoon ? styles.personLeftSoon : ""}`}>{firstSoon ? t(words("Ends soon · ", "শিগগির শেষ · ")) : ""}{t(words(`${left} left`, `আর ${left}`))}</p>}
@@ -171,30 +191,46 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
             </div>
             <p className={styles.meta}>{t(words("Ends", "শেষ হবে"))} {formatWhen(c.expiresAt, language, now)} · {t(words("Bangladesh time", "বাংলাদেশ সময়"))}</p>
             <SeeList account={account} id={item.id} now={now} />
+            {busy && <p className={styles.meta} role="status">{t(words("Working on a sharing change… these buttons pause until the server confirms.", "শেয়ারের পরিবর্তন হচ্ছে… সার্ভার নিশ্চিত না করা পর্যন্ত এই বোতামগুলো থেমে থাকবে।"))}</p>}
             <div className={styles.rowActions}>
               <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => onOpen(item.id)}>{t(words("Open request", "অনুরোধ খুলুন"))}</button>
               <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: [item.id] })}><Ban size={18} aria-hidden="true" /> {t(words("Stop this request’s sharing", "এই অনুরোধের শেয়ার বন্ধ করুন"))}</button>
             </div>
           </section>;
         })}
-        {requests.length > 1 && <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: requests.map(item => item.id) })}>{t(words("Stop this person’s listed sharing", "এই ব্যক্তির দেখানো শেয়ার বন্ধ করুন"))}</button>}
+        {requests.length > 1 && <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: requests.map(item => item.id) })}>{t(words(`Stop sharing with ${person} (${requests.length} requests)`, `${person}-এর সঙ্গে শেয়ার বন্ধ করুন (${digits(requests.length, "bn")}টি অনুরোধ)`))}</button>}
         </div>}
       </article>;
     })}
     {/* Prototype: "Stop all sharing" sits in the rail's Ending soonest card; the stop logic stays here. */}
-    {ready && count > 1 && stopSlot && createPortal(<div className={styles.railStop}>
-      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => void prepareStopAll()}><Pause size={18} aria-hidden="true" /> {t(busy ? words("Checking every share…", "সব শেয়ার যাচাই হচ্ছে…") : words(`Stop all sharing (${count}${complete ? "" : "+"})`, `সব শেয়ার বন্ধ করুন (${digits(count, "bn")}${complete ? "" : "+"})`))}</button>
+    {ready && count + uncheckedItems.length > 1 && stopSlot && createPortal(<div className={styles.railStop}>
+      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => void prepareStopAll()}><Pause size={18} aria-hidden="true" /><span>{t(busy ? words("Checking every share…", "সব শেয়ার যাচাই হচ্ছে…") : words(`Stop all sharing (${count + uncheckedItems.length}${complete ? "" : "+"})`, `সব শেয়ার বন্ধ করুন (${digits(count + uncheckedItems.length, "bn")}টি${complete ? "" : "+"})`))}</span></button>
       {stopAllError && <p role="alert" className={styles.error}>{t(words("We could not load every share, so nothing was stopped. Check your connection and try again.", "সব শেয়ার আনা যায়নি, তাই কিছু বন্ধ করা হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"))}</p>}
       <p className={styles.meta}>{t(words("What was already seen cannot be taken back.", "যা আগে দেখা হয়েছে তা ফিরিয়ে নেওয়া যায় না।"))}</p>
     </div>, stopSlot)}
+    {ready && uncheckedItems.length > 0 && <div className={styles.shareCard}>
+      <h3>{t(words("Sharing that needs a look", "যে শেয়ার একবার দেখা দরকার"))}</h3>
+      <p className={styles.meta}>{t(words("These are older, unconfirmed or not-yet-started permissions. Do not assume access has ended — stop sharing here if you do not want it.", "এগুলো পুরোনো, অনিশ্চিত বা এখনও শুরু না হওয়া অনুমতি। প্রবেশ শেষ হয়েছে ধরে নেবেন না — না চাইলে এখান থেকে শেয়ার বন্ধ করুন।"))}</p>
+      {uncheckedItems.map(item => <section key={item.id} className={styles.requestInset} aria-label={item.purpose}>
+        <h4>{who(item)} — {item.purpose}</h4>
+        <p className={styles.meta}>{t(accessWords[accessState(item, now)])} · {t(statusNames[item.status])}
+          {item.coordination && <> · {t(words("Approved", "অনুমোদন"))} {formatWhen(item.coordination.approvedAt, language, now)} · {t(words("Ends", "শেষ"))} {formatWhen(item.coordination.expiresAt, language, now)}</>}</p>
+        <SeeList account={account} id={item.id} now={now} />
+        <div className={styles.rowActions}>
+          <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => onOpen(item.id)}>{t(words("Open request", "অনুরোধ খুলুন"))}</button>
+          <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: [item.id] })}><Ban size={18} aria-hidden="true" /> {t(words(`Stop sharing with ${who(item)}`, `${who(item)}-এর সঙ্গে শেয়ার বন্ধ করুন`))}</button>
+        </div>
+      </section>)}
+      {busy && <p className={styles.meta} role="status">{t(words("Working on a sharing change… these buttons pause until the server confirms.", "শেয়ারের পরিবর্তন হচ্ছে… সার্ভার নিশ্চিত না করা পর্যন্ত এই বোতামগুলো থেমে থাকবে।"))}</p>}
+    </div>}
     {outcome && <div role="status" className={styles.shareCard}>
-      <h3>{t(words(`Access ended for ${summary.stopped + summary.ended} of ${summary.total} requests`, `${digits(summary.total, "bn")}টি অনুরোধের মধ্যে ${digits(summary.stopped + summary.ended, "bn")}টির প্রবেশ বন্ধ নিশ্চিত`))}</h3>
+      <h3 ref={outcomeRef} tabIndex={-1}>{t(words(`Access ended for ${summary.stopped + summary.ended} of ${summary.total} requests`, `${digits(summary.total, "bn")}টি অনুরোধের মধ্যে ${digits(summary.stopped + summary.ended, "bn")}টির প্রবেশ বন্ধ নিশ্চিত`))}</h3>
       <ul className={styles.outcome}>{outcome.map(result => <li key={result.id}>
         <strong>{outcomeNames[result.id]}</strong>
         <span>{result.state === "stopped" || result.state === "ended" ? <Check size={18} aria-hidden="true" /> : <TriangleAlert size={18} aria-hidden="true" />} {t(result.state === "stopped" ? words("Sharing stopped by server confirmation", "সার্ভার শেয়ার বন্ধ নিশ্চিত করেছে") : result.state === "ended" ? words("Request closed; access ended", "অনুরোধ বন্ধ; প্রবেশ শেষ") : result.state === "active" ? words("Server has not confirmed withdrawal", "সার্ভার প্রত্যাহার নিশ্চিত করেনি") : words("Not confirmed; assume access may continue", "নিশ্চিত নয়; প্রবেশ থাকতে পারে ধরে নিন"))}</span>
         {(result.state === "active" || result.state === "unknown") && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void stop([result.id])}><RefreshCw size={18} aria-hidden="true" /> {t(words("Try again", "আবার চেষ্টা করুন"))}</button>}
       </li>)}</ul>
-      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => setOutcome(null)}>{t(words("Dismiss result", "ফলাফল বন্ধ করুন"))}</button>
+      <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => { setOutcome(null); document.getElementById(`${id}-now`)?.focus(); }}>{t(words("Dismiss result", "ফলাফল বন্ধ করুন"))}</button>
     </div>}
     </div>
     </div>

@@ -1,0 +1,101 @@
+{
+  "total": {
+    "expected": 22,
+    "labels": 22,
+    "exactValues": 22,
+    "unitSlots": 20,
+    "exactUnits": 13,
+    "decimals": 8,
+    "exactDecimals": 8,
+    "missing": 0,
+    "associationErrors": 0,
+    "extra": 0,
+    "valueAccuracy": 1,
+    "candidatePrecision": 1,
+    "candidateRecall": 1
+  },
+  "aggregate": {
+    "Public dummy CBC | pdf": {
+      "files": 1,
+      "expected": 22,
+      "labels": 22,
+      "exactValues": 22,
+      "unitSlots": 20,
+      "exactUnits": 13,
+      "decimals": 8,
+      "exactDecimals": 8,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0
+    }
+  },
+  "perFile": [
+    {
+      "file": "flabs-public-dummy-cbc.pdf",
+      "category": "Public dummy CBC",
+      "format": "pdf",
+      "expected": 22,
+      "labels": 22,
+      "exactValues": 22,
+      "unitSlots": 20,
+      "exactUnits": 13,
+      "decimals": 8,
+      "exactDecimals": 8,
+      "missing": 0,
+      "associationErrors": 0,
+      "extra": 0,
+      "failures": [
+        {
+          "label": "Total Leucocyte Count",
+          "expectedValue": "5000",
+          "actualValue": "5000",
+          "expectedUnit": "/cumm",
+          "actualUnit": "/ cumm"
+        },
+        {
+          "label": "Absolute Neutrophils",
+          "expectedValue": "2500.00",
+          "actualValue": "2500.00",
+          "expectedUnit": "/cumm",
+          "actualUnit": "/ cumm"
+        },
+        {
+          "label": "Absolute Lymphocytes",
+          "expectedValue": "2000.00",
+          "actualValue": "2000.00",
+          "expectedUnit": "/cumm",
+          "actualUnit": "/ cumm"
+        },
+        {
+          "label": "Absolute Eosinophils",
+          "expectedValue": "50.00",
+          "actualValue": "50.00",
+          "expectedUnit": "/cumm",
+          "actualUnit": "/ cumm"
+        },
+        {
+          "label": "Absolute Monocytes",
+          "expectedValue": "450.00",
+          "actualValue": "450.00",
+          "expectedUnit": "/cumm",
+          "actualUnit": "/ cumm"
+        },
+        {
+          "label": "RBC Count",
+          "expectedValue": "5",
+          "actualValue": "5",
+          "expectedUnit": "Million/cumm",
+          "actualUnit": ""
+        },
+        {
+          "label": "Platelet Count",
+          "expectedValue": "300000",
+          "actualValue": "300000",
+          "expectedUnit": "/cumm",
+          "actualUnit": "/ cumm"
+        }
+      ]
+    }
+  ],
+  "definition": "Candidate extraction metrics, not medical correctness. All nonempty extra candidates are penalized. One-to-one matching; no best-answer selection from duplicates."
+}

@@ -1,0 +1,65 @@
+✔ far-end units stay separate from reference intervals across padded table rows (3.6436ms)
+✔ verified summary consumes corrected observations without save dates or metadata (36.7152ms)
+✔ consolidated review does not trust the observed medium-confidence decimal loss or corrupted unit case (1.0447ms)
+✔ column spacing does not discard value confidence, while ambiguous source lines stay uncertain (0.4612ms)
+✔ written findings use every word's evidence rather than a page-average confidence (0.4253ms)
+✔ consolidated educational review excludes uncertain and conflicting results without demanding saving metadata (0.4449ms)
+✔ prepared OCR source geometry reverses crop and scale without inventing a location (0.4866ms)
+✖ template names, emails, empty boxes and identity details are not findings (2.6673ms)
+✔ OCR confidence and unsupported fragments remain uncertain after a global review (0.5983ms)
+✔ duplicate facts do not inflate a summary (0.545ms)
+✔ form geometry joins only the immediately aligned lower value (2.034ms)
+✔ readable non-numeric and unknown documents retain every source line (5.8458ms)
+✔ generic numerical facts keep decimal strings, units and printed intervals (1.0371ms)
+✔ qualitative negation and source recommendations are not rewritten (0.258ms)
+✔ incomplete and blank forms never gain patient results (0.4098ms)
+✔ historical date columns abstain from first-number association (1.8693ms)
+✔ explicit source-line geometry remains available for textual facts (0.3106ms)
+✔ explanations require review and never infer intervals or units (0.5886ms)
+✔ same-unit comparison preserves exact boundaries and Bangla values (0.4194ms)
+✔ unsupported tests and scans abstain without invented explanations (2.0325ms)
+✔ whole-report summary excludes pending and skipped values (0.3621ms)
+✔ test-specific educational copy is bilingual and has explicit primary sources (1.7254ms)
+✔ OCR recognizes additional CBC labels and count units without inventing values (1.8161ms)
+✔ Bangla test names and Bangla digits read as the same allow-listed fields; the proof line stays as printed (5.9729ms)
+✔ explicit printed qualitative expectations stay separate from numeric intervals (0.3357ms)
+✔ column headers govern reordered values, units and intervals (0.3925ms)
+✔ report story uses corrected, eligible results and preserves traceable reference differences (1.2188ms)
+✔ SI prefixes and unit case are not silently treated as interchangeable (0.1084ms)
+✔ report story groups urine separately and retains narrative source statements without diagnosis (1.0321ms)
+✔ supported educational descriptions remain specimen-aware and bilingual (0.7594ms)
+✔ source fit-page scales original pixels to both available dimensions without cropping (0.2074ms)
+✔ fit width, explicit focus and manual zoom are distinct display-only modes (0.1098ms)
+✔ correcting a name neither expands nor mislabels the original Hb-only saving contract (0.1192ms)
+✔ PDF value geometry follows the captured render matrix, including rotated coordinates (0.9683ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 33
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1779.7746
+
+✖ failing tests:
+
+test at src\features\bujhi\report-understanding.test.mjs:66:1
+✖ template names, emails, empty boxes and identity details are not findings (2.6673ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 4
+  
+      at TestContext.<anonymous> (file:///F:/prohor-main/src/features/bujhi/report-understanding.test.mjs:69:9)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 4,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

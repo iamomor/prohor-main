@@ -1,0 +1,22 @@
+node : node:internal/modules/run_main:107
+At line:4 char:66
++ ... oding UTF8; node tmp/critical-quality-before.mjs *> tmp/critical-qual ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+locator.check: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByTestId('bujhi-image-entry').getByRole('checkbox', { name: /রিপোর্ট রিডার/ })[22m
+
+    at F:\prohor-main\tmp\critical-quality-before.mjs:1:773 {
+  log: [
+    "  - waiting for getByTestId('bujhi-image-entry').getByRole('checkbox', { name: /রিপোর্ট রিডার/ })"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.13.0

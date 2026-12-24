@@ -1,0 +1,8 @@
+[
+  {"id":"BD80","family":"CBC","fields":[{"label":"Hb","value":"12.37","unit":"g/dL","printed_interval":"11-15"},{"label":"MCV","value":"87.25","unit":"fL","printed_interval":"80-100"},{"label":"Platelet","value":"214","unit":"10^9/L","printed_interval":"150-400"}]},
+  {"id":"BD81","family":"Thyroid","fields":[{"label":"TSH","value":"2.17","unit":"mIU/L","printed_interval":"0.4-4.0"},{"label":"FT4","value":"1.23","unit":"ng/dL","printed_interval":"0.8-1.8"}]},
+  {"id":"BD82","family":"Urine RE","fields":[{"label":"Nitrite","value":"Negative","unit":"","printed_interval":"Negative"},{"label":"Albumin","value":"Trace","unit":"","printed_interval":"Nil"},{"label":"Pus cells","value":"3-5","unit":"/HPF","printed_interval":""}]},
+  {"id":"BD83","family":"Vitals","fields":[{"label":"BP","value":"118/76","unit":"mmHg","printed_interval":""},{"label":"Pulse","value":"84","unit":"bpm","printed_interval":""}]},
+  {"id":"BD84","family":"LFT","fields":[{"label":"ALT","value":"23.6","unit":"IU/L","printed_interval":"5-35"},{"label":"AST","value":"19.4","unit":"IU/L","printed_interval":"5-35"},{"label":"Bilirubin","value":"0.72","unit":"mg/dL","printed_interval":"0.2-1.2"}]},
+  {"id":"BD85","family":"RFT","fields":[{"label":"Creatinine","value":"0.73","unit":"mg/dL","printed_interval":"0.5-1.0"},{"label":"Urea","value":"24.6","unit":"mg/dL","printed_interval":"15-40"},{"label":"Sodium","value":"138","unit":"mmol/L","printed_interval":"135-145"}]}
+]

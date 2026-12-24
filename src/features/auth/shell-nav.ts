@@ -17,6 +17,10 @@ export type ShellNavItem = {
   /** Icon key resolved to a Lucide component in AuthShell. */
   icon: string;
   module?: string;
+  /** Keep module for frame/title lookup but do not print it as a sidebar
+   * sublabel (Care & support and Warning signs are both Shonket; printing
+   * the tag twice read as a duplicated sidebar entry). */
+  hideModuleLabel?: boolean;
   /** Home/overview entries highlight only on their exact path. */
   exact?: boolean;
 };
@@ -102,7 +106,7 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
           { href: "/app", en: "Overview", bn: "সংক্ষিপ্ত বিবরণ", icon: "House", exact: true },
           { href: "/app/jibonrekha", en: "My pregnancy", bn: "আমার গর্ভাবস্থা", icon: "Activity", module: "Jibonrekha" },
           { href: "/app/ask", en: "Ask PROHOR", bn: "প্রহরকে জিজ্ঞাসা", icon: "MessageCircle", module: "Barta" },
-          { href: "/app/care", en: "Care & support", bn: "সেবা ও সহায়তা", icon: "HandHeart", module: "Shonket" },
+          { href: "/app/care", en: "Care & support", bn: "সেবা ও সহায়তা", icon: "HandHeart", module: "Shonket", hideModuleLabel: true },
         ],
       },
       {
@@ -178,7 +182,6 @@ export const SHELL_NAV: Record<ShellRole, ShellNav> = {
     urgentHref: "/account/safety",
     sections: [{ en: "Your account", bn: "আপনার অ্যাকাউন্ট", items: [accountItem, pothItem, warningSigns] }],
     mobile: [
-      { href: "/account/poth", en: "Find care", bn: "সেবা খুঁজুন", icon: "MapPin" },
       pothItem,
       { href: "/account/safety", en: "Warning", bn: "সতর্কতা", icon: "ShieldCheck" },
       { href: "/account", en: "Account", bn: "অ্যাকাউন্ট", icon: "UserRound", exact: true },

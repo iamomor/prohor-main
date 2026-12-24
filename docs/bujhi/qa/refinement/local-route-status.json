@@ -1,0 +1,14 @@
+[
+  {
+    "path": "/demo/bujhi/qa-preview",
+    "status": 200
+  },
+  {
+    "path": "/app/bujhi",
+    "status": 503
+  },
+  {
+    "path": "/api/me",
+    "status": 500
+  }
+]

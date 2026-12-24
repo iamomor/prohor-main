@@ -1,5 +1,5 @@
 "use client";
-// Shared Shonket care frame: content grid + right rail, urgent-help drawer, ⋮ sheet (≤1023px), toast.
+// Shared Shonket care frame: content grid + right rail, urgent-help drawer and ⋮ sheet.
 // Markup and class names follow prototypes/shonket-redesign-prototype.html one to one; styles live in care.css.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -110,7 +110,7 @@ function useDialog(open: boolean, close: () => void, focusSelector: string) {
   useEffect(() => {
     if (!open) return;
     opener.current = document.activeElement;
-    const timer = window.setTimeout(() => ref.current?.querySelector<HTMLElement>(focusSelector)?.focus(), 60);
+    ref.current?.querySelector<HTMLElement>(focusSelector)?.focus();
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
       if (event.key !== "Tab" || !ref.current) return;
@@ -121,7 +121,7 @@ function useDialog(open: boolean, close: () => void, focusSelector: string) {
     };
     document.addEventListener("keydown", key);
     const back = opener.current;
-    return () => { window.clearTimeout(timer); document.removeEventListener("keydown", key); (back as HTMLElement | null)?.focus?.(); };
+    return () => { document.removeEventListener("keydown", key); (back as HTMLElement | null)?.focus?.(); };
   }, [open, close, focusSelector]);
   return ref;
 }
@@ -202,14 +202,6 @@ export function MotherRail({ open }: { open?: { id: string; label: string; sub: 
     <p className="urg"><Icon name="alert" size="sm" /><span>{t(w("If it is urgent, do not wait for a reply: ", "জরুরি হলে উত্তরের অপেক্ষা নয়: "))}<a href="tel:999">{t(w("999", "৯৯৯"))}</a> {t(w("or", "বা"))} <a href="tel:16263">{t(w("16263", "১৬২৬৩"))}</a></span></p>
     <p className="demo-note">{t(w("Demo providers, synthetic data. A request counts as “delivered” only when PROHOR shows it.", "ডেমো সেবাদাতা, কৃত্রিম ডেটা। PROHOR দেখালে তবেই অনুরোধ “পৌঁছেছে” ধরা হয়।"))}</p>
   </aside>;
-}
-
-export function useToast() {
-  const [text, setText] = useState("");
-  const timer = useRef<number | undefined>(undefined);
-  const show = useCallback((message: string) => { setText(message); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setText(""), 2600); }, []);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  return { show, node: <div className={`toast${text ? " on" : ""}`} role="status" aria-live="polite">{text}</div> };
 }
 
 /** The page frame. The header's "Urgent help" pill (AuthShell) and the ⋮ button both open their panels here. */

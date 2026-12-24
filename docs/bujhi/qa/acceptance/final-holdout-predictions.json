@@ -1,0 +1,735 @@
+{
+  "partition": "final-holdout",
+  "predictions": [
+    {
+      "file": "final-panel.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d-table-4",
+              "label": "Creatinine",
+              "originalLabel": "Creatinine",
+              "value": "0.92",
+              "rawValue": "0.92",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "",
+              "sourceText": "Creatinine  0.92  mg/dL",
+              "valueSource": {
+                "text": "0.92",
+                "x": 474.8906052128906,
+                "y": 534.000009,
+                "width": 27.25195206450195,
+                "height": 11.9999995,
+                "order": 12
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Creatinine"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "0.92"
+              },
+              "reportId": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d",
+              "sourcePageId": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d-table-5",
+              "label": "ALT",
+              "originalLabel": "ALT",
+              "value": "28.4",
+              "rawValue": "28.4",
+              "unit": "U/L",
+              "originalUnit": "U/L",
+              "referenceRange": "",
+              "sourceText": "ALT  28.4  U/L",
+              "valueSource": {
+                "text": "28.4",
+                "x": 474.8906052128906,
+                "y": 481.50001118750004,
+                "width": 27.25195206450195,
+                "height": 11.9999995,
+                "order": 17
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "ALT"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "28.4"
+              },
+              "reportId": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d",
+              "sourcePageId": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d-table-6",
+              "label": "AST",
+              "originalLabel": "AST",
+              "value": "26.2",
+              "rawValue": "26.2",
+              "unit": "U/L",
+              "originalUnit": "U/L",
+              "referenceRange": "",
+              "sourceText": "AST  26.2  U/L",
+              "valueSource": {
+                "text": "26.2",
+                "x": 474.8906052128906,
+                "y": 429.00001337500004,
+                "width": 27.25195206450195,
+                "height": 11.9999995,
+                "order": 22
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "AST"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "26.2"
+              },
+              "reportId": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d",
+              "sourcePageId": "01ff09f2-9c0d-496a-ac65-f24c73ebcc9d",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "CHEMISTRY REPORT",
+            "category": "Kidney / liver laboratory",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "Creatinine",
+                "value": "0.92",
+                "unit": "mg/dL",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "Creatinine     0.92     mg/dL",
+                "sourceLocation": {
+                  "line": 4
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "ALT",
+                "value": "28.4",
+                "unit": "U/L",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "ALT     28.4     U/L",
+                "sourceLocation": {
+                  "line": 5
+                }
+              },
+              {
+                "id": "text-5",
+                "label": "AST",
+                "value": "26.2",
+                "unit": "U/L",
+                "kind": "numeric",
+                "group": "result",
+                "sourceText": "AST     26.2     U/L",
+                "sourceLocation": {
+                  "line": 6
+                }
+              }
+            ],
+            "retainedLines": [
+              "CHEMISTRY REPORT",
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "Investigation     Result     Unit",
+              "Creatinine     0.92     mg/dL",
+              "ALT     28.4     U/L",
+              "AST     26.2     U/L"
+            ],
+            "narrative": [
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "Investigation     Result     Unit"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "CHEMISTRY REPORT  \nSYNTHETIC HOLDOUT — NOT A PATIENT RECORD  \nInvestigation     Result     Unit  \nCreatinine     0.92     mg/dL\nALT     28.4     U/L\nAST     26.2     U/L  "
+        }
+      ]
+    },
+    {
+      "file": "final-panel.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "8002f61c-27ee-4b20-8a13-e15c1ed5c874",
+          "method": "image-reader",
+          "fields": [
+            {
+              "id": "8002f61c-27ee-4b20-8a13-e15c1ed5c874-table-4",
+              "label": "Creatinine",
+              "originalLabel": "Creatinine",
+              "value": "0.92",
+              "rawValue": "0.92",
+              "unit": "mg/dL",
+              "originalUnit": "mg/dL",
+              "referenceRange": "",
+              "sourceText": "Creatinine  0.92  mg/dL",
+              "valueSource": {
+                "text": "0.92",
+                "x": 634,
+                "y": -282,
+                "width": 35,
+                "height": 24,
+                "order": 7
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Creatinine"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "0.92"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-98956b49d83707dc4ee18152ad57866e0426b694f1dfdfc3b5e1025f98df4517",
+              "sourcePageId": "8002f61c-27ee-4b20-8a13-e15c1ed5c874"
+            },
+            {
+              "id": "8002f61c-27ee-4b20-8a13-e15c1ed5c874-table-5",
+              "label": "ALT",
+              "originalLabel": "ALT",
+              "value": "28.4",
+              "rawValue": "28.4",
+              "unit": "u/L",
+              "originalUnit": "u/L",
+              "referenceRange": "",
+              "sourceText": "ALT  28.4  u/L",
+              "valueSource": {
+                "text": "28.4",
+                "x": 634,
+                "y": -352,
+                "width": 35,
+                "height": 15,
+                "order": 10
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "ALT"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "28.4"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-98956b49d83707dc4ee18152ad57866e0426b694f1dfdfc3b5e1025f98df4517",
+              "sourcePageId": "8002f61c-27ee-4b20-8a13-e15c1ed5c874"
+            },
+            {
+              "id": "8002f61c-27ee-4b20-8a13-e15c1ed5c874-table-6",
+              "label": "AST",
+              "originalLabel": "AST",
+              "value": "26.2",
+              "rawValue": "26.2",
+              "unit": "u/L",
+              "originalUnit": "u/L",
+              "referenceRange": "",
+              "sourceText": "AST  26.2  u/L",
+              "valueSource": {
+                "text": "26.2",
+                "x": 634,
+                "y": -422,
+                "width": 35,
+                "height": 15,
+                "order": 13
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "AST"
+              },
+              "parsingReliability": "recognized",
+              "ocrConfidence": 96,
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "26.2"
+              },
+              "extractionMethod": "ocr",
+              "reportId": "ocr-98956b49d83707dc4ee18152ad57866e0426b694f1dfdfc3b5e1025f98df4517",
+              "sourcePageId": "8002f61c-27ee-4b20-8a13-e15c1ed5c874"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "CHEMISTRY REPORT",
+            "category": "Kidney / liver laboratory",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-3",
+                "label": "Creatinine",
+                "value": "0.92",
+                "unit": "mg/dL",
+                "kind": "numeric",
+                "group": "result",
+                "confidence": 92,
+                "sourceText": "Creatinine                                           0.92                     mg/dL",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 121,
+                    "y0": 272,
+                    "x1": 933,
+                    "y1": 296
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "ALT",
+                "value": "28.4",
+                "unit": "u/L",
+                "kind": "numeric",
+                "group": "uncertain",
+                "confidence": 84,
+                "sourceText": "ALT                                                 28.4                     u/L",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 120,
+                    "y0": 345,
+                    "x1": 909,
+                    "y1": 360
+                  },
+                  "page": 1
+                }
+              },
+              {
+                "id": "text-5",
+                "label": "AST",
+                "value": "26.2",
+                "unit": "u/L",
+                "kind": "numeric",
+                "group": "uncertain",
+                "confidence": 84,
+                "sourceText": "AST                                                26.2                     u/L",
+                "sourceLocation": {
+                  "box": {
+                    "x0": 120,
+                    "y0": 415,
+                    "x1": 909,
+                    "y1": 430
+                  },
+                  "page": 1
+                }
+              }
+            ],
+            "retainedLines": [
+              "CHEMISTRY REPORT",
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "Investigation                                        Result                   Unit",
+              "Creatinine                                           0.92                     mg/dL",
+              "ALT                                                 28.4                     u/L",
+              "AST                                                26.2                     u/L"
+            ],
+            "narrative": [
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "Investigation                                        Result                   Unit"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": true
+          },
+          "rawText": "CHEMISTRY REPORT\n\nSYNTHETIC HOLDOUT — NOT A PATIENT RECORD\n\nInvestigation                                        Result                   Unit\nCreatinine                                           0.92                     mg/dL\nALT                                                 28.4                     u/L\nAST                                                26.2                     u/L\n",
+          "confidence": 93
+        }
+      ]
+    },
+    {
+      "file": "final-urine.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa-field-3",
+              "label": "Glucose",
+              "originalLabel": "Glucose",
+              "value": "",
+              "rawValue": "",
+              "unit": "",
+              "originalUnit": "",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "Glucose: Negative",
+              "reviewStatus": "pending",
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": ""
+              },
+              "laboratory": {
+                "originalTestLabel": "Glucose"
+              },
+              "reportId": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa",
+              "sourcePageId": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa-c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa:text-2",
+              "label": "Protein",
+              "value": "Trace",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "sourceText": "Protein: Trace",
+              "rawValue": "Trace",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Protein"
+              },
+              "sourcePageId": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa-c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa:text-4",
+              "label": "Appearance",
+              "value": "Pale yellow",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "general_notes",
+              "sourceText": "Appearance: Pale yellow",
+              "rawValue": "Pale yellow",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Appearance"
+              },
+              "sourcePageId": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "c8f79849-e18e-4e3d-b5e7-bdee21ffdaaa",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "URINE EXAMINATION",
+            "category": "Urine report",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-2",
+                "label": "Protein",
+                "value": "Trace",
+                "unit": "",
+                "kind": "qualitative",
+                "group": "result",
+                "sourceText": "Protein: Trace",
+                "sourceLocation": {
+                  "line": 3
+                }
+              },
+              {
+                "id": "text-3",
+                "label": "Glucose",
+                "value": "Negative",
+                "unit": "",
+                "kind": "qualitative",
+                "group": "result",
+                "sourceText": "Glucose: Negative",
+                "sourceLocation": {
+                  "line": 4
+                }
+              },
+              {
+                "id": "text-4",
+                "label": "Appearance",
+                "value": "Pale yellow",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "sourceText": "Appearance: Pale yellow",
+                "sourceLocation": {
+                  "line": 5
+                }
+              }
+            ],
+            "retainedLines": [
+              "URINE EXAMINATION",
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "Protein: Trace",
+              "Glucose: Negative",
+              "Appearance: Pale yellow"
+            ],
+            "narrative": [
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "URINE EXAMINATION  \nSYNTHETIC HOLDOUT — NOT A PATIENT RECORD\nProtein: Trace\nGlucose: Negative\nAppearance: Pale yellow  "
+        }
+      ]
+    },
+    {
+      "file": "final-urine.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "594ae033-5485-44ff-837f-7f924c266aee",
+          "method": "image-reader",
+          "fields": [],
+          "document": {
+            "version": 1,
+            "title": "URINE EXAMINATION",
+            "category": "Urine report",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "URINE EXAMINATION",
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "|   Protein: Trace",
+              "|   Glucose: Negative",
+              "|  Appearance: Pale yellow"
+            ],
+            "narrative": [
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "|   Protein: Trace",
+              "|   Glucose: Negative",
+              "|  Appearance: Pale yellow"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "URINE EXAMINATION\n\nSYNTHETIC HOLDOUT — NOT A PATIENT RECORD\n|   Protein: Trace\n\n|   Glucose: Negative\n\n|  Appearance: Pale yellow\n",
+          "confidence": 89
+        }
+      ]
+    },
+    {
+      "file": "final-written.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "cbc26cc2-b5e6-42dd-bd2c-41f1103d1250",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "cbc26cc2-b5e6-42dd-bd2c-41f1103d1250-scan-2-findings",
+              "section": "ultrasound",
+              "category": "ultrasound_report_notes",
+              "label": "Findings",
+              "rawValue": "Fetal presentation recorded as breech",
+              "value": "Fetal presentation recorded as breech",
+              "unit": "",
+              "destination": "",
+              "observedAt": "",
+              "reviewStatus": "pending",
+              "sourceText": "Findings: Fetal presentation recorded as breech",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "unitUnavailable": false,
+              "parsingReliability": "recognized",
+              "ultrasound": {
+                "group": "narrative",
+                "originalLabel": "Findings",
+                "originalUnit": ""
+              },
+              "reportDate": "",
+              "structuredResult": {
+                "type": "textual",
+                "original": "Fetal presentation recorded as breech"
+              },
+              "reportId": "cbc26cc2-b5e6-42dd-bd2c-41f1103d1250",
+              "sourcePageId": "cbc26cc2-b5e6-42dd-bd2c-41f1103d1250",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "cbc26cc2-b5e6-42dd-bd2c-41f1103d1250-cbc26cc2-b5e6-42dd-bd2c-41f1103d1250:text-3",
+              "label": "Comment",
+              "value": "Original images require clinician review",
+              "unit": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "general_notes",
+              "sourceText": "Comment: Original images require clinician review",
+              "rawValue": "Original images require clinician review",
+              "parsingReliability": "recognized",
+              "laboratory": {
+                "originalTestLabel": "Comment"
+              },
+              "sourcePageId": "cbc26cc2-b5e6-42dd-bd2c-41f1103d1250",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportId": "cbc26cc2-b5e6-42dd-bd2c-41f1103d1250",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "WRITTEN ULTRASOUND NOTE",
+            "category": "Written ultrasound",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-2",
+                "label": "Findings",
+                "value": "Fetal presentation recorded as breech",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "sourceText": "Findings: Fetal presentation recorded as breech",
+                "sourceLocation": {
+                  "line": 3
+                }
+              },
+              {
+                "id": "text-3",
+                "label": "Comment",
+                "value": "Original images require clinician review",
+                "unit": "",
+                "kind": "finding",
+                "group": "result",
+                "sourceText": "Comment: Original images require clinician review",
+                "sourceLocation": {
+                  "line": 4
+                }
+              }
+            ],
+            "retainedLines": [
+              "WRITTEN ULTRASOUND NOTE",
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "Findings: Fetal presentation recorded as breech",
+              "Comment: Original images require clinician review"
+            ],
+            "narrative": [
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "WRITTEN ULTRASOUND NOTE  \nSYNTHETIC HOLDOUT — NOT A PATIENT RECORD\nFindings: Fetal presentation recorded as breech\nComment: Original images require clinician review  "
+        }
+      ]
+    },
+    {
+      "file": "final-written.png",
+      "pages": [
+        {
+          "page": 1,
+          "id": "0b2d272a-75ae-4a39-9f84-cb6873bd50c1",
+          "method": "image-reader",
+          "fields": [],
+          "document": {
+            "version": 1,
+            "title": "WRITTEN ULTRASOUND NOTE",
+            "category": "Written ultrasound",
+            "readable": true,
+            "facts": [],
+            "retainedLines": [
+              "WRITTEN ULTRASOUND NOTE",
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "| Findings: Fetal presentation recorded as breech",
+              "| Comment: Original images require clinician review"
+            ],
+            "narrative": [
+              "SYNTHETIC HOLDOUT — NOT A PATIENT RECORD",
+              "| Findings: Fetal presentation recorded as breech",
+              "| Comment: Original images require clinician review"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": false
+          },
+          "rawText": "WRITTEN ULTRASOUND NOTE\n\nSYNTHETIC HOLDOUT — NOT A PATIENT RECORD\n\n| Findings: Fetal presentation recorded as breech\n\n| Comment: Original images require clinician review\n",
+          "confidence": 92
+        }
+      ]
+    }
+  ]
+}

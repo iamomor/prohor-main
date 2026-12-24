@@ -1,0 +1,60 @@
+{
+  "fullUnit": {
+    "passed": 847,
+    "failed": 0
+  },
+  "focusedBujhi": {
+    "passed": 144,
+    "failed": 0,
+    "note": "Overlaps full unit; includes evidence/geometry and disabled recognition-policy scenarios, not photo accuracy."
+  },
+  "browserRegressions": {
+    "reportUpload": 14,
+    "kit": 4,
+    "failed": 0
+  },
+  "actualOCRPDFJourneys": {
+    "cases": 10,
+    "explanations": 9,
+    "safeRecovery": 1,
+    "explicitSourceCorrections": true
+  },
+  "responsiveThemes": {
+    "cases": 15,
+    "widths": [
+      360,
+      390,
+      768,
+      1366,
+      1440
+    ],
+    "themes": [
+      "quiet-garden",
+      "morning-mist",
+      "original-rose"
+    ],
+    "languages": [
+      "en",
+      "bn"
+    ],
+    "scopedAxeViolations": 0,
+    "physicalScreenReader": "not assessed"
+  },
+  "textResize": "200% verification and explanation passed",
+  "readAloud": "actual local voice start/stop controls passed; physical audibility unassessed",
+  "lint": "full repository passed; generated temporary/vendor assets excluded; added tests lint passed",
+  "typecheck": "passed",
+  "productionBuild": "passed",
+  "productionAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "authenticatedPersistence": "blocked: local auth-unavailable",
+  "clinicalApproval": "not approved",
+  "productionReadiness": "not ready",
+  "pushRecommendation": "withheld pending unresolved acceptance gates"
+}

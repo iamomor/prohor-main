@@ -19,14 +19,16 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
   const [info, setInfo] = useState<StageInfo>({ stage: "pregnancy", fromRecords: false, week: null, loaded: false });
   useEffect(() => {
     let active = true;
-    void fetch("/api/jibonrekha", { cache: "no-store" })
+    void fetch("/api/jibonrekha", { cache: "no-store", signal: AbortSignal.timeout(15_000) })
       .then(response => (response.ok ? response.json() : null))
       .then((body: { pregnancies?: { id: string; estimated_due_date: string | null; last_menstrual_period_date: string | null }[]; babies?: { id: string; pregnancy_id: string | null; birth_date: string | null }[] } | null) => {
         if (!active) return;
         if (!body?.pregnancies || !body.babies) {
           // Signed out or no records to read: the default is hers to change,
-          // but it is now a settled state, not a loading one.
-          setInfo(previous => ({ ...previous, loaded: true }));
+          // but it is now a settled state, not a loading one. A previous
+          // account's week/stage must not survive an account switch, so the
+          // record-derived fields reset instead of being kept.
+          setInfo({ stage: "pregnancy", fromRecords: false, week: null, loaded: true });
           return;
         }
         const today = localDateIn(Date.now());
@@ -51,8 +53,9 @@ export function useLifeStage(refreshVersion = 0): StageInfo {
       })
       .catch(() => {
         // Unavailable: she chooses. Mark settled so the neutral loading
-        // state does not stick forever.
-        if (active) setInfo(previous => ({ ...previous, loaded: true }));
+        // state does not stick forever, and drop any record-derived week
+        // that can no longer be verified.
+        if (active) setInfo(previous => ({ ...previous, week: null, fromRecords: false, loaded: true }));
       });
     return () => { active = false; };
   }, [refreshVersion]);

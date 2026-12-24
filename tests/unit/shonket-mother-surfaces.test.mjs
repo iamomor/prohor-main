@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const fdw = read("src/features/shonket/FirstDayWatch.tsx");
 const guides = read("src/features/shonket/care/CareGuides.tsx");
 const hub = read("src/features/shonket/CareHub.tsx");
@@ -106,7 +106,7 @@ test("9: no false zero counts or empty states while loading", () => {
   assert.match(guides, /Checking your saved contact…/, "contact step does not read 'not saved' while loading");
   // First-24h plan/watch before the saved watch is read
   assert.match(fdw, /Loading your saved plan…/);
-  assert.match(fdw, /mounted && state\.state === "not_started"/, "no false 'not started' flash");
+  assert.match(fdw, /planReady && state\.state === "not_started"/, "no false 'not started' flash");
 });
 
 test("10: AAC tools collapse per wizard step; listen reason; location time/accuracy/refresh", () => {
