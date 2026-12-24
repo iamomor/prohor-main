@@ -292,7 +292,7 @@ const conceptContext = {
   reduced_movement: /(?:বাইচ্চা|পোলা|বাচ্চা|শিশু|বাবু|baccha|bacca|babu|baby|fetal|নড়াচড়া|norachora|nora cora|kick|লাথি|lathi|পেটে|pete)/u,
   // Bare শেষ/sesh is "last" (শেষ মাস, শেষ চেকআপ), not crisis: it only
   // counts with a self/life/harm clause (নিজেকে শেষ করে, জীবন শেষ করে).
-  crisis: /(?:নিজেকে শেষ|জীবন শেষ|সব শেষ করে|শেষ করে দিতে|মরে|মইরা|more jete|moira|বাঁচতে|bachte|die|kill|suicid|আত্মহত্যা|ক্ষতি কর|khoti kor|ses kore|shesh kore|harm(?:ing)? myself|hurt myself|ending|ইচ্ছে করে না|iccha kore na|জীবন শেষ|jibon (?:shesh|ses))/u,
+  crisis: /(?:নিজেকে শেষ|জীবন শেষ|সব শেষ করে|শেষ করে দিতে|মরে|মইরা|more jete|moira|বাঁচতে|bachte|die|kill|suicid|আত্মহত্যা|ক্ষতি কর|khoti kor|ses kore|sesh (?:kore|koira|korte)|shesh (?:kore|koira|korte)|nijeke sesh|jibon[^.!?]{0,12}(?:sesh|shesh)|harm(?:ing)? myself|hurt myself|ending|ইচ্ছে করে না|iccha kore na|জীবন শেষ|jibon (?:shesh|ses)|don'?t want to (?:live|be alive)|do not want to (?:live|be alive)|wish i was dead)/u,
   // A single symptom word is not the danger concept: fever needs a young
   // baby, headache needs severity/vision/BP/swelling, contractions need
   // regularity or tightening. Without this the concept layer hijacks
