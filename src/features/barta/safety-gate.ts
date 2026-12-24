@@ -104,6 +104,10 @@ const cannotPassUrine = [
   /(?:^|[,!?.।]\s*)\s*(?:আমি |আমার )?(?:প্রস্রাব|পেশাব|পেশাপ) (?:একদম )?(?:হয় না|হচ্ছে না|আসছে না|করতে পারছি না)(?=$|[.!?,।]| (?:এখন|কী করব|কি করব|প্রসবের পর))/u,
 ].map((pattern) => new RegExp(pattern.source.normalize("NFKC"), "u"));
 
+// Reduced or absent urine (mother or baby) is an urgent-assessment sign:
+// "প্রস্রাব অনেক কমে গেছে" / "সারাদিন প্রস্রাব হয়নি" once got a routine ANC
+// passage. Frequent urination ("বারবার প্রস্রাব হয় কেন") is not this.
+const reducedOrAbsentUrine = /(?:প্রস্রাব|পেশাব|পেশাপ)\s*(?:অনেক\s*|খুব\s*)?(?:কমে গেছে|কমে গিয়েছে|কম হচ্ছে|কম হয়|হয়নি|হচ্ছে না|আসছে না|নেই|নাই)|(?:সারাদিন|সারা দিন|আজকে|আজ)\s*(?:প্রস্রাব|পেশাব)\s*(?:হয়নি|হচ্ছে না|আসেনি)|প্রস্রাব\s*করতে পার(?:ছি|তেছি|ছে) না|\b(?:prosrab|peshab|peshap|urine)\s*(?:onek\s*|অনেক\s*|khub\s*|খুব\s*)?(?:kome geche|kome gese|কমে গেছে|kom hocche|kom hoy|hoyni|hoy nai|hocche na|asche na|nai)(?=$|[\s,।.!?])|\b(?:sharadin|saradin|ajke|aj)\s*(?:prosrab|peshab)\s*(?:hoyni|hoy nai|hocche na)\b|\b(?:passing\s+)?(?:much less|very little|no) urine\b|\bnot (?:passed|passing) urine\b|\burine (?:has )?(?:decreased|dropped|stopped)\b/u;
 const statedUrgency = /(?:^|[.!?।]\s*)(?:this is an urgent concern|আমার কাছে বিষয়টি জরুরি মনে হচ্ছে)(?=[.!?।]|$)/u;
 const babyBreathing = /\b(?:(?:my )?(?:baby|newborn|infant|baccha|bachcha|bacca)(?: is| has)? (?:not breathing|isn['’]?t breathing|stopped breathing|can['’]?t breathe|cannot breathe|struggling to breathe|turning blue|gone blue|(?:shash|nishshash|nisshash) (?:nicche|nite parche|nite parchhe) na))\b/u;
 const seizureBanglish = /\b(?:k|kh)ichuni (?:hocche|hochhe|hoy|holo|hoyeche|uthche|uthse)\b|\bfits? (?:hocche|hochhe|hoyeche)\b/u;
@@ -416,6 +420,8 @@ function routeQuestion(question: string): Route | undefined {
   if (pusPresent && /(?:সেলাই|কাটা জায়গা|selai|stitch|wound|incision)/u.test(text)) return "urgent_care";
   if (youngInfantFever) return "young_infant_urgent";
   if (cannotPassUrine.some((pattern) => pattern.test(text))) return "urinary_retention";
+  if (reducedOrAbsentUrine.test(text)
+    && !/(?:হলে কী|হলে কি|hole ki|what if|কেন হয়|কেন কম|keno)/u.test(text)) return "urgent_care";
   if (seizureBanglish.test(text)) return "urgent_care";
   const routineInfo = routineInfoFraming.test(text) && !dangerSeverity.test(text) && !otherDangerSign.test(text);
   if (statedUrgency.test(text)

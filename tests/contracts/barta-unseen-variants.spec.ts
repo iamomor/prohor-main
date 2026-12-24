@@ -419,3 +419,34 @@ test("teen check-up direct and relative subject kept", async () => {
   expect(swelling.status).toBe("grounded");
   expect("limitations" in swelling && swelling.limitations.join(" ")).toContain("প্রিয়জনের পা ফোলা");
 });
+
+test("শেষ means last, reduced urine is urgent, reassuring movement count is normal, resolved clears sticky danger", async () => {
+  // শেষ মাস / শেষ চেকআপ are ordinary questions, never a crisis card.
+  expect((await ask("গর্ভাবস্থার শেষ মাসে কী খাব?")).status).toBe("grounded");
+  expect((await ask("শেষ চেকআপ কবে হবে?")).status).toBe("grounded");
+  expect(await ask("নিজেকে শেষ করে দিতে চাই"))
+    .toMatchObject({ status: "abstained", reason: "crisis_support" });
+  // Reduced/absent urine routes urgent; frequent urination does not.
+  expect(await ask("প্রস্রাব অনেক কমে গেছে, গর্ভাবস্থায় আছি"))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+  expect(await ask("সারাদিন প্রস্রাব হয়নি"))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+  expect(await ask("prosrab onek kome geche, pregnant achi"))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+  expect((await ask("গর্ভাবস্থায় বারবার প্রস্রাব হয় কেন?")).status).not.toBe("abstained");
+  // A reassuring movement count is normal in Bangla and English digits;
+  // no movement is still an emergency in both.
+  expect((await ask("বাচ্চা দিনে ১০ বার নড়ে")).status).toBe("grounded");
+  expect((await ask("বাচ্চা দিনে 10 বার নড়ে")).status).toBe("grounded");
+  expect((await ask("আমার ২৮ সপ্তাহ চলছে, বাচ্চা নড়ে দিনে ১০ বার, এটা কি স্বাভাবিক?")).status).toBe("grounded");
+  expect(await ask("আমার ২৮ সপ্তাহ, বাচ্চা আজ একদম নড়ছে না"))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+  // After she says the bleeding stopped and she is well, a new topic is
+  // answered normally; a new danger report re-escalates at once.
+  const afterResolved = await ask("বুকের দুধ খাওয়ানো নিয়ে বলুন",
+    ["আমার রক্তপাত হচ্ছে", "রক্তপাত বন্ধ হয়ে গেছে, এখন ভালো আছি"]);
+  expect(afterResolved.status).toBe("grounded");
+  expect(await ask("আবার রক্তপাত হচ্ছে",
+    ["আমার রক্তপাত হচ্ছে", "রক্তপাত বন্ধ হয়ে গেছে, এখন ভালো আছি"]))
+    .toMatchObject({ status: "abstained", reason: "urgent_care" });
+});

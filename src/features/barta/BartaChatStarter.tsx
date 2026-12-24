@@ -200,6 +200,14 @@ export function BartaChatStarter({
   // the note must not linger over an empty composer.
   const [prefillDone, setPrefillDone] = useState(false);
   const [saveHistory, setSaveHistory] = useState(false);
+  // Internet answers are opt-in only, off by default, remembered this tab.
+  const [webConsent, setWebConsent] = useState(() => {
+    try { return sessionStorage.getItem("prohor:barta-web-consent") === "yes"; } catch { return false; }
+  });
+  const toggleWebConsent = () => setWebConsent((on) => {
+    try { sessionStorage.setItem("prohor:barta-web-consent", on ? "no" : "yes"); } catch { /* this page only */ }
+    return !on;
+  });
   useEffect(() => {
     onHistoryChange?.(saveHistory);
   }, [saveHistory, onHistoryChange]);
@@ -456,6 +464,7 @@ export function BartaChatStarter({
                   recentUserMessages: turns.slice(-6).map((turn) => turn.question.slice(0, 300)),
                 }),
                 ...(previousChunkId && { previousChunkId }),
+                ...(webConsent && { webConsent: true }),
                 ...(followUpContext && { followUpContext }),
               },
         ),
@@ -584,6 +593,22 @@ export function BartaChatStarter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs]);
 
+  const webToggle = (
+    <button
+      type="button"
+      className={phone ? styles.settingsRow : styles.wToggle}
+      role="switch"
+      aria-checked={webConsent}
+      disabled={busy}
+      title={siteLanguage === "bn" ? "চালু করলে, তথ্যভাণ্ডারে উত্তর না থাকলে আপনার প্রশ্নটি নাম-যোগাযোগ বাদ দিয়ে AI ও ওয়েব সার্চ সেবায় পাঠানো হবে" : "When on, if the dataset has no answer, your question is sent without name/contact details to an AI and web-search service"}
+      onClick={toggleWebConsent}
+    >
+      {phone ? <><span>{siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}<small>{siteLanguage === "bn" ? "তথ্যভাণ্ডারে না থাকলে প্রশ্ন AI/ওয়েব সার্চে যাবে" : "Question goes to AI/web search if dataset has no answer"}</small></span><span className={styles.settingsSwitch} aria-hidden="true" /></>
+        : webConsent
+          ? siteLanguage === "bn" ? "ইন্টারনেট খোঁজা চালু" : "Internet search on"
+          : siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}
+    </button>
+  );
   const historyToggle = account ? (
     <button
       type="button"
@@ -662,7 +687,7 @@ export function BartaChatStarter({
           onShowVisit={onShowVisit}
           onShowHow={onShowHow}
           symbolsOpen={symbolsOpen}
-          headerActions={historyToggle}
+          headerActions={<>{historyToggle}{webToggle}</>}
           onShowTopics={onShowTopics}
           onShowHistory={onShowHistory}
           languageChoice={answerLanguage}
@@ -738,6 +763,7 @@ export function BartaChatStarter({
             required
           />
           <VoiceDictationButton
+            requireConsent
             language={formLanguage}
             value={question}
             maxLength={1200}

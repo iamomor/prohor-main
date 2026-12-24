@@ -31,6 +31,9 @@ export const bartaRequestSchema = z.strictObject({
   // the server reads slots from it and never stores or logs the raw text.
   recentUserMessages: z.array(nonEmptyText(300)).max(6).optional(),
   previousChunkId: idSchema.optional(),
+  // Explicit opt-in before her question may be sent to an AI/web-search
+  // service for an internet answer. Absent/false = never sent.
+  webConsent: z.boolean().optional(),
   followUpContext: bartaFollowUpSchema.optional(),
   retention: z.discriminatedUnion("mode", [
     z.strictObject({ mode: z.literal("ephemeral") }),
