@@ -1155,22 +1155,24 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 @media (max-width: 40rem) { .account-chip { padding: 0.2rem 0.6rem 0.2rem 0.25rem; } .account-chip-arrow { display: none; } }
 @media (prefers-reduced-motion: reduce) { .account-chip { transition: none; } }
 
-/* Sidebar profile card: avatar + name + where it goes. */
-.side-account {
-  flex: none;
-  display: flex; align-items: center; gap: 0.75rem; min-height: 3.75rem; padding: 0.6rem 0.75rem;
+/* Sidebar bottom user card: avatar + name + email (role label fallback).
+   Sits in the pinned footer under Send feedback, beside the sign-out icon;
+   the same for every role/module. Text wraps, never truncates. */
+.side-user-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex; align-items: center; gap: 0.625rem; min-height: 3.5rem; padding: 0.5rem 0.625rem;
   border: 1.5px solid var(--pro-control-border); border-radius: var(--pro-radius-card); background: var(--pro-elevated);
   color: var(--pro-text); text-decoration: none; box-shadow: var(--pro-shadow-1);
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
-.side-account:hover, .side-account[aria-current="page"] { border-color: var(--pro-primary); background: var(--pro-surface); }
-.side-account:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
-.side-account-avatar { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--pro-primary); color: var(--pro-on-primary); font-weight: 650; }
-.side-account-text { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
-.side-account-name { overflow-wrap: anywhere; font-weight: 650; }
-.side-account-sub { font-size: 0.8125rem; color: var(--pro-muted); overflow-wrap: anywhere; line-height: 1.35; }
-.side-account-arrow { flex: none; color: var(--pro-muted); }
-@media (prefers-reduced-motion: reduce) { .side-account { transition: none; } }
+.side-user-card:hover, .side-user-card[aria-current="page"] { border-color: var(--pro-primary); background: var(--pro-surface); }
+.side-user-card:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
+.side-user-card-avatar { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--pro-primary); color: var(--pro-on-primary); font-weight: 650; }
+.side-user-card-text { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
+.side-user-card-name { overflow-wrap: anywhere; font-weight: 650; }
+.side-user-card-sub { font-size: 0.8125rem; color: var(--pro-muted); overflow-wrap: anywhere; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .side-user-card { transition: none; } }
 
 /* Bondhon QA 2026-12-24 (auth shell): brand lockup never clips in the
    sidebar/drawer header, deep-link targets clear sticky chrome, signup
@@ -1201,12 +1203,14 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
   .auth-sidebar { gap: 1rem !important; padding-block: 1rem !important; }
   .auth-sidebar [data-shell-nav] { gap: 1rem; }
   .auth-sidebar .shell-nav-module { display: none; }
-  .auth-sidebar .prohor-secondary-panel { padding: 0.75rem; }
-  .auth-sidebar .prohor-secondary-panel p { display: none; }
 }
 @media (max-height: 44rem) and (min-width: 64rem) {
   .auth-sidebar { gap: 0.75rem !important; padding-block: 0.75rem !important; }
   .auth-sidebar [data-shell-nav] { gap: 1rem; }
-  .auth-sidebar .prohor-secondary-panel { padding: 0.75rem; }
-  .auth-sidebar .prohor-secondary-panel p { display: none; }
 }
+
+/* 200% text ("huge"): header controls must wrap inside 320px, never push
+   the page sideways. Same layout, only overflow guards. */
+html[data-text-scale="huge"] .auth-header-inner { padding-inline: 0.75rem; gap: 0.5rem; }
+html[data-text-scale="huge"] .auth-header-actions { max-width: 100%; flex-wrap: wrap; }
+html[data-text-scale="huge"] .auth-header-actions > * { max-width: 100%; overflow-wrap: anywhere; }

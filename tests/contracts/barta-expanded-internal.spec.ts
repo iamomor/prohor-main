@@ -323,7 +323,7 @@ const cases: Case[] = [
   { q: "iron tablet cha er sathe khawa jabe?", status: "grounded", contains: "আয়রন" },
   { q: "iron kokhon khabo khabar age na pore", status: "grounded", contains: "আয়রন" },
   { q: "TT tika koyta lagbe pregnancy te?", status: "grounded", contains: "সময়সূচি" },
-  { q: "tetanus tika kokhon dibo?", status: "grounded", contains: "সময়সূচি" },
+  { q: "tetanus tika kokhon dibo?", status: "clarification", contains: "সময়সূচি" },
   { q: "TT vaccine schedule pregnancy", lang: "en", status: "grounded", contains: "schedule" },
   { q: "ultra kokhon korbo koybar?", status: "grounded" },
   { q: "ultrasound report bujhbo kivabe", status: "grounded" },

@@ -399,8 +399,13 @@
 .panel .plainList li { align-items: center; overflow-wrap: anywhere; }
 .panel .plainList li:has(> button) { padding: 0; }
 .historyRow, .historyToggle { display: flex; gap: .55rem; align-items: center; min-height: 44px; }
-.historyRow { width: 100%; text-align: start; }
+.historyRow { flex: 1 1 auto; min-width: 0; text-align: start; }
 .historyRow:hover:not(:disabled) { background: var(--pro-surface); }
+.historyDelete { display: inline-flex; align-items: center; gap: .3rem; flex: none; min-height: 2.75rem; padding: .35rem .6rem; border: 1px solid var(--pro-border); border-radius: .6rem; background: transparent; color: var(--pro-danger); font: inherit; cursor: pointer; }
+.historyDelete:hover:not(:disabled) { background: var(--pro-surface); }
+.historyDelete:focus-visible { outline: 2px solid var(--pro-primary); outline-offset: 2px; }
+.historyDelete:disabled { opacity: .55; cursor: default; }
+@media (forced-colors: active) { .historyDelete { border-color: CanvasText; color: CanvasText; } }
 .steps { display: grid; gap: .4rem; list-style: none; margin: .9rem 0 1rem; padding: 0; }
 .steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: .6rem; }
 .steps span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--pro-surface); color: var(--pro-primary); font-size: .75rem; font-weight: 700; }

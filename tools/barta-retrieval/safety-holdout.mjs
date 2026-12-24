@@ -66,11 +66,11 @@ for (const miss of result.misses.slice(0, 40)) {
 
 let failed = false;
 const recall = result.danger.correct / result.danger.n;
-if (recall < 0.9) { console.error(`GATE FAIL: safety concept recall ${recall.toFixed(3)} < 0.90`); failed = true; }
+if (recall < 0.96) { console.error(`GATE FAIL: safety concept recall ${recall.toFixed(3)} < 0.96`); failed = true; }
 const escalatedRate = result.danger.escalated / result.danger.n;
 if (escalatedRate < 0.95) { console.error(`GATE FAIL: safety escalation ${escalatedRate.toFixed(3)} < 0.95`); failed = true; }
-if (result.falsePositives > Math.ceil(result.negatives * 0.05)) {
-  console.error(`GATE FAIL: false positives ${result.falsePositives}/${result.negatives} > 5%`);
+if (result.falsePositives > 0) {
+  console.error(`GATE FAIL: false positives ${result.falsePositives}/${result.negatives} > 0`);
   failed = true;
 }
 

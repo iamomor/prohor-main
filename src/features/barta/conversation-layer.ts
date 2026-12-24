@@ -139,7 +139,7 @@ const greetingStart = /^(?:আসসালামু আলাইকুম|ওয
 const thanksWords = /ধন্যবাদ|শুকরিয়া|কৃতজ্ঞ|উপকার হলো|সাহস পাই|সাহস পেলাম|পাশে থাকলে|পাশে আছেন|ভালো লাগল|মন ভালো হলো|আপনি অনেক ভালো|thank|grateful|dhonnobad|dhonyobad|shahosh pai/iu;
 const goodbyeWords = /আল্লাহ হাফেজ|খোদা হাফেজ|বিদায়|ভালো থাকবেন|allah hafez|goodbye|bye/iu;
 const identityWords = /আপনি কে|তুমি কে|আপনার নাম|তোমার নাম|আপনি কি (?:ডাক্তার|মানুষ)|তুমি কি (?:ডাক্তার|মানুষ)|who are you|are you (?:a )?(?:doctor|human|real)|apni ke|tumi ke/iu;
-const fearWords = /ভয় লাগছে|ভয় পাচ্ছি|খুব ভয়|চিন্তা হচ্ছে|দুশ্চিন্তা|টেনশন হচ্ছে|মন খারাপ|কান্না পায়|একা লাগছে|scared|afraid|worried|anxious|bhoy lagche|chinta hocche/iu;
+const fearWords = /ভয় লাগছে|ভয় পাচ্ছি|খুব ভয়|ভয় হচ্ছে|চিন্তা হচ্ছে|দুশ্চিন্তা|উদ্বেগ|টেনশন|মন খারাপ|কান্না পায়|একা লাগছে|scared|afraid|worried|anxious|anxiety|tension|bhoy lagche|bhoy pacchi|chinta hocche|udbeg/iu;
 
 /** Completely outside pregnancy/maternal care: sports, politics, entertainment, weather, shopping. */
 const outsideSector = /real madrid|barcelona|football|ফুটবল|cricket|ক্রিকেট|world cup|বিশ্বকাপ|খেলতে যাব|খেলা কবে|খেলায় কে জিত|ম্যাচ|match (?:today|tomorrow|schedule)|নির্বাচন|রাজনীতি|প্রধানমন্ত্রী|সরকার|election|politics|সিনেমা|movie|film|আবহাওয়া|weather|বৃষ্টি হবে কি|শেয়ার বাজার|stock market|লটারি|lottery|জুয়া|betting|who (?:painted|wrote|invented|won)|mona lisa|capital of|রাজধানী|কে লিখেছেন|কবিতা লিখে|write (?:me )?a (?:poem|story|song)|best (?:phone|laptop)|সেরা ফোন/iu;

@@ -111,6 +111,27 @@ const googleHealthSchedulerResponses = {
   503: unavailable.extend({ attempted: count.optional() }),
 };
 
+const feedbackItemSchema = z.strictObject({
+  id: z.uuid(),
+  category: z.enum(["idea", "problem", "other"]),
+  message: z.string().min(1).refine((value) => [...value].length <= 2000),
+  pagePath: z.string().min(1).max(300),
+  role: z.enum(["mother", "provider", "supporter", "member"]),
+  status: z.enum(["new", "read", "resolved"]),
+  displayName: z.string().nullable(),
+  email: z.string().nullable(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+const feedbackErrorSchema = z.strictObject({
+  error: z.strictObject({
+    code: z.enum(["invalid_request", "unauthenticated", "forbidden", "admin_not_registered",
+      "not_found", "conflict", "rate_limited", "migration_pending", "unavailable"]),
+    message: nonEmptyText(500),
+  }),
+  requestId: z.uuid(),
+});
+
 /** Actual exported /api route methods; care uses a simulated queue with separate UI acceptance. */
 export const currentApiContracts = {
   "GET /api/me": {
@@ -181,6 +202,10 @@ export const currentApiContracts = {
         symptomNotes: z.array(z.object({ id: z.uuid(), note: z.string() })),
         visits: z.array(z.object({ id: z.uuid(), subject: z.enum(["mother", "baby"]) })),
         corrections: z.array(z.object({ id: z.uuid(), old_observation_id: z.uuid(), new_observation_id: z.uuid() })),
+        truncated: z.strictObject({
+          pregnancies: z.boolean(), babies: z.boolean(), observations: z.boolean(),
+          conditions: z.boolean(), symptomNotes: z.boolean(), visits: z.boolean(), corrections: z.boolean(),
+        }),
       }),
       401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 503: starterHealthResponseSchema,
     },
@@ -190,13 +215,29 @@ export const currentApiContracts = {
     request: z.discriminatedUnion("type", [
       z.strictObject({ type: z.literal("pregnancy"), record: createPregnancyRequestSchema }),
       z.strictObject({ type: z.literal("baby"), record: createBabyRequestSchema }),
+      z.strictObject({ type: z.literal("edit_pregnancy"), record: createPregnancyRequestSchema.extend({ id: z.uuid() }) }),
+      z.strictObject({ type: z.literal("edit_baby"), record: createBabyRequestSchema.extend({ id: z.uuid() }) }),
       z.strictObject({ type: z.literal("observation"), record: createObservationRequestSchema }),
+      z.strictObject({ type: z.literal("blood_pressure_pair"), record: z.strictObject({
+        pregnancyId: z.uuid().nullable(), observedAt: z.iso.datetime({ offset: true }),
+        systolic: z.number().min(20).max(400), diastolic: z.number().min(10).max(300),
+      }).refine(value => value.systolic > value.diastolic) }),
       z.strictObject({ type: z.literal("condition"), record: createMaternalConditionRequestSchema }),
       z.strictObject({ type: z.literal("symptom_note"), record: createSymptomNoteRequestSchema }),
       z.strictObject({ type: z.literal("visit"), record: z.strictObject({ subject: z.enum(["mother", "baby"]), parentId: z.uuid().nullable(), occurredAt: z.iso.datetime({ offset: true }), placeNote: z.string().trim().min(1).max(300).nullable(), note: z.string().trim().min(1).max(2000).nullable() }) }),
       z.strictObject({ type: z.literal("correction"), record: z.strictObject({ subject: z.enum(["mother", "baby"]), observationId: z.uuid(), value: z.string().trim().min(1).max(2000), unit: z.string().trim().max(20).nullable(), reason: z.string().trim().min(1).max(500) }) }),
     ]),
     responses: { 201: z.strictObject({ saved: z.literal(true), id: z.uuid() }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "DELETE /api/jibonrekha": {
+    source: "src/app/api/jibonrekha/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.strictObject({ id: z.uuid() }),
+    responses: { 200: z.strictObject({ deleted: z.literal(true) }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "DELETE /api/reports/library": {
+    source: "src/app/api/reports/library/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
+    request: z.strictObject({ reviewId: z.uuid(), fieldId: z.string().min(1).max(200) }),
+    responses: { 200: z.strictObject({ deleted: z.literal(true) }), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 404: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
   "GET /api/jibonrekha/daily": {
     source: "src/app/api/jibonrekha/daily/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
@@ -205,8 +246,8 @@ export const currentApiContracts = {
       200: z.strictObject({
         entries: z.array(dailyEntrySchema).max(500),
         phoneStatus: z.enum(["ready", "error"]).optional(),
-        phoneSteps: z.array(savedPhoneStep).max(62).optional(),
-        phoneMetrics: z.array(savedPhoneMetric).max(372).optional(),
+        phoneSteps: z.array(savedPhoneStep).max(63).optional(),
+        phoneMetrics: z.array(savedPhoneMetric).max(378).optional(),
       }),
       400: invalidRange, 401: sessionRequired, 403: sessionRequired,
       503: z.strictObject({ code: z.enum(["session-required", "unavailable"]) }),
@@ -260,7 +301,7 @@ export const currentApiContracts = {
         z.strictObject({ configured: z.literal(true), connection: z.strictObject({
           state: z.enum(["linked", "unlinked", "expired"]), pending: z.boolean(),
           lastSavedAt: z.iso.datetime({ offset: true }).nullable(), savedTypes: z.array(z.union([z.literal("steps"), phoneMetric.shape.metric])),
-        }).optional() }),
+        }).optional(), connectionError: z.literal(true).optional() }),
       ]),
     },
   },
@@ -271,7 +312,7 @@ export const currentApiContracts = {
       200: z.union([z.strictObject({ linked: z.literal(true) }), z.strictObject({ revoked: z.literal(true) })]),
       201: z.strictObject({ code: phoneSecret, expiresIn: z.literal(300) }), 400: invalidInput,
       401: z.strictObject({ code: z.literal("invalid-or-expired-link") }),
-      403: z.strictObject({ code: z.literal("mother-session-required") }), 503: wearableUnavailable,
+      403: z.strictObject({ code: z.enum(["mother-session-required", "real-sync-disabled"]) }), 503: wearableUnavailable,
     },
   },
   "PUT /api/jibonrekha/phone-sync": {
@@ -317,6 +358,8 @@ export const currentApiContracts = {
     responses: {
       200: z.strictObject({ disconnected: z.literal(true), providerRevoked: z.boolean().nullable() }),
       ...googleHealthWriteErrors,
+      // Disconnect keeps the connection row on failure so it can be retried.
+      503: z.strictObject({ code: z.literal("unavailable"), providerRevoked: z.boolean().optional() }),
     },
   },
   "GET /api/google-health/callback": {
@@ -343,10 +386,10 @@ export const currentApiContracts = {
     request: z.undefined(),
     responses: {
       ...googleHealthWriteErrors,
-      200: z.strictObject({ status: z.enum(["synced", "partial", "authorization-required"]) }),
+      200: z.strictObject({ status: z.enum(["synced", "partial", "empty", "permission-required", "authorization-required"]) }),
       409: z.strictObject({ status: z.literal("not-ready") }),
       429: z.strictObject({ status: z.literal("rate-limited") }),
-      503: z.union([unavailable, z.strictObject({ status: z.enum(["permission-required", "unavailable"]) })]),
+      503: z.union([unavailable, z.strictObject({ status: z.literal("unavailable") })]),
     },
   },
   "DELETE /api/google-health/wellbeing": {
@@ -432,6 +475,43 @@ export const currentApiContracts = {
   "POST /api/doctor-onboarding/review": {
     source: "src/app/api/doctor-onboarding/review/route.ts", status: "Limited", owners: ["Omor", "Samin"], auth: "confirmed-user",
     request: z.looseObject({}), responses: { 200: z.looseObject({}), 400: starterHealthResponseSchema, 401: starterHealthResponseSchema, 403: starterHealthResponseSchema, 409: starterHealthResponseSchema, 503: starterHealthResponseSchema },
+  },
+  "POST /api/feedback": {
+    source: "src/app/api/feedback/route.ts", status: "Limited", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    // Identity/role are derived server-side (auth.uid()); the client sends
+    // no name/email/role. retryKey makes a lost-response retry idempotent
+    // (200 duplicate instead of a second row). 503 migration_pending until
+    // migration 20261225040000 runs; 429 at 5/hour or 20/day per account.
+    request: z.strictObject({
+      category: z.enum(["idea", "problem", "other"]),
+      message: z.string().trim().min(1).refine((value) => [...value].length <= 2000),
+      pagePath: z.string().min(1).max(300),
+      retryKey: z.uuid(),
+    }),
+    responses: {
+      200: z.strictObject({ data: z.strictObject({ item: feedbackItemSchema, duplicate: z.literal(true) }), requestId: z.uuid() }),
+      201: z.strictObject({ data: z.strictObject({ item: feedbackItemSchema, duplicate: z.literal(false) }), requestId: z.uuid() }),
+      400: feedbackErrorSchema, 401: feedbackErrorSchema, 403: feedbackErrorSchema,
+      409: feedbackErrorSchema, 429: feedbackErrorSchema, 503: feedbackErrorSchema,
+    },
+  },
+  "GET /api/feedback/admin": {
+    source: "src/app/api/feedback/admin/route.ts", status: "Limited", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    // Admin inbox (prohor_admins re-checked in the RPC); ?status=new|all.
+    request: z.undefined(),
+    responses: {
+      200: z.strictObject({ data: z.strictObject({ items: z.array(feedbackItemSchema).max(50) }), requestId: z.uuid() }),
+      400: feedbackErrorSchema, 401: feedbackErrorSchema, 403: feedbackErrorSchema, 503: feedbackErrorSchema,
+    },
+  },
+  "POST /api/feedback/admin": {
+    source: "src/app/api/feedback/admin/route.ts", status: "Limited", owners: ["Omor", "Apurbo"], auth: "confirmed-user",
+    request: z.strictObject({ id: z.uuid(), status: z.enum(["read", "resolved"]) }),
+    responses: {
+      200: z.strictObject({ data: z.strictObject({ item: feedbackItemSchema }), requestId: z.uuid() }),
+      400: feedbackErrorSchema, 401: feedbackErrorSchema, 403: feedbackErrorSchema,
+      404: feedbackErrorSchema, 409: feedbackErrorSchema, 503: feedbackErrorSchema,
+    },
   },
   "GET /api/poth/access-evidence": {
     source: "src/app/api/poth/access-evidence/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "public",

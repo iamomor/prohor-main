@@ -127,7 +127,10 @@ async function answerRequest(request: Request) {
       followUpContext,
       knowledge,
       retentionMode: retention.mode,
-      select: getBartaGlobalSelector(),
+      // The selector is an external AI service: her question may go to it
+      // only when she explicitly turned internet/AI help on for this tab.
+      // Without that consent the reviewed dataset alone answers.
+      select: webConsent === true ? getBartaGlobalSelector() : undefined,
       shadow: retention.mode === "ephemeral" ? getBartaShadowObserver(corpusRevision, after) : undefined,
       onBeforeKnowledge: async () => {
         const retryAfter = await getBartaChatRetryAfter(request);
