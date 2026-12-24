@@ -1,4 +1,4 @@
-import { getBartaChatRetryAfter } from "@/features/barta/chat-rate-limit";
+import { getBartaChatRetryAfter, getRetryAfter, rateBuckets } from "@/features/barta/chat-rate-limit";
 import { buildBartaSpeechText, maxSpeechText } from "@/features/barta/barta-spoken-text";
 import { issueAudioTicket } from "@/features/barta/audio-ticket";
 import { getBundledSpeechUrl } from "@/features/barta/bundled-speech";
@@ -20,6 +20,7 @@ import { withSavedBartaHistory } from "@/features/barta/save-chat-response";
 import { createHash } from "node:crypto";
 import { after } from "next/server";
 import { getBartaShadowObserver } from "@/features/barta/shadow-ranking";
+import { answerFromWeb } from "@/features/barta/web-knowledge";
 import { captureBartaReviewGaps, persistBartaReviewGaps } from "@/features/barta/review-queue";
 
 // The sample form still sends only a question.
@@ -50,8 +51,10 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
   // The urgent and crisis paths stay exactly as they were: no opener, no extra links.
   const plain = !question || answer.status === "not_connected"
     || (answer.status === "abstained" && (answer.reason === "urgent_care" || answer.reason === "crisis_support"));
+  const fromWeb = answer.status === "grounded" && answer.origin === "web";
   const ownOpener = "opener" in answer ? answer.opener : undefined;
-  const opener = plain ? undefined : ownOpener ?? pickWarmOpener(question, language);
+  // The warm opener says "reviewed sources", which an internet answer is not.
+  const opener = plain || fromWeb ? undefined : ownOpener ?? pickWarmOpener(question, language);
   const careLinks = plain ? undefined : expandCareGraph(question, language);
   const audio = { audioText, audioTicket, audioClipUrl };
   // Fixed-rule links to her own PROHOR pages. Urgent and crisis replies keep only their emergency steps.
@@ -73,7 +76,7 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
       ...extras,
       action_level: consult ? "see_provider" : "info",
       abstained: false,
-      confidence: "source_supported",
+      confidence: fromWeb ? "medium" : "source_supported",
       [language === "bn" ? "answer_bn" : "answer_en"]: answer.answer,
       ...(answer.claims && { claims: answer.claims.map((claim) => ({ ...claim, chunk_ids: [claim.chunkId] })) }),
     }), status);
@@ -157,7 +160,10 @@ async function answerRequest(request: Request) {
       return limited;
     }
     const status = answer.status === "not_connected" && knowledge?.available === false ? 501 : knowledge ? 200 : 503;
-    return decisionReply(answer, language, status, question);
+    const web = await answerFromWeb({ question, language, answer, allowSearch: async () => !await getRetryAfter(request, rateBuckets.web) });
+    const { save } = web ?? {};
+    if (save) after(() => save().catch(() => console.info(JSON.stringify({ event: "barta_web_answer_not_saved" }))));
+    return decisionReply(web?.answer ?? answer, language, status, question);
   }
 
   const parsed = starterRequestSchema.safeParse(body);

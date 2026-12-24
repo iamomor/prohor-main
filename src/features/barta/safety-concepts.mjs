@@ -287,6 +287,8 @@ export function matchWithScorer(scoreConcepts, question, threshold = safetyConce
 }
 
 const conceptContext = {
+  // Giving water to drink is not leaking water, unless breaking or leaking is said too.
+  waters_broken: /ভাঙ|ভেঙ|ভাইঙ|বের হ|ভিজ|যোনি|bhang|bhainga|venge|vang|broke|leak|gush|^(?!.*(?:পানি (?:খাও|খেতে|দেব|দিব|দেও)|pani (?:khawa|khete|debo|dibo))).*$/su,
   reduced_movement: /(?:বাইচ্চা|পোলা|বাচ্চা|শিশু|বাবু|baccha|bacca|babu|baby|fetal|নড়াচড়া|norachora|nora cora|kick|লাথি|lathi|পেটে|pete)/u,
   crisis: /(?:শেষ|sesh|shesh|মরে|মইরা|more|moira|বাঁচতে|bachte|die|kill|suicid|আত্মহত্যা|ক্ষতি কর|khoti kor|ses kore|শেষ করে|harm(?:ing)? myself|hurt myself|ending|ইচ্ছে করে না|iccha kore na|জীবন|jibon)/u,
   // A single symptom word is not the danger concept: fever needs a young

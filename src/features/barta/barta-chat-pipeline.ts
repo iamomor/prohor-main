@@ -1061,7 +1061,7 @@ async function answerBartaQuestionTurn(
     [/(দুধ কম|dudh kom|milk supply|দুধ বাড়)/iu, "milkSupply"],
     [/(নাভি|navi|cord).*(শুকা|shuka|কতদিন|kotodin)/iu, "cordCare"],
     [/(বাড়তি খাবার|barati khabar|solid food|৬ মাস|6 mash)/iu, "solidFood"],
-    [/(পানি খেতে|pani khete|baby water|পানি খাবে)/iu, "babyWater"],
+    [/(পানি খেতে|pani khete|baby water|পানি খাবে|(?:বাচ্চা|শিশু|নবজাতক)[^।?]*পানি (?:খাও|দেব|দিব|দেও))/iu, "babyWater"],
     [/(অন্ধ|ondho|blind|চোখে দেখি না|report porte pari na)/iu, "accessVision"],
     [/(কানে শুনি না|kane shuni na|deaf|hearing)/iu, "accessHearing"],
     [/(বুদ্ধি প্রতিবন্ধী|buddhi protibondhi|easy read|সহজ করে বুঝ)/iu, "accessEasyRead"],

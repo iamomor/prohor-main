@@ -39,9 +39,11 @@ const w = (en: string, bn: string): Words => ({ en, bn });
 const WEEK = 7 * 86_400_000;
 const CANCELLED = w("Cancelled. Nothing was saved or sent.", "বাতিল। কিছু সংরক্ষণ বা পাঠানো হয়নি।");
 const UNCLEAR = /^(?:জানি না|জানিনা|জানি নে|don'?t know|not sure|পরে|later|হুম|hmm)$/iu;
-const clean = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[।?!.,]+$/u, "").replace(/\s+/g, " ").trim();
-const YES = /^(?:yes|yeah|yep|ok|okay|confirm|sure|do it|haan|ji|হ্যাঁ|হা|হাঁ|জি|জ্বি|জী|ঠিক আছে|ঠিক|করো|পাঠাও|রাখো|সেভ করো|নিশ্চিত(?: করো)?)$/iu;
-const NO = /^(?:no|nope|cancel|stop|don'?t|na|না|নাহ|বাতিল(?: করো)?|থাক|থামো|রাখো না|পাঠিও না)$/iu;
+const clean = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[।?!.,]+/gu, " ").replace(/\s+/g, " ").trim();
+// One or more yes words and nothing else ("জি হ্যাঁ", "হ্যাঁ, করেন"); a mixed or longer sentence is neither yes nor no.
+const answers = (words: string, extra: string) => new RegExp(`^(?=.*(?:^| )(?:${words})(?: |$))(?:(?:${words}|${extra})(?: |$))+$`.normalize("NFKC"), "iu");
+const YES = answers("yes|yeah|yep|ok|okay|confirm|sure|do it|haan|ji|হ্যাঁ|হা|হাঁ|জি|জ্বি|জী|ওকে|ইয়েস|ঠিক আছে|ঠিক|করো|করেন|করুন|করে দাও|পাঠাও|পাঠান|পাঠিয়ে দাও|রাখো|সেভ করো|নিশ্চিত(?: করো)?", "please|প্লিজ");
+const NO = answers("no|nope|cancel|stop|don'?t|na|না|নাহ|নো|বাতিল(?: করো)?|থাক|থামো|রাখো না|পাঠিও না|করো না|লাগবে না|দরকার নেই", "thanks|thank you|please|প্লিজ|ধন্যবাদ");
 export const isYes = (reply: string) => YES.test(clean(reply).normalize("NFKC"));
 export const isNo = (reply: string) => NO.test(clean(reply).normalize("NFKC"));
 

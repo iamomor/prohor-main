@@ -129,6 +129,25 @@ const FILLERS = /(?:^|\s)(?:a|an|the|me|for me|please|some|any|one|দয়া 
 const cleanPlace = (s: string) =>
   s.replace(FILLERS, " ").replace(/\s+/g, " ").trim().replace(/^(?:in|at|near|around|for|of)\s+/iu, "").trim();
 
+// Bangla verbs change with politeness and tense (খোলো, খুলে দাও, খোলেন, যাব), so a short command is read by what is
+// left once polite and helper words are gone. Every word must be accounted for: a health sentence never matches.
+const whole = (words: string) => new RegExp(nf(`^(?:${words})$`), "iu");
+const POLITE = whole(String.raw`একটু|তো|প্লিজ|দয়া|এখন|এবার|আমাকে|আমি|আমার|আরও|আরো|পেজ\S*|পাতা\S*|কর|করো|করে|করেন|করুন|করতে|দাও|দেন|দিন|চাই|হবে|please|now|just|can|could|will|would|you|i|we|me|my|a|the|to|want|like|page|section|for|koro|dao|den|te|ektu|amar|amake`);
+const OPENING = whole(String.raw`খুল\S*|খোল\S*|ওপেন|চালু|যাও|যান|যাব|যাবো|যেতে|চলো|চলুন|চলেন|নিয়ে|দেখ|দেখব|দেখবো|দেখতে|দেখি|দেখা\S*|আপলোড|গো|টু|শো|open|go|show|take|switch|launch|start|bring|up|see|view|upload|jao|jabo|jete|niye|khul\S*|khol\S*|dekh\S*`);
+const core = (words: string) => words.split(" ").filter((word) => word && !POLITE.test(word) && !OPENING.test(word)).join(" ");
+const phrase = (words: string) => new RegExp(nf(`^(?:(?:${words})(?: |$))+$`), "iu");
+const SHORT_COMMANDS: [RegExp, VoiceAction][] = [
+  [phrase("পেছনে|পিছনে|আগের|ফিরে|ফেরত|ব্যাক|back|previous|pichone|pechone|ager"), { type: "back" }],
+  [phrase(String.raw`থাম|থামো|থামুন|থামেন|চুপ|বন্ধ|স্টপ|stop|talking|speaking|thamo`), { type: "stop" }],
+  [phrase(String.raw`আবার (?:বল|বলো|বলেন|বলুন|বলবেন|শোনাও|শোনান)|(?:আরেকবার|আর একবার)(?: বল\S*| শোনা\S*)?|(?:কী|কি) (?:বললে|বললেন|বলছিলে|বলছিলেন)|repeat(?: that| it)?|say (?:it|that) again|pardon|what did say|abar bol\S*`), { type: "repeat" }],
+  [phrase(String.raw`(?:আস্তে|ধীরে)(?: (?:আস্তে|ধীরে))?(?: বল\S*| পড়\S*)?|(?:speak|talk|read|say)?(?: it)? ?(?:slower|slowly)|(?:aste|dhire)(?: aste| dhire)?(?: bol\S*)?`), { type: "slower" }],
+  [phrase(String.raw`(?:(?:লেখা|ফন্ট|অক্ষর)\S*|font|text|size|letters|make|lekha\S*|সাইজ)(?: (?:font|text|size|letters|সাইজ))*(?: (?:বড়|বাড়াও|বাড়ান|bigger|larger|boro))|increase (?:font|text)(?: size)?`), { type: "text_size", delta: 1 }],
+  [phrase(String.raw`(?:(?:লেখা|ফন্ট|অক্ষর)\S*|font|text|size|letters|make|lekha\S*|সাইজ)(?: (?:font|text|size|letters|সাইজ))*(?: (?:ছোট|কমাও|কমান|smaller|choto))|decrease (?:font|text)(?: size)?`), { type: "text_size", delta: -1 }],
+  [phrase(String.raw`(?:(?:এটা|এই|এইটা|this|it) )?(?:পড়ে (?:শোনা\S*|শুনা\S*)|পড়ো|পড়ুন|পড়েন|read(?: (?:this|it|out|aloud))*|pore shon\S*)`), { type: "read_aloud" }],
+];
+/** "I want to know / understand …" is a question for Barta even when it names a part. */
+const WANTS_TO_KNOW = new RegExp(nf(String.raw`জানতে|বুঝতে|jante|bujhte|know|understand`), "iu");
+
 const LOW_MOOD = /(?:^|\s)(?:মন(?:টা)? (?:ভালো নেই|খারাপ)|mon(?:ta)? (?:bhalo nei|kharap)|i (?:feel|am feeling|am) (?:sad|low|down)|feeling (?:sad|low|down))(?=\s|$)/iu;
 const FAMILY_PLAN = /(?:^|\s)(?:ভাই|স্বামী|মা|বাবা|husband|brother|mother|family|bhai|shami)\S*\s(?:.*\s)?(?:আমার |my |amar )?(?:পরিকল্পনা|plan|porikolpona)\s?(?:টা )?(?:দেখাও|জানাও|dekhao|janao)|(?:^|\s)(?:show|share)\s(?:my\s)?(?:husband|brother|mother|family)\S*\s(?:my\s)?plan/iu;
 
@@ -181,6 +200,9 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
   if (LOW_MOOD.test(lower) && !isQuestion(withoutWake)) return { type: "calm" };
   if (FAMILY_PLAN.test(lower)) return { type: "family_plan" };
   if (NEGATION.test(lower)) return { type: "unknown", text };
+  const left = core(lower);
+  const short = left && SHORT_COMMANDS.find(([pattern]) => pattern.test(left));
+  if (short) return short[1];
 
   // "How do I stop vomiting?" or "what foods help with iron" is a question for Barta, not a command word.
   const commandLike = !isQuestion(withoutWake) || lower.split(" ").length <= 3;
@@ -203,6 +225,8 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
 
   const found = findModule(lower);
   // "What should I bring to the hospital?" is a question for Barta; "where is the hospital?" is a search.
+  // "পথ খুলে দাও": the part itself, with nothing left to search for.
+  if (found && core(found.module === "poth" ? removePothName(lower) : found.rest) === "") return { type: "open", module: found.module };
   if (found?.module === "poth" && (!isQuestion(withoutWake) || WHERE.test(lower))) {
     // Keep words like "hospital" or "clinic": Poth's own parser turns them into a type filter.
     const rest = cleanPlace(stripVerbs(removePothName(lower)));
@@ -210,7 +234,7 @@ export const parseVoiceCommand = (raw: string): VoiceAction => {
     if (rest) return { type: "search_poth", text: rest };
     return { type: "open", module: "poth" };
   }
-  if (found && (has(lower, OPEN) || found.rest === "" || has(found.rest, ["please", "দয়া করে"]))) {
+  if (found && !WANTS_TO_KNOW.test(lower) && (has(lower, OPEN) || found.rest === "" || has(found.rest, ["please", "দয়া করে"]))) {
     return { type: "open", module: found.module };
   }
   if (has(lower, SEARCH)) {
@@ -281,7 +305,7 @@ const HEMOGLOBIN = rx(String.raw`হিমোগ্লোবিন|hemoglobin|(?
 const BOOK = rx(String.raw`অ্যাপয়েন্টমেন্ট|এপয়েন্টমেন্ট|appointment|সিরিয়াল|serial|ভিজিট|(?:^|\s)visit|চেকআপ|checkup|ডাক্তার দেখা|see (?:the|a|my) doctor|(?:^|\s)বুক(?:\s|$)|বুকিং|(?:^|\s)book|schedule`);
 // A visit by meaning: the doctor plus any meet / see / visit / time verb ("ডাক্তারের সাথে দেখা করতে চাই", "doctor dekhate chai").
 const DOCTOR = rx(String.raw`ডাক্তার\S*|doctor|daktar|চিকিৎসক\S*|provider|সেবাদাতা\S*`);
-const MEET = rx(String.raw`দেখা কর|দেখাত|দেখাব|সময় নি|সময় দ|কাছে যে|যেতে চাই|(?:^|\s)যাব|(?:^|\s)meet|(?:^|\s)see|(?:^|\s)visit|dekha|consult`);
+const MEET = rx(String.raw`দেখা কর|কথা বলতে চাই|talk to|speak (?:to|with)|দেখাত|দেখাব|সময় নি|সময় দ|কাছে যে|যেতে চাই|(?:^|\s)যাব|(?:^|\s)meet|(?:^|\s)see|(?:^|\s)visit|dekha|consult`);
 const wantsVisit = (lower: string) => BOOK.test(lower) || (DOCTOR.test(lower) && MEET.test(lower));
 const CAN_I = rx(String.raw`(?:^|\s)(?:can|could|may) i(?:\s|$)|(?:^|\s)পারি(?:\s|$)|পারবো`);
 // "আমার রক্তের রিপোর্ট ডাক্তারকে দাও", "ডাক্তার যেন আমার রিপোর্ট দেখতে পারে": give it, or let them see it.
@@ -404,7 +428,7 @@ export function moduleRequest(said: string): VoiceAction | null {
       const words = text.replace(re, " ").trim().split(/\s+/u);
       while (words.length && ROUTING.has(words[0].toLowerCase())) words.shift();
       const rest = words.join(" ").replace(/[?？]$/u, "").trim();
-      if (!rest) return null;
+      if (!rest || core(rest.toLowerCase()) === "") return null; // only an open command around the name
       const action = routeSpoken(rest, "/");
       // Diary words still make a private draft (questionAction); anything else unclear is her question for Barta.
       return action.type === "unknown" || (action.type === "open" && action.module === module) ? questionAction(rest, "/") : action;
@@ -424,3 +448,17 @@ export function routeSpoken(said: string, pathname: string): VoiceAction {
   if (asked || (has(nf(said).toLowerCase(), SEARCH) && offTopicSearch(said))) return questionAction(said, pathname);
   return action;
 }
+
+const INSTANT = new Set<VoiceAction["type"]>(["urgent", "open", "back", "stop", "repeat", "slower", "read_aloud", "text_size"]);
+/** A complete command that saves and sends nothing: it runs from the live words, without waiting for Whisper. */
+export const instantCommand = (said: string) => said.trim() !== "" && INSTANT.has(parseVoiceCommand(said).type) && moduleRequest(said) === null;
+
+/**
+ * "নড়াচড়া কমাও" tells PROHOR to reduce screen motion; Barta's danger rules read the same words as a baby moving less.
+ * Only the order itself is dropped before those rules run, and never when she mentions the baby or her belly.
+ */
+export const withoutMotionCommand = (said: string) => {
+  const text = nf(said);
+  return new RegExp(nf("বাচ্চা|বাবু|শিশু|সন্তান|পেট|baby|bacch|bach"), "iu").test(text) ? said
+    : text.replace(new RegExp(nf(String.raw`(?:^|\s)নড়াচড়া (?:কমাও|কমিয়ে দাও)(?=\s|[।,.!]|$)`), "giu"), " ");
+};
