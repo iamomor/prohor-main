@@ -52,14 +52,14 @@ export const careStages: { value: string; label: Text }[] = [
 export const supporterTypes: { value: string; label: Text }[] = [
   { value: "family", label: { en: "Family member", bn: "পরিবারের সদস্য" } },
   { value: "caregiver", label: { en: "Caregiver", bn: "যত্নকারী" } },
-  { value: "supporter", label: { en: "Friend or other supporter", bn: "বন্ধু বা অন্য সহায়তাকারী" } },
+  { value: "supporter", label: { en: "Friend or other supporter", bn: "বন্ধু বা অন্য সহায়ক" } },
 ];
 
 export const roleName = (role: string, t: T, providerKinds?: readonly ("doctor" | "chw")[] | null) =>
   role === "mother" ? t({ en: "Mother", bn: "মা" })
     // Doctor and স্বাস্থ্যকর্মী are distinct labels, never one generic provider.
     : role === "provider" ? t(providerKindLabel(providerKinds))
-      : role === "supporter" ? t({ en: "Supporter", bn: "সহায়তাকারী" })
+      : role === "supporter" ? t({ en: "Supporter", bn: "সহায়ক" })
         : t({ en: "Account", bn: "অ্যাকাউন্ট" });
 
 /** One place for every API result code shown on this page. */
@@ -79,6 +79,7 @@ export function accountMessage(code: string, t: T): string {
     "roles-unavailable": { en: "This part of your account is not switched on yet. Nothing was changed.", bn: "অ্যাকাউন্টের এই অংশ এখনও চালু হয়নি। কিছু বদলানো হয়নি।" },
     "access-denied": { en: "That person or invitation is not available to your account. Check the ID or code.", bn: "এই ব্যক্তি বা আমন্ত্রণ আপনার অ্যাকাউন্টে পাওয়া যাচ্ছে না। আইডি বা কোড আবার দেখুন।" },
     "not-found": { en: "That invitation was not found, has expired or was cancelled.", bn: "আমন্ত্রণটি পাওয়া যায়নি, মেয়াদ শেষ হয়েছে বা বাতিল করা হয়েছে।" },
+    "duplicate-connection": { en: "This person is already connected or invited. Stop the existing connection first if you want to replace it — no new code was created.", bn: "এই ব্যক্তি ইতিমধ্যে যুক্ত আছেন বা আমন্ত্রিত। বদলাতে চাইলে আগে বিদ্যমান সংযোগটি বন্ধ করুন — নতুন কোনো কোড তৈরি হয়নি।" },
     "invalid-input": { en: "Some details are not valid. Check the highlighted fields and try again.", bn: "কিছু তথ্য ঠিক নেই। ঘরগুলো দেখে আবার চেষ্টা করুন।" },
     "account-changed": { en: "A different account signed in on this device. Reload the page before continuing.", bn: "এই ডিভাইসে অন্য একটি অ্যাকাউন্ট সাইন ইন হয়েছে। এগোনোর আগে পৃষ্ঠাটি আবার খুলুন।" },
     "session-required": { en: "Your session ended. Sign in again.", bn: "আপনার সেশন শেষ হয়েছে। আবার সাইন ইন করুন।" },

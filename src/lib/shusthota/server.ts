@@ -14,7 +14,12 @@ import { checkUserRateLimit, RATE_LIMIT_MESSAGE } from "@/features/shusthota/ser
  * (public.mvp_private_is_mother, migration 20261224030000).
  */
 export function hasApprovedMotherRole(profile: OwnProfile): boolean {
-  return profile.role === "mother" || (profile.roles?.includes("mother") ?? false);
+  // Approved memberships, once known, are the truth: a stale active role of
+  // "mother" without an approved mother membership is refused (403), never
+  // served a false-empty list the database would have emptied anyway. Only
+  // the pre-membership fallback profile (no roles) uses the active role.
+  if (profile.roles !== undefined) return profile.roles.includes("mother");
+  return profile.role === "mother";
 }
 
 export async function shusthotaMotherDb() {

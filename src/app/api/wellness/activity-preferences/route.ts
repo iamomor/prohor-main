@@ -1,7 +1,8 @@
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { activityPreferencesRequestSchema } from "@/lib/contracts/shusthota-p1";
-import { futureTimestamp, shusthotaMotherDb } from "@/lib/shusthota/server";
+import { futureTimestamp, shusthotaMotherDb, shusthotaRateLimited } from "@/lib/shusthota/server";
+import { recordDateWithinBounds, RECORD_DATE_MESSAGE } from "@/features/shusthota/server-limits";
 
 // History pagination: ?offset= pages of 100 with the response shape unchanged,
 // so clients loop pages until a short page instead of truncating at 100 rows.
@@ -35,16 +36,22 @@ export async function POST(request: Request) {
   try { raw = await boundedJson(request, 8192); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
   const parsed = activityPreferencesRequestSchema.safeParse(raw);
   if (!parsed.success || futureTimestamp(parsed.data.occurredAt)) return jsonNoStore({ message: "Choose supported preferences and a valid time." }, 400);
+  // Same date bounds as every other Shusthota record: a typo'd year must not
+  // silently bury the preference where she will never find it.
+  if (!recordDateWithinBounds(parsed.data.occurredAt)) return jsonNoStore({ message: RECORD_DATE_MESSAGE.bn }, 400);
   const auth = await shusthotaMotherDb();
-  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to save activity preferences." }, auth.status);
+  if (!auth.db || !auth.userId) return jsonNoStore({ message: "Sign in as a mother to save activity preferences." }, auth.status);
+  const limited = shusthotaRateLimited(auth.userId, "shusthota-activity-preferences-write", 30);
+  if (limited) return limited;
   const result = await auth.db.from("wellness_activity_preferences").insert({ preferences: parsed.data.preferences, occurred_at: parsed.data.occurredAt, retry_key: parsed.data.retryKey }).select("id").single();
   if (result.error?.code === "23505") {
     // The (owner, retry_key) unique index fired: this submission already
     // landed. Report success only if it carried the same preferences.
     const prior = await auth.db.from("wellness_activity_preferences")
-      .select("id,preferences").eq("retry_key", parsed.data.retryKey).maybeSingle();
+      .select("id,preferences,occurred_at").eq("retry_key", parsed.data.retryKey).maybeSingle();
     if (prior.error) return jsonNoStore({ message: "Activity preferences could not be saved." }, 503);
     if (prior.data
+      && Date.parse(prior.data.occurred_at) === Date.parse(parsed.data.occurredAt)
       && prior.data.preferences.length === parsed.data.preferences.length
       && [...prior.data.preferences].sort().join(",") === [...parsed.data.preferences].sort().join(","))
       return jsonNoStore({ saved: true, id: prior.data.id }, 201);

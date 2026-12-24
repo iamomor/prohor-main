@@ -52,7 +52,7 @@ test("supporter summary is fresh, perspective-correct and archived tasks stay ou
   assert.match(panel, /Cancelled by the mother/);
   assert.match(panel, /!task\.mine && !task\.archivedAt/);
   assert.match(panel, /Waiting task/);
-  assert.match(panel, /window\.setInterval\(\(\) => \{ if \(!document\.hidden && !sending\.current\) void load\(\); \}, 30_000\)/);
+  assert.match(panel, /window\.setInterval\(\(\) => \{ if \(!document\.hidden && inFlightRef\.current\.size === 0\) void load\(\); \}, 30_000\)/);
 });
 
 test("final migration keeps ownership, replay, grant revoke and audit history honest", () => {

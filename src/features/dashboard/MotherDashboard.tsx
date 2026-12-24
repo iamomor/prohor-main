@@ -294,7 +294,7 @@ export function MotherDashboard({
           ? { en: "Good afternoon", bn: "শুভ দুপুর" }
           : { en: "Good evening", bn: "শুভ সন্ধ্যা" };
 
-  const initial = name?.charAt(0).toUpperCase();
+  const initial = name ? [...name][0].toUpperCase() : undefined;
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8">
       {/* ════ Main column ════ */}
@@ -415,7 +415,13 @@ export function MotherDashboard({
               }
             />
             <Row href="/app/wellbeing" icon={Lock} title={{ en: "Your private diary", bn: "আপনার ব্যক্তিগত ডায়েরি" }} detail={{ en: "Never shared unless you choose", bn: "আপনি না চাইলে শেয়ার হয় না" }} />
-            <Row href="/app/bondhon" icon={Users} title={{ en: "Your care circle", bn: "আপনার কেয়ার সার্কেল" }} detail={{ en: "Sharing is off until you press Send", bn: "পাঠান না চাপা পর্যন্ত শেয়ার বন্ধ" }} />
+            <Row href="/app/bondhon" icon={Users} title={{ en: "Your care circle", bn: "আপনার কেয়ার সার্কেল" }} detail={
+              requests.state === "ready" && requests.data.some((item) => item.status !== "closed")
+                ? { en: "You have a shared request — see or stop it in Bondhon", bn: "আপনার একটি শেয়ার করা অনুরোধ আছে — বন্ধনে দেখুন বা বন্ধ করুন" }
+                : requests.state === "loading"
+                  ? { en: "You choose what to share in Bondhon", bn: "বন্ধনে কী শেয়ার করবেন, আপনিই বাছেন" }
+                  : { en: "Sharing is off until you press Send", bn: "পাঠান না চাপা পর্যন্ত শেয়ার বন্ধ" }
+            } />
           </ul>
         </section>
 

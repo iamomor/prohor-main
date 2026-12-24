@@ -59,11 +59,12 @@ export async function POST(request: Request, context: Context) {
   // that already recorded this exact event is success, whatever the habit's
   // current state; the same key with different content is a conflict.
   const priorRetry = await auth.db.from("wellness_habit_events")
-    .select("id,habit_id,event_type,related_event_id").eq("retry_key", parsed.data.retryKey).maybeSingle();
+    .select("id,habit_id,event_type,related_event_id,occurred_at").eq("retry_key", parsed.data.retryKey).maybeSingle();
   if (priorRetry.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
   if (priorRetry.data) {
     if (priorRetry.data.habit_id === id && priorRetry.data.event_type === parsed.data.eventType
-      && priorRetry.data.related_event_id === relatedEventId)
+      && priorRetry.data.related_event_id === relatedEventId
+      && Date.parse(priorRetry.data.occurred_at) === Date.parse(parsed.data.occurredAt))
       return jsonNoStore({ saved: true, id: priorRetry.data.id }, 201);
     return jsonNoStore({ message: "This habit activity could not be confirmed. Refresh before retrying." }, 409);
   }
@@ -94,10 +95,11 @@ export async function POST(request: Request, context: Context) {
     // completion was already undone). Both mean the desired state exists,
     // so confirm which row proves it before reporting success.
     const prior = await auth.db.from("wellness_habit_events")
-      .select("id,habit_id,event_type,related_event_id").eq("retry_key", parsed.data.retryKey).maybeSingle();
+      .select("id,habit_id,event_type,related_event_id,occurred_at").eq("retry_key", parsed.data.retryKey).maybeSingle();
     if (prior.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
     if (prior.data && prior.data.habit_id === id && prior.data.event_type === parsed.data.eventType
-      && prior.data.related_event_id === relatedEventId)
+      && prior.data.related_event_id === relatedEventId
+      && Date.parse(prior.data.occurred_at) === Date.parse(parsed.data.occurredAt))
       return jsonNoStore({ saved: true, id: prior.data.id }, 201);
     if (relatedEventId !== null) {
       const undo = await auth.db.from("wellness_habit_events").select("id")

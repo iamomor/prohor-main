@@ -78,6 +78,7 @@ export function ProviderWellnessSharing() {
   const [selectedRecipientId, setSelectedRecipientId] = useState<string>("");
   const [explicitConsent, setExplicitConsent] = useState(false);
   const [activeGrantId, setActiveGrantId] = useState<string | null>(null);
+  const [grantStandalone, setGrantStandalone] = useState(false);
   const shareRetryKey = useRef<string | null>(null);
 
   const [loading, setLoading] = useState(true);
@@ -189,6 +190,7 @@ export function ProviderWellnessSharing() {
       const result = apiSuccessSchema(consentGrantSchema).safeParse(await response.json());
       if (!result.success) throw new Error("The server response did not confirm the consent grant.");
       setActiveGrantId(result.data.data.id);
+      setGrantStandalone(result.data.data.standalone ?? true);
       shareRetryKey.current = null;
       setStatusMessage(t(copy.sharedSuccess));
     } catch {
@@ -217,6 +219,7 @@ export function ProviderWellnessSharing() {
       if (!result.success || result.data.data.id !== activeGrantId) throw new Error("The server response did not confirm revocation.");
 
       setActiveGrantId(null);
+      setGrantStandalone(false);
       setExplicitConsent(false);
       setStatusMessage(t(copy.revokedSuccess));
     } catch {
@@ -390,7 +393,7 @@ export function ProviderWellnessSharing() {
               {t(copy.previewTitle)}
             </h3>
             <span className="text-xs text-pro-muted">
-              {activeGrantId ? t({ en: "Active grant", bn: "সক্রিয় অনুমতি" }) : t({ en: "Draft preview", bn: "খসড়া প্রিভিউ" })}
+              {activeGrantId ? t(grantStandalone ? { en: "Saved permission — not sent yet", bn: "রাখা অনুমতি — এখনও পাঠানো হয়নি" } : { en: "Active grant", bn: "সক্রিয় অনুমতি" }) : t({ en: "Draft preview", bn: "খসড়া প্রিভিউ" })}
             </span>
           </div>
 

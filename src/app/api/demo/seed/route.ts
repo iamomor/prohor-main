@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!isDemoAccount(identity.profile.user_id)) return jsonNoStore({ code: "demo-account-required" }, 403);
   const rows = [
     { module: "barta", payload: { question: "গর্ভকালীন সাক্ষাতের আগে কী কী প্রশ্ন লিখে রাখতে পারি?" } },
-    { module: "poth", payload: { ...emptyPlan, purpose: "checkup", questions: ["সাক্ষাতে কী কী কাগজ নিয়ে আসব?", "লিখিত ব্যাখ্যা ও বাড়তি সময় পাওয়া যাবে কি?"] } },
+    { module: "poth", payload: { ...emptyPlan, demoSample: true, purpose: "checkup", questions: ["সাক্ষাতে কী কী কাগজ নিয়ে আসব?", "লিখিত ব্যাখ্যা ও বাড়তি সময় পাওয়া যাবে কি?"] } },
     // No shonket row: a seeded sample sentence must never sit in her account
     // draft as if she wrote it. The wizard shows an example placeholder only.
     { module: "bujhi", payload: { label: "Fictional sample · Hemoglobin", value: "11.4", unit: "g/dL", observedOn: "2025-01-14" } },

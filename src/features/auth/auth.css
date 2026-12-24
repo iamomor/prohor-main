@@ -993,6 +993,15 @@
   color: var(--pro-muted);
 }
 
+.auth-status[data-banner="true"] {
+  border: 1.5px solid var(--pro-primary);
+  background: var(--pro-surface);
+  border-radius: var(--pro-radius-card);
+  padding: 0.75rem 1rem;
+  color: var(--pro-text);
+  font-weight: 600;
+}
+
 .auth-status[data-invalid="true"] {
   color: var(--pro-danger);
   font-weight: 500;
@@ -1090,6 +1099,11 @@
     max-width: 40rem;
     margin-inline: auto;
   }
+  /* Form first on phones/tablets: Continue must not sit below the fold
+     under the story panel. Story stays, after the form. */
+  .auth-layout > .auth-story { order: 2; }
+  .auth-layout > :not(.auth-story) { order: 1; }
+  .auth-main { padding-block: 1.25rem 3rem; }
   .auth-story {
     position: static;
     gap: 1.5rem;
@@ -1126,7 +1140,7 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 
 /* Header account entry: avatar + name + arrow so it reads as a button, not a decoration. */
 .account-chip {
-  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; max-width: 12rem; padding: 0.2rem 0.6rem 0.2rem 0.25rem;
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; max-width: min(22rem, 70vw); padding: 0.2rem 0.6rem 0.2rem 0.25rem;
   border: 1.5px solid var(--pro-control-border); border-radius: var(--pro-radius-pill); background: var(--pro-elevated);
   color: var(--pro-text); font-size: 0.875rem; font-weight: 650; text-decoration: none; box-shadow: var(--pro-shadow-1);
   transition: background-color 0.16s ease, border-color 0.16s ease;
@@ -1135,9 +1149,10 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 .account-chip[aria-current="page"] { border-color: var(--pro-primary); background: var(--pro-surface); }
 .account-chip:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
 .account-chip-avatar { display: grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: var(--pro-primary); color: var(--pro-on-primary); }
-.account-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Full name wraps onto the next line; never truncation. */
+.account-chip-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .account-chip-arrow { flex: none; color: var(--pro-muted); }
-@media (max-width: 40rem) { .account-chip { padding: 0.2rem; } .account-chip-name, .account-chip-arrow { display: none; } }
+@media (max-width: 40rem) { .account-chip { padding: 0.2rem 0.6rem 0.2rem 0.25rem; } .account-chip-arrow { display: none; } }
 @media (prefers-reduced-motion: reduce) { .account-chip { transition: none; } }
 
 /* Sidebar profile card: avatar + name + where it goes. */
@@ -1151,7 +1166,35 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
 .side-account:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
 .side-account-avatar { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--pro-primary); color: var(--pro-on-primary); font-weight: 650; }
 .side-account-text { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
-.side-account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
-.side-account-sub { font-size: 0.8125rem; color: var(--pro-muted); }
+.side-account-name { overflow-wrap: anywhere; font-weight: 650; }
+.side-account-sub { font-size: 0.8125rem; color: var(--pro-muted); overflow-wrap: anywhere; line-height: 1.35; }
 .side-account-arrow { flex: none; color: var(--pro-muted); }
 @media (prefers-reduced-motion: reduce) { .side-account { transition: none; } }
+
+/* Bondhon QA 2026-12-24 (auth shell): brand lockup never clips in the
+   sidebar/drawer header, deep-link targets clear sticky chrome, signup
+   Continue above the fold on phones, short-viewport sidebar squeeze. */
+.auth-sidebar-brand, .auth-mobile-brand { min-width: 0; }
+.auth-brand-lockup-link .pro-brand-lockup,
+.auth-header-inner .pro-brand-lockup { display: block; min-width: 0; max-width: 100%; }
+.pro-brand-lockup img { max-width: 100%; height: auto; }
+#auth-main [id] { scroll-margin-top: 5.5rem; scroll-margin-bottom: 11rem; }
+@media (max-width: 767px) {
+  .auth-main { padding-block: 0.75rem 3rem; }
+  .auth-panel { padding: 1rem; }
+  .auth-panel-top { margin-bottom: 0.75rem; }
+  .auth-mode-switch { margin-bottom: 0.875rem; }
+  .auth-form-heading { margin-bottom: 0.875rem; }
+  .auth-form-heading h1 { font-size: 1.375rem; margin-bottom: 0.25rem; }
+  .auth-stepper { margin-bottom: 1rem; }
+  .auth-role-grid { gap: 0.5rem; margin-top: 0.5rem; }
+  .auth-role-option { padding: 0.75rem; }
+  .auth-field { margin-bottom: 0.875rem; }
+  .auth-form-actions { margin-top: 1rem; }
+}
+@media (max-height: 44rem) and (min-width: 64rem) {
+  .auth-sidebar { gap: 0.75rem !important; padding-block: 0.75rem !important; }
+  .auth-sidebar [data-shell-nav] { gap: 1rem; }
+  .auth-sidebar .prohor-secondary-panel { padding: 0.75rem; }
+  .auth-sidebar .prohor-secondary-panel p { display: none; }
+}

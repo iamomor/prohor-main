@@ -64,7 +64,9 @@ export function PothMicButton({ language, value, onChange, onFinish, t, resetKey
     engine.lang = language === "bn" ? "bn-BD" : "en-US";
     engine.interimResults = true;
     engine.continuous = false;
-    base.current = value.trim() ? value.trim() + " " : "";
+    // A new dictation is a new search: it never appends to the old query,
+    // so stale words cannot silently narrow her results.
+    base.current = "";
     finalText.current = "";
     failed.current = false;
     engine.onresult = event => {
@@ -118,5 +120,8 @@ export function PothMicButton({ language, value, onChange, onFinish, t, resetKey
       <span className="sr-only">{listening ? t("Stop voice input", "কণ্ঠে লেখা থামান") : t("Search by voice", "কণ্ঠে খুঁজুন")}</span>
     </button>
     <span role="status" className={message ? styles.micStatus : "sr-only"}>{message}</span>
+    {!message && <span className={styles.micHint}>{t(
+      "Voice: your speech goes to your browser's speech service, not to PROHOR. Spoken words replace the search box text.",
+      "কণ্ঠে: আপনার কথা ব্রাউজারের কণ্ঠ-সেবায় যায়, প্রহরে নয়। বলা কথা খোঁজের ঘরের আগের লেখার বদলে বসবে।")}</span>}
   </>;
 }

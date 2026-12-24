@@ -64,17 +64,17 @@ export function RoleProfileFields({
     },
     {
       id: "supporter", icon: HeartHandshake, badgeClass: "auth-role-badge-supporter",
-      en: "Family or supporter", bn: "পরিবার বা সহায়তাকারী",
+      en: "Family or supporter", bn: "পরিবার বা সহায়ক",
       description: { en: "Support someone I care about", bn: "প্রিয়জনের যত্নে সহায়তা" },
     },
     {
       id: "doctor", icon: Stethoscope, badgeClass: "auth-role-badge-doctor",
-      en: "Doctor", bn: "চিকিৎসক",
+      en: "Doctor", bn: "ডাক্তার",
       description: { en: "Provide professional care", bn: "পেশাগত সেবা প্রদান" },
     },
     {
       id: "chw", icon: Users, badgeClass: "auth-role-badge-chw",
-      en: "Community health worker", bn: "কমিউনিটি স্বাস্থ্যকর্মী",
+      en: "Community health worker", bn: "স্বাস্থ্যকর্মী",
       description: { en: "Connect my community to care", bn: "কমিউনিটিকে সেবার সাথে যুক্ত করা" },
     },
   ] as const;
@@ -134,7 +134,7 @@ export function RoleProfileFields({
           <p className="auth-field-hint" style={{ marginTop: "0.75rem" }}>
             {t({
               en: "Doctor and health-worker roles are reviewed before any patient information is available.",
-              bn: "চিকিৎসক ও স্বাস্থ্যকর্মীর পরিচয় যাচাইয়ের পরই রোগীর তথ্য দেখা যাবে।",
+              bn: "ডাক্তার ও স্বাস্থ্যকর্মীর পরিচয় যাচাইয়ের পরই রোগীর তথ্য দেখা যাবে।",
             })}
           </p>
         </fieldset>
@@ -222,7 +222,7 @@ export function RoleProfileFields({
                   <option value="">{t({ en: "Select an option", bn: "একটি বেছে নিন" })}</option>
                   <option value="family">{t({ en: "Family member or partner", bn: "পরিবারের সদস্য বা সঙ্গী" })}</option>
                   <option value="caregiver">{t({ en: "Caregiver", bn: "যত্নকারী" })}</option>
-                  <option value="supporter">{t({ en: "Friend or trusted supporter", bn: "বন্ধু বা বিশ্বস্ত সহায়তাকারী" })}</option>
+                  <option value="supporter">{t({ en: "Friend or trusted supporter", bn: "বন্ধু বা বিশ্বস্ত সহায়ক" })}</option>
                 </select>
                 <p className="auth-field-hint">
                   {t({ en: "The mother chooses what to share and invites you after registration.", bn: "নিবন্ধনের পর মা কী শেয়ার করবেন তা বেছে আপনাকে আমন্ত্রণ জানাবেন।" })}

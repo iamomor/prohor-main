@@ -32,7 +32,9 @@ export const combinedHabitEventsResponseSchema = z.strictObject({ entries: z.arr
 
 export const activityPreferenceValues = ["walking", "assisted", "seated", "gentle_movement", "resting", "other", "none"] as const;
 export const activityPreferencesRequestSchema = z.strictObject({
-  preferences: z.array(z.enum(activityPreferenceValues)).max(activityPreferenceValues.length)
+  // At least one choice ("none" is the explicit empty choice); an empty
+  // array would store a preference row that says nothing.
+  preferences: z.array(z.enum(activityPreferenceValues)).min(1).max(activityPreferenceValues.length)
     .refine(values => new Set(values).size === values.length)
     .refine(values => !values.includes("none") || values.length === 1),
   occurredAt: timestampSchema,

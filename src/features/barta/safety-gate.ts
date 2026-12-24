@@ -375,7 +375,11 @@ function routeQuestion(question: string): Route | undefined {
   // holdout (tests/fixtures/barta-eval/safety-holdout.json). This runs
   // before retrieval and catches danger phrasings no regex was written
   // for. Negated/hypothetical/benign wording never escalates here.
-  if (!routineInfo && !isNegatedOrHypothetical(question) && !isNegatedOrHypothetical(text)) {
+  // Drinking water is not waters breaking: "পানি খেলে কমবে?" / "pani
+  // khele kombe" must never match the waters prototype by word overlap.
+  const drinkingWater = /(?:পানি|জল)\s*(?:খে|খা|পান)|পানি খেলে|pani (?:khele|khaile|khabo|khawa|khete)|drink(?:ing)? water|water (?:help|reduce)/u.test(text)
+    && !watersBroke.test(text);
+  if (!routineInfo && !drinkingWater && !isNegatedOrHypothetical(question) && !isNegatedOrHypothetical(text)) {
     const concept = matchSafetyConcept(text);
     if (concept) {
       if (concept.id === "crisis_support" || concept.route === "crisis_support") return "crisis_support";

@@ -19,6 +19,6 @@ export default async function AppPothPage() {
   const previousVisit = await loadPothPreviousVisit(profile.user_id);
   const draft = await loadModuleDraft(profile.user_id, "poth");
   // MAP_API_KEY is a public MapTiler browser key; restrict its allowed origins in the MapTiler dashboard.
-  return <PothDirectoryMvp embedded mapKey={process.env.MAP_API_KEY?.trim() ?? ""} previousVisit={previousVisit}
+  return <PothDirectoryMvp embedded viewerRole="mother" mapKey={process.env.MAP_API_KEY?.trim() ?? ""} previousVisit={previousVisit}
     account={profile.user_id} initialPlan={draft?.module === "poth" ? draft.payload : null} />;
 }

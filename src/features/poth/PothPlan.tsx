@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { maxVisitQuestionLength, maxVisitQuestions, parseVisitQuestions, readVisitQuestionSnapshot, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
@@ -12,7 +12,7 @@ import { PothVisitPreparation, visitSteps } from "./PothVisitPreparation";
 import { placeName, usePothEvidence, type PothCopy } from "./PothPlace";
 import { needQuestions } from "./poth-intent";
 import { truncateGraphemes } from "./poth-text";
-import { roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
+import { confirmPlanAsOwn, isDemoPlanText, isSeededDemoQuestion, maxNightNoteLength, maxNightNotes, planHasUnconfirmedDemoSample, removeDemoSampleFromPlan, roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import styles from "./poth.module.css";
 
 const purposes = {
@@ -40,11 +40,7 @@ const bagForPurpose: Record<Purpose, BagKey[]> = {
 };
 const emptyQuestions = () => "[]";
 const NO_PLACE = "none";
-const maxNightNotes = 20;
-const maxNightNoteLength = 300;
-
-/** Seeded demo text must never look like the mother's own arrangements. */
-const isDemoText = (value: string) => /^\s*(ডেমো|demo)\b/i.test(value) || /^\s*(ডেমো|demo)\s*[:：]/i.test(value);
+const isDemoText = isDemoPlanText;
 
 /** A numbered, hairline-separated section: the same calm rhythm as Find and Choose. */
 function PlanSection({ id, number, title, hint, children }: { id?: string; number: string; title: string; hint?: string; children: ReactNode }) {
@@ -60,8 +56,10 @@ function PlanSection({ id, number, title, hint, children }: { id?: string; numbe
 
 export type PothPreviousVisit = { occurredAt: string; place: string | null };
 
-export function PothPlan({ plan, t, language, visible, embedded, count, saved, onProgress, onChange, onSave, onRole, onQuestion, chooseHref, previousVisit, accountSaved = false, account, saving = false }: {
+export function PothPlan({ plan, t, language, visible, embedded, count, saved, onProgress, onChange, onSave, onRole, onQuestion, chooseHref, previousVisit, accountSaved = false, account, saving = false, routeKind = embedded ? "mother" : "public" }: {
   plan: PothPlanData; t: PothCopy; language: "en" | "bn"; visible: boolean; embedded: boolean; count: number;
+  /** Which shell the mother is in: /app (mother), /account (other roles), public. */
+  routeKind?: "mother" | "account" | "public";
   saved: boolean; onProgress: (count: number) => void;
   onChange: (plan: PothPlanData, options?: { debounce?: boolean }) => void; onSave: () => void;
   onRole: (role: PlanRole, place: ResultPlace | null) => void; onQuestion: (text: string) => boolean; chooseHref: string;
@@ -95,34 +93,48 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   const displayName = (place: ResultPlace) => placeName(place, language).trim() || place.name;
   const num = (value: number) => value.toLocaleString(language === "bn" ? "bn-BD" : "en");
   const roleLabel = (role: PlanRole) => roleNames[role][language === "en" ? 0 : 1];
-  const checkedCount = Math.min(count, 8);
+  // Toggles compute from the latest plan, not a stale render closure, so a
+  // fast double-tap really toggles twice. The count is derived from the plan
+  // itself, never from a child effect, so it cannot flash a wrong value.
+  const latestPlan = useRef(plan);
+  useEffect(() => { latestPlan.current = plan; });
+  const change = (mutate: (current: PothPlanData) => PothPlanData, options?: { debounce?: boolean }) => {
+    const next = mutate(latestPlan.current);
+    latestPlan.current = next;
+    onChange(next, options);
+  };
+  const demoPresent = planHasUnconfirmedDemoSample(plan);
+  // Sample ticks are not her progress: counts start from 0 until confirmed.
+  const checkedCount = demoPresent ? 0 : plan.checklist.filter(Boolean).length;
+  void count;
   const bagKeys = Object.keys(bagItems) as BagKey[];
   const suggestedBag = plan.purpose ? bagForPurpose[plan.purpose] : bagKeys;
   const orderedBag = [...suggestedBag, ...bagKeys.filter(key => !suggestedBag.includes(key))];
   const packedBag = orderedBag.filter(key => plan.bag.includes(key));
   const legacyBag = plan.bag.filter(key => !bagKeys.includes(key as BagKey));
   const realNightNotes = plan.nightNotes.filter(text => !isDemoText(text));
-  const demoPresent = isDemoText(plan.transport) || isDemoText(plan.donor) || plan.nightNotes.some(isDemoText);
+  // (demoPresent above: seeded/sample plan until she confirms it is hers.)
+  const ownQuestions = questions.filter(text => !isSeededDemoQuestion(text));
   const birthAnswers = birth ? readBirthCallNotes(birth.id, account) : [];
   const emergency = sosDraft ?? { ...readPothEmergency(account), dirty: false };
 
   const summaryLines = [
-    ...roles.flatMap(role => {
+    ...(demoPresent ? [] : roles.flatMap(role => {
       const place = plan.places.find(item => item.id === plan.roles[role]);
       if (!place) return [];
       const details = [place.phone, place.area ?? place.district].filter(Boolean).join(" · ");
       return [`${roleLabel(role)} · ${displayName(place)}${details ? ` (${details})` : ""}`];
-    }),
-    plan.purpose && `${t("Purpose", "উদ্দেশ্য")} · ${purposes[plan.purpose][language === "en" ? 0 : 1]}`,
-    t(`${checkedCount}/8 checklist items marked`, `${num(checkedCount)}/৮টি চিহ্নিত`),
-    ...plan.checklist.flatMap((checked, index) => checked && visitSteps[index]
-      ? [`☑ ${visitSteps[index][language === "en" ? 0 : 1]}`] : []),
-    packedBag.length > 0 && `${t("Bag packed", "ব্যাগে রাখা")} · ${packedBag.map(key => bagItems[key][language === "en" ? 0 : 1]).join(", ")} (${num(packedBag.length)}/${num(orderedBag.length)})`,
+    })),
+    plan.purpose && !demoPresent && `${t("Purpose", "উদ্দেশ্য")} · ${purposes[plan.purpose][language === "en" ? 0 : 1]}`,
+    !demoPresent && t(`${checkedCount}/8 checklist items marked`, `${num(checkedCount)}/৮টি চিহ্নিত`),
+    ...(demoPresent ? [] : plan.checklist.flatMap((checked, index) => checked && visitSteps[index]
+      ? [`☑ ${visitSteps[index][language === "en" ? 0 : 1]}`] : [])),
+    !demoPresent && packedBag.length > 0 && `${t("Bag packed", "ব্যাগে রাখা")} · ${packedBag.map(key => bagItems[key][language === "en" ? 0 : 1]).join(", ")} (${num(packedBag.length)}/${num(orderedBag.length)})`,
     plan.transport.trim() && !isDemoText(plan.transport) && `${t("Transport", "যাতায়াত")} · ${plan.transport.trim()}`,
     plan.donor.trim() && !isDemoText(plan.donor) && `${t("Blood donor contact", "রক্তদাতার যোগাযোগ")} · ${plan.donor.trim()}`,
     ...realNightNotes.map(text => `${t("Phone note", "ফোনের নোট")} · ${text}`),
     ...birthAnswers.map(entry => `${t(needQuestions[entry.need].en, needQuestions[entry.need].bn)} ${entry.answer} (${entry.on})`),
-    ...questions.map(text => `${t("Question", "প্রশ্ন")} · ${text}`),
+    ...ownQuestions.map(text => `${t("Question", "প্রশ্ন")} · ${text}`),
     ...(includeEmergency ? [
       emergency.address.trim() && `${t("My address", "আমার ঠিকানা")} · ${emergency.address.trim()}`,
       emergency.contact.name.trim() && `${t("Trusted contact", "বিশ্বস্ত যোগাযোগ")} · ${emergency.contact.name.trim()}`,
@@ -130,7 +142,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
       emergency.contact.address.trim() && `${t("Contact address", "যোগাযোগের ঠিকানা")} · ${emergency.contact.address.trim()}`,
       t("Emergency · call 999", "জরুরি · ৯৯৯-এ কল করুন"),
     ] : []),
-    demoPresent && t("Demo example text was left out of this summary.", "ডেমো উদাহরণের লেখা এই সারাংশে রাখা হয়নি।"),
+    demoPresent && t("Demo/sample plan was left out of this summary.", "ডেমো/নমুনা পরিকল্পনা এই সারাংশে রাখা হয়নি।"),
   ].filter(Boolean) as string[];
   const summary = summaryLines.join("\n");
   const summaryEmpty = !plan.places.length && !questions.length && !plan.transport.trim() && !plan.donor.trim() && !realNightNotes.length;
@@ -237,15 +249,15 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
       return;
     }
     // Merge with earlier notes instead of replacing them; duplicates are skipped.
-    const merged = [...plan.nightNotes];
+    const merged = [...latestPlan.current.nightNotes];
     const overflow: string[] = [];
     for (const text of ticked) {
       if (merged.includes(text)) continue;
       if (merged.length >= maxNightNotes) overflow.push(text);
       else merged.push(text);
     }
-    const added = merged.length - plan.nightNotes.length;
-    onChange({ ...plan, nightNotes: merged });
+    const added = merged.length - latestPlan.current.nightNotes.length;
+    change(current => ({ ...current, nightNotes: merged }));
     if (overflow.length) {
       setNightRows(overflow.map(text => ({ text, keep: true })));
       setNightStatus(t(`Kept ${added} note(s). The list holds at most ${maxNightNotes}, so ${overflow.length} note(s) are still below — remove an old note, then save again.`,
@@ -272,6 +284,14 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
         : saved ? <><Check size={15} aria-hidden="true" />{accountSaved ? t("Saved to your account", "অ্যাকাউন্টে সংরক্ষিত") : t("Saved on this device", "এই ডিভাইসে রাখা হয়েছে")}</>
         : t("Draft · not saved yet", "খসড়া · এখনো রাখা হয়নি")}{sosDraft?.dirty && ` · ${t("emergency draft not saved yet", "জরুরি তথ্যের খসড়া এখনো রাখা হয়নি")}`}</p>
     </header>
+    {demoPresent && <div role="note" className={styles.notice} data-no-print>
+      <p>{t("This plan includes demo/sample content. The places, checklist ticks and bag below are samples to try — they are not counted as your own preparation and stay out of print and copy. Look through them, then choose:", "এই পরিকল্পনায় ডেমো/নমুনা তথ্য আছে। নিচের জায়গা, তালিকার টিক আর ব্যাগ দেখে নেওয়ার নমুনা — এগুলো আপনার নিজের প্রস্তুতি হিসেবে গোনা হয় না, প্রিন্ট ও কপিতেও যাবে না। দেখে নিয়ে বেছে নিন:")}</p>
+      <div className={styles.actions}>
+        <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => change(current => confirmPlanAsOwn(current))}>{t("These are mine — keep them", "এগুলো আমার নিজের — রেখে দিন")}</button>
+        <button type="button" className={styles.button} onClick={() => change(current => removeDemoSampleFromPlan(current))}>{t("Remove the sample — start fresh", "নমুনা সরিয়ে নতুন করে শুরু করুন")}</button>
+      </div>
+      <p>{t("Starting fresh keeps your own questions and notes. Nothing is sent anywhere either way.", "নতুন করে শুরু করলে আপনার নিজের প্রশ্ন ও নোট থেকে যাবে। কোনোভাবেই কিছু কোথাও পাঠানো হয় না।")}</p>
+    </div>}
     {previousVisit && <section className={styles.panel} aria-labelledby="poth-previous-visit">
       <h2 id="poth-previous-visit">{previousFuture
         ? t("Upcoming visit saved in Jibonrekha", "জীবনরেখায় রাখা আসন্ন ভিজিট")
@@ -280,7 +300,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
         ? <time dateTime={previousVisit.occurredAt}>{previousDate.toLocaleDateString(language === "bn" ? "bn-BD" : "en-GB",
             { dateStyle: "long", timeZone: "Asia/Dhaka" })}</time>
         : t("Date not known", "তারিখ জানা নেই")}{previousVisit.place ? ` · ${previousVisit.place}` : ""}</p>
-      <Link className={styles.textButton} href="/app/jibonrekha">{t("Open Jibonrekha", "জীবনরেখা খুলুন")}</Link>
+      <Link className={styles.textButton} href={routeKind === "mother" ? "/app/jibonrekha" : "/jibonrekha"}>{t("Open Jibonrekha", "জীবনরেখা খুলুন")}</Link>
     </section>}
     <nav className={styles.planIndex} aria-label={t("Preparation sections", "প্রস্তুতির অংশ")}>
       {[
@@ -320,29 +340,29 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
           hint={t("This changes what the checklist and bag suggest.", "এটা অনুযায়ী তালিকা ও ব্যাগের পরামর্শ বদলায়।")}>
           <p className={styles.printOnly}>{plan.purpose && purposes[plan.purpose][language === "en" ? 0 : 1]}</p>
           <div className={styles.intentRow} data-no-print>{(Object.keys(purposes) as Purpose[]).map(purpose =>
-            <button key={purpose} type="button" className={styles.intent} aria-pressed={plan.purpose === purpose} onClick={() => onChange({ ...plan, purpose: plan.purpose === purpose ? "" : purpose })}>{purposes[purpose][language === "en" ? 0 : 1]}</button>)}</div>
+            <button key={purpose} type="button" className={styles.intent} aria-pressed={plan.purpose === purpose} onClick={() => change(current => ({ ...current, purpose: current.purpose === purpose ? "" : purpose }))}>{purposes[purpose][language === "en" ? 0 : 1]}</button>)}</div>
         </PlanSection>
 
         <PlanSection id="poth-plan-questions" number={num(3)} title={t("Questions to ask", "যা জিজ্ঞেস করবেন")}
           hint={t("Write them now so nothing is forgotten in the room.", "এখনই লিখে রাখুন, যাতে ডাক্তারের সামনে কিছু ভুলে না যান।")}>
           <PothSavedVisitQuestions account={account} language={language} hasOtherQuestions={planOnlyQuestions.length > 0}
-            onRemoveQuestion={text => { if (plan.questions.includes(text)) onChange({ ...plan, questions: plan.questions.filter(item => item !== text) }); }} />
+            onRemoveQuestion={text => { if (latestPlan.current.questions.includes(text)) change(current => ({ ...current, questions: current.questions.filter(item => item !== text) })); }} />
           {duplicateQuestions > 0 && <p className={styles.meta} data-no-print>{t("A question kept in both lists is shown only once.", "দুই তালিকায় রাখা প্রশ্ন একবারই দেখানো হচ্ছে।")}</p>}
-          {!!planOnlyQuestions.length && <ul className={styles.questionList}>{planOnlyQuestions.map((text, index) => <li key={`${index}-${text}`}><span dir="auto">{text}</span>
-            <button type="button" className={styles.textButton} aria-label={t(`Remove question: ${text}`, `প্রশ্ন সরান: ${text}`)}
-              onClick={() => {
-                const at = plan.questions.indexOf(text);
-                onChange({ ...plan, questions: plan.questions.filter((_, i) => i !== at) });
-              }}>{t("Remove", "সরান")}</button></li>)}</ul>}
+          {!!planOnlyQuestions.length && <ul className={styles.questionList}>{planOnlyQuestions.map((text, index) => <li key={`${index}-${text}`} {...(isSeededDemoQuestion(text) ? { "data-no-print": true } : {})}><span dir="auto">{text}{isSeededDemoQuestion(text) && <strong> · {t("Demo sample — not your own question", "ডেমো নমুনা — আপনার নিজের প্রশ্ন নয়")}</strong>}</span>
+            <button type="button" className={styles.textButton} aria-label={t(`Remove question ${index + 1}`, `${num(index + 1)} নম্বর প্রশ্ন সরান`)}
+              onClick={() => change(current => {
+                const at = current.questions.indexOf(text);
+                return { ...current, questions: current.questions.filter((_, i) => i !== at) };
+              })}>{t("Remove", "সরান")}</button></li>)}</ul>}
           <form className={styles.inlineForm} data-no-print onSubmit={event => { event.preventDefault(); addOwnQuestion(); }}>
             <label className={styles.field}>{t("Add your question", "নিজের প্রশ্ন যোগ করুন")}
               <textarea value={question} rows={2} onChange={event => { setQuestion(event.target.value); setQuestionStatus(""); }}
-                onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); addOwnQuestion(); } }} />
+                onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); addOwnQuestion(); } }} />
               <span className={styles.meta}>{num(question.length)}/{num(maxVisitQuestionLength)}</span></label>
             <button type="submit" className={`${styles.button} ${styles.primary}`} disabled={!question.trim()}>{t("Add question", "প্রশ্ন যোগ করুন")}</button>
           </form>
           <p role="status" data-no-print>{questionStatus}</p>
-          <Link data-no-print href={embedded ? "/app/ask" : "/ask"} className={styles.textButton}>{t("Ask Barta", "বার্তাকে জিজ্ঞেস করুন")}</Link>
+          <Link data-no-print href={routeKind === "mother" ? "/app/ask" : routeKind === "account" ? "/account/barta" : "/ask"} className={styles.textButton}>{t("Ask Barta", "বার্তাকে জিজ্ঞেস করুন")}</Link>
           {!!questions.length && <div data-no-print className={styles.stack}>
             <div className={styles.inlineForm}>
               <span className={styles.field}><span id="poth-note-language">{t("Note heading language", "নোটের শিরোনামের ভাষা")}</span>
@@ -369,25 +389,25 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
         <div className={styles.planEmbedded}><PothVisitPreparation inPlan onProgress={onProgress}
           accountSaved={accountSaved} accountChecklist={plan.checklist} accountSaveConfirmed={saved}
           account={account} purpose={plan.purpose} saving={saving}
-          onChecklistChange={checked => onChange({ ...plan, checklist: checked })} onAccountSave={onSave} /></div>
+          onChecklistChange={checked => change(current => ({ ...current, checklist: checked }))} onAccountSave={onSave} /></div>
 
         <PlanSection id="poth-plan-night" number={num(5)} title={t("Birth night plan (optional)", "প্রসবের রাতের পরিকল্পনা (ঐচ্ছিক)")}
           hint={t("Who takes you, how, and who can give blood if needed.", "কে নিয়ে যাবে, কীভাবে যাবেন, আর দরকারে কে রক্ত দিতে পারবেন।")}>
           <div data-no-print className={styles.stack}>
             {birth && <PothBirthReady place={{ ...birth, name: displayName(birth) }} bn={language === "bn"} account={account}
               birthPlaceId={plan.roles.birth}
-              verified={key => { const claim = evidence[birth.id]?.[key as keyof typeof evidence[string]]; return Boolean(claim && claim.value !== "unknown" && claim.verification_source?.trim()); }}
+              verified={key => { const claim = evidence[birth.id]?.[key as keyof typeof evidence[string]]; return Boolean(claim && claim.value !== "unknown"); }}
               showBirthChoice={false} onNotesChange={() => setNotesTick(value => value + 1)} />}
             <div className={styles.fieldPair}>
               <label className={styles.field}>{t("Transport", "যাতায়াত")}
                 <input value={plan.transport} maxLength={300} placeholder={t("Who takes you, and how", "কে নিয়ে যাবেন, কীভাবে")}
-                  onChange={event => onChange({ ...plan, transport: event.target.value }, { debounce: true })} />
+                  onChange={event => change(current => ({ ...current, transport: event.target.value }), { debounce: true })} />
                 <span className={styles.meta}>{isDemoText(plan.transport)
                   ? t("Demo example — write your own transport plan here. The demo text is not printed or copied.", "ডেমো উদাহরণ — নিজের যাতায়াতের পরিকল্পনা লিখুন। ডেমো লেখা প্রিন্ট বা কপিতে যাবে না।")
                   : `${num(plan.transport.length)}/300`}</span></label>
               <label className={styles.field}>{t("Blood donor contact", "রক্তদাতার যোগাযোগ")}
                 <input value={plan.donor} maxLength={300} placeholder={t("Name and phone of a possible donor", "সম্ভাব্য রক্তদাতার নাম ও ফোন")}
-                  onChange={event => onChange({ ...plan, donor: event.target.value }, { debounce: true })} />
+                  onChange={event => change(current => ({ ...current, donor: event.target.value }), { debounce: true })} />
                 <span className={styles.meta}>{isDemoText(plan.donor)
                   ? t("Demo example — write your own donor contact here. The demo text is not printed or copied.", "ডেমো উদাহরণ — নিজের রক্তদাতার যোগাযোগ লিখুন। ডেমো লেখা প্রিন্ট বা কপিতে যাবে না।")
                   : `${num(plan.donor.length)}/300`}</span></label>
@@ -404,10 +424,10 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
               <button type="button" className={`${styles.button} ${styles.primary}`} onClick={saveNightNotes}>{t("Save reviewed phone notes", "মিলিয়ে দেখা ফোনের নোট রাখুন")}</button></>}
             <p role="status">{nightStatus}</p>
           </div>
-          {!!plan.nightNotes.length && <ul className={styles.questionList}>{plan.nightNotes.map((text, index) => <li key={index}>
+          {!!plan.nightNotes.length && <ul className={styles.questionList}>{plan.nightNotes.map((text, index) => <li key={index} {...(isDemoText(text) ? { "data-no-print": true } : {})}>
             <span dir="auto">{text}{isDemoText(text) && <strong> · {t("Demo example — not your own note", "ডেমো উদাহরণ — আপনার নিজের নোট নয়")}</strong>}</span>
-            <button type="button" className={styles.textButton} aria-label={t(`Remove note: ${text}`, `নোট সরান: ${text}`)}
-              onClick={() => onChange({ ...plan, nightNotes: plan.nightNotes.filter((_, i) => i !== index) })}>{t("Remove note", "নোট সরান")}</button>
+            <button type="button" className={styles.textButton} aria-label={t(`Remove note ${index + 1}`, `${num(index + 1)} নম্বর নোট সরান`)}
+              onClick={() => change(current => ({ ...current, nightNotes: current.nightNotes.filter((_, i) => i !== index) }))}>{t("Remove note", "নোট সরান")}</button>
           </li>)}</ul>}
           {plan.transport.trim() && !isDemoText(plan.transport) && <p className={styles.printOnly}>{t("Transport", "যাতায়াত")} · {plan.transport.trim()}</p>}
           {plan.donor.trim() && !isDemoText(plan.donor) && <p className={styles.printOnly}>{t("Blood donor contact", "রক্তদাতার যোগাযোগ")} · {plan.donor.trim()}</p>}
@@ -417,7 +437,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
           </div>}
           <fieldset className={styles.checkGroup}><legend>{t("Hospital bag (clinician review pending)", "হাসপাতালের ব্যাগ (চিকিৎসকের পর্যালোচনা বাকি)")} · {num(packedBag.length)}/{num(orderedBag.length)} {t("packed", "রাখা হয়েছে")}</legend>
             {orderedBag.map(key => <label key={key} className={styles.checkChip} data-on={plan.bag.includes(key)}><Checkbox checked={plan.bag.includes(key)} onCheckedChange={value =>
-              onChange({ ...plan, bag: value === true ? [...new Set([...plan.bag, key])] : plan.bag.filter(item => item !== key) })} />
+              change(current => ({ ...current, bag: value === true ? [...new Set([...current.bag, key])] : current.bag.filter(item => item !== key) }))} />
               {bagItems[key][language === "en" ? 0 : 1]}{plan.purpose && suggestedBag.includes(key) && <strong> · {t("suggested for this visit", "এই সাক্ষাতের জন্য পরামর্শ")}</strong>}</label>)}
             {legacyBag.length > 0 && <p className={styles.meta}>{t(`${legacyBag.length} earlier bag item(s) are still kept in your plan.`, `আগের ${num(legacyBag.length)}টি ব্যাগের জিনিস পরিকল্পনায় রাখা আছে।`)}</p>}
           </fieldset>
@@ -432,13 +452,16 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
         <p className={styles.muted}>{accountSaved
           ? t("Your plan is saved to your account. Copying or printing does not send it to anyone.", "পরিকল্পনা আপনার অ্যাকাউন্টে সংরক্ষিত। কপি বা প্রিন্ট করলে কারও কাছে পাঠানো হয় না।")
           : t("Nothing was sent.", "কিছুই পাঠানো হয়নি।")}</p>
+        <p className={styles.muted}>{accountSaved
+          ? t("Every change saves to your account automatically. This button saves right now.", "প্রতিটি বদল নিজে থেকে অ্যাকাউন্টে সংরক্ষিত হয়। এই বোতাম এখনই সংরক্ষণ করে।")
+          : t("Every change is kept on this device automatically. This button saves right now.", "প্রতিটি বদল নিজে থেকে এই ডিভাইসে রাখা হয়। এই বোতাম এখনই রাখে।")}</p>
         <div className={styles.summaryActions}>
           <button type="button" className={`${styles.button} ${styles.primary}`} onClick={onSave} disabled={saving} aria-disabled={saving}>
             {saving ? t("Saving…", "সংরক্ষণ হচ্ছে…") : accountSaved ? t("Save whole preparation to my account", "পুরো প্রস্তুতি অ্যাকাউন্টে সংরক্ষণ করুন") : t("Save whole preparation on this device", "পুরো প্রস্তুতি এই ডিভাইসে রাখুন")}</button>
           <button type="button" className={styles.button} onClick={print}>{t("Print or PDF", "প্রিন্ট বা PDF")}</button>
           <button type="button" className={styles.button} onClick={() => void copy(summary)}>{t("Copy plan summary", "পরিকল্পনার সারাংশ কপি করুন")}</button>
           <label className={styles.checkChip} data-on={includeEmergency}><Checkbox checked={includeEmergency} onCheckedChange={value => setIncludeEmergency(value === true)} />{t("Include emergency contact in print and copy", "প্রিন্ট ও কপিতে জরুরি যোগাযোগ যোগ করুন")}</label>
-          <Link className={styles.textButton} href={embedded ? "/app/bondhon" : "/bondhon"}>{t("Open Bondhon for consent review", "সম্মতি পর্যালোচনার জন্য বন্ধন খুলুন")}</Link>
+          <Link className={styles.textButton} href={routeKind === "mother" ? "/app/bondhon" : "/bondhon"}>{t("Open Bondhon for consent review", "সম্মতি পর্যালোচনার জন্য বন্ধন খুলুন")}</Link>
         </div>
         <p role="status">{copyStatus}</p>
       </aside>

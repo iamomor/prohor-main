@@ -18,7 +18,7 @@ export default async function AccountPothPage() {
   const profile = await requireAccount();
   const previousVisit = await loadPothPreviousVisit(profile.user_id);
   const draft = await loadModuleDraft(profile.user_id, "poth");
-  return <PothDirectoryMvp embedded account={profile.user_id} previousVisit={previousVisit}
+  return <PothDirectoryMvp embedded viewerRole={profile.role === "provider" ? (profile.providerKinds?.includes("chw") && !profile.providerKinds?.includes("doctor") ? "chw" : "provider") : profile.role} account={profile.user_id} previousVisit={previousVisit}
     mapKey={process.env.MAP_API_KEY?.trim() ?? ""}
     initialPlan={draft?.module === "poth" ? draft.payload : null} />;
 }

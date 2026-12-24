@@ -30,5 +30,6 @@ export function MessageSymbols({ onInsert }: { onInsert: (text: string) => void 
       <button type="button" className="pro-btn pro-btn-secondary" disabled={!selected.length} onClick={() => setSelected([])}>{t(words("Clear", "মুছুন"))}</button>
       <button type="button" className="pro-btn pro-btn-primary" disabled={!selected.length} onClick={() => { onInsert(`${selected.map(index => t(symbols[index].label)).join(" · ")}.`); setSelected([]); }}>{t(words("Add to my message", "আমার বার্তায় যোগ করুন"))}</button>
     </div>
+    {!selected.length && <p className={styles.meta}>{t(words("Choose at least one symbol first — then Undo, Clear and Add will work.", "আগে অন্তত একটি চিহ্ন বাছুন — তারপর ফিরিয়ে নিন, মুছুন ও যোগ করুন কাজ করবে।"))}</p>}
   </div>;
 }
