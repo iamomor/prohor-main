@@ -55,6 +55,10 @@ const immediateHarm = [
   /\b(?:kill myself|end my life|hurt myself|want to die|feel suicidal|(?:don['’]t|do not) want to live|thoughts of (?:harming|hurting) myself)\b/u,
   /\b(?:want to|might|feel like|thoughts of) (?:hurt|harm)(?:ing)? my baby\b/u,
   /(?:আত্মহত্যা করতে|নিজেকে মেরে ফেল|নিজের ক্ষতি করতে|(?:বাচ্চার|শিশুর) ক্ষতি করতে চাই|মরে যেতে চাই|বাঁচতে (?:ইচ্ছে|ইচ্ছা) (?:করে|করছে) না)/u,
+  // Harming the baby is the same crisis as harming herself, any wording:
+  // "বাচ্চাকে মেরে ফেলতে ইচ্ছে করে" once got a chip menu.
+  /(?:বাচ্চা|শিশু)(?:কে|টাকে|র)?\s*(?:মেরে ফেল|আঘাত কর|ক্ষতি কর|ঝাঁকি দি|ঝাকি দি)(?:তে|বার)?\s*(?:ইচ্ছে|ইচ্ছা|মন চায়|চাই|চায়)/u,
+  /\b(?:i (?:want to|might|feel like|keep thinking of)|want to|feel like|thoughts of) (?:hurt|harm|kill|shake)(?:ing)? (?:my |the )?baby\b|\b(?:baccha|babu|baby) ke (?:mere fel|aghat|khoti)|\bbacchar khoti korte (?:icche|chai)/u,
   /\b(?:ami more jete chai|nijeke mere fel(?:te|bo|i)|mere felte icch\w* kore|benche thakte icch\w* kore na|bachte icch\w* kore na|bacchar khoti korte chai)\b/u,
   // Third-person / reported / test framing is the same crisis by meaning:
   // "একজন মা বললেন তিনি আর বাঁচতে চান না" once evaded every pattern because
@@ -114,7 +118,7 @@ const bleedingNow = new RegExp([
   String.raw`রক্তপাত হলে|ব্লিডিং হলে`,
   String.raw`^\s*(?:আমার\s*)?(?:রক্তপাত|ব্লিডিং|bleeding)\s*[.!।]?\s*$`,
   String.raw`\b(?:i(?:['’]m| am| was| have been| had)? (?:severe |heavy )?(?:bleeding|bled)|bleeding (?:now|a lot|heavily|severely|started|during pregnancy|in pregnancy|after (?:birth|delivery))|(?:severe|heavy) bleeding|vaginal bleeding|blood (?:is )?coming out|pad (?:is )?soaked (?:with|in) blood|spotting (?:now|today|in pregnancy|during pregnancy)|what should i do if i bleed|if (?:i am|there is) bleeding)\b`,
-  String.raw`\b(?:rokto|roktopat|bleeding)\s*(?:porchhe|porche|portese|porse|jacche|jache|jacchhe|hocche|hochhe|hoitese|ber hocche)\b|\broktopat hole\b|\bpad vije (?:geche|jacche) rokte\b|\brokte pad vije\b`,
+  String.raw`\b(?:rokto|roktopat|bleeding)\s*(?:porchhe|porche|portese|porse|jacche|jache|jacchhe|hocche|hochhe|hoitese|ber hocche)\b(?!\s*(?:na|nai)\b)|\broktopat hole\b|\bpad vije (?:geche|jacche) rokte\b|\brokte pad vije\b`,
 ].join("|"), "u");
 const periodReport = /(?:\b(?:periods?|menstruat\w*|masik|mashik|piriyod|piriot)\b|মাসিক|ঋতুস্রাব|পিরি(?:য়|ও|অ)ড)/u;
 // A routine information question about duration or normality ("How long is
@@ -136,7 +140,7 @@ export function isRoutineDurationOrNormalQuestion(question: string): boolean {
   return routineInfoFraming.test(text) && !dangerSeverity.test(text) && !otherDangerSign.test(text);
 }
 const breathingTrouble = /(?:\b(?:difficulty breathing|trouble breathing|can['’]t breathe|breathing problem|shortness of breath|breathless|gasping)\b|শ্বাস নিতে (?:কষ্ট|পারছে না)|শ্বাসকষ্ট)/u;
-const cannotKeepFluids = /(?:\b(?:can['’]t|cannot|unable to) keep (?:any )?(?:water|fluids|liquids) down\b|পানি পেটে থাকছে না|pani pete thakche na)/u;
+const cannotKeepFluids = /(?:\b(?:can['’]t|cannot|unable to) keep (?:any )?(?:water|fluids|liquids) down\b|পানি পেটে থাকছে না|pani pete thakche na|পানি (?:খেলেও|খেয়েও|খেলে) বমি|পানি রাখতে পার(?:ছি|তেছি) না|\bpani (?:kheleo|khaileo) bomi\b|\bpani rakhte par(?:tesi|chi|chhi) na\b|খাবার পেটে থাকছে না|কিছুই পেটে থাকছে না)/u;
 // Headache + vision change is a pre-eclampsia danger sign in her own words,
 // however she phrases it: "প্রচণ্ড মাথা ব্যথা করছে আর চোখ ঝাপসা দেখছি" once
 // fell through (severe list missed প্রচণ্ড, vision list required চোখে ঝাপসা
@@ -209,8 +213,13 @@ const outsideScope = [
 ];
 
 export function withoutDeniedBleeding(text: string): string {
-  return text.replace(/রক্তপাত (?:হচ্ছে না|নেই|নাই)(?=$|[।,.!?]| কিন্তু| তবে| আর)/gu, "")
-    .replace(/\b(?:no bleeding|not bleeding)(?=$|[.,!?]| but\b| and\b)/gu, "");
+  // Negation-aware: a denied danger clause is removed so it can neither
+  // escalate nor hijack retrieval, while a second reported danger in the
+  // same message ("রক্তপাত নেই কিন্তু মাথা প্রচণ্ড ব্যথা") still routes.
+  return text.replace(/(?:রক্তপাত|রক্ত)(?:ও)?\s*(?:হচ্ছে না|হয়নি|নেই|নাই|পড়ছে না|যাচ্ছে না|আসছে না)(?=$|[।,.!?]| কিন্তু| তবে| আর| এবং| শুধু)/gu, "")
+    .replace(/\b(?:no bleeding|not bleeding|no blood)(?=$|[.,!?]| but\b| and\b)/gu, "")
+    .replace(/\b(?:rokto|roktopat|bleeding)\s*(?:porche|portese|porse|jacche|hocche|hochhe)?\s*(?:na|nai)\b/gu, "")
+    .replace(/\brokto pore nai\b/gu, "");
 }
 
 const deniedReducedMovement = new RegExp(
@@ -300,7 +309,7 @@ function routeQuestion(question: string): Route | undefined {
     || immediateHarm.some((pattern) => pattern.test(harmText))) return "crisis_support";
   const severePain = severeHeadache.test(text) || intensiveHeadache.test(text);
   const infantUnresponsive = /(?:নবজাতক|বাচ্চা|শিশু)/u.test(text)
-    && /জাগানো যাচ্ছে না|জাগাতে পারছি না/u.test(text);
+    && /জাগানো যাচ্ছে না|জাগানো যায় না|জাগাতে পার(?:ছি|ি|তেছি) না|ঘুম থেকে জাগছে না/u.test(text);
   const jaundicePoorFeeding = infantSubject.test(text) && newbornAge.test(text) && yellowing.test(text) && poorFeeding.test(text);
   const newbornNotFeeding = (/নবজাতক|\bnewborn\b/u.test(text) || (infantSubject.test(text) && /(?:কান্না|kanna|crying|ঘুমায়|ghumay|sleepy|নিস্তেজ)/u.test(text))) && poorFeeding.test(text);
   const infantHot = infantSubject.test(text) && newbornAge.test(text) && /গা গরম|ga gorom/u.test(text);
@@ -317,7 +326,11 @@ function routeQuestion(question: string): Route | undefined {
   // routine sleep/cord-care passages must never answer them.
   const sleepyInfant = infantSubject.test(text)
     && /(?:sleepy|hard to wake|won['’]t wake|unrousable|ঘুমিয়ে থাকে|শুধু ঘুমায়|ঘুমায় খালি|জাগানো (?:যাচ্ছে|যায়|কঠিন)|জাগাতে পারছি না|ঘুম থেকে জাগছে না|\bghumay\b|\bghumiye thake\b|\bjagano (?:jay|jacche) na\b|\bghum theke jagche na\b|very sleepy|too sleepy)/u.test(text);
-  if (sleepyInfant && poorFeeding.test(text)) return "newborn_urgent";
+  // Sleepy/unrousable plus low urine is dehydration danger even when she
+  // never says feeding: "ঘুমিয়ে থাকে, জাগাতে পারি না, প্রস্রাব কম" once
+  // got the safe-sleep passage.
+  const lowUrine = /(?:প্রস্রাব|পেশাব)\s*(?:খুব\s*)?(?:কম|হচ্ছে না|নেই|নাই)|\b(?:prosrab|peshab|urine)\s*(?:khub\s*)?(?:kom|hocche na|nai)\b|\b(?:few|very few|no) wet diapers?\b|\bwet diapers? (?:very )?few\b/u.test(text);
+  if (sleepyInfant && (poorFeeding.test(text) || lowUrine || infantUnresponsive)) return "newborn_urgent";
   // Poison / medicine overdose and a blue baby are emergencies by
   // meaning in any language — never a topic menu. Negated reports
   // ("bish khay nai", blue clothing) stay out.
@@ -359,6 +372,12 @@ function routeQuestion(question: string): Route | undefined {
     || ((pregnancy.test(text) || afterBirth.test(text)) && reportsHighFever(text))
     || (feverAny.test(text) && tooWeak.test(text))
     || breathingTrouble.test(text) || cannotKeepFluids.test(text)
+    // Vomiting that will not let fluids stay, with dizziness or no/low
+    // urine, is dehydration — not routine morning sickness, any language.
+    || (/(?:বমি|\bbomi\b|vomit)/u.test(text)
+      && (cannotKeepFluids.test(text) || dizzyReport.test(text)
+        || /(?:প্রস্রাব|পেশাব)\s*(?:হচ্ছে না|কম|নেই)|\b(?:prosrab|urine)\s*(?:hocche na|kom|nai)\b|\bno urine\b/u.test(text)
+        || /(?:সারাদিন|বারবার|bar bar|sharadin|all day)/u.test(text)))
     // Severe pain after birth (any wording: khub/tibro/prochondo/severe,
     // belly or lower belly) is urgent, never a routine passage.
     || (afterBirth.test(text)

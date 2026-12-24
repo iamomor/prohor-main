@@ -24,7 +24,7 @@ test("mother and baby context, mixed warning signs and scope", async () => {
   const meals = await ask("গর্ভাবস্থায় কী কী খাবার খাওয়া উচিত?", ["আমি মাছ খাই না"]);
   expect(JSON.stringify(meals)).not.toContain("মাছ কম খান");
   expect(JSON.stringify(meals)).not.toContain("খাবারে মাছ বা ডিমও");
-  expect(await ask("আয়রন ট্যাবলেট কখন খাব?")).toMatchObject({ reason: "insufficient_evidence" });
+  expect(await ask("আয়রন ট্যাবলেট কখন খাব?")).toMatchObject({ status: "grounded", limitations: expect.arrayContaining([expect.stringContaining("যাচাই করা তথ্যে নেই")]) });
   expect(await ask("তাহলে কখন খাব?", ["ফলিক অ্যাসিড কেন দরকার?"])).toMatchObject({ reason: "insufficient_evidence" });
   expect(JSON.stringify(await ask("গর্ভাবস্থায় কী কী খাবার খাওয়া উচিত?"))).not.toContain("বলেছিলেন");
 });

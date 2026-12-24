@@ -69,7 +69,6 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
           setState("ready");
           loadedRef.current = true;
           setRefreshFailed(false);
-
         } else if (loadedRef.current) {
           // Error is not empty: keep showing the last confirmed cards.
           // 401/403/409 usually means another tab signed in as a different
@@ -82,7 +81,6 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
           // 401/403/409 usually means another tab signed in as a different account/role.
           setSessionChanged(response.status === 401 || response.status === 403 || response.status === 409);
           setState("failed");
-
         }
       } catch {
         if (request.signal.aborted && !timedOut) return;
@@ -176,10 +174,8 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
     <h2 className="acct-h2" id="supporter-safety-heading">{t({ en: "First 24 hours safety cards", bn: "প্রথম ২৪ ঘণ্টার নিরাপত্তা কার্ড" })}</h2>
     {!mother && <a className="pro-btn pro-btn-primary justify-self-start" href="tel:999">{t({ en: "Call 999 in an emergency", bn: "জরুরি অবস্থায় ৯৯৯-এ কল করুন" })}</a>}
     {state === "loading" && <p role="status">{t({ en: "Checking shared cards…", bn: "শেয়ার করা কার্ড দেখা হচ্ছে…" })}</p>}
-
     {state === "failed" && <p role="alert">{sessionChanged ? (cards.length > 0 ? t({ en: "The signed-in account or role changed (for example in another tab), so shared cards could not be checked here. Sign in again as this account, then try again. Cards already shown below are the last confirmed list.", bn: "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে), তাই এখানে শেয়ার করা কার্ড যাচাই করা যায়নি। এই অ্যাকাউন্টে আবার সাইন ইন করে চেষ্টা করুন। নিচে দেখানো কার্ডগুলো শেষ নিশ্চিত তালিকা।" }) : t({ en: "The signed-in account or role changed (for example in another tab), so shared cards could not be checked here. Sign in again as this account, then try again.", bn: "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে), তাই এখানে শেয়ার করা কার্ড যাচাই করা যায়নি। এই অ্যাকাউন্টে আবার সাইন ইন করে চেষ্টা করুন।" })) : (cards.length > 0 ? t({ en: "Shared cards could not be checked. Cards already shown below are the last confirmed list.", bn: "শেয়ার করা কার্ড দেখা গেল না। নিচে দেখানো কার্ডগুলো শেষ নিশ্চিত তালিকা।" }) : t({ en: "Shared cards could not be checked.", bn: "শেয়ার করা কার্ড দেখা গেল না।" }))} <button type="button" className="pro-btn pro-btn-secondary min-h-11" onClick={() => { setState("loading"); setRevision(value => value + 1); }}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
     {refreshFailed && state === "ready" && <p role="status">{sessionChanged ? t({ en: "The signed-in account or role changed (for example in another tab), so shared cards could not be checked here. Sign in again as this account, then try again. Cards already shown below are the last confirmed list.", bn: "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে), তাই এখানে শেয়ার করা কার্ড যাচাই করা যায়নি। এই অ্যাকাউন্টে আবার সাইন ইন করে চেষ্টা করুন। নিচে দেখানো কার্ডগুলো শেষ নিশ্চিত তালিকা।" }) : t({ en: "The list could not be refreshed just now, so the cards below may be out of date.", bn: "এই মুহূর্তে তালিকা নতুন করে আনা গেল না, তাই নিচের কার্ড পুরোনো হতে পারে।" })} <button type="button" className="acct-text-link" onClick={() => setRevision(value => value + 1)}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
-
     {state === "ready" && !refreshFailed && !mother && cards.length === 0 && <p>{t({ en: "No mother has shared an active safety card with you.", bn: "কোনো মা আপনার সঙ্গে সক্রিয় নিরাপত্তা কার্ড শেয়ার করেননি।" })}</p>}
     {mother && state === "ready" && <>
       <p>{t({ en: "Choose a supporter with emergency-contact permission. You can share the facility and the people with phone numbers from this device’s plan.", bn: "জরুরি যোগাযোগের অনুমতি আছে এমন একজন সহায়ক বাছুন। এই ডিভাইসের পরিকল্পনা থেকে সেবাকেন্দ্র আর ফোন নম্বরসহ মানুষদের শেয়ার করতে পারেন।" })}</p>
