@@ -344,6 +344,27 @@ export function VoiceDictationButton({
 
   useEffect(() => () => session.current?.cancel(), []);
 
+  // Barta composer (directMic): status text must never sit inline and
+  // break the composer layout (ছবি দিয়ে / পাঠান collapse). Quiet
+  // statuses (done/listening/cancelled) are screen-reader only; real
+  // errors (no speech heard, mic blocked…) float as a small popup
+  // above the composer and auto-dismiss.
+  const quietMessage =
+    message === c.done ||
+    message === c.explicitListening ||
+    message === c.listening ||
+    message === c.transcribing ||
+    message === c.explicitTranscribing ||
+    message === c.waiting ||
+    message.startsWith("কথা বাতিল করা হয়েছে") ||
+    message.startsWith("Dictation cancelled");
+  const popupMessage = directMic && message && !quietMessage ? message : "";
+  useEffect(() => {
+    if (!popupMessage) return;
+    const timer = window.setTimeout(() => setMessage(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [popupMessage]);
+
   // Never truncates: words that would pass the limit are kept visible below until there is room.
   function add(words: string) {
     const { value: current, maxLength: max, onChange: change } = latest.current;
@@ -623,6 +644,26 @@ export function VoiceDictationButton({
     </div>
   ) : null;
 
+  const errorPopup = popupMessage ? (
+    <div
+      role="alert"
+      className="absolute bottom-full left-0 z-50 mb-2 flex w-[min(20rem,80vw)] items-start gap-2 rounded-card border border-pro-control-border bg-pro-elevated p-3 text-sm leading-relaxed text-pro-text shadow-[0_1rem_2.5rem_-1rem_rgb(var(--pro-shadow-rgb)/0.45)]"
+    >
+      <p className="min-w-0 flex-1">{popupMessage}</p>
+      <button
+        type="button"
+        aria-label={ui === "bn" ? "বন্ধ করুন" : "Close"}
+        onClick={() => {
+          setMessage("");
+          focusTargetRef?.current?.focus();
+        }}
+        className="grid size-8 shrink-0 place-items-center rounded-pill hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus"
+      >
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>
+  ) : null;
+
   const controls =
     state === "listening" ? (
       <>
@@ -727,6 +768,7 @@ export function VoiceDictationButton({
             <span>{helpTitle}</span>
           </button>
         </div>
+        {errorPopup}
         {consentPanel}
         {remotePrompt}
         {held && (
@@ -761,13 +803,10 @@ export function VoiceDictationButton({
           aria-live="polite"
           aria-atomic="true"
           className={
-            // Barta composer (directMic): the long recording/done status
-            // paragraphs break the composer layout — buttons plus the
-            // ● রেকর্ড হচ্ছে timer already say it. Keep them for screen
-            // readers only; errors stay visible.
-            directMic && (message === c.done || message === c.explicitListening || message === c.listening)
-              ? "sr-only"
-              : "text-sm text-pro-muted empty:hidden"
+            // Barta composer (directMic): no visible status text inline —
+            // it collapses ছবি দিয়ে / পাঠান. Screen readers still hear
+            // it; errors float in the popup above instead.
+            directMic ? "sr-only" : "text-sm text-pro-muted empty:hidden"
           }
         >
           {message || (!supported && !canRecord ? unsupported : "")}
@@ -818,7 +857,8 @@ export function VoiceDictationButton({
   }
 
   return (
-    <div className={`grid gap-2 ${className}`} lang={ui}>
+    <div className={`relative grid gap-2 ${className}`} lang={ui}>
+      {errorPopup}
       {!hideLanguageSelect && (
         <label className="grid max-w-xs gap-1 text-sm font-medium">
           {ui === "bn" ? "কথার ভাষা" : "Spoken language"}
@@ -933,11 +973,11 @@ export function VoiceDictationButton({
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="text-sm text-pro-muted"
+          className={directMic ? "sr-only" : "text-sm text-pro-muted"}
         >
           {message}
         </p>
-      ) : (
+      ) : directMic ? null : (
         <p className="text-sm text-pro-muted">
           {supported
             ? c.fallback
