@@ -61,7 +61,7 @@ test("buckets count separately for one client", async (t) => {
   assert.ok(await getRetryAfter(request, rateBuckets.chat, 0) > 0);
   assert.equal(await getRetryAfter(request, rateBuckets.audio, 0), 0);
   assert.deepEqual(Object.fromEntries(Object.entries(rateBuckets).map(([k, b]) => [k, b.max])),
-    { chat: 20, audio: 60, transcribe: 120, voice: 60, tts: 30 });
+    { chat: 20, audio: 60, transcribe: 120, voice: 60, tts: 30, web: 20 });
 });
 
 test("shared counters key each bucket separately", async (t) => {

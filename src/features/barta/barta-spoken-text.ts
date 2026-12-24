@@ -31,10 +31,11 @@ export function buildBartaSpeechText(answer: BartaAnswer, language: Language): s
       citation.publisher, citation.title, citation.publicationYear, citation.locator,
       citation.page ? `${label.page} ${citation.page}` : undefined,
     ].filter(Boolean).join(". "));
-    const details = [label.sources, ...sources, answer.followUp ? `${label.next} ${answer.followUp}` : ""]
+    const web = answer.origin === "web";
+    const details = [web ? answer.limitations[0] : label.sources, ...sources, answer.followUp ? `${label.next} ${answer.followUp}` : ""]
       .filter(Boolean).join("\n\n");
     const complete = `${answer.answer}\n\n${details}`;
-    return complete.length <= maxSpeechText ? complete : answer.answer;
+    return complete.length <= maxSpeechText ? complete : web ? `${answer.answer}\n\n${answer.limitations[0]}` : answer.answer;
   }
   if (answer.status === "clarification" && answer.suggestions.length) {
     return `${answer.message}\n${label.choices}\n${answer.suggestions.join("\n")}`;
