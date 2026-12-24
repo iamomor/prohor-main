@@ -1,5 +1,4 @@
 "use client";
-import { readRequestIds } from "@/features/bondhon/request-history";
 import { useLanguage } from "@/i18n/use-language";
 import type { OwnProfile } from "@/lib/auth/access";
 import {
@@ -244,36 +243,18 @@ export function MotherDashboard({
       },
       () => setWellness({ state: "error" }),
     );
-    // This device only remembers request IDs; status is always re-read from the server.
-    // Every remembered ID is checked: reading only the first three made the
-    // dashboard derive "shared request" from stale/old requests while the
-    // newest one was already closed. A request the server says is gone
-    // (404/410) is dropped; any other failure is an honest error state,
-    // never a silently partial list presented as complete.
-    Promise.all(
-      readRequestIds().map(async (id) => {
-        try {
-          const body = await getJson<{ data: unknown }>(
-            `/api/care-requests/${id}`,
-          );
-          const parsed = supportRequestSchema.safeParse(body.data);
-          if (!parsed.success) throw new Error("unreadable");
-          return parsed.data;
-        } catch (error) {
-          if (error instanceof Error && (error.message === "404" || error.message === "410")) {
-            return null;
-          }
-          throw error;
-        }
-      }),
-    ).then(
-      (items) =>
-        setRequests({
-          state: "ready",
-          data: items.filter(
-            (item): item is SupportRequest => item !== null,
-          ),
-        }),
+    // One list read for the whole card: fetching every remembered request
+    // one by one made the care-request card lag behind the rest of Home.
+    // Status is always re-read from the server, never derived locally.
+    getJson<{ data?: { items?: unknown[] } | unknown[] }>("/api/care-requests?limit=50").then(
+      (body) => {
+        const raw = Array.isArray(body.data) ? body.data : body.data?.items ?? [];
+        const items = raw.flatMap((item) => {
+          const parsed = supportRequestSchema.safeParse(item);
+          return parsed.success ? [parsed.data] : [];
+        });
+        setRequests({ state: "ready", data: items });
+      },
       () => setRequests({ state: "error" }),
     );
   }, []);
@@ -716,10 +697,18 @@ function RecentRecords({
 }) {
   const { t } = useLanguage();
   if (records.state === "loading") {
+    // Visible honest loading state in the same card: an sr-only note made
+    // the whole section vanish, which read as "nothing saved" (false-empty).
     return (
-      <p role="status" className="sr-only">
-        {t({ en: "Loading…", bn: "আনা হচ্ছে…" })}
-      </p>
+      <ListCard
+        title={{ en: "Latest readings and notes", bn: "সাম্প্রতিক তথ্য ও নোট" }}
+        href="/app/jibonrekha"
+        action={{ en: "See timeline", bn: "টাইমলাইন দেখুন" }}
+      >
+        <li className="py-3 text-sm text-pro-muted" role="status" aria-busy="true">
+          {t({ en: "Loading your readings and notes…", bn: "আপনার তথ্য ও নোট আনা হচ্ছে…" })}
+        </li>
+      </ListCard>
     );
   }
   if (records.state === "error") {

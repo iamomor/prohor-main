@@ -2,6 +2,7 @@
 
 import { ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 import { AppDialog } from "@/components/ui/AppDialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import Link from "next/link";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -290,6 +291,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pendingNoteDelete, setPendingNoteDelete] = useState<{ id: string; note: string } | null>(null);
+  const [deletingNote, setDeletingNote] = useState(false);
   const [subject, setSubject] = useState<"mother" | "baby">("mother");
   const [kind, setKind] = useState("weight");
   const [unit, setUnit] = useState("kg");
@@ -475,11 +478,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
         if (!response.ok || !result?.saved || !result.id)
           throw new Error(
             result?.message ||
-              "কিছু সংরক্ষণ হয়নি। ঘরগুলো দেখে আবার চেষ্টা করুন।",
+              L("Nothing was saved. Check the fields and try again.", "কিছু সংরক্ষণ হয়নি। ঘরগুলো দেখে আবার চেষ্টা করুন।"),
           );
         pendingRequests.current.delete(body);
       }
-      setMessage(`${label} আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে। কাউকে পাঠানো হয়নি।`);
+      setMessage(L(`${label} saved to your account. It was not sent to anyone.`, `${label} আপনার অ্যাকাউন্টে সংরক্ষিত হয়েছে। কাউকে পাঠানো হয়নি।`));
 
       form?.reset();
       setCorrectingId(null);
@@ -492,11 +495,11 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     } catch (cause) {
       setError(
         cause instanceof TypeError
-          ? "সংরক্ষণ নিশ্চিত হয়নি। সংযোগ দেখে একই তথ্য আবার চেষ্টা করুন।"
+          ? L("Saving was not confirmed. Check your connection and try the same information again.", "সংরক্ষণ নিশ্চিত হয়নি। সংযোগ দেখে একই তথ্য আবার চেষ্টা করুন।")
           : cause instanceof Error
           ? cause.message
 
-          : "কিছু সংরক্ষণ হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+          : L("Nothing was saved. Check your connection and try again.", "কিছু সংরক্ষণ হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"),
 
       );
       requestAnimationFrame(() => errorFocus.current?.focus());
@@ -1000,8 +1003,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   addForBaby(shownBabyId); setKind("note"); setUnit("");
                 }}>{L("Write a baby note", "শিশুর নোট লিখুন")}</button>
               </section>}
-              {recordsTab === "notes" && !babyHistory && <section className="grid gap-5" aria-label="নোটের ইতিহাস">
-                {composer ? <form className="jr-note-composer grid gap-4 rounded-card bg-pro-surface p-4" aria-label="নতুন নোট"
+              {recordsTab === "notes" && !babyHistory && <section className="grid gap-5" aria-label={L("Note history", "নোটের ইতিহাস")}>
+                {composer ? <form className="jr-note-composer grid gap-4 rounded-card bg-pro-surface p-4" aria-label={L("New note", "নতুন নোট")}
                   onSubmit={(event) => {
                     event.preventDefault();
                     const form = event.currentTarget;
@@ -1013,45 +1016,60 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                       ? save({ type: "condition", record: { pregnancyId: pregnancy, label: text, documentedAt: when, sourceNote: null } }, form, "আপনার লেখা অবস্থা", "notes", { keepView: true })
                       : save({ type: "symptom_note", record: { pregnancyId: pregnancy, note: composer === "feel" ? `মনের অবস্থা: ${text}` : text, occurredAt: when } }, form, "নোট", "notes", { keepView: true })).then((saved) => { if (saved) closeComposer(); });
                   }}>
-                  <b>নতুন নোট</b>
-                  <div className="grid gap-1.5"><span className="font-semibold">কী নিয়ে লিখছেন?</span>
-                    <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-pill bg-pro-surface-2 p-1" role="group" aria-label="নোটের ধরন">{([["sym", "শরীরে কেমন লাগছে"], ["feel", "মনের অবস্থা"], ["cond", "আগের বা চলমান অসুখ"]] as const).map(([kind, text]) => <button key={kind} type="button" aria-pressed={composer === kind} onClick={() => setComposer(kind)}
+                  <b>{L("New note", "নতুন নোট")}</b>
+                  <div className="grid gap-1.5"><span className="font-semibold">{L("What are you writing about?", "কী নিয়ে লিখছেন?")}</span>
+                    <div className="flex w-fit max-w-full flex-wrap gap-0.5 rounded-pill bg-pro-surface-2 p-1" role="group" aria-label={L("Note type", "নোটের ধরন")}>{([["sym", L("How your body feels", "শরীরে কেমন লাগছে")], ["feel", L("Mood", "মনের অবস্থা")], ["cond", L("Past or ongoing illness", "আগের বা চলমান অসুখ")]] as const).map(([kind, text]) => <button key={kind} type="button" aria-pressed={composer === kind} onClick={() => setComposer(kind)}
                       className={`min-h-11 rounded-pill px-4 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-pro-focus ${composer === kind ? "bg-pro-elevated text-pro-text shadow-sm" : "text-pro-muted"}`}>{text}</button>)}</div>
                   </div>
-                  <label className={ui.field}>{composer === "cond" ? "অসুখের নাম ও কবে থেকে" : "নিজের ভাষায় লিখুন"}
+                  <label className={ui.field}>{composer === "cond" ? L("Illness name and since when", "অসুখের নাম ও কবে থেকে") : L("Write in your own words", "নিজের ভাষায় লিখুন")}
                     <span className={ui.hint}>{composer === "sym" ? "যেমন: সন্ধ্যায় কোমরে ব্যথা, বাঁ কাতে শুলে কমে" : composer === "feel" ? "শুধু আপনি দেখবেন। চাইলে সুস্থতার ডায়েরিতেও লেখা যায়।" : "যেমন: থাইরয়েড, ২০২৪ থেকে ওষুধ খাচ্ছি — এটা রোগনির্ণয় নয়, আপনার নোট"}</span>
                     <textarea ref={composerInput} name="text" required maxLength={composer === "cond" ? 300 : 2000} value={composerText} onChange={event => setComposerText(event.target.value)} className={`${ui.input} min-h-24`} />
                   </label>
                   {composer !== "cond" && <VoiceDictationButton compact language={L.bn ? "bn" : "en"} value={composerText}
                     maxLength={2000} onChange={setComposerText} focusTargetRef={composerInput} disabled={busy} />}
-                  <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className={`${ui.primary} ${ui.small}`}>{busy ? "সংরক্ষণ হচ্ছে…" : "নোট রাখুন"}</button><button type="button" disabled={busy} onClick={() => { closeComposer(); requestAnimationFrame(() => composerButton.current?.focus()); }} className={ui.link}>বাতিল</button>
-                    <button type="button" disabled={busy} onClick={openDatedNote} className={`${ui.link} text-sm`}>তারিখ বা গর্ভকাল বদলে লিখুন</button></div>
-                </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { if (healthArea) { openNote(); return; } setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />নতুন নোট লিখুন</button><span className="text-sm text-pro-muted">শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।</span></div>}
+                  <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className={`${ui.primary} ${ui.small}`}>{busy ? L("Saving…", "সংরক্ষণ হচ্ছে…") : L("Keep note", "নোট রাখুন")}</button><button type="button" disabled={busy} onClick={() => { closeComposer(); requestAnimationFrame(() => composerButton.current?.focus()); }} className={ui.link}>{L("Cancel", "বাতিল")}</button>
+                    <button type="button" disabled={busy} onClick={openDatedNote} className={`${ui.link} text-sm`}>{L("Write with a different date or stage", "তারিখ বা গর্ভকাল বদলে লিখুন")}</button></div>
+                </form> : <div className="flex flex-wrap items-center gap-3"><button ref={composerButton} type="button" onClick={() => { if (healthArea) { openNote(); return; } setComposer("sym"); requestAnimationFrame(() => composerInput.current?.focus()); }} className={`${ui.primary} ${ui.small}`}><PenLine className="size-4" aria-hidden="true" />{L("Write a new note", "নতুন নোট লিখুন")}</button><span className="text-sm text-pro-muted">{L("How your body feels, your mood, past illness — useful when you talk to a doctor.", "শরীরে কী হচ্ছে, মন কেমন, আগের অসুখ — ডাক্তারকে বলার সময় কাজে লাগবে।")}</span></div>}
                 <div className="grid gap-5 lg:grid-cols-2">
                   <section className="grid content-start gap-2" aria-labelledby="symptom-list-title">
-                    <h2 id="symptom-list-title" className="text-lg font-semibold">উপসর্গ ও অনুভূতি</h2>
+                    <h2 id="symptom-list-title" className="text-lg font-semibold">{L("Symptoms and feelings", "উপসর্গ ও অনুভূতি")}</h2>
                     {records.symptomNotes.length ? <ul>{[...records.symptomNotes].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)).map((item) => <li key={item.id} className="jr-history-list-item">
                       <p className="[overflow-wrap:anywhere]">{item.note}</p>
-                      <p className="text-sm text-pro-muted">{formatBnDate(item.occurred_at)} · আপনার লেখা</p>
-                      <button type="button" className={`${ui.link} w-fit`} onClick={async () => {
-                        if (!window.confirm(L("Delete this note? This cannot be undone.", "এই নোটটি মুছে ফেলবেন? ফেরানো যাবে না।"))) return;
-                        const response = await fetch("/api/jibonrekha", { method: "DELETE", credentials: "same-origin",
-                          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: item.id }) });
-                        if (response.ok) { await load(); } else { setError(L("The note could not be deleted. Try again.", "নোটটি মোছা যায়নি। আবার চেষ্টা করুন।")); }
-                      }}>{L("Delete note", "নোট মুছে ফেলুন")}<span className="sr-only"> · {item.note}</span></button>
-                    </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">এখনও উপসর্গের নোট নেই।</p>}
+                      <p className="text-sm text-pro-muted">{formatBnDate(item.occurred_at)} · {L("written by you", "আপনার লেখা")}</p>
+                      <button type="button" className={`${ui.link} w-fit`} onClick={() => setPendingNoteDelete({ id: item.id, note: item.note })}>{L("Delete note", "নোট মুছে ফেলুন")}<span className="sr-only"> · {item.note}</span></button>
+                    </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">{L("No symptom notes yet.", "এখনও উপসর্গের নোট নেই।")}</p>}
                   </section>
                   <section className="grid content-start gap-2" aria-labelledby="condition-list-title">
-                    <h2 id="condition-list-title" className="text-lg font-semibold">নিজের লক্ষ্য করা অবস্থা</h2>
+                    <h2 id="condition-list-title" className="text-lg font-semibold">{L("Conditions you noted", "নিজের লক্ষ্য করা অবস্থা")}</h2>
                     {records.conditions.length ? <ul>{[...records.conditions].sort((a, b) => b.documented_at.localeCompare(a.documented_at)).map((item) => <li key={item.id} className="jr-history-list-item">
                       <p className="font-semibold [overflow-wrap:anywhere]">{item.label}</p>
                       <p className="text-sm text-pro-muted">{formatBnDate(item.documented_at)} · আপনার লেখা · নিশ্চিত রোগনির্ণয় নয়</p>
                       {item.source_note && <p className="text-sm [overflow-wrap:anywhere]">উৎসের নোট: {item.source_note}</p>}
-                    </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">এখনও কিছু লেখা নেই।</p>}
+                    </li>)}</ul> : <p className="rounded-card border border-dashed border-pro-control-border p-4 text-pro-muted">{L("Nothing written yet.", "এখনও কিছু লেখা নেই।")}</p>}
                   </section>
                 </div>
               </section>}
 
+              <ConfirmDialog
+                open={pendingNoteDelete !== null}
+                busy={deletingNote}
+                title={L("Delete this note?", "এই নোটটি মুছে ফেলবেন?")}
+                body={L("This cannot be undone.", "ফেরানো যাবে না।")}
+                confirmLabel={deletingNote ? L("Deleting…", "মুছে ফেলা হচ্ছে…") : L("Delete note", "নোট মুছে ফেলুন")}
+                cancelLabel={L("Keep it", "রেখে দিন")}
+                onClose={() => setPendingNoteDelete(null)}
+                onConfirm={async () => {
+                  if (!pendingNoteDelete) return;
+                  setDeletingNote(true);
+                  try {
+                    const response = await fetch("/api/jibonrekha", { method: "DELETE", credentials: "same-origin",
+                      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: pendingNoteDelete.id }) });
+                    if (response.ok) { setPendingNoteDelete(null); await load(); }
+                    else { setError(L("The note could not be deleted. Try again.", "নোটটি মোছা যায়নি। আবার চেষ্টা করুন।")); }
+                  } catch { setError(L("The note could not be deleted. Try again.", "নোটটি মোছা যায়নি। আবার চেষ্টা করুন।")); }
+                  finally { setDeletingNote(false); }
+                }}
+              />
               {recordsTab === "visits" && <section className="grid gap-4" aria-label="ভিজিটের ইতিহাস">
                 <div className="flex flex-wrap gap-3"><button type="button" onClick={() => babyHistory ? (shownBabyId ? openBabyVisit(shownBabyId) : openTask("baby")) : openMaternalVisit()} className={`${ui.secondary} ${ui.small}`}><CalendarPlus className="size-4" aria-hidden="true" />নতুন ভিজিট লিখুন</button></div>
                 {recordVisits.length ? <ol className="jr-history-visits">{recordVisits.map((item) => <li key={item.id}>
