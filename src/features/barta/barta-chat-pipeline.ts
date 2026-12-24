@@ -1631,19 +1631,44 @@ async function answerBartaQuestionTurn(
   // Wrong-topic guard: topics with no reviewed passage (dental pain,
   // asthma/inhaler, exact movement/feeding counts) must say so honestly
   // with a help path — never a confident passage about another topic.
+  // A medication/fever dose question ("দিনে কয়বার খাব") is not a movement
+  // or feeding count: it must reach the medication guidance below, never
+  // the count template with its unrelated movement/feeding sentence.
+  const medicationCount = /(প্যারাসিটামল|paracetamol|ওষুধ|osudh|oshudh|ট্যাবলেট|tablet|জ্বর|jor|fever)/iu.test(rawText);
   const unseenTopic = /(দাঁত ?ব্যথা|দাঁতে ব্যথা|মাড়ি ফুল|dental|tooth ?ache|হাঁপানি|hapani|asthma|inhaler|ইনহেলার)/iu.test(rawText)
     ? "condition" as const
-    : /(কয়বার|কতবার|koybar|kotobar).{0,24}(নড়|nor|দুধ খা|dudh kha|খাওয়াব)|দিনে কয়বার/iu.test(rawText)
-      ? "count" as const : undefined;
+    : !medicationCount && /(কয়বার|কতবার|koybar|kotobar).{0,24}(নড়|nor)/iu.test(rawText)
+      ? "movementCount" as const
+      : !medicationCount && /(কয়বার|কতবার|koybar|kotobar).{0,24}(দুধ খা|dudh kha|খাওয়াব)/iu.test(rawText)
+        ? "feedingCount" as const : undefined;
   if (unseenTopic && !/(নড়ছে না|কম নড়|norche na|kom nor|খাচ্ছে না|khacche na)/iu.test(rawText)) {
-    logBartaReviewGap("missing_concept", unseenTopic === "count" ? "newborn" : "pregnancyBasics");
+    logBartaReviewGap("missing_concept", unseenTopic === "feedingCount" ? "newborn" : "pregnancyBasics");
     return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
       message: language === "bn"
-        ? unseenTopic === "count"
-          ? "নির্দিষ্ট সংখ্যাটি আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে বলব না। বাচ্চার নিজের স্বাভাবিক ধারা থেকে স্পষ্ট কম মনে হলে, দুধ কম খেলে বা নিস্তেজ লাগলে আজই সেবাদানকারী দলকে জানান। নিচে বন্ধনে ডাক্তারকেও এই প্রশ্নটাই পাঠাতে পারেন।"
-          : "এই বিষয়ে আমার যাচাই করা তথ্যে নির্দিষ্ট উত্তর নেই আপা, অন্য বিষয়ের তথ্য দিয়ে ভুল বোঝাব না। গর্ভাবস্থায় ওষুধ বা ইনহেলার বদলানোর সিদ্ধান্ত নিজে নেবেন না — আপনার ডাক্তারকে জানান, নিচে বন্ধনে এই প্রশ্নটাই পাঠাতে পারেন। শ্বাস নিতে কষ্ট হলে এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
-        : "My reviewed information does not cover this specifically, and I will not answer with another topic. Please ask your clinician — you can send this exact question in Bondhon below. If breathing is difficult, go to hospital or call 999 now.",
+        ? unseenTopic === "movementCount"
+          ? "নড়াচড়ার নির্দিষ্ট সংখ্যা আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে সংখ্যা বলব না। বাচ্চার নিজের স্বাভাবিক ধারা থেকে নড়াচড়া স্পষ্ট কমে গেলে, বন্ধ হলে বা ধরন বদলালে দেরি না করে মাতৃসেবা কেন্দ্রে যোগাযোগ করুন বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকেও এই প্রশ্নটাই পাঠাতে পারেন।"
+          : unseenTopic === "feedingCount"
+            ? "দিনে কয়বার খাওয়াতে হবে, সেই নির্দিষ্ট সংখ্যা আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে বলব না। শিশু ক্ষুধার ইঙ্গিত দিলে বুকের দুধ দিন; দুধ কম খেলে বা নিস্তেজ লাগলে আজই সেবাদানকারী দলকে জানান। নিচে বন্ধনে ডাক্তারকেও এই প্রশ্নটাই পাঠাতে পারেন।"
+            : "এই বিষয়ে আমার যাচাই করা তথ্যে নির্দিষ্ট উত্তর নেই আপা, অন্য বিষয়ের তথ্য দিয়ে ভুল বোঝাব না। গর্ভাবস্থায় ওষুধ বা ইনহেলার বদলানোর সিদ্ধান্ত নিজে নেবেন না — আপনার ডাক্তারকে জানান, নিচে বন্ধনে এই প্রশ্নটাই পাঠাতে পারেন। শ্বাস নিতে কষ্ট হলে এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন।"
+        : unseenTopic === "movementCount"
+          ? "My reviewed information does not give a fixed number of movements, and I will not guess one. If movements clearly slow, stop or change from the baby's usual pattern, contact maternity care immediately or call 999. You can also send this question to your doctor in Bondhon below."
+          : unseenTopic === "feedingCount"
+            ? "My reviewed information does not give a fixed number of feeds per day, and I will not guess one. Offer the breast when your baby shows hunger cues; if the baby feeds much less or seems limp, tell your care team today. You can also send this question to your doctor in Bondhon below."
+            : "My reviewed information does not cover this specifically, and I will not answer with another topic. Please ask your clinician — you can send this exact question in Bondhon below. If breathing is difficult, go to hospital or call 999 now.",
       suggestions: [educationTopics.warningSigns[language], educationTopics.ancVisits[language]] };
+  }
+  // Benefits intent ("বুকের দুধ খাওয়ানো কেন ভালো / উপকারিতা কী"): the
+  // reviewed corpus has no benefits passage, so retrieval answering with
+  // positioning technique is the wrong topic. Say so plainly instead of
+  // inventing benefits or substituting another answer.
+  if (/(বুকের দুধ|স্তন্যপান|breast ?feeding|breast ?milk)/iu.test(rawText)
+    && /(কেন ভালো|কেন জরুরি|উপকার|সুবিধা|benefit|why is .* good|why breastfeed)/iu.test(rawText)) {
+    logBartaReviewGap("missing_concept", "newborn");
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? "বুকের দুধ খাওয়ানোর উপকারিতা নিয়ে আমার যাচাই করা তথ্যে নির্দিষ্ট উত্তর নেই আপা, অন্য বিষয়ের তথ্য দিয়ে ভুল বোঝাব না। পরের চেকআপে স্বাস্থ্যকর্মীকে জিজ্ঞেস করুন, অথবা নিচে বন্ধনে ডাক্তারকে এই প্রশ্নটাই পাঠাতে পারেন। খাওয়ানোর ভঙ্গি বা দুধ পর্যাপ্ত কি না জানতে চাইলে সেটা লিখুন, যাচাই করা তথ্য থেকে বলছি।"
+        : "My reviewed information does not cover the benefits of breastfeeding specifically, and I will not answer with another topic. Please ask a health worker at your next check-up, or send this question to your doctor in Bondhon below. If you want positioning or whether your baby gets enough milk, ask that and I will answer from reviewed information.",
+      suggestions: [educationTopics.milkSupply[language], educationTopics.newborn[language]] };
   }
   const hasPreviousAnswer = Boolean(input.previousChunkId);
   const coverage = getBartaCoverage(presentConcerns, { hasPreviousAnswer });

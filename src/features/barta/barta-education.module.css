@@ -157,7 +157,7 @@
 /* The conversation lives in one fixed-height box. The page never jumps; older messages scroll inside it. */
 .stage {
   position: relative;
-  height: clamp(8.5rem, 52svh, 34rem);
+  height: clamp(14rem, 62svh, 42rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -1269,7 +1269,7 @@ details.sources[open] > summary {
   flex-direction: column;
   min-width: 0;
   /* The card fits the screen like a phone chat: header on top, composer at the bottom, only the middle scrolls. */
-  height: clamp(32rem, calc(100svh - 5rem), 54rem);
+  height: clamp(38rem, calc(100svh - 2rem), 62rem);
   overflow: hidden;
   border: 1px solid var(--w-line);
   border-radius: 22px;
@@ -2321,7 +2321,7 @@ details.sources[open] > summary {
 .wTrayHead h2 { font-family: var(--pro-font-body); }
 .wTrayHead h2 small { display: block; color: var(--pro-muted); font-family: var(--pro-font-body); font-size: .82rem; font-weight: 400; }
 .wTrayClose { border: 1px solid var(--w-line); min-height: 40px; flex: none; font-size: .88rem; font-weight: 500; padding-inline: .9rem; }
-.wTrayBody { display: flex; padding: 0 1.2rem .8rem; overflow: auto; }
+.wTrayBody { display: flex; padding: 0 1.2rem 1.2rem; overflow: auto; }
 .wTrayBody > section { display: flex; flex-direction: column; gap: .7rem; min-width: 0; min-height: 0; width: 100%; }
 .wTrayBody [data-aac="sentence"] { flex: 0 1 auto; min-height: 0; max-height: 55%; overflow-y: auto; margin-bottom: 0; }
 .wTrayBody [data-aac="categories"] { flex: none; min-width: 0; }
@@ -2332,7 +2332,7 @@ details.sources[open] > summary {
 .wTrayBody [data-aac="categories"] [role="tab"] { flex: 1 0 auto; justify-content: center; padding-inline: .65rem; border-color: transparent; background: transparent; }
 .wTrayBody [data-aac="categories"] [role="tab"][aria-selected="true"] { background: var(--pro-elevated); color: var(--pro-primary); border-color: transparent; }
 .wTrayBody [data-aac="tiles"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.wTrayBody [data-aac="tiles"] > button { display: flex; flex-direction: row; justify-content: start; gap: .6rem; min-height: 68px; padding: .5rem .6rem; text-align: start; border-radius: 18px; }
+.wTrayBody [data-aac="tiles"] > button { display: flex; flex-direction: row; justify-content: start; gap: .6rem; min-height: 88px; padding: .6rem .7rem; text-align: start; border-radius: 18px; }
 .wTrayBody [data-aac="tiles"] > button > span[aria-hidden="true"]:not([class*="absolute"]) { flex: none; width: 40px; height: 40px; border-radius: 12px; color: var(--pro-primary); background: var(--pro-surface); }
 .wTrayBody [data-aac="tile-label"] { min-width: 0; overflow-wrap: anywhere; }
 .wTrayBody [data-aac="tiles"] > button[data-aac="more"] { grid-column: 1 / -1; justify-content: center; min-height: 44px; border: 0; color: var(--pro-primary); text-decoration: underline; background: transparent; }

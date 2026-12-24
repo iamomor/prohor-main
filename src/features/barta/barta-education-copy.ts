@@ -41,7 +41,7 @@ export const educationCopy = {
       "Saving keeps the question in this tab for you to review in Poth.",
     reviewVisitQuestions: "Review saved questions in Poth",
     visitQuestionStatus: {
-      saved: "Question saved in this tab.",
+      saved: "Question saved — see it in the Questions tab and in Poth.",
       full: "Your list is full. Remove a question in Poth to save another.",
       unavailable:
         "This browser could not save the question. You can write it down.",
@@ -141,10 +141,10 @@ export const educationCopy = {
     findCare: "সেবা খুঁজুন",
     saveVisitQuestion: "ডাক্তারকে করার জন্য প্রশ্নটি রাখুন",
     visitQuestionPrivacy:
-      "প্রশ্নটি রাখলে শুধু এই ট্যাবেই থাকবে। পথে গিয়ে দেখতে পারবেন।",
+      "প্রশ্নটি রাখলে ডাক্তারকে জিজ্ঞাসা ট্যাবে ও পথের ভিজিট তালিকায় থাকবে।",
     reviewVisitQuestions: "পথে রাখা প্রশ্নগুলো দেখুন",
     visitQuestionStatus: {
-      saved: "প্রশ্নটি এই ট্যাবে রাখা হয়েছে।",
+      saved: "প্রশ্নটি রাখা হয়েছে — ডাক্তারকে জিজ্ঞাসা ট্যাবে ও পথে দেখতে পারবেন।",
       full: "তালিকাটি পূর্ণ। আরেকটি প্রশ্ন রাখতে পথে গিয়ে একটি প্রশ্ন সরান।",
       unavailable: "এই ব্রাউজারে প্রশ্নটি রাখা যায়নি। চাইলে লিখে রাখুন।",
     },
