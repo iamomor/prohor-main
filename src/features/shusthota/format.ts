@@ -16,9 +16,11 @@ export function shusthotaNumber(value: number, language: string): string {
   return value.toLocaleString(shusthotaLocale(language));
 }
 
-/** "২৫০ মি.লি." / "250 ml" — numeral and unit, always spaced. */
+/** "২৫০ মি.লি." / "250 ml" — numeral and unit, always spaced. A plain
+ * space, not NBSP: the non-breaking joiner rendered glued ("500mL",
+ * "25shares") in some fonts and text extraction. */
 export function numberWithUnit(value: number, unit: string, language: string): string {
-  return `${shusthotaNumber(value, language)}${NBSP}${unit}`;
+  return `${shusthotaNumber(value, language)} ${unit}`;
 }
 
 /** "১৭ °C" / "17 °C" — never glued to the place or word before it. */
@@ -28,7 +30,7 @@ export function temperatureC(value: number, language: string): string {
 
 /** "৭ দিন" / "7 days" (caller picks the singular/plural word). */
 export function countWithWord(value: number, word: string, language: string): string {
-  return `${shusthotaNumber(value, language)}${NBSP}${word}`;
+  return `${shusthotaNumber(value, language)} ${word}`;
 }
 
 /** "০ / ৬০ অক্ষর" / "0 / 60 characters" for character counters. */

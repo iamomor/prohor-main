@@ -1193,6 +1193,17 @@ html[data-motion="reduce"] .auth-btn-primary:hover:not(:disabled) { transform: n
   .auth-field { margin-bottom: 0.875rem; }
   .auth-form-actions { margin-top: 1rem; }
 }
+/* Short desktop viewport (e.g. 1920x917 with browser chrome): squeeze
+   gaps and drop the module sublabels so every nav item — Warning signs
+   and Accessibility included — fits without an inner scroll. Same
+   design, tighter rhythm only. */
+@media (max-height: 62.5rem) and (min-width: 64rem) {
+  .auth-sidebar { gap: 1rem !important; padding-block: 1rem !important; }
+  .auth-sidebar [data-shell-nav] { gap: 1rem; }
+  .auth-sidebar .shell-nav-module { display: none; }
+  .auth-sidebar .prohor-secondary-panel { padding: 0.75rem; }
+  .auth-sidebar .prohor-secondary-panel p { display: none; }
+}
 @media (max-height: 44rem) and (min-width: 64rem) {
   .auth-sidebar { gap: 0.75rem !important; padding-block: 0.75rem !important; }
   .auth-sidebar [data-shell-nav] { gap: 1rem; }

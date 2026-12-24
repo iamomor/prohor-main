@@ -121,6 +121,14 @@ export function AACComposer({
     setAnnouncement("");
     if (isCustomEdited) setCustomStale(true);
   }
+  // A frozen announcement must never outlive its language (live: Bangla
+  // live-region text sitting in the English board). Any effective
+  // language change clears it; the next tap announces in the new language.
+  const [prevLanguage, setPrevLanguage] = useState(language);
+  if (prevLanguage !== language) {
+    setPrevLanguage(language);
+    setAnnouncement("");
+  }
 
   // Stable IDs for ARIA attributes
   const composerId = useId();

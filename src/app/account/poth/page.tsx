@@ -5,7 +5,7 @@ import { requireAccount } from "@/lib/auth/require-workspace";
 import { loadModuleDraft } from "@/lib/module-drafts";
 
 export const metadata: Metadata = {
-  title: "আমার পথ | প্রহর · My Poth | PROHOR",
+  title: "আমার পথ · My Poth",
   description: "মাতৃসেবার জায়গা খুঁজুন ও সাক্ষাতের প্রস্তুতি নিন। · Search maternal care facilities and prepare for a visit.",
 };
 

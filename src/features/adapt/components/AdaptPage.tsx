@@ -162,6 +162,7 @@ export function AdaptPage() {
       <AdaptListeningChapter />
       <AACComposer
         adaptBoard
+        initialLanguage={bn ? "bn" : "en"}
         onInsert={dispatchAacInsert}
         targetLabel={bn ? "বার্তার জন্য রাখুন" : "Keep for Barta"}
       />

@@ -385,7 +385,7 @@ export function AuthShell({
             {item.module && !item.hideModuleLabel && (
               <span
                 lang="en"
-                className="text-[0.7rem] font-medium text-pro-muted"
+                className="shell-nav-module text-[0.7rem] font-medium text-pro-muted"
               >
                 {item.module}
               </span>
@@ -395,29 +395,32 @@ export function AuthShell({
         </Link>
       );
     };
-    // Nav scrolls; the footer below it (privacy panel + sign out) is pinned,
-    // so logout is always visible instead of below the sidebar fold.
+    // Account card and footer (privacy panel + sign out) are pinned; only
+    // the nav between them scrolls. The account card used to live inside
+    // the scrolling nav, where scrolling to the current item clipped the
+    // name/avatar at the top and hid Warning/Accessibility below the fold
+    // at 1920x917.
     const sidebar = (onNavigate?: (href: string) => void, compact = false) => (
       <>
+      {/* Account lives at the top, where people look for "who am I signed in as". */}
+      <Link
+        href={roleNav.accountHref}
+        onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
+        aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
+        className="side-account"
+      >
+        <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
+        <span className="side-account-text">
+          <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
+          <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
+        </span>
+        <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
+      </Link>
       <nav
         data-shell-nav
         aria-label={t({ en: "PROHOR sections", bn: "প্রহরের অংশসমূহ" })}
         className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto"
       >
-        {/* Account lives at the top, where people look for "who am I signed in as". */}
-        <Link
-          href={roleNav.accountHref}
-          onClick={onNavigate ? () => onNavigate(roleNav.accountHref) : undefined}
-          aria-current={isCurrent(pathname, roleNav.accountHref, roleNav.accountHref === "/account") ? "page" : undefined}
-          className="side-account"
-        >
-          <span className="side-account-avatar" aria-hidden="true">{initial || "•"}</span>
-          <span className="side-account-text">
-            <span className="side-account-name" title={userName?.trim() || undefined}>{userName?.trim() || t({ en: "My account", bn: "আমার অ্যাকাউন্ট" })}</span>
-            <span className="side-account-sub">{t(roleLabel ?? shellRoleLabel(nav))} · {t({ en: "My account & roles", bn: "আমার অ্যাকাউন্ট ও পরিচয়" })}{multiRole ? ` · ${t({ en: "More roles in Account", bn: "অ্যাকাউন্টে আরও পরিচয় আছে" })}` : ""}</span>
-          </span>
-          <ChevronRight size={16} aria-hidden="true" className="side-account-arrow" />
-        </Link>
         {roleNav.sections.map((section) => (
           <div key={section.en} className="grid gap-2">
             <h2 className={eyebrow}>{t(section)}</h2>
