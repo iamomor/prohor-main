@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
-import { clientKey, createRateLimiter } from "@/features/poth/nearbyCore";
+import { createTwoTierRateLimiter } from "@/features/poth/nearbyCore";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // Per-instance in-memory limit (not a global quota on serverless).
-const evidenceLimiter = createRateLimiter(120, 60_000);
+// Anonymous route, so the high per-IP ceiling applies: a shared hospital or
+// carrier NAT must not block innocent neighbours (m14).
+const evidenceLimiter = createTwoTierRateLimiter(120, 600, 60_000);
 
 function apiError(code: string, en: string, bn: string, status: number, retryAfter?: number) {
   return jsonNoStore(
@@ -15,12 +17,12 @@ function apiError(code: string, en: string, bn: string, status: number, retryAft
 
 export async function GET(request: Request) {
   try {
-    const retryAfter = evidenceLimiter.check(clientKey(request));
+    const retryAfter = evidenceLimiter.check(request);
     if (retryAfter) {
       return apiError("rate-limited", "Too many requests. Please wait a moment and try again.",
         "অনেক বেশি অনুরোধ হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।", 429, retryAfter);
     }
-    const ids = new URL(request.url).searchParams.getAll("facilityId");
+    const ids = [...new Set(new URL(request.url).searchParams.getAll("facilityId"))];
     if (!ids.length || ids.length > 20 || ids.some(id => !z.string().regex(/^(dghs\/|(?:node|way|relation)\/)[A-Za-z0-9_-]{1,80}$/).safeParse(id).success)) {
       return apiError("invalid-facility", "Invalid facility.", "জায়গাটির পরিচয় সঠিক নয়।", 400);
     }
@@ -40,7 +42,19 @@ export async function GET(request: Request) {
       return apiError("unavailable", "Verified access information is unavailable right now.",
         "যাচাইকৃত প্রবেশ-তথ্য এখন পাওয়া যাচ্ছে না।", 503);
     }
-    const claims = result.data.map(claim => ({ ...claim, verification_source: null }));
+    // Fields are picked explicitly, never spread from the row, so a future
+    // column (verified_by, the source note) can never leak by accident.
+    // verification_source is always present as null: clients parse the key,
+    // and the UI shows its generic "verified evidence" label with the date.
+    const claims = result.data.map(claim => ({
+      facility_id: claim.facility_id,
+      attribute: claim.attribute,
+      value: claim.value,
+      verification_status: claim.verification_status,
+      verified_on: claim.verified_on,
+      updated_at: claim.updated_at,
+      verification_source: null,
+    }));
     return jsonNoStore({ claims, absentClaims: "unknown" }, 200);
   } catch (error) {
     console.error("Poth access-evidence route failed", error instanceof Error ? error.name : "unknown");

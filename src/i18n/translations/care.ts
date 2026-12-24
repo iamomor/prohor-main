@@ -84,8 +84,8 @@ export const poth = {
     eyebrow: { en: "Care Navigation & PWA Resilience", bn: "ক্লিনিক পথপ্রদর্শক ও অফলাইন সুবিধা" },
     heading: { en: "Find care with sources shown, and honest offline readiness", bn: "উৎসসহ সেবা খুঁজুন, বাস্তব অফলাইন সুবিধাসহ" },
     desc: {
-      en: "Poth lists maternal care places from the DGHS registry and community map data, with the source shown on every card. Verified information is marked where it exists; the rest is community information that may be incomplete or out of date — please phone the place to confirm ramps, toilets, doctors and emergency care before you go.",
-      bn: "পথে DGHS রেজিস্ট্রি ও কমিউনিটি মানচিত্রের তথ্য থেকে মাতৃসেবার জায়গার তালিকা থাকে, প্রতিটি কার্ডে উৎস দেখানো হয়। যাচাই করা তথ্য যেখানে আছে সেখানে চিহ্নিত করা হয়; বাকি তথ্য community-র, যা অসম্পূর্ণ বা পুরনো হতে পারে — র‍্যাম্প, টয়লেট, ডাক্তার ও জরুরি সেবা আছে কিনা যাওয়ার আগে ফোন করে নিশ্চিত করুন।",
+      en: "Poth lists maternal care places from the DGHS registry and community map data, with the source shown on every card. Verified access information is still limited and is marked only where a reviewer has checked it; the rest is community information that may be incomplete or out of date — please phone the place to confirm ramps, toilets, doctors and emergency care before you go.",
+      bn: "পথে DGHS রেজিস্ট্রি ও কমিউনিটি মানচিত্রের তথ্য থেকে মাতৃসেবার জায়গার তালিকা থাকে, প্রতিটি কার্ডে উৎস দেখানো হয়। যাচাই করা প্রবেশ-তথ্য এখনো কম, যেখানে পর্যালোচক দেখেছেন শুধু সেখানেই চিহ্নিত; বাকি তথ্য community-র, যা অসম্পূর্ণ বা পুরনো হতে পারে — র‍্যাম্প, টয়লেট, ডাক্তার ও জরুরি সেবা আছে কিনা যাওয়ার আগে ফোন করে নিশ্চিত করুন।",
     },
     facilityTitle: { en: "Example card: Upazila Health Complex, Sreemangal", bn: "উদাহরণ কার্ড: শ্রীমঙ্গল উপজেলা স্বাস্থ্য কমপ্লেক্স" },
     facilitySub: { en: "Example only — check the live card for real distance and source", bn: "শুধু উদাহরণ — আসল দূরত্ব ও উৎস লাইভ কার্ডে দেখুন" },
@@ -99,15 +99,15 @@ export const poth = {
     offlineTitle: { en: "Honest Offline Architecture", bn: "বাস্তবসম্মত অফলাইন সুবিধা" },
     offlineSub: { en: "No false claims of offline miracles", bn: "অফলাইনে কোনো অবাস্তব দাবি নয়" },
     offlineDesc: {
-      en: "When mobile reception drops in rural areas during monsoons, PROHOR ensures critical safety features stay functional on your device:",
-      bn: "বৃষ্টি বা নেটওয়ার্ক বিচ্ছিন্ন থাকলে আপনার ফোনে সবচেয়ে জরুরি বিষয়গুলো চালু থাকে:",
+      en: "When mobile reception drops, some things already saved on your device can still help:",
+      bn: "নেটওয়ার্ক না থাকলে ফোনে আগে থেকে রাখা কিছু জিনিস কাজে আসতে পারে:",
     },
     offlinePoints: [
-      { en: "Cached Emergency Hotlines: 16263 and 999 are always dialable in one tap.", bn: "জরুরি হটলাইন: ১৬২৬৩ এবং ৯৯৯ ইন্টারনেট ছাড়াও এক ক্লিকে কল করা যায়।" },
+      { en: "Emergency numbers 16263 and 999 are shown on the device; calling still needs phone signal.", bn: "জরুরি নম্বর ১৬২৬৩ ও ৯৯৯ ফোনে দেখানো থাকে; কল করতে ফোনের সিগন্যাল লাগবে।" },
       { en: "Downloaded Clinic Summaries: Previously generated visit notes remain readable.", bn: "ডাউনলোড করা সারাংশ: পূর্বে সেভ করা ডাক্তারের প্রেসক্রিপশন অফলাইনেও পড়া যায়।" },
       { en: "Transparent Limitation: Barta live AI querying requires active network and will transparently inform you when offline.", bn: "স্বচ্ছ সীমাবদ্ধতা: বার্তার লাইভ প্রশ্নের জন্য ইন্টারনেট লাগবে, অফলাইনে থাকলে তা স্পষ্টভাবে জানিয়ে দেওয়া হয়।" },
     ],
     pwaTitle: { en: "Install as a Native PWA", bn: "মোবাইল অ্যাপের মতো ইন্সটল করুন" },
-    pwaDesc: { en: "Works seamlessly on Android, iOS, and low-spec browsers.", bn: "অ্যান্ড্রয়েড, আইওএস বা যেকোনো ব্রাউজারে অনায়াসে ব্যবহারযোগ্য।" },
-    pwaSize: { en: "Lightweight (~2MB)", bn: "মাত্র ২ মেগাবাইট" },
+    pwaDesc: { en: "Can be installed on many Android and iOS browsers; some features still need internet.", bn: "অনেক অ্যান্ড্রয়েড ও আইওএস ব্রাউজারে ইন্সটল করা যায়; কিছু সুবিধায় ইন্টারনেট লাগবেই।" },
+    pwaSize: { en: "Installable from the browser", bn: "ব্রাউজার থেকে ইন্সটল করা যায়" },
   } as const;

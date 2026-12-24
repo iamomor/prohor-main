@@ -15,21 +15,64 @@ export function phoneDigits(value: string): string {
 }
 
 /**
- * A plausible Bangladesh phone number: mobile 01XXXXXXXXX (11 digits),
- * +8801XXXXXXXXX, 8801XXXXXXXXX, landline 0XXXXXXXXX (9-11 digits),
- * or emergency/short codes 999 / 16XXX style (3-6 digits starting 1 or 9).
- * Rejects trivial fakes like "123456" only when they cannot be a short code:
- * short codes must start with 1 or 9 and be 3-6 digits.
+ * A plausible Bangladesh phone number, one number only:
+ * mobile 01[3-9]XXXXXXXX / +8801[3-9]XXXXXXXX / 8801[3-9]XXXXXXXX,
+ * landline 02XXXXXXX(X) (Dhaka) or 0[3-9]X… area-code numbers,
+ * or a known short code (999, 109, 106, 16263).
+ * Trivial fakes are rejected: "123456", "111111", "999999" and "012…" are
+ * not numbers anyone can dial. An extension ("ext 12") is not part of the
+ * number and never merges into it. Use normalizeBdPhones() for text that
+ * may hold two numbers separated by "/" or ";".
  */
+const SHORT_CODES = new Set(["999", "109", "106", "16263"]);
+const EXTENSION = /\b(?:ext|extension|x)\.?\s*(\d{1,6})\s*$/i;
+
 export function isPlausibleBdPhone(value: string): boolean {
-  const digits = phoneDigits(value);
-  if (!digits) return false;
-  if (digits.startsWith("+")) return /^\+8801[3-9]\d{8}$/.test(digits) || /^\+880\d{8,10}$/.test(digits);
+  const cleaned = normalizeDigits(value).trim().replace(EXTENSION, "").trim();
+  // Letters (other than an extension marker) or a second number mean this
+  // is not one dialable number; digits must not be fished out of prose.
+  if (!cleaned || /[a-z]/i.test(cleaned) || /[/;,|]/.test(cleaned)) return false;
+  const digits = phoneDigits(cleaned);
+  if (SHORT_CODES.has(digits)) return true;
   if (/^01[3-9]\d{8}$/.test(digits)) return true;
-  if (/^8801[3-9]\d{8}$/.test(digits)) return true;
-  if (/^0\d{8,10}$/.test(digits)) return true;
-  if (/^[19]\d{2,5}$/.test(digits)) return true;
+  if (/^(?:\+?880)1[3-9]\d{8}$/.test(digits)) return true;
+  // Landlines: Dhaka 02 + 7-8 digits (subscriber part never starts 0/1),
+  // other districts 0 + 2-3 digit area code + 6-7 digit subscriber part.
+  if (/^02[2-9]\d{6,7}$/.test(digits)) return true;
+  if (/^0[3-9]\d{1,2}[2-9]\d{4,6}$/.test(digits) && digits.length >= 8 && digits.length <= 11) return true;
+  if (/^\+8802[2-9]\d{6,7}$/.test(digits)) return true;
+  if (/^\+880[3-9]\d{1,2}[2-9]\d{4,6}$/.test(digits)) return true;
   return false;
+}
+
+/**
+ * Normalize phone text that may hold one or two numbers ("017… / 018…",
+ * Bangla digits, "ext 12") to a storable form: digits per number, numbers
+ * joined with " / ", an extension kept separate as " ext N" — never merged
+ * into the main number. Returns null when any part is not a plausible
+ * Bangladesh number, so a fake is never silently kept or half-kept.
+ */
+export function normalizeBdPhones(value: string): string | null {
+  const parts = normalizeDigits(value).split(/[/;|]/).map(part => part.trim()).filter(Boolean);
+  if (!parts.length || parts.length > 2) return null;
+  const normalized: string[] = [];
+  for (const part of parts) {
+    const extension = part.match(EXTENSION)?.[1];
+    const main = part.replace(EXTENSION, "").trim();
+    if (!isPlausibleBdPhone(main)) return null;
+    normalized.push(phoneDigits(main) + (extension ? ` ext ${extension}` : ""));
+  }
+  return normalized.join(" / ");
+}
+
+/** The first dialable number in phone text (for a tel: link), or null. */
+export function firstBdPhone(value: string | null | undefined): string | null {
+  if (!value) return null;
+  for (const part of normalizeDigits(value).split(/[/;,|]/)) {
+    const main = part.replace(EXTENSION, "").trim();
+    if (isPlausibleBdPhone(main)) return phoneDigits(main);
+  }
+  return null;
 }
 
 /** Parse a coordinate typed with Bangla digits or a comma decimal separator. */

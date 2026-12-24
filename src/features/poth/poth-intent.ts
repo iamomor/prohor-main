@@ -58,25 +58,37 @@ const needWords: [PothNeed, string[]][] = [
 const stopWords = new Set(["find", "search", "look", "for", "a", "an", "the", "in", "at", "near", "around", "me", "care", "place", "please", "show",
   "where", "is", "are", "there", "can", "i", "go", "to", "nearby", "near me", "with", "and", "or", "that", "does", "do", "which", "has", "have", "possible", "available",
   "my", "mine", "our", "your", "his", "her", "their", "this", "what", "when", "how", "far", "any", "some", "all", "open", "now", "today", "tomorrow",
-  "good", "best", "nearest", "closest", "government", "govt", "private", "public", "want", "wants", "need", "needs", "needed", "looking", "mother", "baby", "child", "pregnant",
+  "good", "best", "nearest", "closest", "want", "wants", "need", "needs", "needed", "looking", "pregnant",
   "not", "no", "never", "without", "don't", "dont", "but", "only", "also", "very", "really", "get", "getting", "take", "see", "know", "tell", "give", "list", "names", "name",
   "খুঁজুন", "খোঁজো", "খুঁজে", "খুঁজছি", "দাও", "দিন", "কোথায়", "আছে", "এমন", "হয়", "যেখানে", "কাছে", "কাছের", "কাছাকাছি", "সেবা", "একটা", "একটি", "দেখাও", "দেখান", "জন্য", "ও", "আর", "করা", "যায়", "যাবে",
   "আমার", "আমি", "আমাকে", "আমাদের", "তার", "তাঁর", "এই", "সেই", "কোন", "কোনো", "কি", "কী", "কেন", "কবে", "কত", "দূরে", "এলাকায়", "এলাকার", "জেলায়", "জেলার", "বিভাগে", "শহরে", "গ্রামে",
-  "বাড়ির", "বাসার", "পাশে", "সামনে", "মধ্যে", "ভিতরে", "বাইরে", "থেকে", "পর্যন্ত", "হবে", "হলে", "চাই", "লাগবে", "দরকার", "প্রয়োজন", "ভালো", "সেরা", "সরকারি", "বেসরকারি",
+  "বাড়ির", "বাসার", "পাশে", "সামনে", "মধ্যে", "ভিতরে", "বাইরে", "থেকে", "পর্যন্ত", "হবে", "হলে", "চাই", "লাগবে", "দরকার", "প্রয়োজন", "ভালো", "সেরা",
   "না", "নয়", "নেই", "কিন্তু", "শুধু", "খোলা", "বন্ধ", "আজ", "এখন", "কাল", "সকালে", "বিকালে", "দুপুরে", "সন্ধ্যায়", "পাওয়া", "মিলবে", "দেখতে", "যেতে", "আসতে", "নিয়ে", "দিয়ে", "করে", "করতে",
-  "মা", "মায়ের", "বাচ্চার", "শিশুর", "গর্ভবতী", "থাকে", "থাকবে", "বলুন", "বলো", "জানতে", "জানি", "নাম", "তালিকা", "সব", "সবচেয়ে", "অথবা", "বা", "এবং", "তবে", "যদি", "তাহলে"]);
+  "মায়ের", "বাচ্চার", "শিশুর", "গর্ভবতী", "থাকে", "থাকবে", "বলুন", "বলো", "জানতে", "জানি", "নাম", "তালিকা", "সব", "সবচেয়ে", "অথবা", "বা", "এবং", "তবে", "যদি", "তাহলে"]);
+/**
+ * Words that are generic in a sentence but part of real facility names
+ * ("Mother and Child Hospital", "Government Hospital", "সরকারি হাসপাতাল").
+ * They stay in the name search only when they chain into the type word she
+ * named, or beside another name word — never as a lone generic query.
+ */
+const nameWeakWords = new Set(["government", "govt", "private", "public", "mother", "baby", "child", "সরকারি", "বেসরকারি", "মা", "শিশু", "বাচ্চা"]);
 
 type Hit = { start: number; end: number; negated: boolean };
 const BOUNDARY = "[\\s,.;!?।()\\[\\]/\\\\|\"“”]";
 
-/** Find a word/phrase (with an optional Bangla case ending) and whether she said she does NOT want it. */
-function findWord(text: string, word: string): Hit | null {
-  const re = new RegExp(`(?:^|${BOUNDARY})(${esc(nf(word))}${BN_CASE})(?=$|${BOUNDARY})`, "u");
-  const match = re.exec(text);
-  if (!match) return null;
-  const start = match.index + match[0].length - match[1].length;
-  const end = start + match[1].length;
-  return { start, end, negated: isNegated(text, start, end) };
+/** Find every occurrence of a word/phrase (with an optional Bangla case ending)
+ *  and whether she said she does NOT want it. Repeats matter: "hospital
+ *  hospital" or "delivery প্রসব" must not leak the second copy into the
+ *  name search. */
+function findWords(text: string, word: string): Hit[] {
+  const re = new RegExp(`(?:^|${BOUNDARY})(${esc(nf(word))}${BN_CASE})(?=$|${BOUNDARY})`, "gu");
+  const hits: Hit[] = [];
+  for (const match of text.matchAll(re)) {
+    const start = match.index + match[0].length - match[1].length;
+    const end = start + match[1].length;
+    hits.push({ start, end, negated: isNegated(text, start, end) });
+  }
+  return hits;
 }
 
 const BEFORE_NEG = new Set(["not", "no", "never", "without", "don't", "dont"]);
@@ -108,20 +120,26 @@ export function parsePothIntent(raw: string, keepNameTerms = false): PothIntent 
   const matched: string[] = [];
   const needs: PothNeed[] = [];
   const blank = (hit: Hit) => { text = text.slice(0, hit.start) + " ".repeat(hit.end - hit.start) + text.slice(hit.end); };
-  const bestHit = (words: string[]): Hit | null => {
-    let best: Hit | null = null;
-    for (const word of [...words].sort((a, b) => b.length - a.length)) {
-      const hit = findWord(text, word);
-      if (hit && (!best || hit.end - hit.start > best.end - best.start)) best = hit;
+  // Every occurrence of every synonym, overlaps resolved in favour of the
+  // longer phrase ("blood bank" over "blood"), sorted by position.
+  const allHits = (words: string[]): Hit[] => {
+    const hits = words.flatMap(word => findWords(text, word))
+      .sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
+    const kept: Hit[] = [];
+    for (const hit of hits) {
+      if (!kept.some(other => hit.start < other.end && other.start < hit.end)) kept.push(hit);
     }
-    return best;
+    return kept.sort((a, b) => a.start - b.start);
   };
 
   for (const [need, words] of needWords) {
-    const hit = bestHit(words);
-    if (!hit) continue;
-    blank(hit);
-    if (hit.negated) matched.push(`not:need:${need}`);
+    const hits = allHits(words);
+    if (!hits.length) continue;
+    for (const hit of [...hits].sort((a, b) => b.start - a.start)) blank(hit);
+    // A wanted mention wins over a ruled-out one only if it comes last;
+    // otherwise her "না" stands. Either way every copy is consumed.
+    const last = hits[hits.length - 1];
+    if (last.negated) matched.push(`not:need:${need}`);
     else { needs.push(need); matched.push(`need:${need}`); }
   }
 
@@ -133,15 +151,16 @@ export function parsePothIntent(raw: string, keepNameTerms = false): PothIntent 
   places.sort((a, b) => b[0].length - a[0].length);
   const placeHits: (Hit & { district: string })[] = [];
   for (const [word, district] of places) {
-    const hit = findWord(text, word);
-    if (!hit || placeHits.some(other => hit.start < other.end && other.start < hit.end)) continue;
-    // "Dhaka division" names a division, not the district town.
-    if (/^\s*(division|বিভাগ)/u.test(text.slice(hit.end, hit.end + 16))) { blank(hit); continue; }
-    placeHits.push({ ...hit, district });
+    for (const hit of findWords(text, word)) {
+      if (placeHits.some(other => hit.start < other.end && other.start < hit.end)) continue;
+      // "Dhaka division" names a division, not the district town.
+      if (/^\s*(division|বিভাগ)/u.test(text.slice(hit.end, hit.end + 16))) { blank(hit); continue; }
+      placeHits.push({ ...hit, district });
+    }
   }
   for (const hit of [...placeHits].sort((a, b) => b.start - a.start)) blank(hit);
   const chosenPlace = [...placeHits].sort((a, b) => a.start - b.start).filter(hit => !hit.negated).pop();
-  for (const hit of placeHits) if (hit.negated) matched.push(`not:district:${hit.district}`);
+  for (const hit of placeHits) if (hit.negated && !matched.includes(`not:district:${hit.district}`)) matched.push(`not:district:${hit.district}`);
   if (chosenPlace) {
     filters.district = chosenPlace.district;
     filters.division = districtToDivision.get(chosenPlace.district) ?? "";
@@ -150,31 +169,45 @@ export function parsePothIntent(raw: string, keepNameTerms = false): PothIntent 
 
   // The type she named first is the filter; a second type is reported in
   // `matched`, never silently dropped (the caller can say so).
-  const kindHits = kindWords.flatMap(([kind, words]) => {
-    const hit = bestHit(words);
-    return hit ? [{ ...hit, kind }] : [];
-  }).sort((a, b) => a.start - b.start);
+  const kindHits = kindWords.flatMap(([kind, words]) =>
+    allHits(words).map(hit => ({ ...hit, kind }))).sort((a, b) => a.start - b.start);
   for (const hit of [...kindHits].sort((a, b) => b.start - a.start)) blank(hit);
   for (const hit of kindHits) {
-    if (hit.negated) matched.push(`not:kind:${hit.kind}`);
+    if (hit.negated) { if (!matched.includes(`not:kind:${hit.kind}`)) matched.push(`not:kind:${hit.kind}`); }
     else if (!filters.kind) { filters.kind = hit.kind; matched.push(`kind:${hit.kind}`); }
-    else matched.push(`also:kind:${hit.kind}`);
+    // Repeating the chosen type is not a second type; a different one is
+    // reported once, never silently dropped.
+    else if (hit.kind !== filters.kind && !matched.includes(`also:kind:${hit.kind}`)) matched.push(`also:kind:${hit.kind}`);
   }
-  const accessHits = accessWords.flatMap(([access, words]) => {
-    const hit = bestHit(words);
-    return hit ? [{ ...hit, access }] : [];
-  }).sort((a, b) => a.start - b.start);
+  const accessHits = accessWords.flatMap(([access, words]) =>
+    allHits(words).map(hit => ({ ...hit, access }))).sort((a, b) => a.start - b.start);
   for (const hit of [...accessHits].sort((a, b) => b.start - a.start)) blank(hit);
   const accessChosen: string[] = [];
   for (const hit of accessHits) {
-    if (hit.negated) matched.push(`not:access:${hit.access}`);
-    else { accessChosen.push(hit.access); matched.push(`access:${hit.access}`); }
+    if (hit.negated) { if (!matched.includes(`not:access:${hit.access}`)) matched.push(`not:access:${hit.access}`); }
+    else if (!accessChosen.includes(hit.access)) { accessChosen.push(hit.access); matched.push(`access:${hit.access}`); }
   }
   filters.access = accessChosen.join(",");
 
-  const leftover = text.split(/[\s,.;!?।()[\]/\\|]+/u)
-    .map(token => token.replace(/^[-–—]+|[-–—]+$/gu, ""))
-    .filter(token => token && !stopWords.has(token));
+  const tokens = [...text.matchAll(/[^\s,.;!?।()[\]/\\|]+/gu)]
+    .map(match => ({ token: match[0].replace(/^[-–—]+|[-–—]+$/gu, ""), start: match.index }))
+    .filter(entry => entry.token && !stopWords.has(entry.token));
+  // A weak name word ("mother", "government", "সরকারি") is kept only when it
+  // chains into the type word she named ("Mother and Child Hospital") or
+  // stands beside a real name word; alone it is generic and dropped.
+  const kindStarts = kindHits.filter(hit => !hit.negated).map(hit => hit.start);
+  const hasNameWord = tokens.some(entry => !nameWeakWords.has(entry.token));
+  const leftover = tokens.filter((entry, index) => {
+    if (!nameWeakWords.has(entry.token)) return true;
+    if (hasNameWord) return true;
+    // Walk to the end of this run of weak words; keep the run only when the
+    // type word follows it directly (allowing "and"/"ও" between).
+    let cursor = index;
+    while (tokens[cursor + 1] && nameWeakWords.has(tokens[cursor + 1].token)) cursor++;
+    const runEnd = tokens[cursor].start + tokens[cursor].token.length;
+    return kindStarts.some(start => start > entry.start &&
+      /^\s*(?:and\s+|ও\s+|এবং\s+)?$/u.test(text.slice(runEnd, start)));
+  }).map(entry => entry.token);
   // Words that are not a place, type or access feature may be a facility name.
   // Keep them even beside a district/type so "Square Hospital Dhaka" still
   // searches by name; generic words are stop-words above.
