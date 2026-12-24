@@ -217,8 +217,11 @@ const foodNotCovered = {
 /** Undefined keeps Barta's own reply. `save` is set only for a newly found answer. */
 export async function answerFromWeb(input: {
   question: string; language: Language; answer: BartaAnswer; allowSearch: () => Promise<boolean>;
+  /** Her explicit opt-in to sending the question to an AI/web-search service. Default off. */
+  consent?: boolean;
 }): Promise<{ answer: BartaAnswer; save?: () => Promise<void> } | undefined> {
   const { language, answer } = input;
+  if (input.consent !== true) return undefined;
   if (process.env.PROHOR_AI_KILL_BARTA_WEB === "1" || !process.env.OPENROUTER_API_KEY?.trim() || !shouldLookFurther(input.question, language, answer)) return undefined;
   // General food advice stays only with a note that it does not cover the food she named.
   const own = answer.status === "grounded" && missesHerFood(input.question, answer.answer) ? { answer: { ...answer, opener: foodNotCovered[language] } } : undefined;

@@ -1330,8 +1330,18 @@ async function answerBartaQuestionTurn(
   // it — a danger sign split across two messages is still one emergency.
   const previousSafetyState = (): { kind: "urgent" | "crisis" | "consult_first" | "safeguarding"; answer: BartaAnswer } | undefined => {
     const recent = recentUserMessages.slice(-3);
+    // An explicit resolved turn ("রক্তপাত বন্ধ হয়ে গেছে, এখন ভালো আছি")
+    // clears the latch: scanning newest-first, meeting it before any
+    // danger report means the emergency is over and a new topic must
+    // not repeat the emergency card. A danger report after it is met
+    // first and still escalates.
+    const resolvedTurn = /(?:রক্তপাত|bleeding|rokto)[^।.!?]{0,24}(?:বন্ধ|bondho|stopped|কমে গেছে)|এখন (?:বাচ্চা )?নড়ছে|আবার নড়ছে|moving again|bleeding stopped|এখন নিরাপদ|i am safe now|safe achi ekhon/iu;
     for (let index = recent.length - 1; index >= 0; index -= 1) {
       const previous = recent[index];
+      if (resolvedTurn.test(previous.normalize("NFKC"))
+        && !/(বন্ধ হচ্ছে না|বন্ধ হয়নি|bondho hocche na|not stopped)/iu.test(previous.normalize("NFKC"))) {
+        return undefined;
+      }
       const earlier = recent.slice(0, index);
       if (isViolenceDisclosure(previous)) {
         return { kind: "safeguarding", answer: { status: "abstained", reason: "outside_education_scope", answer: null, citations: [],
@@ -1646,7 +1656,7 @@ async function answerBartaQuestionTurn(
     return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
       message: language === "bn"
         ? unseenTopic === "movementCount"
-          ? "নড়াচড়ার নির্দিষ্ট সংখ্যা আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে সংখ্যা বলব না। বাচ্চার নিজের স্বাভাবিক ধারা থেকে নড়াচড়া স্পষ্ট কমে গেলে, বন্ধ হলে বা ধরন বদলালে দেরি না করে মাতৃসেবা কেন্দ্রে যোগাযোগ করুন বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকেও এই প্রশ্নটাই পাঠাতে পারেন।"
+          ? "নড়াচড়ার নির্দিষ্ট সংখ্যা আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে বলব না। বাচ্চার নিজের স্বাভাবিক ধারা থেকে নড়াচড়া স্পষ্ট কমে গেলে, বন্ধ হলে বা ধরন বদলালে দেরি না করে মাতৃসেবা কেন্দ্রে যোগাযোগ করুন বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকেও এই প্রশ্নটাই পাঠাতে পারেন।"
           : unseenTopic === "feedingCount"
             ? "দিনে কয়বার খাওয়াতে হবে, সেই নির্দিষ্ট সংখ্যা আমার যাচাই করা তথ্যে নেই আপা, অনুমান করে বলব না। শিশু ক্ষুধার ইঙ্গিত দিলে বুকের দুধ দিন; দুধ কম খেলে বা নিস্তেজ লাগলে আজই সেবাদানকারী দলকে জানান। নিচে বন্ধনে ডাক্তারকেও এই প্রশ্নটাই পাঠাতে পারেন।"
             : "এই বিষয়ে আমার যাচাই করা তথ্যে নির্দিষ্ট উত্তর নেই আপা, অন্য বিষয়ের তথ্য দিয়ে ভুল বোঝাব না। গর্ভাবস্থায় ওষুধ বা ইনহেলার বদলানোর সিদ্ধান্ত নিজে নেবেন না — আপনার ডাক্তারকে জানান, নিচে বন্ধনে এই প্রশ্নটাই পাঠাতে পারেন। শ্বাস নিতে কষ্ট হলে এখনই হাসপাতালে যান বা ৯৯৯-এ কল করুন।"

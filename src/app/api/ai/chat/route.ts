@@ -116,7 +116,7 @@ async function answerRequest(request: Request) {
   }
   const requestData = bartaRequestSchema.safeParse(body);
   if (requestData.success) {
-    const { question, language, retention, previousChunkId, followUpContext, recentUserMessages } = requestData.data;
+    const { question, language, retention, previousChunkId, followUpContext, recentUserMessages, webConsent } = requestData.data;
     const knowledge = getKnowledge();
     let retryAfterSeconds = 0;
     const captured = await captureBartaReviewGaps(() => answerBartaQuestion({
@@ -160,7 +160,7 @@ async function answerRequest(request: Request) {
       return limited;
     }
     const status = answer.status === "not_connected" && knowledge?.available === false ? 501 : knowledge ? 200 : 503;
-    const web = await answerFromWeb({ question, language, answer, allowSearch: async () => !await getRetryAfter(request, rateBuckets.web) });
+    const web = await answerFromWeb({ question, language, answer, consent: webConsent === true, allowSearch: async () => !await getRetryAfter(request, rateBuckets.web) });
     const { save } = web ?? {};
     if (save) after(() => save().catch(() => console.info(JSON.stringify({ event: "barta_web_answer_not_saved" }))));
     return decisionReply(web?.answer ?? answer, language, status, question);

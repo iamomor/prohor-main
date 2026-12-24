@@ -50,7 +50,7 @@ test.beforeEach(() => {
 test.afterEach(() => { globalThis.fetch = realFetch; delete process.env.OPENROUTER_API_KEY; delete process.env.BARTA_WEB_ANSWERS_FILE; });
 
 const ask = (question: string, answer: BartaAnswer = unanswered, language: "bn" | "en" = "bn") =>
-  web.answerFromWeb({ question, language, answer, allowSearch: async () => true });
+  web.answerFromWeb({ question, language, answer, consent: true, allowSearch: async () => true });
 
 test("an unanswered question is answered from a quoted trusted page and labelled as not doctor-checked", async () => {
   const found = await ask(hair);
@@ -153,7 +153,7 @@ test("a reviewed answer Barta itself calls only close to the question gives way 
 });
 
 test("no key, a busy service, a spent limit or a broken reply leaves Barta's own answer in place", async () => {
-  expect(await web.answerFromWeb({ question: hair, language: "bn", answer: unanswered, allowSearch: async () => false })).toBeUndefined();
+  expect(await web.answerFromWeb({ question: hair, language: "bn", answer: unanswered, consent: true, allowSearch: async () => false })).toBeUndefined();
   expect(sent).toHaveLength(0);
   globalThis.fetch = (async () => new Response(null, { status: 429 })) as typeof fetch;
   expect(await ask(hair)).toBeUndefined();
@@ -181,4 +181,10 @@ test("giving a baby water to drink is a question, not broken waters", () => {
     expect(getBartaSafetyResponse(q, "bn"), q).toBeFalsy();
   for (const q of ["পানি ভেঙে গেছে", "যোনি দিয়ে পানি যাচ্ছে থামছে না", "পরিষ্কার পানি বের হচ্ছে একটু একটু করে", "পানি খাওয়ার পর পানি ভাঙছে মনে হয়"])
     expect(getBartaSafetyResponse(q, "bn"), q).toBeTruthy();
+});
+
+test("without explicit consent nothing is sent to the AI/web-search service", async () => {
+  expect(await web.answerFromWeb({ question: hair, language: "bn", answer: unanswered, allowSearch: async () => true })).toBeUndefined();
+  expect(await web.answerFromWeb({ question: hair, language: "bn", answer: unanswered, consent: false, allowSearch: async () => true })).toBeUndefined();
+  expect(sent).toHaveLength(0);
 });
