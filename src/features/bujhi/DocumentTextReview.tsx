@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { observationKey, sourceOnlyLabel } from "./explanation-review";
 import { administrativeContent } from "./document-content";
 import { understandDocument, type DocumentLineEvidence } from "./document-understanding";
@@ -9,6 +9,7 @@ export function DocumentTextReview({ text, checked, onChange, onChecked, languag
  const editor=<label className="grid min-w-0 gap-2">{w("সম্পূর্ণ উৎসের লেখা সংশোধন (উন্নত)","Edit complete source text (advanced)")}<textarea rows={8} className="w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg p-3" value={text} onChange={event=>onChange(event.target.value)}/><span>{w("মূল OCR অপরিবর্তিত থাকে। অনুপস্থিত শব্দ বা মান অনুমান করবেন না।","Original OCR stays unchanged. Do not guess missing words or values.")}</span></label>;
  if(editingOnly)return editor;
  if(compact&&omitLabels.length>0&&candidates.length===0)return null;
+ if(compact&&candidates.length===0)return <div role="status"><p>{w("নির্ভরযোগ্য ফল পড়া যায়নি। প্রিভিউয়ের স্ক্রিনশটের বদলে মূল রিপোর্টের পরিষ্কার ছবি দিন, অথবা আপলোডে ফিরে মান লিখুন। মূল লেখা উন্নত নিয়ন্ত্রণে রাখা আছে।","No reliable findings could be read. Use a clear image of the original report rather than a screenshot of its preview, or go back to upload and enter values. Original text is retained in Advanced controls.")}</p></div>;
  const renderFact=(fact:typeof candidates[number])=><div className="grid min-w-0 gap-2 border-b border-pro-border py-3" key={fact.id}><p className="font-semibold">{fact.label}: {fact.value} {fact.unit}</p>{fact.sourceLocation?.box&&onSource&&<button type="button" className="min-h-12 text-pro-primary underline" onClick={()=>onSource(fact.sourceLocation!)}>{w("মূল ছবিতে দেখুন","Show on source image")}</button>}<details><summary className="min-h-12 cursor-pointer py-2 font-semibold text-pro-primary">{w("এই তথ্য সংশোধন","Correct this item")}</summary><label className="grid gap-2">{fact.label}<input className="min-h-12 w-full min-w-0 rounded-field border border-pro-control-border bg-pro-bg p-3" value={fact.value+(fact.unit?" "+fact.unit:"")+(fact.referenceRange?" "+fact.referenceRange:"")} onChange={event=>onChange(text.replace(fact.sourceText,`${fact.label}: ${event.target.value}`))}/></label><button type="button" className="min-h-12 underline" onClick={()=>onChange(text.replace(fact.sourceText,""))}>{w("বাদ দিন","Exclude this item")}</button></details></div>;
  return <div className="grid min-w-0 gap-3" lang={language}>
  {findings.length>0&&<section aria-label={w("লিখিত পর্যবেক্ষণ","Written findings")}>{findings.map(renderFact)}</section>}

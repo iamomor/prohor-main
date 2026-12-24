@@ -1,0 +1,189 @@
+
+> prohor@0.1.0 prebuild
+> node scripts/copy-ocr-assets.mjs
+
+
+> prohor@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+✓ Running next.config.ts took 107ms
+- Experiments (use with caution):
+  · cpus: 2
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 34.5s
+  Running TypeScript ...
+  Finished TypeScript in 11.8s ...
+  Collecting page data using 2 workers ...
+  Generating static pages using 2 workers (0/95) ...
+  Generating static pages using 2 workers (23/95) 
+  Generating static pages using 2 workers (47/95) 
+  Generating static pages using 2 workers (71/95) 
+✓ Generating static pages using 2 workers (95/95) in 11.0s
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ○ /about
+├ ○ /accessibility
+├ ƒ /account
+├ ƒ /account/barta
+├ ƒ /account/poth
+├ ƒ /account/poth/review
+├ ƒ /account/safety
+├ ƒ /account/safety/calm
+├ ƒ /account/safety/first-24-hours
+├ ƒ /account/safety/information
+├ ƒ /account/safety/information/[slug]
+├ ƒ /api/ai/barta-audio
+├ ƒ /api/ai/chat
+├ ƒ /api/ai/shusthota-calm
+├ ƒ /api/ai/shusthota-consent
+├ ƒ /api/ai/shusthota-education
+├ ƒ /api/ai/shusthota-outdoor
+├ ƒ /api/ai/shusthota-reflection-demo
+├ ƒ /api/ai/transcribe
+├ ƒ /api/ai/voice-intent
+├ ƒ /api/auth/me
+├ ƒ /api/auth/phone
+├ ƒ /api/auth/provider
+├ ƒ /api/barta/history
+├ ƒ /api/care-recipients
+├ ƒ /api/care-records
+├ ƒ /api/care-requests
+├ ƒ /api/care-requests/[id]
+├ ƒ /api/care-requests/[id]/close
+├ ƒ /api/care-requests/[id]/coordination
+├ ƒ /api/care-requests/[id]/events
+├ ƒ /api/care-requests/[id]/messages
+├ ƒ /api/care-requests/[id]/revoke
+├ ƒ /api/care-requests/[id]/shonket-revoke
+├ ƒ /api/consents
+├ ƒ /api/consents/[id]/revoke
+├ ƒ /api/demo/seed
+├ ƒ /api/diary
+├ ƒ /api/doctor-onboarding
+├ ƒ /api/doctor-onboarding/queue
+├ ƒ /api/doctor-onboarding/review
+├ ƒ /api/google-health/callback
+├ ƒ /api/google-health/connection
+├ ƒ /api/google-health/scheduler
+├ ƒ /api/google-health/wellbeing
+├ ƒ /api/health
+├ ƒ /api/hydration
+├ ƒ /api/jibonrekha
+├ ƒ /api/jibonrekha/bluetooth-pulse
+├ ƒ /api/jibonrekha/daily
+├ ƒ /api/jibonrekha/health-history
+├ ƒ /api/jibonrekha/phone-sync
+├ ƒ /api/me
+├ ƒ /api/module-drafts
+├ ƒ /api/notifications/phone
+├ ƒ /api/notifications/phone/request-otp
+├ ƒ /api/notifications/phone/verify-otp
+├ ƒ /api/notifications/preferences
+├ ƒ /api/notifications/push/subscribe
+├ ƒ /api/notifications/status
+├ ƒ /api/outdoor-conditions
+├ ƒ /api/poth/access-evidence
+├ ƒ /api/poth/access-evidence/review
+├ ƒ /api/poth/address
+├ ƒ /api/poth/facilities
+├ ƒ /api/poth/facility-claim
+├ ƒ /api/poth/nearby
+├ ƒ /api/preferences
+├ ƒ /api/provider/requests
+├ ƒ /api/provider/requests/[id]/acknowledge
+├ ƒ /api/provider/requests/[id]/open
+├ ƒ /api/provider/requests/[id]/respond
+├ ƒ /api/reports/commit
+├ ƒ /api/reports/reviews
+├ ƒ /api/shonket/safety-cards
+├ ƒ /api/support-tasks
+├ ƒ /api/tts/cartesia
+├ ƒ /api/wellness
+├ ƒ /api/wellness-habit-events
+├ ƒ /api/wellness-habits
+├ ƒ /api/wellness-habits/[id]/events
+├ ƒ /api/wellness/activity-preferences
+├ ƒ /app
+├ ƒ /app/accessibility
+├ ƒ /app/account
+├ ƒ /app/adapt
+├ ƒ /app/ask
+├ ƒ /app/bondhon
+├ ƒ /app/bujhi
+├ ƒ /app/bujhi/kit
+├ ƒ /app/bujhi/library
+├ ƒ /app/care
+├ ƒ /app/care/new
+├ ƒ /app/care/ready
+├ ƒ /app/care/requests
+├ ƒ /app/care/review
+├ ƒ /app/care/signs
+├ ƒ /app/care/status
+├ ƒ /app/jibonrekha
+├ ƒ /app/poth
+├ ƒ /app/poth/review
+├ ƒ /app/safety
+├ ƒ /app/safety/calm
+├ ƒ /app/safety/first-24-hours
+├ ƒ /app/safety/information
+├ ƒ /app/safety/information/[slug]
+├ ƒ /app/shusthota
+├ ƒ /app/wellbeing
+├ ƒ /ask
+├ ƒ /auth/[action]
+├ ƒ /auth/account
+├ ƒ /auth/callback
+├ ○ /auth/denied
+├ ○ /barta-demo
+├ ○ /bondhon
+├ ○ /bondhon-visual-check
+├ ○ /bujhi
+├ ○ /demo/bujhi
+├ ○ /demo/bujhi/kit
+├ ○ /demo/bujhi/legacy
+├ ƒ /demo/bujhi/qa-preview
+├ ○ /demo/jibonrekha
+├ ○ /demo/jibonrekha/records
+├ ○ /faq
+├ ○ /features
+├ ○ /find-care
+├ ○ /for-mothers
+├ ○ /for-providers
+├ ○ /how-it-works
+├ ○ /jibonrekha
+├ ○ /manifest.webmanifest
+├ ○ /neutral
+├ ○ /offline
+├ ○ /poth
+├ ƒ /provider
+├ ƒ /provider/bondhon
+├ ○ /qa-jibonrekha-local
+├ ○ /safety
+├ ○ /safety/calm
+├ ○ /safety/first-24-hours
+├ ○ /safety/information
+├   /safety/information/[slug]
+│ ├ ● /safety/information/pregnancy
+│ ├ ● /safety/information/labour-and-childbirth
+│ ├ ● /safety/information/postpartum
+│ └ ● /safety/information/perinatal-mental-health
+├ ƒ /sign-in
+├ ƒ /sign-in/phone
+├ ƒ /sign-up
+├ ƒ /supporter
+└ ○ /trust
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+

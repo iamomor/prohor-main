@@ -4,6 +4,11 @@ import { parseNumeric } from "./validation";
 
 export const observationKey = (label: string) => label.toLowerCase().replace(/haemoglobin|hgb|^hb$/g, "hemoglobin").replace(/[^\p{L}\p{N}]/gu, "").replace(/^(?:totalleu[ck]ocytecount|whitebloodcellcount|tlc)$/, "wbc").replace(/^platelets?(?:count)?$/, "platelet").replace(/^rbccount$/, "rbc");
 export const sourceOnlyLabel = (label: string) => administrativeContent(label);
+/** A text-format warning, never a clinical limit or a guessed decimal repair. */
+export function referenceNeedsReview(range?:string){
+ const bounds=range?.match(/^\s*(\d+(?:\.\d+)?)\s*[-–−]\s*(\d+(?:\.\d+)?)(?:\s+\S.*)?\s*$/u);
+ return Boolean(bounds&&((bounds[1].includes(".")&&/^\d{3,}$/.test(bounds[2]))||(bounds[2].includes(".")&&/^\d{3,}$/.test(bounds[1]))));
+}
 const context = (f: ExtractedReportField) => [f.sourcePageId ?? f.sourceLocation?.page ?? "", f.observedAt ?? "", f.laboratory?.sampleTiming?.original ?? "", f.ultrasound?.fetus ?? ""].join("|");
 /** Collapse exact repeats only within the same known page/date/specimen context. Conflicts remain reviewable. */
 export function explanationRows(fields: ExtractedReportField[]) {
@@ -21,10 +26,12 @@ export function explanationIssues(field: ExtractedReportField): string[] {
   if (!field.value.trim()) return ["No readable result. Correct it from the source or leave it excluded."];
   if(/\uFFFD|[\u0080-\u009f]|(?:Ã|Â).|à[§¦]/u.test(field.value))return ["The extracted text has an encoding error. Correct it from the original before checking it."];
   const value = parseNumeric(field.value);
+  if(value.kind!=="number" && value.kind!=="ambiguous" && !/(?:[\p{L}\p{M}]{2}|\p{N})/u.test(field.value) && !/^\s*(?:\+{1,4}|[-−]|\((?:\+{1,4}|[-−])\))\s*$/u.test(field.value))return ["The result is not readable. Correct it from the source or leave it excluded."];
   return value.kind === "ambiguous" ? [value.reason!] : [];
 }
 export function canConfirmTogether(field: ExtractedReportField, fields: ExtractedReportField[]) {
   if (explanationIssues(field).length || field.reviewStatus === "rejected") return false;
+  if(field.extractionMethod!=="embedded-text"&&referenceNeedsReview(field.referenceRange))return false;
   const conflict = fields.some(other => other.id !== field.id && observationKey(other.label) === observationKey(field.label) && context(other) === context(field) && (other.value !== field.value || other.unit !== field.unit));
   if (conflict) return false;
   // Bengali-numeral OCR lost a decimal at confidence 93 in development.
