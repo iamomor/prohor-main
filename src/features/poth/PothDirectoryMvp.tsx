@@ -16,7 +16,7 @@ import { PothPlan, type PothPreviousVisit } from "./PothPlan";
 import { rememberBirthPlace } from "./PothBirthReady";
 import { pothEmergencyText, readPothEmergency } from "./PothEmergencySOS";
 import { adoptLegacyPothDeviceData } from "./poth-device-storage";
-import { readVisitQuestions } from "@/features/shared/visit-questions";
+import { clearRemovedVisitQuestion, readRemovedVisitQuestions, readVisitQuestions } from "@/features/shared/visit-questions";
 import { emptyPlan, maxPlanQuestionLength, maxPlanQuestions, maxSavedPlaces, mergePlaces, mergePlans, parsePlan, parsePlanWithReport, parseRecentPlace, planIsEmpty, planKey, recentPlaceKey, removePlanPlace, roleNames, sanitizePlan, sanitizePlanWithReport, setPlanRole, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
 import type { PothNeed } from "./poth-intent";
 import styles from "./poth.module.css";
@@ -184,7 +184,7 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
           // Questions kept from Barta/Bujhi become part of the account plan,
           // so "saved under your account" is literally true and they survive
           // the tab closing. Overflow stays in the tab list, with a notice.
-          const freshQuestions = readVisitQuestions(account).filter(q => !current.questions.includes(q));
+          const freshQuestions = readVisitQuestions(account).filter(q => !current.questions.includes(q) && !readRemovedVisitQuestions(account).includes(q));
           let questionsOverflow = 0;
           if (freshQuestions.length) {
             const room = Math.max(0, maxPlanQuestions - current.questions.length);
@@ -665,7 +665,7 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
       return false;
     }
     const current = planRef.current;
-    if (current.questions.includes(text) || readVisitQuestions(account).includes(text)) {
+    if ((current.questions.includes(text) || readVisitQuestions(account).includes(text)) && !readRemovedVisitQuestions(account).includes(text)) {
       setStatus({ en: "That question is already in your plan, so it was not added again.", bn: "এই প্রশ্নটি ইতিমধ্যে পরিকল্পনায় আছে, তাই আবার যোগ হয়নি।", kind: "info" });
       return true;
     }
@@ -673,7 +673,8 @@ function PothModule({ embedded, mapKey, previousVisit, account, initialPlan }: {
       setStatus({ en: "Your question list is full. Remove a question before adding more.", bn: "প্রশ্নের তালিকা ভরে গেছে। আরও যোগ করতে একটি প্রশ্ন সরান।", kind: "error" });
       return false;
     }
-    save({ ...current, questions: [...current.questions, text] });
+    clearRemovedVisitQuestion(text, account);
+    save({ ...current, questions: current.questions.includes(text) ? current.questions : [...current.questions, text] });
     return true;
   }
   function openPlace(item: ResultPlace, trigger: HTMLElement) {

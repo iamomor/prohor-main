@@ -2,13 +2,14 @@
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, BookOpen, Bookmark, ChevronRight, History, Info, MapPin, MessageCircle, Share2, Stethoscope } from "lucide-react";
+import { ArrowLeft, BookOpen, Bookmark, ChevronRight, History, Info, MapPin, MessageCircle, Share2, Stethoscope, Trash2 } from "lucide-react";
 import { useLanguage } from "@/i18n/use-language";
 import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
 import {
   parseVisitQuestions,
   readVisitQuestionSnapshot,
+  removeVisitQuestion,
   subscribeToVisitQuestions,
   visitQuestionsHrefFor,
 } from "@/features/shared/visit-questions";
@@ -113,6 +114,13 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const visitSnapshot = useSyncExternalStore(subscribeToVisitQuestions, () => readVisitQuestionSnapshot(account), () => "[]");
   const visitHref = visitQuestionsHrefFor(account ? "/app/ask" : "/ask");
   const visitQuestions = parseVisitQuestions(visitSnapshot);
+  const [visitRemoval, setVisitRemoval] = useState<"removed" | "failed">();
+  const removeSavedQuestion = (item: string) => setVisitRemoval(removeVisitQuestion(item, account) ? "removed" : "failed");
+  const visitRemovalStatus = visitRemoval && (
+    <p role="status" className={styles.dim}>{visitRemoval === "removed"
+      ? (language === "bn" ? "প্রশ্নটি সরানো হয়েছে — পথের তালিকা থেকেও সরবে।" : "Question removed — it will also leave your Poth list.")
+      : (language === "bn" ? "প্রশ্নটি সরানো যায়নি।" : "Could not remove the question.")}</p>
+  );
   const showChat = useCallback(() => setTab("chat"), []);
   const showSection = useCallback((section: Tab) => {
     setTab(section);
@@ -196,13 +204,18 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
             <p className={styles.panelIntro}>{t.visitBody} <Link href={visitHref}>{t.visitOpen}</Link>{lang === "bn" ? "।" : "."}</p>
             {visitQuestions.length ? (
               <ul className={styles.plainList}>
-                {visitQuestions.map((item) => (
-                  <li key={item}><Bookmark size={16} aria-hidden="true" />{item}</li>
+                {visitQuestions.map((item, index) => (
+                  <li key={item}><Bookmark size={16} aria-hidden="true" /><span style={{ flex: "1 1 auto", minWidth: 0 }}>{item}</span>
+                    <button type="button" className={styles.removeQuestion} onClick={() => removeSavedQuestion(item)}
+                      aria-label={language === "bn" ? `রাখা ${num(index + 1)} নম্বর প্রশ্ন সরান` : `Remove saved question ${index + 1}`}>
+                      <Trash2 size={16} aria-hidden="true" />{language === "bn" ? "সরান" : "Remove"}
+                    </button></li>
                 ))}
               </ul>
             ) : (
               <p className={styles.empty}>{t.visitEmpty}</p>
             )}
+            {visitRemovalStatus}
           </section>
           <section id="barta-panel-history" hidden={tab !== "history"} className={styles.panel} aria-labelledby="barta-history-title">
               <h2 id="barta-history-title">{t.historyTitle}</h2>
@@ -219,7 +232,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
         <aside className={styles.rail} aria-label={t.sections}>
           <section>
             <h2 className={styles.railHead}>{t.visitTitle}</h2>
-            {visitQuestions.length ? <ul className={styles.plainList}>{visitQuestions.map(item => <li key={item}><Bookmark size={16} aria-hidden="true" />{item}</li>)}</ul> : <p className={styles.dim}>{language === "bn" ? "এখনও কোনো প্রশ্ন সংরক্ষণ করা হয়নি।" : "No saved questions yet."}</p>}
+            {visitQuestions.length ? <ul className={styles.plainList}>{visitQuestions.map((item, index) => <li key={item}><Bookmark size={16} aria-hidden="true" /><span style={{ flex: "1 1 auto", minWidth: 0 }}>{item}</span><button type="button" className={styles.removeQuestion} onClick={() => removeSavedQuestion(item)} aria-label={language === "bn" ? `রাখা ${num(index + 1)} নম্বর প্রশ্ন সরান` : `Remove saved question ${index + 1}`}><Trash2 size={16} aria-hidden="true" />{language === "bn" ? "সরান" : "Remove"}</button></li>)}</ul> : <p className={styles.dim}>{language === "bn" ? "এখনও কোনো প্রশ্ন সংরক্ষণ করা হয়নি।" : "No saved questions yet."}</p>}
             <Link className={styles.railLink} href={visitHref}><span className={styles.helpIcon}><MapPin size={16} aria-hidden="true" /></span><span>{language === "bn" ? "পথ-এ পরের ভিজিটে নিন" : "Take to your next Poth visit"}<small>{language === "bn" ? "তালিকাটি ডাক্তারকে দেখাতে পারবেন" : "Show your list to your doctor"}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
           </section>
           <section id="barta-help" tabIndex={-1} aria-labelledby="barta-help-title">

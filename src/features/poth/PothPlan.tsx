@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { maxVisitQuestionLength, maxVisitQuestions, parseVisitQuestions, readVisitQuestionSnapshot, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
+import { maxVisitQuestionLength, maxVisitQuestions, parseVisitQuestions, readRemovedVisitQuestions, readVisitQuestionSnapshot, removeVisitQuestion, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
 import { PothBirthReady, readBirthCallNotes } from "./PothBirthReady";
 import { PothEmergencySOS, readPothEmergency, type PothEmergencyDraft } from "./PothEmergencySOS";
 import { PothSavedVisitQuestions } from "./PothSavedVisitQuestions";
@@ -86,9 +86,12 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   const readSnapshot = useCallback(() => readVisitQuestionSnapshot(account), [account]);
   const bartaSnapshot = useSyncExternalStore(subscribeToVisitQuestions, readSnapshot, emptyQuestions);
   const sessionQuestions = parseVisitQuestions(bartaSnapshot);
+  // A question removed in Barta (or here) stays removed even though Poth
+  // copied it into the plan earlier; the removal mark is the shared truth.
+  const removedQuestions = readRemovedVisitQuestions(account);
   // One list, no duplicates: a question kept in both places is shown once.
-  const questions = [...new Set([...sessionQuestions, ...plan.questions])];
-  const planOnlyQuestions = plan.questions.filter(text => !sessionQuestions.includes(text));
+  const questions = [...new Set([...sessionQuestions, ...plan.questions])].filter(text => !removedQuestions.includes(text));
+  const planOnlyQuestions = plan.questions.filter(text => !sessionQuestions.includes(text) && !removedQuestions.includes(text));
   const duplicateQuestions = plan.questions.length - planOnlyQuestions.length;
   const displayName = (place: ResultPlace) => placeName(place, language).trim() || place.name;
   const num = (value: number) => value.toLocaleString(language === "bn" ? "bn-BD" : "en");
@@ -346,10 +349,10 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
           {duplicateQuestions > 0 && <p className={styles.meta} data-no-print>{t("A question kept in both lists is shown only once.", "দুই তালিকায় রাখা প্রশ্ন একবারই দেখানো হচ্ছে।")}</p>}
           {!!planOnlyQuestions.length && <ul className={styles.questionList}>{planOnlyQuestions.map((text, index) => <li key={`${index}-${text}`} {...(isSeededDemoQuestion(text) ? { "data-no-print": true } : {})}><span dir="auto">{text}{isSeededDemoQuestion(text) && <strong> · {t("Demo sample — not your own question", "ডেমো নমুনা — আপনার নিজের প্রশ্ন নয়")}</strong>}</span>
             <button type="button" className={styles.textButton} aria-label={t(`Remove question ${index + 1}`, `${num(index + 1)} নম্বর প্রশ্ন সরান`)}
-              onClick={() => change(current => {
+              onClick={() => { removeVisitQuestion(text, account); change(current => {
                 const at = current.questions.indexOf(text);
                 return { ...current, questions: current.questions.filter((_, i) => i !== at) };
-              })}>{t("Remove", "সরান")}</button></li>)}</ul>}
+              }); }}>{t("Remove", "সরান")}</button></li>)}</ul>}
           <form className={styles.inlineForm} data-no-print onSubmit={event => { event.preventDefault(); addOwnQuestion(); }}>
             <label className={styles.field}>{t("Add your question", "নিজের প্রশ্ন যোগ করুন")}
               <textarea value={question} rows={2} onChange={event => { setQuestion(event.target.value); setQuestionStatus(""); }}
