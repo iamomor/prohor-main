@@ -2154,9 +2154,9 @@ details.sources[open] > summary {
 /* Render the supplied Barta prototype with the shared appearance tokens. */
 .wChat {
   --w-canvas: var(--pro-barta-canvas);
-  /* Header, tabs and shell sit above the card: leave room for them so the
-     composer is on the first screen, not below the fold. */
-  height: clamp(480px, calc(100svh - 320px), 900px);
+  /* Taller main chat window: welcome, chips and the picture board were
+     squashed/clipped when this reserved 320px for the shell above. */
+  height: clamp(640px, calc(100svh - 160px), 980px);
   border-radius: 24px;
   box-shadow: var(--pro-shadow-1), 0 18px 48px -24px color-mix(in srgb,var(--pro-text) 28%,transparent);
 }
@@ -2183,7 +2183,7 @@ details.sources[open] > summary {
 .settingsMenu select { min-height: 44px; max-width: 100%; padding: .25rem .4rem; border: 1px solid var(--pro-control-border); border-radius: 10px; background: var(--pro-elevated); }
 .settingsMenu a { padding: .6rem; color: var(--pro-primary); font-weight: 600; }
 .wThread { padding: 0; background: radial-gradient(120% 70% at 50% 0%,var(--pro-elevated),transparent 60%),radial-gradient(60% 50% at 85% 100%,color-mix(in srgb,var(--pro-primary) 16%,transparent),transparent 70%),radial-gradient(50% 45% at 10% 90%,color-mix(in srgb,var(--pro-accent) 22%,transparent),transparent 70%),var(--w-canvas); }
-.wWelcome { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem 1.4rem; gap: .9rem; }
+.wWelcome { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.25rem 1.4rem; gap: .75rem; }
 .wWelcome > .wAva { width: 76px; height: 76px; font-size: 1.9rem; }
 .wWelcome > .wAva {
   box-shadow: 0 0 0 12px color-mix(in srgb, var(--pro-primary) 12%, transparent), 0 10px 26px -8px var(--pro-primary);
@@ -2323,9 +2323,9 @@ details.sources[open] > summary {
 .wTrayClose { border: 1px solid var(--w-line); min-height: 40px; flex: none; font-size: .88rem; font-weight: 500; padding-inline: .9rem; }
 .wTrayBody { display: flex; padding: 0 1.2rem 1.2rem; overflow: auto; }
 .wTrayBody > section { display: flex; flex-direction: column; gap: .7rem; min-width: 0; min-height: 0; width: 100%; }
-.wTrayBody [data-aac="sentence"] { flex: 0 1 auto; min-height: 0; max-height: 55%; overflow-y: auto; margin-bottom: 0; }
+.wTrayBody [data-aac="sentence"] { flex: 0 1 auto; min-height: 0; max-height: 38%; overflow-y: auto; margin-bottom: 0; }
 .wTrayBody [data-aac="categories"] { flex: none; min-width: 0; }
-.wTrayBody [data-aac="tiles"] { flex: 1; min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: thin; }
+.wTrayBody [data-aac="tiles"] { flex: 1; min-height: 11rem; overflow-y: auto; align-content: start; scrollbar-width: thin; padding-bottom: .25rem; }
 .wTrayBody [data-aac="sentence-actions"] > button:first-child { border: 1px solid var(--w-line); background: var(--pro-elevated); border-radius: 999px; font-weight: 500; }
 
 .wTrayBody [data-aac="categories"] [role="tablist"] { padding: .25rem; background: var(--pro-surface); border-radius: 16px; }
