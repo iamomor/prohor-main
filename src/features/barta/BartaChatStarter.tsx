@@ -98,7 +98,7 @@ export function BartaChatStarter({
   onShowHow?: () => void;
 }) {
   const demo = mode === "demo";
-  useAdaptPreferences();
+  const { prefs } = useAdaptPreferences();
   const { language: siteLanguage } = useLanguage();
   const [incoming, setIncoming] = useState("");
   const [symbolsOpen, setSymbolsOpen] = useState(false);
@@ -376,6 +376,11 @@ export function BartaChatStarter({
     event.preventDefault();
     const text = (spoken ?? question).trim();
     if (busy || pendingRequest.current || !text) return;
+    if (spoken && (prefs.focusedView || prefs.largeControls || prefs.communication === "aac")) {
+      setQuestion(text);
+      requestAnimationFrame(() => questionInput.current?.form?.requestSubmit());
+      return;
+    }
 
     const previousReply = turns.at(-1)?.result;
     const followUpContext =
@@ -536,7 +541,7 @@ export function BartaChatStarter({
     void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text);
     // submit is re-created each render; the latest closure is what we want.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account]);
+  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs]);
 
   const historyToggle = account ? (
     <button

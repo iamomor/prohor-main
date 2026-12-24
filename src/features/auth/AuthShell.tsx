@@ -564,7 +564,7 @@ export function AuthShell({
         )}
 
         <div inert={menuOpen} aria-hidden={menuOpen || undefined} className="flex min-h-dvh min-w-0 flex-1 flex-col">
-          <header className={`z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "sticky top-0 bg-pro-bg/95 backdrop-blur-sm lg:px-10"}`}>
+          <header className={`pro-shell-header z-50 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-pro-border px-4 py-2 sm:px-6 ${pathname === "/app/ask" ? "relative bg-pro-bg lg:px-10" : jibonrekha ? "jr-shell-top bg-pro-bg/95 backdrop-blur-sm" : "relative bg-pro-bg/95 backdrop-blur-sm sm:sticky sm:top-0 lg:px-10"}`}>
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <button
                 ref={menuButton}

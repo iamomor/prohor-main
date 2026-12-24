@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const fdw = read("src/features/shonket/FirstDayWatch.tsx");
 const guides = read("src/features/shonket/care/CareGuides.tsx");
 const hub = read("src/features/shonket/CareHub.tsx");
