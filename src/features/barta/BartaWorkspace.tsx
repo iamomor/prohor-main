@@ -15,6 +15,7 @@ import {
 } from "@/features/shared/visit-questions";
 import { BartaChatStarter } from "./BartaChatStarter";
 import { educationTopicIds } from "./education-topics";
+import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
 import styles from "./barta-workspace.module.css";
 
 type Tab = "chat" | "topics" | "visit" | "history" | "how";
@@ -141,7 +142,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   // Every section carries a picture as well as words, so it can be found without reading.
   const tabs: { id: Tab; label: string; Icon: typeof MessageCircle; count?: number }[] = [
     { id: "chat", label: t.tabs.chat, Icon: MessageCircle },
-    { id: "topics", label: t.tabs.topics, Icon: BookOpen, count: educationTopicIds.length },
+    { id: "topics", label: t.tabs.topics, Icon: BookOpen, count: educationTopicIds.filter(topic => !hiddenTopicsFor(wallet.lifeStage).has(topic)).length },
     { id: "visit", label: t.tabs.visit, Icon: Stethoscope },
     { id: "history", label: t.tabs.history, Icon: History },
     { id: "how", label: t.tabs.how, Icon: Info },
@@ -180,7 +181,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
       {tab !== "chat" && <button id="barta-mobile-back" type="button" className={styles.mobileBack} onClick={() => {
         showChat();
         requestAnimationFrame(() => document.querySelector<HTMLButtonElement>("[data-barta-settings]")?.focus());
-      }}><ArrowLeft size={18} aria-hidden="true" />{lang === "bn" ? "কথোপকথনে ফিরুন" : "Back to chat"}</button>}
+      }}><ArrowLeft size={18} aria-hidden="true" />{lang === "bn" ? `${t.tabs[tab]} থেকে কথোপকথনে ফিরুন` : `Back to chat from ${t.tabs[tab]}`}</button>}
 
       <div className={styles.grid}>
         <div className={styles.main}>
@@ -198,7 +199,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
               onShowHow={() => showSection("how")}
             />
           </div>
-          <section id="barta-panel-topics" hidden={tab !== "topics"} className={styles.panel} ref={setTopicsEl} />
+          <section id="barta-panel-topics" hidden={tab !== "topics"} className={styles.panel} ref={setTopicsEl} aria-labelledby="barta-topics-title" />
           <section id="barta-panel-visit" hidden={tab !== "visit"} className={styles.panel} aria-labelledby="barta-visit-title">
             <h2 id="barta-visit-title">{t.tabs.visit}</h2>
             <p className={styles.panelIntro}>{t.visitBody} <Link href={visitHref}>{t.visitOpen}</Link>{lang === "bn" ? "।" : "."}</p>

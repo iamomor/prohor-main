@@ -204,9 +204,14 @@ test("P1 direct answers or honest limits, no invented dose/number", async () => 
   const water = await ask("পানি খাব?");
   expect(water.status).toBe("clarification");
   if (water.status === "clarification") expect(water.message).toContain("নিরাপদ পানি");
+  // ANC count is in the reviewed passage (WHO eight contacts): grounded
+  // with the number, never denied as unknown.
   const anc = await ask("ANC চেকআপ কয়বার করতে হয়?");
-  expect(anc.status).toBe("clarification");
-  if (anc.status === "clarification") expect(anc.message).toContain("অনুমান করে বলব না");
+  expect(anc.status).toBe("grounded");
+  if (anc.status === "grounded") {
+    expect(anc.answer).toContain("আটবার");
+    expect(anc.citations.length).toBeGreaterThan(0);
+  }
   const urine = await ask("নবজাতক দিনে প্রস্রাব কয়বার করবে?");
   expect(urine.status).toBe("clarification");
   if (urine.status === "clarification") expect(urine.message).toContain("অনুমান করে বলব না");

@@ -33,7 +33,10 @@ import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOvervie
 import { AppDialog } from "@/components/ui/AppDialog";
 import { useAdaptPreferences, VoiceDictationButton } from "@/features/adapt";
 import {
+  parseVisitQuestions,
+  readVisitQuestionSnapshot,
   saveVisitQuestion,
+  subscribeToVisitQuestions,
   visitQuestionsHrefFor,
 } from "@/features/shared/visit-questions";
 import type { BartaAnswer } from "@/lib/contracts/barta";
@@ -47,6 +50,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type FormEvent,
   type ReactNode,
   type RefObject,
@@ -67,7 +71,7 @@ import { useWallet } from "@/features/adapt/hooks/useWallet";
 import { lifeStageNames } from "@/features/adapt/components/ContextWalletPanel";
 import { hiddenTopicsFor } from "@/features/adapt/lib/context-wallet";
 import { detectBartaLanguage } from "./chat-language";
-import { educationTopicIds, educationTopics, starterTopicLabels, type EducationTopic } from "./education-topics";
+import { educationTopicIds, educationTopics, stageMoreTopics, starterTopicLabels, type EducationTopic } from "./education-topics";
 import { useBartaAudio } from "./use-barta-audio";
 import { useBartaReplyAudio } from "./use-barta-reply-audio";
 
@@ -86,7 +90,8 @@ const topicGroups = [
   { en: "Preparing for birth", bn: "প্রসবের প্রস্তুতি", topics: ["birthPlan", "birthCompanion", "exercise", "pregnancyTravel", "pregnancyBackache", "postnatal", "postnatalVisits"] },
   { en: "Breastfeeding", bn: "বুকের দুধ", topics: ["breastfeeding", "breastfeedingPosition", "milkSupply", "feedingAtWork"] },
   { en: "Newborn care", bn: "নবজাতকের যত্ন", topics: ["newborn", "babySleep", "babyBath", "cordCare", "diaper", "solidFood", "babyPlay", "homeSafety", "babyWater", "babyCrying", "babyHygiene"] },
-  { en: "Emotional wellbeing", bn: "মন ভালো রাখা", topics: ["mentalWellbeing", "everydayWellbeing", "pregnancySleep", "periodCare"] },
+  { en: "Emotional wellbeing", bn: "মন ভালো রাখা", topics: ["mentalWellbeing", "everydayWellbeing", "pregnancySleep"] },
+  { en: "Period care", bn: "মাসিকের যত্ন", topics: ["periodCare"] },
 ] as const satisfies readonly {
   en: string;
   bn: string;
@@ -250,6 +255,18 @@ const Answer = memo(function Answer({
   const copy = educationCopy[locale];
   const [saveStatus, setSaveStatus] =
     useState<ReturnType<typeof saveVisitQuestion>>();
+  // The saved list can change elsewhere (visit tab, Poth): subscribe so a
+  // removed question never keeps showing "saved" here.
+  const visitSnapshot = useSyncExternalStore(
+    subscribeToVisitQuestions,
+    () => readVisitQuestionSnapshot(account),
+    () => "[]",
+  );
+  const questionSaved = Boolean(question)
+    && parseVisitQuestions(visitSnapshot).includes(question!.trim());
+  const shownSaveStatus = saveStatus === "saved" && !questionSaved
+    ? undefined
+    : saveStatus;
   const urgent = isUrgent(result);
   // Consult-first safety cluster (headache+vision): doctor first, and a
   // quiet 999 button as an option — present, never dominant, never the
@@ -259,9 +276,16 @@ const Answer = memo(function Answer({
   // Never empty-handed: every non-urgent "I can't answer" still ends in care and a saved question.
   const careHandoff = urgent || result.status === "abstained";
   const extras = result.status === "grounded" || result.status === "abstained" || result.status === "clarification" ? result : undefined;
-  // Night companion keeps answers to three sentences until she asks for the rest.
+  // Night companion keeps answers to three sentences until she asks for
+  // the rest — but an urgent claim (call 999, go to hospital now…) is
+  // never among the hidden ones, however far down the answer it sits.
+  const urgentClaim = (text: string) =>
+    /999|৯৯৯|জরুরি|এখনই|হাসপাতাল|urgent|emergency|immediately|hospital/iu.test(text);
   const shownClaims = result.status === "grounded" && result.claims
-    ? result.claims.slice(0, night && !fullAnswer ? 3 : undefined) : undefined;
+    ? night && !fullAnswer
+      ? result.claims.filter((claim, index) => index < 3 || urgentClaim(claim.text))
+      : result.claims
+    : undefined;
   const allMatched = result.status === "grounded" && shownClaims
     ? result.claims!.every((claim) => result.citations.some((citation) => citation.chunkId === claim.chunkId)) : false;
   const n = (value: number) => value.toLocaleString(locale === "bn" ? "bn-BD" : "en");
@@ -344,7 +368,9 @@ const Answer = memo(function Answer({
           )}
           {shownClaims && result.claims && shownClaims.length < result.claims.length && (
             <button type="button" className={styles.read} onClick={() => setFullAnswer(true)}>
-              {locale === "bn" ? "পুরো উত্তর দেখুন" : "Show the full answer"}
+              {locale === "bn"
+                ? `পুরো উত্তর দেখুন · আরও ${n(result.claims.length - shownClaims.length)}টি বাক্য`
+                : `Show the full answer · ${n(result.claims.length - shownClaims.length)} more ${result.claims.length - shownClaims.length === 1 ? "sentence" : "sentences"}`}
             </button>
           )}
           {/* Evidence sits under the answer in a quieter, smaller voice: the answer leads, the proof is one tap away. */}
@@ -490,7 +516,7 @@ const Answer = memo(function Answer({
             >
               {copy.saveVisitQuestion}
             </button>
-            {(saveStatus === "saved" || saveStatus === "full") && (
+            {((shownSaveStatus === "saved" && questionSaved) || shownSaveStatus === "full") && (
               <Link href={visitQuestionsHrefFor(account ? "/app/ask" : "/ask")} className={styles.read}>
                 {copy.reviewVisitQuestions}
               </Link>
@@ -498,7 +524,7 @@ const Answer = memo(function Answer({
           </div>
           <p id={`${turnId}-visit-privacy`} className={styles.visitPrivacy}>{copy.visitQuestionPrivacy}</p>
           <p role="status">
-            {saveStatus && copy.visitQuestionStatus[saveStatus]}
+            {shownSaveStatus && copy.visitQuestionStatus[shownSaveStatus]}
           </p>
         </div>
       )}
@@ -599,7 +625,8 @@ export function BartaEducationChat({
   const shownGroups = topicGroups
     .map((group) => ({ ...group, topics: group.topics.filter((topic) => !hiddenTopics.has(topic)) }))
     .filter((group) => group.topics.length > 0);
-  const topicCount = shownGroups.reduce((count, group) => count + group.topics.length, accessTopics.length);
+  const shownAccessTopics = accessTopics.filter((topic) => !hiddenTopics.has(topic));
+  const topicCount = shownGroups.reduce((count, group) => count + group.topics.length, shownAccessTopics.length);
   const formatCount = (count: number) => count.toLocaleString(formLanguage === "bn" ? "bn-BD" : "en");
   const audio = useBartaAudio();
   const { play: playAudio, stopSpeaking } = audio;
@@ -630,6 +657,12 @@ export function BartaEducationChat({
     [formLanguage],
   );
   const [moreQuestions, setMoreQuestions] = useState(false);
+  const [pasteWarning, setPasteWarning] = useState(false);
+  // A cleared thread returns the welcome row to its first state.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset welcome on clear
+    if (turns.length === 0 && !reply && !busy) setMoreQuestions(false);
+  }, [turns.length, reply, busy]);
   // Remounts the composer mic on "নতুন কথা" so a stale dictation
   // error/status (e.g. mic blocked) never leaks into the fresh chat.
   const [chatEpoch, setChatEpoch] = useState(0);
@@ -671,7 +704,15 @@ export function BartaEducationChat({
       topic, { ...label, Icon: starterIcons[topic as EducationTopic] ?? BookOpen },
     ]));
   const defaultTopics: EducationTopic[] = ["anc", "balancedMeals", "fetalMovement", "breastfeeding"];
-  const welcomeTopics = sharedStage || lifeStage === "after_loss" ? shownStarters : defaultTopics.filter(topic => !hiddenTopics.has(topic));
+  const welcomeTopics: readonly EducationTopic[] = sharedStage || lifeStage === "after_loss" ? shownStarters : defaultTopics.filter(topic => !hiddenTopics.has(topic));
+  // "আরও প্রশ্ন": the first four topics relevant to her shared stage
+  // (general order when no stage is shared), never ones already shown
+  // as welcome chips or hidden for her stage.
+  const moreTopics = [...new Set<EducationTopic>([
+    ...(stageMoreTopics[sharedStage ?? lifeStage ?? ""] ?? []),
+    ...shownGroups.flatMap(group => group.topics),
+    "accessVisit", "accessCommunication",
+  ])].filter(topic => !hiddenTopics.has(topic) && !welcomeTopics.includes(topic)).slice(0, 4);
 
   const transient =
     reply && reply.result !== turns.at(-1)?.result ? reply : undefined;
@@ -795,7 +836,7 @@ export function BartaEducationChat({
 
   const topicPanel = (
         <div className={styles.topicPanel}>
-          <h2>{formLanguage === "bn" ? `বিষয়সমূহ · ${formatCount(topicCount)}টি` : `Topics · ${formatCount(topicCount)}`}</h2>
+          <h2 id="barta-topics-title">{formLanguage === "bn" ? `বিষয়সমূহ · ${formatCount(topicCount)}টি` : `Topics · ${formatCount(topicCount)}`}</h2>
           <div className={styles.topicCards}>
             {shownGroups.map((group) => (
               <details key={group.en} className={styles.topicCard}>
@@ -818,10 +859,11 @@ export function BartaEducationChat({
               {formLanguage === "bn"
                 ? "মাতৃসেবায় প্রবেশগম্যতা ও সহায়তা"
                 : "Accessible maternity care"}
+              <small>{formatCount(shownAccessTopics.length)}{formLanguage === "bn" ? "টি প্রশ্ন" : shownAccessTopics.length === 1 ? " question" : " questions"}</small>
               <ChevronDown size={16} aria-hidden="true" />
             </summary>
             <ul>
-              {accessTopics.map((topic) => (
+              {shownAccessTopics.map((topic) => (
                 <li key={topic}>
                   <QuestionOption
                     prompt={educationTopics[topic][formLanguage]}
@@ -957,7 +999,7 @@ export function BartaEducationChat({
               />
             )}
             <button type="button" className={styles.wToggle} disabled={!ready || busy} aria-label={formLanguage === "bn" ? "নতুন কথা" : "New conversation"} onClick={() => {
-              audio.resetAudio(); setVoiceListening(false); setChatEpoch(epoch => epoch + 1); onClear();
+              audio.resetAudio(); setVoiceListening(false); setChatEpoch(epoch => epoch + 1); setMoreQuestions(false); setPasteWarning(false); onClear();
             }}><Plus size={16} aria-hidden="true" /><span>{formLanguage === "bn" ? "নতুন কথা" : "New conversation"}</span></button>
             <div ref={settings} className={styles.settings} data-open={settingsOpen || undefined} onKeyDown={event => { if (event.key === "Escape" && settingsOpen) { event.preventDefault(); setSettingsOpen(false); settings.current?.querySelector<HTMLButtonElement>("button")?.focus(); } }}>
               <button type="button" data-barta-settings data-ready={ready} disabled={!ready} aria-expanded={settingsOpen} aria-haspopup={phone ? "dialog" : undefined} aria-controls="barta-settings-panel" onClick={() => setSettingsOpen(value => !value)} aria-label={phone ? (formLanguage === "bn" ? "মেনু" : "Menu") : (formLanguage === "bn" ? "সেটিংস" : "Settings")} className={styles.wToggle}>{phone ? <Ellipsis size={20} aria-hidden="true" /> : <SlidersHorizontal size={16} aria-hidden="true" />}<span>{formLanguage === "bn" ? "সেটিংস" : "Settings"}</span></button>
@@ -1129,7 +1171,7 @@ export function BartaEducationChat({
               </ul>
               {phone && onShowTopics ? <button type="button" className={styles.wLink} onClick={onShowTopics}>{formLanguage === "bn" ? "সব বিষয় দেখুন" : "See all topics"}</button> : <button type="button" className={styles.wLink} aria-expanded={moreQuestions} aria-controls="barta-more-starters" onClick={() => setMoreQuestions(value => !value)}>{formLanguage === "bn" ? (moreQuestions ? "কম প্রশ্ন দেখুন" : "আরও প্রশ্ন দেখুন") : (moreQuestions ? "Show fewer questions" : "See more questions")}</button>}
               <ul id="barta-more-starters" className={styles.wChips} hidden={!moreQuestions}>
-                {(["accessVisit", "accessCommunication"] as const).map(topic => <li key={topic}><button type="button" className={styles.wChip} disabled={!ready || busy} onClick={() => onSelect(educationTopics[topic][formLanguage])}><Hand size={20} aria-hidden="true" />{educationTopics[topic][formLanguage]}</button></li>)}
+                {moreTopics.map(topic => <li key={topic}><button type="button" className={styles.wChip} disabled={!ready || busy} onClick={() => onSelect(educationTopics[topic][formLanguage])}><Hand size={20} aria-hidden="true" />{educationTopics[topic][formLanguage]}</button></li>)}
                 {onShowTopics && <li><button type="button" className={styles.wChip} onClick={onShowTopics}><BookOpen size={20} aria-hidden="true" />{formLanguage === "bn" ? "সব বিষয়" : "All topics"}</button></li>}
               </ul>
               {/* The header pill is the one place to share or change the stage. */}
@@ -1143,15 +1185,20 @@ export function BartaEducationChat({
           role="status"
           lang={reply?.language ?? formLanguage}
         >
-          {busy
-            ? copy.checking
-            : reply &&
-                (reply.result.status !== "abstained" ||
-                  !["urgent_care", "crisis_support"].includes(
-                    reply.result.reason,
-                  ))
-              ? educationCopy[reply.language].replyReady
-              : ""}
+          {/* Keyed by turn + epoch: the same "reply ready" text for the
+              next answer is a fresh node, so it announces again; a new
+              conversation clears it back to empty. */}
+          <span key={`${chatEpoch}-${turns.length}-${busy ? "checking" : reply ? "ready" : "idle"}`}>
+            {busy
+              ? copy.checking
+              : reply &&
+                  (reply.result.status !== "abstained" ||
+                    !["urgent_care", "crisis_support"].includes(
+                      reply.result.reason,
+                    ))
+                ? educationCopy[reply.language].replyReady
+                : ""}
+          </span>
         </p>
 
         <div className={styles.wComposer}>
@@ -1198,14 +1245,33 @@ export function BartaEducationChat({
                 ref={questionInput}
                 value={question}
                 placeholder={(() => { const placeholderLanguage = languageChoice === "auto" ? (siteLanguage ?? formLanguage) : formLanguage; return phone ? (placeholderLanguage === "bn" ? "প্রশ্ন লিখুন…" : "Write your question…") : (placeholderLanguage === "bn" ? "এখানে প্রশ্ন লিখুন… যেমন: এই সময়ে কী খাওয়া ভালো?" : "Type your question here… e.g. What is good to eat at this stage?"); })()}
-                aria-describedby="barta-privacy"
-                onChange={(event) => onQuestion(event.currentTarget.value)}
+                aria-describedby={pasteWarning ? "barta-privacy barta-paste-warning" : "barta-privacy"}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData.getData("text");
+                  const field = event.currentTarget;
+                  const kept = field.value.length
+                    - ((field.selectionEnd ?? 0) - (field.selectionStart ?? 0))
+                    + pasted.length;
+                  // maxLength would silently cut the overflow: say so.
+                  setPasteWarning(kept > 1200);
+                }}
+                onChange={(event) => {
+                  if (event.currentTarget.value.length < 1200) setPasteWarning(false);
+                  onQuestion(event.currentTarget.value);
+                }}
                 onKeyDown={handleBartaQuestionKeyDown}
                 readOnly={!ready}
                 maxLength={1200}
                 aria-required="true"
                 rows={phone ? 1 : 2}
               />
+              {pasteWarning && (
+                <p id="barta-paste-warning" role="status" className={styles.wPrefill}>
+                  {formLanguage === "bn"
+                    ? "লেখাটি অনেক লম্বা ছিল — প্রথম ১২০০ অক্ষর রাখা হয়েছে, বাকিটা বাদ গেছে। পাঠানোর আগে দেখে নিন।"
+                    : "That text was too long — only the first 1200 characters were kept and the rest was left out. Please check before sending."}
+                </p>
+              )}
               <p id="barta-voice-hint" className="sr-only">
                 {voiceHint}
               </p>

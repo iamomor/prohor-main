@@ -73,6 +73,19 @@ export const starterTopicLabels: Partial<Record<EducationTopic, { en: string; bn
   breastfeeding: { bn: "বুকের দুধ", en: "Breastfeeding" },
 };
 
+/**
+ * Relevant topics per shared life stage, most relevant first. The welcome
+ * "আরও প্রশ্ন" row shows the first four of these (minus the welcome chips
+ * already on screen and any topic hidden for her stage), so the extra
+ * questions fit where she is instead of always being accessibility ones.
+ */
+export const stageMoreTopics: Partial<Record<string, readonly EducationTopic[]>> = {
+  pregnant: ["warningSigns", "fetalMovement", "ancVisits", "balancedMeals", "nutrition", "ultrasound", "ironFolate", "birthPlan"],
+  after_birth: ["postnatalVisits", "breastfeedingPosition", "milkSupply", "babyCrying", "babySleep", "mentalWellbeing", "cordCare", "everydayWellbeing"],
+  baby_in_hospital: ["newborn", "babyHygiene", "cordCare", "postnatal", "mentalWellbeing", "everydayWellbeing", "babyCrying", "babySleep"],
+  after_loss: ["postnatal", "mentalWellbeing", "everydayWellbeing", "postnatalVisits", "pregnancySleep", "accessSupportPerson"],
+};
+
 export const educationTopicIds = [
   "accessVisit",
   "accessWheelchair",

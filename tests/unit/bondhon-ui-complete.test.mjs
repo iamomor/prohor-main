@@ -64,16 +64,17 @@ test("close-ask (unsent follow-up) is focused, Escape keeps writing, provider se
 test("duplicate sign-out removed: supporter page and provider inbox keep the sidebar one", () => {
   assert.doesNotMatch(read("src/app/supporter/page.tsx"), /SignOutButton/);
   assert.doesNotMatch(inbox, /SignOutButton/);
-  assert.match(shell, /<SignOutButton className="flex min-h-11/);
+  assert.match(shell, /<SignOutButton variant="icon"/);
 });
 
 test("duplicate account entries cleaned up, destinations preserved", () => {
   // Header chip only where the sidebar card is not visible (below lg).
   assert.match(shell, /className="account-chip lg:!hidden"/);
-  // Footer privacy panel no longer repeats Account for non-mother roles;
-  // the mother's distinct sharing link stays.
-  assert.match(shell, /\{mother && <Link\s+href="\/app\/bondhon"/); // sharing lives in Bondhon, not duplicate care
-  assert.doesNotMatch(shell, /: t\(\{ en: "Account and roles"/);
+  // Sidebar footer (2026-12-25): privacy/share box removed for every role;
+  // sharing stays reachable from nav, account identity is the bottom card.
+  assert.doesNotMatch(shell, /prohor-secondary-panel|Private by design/);
+  assert.match(shell, /<SendFeedbackButton \/>/);
+  assert.match(shell, /side-user-card/);
   // Original provider nav restored exactly (UI restore 2026-12-24).
   assert.match(workspace, /href="\/provider">\{t\(words\("Dashboard"/);
   assert.match(workspace, /href="\/account">\{t\(words\("Account and roles"/);

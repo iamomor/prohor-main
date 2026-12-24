@@ -439,12 +439,12 @@ export const bartaEducationCorpus: BartaCorpus = {
     }, {
       en: {
         chunkId: "523f610d-3b76-5692-97c0-1147df8b2e57",
-        questions: ["What sleeping positions are recommended during pregnancy?", "How can I sleep more comfortably while pregnant?"],
+        questions: ["What sleeping positions are recommended during pregnancy?", "How can I sleep more comfortably while pregnant?", "Which side should I sleep on in pregnancy?"],
         text: "Set aside time to rest and accept help with daily tasks when you can. In later pregnancy, go to sleep on your side, either left or right. If you wake up on your back, turn onto your side and settle again. Pillows between the knees or supporting the bump may help with comfort. If poor sleep is persistent or comes with low mood or a loss of interest in daily life, tell your midwife or doctor.",
       },
       bn: {
         chunkId: "f40da60d-01b3-563b-9424-f54fe78e1ee4",
-        questions: ["গর্ভাবস্থায় কীভাবে শুলে ঘুমাতে সুবিধা হয়?", "pregnancy te kon pashe ghumabo?", "pregnancy te rate ghum hoy na"],
+        questions: ["গর্ভাবস্থায় কীভাবে শুলে ঘুমাতে সুবিধা হয়?", "pregnancy te kon pashe ghumabo?", "pregnancy te rate ghum hoy na", "গর্ভাবস্থায় কোন দিকে শুলে ভালো?", "কোন পাশে ঘুমাব গর্ভাবস্থায়?", "kon dike shule bhalo pregnancy te?"],
         text: "বিশ্রামের সময় রাখুন এবং সম্ভব হলে দৈনন্দিন কাজে অন্যের সাহায্য নিন। গর্ভাবস্থার পরের দিকে ঘুমাতে যাওয়ার সময় বাঁ বা ডান কাতে শুয়ে পড়ুন। চিত হয়ে ঘুম থেকে উঠলে আবার কাত হয়ে শুয়ে পড়ুন। হাঁটুর মাঝে বা পেটের নিচে বালিশ দিলে আরাম হতে পারে। দীর্ঘদিন ঘুমের সমস্যা থাকলে, অথবা সঙ্গে মন খারাপ বা দৈনন্দিন কাজে আগ্রহ কমে গেলে, ধাত্রী বা চিকিৎসককে জানান।",
       },
     }),
@@ -874,12 +874,12 @@ export const bartaEducationCorpus: BartaCorpus = {
     }, {
       en: {
         chunkId: "d3c1cbff-9eea-4188-a4aa-4ab204ac65a5",
-        questions: ["How many antenatal check-ups should I have?", "When should I have my first check-up?", "When is the first antenatal appointment?", "How many antenatal chekup should I have?"],
+        questions: ["How many antenatal check-ups should I have?", "When should I have my first check-up?", "When is the first antenatal appointment?", "How many antenatal chekup should I have?", "How many ANC visits should I have?", "ANC koybar korte hobe?"],
         text: "WHO recommends starting antenatal care within the first 12 weeks and having at least eight contacts with a health worker during pregnancy. The first visit gives you a chance to ask questions and plan later care. Ask your maternity team which appointments to arrange for your situation.",
       },
       bn: {
         chunkId: "bea85817-0508-4315-84f1-cfba212e9719",
-        questions: ["গর্ভাবস্থায় কতবার চেকআপ করাতে হবে?", "প্রথম চেকআপ কখন করা উচিত?", "pregnancy te koybar checkup korate hobe?", "prothom checkup kokhon kora uchit?"],
+        questions: ["গর্ভাবস্থায় কতবার চেকআপ করাতে হবে?", "প্রথম চেকআপ কখন করা উচিত?", "pregnancy te koybar checkup korate hobe?", "prothom checkup kokhon kora uchit?", "চেকআপ কয়বার করতে হবে?", "ANC কয়বার করতে হবে?", "checkup koybar korte hobe?"],
         text: "বিশ্ব স্বাস্থ্য সংস্থা প্রথম ১২ সপ্তাহের মধ্যে গর্ভকালীন সেবা শুরু করতে এবং গর্ভাবস্থায় অন্তত আটবার স্বাস্থ্যকর্মীর সঙ্গে যোগাযোগ করতে বলে। প্রথম সাক্ষাতে প্রশ্ন করতে ও পরের সেবার পরিকল্পনা করতে পারেন। আপনার জন্য কোন সময়ে চেকআপ দরকার, তা মাতৃসেবা দলের কাছে জেনে নিন।",
       },
     }),
@@ -999,7 +999,7 @@ export const bartaEducationCorpus: BartaCorpus = {
       },
       bn: {
         chunkId: "b1c4a62b-71b9-4f57-8c75-25e214e2bc1f",
-        questions: ["গর্ভাবস্থায় মানসিক স্বাস্থ্য নিয়ে কথা বলা যায় কি?", "pregnancy te moner kotha health worker ke bola jay?"],
+        questions: ["গর্ভাবস্থায় মানসিক স্বাস্থ্য নিয়ে কথা বলা যায় কি?", "pregnancy te moner kotha health worker ke bola jay?", "আমার খুব উদ্বেগ হচ্ছে, কার সঙ্গে কথা বলব?", "টেনশন হচ্ছে অনেক, কী করব?", "udbeg hocche, kar sathe kotha bolbo?"],
         text: "গর্ভাবস্থায় বা প্রসবের পরে মনের কষ্ট নিয়ে স্বাস্থ্যকর্মীর সঙ্গে কথা বলতে পারেন। বিশ্ব স্বাস্থ্য সংস্থা মাতৃসেবা কেন্দ্রে সহানুভূতি ও সম্মানের সঙ্গে এমন কথা শোনার সুযোগ রাখতে বলে।",
       },
     }),

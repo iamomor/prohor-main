@@ -18,7 +18,7 @@
  * - Safety: NEVER automatically submits forms or sends requests.
  */
 
-import { useState, useId, useMemo, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, useId, useMemo, type KeyboardEvent, type ReactNode } from "react";
 import {
   Check,
   X,
@@ -40,7 +40,7 @@ import {
   type AACPhraseItem,
   type AACCategory,
 } from "../lib/aac-phrases";
-import { dispatchAacInsert } from "../lib/aac-events";
+import { aacDraftStorageKey, dispatchAacInsert } from "../lib/aac-events";
 import { AacPictogram } from "./AacPictogram";
 
 export type AACComposerProps = {
@@ -62,6 +62,8 @@ export type AACComposerProps = {
   renderPictureIcon?: (item: AACPhraseItem) => ReactNode;
   /** Adapt page board: prototype pictogram cells + sticky sentence strip. */
   adaptBoard?: boolean;
+  /** Signed-in account id: the stored draft is namespaced to it. */
+  account?: string;
 };
 
 const pictureIcons: Partial<Record<string, typeof Activity>> = {
@@ -83,6 +85,7 @@ export function AACComposer({
   pictureBoard = false,
   renderPictureIcon,
   adaptBoard = false,
+  account,
 }: AACComposerProps) {
   const { prefs } = useAdaptPreferences();
 
@@ -145,6 +148,15 @@ export function AACComposer({
 
   // The active message text (either generated or manually tweaked)
   const currentMessageText = isCustomEdited ? customText : generatedPhrase;
+
+  // Editing the sentence after inserting re-arms the insert button, even
+  // if she edits it back to the same words: the composer draft was
+  // consumed, so the same sentence may be inserted again on purpose.
+  useEffect(() => {
+    if (insertedText !== null && currentMessageText.trim() !== insertedText)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- re-arm insert after edit
+      setInsertedText(null);
+  }, [currentMessageText, insertedText]);
 
   /* ── Selection actions with Undo tracking ─────────────────────── */
 
@@ -271,13 +283,13 @@ export function AACComposer({
       // draft during insertion; Adapt's callback deliberately leaves it for
       // the next route to recover.
       try {
-        sessionStorage.setItem("prohor-aac-draft-v1", finalText);
+        sessionStorage.setItem(aacDraftStorageKey(account), finalText);
       } catch {
         // Ignore storage errors in restricted contexts
       }
       onInsert(finalText);
     } else {
-      dispatchAacInsert(finalText);
+      dispatchAacInsert(finalText, account);
     }
 
     // Screen-reader feedback

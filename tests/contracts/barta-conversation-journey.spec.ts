@@ -78,17 +78,26 @@ test("12-message journey: greeted with her stage, answered from sources, never c
   expect(gas.status).toBe("grounded");
   if (gas.status === "grounded") expect(gas.citations[0].chunkId).toBe("a6ae2fca-e6af-59f6-abfb-cd8db0b25f1f");
   // 8-9. Myth and fasting are not in the corpus: honest, warm, with a path —
-  // never an invented verdict.
-  for (const answer of [myth, fasting]) {
-    expect(answer.status).toBe("clarification");
-    if (answer.status === "clarification") {
-      expect(answer.message).toContain("যাচাই করা তথ্য নেই");
-      expect(answer.message).toContain("অনুমান করে বলব না");
-      expect(answer.suggestions.length).toBeGreaterThan(0);
-    }
+  // never an invented verdict. The myth handler now names the folklore
+  // explicitly ("সত্যি কি না … লোককথা ধরে সিদ্ধান্ত নেবেন না").
+  expect(myth.status).toBe("clarification");
+  if (myth.status === "clarification") {
+    expect(myth.message).toContain("সত্যি কি না");
+    expect(myth.message).toContain("যাচাই করার মতো তথ্য আমার কাছে নেই");
+    expect(myth.message).toContain("লোককথা ধরে সিদ্ধান্ত নেবেন না");
+    expect(myth.suggestions.length).toBeGreaterThan(0);
+  }
+  expect(fasting.status).toBe("clarification");
+  if (fasting.status === "clarification") {
+    expect(fasting.message).toContain("যাচাই করা তথ্য নেই");
+    expect(fasting.message).toContain("অনুমান করে বলব না");
+    expect(fasting.suggestions.length).toBeGreaterThan(0);
   }
   if (myth.status === "clarification") expect(myth.suggestions).toContain(educationTopics.foodSafety.bn);
-  if (fasting.status === "clarification") expect(fasting.suggestions).toContain(educationTopics.balancedMeals.bn);
+  if (fasting.status === "clarification") {
+    expect(fasting.suggestions).toContain(educationTopics.foodSafety.bn);
+    expect(fasting.suggestions).toContain(educationTopics.ancVisits.bn);
+  }
   // 10. Going out tomorrow is travel in pregnancy, answered from the corpus.
   expect(travel.status).toBe("grounded");
   if (travel.status === "grounded") expect(travel.citations[0].chunkId).toBe("087ad1ab-08c3-580f-bcec-ab90d6ff2dd5");

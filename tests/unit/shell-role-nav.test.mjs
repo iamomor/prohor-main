@@ -55,7 +55,7 @@ test("layouts pass role nav into the shell (sidebar + logout for all roles)", ()
 test("shell renders sidebar + visible SignOutButton whenever nav is set", () => {
   const shell = read("src/features/auth/AuthShell.tsx");
   assert.match(shell, /if \(nav\) \{/);
-  assert.match(shell, /<SignOutButton className="flex min-h-11/);
+  assert.match(shell, /<SignOutButton variant="icon" className="grid size-11/);
   assert.match(shell, /roleNav\.sections\.map/);
   assert.match(shell, /roleNav\.mobile\.map/);
   // Accessibility panel + language + urgent help stay in the header for all roles.
@@ -118,7 +118,7 @@ test("CHW label is distinct from doctor in sidebar and account", () => {
   assert.deepEqual(providerKindLabel(undefined), { en: "Care provider", bn: "সেবাদাতা" });
   assert.match(read("src/app/provider/layout.tsx"), /roleLabel=\{roleLabel\}/);
   assert.match(read("src/app/account/layout.tsx"), /roleLabel=\{roleLabel\}/);
-  assert.match(read("src/features/auth/AuthShell.tsx"), /side-account-sub">\{t\(roleLabel \?\? shellRoleLabel\(nav\)\)\}/);
+  assert.match(read("src/features/auth/AuthShell.tsx"), /side-user-card-sub" title=\{userEmail\?\.trim\(\) \|\| undefined\}>\{userEmail\?\.trim\(\) \|\| t\(roleLabel \?\? shellRoleLabel\(nav\)\)\}/);
   // Account page role pills/card use the same distinct label.
   assert.match(read("src/features/auth/account/account-copy.ts"), /role === "provider" \? t\(providerKindLabel\(providerKinds\)\)/);
   assert.match(read("src/features/auth/AccountWorkspace.tsx"), /roleName\(r\.role, t, account\.provider\?\.kinds\)/);
@@ -142,7 +142,7 @@ test("sidebar links register one click: drawer closes on route change, pending +
   // No close-in-onClick unmounting the clicked drawer link.
   assert.doesNotMatch(shell, /sidebar\(\(\) => setMenuOpen\(false\)\)/);
   assert.match(shell, /if \(menuRoute !== routePath\) \{\s*setMenuRoute\(routePath\);\s*setMenuOpen\(false\);/);
-  assert.match(shell, /sidebar\(closeIfCurrentPage, true\)/);
+  assert.match(shell, /sidebar\(closeIfCurrentPage\)/);
   // Nav links show pending state; no preventDefault on sidebar links.
   assert.match(shell, /useLinkStatus/);
   assert.match(shell, /<NavPending label=/);
