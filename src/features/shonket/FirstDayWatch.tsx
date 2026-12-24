@@ -18,9 +18,18 @@ function useNow() {
   return [now, setNow] as const;
 }
 
+/** Placeholder/QA contacts are not real people: a helper saved as
+ * "TEST …", "QA …", "Demo …" (or with a placeholder number) must never
+ * be presented as someone to call in an emergency. Her saved data is
+ * untouched — it simply is not shown as an urgent call target. */
+const placeholderHelper = (name: string, phone?: string) =>
+  /^\s*(?:test|qa|demo|sample|synthetic|dummy|example|placeholder)\b/iu.test(name)
+  || /^(?:01711000000|01[3-9]00000000|\+?8801[3-9]00000000|000+|1234567890?)$/u.test((phone ?? "").replace(/[\s-]/gu, ""));
+
 /** Saved helpers as Call links; shown on urgent cards too. Nothing is sent: each call is her tap. */
 export function SavedHelpers({ watch, w }: { watch: Watch; w: (words: Words) => string }) {
-  const people = [...(watch.transport ? [{ ...watch.transport, role: w({ en: "Drives", bn: "গাড়ি" }) }] : []), ...watch.donors.map((d) => ({ ...d, role: w({ en: "Gives blood", bn: "রক্ত দেবেন" }) }))];
+  const people = [...(watch.transport ? [{ ...watch.transport, role: w({ en: "Drives", bn: "গাড়ি" }) }] : []), ...watch.donors.map((d) => ({ ...d, role: w({ en: "Gives blood", bn: "রক্ত দেবেন" }) }))]
+    .filter((p) => !placeholderHelper(p.name, p.phone));
   if (!people.length) return null;
   return (
     <ul className="grid gap-2" data-saved-helpers>
@@ -39,7 +48,9 @@ export function UrgentHelpers() {
   const watch = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
   const { language } = useLanguage();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
-  if (!watch.transport && !watch.donors.length) return null;
+  const realHelpers = [watch.transport, ...watch.donors]
+    .filter((p) => p && !placeholderHelper(p.name, p.phone));
+  if (!realHelpers.length) return null;
   return <div className="mt-3 w-full" data-urgent-helpers><p className="text-sm font-semibold">{w({ en: "Your people", bn: "আপনার মানুষজন" })}</p><SavedHelpers watch={watch} w={w} /></div>;
 }
 

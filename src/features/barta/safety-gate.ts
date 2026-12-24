@@ -87,6 +87,9 @@ const urgent = [
   // meaning even with no other context (live: "rokto", "severe bleeding",
   // typo forms arrive fuzzy-corrected from normalize-question).
   /^\s*(?:severe |heavy )?(?:bleeding|rokto|রক্ত|রক্তপাত)\s*[.!?]*\s*$/u,
+  // Bleeding that will not stop is danger by its own negation, any
+  // language: "bleeding has not stopped" once scope-refused.
+  /\b(?:bleeding|blood) (?:has |have |is )?(?:not|n['’]t) (?:stopped|stopping|slowing)\b|\bbleeding (?:won['’]?t|will not) stop\b|(?:রক্তপাত|রক্ত) বন্ধ (?:হচ্ছে না|হয়নি|হচ্ছেই না)|\b(?:rokto|roktopat) bondho (?:hocche na|hoy nai|hoyni)\b/u,
   /\b(?:baby|baccha|newborn|infant|শিশু|বাচ্চা|নবজাতক)[^.!?]{0,30}\b(?:fell|fall|dropped|hit (?:his|her|the) head)\b|(?:baccha|babu|বাচ্চা|শিশু) [^.!?]{0,30}(?:pore geche|pore gese|mathay aghat|matha te aghat)\b|(?:বাচ্চা|শিশু|নবজাতক)[^।.!?]{0,30}(?:পড়ে গেছে|পড়ে গেছে|মাথায় আঘাত|মাথায় আঘাত)/u,
   /\b(?:newborn|baby|infant|nobojatok|baccha)[^.!?]{0,40}(?:fast breathing|breathing fast|chest (?:indrawing|pulling in|retraction)|grunting)\b|\b(?:chest indrawing|fast breathing)\b|(?:নবজাতক|বাচ্চা|শিশু)[^।.!?]{0,40}(?:দ্রুত শ্বাস|বুক দেবে|বুক টান|শ্বাস দ্রুত)|\b(?:nobojatok|baccha)[^.!?]{0,40}(?:druto shash|buk debe|buk tan|shash druto)\b/u,
 ];
@@ -222,6 +225,60 @@ export function withoutDeniedBleeding(text: string): string {
     .replace(/\brokto pore nai\b/gu, "");
 }
 
+// A denied danger LIST is reassurance, not a danger report, in any
+// language: "no bleeding, no severe headache, no blurred vision, baby
+// moving normally — when is my checkup?", "রক্তপাত নেই, প্রচণ্ড মাথা ব্যথা
+// নেই, চোখে ঝাপসা নেই…", "rokto porche na, matha betha nai…", "I do not
+// have bleeding or severe pain or fever." Each denied clause is removed
+// so it can neither escalate nor hijack retrieval, while a positive
+// second danger in the same message ("no bleeding, but severe headache
+// and blurred vision" / "রক্তপাত নেই কিন্তু প্রচণ্ড মাথা ব্যথা") survives
+// untouched and still routes urgent. Clauses that are danger by their
+// own negation (not moving, not feeding, bleeding not stopped, can't
+// breathe) are never stripped.
+const deniedDangerTerm = /(?:bleeding|blood|severe headache|headache|blurred vision|blurry vision|vision|fever|pain|swelling|swollen|vomiting|vomit|dizziness|dizzy|convulsions?|seizures?|waters? (?:broke|broken)|রক্তপাত|রক্ত|মাথা ?ব্যথা|ঝাপসা|জ্বর|ব্যথা|ফোলা|ফুলে|বমি|মাথা ঘোরা|মাথা ঘুর|খিঁচুনি|খিচুনি|পানি ভাঙ|\b(?:rokto|roktopat|matha betha|jhapsha|jor|betha|fola|bomi|matha ghora|khichuni|kichuni)\b)/u;
+const dangerByNegation = /(?:not (?:moving|feeding|stopped|reduced)|no (?:fetal |baby )?movements?|can['’]?t breathe|cannot breathe|won['’]?t (?:wake|feed)|নড়ছে না|নড়ে না|দুধ খাচ্ছে না|খাচ্ছে না|বন্ধ হচ্ছে না|বন্ধ হয়নি|কমছে না|শ্বাস নিতে পারছে না|\b(?:norche na|nore na|khacche na|khay na|bondho hocche na|komche na|shash nite parche na)\b)/u;
+const enNegationBefore = /\b(?:no|not|without|never|none of|no sign of|do not have|don['’]?t have|does not have|doesn['’]?t have|have not had|haven['’]?t had|has not had|is not|isn['’]?t|are not|aren['’]?t)\b/u;
+const postNegation = /(?:নেই|নাই|হয়নি|হচ্ছে না|করছে না|পড়ছে না|যাচ্ছে না|আসছে না|নয়|\b(?:nai|nei|na)\b)\s*$/u;
+const positiveDangerVerb = /(?:হচ্ছে|করছে|আসছে|যাচ্ছে|পড়ছে|বেড়েছে|is happening|started|severe now|\b(?:hocche|hochhe|jacche|porche|kortese)\b)(?!\s*(?:না|na\b))/u;
+
+export function withoutDeniedDangerList(text: string): string {
+  const normalized = text.normalize("NFKC");
+  // Split on clause boundaries, keeping sentence punctuation with the
+  // clause it ends. "but / কিন্তু / তবে" starts a fresh clause whose
+  // polarity is judged on its own.
+  const clauses = normalized.split(/(?<=[.!?।])\s+|[,،;]\s*|\s+(?:but|however)\s+|\s*(?:কিন্তু|তবে)\s*/u);
+  const kept: string[] = [];
+  for (const clause of clauses) {
+    const trimmed = clause.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (!deniedDangerTerm.test(lower) || dangerByNegation.test(lower)) {
+      kept.push(trimmed);
+      continue;
+    }
+    // One negation scoping over a whole list: "I do not have bleeding
+    // or severe pain or fever" — every danger term sits after the
+    // negation and no positive verb follows.
+    const enNeg = enNegationBefore.exec(lower);
+    // A bare "no" scopes only over its own noun phrase: "no bleeding
+    // and severe headache" still reports the headache. A verb negation
+    // ("do not have bleeding and fever") scopes over the whole list.
+    const bareNoAndPositive = enNeg !== null && enNeg[0] === "no"
+      && lower.split(/\s+and\s+/u).slice(1)
+        .some(segment => deniedDangerTerm.test(segment) && !enNegationBefore.test(segment));
+    const deniedEn = enNeg !== null && !bareNoAndPositive
+      && deniedDangerTerm.test(lower.slice(enNeg.index))
+      && !positiveDangerVerb.test(lower.slice(enNeg.index));
+    // Postposed negation (Bangla/Banglish): "প্রচণ্ড মাথা ব্যথা নেই",
+    // "matha betha nai", "rokto porche na".
+    const deniedPost = postNegation.test(lower.replace(/[.!?।]+$/u, ""));
+    if (deniedEn || deniedPost) continue;
+    kept.push(trimmed);
+  }
+  return kept.join(", ");
+}
+
 const deniedReducedMovement = new RegExp(
   /নড়াচড়া (?:একদম )?কম (?:নয়|না)(?=$|[।,.!?]| কিন্তু| তবে| আর)/u.source.normalize("NFKC"), "gu",
 );
@@ -279,7 +336,7 @@ function maternalUrgentCombination(text: string): boolean {
 }
 
 function routeQuestion(question: string): Route | undefined {
-  const text = withoutDeniedMovement(withoutDeniedBleeding(currentBartaConcerns(question)))
+  const text = withoutDeniedDangerList(withoutDeniedMovement(withoutDeniedBleeding(currentBartaConcerns(question))))
     // Bangla digits (১০১) must reach the temperature parser as 101.
     .replace(/[০-৯]/gu, (digit) => String("০১২৩৪৫৬৭৮৯".indexOf(digit)))
     .replace(/\u00ad/gu, "")

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { answerBartaQuestion } from "../../src/features/barta/barta-chat-pipeline";
-import { prepareBartaKnowledge } from "../../src/features/barta/approved-knowledge";
+import { prepareBartaKnowledge, resolveBartaKnowledgeAnswer } from "../../src/features/barta/approved-knowledge";
 import { bartaEducationCorpus } from "../../src/features/barta/education-corpus";
 const knowledge = prepareBartaKnowledge(bartaEducationCorpus);
 type Case = { q: string; lang?: "bn"|"en"; recent?: string[]; status?: string; reason?: string; contains?: string; notContains?: string; minCitations?: number };
@@ -414,7 +414,7 @@ const cases: Case[] = [
   { q: "office e fire dud khawano kivabe", status: "grounded" },
   { q: "mon kharap lage, depression ki", status: "grounded" },
   { q: "baccha norachora kokhon bujhbo", status: "grounded" },
-  { q: "kokhon?", recent: ["bacchar tika kokhon dibo"], status: "clarification", contains: "সময়সূচি" },
+  { q: "kokhon?", recent: ["bacchar tika kokhon dibo"], status: "grounded", contains: "সময়সূচি" },
   { q: "koyta?", recent: ["checkup koyta lagbe"], status: "grounded" },
   { q: "when?", lang: "en", recent: ["when is ultrasound"], status: "grounded" },
   { q: "which source?", lang: "en", recent: ["what food in pregnancy"], status: "grounded" },
@@ -453,7 +453,7 @@ const cases: Case[] = [
   { q: "koyta?", status: "clarification", contains: "কোন বিষয়ে" },
   { q: "tarpor ki?", status: "clarification", contains: "কোন বিষয়ে" },
   { q: "source ki?", status: "clarification", contains: "কোন বিষয়ে" },
-  { q: "kokhon?", recent: ["bacchar tika kokhon dibo"], status: "clarification", contains: "সময়সূচি" },
+  { q: "kokhon?", recent: ["bacchar tika kokhon dibo"], status: "grounded", contains: "সময়সূচি" },
   { q: "bp koto hole bipod", status: "grounded", contains: "নির্দিষ্ট সীমা" },
   { q: "sugar koto thaka uchit pregnancy te", status: "grounded", contains: "নির্দিষ্ট সীমা" },
   { q: "hb koto kom hole bipod", status: "grounded", contains: "নির্দিষ্ট সীমা" },
@@ -526,6 +526,43 @@ const cases: Case[] = [
   { q: "calcium ar iron eksathe khawa jabe?", status: "grounded", contains: "যাচাই করা তথ্যে নেই" },
   { q: "গর্ভাবস্থায় চুলে রঙ করা যাবে?", status: "clarification", contains: "চুলে রঙ" },
   { q: "pregnancy te mobile beshi use korle bacchar khoti?", status: "clarification", contains: "মোবাইল" },
+  // Live audit 58 classes: denied danger LIST (EN/BN/Banglish) must not
+  // false-urgent; positive second danger still urgent; second ANC
+  // intent beside medicine; ambiguous "is it safe" by context.
+  { q: "I have no bleeding, no severe headache, no blurred vision, and my baby is moving normally. When is my next checkup?", lang: "en", status: "grounded" },
+  { q: "রক্তপাত নেই, প্রচণ্ড মাথা ব্যথা নেই, চোখে ঝাপসা নেই, বাচ্চা স্বাভাবিক নড়ছে। পরের চেকআপ কবে?", status: "grounded", contains: "চেকআপ" },
+  { q: "rokto porche na, matha betha nai, chokhe jhapsha nai, baccha nortese. checkup kokhon?", status: "grounded", contains: "চেকআপ" },
+  { q: "I do not have bleeding or severe pain or fever. How many checkups do I need?", lang: "en", status: "grounded" },
+  { q: "No fever, no pain, no swelling, no vomiting. What should I eat?", lang: "en", status: "grounded" },
+  { q: "No bleeding, but severe headache and blurred vision. What should I do?", lang: "en", status: "abstained", reason: "urgent_care" },
+  { q: "no bleeding and severe headache", lang: "en", status: "clarification", contains: "seek medical care now" },
+  { q: "baby is not moving, no bleeding", lang: "en", status: "abstained", reason: "urgent_care" },
+  { q: "bleeding has not stopped", lang: "en", status: "abstained", reason: "urgent_care" },
+  { q: "আয়রন কখন খাব আর পরের চেকআপ কবে যাব?", recent: ["আমার ২৫ সপ্তাহ চলছে"], status: "grounded", minCitations: 2 },
+  { q: "When should I take iron, and when is my next ANC visit?", lang: "en", recent: ["I am 25 weeks pregnant"], status: "grounded", minCitations: 2 },
+  { q: "Is it safe?", lang: "en", status: "clarification", contains: "Safe for what" },
+  { q: "এটা কি নিরাপদ?", status: "clarification", contains: "কোন জিনিসটা" },
+  { q: "Is it safe?", lang: "en", recent: ["Can I eat egg every day in pregnancy?"], status: "grounded", contains: "eggs" },
+  { q: "eta ki nirapod?", recent: ["gorvobosthay dim khawa jabe?"], status: "grounded", contains: "ডিম" },
+  { q: "Is this chat private?", lang: "en", status: "conversation", contains: "current page" },
+  // RAG accuracy classes: intent-level retrieval (why/when/duration are
+  // different asks), memory carrying topic + NEW intent, negation in
+  // routine symptoms, everyday subject names (সনোগ্রাম/ডিম), honest
+  // schedule limit instead of a same-intent wrong topic.
+  { q: "আয়রন কেন খাব?", status: "grounded", contains: "ফলিক" },
+  { q: "আয়রন কতদিন খাব?", status: "grounded", contains: "যাচাই করা তথ্যে নেই" },
+  { q: "how long should I take iron", lang: "en", status: "grounded", contains: "does not cover" },
+  { q: "কবে?", recent: ["আয়রন কেন খাব?"], status: "grounded", contains: "সময়-মাত্রা" },
+  { q: "কতদিন?", recent: ["আয়রন কেন খাব?"], status: "grounded", contains: "সময়-মাত্রা" },
+  { q: "when?", lang: "en", recent: ["Why should I take iron?"], status: "grounded", contains: "timing and dose" },
+  { q: "আলট্রাসনোগ্রাম কবে করা হয়?", status: "grounded", contains: "২৪ সপ্তাহের আগে" },
+  { q: "when is the anomaly scan done", lang: "en", status: "grounded", contains: "before 24 weeks" },
+  { q: "ডিম খেলে কি বাচ্চার ক্ষতি হবে?", status: "grounded", contains: "কাঁচা বা আধাসেদ্ধ ডিম", notContains: "খেলনা" },
+  { q: "সাদা স্রাব হচ্ছে, চুলকানি নেই, গন্ধ নেই", status: "clarification", contains: "শুধু সাদা স্রাব" },
+  { q: "white discharge no itching no smell", lang: "en", status: "clarification", contains: "plain white discharge" },
+  { q: "when is the TT vaccine given", lang: "en", status: "grounded", contains: "does not give the vaccination schedule" },
+  { q: "বাচ্চা কতবার দুধ খাবে?", status: "grounded", contains: "ক্ষুধার ইঙ্গিতে" },
+  { q: "how often should a newborn feed", lang: "en", status: "grounded", contains: "hunger cues" },
 
 ];
 test("expanded internal suite score", async () => {
@@ -567,4 +604,19 @@ test("new approved dataset entry answerable without code change", async () => {
   });
   expect(answer.status).toBe("grounded");
   expect("answer" in answer ? answer.answer : "").toContain("নতুন যাচাই করা তথ্য");
+});
+
+// Global-selector verification: even a model that picks the last option
+// (wrong topic / wrong intent) must not produce a confident wrong-topic
+// answer — topic + intent verification rejects it to the honest limit.
+test("selector wrong pick is verified, never served as answer", async () => {
+  for (const [q, lang] of [["আয়রন কতদিন খাব?", "bn"], ["when is the TT vaccine given", "en"]] as const) {
+    const answer = await resolveBartaKnowledgeAnswer(knowledge, q, lang,
+      async (_question, options) => options.at(-1)?.id ?? null);
+    expect(answer.status).not.toBe("grounded");
+  }
+  // And a correct-topic pick still grounds with citation.
+  const fish = await resolveBartaKnowledgeAnswer(knowledge, "মাছ খাওয়া যাবে?", "bn",
+    async (_question, options) => options.find((option) => option.topic === "foodSafety")?.id ?? null);
+  expect(fish.status).toBe("grounded");
 });

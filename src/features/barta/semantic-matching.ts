@@ -44,7 +44,71 @@ const synonyms = new Map<string, string[]>([
   ["মেয়াদ", ["কতক্ষণ", "রেখে"]], ["রাখলে", ["রেখে"]], ["রাখা", ["রেখে"]],
   ["খেলে", ["খাওয়া"]], ["খাবার", ["খাওয়া"]], ["খাব", ["খাওয়া"]],
   ["যেতে", ["যাওয়া", "যাত্রা"]], ["যাব", ["যাওয়া"]], ["কালকে", ["কাল"]],
+  // Everyday names for the same reviewed subjects. These are meaning
+  // bridges, not answer content: সনোগ্রাম is the scan mothers name, while
+  // the corpus wording says আল্ট্রাসাউন্ড; ডিম/মাছ are food-safety subjects.
+  ["সনোগ্রাম", ["আল্ট্রাসাউন্ড", "স্ক্যান"]], ["আলট্রাসনোগ্রাম", ["আল্ট্রাসাউন্ড", "স্ক্যান"]],
+  ["আলট্রাসনো", ["আল্ট্রাসাউন্ড"]], ["sonogram", ["আল্ট্রাসাউন্ড", "স্ক্যান"]],
+  ["ultrasonogram", ["আল্ট্রাসাউন্ড", "স্ক্যান"]], ["anomaly", ["আল্ট্রাসাউন্ড", "স্ক্যান"]],
+  ["ডিম", ["ডিম", "খাবার", "কাঁচা"]], ["dim", ["ডিম", "খাবার"]],
+  ["স্রাব", ["স্রাব", "চেকআপ"]], ["srab", ["স্রাব"]], ["discharge", ["স্রাব"]],
+  ["টিটি", ["টিকা"]], ["tt", ["টিকা"]], ["tika", ["টিকা"]], ["vaccine", ["টিকা"]],
+  ["sushi", ["raw", "fish", "কাঁচা", "মাছ"]], ["sashimi", ["raw", "fish", "কাঁচা", "মাছ"]],
+  ["weaning", ["solid", "food", "বাড়তি", "খাবার"]],
 ]);
+
+
+/**
+ * Question intent is a retrieval dimension of its own. Why / when /
+ * duration / frequency / amount / dose questions on one topic must not
+ * collapse into one vector merely because the topic words match. The
+ * classifier is deliberately small and language-wide: it labels the ask,
+ * never the medical answer.
+ */
+export type BartaQuestionIntent =
+  | "why" | "when" | "duration" | "frequency" | "amount" | "dose"
+  | "safety" | "how" | "where" | "what" | "none";
+
+const intentPatterns: [Exclude<BartaQuestionIntent, "none">, RegExp][] = [
+  ["dose", /(?:\b(?:dose|dosage|mg|milligram\w*|tablet\w*)\b|ডোজ|মাত্রা|মিলিগ্রাম|কয়টি বড়ি|কয়টা বড়ি)/iu],
+  ["duration", /(?:\bhow long\b|\bfor how long\b|(?<![\p{L}\p{M}])(?:কতদিন|কয়দিন)(?![\p{L}\p{M}])|কত দিন|কতক্ষণ ধরে|\bkotodin\b|\bkoydin\b|koto din)/iu],
+  ["frequency", /(?:\bhow often\b|\bhow frequently\b|(?<![\p{L}\p{M}])(?:কতবার|কয়বার)(?![\p{L}\p{M}])|\bkotobar\b|\bkoybar\b|কত ঘণ্টা পরপর)/iu],
+  ["amount", /(?:\bhow (?:many|much)\b|কতটা|কতটুকু|কয়টা|কয়টি|koyta|koyti|koto tuku)/iu],
+  ["when", /(?:\bwhen\b|(?<![\p{L}\p{M}])(?:কখন|কবে)(?![\p{L}\p{M}])|কোন সময়|কোন মাসে|কত সপ্তাহে|\bkokhon\b|\bkobe\b|kon somoy)/iu],
+  ["why", /(?:\bwhy\b|(?<![\p{L}\p{M}])কেন(?![\p{L}\p{M}])|কী কারণে|\bkeno\b|ki karone)/iu],
+  ["safety", /(?:\b(?:safe|safety|harm\w*|hurt\w*|can i (?:eat|take|use|do)|is it (?:okay|ok))\b|নিরাপদ|ক্ষতি|খাওয়া যাবে|খেতে পারব|নেওয়া যাবে|করা যাবে|nirapod|khoti|khawa jabe|khete parbo)/iu],
+  ["how", /(?:\bhow\b|কীভাবে|কিভাবে|কেমন করে|kivabe|kemne)/iu],
+  ["where", /(?:\bwhere\b|কোথায়|কোথায়|kothay|kothai)/iu],
+  ["what", /(?:\bwhat\b|কী|কি\b|ki\b)/iu],
+];
+
+export function bartaQuestionIntent(text: string): BartaQuestionIntent {
+  const normalized = text.normalize("NFKC").toLowerCase();
+  return intentPatterns.find(([, pattern]) => pattern.test(normalized))?.[0] ?? "none";
+}
+
+/** Specific intents where a passage must actually cover that dimension. */
+export function isSpecificBartaIntent(intent: BartaQuestionIntent): boolean {
+  return ["when", "duration", "frequency", "amount", "dose"].includes(intent);
+}
+
+/**
+ * Does reviewed wording/evidence itself speak to this intent dimension?
+ * Used as a verification gate after retrieval/selection: topic agreement
+ * alone is not evidence that a when/duration/dose ask was answered.
+ */
+export function bartaEvidenceCoversIntent(intent: BartaQuestionIntent, texts: string[]): boolean {
+  if (!isSpecificBartaIntent(intent)) return true;
+  const joined = texts.join(" ").normalize("NFKC").toLowerCase();
+  const cues: Record<string, RegExp> = {
+    when: /(?:\b(?:when|before|after|week|weeks|month|months|trimester|schedule|date|visit|check-?up|first|second|third)\b|কখন|কবে|আগে|পরে|সপ্তাহ|মাস|ত্রৈমাসিক|সময়সূচি|তারিখ|চেকআপ|প্রথম|দ্বিতীয়|তৃতীয়)/iu,
+    duration: /(?:\b(?:how long|for \d|days?|weeks?|months?|until|throughout|duration|continue)\b|কতদিন|দিন|সপ্তাহ|মাস|পর্যন্ত|চালিয়ে|মেয়াদ)/iu,
+    frequency: /(?:\b(?:how often|every|times?|daily|nightly|on demand|hunger cues?|whenever)\b|কতবার|প্রতিদিন|রাতে|ক্ষুধার ইঙ্গিত|যখন|বারবার)/iu,
+    amount: /(?:\b(?:how many|how much|number|times?|amount|enough|at least|more than|less than)\b|কতটা|কয়টা|সংখ্যা|পর্যাপ্ত|কমপক্ষে|বেশি|কম)/iu,
+    dose: /(?:\b(?:dose|dosage|mg|milligram|tablet|prescrib\w*|instructions?)\b|ডোজ|মাত্রা|মিলিগ্রাম|বড়ি|নির্দেশনা)/iu,
+  };
+  return cues[intent]?.test(joined) ?? true;
+}
 
 const stopwords = new Set([
   "আমি", "আমার", "আপনি", "আপনার", "কী", "কি", "কেন", "কখন", "কীভাবে", "কিভাবে", "কত", "কোথায়",
@@ -78,7 +142,13 @@ export function normalizeSemanticTokens(text: string): string[] {
     tokens.push(stem(raw));
     for (const extra of synonyms.get(raw) ?? []) tokens.push(stem(extra));
   }
-  return tokens.filter((token) => Array.from(token).length >= 2 && !stopwords.has(token));
+  const kept = tokens.filter((token) => Array.from(token).length >= 2 && !stopwords.has(token));
+  // Preserve the ask dimension after stopword removal. Repeating the
+  // canonical intent token gives why/when/duration variants distinct
+  // vectors while topic tokens still dominate candidate generation.
+  const intent = bartaQuestionIntent(text);
+  if (intent !== "none") kept.push(`intent_${intent}`, `intent_${intent}`);
+  return kept;
 }
 
 function characterGrams(tokens: string[]): string[] {
@@ -161,10 +231,16 @@ export function rankSemanticMatches(index: SemanticIndex, question: string, limi
   // A passage is as close as its closest reviewed wording, so variants are
   // scored separately and the best one represents the passage. Concatenating
   // every variant into one bag would dilute passages with many wordings.
+  const contentTokens = new Set(tokens.filter((token) => !token.startsWith("intent_")));
   const best = new Map<string, SemanticMatch>();
   for (const doc of index.documents) {
     const tokenScore = cosine(queryTokens, doc.tokens);
     const gramScore = cosine(queryGrams, doc.grams);
+    // Intent agreement alone ("when" matching every when-question) is not
+    // topic evidence. A candidate needs a shared content token, or a very
+    // close character shape for typo/dialect wording.
+    const sharesContent = [...contentTokens].some((token) => doc.tokens.has(token));
+    if (contentTokens.size && !sharesContent && gramScore < 0.35) continue;
     const match = { id: doc.id, tokenScore, gramScore, score: 0.6 * tokenScore + 0.4 * gramScore };
     if (match.score > (best.get(doc.id)?.score ?? 0)) best.set(doc.id, match);
   }

@@ -58,6 +58,23 @@ const subscribeDraft = (callback: () => void) => {
   window.addEventListener("prohor-aac-draft-change", callback);
   return () => window.removeEventListener("prohor-aac-draft-change", callback);
 };
+// Her explicit answer-language choice persists on this device: choosing
+// English once must not silently revert to Bangla on the next visit,
+// tab switch or reload (live audit: EN did not persist).
+const subscribeAnswerLanguage = (callback: () => void) => {
+  window.addEventListener("prohor-barta-answer-language-change", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("prohor-barta-answer-language-change", callback);
+    window.removeEventListener("storage", callback);
+  };
+};
+const readAnswerLanguage = (): Language | "auto" => {
+  try {
+    const saved = localStorage.getItem("prohor:barta-answer-language");
+    return saved === "en" || saved === "bn" ? saved : "auto";
+  } catch { return "auto"; }
+};
 
 function readErrorMessage(body: unknown): string {
   return body !== null &&
@@ -107,9 +124,14 @@ export function BartaChatStarter({
     getStoredAacDraft,
     () => null,
   );
-  const [answerLanguage, setAnswerLanguage] = useState<Language | "auto">(
-    "auto",
+  const answerLanguage = useSyncExternalStore(
+    subscribeAnswerLanguage, readAnswerLanguage, () => "auto" as const,
   );
+  const setAnswerLanguage = useCallback((next: Language | "auto") => {
+    try { localStorage.setItem("prohor:barta-answer-language", next); }
+    catch { /* storage unavailable */ }
+    window.dispatchEvent(new CustomEvent("prohor-barta-answer-language-change"));
+  }, []);
   const questionInput = useRef<HTMLTextAreaElement>(null);
   const pendingRequest = useRef<AbortController | null>(null);
   // A confirmed Prohor Voice draft arrives in memory (never in the URL) and is only pre-filled, never sent.
@@ -199,9 +221,13 @@ export function BartaChatStarter({
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [account, demo, loadHistory]);
   const [pendingQuestion, setPendingQuestion] = useState<string>();
+  // In auto mode the shell follows the conversation she is actually in:
+  // an English conversation keeps an English shell for follow-ups and
+  // after reload (thread is restored), instead of flipping back to the
+  // site default mid-conversation. A new conversation returns to site.
   const formLanguage =
     answerLanguage === "auto"
-      ? siteLanguage
+      ? (turns.at(-1)?.language ?? siteLanguage)
       : answerLanguage;
   const [previousChunkId, setPreviousChunkId] = useState<string>();
   const [state, setState] = useState<ChatState>({ status: "idle" });
