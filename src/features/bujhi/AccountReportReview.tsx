@@ -15,6 +15,7 @@ import { fileSha256 } from "./sha256";
 import { DateField } from "@/features/jibonrekha/DateField";
 import { dhakaToday } from "@/features/jibonrekha/records-model";
 import { SourcePreview } from "./SourcePreview";
+import { validReportPdf } from "./upload-validation";
 
 import type { ExtractedReport, ExtractedReportField } from "./types";
 import { isHemoglobinLabel, validDate } from "./validation";
@@ -63,6 +64,7 @@ export function AccountReportReview({
   );
   const [confirmed, setConfirmed] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [openingPdf, setOpeningPdf] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -92,7 +94,7 @@ export function AccountReportReview({
     }
   }
 
-  // OCR failed or found nothing: the mother types the printed value from the same image. rawValue stays empty, so it is never recorded as an OCR read.
+  // Manual input keeps rawValue empty so it is never recorded as an OCR read.
   async function openManual(file: File) {
     const sourceFileId = await fileSha256(file);
     openReview(
@@ -109,7 +111,7 @@ export function AccountReportReview({
             id: "manual-hemoglobin",
             label: "Hemoglobin",
             value: "",
-            unit: "g/dL",
+            unit: /\.pdf$/i.test(file.name) ? "" : "g/dL",
             rawValue: "",
             destination: "",
             reviewStatus: "pending",
@@ -119,6 +121,22 @@ export function AccountReportReview({
       },
       file,
     );
+  }
+
+  async function openPdf(file: File) {
+    setOpeningPdf(true);
+    setFeedback("");
+    try {
+      if (!await validReportPdf(file)) {
+        setFeedback(t({ en: "Choose a valid PDF of 5 MiB or less.", bn: "৫ MiB বা তার কম আকারের সঠিক PDF বাছুন।" }));
+        return;
+      }
+      await openManual(file);
+    } catch {
+      setFeedback(t({ en: "This PDF could not be opened. Choose it again or try another file.", bn: "PDF খোলা যায়নি। আবার বাছুন বা অন্য ফাইল দিন।" }));
+    } finally {
+      setOpeningPdf(false);
+    }
   }
 
   function openReview(report: ExtractedReport, file?: File) {
@@ -151,6 +169,7 @@ export function AccountReportReview({
   const field: ExtractedReportField | undefined = draft?.report.fields.find(
     (item) => item.id === fieldId,
   );
+  const pdfSource = draft && /\.pdf$/i.test(draft.source.name);
   const supported =
     draft?.report.fields.filter((item) => isHemoglobinLabel(item.label)) ?? [];
 
@@ -285,7 +304,16 @@ export function AccountReportReview({
       </header>
       {!draft && sampleDraft && <button className="pro-btn pro-btn-secondary" onClick={() => void openSavedSample()}>{t({ en: "Review my saved fictional sample", bn: "অ্যাকাউন্টে রাখা কৃত্রিম নমুনা যাচাই করুন" })}</button>}
       {!draft && feedback && <p role="alert">{feedback}</p>}
-      {!draft && <ImageMedicalEntry reference onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={setSummaryStage} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} />}
+      {!draft && summaryStage === "start" && <label className="grid gap-2 font-semibold">
+        {t({ en: "Open a PDF to enter a value by hand", bn: "মান নিজে লিখতে PDF খুলুন" })}
+        <input type="file" accept=".pdf,application/pdf" className={control} disabled={openingPdf} onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void openPdf(file);
+        }} />
+        {openingPdf && <span role="status">{t({ en: "Opening PDF…", bn: "PDF খোলা হচ্ছে…" })}</span>}
+      </label>}
+      {!draft && <div inert={openingPdf}><ImageMedicalEntry reference onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={setSummaryStage} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} /></div>}
       {draft && (
         <section
           className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8"
@@ -301,12 +329,12 @@ export function AccountReportReview({
             {saved && !rejected ? t({ en: "Saved", bn: "সংরক্ষিত হয়েছে" }) : reviewStage === "save" ? t({en:"Keep this in your account?",bn:"অ্যাকাউন্টে রাখবেন?"}) : draft.report.inputMethod === "manual" ? t({ en: "Type the value from your report", bn: "রিপোর্ট দেখে মানটি লিখুন" }) : t({ en: "Check what was read", bn: "কাগজের সঙ্গে মিলিয়ে নিন" })}
           </h3>
           {!saved && <p className="max-w-[70ch] text-pro-muted">
-            {t({ en: "Keep your paper report next to you. Your photo is shown here so you can compare. Fill in or correct each part, then save.", bn: "বাঁয়ে আপনার ছবি, হলুদ দাগ দেওয়া লাইন থেকে পড়া হয়েছে। প্রতিটি মান কাগজে দেখে নিশ্চিত করুন।" })}
+            {pdfSource ? t({ en: "Open the source PDF and enter the printed value and unit. The PDF stays on this device.", bn: "মূল PDF খুলে ছাপা মান ও একক লিখুন। PDF এই ডিভাইসেই থাকে।" }) : t({ en: "Keep your paper report next to you. Your photo is shown here so you can compare. Fill in or correct each part, then save.", bn: "বাঁয়ে আপনার ছবি, হলুদ দাগ দেওয়া লাইন থেকে পড়া হয়েছে। প্রতিটি মান কাগজে দেখে নিশ্চিত করুন।" })}
           </p>}
           </div>
           <div hidden={reviewStage === "save" || saved} className="report-source grid min-w-0 gap-4 lg:sticky lg:top-24">
-          {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "This value was entered manually. Compare it with the source image before confirming.", bn: "মানটি হাতে দেওয়া হয়েছে। নিশ্চিত করার আগে মূল ছবির সঙ্গে মিলিয়ে নিন।" })}</p>}
-          <SourcePreview reference source={draft.source} location={field?.sourceLocation} expanded />
+          {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "Compare the value you enter with the original report before confirming.", bn: "নিশ্চিত করার আগে আপনার লেখা মান মূল রিপোর্টের সঙ্গে মিলিয়ে নিন।" })}</p>}
+          <SourcePreview reference source={draft.source} location={field?.sourceLocation} fields={draft.report.fields} expanded />
           {(draft.report.rawText ||
             draft.report.fields.some(
               (item) => !isHemoglobinLabel(item.label),
@@ -544,7 +572,7 @@ export function AccountReportReview({
                 requestAnimationFrame(() => uploadFocus.current?.focus());
               }}
             >
-              <RotateCcw aria-hidden="true" className="mr-2 inline size-4" />{saved ? t({ en: "Check another report", bn: "আরেকটি রিপোর্ট যাচাই করুন" }) : t({ en: "Start again with another photo", bn: "অন্য ছবি দিয়ে আবার শুরু করুন" })}
+              <RotateCcw aria-hidden="true" className="mr-2 inline size-4" />{saved || pdfSource ? t({ en: "Check another report", bn: "আরেকটি রিপোর্ট যাচাই করুন" }) : t({ en: "Start again with another photo", bn: "অন্য ছবি দিয়ে আবার শুরু করুন" })}
             </button>
             
           </div>

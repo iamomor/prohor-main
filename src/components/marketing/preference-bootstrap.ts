@@ -6,7 +6,8 @@ export const homepagePreferenceBootstrap = `(() => {
     const root = document.documentElement;
     if (root.dataset.prohorBootstrapped === "true") return;
     root.dataset.prohorBootstrapped = "true";
-    const p = JSON.parse(localStorage.getItem('prohor-access-preferences-v1') || 'null');
+    let p = null;
+    try { p = JSON.parse(localStorage.getItem('prohor-access-preferences-v1') || 'null'); } catch {}
 
     // ── Appearance (theme) ──
     if (p && ['quiet-garden','original-rose','morning-mist'].includes(p.theme)) {
@@ -46,10 +47,6 @@ export const homepagePreferenceBootstrap = `(() => {
       }
     };
     applyContrast();
-    contrastMedia?.addEventListener('change', applyContrast);
-    window.addEventListener('storage', event => {
-      if (event.key === 'prohor-access-preferences-v1' || event.key === null) applyContrast();
-    });
 
     // ── Text scale ──
     // Only set when non-default to avoid overriding CSS defaults.
@@ -69,9 +66,13 @@ export const homepagePreferenceBootstrap = `(() => {
 
     // ── Motion ──
     // Write only when explicitly reduced; absent = follow OS prefers-reduced-motion.
-    if (p && p.reducedMotion === true) {
+    if (p?.reducedMotion === true || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       root.dataset.motion = 'reduce';
     }
+    if (p?.surfaces === 'solid' || window.matchMedia?.('(prefers-reduced-transparency: reduce)').matches) {
+      root.dataset.surfaces = 'solid';
+    }
+    if (p?.highlightControl === true) root.dataset.highlightControl = 'true';
 
     // ── Life stage (Adapt V2): chosen by her in the Context Wallet, never inferred ──
     try {

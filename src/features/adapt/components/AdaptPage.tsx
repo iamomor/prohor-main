@@ -298,7 +298,11 @@ export function AdaptPage() {
                 className="panel"
                 hidden={chapter !== i}
               >
-                {chapter === i ? panel : panel}
+                {panel}
+                {i < CHAPTERS.length - 1 && <button type="button" className="btn ghost" onClick={() => {
+                  go(i + 1);
+                  tabRefs.current[i + 1]?.focus({ preventScroll: true });
+                }}>{bn ? `পরের অধ্যায় · ${CHAPTERS[i + 1].bn}` : `Next chapter · ${CHAPTERS[i + 1].en}`}</button>}
               </div>
             ))}
           </div>

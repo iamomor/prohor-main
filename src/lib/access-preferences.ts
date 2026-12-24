@@ -31,6 +31,9 @@ export type ProhorAccessPreferences = {
   screenReaderSummaries?: boolean;
   visualAlerts?: boolean;
   largeControls?: boolean;
+  surfaces?: "system" | "solid";
+  feedbackSeconds?: 0 | 10 | 30;
+  highlightControl?: boolean;
   simplifiedLayout?: boolean;
 };
 
@@ -50,13 +53,16 @@ export const DEFAULT_PROHOR_PREFERENCES: ProhorAccessPreferences = {
   screenReaderSummaries: false,
   visualAlerts: false,
   largeControls: false,
+  surfaces: "system",
+  feedbackSeconds: 0,
+  highlightControl: false,
   simplifiedLayout: false,
 };
 
 export const ACCESS_PREFERENCES_KEY = "prohor-access-preferences-v1";
 export const READING_PREFERENCES_KEY = "prohor-home-reading-v1";
 const KEY = ACCESS_PREFERENCES_KEY;
-const PREFERENCES_SCHEMA_VERSION = 4;
+const PREFERENCES_SCHEMA_VERSION = 5;
 let lastSnapshotKey: string | null | undefined;
 let lastSnapshot = DEFAULT_PROHOR_PREFERENCES;
 let transientPreferences: ProhorAccessPreferences | null = null;
@@ -99,6 +105,9 @@ export function sanitizePreferences(value: unknown): ProhorAccessPreferences {
     screenReaderSummaries: v.screenReaderSummaries === true,
     visualAlerts: v.visualAlerts === true,
     largeControls: v.largeControls === true,
+    surfaces: v.surfaces === "solid" ? "solid" : "system",
+    feedbackSeconds: v.feedbackSeconds === 10 || v.feedbackSeconds === 30 ? v.feedbackSeconds : 0,
+    highlightControl: v.highlightControl === true,
     simplifiedLayout: v.simplifiedLayout === true,
   };
 }
@@ -165,7 +174,7 @@ export function applyPreferences(preferences: ProhorAccessPreferences): void {
     delete html.dataset.textScale;
   }
   html.dataset.layout = preferences.layoutDensity;
-  if (preferences.reducedMotion) {
+  if (preferences.reducedMotion || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     html.dataset.motion = "reduce";
   } else {
     delete html.dataset.motion;
@@ -181,7 +190,12 @@ export function applyPreferences(preferences: ProhorAccessPreferences): void {
   } else {
     delete html.dataset.quiet;
   }
-  for (const key of ["screenReaderSummaries", "visualAlerts", "largeControls", "simplifiedLayout"] as const) {
+  if (preferences.surfaces === "solid" || window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches) {
+    html.dataset.surfaces = "solid";
+  } else {
+    delete html.dataset.surfaces;
+  }
+  for (const key of ["screenReaderSummaries", "visualAlerts", "largeControls", "simplifiedLayout", "highlightControl"] as const) {
     if (preferences[key]) html.dataset[key] = "true";
     else delete html.dataset[key];
   }

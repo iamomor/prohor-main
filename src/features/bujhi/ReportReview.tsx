@@ -199,7 +199,7 @@ export function ReportReview({ report, source, recordsHref, onNew }: { report: E
       </section>
       <div className={source || report.rawText !== undefined || report.transcript ? "grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" : "grid min-w-0 gap-5"}>
       <aside id={id + "-source"} className="grid min-w-0 gap-3 empty:hidden" aria-label="Report source" tabIndex={-1}>
-      {source && <SourcePreview source={source} location={region} onReturn={returnFieldId ? () => document.getElementById(returnFieldId)?.focus() : undefined} />}
+      {source && <SourcePreview source={source} location={region} fields={fields} onReturn={returnFieldId ? () => document.getElementById(returnFieldId)?.focus() : undefined} />}
       {report.rawText !== undefined && <details className={card}><summary className="min-h-12 cursor-pointer font-semibold">Raw OCR text</summary><pre className="mt-3 whitespace-pre-wrap font-body">{report.rawText || "No text recognized."}</pre><p>OCR confidence: {report.ocrConfidence === undefined ? "Confidence unavailable" : `${report.ocrConfidence.toFixed(1)} / 100 (engine text confidence only)`}</p>{report.unrecognizedText?.length ? <details><summary>Unrecognized content — not imported as observations</summary><pre className="whitespace-pre-wrap font-body">{report.unrecognizedText.join("\n")}</pre></details> : null}</details>}
       {report.transcript && <section className={card} aria-label="Original speech transcript"><h2 className="text-xl font-semibold">Original speech transcript</h2><p className="whitespace-pre-wrap">{report.transcript}</p></section>}
       </aside>

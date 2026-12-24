@@ -595,6 +595,13 @@ export function BartaEducationChat({
     retry,
   } = useBartaReplyAudio();
   const { prefs: adaptPrefs } = useAdaptPreferences();
+  const reviewBeforeSend = adaptPrefs.focusedView || adaptPrefs.largeControls || adaptPrefs.communication === "aac";
+  const reviewTitle = useId();
+  const [review, setReview] = useState<{ text: string; opener: HTMLElement | null } | null>(null);
+  function closeReview() {
+    if (audio.speaking === "barta-question") stopSpeaking();
+    setReview(null);
+  }
   const { night, turnOff: turnOffNight, toggle: toggleNight } = useBartaNight();
   // Explicit "off" in Adapt hides Barta's speaker switch and keeps replies text-only.
   const audioAllowed = adaptPrefs.readAloud !== false;
@@ -718,7 +725,7 @@ export function BartaEducationChat({
   );
 
   useEffect(() => {
-    if (!speakerEnabled || audio.listening) return;
+    if (!speakerEnabled || audio.listening || reviewBeforeSend) return;
     const next = reply?.result ?? error?.message;
     if (!next || delivered.current === next) return;
     if (
@@ -731,6 +738,7 @@ export function BartaEducationChat({
     else if (error) playAudio("barta-reply", error.message, error.language);
   }, [
     speakerEnabled,
+    reviewBeforeSend,
     audio.listening,
     audio.speaking,
     reply,
@@ -1131,6 +1139,11 @@ export function BartaEducationChat({
                 event.preventDefault();
                 return;
               }
+              if (reviewBeforeSend && !busy && question.trim()) {
+                event.preventDefault();
+                setReview({ text: question.trim(), opener: document.activeElement as HTMLElement | null });
+                return;
+              }
               if (speakerEnabled && !busy && question.trim()) {
                 delivered.current = undefined;
                 stopReplyAudio();
@@ -1220,7 +1233,7 @@ export function BartaEducationChat({
                     // button between mousedown and mouseup so the first
                     // click never lands (Enter worked, click did not).
                     onMouseDown={(event) => event.preventDefault()}
-                    aria-label={formLanguage === "bn" ? "পাঠান · বার্তাকে জিজ্ঞেস করুন" : "Send to Barta"}
+                    aria-label={reviewBeforeSend ? (formLanguage === "bn" ? "বার্তায় পাঠানোর আগে দেখুন" : "Review before sending to Barta") : (formLanguage === "bn" ? "পাঠান · বার্তাকে জিজ্ঞেস করুন" : "Send to Barta")}
                     disabled={
                       !ready ||
                       busy ||
@@ -1229,7 +1242,7 @@ export function BartaEducationChat({
                       !question.trim()
                     }
                   >
-                    <span>{formLanguage === "bn" ? "পাঠান" : "Send"}</span>
+                    <span>{reviewBeforeSend ? (formLanguage === "bn" ? "দেখে নিন" : "Review") : (formLanguage === "bn" ? "পাঠান" : "Send")}</span>
                     <ArrowUp size={16} aria-hidden="true" />
                   </button>
                 </div>
@@ -1255,6 +1268,23 @@ export function BartaEducationChat({
                   : ""}
             </p>
           </form>
+          {review && <AppDialog open onClose={closeReview} labelledBy={reviewTitle} returnFocusTo={review.opener}>
+            <form lang={formLanguage} className="grid gap-4 p-4 sm:p-6" onSubmit={event => {
+              event.preventDefault();
+              if (busy || audio.listening || voiceListening || question.trim() !== review.text) return;
+              closeReview();
+              onSubmit(event);
+            }}>
+              <h2 id={reviewTitle} className="text-xl font-semibold">{formLanguage === "bn" ? "বার্তায় পাঠানোর আগে দেখে নিন" : "Review your message to Barta"}</h2>
+              <p className="whitespace-pre-wrap break-words" dir="auto" lang={detectBartaLanguage(review.text) ?? formLanguage}>{review.text}</p>
+              {question.trim() !== review.text && <p role="status">{formLanguage === "bn" ? "খসড়া বদলেছে। ফিরে গিয়ে আবার দেখুন।" : "Your draft changed. Go back to review it again."}</p>}
+              {audioAllowed && !adaptPrefs.quietMode && <button type="button" className="pro-btn pro-btn-secondary w-fit" onClick={() => playAudio("barta-question", review.text, detectBartaLanguage(review.text) ?? formLanguage, true)}>{formLanguage === "bn" ? "শুনুন" : "Speak"}</button>}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <button type="button" className="pro-btn pro-btn-secondary" onClick={closeReview}>{formLanguage === "bn" ? "বাতিল করে লেখায় ফিরুন" : "Cancel and return to draft"}</button>
+                <button type="submit" className="pro-btn pro-btn-primary" disabled={busy || question.trim() !== review.text}>{formLanguage === "bn" ? "বার্তায় পাঠান" : "Send to Barta"}</button>
+              </div>
+            </form>
+          </AppDialog>}
         </div>
       </section>
 

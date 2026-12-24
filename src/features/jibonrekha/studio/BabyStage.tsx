@@ -65,7 +65,7 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
       if (disposed) return;
       const attempt = ++generation;
       setMode("loading");
-      if (!navigator.onLine || data.connection?.saveData || (data.deviceMemory ?? Infinity) <= 2 || forcedColors.matches) {
+      if (!canAnimate || !navigator.onLine || data.connection?.saveData || (data.deviceMemory ?? Infinity) <= 2 || forcedColors.matches) {
         fallback();
         return;
       }
@@ -88,7 +88,7 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
       scene.current = null;
       handle?.dispose();
     };
-  }, [active]);
+  }, [active, canAnimate]);
 
   useEffect(() => {
     if (mode === "3d") scene.current?.setWeek(week);
@@ -114,7 +114,7 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
 
   return <figure className="jr-today-stage" lang={t("en", "bn")}>
     <div className="jr-stage-image" data-renderer={active ? mode : "2d"} tabIndex={0} role="img"
-      aria-label={`সপ্তাহ ${number.format(week)}-এর শিক্ষামূলক নমুনা। বাম-ডান তীর দিয়ে ঘোরান, ওপর-নিচ তীর দিয়ে কাছে বা দূরে নিন।`}
+      aria-label={t(`Week ${number.format(week)} educational illustration. Use left and right arrows to rotate or up and down to zoom.`, `সপ্তাহ ${number.format(week)}-এর শিক্ষামূলক নমুনা। বাম-ডান তীর দিয়ে ঘোরান, ওপর-নিচ তীর দিয়ে কাছে বা দূরে নিন।`)}
       onPointerDown={event => {
         if (scene.current) { setMotion(false); scene.current.setMotion(false); return; }
         if (!event.isPrimary || event.button !== 0) return;
@@ -137,8 +137,8 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
         <BabyGrowthVisual week={week} label="" />
       </div>}
       <span className="jr-stage-label">{current ? t("Your week", "আপনার সপ্তাহ") : t("Viewing", "দেখছেন")} · {number.format(week)}</span>
-      {active && mode === "3d" && <span className="jr-stage-label jr-stage-gesture"><Hand size={16} aria-hidden="true" />টেনে ঘোরান</span>}
-      {active && mode !== "3d" && <span className="jr-stage-label jr-stage-gesture" role="status">{mode === "loading" ? "৩ডি খুলছে…" : "২ডি চিত্র"}</span>}
+      {active && mode === "3d" && <span className="jr-stage-label jr-stage-gesture"><Hand size={16} aria-hidden="true" />{t("Drag to turn", "টেনে ঘোরান")}</span>}
+      {active && mode !== "3d" && <span className="jr-stage-label jr-stage-gesture" role="status">{mode === "loading" ? t("Loading 3D preview…", "৩ডি খুলছে…") : t("2D illustration", "২ডি চিত্র")}</span>}
     </div>
     <figcaption className="jr-stage-caption">
       <h2>{week < 10 ? t("Early development", "শুরুর সময়") : current ? t("Your baby this week", "আপনার শিশু, এই সপ্তাহে") : t(`Baby at week ${number.format(week)}`, `সপ্তাহ ${number.format(week)}-এ শিশু`)}</h2>
@@ -147,8 +147,8 @@ export function BabyStage({ week: requestedWeek, current = true, active = true, 
         {!actionsAfterControls && action}
         {controls.map(([direction, Icon, title, , english]) => <button key={direction} type="button" className="jr-stage-icon" aria-label={t(english, title)} onClick={() => adjust(direction)}><Icon size={19} aria-hidden="true" /></button>)}
         {actionsAfterControls && action}
-        <button type="button" aria-label="সামনে থেকে দেখুন" onClick={() => { setMotion(false); scene.current?.setMotion(false); scene.current?.reset(); setAngle(0); setZoom(1); }}><Focus size={19} aria-hidden="true" /></button>
-        {active && mode === "3d" && canAnimate && <button type="button" aria-pressed={motion} aria-label="স্বয়ংক্রিয় ঘোরানো" onClick={() => setMotion(value => !value)}>{motion ? <Pause size={19} aria-hidden="true" /> : <Play size={19} aria-hidden="true" />}</button>}
+        <button type="button" aria-label={t("Reset view", "সামনে থেকে দেখুন")} onClick={() => { setMotion(false); scene.current?.setMotion(false); scene.current?.reset(); setAngle(0); setZoom(1); }}><Focus size={19} aria-hidden="true" /></button>
+        {active && <button type="button" aria-pressed={motion && canAnimate && mode === "3d"} aria-disabled={!canAnimate || mode !== "3d"} aria-label={t("Automatic rotation", "স্বয়ংক্রিয় ঘোরানো")} onClick={() => { if (canAnimate && mode === "3d") setMotion(value => !value); }}>{motion && canAnimate && mode === "3d" ? <Pause size={19} aria-hidden="true" /> : <Play size={19} aria-hidden="true" />}</button>}
         <ReadAloudButton compact className="jr-stage-speech" text={t(source.description.en, source.description.bn)} language={t.bn ? "bn" : "en"} label={t("Listen", "শুনুন")} />
       </div>
       <p className="text-sm">{t("Illustration for learning about pregnancy development.", "গর্ভের বিকাশ বোঝার জন্য শিক্ষামূলক চিত্র।")}</p>
