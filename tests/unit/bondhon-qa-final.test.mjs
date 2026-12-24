@@ -9,7 +9,7 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "ut
 test("notification truth: one shared source, no hardcoded no-push copy", () => {
   const truth = read("src/features/bondhon/notification-truth.tsx");
   assert.match(truth, /\/api\/notifications\/status/);
-  assert.match(truth, /SMS is not connected/);
+  assert.match(truth, /SMS service is not available/);
   for (const file of ["CareRequestForm"]) {
     const source = read(`src/features/bondhon/${file}.tsx`);
     assert.doesNotMatch(source, /no SMS, push or phone call is connected\. Replies/);

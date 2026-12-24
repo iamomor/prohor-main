@@ -812,7 +812,7 @@
 .livePreview dd { font-weight: 500; }
 .livePreview .liveNever { margin-top: 1.375rem; padding-top: .875rem; }
 .bondhonPage :global(.pro-btn), .wizard :global(.pro-btn), .askDialog :global(.pro-btn) { border-radius: 999px; min-height: 2.875rem; padding: .625rem 1.25rem; line-height: 1.55; font-weight: 600; box-shadow: none; }
-.wizard :global(.pro-btn:disabled), .askDialog :global(.pro-btn:disabled) { opacity: .45; cursor: not-allowed; }
+.wizard :global(.pro-btn:disabled), .askDialog :global(.pro-btn:disabled), .bondhonPage :global(.pro-btn:disabled), .detailPane :global(.pro-btn:disabled), .familySection :global(.pro-btn:disabled) { opacity: .45; cursor: not-allowed; }
 .askDialog { line-height: 1.55; }
 .askDialog .dialogHead { padding-bottom: .5rem; }
 .askDialog .dialogHead p { font-size: .875rem; }

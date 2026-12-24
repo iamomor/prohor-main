@@ -27,14 +27,18 @@ export function NeedComposer({ empty, initialMessage = "", account = "", onStart
   const composerKey = account ? `bondhon-composer:${account}` : "";
   const [message, setMessage] = useState(() => {
     if (initialMessage) return initialMessage;
-    try { return composerKey ? localStorage.getItem(composerKey) ?? "" : ""; } catch { return ""; }
+    try { const kept = composerKey ? localStorage.getItem(composerKey) ?? "" : "";
+      // A whitespace-only draft is not a draft: never restore it into
+      // another role/session on this device.
+      if (kept && !kept.trim()) localStorage.removeItem(composerKey);
+      return kept.trim() ? kept : ""; } catch { return ""; }
   });
   const [restored] = useState(() => !initialMessage && message.trim().length > 0);
   // Her words survive a reload: keep the home composer on this device
   // until she sends or throws the draft away (parent clears the key).
   useEffect(() => {
     if (!composerKey) return;
-    try { if (message) localStorage.setItem(composerKey, message); else localStorage.removeItem(composerKey); } catch { /* private mode */ }
+    try { if (message.trim()) localStorage.setItem(composerKey, message); else localStorage.removeItem(composerKey); } catch { /* private mode */ }
   }, [composerKey, message]);
   const box = useRef<HTMLTextAreaElement>(null);
   // Land her right here; she just presses Continue.

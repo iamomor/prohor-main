@@ -543,7 +543,7 @@ export function AuthShell({
               aria-modal="true"
               aria-label={t({ en: "Menu", bn: "মেনু" })}
               onKeyDown={trapFocus}
-              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 bg-pro-bg px-4 py-4 shadow-pro-3"
+              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-pro-bg px-4 py-4 shadow-pro-3"
             >
               <div className="auth-mobile-brand flex items-center justify-between gap-2">
                 {brand(roleNav.home, true, closeIfCurrentPage)}
