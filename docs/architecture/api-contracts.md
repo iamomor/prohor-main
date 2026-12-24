@@ -196,6 +196,9 @@ verification; text remains available.
 | `POST /api/doctor-onboarding` | Limited; confirmed-user | Application fields | Applies as a doctor; pending until an admin approves. Never grants access by itself. |
 | `GET /api/doctor-onboarding/queue` | Limited; admin | None | Doctor applications awaiting review, with submitted credentials. |
 | `POST /api/doctor-onboarding/review` | Limited; admin | `{applicationId,decision,reason?}` | Approves (provider role + recipient listing) or rejects with a reason the applicant reads. |
+| `POST /api/feedback` | Limited; confirmed-user | `{category:'idea'|'problem'|'other',message<=2000,pagePath,retryKey}` | Sidebar feedback to the admin inbox (no email). Identity/role derived server-side from the session; same retryKey returns the first row (200 duplicate) instead of a second copy. 429 at 5/hour or 20/day per account; 503 `migration_pending` until migration `20261225040000_user_feedback.sql` runs. |
+| `GET /api/feedback/admin` | Limited; admin | `?status=new|all` | Feedback inbox for registered `prohor_admins` (re-checked in the RPC), newest first, max 50. |
+| `POST /api/feedback/admin` | Limited; admin | `{id,status:'read'|'resolved'}` | Marks one feedback item read/resolved; resolved cannot go back to read (409). |
 | `GET /api/poth/access-evidence` | Limited; public | 1–20 repeated `facilityId` values | Returns only database-verified claims; absent claims remain `unknown`. Imported directory values are not promoted. |
 | `GET /api/poth/access-evidence/review` | Limited; signed-in | None | Returns whether the database lists this account as an authorized Poth reviewer. |
 | `POST /api/poth/access-evidence/review` | Limited; reviewer | Facility, allowlisted attribute/value, verification state and source | Database membership is rechecked on every write. Admin-managed membership is required; browser self-assignment is unavailable. |

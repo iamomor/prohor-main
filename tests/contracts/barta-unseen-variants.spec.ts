@@ -127,8 +127,10 @@ test("bring your own doctor, any phrasing", async () => {
 
 test("symptom gate resumes original; negation and hypothetical respected", async () => {
   const vaccine = await ask("কোনোটাই নেই", ["বাচ্চার টিকা কবে দেব, টিকা দিলে জ্বর হলে কী করব?"]);
-  expect(vaccine.status).toBe("grounded");
-  expect("opener" in vaccine && vaccine.opener).toContain("টিকার");
+  // Resumes her original vaccine question; schedule honestly unknown.
+  expect(vaccine.status).toBe("clarification");
+  expect("opener" in vaccine && vaccine.opener).toContain("মূল প্রশ্ন");
+  expect("message" in vaccine && vaccine.message).toContain("টিকার নির্দিষ্ট সময়সূচি");
   const nipple = await ask("কোনোটাই নেই", ["বোঁটা ফেটে গেছে, জ্বর নেই, কীভাবে দুধ খাওয়াব?"]);
   expect(nipple.status).toBe("grounded");
   const feeding = await ask("জ্বর নেই, ব্যথাও নেই, শুধু জানতে চাই দিনে কতবার দুধ খাওয়াব");
@@ -285,8 +287,10 @@ test("newborn danger, cord remedy, vaccine honesty and context stay connected", 
   expect("answer" in cord && cord.answer).toContain("শুকনো রাখুন");
   // Vaccine schedule: honest limit, no invented dates.
   const vaccine = await ask("বাচ্চা জন্মের পর টিকা কখন কখন দিতে হয়?");
-  expect(vaccine.status).toBe("grounded");
-  expect("opener" in vaccine && vaccine.opener).toContain("সময়সূচি আমার যাচাই করা তথ্যে নেই");
+  expect(vaccine.status).toBe("clarification");
+  expect("opener" in vaccine && vaccine.opener).toContain("টিকার সময়সূচি");
+  expect("message" in vaccine && vaccine.message).toContain("সময়সূচি আমার যাচাই করা তথ্যে নেই");
+  expect("message" in vaccine && vaccine.message).toContain("অনুমান করে তারিখ বলব না");
   // Caesarean multi-intent: stitch, feeding and vaccine all named.
   const caesarean = await ask("সিজারের ৫ দিন হলো, সেলাইয়ে ব্যথা, বাচ্চা দুধ কম খাচ্ছে, টিকা কবে দেব?");
   expect(caesarean.status).toBe("grounded");
@@ -433,7 +437,9 @@ test("শেষ means last, reduced urine is urgent, reassuring movement count i
     .toMatchObject({ status: "abstained", reason: "urgent_care" });
   expect(await ask("prosrab onek kome geche, pregnant achi"))
     .toMatchObject({ status: "abstained", reason: "urgent_care" });
-  expect((await ask("গর্ভাবস্থায় বারবার প্রস্রাব হয় কেন?")).status).not.toBe("abstained");
+  const frequentUrine = await ask("গর্ভাবস্থায় বারবার প্রস্রাব হয় কেন?");
+  expect(frequentUrine.status).toBe("clarification");
+  if (frequentUrine.status === "clarification") expect(frequentUrine.message).toContain("বারবার প্রস্রাব");
   // A reassuring movement count is normal in Bangla and English digits;
   // no movement is still an emergency in both.
   expect((await ask("বাচ্চা দিনে ১০ বার নড়ে")).status).toBe("grounded");

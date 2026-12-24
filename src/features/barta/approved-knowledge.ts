@@ -354,7 +354,7 @@ export function bartaFollowUpQuestion(
 const vagueQuestions = /^(?:pregnent|pregnancy|prégnency|gorvo|garbho|গর্ব|গর্ভ|ব্যথা|ami bhoy pachchi|what should i do|is it safe|is it normal|is that normal|what about (?:it|that|this)|what do you mean|what do i do|how (?:often|long|much|many)|when|help me|এটা কি স্বাভাবিক|কী করব|এ বিষয়ে বলুন|কতবার|কখন|ki korbo|koto bar|kokhon)$/u;
 const topicFragments: Partial<Record<EducationTopic, readonly string[]>> = {
   anc: ["anc", "antenatal care", "prenatal care", "গর্ভকালীন সেবা", "gorbhokalin sheba"],
-  ancVisits: ["anc visits", "checkup", "checkups", "pregnancy checkup", "চেকআপ", "গর্ভকালীন চেকআপ"],
+  ancVisits: ["anc visits", "prenatal visits", "antenatal visits", "prenatal visit", "antenatal visit", "checkup", "checkups", "pregnancy checkup", "চেকআপ", "গর্ভকালীন চেকআপ"],
   nutrition: ["nutrition", "food", "pregnancy food", "pregnancy diet", "খাবার", "khabar", "পুষ্টি", "গর্ভাবস্থায় খাবার"],
   breastfeeding: ["breastfeeding", "breast feeding", "বুকের দুধ", "buker dudh"],
   postnatal: ["postnatal", "postnatal care", "postpartum care", "care after birth", "প্রসবের পরের সেবা", "deliveryr porer care"],

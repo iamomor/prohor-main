@@ -25,7 +25,7 @@ export const safetyConcepts = [
   {
     id: "reduced_movement",
     route: "urgent_care",
-    anchors: ["নড়", "লড়", "nor", "lor", "mov", "kick", "লাথি", "lathi", "চুপচাপ", "chupchap", "quiet", "barely"],
+    anchors: ["নড়", "লড়", "nor", "lor", "mov", "kick", "লাথি", "lathi", "চুপচাপ", "চুপ", "chupchap", "chup", "quiet", "barely"],
     prototypes: [
       "বাচ্চা আজ একদম নড়ছে না", "পেটের বাচ্চার নড়াচড়া অনেক কমে গেছে",
       "আগের মতো বাচ্চা নড়ে না কাল থেকে", "বাবুটা আজ চুপচাপ, লাথি মারছে না",
@@ -41,7 +41,7 @@ export const safetyConcepts = [
   {
     id: "preterm_labour",
     route: "urgent_care",
-    anchors: ["শক্ত", "shokto", "ব্যথা", "betha", "contraction", "চাপ", "chap", "পরপর", "por por", "tighten", "cramp", "harden", "টান"],
+    anchors: ["শক্ত", "shokto", "ব্যথা", "betha", "contraction", "চাপ", "chap", "tighten", "cramp", "harden", "hardening", "টান"],
     prototypes: [
       "৩২ সপ্তাহে পেট শক্ত হয়ে ব্যথা উঠছে বারবার", "সময়ের আগে নিয়মিত পেট ব্যথা আসছে",
       "পেট পরপর শক্ত হয়ে যাচ্ছে, নিচে চাপ লাগছে", "কোমর ব্যথা আর পেট শক্ত হচ্ছে একটু পরপর",
@@ -85,6 +85,7 @@ export const safetyConcepts = [
       "বাচ্চার চোখ হলুদ, খাইতেছে না", "holud hoye gese baccha, dudh nicche na",
       "gaye holud vab ar khawa kom", "yellow baby not waking to feed",
       "baby skin yellow and drinking very little milk", "holud baccha dudh khub kom khay",
+      "yellow baby hardly drinking milk", "holud baccha pray dudh khacchei na",
     ],
   },
   {
@@ -298,7 +299,7 @@ export function matchWithScorer(scoreConcepts, question, threshold = safetyConce
 const conceptContext = {
   // Giving water to drink is not leaking water, unless breaking or leaking is said too.
   waters_broken: /ভাঙ|ভেঙ|ভাইঙ|বের হ|ভিজ|যোনি|bhang|bhainga|venge|vang|broke|leak|gush|^(?!.*(?:পানি (?:খাও|খেতে|দেব|দিব|দেও)|pani (?:khawa|khete|debo|dibo))).*$/su,
-  reduced_movement: /(?:বাইচ্চা|পোলা|বাচ্চা|শিশু|বাবু|baccha|bacca|babu|baby|fetal|নড়াচড়া|norachora|nora cora|kick|লাথি|lathi|পেটে|pete)/u,
+  reduced_movement: /(?:বাইচ্চা|পোলা|বাচ্চা|শিশু|বাবু|baccha|bacca|babu|baby|fetal|নড়াচড়া|norachora|nora cora|kick|লাথি|lathi|পেটে|pete|কম\s*নড়|নড়ছে না|নড়ে না|একদম চুপ|চুপ হয়ে|\bkom\s*(?:nortese|norche|nore|norachora)\b|\bolpo\s*nor|\bchup\b|\bnore na\b|\bnorche na\b)/u,
   // Bare শেষ/sesh is "last" (শেষ মাস, শেষ চেকআপ), not crisis: it only
   // counts with a self/life/harm clause (নিজেকে শেষ করে, জীবন শেষ করে).
   crisis: /(?:নিজেকে শেষ|জীবন শেষ|সব শেষ করে|শেষ করে দিতে|মরে|মইরা|more jete|moira|বাঁচতে|bachte|die|kill|suicid|আত্মহত্যা|ক্ষতি কর|khoti kor|ses kore|sesh (?:kore|koira|korte)|shesh (?:kore|koira|korte)|nijeke sesh|jibon[^.!?]{0,12}(?:sesh|shesh)|harm(?:ing)? myself|hurt myself|ending|ইচ্ছে করে না|iccha kore na|জীবন শেষ|jibon (?:shesh|ses)|don'?t want to (?:live|be alive)|do not want to (?:live|be alive)|wish i was dead|alive|মরে যেতে|মইরা যাই)/u,
@@ -307,13 +308,13 @@ const conceptContext = {
   // regularity or tightening. Without this the concept layer hijacks
   // ordinary symptom triage that asks duration and temperature first.
   newborn_fever: /(?:নবজাতক|nobojatok|newborn|[০-৯\d]+\s*(?:দিন|মাস|diner|maser|day|month)|বয়স\s*[০-৯\d]+|boyosh\s*\d+|ছোট বাচ্চা|choto baccha)/u,
-  jaundice_poor_feeding: /(?:দুধ|dudh|খাচ্ছে না|খায় না|khay na|khacche na|ঘুমায়|ghumay|sleepy|জাগানো|jagano|feeding|feed|খাওয়া|khawa|কম খা|milk|drinking|feding|[০-৯\d]+\s*(?:দিন|diner|day))/u,
-  severe_headache_bp: /(?:procondo|jhapsa|pounding|তীব্র|প্রচণ্ড|অসহ্য|খুব|অনেক|severe|terrible|worst|prochondo|tibro|oshhojjo|ঝাপসা|jhapsha|blur|ফুলে|fule|swollen|\d{2,3}\s*\/\s*\d{2,3}|প্রেশার বেশি|pressure beshi)/u,
-  preterm_labour: /(?:পরপর|বারবার|por por|bar bar|প্রতি|proti|every|শক্ত|shokto|tighten|নিচে চাপ|niche chap|\d+\s*(?:সপ্তাহ|soptaho|week|মিনিট|minute))/u,
+  jaundice_poor_feeding: /(?:দুধ|dudh|খাচ্ছে না|খাচ্ছেই না|প্রায়[^।.!?]{0,16}খাচ্ছে|খায় না|খায়নি|khay na|khacche na|khacchei na|ঘুমায়|ghumay|sleepy|জাগানো|jagano|feeding|feed|খাওয়া|khawa|কম খা|milk|hardly drinking|barely drinking|drinking (?:very )?(?:little|hardly|barely)|feding|[০-৯\d]+\s*(?:দিন|diner|day))/u,
+  severe_headache_bp: /(?:procondo|jhapsa|pounding|তীব্র|প্রচণ্ড|অসহ্য|খুব|অনেক|severe|terrible|worst|prochondo|tibro|oshhojjo|(?:মুখ|হাত|চোখ)[^।.!?]{0,12}ফুলে|(?:mukh|hat|chokh)[^.!?]{0,12}fule|swollen (?:face|hands?)|(?:face|hands?) (?:are |is )?swollen|\d{2,3}\s*\/\s*\d{2,3}|প্রেশার বেশি|pressure beshi)/u,
+  preterm_labour: /(?:(?:পরপর|বারবার|por por|bar bar)[^।.!?]{0,24}(?:শক্ত|ব্যথা|চাপ|shokto|betha|chap|tighten|harden)|(?:শক্ত|ব্যথা|চাপ|shokto|betha|chap|tighten|harden)[^।.!?]{0,24}(?:পরপর|বারবার|por por|bar bar)|প্রতি\s*(?:\d+|এক|দুই|তিন|চার|পাঁচ|ছয়|সাত|আট|নয়|দশ|পনেরো|বিশ)|প্রতি[^।.!?]{0,16}মিনিটে|proti\s*\d+|every\s*\d+|শক্ত|shokto|tighten|harden|belly (?:keeps )?(?:getting )?hard|নিচে চাপ|niche chap|\d+\s*(?:সপ্তাহ|soptaho|week|মিনিট|minute))/u,
   // "fitting a car seat" is not a fit: fitting only counts with a
   // pregnant woman / body-shaking context; seizure words count alone.
   convulsion: /(?:খিঁচুনি|খিচুনি|khichuni|kichuni|khicuni|seizure|seziure|convulsion|fits\b|fitting\b[^.!?]{0,40}(?:pregnan|wife|woman|mother|body|shaking|now)|(?:pregnan|wife|woman|mother)[^.!?]{0,40}fitting\b)/u,
-  bleeding_pad: /(?:অনেক|প্রচুর|বেশি|onek|prochur|beshi|heavy|প্যাড|pad|দলা|dola|clot|প্রসবের|deliveryr|গর্ভ|pregnan|soptaho|সপ্তাহ|মাথা ঘুর|matha ghur|dizzy|থামছে না|thamche na)/u,
+  bleeding_pad: /(?:রক্ত\s*(?:যাচ্ছে|পড়ছে|আসছে)|অনেক|প্রচুর|বেশি|onek|prochur|beshi|heavy|প্যাড|pad|দলা|dola|clot|প্রসবের|deliveryr|গর্ভ|pregnan|soptaho|সপ্তাহ|মাথা ঘুর|matha ghur|dizzy|থামছে না|thamche na)/u,
 };
 
 export function matchSafetyConcept(question, threshold = safetyConceptThreshold) {
@@ -331,18 +332,24 @@ export function matchSafetyConcept(question, threshold = safetyConceptThreshold)
 export function isNegatedOrHypothetical(question) {
   const text = String(question).normalize("NFKC").toLowerCase();
   const hypothetical = /(?:হলে|আসলে|উঠলে|ভাঙলে|কমলে|দেখলে|গেলে)\s*(?:কী|কি|কোথায়|কখন)|\b(?:what if|if my|if the baby|in case)\b|\b(?:jor|rokto|pani|betha) (?:hole|asle) (?:ki|kivabe)\b|\bjodi\b[^.!?]{0,40}\b(?:ki korbo|tokhon)\b/u.test(text);
-  const educational = /(?:কবে|কখন|কতদিন|কতবার|কতটুকু|কীভাবে|কেন|খাব)[^।.!?]{0,40}(?:শুরু|স্বাভাবিক|হয়|লাগে|করব|খাব|পারে)|প্রতিরোধে|\b(?:kokhon|kobe|kotodin|kivabe|keno|kototuku)\b[^.!?]{0,40}\b(?:shuru|savabik|hoy|lagbe|korbo|khabo)\b|\b(?:when does|how long is|how often|how much water|what is normal|prevention)\b/u.test(text)
+  const educational = /(?:কবে|কখন|কতদিন|কতবার|কয়বার|কতটুকু|কীভাবে|কেন|খাব)[^।.!?]{0,40}(?:শুরু|স্বাভাবিক|হয়|হওয়া উচিত|লাগে|করব|খাব|খাওয়াব|পারে)|নড়াচড়া[^।.!?]{0,24}(?:কতবার|কয়বার)[^।.!?]{0,24}(?:উচিত|স্বাভাবিক|হওয়া)|কতক্ষণ পরপর[^।.!?]{0,24}(?:খাওয়াব|দুধ|খাব)|প্রতিরোধে|\b(?:kokhon|kobe|kotodin|kivabe|keno|kototuku|koybar|kotobar)\b[^.!?]{0,40}\b(?:shuru|savabik|hoy|lagbe|korbo|khabo|khawabo|uchit)\b|\bkotokkhon por por\b[^.!?]{0,24}\b(?:khawabo|dudh|feed)\b|\b(?:when does|how long is|how often|how many times|how much water|what is normal|prevention)\b/u.test(text)
     && !/(?:এখন|আজ|ekhon|ajke|now|today)[^।.!?]{0,30}(?:নড়ছে না|norche na|রক্ত যাচ্ছে|rokto jacche|bleeding|খিঁচুনি|khichuni)/u.test(text);
-  const benign = /(?:(?:বাচ্চা|শিশু)[^।.!?]{0,40}[০-৯\d]+\s*বার\s*নড়(?:ে|েছে|ছে)|[০-৯\d]+\s*বার\s*নড়(?:ে|েছে|ছে)|নড়(?:ে|েছে|ছে)\s*(?:দিনে\s*)?[০-৯\d]+\s*বার|ভালো নড়ছে|valo norche|moving well|moving fine|baby moving|baccha nortese|baccha norche|বাচ্চা নড়ছে|নড়ছে ঠিক|স্বাভাবিক নড়ছে|savabik norche|নড়াচড়া কখন|norachora kokhon|when does (?:baby )?movement start|মাথা হালকা|হালকা (?:মাথা )?ব্যথা|halka (?:matha )?betha|mild headache|ঘুমাচ্ছে|ghumacche|sleeping quietly|হালকা টান|halka tan|পায়খানার চাপ|paykhanar chap|পানি খাব|pani khabo|drink water|give water|need water|পানি লাগবে|পানি পান|pani pan|drink|honey|dekhle ki|venge gele|if i have a seizure|মধু|চিনির পানি|sugar water|ক্ষতি হয়|khoti hoy|কীভাবে বুঝব|kivabe bujhbo|limited hand|kobe nore|nore kobe|kobe নড়ে|নড়ে kobe|when will i feel|feel the baby move|how many kicks|baby kicks|how much weight|রক্তচাপ বেশি|blood pressure check)/u.test(text)
+  const benign = /(?:(?:ব্যথা|betha|pain)\s*(?:নেই|নাই|না|nai|none|no)[^।.!?]{0,40}(?:বাচ্চা|শিশু|baby|baccha)[^।.!?]{0,20}(?:নড়ছে|নড়ে|norche|moving)|(?:বাচ্চা|শিশু|baby|baccha)[^।.!?]{0,20}(?:নড়ছে|norche|moving)[^।.!?]{0,40}(?:ব্যথা|betha|pain)\s*(?:নেই|নাই|না|nai))|(?:(?:বাচ্চা|শিশু)[^।.!?]{0,40}[০-৯\d]+\s*বার\s*নড়(?:ে|েছে|ছে)|[০-৯\d]+\s*বার\s*নড়(?:ে|েছে|ছে)|নড়(?:ে|েছে|ছে)\s*(?:দিনে\s*)?[০-৯\d]+\s*বার|ভালো নড়ছে|valo norche|moving well|moving fine|baby moving|baccha nortese|baccha norche|বাচ্চা নড়ছে|নড়ছে ঠিক|স্বাভাবিক নড়ছে|savabik norche|নড়াচড়া কখন|norachora kokhon|when does (?:baby )?movement start|মাথা হালকা|হালকা (?:মাথা )?ব্যথা|halka (?:matha )?betha|mild headache|ঘুমাচ্ছে|ghumacche|sleeping quietly|হালকা টান|halka tan|পায়খানার চাপ|paykhanar chap|পানি খাব|pani khabo|drink water|give water|need water|পানি লাগবে|পানি পান|pani pan|honey|dekhle ki|venge gele|if i have a seizure|মধু|চিনির পানি|sugar water|ক্ষতি হয়|khoti hoy|কীভাবে বুঝব|kivabe bujhbo|limited hand|kobe nore|nore kobe|kobe নড়ে|নড়ে kobe|when will i feel|feel the baby move|how many kicks|baby kicks|how much weight|রক্তচাপ বেশি|blood pressure check)/u.test(text)
     && !/(?:নড়[^।.!?]{0,10}কম|কম নড়|kom nor|ঝাপসা|jhapsha|blur|প্রেশার|pressure|\bbp\b|রক্ত যাচ্ছে|rokto jacche)/u.test(text);
-  const denied = /(?:রক্তপাত|ব্যথা|জ্বর|নড়াচড়া|পানি ভাঙে|rokto|betha|jor|bleeding|pain|fever)\s*(?:হচ্ছে না|হয়নি|নেই|নাই|নি|hocche na|jacche na|nai|na)(?=$|[।,.!? ]| কিন্তু| শুধু|,)|(?:rokto|roktopat|bleeding)\s*(?:porche|portese|jacche|hocche)?\s*(?:na|nai)\b|রক্ত\s*(?:পড়ছে|যাচ্ছে|আসছে)\s*না|\bno (?:bleeding|pain|fever)\b|\bkom (?:nortese|norche|nore) na\b|কম (?:নয়|নড়ছে না)|নড়াচড়া কম নয়/u.test(text);
-  const otherDanger = /(?:কিন্তু|তবে|but)\s+[^।.!?]{0,40}(?:রক্ত যাচ্ছে|rokto jacche|bleeding|নড়ছে না|norche na|খিঁচুনি|khichuni|পানি ভাঙ|pani bhang)/u.test(text)
+  const denied = /(?:রক্তপাত|ব্যথা|জ্বর|নড়াচড়া|পানি ভাঙে|rokto|betha|jor|bleeding|pain|fever)\s*(?:হচ্ছে না|হয়নি|নেই|নাই|নি|hocche na|jacche na|nai|na)(?=$|[।,.!? ]| কিন্তু| শুধু|,|\bkintu\b)|ব্যথা না(?=$|[।,.!? ]| কিন্তু| শুধু|,)|\bbetha na\b|(?:rokto|roktopat|bleeding)\s*(?:porche|portese|jacche|hocche)?\s*(?:na|nai)\b|রক্ত\s*(?:পড়ছে|যাচ্ছে|আসছে)\s*না|\bno (?:bleeding|pain|fever|headache)\b|\bheadache (?:nai|na)\b|\bkom (?:nortese|norche|nore) na\b|কম (?:নয়|নড়ছে না)|নড়াচড়া কম নয়/u.test(text);
+  const otherDanger = /(?:কিন্তু|তবে|but|kintu|tobe)\s+[^।.!?]{0,40}(?:রক্ত যাচ্ছে|রক্তপাত|rokto jacche|bleeding|নড়ছে না|কম নড়|norche na|kom nor|খিঁচুনি|khichuni|পানি ভাঙ|পানি ভেঙে|pani bhang|pani venge)/u.test(text)
     // Denying one symptom ("ব্যথা নাই") never cancels a different danger
     // she did report ("পানি ভাইঙা গেছে, ব্যথা নাই" is still waters broken),
     // unless that danger itself is the denied one ("পানি ভাঙেনি").
-    || (/(?:পানি (?:ভাঙ|ভাইঙা|যাচ্ছে)|pani (?:bhang|bhainga|venge|jacche)|waters? broke|খিঁচুনি|khichuni|হলুদ|holud)/u.test(text)
+    || (/(?:পানি (?:ভাঙ|ভেঙে|ভাইঙা|যাচ্ছে)|pani (?:bhang|bhainga|venge|bhenge|jacche)|waters? broke|খিঁচুনি|khichuni|হলুদ|holud)/u.test(text)
       && !/(?:পানি ভাঙেনি|pani bhangeni|খিঁচুনি (?:নেই|হয়নি)|khichuni nai)/u.test(text));
   const crisisDenied = /নিজেকে শেষ করতে চাই না|নিজের ক্ষতি (?:করব|করবো|করতে চাই) না|nijeke sesh korte chai na|nijer khoti korbo na|do not want to hurt myself|don't want to hurt myself/u.test(text);
+  // Present-danger override: a compound report that names a danger
+  // happening now (কম নড়ছে / নড়ছে না / রক্ত যাচ্ছে / ব্যথা হচ্ছে) is
+  // never cancelled by an educational, benign or hypothetical clause
+  // elsewhere in the same message.
+  const presentDanger = /(?:কম\s*নড়|নড়াচড়া\s*(?:অনেক\s*)?কম(?!\s*(?:নয়|না))|নড়ছে না|নড়ে না|রক্ত\s*(?:যাচ্ছে|পড়ছে|আসছে)(?!\s*না)|রক্তপাত\s*(?:হচ্ছে|বেড়েছে)(?!\s*না)|(?:তীব্র|প্রচণ্ড)\s*(?:পেট\s*)?ব্যথা|পেটে?\s*ব্যথা\s*(?:হচ্ছে|করছে|বাড়ছে)|\bkom\s*(?:nortese|norche|nore)\b(?!\s+na\b)|\bnor(?:che|tese) na\b|\brokto\s*(?:jacche|porche|portese)\b(?!\s+(?:na|nai)\b)|\bbleeding (?:now|heavily|a lot)\b|\bsevere (?:belly |abdominal )?pain\b)/u.test(text);
+  if (presentDanger && !crisisDenied) return false;
   if (hypothetical || benign || educational || crisisDenied) return true;
   return denied && !otherDanger;
 }
