@@ -64,6 +64,10 @@ export function AccountReportReview({
   );
   const [confirmed, setConfirmed] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [validationAttempted, setValidationAttempted] = useState(false);
+  const invalidValue = validationAttempted && !/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(value);
+  const invalidUnit = validationAttempted && unit.trim() !== "g/dL";
+  const invalidDate = validationAttempted && (!validDate(date) || date > dhakaToday());
   const [openingPdf, setOpeningPdf] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -141,6 +145,7 @@ export function AccountReportReview({
 
   function openReview(report: ExtractedReport, file?: File) {
     if (!file) return;
+    setValidationAttempted(false);
     const supported = report.fields.filter((field) =>
       isHemoglobinLabel(field.label),
     );
@@ -334,7 +339,7 @@ export function AccountReportReview({
           </div>
           <div hidden={reviewStage === "save" || saved} className="report-source grid min-w-0 gap-4 lg:sticky lg:top-24">
           {draft.report.inputMethod === "manual" && <p className="rounded-field border border-pro-warning bg-pro-warning-soft p-4">{t({ en: "Compare the value you enter with the original report before confirming.", bn: "নিশ্চিত করার আগে আপনার লেখা মান মূল রিপোর্টের সঙ্গে মিলিয়ে নিন।" })}</p>}
-          <SourcePreview reference source={draft.source} location={field?.sourceLocation} fields={draft.report.fields} expanded />
+          <SourcePreview reference source={draft.source} location={field?.sourceLocation} fields={draft.report.fields.map(item => item.id === fieldId ? { ...item, value, unit, reviewStatus: saved && !rejected ? "verified" : "pending" } : item)} expanded />
           {(draft.report.rawText ||
             draft.report.fields.some(
               (item) => !isHemoglobinLabel(item.label),
@@ -437,6 +442,8 @@ export function AccountReportReview({
                     <input
                       className={control}
                       value={value}
+                      aria-invalid={invalidValue || undefined}
+                      aria-describedby={invalidValue ? "account-report-feedback" : undefined}
                       disabled={locked || saved}
                       onChange={(event) => {
                         setValue(event.target.value);
@@ -456,6 +463,8 @@ export function AccountReportReview({
                     <input
                       className={control}
                       value={unit}
+                      aria-invalid={invalidUnit || undefined}
+                      aria-describedby={invalidUnit ? "account-report-feedback" : undefined}
                       disabled={locked || saved}
                       onChange={(event) => {
                         setUnit(event.target.value);
@@ -464,7 +473,7 @@ export function AccountReportReview({
                     />
                   </label>
                   <Part letter={t({ en: "B", bn: "খ" })} title={t({ en: "Date of the test", bn: "পরীক্ষার তারিখ" })} hint={t({ en: "The date printed on the report, not today's date.", bn: "রিপোর্টে ছাপা তারিখ, আজকের তারিখ নয়।" })} />
-                  {language === "bn" ? <fieldset className="sm:col-span-2" disabled={locked || saved}><DateField name="observedOn" label="তথ্যের তারিখ" value={date} max={dhakaToday()} onChange={(next) => { setDate(next); setConfirmed(false); }} /></fieldset> : <label className="grid gap-2 font-semibold sm:col-span-2">
+                  {language === "bn" ? <fieldset className="sm:col-span-2" disabled={locked || saved}><DateField name="observedOn" label="তথ্যের তারিখ" value={date} max={dhakaToday()} invalid={invalidDate} describedBy={invalidDate ? "account-report-feedback" : "account-report-date-hint"} onChange={(next) => { setDate(next); setConfirmed(false); }} /></fieldset> : <label className="grid gap-2 font-semibold sm:col-span-2">
 
                     {t({ en: "Observation date", bn: "তথ্যের তারিখ" })}
 
@@ -473,7 +482,8 @@ export function AccountReportReview({
                       type="date"
                       value={date}
                       disabled={locked || saved}
-                      aria-describedby="account-report-date-hint"
+                      aria-invalid={invalidDate || undefined}
+                      aria-describedby={invalidDate ? "account-report-date-hint account-report-feedback" : "account-report-date-hint"}
                       onChange={(event) => {
                         setDate(event.target.value);
                         setConfirmed(false);
@@ -486,7 +496,8 @@ export function AccountReportReview({
                   </p>
                   <button type="button" className="btn s" onClick={() => { setFeedback(""); setReviewStage("save"); requestAnimationFrame(() => reviewFocus.current?.focus()); }}>{t({en:"Do not save this value",bn:"রাখব না"})}</button>
                   <button type="button" className="btn p lg" onClick={() => {
-                    if (!validDate(date) || date > dhakaToday() || !/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(value) || unit.trim() !== "g/dL") { setFeedback(t({en:"Check the printed value, g/dL unit and test date.",bn:"ছাপা মান, g/dL একক ও তারিখ মিলিয়ে নিন।"})); return; }
+                    setValidationAttempted(true);
+                    if (!validDate(date) || date > dhakaToday() || !/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(value) || unit.trim() !== "g/dL") { setFeedback(t({en:"Check the printed value, g/dL unit and test date.",bn:"ছাপা মান, g/dL একক ও তারিখ মিলিয়ে নিন।"})); requestAnimationFrame(() => document.querySelector<HTMLElement>('.account-report [aria-invalid="true"]')?.focus()); return; }
                     setFeedback(""); setReviewStage("save"); requestAnimationFrame(() => reviewFocus.current?.focus());
                   }}>{t({en:"Continue to save",bn:"মিলেছে, পরের ধাপ"})}<ArrowRight /></button>
                   </div>
@@ -555,7 +566,7 @@ export function AccountReportReview({
               )}
             </>
           )}
-          <p ref={feedbackFocus} tabIndex={-1} role="status" aria-atomic="true" className={`${feedback ? "rounded-field border p-4 " + (saved ? "border-pro-success bg-pro-success-soft" : "border-pro-info bg-pro-info-soft") : ""} focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus`}>
+          <p id="account-report-feedback" ref={feedbackFocus} tabIndex={-1} role="status" aria-atomic="true" className={`${feedback ? "rounded-field border p-4 " + (saved ? "border-pro-success bg-pro-success-soft" : "border-pro-info bg-pro-info-soft") : ""} focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus`}>
             {feedback}
           </p>
           <Link href={`/ask?q=${encodeURIComponent(educationTopics.ironFolate.en)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center text-pro-primary underline">

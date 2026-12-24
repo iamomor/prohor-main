@@ -571,7 +571,7 @@ html[data-highlight-control="true"] :is(button, a, input, select, textarea, summ
     outline-color: Highlight !important;
   }
 }
-html[data-surfaces="solid"] :is(.auth-header, .pro-home .home-header, .pro-home .story-floating-answer, .pro-home .story-floating-timeline, .bujhi-ui .flow-nav) {
+html[data-surfaces="solid"] :is(.auth-header, .pro-shell-header, .pro-floating-card, .pro-home .home-header, .pro-home .story-floating-answer, .pro-home .story-floating-timeline, .bujhi-ui .flow-nav) {
   background: var(--pro-elevated) !important;
   backdrop-filter: none !important;
 }
@@ -583,6 +583,11 @@ html[data-surfaces="solid"] :is(.sk .scrim.on, [data-pro-overlay]) {
 }
 html[data-surfaces="solid"] dialog[open] {
   border-color: var(--pro-control-border);
+}
+html[data-surfaces="solid"] *,
+html[data-surfaces="solid"] *::backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 /* Relaxed text spacing reaches module paragraphs/lists, Bangla included. */
 html[data-text-spacing="relaxed"] :is(p, li, dd, dt, td, th) {

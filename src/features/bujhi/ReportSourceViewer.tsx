@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { AppDialog } from "@/components/ui/AppDialog";
+import { AssistiveDeviceHelp } from "@/features/adapt/components/AssistiveDeviceHelp";
 import { useLanguage } from "@/i18n/use-language";
 import type { ExtractedReportField } from "./types";
 
@@ -26,6 +27,9 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
   const [ready, setReady] = useState(false);
   const [pageText, setPageText] = useState<{ page: number; text: string } | null>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [pan, setPan] = useState({ left: 0, top: 0 });
+  const [pageSize, setPageSize] = useState({ width: 0, height: 0 });
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scroll = useRef({ left: 0, top: 0 });
@@ -44,7 +48,7 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
       const document = await task.promise;
       if (active) setPdf(document);
     })().catch(() => { if (active) setError(true); });
-    return () => {
+      return () => {
       active = false;
       void task?.destroy().catch(() => {});
     };
@@ -53,7 +57,10 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!open || !element) return;
-    const measure = () => setViewportWidth(element.clientWidth);
+    const measure = () => {
+      setViewportWidth(element.clientWidth);
+      setViewportHeight(element.clientHeight);
+    };
     measure();
     element.scrollLeft = scroll.current.left;
     element.scrollTop = scroll.current.top;
@@ -65,7 +72,7 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
   const currentPage = Math.min(Math.max(1, pageNumber ?? initialPage), pdf?.numPages ?? 1);
 
   useEffect(() => {
-    if (!open || !pdf || !textOnly) return;
+    if (!open || !pdf) return;
     let active = true;
     void pdf.getPage(currentPage).then(page => page.getTextContent()).then(content => {
       if (!active) return;
@@ -84,15 +91,25 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
       const page = await pdf.getPage(currentPage);
       if (!active) return;
       const base = page.getViewport({ scale: 1 });
-      const scale = Math.min(
-        viewportWidth * zoom / 100 * Math.min(devicePixelRatio, 2) / base.width,
-        Math.sqrt(canvasPixelLimit / (base.width * base.height)),
-        4096 / Math.max(base.width, base.height),
-      );
-      const view = page.getViewport({ scale });
-      target.width = Math.ceil(view.width);
-      target.height = Math.ceil(view.height);
-      render = page.render({ canvas: target, viewport: view });
+      const view = page.getViewport({ scale: viewportWidth * zoom / 100 / base.width });
+      setPageSize(previous => previous.width === view.width && previous.height === view.height
+        ? previous : { width: view.width, height: view.height });
+      const element = viewport.current;
+      if (!element) return;
+      const left = Math.min(pan.left, Math.max(0, view.width - element.clientWidth));
+      const top = Math.min(pan.top, Math.max(0, view.height - element.clientHeight));
+      const width = Math.min(element.clientWidth, view.width);
+      const height = Math.min(element.clientHeight, view.height);
+      if (!width || !height) return;
+      const density = Math.min(devicePixelRatio, 2, Math.sqrt(canvasPixelLimit / (width * height)),
+        4096 / Math.max(width, height));
+      target.width = Math.ceil(width * density);
+      target.height = Math.ceil(height * density);
+      Object.assign(target.style, {
+        width: width + "px", height: height + "px", left: left + "px", top: top + "px",
+      });
+      render = page.render({ canvas: target, viewport: view,
+        transform: [density, 0, 0, density, -left * density, -top * density] });
       await render.promise;
       if (active) {
         setReady(true);
@@ -107,7 +124,7 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
       active = false;
       render?.cancel();
     };
-  }, [open, pdf, currentPage, textOnly, viewportWidth, zoom]);
+  }, [open, pdf, currentPage, textOnly, viewportWidth, viewportHeight, zoom, pan]);
 
   function close() {
     setOpener(null);
@@ -135,8 +152,33 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
     scroll.current = { left: 0, top: 0 };
     setReady(false);
     setError(false);
+    setPan({ left: 0, top: 0 });
     setPageNumber(next);
   }
+
+  const reportText = (
+    <section className="min-w-0 break-words" aria-label={t({ en: "Report values as text", bn: "রিপোর্টের মান লেখা হিসেবে" })}>
+      {isPdf && <section className="mb-3 rounded-field border border-pro-border p-3">
+        <h3 className="font-semibold">{t({ en: "Text from this page", bn: "এই পাতার লেখা" })}</h3>
+        {pageText?.page === currentPage && pageText.text ? <div className="whitespace-pre-wrap">{pageText.text.split("\n").map((line, index) =>
+          <p key={index} lang={/[\u0980-\u09ff]/u.test(line) ? "bn" : "en"}>{line.trim()}</p>)}</div> :
+          <p role="status">{error || pageText?.page === currentPage ? t({ en: "No readable text from this PDF page.", bn: "PDF-এর এই পাতায় পড়ার মতো লেখা পাওয়া যায়নি।" }) : t({ en: "Reading the text on this page…", bn: "এই পাতার লেখা পড়া হচ্ছে…" })}</p>}
+      </section>}
+      {fields.length === 0 ? <p>{t({ en: "No extracted values are available to read.", bn: "পড়ার মতো কোনো আহরিত মান নেই।" })}</p> : <dl className="grid gap-3">
+        {fields.map(field => <div className="rounded-field border border-pro-border p-3" key={field.id}>
+          <dt className="font-semibold" lang={/[\u0980-\u09ff]/u.test(field.label) ? "bn" : "en"}>{field.label}</dt>
+          <dd>
+            <p>{field.value || t({ en: "Unreadable value", bn: "মান পড়া যায়নি" })} {field.unit ? <span lang="en">{field.unit}</span> : t({ en: "Unit unavailable", bn: "একক পাওয়া যায়নি" })}</p>
+            {field.rawValue && field.rawValue !== field.value && <p>{t({ en: "Original extraction", bn: "প্রথমে পড়া মান" })} · {field.rawValue} {field.originalUnit ?? field.unit}</p>}
+            {field.referenceRange && <p>{t({ en: "Printed range", bn: "ছাপা সীমা" })} · {field.referenceRange}</p>}
+            {field.sourceLocation?.page && <p>{t({ en: "Source page", bn: "মূল রিপোর্টের পাতা" })} · {field.sourceLocation.page}</p>}
+            <p>{field.reviewStatus === "verified" ? t({ en: "Checked by you", bn: "আপনি যাচাই করেছেন" }) : field.reviewStatus === "rejected" ? t({ en: "Excluded", bn: "বাদ দেওয়া হয়েছে" }) : t({ en: "Needs review", bn: "যাচাই করা বাকি" })}</p>
+          </dd>
+        </div>)}
+      </dl>}
+    </section>
+  );
+
 
   return (
     <>
@@ -147,6 +189,7 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
             <h2 id={title} className="text-xl font-semibold">{t({ en: "Report source", bn: "মূল রিপোর্ট" })}</h2>
             <button type="button" className={button} onClick={close}>{t({ en: "Close viewer", bn: "রিপোর্টের দৃশ্য বন্ধ করুন" })}</button>
           </header>
+          <AssistiveDeviceHelp />
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={button} onClick={() => {
               const region = viewport.current;
@@ -160,25 +203,8 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
             <output>{currentPage} / {pdf.numPages}</output>
             <button type="button" className={button} disabled={currentPage >= pdf.numPages} onClick={() => changePage(currentPage + 1)}>{t({ en: "Next page", bn: "পরের পাতা" })}</button>
           </div>}
-          {textOnly ? <section className="min-w-0 break-words" aria-label={t({ en: "Report values as text", bn: "রিপোর্টের মান লেখা হিসেবে" })}>
-            {isPdf && <section className="mb-3 rounded-field border border-pro-border p-3">
-              <h3 className="font-semibold">{t({ en: "Text from this page", bn: "এই পাতার লেখা" })}</h3>
-              {pageText?.page === currentPage && pageText.text ? <div className="whitespace-pre-wrap">{pageText.text.split("\n").map((line, index) =>
-                <p key={index} lang={/[\u0980-\u09ff]/u.test(line) ? "bn" : "en"}>{line.trim()}</p>)}</div> :
-                <p role="status">{error || pageText?.page === currentPage ? t({ en: "No readable text from this PDF page.", bn: "PDF-এর এই পাতায় পড়ার মতো লেখা পাওয়া যায়নি।" }) : t({ en: "Reading the text on this page…", bn: "এই পাতার লেখা পড়া হচ্ছে…" })}</p>}
-            </section>}
-            {fields.length === 0 ? <p>{t({ en: "No extracted values are available to read.", bn: "পড়ার মতো কোনো আহরিত মান নেই।" })}</p> : <dl className="grid gap-3">
-              {fields.map(field => <div className="rounded-field border border-pro-border p-3" key={field.id}>
-                <dt className="font-semibold" lang={/[\u0980-\u09ff]/u.test(field.label) ? "bn" : "en"}>{field.label}</dt>
-                <dd>
-                  <p>{(field.rawValue ?? field.value) || t({ en: "Unreadable value", bn: "মান পড়া যায়নি" })} {(field.originalUnit ?? field.unit) ? <span lang="en">{field.originalUnit ?? field.unit}</span> : t({ en: "Unit unavailable", bn: "একক পাওয়া যায়নি" })}</p>
-                  {field.referenceRange && <p>{t({ en: "Printed range", bn: "ছাপা সীমা" })} · {field.referenceRange}</p>}
-                  {field.sourceLocation?.page && <p>{t({ en: "Source page", bn: "মূল রিপোর্টের পাতা" })} · {field.sourceLocation.page}</p>}
-                  <p>{field.reviewStatus === "verified" ? t({ en: "Checked by you", bn: "আপনি যাচাই করেছেন" }) : field.reviewStatus === "rejected" ? t({ en: "Excluded", bn: "বাদ দেওয়া হয়েছে" }) : t({ en: "Needs review", bn: "যাচাই করা বাকি" })}</p>
-                </dd>
-              </div>)}
-            </dl>}
-          </section> : <>
+          <div className={textOnly ? "min-w-0" : "grid min-w-0 items-start gap-4 lg:grid-cols-2"}>
+            <div className={textOnly ? "hidden" : "grid min-w-0 gap-3"}>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t({ en: "Report magnification", bn: "রিপোর্টের আকার" })}>
               <button type="button" className={button} disabled={zoom <= 100} aria-label={t({ en: "Zoom out", bn: "ছোট করুন" })} onClick={() => resize(zoom - 25)}>−</button>
               <output>{zoom === 100 ? t({ en: "100% · Fit width", bn: "১০০% · প্রস্থ অনুযায়ী" }) : `${new Intl.NumberFormat(language).format(zoom)}%`}</output>
@@ -194,18 +220,22 @@ export function ReportSourceViewer({ url, source, fields = [], initialPage = 1 }
                 { en: "Down", bn: "নিচে", arrow: "↓", left: 0, top: 1 },
               ].map(direction => <button key={direction.en} type="button" className={button} aria-label={t(direction)} onClick={() => viewport.current?.scrollBy(direction.left * 120, direction.top * 120)}>{direction.arrow}</button>)}
             </div>
-            <div className="max-h-[50dvh] min-w-0 overflow-auto rounded-field border border-pro-control-border [scrollbar-gutter:stable]" ref={viewport} tabIndex={0} role="region" aria-label={t({ en: "Scrollable report source", bn: "স্ক্রল করা যায় এমন মূল রিপোর্ট" })} onScroll={event => {
+            <div className="h-[50dvh] min-w-0 overflow-auto rounded-field border border-pro-control-border [scrollbar-gutter:stable]" ref={viewport} tabIndex={0} role="region" aria-label={t({ en: "Scrollable report source", bn: "স্ক্রল করা যায় এমন মূল রিপোর্ট" })} onScroll={event => {
               scroll.current = { left: event.currentTarget.scrollLeft, top: event.currentTarget.scrollTop };
+              setPan(scroll.current);
             }}>
-              <div style={{ width: `${zoom}%` }}>
-                {isPdf ? <canvas ref={canvas} className="block h-auto w-full" aria-hidden="true" /> : (
+              <div className="relative" style={isPdf ? { width: pageSize.width, height: pageSize.height } : { width: `${zoom}%` }}>
+                {isPdf ? <canvas ref={canvas} className="absolute block" aria-hidden="true" /> : (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="block h-auto w-full" src={url} alt={t({ en: "Uploaded report photo", bn: "আপলোড করা রিপোর্টের ছবি" })} onError={() => setError(true)} />
                 )}
               </div>
             </div>
             <p role="status">{error ? t({ en: "Preview could not load. Read the values as text or download the original.", bn: "প্রিভিউ খোলা যায়নি। মানগুলো লেখা হিসেবে পড়ুন বা মূল ফাইল ডাউনলোড করুন।" }) : isPdf && !ready ? t({ en: "Loading report page…", bn: "রিপোর্টের পাতা খোলা হচ্ছে…" }) : ""}</p>
-          </>}
+
+            </div>
+            <div className={textOnly ? "min-w-0" : "hidden min-w-0 lg:block"}>{reportText}</div>
+          </div>
         </div>
       </AppDialog>}
     </>

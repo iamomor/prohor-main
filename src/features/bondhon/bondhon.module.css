@@ -497,6 +497,7 @@
 
 /* Side sheet (prototype): wizard and request detail slide over the home, which stays behind. */
 .sheet { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, var(--pro-text) 45%, transparent); backdrop-filter: blur(2px); }
+:global(html[data-surfaces="solid"]) :is(.shortcuts button, .modules a, .sheet) { background: var(--pro-elevated); }
 :global(body):has(.sheet) { overflow: hidden; }
 .pane { position: absolute; inset: 0 0 0 auto; width: min(1080px, 100%); overflow: auto; overscroll-behavior: contain; background: var(--pro-bg); box-shadow: -20px 0 60px color-mix(in srgb, var(--pro-text) 20%, transparent); display: grid; align-content: start; }
 .sheetBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1.25rem clamp(1rem, 4vw, 3rem) 0; margin-inline-end: 0; position: relative; z-index: 2; pointer-events: none; }

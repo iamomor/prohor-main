@@ -43,6 +43,7 @@ test("system and device settings update the current page and other tabs", async 
   await page.clock.fastForward(11_000);
   await expect(confirmation).toBeVisible();
   await duration.focus();
+  await page.mouse.move(0, 0);
   await page.clock.fastForward(10_100);
   await expect(confirmation).toHaveCount(0);
   await page.reload();
@@ -60,6 +61,15 @@ test("Barta review can be cancelled without sharing the editable draft", async (
   });
   await page.goto("/ask");
   const question = page.locator("#barta-question");
+  await question.fill("Where can I read about a first visit?");
+  const starter = page.getByRole("button").filter({ hasText: /\?/ }).first();
+  await starter.click();
+  const starterText = await question.inputValue();
+  const starterReview = page.getByRole("dialog", { name: /Review your message to Barta|বার্তায় পাঠানোর আগে দেখে নিন/ });
+  await expect(starterReview).toContainText(starterText);
+  expect(submissions).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveValue(starterText);
   await question.fill("Where can I read about a first visit?");
   const prefs = page.locator("[data-pro-access-entry]").first();
   await prefs.focus();

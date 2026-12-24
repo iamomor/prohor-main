@@ -123,9 +123,10 @@ export function BujhiExperience() {
   const sourceFields: ExtractedReportField[] = fields.map(field => ({
     id: field.id,
     label: field.rawLabel,
-    value: field.rawValue ?? "",
+    value: decisions[field.id]?.measurement?.value ?? field.rawValue,
     rawValue: field.rawValue ?? undefined,
-    unit: field.rawUnit ?? "",
+    unit: decisions[field.id]?.measurement?.unit ?? field.rawUnit ?? "",
+    originalUnit: field.rawUnit ?? "",
     referenceRange: field.id === "hemoglobin" ? "11.0–14.0 g/dL" : undefined,
     destination: "",
     reviewStatus: decisions[field.id]?.kind === "reject" ? "rejected" : decisions[field.id] ? "verified" : "pending",

@@ -13,10 +13,12 @@ const show = (value: string) => new Intl.DateTimeFormat("bn-BD", { dateStyle: "l
 const MONTH_MS = 31 * 86400000;
 
 /** Health uses the prototype's native date control; other consumers keep their calendar. Both post YYYY-MM-DD. */
-export function DateField({ name, label, hint, hideLabel = false, defaultValue = "", value: controlledValue, triggerRef, inputRef, native = false, min, max, endMonth, required = false, onChange, quickDays = [], rangeNote }: {
+export function DateField({ name, label, hint, hideLabel = false, defaultValue = "", value: controlledValue, triggerRef, inputRef, native = false, min, max, endMonth, required = false, onChange, quickDays = [], rangeNote, invalid, describedBy }: {
   name: string;
   label: string;
   hint?: string;
+  invalid?: boolean;
+  describedBy?: string;
   hideLabel?: boolean;
   defaultValue?: string;
   value?: string;
@@ -47,7 +49,8 @@ export function DateField({ name, label, hint, hideLabel = false, defaultValue =
     <label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</label>
     {hint && <p id={`${id}-hint`} className={ui.hint}>{hint}</p>}
     <input ref={inputRef} id={id} name={name} type="date" value={value} min={min} max={max} required={required}
-      aria-describedby={[hint && `${id}-hint`, rangeNote && `${id}-range`].filter(Boolean).join(" ") || undefined}
+      aria-invalid={invalid || undefined}
+      aria-describedby={[describedBy, hint && `${id}-hint`, rangeNote && `${id}-range`].filter(Boolean).join(" ") || undefined}
       className={ui.input} onChange={event => pick(event.target.value)} />
     {quickDays.length > 0 && <details className="jr-health-date-shortcuts"><summary>দ্রুত তারিখ বাছুন</summary><div role="group" aria-label="দ্রুত বাছুন">{quickDays.map(day => <button key={day.value} type="button" disabled={Boolean((min && day.value < min) || (max && day.value > max))} aria-pressed={value === day.value} onClick={() => pick(day.value)}>{day.label}</button>)}</div></details>}
     {rangeNote && <p id={`${id}-range`} className={ui.hint}>{rangeNote}</p>}
@@ -55,7 +58,7 @@ export function DateField({ name, label, hint, hideLabel = false, defaultValue =
   return <div className={ui.field}>
     <span id={`${id}-label`} className={hideLabel ? "sr-only" : undefined}>{label}{hint && <span className={`${ui.hint} block`}>{hint}</span>}</span>
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger ref={triggerRef} onClick={event => setPortalContainer(event.currentTarget.closest("dialog"))} aria-labelledby={`${id}-label ${id}-value`} className={`${ui.input} flex items-center justify-between gap-2 text-left font-normal`}>
+      <PopoverTrigger ref={triggerRef} aria-invalid={invalid || undefined} aria-describedby={describedBy} onClick={event => setPortalContainer(event.currentTarget.closest("dialog"))} aria-labelledby={`${id}-label ${id}-value`} className={`${ui.input} flex items-center justify-between gap-2 text-left font-normal`}>
         <span id={`${id}-value`} className={value ? "" : "text-pro-muted"}>{value ? show(value) : "তারিখ বাছুন"}</span>
         <CalendarDays className="size-5 shrink-0 text-pro-primary" aria-hidden="true" />
       </PopoverTrigger>
