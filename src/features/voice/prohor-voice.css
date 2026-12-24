@@ -272,3 +272,8 @@ html:has(.prohor-voice-fab) { scroll-padding-bottom: 5.5rem; }
   .prohor-voice-fab { min-height: 3.25rem; }
   .prohor-voice-fab .prohor-orb { width: 2.25rem; height: 2.25rem; }
 }
+
+/* At 200% text, cap the floating label width so the pill wraps taller
+   instead of covering side-panel content across the page. */
+html[data-text-scale="huge"] .prohor-voice-fab-label { max-width: 7rem; }
+html[data-text-scale="huge"] .prohor-voice { max-width: calc(100vw - 1rem); }

@@ -800,3 +800,13 @@
 @media print {
   .root:has(.planLayout) { padding-block-end: 0; }
 }
+
+/* At 200% text the floating Talk pill grows with rem units and sat over
+   the side-panel summary/PDF status text; give the plan extra scroll
+   clearance at that scale only. Layout above the fold is unchanged. */
+:global(html[data-text-scale="huge"]) .root:has(.planLayout) { padding-block-end: 11rem; scroll-padding-block-end: 11rem; }
+:global(html[data-text-scale="huge"]) .summaryActions { scroll-margin-block-end: 11rem; }
+@media (max-width: 63.99rem) {
+  :global(html[data-text-scale="huge"]) .root:has(.planLayout) { padding-block-end: 14rem; }
+  :global(html[data-text-scale="huge"] body:has(.voice-bottom-bar)) .root:has(.planLayout) { padding-block-end: 18rem; }
+}
