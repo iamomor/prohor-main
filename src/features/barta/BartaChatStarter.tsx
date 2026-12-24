@@ -8,6 +8,7 @@ import {
   clearStoredAacDraft,
   getStoredAacDraft,
   mergeAacText,
+  useAdaptPreferences,
 } from "@/features/adapt";
 import { useLanguage } from "@/i18n/use-language";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -114,6 +115,7 @@ export function BartaChatStarter({
   onShowHow?: () => void;
 }) {
   const demo = mode === "demo";
+  const { prefs } = useAdaptPreferences();
   const { language: siteLanguage } = useLanguage();
   const [incoming, setIncoming] = useState("");
   const [symbolsOpen, setSymbolsOpen] = useState(false);
@@ -415,10 +417,7 @@ export function BartaChatStarter({
       if (spoken && text) spokenNext.current = text;
       return;
     }
-    // Chips and voice questions are reviewed before sending in every
-    // mode: they land in the draft and open the same review dialog as
-    // typed text, so nothing is sent by a single tap or by voice alone.
-    if (spoken) {
+    if (spoken && (prefs.focusedView || prefs.largeControls || prefs.communication === "aac")) {
       setQuestion(text);
       requestAnimationFrame(() => questionInput.current?.form?.requestSubmit());
       return;
@@ -583,16 +582,16 @@ export function BartaChatStarter({
     return () => window.clearTimeout(timer);
   }, [busy]);
 
-  // A chip/suggestion label is the full question she is choosing. It goes
-  // to the draft and the review dialog first; only her separate Send in
-  // that dialog sends it, so an accidental tap sends nothing.
+  // A chip/suggestion label is the full question she is choosing, so one tap
+  // sends it — no fill-then-send second step. An accidental tap only asks a
+  // reviewed question; nothing is saved or acted on, and she can ask again.
   const sendQuestion = useCallback((text: string) => {
     onTopicPicked?.();
     setPrefillDone(true);
     void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text);
     // submit is re-created each render; the latest closure is what we want.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account]);
+  }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs]);
 
   const webToggle = (
     <button
