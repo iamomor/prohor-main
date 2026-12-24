@@ -141,6 +141,8 @@ export function BartaChatStarter({
   });
   // "Hey Prohor, ask Barta …": the question is sent through the same submit as her Send button.
   const sendSpoken = useRef<(text: string) => void>(() => {});
+  // Asked by voice while Barta was still answering: sent as soon as that answer is in.
+  const spokenNext = useRef<string | null>(null);
   // Kept in a ref and sent on the next tick, so a remount (React Strict Mode) neither aborts nor repeats it.
   const sendOnArrival = useRef<string | null>(null);
   useEffect(() => {
@@ -154,8 +156,9 @@ export function BartaChatStarter({
     const unsubscribe = subscribeVoiceHandoff(() => {
       const handoff = takeVoiceHandoff("draft", (item) => item.module === "barta");
       if (!handoff) return;
-      // Her existing draft is kept unless she chose Replace in Prohor Voice.
-      setQuestion((current) => (handoff.mode !== "replace" && current.trim() ? `${current.trimEnd()} ${handoff.text}` : handoff.text).slice(0, 1200));
+      // Her existing draft is kept unless she chose Replace in Prohor Voice. A question already sent is not a draft.
+      const replace = handoff.mode === "replace" || Boolean(questionInput.current?.dataset.sent);
+      setQuestion((current) => (!replace && current.trim() ? `${current.trimEnd()} ${handoff.text}` : handoff.text).slice(0, 1200));
       if (handoff.send) sendSpoken.current(handoff.text);
       questionInput.current?.focus();
     });
@@ -197,6 +200,14 @@ export function BartaChatStarter({
   // the note must not linger over an empty composer.
   const [prefillDone, setPrefillDone] = useState(false);
   const [saveHistory, setSaveHistory] = useState(false);
+  // Internet answers are opt-in only, off by default, remembered this tab.
+  const [webConsent, setWebConsent] = useState(() => {
+    try { return sessionStorage.getItem("prohor:barta-web-consent") === "yes"; } catch { return false; }
+  });
+  const toggleWebConsent = () => setWebConsent((on) => {
+    try { sessionStorage.setItem("prohor:barta-web-consent", on ? "no" : "yes"); } catch { /* this page only */ }
+    return !on;
+  });
   useEffect(() => {
     onHistoryChange?.(saveHistory);
   }, [saveHistory, onHistoryChange]);
@@ -384,6 +395,7 @@ export function BartaChatStarter({
     // a dialog she does not notice reads as the button doing nothing.
     pendingRequest.current?.abort();
     pendingRequest.current = null;
+    spokenNext.current = null;
     setQuestion("");
     setIncoming("");
     setSymbolsOpen(false);
@@ -401,7 +413,10 @@ export function BartaChatStarter({
   async function submit(event: FormEvent<HTMLFormElement>, spoken?: string) {
     event.preventDefault();
     const text = (spoken ?? question).trim();
-    if (busy || pendingRequest.current || !text) return;
+    if (busy || pendingRequest.current || !text) {
+      if (spoken && text) spokenNext.current = text;
+      return;
+    }
     if (spoken && (prefs.focusedView || prefs.largeControls || prefs.communication === "aac")) {
       setQuestion(text);
       requestAnimationFrame(() => questionInput.current?.form?.requestSubmit());
@@ -449,6 +464,7 @@ export function BartaChatStarter({
                   recentUserMessages: turns.slice(-6).map((turn) => turn.question.slice(0, 300)),
                 }),
                 ...(previousChunkId && { previousChunkId }),
+                ...(webConsent && { webConsent: true }),
                 ...(followUpContext && { followUpContext }),
               },
         ),
@@ -524,7 +540,8 @@ export function BartaChatStarter({
         if (spoken !== undefined && replyText) {
           const bnVoice = requestedLanguage !== "en";
           // PROHOR Voice carries it: "Barta says: …", the source, then "anything else?" and one turn of listening.
-          const source = result.status === "grounded" ? result.citations[0].title : "";
+          const source = result.status === "grounded"
+            ? [result.citations[0].title, result.origin === "web" && result.limitations[0].replace(/[.।]$/u, "")].filter(Boolean).join(". ") : "";
           sayAloud(bartaRelay(replyText, source, bnVoice ? "bn" : "en"), bnVoice ? "bn" : "en", true);
         }
         return;
@@ -557,6 +574,13 @@ export function BartaChatStarter({
   }
 
   useEffect(() => { sendSpoken.current = (text) => void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, text); });
+  useEffect(() => {
+    const next = spokenNext.current;
+    if (busy || !next) return;
+    // A tick later, once the finished request has let go.
+    const timer = window.setTimeout(() => { spokenNext.current = null; sendSpoken.current(next); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
 
   // A chip/suggestion label is the full question she is choosing, so one tap
   // sends it — no fill-then-send second step. An accidental tap only asks a
@@ -569,6 +593,22 @@ export function BartaChatStarter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onTopicPicked, turns, question, busy, previousChunkId, answerLanguage, saveHistory, account, prefs]);
 
+  const webToggle = (
+    <button
+      type="button"
+      className={phone ? styles.settingsRow : styles.wToggle}
+      role="switch"
+      aria-checked={webConsent}
+      disabled={busy}
+      title={siteLanguage === "bn" ? "চালু করলে, তথ্যভাণ্ডারে উত্তর না থাকলে আপনার প্রশ্নটি নাম-যোগাযোগ বাদ দিয়ে AI ও ওয়েব সার্চ সেবায় পাঠানো হবে" : "When on, if the dataset has no answer, your question is sent without name/contact details to an AI and web-search service"}
+      onClick={toggleWebConsent}
+    >
+      {phone ? <><span>{siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}<small>{siteLanguage === "bn" ? "তথ্যভাণ্ডারে না থাকলে প্রশ্ন AI/ওয়েব সার্চে যাবে" : "Question goes to AI/web search if dataset has no answer"}</small></span><span className={styles.settingsSwitch} aria-hidden="true" /></>
+        : webConsent
+          ? siteLanguage === "bn" ? "ইন্টারনেট খোঁজা চালু" : "Internet search on"
+          : siteLanguage === "bn" ? "ইন্টারনেটে খুঁজুন" : "Search the internet"}
+    </button>
+  );
   const historyToggle = account ? (
     <button
       type="button"
@@ -647,7 +687,7 @@ export function BartaChatStarter({
           onShowVisit={onShowVisit}
           onShowHow={onShowHow}
           symbolsOpen={symbolsOpen}
-          headerActions={historyToggle}
+          headerActions={<>{historyToggle}{webToggle}</>}
           onShowTopics={onShowTopics}
           onShowHistory={onShowHistory}
           languageChoice={answerLanguage}
@@ -723,6 +763,7 @@ export function BartaChatStarter({
             required
           />
           <VoiceDictationButton
+            requireConsent
             language={formLanguage}
             value={question}
             maxLength={1200}
