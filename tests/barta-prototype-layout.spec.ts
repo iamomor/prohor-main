@@ -40,6 +40,45 @@ for (const [width, height] of [[320, 568], [360, 844], [390, 844], [430, 932], [
   });
 }
 
+for (const [width, height] of [[1280, 720], [1366, 768]]) {
+  test(`picture board tiles are fully visible and tappable at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/ask");
+    await page.locator("#barta-symbol-toggle").click();
+    const board = page.locator("#barta-symbol-body");
+    await expect(board).toBeVisible();
+    const tabs = board.locator('[data-aac="categories"] [role="tab"]');
+    await expect(tabs).toHaveCount(5);
+    const metrics = await board.evaluate((body) => {
+      const tile = body.querySelector<HTMLElement>('[data-aac="tiles"] > button');
+      const tablist = body.querySelector<HTMLElement>('[data-aac="categories"] [role="tablist"]');
+      if (!tile || !tablist) return null;
+      // Scroll only the window (never the tray's own scrollers) so the
+      // board top is in the viewport for the hit test below.
+      window.scrollBy(0, body.getBoundingClientRect().top);
+      const bodyBox = body.getBoundingClientRect();
+      const tileBox = tile.getBoundingClientRect();
+      const listBox = tablist.getBoundingClientRect();
+      const tabBoxes = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]')].map((tab) => tab.getBoundingClientRect());
+      const hit = document.elementFromPoint(tileBox.x + tileBox.width / 2, tileBox.y + tileBox.height / 2);
+      return {
+        tileHeight: tileBox.height,
+        tileInsideBody: tileBox.top >= bodyBox.top - 1 && tileBox.bottom <= bodyBox.bottom + 1
+          && tileBox.left >= bodyBox.left - 1 && tileBox.right <= bodyBox.right + 1,
+        hitIsTile: hit !== null && (hit === tile || tile.contains(hit)),
+        tablistScrollsX: tablist.scrollWidth > tablist.clientWidth + 1,
+        tabsInsideList: tabBoxes.every((box) => box.left >= listBox.left - 1 && box.right <= listBox.right + 1),
+      };
+    });
+    expect(metrics).not.toBeNull();
+    expect(metrics!.tileHeight).toBeGreaterThanOrEqual(44);
+    expect(metrics!.tileInsideBody, "first tile row fully inside the tray body, not clipped").toBe(true);
+    expect(metrics!.hitIsTile, "tile centre hit-tests to the tile itself").toBe(true);
+    expect(metrics!.tablistScrollsX, "category tabs need no horizontal scrolling").toBe(false);
+    expect(metrics!.tabsInsideList, "all five category tabs visible inside the tablist").toBe(true);
+  });
+}
+
 test("welcome suggestion sends in one tap and clears the draft", async ({ page }) => {
   let posts = 0;
   page.on("request", request => {

@@ -45,7 +45,7 @@ export function HeroStory() {
           <Button href="#how-it-works" variant="secondary">{t(copy("See how it works", "কীভাবে কাজ করে দেখুন"))}<ArrowDown size={18} aria-hidden="true" /></Button>
         </div>
         <ul className="hero-capabilities" aria-label={t(copy("What you can do with PROHOR", "প্রহরে কী করতে পারবেন"))}>{capabilities.map(({ icon: Icon, label }) => <li key={label.en}><Icon size={15} aria-hidden="true" /><span>{t(label)}</span></li>)}</ul>
-        <p className="hero-inclusive"><HeartHandshake size={18} aria-hidden="true" /><span><strong>{t(copy("For every mother, with or without a disability.", "প্রতিবন্ধিতা থাকুক বা না থাকুক, প্রতিটি মায়ের জন্য।"))}</strong> {t(copy("One platform, no separate version. Explore without an account.", "এক প্ল্যাটফর্ম, আলাদা সংস্করণ নেই। অ্যাকাউন্ট ছাড়াই ঘুরে দেখুন।"))}</span></p>
+        <p className="hero-inclusive"><HeartHandshake size={18} aria-hidden="true" /><span><strong>{t(copy("For every mother, with or without a disability.", "প্রতিবন্ধিতা থাকুক বা না থাকুক, প্রতিটি মায়ের জন্য।"))}</strong> {t(copy("One platform, no separate version. Prototype — explore without an account.", "এক প্ল্যাটফর্ম, আলাদা সংস্করণ নেই। প্রোটোটাইপ — অ্যাকাউন্ট ছাড়াই ঘুরে দেখুন।"))}</span></p>
       </div>
       <HeroProductScene />
     </div>

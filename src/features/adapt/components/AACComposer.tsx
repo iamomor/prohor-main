@@ -718,7 +718,7 @@ export function AACComposer({
           const isSelected = order !== undefined;
           const Icon = pictureIcons[item.id] ?? pictureIcons[activeCategory] ?? Activity;
           const tileLabels = <>
-            <span className="block max-w-full text-base font-semibold leading-tight [overflow-wrap:normal] [word-break:normal] [hyphens:none]" lang={language}>{bn ? item.labelBn : item.labelEn}</span>
+            <span className="block max-w-full text-base font-semibold leading-tight [overflow-wrap:anywhere] [word-break:normal] [hyphens:none]" lang={language}>{bn ? item.labelBn : item.labelEn}</span>
           </>;
           return (
             <button

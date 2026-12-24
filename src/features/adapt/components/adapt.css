@@ -256,3 +256,12 @@
   .adapt-page .hero h1{font-size:clamp(2.4rem,1.9rem + 4vw,3.2rem)}
   .adapt-page .hero .lede{font-size:1.18em;line-height:1.72}
 }
+
+/* AAC board clipping repairs (same design): the narrow grid floor must
+   never exceed the column (200% text / 320px overflowed), long tile words
+   wrap instead of spilling, and focus/scroll jumps land below the sticky
+   sentence strip instead of underneath it. */
+@media(max-width:900px){.adapt-page .aac-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,8.5rem),1fr))}}
+.adapt-page .aac-cell b{overflow-wrap:anywhere}
+.adapt-page .aac-cell,.adapt-page .aac-tabs button{scroll-margin-top:13rem}
+.adapt-page .aac-tabs{max-width:100%;overscroll-behavior-x:contain;scrollbar-width:thin}
