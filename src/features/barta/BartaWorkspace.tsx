@@ -10,7 +10,7 @@ import {
   parseVisitQuestions,
   readVisitQuestionSnapshot,
   subscribeToVisitQuestions,
-  visitQuestionsHref,
+  visitQuestionsHrefFor,
 } from "@/features/shared/visit-questions";
 import { BartaChatStarter } from "./BartaChatStarter";
 import { educationTopicIds } from "./education-topics";
@@ -44,7 +44,7 @@ const copy = {
     tabs: { chat: "Chat", topics: "Topics", visit: "Questions for my doctor", history: "Past conversations", how: "How it works" },
     sections: "Barta sections",
     visitTitle: "Questions to ask your doctor",
-    visitBody: "Questions saved from chat stay in this tab. Take them to your next visit with",
+    visitBody: "Questions saved from chat are kept in your visit list here and in Poth. Take them to your next visit with",
     visitEmpty: "No questions saved yet. Choose “Save question for my doctor” under an answer.",
     visitOpen: "Poth",
     historyTitle: "Past conversations",
@@ -76,7 +76,7 @@ const copy = {
     tabs: { chat: "কথা বলুন", topics: "বিষয়সমূহ", visit: "ডাক্তারকে জিজ্ঞাসা", history: "আগের কথোপকথন", how: "কীভাবে কাজ করে" },
     sections: "বার্তার অংশ",
     visitTitle: "ডাক্তারকে জিজ্ঞেস করবেন",
-    visitBody: "চ্যাট থেকে রাখা প্রশ্নগুলো এই ট্যাবে থাকে। পরের ভিজিটে নিয়ে যান",
+    visitBody: "চ্যাট থেকে রাখা প্রশ্নগুলো এখানে ও পথের ভিজিট তালিকায় থাকে। পরের ভিজিটে নিয়ে যান",
     visitEmpty: "এখনো কোনো প্রশ্ন রাখা হয়নি। উত্তরের নিচে “চিকিৎসককে জিজ্ঞাসার জন্য রাখুন” চাপুন।",
     visitOpen: "পথ-এ",
     historyTitle: "আগের কথোপকথন",
@@ -107,7 +107,11 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
   const [historyEl, setHistoryEl] = useState<HTMLElement | null>(null);
   const [howEl, setHowEl] = useState<HTMLElement | null>(null);
   const [guideEl, setGuideEl] = useState<HTMLElement | null>(null);
-  const visitSnapshot = useSyncExternalStore(subscribeToVisitQuestions, readVisitQuestionSnapshot, () => "[]");
+  // Saved questions live under the signed-in account's namespace (guests use
+  // the shared key). Reading the un-namespaced key here showed "none saved"
+  // in this tab/rail while the question sat in the account's Poth plan.
+  const visitSnapshot = useSyncExternalStore(subscribeToVisitQuestions, () => readVisitQuestionSnapshot(account), () => "[]");
+  const visitHref = visitQuestionsHrefFor(account ? "/app/ask" : "/ask");
   const visitQuestions = parseVisitQuestions(visitSnapshot);
   const showChat = useCallback(() => setTab("chat"), []);
   const showSection = useCallback((section: Tab) => {
@@ -189,7 +193,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           <section id="barta-panel-topics" hidden={tab !== "topics"} className={styles.panel} ref={setTopicsEl} />
           <section id="barta-panel-visit" hidden={tab !== "visit"} className={styles.panel} aria-labelledby="barta-visit-title">
             <h2 id="barta-visit-title">{t.tabs.visit}</h2>
-            <p className={styles.panelIntro}>{t.visitBody} <Link href={visitQuestionsHref}>{t.visitOpen}</Link>{lang === "bn" ? "।" : "."}</p>
+            <p className={styles.panelIntro}>{t.visitBody} <Link href={visitHref}>{t.visitOpen}</Link>{lang === "bn" ? "।" : "."}</p>
             {visitQuestions.length ? (
               <ul className={styles.plainList}>
                 {visitQuestions.map((item) => (
@@ -216,7 +220,7 @@ export function BartaWorkspace({ account, initialQuestion = "", help }: Props) {
           <section>
             <h2 className={styles.railHead}>{t.visitTitle}</h2>
             {visitQuestions.length ? <ul className={styles.plainList}>{visitQuestions.map(item => <li key={item}><Bookmark size={16} aria-hidden="true" />{item}</li>)}</ul> : <p className={styles.dim}>{language === "bn" ? "এখনও কোনো প্রশ্ন সংরক্ষণ করা হয়নি।" : "No saved questions yet."}</p>}
-            <Link className={styles.railLink} href={visitQuestionsHref}><span className={styles.helpIcon}><MapPin size={16} aria-hidden="true" /></span><span>{language === "bn" ? "পথ-এ পরের ভিজিটে নিন" : "Take to your next Poth visit"}<small>{language === "bn" ? "তালিকাটি ডাক্তারকে দেখাতে পারবেন" : "Show your list to your doctor"}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
+            <Link className={styles.railLink} href={visitHref}><span className={styles.helpIcon}><MapPin size={16} aria-hidden="true" /></span><span>{language === "bn" ? "পথ-এ পরের ভিজিটে নিন" : "Take to your next Poth visit"}<small>{language === "bn" ? "তালিকাটি ডাক্তারকে দেখাতে পারবেন" : "Show your list to your doctor"}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>
           </section>
           <section id="barta-help" tabIndex={-1} aria-labelledby="barta-help-title">
             <h2 id="barta-help-title" className={styles.railHead}>{t.help}</h2>

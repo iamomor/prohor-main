@@ -26,9 +26,9 @@ function SaveAll({ items, locale, label, account }: { items: string[]; locale: L
       <button type="button" className={styles.read} onClick={save}>{label}</button>
       {status === "saved" && <Link href={visitQuestionsHref} className={styles.read}>{t(locale, "See my visit questions", "আমার ভিজিটের প্রশ্ন দেখুন")}</Link>}
       <p role="status" className="w-full text-sm">
-        {status === "saved" ? t(locale, "Saved in this tab for your visit.", "ভিজিটের জন্য এই ট্যাবে রাখা হয়েছে।")
+        {status === "saved" ? t(locale, "Saved for your visit — see it in the Questions tab and in Poth.", "ভিজিটের জন্য রাখা হয়েছে — ডাক্তারকে জিজ্ঞাসা ট্যাবে ও পথে দেখতে পারবেন।")
           : status === "full" ? t(locale, "Your visit list is full. Remove one first.", "ভিজিটের তালিকা ভরে গেছে। আগে একটি সরান।")
-            : status === "unavailable" ? t(locale, "Could not save in this tab.", "এই ট্যাবে রাখা গেল না।") : ""}
+            : status === "unavailable" ? t(locale, "Could not save the question.", "প্রশ্নটি রাখা গেল না।") : ""}
       </p>
     </div>
   );

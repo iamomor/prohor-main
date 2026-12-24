@@ -33,6 +33,8 @@ import "./prohor-voice.css";
 const hiddenPaths = ["/neutral"];
 const SETTINGS_KEY = "prohor-voice-settings-v1";
 const SERVER_CONSENT_KEY = "prohor-dictation-server-consent";
+/** First tap on the floating talk button: consent card before any microphone start (session only). */
+const MIC_CONSENT_KEY = "prohor-voice-mic-consent";
 /** Her answer about Whisper, kept on this device ("yes"/"no"). sessionStorage marks that this visit already asked. */
 // Whisper writes every spoken turn when the server has it; the browser's own listening is the fallback. Never asked:
 // only the Voice settings switch turns it off on this device.
@@ -1086,6 +1088,16 @@ function VoiceCircle({ pathname }: { pathname: string }) {
       setStatus(w({ en: "Type a command here, or use the diary’s text box or phrase board to write privately.", bn: "এখানে নির্দেশ লিখুন, অথবা ব্যক্তিগতভাবে লিখতে ডায়েরির লেখার ঘর বা বাক্যের বোর্ড ব্যবহার করুন।" }));
       return;
     }
+    // Consent first: the floating button must never start the microphone
+    // before she has seen where her voice goes and agreed (same disclosure
+    // as the Barta mic). Agreeing is remembered for this session only.
+    let micConsented = false;
+    try { micConsented = sessionStorage.getItem(MIC_CONSENT_KEY) === "yes"; } catch { micConsented = false; }
+    if (!micConsented) {
+      setOpen(true);
+      setPending({ type: "consent" });
+      return;
+    }
     window.clearTimeout(collapseTimer.current);
     const id = ++session.current;
     // A card waiting for her answer stays: this microphone is how she answers it (name, email, yes, a choice).
@@ -1555,10 +1567,11 @@ function VoiceCircle({ pathname }: { pathname: string }) {
 
           {pending?.type === "consent" && (
             <div className="prohor-voice-card">
-              <p>{w({ en: "This browser cannot write down speech by itself. Send your spoken words online to write them down? Nothing is kept. You can type instead.", bn: "এই ব্রাউজার নিজে কথা লিখতে পারে না। লেখার জন্য আপনার কথা অনলাইনে পাঠাব? কিছু রাখা হয় না। চাইলে লিখে দিতে পারেন।" })}</p>
+              <p>{w({ en: "Before the microphone starts: your voice is sent online to be written down (your browser's speech service, or PROHOR's transcription service). PROHOR does not store the audio; only the written words are used. Agree to start speaking, or type instead.", bn: "মাইক চালু হওয়ার আগে জেনে নিন: আপনার কথা লেখায় বদলাতে অনলাইনে পাঠানো হয় (ব্রাউজারের কণ্ঠ-সেবা, অথবা প্রহরের লেখা-করার সেবা)। প্রহর অডিও রাখে না; শুধু লেখা কথাটাই ব্যবহার হয়। রাজি হলে বলা শুরু করুন, না হলে লিখে দিন।" })}</p>
               <div className="prohor-voice-row">
-                <button type="button" className="prohor-voice-btn primary" onClick={() => { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
+                <button type="button" className="prohor-voice-btn primary" onClick={() => { try { sessionStorage.setItem(SERVER_CONSENT_KEY, "yes"); sessionStorage.setItem(MIC_CONSENT_KEY, "yes"); } catch { /* consent still applies to this tap via pending clear below */ } setPending(null); void startListening(); }}>{w({ en: "Agree and speak", bn: "রাজি, বলব" })}</button>
                 <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); input.current?.focus(); }}>{w({ en: "Type instead", bn: "লিখে দেব" })}</button>
+                <button type="button" className="prohor-voice-btn" onClick={() => { setPending(null); close(); }}>{w({ en: "Cancel", bn: "বাতিল" })}</button>
               </div>
             </div>
           )}

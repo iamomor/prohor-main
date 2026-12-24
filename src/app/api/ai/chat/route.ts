@@ -73,7 +73,7 @@ async function decisionReply(answer: BartaAnswer, language: BartaRequest["langua
       ...extras,
       action_level: consult ? "see_provider" : "info",
       abstained: false,
-      confidence: "high",
+      confidence: "source_supported",
       [language === "bn" ? "answer_bn" : "answer_en"]: answer.answer,
       ...(answer.claims && { claims: answer.claims.map((claim) => ({ ...claim, chunk_ids: [claim.chunkId] })) }),
     }), status);
