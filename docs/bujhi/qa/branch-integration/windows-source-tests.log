@@ -1,0 +1,14 @@
+✔ first-24h never claims empty plan while account scope is pending (8.1833ms)
+✔ closed request heading and close action update on server confirmation (1.8073ms)
+✔ saved language renders in first paint via cookie mirror (4.9202ms)
+✔ hub cards prefetch their routes (no click delay, same UI) (1.1828ms)
+✔ records/recipients: error is not empty, retry exists, stale loads ignored (2.8497ms)
+✔ hub load error offers retry; load-more keeps cursor on failure (2.2706ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 380.2253

@@ -1,0 +1,5 @@
+﻿source_id,source_label,handling,url
+14,paired positive and negative,No side labels inferred. Check duplication with 15.,https://commons.wikimedia.org/wiki/File%3AUrine_Pregnancy_Test_Positive_and_Negative.jpg
+15,paired positive and negative,Same photographer. Keep with 14.,https://commons.wikimedia.org/wiki/File%3AUrine_Pregnancy_test_positive_and_negative_devices.jpg
+16,positive,Illustration only. No timing or lot.,https://commons.wikimedia.org/wiki/File%3APregnancy_Test_Positive.jpg
+17,"invalid per description, negative filename",Quarantine. Description says control absent. Never train as negative.,https://commons.wikimedia.org/wiki/File%3ANegative_Pregnancy_Test.JPG

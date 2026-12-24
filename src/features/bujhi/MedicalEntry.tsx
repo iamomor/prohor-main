@@ -75,14 +75,12 @@ export function MedicalEntry({ recordsHref = "/demo/jibonrekha", initialMethod =
     </header>
     <div hidden={method === null || method === "review"}><div className="grid w-full min-w-0 grid-cols-1 gap-6 py-6">
       <div hidden={method !== "manual"}><ManualMedicalEntry onDraft={acceptDraft} /></div>
-      <div hidden={method !== "image"}><ImageMedicalEntry active={method === "image"} onDraft={acceptDraft} onManual={() => setMethod("manual")} /></div>
+      <div hidden={method !== "image"}><button type="button" className="min-h-12 rounded-control px-3 font-semibold text-pro-primary underline" onClick={()=>setMethod(null)}>বুঝিতে ফিরুন · Back to Bujhi</button><ImageMedicalEntry active={method === "image"} onDraft={acceptDraft} onManual={() => setMethod("manual")} /></div>
       <div hidden={method !== "voice"}><VoiceMedicalEntry active={method === "voice"} onDraft={acceptDraft} /></div>
     </div></div>
     <div hidden={method !== "review"} ref={reviewFocus} tabIndex={-1} aria-label="Draft review">
       {drafts.length > 1 && <nav aria-label="Choose draft" className="mx-auto flex max-w-4xl flex-wrap gap-3 p-4">{drafts.map((report) => <button key={report.id} onClick={() => setActiveId(report.id)} aria-pressed={activeId === report.id} className="min-h-12 rounded-control border border-pro-primary p-3">{report.name}</button>)}</nav>}
-      {drafts.map((report) => <div key={report.id} hidden={activeId !== report.id}><ReportReview report={report} recordsHref={recordsHref} source={sources[report.id]} onNew={() => { setMethod(null); requestAnimationFrame(() => document.getElementById("bujhi-title")?.focus()); }} /></div>)}
+      {drafts.map((report) => <div key={report.id} hidden={activeId !== report.id}><ReportReview active={activeId===report.id} report={report} recordsHref={recordsHref} source={sources[report.id]} onUploadBack={() => setMethod("image")} onResume={() => {setActiveId(report.id);setMethod("review");}} onNew={() => { setMethod(null); requestAnimationFrame(() => document.getElementById("bujhi-title")?.focus()); }} /></div>)}
     </div>
   </div>;
 }
-
-

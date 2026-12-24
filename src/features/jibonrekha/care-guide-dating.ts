@@ -11,8 +11,8 @@ export function recordedPregnancyWeek(dates: RecordedDates, asOf: string) {
   const period = calendarTime(dates.lmp);
   const due = calendarTime(dates.due);
   if (current === null || (period === null && due === null)) return null;
-  const basis = period !== null ? "period" : "due";
-  const elapsed = Math.floor((current - (period ?? (due! - 280 * 86400000))) / 86400000);
+  const basis = due !== null ? "due" : "period";
+  const elapsed = Math.floor((current - (due !== null ? due - 280 * 86400000 : period!)) / 86400000);
   if (elapsed < 0 || elapsed > 294) return null;
   return { weeks: Math.floor(elapsed / 7), days: elapsed % 7, basis } as const;
 }

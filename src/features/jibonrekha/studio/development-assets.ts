@@ -39,5 +39,5 @@ export const developmentAssets: readonly DevelopmentAsset[] = [
 export const reviewed3dModels: readonly DevelopmentAsset[] = developmentAssets.filter(asset => asset.format === "glb" && asset.clinicalReview === "reviewed");
 
 export function assetForWeek(week: number) {
-  return developmentAssets.find(asset => week >= asset.weeks[0] && week <= asset.weeks[1]) ?? developmentAssets[developmentAssets.length - 1];
+  return developmentAssets.find(asset => week >= asset.weeks[0] && week <= asset.weeks[1]) ?? developmentAssets[0];
 }

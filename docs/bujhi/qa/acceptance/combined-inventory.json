@@ -1,0 +1,4519 @@
+[
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD01.pdf",
+    "format": "pdf",
+    "family": "BD01",
+    "bytes": 2387,
+    "sha256": "467278b7609889ad763b8a1ac4f85f6e50f9c965e89076af09fb63a503d8f5b7",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD01.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD01_alt.pdf",
+    "format": "pdf",
+    "family": "BD01",
+    "bytes": 2606,
+    "sha256": "086a8ce139bdd3a68c77a2627ab8f3cdf0be5c8d09c82eecf75a3156ed0dabc7",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD01_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD02.jpg",
+    "format": "jpg",
+    "family": "BD02",
+    "bytes": 62156,
+    "sha256": "873c765904c3c4e2f2f887be25f2170b09d82f90fdef36765b165271fdec4996",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD02.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD02.pdf",
+    "format": "pdf",
+    "family": "BD02",
+    "bytes": 2366,
+    "sha256": "e948a3a1b28b6b6549e8a473b2d5d960d77844b4e8427559502fa4070c42863f",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD02.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD02_alt.pdf",
+    "format": "pdf",
+    "family": "BD02",
+    "bytes": 2590,
+    "sha256": "a49e6d332788c81f529b560abdd9e2f92ee64048b9edcc265e5108b896176c1c",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD02_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD02_bn.png",
+    "format": "png",
+    "family": "BD02",
+    "bytes": 103561,
+    "sha256": "850c203c05cb927269966d940a24998dc8806eeffb0df378afd33a8092aef060",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD02_bn.png"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD03.pdf",
+    "format": "pdf",
+    "family": "BD03",
+    "bytes": 2278,
+    "sha256": "7e87829e6e7c94309924c94e2a7e1a756f48806c1141060bc2536079474f57d2",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD03.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD04.pdf",
+    "format": "pdf",
+    "family": "BD04",
+    "bytes": 2242,
+    "sha256": "38a24580f150055e24f3f8524364acfcae80adc3ea1f31cf31a4cf8504b8676e",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD04.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD05.jpg",
+    "format": "jpg",
+    "family": "BD05",
+    "bytes": 55357,
+    "sha256": "81acdb1098ce155029dc386c2c59faffeabcd5970ad8c2162ae038e6f8ebd48a",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD05.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD05.pdf",
+    "format": "pdf",
+    "family": "BD05",
+    "bytes": 2200,
+    "sha256": "a310c08d819e807b610a95ac6b3d75920edfe6fad65d7159b916156184d1cfc2",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD05.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD06.pdf",
+    "format": "pdf",
+    "family": "BD06",
+    "bytes": 2280,
+    "sha256": "a072e0c53bc9b7772d331cd3466da4675a1c81bb8d22cb8d76183a099da70fff",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD06.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD07.pdf",
+    "format": "pdf",
+    "family": "BD07",
+    "bytes": 2281,
+    "sha256": "bf393a1c651d2a11eb14475870e02222ac312919eef3a0ab3b36d4a7a61f7624",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD07.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD08.pdf",
+    "format": "pdf",
+    "family": "BD08",
+    "bytes": 2271,
+    "sha256": "aa492a59ea8a9c83de1fe07d5370531b32225834d7d25fa2a8127a807a4c37a0",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD08.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD08_alt.pdf",
+    "format": "pdf",
+    "family": "BD08",
+    "bytes": 2503,
+    "sha256": "9cc01b71b3f8024a180890897a7d0c8d8e9f723c47323c3b44ae10ff559c3075",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD08_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD09.jpg",
+    "format": "jpg",
+    "family": "BD09",
+    "bytes": 60577,
+    "sha256": "8086eb63231d9a257cd954597eb0f09007ec65ed632dc73d23be425247c38f8e",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD09.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD09.pdf",
+    "format": "pdf",
+    "family": "BD09",
+    "bytes": 2278,
+    "sha256": "d3fa4628624b5f74f169d5d192f11237bf7e83b0d724ec2de7d4ba5591bb4de6",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD09.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD09_bn.png",
+    "format": "png",
+    "family": "BD09",
+    "bytes": 104691,
+    "sha256": "91ee2aeea1006ed4e6b1bf8748172e9412763893bb7b6688ec33e643bf44b9d8",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD09_bn.png"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD10.pdf",
+    "format": "pdf",
+    "family": "BD10",
+    "bytes": 2278,
+    "sha256": "02903b91d0d42af697227fec050a079411d76faa09c662bf177aa20e36e5b62b",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD10.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD11.pdf",
+    "format": "pdf",
+    "family": "BD11",
+    "bytes": 2280,
+    "sha256": "ebf46e6d93180be3a0e5f204c924e2c1b2a31e8dba5ddafe36c7ccb2e92776ae",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD11.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD12.jpg",
+    "format": "jpg",
+    "family": "BD12",
+    "bytes": 58644,
+    "sha256": "3f60a5da89dbaac0ded778402bae25fe23bf919f76889dbb9d2e4247496b6cd9",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD12.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD12.pdf",
+    "format": "pdf",
+    "family": "BD12",
+    "bytes": 2243,
+    "sha256": "59e21f935a640b6475053bf7146f07db00aa8e885f661424af4a460a4fd7b658",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD12.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD13.pdf",
+    "format": "pdf",
+    "family": "BD13",
+    "bytes": 2277,
+    "sha256": "68b812c3cc8fc9cfa316f13067f858f19e3235a557a659a99ce565bb90f7012d",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD13.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD14.pdf",
+    "format": "pdf",
+    "family": "BD14",
+    "bytes": 2207,
+    "sha256": "b3b24fc9762d71bda7603bbc2a6eb4fd55efa31ceeba41b1c4b7314f877af3d8",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD14.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD14_alt.pdf",
+    "format": "pdf",
+    "family": "BD14",
+    "bytes": 2449,
+    "sha256": "3f645caf3328181ff951b304a9d2a74ccc104fd01ad79c97038526058c104900",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD14_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD15.pdf",
+    "format": "pdf",
+    "family": "BD15",
+    "bytes": 2261,
+    "sha256": "bf37648dbf70c9af841129e98b2407348e0088d8c31c262a2b5af8bffd847782",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD15.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD16.pdf",
+    "format": "pdf",
+    "family": "BD16",
+    "bytes": 2205,
+    "sha256": "504e44ca8bbc1944d5cb69d40697489a7ff1469b6f12a6758c58249854728ddd",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD16.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD17.pdf",
+    "format": "pdf",
+    "family": "BD17",
+    "bytes": 2462,
+    "sha256": "538a1fb0e1e733c9dd1193b0c00201f67ab5728a1025e2d1749847c33945e43c",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD17.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD17_two_pages.pdf",
+    "format": "pdf",
+    "family": "BD17",
+    "bytes": 94331,
+    "sha256": "f5e90ea3d38c8464c3adeaf8ee80f686b008e7287c450dca0471c6d639be2607",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD17_two_pages.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18.jpg",
+    "format": "jpg",
+    "family": "BD18",
+    "bytes": 62575,
+    "sha256": "f8e384148fe853e3355e4e79c2e385a0c4904b90e6dc564f4f974b623a49d83d",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18.pdf",
+    "format": "pdf",
+    "family": "BD18",
+    "bytes": 2340,
+    "sha256": "ae929c971c75f64ef7126a0c2327e878404ced0b1dc0a6e49ccbfcf737f58440",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18_alt.pdf",
+    "format": "pdf",
+    "family": "BD18",
+    "bytes": 2566,
+    "sha256": "1bd41d435e37d7eed0e09ac211f74238018b9d047e62ae2ac498c1fa67fbba52",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18_bn.png",
+    "format": "png",
+    "family": "BD18",
+    "bytes": 101374,
+    "sha256": "7c498b5c3e9e9b6b0b048ad82092e3b42b0f115adb363a8f7efa5b295bf1c363",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18_bn.png"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18_scan.pdf",
+    "format": "pdf",
+    "family": "BD18",
+    "bytes": 77677,
+    "sha256": "7ccd9e122388b2e8848a8288bc28da0d4be0d39b363b770b328d10ee732e181a",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18_scan.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD19.pdf",
+    "format": "pdf",
+    "family": "BD19",
+    "bytes": 2320,
+    "sha256": "b4870b69e42ff52e00c6e87cf72c14357c0079890d8fb21479146506a644cdf1",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD19.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD20.jpg",
+    "format": "jpg",
+    "family": "BD20",
+    "bytes": 57334,
+    "sha256": "526119084413fb5069065ebbcfc15946f4b16a534285c9bcae2683f301e4c976",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD20.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD20.pdf",
+    "format": "pdf",
+    "family": "BD20",
+    "bytes": 2246,
+    "sha256": "8883c29ff62d033f344d76b20db8ef799dc750645c746156df135e67723a6db0",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD20.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD21.pdf",
+    "format": "pdf",
+    "family": "BD21",
+    "bytes": 2240,
+    "sha256": "1098e1601d801868e356b8e7a7b26f8cabcae0d75b8bee0a2eba9c8ea2a1a567",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD21.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD22.pdf",
+    "format": "pdf",
+    "family": "BD22",
+    "bytes": 2286,
+    "sha256": "287f97257f1bb483af89a13fdd7221a49b1ed3be9ad239d2e4b7e75d55f052bc",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD22.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD22_alt.pdf",
+    "format": "pdf",
+    "family": "BD22",
+    "bytes": 2521,
+    "sha256": "7c842452d160e8edd6f3e189477ee1bd23d6de6b6d48ecb75f8a743007e394b8",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD22_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD23.jpg",
+    "format": "jpg",
+    "family": "BD23",
+    "bytes": 57962,
+    "sha256": "8321f2208c6866d0f9a7defffb7d519ad7b170f1c7e783c9fec2fa32f518c978",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD23.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD23.pdf",
+    "format": "pdf",
+    "family": "BD23",
+    "bytes": 2272,
+    "sha256": "19257fe7407beee2aa2723e3551e16f6fb08e9cc5ddcf1524407f18f39772c00",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD23.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD24.pdf",
+    "format": "pdf",
+    "family": "BD24",
+    "bytes": 2263,
+    "sha256": "46a36acd6f869f7039575e6bde0618cc47d5285118ff04683a882ec40034f327",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD24.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD25.pdf",
+    "format": "pdf",
+    "family": "BD25",
+    "bytes": 2267,
+    "sha256": "d9b5c4ab6fd34680ab537b3de0c52ec3ec48111a72c5617931a6ce4128dfece0",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD25.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD25_alt.pdf",
+    "format": "pdf",
+    "family": "BD25",
+    "bytes": 2498,
+    "sha256": "0a1849077a731e9c5c44fa83f43327c369df65e1c37cf78df692f8d4f9b39448",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD25_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD26.jpg",
+    "format": "jpg",
+    "family": "BD26",
+    "bytes": 58472,
+    "sha256": "62379f3221f3a397d6f0d4ac4c361567d90f1222c7e5cbbccbde2c55ddc81939",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD26.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD26.pdf",
+    "format": "pdf",
+    "family": "BD26",
+    "bytes": 2255,
+    "sha256": "ff517f8f9b5a856c0102bf787123eba7a6ce25745b2f5dc68de17917a44535b6",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD26.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD27.pdf",
+    "format": "pdf",
+    "family": "BD27",
+    "bytes": 2193,
+    "sha256": "4c0958b0e0dbecff9b09bce9165c1e6de05f40f1af47c1018c0fa657dfdcfc11",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD27.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD28.pdf",
+    "format": "pdf",
+    "family": "BD28",
+    "bytes": 2385,
+    "sha256": "b811e85eef1f12e37a1b2c395fe304907b8941b47068fa182dde8f63248064bb",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD28.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD28_alt.pdf",
+    "format": "pdf",
+    "family": "BD28",
+    "bytes": 2198,
+    "sha256": "a5ad900806951f4234f9b46e4c69af53a790acd64fada8f88ed73216f185df53",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD28_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD29.jpg",
+    "format": "jpg",
+    "family": "BD29",
+    "bytes": 63180,
+    "sha256": "6aac5512ea9b6276aa1b59f661956f1134c0d1582bf19d69f715797168ddec92",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD29.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD29.pdf",
+    "format": "pdf",
+    "family": "BD29",
+    "bytes": 2356,
+    "sha256": "a138e20c71ab1baa56c4c34a49f29ce5db99acd76339076e62914878b3033a5f",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD29.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD29_alt.pdf",
+    "format": "pdf",
+    "family": "BD29",
+    "bytes": 2188,
+    "sha256": "2dfbf898857725bcc421347c217abaa8335d8f0f2964c9acdba3a7167ec90f2e",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD29_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD30.pdf",
+    "format": "pdf",
+    "family": "BD30",
+    "bytes": 2328,
+    "sha256": "c0ad22d9ed668be2b90e8fc4da2bf418f7d90098be34fbe4fc99d7482369f828",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD30.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD31.pdf",
+    "format": "pdf",
+    "family": "BD31",
+    "bytes": 2281,
+    "sha256": "d7fd307540f51877d3ff18a2c565e540ccf33c321d2b46ca07c81d1aa2b45e5c",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD31.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD32.pdf",
+    "format": "pdf",
+    "family": "BD32",
+    "bytes": 2457,
+    "sha256": "598fe020c39d3be2e91c51bca641cb9eead60142225476e269beb12cf3ff477b",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD32.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD32_alt.pdf",
+    "format": "pdf",
+    "family": "BD32",
+    "bytes": 2246,
+    "sha256": "7a1ac869f0025f1fd12521923a61918ff62010535172a86af2b846f26f3c885c",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD32_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD33.jpg",
+    "format": "jpg",
+    "family": "BD33",
+    "bytes": 66265,
+    "sha256": "cbf50efa3215e5b274d962cda9169827513017fc5dd68d502ada452c1f0bd904",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD33.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD33.pdf",
+    "format": "pdf",
+    "family": "BD33",
+    "bytes": 2387,
+    "sha256": "4c196057f2adf419186fa6645da52e6a19de1f51ab590037d409c10fcd86ad07",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD33.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD33_alt.pdf",
+    "format": "pdf",
+    "family": "BD33",
+    "bytes": 2215,
+    "sha256": "d3f180d7df44a35bf4661e749a97d223a3d15d48a71c2403b302f7080b73f183",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD33_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD33_bn.png",
+    "format": "png",
+    "family": "BD33",
+    "bytes": 118987,
+    "sha256": "4826b1f689fa7208c8ae45f39335e41ec6fa3feb314ee3db94a82f0732d51f37",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD33_bn.png"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD34.pdf",
+    "format": "pdf",
+    "family": "BD34",
+    "bytes": 2302,
+    "sha256": "ff7d630057fe36ff0a7fa80b83b709627d048c21b0b2654354f22263debd9011",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD34.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD34_alt.pdf",
+    "format": "pdf",
+    "family": "BD34",
+    "bytes": 2164,
+    "sha256": "ca9e8f4dd2fcf5e7067e687836e4b73fde79196be69baaf8c59c0f76788eb203",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD34_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD35.pdf",
+    "format": "pdf",
+    "family": "BD35",
+    "bytes": 2331,
+    "sha256": "d537b428bd6795d387c5b204fb0f9745d369924ddb03dd5bee9017340c529690",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD35.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD35_alt.pdf",
+    "format": "pdf",
+    "family": "BD35",
+    "bytes": 2158,
+    "sha256": "57020a7dbab8501f156a859bbd0fb026ca81b689e643ff662dd0d46b4138c850",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD35_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD36.jpg",
+    "format": "jpg",
+    "family": "BD36",
+    "bytes": 63144,
+    "sha256": "6ecf77242076535016309568d3ec3dca67034acc6618bebce208146a9d5e0a18",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD36.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD36.pdf",
+    "format": "pdf",
+    "family": "BD36",
+    "bytes": 2328,
+    "sha256": "e3094a7bf78c2230a4dd0bf5885472e62583252c192d739d4b9fc42f8c414435",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD36.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD37.pdf",
+    "format": "pdf",
+    "family": "BD37",
+    "bytes": 2283,
+    "sha256": "784ea1ca0d209aca206c7258cdaa7239690db8142dbbb8ff4ed28f40109b04b9",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD37.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD38.pdf",
+    "format": "pdf",
+    "family": "BD38",
+    "bytes": 2246,
+    "sha256": "2cee115f715d1ffd885fc0ee0983d506804691b92bc81163e1bf3f170befa3cd",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD38.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD38_alt.pdf",
+    "format": "pdf",
+    "family": "BD38",
+    "bytes": 2114,
+    "sha256": "bcc1cde14eeb9194e0e5475e8daa65a2a199a67fef66993b7a30685404a4585a",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD38_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD39.jpg",
+    "format": "jpg",
+    "family": "BD39",
+    "bytes": 62322,
+    "sha256": "92a29475ba49fb51b92fc15664bd63f0f70ccf7fd38fd364c242583043f379d9",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD39.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD39.pdf",
+    "format": "pdf",
+    "family": "BD39",
+    "bytes": 2330,
+    "sha256": "9c0435dd70c4179f1bd21e6a25540a6ee7a252def8a4b2e764220a2ea9f055be",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD39.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD40.pdf",
+    "format": "pdf",
+    "family": "BD40",
+    "bytes": 2362,
+    "sha256": "5a1497e1c7f01884db133544dc05e4c46544a0523f43f89a6e6620d0c2ce649d",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD40.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD41.pdf",
+    "format": "pdf",
+    "family": "BD41",
+    "bytes": 2362,
+    "sha256": "d9c6ef5fd02cb2c3a6ba5e680ab2ddb9bbd04217f6b0d8b5da813163e048da20",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD41.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD42.pdf",
+    "format": "pdf",
+    "family": "BD42",
+    "bytes": 2317,
+    "sha256": "1cf3d4c6f834a64c31a259c3d6847012b6380d0861820ac2ef7e5bf3f66349d4",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD42.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD43.pdf",
+    "format": "pdf",
+    "family": "BD43",
+    "bytes": 2326,
+    "sha256": "91955908a7b1230f1f09aac8fcf49516e4964d68235ef62d3ccfa0c59c57daa7",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD43.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD44.pdf",
+    "format": "pdf",
+    "family": "BD44",
+    "bytes": 2290,
+    "sha256": "95caa04cf5dcc834a82ac4e20942bd3b06c852c4232841a860623c0bde871dc0",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD44.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD45.pdf",
+    "format": "pdf",
+    "family": "BD45",
+    "bytes": 2221,
+    "sha256": "281e951c92291389786df0a2097f6378201c53b5cd5615919ec70456d7f34b15",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD45.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD46.jpg",
+    "format": "jpg",
+    "family": "BD46",
+    "bytes": 62880,
+    "sha256": "2a88c2704b7e59f6709c2c5eef97aac097f7cbf9ec31f24fa3453cf626d1154e",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD46.jpg"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD46.pdf",
+    "format": "pdf",
+    "family": "BD46",
+    "bytes": 2338,
+    "sha256": "ebf644ac4f38ae4d2fc39fb220c4d3ce783dc2313ee6f8b167308ca4a55218e2",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD46.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD46_alt.pdf",
+    "format": "pdf",
+    "family": "BD46",
+    "bytes": 2169,
+    "sha256": "c90fa82db43fc7a33af7339eff7e73be7f167f8944a82cbf8968edd0fca4cfdf",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD46_alt.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD46_bn.png",
+    "format": "png",
+    "family": "BD46",
+    "bytes": 104784,
+    "sha256": "90d26e974ee0bda16ce3e6e3b93dcbc161f888a7bab3a23b9dfee0d80a12b815",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD46_bn.png"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD47.pdf",
+    "format": "pdf",
+    "family": "BD47",
+    "bytes": 2253,
+    "sha256": "7f09c46b6354af3caec144325450f69446729f3c0c1538140d5cb9da195c096e",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD47.pdf"
+    ]
+  },
+  {
+    "collection": "supplied-bd",
+    "path": "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/different_records.pdf",
+    "format": "pdf",
+    "family": "different_records.pdf",
+    "bytes": 4790,
+    "sha256": "e7811780128411fa4860d95e909af7f9a0771e5f8d02b26a01fd45fdf35ea436",
+    "byteDuplicates": [
+      "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/different_records.pdf"
+    ]
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/final-holdout/final-panel.pdf",
+    "format": "pdf",
+    "family": "final-panel.pdf",
+    "bytes": 23635,
+    "sha256": "22820182330ebb4fe03273faa17ec23177bd0f6cf6244dffff5d7c627d359654",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/final-holdout/final-panel.png",
+    "format": "png",
+    "family": "final-panel.png",
+    "bytes": 20467,
+    "sha256": "98956b49d83707dc4ee18152ad57866e0426b694f1dfdfc3b5e1025f98df4517",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/final-holdout/final-urine.pdf",
+    "format": "pdf",
+    "family": "final-urine.pdf",
+    "bytes": 29077,
+    "sha256": "b461eb82009f578365a05c52762c8f0dcf1f86681151a5d10f0e4796f4ce0847",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/final-holdout/final-urine.png",
+    "format": "png",
+    "family": "final-urine.png",
+    "bytes": 27575,
+    "sha256": "7775d8227b3e6cff8e91b6c2f86fc080361c29d2f433497933816ebf8bfcfd62",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/final-holdout/final-written.pdf",
+    "format": "pdf",
+    "family": "final-written.pdf",
+    "bytes": 21722,
+    "sha256": "22f36b1ec34586a02ac1ca1c8e536de790c4e55187b2c02fee099034c3d151e8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/final-holdout/final-written.png",
+    "format": "png",
+    "family": "final-written.png",
+    "bytes": 24584,
+    "sha256": "c7ec4432559b239cfb34a71a516539bd80e20431a1dc22ca24ee3a39b081dca8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/holdout/held-thyroid.pdf",
+    "format": "pdf",
+    "family": "held-thyroid.pdf",
+    "bytes": 32598,
+    "sha256": "bb1b92156547d035792e8cc718edf22a96e47cc11f7a1137689b65617a6747ec",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/holdout/held-thyroid.png",
+    "format": "png",
+    "family": "held-thyroid.png",
+    "bytes": 28653,
+    "sha256": "bab14205ab2df707b83fe90b795aa4a0d00e009d80a063b4804b658e5238aee2",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/holdout/held-urine.pdf",
+    "format": "pdf",
+    "family": "held-urine.pdf",
+    "bytes": 38424,
+    "sha256": "fa5ece758a34a491f53a8d6f2bb7df1c4fd33d70c46be7fbe64d109d99c82ba5",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/holdout/held-urine.png",
+    "format": "png",
+    "family": "held-urine.png",
+    "bytes": 32772,
+    "sha256": "1de2ecb336248077fa071e4e7f65266d2b8c066838bbcf7d138a43e51588fe1a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/holdout/held-written.pdf",
+    "format": "pdf",
+    "family": "held-written.pdf",
+    "bytes": 32285,
+    "sha256": "3c6391bcb445c7aed9114e973fd2ac25f16aed9a7199a39fc65803d9dd93ee60",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/holdout/held-written.png",
+    "format": "png",
+    "family": "held-written.png",
+    "bytes": 38780,
+    "sha256": "74477fc5400205568cb900d3cbbfe8804a14c5df814dc9fa44f03133953d700d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/antenatal.pdf",
+    "format": "pdf",
+    "family": "antenatal.pdf",
+    "bytes": 42810,
+    "sha256": "bac514a091fdb55e990810c80d4a8e209ce19b02b3649405fd1fee057c2bac79",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/antenatal.png",
+    "format": "png",
+    "family": "antenatal.png",
+    "bytes": 29701,
+    "sha256": "1c0cbf4d53cdf26d866e2812c7b139e4157de99a80ddaf827281ae36042c65c1",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/bangla.pdf",
+    "format": "pdf",
+    "family": "bangla.pdf",
+    "bytes": 53542,
+    "sha256": "e100eb707e84c809bdbe476e61a62f72c4c1e55154b8299778549262a39d5508",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/bangla.png",
+    "format": "png",
+    "family": "bangla.png",
+    "bytes": 31684,
+    "sha256": "22f7811f7b28dad1c54acafb2ea644f7ed7b6991c04153a3d156ff069b6b401b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/cbc.pdf",
+    "format": "pdf",
+    "family": "cbc.pdf",
+    "bytes": 45758,
+    "sha256": "01f213fba1f3b8bc9119ceecd44b69d65a179c43c8990fd1580d9b3f9c53b555",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/cbc.png",
+    "format": "png",
+    "family": "cbc.png",
+    "bytes": 38035,
+    "sha256": "a4d58d6c5c4a950c492ca05e87c9d451cd8cf6da550f81a1aa05ce04b0ecc4e5",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/liver-kidney.pdf",
+    "format": "pdf",
+    "family": "liver-kidney.pdf",
+    "bytes": 43811,
+    "sha256": "62cc3105e54579c2c310602451a615c4c6f8504d1d957be771108118fe558b25",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/liver-kidney.png",
+    "format": "png",
+    "family": "liver-kidney.png",
+    "bytes": 31045,
+    "sha256": "5da2ae13c8f03007ada08c2ee9ebe52c5a1388a2b5b0657f172ac046a661d2a6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/low-quality.png",
+    "format": "png",
+    "family": "low-quality.png",
+    "bytes": 9243,
+    "sha256": "6313b004d96065e0c985f010dc1d69731ed23cf0c910be8e399b9dc66c382e6b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/mixed.pdf",
+    "format": "pdf",
+    "family": "mixed.pdf",
+    "bytes": 43531,
+    "sha256": "9acdfa18f0e6acb2f69e658bcf15ad812d948120cfdba65041eac4d7e843d9ef",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/ogtt.pdf",
+    "format": "pdf",
+    "family": "ogtt.pdf",
+    "bytes": 40841,
+    "sha256": "8f652dce20d055a379948737cb651a055ff553816c897a3c3cccc4e247097abc",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/ogtt.png",
+    "format": "png",
+    "family": "ogtt.png",
+    "bytes": 29872,
+    "sha256": "1c00da91755111aa737f427b62d91a9659e5a4788dec9ee99dcb558f851b4ea0",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/thyroid.pdf",
+    "format": "pdf",
+    "family": "thyroid.pdf",
+    "bytes": 40984,
+    "sha256": "b56fcc449874712cb1504646e2fc815ddb0134bd90d80520e4559bfa6fa3e3e1",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/thyroid.png",
+    "format": "png",
+    "family": "thyroid.png",
+    "bytes": 27458,
+    "sha256": "5c693f8201d743d96393fc4ff8366f7f6d525c6d5a8d0873d40d0e8322f7b805",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/ultrasound.pdf",
+    "format": "pdf",
+    "family": "ultrasound.pdf",
+    "bytes": 39854,
+    "sha256": "13caa4cf819058571b1344ee68a63bfb95b7adf58a2e7840a2e632d592f6135f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/ultrasound.png",
+    "format": "png",
+    "family": "ultrasound.png",
+    "bytes": 42826,
+    "sha256": "7adfbf5f7495c619f65a24ca31686b66ec513118ae593732f97a7916ef2558c7",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/urine.pdf",
+    "format": "pdf",
+    "family": "urine.pdf",
+    "bytes": 43214,
+    "sha256": "32d8032358b3644f1fb396cbdc35efa77d784fc20505ab74faf632b669f8265a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/acceptance/reports/urine.png",
+    "format": "png",
+    "family": "urine.png",
+    "bytes": 35390,
+    "sha256": "fd7deb9e0bdee4e2b440ea0e0a5cea7401e74c90534a9057c404b979494fd912",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD80.pdf",
+    "format": "pdf",
+    "family": "BD80",
+    "bytes": 1304,
+    "sha256": "7e18dd07b52f408699cc5bff342a5c4edb3fdaf551a928cbb13e8db6849660d6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD80_alt.pdf",
+    "format": "pdf",
+    "family": "BD80",
+    "bytes": 1304,
+    "sha256": "7e7eca09cfdec945fa2d9571e676b0b82a8a6b5ed0cc829d54603be7f846a600",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD81.pdf",
+    "format": "pdf",
+    "family": "BD81",
+    "bytes": 1158,
+    "sha256": "42334ae4ec7a4d5561f6a2553187cdfad51a0250e7de73974012a6c464f1395a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD81_alt.pdf",
+    "format": "pdf",
+    "family": "BD81",
+    "bytes": 1158,
+    "sha256": "e3cb58a42e82803abf88858c2a492ed14a694df86922603e60b987c9f55f6f9d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD82.pdf",
+    "format": "pdf",
+    "family": "BD82",
+    "bytes": 1208,
+    "sha256": "52d8333890c11a4e5dd2b13221c97ca091d7cddf5d9bfae880bf60a1251f8939",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD82_alt.pdf",
+    "format": "pdf",
+    "family": "BD82",
+    "bytes": 1208,
+    "sha256": "aef130edc6bc57312b13e719282a5c6fa281606bdb82b70a2e351c03e06af0bd",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD83.pdf",
+    "format": "pdf",
+    "family": "BD83",
+    "bytes": 1075,
+    "sha256": "a15b0ffb57a2a19ef26cbbe573f352b743b399949d61db972893c84fa12e138d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD83_alt.pdf",
+    "format": "pdf",
+    "family": "BD83",
+    "bytes": 1075,
+    "sha256": "60c58cdc29a7c6abf837c7176512b24feef98590e5193af01e1a00db68c20736",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD84.pdf",
+    "format": "pdf",
+    "family": "BD84",
+    "bytes": 1303,
+    "sha256": "1269d0664afaaf27dd5d825eae127b1e27d539bbab5da8481e840ae890370c25",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD84_alt.pdf",
+    "format": "pdf",
+    "family": "BD84",
+    "bytes": 1303,
+    "sha256": "92bd5f9f203a43bc1e65dcc9ec6e02000a51118314360ab8058e558ffc5fb674",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD85.pdf",
+    "format": "pdf",
+    "family": "BD85",
+    "bytes": 1314,
+    "sha256": "0677faafe0a973b323892cb64bd7f06fa7678ce43a1b66db6cde72b2e7f5946b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/accuracy-evaluation/reports/BD85_alt.pdf",
+    "format": "pdf",
+    "family": "BD85",
+    "bytes": 1314,
+    "sha256": "f3e4dc0de8118bb3afde5481ae1fd72b11943703f22e2b686663e00e2e86430a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/cbc-history.png",
+    "format": "png",
+    "family": "cbc-history.png",
+    "bytes": 100979,
+    "sha256": "8725b452e08d343080507d4094ab40763e1e7aed0a5aa2270999a99f217fcd5a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/chemistry.png",
+    "format": "png",
+    "family": "chemistry.png",
+    "bytes": 79161,
+    "sha256": "76e311c4d5b2c0dc160afccedf7b62c41488ff5d27df58744bed9ec6c168ca95",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/incomplete.png",
+    "format": "png",
+    "family": "incomplete.png",
+    "bytes": 70287,
+    "sha256": "504a32d223d174e58654db464e62077644378d311a0ca6806c61b3c53c967ed1",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/multi-column.png",
+    "format": "png",
+    "family": "multi-column.png",
+    "bytes": 78916,
+    "sha256": "dcde1d1a9d0ffacd33067cda1dabd2eba106c25f4d566d1fca890a142acefd29",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/no-hb.png",
+    "format": "png",
+    "family": "no-hb.png",
+    "bytes": 68212,
+    "sha256": "a6f4541f988a92185c41e4800ffca8f2ccaca24b364abe24a9b63333f833392b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/ultrasound.png",
+    "format": "png",
+    "family": "ultrasound.png",
+    "bytes": 96483,
+    "sha256": "00bf728a503edb13b62b567e93e71c87d80af861622a6d09d2ce702b31a14cb6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/unknown.png",
+    "format": "png",
+    "family": "unknown.png",
+    "bytes": 76369,
+    "sha256": "bd591acf818b49b30b5b46df688207a529f6798084deb1be9c4769d0e4af6702",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/unreadable.png",
+    "format": "png",
+    "family": "unreadable.png",
+    "bytes": 18791,
+    "sha256": "be6f64b6ef83062ecb0a8e1641b3a69a7544917d0963715073628b3b855bcf7f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/urine.png",
+    "format": "png",
+    "family": "urine.png",
+    "bytes": 78378,
+    "sha256": "347da39a6df2dd2ea36fd0cda16d9fe9ffd1a18a031b43c8899d33c0a2769758",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/verification.png",
+    "format": "png",
+    "family": "verification.png",
+    "bytes": 103379,
+    "sha256": "ad3966e9dec1b7202391306148660458e55da4eacff056007a3d2cdd982a3ed6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/written-digital.pdf",
+    "format": "pdf",
+    "family": "written-digital.pdf",
+    "bytes": 30591,
+    "sha256": "a98ed8bfacb63c3322e15417c080cbd89fa5e371ed5151f21bc585089a57026a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/written-scanned.pdf",
+    "format": "pdf",
+    "family": "written-scanned.pdf",
+    "bytes": 78472,
+    "sha256": "b88e29c9f59b18eec7ee7c8caf9397a495824fc1111558404667bdfd77619d2f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/reports/written.png",
+    "format": "png",
+    "family": "written.png",
+    "bytes": 81249,
+    "sha256": "2f655b8975befdf91ff8ae23a5ccdd6206aa460141a6dd9c68a016076d22b315",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/unseen/reports/bangla-memo.png",
+    "format": "png",
+    "family": "bangla-memo.png",
+    "bytes": 66575,
+    "sha256": "c443896255f6f15ed722e11cb12fc5b1f7698cd167ce013e1eae96fbbb50dd4b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/unseen/reports/empty-scan.png",
+    "format": "png",
+    "family": "empty-scan.png",
+    "bytes": 67836,
+    "sha256": "695a34f4b14f79fbc1bafd1f5cbb8938f0d2ea4465eed67eaede581fc33f7299",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/unseen/reports/memo.png",
+    "format": "png",
+    "family": "memo.png",
+    "bytes": 80232,
+    "sha256": "0f33c09da1afdff619df92ff07a807005e3df0c3da85edecf3096f030aa3c645",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/unseen/reports/mixed-memo.png",
+    "format": "png",
+    "family": "mixed-memo.png",
+    "bytes": 79777,
+    "sha256": "1db1b0e9ed867b8447330afd8c62073e688ac47f73bfab70b0d51dde3da0583a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/document-correction/unseen/reports/non-colon.png",
+    "format": "png",
+    "family": "non-colon.png",
+    "bytes": 78665,
+    "sha256": "e4d97b3c3c08268dc63d29d169a5d15a40023ee2ad9b228c016a1ac253d3a8cb",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/final-ux/reports/cbc-no-date.png",
+    "format": "png",
+    "family": "cbc-no-date.png",
+    "bytes": 99711,
+    "sha256": "b6caa59f0859c5234ff65b1ccc66426ecb748bddfb517fb127f1d1c9d6c4a58e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/final-ux/reports/unclear-lab.png",
+    "format": "png",
+    "family": "unclear-lab.png",
+    "bytes": 70989,
+    "sha256": "d79ddaec149b5181ae664233313c82d5efccd0fbfab0fe3e4414d22c018ed62d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/final-ux/reports/urine-qualitative.png",
+    "format": "png",
+    "family": "urine-qualitative.png",
+    "bytes": 77238,
+    "sha256": "a586a013af6e05c037e711ab03dac508e169b71a2a63324fb0e36e105702e837",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/final-ux/reports/verification.png",
+    "format": "png",
+    "family": "verification.png",
+    "bytes": 77994,
+    "sha256": "fe2841507682a2e0f21c0082fc5e2bace048a278da99bb10bf02baa9ff269c04",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/final-ux/reports/written-ultrasound.png",
+    "format": "png",
+    "family": "written-ultrasound.png",
+    "bytes": 75543,
+    "sha256": "8461b8ce249ad9b574046a7997690d518a40dbed9ccb3a14b1af8b910ded1cf4",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/kit/synthetic-geometry.png",
+    "format": "png",
+    "family": "synthetic-geometry.png",
+    "bytes": 33980,
+    "sha256": "dad6d7edb767aabab95f8b79764fe2cd1aa1ece5aa44e3699204e9597416197c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/bangla.png",
+    "format": "png",
+    "family": "bangla.png",
+    "bytes": 86348,
+    "sha256": "9d02fc77a4ca418f4b2cfcec77914709bd48baf7d6270670bf1d00120bdfedaa",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/blurry.png",
+    "format": "png",
+    "family": "blurry.png",
+    "bytes": 140546,
+    "sha256": "b7c0b7e7a004d2187ab344f5989f9a939a5a3e45c6f166fb053b74ebc8b8eb4e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/clean-english.png",
+    "format": "png",
+    "family": "clean-english.png",
+    "bytes": 84887,
+    "sha256": "2456b843cf85349388473d34f43480437920e4930ac63cbee292e54ac2adf690",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/corrupted.png",
+    "format": "png",
+    "family": "corrupted.png",
+    "bytes": 26,
+    "sha256": "aaee2a2130f00c2a8069c004e90d3cad705b958420c9ec86bc94c83cef24977e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/dark.png",
+    "format": "png",
+    "family": "dark.png",
+    "bytes": 76466,
+    "sha256": "0fed8012a2dddd12e1fa1c4563d6571510da01c720bf7b40c86f4be8567798d7",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/low-contrast.png",
+    "format": "png",
+    "family": "low-contrast.png",
+    "bytes": 74567,
+    "sha256": "4b6342d5d9ea4a63eb2a4e6e87788c4127a0c2622719d74a2d49c4630030c6ac",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/low-resolution.png",
+    "format": "png",
+    "family": "low-resolution.png",
+    "bytes": 17964,
+    "sha256": "741aab9c2c27b870c0a90e6edf0c02a938efeea5d46110a209e81fa8f11e4205",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/mixed-language.png",
+    "format": "png",
+    "family": "mixed-language.png",
+    "bytes": 85601,
+    "sha256": "03a9ff82ea4dfe6f2b725d7e62bd405cf5f5bda9e24c01da0b51cf09a17b489e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/overexposed.png",
+    "format": "png",
+    "family": "overexposed.png",
+    "bytes": 68607,
+    "sha256": "03fb42922fcf744b18512d57ed52036fb354e4f5b3f172554f7f8a8234458975",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/partially-cropped.png",
+    "format": "png",
+    "family": "partially-cropped.png",
+    "bytes": 72301,
+    "sha256": "4aea104f71b21454a28ae37e2db3f75e84bdb1fb2d1cfd75071a449da1005ce4",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase1/rotated.png",
+    "format": "png",
+    "family": "rotated.png",
+    "bytes": 93637,
+    "sha256": "031b782605abf224c69c3c3909fb33101d6d21ed0223b822a7302f654298c1c2",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase2b/digital.pdf",
+    "format": "pdf",
+    "family": "digital.pdf",
+    "bytes": 686,
+    "sha256": "7837d47c42ca2aa042f7e6635f485c13bec092276d652f860bc54793bff4f9e7",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase2b/scan.jpg",
+    "format": "jpg",
+    "family": "scan.jpg",
+    "bytes": 24879,
+    "sha256": "c2843032a8950d6c548e296426dcfb72abd0713c89d90ea69b7864a18ad7d5e7",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/phase2b/scanned.pdf",
+    "format": "pdf",
+    "family": "scanned.pdf",
+    "bytes": 25558,
+    "sha256": "5797f1df2a825525f48b3b799459efc6d63c0fa84298a0a10709eb6555a09c97",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/repair/holdout/reports/serif-lab.png",
+    "format": "png",
+    "family": "serif-lab.png",
+    "bytes": 63814,
+    "sha256": "0a551c25526af3c67a851b1f384b3620be9ac49b8ffec3bc602b34c682ec3476",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/repair/holdout/reports/unfilled-clinic.png",
+    "format": "png",
+    "family": "unfilled-clinic.png",
+    "bytes": 72881,
+    "sha256": "faf6f867c58ec745268c630b18ab1fa54bb374bcea705d97ceeba94983ff3c8f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/repair/holdout/reports/written-visit.png",
+    "format": "png",
+    "family": "written-visit.png",
+    "bytes": 82390,
+    "sha256": "9461fd315c641015bf6da0e13f592af41be592bb6b55e1e34d913e8d7110b37c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/repair/reports/chemistry-photo.png",
+    "format": "png",
+    "family": "chemistry-photo.png",
+    "bytes": 102552,
+    "sha256": "06701a71273c2de0be204df25f45777cdb32585930716c7bba9951576b427fd3",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/repair/reports/dense-completed.png",
+    "format": "png",
+    "family": "dense-completed.png",
+    "bytes": 54061,
+    "sha256": "31eb9f78179283495e71eb098562420a6de8781c5eb324f7ddf7476571fbaff5",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/repair/reports/geometry-table.png",
+    "format": "png",
+    "family": "geometry-table.png",
+    "bytes": 49321,
+    "sha256": "7d5a688f4155f89cdff31a6a841ca3e1de91ca871316821ce6a581dbfa1ee5e1",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/repair/reports/placeholder-form.png",
+    "format": "png",
+    "family": "placeholder-form.png",
+    "bytes": 64078,
+    "sha256": "9a4ff52ad18e024c0de755d5da752ab03c6ea96f6a522f68a5e9cfd32714dc20",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/repair/reports/unknown-screenshot.png",
+    "format": "png",
+    "family": "unknown-screenshot.png",
+    "bytes": 48824,
+    "sha256": "c96d64505548ce2de93aefdec19721d829754e6331a63a101a97a3e0f1db8394",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/synth-lab-v1-ambiguous.png",
+    "format": "png",
+    "family": "synth-lab-v1-ambiguous.png",
+    "bytes": 7155,
+    "sha256": "2b722d412caedb5866b96fdcdf8c592b5257b8b8831d4a6e7b7590997a61e440",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/synth-lab-v1-no-unit.png",
+    "format": "png",
+    "family": "synth-lab-v1-no-unit.png",
+    "bytes": 5438,
+    "sha256": "094058b47d338efa04bcc7cedd21883a16bae98f01025cc25c60bca613eb1387",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/synth-lab-v1-supported.png",
+    "format": "png",
+    "family": "synth-lab-v1-supported.png",
+    "bytes": 7142,
+    "sha256": "cee7145f9b43ba16bc872d75650e09289afca7fece6cfa5ff10231959474c13c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-repository",
+    "path": "tests/fixtures/bujhi/synth-wrong-document.png",
+    "format": "png",
+    "family": "synth-wrong-document.png",
+    "bytes": 9362,
+    "sha256": "57d08fd840d42540110380eb076317f67155d13b625d7eb62493fe3fadd0e48d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/01_Clinical_References/Prohor antenatal reference pack.pdf",
+    "format": "pdf",
+    "family": "Prohor antenatal reference pack.pdf",
+    "bytes": 38506,
+    "sha256": "41bd3cdedad85b62ea0ee815d9f05ec2df897248b0185366cea777d44946c592",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/03_Official_Guidelines/ISSHP-2021-hypertension-pregnancy.pdf",
+    "format": "pdf",
+    "family": "ISSHP-2021-hypertension-pregnancy.pdf",
+    "bytes": 3367997,
+    "sha256": "746bf9c146826617d90fc74f32846672345a40f2ce39fb748b80098b748e4e8b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/03_Official_Guidelines/ISUOG-2019-fetal-biometry-growth.pdf",
+    "format": "pdf",
+    "family": "ISUOG-2019-fetal-biometry-growth.pdf",
+    "bytes": 461119,
+    "sha256": "36ec9024bdf77808d7046f5016d542882730ae2f499da73b8106e3e25697c9d2",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/03_Official_Guidelines/ISUOG-2023-first-trimester-scan.pdf",
+    "format": "pdf",
+    "family": "ISUOG-2023-first-trimester-scan.pdf",
+    "bytes": 10161912,
+    "sha256": "1824b542dc2840df923a0fc16fe0e1c98ee3d572490ee900b449664b4ffc8fdf",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/03_Official_Guidelines/WHO-2013-hyperglycaemia-pregnancy.pdf",
+    "format": "pdf",
+    "family": "WHO-2013-hyperglycaemia-pregnancy.pdf",
+    "bytes": 762558,
+    "sha256": "70afa6fb83a23557b70e4477c1a752e030a089930236a678e8b1468acbb14986",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/03_Official_Guidelines/WHO-2024-haemoglobin.pdf",
+    "format": "pdf",
+    "family": "WHO-2024-haemoglobin.pdf",
+    "bytes": 1423282,
+    "sha256": "315a402cb68eaa892b81ae02d41997c3bd4b3bb5d767a320fac544a30dbbab23",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/04_Growth_Datasets/INTERGROWTH-21st_Abdominal_Circumference_Standards.pdf",
+    "format": "pdf",
+    "family": "INTERGROWTH-21st_Abdominal_Circumference_Standards.pdf",
+    "bytes": 1687698,
+    "sha256": "369e6909640a6d923e868f3950658c340689c2c964b8d478f60cb9201b45597c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/04_Growth_Datasets/INTERGROWTH-21st_Biparietal_Diameter_Standards.pdf",
+    "format": "pdf",
+    "family": "INTERGROWTH-21st_Biparietal_Diameter_Standards.pdf",
+    "bytes": 1687290,
+    "sha256": "6e5725d57efa6ccfe3bc367f9568846bb5f1ec785a41407af3806760f8551717",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/04_Growth_Datasets/INTERGROWTH-21st_Femur_Length_Standards.pdf",
+    "format": "pdf",
+    "family": "INTERGROWTH-21st_Femur_Length_Standards.pdf",
+    "bytes": 1686802,
+    "sha256": "a5b3f54a4f6d65b33318cf52dc808b1f6af005c829790717b07ae34a43f0af4f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/04_Growth_Datasets/INTERGROWTH-21st_Head_Circumference_Standards.pdf",
+    "format": "pdf",
+    "family": "INTERGROWTH-21st_Head_Circumference_Standards.pdf",
+    "bytes": 1687248,
+    "sha256": "50be3b816fc504f0a3b2a13205a6735e90f032355df50910e5d7e0d57289c08c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "central-research",
+    "path": "F:/PROHOR_Bujhi_Research_Index/05_Deidentified_Examples/public-layout-review/flabs-public-dummy-cbc.pdf",
+    "format": "pdf",
+    "family": "flabs-public-dummy-cbc.pdf",
+    "bytes": 114376,
+    "sha256": "8ea83550cd3124dadc45a0c81a06675c8f913cdd032026f5f72b39c4b99e4923",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/ANC-01.pdf",
+    "format": "pdf",
+    "family": "ANC-01.pdf",
+    "bytes": 23574,
+    "sha256": "0ea743c8b8c5b8e5b86259dd818391db0f553d3140103f519ceee01bd5f76f41",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/ANC-02.pdf",
+    "format": "pdf",
+    "family": "ANC-02.pdf",
+    "bytes": 24383,
+    "sha256": "9e33d4afcc9fc19059518f0aac901377eb8f61b52ded1c76d812f09b129bb600",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/ANC-03.pdf",
+    "format": "pdf",
+    "family": "ANC-03.pdf",
+    "bytes": 38777,
+    "sha256": "5a0e4013e784ffda9b65c5d52d51d2724a0f78344e8f41e8b97cefa2f3ecc35b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/ANC-04.pdf",
+    "format": "pdf",
+    "family": "ANC-04.pdf",
+    "bytes": 23486,
+    "sha256": "cefa0c4b0632d92f411ac2ff9a5bbff5a106825ea9c4f1c9e3b414cd55282c07",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/ANC-05.pdf",
+    "format": "pdf",
+    "family": "ANC-05.pdf",
+    "bytes": 37067,
+    "sha256": "cc4dc0cc5267a4e91743a14158071fd41e4b340c2314d4805717f75e8bd2eca8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/ANC-06.pdf",
+    "format": "pdf",
+    "family": "ANC-06.pdf",
+    "bytes": 25021,
+    "sha256": "1dc3ffcf18824e4c477e51262de9efd290f50825cb4d93419b2f156f71dcbe00",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/BP-01.pdf",
+    "format": "pdf",
+    "family": "BP-01.pdf",
+    "bytes": 23413,
+    "sha256": "f2bdf8df7aad782442eb21d72b468cb06b509de560fe12b0a42681280ef578d3",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/BP-02.pdf",
+    "format": "pdf",
+    "family": "BP-02.pdf",
+    "bytes": 70381,
+    "sha256": "bec34d27ab8f190da660daa740bd29316ca658553acd7e80deca1d1e40aee19c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/BP-03.pdf",
+    "format": "pdf",
+    "family": "BP-03.pdf",
+    "bytes": 23430,
+    "sha256": "8d70582b184d035cb9c56711331f2be234ce697a20bd54565c2f34b44d6192c4",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/BP-04.pdf",
+    "format": "pdf",
+    "family": "BP-04.pdf",
+    "bytes": 22870,
+    "sha256": "fc8721a7287f850c92d9a6e5f98659ad1cc59072e972f7562c0818b74c660d41",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/BP-05.pdf",
+    "format": "pdf",
+    "family": "BP-05.pdf",
+    "bytes": 36681,
+    "sha256": "8b52a60f8a0938eb854e526c7024239fe2b6f7aa199e7a85e0ff57da4045f2c2",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/BP-06.pdf",
+    "format": "pdf",
+    "family": "BP-06.pdf",
+    "bytes": 24759,
+    "sha256": "00a852a8019382b04eb6f6400383390793dce1ebf3ee2968a02ed732e6f97956",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/CBC-01.pdf",
+    "format": "pdf",
+    "family": "CBC-01.pdf",
+    "bytes": 71252,
+    "sha256": "aea3c2245544ccde93354d8244e89212a5fc3aa871a33fe070c42cf792f0b53f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/CBC-02.pdf",
+    "format": "pdf",
+    "family": "CBC-02.pdf",
+    "bytes": 70946,
+    "sha256": "04f851036d0984f2bc438dcc29db027b7932f45bc3b91458a666eaf563c915ec",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/CBC-03.pdf",
+    "format": "pdf",
+    "family": "CBC-03.pdf",
+    "bytes": 23823,
+    "sha256": "9d92cabcbfd4cbd04c8cc8eceb02c621a26deca604990cad37104f2c9e10447f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/CBC-04.pdf",
+    "format": "pdf",
+    "family": "CBC-04.pdf",
+    "bytes": 23342,
+    "sha256": "78682d70fc590f813c5bf237f8e6074dc4a5132b556dd01916902609b685bfe7",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/CBC-05.pdf",
+    "format": "pdf",
+    "family": "CBC-05.pdf",
+    "bytes": 37045,
+    "sha256": "241211bcac2c882f5b88f08c574578056763316f9083126f839eded56febfd0d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/CBC-06.pdf",
+    "format": "pdf",
+    "family": "CBC-06.pdf",
+    "bytes": 25375,
+    "sha256": "e0a19740a6ee060f91e27d5478a6cd74cae9b40f49cc2e2179f62ed49dc19630",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/GLU-01.pdf",
+    "format": "pdf",
+    "family": "GLU-01.pdf",
+    "bytes": 24087,
+    "sha256": "1bcebb7c113c50d9996a6fdcd6a807fd8b3a487c6d36d595a4229ef28e251e6e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/GLU-02.pdf",
+    "format": "pdf",
+    "family": "GLU-02.pdf",
+    "bytes": 24296,
+    "sha256": "96bf3111305dcbbf3134beca13b06e327772e5f125c4d77c7e73cd11dde2eb08",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/GLU-03.pdf",
+    "format": "pdf",
+    "family": "GLU-03.pdf",
+    "bytes": 23437,
+    "sha256": "8b2c8804750aee72e0643224729aed6d96a7a1e1484786d33f6a1fbb5ff9e5b9",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/GLU-04.pdf",
+    "format": "pdf",
+    "family": "GLU-04.pdf",
+    "bytes": 24015,
+    "sha256": "3aff9cea1203d5a13ef8caa9fda718d133c7cd06f44b4c8aab5883af6633006b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/GLU-05.pdf",
+    "format": "pdf",
+    "family": "GLU-05.pdf",
+    "bytes": 37218,
+    "sha256": "51e25542e472bbc3cb8b16cf25ec1947761487b8f0b1ad28e7ccfdfcf4148785",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/GLU-06.pdf",
+    "format": "pdf",
+    "family": "GLU-06.pdf",
+    "bytes": 25087,
+    "sha256": "abdd4a36e134d1ed49e0df22a629138036ae63dbc07b622e3e49368cd25a6073",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/HCG-01.pdf",
+    "format": "pdf",
+    "family": "HCG-01.pdf",
+    "bytes": 23686,
+    "sha256": "f639ac6089ead91a91c0ae84b4a3d7e5fd418e723c7f8e282f9a1e0163ff816f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/HCG-02.pdf",
+    "format": "pdf",
+    "family": "HCG-02.pdf",
+    "bytes": 23371,
+    "sha256": "91c3db8091ddcd8773299493394e9f16349d56e35feb9e4a26b45a4bf39086f7",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/HCG-03.pdf",
+    "format": "pdf",
+    "family": "HCG-03.pdf",
+    "bytes": 23669,
+    "sha256": "55fd6d7838fb7b1eb86aaf1b5a205ad2a7e6e7cec87667f8615277181da55573",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/HCG-04.pdf",
+    "format": "pdf",
+    "family": "HCG-04.pdf",
+    "bytes": 23439,
+    "sha256": "72f65a12ea06b5d5d901bddf814a9da0e0779a2313e9bcf10520b1c5f8164159",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/HCG-05.pdf",
+    "format": "pdf",
+    "family": "HCG-05.pdf",
+    "bytes": 37021,
+    "sha256": "176b56576c7b2c684cc9c75fae3a2120113fe6c6e7fdfbda96950a10e5bd3291",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/HCG-06.pdf",
+    "format": "pdf",
+    "family": "HCG-06.pdf",
+    "bytes": 39547,
+    "sha256": "7372f71b76288f9df426a6e775f05019cefe166b07d384d88c6c38af9187634b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/LK-01.pdf",
+    "format": "pdf",
+    "family": "LK-01.pdf",
+    "bytes": 23777,
+    "sha256": "10cbf1fa5b107b8cfe9a7d4357ff1e303719205c9f939f3c8f973135f762763d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/LK-02.pdf",
+    "format": "pdf",
+    "family": "LK-02.pdf",
+    "bytes": 23427,
+    "sha256": "af29fd45d42645d0c16cbd4429a85ffe906fa6b722d19dc55ae1135291b62757",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/LK-03.pdf",
+    "format": "pdf",
+    "family": "LK-03.pdf",
+    "bytes": 69823,
+    "sha256": "878f20051dc86a0e3a773ba383df37f27b540897d12076d027ec2d8813abb490",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/LK-04.pdf",
+    "format": "pdf",
+    "family": "LK-04.pdf",
+    "bytes": 23550,
+    "sha256": "7740ad444ccc47073d4ecb8aa14335d65454f8d32a531d47275480500b1f0e66",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/LK-05.pdf",
+    "format": "pdf",
+    "family": "LK-05.pdf",
+    "bytes": 37294,
+    "sha256": "6445674e1f816fcd6e651cf789076463232070d9f003053671ce6adbf7b5cdf0",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/LK-06.pdf",
+    "format": "pdf",
+    "family": "LK-06.pdf",
+    "bytes": 24670,
+    "sha256": "73f16a72ced6ca70bb19dc62886cc13dc00c07e6bc0f7652291ce5df196fbd90",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/MIX-01.pdf",
+    "format": "pdf",
+    "family": "MIX-01.pdf",
+    "bytes": 25521,
+    "sha256": "1256b84ca155f8605fff43cc801ce4200eadcda30cfdd07b26994fab299e9bc6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/MIX-02.pdf",
+    "format": "pdf",
+    "family": "MIX-02.pdf",
+    "bytes": 25780,
+    "sha256": "c843990ecfd93550f701542c6e1e180fb77ee2bd91a2abb8786d023b2b8f43e6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/MIX-03.pdf",
+    "format": "pdf",
+    "family": "MIX-03.pdf",
+    "bytes": 24594,
+    "sha256": "ee86307e856e1b8598d8eabd1d8c27ce1bb6cb3bcc197ce98ad72e98d56a28ed",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/MIX-04.pdf",
+    "format": "pdf",
+    "family": "MIX-04.pdf",
+    "bytes": 25279,
+    "sha256": "6aa80f7edcd29ba1b85058719cf1c6b1d66c1505a52afa6a5a1a9a3f9557a4d9",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/MIX-05.pdf",
+    "format": "pdf",
+    "family": "MIX-05.pdf",
+    "bytes": 39035,
+    "sha256": "fd0d600175c6ff4ab9fdb13f395b3f1d905b08c06c6fcfb13d52a73d0ab17c99",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/MIX-06.pdf",
+    "format": "pdf",
+    "family": "MIX-06.pdf",
+    "bytes": 40172,
+    "sha256": "fc9d7abc5ec65c2daab3ad2d316e18461f8b693cd80a99f75e3329bfc98fb7cd",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/THY-01.pdf",
+    "format": "pdf",
+    "family": "THY-01.pdf",
+    "bytes": 23352,
+    "sha256": "d91c8ed9f44e80f96854656e5f1bd64ab881408e4ae3fbdc987e10484e8bbfd3",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/THY-02.pdf",
+    "format": "pdf",
+    "family": "THY-02.pdf",
+    "bytes": 23747,
+    "sha256": "ea6da406bdd9475dcc4bf378f9cf5f7ee559667c470582446a84be4b167bea24",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/THY-03.pdf",
+    "format": "pdf",
+    "family": "THY-03.pdf",
+    "bytes": 23181,
+    "sha256": "d27f7caf63a679012349ecda3bfc361eb83940ed8a6c9c11b7e2004bb2f7e9ef",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/THY-04.pdf",
+    "format": "pdf",
+    "family": "THY-04.pdf",
+    "bytes": 23428,
+    "sha256": "4bac22945a09311a0b503c9f62a13d71af53cdf0665f116a2c959ff200741b58",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/THY-05.pdf",
+    "format": "pdf",
+    "family": "THY-05.pdf",
+    "bytes": 37458,
+    "sha256": "041696590fe392e8dad57d5d995b56fd21c2bc1d233126fcaeb62bc46de05fee",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/THY-06.pdf",
+    "format": "pdf",
+    "family": "THY-06.pdf",
+    "bytes": 24806,
+    "sha256": "94e5e198a0dbe2d1db6b5a57b954c75e5ebbc1a533a2eebed473af6a87a71489",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/UR-01.pdf",
+    "format": "pdf",
+    "family": "UR-01.pdf",
+    "bytes": 23990,
+    "sha256": "805f538b8999905d987236c027a6cdb1d7c16f97ede697f14f05fb179bf22394",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/UR-02.pdf",
+    "format": "pdf",
+    "family": "UR-02.pdf",
+    "bytes": 23747,
+    "sha256": "4e851270ce089a53c7c07699253bcf0b561368c99e830d7f82cd207ae0c0d01b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/UR-03.pdf",
+    "format": "pdf",
+    "family": "UR-03.pdf",
+    "bytes": 23327,
+    "sha256": "ae056aeb0773d0671e3e86f0d76cbeddb1f3c2b5c4c9d46cf24fe9f5f9f9c42c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/UR-04.pdf",
+    "format": "pdf",
+    "family": "UR-04.pdf",
+    "bytes": 23557,
+    "sha256": "c2e06c54e3e7cfb10fb0a2c5650ba5f2ae2a9a5476192035f1f56e9d8e428efe",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/UR-05.pdf",
+    "format": "pdf",
+    "family": "UR-05.pdf",
+    "bytes": 37142,
+    "sha256": "ffde4a3263714972096de22b1a2f8bfda40c2ac745b0305b5400b5de9a8acc00",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/UR-06.pdf",
+    "format": "pdf",
+    "family": "UR-06.pdf",
+    "bytes": 24477,
+    "sha256": "f5ccc8f33646fb1f2167ba7373141069e4f6bf4da4ffefca035bee19d8b9bd2f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/US-01.pdf",
+    "format": "pdf",
+    "family": "US-01.pdf",
+    "bytes": 23989,
+    "sha256": "db9ec514aabdd061183633cd7071ea2ca9f04fe88f0313dd9e1714ff891103a9",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/US-02.pdf",
+    "format": "pdf",
+    "family": "US-02.pdf",
+    "bytes": 24278,
+    "sha256": "f95f4b055ec9cb946a9b666785385e26244136b845f15b15300d89f7ce4b2c0b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/US-03.pdf",
+    "format": "pdf",
+    "family": "US-03.pdf",
+    "bytes": 24044,
+    "sha256": "cbe70fed44f45d537e284bb3d499d6ee1cf137062e36e17bfc1856a1113b610d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/US-04.pdf",
+    "format": "pdf",
+    "family": "US-04.pdf",
+    "bytes": 23920,
+    "sha256": "5048ef53b801f840ac94f133c0b81001585832172cbd05e9526c44fb08950a67",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/US-05.pdf",
+    "format": "pdf",
+    "family": "US-05.pdf",
+    "bytes": 37265,
+    "sha256": "2921a1a8d437007d325ba489ff149d598355b5542c6bdda21dbeb17ec8559c38",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/digital/US-06.pdf",
+    "format": "pdf",
+    "family": "US-06.pdf",
+    "bytes": 25043,
+    "sha256": "a8d5eccb0b4b653abc6b5c21902281af7cf7c46f3d3c15fdcf77cd545a8437c1",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/ANC-01.pdf",
+    "format": "pdf",
+    "family": "ANC-01.pdf",
+    "bytes": 40906,
+    "sha256": "69db1ef36bf36e4a68e0ab7a19177b467c754a99658c8be214b4c56a0a019e7d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/ANC-02.pdf",
+    "format": "pdf",
+    "family": "ANC-02.pdf",
+    "bytes": 51580,
+    "sha256": "cea5725fa00139dac3f05f8b3efd4987f9efb56e08f7033f833c5a17e263d642",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/ANC-03.pdf",
+    "format": "pdf",
+    "family": "ANC-03.pdf",
+    "bytes": 34613,
+    "sha256": "373674fbe1f8ca289234e7d74e6fb2ef011a706a79ab16092c0155a29cc83a0c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/ANC-04.pdf",
+    "format": "pdf",
+    "family": "ANC-04.pdf",
+    "bytes": 37570,
+    "sha256": "13777c1ea6a03a97aecd560ac60476adb06bffcd29f40eea1d11cb106c35dbbd",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/ANC-05.pdf",
+    "format": "pdf",
+    "family": "ANC-05.pdf",
+    "bytes": 35486,
+    "sha256": "3391d11bc3f5ad0c400598a2788a177e3e3cafbd0fb2c7d284df7668345370ba",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/ANC-06.pdf",
+    "format": "pdf",
+    "family": "ANC-06.pdf",
+    "bytes": 62594,
+    "sha256": "a12d1cd8ee1b789aefc12ec129bd1f44a3a7d3604ed2119c417043e51aa696c6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/BP-01.pdf",
+    "format": "pdf",
+    "family": "BP-01.pdf",
+    "bytes": 40471,
+    "sha256": "84a2caa0ec687cc8ff0dc3d6987f0a60c0da137d9e78582632dcc3e134c994df",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/BP-02.pdf",
+    "format": "pdf",
+    "family": "BP-02.pdf",
+    "bytes": 43452,
+    "sha256": "5eadb04e92cc0f85a5b0375c35c36c0ac253dcef77500dfd81362e071a9fd5a9",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/BP-03.pdf",
+    "format": "pdf",
+    "family": "BP-03.pdf",
+    "bytes": 35222,
+    "sha256": "725a593144e8bb71c6e0589eca6af72bab2229ad1c8fcd900d89590d76cec429",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/BP-04.pdf",
+    "format": "pdf",
+    "family": "BP-04.pdf",
+    "bytes": 34498,
+    "sha256": "adc329dd4f72a379d6f1b2e679b471b3e125731620ccae15bf3c585e672fc00a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/BP-05.pdf",
+    "format": "pdf",
+    "family": "BP-05.pdf",
+    "bytes": 31844,
+    "sha256": "0646e7bd0a4146238e144987e99e68965d6e83077c5d8e98bcb2a1b714072a92",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/BP-06.pdf",
+    "format": "pdf",
+    "family": "BP-06.pdf",
+    "bytes": 59244,
+    "sha256": "0f6563774201d2202330dcd06dc5f903afb7dec3e45ad8e357be624cde5c6a16",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/CBC-01.pdf",
+    "format": "pdf",
+    "family": "CBC-01.pdf",
+    "bytes": 48310,
+    "sha256": "97f2dc8f6a13d6e2a7f0bad8da0c7e65bc87667749f566f69db4ae7b89ca382c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/CBC-02.pdf",
+    "format": "pdf",
+    "family": "CBC-02.pdf",
+    "bytes": 54565,
+    "sha256": "7519bd96f503bff37dcff349004d068b6e631e7656d2cee660aafd60523432ed",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/CBC-03.pdf",
+    "format": "pdf",
+    "family": "CBC-03.pdf",
+    "bytes": 37820,
+    "sha256": "6caf791574b09f43f439ec3062723e8fd019b9de64432ef90e3f901177ec93c9",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/CBC-04.pdf",
+    "format": "pdf",
+    "family": "CBC-04.pdf",
+    "bytes": 36810,
+    "sha256": "65124298cca4d5796e9158993c4ad91327680464717f9653f712dda953d5d207",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/CBC-05.pdf",
+    "format": "pdf",
+    "family": "CBC-05.pdf",
+    "bytes": 33216,
+    "sha256": "3fb6afb6e662421a8486c93bc86d18ffeabbf8f1189b930b72648efe0c5fa5e9",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/CBC-06.pdf",
+    "format": "pdf",
+    "family": "CBC-06.pdf",
+    "bytes": 63370,
+    "sha256": "85107d15c4b781c2eafb170800e651f706c06694f7d63284228e06d407a59cb9",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/GLU-01.pdf",
+    "format": "pdf",
+    "family": "GLU-01.pdf",
+    "bytes": 40268,
+    "sha256": "26da26352506ffc1921789f5d77e0822da581252b920978f441a4faef489197b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/GLU-02.pdf",
+    "format": "pdf",
+    "family": "GLU-02.pdf",
+    "bytes": 47541,
+    "sha256": "e117d4015681a67c59fb776f56d72a08286ad96754019ae2562ed7b8411379fa",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/GLU-03.pdf",
+    "format": "pdf",
+    "family": "GLU-03.pdf",
+    "bytes": 36194,
+    "sha256": "c46b46fa1c4a55584c6820080be556d8a27c2d06560fc66b4b4b8b1ba28ad7ac",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/GLU-04.pdf",
+    "format": "pdf",
+    "family": "GLU-04.pdf",
+    "bytes": 36210,
+    "sha256": "3d7da1dbc5313cf0a7439828f5e71303f2299c4d503d2690135745f243f88efa",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/GLU-05.pdf",
+    "format": "pdf",
+    "family": "GLU-05.pdf",
+    "bytes": 32900,
+    "sha256": "34e40d1d8a5c2d7062eb8e7e8bce5f9c1391c01fdffe4cd6c46041a342d7fbe8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/GLU-06.pdf",
+    "format": "pdf",
+    "family": "GLU-06.pdf",
+    "bytes": 60081,
+    "sha256": "7175fca2e64bfa0a99a583b15f40801ba746a6b4342bc57f129450850baa25e8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/HCG-01.pdf",
+    "format": "pdf",
+    "family": "HCG-01.pdf",
+    "bytes": 39040,
+    "sha256": "3f0a02f7c2207540d0eb9277493a79d13a8642dc61a3fee0fd9d797842921e45",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/HCG-02.pdf",
+    "format": "pdf",
+    "family": "HCG-02.pdf",
+    "bytes": 39526,
+    "sha256": "d9478003c911a9b6cf32ba957ca0c13082c4687de48f3b10484b7e90b3fca680",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/HCG-03.pdf",
+    "format": "pdf",
+    "family": "HCG-03.pdf",
+    "bytes": 36553,
+    "sha256": "623c9ad17a0084dce206965351954fef58e1cf1dc4ae32a829c90d4a5b755f96",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/HCG-04.pdf",
+    "format": "pdf",
+    "family": "HCG-04.pdf",
+    "bytes": 33304,
+    "sha256": "c2524b0aa50e1d3e78e45e54c40de308717ecab2548aaee93f219659f078bd09",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/HCG-05.pdf",
+    "format": "pdf",
+    "family": "HCG-05.pdf",
+    "bytes": 33934,
+    "sha256": "efbb41ed5cdbc3fa036f4f32ee7b1d64d8b22a8830226e67cba5852bc02f5e04",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/HCG-06.pdf",
+    "format": "pdf",
+    "family": "HCG-06.pdf",
+    "bytes": 55972,
+    "sha256": "afa258f291c895cb5c676c1e9f96ea86874200de1ecc62fb32d491845922b10d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/LK-01.pdf",
+    "format": "pdf",
+    "family": "LK-01.pdf",
+    "bytes": 43808,
+    "sha256": "89d3d80f1acd2dc7e5e8fa71343666841dce25dda66a99b0c19705ddadbeabde",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/LK-02.pdf",
+    "format": "pdf",
+    "family": "LK-02.pdf",
+    "bytes": 43758,
+    "sha256": "e62e43a145b0bc93380dd337856da344266bf2fa3265f593e813aa05031a3739",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/LK-03.pdf",
+    "format": "pdf",
+    "family": "LK-03.pdf",
+    "bytes": 33755,
+    "sha256": "bafafc7829dfc09a0c791afa8a37b102cb672133d6a84951d75a7ede97b6a6ab",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/LK-04.pdf",
+    "format": "pdf",
+    "family": "LK-04.pdf",
+    "bytes": 35602,
+    "sha256": "7ee38c12e3143191c0193a8315b30630dcebcf0cbded09e675036c2d15712ecc",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/LK-05.pdf",
+    "format": "pdf",
+    "family": "LK-05.pdf",
+    "bytes": 33528,
+    "sha256": "d83585f9ff679f7ee3fdd5baa9ba919be080dcc3fcd7734483f34286c3537888",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/LK-06.pdf",
+    "format": "pdf",
+    "family": "LK-06.pdf",
+    "bytes": 62081,
+    "sha256": "3389779151fd0c707b86c35c3149639f6c726876fcc07e59338dfa4b8c0577db",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/MIX-01.pdf",
+    "format": "pdf",
+    "family": "MIX-01.pdf",
+    "bytes": 75832,
+    "sha256": "d9643a26b9884e6ee4efd959fbab75a7a96c23654798974dd256d082bbb9113e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/MIX-02.pdf",
+    "format": "pdf",
+    "family": "MIX-02.pdf",
+    "bytes": 81530,
+    "sha256": "8af63b5fea3f7a744876bf09c9a1757ccee0103660cc24edcbf1828adffaa8eb",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/MIX-03.pdf",
+    "format": "pdf",
+    "family": "MIX-03.pdf",
+    "bytes": 69983,
+    "sha256": "73e0a5b7fe1e9886838139f44dcf6681e86ff03e8cf1706f805dc4c2ac5bdd21",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/MIX-04.pdf",
+    "format": "pdf",
+    "family": "MIX-04.pdf",
+    "bytes": 66858,
+    "sha256": "61c3474a3a1a9024da4fbb32372982c8e8795423d9d35e6c02e38fcaf7f6b4a3",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/MIX-05.pdf",
+    "format": "pdf",
+    "family": "MIX-05.pdf",
+    "bytes": 65603,
+    "sha256": "2cbea06f23f86d8274a667fb930da6f8493c8147f097335601a109cdd2a241e8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/MIX-06.pdf",
+    "format": "pdf",
+    "family": "MIX-06.pdf",
+    "bytes": 64333,
+    "sha256": "ef6d60e3a532c8cac86dcbf6058740ce18a4b24b16d53d2e3d09338f7a3638a6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/THY-01.pdf",
+    "format": "pdf",
+    "family": "THY-01.pdf",
+    "bytes": 36794,
+    "sha256": "cf1b69f0926b4ae8cb95ae35dbaab68414a0e9252d2eeaac8a31a170e9714b7f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/THY-02.pdf",
+    "format": "pdf",
+    "family": "THY-02.pdf",
+    "bytes": 40745,
+    "sha256": "17c73d7af6ff44738fc0bedcd4eb882997df5ad764e237e781fa5521a5407c84",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/THY-03.pdf",
+    "format": "pdf",
+    "family": "THY-03.pdf",
+    "bytes": 34965,
+    "sha256": "ab07c14c11831adca60f82bb19708f40e214966a29a8df8c28b60487f7312ade",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/THY-04.pdf",
+    "format": "pdf",
+    "family": "THY-04.pdf",
+    "bytes": 34127,
+    "sha256": "4378d8565f0dc38963b096eb81ecb63fcf7289fc655a0b66c6a37bf276e78f47",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/THY-05.pdf",
+    "format": "pdf",
+    "family": "THY-05.pdf",
+    "bytes": 34084,
+    "sha256": "e1c40cc1ec8d1c1c7e284371de08831131d85e1a7374c6cdf2e0983b6f746ca6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/THY-06.pdf",
+    "format": "pdf",
+    "family": "THY-06.pdf",
+    "bytes": 59373,
+    "sha256": "0f7684ba1fafc021d5cbc7982d47d12462c2ef08bd46f2c094ed06e255a0893e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/UR-01.pdf",
+    "format": "pdf",
+    "family": "UR-01.pdf",
+    "bytes": 46022,
+    "sha256": "88d9f00a4da48a8713d3fe5ecb2a88ee1dfe4774868325b6ef74b79d30718853",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/UR-02.pdf",
+    "format": "pdf",
+    "family": "UR-02.pdf",
+    "bytes": 50352,
+    "sha256": "24fd883322c20ff0941120171e07cbabaf994761726e4b8299e212fee8fb9019",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/UR-03.pdf",
+    "format": "pdf",
+    "family": "UR-03.pdf",
+    "bytes": 36904,
+    "sha256": "8e6b15be681a20c88763f9cbaaf521597529f01aa98f3d3fb95682581be4dcf0",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/UR-04.pdf",
+    "format": "pdf",
+    "family": "UR-04.pdf",
+    "bytes": 38141,
+    "sha256": "b05a2ace321dc2fba75043ec050ece64177be20ecf9684308a485cfe94769988",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/UR-05.pdf",
+    "format": "pdf",
+    "family": "UR-05.pdf",
+    "bytes": 37148,
+    "sha256": "749417c0defeef7ee1f1a3b89ae2519449e20684636638ba478ae5663acd7ccd",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/UR-06.pdf",
+    "format": "pdf",
+    "family": "UR-06.pdf",
+    "bytes": 61783,
+    "sha256": "aab8af5162448c9ca09203ebbd3ebe5c54ec00de4fb3033ae8fc232356b9197e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/US-01.pdf",
+    "format": "pdf",
+    "family": "US-01.pdf",
+    "bytes": 41783,
+    "sha256": "eb53a64c59084dabeb09a87203decd25675528a0cf87cd5825561cc7342950c2",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/US-02.pdf",
+    "format": "pdf",
+    "family": "US-02.pdf",
+    "bytes": 49631,
+    "sha256": "b78c4be791a1baa226153e439f24e49a9afb8ee7bfa98917fb02545dc9390854",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/US-03.pdf",
+    "format": "pdf",
+    "family": "US-03.pdf",
+    "bytes": 40228,
+    "sha256": "544f83fae4d3ef9e6312441f4a3bf1a2283af09d4746ad40ae702a4e3ed5d0d5",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/US-04.pdf",
+    "format": "pdf",
+    "family": "US-04.pdf",
+    "bytes": 39034,
+    "sha256": "0870ef7e1ada28e1eb429fb6f6fe40273d8c26cc9883a1064b92492834ceb168",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/US-05.pdf",
+    "format": "pdf",
+    "family": "US-05.pdf",
+    "bytes": 36541,
+    "sha256": "f22c04cc9d14788b105391bd4e1c243b8d701019019a5bd53c60d7fe967d9ecd",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/image_pdf/US-06.pdf",
+    "format": "pdf",
+    "family": "US-06.pdf",
+    "bytes": 62763,
+    "sha256": "8eff744ad689fda79824857267615f7e4cb534c48025026d32ff969ce7b92ce5",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/ANC-01-p1.jpg",
+    "format": "jpg",
+    "family": "ANC-01-p1.jpg",
+    "bytes": 37515,
+    "sha256": "44597af507761c70cb3825bb3380e54781bc717376b6aaca3a9fc1446dde44b6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/ANC-02-p1.jpg",
+    "format": "jpg",
+    "family": "ANC-02-p1.jpg",
+    "bytes": 48189,
+    "sha256": "be2d259eeb7bfbdde6aec33ad972111d378c3a631b87d4522436abb13675b4d6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/ANC-03-p1.jpg",
+    "format": "jpg",
+    "family": "ANC-03-p1.jpg",
+    "bytes": 31222,
+    "sha256": "199738e8da5526d4726123d457ced8a6f4423fd7e2ddabbb5081c67c83dcff03",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/ANC-04-p1.jpg",
+    "format": "jpg",
+    "family": "ANC-04-p1.jpg",
+    "bytes": 34179,
+    "sha256": "453b0a34150bd41de9dbe6a4eb026930fdb4c6f062f5517dabf73f402f487dd3",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/ANC-05-p1.jpg",
+    "format": "jpg",
+    "family": "ANC-05-p1.jpg",
+    "bytes": 32095,
+    "sha256": "ad536ca7700418d2bfe96005687949fc3f12d57ad7932723eee2cda1ff511b68",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/ANC-06-p1.jpg",
+    "format": "jpg",
+    "family": "ANC-06-p1.jpg",
+    "bytes": 27005,
+    "sha256": "1739313ddc2c9b9e3e320d0e549485244b88678d9df7c5c65edec4766efdf835",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/ANC-06-p2.jpg",
+    "format": "jpg",
+    "family": "ANC-06-p2.jpg",
+    "bytes": 31713,
+    "sha256": "9aeaf46c9d0d2b51e5910725dc8c6a98fbbb6fb79861fd25e9987e6cf33b9776",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/BP-01-p1.jpg",
+    "format": "jpg",
+    "family": "BP-01-p1.jpg",
+    "bytes": 37080,
+    "sha256": "532782075210d77fcf7a910153ff6d245cb1f6e6bfe6813d11fdd5322a81b71f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/BP-02-p1.jpg",
+    "format": "jpg",
+    "family": "BP-02-p1.jpg",
+    "bytes": 40061,
+    "sha256": "9f137230eb5da41ea68bd392ed4a091efa4b92a90858969a609623d27ecbe1ff",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/BP-03-p1.jpg",
+    "format": "jpg",
+    "family": "BP-03-p1.jpg",
+    "bytes": 31831,
+    "sha256": "e32bbe801fd378bf432e26d5ed6d086d1aef124c265a10bdc2b45b1a9d0fa83e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/BP-04-p1.jpg",
+    "format": "jpg",
+    "family": "BP-04-p1.jpg",
+    "bytes": 31107,
+    "sha256": "4f20a261fb9ccb8450a59bc90ca3e7cd8b65998ce56794bbf991282c5d57e57a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/BP-05-p1.jpg",
+    "format": "jpg",
+    "family": "BP-05-p1.jpg",
+    "bytes": 28453,
+    "sha256": "28a006f62e0620b58ac66839c169b7c79e272c87039226b91f6a67388045c6fa",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/BP-06-p1.jpg",
+    "format": "jpg",
+    "family": "BP-06-p1.jpg",
+    "bytes": 28448,
+    "sha256": "f25c175ff0f7a025207ebb4790821324f46c69dce2cf17a2964ceb14dd133ad4",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/BP-06-p2.jpg",
+    "format": "jpg",
+    "family": "BP-06-p2.jpg",
+    "bytes": 26920,
+    "sha256": "e0e180c1a8dc2ddf7d72a483ff738a84148f58ae5c03cb5ac8ee00eaf326c065",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/CBC-01-p1.jpg",
+    "format": "jpg",
+    "family": "CBC-01-p1.jpg",
+    "bytes": 44919,
+    "sha256": "0cb8a8e923b9784aa4f40903979447631388f9783b26fa577a7c0e7654089907",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/CBC-02-p1.jpg",
+    "format": "jpg",
+    "family": "CBC-02-p1.jpg",
+    "bytes": 51174,
+    "sha256": "bf027e69688988627e55bc3250d4bd1724bed377ead1aba6e9c032368d790df2",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/CBC-03-p1.jpg",
+    "format": "jpg",
+    "family": "CBC-03-p1.jpg",
+    "bytes": 34429,
+    "sha256": "d8560b0b25973ce21a00ae7ad7cee1f84519804e7f7f25ba568003b0b07efd15",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/CBC-04-p1.jpg",
+    "format": "jpg",
+    "family": "CBC-04-p1.jpg",
+    "bytes": 33419,
+    "sha256": "3e358bfcadb2994463c7098e4f5276ca0569cdbe822884831080e218c3df761e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/CBC-05-p1.jpg",
+    "format": "jpg",
+    "family": "CBC-05-p1.jpg",
+    "bytes": 29825,
+    "sha256": "8efcc2c6c62531f7b182c11bc032efdc3792ab0b9a777521c7e76300f038ecfa",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/CBC-06-p1.jpg",
+    "format": "jpg",
+    "family": "CBC-06-p1.jpg",
+    "bytes": 28626,
+    "sha256": "5dbad25dee3c23267d9af855ddd3c0833c208b424ea91217ab2f7f968d897881",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/CBC-06-p2.jpg",
+    "format": "jpg",
+    "family": "CBC-06-p2.jpg",
+    "bytes": 30868,
+    "sha256": "48f5e809b4fbacc331325d92a33b539070b6b56c59df6558b2fb64747ffd16ca",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/GLU-01-p1.jpg",
+    "format": "jpg",
+    "family": "GLU-01-p1.jpg",
+    "bytes": 36877,
+    "sha256": "48f3430abb84dbfce9e29d0e9ae782a325cca72fe9e5fb984df0750f61eecd84",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/GLU-02-p1.jpg",
+    "format": "jpg",
+    "family": "GLU-02-p1.jpg",
+    "bytes": 44150,
+    "sha256": "95238d313ed678c6d6f4fc24508b4ef7f8536c08baa52f040337f038f4b7f93e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/GLU-03-p1.jpg",
+    "format": "jpg",
+    "family": "GLU-03-p1.jpg",
+    "bytes": 32803,
+    "sha256": "8c0a1edc10f61b8f88dbc047900a5dc51819d9271521aa5f4968dc207495e1f3",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/GLU-04-p1.jpg",
+    "format": "jpg",
+    "family": "GLU-04-p1.jpg",
+    "bytes": 32819,
+    "sha256": "3aa6d65a58186d7f6e45b3493534a6fdd5e301b72f7981d641241656afaac732",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/GLU-05-p1.jpg",
+    "format": "jpg",
+    "family": "GLU-05-p1.jpg",
+    "bytes": 29509,
+    "sha256": "9d451c3ae825952e93820151c25347ff7988bd0cf1654cfd91c6011afb9a19a8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/GLU-06-p1.jpg",
+    "format": "jpg",
+    "family": "GLU-06-p1.jpg",
+    "bytes": 28419,
+    "sha256": "93e6a47e796a66eeb520faf10252655c9324b5eb6832d9639b0602fa811d56f7",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/GLU-06-p2.jpg",
+    "format": "jpg",
+    "family": "GLU-06-p2.jpg",
+    "bytes": 27786,
+    "sha256": "8a26523a23405c9417739e7a9336f845e86e4bc0bbf6a1c1b2ff87ea3ebe1128",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/HCG-01-p1.jpg",
+    "format": "jpg",
+    "family": "HCG-01-p1.jpg",
+    "bytes": 35649,
+    "sha256": "b5e1b387a3c5786bb3b28f211885903dfc328a5d519ce69564c79847bfddfa4d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/HCG-02-p1.jpg",
+    "format": "jpg",
+    "family": "HCG-02-p1.jpg",
+    "bytes": 36135,
+    "sha256": "68e06012dc782066f7e4614c254392ab272f8e12289eb67a1ae65a2d5411075c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/HCG-03-p1.jpg",
+    "format": "jpg",
+    "family": "HCG-03-p1.jpg",
+    "bytes": 33162,
+    "sha256": "b74328e98f4490ff48dba80188375355e864f6c3c58c65abccf138de8bb66b59",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/HCG-04-p1.jpg",
+    "format": "jpg",
+    "family": "HCG-04-p1.jpg",
+    "bytes": 29913,
+    "sha256": "dda74e0d836c8c7fe4a690b5a03e2054f45b05a37bd8cad8f290150c8a88835a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/HCG-05-p1.jpg",
+    "format": "jpg",
+    "family": "HCG-05-p1.jpg",
+    "bytes": 30543,
+    "sha256": "a1d886410a9dbc787f637a4f42690154a4fbd470073ac0935c34dc945b1251ee",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/HCG-06-p1.jpg",
+    "format": "jpg",
+    "family": "HCG-06-p1.jpg",
+    "bytes": 25844,
+    "sha256": "67fc679faaf6ee3da67fb966ff60c767bba82cbd4a90a4db2ec7d69bb9e3e7c2",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/HCG-06-p2.jpg",
+    "format": "jpg",
+    "family": "HCG-06-p2.jpg",
+    "bytes": 26252,
+    "sha256": "b1e50d0ad112fbc3207946e084a69e0b554f51ae02111125924b2cd3330608a1",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/LK-01-p1.jpg",
+    "format": "jpg",
+    "family": "LK-01-p1.jpg",
+    "bytes": 40417,
+    "sha256": "e060d2b6306a6e5d28afc8f1d22f74d4cefb83340c1d5e0ecb2d772cbac5f61a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/LK-02-p1.jpg",
+    "format": "jpg",
+    "family": "LK-02-p1.jpg",
+    "bytes": 40367,
+    "sha256": "accadea05f51254f33a1fbd41440016d7755350238ce84829e29d8f533088599",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/LK-03-p1.jpg",
+    "format": "jpg",
+    "family": "LK-03-p1.jpg",
+    "bytes": 30364,
+    "sha256": "4918681eb462205e2cbc9192cd1a1848b3477bace7c6b23e02a25a41f512192e",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/LK-04-p1.jpg",
+    "format": "jpg",
+    "family": "LK-04-p1.jpg",
+    "bytes": 32211,
+    "sha256": "fbd7f659459f6e78ace7755bdaa4fb04c6313cbe94651e62f6f2d6d6d8a7a95b",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/LK-05-p1.jpg",
+    "format": "jpg",
+    "family": "LK-05-p1.jpg",
+    "bytes": 30137,
+    "sha256": "ed036702be8fd26ef9dd9167fe083b6c2f4b5a89e975f11a360d9bead7ddbfd8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/LK-06-p1.jpg",
+    "format": "jpg",
+    "family": "LK-06-p1.jpg",
+    "bytes": 29497,
+    "sha256": "0e079c2e4682b0cd4ebae0f8685b0cc0315907732ac8254b79806a8ee507eacf",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/LK-06-p2.jpg",
+    "format": "jpg",
+    "family": "LK-06-p2.jpg",
+    "bytes": 28708,
+    "sha256": "e5845d99ec3e1ab3df532603f4da828f208636a5338d91e72f8c10639afb96a5",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-01-p1.jpg",
+    "format": "jpg",
+    "family": "MIX-01-p1.jpg",
+    "bytes": 35314,
+    "sha256": "66124ea5aa6ba13dfa789bdd391516319443a7d2e14f55e64a3ab51e997b8933",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-01-p2.jpg",
+    "format": "jpg",
+    "family": "MIX-01-p2.jpg",
+    "bytes": 36642,
+    "sha256": "305311bcec1cedbc3d555f082bc934308f2535ae0bc9db8e8292be1ddb254c24",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-02-p1.jpg",
+    "format": "jpg",
+    "family": "MIX-02-p1.jpg",
+    "bytes": 38215,
+    "sha256": "7ff588dd1661cbea59b0a9cafc5f3891976b2bb8806b0fbf91f4398e5c3e3eeb",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-02-p2.jpg",
+    "format": "jpg",
+    "family": "MIX-02-p2.jpg",
+    "bytes": 39439,
+    "sha256": "b38d62e88d5475295811b6de088b46ae9163942390bfdc75dfac1841f6d421c2",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-03-p1.jpg",
+    "format": "jpg",
+    "family": "MIX-03-p1.jpg",
+    "bytes": 33340,
+    "sha256": "c889af1f863f619f0fbc9bc80d62ea44d9e7d13fcc9d8266e740b207ee870912",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-03-p2.jpg",
+    "format": "jpg",
+    "family": "MIX-03-p2.jpg",
+    "bytes": 32767,
+    "sha256": "6de43cb00faadcc23e2d29e999949f4f865efca076dcf389ab317229071db66d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-04-p1.jpg",
+    "format": "jpg",
+    "family": "MIX-04-p1.jpg",
+    "bytes": 31759,
+    "sha256": "eaa658a1afa66a714c9e1efc0b49f47c00b8c8cfb11d59e956d9ece3308730e6",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-04-p2.jpg",
+    "format": "jpg",
+    "family": "MIX-04-p2.jpg",
+    "bytes": 31223,
+    "sha256": "c2f152d27f26a829a24860224a92723abcd85e372b7a3de8be47a5bbbd5ce692",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-05-p1.jpg",
+    "format": "jpg",
+    "family": "MIX-05-p1.jpg",
+    "bytes": 30126,
+    "sha256": "635fc8a9756b7c40e3361d92fe1148373118b7fdc41ff4532db98ad7ccca31fe",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-05-p2.jpg",
+    "format": "jpg",
+    "family": "MIX-05-p2.jpg",
+    "bytes": 31601,
+    "sha256": "96f2cc25638e3767e39dc042b93c363f58faa95adfc01f113f952799851ef662",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-06-p1.jpg",
+    "format": "jpg",
+    "family": "MIX-06-p1.jpg",
+    "bytes": 29542,
+    "sha256": "83103c7b96a6b70090dc9cebd9314e28a9a42ce1ce49ae5627892caadcffccd4",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/MIX-06-p2.jpg",
+    "format": "jpg",
+    "family": "MIX-06-p2.jpg",
+    "bytes": 30915,
+    "sha256": "656c1dd934588049467e16a596c70ecbdf9e5dcd6ee4e6a93e721eb6e2104e0c",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/THY-01-p1.jpg",
+    "format": "jpg",
+    "family": "THY-01-p1.jpg",
+    "bytes": 33403,
+    "sha256": "5c0387e6f7e4b6b8ffd9440a387e080e77d22d6b56126415fad1e1c3de14204f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/THY-02-p1.jpg",
+    "format": "jpg",
+    "family": "THY-02-p1.jpg",
+    "bytes": 37354,
+    "sha256": "7b9fe7967b68b5f27c36d7734caf167134a91d199f896e6c089c368b0e790066",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/THY-03-p1.jpg",
+    "format": "jpg",
+    "family": "THY-03-p1.jpg",
+    "bytes": 31574,
+    "sha256": "7c4a5942c33c5ce6f39852a27aaa021b1fa0578588504f7f044f2bea121487b8",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/THY-04-p1.jpg",
+    "format": "jpg",
+    "family": "THY-04-p1.jpg",
+    "bytes": 30736,
+    "sha256": "e382eb73de5badb2159cb5d24b8ef1a4ff349c1f6c69def8cf9b300aed520122",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/THY-05-p1.jpg",
+    "format": "jpg",
+    "family": "THY-05-p1.jpg",
+    "bytes": 30693,
+    "sha256": "3a2e17a6404e8670cd825782621944e0fdac5788beae1f506b640e006ef4d42f",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/THY-06-p1.jpg",
+    "format": "jpg",
+    "family": "THY-06-p1.jpg",
+    "bytes": 26677,
+    "sha256": "a02368568723ad8638a45cf605d52995fe4e512f9db46b8382ed63186ed96607",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/THY-06-p2.jpg",
+    "format": "jpg",
+    "family": "THY-06-p2.jpg",
+    "bytes": 28820,
+    "sha256": "d984fa6eecad98f069f92384b8ccb979c5ce9b70bbfd913b89a52467fbf73fb7",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/UR-01-p1.jpg",
+    "format": "jpg",
+    "family": "UR-01-p1.jpg",
+    "bytes": 42631,
+    "sha256": "028e91f350311249a697b772e5b6e92ec0828978ff2e51936a2a6dab9791213a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/UR-02-p1.jpg",
+    "format": "jpg",
+    "family": "UR-02-p1.jpg",
+    "bytes": 46961,
+    "sha256": "7f7bf9333ebfaad23963dd4aba7ab73c03348a88f0c959b0ece7965cc653dbd9",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/UR-03-p1.jpg",
+    "format": "jpg",
+    "family": "UR-03-p1.jpg",
+    "bytes": 33513,
+    "sha256": "4da3ee9edf3b9f4562f9bed1d591ca302e63e0fb0bb2657c6bd390083d75af4d",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/UR-04-p1.jpg",
+    "format": "jpg",
+    "family": "UR-04-p1.jpg",
+    "bytes": 34750,
+    "sha256": "8801ffa7f342bceb2975bf8b44c251d2785e4b7f0dbdca40d546d25080f46afe",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/UR-05-p1.jpg",
+    "format": "jpg",
+    "family": "UR-05-p1.jpg",
+    "bytes": 33757,
+    "sha256": "f67599706734f2be850deb173add9b6a605d0112a3272b42688d7126c46efa06",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/UR-06-p1.jpg",
+    "format": "jpg",
+    "family": "UR-06-p1.jpg",
+    "bytes": 29835,
+    "sha256": "2fc9a6fc0153eca6b2ac39881cda9356f1a0a81436ec0363cc537ac8352cc11a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/UR-06-p2.jpg",
+    "format": "jpg",
+    "family": "UR-06-p2.jpg",
+    "bytes": 28072,
+    "sha256": "69690dc33503dab5eab2928730fce1b0c866428434eb8012beb0447354b129bc",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/US-01-p1.jpg",
+    "format": "jpg",
+    "family": "US-01-p1.jpg",
+    "bytes": 38392,
+    "sha256": "3bb4e01ecde06e6b24abae71105f318b8864238c042ec769ff6c7cf8fd75a8cf",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/US-02-p1.jpg",
+    "format": "jpg",
+    "family": "US-02-p1.jpg",
+    "bytes": 46240,
+    "sha256": "cf559600d9f9a723e149650469a33a7c29e486fe8a64673779891b76fa28ecbe",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/US-03-p1.jpg",
+    "format": "jpg",
+    "family": "US-03-p1.jpg",
+    "bytes": 36837,
+    "sha256": "9e1b21aeed6a1a5b893faebcc42e7bc76539868c1da57586159610e54d3ba308",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/US-04-p1.jpg",
+    "format": "jpg",
+    "family": "US-04-p1.jpg",
+    "bytes": 35643,
+    "sha256": "7859f7c6d13d0e70495f189e9a9ad6ec99715c729036f199e126999a71f6bc99",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/US-05-p1.jpg",
+    "format": "jpg",
+    "family": "US-05-p1.jpg",
+    "bytes": 33150,
+    "sha256": "07684f582e996920603c0f56fd97b5b6d49bd73f7f01ad16fdce6afc07e22488",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/US-06-p1.jpg",
+    "format": "jpg",
+    "family": "US-06-p1.jpg",
+    "bytes": 28490,
+    "sha256": "1a9397cd41cedb7437ded5275f49159bc70579f77ed4a17eeb905e32e54abd89",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/Bujhi_BD_Layouts/Bujhi_BD_Layouts/phone/US-06-p2.jpg",
+    "format": "jpg",
+    "family": "US-06-p2.jpg",
+    "bytes": 30397,
+    "sha256": "f74e0a330f281ec35623fe116d6d198d6834e8c6dfa292460c7bb3e7e16da12a",
+    "byteDuplicates": []
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD01.pdf",
+    "format": "pdf",
+    "family": "BD01",
+    "bytes": 2387,
+    "sha256": "467278b7609889ad763b8a1ac4f85f6e50f9c965e89076af09fb63a503d8f5b7",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD01.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD01_alt.pdf",
+    "format": "pdf",
+    "family": "BD01",
+    "bytes": 2606,
+    "sha256": "086a8ce139bdd3a68c77a2627ab8f3cdf0be5c8d09c82eecf75a3156ed0dabc7",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD01_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD02.jpg",
+    "format": "jpg",
+    "family": "BD02",
+    "bytes": 62156,
+    "sha256": "873c765904c3c4e2f2f887be25f2170b09d82f90fdef36765b165271fdec4996",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD02.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD02.pdf",
+    "format": "pdf",
+    "family": "BD02",
+    "bytes": 2366,
+    "sha256": "e948a3a1b28b6b6549e8a473b2d5d960d77844b4e8427559502fa4070c42863f",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD02.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD02_alt.pdf",
+    "format": "pdf",
+    "family": "BD02",
+    "bytes": 2590,
+    "sha256": "a49e6d332788c81f529b560abdd9e2f92ee64048b9edcc265e5108b896176c1c",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD02_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD02_bn.png",
+    "format": "png",
+    "family": "BD02",
+    "bytes": 103561,
+    "sha256": "850c203c05cb927269966d940a24998dc8806eeffb0df378afd33a8092aef060",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD02_bn.png"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD03.pdf",
+    "format": "pdf",
+    "family": "BD03",
+    "bytes": 2278,
+    "sha256": "7e87829e6e7c94309924c94e2a7e1a756f48806c1141060bc2536079474f57d2",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD03.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD04.pdf",
+    "format": "pdf",
+    "family": "BD04",
+    "bytes": 2242,
+    "sha256": "38a24580f150055e24f3f8524364acfcae80adc3ea1f31cf31a4cf8504b8676e",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD04.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD05.jpg",
+    "format": "jpg",
+    "family": "BD05",
+    "bytes": 55357,
+    "sha256": "81acdb1098ce155029dc386c2c59faffeabcd5970ad8c2162ae038e6f8ebd48a",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD05.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD05.pdf",
+    "format": "pdf",
+    "family": "BD05",
+    "bytes": 2200,
+    "sha256": "a310c08d819e807b610a95ac6b3d75920edfe6fad65d7159b916156184d1cfc2",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD05.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD06.pdf",
+    "format": "pdf",
+    "family": "BD06",
+    "bytes": 2280,
+    "sha256": "a072e0c53bc9b7772d331cd3466da4675a1c81bb8d22cb8d76183a099da70fff",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD06.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD07.pdf",
+    "format": "pdf",
+    "family": "BD07",
+    "bytes": 2281,
+    "sha256": "bf393a1c651d2a11eb14475870e02222ac312919eef3a0ab3b36d4a7a61f7624",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD07.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD08.pdf",
+    "format": "pdf",
+    "family": "BD08",
+    "bytes": 2271,
+    "sha256": "aa492a59ea8a9c83de1fe07d5370531b32225834d7d25fa2a8127a807a4c37a0",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD08.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD08_alt.pdf",
+    "format": "pdf",
+    "family": "BD08",
+    "bytes": 2503,
+    "sha256": "9cc01b71b3f8024a180890897a7d0c8d8e9f723c47323c3b44ae10ff559c3075",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD08_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD09.jpg",
+    "format": "jpg",
+    "family": "BD09",
+    "bytes": 60577,
+    "sha256": "8086eb63231d9a257cd954597eb0f09007ec65ed632dc73d23be425247c38f8e",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD09.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD09.pdf",
+    "format": "pdf",
+    "family": "BD09",
+    "bytes": 2278,
+    "sha256": "d3fa4628624b5f74f169d5d192f11237bf7e83b0d724ec2de7d4ba5591bb4de6",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD09.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD09_bn.png",
+    "format": "png",
+    "family": "BD09",
+    "bytes": 104691,
+    "sha256": "91ee2aeea1006ed4e6b1bf8748172e9412763893bb7b6688ec33e643bf44b9d8",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD09_bn.png"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD10.pdf",
+    "format": "pdf",
+    "family": "BD10",
+    "bytes": 2278,
+    "sha256": "02903b91d0d42af697227fec050a079411d76faa09c662bf177aa20e36e5b62b",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD10.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD11.pdf",
+    "format": "pdf",
+    "family": "BD11",
+    "bytes": 2280,
+    "sha256": "ebf46e6d93180be3a0e5f204c924e2c1b2a31e8dba5ddafe36c7ccb2e92776ae",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD11.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD12.jpg",
+    "format": "jpg",
+    "family": "BD12",
+    "bytes": 58644,
+    "sha256": "3f60a5da89dbaac0ded778402bae25fe23bf919f76889dbb9d2e4247496b6cd9",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD12.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD12.pdf",
+    "format": "pdf",
+    "family": "BD12",
+    "bytes": 2243,
+    "sha256": "59e21f935a640b6475053bf7146f07db00aa8e885f661424af4a460a4fd7b658",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD12.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD13.pdf",
+    "format": "pdf",
+    "family": "BD13",
+    "bytes": 2277,
+    "sha256": "68b812c3cc8fc9cfa316f13067f858f19e3235a557a659a99ce565bb90f7012d",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD13.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD14.pdf",
+    "format": "pdf",
+    "family": "BD14",
+    "bytes": 2207,
+    "sha256": "b3b24fc9762d71bda7603bbc2a6eb4fd55efa31ceeba41b1c4b7314f877af3d8",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD14.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD14_alt.pdf",
+    "format": "pdf",
+    "family": "BD14",
+    "bytes": 2449,
+    "sha256": "3f645caf3328181ff951b304a9d2a74ccc104fd01ad79c97038526058c104900",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD14_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD15.pdf",
+    "format": "pdf",
+    "family": "BD15",
+    "bytes": 2261,
+    "sha256": "bf37648dbf70c9af841129e98b2407348e0088d8c31c262a2b5af8bffd847782",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD15.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD16.pdf",
+    "format": "pdf",
+    "family": "BD16",
+    "bytes": 2205,
+    "sha256": "504e44ca8bbc1944d5cb69d40697489a7ff1469b6f12a6758c58249854728ddd",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD16.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD17.pdf",
+    "format": "pdf",
+    "family": "BD17",
+    "bytes": 2462,
+    "sha256": "538a1fb0e1e733c9dd1193b0c00201f67ab5728a1025e2d1749847c33945e43c",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD17.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD17_two_pages.pdf",
+    "format": "pdf",
+    "family": "BD17",
+    "bytes": 94331,
+    "sha256": "f5e90ea3d38c8464c3adeaf8ee80f686b008e7287c450dca0471c6d639be2607",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD17_two_pages.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18.jpg",
+    "format": "jpg",
+    "family": "BD18",
+    "bytes": 62575,
+    "sha256": "f8e384148fe853e3355e4e79c2e385a0c4904b90e6dc564f4f974b623a49d83d",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18.pdf",
+    "format": "pdf",
+    "family": "BD18",
+    "bytes": 2340,
+    "sha256": "ae929c971c75f64ef7126a0c2327e878404ced0b1dc0a6e49ccbfcf737f58440",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18_alt.pdf",
+    "format": "pdf",
+    "family": "BD18",
+    "bytes": 2566,
+    "sha256": "1bd41d435e37d7eed0e09ac211f74238018b9d047e62ae2ac498c1fa67fbba52",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18_bn.png",
+    "format": "png",
+    "family": "BD18",
+    "bytes": 101374,
+    "sha256": "7c498b5c3e9e9b6b0b048ad82092e3b42b0f115adb363a8f7efa5b295bf1c363",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18_bn.png"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD18_scan.pdf",
+    "format": "pdf",
+    "family": "BD18",
+    "bytes": 77677,
+    "sha256": "7ccd9e122388b2e8848a8288bc28da0d4be0d39b363b770b328d10ee732e181a",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD18_scan.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD19.pdf",
+    "format": "pdf",
+    "family": "BD19",
+    "bytes": 2320,
+    "sha256": "b4870b69e42ff52e00c6e87cf72c14357c0079890d8fb21479146506a644cdf1",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD19.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD20.jpg",
+    "format": "jpg",
+    "family": "BD20",
+    "bytes": 57334,
+    "sha256": "526119084413fb5069065ebbcfc15946f4b16a534285c9bcae2683f301e4c976",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD20.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD20.pdf",
+    "format": "pdf",
+    "family": "BD20",
+    "bytes": 2246,
+    "sha256": "8883c29ff62d033f344d76b20db8ef799dc750645c746156df135e67723a6db0",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD20.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD21.pdf",
+    "format": "pdf",
+    "family": "BD21",
+    "bytes": 2240,
+    "sha256": "1098e1601d801868e356b8e7a7b26f8cabcae0d75b8bee0a2eba9c8ea2a1a567",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD21.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD22.pdf",
+    "format": "pdf",
+    "family": "BD22",
+    "bytes": 2286,
+    "sha256": "287f97257f1bb483af89a13fdd7221a49b1ed3be9ad239d2e4b7e75d55f052bc",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD22.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD22_alt.pdf",
+    "format": "pdf",
+    "family": "BD22",
+    "bytes": 2521,
+    "sha256": "7c842452d160e8edd6f3e189477ee1bd23d6de6b6d48ecb75f8a743007e394b8",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD22_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD23.jpg",
+    "format": "jpg",
+    "family": "BD23",
+    "bytes": 57962,
+    "sha256": "8321f2208c6866d0f9a7defffb7d519ad7b170f1c7e783c9fec2fa32f518c978",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD23.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD23.pdf",
+    "format": "pdf",
+    "family": "BD23",
+    "bytes": 2272,
+    "sha256": "19257fe7407beee2aa2723e3551e16f6fb08e9cc5ddcf1524407f18f39772c00",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD23.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD24.pdf",
+    "format": "pdf",
+    "family": "BD24",
+    "bytes": 2263,
+    "sha256": "46a36acd6f869f7039575e6bde0618cc47d5285118ff04683a882ec40034f327",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD24.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD25.pdf",
+    "format": "pdf",
+    "family": "BD25",
+    "bytes": 2267,
+    "sha256": "d9b5c4ab6fd34680ab537b3de0c52ec3ec48111a72c5617931a6ce4128dfece0",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD25.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD25_alt.pdf",
+    "format": "pdf",
+    "family": "BD25",
+    "bytes": 2498,
+    "sha256": "0a1849077a731e9c5c44fa83f43327c369df65e1c37cf78df692f8d4f9b39448",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD25_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD26.jpg",
+    "format": "jpg",
+    "family": "BD26",
+    "bytes": 58472,
+    "sha256": "62379f3221f3a397d6f0d4ac4c361567d90f1222c7e5cbbccbde2c55ddc81939",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD26.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD26.pdf",
+    "format": "pdf",
+    "family": "BD26",
+    "bytes": 2255,
+    "sha256": "ff517f8f9b5a856c0102bf787123eba7a6ce25745b2f5dc68de17917a44535b6",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD26.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD27.pdf",
+    "format": "pdf",
+    "family": "BD27",
+    "bytes": 2193,
+    "sha256": "4c0958b0e0dbecff9b09bce9165c1e6de05f40f1af47c1018c0fa657dfdcfc11",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD27.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD28.pdf",
+    "format": "pdf",
+    "family": "BD28",
+    "bytes": 2385,
+    "sha256": "b811e85eef1f12e37a1b2c395fe304907b8941b47068fa182dde8f63248064bb",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD28.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD28_alt.pdf",
+    "format": "pdf",
+    "family": "BD28",
+    "bytes": 2198,
+    "sha256": "a5ad900806951f4234f9b46e4c69af53a790acd64fada8f88ed73216f185df53",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD28_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD29.jpg",
+    "format": "jpg",
+    "family": "BD29",
+    "bytes": 63180,
+    "sha256": "6aac5512ea9b6276aa1b59f661956f1134c0d1582bf19d69f715797168ddec92",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD29.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD29.pdf",
+    "format": "pdf",
+    "family": "BD29",
+    "bytes": 2356,
+    "sha256": "a138e20c71ab1baa56c4c34a49f29ce5db99acd76339076e62914878b3033a5f",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD29.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD29_alt.pdf",
+    "format": "pdf",
+    "family": "BD29",
+    "bytes": 2188,
+    "sha256": "2dfbf898857725bcc421347c217abaa8335d8f0f2964c9acdba3a7167ec90f2e",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD29_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD30.pdf",
+    "format": "pdf",
+    "family": "BD30",
+    "bytes": 2328,
+    "sha256": "c0ad22d9ed668be2b90e8fc4da2bf418f7d90098be34fbe4fc99d7482369f828",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD30.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD31.pdf",
+    "format": "pdf",
+    "family": "BD31",
+    "bytes": 2281,
+    "sha256": "d7fd307540f51877d3ff18a2c565e540ccf33c321d2b46ca07c81d1aa2b45e5c",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD31.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD32.pdf",
+    "format": "pdf",
+    "family": "BD32",
+    "bytes": 2457,
+    "sha256": "598fe020c39d3be2e91c51bca641cb9eead60142225476e269beb12cf3ff477b",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD32.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD32_alt.pdf",
+    "format": "pdf",
+    "family": "BD32",
+    "bytes": 2246,
+    "sha256": "7a1ac869f0025f1fd12521923a61918ff62010535172a86af2b846f26f3c885c",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD32_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD33.jpg",
+    "format": "jpg",
+    "family": "BD33",
+    "bytes": 66265,
+    "sha256": "cbf50efa3215e5b274d962cda9169827513017fc5dd68d502ada452c1f0bd904",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD33.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD33.pdf",
+    "format": "pdf",
+    "family": "BD33",
+    "bytes": 2387,
+    "sha256": "4c196057f2adf419186fa6645da52e6a19de1f51ab590037d409c10fcd86ad07",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD33.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD33_alt.pdf",
+    "format": "pdf",
+    "family": "BD33",
+    "bytes": 2215,
+    "sha256": "d3f180d7df44a35bf4661e749a97d223a3d15d48a71c2403b302f7080b73f183",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD33_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD33_bn.png",
+    "format": "png",
+    "family": "BD33",
+    "bytes": 118987,
+    "sha256": "4826b1f689fa7208c8ae45f39335e41ec6fa3feb314ee3db94a82f0732d51f37",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD33_bn.png"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD34.pdf",
+    "format": "pdf",
+    "family": "BD34",
+    "bytes": 2302,
+    "sha256": "ff7d630057fe36ff0a7fa80b83b709627d048c21b0b2654354f22263debd9011",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD34.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD34_alt.pdf",
+    "format": "pdf",
+    "family": "BD34",
+    "bytes": 2164,
+    "sha256": "ca9e8f4dd2fcf5e7067e687836e4b73fde79196be69baaf8c59c0f76788eb203",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD34_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD35.pdf",
+    "format": "pdf",
+    "family": "BD35",
+    "bytes": 2331,
+    "sha256": "d537b428bd6795d387c5b204fb0f9745d369924ddb03dd5bee9017340c529690",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD35.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD35_alt.pdf",
+    "format": "pdf",
+    "family": "BD35",
+    "bytes": 2158,
+    "sha256": "57020a7dbab8501f156a859bbd0fb026ca81b689e643ff662dd0d46b4138c850",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD35_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD36.jpg",
+    "format": "jpg",
+    "family": "BD36",
+    "bytes": 63144,
+    "sha256": "6ecf77242076535016309568d3ec3dca67034acc6618bebce208146a9d5e0a18",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD36.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD36.pdf",
+    "format": "pdf",
+    "family": "BD36",
+    "bytes": 2328,
+    "sha256": "e3094a7bf78c2230a4dd0bf5885472e62583252c192d739d4b9fc42f8c414435",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD36.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD37.pdf",
+    "format": "pdf",
+    "family": "BD37",
+    "bytes": 2283,
+    "sha256": "784ea1ca0d209aca206c7258cdaa7239690db8142dbbb8ff4ed28f40109b04b9",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD37.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD38.pdf",
+    "format": "pdf",
+    "family": "BD38",
+    "bytes": 2246,
+    "sha256": "2cee115f715d1ffd885fc0ee0983d506804691b92bc81163e1bf3f170befa3cd",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD38.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD38_alt.pdf",
+    "format": "pdf",
+    "family": "BD38",
+    "bytes": 2114,
+    "sha256": "bcc1cde14eeb9194e0e5475e8daa65a2a199a67fef66993b7a30685404a4585a",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD38_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD39.jpg",
+    "format": "jpg",
+    "family": "BD39",
+    "bytes": 62322,
+    "sha256": "92a29475ba49fb51b92fc15664bd63f0f70ccf7fd38fd364c242583043f379d9",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD39.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD39.pdf",
+    "format": "pdf",
+    "family": "BD39",
+    "bytes": 2330,
+    "sha256": "9c0435dd70c4179f1bd21e6a25540a6ee7a252def8a4b2e764220a2ea9f055be",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD39.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD40.pdf",
+    "format": "pdf",
+    "family": "BD40",
+    "bytes": 2362,
+    "sha256": "5a1497e1c7f01884db133544dc05e4c46544a0523f43f89a6e6620d0c2ce649d",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD40.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD41.pdf",
+    "format": "pdf",
+    "family": "BD41",
+    "bytes": 2362,
+    "sha256": "d9c6ef5fd02cb2c3a6ba5e680ab2ddb9bbd04217f6b0d8b5da813163e048da20",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD41.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD42.pdf",
+    "format": "pdf",
+    "family": "BD42",
+    "bytes": 2317,
+    "sha256": "1cf3d4c6f834a64c31a259c3d6847012b6380d0861820ac2ef7e5bf3f66349d4",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD42.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD43.pdf",
+    "format": "pdf",
+    "family": "BD43",
+    "bytes": 2326,
+    "sha256": "91955908a7b1230f1f09aac8fcf49516e4964d68235ef62d3ccfa0c59c57daa7",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD43.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD44.pdf",
+    "format": "pdf",
+    "family": "BD44",
+    "bytes": 2290,
+    "sha256": "95caa04cf5dcc834a82ac4e20942bd3b06c852c4232841a860623c0bde871dc0",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD44.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD45.pdf",
+    "format": "pdf",
+    "family": "BD45",
+    "bytes": 2221,
+    "sha256": "281e951c92291389786df0a2097f6378201c53b5cd5615919ec70456d7f34b15",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD45.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD46.jpg",
+    "format": "jpg",
+    "family": "BD46",
+    "bytes": 62880,
+    "sha256": "2a88c2704b7e59f6709c2c5eef97aac097f7cbf9ec31f24fa3453cf626d1154e",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD46.jpg"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD46.pdf",
+    "format": "pdf",
+    "family": "BD46",
+    "bytes": 2338,
+    "sha256": "ebf644ac4f38ae4d2fc39fb220c4d3ce783dc2313ee6f8b167308ca4a55218e2",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD46.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD46_alt.pdf",
+    "format": "pdf",
+    "family": "BD46",
+    "bytes": 2169,
+    "sha256": "c90fa82db43fc7a33af7339eff7e73be7f167f8944a82cbf8968edd0fca4cfdf",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD46_alt.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD46_bn.png",
+    "format": "png",
+    "family": "BD46",
+    "bytes": 104784,
+    "sha256": "90d26e974ee0bda16ce3e6e3b93dcbc161f888a7bab3a23b9dfee0d80a12b815",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD46_bn.png"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/BD47.pdf",
+    "format": "pdf",
+    "family": "BD47",
+    "bytes": 2253,
+    "sha256": "7f09c46b6354af3caec144325450f69446729f3c0c1538140d5cb9da195c096e",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/BD47.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/reports/different_records.pdf",
+    "format": "pdf",
+    "family": "different_records.pdf",
+    "bytes": 4790,
+    "sha256": "e7811780128411fa4860d95e909af7f9a0771e5f8d02b26a01fd45fdf35ea436",
+    "byteDuplicates": [
+      "F:/DOWNLOADS/PROHOR_Bujhi_BD_Codex/reports/different_records.pdf"
+    ]
+  },
+  {
+    "collection": "existing-source-registry",
+    "path": "docs/bujhi/research/PROHOR_Bujhi_BD_Codex/Report_atlas.pdf",
+    "format": "pdf",
+    "family": "Report_atlas.pdf",
+    "bytes": 71073,
+    "sha256": "79c2aab4dcf8758f32f7805611f40a44aa97c549efc7b031c2dafffc2c173248",
+    "byteDuplicates": []
+  }
+]

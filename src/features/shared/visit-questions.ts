@@ -1,5 +1,7 @@
 const storageKey = "prohor-visit-questions";
+const removedStorageKey = "prohor-visit-questions-removed";
 const changeEvent = "prohor-visit-questions-change";
+const maxRemovedVisitQuestions = 50;
 export const maxVisitQuestions = 20;
 /** Same limit as plan questions in poth-plan.ts, so a question fits both lists. */
 export const maxVisitQuestionLength = 1500;
@@ -27,12 +29,68 @@ function keyFor(namespace?: string) {
   return namespace ? `${storageKey}:${namespace}` : storageKey;
 }
 
+function removedKeyFor(namespace?: string) {
+  return namespace ? `${removedStorageKey}:${namespace}` : removedStorageKey;
+}
+
+/**
+ * The list lives in localStorage (account-namespaced when signed in), not
+ * sessionStorage: sessionStorage is per-tab, so a question saved in Barta
+ * vanished when Poth was opened in another tab, while Barta's own tab and
+ * rail still showed it. Older sessionStorage copies are merged in once.
+ * Sign-out already clears both storages' prohor-visit-questions* keys.
+ */
 export function readVisitQuestionSnapshot(namespace?: string) {
   try {
-    return window.sessionStorage.getItem(keyFor(namespace)) ?? "[]";
+    const key = keyFor(namespace);
+    const local = window.localStorage.getItem(key);
+    const session = window.sessionStorage.getItem(key);
+    if (session === null) return local ?? "[]";
+    if (visitQuestionsSnapshotBroken(session)) return local ?? session;
+    if (local !== null && visitQuestionsSnapshotBroken(local)) return local;
+    const merged = parseVisitQuestions(local);
+    for (const text of parseVisitQuestions(session)) {
+      if (merged.length >= maxVisitQuestions) break;
+      if (!merged.includes(text)) merged.push(text);
+    }
+    const snapshot = JSON.stringify(merged);
+    window.localStorage.setItem(key, snapshot);
+    window.sessionStorage.removeItem(key);
+    return snapshot;
   } catch {
     return null;
   }
+}
+
+/**
+ * Questions the mother removed. Poth copies saved questions into her plan,
+ * so removal must be remembered or the plan copy would keep showing in Poth
+ * after she removed it in Barta (and the other way round). Saving the same
+ * question again clears its removal mark.
+ */
+export function readRemovedVisitQuestions(namespace?: string): string[] {
+  try {
+    return parseVisitQuestions(window.localStorage.getItem(removedKeyFor(namespace)), maxRemovedVisitQuestions);
+  } catch {
+    return [];
+  }
+}
+
+export function clearRemovedVisitQuestion(question: string, namespace?: string) {
+  const removed = readRemovedVisitQuestions(namespace);
+  if (removed.includes(question)) writeRemovedVisitQuestions(removed.filter((item) => item !== question), namespace);
+}
+
+function writeRemovedVisitQuestions(questions: string[], namespace?: string) {
+  try {
+    const key = removedKeyFor(namespace);
+    if (questions.length) window.localStorage.setItem(key, JSON.stringify(questions.slice(-maxRemovedVisitQuestions)));
+    else window.localStorage.removeItem(key);
+  } catch {
+    return false;
+  }
+  window.dispatchEvent(new Event(changeEvent));
+  return true;
 }
 
 /** True when stored data exists but is not a readable question list. */
@@ -45,7 +103,7 @@ export function visitQuestionsSnapshotBroken(snapshot: string | null): boolean {
   }
 }
 
-export function parseVisitQuestions(snapshot: string | null): string[] {
+export function parseVisitQuestions(snapshot: string | null, limit = maxVisitQuestions): string[] {
   if (!snapshot) return [];
   try {
     const items: unknown = JSON.parse(snapshot);
@@ -55,7 +113,7 @@ export function parseVisitQuestions(snapshot: string | null): string[] {
       if (typeof item !== "string") continue;
       const text = item.trim();
       if (text && text.length <= maxVisitQuestionLength && !out.includes(text)) out.push(text);
-      if (out.length >= maxVisitQuestions) break;
+      if (out.length >= limit) break;
     }
     return out;
   } catch {
@@ -68,14 +126,22 @@ export function readVisitQuestions(namespace?: string): string[] {
 }
 
 export function subscribeToVisitQuestions(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key.startsWith(storageKey) || event.key.startsWith(removedStorageKey)) onChange();
+  };
   window.addEventListener(changeEvent, onChange);
-  return () => window.removeEventListener(changeEvent, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(changeEvent, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 function writeVisitQuestions(questions: string[], namespace?: string) {
   try {
-    if (questions.length) window.sessionStorage.setItem(keyFor(namespace), JSON.stringify(questions));
-    else window.sessionStorage.removeItem(keyFor(namespace));
+    if (questions.length) window.localStorage.setItem(keyFor(namespace), JSON.stringify(questions));
+    else window.localStorage.removeItem(keyFor(namespace));
+    window.sessionStorage.removeItem(keyFor(namespace));
   } catch {
     return false;
   }
@@ -90,14 +156,17 @@ export function saveVisitQuestion(question: string, namespace?: string) {
   // Never silently overwrite unreadable stored data.
   if (visitQuestionsSnapshotBroken(snapshot)) return "unavailable";
   const questions = parseVisitQuestions(snapshot);
+  if (!questions.includes(text) && questions.length >= maxVisitQuestions) return "full";
+  clearRemovedVisitQuestion(text, namespace);
   if (questions.includes(text)) return "saved";
-  if (questions.length >= maxVisitQuestions) return "full";
   return writeVisitQuestions([...questions, text], namespace) ? "saved" : "unavailable";
 }
 
 export function removeVisitQuestion(question: string, namespace?: string) {
   const snapshot = readVisitQuestionSnapshot(namespace);
   if (snapshot === null || visitQuestionsSnapshotBroken(snapshot)) return false;
+  const removed = readRemovedVisitQuestions(namespace);
+  if (!removed.includes(question)) writeRemovedVisitQuestions([...removed, question], namespace);
   return writeVisitQuestions(parseVisitQuestions(snapshot).filter((item) => item !== question), namespace);
 }
 
@@ -123,6 +192,10 @@ export function adoptLegacyVisitQuestions(account: string): number {
     if (!merged.includes(text)) merged.push(text);
   }
   if (!writeVisitQuestions(merged, account)) return 0;
+  const removed = readRemovedVisitQuestions(account);
+  if (removed.some((text) => merged.includes(text))) {
+    writeRemovedVisitQuestions(removed.filter((text) => !merged.includes(text)), account);
+  }
   // Only clear the legacy copy once the account copy is safely written; any
   // overflow beyond the cap stays behind rather than being silently lost.
   const overflow = legacy.filter((text) => !merged.includes(text));

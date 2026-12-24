@@ -1,0 +1,38 @@
+.account { min-width:0; width:100%; }
+:global(.bujhi-ui) :global(.report-screen):has(.account) {max-width:100%;margin-inline:0;}
+.account .workspace {display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;align-items:start;}
+.account .workspace > :first-child {grid-column:1/-1;}
+.account .source {min-width:0;}
+.account:has([data-document-complete="true"]) > header {display:none!important;}
+.account :global(aside[aria-label="Report source"]) {display:grid!important;}
+.account[data-document-stage="understand"] .workspace {display:block;}
+.account[data-document-stage="understand"] .source {display:none;}
+.account .navigation {position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:0.75rem;padding:0.75rem 0;background:var(--pro-bg);border-top:1px solid var(--pro-border);}
+.account :global([role="group"]) {scroll-margin-block:6rem;}
+@media(min-width:64rem){.account .workspace {grid-template-columns:minmax(0,2fr) minmax(0,3fr);}.account .source {position:sticky;top:6rem;align-self:start;}}
+@media(prefers-reduced-motion:reduce){.account * {scroll-behavior:auto;}}
+:global(html[data-text-scale="extra-large"]) .account .workspace {grid-template-columns:minmax(0,1fr);}:global(html[data-text-scale="huge"]) .account .workspace {grid-template-columns:minmax(0,1fr);}:global(html[data-text-scale="extra-large"]) .account .source {position:static;}:global(html[data-text-scale="huge"]) .account .source {position:static;}
+/* Prevent report controls from covering mobile navigation. */
+.account :global(.flow-nav) {position:static;flex-wrap:wrap;margin:1rem 0 0;padding:0.75rem 0;background:var(--pro-bg);backdrop-filter:none;}
+.account :global(.flow-nav .row) {display:flex;flex-wrap:wrap;min-width:0;margin-inline-start:0;gap:0.75rem;}
+.account :global(.flow-nav .btn) {white-space:normal;overflow-wrap:normal;word-break:normal;}
+.account :global(.picks) {gap:0.75rem;}
+.account :global(.pick) {min-height:7rem;padding:1rem;}
+@media(max-width:40rem){.account :global(.flow-nav) {display:grid;grid-template-columns:minmax(0,1fr);}.account :global(.flow-nav .row) {display:grid;grid-template-columns:minmax(0,1fr);width:100%;}.account :global(.flow-nav .btn) {width:100%;}}
+
+/* Local compatibility with the old report shell's zero-gap rule. */
+:global(.bujhi-ui) .account:global(.account-report) {row-gap:var(--pro-gap-group,1.5rem);}
+:global(.bujhi-ui) .account :global(.stepper) {margin-block:0;}
+:global(.bujhi-ui) .account :global(.q-title) {margin:0;line-height:1.5;overflow-wrap:break-word;}
+:global(.bujhi-ui) .account .workspace > :first-child {margin-block-end:0;}
+
+:global(.bujhi-ui) .account:lang(bn) :global(.q-title) {line-height:var(--pro-leading-body-bn,1.75);}
+
+/* Three visible report stages must not inherit the old four-stage grid. */
+:global(.bujhi-ui) .account :global(.stepper) {grid-template-columns:repeat(3,minmax(0,1fr));}
+:global(.bujhi-ui) .account :global(.stepper li) {overflow-wrap:normal;word-break:normal;}
+@media(max-width:40rem){:global(.bujhi-ui) .account :global(.stepper) {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr);}}
+
+.account .primaryAction {display:inline-flex;align-items:center;justify-content:center;min-height:var(--pro-control-h,3rem);padding:0.75rem 1.25rem;border:1px solid var(--pro-primary);border-radius:var(--pro-radius-control);background:var(--pro-primary);color:var(--pro-on-primary);font-weight:600;}
+.account .primaryAction:disabled {opacity:0.5;}
+.account .primaryAction:focus-visible {outline:3px solid var(--pro-focus);outline-offset:3px;}

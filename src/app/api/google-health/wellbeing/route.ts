@@ -24,7 +24,11 @@ export async function GET(request: Request) {
     if (!googleHealthDaysSchema.safeParse(range).success) return jsonNoStore({ code: "invalid-range" }, 400);
     const today = new Date(Date.now() + 21600000).toISOString().slice(0, 10);
     const from = new Date(Date.parse(today) - (Number(range) - 1) * 86400000).toISOString().slice(0, 10);
-    const saved = await readGoogleWellbeing(ctx.config, ctx.session.ownerId, from, today);
+    const connection = await ctx.config.db.from("jibonrekha_google_health_connections")
+        .select("granted_scopes").eq("owner_id", ctx.session.ownerId).maybeSingle();
+    if (connection.error) return jsonNoStore({ code: "unavailable" }, 503);
+    const saved = await readGoogleWellbeing(ctx.config, ctx.session.ownerId, from, today,
+        connection.data?.granted_scopes ?? null);
     if (!saved) return jsonNoStore({ code: "unavailable" }, 503);
     const { latestHeartByDay, ...rest } = saved;
     const latestHeart = latestHeartByDay.sort((a, b) => b.measuredAt.localeCompare(a.measuredAt))[0] ?? null;

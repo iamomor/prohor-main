@@ -24,7 +24,7 @@ async function motherDb() {
     return { status: 200, db } as const;
 }
 
-/** The mother's own daily entries between two local dates (inclusive), at most 62 days. */
+/** The mother's own daily entries between two local dates (inclusive), at most 63 days. */
 export async function GET(request: Request) {
     const auth = await motherDb();
     if (!auth.db) return jsonNoStore({ code: "session-required" }, auth.status);
@@ -34,13 +34,15 @@ export async function GET(request: Request) {
     const { data, error } = await auth.db.from("jibonrekha_daily_entries").select("local_date,metric,value,revision,updated_at")
         .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(500);
     if (error) return jsonNoStore({ code: "unavailable" }, 503);
-    const entries = z.array(entrySchema).parse(data);
+    const parsedEntries = z.array(entrySchema).safeParse(data);
+    if (!parsedEntries.success) return jsonNoStore({ code: "unavailable" }, 503);
+    const entries = parsedEntries.data;
     if (process.env.PROHOR_WEARABLE_ENABLED !== "true") return jsonNoStore({ entries }, 200);
     const [phone, metricResult] = await Promise.all([
         auth.db.from("jibonrekha_phone_steps").select("local_date,steps,origin_package,read_at,received_at")
-            .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(62),
+            .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(63),
         auth.db.from("jibonrekha_phone_metrics").select("local_date,metric,value,origin_package,measured_at,read_at,received_at")
-            .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(372),
+            .gte("local_date", range.data.from).lte("local_date", range.data.to).order("local_date").limit(378),
     ]);
     const parsed = z.array(savedPhoneStep).safeParse(phone.data);
     const metrics = z.array(phoneEntrySchema).safeParse(metricResult.data);

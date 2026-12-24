@@ -1,0 +1,151 @@
+node : node:internal/modules/run_main:107
+At line:5 char:94
++ ... estfix.cjs; node tests/fixtures/bujhi/acceptance/kit-simple.browser.m ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:107:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+ExpectError: expect(locator).toBeEnabled() failed
+
+Locator: getByRole('dialog').getByRole('button', { name: 'Capture photo' })
+Expected: enabled
+Timeout: 30000ms
+Error: element(s) not found
+
+Call log:
+  - Expect "toBeEnabled" getByRole('dialog').getByRole('button', { name: 'Capture photo' }) with timeout 30000ms
+  - waiting for getByRole('dialog').getByRole('button', { name: 'Capture photo' })
+    2 × locator resolved to <button disabled type="button" class="btn p">Capture photo</button>
+      - unexpected value "disabled"
+
+    at captureRawStack (F:\prohor-main\node_modules\playwright-core\lib\coreBundle.js:9551:17)
+    at callMatcherAsStep (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13342:57)
+    at Object.toBeEnabled (F:\prohor-main\node_modules\playwright\lib\matchers\expect.js:13334:23)
+    at F:\prohor-main\tests\fixtures\bujhi\acceptance\kit-simple.browser.mjs:18:181 {
+  matcherResult: {
+    message: 'expect(locator).toBeEnabled() failed\n' +
+      '\n' +
+      "Locator: getByRole('dialog').getByRole('button', { name: 'Capture photo' })\n" +
+      'Expected: enabled\n' +
+      'Timeout: 30000ms\n' +
+      'Error: element(s) not found\n' +
+      '\n' +
+      'Call log:\n' +
+      `  - Expect "toBeEnabled" getByRole('dialog').getByRole('button', { name: 'Capture photo' }) with timeout 
+30000ms\n` +
+      "  - waiting for getByRole('dialog').getByRole('button', { name: 'Capture photo' })\n" +
+      '    2 × locator resolved to <button disabled type="button" class="btn p">Capture photo</button>\n' +
+      '      - unexpected value "disabled"\n',
+    pass: false,
+    actual: undefined,
+    name: 'toBeEnabled',
+    expected: 'enabled',
+    log: [
+      `  - Expect "toBeEnabled" getByRole('dialog').getByRole('button', { name: 'Capture photo' }) with timeout 
+30000ms`,
+      "  - waiting for getByRole('dialog').getByRole('button', { name: 'Capture photo' })",
+      '    2 × locator resolved to <button disabled type="button" class="btn p">Capture photo</button>',
+      '      - unexpected value "disabled"'
+    ],
+    timeout: 30000,
+    ariaSnapshot: '- button "Press Enter to talk to PROHOR"\n' +
+      '- link "Skip to content":\n' +
+      '  - /url: "#auth-main"\n' +
+      '- complementary:\n' +
+      '  - link "PROHORপ্রহর Home":\n' +
+      '    - /url: /app\n' +
+      '  - navigation "PROHOR sections":\n' +
+      '    - link "Synthetic QAMy account & roles":\n' +
+      '      - /url: /app/account\n' +
+      '    - heading "Your care, your way" [level=2]\n' +
+      '    - list:\n' +
+      '      - listitem:\n' +
+      '        - link "Overview":\n' +
+      '          - /url: /app\n' +
+      '      - listitem:\n' +
+      '        - link "My pregnancy Jibonrekha":\n' +
+      '          - /url: /app/jibonrekha\n' +
+      '      - listitem:\n' +
+      '        - link "Ask PROHOR Barta":\n' +
+      '          - /url: /app/ask\n' +
+      '      - listitem:\n' +
+      '        - link "Care & support Shonket":\n' +
+      '          - /url: /app/care\n' +
+      '    - heading "Explore" [level=2]\n' +
+      '    - list:\n' +
+      '      - listitem:\n' +
+      '        - link "Sharing & supporters Bondhon":\n' +
+      '          - /url: /app/bondhon\n' +
+      '      - listitem:\n' +
+      '        - link "Reports Bujhi":\n' +
+      '          - /url: /app/bujhi\n' +
+      '      - listitem:\n' +
+      '        - link "Wellbeing & diary Shusthota":\n' +
+      '          - /url: /app/wellbeing\n' +
+      '      - listitem:\n' +
+      '        - link "Find care Poth":\n' +
+      '          - /url: /app/poth\n' +
+      '      - listitem:\n' +
+      '        - link "Warning signs":\n' +
+      '          - /url: /app/safety\n' +
+      '      - listitem:\n' +
+      '        - link "Accessibility Adapt":\n' +
+      '          - /url: /app/accessibility\n' +
+      '    - text: Private by design\n' +
+      '    - paragraph: Your space, your choices.\n' +
+      '    - paragraph: Your diary stays private. You choose what to share.\n' +
+      '    - link "Manage what you share":\n' +
+      '      - /url: /app/care\n' +
+      '    - button "Sign out"\n' +
+      '- banner:\n' +
+      '  - text: PROHOR / Reports Reports\n' +
+      '  - link "Urgent help":\n' +
+      '    - /url: /app/safety\n' +
+      '  - group "Language":\n' +
+      '    - button "বাংলা": বাং\n' +
+      '    - button "EN (English)" [pressed]: EN\n' +
+      '  - button "Accessibility সহজে ব্যবহার"\n' +
+      '  - link "Synthetic QA · Account and roles":\n' +
+      '    - /url: /app/account\n' +
+      '- main:\n' +
+      '  - link "Reports":\n' +
+      '    - /url: /app/bujhi\n' +
+      '  - text: Bujhi · Reports\n' +
+      '  - region "Pregnancy kit photo assistance":\n' +
+      '    - link "Back to Bujhi":\n' +
+      '      - /url: /app/bujhi\n' +
+      '    - heading "Add a photo of your kit" [level=1]\n' +
+      '    - paragraph: Photo-quality help on your device. Automatic result reading is not available.\n' +
+      '    - checkbox "I agree to check this photo locally for this session. It will not be uploaded or saved." 
+[checked]\n' +
+      '    - text: I agree to check this photo locally for this session. It will not be uploaded or saved.\n' +
+      '    - button "Take a picture"\n' +
+      '    - button "Choose from gallery"\n' +
+      '    - alert: Could not open this photo. Choose another JPG, PNG or WebP up to 10 MB.\n' +
+      '    - button "Describe what I see — manual questions"\n' +
+      '    - paragraph: Manual answers describe your observations; they are not automatic recognition. Nothing updates 
+your pregnancy status or timeline.\n' +
+      '    - navigation "Kit help":\n' +
+      '      - link "Urgent help":\n' +
+      '        - /url: /safety\n' +
+      '      - link "Find care":\n' +
+      '        - /url: /poth\n' +
+      '    - dialog "Take a picture":\n' +
+      '      - heading "Take a picture" [level=2]\n' +
+      '      - alert: Camera unavailable or permission declined. Choose a photo or open your phone camera instead.\n' +
+      '      - button "Open phone camera"\n' +
+      '      - button "Back"\n' +
+      '- region "Communication and access":\n' +
+      '  - button "Open communication tools"\n' +
+      '  - button "Braille input and reading"\n' +
+      '  - button "Sign and written support"\n' +
+      '- status\n' +
+      '- button "Talk to PROHOR"\n' +
+      '- alert'
+  }
+}
+
+Node.js v24.13.0

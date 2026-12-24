@@ -1,0 +1,70 @@
+[
+  {
+    "path": "src/features/bujhi/SourcePreview.tsx",
+    "sha256": "26aab58dca3c9616c9f47e5f0da3cf4eec47e614e42a3db360ba37a003a29ad8"
+  },
+  {
+    "path": "src/features/bujhi/source-preview.module.css",
+    "sha256": "89313a978ec87270ca5145ad3e0f7ee6696ce194610dbb8152ba77628f145fa2"
+  },
+  {
+    "path": "src/features/bujhi/source-preview-layout.ts",
+    "sha256": "d9f7180a3438abae3073d9d7ceecf850414b8b3a0e05a76be4b2348fc16a0289"
+  },
+  {
+    "path": "src/features/bujhi/ExtractedResultsReview.tsx",
+    "sha256": "1b2c6843cf4ab72d4b5ab35b26e35ca0baeabd20f3b6900a9077cfc19c4c7077"
+  },
+  {
+    "path": "src/features/bujhi/extracted-results.module.css",
+    "sha256": "c74cf1e009f4b733142377c3e5eec87c306e7ef8ad944671a1c15e374e581cc5"
+  },
+  {
+    "path": "src/features/bujhi/AccountReportReview.tsx",
+    "sha256": "9ce91de118fc9a57a51dd2619835ac35afd8f561c497c8d0d9472197d79dbcee"
+  },
+  {
+    "path": "src/features/bujhi/account-save-eligibility.ts",
+    "sha256": "b763552e44ccf6c39ec949ce2d0ef38d120b4f0f37e89bed34c17e87bc64b801"
+  },
+  {
+    "path": "src/features/bujhi/ReportUpload.tsx",
+    "sha256": "9512624a4eaafc26ea270856e57b72af55e3b42cedd81343b02f1a6999687018"
+  },
+  {
+    "path": "src/features/bujhi/report-workspace.module.css",
+    "sha256": "4bda5501f47c26256b75cc82a96b00f4bcc383031bc57c529a94fa75d6a12a25"
+  },
+  {
+    "path": "src/features/bujhi/ReportReview.tsx",
+    "sha256": "6a9190ded01aa703b89d5847c3f609f59a83b18732bed0f19a901b4086969376"
+  },
+  {
+    "path": "src/features/bujhi/document-pages.ts",
+    "sha256": "faad908674720bd889b988af440a40296e9b2bc7aaa24a6ba7f67aec024e643d"
+  },
+  {
+    "path": "src/features/bujhi/report-understanding.test.mjs",
+    "sha256": "dd875b6ba4cd5a1e3bcfd8383b9368c6c92ce755bb5fe44d1c0764387108088d"
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/journey.mjs",
+    "sha256": "d2ea8502cc7cefc169bcc39f448cb3d4024f1f3da38a8e355b6d1582ef327f31"
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/finishing-targeted.browser.mjs",
+    "sha256": "1bff013a7df7077a52f37905016c82edcea132d3fb3e8fa694fe1235d8273020"
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/finishing-responsive.browser.mjs",
+    "sha256": "8cf72e1adfc0dbdeb18c3cad33a1202525d021209b8b368b8dc092834f4b27d6"
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/finishing-pdf.browser.mjs",
+    "sha256": "97ebc36de19ad69c849c4efdd6e025713824883769a92f58d66252feb45d39ce"
+  },
+  {
+    "path": "tests/fixtures/bujhi/acceptance/finishing-progress.browser.mjs",
+    "sha256": "dc07a5124f91e12cfe86f6c8c3df5431abaac1b3ef945298a8ec58c17ecf2401"
+  }
+]

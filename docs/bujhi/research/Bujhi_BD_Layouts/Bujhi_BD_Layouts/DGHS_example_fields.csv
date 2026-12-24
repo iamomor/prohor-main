@@ -1,0 +1,5 @@
+field,example_value,unit,example_low,example_high,source
+Hemoglobin,13.8,g/dL,13,17,https://fhir.dghs.gov.bd/core/Observation-BDLabResultHemoglobinExample.html
+WBC,7.2,10*3/uL,4,11,https://fhir.dghs.gov.bd/core/Observation-BDLabResultWBCExample.html
+Platelets,245,10*3/uL,150,400,https://fhir.dghs.gov.bd/core/Observation-BDLabResultPlateletsExample.html
+HBsAg,Negative,,,,https://fhir.dghs.gov.bd/core/0.5.0/Observation-BDLabResultHBsAgExample.html

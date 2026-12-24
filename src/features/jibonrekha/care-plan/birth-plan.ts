@@ -1,7 +1,10 @@
 /** Birth preparedness plan, kept on this device like Poth's and Shonket's existing "where I'll give birth" plan.
  * The preferred facility and transport stay in Shonket's First 24 Hours record (one source of truth);
  * this file holds the rest. Practical preparation only: it never says anything about clinical safety. */
+/** Legacy device-global key. Never read or adopted again (it leaked across accounts on a shared
+ * phone); deleted on first read/write so the old plan stops being shown to anyone. */
 export const PLAN_KEY = "prohor-birth-plan-v1";
+export const planKey = (accountId: string) => `${PLAN_KEY}:${accountId}`;
 export const statuses = ["not_prepared", "planned", "partly_prepared", "completed", "not_applicable", "needs_review"] as const;
 export type PlanStatus = (typeof statuses)[number];
 
@@ -18,9 +21,10 @@ export type BirthPlan = { items: Record<PlanItemId, PlanItem>; bag: Partial<Reco
 const blank = (): PlanItem => ({ status: "not_prepared", text: "", updatedAt: null, amount: null });
 export const emptyPlan = (): BirthPlan => ({ items: Object.fromEntries(planItems.map(id => [id, blank()])) as Record<PlanItemId, PlanItem>, bag: {} });
 
-/** Whole taka from 0 to 10,000,000; anything else is "not entered". */
+/** Whole taka from 0 to 10,000,000; anything else is "not entered". Bangla digits are accepted. */
 export function cleanAmount(v: unknown): number | null {
-  const n = typeof v === "string" && v.trim() ? Number(v) : v;
+  const text = typeof v === "string" ? v.trim().replace(/[০-৯]/g, d => String("০১২৩৪৫৬৭৮৯".indexOf(d))) : null;
+  const n = text ? Number(text) : v;
   return typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 10_000_000 ? n : null;
 }
 
@@ -49,9 +53,18 @@ export function progress(plan: BirthPlan, extraSettled: number, extraTotal: numb
   return { settled: settled + extraSettled, total: planItems.length + extraTotal };
 }
 
-export function readPlan(): BirthPlan {
-  try { const raw = localStorage.getItem(PLAN_KEY); return raw ? sanitizePlan(JSON.parse(raw)) : emptyPlan(); } catch { return emptyPlan(); }
+/** Account-scoped on this device. Without an account id nothing is read (empty plan) and
+ * writing fails closed, so a plan can never land in a shared, unscoped slot. */
+export function readPlan(accountId?: string | null): BirthPlan {
+  try {
+    localStorage.removeItem(PLAN_KEY);
+    if (!accountId) return emptyPlan();
+    const raw = localStorage.getItem(planKey(accountId));
+    return raw ? sanitizePlan(JSON.parse(raw)) : emptyPlan();
+  } catch { return emptyPlan(); }
 }
-export function writePlan(plan: BirthPlan) {
-  localStorage.setItem(PLAN_KEY, JSON.stringify(plan));
+export function writePlan(plan: BirthPlan, accountId?: string | null) {
+  localStorage.removeItem(PLAN_KEY);
+  if (!accountId) throw new Error("birth plan needs an account id");
+  localStorage.setItem(planKey(accountId), JSON.stringify(plan));
 }

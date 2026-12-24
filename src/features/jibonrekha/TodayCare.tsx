@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ReadAloudButton } from "@/features/adapt";
 import { parseVisitQuestions, readVisitQuestionSnapshot, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
-import { EMPTY_WATCH, readWatch, saveWatch, subscribeWatch } from "@/features/shonket/first-24h";
 import type { LifeStage } from "@/lib/contracts/context-wallet";
 import { fortyDays, visitReadyDue, weeklyLetter } from "./weekly-letter";
 import { localDateIn } from "./day-status";
@@ -14,8 +13,9 @@ const card = "rounded-card border border-pro-border bg-pro-surface p-5";
 const button = "min-h-11 rounded-pill border border-pro-control-border bg-pro-elevated px-4 py-2 font-semibold text-pro-primary";
 
 type Letter = { id: string; week: number | null; text: string; openOn: string | null; opened: boolean; createdAt: string };
-const LETTERS_KEY = "prohor-baby-letters-v1";
-const READY_KEY = "prohor-visit-ready-v1";
+// Demo-namespaced keys; the pre-fix unscoped keys are orphaned, not adopted.
+const LETTERS_KEY = "prohor-demo-baby-letters-v1";
+const READY_KEY = "prohor-demo-visit-ready-v1";
 
 function readJson<T>(key: string, fallback: T, valid: (v: unknown) => v is T): T {
   try { const v: unknown = JSON.parse(localStorage.getItem(key) ?? "null"); return valid(v) ? v : fallback; } catch { return fallback; }
@@ -68,14 +68,15 @@ function LettersToBaby({ week, today }: { week: number | null; today: string }) 
 
 /** Today's care cards: weekly letter or the 40-day programme, the visit-ready check, and letters to the baby. */
 export function TodayCare({ weeks, nextVisit, asOf, lifeStage }: { weeks: number | null; nextVisit: { date: string; title: string } | null; asOf: string; lifeStage: LifeStage | null }) {
-  const watch = useSyncExternalStore(subscribeWatch, readWatch, () => EMPTY_WATCH);
+  // Demo only: birth tap stays in local state, never writes the real Shonket watch store.
+  const [birthAt, setBirthAt] = useState<string | null>(null);
   const questions = parseVisitQuestions(useSyncExternalStore(subscribeToVisitQuestions, readVisitQuestionSnapshot, () => "[]"));
   const [now, setNow] = useState<Date | null>(null);
   const [ticks, setTicks] = useState<string[]>([]);
   const [tapped, setTapped] = useState(false);
   useEffect(() => { void Promise.resolve().then(() => { setNow(new Date()); const saved = readJson(READY_KEY, { date: "", ticks: [] as string[] }, isReady); setTicks(saved.date === nextVisit?.date ? saved.ticks : []); }); }, [nextVisit?.date]);
   const quiet = lifeStage === "after_loss" || lifeStage === "baby_in_hospital";
-  const postnatal = now && !quiet ? fortyDays(watch.birthAt, now) : null;
+  const postnatal = now && !quiet ? fortyDays(birthAt, now) : null;
   const letter = !quiet && !postnatal && weeks !== null ? weeklyLetter({ week: weeks, nextVisit, savedQuestion: questions[0] ?? null, asOf, hideSize: false }) : null;
   const tick = (id: string) => { const next = ticks.includes(id) ? ticks.filter((t) => t !== id) : [...ticks, id]; setTicks(next); try { localStorage.setItem(READY_KEY, JSON.stringify({ date: nextVisit?.date, ticks: next })); } catch { /* ticks stay for this visit */ } };
 
@@ -96,12 +97,12 @@ export function TodayCare({ weeks, nextVisit, asOf, lifeStage }: { weeks: number
             <Link href="/app/safety/first-24-hours" className={button}>প্রথম ২৪ ঘণ্টা ও বিপদচিহ্ন</Link>
             <Link href="/safety/information/postpartum" className={button}>মায়ের বিপদচিহ্ন</Link>
           </div>
-          {tapped && <button type="button" className={`${button} mt-3`} onClick={() => { saveWatch({ ...watch, birthAt: null }); setTapped(false); }}>ভুল করে চাপলে ফিরিয়ে নিন</button>}
+          {tapped && <button type="button" className={`${button} mt-3`} onClick={() => { setBirthAt(null); setTapped(false); }}>ভুল করে চাপলে ফিরিয়ে নিন</button>}
           <p className="mt-2 text-sm text-pro-muted">সূত্র: WHO recommendations on maternal and newborn care for a positive postnatal experience (2022)। চিকিৎসকের যাচাই বাকি।</p>
         </section>
       )}
       {!postnatal && !quiet && (
-        <button type="button" className={button} onClick={() => { saveWatch({ ...watch, birthAt: new Date().toISOString() }); setTapped(true); setNow(new Date()); }}>শিশু জন্মেছে · Baby is here</button>
+        <button type="button" className={button} onClick={() => { setBirthAt(new Date().toISOString()); setTapped(true); setNow(new Date()); }}>শিশু জন্মেছে · Baby is here</button>
       )}
       {letter && (
         <section className={card} aria-labelledby="weekly-letter-title" data-weekly-letter>

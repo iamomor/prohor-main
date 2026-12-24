@@ -1,0 +1,134 @@
+[
+  {
+    "id": 1,
+    "title": "BD national diabetes 2023 mirror Table 2.2",
+    "url": "https://cdn.itmedicus.org/DIMS%20premier%20Guidelines/National/National_Guideline_on_Diabetes%20Mellitus_04-08-2023.pdf",
+    "pdf_sha256": "51b4f1e112116aaa48f276d7fd81c2cde1d8ccdf211d3d2cfc9c917687e3d636"
+  },
+  {
+    "id": 2,
+    "title": "DGHS MNH accreditation pp31 and 104",
+    "url": "https://hospitaldghs.gov.bd/wp-content/uploads/2023/05/MNH-Service-Accreditation-Manual_Clean_Cor-14-4-23.pdf",
+    "pdf_sha256": null
+  },
+  {
+    "id": 3,
+    "title": "DGHS ANC checklist",
+    "url": "https://hospitaldghs.gov.bd/wp-content/uploads/2024/01/Checklist-02-Antenatal-Care.pdf",
+    "pdf_sha256": null
+  },
+  {
+    "id": 4,
+    "title": "BES thyroid update 2025 printed pp20-21 and recommendations",
+    "url": "https://bes.org.bd/wp-content/uploads/2025/11/BES-Guidelines-Thyroid-in-Pregnancy.pdf",
+    "pdf_sha256": "6f11de5d3d9b0d28bd82a6416226c35bcfafb47d753e2074c387a20609808924"
+  },
+  {
+    "id": 5,
+    "title": "WHO 2024 Hb table 3",
+    "url": "https://www.ncbi.nlm.nih.gov/books/NBK602183/table/fm-ch1.tab2/",
+    "pdf_sha256": null
+  },
+  {
+    "id": 6,
+    "title": "Oxford IG21 original EFW g",
+    "url": "https://intergrowth21.com/sites/default/files/2023-01/grow_efw_ct_table_values.pdf",
+    "pdf_sha256": "3f98ae7c1f1533ceaa84078dbc7789d1639fcd92010877c7a5ca61b47f552e7e"
+  },
+  {
+    "id": 7,
+    "title": "Oxford IG21 HC mm",
+    "url": "https://intergrowth21.com/sites/default/files/2023-01/grow_fetal-ct_hc_table.pdf",
+    "pdf_sha256": "fa87fdc0af37ed5e0534432531888539332c3f70d0017be22670fc990d0b84b5"
+  },
+  {
+    "id": 8,
+    "title": "NICE NG126 early scan",
+    "url": "https://www.nice.org.uk/guidance/NG126/chapter/diagnosis-of-viable-intrauterine-pregnancy-and-of-tubal-ectopic-pregnancy",
+    "pdf_sha256": null
+  },
+  {
+    "id": 9,
+    "title": "ISUOG anatomy scan 2022",
+    "url": "https://doi.org/10.1002/uog.24888",
+    "pdf_sha256": null
+  },
+  {
+    "id": 10,
+    "title": "Clearblue Rapid Detection PLUS US 506011 leaflet",
+    "url": "https://www.clearblue.com/sites/default/files/wysiwyg/products/leaflets/506011_10%20CB11%20English.pdf",
+    "pdf_sha256": "cdb691443d1d16224c635d1c578ddf54b99a045b8c47eb823e986211c12a8d84"
+  },
+  {
+    "id": 11,
+    "title": "FIGO liver pregnancy Table 2",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12177296/",
+    "pdf_sha256": null
+  },
+  {
+    "id": 12,
+    "title": "NICE NG133 maternal BP",
+    "url": "https://www.nice.org.uk/guidance/ng133/chapter/Recommendations",
+    "pdf_sha256": null
+  },
+  {
+    "id": 13,
+    "title": "WHO ANC manual B.1.2 urine",
+    "url": "https://anc-pnc.srhr.org/WHO_ANC%20Instruction%20Manual_Final.pdf",
+    "pdf_sha256": "3652e58ad2fb08492e02a6963eaf89e88f221bbad41424dcb0ef6c506a9bb330"
+  },
+  {
+    "id": 14,
+    "title": "CDC maternal warning signs",
+    "url": "https://www.cdc.gov/hearher/maternal-warning-signs/index.html",
+    "pdf_sha256": null
+  },
+  {
+    "id": 15,
+    "title": "Bangladesh obstetric protocol ANC flow p11 and glucose p96",
+    "url": "https://file-chittagong.portal.gov.bd/uploads/6b9a9df8-2650-4326-bbfd-55418d77e00d/66d/6ef/0b1/66d6ef0b196fa815778442.pdf",
+    "pdf_sha256": null
+  },
+  {
+    "id": 16,
+    "title": "Oxford IG21 Hadlock EFW chart distinct",
+    "url": "https://intergrowth21.com/sites/default/files/2024-09/grow_efw_haclock_ct_en.pdf",
+    "pdf_sha256": "03b72b22ba9c343a67b236df6c2c16989fea5433db2f28073b460d86a74d3b76"
+  },
+  {
+    "id": 17,
+    "title": "NHS itching pregnancy",
+    "url": "https://www.nhs.uk/pregnancy/complications/itching-and-intrahepatic-cholestasis/",
+    "pdf_sha256": null
+  },
+  {
+    "id": 18,
+    "title": "NHS UTI in pregnancy",
+    "url": "https://www.nhs.uk/conditions/urinary-tract-infections-utis/",
+    "pdf_sha256": null
+  },
+  {
+    "id": 19,
+    "title": "Bangladesh Police emergency directory",
+    "url": "https://www.police.gov.bd/en/hot_line_number",
+    "pdf_sha256": null
+  },
+  {
+    "id": 20,
+    "title": "Oxford IG21 BPD mm",
+    "url": "https://intergrowth21.com/sites/default/files/2023-01/grow_fetal-ct_bpd_table.pdf",
+    "pdf_sha256": "24e6279649d70654dc7b2490f0d7135ce32b3ccc30e13614b6d8ddb83da56896"
+  },
+  {
+    "id": 21,
+    "title": "Oxford IG21 AC mm",
+    "url": "https://intergrowth21.com/sites/default/files/2023-01/grow_fetal-ct_ac_table.pdf",
+    "pdf_sha256": "35f48fdb14eea19eac98dc5a94ec04ae97952846e724f73486a1a9ea8aa1e932"
+  },
+  {
+    "id": 22,
+    "title": "Oxford IG21 FL mm",
+    "url": "https://intergrowth21.com/sites/default/files/2023-01/grow_fetal-ct_fl_table.pdf",
+    "pdf_sha256": "5d373c8cd2f699d955ebe321152f0015f5c516ec97149fcd43569e1eb747a69c"
+  }
+]

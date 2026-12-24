@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useId, useState, type Dispatch, type SetStateAction } from "react";
 import { ArrowUpRight, Plus, X } from "lucide-react";
 import type { AccountRecordsData } from "../account-records-model";
 import { ui } from "../jibonrekha-ui";
-import { useL } from "../use-l";
+import { unitLabel, useL } from "../use-l";
 import { CarePrintDialog } from "./CarePrintDialog";
-import { buildSummary, emptyChoice, provenanceOf, selectable, type Provenance, type VisitChoice } from "./visit-prep";
+import { buildSummary, emptyChoice, pregnancyLabelOf, provenanceOf, selectable, type Provenance, type VisitChoice } from "./visit-prep";
 
 export const provenanceCopy: Record<Provenance, [string, string]> = {
   self_reported: ["You entered", "আপনার লেখা"],
@@ -28,6 +28,7 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
   onStepChange?: (step: number) => void;
 }) {
   const t = useL();
+  const uid = useId();
   const [choice, setChoice] = useState<VisitChoice>(emptyChoice);
   const [visitDate, setVisitDate] = useState("");
   const [open, setOpen] = useState<Step>("when");
@@ -62,29 +63,32 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
     ? <details data-visit-section={step}><summary className="min-h-11 cursor-pointer font-semibold text-pro-primary">{t("Symptoms and medicines", "উপসর্গ ও ওষুধ")}</summary><div className="grid gap-3">{body}</div></details>
     : <div data-visit-section={step} className="grid gap-3">{body}</div>;
 
+  const pregnancyText = (label: string | null) => label ?? t("Pregnancy not recorded", "গর্ভকাল লেখা নেই");
+  const unconfirmedMedicines = Boolean(choice.medicines.trim()) && !choice.medicinesConfirmed;
   const rowList = (rows: typeof pickable, empty: string) => rows.length === 0 ? <p className="text-sm text-pro-muted">{empty}</p> :
-    <ul className="grid gap-1">{rows.slice(0, 30).map(o => { const p = provenanceOf(o); return <li key={o.id}>
+    <><ul className="grid gap-1">{rows.slice(0, 30).map(o => { const p = provenanceOf(o); return <li key={o.id}>
       <label className="flex min-h-11 items-start gap-3 rounded-field px-2 py-1.5 hover:bg-pro-surface">
         <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--pro-primary)]" checked={choice.observations.includes(o.id)} onChange={() => toggle(o.id)} />
-        <span className="grid min-w-0"><span className="font-semibold [overflow-wrap:anywhere]">{kindLabel(o.kind)}: {o.value} {o.unit ?? ""}</span>
-          <span className="text-sm text-pro-muted">{day.format(new Date(o.observed_at))} · <span className={p === "extracted_unverified" ? "font-semibold text-pro-warning" : ""}>{t(...provenanceCopy[p])}</span></span></span>
-      </label></li>; })}</ul>;
+        <span className="grid min-w-0"><span className="font-semibold [overflow-wrap:anywhere]">{kindLabel(o.kind)}: {o.value} {unitLabel(o.unit, t.bn)}</span>
+          <span className="text-sm text-pro-muted">{day.format(new Date(o.observed_at))} · <span className={p === "extracted_unverified" ? "font-semibold text-pro-warning" : ""}>{t(...provenanceCopy[p])}</span> · {pregnancyText(pregnancyLabelOf(records, o.pregnancy_id))}</span></span>
+      </label></li>; })}</ul>
+    {rows.length > 30 && <p className="text-sm text-pro-muted">{t(`Showing the latest 30 · ${n(rows.length)} in total`, `সাম্প্রতিক ${n(30)}টি · মোট ${n(rows.length)}টি`)}</p>}</>;
 
   return (
-    <section aria-labelledby="visit-prep-title" className="jr-visit-prep grid gap-5">
+    <section aria-labelledby={`${uid}-title`} className="jr-visit-prep grid gap-5">
       <header className="grid gap-2">
-        <h2 id="visit-prep-title" className="text-2xl font-semibold">{t("Before seeing a doctor", "ডাক্তার দেখানোর আগে")}</h2>
+        <h2 id={`${uid}-title`} className="text-2xl font-semibold">{t("Before seeing a doctor", "ডাক্তার দেখানোর আগে")}</h2>
         <p className="text-sm text-pro-muted">{t("Choose only what you want to bring. Nothing is sent to anyone; you print or save it yourself. Device (Google Health) data is not included.",
           "প্রশ্ন আর সঙ্গে নেওয়ার তথ্য বাছুন। শেষে দেখে প্রিন্ট করতে পারবেন।")}</p>
       </header>
       <details className="jr-visit-jump"><summary className="min-h-11 cursor-pointer text-sm text-pro-primary">{t("Jump to a section", "একটি অংশে যান")}</summary><ol aria-label={t("Visit preparation steps", "ভিজিটের প্রস্তুতির ধাপ")} className="jr-visit-steps">
         {steps.map(({ id, title }, index) => <li key={id}>
-          <button id={`visit-step-${id}`} type="button" aria-current={open === id ? "step" : undefined} aria-controls="visit-step-panel" onClick={() => goToStep(id)}>
+          <button id={`${uid}-step-${id}`} type="button" aria-current={open === id ? "step" : undefined} aria-controls={`${uid}-step-panel`} onClick={() => goToStep(id)}>
             <span>{n(index + 1)}</span>{title}
           </button>
         </li>)}
       </ol></details>
-      <div id="visit-step-panel" className="grid gap-3" role="region" aria-labelledby={`visit-step-${open}`}>
+      <div id={`${uid}-step-panel`} className="grid gap-3" role="region" aria-labelledby={`${uid}-step-${open}`}>
         {section("when", <>
           <label className={ui.field}>{t("Date of the visit", "ভিজিটের তারিখ")}<input type="date" className={ui.input} value={visitDate} onChange={e => setVisitDate(e.target.value)} /></label>
           {pastVisits.length > 0 && <p className="text-sm text-pro-muted">{t("Your recorded visits: ", "আপনার লেখা ভিজিট: ")}{pastVisits.map(v => day.format(new Date(v.occurred_at))).join(", ")}</p>}
@@ -123,11 +127,12 @@ export function VisitPrepPanel({ records, stage, kindLabel, questions, setQuesti
         {[{ title: t("Measurements", "মাপ"), lines: summary.measurements }, { title: t("From reports", "রিপোর্ট থেকে"), lines: summary.reports }].map(group => group.lines.length > 0 && <div key={group.title} className="overflow-x-auto">
           <table className="w-full border-collapse text-left"><caption className="text-left font-semibold">{group.title}</caption>
             <thead><tr className="border-b border-pro-border"><th scope="col" className="p-1.5">{t("Item", "তথ্য")}</th><th scope="col" className="p-1.5">{t("Value", "মান")}</th><th scope="col" className="p-1.5">{t("Date", "তারিখ")}</th><th scope="col" className="p-1.5">{t("Source", "উৎস")}</th></tr></thead>
-            <tbody>{group.lines.map(l => <tr key={l.id} className="border-b border-pro-border"><td className="p-1.5">{kindLabel(l.kind)}</td><td className="p-1.5">{l.value} {l.unit}</td><td className="p-1.5">{day.format(new Date(l.observedAt))}</td><td className="p-1.5">{t(...provenanceCopy[l.provenance])}</td></tr>)}</tbody></table></div>)}
+            <tbody>{group.lines.map(l => <tr key={l.id} className="border-b border-pro-border"><td className="p-1.5">{kindLabel(l.kind)}</td><td className="p-1.5">{l.value} {unitLabel(l.unit, t.bn)}</td><td className="p-1.5">{day.format(new Date(l.observedAt))}</td><td className="p-1.5">{t(...provenanceCopy[l.provenance])} · {pregnancyText(l.pregnancyLabel)}</td></tr>)}</tbody></table></div>)}
         {summary.symptoms && <p className="[overflow-wrap:anywhere] whitespace-pre-line"><strong>{t("Symptoms (my words)", "উপসর্গ (আমার কথায়)")}:</strong> {summary.symptoms}</p>}
         {summary.medicines && <p className="[overflow-wrap:anywhere] whitespace-pre-line"><strong>{t("Medicines (checked by me)", "ওষুধ (আমি দেখেছি)")}:</strong> {summary.medicines}</p>}
+        {unconfirmedMedicines && <p className="font-semibold text-pro-warning">{t("You typed a medicines list but did not tick \u201cI checked\u201d — it will not be printed.", "ওষুধের তালিকা লেখা আছে কিন্তু 'দেখেছি' টিক দেওয়া হয়নি — প্রিন্টে যাবে না।")}</p>}
         {summary.questions.length > 0 && <div><strong>{t("Questions", "প্রশ্ন")}</strong><ol className="list-decimal ps-5">{summary.questions.map((q, i) => <li key={i} className="[overflow-wrap:anywhere]">{q}</li>)}</ol></div>}
-        {summary.measurements.length + summary.reports.length === 0 && !summary.symptoms && !summary.medicines && summary.questions.length === 0 && <p className="text-pro-muted">{t("Nothing chosen yet.", "এখনও কিছু বাছা হয়নি।")}</p>}
+        {summary.measurements.length + summary.reports.length === 0 && !summary.symptoms && !summary.medicines && summary.questions.length === 0 && !unconfirmedMedicines && <p className="text-pro-muted">{t("Nothing chosen yet.", "এখনও কিছু বাছা হয়নি।")}</p>}
       </CarePrintDialog>}
     </section>
   );

@@ -1,0 +1,6 @@
+{
+  "watchdog180seconds": true,
+  "workerAssetTemporarilyHeld": true,
+  "actualOCRRetry": true,
+  "successMocked": false
+}

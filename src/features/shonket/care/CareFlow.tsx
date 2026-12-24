@@ -214,41 +214,39 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
     document.addEventListener("click", intercept, true);
     return () => document.removeEventListener("click", intercept, true);
   }, [meaningful, sentId, cancelling]);
-  // The global communication-tools panel (AAC board etc.) is keyed by route,
-  // so it stayed expanded across wizard steps and pushed each new step down.
-  // Collapse it on step change; she can reopen it in one tap, and focus
-  // already moves to the new step heading.
   useEffect(() => {
     if (first.current) return;
     setDict(false);
-    const panel = document.querySelector('section[aria-label="Communication and access"], section[aria-label="যোগাযোগ ও প্রবেশগম্যতা"]');
-    const toggle = [...(panel?.querySelectorAll<HTMLButtonElement>('button[aria-expanded="true"]') ?? [])]
-      .find(button => /communication tools|যোগাযোগের সহায়ক টুল/.test(button.textContent ?? ""));
-    toggle?.click();
   }, [step]);
 
+  const loadSeq = useRef(0);
   function loadRecipients() {
+    const seq = ++loadSeq.current;
     setRecipientsLoading(true);
     careFetch("/api/care-recipients", careRecipientsSchema, account)
       .then(list => {
+        if (seq !== loadSeq.current) return; // a newer account/load superseded this
         setRecipients(list); setRecipientsFailed(false);
         if (toRef.current && !list.some(r => r.id === toRef.current)) {
           setTo(null); setStaleTo(true); setOk(false);
         }
       })
-      .catch(() => setRecipientsFailed(true))
-      .finally(() => setRecipientsLoading(false));
+      .catch(() => { if (seq === loadSeq.current) setRecipientsFailed(true); })
+      .finally(() => { if (seq === loadSeq.current) setRecipientsLoading(false); });
   }
+  const recordsSeq = useRef(0);
   function loadRecords() {
+    const seq = ++recordsSeq.current;
     setRecordsState("loading");
     careFetch("/api/care-records", z.array(availableRecordSchema).max(100), account)
       .then(list => {
+        if (seq !== recordsSeq.current) return;
         setRecords(list); setRecordsState("ready");
         const keys = new Set(list.map(item => `${item.record.type}/${item.record.id}`));
         setSelection(current => Object.fromEntries(
           Object.entries(current).filter(([key, fields]) => keys.has(key) && fields.length)));
       })
-      .catch(() => setRecordsState("failed"));
+      .catch(() => { if (seq === recordsSeq.current) setRecordsState("failed"); });
   }
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial load of recipients/records

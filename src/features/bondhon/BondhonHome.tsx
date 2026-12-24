@@ -27,14 +27,18 @@ export function NeedComposer({ empty, initialMessage = "", account = "", onStart
   const composerKey = account ? `bondhon-composer:${account}` : "";
   const [message, setMessage] = useState(() => {
     if (initialMessage) return initialMessage;
-    try { return composerKey ? localStorage.getItem(composerKey) ?? "" : ""; } catch { return ""; }
+    try { const kept = composerKey ? localStorage.getItem(composerKey) ?? "" : "";
+      // A whitespace-only draft is not a draft: never restore it into
+      // another role/session on this device.
+      if (kept && !kept.trim()) localStorage.removeItem(composerKey);
+      return kept.trim() ? kept : ""; } catch { return ""; }
   });
   const [restored] = useState(() => !initialMessage && message.trim().length > 0);
   // Her words survive a reload: keep the home composer on this device
   // until she sends or throws the draft away (parent clears the key).
   useEffect(() => {
     if (!composerKey) return;
-    try { if (message) localStorage.setItem(composerKey, message); else localStorage.removeItem(composerKey); } catch { /* private mode */ }
+    try { if (message.trim()) localStorage.setItem(composerKey, message); else localStorage.removeItem(composerKey); } catch { /* private mode */ }
   }, [composerKey, message]);
   const box = useRef<HTMLTextAreaElement>(null);
   // Land her right here; she just presses Continue.
@@ -194,10 +198,9 @@ export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, 
       <p className={styles.meta}>{t(words("No requests yet. When you send one, it will appear here with who can see what, for how long, and any reply.", "এখনও কোনো অনুরোধ নেই। পাঠালে এখানে দেখা যাবে কে কী দেখতে পারছেন, কতক্ষণ, আর উত্তর এলে তাও।"))}</p>
     </section>;
   }
-  // Automated QA rows ("Synthetic …", "SHOWCASE V2 …", "QA …", "Test …") always go behind "Show older requests".
-  const isQa = (item: SupportRequest) => QA_PURPOSE.test(item.purpose);
-  const byDate = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  const ordered = [...byDate.filter(item => !isQa(item)), ...byDate.filter(isQa)];
+  // Strictly chronological, newest first: a just-closed request must not
+  // sink into "older requests" out of date order because of its wording.
+  const ordered = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const shown = showAll ? ordered : ordered.slice(0, RECENT_COUNT);
   const older = ordered.length - RECENT_COUNT;
   return <section aria-labelledby={`${id}-req`} className={styles.requestSection}>
@@ -253,8 +256,8 @@ export function EndingSoonest({ items, now, names, onStopSlot }: { items: readon
   </section>;
 }
 
-/** Rail card "Notifications" (prototype): new replies first. Channel opt-in stays one click away. */
-export function RailNotifications({ items, now, names, ready = true, complete = true, children }: { items: readonly SupportRequest[]; now: number; names: RecipientNames; ready?: boolean; complete?: boolean; children?: ReactNode }) {
+/** Rail card "Notifications" (prototype): new replies first. Channel opt-in is on the account page. */
+export function RailNotifications({ items, now, names, ready = true, complete = true }: { items: readonly SupportRequest[]; now: number; names: RecipientNames; ready?: boolean; complete?: boolean }) {
   const { language, t } = useLanguage();
   const replied = items.filter(item => item.status === "responded" && isOpenAccess(accessState(item, now)))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
@@ -268,6 +271,6 @@ export function RailNotifications({ items, now, names, ready = true, complete = 
       : <p className={`${styles.railText} ${styles.meta}`}>{items.some(item => item.status === "responded")
         ? t(words("No replies on sharing that is still open. Older replies stay in your requests below.", "চলমান শেয়ারে উত্তর নেই। পুরোনো উত্তর নিচের অনুরোধে আছে।"))
         : t(words("Nothing yet. Replies and helper updates show here.", "এখনও কিছু নেই। উত্তর ও সহায়কের খবর এখানে দেখাবে।"))}{complete ? "" : ` ${t(words("This covers loaded requests only.", "এটি শুধু আনা অনুরোধের জন্য।"))}`}</p>}
-    {children && <details className={styles.railDetails}><summary>{t(words("Text or phone alerts", "এসএমএস বা ফোন বিজ্ঞপ্তি"))}</summary>{children}</details>}
+    <Link className={styles.textLink} href="/app/account#notifications">{t(words("Text or phone alerts", "এসএমএস বা ফোন বিজ্ঞপ্তি"))}</Link>
   </section>;
 }

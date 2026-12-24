@@ -478,7 +478,7 @@ test("source: worker fixed text, migration RLS, env names, honest UI copy", () =
   }
 
   const ui = read("src/features/bondhon/NotificationPreferences.tsx");
-  assert.match(ui, /no SMS or push service is connected yet/);
+  assert.match(ui, /no SMS or push service is available yet, so alerts are off for your account/);
   assert.match(ui, /subscribeToPush/);
   assert.match(ui, /request-otp/);
   assert.match(ui, /verify-otp/);

@@ -4,12 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { maxVisitQuestionLength, maxVisitQuestions, parseVisitQuestions, readVisitQuestionSnapshot, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
+import { maxVisitQuestionLength, maxVisitQuestions, parseVisitQuestions, readRemovedVisitQuestions, readVisitQuestionSnapshot, removeVisitQuestion, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
 import { PothBirthReady, readBirthCallNotes } from "./PothBirthReady";
 import { PothEmergencySOS, readPothEmergency, type PothEmergencyDraft } from "./PothEmergencySOS";
 import { PothSavedVisitQuestions } from "./PothSavedVisitQuestions";
 import { PothVisitPreparation, visitSteps } from "./PothVisitPreparation";
 import { placeName, usePothEvidence, type PothCopy } from "./PothPlace";
+import { downloadPlanPdf } from "./poth-pdf";
 import { needQuestions } from "./poth-intent";
 import { truncateGraphemes } from "./poth-text";
 import { confirmPlanAsOwn, isDemoPlanText, isSeededDemoQuestion, maxNightNoteLength, maxNightNotes, planHasUnconfirmedDemoSample, removeDemoSampleFromPlan, roleNames, roles, type PlanRole, type PothPlanData, type ResultPlace } from "./poth-plan";
@@ -80,15 +81,17 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
   const [nightStatus, setNightStatus] = useState("");
   const [sosDraft, setSosDraft] = useState<PothEmergencyDraft | null>(null);
   const [, setNotesTick] = useState(0);
-  const printable = useRef<HTMLDivElement>(null);
   const birth = plan.places.find(place => place.id === plan.roles.birth);
   const evidence = usePothEvidence(birth ? [birth.id] : []);
   const readSnapshot = useCallback(() => readVisitQuestionSnapshot(account), [account]);
   const bartaSnapshot = useSyncExternalStore(subscribeToVisitQuestions, readSnapshot, emptyQuestions);
   const sessionQuestions = parseVisitQuestions(bartaSnapshot);
+  // A question removed in Barta (or here) stays removed even though Poth
+  // copied it into the plan earlier; the removal mark is the shared truth.
+  const removedQuestions = readRemovedVisitQuestions(account);
   // One list, no duplicates: a question kept in both places is shown once.
-  const questions = [...new Set([...sessionQuestions, ...plan.questions])];
-  const planOnlyQuestions = plan.questions.filter(text => !sessionQuestions.includes(text));
+  const questions = [...new Set([...sessionQuestions, ...plan.questions])].filter(text => !removedQuestions.includes(text));
+  const planOnlyQuestions = plan.questions.filter(text => !sessionQuestions.includes(text) && !removedQuestions.includes(text));
   const duplicateQuestions = plan.questions.length - planOnlyQuestions.length;
   const displayName = (place: ResultPlace) => placeName(place, language).trim() || place.name;
   const num = (value: number) => value.toLocaleString(language === "bn" ? "bn-BD" : "en");
@@ -158,53 +161,29 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
     catch { setCopyStatus(t("Copy unavailable. Select the text and copy it manually.", "কপি করা যায়নি। লেখা বেছে নিয়ে কপি করতে পারেন।")); }
   }
 
-  function print() {
-    if (!printable.current) return;
-    const root = document.createElement("div");
-    root.className = styles.printVisitRoot;
-    root.lang = language;
-    const clone = printable.current.cloneNode(true) as HTMLDivElement;
-    clone.querySelectorAll<HTMLElement>("[role=checkbox]").forEach(box => {
-      const mark = document.createElement("span");
-      mark.textContent = box.getAttribute("aria-checked") === "true" ? "☑ " : "☐ ";
-      box.replaceWith(mark);
-    });
-    clone.querySelectorAll("button, form, select, [data-no-print], #poth-sos, details, [role=status], progress").forEach(node => node.remove());
-    clone.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach(input => {
-      const mark = document.createElement("span");
-      mark.textContent = input.checked ? "☑ " : "☐ ";
-      input.replaceWith(mark);
-    });
-    // Form fields do not carry their typed values into a clone; the print-only
-    // lines in the page already hold the current draft values.
-    clone.querySelectorAll("input, textarea").forEach(node => node.remove());
-    root.append(clone);
+  // Same button, same place: it now downloads a real PDF file instead of
+  // cloning the plan DOM and calling window.print(), which hung and
+  // produced no file on the live site. The PDF carries exactly the summary
+  // lines above (emergency contact only when the existing opt-in is on),
+  // plus the same empty-plan / empty-emergency warnings print used to add.
+  async function print() {
+    const lines = [...summaryLines];
     if (summaryEmpty) {
-      const warning = document.createElement("p");
-      warning.textContent = t("Warning: this plan is still empty — no place, questions or notes have been added yet.", "সতর্কতা: এই পরিকল্পনা এখনো খালি — কোনো জায়গা, প্রশ্ন বা নোট যোগ হয়নি।");
-      root.append(warning);
+      lines.push(t("Warning: this plan is still empty — no place, questions or notes have been added yet.", "সতর্কতা: এই পরিকল্পনা এখনো খালি — কোনো জায়গা, প্রশ্ন বা নোট যোগ হয়নি।"));
     }
-    if (includeEmergency) {
-      // Print the current emergency draft, including unsaved edits.
-      const info = document.createElement("p");
-      info.textContent = [
-        t("Emergency information", "জরুরি তথ্য"),
-        emergency.address.trim(),
-        emergency.contact.name.trim(),
-        emergency.contact.phone.trim(),
-        emergency.contact.address.trim() && `${t("Contact address", "যোগাযোগের ঠিকানা")}: ${emergency.contact.address.trim()}`,
-        t("Call 999 in an emergency", "জরুরি হলে ৯৯৯-এ কল করুন"),
-      ].filter(Boolean).join(" · ");
-      root.append(info);
-      if (!emergency.address.trim() && !emergency.contact.name.trim() && !emergency.contact.phone.trim()) {
-        const warning = document.createElement("p");
-        warning.textContent = t("Warning: no emergency address or contact has been saved yet.", "সতর্কতা: এখনো কোনো জরুরি ঠিকানা বা যোগাযোগ রাখা হয়নি।");
-        root.append(warning);
-      }
+    if (includeEmergency && !emergency.address.trim() && !emergency.contact.name.trim() && !emergency.contact.phone.trim()) {
+      lines.push(t("Warning: no emergency address or contact has been saved yet.", "সতর্কতা: এখনো কোনো জরুরি ঠিকানা বা যোগাযোগ রাখা হয়নি।"));
     }
-    document.body.append(root);
-    try { window.print(); } catch { setCopyStatus(t("Print unavailable.", "প্রিন্ট করা যাচ্ছে না।")); }
-    finally { root.remove(); }
+    try {
+      await downloadPlanPdf({
+        title: t("My visit plan", "আমার সাক্ষাতের পরিকল্পনা"),
+        lines,
+        filename: "poth-visit-plan.pdf",
+      });
+      setCopyStatus(t("PDF downloaded. Nothing was sent.", "PDF ডাউনলোড হয়েছে। কিছুই পাঠানো হয়নি।"));
+    } catch {
+      setCopyStatus(t("PDF could not be made. Your plan is still here — copy the summary instead.", "PDF তৈরি করা যায়নি। পরিকল্পনা এখানেই আছে — বরং সারাংশ কপি করুন।"));
+    }
   }
 
   function addOwnQuestion() {
@@ -307,7 +286,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
     </nav>
 
     <div className={styles.planLayout}>
-      <div className={styles.planMain} ref={printable}>
+      <div className={styles.planMain}>
         <h2 className={styles.printOnly}>{t("My visit plan", "আমার সাক্ষাতের পরিকল্পনা")}</h2>
         <PlanSection id="poth-plan-places" number={num(1)} title={t("Where you are going", "কোথায় যাচ্ছেন")}
           hint={t("Pick from the places you saved. One place can cover more than one need.", "রাখা জায়গা থেকে বাছুন। একটা জায়গা একাধিক কাজে রাখা যায়।")}>
@@ -346,10 +325,10 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
           {duplicateQuestions > 0 && <p className={styles.meta} data-no-print>{t("A question kept in both lists is shown only once.", "দুই তালিকায় রাখা প্রশ্ন একবারই দেখানো হচ্ছে।")}</p>}
           {!!planOnlyQuestions.length && <ul className={styles.questionList}>{planOnlyQuestions.map((text, index) => <li key={`${index}-${text}`} {...(isSeededDemoQuestion(text) ? { "data-no-print": true } : {})}><span dir="auto">{text}{isSeededDemoQuestion(text) && <strong> · {t("Demo sample — not your own question", "ডেমো নমুনা — আপনার নিজের প্রশ্ন নয়")}</strong>}</span>
             <button type="button" className={styles.textButton} aria-label={t(`Remove question ${index + 1}`, `${num(index + 1)} নম্বর প্রশ্ন সরান`)}
-              onClick={() => change(current => {
+              onClick={() => { removeVisitQuestion(text, account); change(current => {
                 const at = current.questions.indexOf(text);
                 return { ...current, questions: current.questions.filter((_, i) => i !== at) };
-              })}>{t("Remove", "সরান")}</button></li>)}</ul>}
+              }); }}>{t("Remove", "সরান")}</button></li>)}</ul>}
           <form className={styles.inlineForm} data-no-print onSubmit={event => { event.preventDefault(); addOwnQuestion(); }}>
             <label className={styles.field}>{t("Add your question", "নিজের প্রশ্ন যোগ করুন")}
               <textarea value={question} rows={2} onChange={event => { setQuestion(event.target.value); setQuestionStatus(""); }}
@@ -454,7 +433,7 @@ export function PothPlan({ plan, t, language, visible, embedded, count, saved, o
         <div className={styles.summaryActions}>
           <button type="button" className={`${styles.button} ${styles.primary}`} onClick={onSave} disabled={saving} aria-disabled={saving}>
             {saving ? t("Saving…", "সংরক্ষণ হচ্ছে…") : accountSaved ? t("Save whole preparation to my account", "পুরো প্রস্তুতি অ্যাকাউন্টে সংরক্ষণ করুন") : t("Save whole preparation on this device", "পুরো প্রস্তুতি এই ডিভাইসে রাখুন")}</button>
-          <button type="button" className={styles.button} onClick={print}>{t("Print or PDF", "প্রিন্ট বা PDF")}</button>
+          <button type="button" className={styles.button} onClick={() => void print()}>{t("Print or PDF", "প্রিন্ট বা PDF")}</button>
           <button type="button" className={styles.button} onClick={() => void copy(summary)}>{t("Copy plan summary", "পরিকল্পনার সারাংশ কপি করুন")}</button>
           <label className={styles.checkChip} data-on={includeEmergency}><Checkbox checked={includeEmergency} onCheckedChange={value => setIncludeEmergency(value === true)} />{t("Include emergency contact in print and copy", "প্রিন্ট ও কপিতে জরুরি যোগাযোগ যোগ করুন")}</label>
           <Link className={styles.textButton} href={routeKind === "mother" ? "/app/bondhon" : "/bondhon"}>{t("Open Bondhon for consent review", "সম্মতি পর্যালোচনার জন্য বন্ধন খুলুন")}</Link>

@@ -1,0 +1,52 @@
+[
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/adjudication.csv",
+    "bytes": 96,
+    "sha256": "8f07adec866d7fd80746eaea9e3610ca3096938dbf291ff07a598f4a9a2eec94"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/blinded_review.csv",
+    "bytes": 137,
+    "sha256": "94ef9fdeec51f63fef471751ad62b3ee59c1774025e9707fc483b0965a05b8a2"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/models.csv",
+    "bytes": 2338,
+    "sha256": "fbfd9353f9e161b60c3ceec2c01bc23dc19c4f774c17e734f93a8b654777d48e"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/pack_intake.csv",
+    "bytes": 232,
+    "sha256": "02173a0c91af6e2ad042650eae3ebc0fb6243c9358d86194778b3e13b49786f9"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/photo_index.csv",
+    "bytes": 686,
+    "sha256": "986628b374279f54eeeee557bf91512fe6fdab76aef21ab16aab47506546965a"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/photo_intake.csv",
+    "bytes": 182,
+    "sha256": "fc12e80aea509d2a8d0f632210628281a74160e19970d0702e1c8699d780fbdd"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/README.md",
+    "bytes": 7413,
+    "sha256": "37a3463c2a473289dd46dafc5d282311652fe6fdf4821964d4c32a842ceb1649"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/scenario_plan.csv",
+    "bytes": 4346,
+    "sha256": "b4c99806f95763df3dde01c4f84879a6aea57cc62b42b3fed9b02548a1060fd6"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/sources.csv",
+    "bytes": 3442,
+    "sha256": "be30aadcda7de2bf2d00d072df4dbdc5773a91bb5f5e654865515a8eecd58f36"
+  },
+  {
+    "path": "docs/bujhi/research/PROHOR_Bujhi_Kit_Research/PROHOR_Bujhi_Kit_Research/START_HERE.html",
+    "bytes": 16083,
+    "sha256": "66e41f60ad5bea66d0bc5065d71821b74b79c17b4adafab1e7c0820c5e553234"
+  }
+]

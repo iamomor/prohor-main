@@ -1,0 +1,8 @@
+{
+  "changedFiles": [
+    "explanation-review.ts"
+  ],
+  "reason": "Development evidence: numeric decimal loss at token confidence 86; Pg/pg unit-case disagreement. Only consolidated-review eligibility tightened. No extraction values or holdout-missed qualitative fallback rules changed.",
+  "independentHoldoutScope": "Candidate extraction only; final review eligibility is not independently validated by this holdout.",
+  "currentHash": "c571d7915e00781105b1578f8075b1dacd63eb1668591f1b558a012592b8193f"
+}

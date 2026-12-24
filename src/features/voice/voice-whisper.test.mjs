@@ -36,3 +36,10 @@ test("the turn's text: Whisper's words, after any words she said while interrupt
   assert.equal(turnText({ whisper: null, browser: "আমি নতুন একাউন্ট খুলবো", carry: "" }), "আমি নতুন একাউন্ট খুলবো");
   assert.equal(turnText({ whisper: "Thank you for watching.", browser: "", carry: "" }), "", "the browser heard nothing: no turn, whatever Whisper invents from silence");
 });
+
+test("Whisper never replaces words PROHOR understood with words it does not", () => {
+  const understood = (text) => text === "open barta";
+  assert.equal(turnText({ whisper: "Open BARDA", browser: "open barta", carry: "" }, understood), "open barta");
+  assert.equal(turnText({ whisper: "open barta", browser: "open barter", carry: "" }, understood), "open barta");
+  assert.equal(turnText({ whisper: "clearer words", browser: "unclear", carry: "" }, understood), "clearer words");
+});

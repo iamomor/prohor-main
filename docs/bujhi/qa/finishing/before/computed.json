@@ -1,0 +1,22 @@
+{
+  "preview": {
+    "toolbar": "flex",
+    "zoom": "300%",
+    "toolbarWidth": 354,
+    "toolbarScroll": 354
+  },
+  "processing": {
+    "rootDisplay": "grid",
+    "rootGap": "0px",
+    "button": {
+      "top": 205.8125,
+      "bottom": 253.8125
+    },
+    "heading": {
+      "top": 253.8125,
+      "bottom": 295.796875,
+      "lineHeight": "42px"
+    },
+    "verticalGap": 0
+  }
+}

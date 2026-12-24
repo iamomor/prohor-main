@@ -9,7 +9,7 @@ export type AssetLike = {
   clinicalReview: "not-reviewed" | "reviewed";
 };
 
-export const clampWeek = (week: number) => Math.min(Math.max(Math.round(week), WEEK_FIRST), WEEK_LAST);
+export const clampWeek = (week: number) => Number.isFinite(week) ? Math.min(Math.max(Math.floor(week), WEEK_FIRST), WEEK_LAST) : WEEK_FIRST;
 
 /** The record's week stays the single source of truth; null "explored" means "showing my week". */
 export function explore(currentWeek: number | null, target: number): number | null {

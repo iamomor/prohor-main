@@ -49,6 +49,15 @@ export const careStages: { value: string; label: Text }[] = [
   { value: "postpartum", label: { en: "After birth", bn: "সন্তান জন্মের পর" } },
   { value: "prefer_not_to_say", label: { en: "Prefer not to say", bn: "বলতে চাই না" } },
 ];
+/** Root stage truth: a dated pregnancy record or a born baby outranks a
+ * stale self-reported stage ("Planning a pregnancy" beside Week 27).
+ * prefer_not_to_say is a choice, never overridden. */
+export function effectiveCareStage(profileStage: string, facts: { pregnant: boolean; babyBorn: boolean }): string {
+  if (profileStage === "prefer_not_to_say") return profileStage;
+  if (facts.pregnant) return "pregnant";
+  if (facts.babyBorn && (profileStage === "planning" || profileStage === "")) return "postpartum";
+  return profileStage;
+}
 export const supporterTypes: { value: string; label: Text }[] = [
   { value: "family", label: { en: "Family member", bn: "পরিবারের সদস্য" } },
   { value: "caregiver", label: { en: "Caregiver", bn: "যত্নকারী" } },

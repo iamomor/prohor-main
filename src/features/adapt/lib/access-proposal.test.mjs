@@ -36,7 +36,8 @@ for (const [text, expected] of fixtures) test(`propose: ${text}`, () => assert.d
 
 test("text size steps from where she is, and never past the largest", () => {
   assert.deepEqual(keys("bigger text", { ...base, textScale: "large" }), ["textScale=extra-large"]);
-  assert.deepEqual(keys("bigger text", { ...base, textScale: "extra-large" }), []);
+  assert.deepEqual(keys("bigger text", { ...base, textScale: "extra-large" }), ["textScale=huge"]);
+  assert.deepEqual(keys("bigger text", { ...base, textScale: "huge" }), []);
 });
 
 test("every change carries a Bangla and English label", () => {

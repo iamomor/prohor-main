@@ -43,7 +43,7 @@ export function PregnancyReference({ week }: { week: number }) {
           </div>
           {group.id === "monitoring" && <p className="text-pro-muted">এখন অ্যাকাউন্টে রক্তচাপ, তাপমাত্রা, ওজন, গ্লুকোজ, হিমোগ্লোবিন এবং সমর্থিত শিশুর তথ্য লেখা যায়। নাড়ি, প্রস্রাবের প্রোটিন, CTG, অ্যামনিওটিক তরল ও জরায়ুমুখের জন্য আলাদা যাচাইকৃত ফর্ম নেই; এগুলো এখানে স্বয়ংক্রিয়ভাবে মাপা বা বিচার করা হয় না।</p>}
           {group.id === "birth" && <div className="flex flex-wrap gap-3"><Link href="/app/poth" className="inline-flex min-h-11 items-center rounded-field border border-pro-control-border px-4 py-2 font-semibold text-pro-primary focus-visible:outline-3 focus-visible:outline-pro-focus">পথে সেবা খুঁজুন</Link><Link href="/app/bondhon" className="inline-flex min-h-11 items-center rounded-field border border-pro-control-border px-4 py-2 font-semibold text-pro-primary focus-visible:outline-3 focus-visible:outline-pro-focus">বন্ধনে সাহায্য চাইতে দেখুন</Link></div>}
-          {group.id === "after-birth" && <p className="text-pro-muted">জীবনরেখায় মায়ের ও শিশুর আলাদা নথি রাখা যায়। পূর্ণ প্রসবোত্তর, টিকা ও শিশুর বৃদ্ধির নিবেদিত ট্র্যাকার এখনও তৈরি হয়নি; স্বাস্থ্যকর্মীর দেওয়া কাগজের নথি ও নির্ধারিত ফলো-আপ রাখুন।</p>}
+          {group.id === "after-birth" && <p className="text-pro-muted">জীবনরেখায় মায়ের ও শিশুর আলাদা নথি রাখা যায় — শিশুর টিকা ও বৃদ্ধির মাপ এবং মায়ের সেরে ওঠার নোট এখানেই লিখতে পারবেন। পাশাপাশি স্বাস্থ্যকর্মীর দেওয়া কাগজের কার্ড ও নির্ধারিত ফলো-আপও রাখুন।</p>}
         </div>
       </details>)}
     </div>

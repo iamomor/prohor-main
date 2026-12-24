@@ -6,7 +6,8 @@ import { useL } from "../use-l";
 import { ui } from "../jibonrekha-ui";
 import type { SleepDay } from "./sleep";
 import { DailyBars } from "./TrendBars";
-import { localDateIn } from "../day-status";
+import { localDateIn, nextLocalMidnight } from "../day-status";
+import { googleHealthGet, invalidateGoogleHealthCache } from "./fetch-cache";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import * as PrototypeIcons from "../studio/PrototypeIcons";
@@ -17,7 +18,13 @@ import { AppDialog } from "@/components/ui/AppDialog";
 type Connection = { granted_scopes: string[]; last_sync_at: string | null };
 
 async function api(path: string, init?: RequestInit) {
+    if (!init?.method || init.method === "GET") {
+        const result = await googleHealthGet(path);
+        if (!result.ok) throw Object.assign(new Error("Google Health request failed"), { status: result.status });
+        return result.body;
+    }
     const response = await fetch(`/api/google-health/${path}`, { cache: "no-store", ...init });
+    invalidateGoogleHealthCache();
     if (!response.ok) throw Object.assign(new Error("Google Health request failed"), { status: response.status });
     return response.json();
 }
@@ -82,7 +89,14 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(initialResult && Object.hasOwn(outcomes, initialResult) ? initialResult : "");
     const [confirm, setConfirm] = useState<"disconnect" | "delete" | null>(null);
-    const [openedAt] = useState(() => Date.now());
+    const [now, setNow] = useState(() => Date.now());
+    const [fetchError, setFetchError] = useState({ connection: false, wellbeing: false });
+    const [wellbeingLoadedKey, setWellbeingLoadedKey] = useState("");
+    useEffect(() => {
+        const timer = setTimeout(() => { setNow(Date.now()); refresh(value => value + 1); },
+            Math.max(1000, nextLocalMidnight(now) - Date.now() + 1000));
+        return () => clearTimeout(timer);
+    }, [now]);
     const [working, setWorking] = useState<"connect" | "sync" | "disconnect" | "delete" | null>(null);
     const authorization = useRef<AbortController | null>(null);
     const requestInProgress = useRef(false);
@@ -121,21 +135,23 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
 
     useEffect(() => {
         const controller = new AbortController();
-        void api("connection", { signal: controller.signal }).then(result => { setConnection(result.connection ?? null); setReconnect(result.reconnect === true); })
-            .catch(() => { if (!controller.signal.aborted) setMessage("error"); });
+        void api("connection", { signal: controller.signal }).then(result => { setConnection(result.connection ?? null); setReconnect(result.reconnect === true); setFetchError(state => ({ ...state, connection: false })); })
+            .catch(() => { if (!controller.signal.aborted) setFetchError(state => ({ ...state, connection: true })); });
         return () => controller.abort();
     }, [revision]);
 
     useEffect(() => {
         const controller = new AbortController();
         void api(`wellbeing?days=${range}`, { signal: controller.signal }).then(result => {
+            setFetchError(state => ({ ...state, wellbeing: false }));
             setDays(result.days);
             setStepDays(result.steps);
             setHeartDays(result.heart);
             setWeightDays(result.weight ?? []);
             setExtra({ resting: result.resting ?? [], hrv: result.hrv ?? [], exercise: result.exercise ?? [], energy: result.energy ?? [], latestHeart: result.latestHeart ?? null });
         })
-            .catch(() => { if (!controller.signal.aborted) setMessage("error"); });
+            .catch(() => { if (!controller.signal.aborted) setFetchError(state => ({ ...state, wellbeing: true })); })
+            .finally(() => { if (!controller.signal.aborted) setWellbeingLoadedKey(`${range}:${revision}`); });
         return () => controller.abort();
     }, [range, revision]);
 
@@ -168,7 +184,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 if (target.origin !== "https://accounts.google.com" || target.pathname !== "/o/oauth2/v2/auth")
                     throw new Error("Unexpected authorization URL");
                 if (request.signal.aborted) return;
-                if (beforeAuthorize && !await beforeAuthorize()) return;
+                if (beforeAuthorize && !await beforeAuthorize()) { setMessage("error"); return; }
                 if (!request.signal.aborted) window.location.assign(target.href);
                 return;
             }
@@ -199,7 +215,8 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
     const dayLabel = (date: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(date));
     const showOutcome = Object.hasOwn(outcomes, message) && (!message.startsWith("connected") ||
         (Boolean(connection) && (message.endsWith("pending") || Boolean(connection?.last_sync_at))));
-    const problem = message === "error" || message === "consent" || message === "choose" ||
+    const loadError = fetchError.connection || fetchError.wellbeing;
+    const problem = message === "error" || loadError || message === "consent" || message === "choose" ||
         (showOutcome && !message.startsWith("connected"));
     const hasImported = Boolean(days?.length || stepDays.length || heartDays.length || weightDays.length || extra.resting.length || extra.hrv.length || extra.exercise.length || extra.energy.length || extra.latestHeart);
     // Which groups the person allowed on Google's consent screen; a tile without permission says so instead of looking empty.
@@ -210,6 +227,9 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
     };
     const missingGroups = [
         !granted.sleep && t("sleep", "ঘুম"), !granted.activity && t("activity", "কার্যকলাপ"), !granted.heart && t("heart rate and weight", "হৃদ্‌স্পন্দন ও ওজন"),
+    ].filter(Boolean).join(t(", ", ", "));
+    const grantedGroups = [
+        granted.sleep && t("sleep", "ঘুম"), granted.activity && t("activity", "কার্যকলাপ"), granted.heart && t("heart rate and weight", "হৃদ্‌স্পন্দন ও ওজন"),
     ].filter(Boolean).join(t(", ", ", "));
     const latestWeight = [...weightDays].sort((a, b) => b.measuredAt.localeCompare(a.measuredAt))[0];
     const average = (values: number[]) => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
@@ -224,7 +244,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
         : showOutcome ? t(...outcomes[message])
         : message === "consent" ? t("Tick the consent box to continue.", "এগিয়ে যেতে সম্মতির ঘরে টিক দিন।")
         : message === "choose" ? t("Choose at least one measurement.", "অন্তত একটি তথ্য বেছে নিন।")
-        : message === "error" ? t("Google Health could not complete the request. Try again.", "Google Health অনুরোধটি সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন।")
+        : message === "error" || loadError ? t("Google Health could not complete the request. Try again.", "Google Health অনুরোধটি সম্পন্ন করতে পারেনি। আবার চেষ্টা করুন।")
         : message === "revoke-failed" ? t("Disconnected here. Remove access in your Google Account to finish revocation.", "এখানে সংযোগ বিচ্ছিন্ন হয়েছে। অনুমতি প্রত্যাহার সম্পন্ন করতে আপনার Google অ্যাকাউন্ট থেকে অ্যাক্সেস সরান।")
         : message === "partial" ? t("Some records synced. Unavailable categories kept their previous records.", "কিছু রেকর্ড সিঙ্ক হয়েছে। অনুপলব্ধ বিভাগের আগের রেকর্ড রাখা হয়েছে।")
         : message === "empty" ? t("Google Health returned no records for the last seven days.", "Google Health-এ গত সাত দিনের কোনো রেকর্ড পাওয়া যায়নি।")
@@ -232,7 +252,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
         : message === "disconnect" ? t("Google Health is disconnected.", "Google Health বিচ্ছিন্ন হয়েছে।")
         : message === "delete" ? t("Imported records were deleted.", "আমদানি করা রেকর্ড মুছে ফেলা হয়েছে।")
         : "";
-    const today = localDateIn(openedAt);
+    const today = localDateIn(now);
     const rangeDates = Array.from({ length: Number(range) }, (_, index) => new Date(Date.parse(today) - (Number(range) - 1 - index) * 86400000).toISOString().slice(0, 10));
     const choices = [
         { key: "sleep", icon: Moon, checked: allowSleep, set: setAllowSleep, label: t("Sleep", "ঘুম"), hint: t("Recorded nights and sleep stages", "রাতের ঘুম ও ঘুমের ধাপ") },
@@ -240,9 +260,9 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
         { key: "heart", icon: HeartPulse, checked: allowHeart, set: setAllowHeart, label: t("Heart rate and weight", "হৃদ্‌স্পন্দন ও ওজন"), hint: t("Heart rate, resting heart rate, HRV, weight", "হৃদ্‌স্পন্দন, বিশ্রামকালীন হৃদ্‌স্পন্দন, HRV, ওজন") },
     ];
     const syncProblem = reconnect || message === "authorization-required";
-    const connectionUnknown = connection === undefined && message === "error";
+    const connectionUnknown = connection === undefined && fetchError.connection;
     const connectionLabel = connectionUnknown ? t("Connection status unavailable", "সংযোগের অবস্থা জানা যাচ্ছে না") : syncProblem ? t("Reconnect required", "আবার সংযোগ প্রয়োজন") : connection
-        ? missingGroups ? t("Partially connected", "আংশিক যুক্ত") : connection.last_sync_at
+        ? missingGroups ? t(`Connected · ${grantedGroups}`, `যুক্ত · ${grantedGroups}`) : connection.last_sync_at
             ? t("Connected", "যুক্ত")
             : t("Connected · not synced yet", "যুক্ত · এখনও সিঙ্ক হয়নি")
         : connection === undefined ? t("Checking…", "পরীক্ষা হচ্ছে…") : t("Not connected", "যুক্ত নয়");
@@ -259,7 +279,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
     }
     const rangeControls = <div role="group" aria-label={t("Period", "সময়")} className="flex flex-wrap gap-1 rounded-pill bg-pro-surface-2 p-1">
         {([["1", t("Today", "আজ")], ["7", t("7 days", "৭ দিন")], ["30", t("30 days", "৩০ দিন")]] as const).map(([value, label]) =>
-            <button key={value} type="button" aria-pressed={range === value} onClick={() => { if (value === range) return; setDays(null); setStepDays([]); setHeartDays([]); setWeightDays([]); setExtra(emptyExtra); setRange(value); }}
+            <button key={value} type="button" aria-pressed={range === value} onClick={() => { if (value === range) return; setRange(value); }}
                 className={`min-h-11 rounded-pill px-3 text-sm font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus ${range === value ? "bg-pro-elevated" : "text-pro-muted"}`}>{label}</button>)}
     </div>;
 
@@ -279,7 +299,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
             </a>}
 
             {connection && missingGroups && <p hidden={manage} role="status" className={`flex-wrap items-center gap-x-3 rounded-field border border-pro-border bg-pro-surface p-3 ${manage ? "" : "flex"}`}>
-                <span>{t(`Permission was not given for: ${missingGroups}. Those readings do not come in; the rest do.`, `এগুলোর অনুমতি দেওয়া হয়নি: ${missingGroups}। সেগুলো আসেনি; বাকিগুলো আসছে।`)}</span>
+                <span>{t(`${missingGroups} not shared. You can change permissions any time.`, `${missingGroups} শেয়ার করা হয়নি। চাইলে অনুমতি বদলাতে পারেন।`)}</span>
                 <button type="button" className={`${ui.link} text-sm`} disabled={busy} onClick={changePermissions}>{t("Change permissions", "অনুমতি বদলান")}</button>
             </p>}
             {reconnect && connection === null && !statusText && <p role="status" className="rounded-field border border-pro-warning bg-pro-warning-soft p-3">{t("Google stopped sharing with PROHOR (access was removed or expired). Your imported records are kept. Connect again to resume.",
@@ -340,7 +360,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                 </div>
             </form></AppDialog>}
 
-            {confirm && <div ref={confirmRef} role="alertdialog" aria-modal="false" aria-labelledby={`${id}-confirm`} tabIndex={-1}
+            {confirm && <div ref={confirmRef} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-confirm`} tabIndex={-1}
                 onKeyDown={event => { if (event.key === "Escape" && !busy) setConfirm(null); }}
                 className="grid gap-3 rounded-field border-[1.5px] border-pro-danger bg-pro-surface p-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus">
                 <p id={`${id}-confirm`} className="font-semibold">{confirm === "delete"
@@ -355,26 +375,26 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
             {!managementOnly && (connection || hasImported) && <div className="grid gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">{rangeControls}<button type="button" className={ui.link} aria-pressed={asTable} onClick={() => setAsTable(value => !value)}>{asTable ? t("Show chart", "চার্টে দেখুন") : t("Show number table", "সংখ্যার তালিকায় দেখুন")}</button></div>
                 {range === "30" && connection && <p className="text-sm text-pro-muted">{t("Each sync imports the last 7 days. Earlier imports remain in the 30-day view.", "প্রতিবার সিঙ্কে শেষ ৭ দিনের তথ্য আসে। আগের আমদানি ৩০ দিনের হিসাবে থাকে।")}</p>}
-                {days === null && message !== "error" && <p role="status" className="text-pro-muted">{t("Loading…", "লোড হচ্ছে…")}</p>}
-                {(days !== null || message === "error") && <>
+                {(days === null || wellbeingLoadedKey !== `${range}:${revision}`) && !loadError && <p role="status" className="text-pro-muted">{t("Loading…", "লোড হচ্ছে…")}</p>}
+                {(days !== null || loadError) && <>
                     {asTable ? <table className="jr-device-table"><thead><tr><th scope="col">{t("Day", "দিন")}</th><th scope="col">{t("Sleep (hours)", "ঘুম (ঘণ্টা)")}</th><th scope="col">{t("Steps", "পদক্ষেপ")}</th><th scope="col">{t("Resting heart rate", "বিশ্রামে হৃদস্পন্দন")}</th></tr></thead><tbody>{rangeDates.map(date => <tr key={date}><th scope="row">{dayLabel(date)}</th><td>{days?.some(day => day.date === date) ? number.format(days.find(day => day.date === date)!.minutes / 60) : "—"}</td><td>{stepDays.find(day => day.date === date)?.steps === undefined ? "—" : number.format(stepDays.find(day => day.date === date)!.steps!)}</td><td>{extra.resting.some(day => day.date === date) ? number.format(extra.resting.find(day => day.date === date)!.bpm) : "—"}</td></tr>)}</tbody></table> : <>
                     <div className="jr-device-grid">
-                        {[{icon: Moon, title: t("Sleep", "ঘুম"), allowed: granted.sleep, average: sleepAverage === null ? null : sleepAverage / 60, unit: t("hours", "ঘণ্টা"), values: new Map((days ?? []).map(day => [day.date, day.minutes / 60])), format: (value: number) => number.format(value)},
-                          {icon: Footprints, title: t("Steps", "পদক্ষেপ"), allowed: granted.activity, average: stepsAverage, unit: t("steps", "পা"), values: new Map(stepDays.flatMap(day => day.steps === undefined ? [] : [[day.date, day.steps] as [string, number]])), format: (value: number) => t((value / 1000).toFixed(1) + "k", number.format(value / 1000) + "হা")}
+                        {[{icon: Moon, title: t("Sleep", "ঘুম"), allowed: granted.sleep, average: sleepAverage === null ? null : sleepAverage / 60, unit: t("hours", "ঘণ্টা"), values: new Map((days ?? []).map(day => [day.date, day.minutes / 60])), format: (value: number) => number.format(value), count: days?.length ?? 0},
+                          {icon: Footprints, title: t("Steps", "পদক্ষেপ"), allowed: granted.activity, average: stepsAverage, unit: t("steps", "পা"), values: new Map(stepDays.flatMap(day => day.steps === undefined ? [] : [[day.date, day.steps] as [string, number]])), format: (value: number) => number.format(Math.round(value)), count: stepDays.filter(day => day.steps !== undefined).length}
                         ].map(item => <section key={item.title} className="jr-device-card" aria-label={item.title}>
                             <h3 className="jr-device-title"><item.icon size={20} aria-hidden="true" />{item.title}</h3>
-                            <p className="jr-device-big">{connection && !item.allowed ? <small>{t("No permission", "অনুমতি দেওয়া হয়নি।")}</small> : item.average === null ? <small>{t("No data received", "তথ্য আসেনি")}</small> : <>{number.format(item.title === t("Steps", "পদক্ষেপ") ? Math.round(item.average) : item.average)} <small>{item.unit} · {range === "1" ? t("today", "আজ") : t("daily average", "দিনে গড়")}</small></>}</p>
+                            <p className="jr-device-big">{connection && !item.allowed ? <small>{t("No permission", "অনুমতি দেওয়া হয়নি।")}</small> : item.average === null ? <small>{t("No data received", "তথ্য আসেনি")}</small> : <>{number.format(item.title === t("Steps", "পদক্ষেপ") ? Math.round(item.average) : item.average)} <small>{item.unit} · {range === "1" ? t("today", "আজ") : t(`daily average · ${number.format(item.count)} days with data`, `দিনে গড় · ${number.format(item.count)} দিনের তথ্য`)}</small></>}</p>
                             {range !== "1" && item.allowed && <DailyBars dates={rangeDates} values={item.values} format={item.format} />}
                             <table className="sr-only"><caption>{item.title} · Google Health</caption><thead><tr><th scope="col">{t("Day", "দিন")}</th><th scope="col">{item.unit}</th></tr></thead><tbody>{rangeDates.map(date => <tr key={date}><td>{dayLabel(date)}</td><td>{item.values.has(date) ? number.format(item.values.get(date)!) : t("No data received", "তথ্য আসেনি")}</td></tr>)}</tbody></table>
                         </section>)}
                     </div>
                     <dl className="jr-google-minis">
                         {[
-                            { icon: HeartPulse, label: t("Resting heart rate", "বিশ্রামে হৃদস্পন্দন"), value: restingAverage === null ? null : number.format(Math.round(restingAverage)), unit: "bpm", allowed: granted.heart },
-                            { icon: Activity, label: t("Heart rate variability (HRV)", "হৃদস্পন্দনের ওঠানামা (HRV)"), value: average(extra.hrv.flatMap(day => day.averageMs === undefined ? [] : [day.averageMs])) === null ? null : number.format(average(extra.hrv.flatMap(day => day.averageMs === undefined ? [] : [day.averageMs]))!), unit: "ms", allowed: granted.heart },
-                            { icon: Flame, label: t("Exercise", "ব্যায়াম"), value: extra.exercise.length ? number.format(average(extra.exercise.map(day => day.minutes))!) : null, unit: t("min", "মিনিট"), allowed: granted.activity },
-                            { icon: Flame, label: t("Active energy", "সক্রিয় শক্তি"), value: extra.energy.length ? number.format(average(extra.energy.map(day => day.activeKcal))!) : null, unit: "kcal", allowed: granted.activity },
-                        ].map(item => <div key={item.label} className="jr-device-card"><dt className="jr-device-title"><item.icon size={20} aria-hidden="true" />{item.label}</dt><dd className="jr-device-big">{item.value === null ? <small>{connection && !item.allowed ? t("No permission", "অনুমতি নেই") : t("No data received", "তথ্য আসেনি")}</small> : <>{item.value} <small>{item.unit} · {range === "1" ? t("today", "আজ") : t("daily average", "দিনে গড়")}</small></>}</dd></div>)}
+                            { icon: HeartPulse, label: t("Resting heart rate", "বিশ্রামে হৃদস্পন্দন"), value: restingAverage === null ? null : number.format(Math.round(restingAverage)), unit: "bpm", allowed: granted.heart, count: extra.resting.length },
+                            { icon: Activity, label: t("Heart rate variability (HRV)", "হৃদস্পন্দনের ওঠানামা (HRV)"), value: average(extra.hrv.flatMap(day => day.averageMs === undefined ? [] : [day.averageMs])) === null ? null : number.format(average(extra.hrv.flatMap(day => day.averageMs === undefined ? [] : [day.averageMs]))!), unit: "ms", allowed: granted.heart, count: extra.hrv.filter(day => day.averageMs !== undefined).length },
+                            { icon: Flame, label: t("Exercise", "ব্যায়াম"), value: extra.exercise.length ? number.format(average(extra.exercise.map(day => day.minutes))!) : null, unit: t("min", "মিনিট"), allowed: granted.activity, count: extra.exercise.length },
+                            { icon: Flame, label: t("Active energy", "সক্রিয় শক্তি"), value: extra.energy.length ? number.format(average(extra.energy.map(day => day.activeKcal))!) : null, unit: "kcal", allowed: granted.activity, count: extra.energy.length },
+                        ].map(item => <div key={item.label} className="jr-device-card"><dt className="jr-device-title"><item.icon size={20} aria-hidden="true" />{item.label}</dt><dd className="jr-device-big">{item.value === null ? <small>{connection && !item.allowed ? t("No permission", "অনুমতি নেই") : t("No data received", "তথ্য আসেনি")}</small> : <>{item.value} <small>{item.unit} · {range === "1" ? t("today", "আজ") : t(`daily average · ${number.format(item.count)} days with data`, `দিনে গড় · ${number.format(item.count)} দিনের তথ্য`)}</small></>}</dd></div>)}
                     </dl>
                     <dl className="jr-device-card"><dt className="jr-device-title"><Scale size={20} aria-hidden="true" />{t("Weight", "ওজন")}</dt><dd className="jr-device-big">{latestWeight ? <>{number.format(latestWeight.kilograms)} <small>kg · {dayLabel(latestWeight.date)}</small></> : <small>{connection && !granted.heart ? t("No permission", "অনুমতি নেই") : t("No data received", "তথ্য আসেনি")}</small>}</dd></dl>
                     </>}
@@ -386,7 +406,7 @@ export function ConnectedWellbeing({ automatic, initialResult, onConnectionLabel
                             { icon: HeartPulse, scope: "heart", label: t("Average heart rate", "গড় হৃদ্‌স্পন্দন"), value: heartAverage === null ? null : `${number.format(Math.round(heartAverage))} BPM`, note: heartDays.length ? t(`${number.format(heartDays.length)} days`, `${number.format(heartDays.length)} দিন`) : "" },
                             { icon: HeartPulse, scope: "heart", label: t("Latest heart rate", "সর্বশেষ হৃদ্‌স্পন্দন"), value: extra.latestHeart ? `${number.format(extra.latestHeart.bpm)} BPM` : null, note: extra.latestHeart ? dateTime.format(new Date(extra.latestHeart.measuredAt)) : "" },
                             { icon: Dumbbell, scope: "activity", label: t("Recorded exercise", "রেকর্ড করা ব্যায়াম"), value: extra.exercise.length ? minutes(extra.exercise.reduce((sum, day) => sum + day.minutes, 0)) : null, note: extra.exercise.length ? t(`${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))} sessions`, `${number.format(extra.exercise.reduce((sum, day) => sum + day.sessions.length, 0))}টি সেশন`) : "" },
-                            { icon: Activity, scope: "activity", label: t("Active minutes", "সক্রিয় সময়"), value: activeAverage === null ? null : minutes(Math.round(activeAverage)), note: activeAverage === null ? "" : t("daily average", "দিনে গড়") },
+                            { icon: Activity, scope: "activity", label: t("Active minutes", "সক্রিয় সময়"), value: activeAverage === null ? null : minutes(Math.round(activeAverage)), note: activeAverage === null ? "" : t(`daily average · ${number.format(stepDays.filter(day => day.activeMinutes !== undefined).length)} days with data`, `দিনে গড় · ${number.format(stepDays.filter(day => day.activeMinutes !== undefined).length)} দিনের তথ্য`) },
                         ] as const).map(item => <div key={item.label} className="jr-device-card">
                             <dt className="jr-device-title"><item.icon size={20} aria-hidden="true" />{item.label}</dt>
                             <dd className="jr-device-big">{item.value ?? <small>{connection && !granted[item.scope] ? t("No permission", "অনুমতি নেই") : t("No data received", "তথ্য আসেনি")}</small>}</dd>

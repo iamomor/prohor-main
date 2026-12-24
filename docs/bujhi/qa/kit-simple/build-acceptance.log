@@ -1,0 +1,37 @@
+
+> prohor@0.1.0 prebuild
+> node scripts/copy-ocr-assets.mjs
+
+
+> prohor@0.1.0 build
+> next build --webpack
+
+▲ Next.js 16.4.6 (webpack)
+✓ Running next.config.ts took 87ms
+- Experiments (use with caution):
+  · cpus: 2
+  · staleTimes
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 103s
+  Running TypeScript ...
+error TS6053: File 'F:/prohor-main/.next/dev/types/cache-life.d.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/dev/types/**/*.ts' in 'F:/prohor-main/tsconfig.json'
+error TS6053: File 'F:/prohor-main/.next/dev/types/root-params.d.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/dev/types/**/*.ts' in 'F:/prohor-main/tsconfig.json'
+error TS6053: File 'F:/prohor-main/.next/dev/types/routes.d.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/dev/types/**/*.ts' in 'F:/prohor-main/tsconfig.json'
+error TS6053: File 'F:/prohor-main/.next/dev/types/validator.ts' not found.
+  The file is in the program because:
+    Matched by include pattern '.next/dev/types/**/*.ts' in 'F:/prohor-main/tsconfig.json'
+node : Failed to type check.
+At line:2 char:63
++ ... +$env:PATH; node tmp/npm-tools/package/bin/npm-cli.js run build *> tm ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Failed to type check.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+

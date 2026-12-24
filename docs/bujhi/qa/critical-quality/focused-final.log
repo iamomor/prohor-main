@@ -1,0 +1,69 @@
+✔ far-end units stay separate from reference intervals across padded table rows (7.4536ms)
+✔ verified summary consumes corrected observations without save dates or metadata (61.748ms)
+✔ consolidated review does not trust the observed medium-confidence decimal loss or corrupted unit case (1.1756ms)
+✔ column spacing does not discard value confidence, while ambiguous source lines stay uncertain (0.5331ms)
+✔ written findings use every word's evidence rather than a page-average confidence (0.5047ms)
+✔ consolidated educational review excludes uncertain and conflicting results without demanding saving metadata (0.5897ms)
+✔ prepared OCR source geometry reverses crop and scale without inventing a location (0.697ms)
+✖ template names, emails, empty boxes and identity details are not findings (3.1643ms)
+✔ OCR confidence and unsupported fragments remain uncertain after a global review (0.6779ms)
+✔ duplicate facts do not inflate a summary (0.6286ms)
+✔ form geometry joins only the immediately aligned lower value (4.2297ms)
+✔ readable non-numeric and unknown documents retain every source line (8.5552ms)
+✔ generic numerical facts keep decimal strings, units and printed intervals (1.1596ms)
+✔ qualitative negation and source recommendations are not rewritten (0.1894ms)
+✔ incomplete and blank forms never gain patient results (0.3929ms)
+✔ historical date columns abstain from first-number association (3.1911ms)
+✔ explicit source-line geometry remains available for textual facts (1.1849ms)
+✔ explanations require review and never infer intervals or units (2.7641ms)
+✔ same-unit comparison preserves exact boundaries and Bangla values (0.7263ms)
+✔ unsupported tests and scans abstain without invented explanations (3.4377ms)
+✔ whole-report summary excludes pending and skipped values (0.4702ms)
+✔ test-specific educational copy is bilingual and has explicit primary sources (1.5685ms)
+✔ OCR recognizes additional CBC labels and count units without inventing values (1.5836ms)
+✔ Bangla test names and Bangla digits read as the same allow-listed fields; the proof line stays as printed (4.2811ms)
+✔ explicit printed qualitative expectations stay separate from numeric intervals (0.8322ms)
+✔ column headers govern reordered values, units and intervals (1.5193ms)
+✔ report story uses corrected, eligible results and preserves traceable reference differences (2.6769ms)
+✔ SI prefixes and unit case are not silently treated as interchangeable (0.1529ms)
+✔ report story groups urine separately and retains narrative source statements without diagnosis (1.4121ms)
+✔ supported educational descriptions remain specimen-aware and bilingual (0.9697ms)
+✔ source fit-page scales original pixels to both available dimensions without cropping (0.2665ms)
+✔ fit width, explicit focus and manual zoom are distinct display-only modes (0.1351ms)
+✔ correcting a name neither expands nor mislabels the original Hb-only saving contract (0.1879ms)
+✔ PDF value geometry follows the captured render matrix, including rotated coordinates (1.1032ms)
+✔ contact values and low-confidence administrative labels cannot become medical results (0.8611ms)
+✔ metadata exclusion preserves unfamiliar clinical values, printed decimals and raw source (0.6811ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 35
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1360.4186
+
+✖ failing tests:
+
+test at src\features\bujhi\report-understanding.test.mjs:66:1
+✖ template names, emails, empty boxes and identity details are not findings (3.1643ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'metadata'
+  - 'patient'
+  
+      at TestContext.<anonymous> (file:///F:/prohor-main/src/features/bujhi/report-understanding.test.mjs:70:9)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1106:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:788:18)
+      at Test.postRun (node:internal/test_runner/test:1235:19)
+      at Test.run (node:internal/test_runner/test:1163:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'metadata',
+    expected: 'patient',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

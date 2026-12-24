@@ -93,7 +93,7 @@ const copy = {
 } as const;
 
 const toolClass =
-  "inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-pro-control-border bg-pro-elevated py-1 ps-1.5 pe-4 text-start text-sm font-semibold text-pro-text transition-colors duration-[var(--pro-duration-fast)] hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-60 motion-reduce:transition-none data-[active=true]:border-pro-primary data-[active=true]:bg-pro-primary data-[active=true]:text-pro-on-primary data-[active=true]:hover:bg-pro-primary-hover";
+  "inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] border-pro-control-border bg-pro-elevated py-1 ps-1.5 pe-4 text-start text-sm font-semibold text-pro-text transition-colors duration-[var(--pro-duration-fast)] hover:bg-pro-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pro-focus disabled:opacity-60 motion-reduce:transition-none data-[active=true]:border-pro-primary data-[active=true]:bg-pro-primary data-[active=true]:text-pro-on-primary data-[active=true]:hover:bg-pro-primary-hover max-w-full [overflow-wrap:anywhere]";
 const toolIcon =
   "grid size-8 shrink-0 place-items-center rounded-full bg-pro-surface text-pro-primary";
 function BrailleDots() {
@@ -128,47 +128,9 @@ function ToolButton({
 const buttonClass =
   "inline-flex min-h-11 items-center rounded-lg border border-pro-control-border px-3 py-2 text-start text-pro-primary focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60";
 
-export function ModuleCommunication({
-  placement = "site",
-}: { placement?: "site" | "barta" | "poth" | "jibonrekha" } = {}) {
-  const route = usePathname() ?? "";
-  const pathname = process.env.NODE_ENV === "development" && route === "/qa-jibonrekha-local" ? "/app/jibonrekha" : route;
-  if (pathname === "/") return null;
-  const onBarta = pathname === "/ask" || pathname === "/app/ask";
-  const onPoth = pathname === "/poth" || pathname === "/app/poth";
-  const onJibonrekha = pathname === "/app/jibonrekha";
-  const pagePlacement = onBarta ? "barta" : onPoth ? "poth" : onJibonrekha ? "jibonrekha" : "site";
-  if (placement !== pagePlacement) return null;
-  const segments = pathname.split("/").filter(Boolean);
-  const modulePath =
-    segments[0] === "demo" || (segments[0] === "app" && segments[1])
-      ? "/" + segments[1]
-      : "/" + (segments[0] ?? "");
-  return (
-    <CommunicationPanel
-      key={pathname}
-      modulePath={modulePath}
-      authenticated={segments[0] === "app"}
-      shellRoute={["app", "provider", "supporter", "account"].includes(segments[0] ?? "")}
-      inPage={placement !== "site"}
-      centered={placement === "jibonrekha"}
-    />
-  );
-}
-
-function CommunicationPanel({
-  modulePath,
-  authenticated,
-  shellRoute,
-  inPage,
-  centered,
-}: {
-  modulePath: string;
-  authenticated: boolean;
-  shellRoute: boolean;
-  inPage: boolean;
-  centered: boolean;
-}) {
+/** The communication tools live on the Adapt page only; every other page links there. */
+export function ModuleCommunication() {
+  const authenticated = usePathname()?.startsWith("/app") ?? false;
   const { language } = useLanguage();
   const ready = useHydrated();
   const [open, setOpen] = useState(false);
@@ -176,7 +138,7 @@ function CommunicationPanel({
   const [signOpen, setSignOpen] = useState(false);
   const [boardOpen, setBoardOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
-  // The strip sits at the page bottom, so an opened panel starts below the
+  // The tools sit at the page bottom, so an opened panel starts below the
   // fold behind the fixed bar: bring it into view as soon as it opens.
   useEffect(() => {
     if (!open) return;
@@ -188,28 +150,15 @@ function CommunicationPanel({
     }, 50);
     return () => window.clearTimeout(timer);
   }, [open, brailleOpen, signOpen, boardOpen]);
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !open && centered && matchMedia("(max-width:1023px)").matches) {
-      document.querySelector<HTMLElement>("[data-pro-access-entry]")?.focus();
-    }
-    wasOpen.current = open;
-  }, [open, centered]);
   const id = useId();
   const labels = copy[language];
   return (
     <section
       lang={language}
       aria-label={labels.title}
-      className={
-        inPage
-          ? "min-w-0 text-pro-text"
-          : // Signed-in shell pages have a fixed mobile bottom nav: keep the
-            // strip clear of it. Public pages keep the original padding.
-            `mx-auto w-full min-w-0 max-w-6xl px-4 pt-4 text-pro-text ${shellRoute ? "pb-28 lg:pb-4" : "pb-4"}`
-      }
+      className="mt-8 min-w-0 text-pro-text"
     >
-      <div className={centered ? "jr-communication-actions flex flex-wrap justify-center" : "flex flex-wrap gap-2"}>
+      <div className="flex flex-wrap gap-2">
         <ToolButton
           icon={<Mic size={20} aria-hidden="true" />}
           disabled={!ready}
@@ -275,7 +224,6 @@ function CommunicationPanel({
         {open && (
           <CommunicationTools
             language={language}
-            modulePath={modulePath}
             authenticated={authenticated}
             brailleOpen={brailleOpen}
             onBrailleToggle={setBrailleOpen}
@@ -291,7 +239,6 @@ function CommunicationPanel({
 
 function CommunicationTools({
   language,
-  modulePath,
   authenticated,
   brailleOpen,
   onBrailleToggle,
@@ -300,7 +247,6 @@ function CommunicationTools({
   boardOpen,
 }: {
   language: "en" | "bn";
-  modulePath: string;
   authenticated: boolean;
   brailleOpen: boolean;
   onBrailleToggle: (open: boolean) => void;
@@ -325,7 +271,6 @@ function CommunicationTools({
   const aacChosen = prefs.communication === "aac";
   const labels = copy[language];
   const speech = educationCopy[language];
-  const settings = authenticated ? "/app/accessibility" : "/accessibility";
 
   function readDraft() {
     const text = draft.trim();
@@ -410,7 +355,6 @@ function CommunicationTools({
 
         <BraillePractice
           language={language}
-          modulePath={modulePath}
           buttonClass={buttonClass}
           disabled={audio.listening || draft.length >= maxSpeechText - 120}
           onInsert={(text) => {
@@ -445,10 +389,10 @@ function CommunicationTools({
         </ul>
         <p>{labels.signStatus}</p>
         <div className="flex flex-wrap gap-2">
-          <Link href={settings} className={buttonClass}>
+          <a href="#context-wallet" className={buttonClass}>
             {labels.settings}
-          </Link>
-          {authenticated && modulePath !== "/bondhon" && (
+          </a>
+          {authenticated && (
             <Link href="/app/bondhon" className={buttonClass}>
               {labels.request}
             </Link>
@@ -522,7 +466,7 @@ function CommunicationTools({
             )}
           </p>
         )}
-        {(aacChosen || boardOpen || modulePath === "/poth") && <>
+        {(aacChosen || boardOpen) && <>
           <AACComposer initialLanguage={language} targetLabel={language === "bn" ? "যোগাযোগের খসড়ায় যোগ করুন" : "Add to communication draft"}
             onInsert={phrase => {
               const next = mergeAacText(draft, phrase);

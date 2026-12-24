@@ -97,8 +97,7 @@ function parseStatus(body: Record<string, unknown>): Status | null {
 // acknowledgement, close, revoke or task change. In-app Bondhon messages
 // stay the source of truth. The on/off choice is account-wide (every role
 // and device on this account); push additionally needs each device connected.
-/** `embedded`: inside the Bondhon rail card, which already has the heading and frame. */
-export function NotificationPreferences({ embedded = false }: { embedded?: boolean } = {}) {
+export function NotificationPreferences() {
   const { language } = useLanguage();
   const t = (en: string, bn: string) => (language === "bn" ? bn : en);
   const num = (value: string | number) => digits(value, language);
@@ -595,7 +594,7 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
     ? t("Please wait — the last action is still finishing.", "অপেক্ষা করুন — আগের কাজটি এখনও শেষ হচ্ছে।")
     : resendIn > 0
       ? t(
-          `A new code can be sent in ${resendIn} seconds.`,
+          `A new code can be sent in ${resendIn} ${resendIn === 1 ? "second" : "seconds"}.`,
           `${num(resendIn)} সেকেন্ড পরে নতুন কোড পাঠানো যাবে।`,
         )
       : phoneDigits.length < 6
@@ -615,15 +614,12 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
 
   return (
     <section
-      aria-labelledby={embedded ? undefined : "notify-title"}
-      aria-label={embedded ? t("Notification choices", "বিজ্ঞপ্তির পছন্দ") : undefined}
-      className={embedded ? "grid gap-2 text-sm" : "pro-card grid gap-3"}
+      aria-labelledby="notify-title"
+      className="pro-card grid gap-3"
     >
-      {!embedded && (
-        <h2 id="notify-title" className="text-xl font-semibold">
-          {t("Notifications", "বিজ্ঞপ্তি")}
-        </h2>
-      )}
+      <h2 id="notify-title" className="text-xl font-semibold">
+        {t("Notifications", "বিজ্ঞপ্তি")}
+      </h2>
       <p>
         {t(
           "Everything important stays in Bondhon messages inside PROHOR. Notifications are off unless you turn them on, and could only ever say something new or changed is waiting in Bondhon — never health details. These choices apply to your whole account: every role and every device signed in to it.",
@@ -633,16 +629,36 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
       {state === "ready" && !anyConfigured && (
         <p className="font-semibold">
           {t(
-            "Status: no SMS or push service is connected yet. These switches stay off so they never promise a message that cannot arrive. Check Bondhon for replies.",
-            "অবস্থা: এখনও কোনো এসএমএস বা পুশ সেবা যুক্ত নয়। আসতে পারে না এমন বার্তার প্রতিশ্রুতি যাতে না হয়, তাই এই সুইচ বন্ধ থাকবে। উত্তরের জন্য বন্ধন দেখুন।",
+            "Status: no SMS or push service is available yet, so alerts are off for your account. These switches stay off so they never promise a message that cannot arrive. Check Bondhon for replies.",
+            "অবস্থা: এখনও কোনো এসএমএস বা পুশ সেবা চালু নেই, তাই আপনার অ্যাকাউন্টে সতর্কবার্তা বন্ধ। আসতে পারে না এমন বার্তার প্রতিশ্রুতি যাতে না হয়, তাই এই সুইচ বন্ধ থাকবে। উত্তরের জন্য বন্ধন দেখুন।",
           )}
         </p>
       )}
-      {state === "ready" && anyConfigured && !(configured.sms && configured.push) && (
+      {state === "ready" && anyConfigured && status && channels && (
         <p className="font-semibold">
-          {configured.push
-            ? t("Status: phone notifications (push) are connected; SMS is not connected yet.", "অবস্থা: ফোন বিজ্ঞপ্তি (পুশ) যুক্ত আছে; এসএমএস এখনও যুক্ত নয়।")
-            : t("Status: text messages (SMS) are connected; phone notifications (push) are not connected yet.", "অবস্থা: টেক্সট বার্তা (এসএমএস) যুক্ত আছে; ফোন বিজ্ঞপ্তি (পুশ) এখনও যুক্ত নয়।")}
+          {(() => {
+            // One truth: a service being available is not alerts being
+            // on for THIS account. Push needs the switch on AND a
+            // connected device; SMS needs the switch on AND a verified
+            // number. Say the current off / 0-device state plainly.
+            const pushOn = channels.find(item => item.channel === "push")?.optedIn === true;
+            const smsOn = channels.find(item => item.channel === "sms")?.optedIn === true;
+            const pushPart = !configured.push
+              ? t("the push service is not available yet", "পুশ সেবা এখনও চালু নেই")
+              : pushOn && status.pushDevices > 0
+                ? t(`push is on for your account with ${status.pushDevices} connected ${status.pushDevices === 1 ? "device" : "devices"}`, `আপনার অ্যাকাউন্টে পুশ চালু আছে, যুক্ত ডিভাইস ${num(status.pushDevices)}টি`)
+                : pushOn
+                  ? t("push is switched on for your account but no device is connected (0 devices), so no push alert can arrive until you connect a device here", "আপনার অ্যাকাউন্টে পুশের সুইচ চালু, কিন্তু কোনো ডিভাইস যুক্ত নেই (০টি ডিভাইস), তাই এখানে ডিভাইস যুক্ত না করা পর্যন্ত কোনো পুশ সতর্কবার্তা আসতে পারবে না")
+                  : t(`push is off for your account (${status.pushDevices} connected ${status.pushDevices === 1 ? "device" : "devices"}), so no push alert will arrive`, `আপনার অ্যাকাউন্টে পুশ বন্ধ আছে (যুক্ত ডিভাইস ${num(status.pushDevices)}টি), তাই কোনো পুশ সতর্কবার্তা আসবে না`);
+            const smsPart = !configured.sms
+              ? t("the SMS service is not available yet", "এসএমএস সেবা এখনও চালু নেই")
+              : smsOn && status.phone?.verifiedAt
+                ? t("SMS is on for your account with a verified number", "আপনার অ্যাকাউন্টে এসএমএস চালু আছে, যাচাই করা নম্বরসহ")
+                : smsOn
+                  ? t("SMS is switched on for your account but no verified number is saved, so no text alert can arrive until you verify a number below", "আপনার অ্যাকাউন্টে এসএমএসের সুইচ চালু, কিন্তু যাচাই করা নম্বর রাখা নেই, তাই নিচে নম্বর যাচাই না করা পর্যন্ত কোনো টেক্সট সতর্কবার্তা আসতে পারবে না")
+                  : t("SMS is off for your account, so no text alert will arrive", "আপনার অ্যাকাউন্টে এসএমএস বন্ধ আছে, তাই কোনো টেক্সট সতর্কবার্তা আসবে না");
+            return t(`Status: ${pushPart}; ${smsPart}.`, `অবস্থা: ${pushPart}; ${smsPart}।`);
+          })()}
         </p>
       )}
       {state === "loading" && <p role="status">{t("Loading…", "লোড হচ্ছে…")}</p>}
@@ -704,7 +720,7 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
                 <span className="text-pro-muted">
                   —{" "}
                   {!configured[item.channel]
-                    ? t("not connected yet, so this switch cannot be turned on", "এখনও যুক্ত নয়, তাই এই সুইচ চালু করা যাবে না")
+                    ? t("service not available yet, so this switch cannot be turned on", "সেবা এখনও চালু নেই, তাই এই সুইচ চালু করা যাবে না")
                     : item.channel === "push" && item.optedIn && !thisDeviceSubscribed
                       ? t("on for your account on another device; turn on here too if you want this one", "অন্য ডিভাইসে আপনার অ্যাকাউন্টে চালু; এই ডিভাইসেও চাইলে এখানে চালু করুন")
                       : item.optedIn
@@ -728,8 +744,8 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
       {state === "ready" && configured.push && status && (
         <p className="text-pro-muted">
           {t(
-            `Connected devices for push: ${status.pushDevices}. This device: ${thisDeviceSubscribed ? "connected" : "not connected"}. Turning push off stops alerts on every device; each device must be connected here once to receive them.`,
-            `পুশের জন্য যুক্ত ডিভাইস: ${num(status.pushDevices)}টি। এই ডিভাইস: ${thisDeviceSubscribed ? "যুক্ত" : "যুক্ত নয়"}। পুশ বন্ধ করলে সব ডিভাইসে সতর্কবার্তা বন্ধ হবে; পেতে হলে প্রতিটি ডিভাইস এখান থেকে একবার যুক্ত করতে হবে।`,
+            `Connected devices for push: ${status.pushDevices}. This device: ${thisDeviceSubscribed ? "connected" : "not connected"}. A push alert arrives only if push is turned on above AND a device is connected here. Turning push off stops alerts on every device; each device must be connected here once to receive them.`,
+            `পুশের জন্য যুক্ত ডিভাইস: ${num(status.pushDevices)}টি। এই ডিভাইস: ${thisDeviceSubscribed ? "যুক্ত" : "যুক্ত নয়"}। পুশ সতর্কবার্তা শুধু তখনই আসবে, যদি ওপরে পুশ চালু থাকে এবং এখানে একটি ডিভাইস যুক্ত থাকে। পুশ বন্ধ করলে সব ডিভাইসে সতর্কবার্তা বন্ধ হবে; পেতে হলে প্রতিটি ডিভাইস এখান থেকে একবার যুক্ত করতে হবে।`,
           )}
         </p>
       )}
@@ -893,7 +909,7 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
                   "কোনো মাধ্যম বন্ধ করলে সঙ্গে সঙ্গে বন্ধ হয়ে যাবে, আপনার পুরো অ্যাকাউন্টের জন্য। বিজ্ঞপ্তিতে কখনো স্বাস্থ্যের তথ্য বা বার্তার লেখা থাকে না।",
                 )
               : t(
-                  "These switches stay off until an SMS/push service is connected, so they never promise a message that cannot arrive. Check Bondhon for replies.",
+                  "These switches stay off until an SMS/push service is available, so they never promise a message that cannot arrive. Check Bondhon for replies.",
                   "এসএমএস/পুশ সেবা যুক্ত না হওয়া পর্যন্ত এই সুইচ বন্ধ থাকবে, যাতে আসতে পারে না এমন বার্তার প্রতিশ্রুতি না হয়। উত্তরের জন্য বন্ধন দেখুন।",
                 )}
         </p>

@@ -188,6 +188,9 @@ export function RequestStatus({ account, name, requestId }: { account: string; n
   const [busy, setBusy] = useState<"" | "close" | "stop" | "send">("");
   const [problem, setProblem] = useState("");
   const [confirming, setConfirming] = useState<"" | "close" | "stop">("");
+  // Server-confirmed closure, shown at once: the list reload must not leave
+  // a "replied" heading or a live Close button on a closed request.
+  const [closedId, setClosedId] = useState("");
   const [text, setText] = useState("");
   const replyDraftKey = item ? `prohor-shonket-reply-draft:${account}:${item.id}` : "";
   const [seenReplyKey, setSeenReplyKey] = useState("");
@@ -231,7 +234,7 @@ export function RequestStatus({ account, name, requestId }: { account: string; n
     try {
       const closed = await careFetch(`/api/care-requests/${encodeURIComponent(item.id)}/close`, supportRequestSchema, account, { post: true, key: closeKey.current, body: { expectedRevision: detail.request.revision } });
       if (closed.id !== item.id || closed.status !== "closed") throw new CareError(503);
-      closeKey.current = null; setConfirming(""); reload();
+      closeKey.current = null; setConfirming(""); setClosedId(item.id); reload();
     } catch (cause) { if (cause instanceof CareError && cause.status < 500) closeKey.current = null; setProblem("close"); } finally { setBusy(""); }
   }
   async function stop() {
@@ -258,9 +261,9 @@ export function RequestStatus({ account, name, requestId }: { account: string; n
   }
 
   const who = item ? (item.recipientId && names[item.recipientId]?.trim()) || t(namesFailed ? w("the recipient (name could not be loaded)", "প্রাপক (নাম আনা যায়নি)") : w("the provider", "সেবাদাতা")) : "";
-  const status = item?.status ?? "submitted";
+  const status = item && closedId === item.id ? "closed" : item?.status ?? "submitted";
   const reached = (s: SupportRequestStatus) => events.some(e => e.status === s);
-  const activeShare = !!item && isOpen(item);
+  const activeShare = !!item && status !== "closed" && isOpen(item);
   const heading = !item ? "" : status === "submitted" ? t(w("Sent. Now it's the provider's turn.", "পাঠানো হয়েছে। এখন সেবাদাতার পালা।"))
     : status === "closed" ? t(w("This request is closed.", "এই অনুরোধ বন্ধ।"))
     : status === "responded" ? t(w(`${who} replied`, `${who} উত্তর দিয়েছেন`))

@@ -9,7 +9,7 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "ut
 test("notification truth: one shared source, no hardcoded no-push copy", () => {
   const truth = read("src/features/bondhon/notification-truth.tsx");
   assert.match(truth, /\/api\/notifications\/status/);
-  assert.match(truth, /SMS is not connected/);
+  assert.match(truth, /SMS service is not available/);
   for (const file of ["CareRequestForm"]) {
     const source = read(`src/features/bondhon/${file}.tsx`);
     assert.doesNotMatch(source, /no SMS, push or phone call is connected\. Replies/);
@@ -50,7 +50,7 @@ test("closed history explains no-delete instead of faking one", () => {
   assert.match(read("src/features/bondhon/CareRequestDetail.tsx"), /cannot be deleted here/);
 });
 
-test("account hosts the same notification switches", () => {
+test("account hosts the notification switches", () => {
   const account = read("src/features/auth/AccountWorkspace.tsx");
   assert.match(account, /NotificationPreferences/);
   assert.match(account, /id="notifications"/);

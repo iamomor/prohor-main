@@ -1,0 +1,1083 @@
+{
+  "partition": ".",
+  "predictions": [
+    {
+      "file": "flabs-public-dummy-cbc.pdf",
+      "pages": [
+        {
+          "page": 1,
+          "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+          "method": "embedded-text",
+          "fields": [
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-8",
+              "label": "Haemoglobin",
+              "originalLabel": "Haemoglobin",
+              "value": "15",
+              "rawValue": "15",
+              "unit": "g/dL",
+              "originalUnit": "g/dL",
+              "referenceRange": "13 - 17",
+              "sourceText": "Haemoglobin  15  13  -  17  g/dL",
+              "valueSource": {
+                "text": "15",
+                "x": 243.112,
+                "y": 601.137673,
+                "width": 11.230468760000008,
+                "height": 10,
+                "order": 65
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Haemoglobin",
+                "referenceIntervalUnit": "g/dL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "15"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-9",
+              "label": "Total Leucocyte Count",
+              "originalLabel": "Total Leucocyte Count",
+              "value": "5000",
+              "rawValue": "5000",
+              "unit": "/ cumm",
+              "originalUnit": "/ cumm",
+              "referenceRange": "4000 - 10000",
+              "sourceText": "Total Leucocyte Count  5000  4000  -  10000  /  cumm",
+              "valueSource": {
+                "text": "5000",
+                "x": 243.112,
+                "y": 585.418923,
+                "width": 22.460937519999987,
+                "height": 10,
+                "order": 77
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Total Leucocyte Count",
+                "referenceIntervalUnit": "/ cumm"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "5000"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-11",
+              "label": "Neutrophils",
+              "originalLabel": "Neutrophils",
+              "value": "50",
+              "rawValue": "50",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "40 - 80",
+              "sourceText": "Neutrophils  50  40  -  80  %",
+              "valueSource": {
+                "text": "50",
+                "x": 243.112,
+                "y": 553.981423,
+                "width": 11.230468760000008,
+                "height": 10,
+                "order": 92
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Neutrophils",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "50"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-12",
+              "label": "Lymphocytes",
+              "originalLabel": "Lymphocytes",
+              "value": "40",
+              "rawValue": "40",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "20 - 40",
+              "sourceText": "Lymphocytes  40  20  -  40  %",
+              "valueSource": {
+                "text": "40",
+                "x": 243.112,
+                "y": 538.262673,
+                "width": 11.230468760000008,
+                "height": 10,
+                "order": 104
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Lymphocytes",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "40"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-13",
+              "label": "Eosinophils",
+              "originalLabel": "Eosinophils",
+              "value": "1",
+              "rawValue": "1",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "1 - 6",
+              "sourceText": "Eosinophils  1  1  -  6  %",
+              "valueSource": {
+                "text": "1",
+                "x": 243.112,
+                "y": 522.543923,
+                "width": 5.615234380000004,
+                "height": 10,
+                "order": 116
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Eosinophils",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "1"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-14",
+              "label": "Monocytes",
+              "originalLabel": "Monocytes",
+              "value": "9",
+              "rawValue": "9",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "2 - 10",
+              "sourceText": "Monocytes  9  2  -  10  %",
+              "valueSource": {
+                "text": "9",
+                "x": 243.112,
+                "y": 506.82517299999995,
+                "width": 5.615234380000004,
+                "height": 10,
+                "order": 128
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Monocytes",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "9"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-15",
+              "label": "Basophils",
+              "originalLabel": "Basophils",
+              "value": "0.00",
+              "rawValue": "0.00",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "0 - 1",
+              "sourceText": "Basophils  0.00  0  -  1  %",
+              "valueSource": {
+                "text": "0.00",
+                "x": 243.112,
+                "y": 491.10642299999995,
+                "width": 19.477539080000014,
+                "height": 10,
+                "order": 140
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Basophils",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "0.00"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-17",
+              "label": "Absolute Neutrophils",
+              "originalLabel": "Absolute Neutrophils",
+              "value": "2500.00",
+              "rawValue": "2500.00",
+              "unit": "/ cumm",
+              "originalUnit": "/ cumm",
+              "referenceRange": "2000 - 7000",
+              "sourceText": "Absolute Neutrophils  2500.00  2000  -  7000  /  cumm",
+              "valueSource": {
+                "text": "2500.00",
+                "x": 243.112,
+                "y": 459.66891499999997,
+                "width": 36.323242220000026,
+                "height": 10,
+                "order": 154
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Absolute Neutrophils",
+                "referenceIntervalUnit": "/ cumm"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "2500.00"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-18",
+              "label": "Absolute Lymphocytes",
+              "originalLabel": "Absolute Lymphocytes",
+              "value": "2000.00",
+              "rawValue": "2000.00",
+              "unit": "/ cumm",
+              "originalUnit": "/ cumm",
+              "referenceRange": "1000 - 3000",
+              "sourceText": "Absolute Lymphocytes  2000.00  1000  -  3000  /  cumm",
+              "valueSource": {
+                "text": "2000.00",
+                "x": 243.112,
+                "y": 443.95016499999997,
+                "width": 36.323242220000026,
+                "height": 10,
+                "order": 167
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Absolute Lymphocytes",
+                "referenceIntervalUnit": "/ cumm"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "2000.00"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-19",
+              "label": "Absolute Eosinophils",
+              "originalLabel": "Absolute Eosinophils",
+              "value": "50.00",
+              "rawValue": "50.00",
+              "unit": "/ cumm",
+              "originalUnit": "/ cumm",
+              "referenceRange": "20 - 500",
+              "sourceText": "Absolute Eosinophils  50.00  20  -  500  /  cumm",
+              "valueSource": {
+                "text": "50.00",
+                "x": 243.112,
+                "y": 428.23141499999997,
+                "width": 25.092773460000018,
+                "height": 10,
+                "order": 180
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Absolute Eosinophils",
+                "referenceIntervalUnit": "/ cumm"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "50.00"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-20",
+              "label": "Absolute Monocytes",
+              "originalLabel": "Absolute Monocytes",
+              "value": "450.00",
+              "rawValue": "450.00",
+              "unit": "/ cumm",
+              "originalUnit": "/ cumm",
+              "referenceRange": "200 - 1000",
+              "sourceText": "Absolute Monocytes  450.00  200  -  1000  /  cumm",
+              "valueSource": {
+                "text": "450.00",
+                "x": 243.112,
+                "y": 412.51266499999997,
+                "width": 30.708007840000022,
+                "height": 10,
+                "order": 193
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Absolute Monocytes",
+                "referenceIntervalUnit": "/ cumm"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "450.00"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-23",
+              "label": "RBC Count",
+              "originalLabel": "RBC Count",
+              "value": "5",
+              "rawValue": "5",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "4.5 - 5.5",
+              "sourceText": "RBC Count  5  4.5  -  5.5",
+              "valueSource": {
+                "text": "5",
+                "x": 243.112,
+                "y": 375.21578999999997,
+                "width": 5.615234380000004,
+                "height": 10,
+                "order": 208
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RBC Count"
+              },
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "5"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-25",
+              "label": "MCV",
+              "originalLabel": "MCV",
+              "value": "80.00",
+              "rawValue": "80.00",
+              "unit": "fL",
+              "originalUnit": "fL",
+              "referenceRange": "81 - 101",
+              "sourceText": "MCV  80.00  81  -  101  fL",
+              "valueSource": {
+                "text": "80.00",
+                "x": 243.112,
+                "y": 353.63766499999997,
+                "width": 25.85449220000001,
+                "height": 10,
+                "order": 222
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "MCV",
+                "referenceIntervalUnit": "fL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "80.00"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-26",
+              "label": "MCH",
+              "originalLabel": "MCH",
+              "value": "30.00",
+              "rawValue": "30.00",
+              "unit": "pg",
+              "originalUnit": "pg",
+              "referenceRange": "27 - 32",
+              "sourceText": "MCH  30.00  27  -  32  pg",
+              "valueSource": {
+                "text": "30.00",
+                "x": 243.112,
+                "y": 337.91891499999997,
+                "width": 25.092773460000018,
+                "height": 10,
+                "order": 234
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "MCH",
+                "referenceIntervalUnit": "pg"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "30.00"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-27",
+              "label": "MCHC",
+              "originalLabel": "MCHC",
+              "value": "37.50",
+              "rawValue": "37.50",
+              "unit": "g/dL",
+              "originalUnit": "g/dL",
+              "referenceRange": "31.5 - 34.5",
+              "sourceText": "MCHC  37.50  31.5  -  34.5  g/dL",
+              "valueSource": {
+                "text": "37.50",
+                "x": 243.112,
+                "y": 322.20016499999997,
+                "width": 25.85449220000001,
+                "height": 10,
+                "order": 246
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "MCHC",
+                "referenceIntervalUnit": "g/dL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "37.50"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-28",
+              "label": "Hct",
+              "originalLabel": "Hct",
+              "value": "40",
+              "rawValue": "40",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "40 - 50",
+              "sourceText": "Hct  40  40  -  50  %",
+              "valueSource": {
+                "text": "40",
+                "x": 243.112,
+                "y": 306.48141499999997,
+                "width": 11.230468760000008,
+                "height": 10,
+                "order": 258
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Hct",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "40"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-29",
+              "label": "RDW-CV",
+              "originalLabel": "RDW-CV",
+              "value": "12",
+              "rawValue": "12",
+              "unit": "%",
+              "originalUnit": "%",
+              "referenceRange": "11.6 - 14.0",
+              "sourceText": "RDW-CV  12  11.6  -  14.0  %",
+              "valueSource": {
+                "text": "12",
+                "x": 243.112,
+                "y": 290.76266499999997,
+                "width": 11.230468760000008,
+                "height": 10,
+                "order": 270
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RDW-CV",
+                "referenceIntervalUnit": "%"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "12"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-30",
+              "label": "RDW-SD",
+              "originalLabel": "RDW-SD",
+              "value": "40",
+              "rawValue": "40",
+              "unit": "fL",
+              "originalUnit": "fL",
+              "referenceRange": "39 - 46",
+              "sourceText": "RDW-SD  40  39  -  46  fL",
+              "valueSource": {
+                "text": "40",
+                "x": 243.112,
+                "y": 275.04391499999997,
+                "width": 11.230468760000008,
+                "height": 10,
+                "order": 282
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "RDW-SD",
+                "referenceIntervalUnit": "fL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "40"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-32",
+              "label": "Platelet Count",
+              "originalLabel": "Platelet Count",
+              "value": "300000",
+              "rawValue": "300000",
+              "unit": "/ cumm",
+              "originalUnit": "/ cumm",
+              "referenceRange": "150000 - 410000",
+              "sourceText": "Platelet Count  300000  150000  -  410000  /  cumm",
+              "valueSource": {
+                "text": "300000",
+                "x": 243.112,
+                "y": 243.60641499999997,
+                "width": 33.691406279999995,
+                "height": 10,
+                "order": 296
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "Platelet Count",
+                "referenceIntervalUnit": "/ cumm"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "300000"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-33",
+              "label": "PCT",
+              "originalLabel": "PCT",
+              "value": "35",
+              "rawValue": "35",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "",
+              "sourceText": "PCT  35",
+              "valueSource": {
+                "text": "35",
+                "x": 243.112,
+                "y": 227.88766499999997,
+                "width": 11.230468760000008,
+                "height": 10,
+                "order": 309
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "PCT"
+              },
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "35"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-34",
+              "label": "MPV",
+              "originalLabel": "MPV",
+              "value": "8",
+              "rawValue": "8",
+              "unit": "fL",
+              "originalUnit": "fL",
+              "referenceRange": "7.5 - 11.5",
+              "sourceText": "MPV  8  7.5  -  11.5  fL",
+              "valueSource": {
+                "text": "8",
+                "x": 243.112,
+                "y": 212.16891499999997,
+                "width": 5.615234380000004,
+                "height": 10,
+                "order": 313
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "MPV",
+                "referenceIntervalUnit": "fL"
+              },
+              "parsingReliability": "recognized",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "8"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-table-35",
+              "label": "PDW",
+              "originalLabel": "PDW",
+              "value": "9",
+              "rawValue": "9",
+              "unit": "",
+              "originalUnit": "",
+              "referenceRange": "",
+              "sourceText": "PDW  9",
+              "valueSource": {
+                "text": "9",
+                "x": 243.112,
+                "y": 196.45016499999997,
+                "width": 5.615234380000004,
+                "height": 10,
+                "order": 325
+              },
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "reportDate": "",
+              "observedAt": "",
+              "destination": "",
+              "reviewStatus": "pending",
+              "category": "laboratory_tests",
+              "laboratory": {
+                "originalTestLabel": "PDW"
+              },
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "numeric",
+                "original": "9"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-field-8",
+              "label": "RBC",
+              "originalLabel": "RBC",
+              "value": "",
+              "rawValue": "",
+              "unit": "",
+              "originalUnit": "",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "RBC Indices",
+              "reviewStatus": "pending",
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": ""
+              },
+              "laboratory": {
+                "originalTestLabel": "RBC"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            },
+            {
+              "id": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d-field-11",
+              "label": "Platelets",
+              "originalLabel": "Platelets",
+              "value": "",
+              "rawValue": "",
+              "unit": "",
+              "originalUnit": "",
+              "destination": "",
+              "category": "laboratory_tests",
+              "observedAt": "",
+              "reportDate": "",
+              "sourceLocation": {
+                "page": 1,
+                "description": "Compare with original page; exact highlighting unavailable."
+              },
+              "referenceRange": "",
+              "sourceText": "Platelets Indices",
+              "reviewStatus": "pending",
+              "parsingReliability": "uncertain",
+              "section": "laboratory",
+              "structuredResult": {
+                "type": "textual",
+                "original": ""
+              },
+              "laboratory": {
+                "originalTestLabel": "Platelets"
+              },
+              "reportId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "sourcePageId": "4d21fc2c-62d3-4c28-9e3e-2c713d13601d",
+              "extractionMethod": "embedded-text"
+            }
+          ],
+          "document": {
+            "version": 1,
+            "title": "Name     :     Mr Dummy     Patient ID     :     PN2",
+            "category": "CBC",
+            "readable": true,
+            "facts": [
+              {
+                "id": "text-34",
+                "label": "Interpretation",
+                "value": "",
+                "unit": "",
+                "kind": "incomplete",
+                "group": "template",
+                "sourceText": "Interpretation:",
+                "sourceLocation": {
+                  "line": 36
+                }
+              }
+            ],
+            "retainedLines": [
+              "Name     :     Mr Dummy     Patient ID     :     PN2",
+              "Age/Gender     :     20/  Male     Report ID     :     RE1",
+              "Referred By     :     Self     Collection Date     :     24/06/2023 08:49     PM",
+              "Phone No.     :     Report Date     :     24/06/2023 09:02     PM",
+              "HAEMATOLOGY",
+              "COMPLETE BLOOD COUNT (CBC)",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Haemoglobin     15     13     -     17     g/dL",
+              "Total Leucocyte Count     5000     4000     -     10000     /  cumm",
+              "Differential Leucocyte Count",
+              "Neutrophils     50     40     -     80     %",
+              "Lymphocytes     40     20     -     40     %",
+              "Eosinophils     1     1     -     6     %",
+              "Monocytes     9     2     -     10     %",
+              "Basophils     0.00     0     -     1     %",
+              "Absolute Leucocyte Count",
+              "Absolute Neutrophils     2500.00     2000     -     7000     /  cumm",
+              "Absolute Lymphocytes     2000.00     1000     -     3000     /  cumm",
+              "Absolute Eosinophils     50.00     20     -     500     /  cumm",
+              "Absolute Monocytes     450.00     200     -     1000     /  cumm",
+              "RBC Indices",
+              "RBC Count     5     4.5     -     5.5     Mil-",
+              "lion/cumm",
+              "MCV     80.00     81     -     101     fL",
+              "MCH     30.00     27     -     32     pg",
+              "MCHC     37.50     31.5     -     34.5     g/dL",
+              "Hct     40     40     -     50     %",
+              "RDW-CV     12     11.6     -     14.0     %",
+              "RDW-SD     40     39     -     46     fL",
+              "Platelets Indices",
+              "Platelet Count     300000     150000     -     410000     /  cumm",
+              "PCT     35",
+              "MPV     8     7.5     -     11.5     fL",
+              "PDW     9",
+              "Interpretation:",
+              "CBC Test Parameter     General Interpretation",
+              "Dr. Dummy",
+              "MD Pathology",
+              "1 / 2"
+            ],
+            "narrative": [
+              "Age/Gender     :     20/  Male     Report ID     :     RE1",
+              "Referred By     :     Self     Collection Date     :     24/06/2023 08:49     PM",
+              "Phone No.     :     Report Date     :     24/06/2023 09:02     PM",
+              "HAEMATOLOGY",
+              "COMPLETE BLOOD COUNT (CBC)",
+              "TEST DESCRIPTION     RESULT     REF. RANGE     UNIT",
+              "Haemoglobin     15     13     -     17     g/dL",
+              "Total Leucocyte Count     5000     4000     -     10000     /  cumm",
+              "Differential Leucocyte Count",
+              "Neutrophils     50     40     -     80     %",
+              "Lymphocytes     40     20     -     40     %",
+              "Eosinophils     1     1     -     6     %",
+              "Monocytes     9     2     -     10     %",
+              "Basophils     0.00     0     -     1     %",
+              "Absolute Leucocyte Count",
+              "Absolute Neutrophils     2500.00     2000     -     7000     /  cumm",
+              "Absolute Lymphocytes     2000.00     1000     -     3000     /  cumm",
+              "Absolute Eosinophils     50.00     20     -     500     /  cumm",
+              "Absolute Monocytes     450.00     200     -     1000     /  cumm",
+              "RBC Indices",
+              "RBC Count     5     4.5     -     5.5     Mil-",
+              "lion/cumm",
+              "MCV     80.00     81     -     101     fL",
+              "MCH     30.00     27     -     32     pg",
+              "MCHC     37.50     31.5     -     34.5     g/dL",
+              "Hct     40     40     -     50     %",
+              "RDW-CV     12     11.6     -     14.0     %",
+              "RDW-SD     40     39     -     46     fL",
+              "Platelets Indices",
+              "Platelet Count     300000     150000     -     410000     /  cumm",
+              "PCT     35",
+              "MPV     8     7.5     -     11.5     fL",
+              "PDW     9",
+              "CBC Test Parameter     General Interpretation",
+              "Dr. Dummy",
+              "MD Pathology",
+              "1 / 2"
+            ],
+            "multipleDateColumns": false,
+            "incomplete": true
+          },
+          "rawText": "Name     :     Mr Dummy     Patient ID     :     PN2  \nAge/Gender     :     20/  Male     Report ID     :     RE1  \nReferred By     :     Self     Collection Date     :     24/06/2023 08:49     PM  \nPhone No.     :     Report Date     :     24/06/2023 09:02     PM  \nHAEMATOLOGY  \nCOMPLETE BLOOD COUNT (CBC)  \nTEST DESCRIPTION     RESULT     REF. RANGE     UNIT  \nHaemoglobin     15     13     -     17     g/dL  \nTotal Leucocyte Count     5000     4000     -     10000     /  cumm  \nDifferential Leucocyte Count  \nNeutrophils     50     40     -     80     %  \nLymphocytes     40     20     -     40     %  \nEosinophils     1     1     -     6     %  \nMonocytes     9     2     -     10     %  \nBasophils     0.00     0     -     1     %  \nAbsolute Leucocyte Count  \nAbsolute Neutrophils     2500.00     2000     -     7000     /  cumm  \nAbsolute Lymphocytes     2000.00     1000     -     3000     /  cumm  \nAbsolute Eosinophils     50.00     20     -     500     /  cumm  \nAbsolute Monocytes     450.00     200     -     1000     /  cumm  \nRBC Indices  \nRBC Count     5     4.5     -     5.5     Mil-  \nlion/cumm  \nMCV     80.00     81     -     101     fL  \nMCH     30.00     27     -     32     pg  \nMCHC     37.50     31.5     -     34.5     g/dL  \nHct     40     40     -     50     %  \nRDW-CV     12     11.6     -     14.0     %  \nRDW-SD     40     39     -     46     fL  \nPlatelets Indices  \nPlatelet Count     300000     150000     -     410000     /  cumm  \nPCT     35  \nMPV     8     7.5     -     11.5     fL  \nPDW     9  \nInterpretation:  \nCBC Test Parameter     General Interpretation  \nDr. Dummy  \nMD Pathology  \n1 / 2  "
+        }
+      ]
+    }
+  ]
+}

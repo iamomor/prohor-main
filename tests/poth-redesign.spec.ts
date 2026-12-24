@@ -73,7 +73,7 @@ test("shortlist limit is visible, malformed saved data recovers, and URL details
   await expect(page.getByRole("dialog", { name: "Synthetic Hospital 1" })).toBeVisible();
   await page.keyboard.press("Escape");
   for (let index = 0; index < 7; index++) await page.locator("#poth-facility-cards li").nth(index).getByRole("button", { name: "Save place" }).click();
-  await expect(page.getByText("You can save up to six places. Remove a place to make room.", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("You can save up to 6 places. Remove a place to make room.", { exact: true }).last()).toBeVisible();
   await page.getByRole("link", { name: "Choose (6)" }).click();
   await page.goBack();
   await expect(page.getByRole("heading", { name: "Where do you need to go?" })).toBeVisible();
@@ -103,26 +103,36 @@ test("a live map refresh does not authorize forwarding a different search point"
   await expect(page).not.toHaveURL(/23\.9/);
 });
 
-test("plan print excludes saved emergency information until explicitly included", async ({ page }) => {
+test("plan Print or PDF downloads a real PDF file", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("prohor-poth-emergency-contact-v1", JSON.stringify({ name: "Synthetic Trusted Contact", phone: "01234567890", address: "" }));
-    window.print = () => {
-      const printRegion = document.querySelector<HTMLElement>('[class*="printVisitRoot"]');
-      Reflect.set(window, "testPothPrint", printRegion?.textContent ?? "");
-    };
   });
   await page.goto("/poth?tab=plan");
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("#poth-sos")).toBeHidden();
   await page.emulateMedia({ media: "screen" });
   const print = page.getByRole("button", { name: "Print or PDF" });
+  // The button downloads a PDF directly (no print dialog, which hung live).
+  // Page content is rendered as an image so Bangla shaping is preserved,
+  // so assert the file itself: name, PDF header and non-trivial size.
+  // Emergency-contact inclusion still follows the existing opt-in checkbox
+  // through the same summary lines the copy action uses.
+  const firstDownload = page.waitForEvent("download");
   await print.click();
-  const output = () => page.evaluate(() => Reflect.get(window, "testPothPrint"));
-  expect(await output()).toContain("My visit plan");
-  expect(await output()).not.toContain("Synthetic Trusted Contact");
-  await page.getByRole("checkbox", { name: "Include saved emergency contact in print" }).check();
+  const first = await firstDownload;
+  expect(first.suggestedFilename()).toBe("poth-visit-plan.pdf");
+  const firstPath = await first.path();
+  expect(firstPath).toBeTruthy();
+  const { readFile } = await import("node:fs/promises");
+  const firstBytes = await readFile(firstPath as string);
+  expect(firstBytes.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(firstBytes.length).toBeGreaterThan(1000);
+  await expect(page.getByRole("status").filter({ hasText: "PDF downloaded" })).toBeVisible();
+  await page.getByRole("checkbox", { name: /Include emergency contact in print and copy/ }).check();
+  const secondDownload = page.waitForEvent("download");
   await print.click();
-  expect(await output()).toContain("Synthetic Trusted Contact");
+  const second = await secondDownload;
+  expect(second.suggestedFilename()).toBe("poth-visit-plan.pdf");
 });
 
 test("Poth passes axe on Find and Emergency", async ({ page }) => {

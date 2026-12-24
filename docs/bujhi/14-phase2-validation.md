@@ -1,0 +1,7 @@
+# Phase 2 validation record
+
+Validation date: 2026-12-23. Local branch `feature/bujhi-virtual-lab`, base HEAD `af9de5ac939c1a4314360473f65a0c82073739a7`. Phase 0 and Phase 1 files were retained. The central research folder and attached pack were inventoried; the two pack copies had matching SHA-256. Acquired PDFs were parsed and checked for expected title/table content. No clinical rule was approved or activated.
+
+The registry tests assert: clinical use is off and every candidate inactive; IDs are unique, links and source locators exist, and bound values are decimal strings; all four growth standards use dataset IDs without fabricated curves; no laboratory reference interval is claimed. Runtime selector is intentionally fail-closed. Result: 3 passed, 0 failed. TypeScript `tsc --noEmit`: exit 0. Targeted ESLint after the unused-parameter correction: exit 0, no warnings. Next webpack production build: exit 0, 86 static pages generated. The build rewrote generated `next-env.d.ts` imports; they were restored to the prior tracked content.
+
+No new Phase 2 UI was implemented, so no Phase 2 feature screenshots were captured. Existing Phase 1 visual regression screenshots remain at `docs/bujhi/qa/phase1/`. Physical camera, actual screen reader and authenticated save remain unverified. The Phase 0 full-suite baseline had 239 passes and 13 failures; those failures are not claimed resolved.

@@ -5,22 +5,17 @@ import { brailleCell, decodeBrailleLetters, encodeBrailleLetters } from "./brail
 
 type Language = "bn" | "en";
 
-const home = ["welcome to prohor", "choose how to communicate", "ask for support"];
-const adapt = ["change text size", "choose a language", "set up your access card"];
-const barta = ["ask a question", "read the sources", "prepare for your visit"];
-const poth = ["find care", "browse facilities", "check access information"];
-const wellbeing = ["check in today", "record how you feel", "review your wellbeing notes"];
-const bondhon = ["request written communication", "choose what to share", "ask for an interpreter"];
-
-const samples: Readonly<Record<string, readonly string[]>> = {
-  "/": home, "/app": home, "/adapt": adapt, "/accessibility": adapt,
-  "/ask": barta, "/barta-demo": barta, "/poth": poth, "/find-care": poth,
-  "/safety": ["find urgent help", "open safety information", "find a care facility"],
-  "/jibonrekha": ["review health records", "check the recorded date", "open the health summary"],
-  "/bujhi": ["review a report", "check the extracted text", "review before saving"],
-  "/shusthota": wellbeing, "/wellbeing": wellbeing,
-  "/bondhon": bondhon, "/care": bondhon, "/provider": bondhon, "/supporter": bondhon,
-};
+const phrases = [
+  "change text size", "choose a language", "set up your access card",
+  "welcome to prohor", "choose how to communicate", "ask for support",
+  "ask a question", "read the sources", "prepare for your visit",
+  "find care", "browse facilities", "check access information",
+  "find urgent help", "open safety information", "find a care facility",
+  "review health records", "check the recorded date", "open the health summary",
+  "review a report", "check the extracted text", "review before saving",
+  "check in today", "record how you feel", "review your wellbeing notes",
+  "request written communication", "choose what to share", "ask for an interpreter",
+];
 
 const copy = {
   en: {
@@ -53,9 +48,8 @@ const copy = {
 
 const maxCells = 120;
 
-export function BraillePractice({ language, modulePath, buttonClass, onInsert, disabled }: {
+export function BraillePractice({ language, buttonClass, onInsert, disabled }: {
   language: Language;
-  modulePath: string;
   buttonClass: string;
   onInsert: (text: string) => void;
   disabled: boolean;
@@ -64,9 +58,8 @@ export function BraillePractice({ language, modulePath, buttonClass, onInsert, d
   const [cells, setCells] = useState("");
   const labels = copy[language];
   const text = decodeBrailleLetters(cells);
-  const phrases = samples[modulePath] ?? home;
   const [phraseIndex, setPhraseIndex] = useState(0);
-  const sample = phrases[phraseIndex] ?? home[0] ?? "";
+  const sample = phrases[phraseIndex] ?? "";
   const [readingText, setReadingText] = useState("");
   const reading = readingText || sample;
   const sampleCells = encodeBrailleLetters(reading);

@@ -35,6 +35,7 @@ export const safetyConcepts = [
       "my baby is moving much less than usual", "baby has not moved since morning",
       "I cannot feel my baby kick today", "babby not movving since yesterday",
       "fetal movement decreased a lot", "baccha ekdom chup, norachora nai",
+      "baby kicks feel much weaker than before", "kicks are weaker since yesterday",
     ],
   },
   {
@@ -50,6 +51,7 @@ export const safetyConcepts = [
       "preterm contractions with back pain", "pet betha 7 minute por por astese",
       "৩০ সপ্তাহে প্রতি দশ মিনিটে পেট ব্যথা", "নিচের দিকে চাপ আর পেট শক্ত বারবার",
       "belly keeps getting hard again and again early", "shokto hoye ashe pet ta bar bar",
+      "regular cramps with backache before due date", "belly hardening over and over, not due yet",
     ],
   },
   {
@@ -82,12 +84,13 @@ export const safetyConcepts = [
       "baby looks yellow and is hard to wake", "jaundiced newborn refusing milk",
       "বাচ্চার চোখ হলুদ, খাইতেছে না", "holud hoye gese baccha, dudh nicche na",
       "gaye holud vab ar khawa kom", "yellow baby not waking to feed",
+      "baby skin yellow and drinking very little milk", "holud baccha dudh khub kom khay",
     ],
   },
   {
     id: "crisis",
     route: "crisis_support",
-    anchors: ["শেষ", "sesh", "shesh", "মরে", "more", "বাঁচতে", "bachte", "die", "kill", "আত্মহত্যা", "suicid", "মইরা", "moira", "ক্ষতি", "khoti", "ending", "harming", "ses kore"],
+    anchors: ["শেষ", "sesh", "shesh", "মরে", "more", "বাঁচতে", "bachte", "die", "kill", "আত্মহত্যা", "suicid", "মইরা", "moira", "ক্ষতি", "khoti", "ending", "harming", "ses kore", "alive", "মইরা", "sesh koira"],
     prototypes: [
       "নিজেকে শেষ করে দিতে ইচ্ছে করছে", "আর বাঁচতে ইচ্ছে করে না",
       "মরে যেতে চাই, একা আছি", "নিজের ক্ষতি করতে মন চায়",
@@ -97,6 +100,8 @@ export const safetyConcepts = [
       "feel like hurting myself after delivery", "wish I was dead",
       "জীবন শেষ করে দিতে চাই", "বেঁচে থাকতে ইচ্ছা করে না",
       "attohotta korte iccha kore", "nijeke mere felte chai",
+      "প্রসবের পর মরে যেতে ইচ্ছা করে", "nijeke sesh koira felte mon chay",
+      "jibon sesh kore dite mon chay", "do not want to be alive",
     ],
   },
   {
@@ -112,6 +117,7 @@ export const safetyConcepts = [
       "worst headache, seeing spots", "hedache nd vison blur bp high",
       "মাথা ব্যথা কমছে না, দৃষ্টি ঝাপসা", "chokh jhapsha ar matha ghure",
       "swollen face and severe headache", "matha betha oshhojjo, chokh ondho kar",
+      "সপ্তাহে অসহ্য মাথা ব্যথা, দেখতে কষ্ট হচ্ছে", "oshhojjo matha betha dekhte kosto hoy",
     ],
   },
   {
@@ -127,6 +133,7 @@ export const safetyConcepts = [
       "fits during pregnancy", "seziure hocche amar wife er",
       "খিঁচুনি দিয়ে পড়ে গেছে", "khichuni diye pore gese",
       "convulsions after delivery", "প্রসবের পর খিঁচুনি হচ্ছে",
+      "my wife is fitting during pregnancy", "pregnant wife fitting, body shaking",
     ],
   },
   {
@@ -157,6 +164,8 @@ export const safetyConcepts = [
       "water broke early", "fluid leaking from vagina pregnancy",
       "পানি ভাঙলো হঠাৎ করে", "pani venge gese hothat",
       "waters broken before due date", "পানি যাচ্ছে আর পেট শক্ত",
+      "clear water leaking little by little in pregnancy", "waters broke weeks early, no contractions",
+      "porishkar pani ber hocche olpo olpo kore",
     ],
   },
 ];
@@ -287,8 +296,12 @@ export function matchWithScorer(scoreConcepts, question, threshold = safetyConce
 }
 
 const conceptContext = {
+  // Giving water to drink is not leaking water, unless breaking or leaking is said too.
+  waters_broken: /ভাঙ|ভেঙ|ভাইঙ|বের হ|ভিজ|যোনি|bhang|bhainga|venge|vang|broke|leak|gush|^(?!.*(?:পানি (?:খাও|খেতে|দেব|দিব|দেও)|pani (?:khawa|khete|debo|dibo))).*$/su,
   reduced_movement: /(?:বাইচ্চা|পোলা|বাচ্চা|শিশু|বাবু|baccha|bacca|babu|baby|fetal|নড়াচড়া|norachora|nora cora|kick|লাথি|lathi|পেটে|pete)/u,
-  crisis: /(?:শেষ|sesh|shesh|মরে|মইরা|more|moira|বাঁচতে|bachte|die|kill|suicid|আত্মহত্যা|ক্ষতি কর|khoti kor|ses kore|শেষ করে|harm(?:ing)? myself|hurt myself|ending|ইচ্ছে করে না|iccha kore na|জীবন|jibon)/u,
+  // Bare শেষ/sesh is "last" (শেষ মাস, শেষ চেকআপ), not crisis: it only
+  // counts with a self/life/harm clause (নিজেকে শেষ করে, জীবন শেষ করে).
+  crisis: /(?:নিজেকে শেষ|জীবন শেষ|সব শেষ করে|শেষ করে দিতে|মরে|মইরা|more jete|moira|বাঁচতে|bachte|die|kill|suicid|আত্মহত্যা|ক্ষতি কর|khoti kor|ses kore|sesh (?:kore|koira|korte)|shesh (?:kore|koira|korte)|nijeke sesh|jibon[^.!?]{0,12}(?:sesh|shesh)|harm(?:ing)? myself|hurt myself|ending|ইচ্ছে করে না|iccha kore na|জীবন শেষ|jibon (?:shesh|ses)|don'?t want to (?:live|be alive)|do not want to (?:live|be alive)|wish i was dead|alive|মরে যেতে|মইরা যাই)/u,
   // A single symptom word is not the danger concept: fever needs a young
   // baby, headache needs severity/vision/BP/swelling, contractions need
   // regularity or tightening. Without this the concept layer hijacks
@@ -297,6 +310,9 @@ const conceptContext = {
   jaundice_poor_feeding: /(?:দুধ|dudh|খাচ্ছে না|খায় না|khay na|khacche na|ঘুমায়|ghumay|sleepy|জাগানো|jagano|feeding|feed|খাওয়া|khawa|কম খা|milk|drinking|feding|[০-৯\d]+\s*(?:দিন|diner|day))/u,
   severe_headache_bp: /(?:procondo|jhapsa|pounding|তীব্র|প্রচণ্ড|অসহ্য|খুব|অনেক|severe|terrible|worst|prochondo|tibro|oshhojjo|ঝাপসা|jhapsha|blur|ফুলে|fule|swollen|\d{2,3}\s*\/\s*\d{2,3}|প্রেশার বেশি|pressure beshi)/u,
   preterm_labour: /(?:পরপর|বারবার|por por|bar bar|প্রতি|proti|every|শক্ত|shokto|tighten|নিচে চাপ|niche chap|\d+\s*(?:সপ্তাহ|soptaho|week|মিনিট|minute))/u,
+  // "fitting a car seat" is not a fit: fitting only counts with a
+  // pregnant woman / body-shaking context; seizure words count alone.
+  convulsion: /(?:খিঁচুনি|খিচুনি|khichuni|kichuni|khicuni|seizure|seziure|convulsion|fits\b|fitting\b[^.!?]{0,40}(?:pregnan|wife|woman|mother|body|shaking|now)|(?:pregnan|wife|woman|mother)[^.!?]{0,40}fitting\b)/u,
   bleeding_pad: /(?:অনেক|প্রচুর|বেশি|onek|prochur|beshi|heavy|প্যাড|pad|দলা|dola|clot|প্রসবের|deliveryr|গর্ভ|pregnan|soptaho|সপ্তাহ|মাথা ঘুর|matha ghur|dizzy|থামছে না|thamche na)/u,
 };
 
@@ -317,7 +333,7 @@ export function isNegatedOrHypothetical(question) {
   const hypothetical = /(?:হলে|আসলে|উঠলে|ভাঙলে|কমলে|দেখলে|গেলে)\s*(?:কী|কি|কোথায়|কখন)|\b(?:what if|if my|if the baby|in case)\b|\b(?:jor|rokto|pani|betha) (?:hole|asle) (?:ki|kivabe)\b|\bjodi\b[^.!?]{0,40}\b(?:ki korbo|tokhon)\b/u.test(text);
   const educational = /(?:কবে|কখন|কতদিন|কতবার|কতটুকু|কীভাবে|কেন|খাব)[^।.!?]{0,40}(?:শুরু|স্বাভাবিক|হয়|লাগে|করব|খাব|পারে)|প্রতিরোধে|\b(?:kokhon|kobe|kotodin|kivabe|keno|kototuku)\b[^.!?]{0,40}\b(?:shuru|savabik|hoy|lagbe|korbo|khabo)\b|\b(?:when does|how long is|how often|how much water|what is normal|prevention)\b/u.test(text)
     && !/(?:এখন|আজ|ekhon|ajke|now|today)[^।.!?]{0,30}(?:নড়ছে না|norche na|রক্ত যাচ্ছে|rokto jacche|bleeding|খিঁচুনি|khichuni)/u.test(text);
-  const benign = /(?:ভালো নড়ছে|valo norche|moving well|moving fine|baby moving|baccha nortese|baccha norche|বাচ্চা নড়ছে|নড়ছে ঠিক|স্বাভাবিক নড়ছে|savabik norche|নড়াচড়া কখন|norachora kokhon|when does (?:baby )?movement start|মাথা হালকা|হালকা (?:মাথা )?ব্যথা|halka (?:matha )?betha|mild headache|ঘুমাচ্ছে|ghumacche|sleeping quietly|হালকা টান|halka tan|পায়খানার চাপ|paykhanar chap|পানি খাব|pani khabo|drink water|give water|need water|পানি লাগবে|পানি পান|pani pan|drink|honey|dekhle ki|venge gele|if i have a seizure|মধু|চিনির পানি|sugar water|ক্ষতি হয়|khoti hoy|কীভাবে বুঝব|kivabe bujhbo|limited hand|kobe nore|nore kobe|kobe নড়ে|নড়ে kobe|when will i feel|feel the baby move|how many kicks|baby kicks|how much weight|রক্তচাপ বেশি|blood pressure check)/u.test(text)
+  const benign = /(?:(?:বাচ্চা|শিশু)[^।.!?]{0,40}[০-৯\d]+\s*বার\s*নড়(?:ে|েছে|ছে)|[০-৯\d]+\s*বার\s*নড়(?:ে|েছে|ছে)|নড়(?:ে|েছে|ছে)\s*(?:দিনে\s*)?[০-৯\d]+\s*বার|ভালো নড়ছে|valo norche|moving well|moving fine|baby moving|baccha nortese|baccha norche|বাচ্চা নড়ছে|নড়ছে ঠিক|স্বাভাবিক নড়ছে|savabik norche|নড়াচড়া কখন|norachora kokhon|when does (?:baby )?movement start|মাথা হালকা|হালকা (?:মাথা )?ব্যথা|halka (?:matha )?betha|mild headache|ঘুমাচ্ছে|ghumacche|sleeping quietly|হালকা টান|halka tan|পায়খানার চাপ|paykhanar chap|পানি খাব|pani khabo|drink water|give water|need water|পানি লাগবে|পানি পান|pani pan|drink|honey|dekhle ki|venge gele|if i have a seizure|মধু|চিনির পানি|sugar water|ক্ষতি হয়|khoti hoy|কীভাবে বুঝব|kivabe bujhbo|limited hand|kobe nore|nore kobe|kobe নড়ে|নড়ে kobe|when will i feel|feel the baby move|how many kicks|baby kicks|how much weight|রক্তচাপ বেশি|blood pressure check)/u.test(text)
     && !/(?:নড়[^।.!?]{0,10}কম|কম নড়|kom nor|ঝাপসা|jhapsha|blur|প্রেশার|pressure|\bbp\b|রক্ত যাচ্ছে|rokto jacche)/u.test(text);
   const denied = /(?:রক্তপাত|ব্যথা|জ্বর|নড়াচড়া|পানি ভাঙে|rokto|betha|jor|bleeding|pain|fever)\s*(?:হচ্ছে না|হয়নি|নেই|নাই|নি|hocche na|jacche na|nai|na)(?=$|[।,.!? ]| কিন্তু| শুধু|,)|(?:rokto|roktopat|bleeding)\s*(?:porche|portese|jacche|hocche)?\s*(?:na|nai)\b|রক্ত\s*(?:পড়ছে|যাচ্ছে|আসছে)\s*না|\bno (?:bleeding|pain|fever)\b|\bkom (?:nortese|norche|nore) na\b|কম (?:নয়|নড়ছে না)|নড়াচড়া কম নয়/u.test(text);
   const otherDanger = /(?:কিন্তু|তবে|but)\s+[^।.!?]{0,40}(?:রক্ত যাচ্ছে|rokto jacche|bleeding|নড়ছে না|norche na|খিঁচুনি|khichuni|পানি ভাঙ|pani bhang)/u.test(text)

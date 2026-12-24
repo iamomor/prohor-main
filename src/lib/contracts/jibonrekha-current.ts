@@ -15,7 +15,8 @@ export const bluetoothPulseDeleteRequest = z.strictObject({ confirm: z.literal(t
 
 const historyDate = z.iso.date();
 const historyMetric = z.enum(["steps", "distance", "exercise", "active_minutes", "energy", "sleep", "oxygen_saturation",
-  "heart_average", "heart_latest", "heart_min", "heart_max", "resting_heart", "hrv", "hrv_deep", "pulse", "weight", "blood_pressure"]);
+  "heart_average", "heart_latest", "heart_min", "heart_max", "resting_heart", "hrv", "hrv_deep", "pulse", "weight", "blood_pressure",
+  "hemoglobin", "glucose_mmol", "glucose_mg", "temperature", "fetal_heart_rate"]);
 const historyStageMinutes = z.record(z.string(), z.number());
 const historyInterval = { start: z.string(), end: z.string() };
 const historyPoint = z.strictObject({
@@ -26,6 +27,7 @@ const historyPoint = z.strictObject({
   stages: historyStageMinutes.optional(),
   sessions: z.array(z.strictObject({ ...historyInterval, type: z.string(), minutes: z.number() })).optional(),
   oxygenMethod: z.enum(["sleep-average", "spot"]).optional(),
+  provenance: z.literal("reviewed-report").optional(),
 });
 export const healthHistoryResponse = z.strictObject({
   days: z.array(z.strictObject({ date: historyDate, metric: historyMetric, primary: z.array(historyPoint), alternatives: z.array(historyPoint) })),
@@ -35,7 +37,7 @@ export const healthHistoryResponse = z.strictObject({
     stages: z.array(z.strictObject({ ...historyInterval, stage: z.number() })).optional(), stageMinutes: historyStageMinutes.optional(),
   })),
   today: historyDate, synthetic: z.boolean(),
-  unavailable: z.array(z.enum(["phone", "google", "records", "connected-history"])),
+  unavailable: z.array(z.enum(["phone", "google", "records", "connected-history", "pregnancy-dates", "overlap"])),
 });
 
 const dailyMetric = z.enum(["sleep_minutes", "steps", "active_minutes", "pulse_bpm"]);
@@ -64,8 +66,8 @@ export const googleHealthConsentSchema = z.strictObject({
 });
 export const googleHealthDaysSchema = z.enum(["1", "7", "30"]);
 export const googleHealthActivitySchema = z.object({
-  steps: z.number().int().nonnegative().optional(),
-  activeMinutes: z.number().int().nonnegative().optional(),
+  steps: z.number().int().nonnegative().max(200000).optional(),
+  activeMinutes: z.number().int().nonnegative().max(1440).optional(),
 });
 
 const date = z.iso.date();
@@ -90,4 +92,7 @@ export const googleHealthWellbeingSchema = z.strictObject({
   energy: z.array(z.object({ date, activeKcal: z.number().nonnegative() })).max(30),
   latestHeart: z.object({ date, bpm: pulse, measuredAt: instant }).nullable(),
   weight: z.array(z.object({ date, kilograms: z.number().positive().max(1000), measuredAt: instant })).max(30),
+  distance: z.array(z.object({ date, meters: z.number().nonnegative() })).max(30),
+  oxygen: z.array(z.object({ date, percentage: z.number().min(0).max(100) })).max(30),
+  partial: z.boolean(),
 });

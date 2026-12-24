@@ -43,7 +43,8 @@ test("hub chapters hold every feature and keyboard moves between them", async ({
   await page.getByRole("tab", { name: /যোগাযোগের উপায়/ }).click();
   await expect(page.getByText("যোগাযোগের সহায়ক টুল", { exact: true })).toBeVisible();
   await expect(page.getByRole("tabpanel").getByText("ব্রেইল লেখা ও পড়া", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "ব্রেইল লেখা ও পড়া" })).toBeVisible();
+  // The tools themselves live on the accessibility page; this chapter links there.
+  await expect(page.getByRole("link", { name: "সহজে ব্যবহার পাতায় এই টুলগুলো খুলুন" })).toHaveAttribute("href", "/accessibility");
   await expect(page.getByRole("heading", { name: "এই অংশে কী কী করা যায়" })).toBeVisible();
 });
 

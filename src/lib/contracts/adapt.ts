@@ -8,7 +8,7 @@ import { contractVersion, timestampSchema } from "./common";
 export const accessPreferencesSchema = z.strictObject({
   theme: z.enum(themeIds),
   highContrast: z.boolean(),
-  textScale: z.enum(["default", "large", "extra-large"]),
+  textScale: z.enum(["default", "large", "extra-large", "huge"]),
   spaciousLayout: z.boolean(),
   reducedMotion: z.boolean(),
   simplifiedContent: z.boolean(),

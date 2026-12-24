@@ -109,7 +109,7 @@ export function AuthStory({ signup }: { signup: boolean }) {
       {/* Emergency Escapement Note — quiet and clear */}
       <div className="auth-story-emergency">
         <span className="auth-emergency-head">
-          {t({ en: "Emergency helpline 16263", bn: "জরুরি স্বাস্থ্য বাতায়ন ১৬২৬৩" })}
+          {t({ en: "Emergency 999 · Health helpline 16263", bn: "জরুরি ৯৯৯ · স্বাস্থ্য বাতায়ন ১৬২৬৩" })}
         </span>
         <p>
           {t({

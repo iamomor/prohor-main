@@ -12,7 +12,7 @@ import { apiSuccessSchema, pageSchema } from "@/lib/contracts/transport";
 import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
 import { deviceKey, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
 import { AiBadge, Toggle } from "./V6Ui";
-import { groupShares, isSampleSharePurpose } from "./share-groups";
+import { groupByRecipient, groupShares, isSampleSharePurpose } from "./share-groups";
 import { countWithWord, shusthotaNumber } from "./format";
 
 /** v6 "Share and get support". Sharing creates a coordinated care request
@@ -31,7 +31,7 @@ type Provider = { id: string; displayName: string; providerMode: "simulated"; ca
 type Grant = { id: string; who: string; purpose: string; expiresAt: string; summary?: { occurredAt: string; fields: Field[] };
   /** Server label: no Bondhon care request carries this grant, so nobody
    * can open the record yet — never present it as active sharing. */
-  standalone?: boolean; requestId?: string | null };
+  standalone?: boolean; requestId?: string | null; granteeUserId?: string };
 type Words = { en: string; bn: string };
 const fieldLabels: Record<Field, Words> = {
   mood: { en: "Mood", bn: "মন" }, energy: { en: "Energy", bn: "শক্তি" }, activityNote: { en: "Activity", bn: "কাজকর্ম" },
@@ -98,8 +98,27 @@ function icsFile(time: string, frequency: ReminderFrequency, language: string) {
     "BEGIN:VALARM", "ACTION:DISPLAY",
     language === "bn" ? "DESCRIPTION:প্রহর · নিজের জন্য শান্ত মুহূর্ত" : "DESCRIPTION:PROHOR · Quiet Self-Care Moment",
     "TRIGGER:PT0M", "END:VALARM",
-    "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-  const url = URL.createObjectURL(new Blob([lines], { type: "text/calendar;charset=utf-8" }));
+    "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR"];
+  // RFC 5545: content lines fold at 75 octets (Bangla DESCRIPTION lines
+  // exceed that unfolded, and strict calendar parsers truncate them) and
+  // the file ends with a final CRLF.
+  const fold = (line: string) => {
+    const bytes = new TextEncoder().encode(line);
+    if (bytes.length <= 75) return line;
+    const parts: string[] = [];
+    let current = "";
+    let currentBytes = 0;
+    for (const char of line) {
+      const size = new TextEncoder().encode(char).length;
+      const limit = parts.length === 0 ? 75 : 74;
+      if (currentBytes + size > limit) { parts.push(current); current = char; currentBytes = size; }
+      else { current += char; currentBytes += size; }
+    }
+    parts.push(current);
+    return parts.join("\r\n ");
+  };
+  const text = lines.map(fold).join("\r\n") + "\r\n";
+  const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = "prohor-wellness-moment.ics";
@@ -194,66 +213,104 @@ export function ShareSupport({ onShares }: {
   // Every active grant, walking all consent pages: stop-all and the share
   // count must never silently truncate at the first page.
   const fetchAllGrants = useCallback(async (names: Map<string, string>): Promise<Grant[]> => {
-    const grants: Grant[] = [];
-    let cursor: string | null = null;
-    for (let page = 0; page < 50; page += 1) {
-      const query = cursor ? `?limit=100&cursor=${encodeURIComponent(cursor)}` : "?limit=100";
-      const response = await fetch(`/api/consents${query}`, { credentials: "same-origin", cache: "no-store" });
-      if (!response.ok) throw new Error("Consents unavailable");
-      const parsed = apiSuccessSchema(consentGrantPageSchema).safeParse(await response.json());
-      if (!parsed.success) throw new Error("Consents unavailable");
-      for (const grant of parsed.data.data.items) {
-        grants.push({
-          id: grant.id,
-          // Server-sent grantee name first: a supporter/CHW grantee is not
-          // in the care-recipients DTO, and an unnamed-looking share would
-          // fall into the bulk-stop group.
-          who: grant.granteeDisplayName?.trim() || names.get(grant.granteeUserId) || "",
-          purpose: grant.purpose,
-          expiresAt: grant.expiresAt,
-          standalone: grant.standalone,
-          requestId: grant.requestId ?? undefined,
-        });
+    // Consents and care requests walk in parallel: sequentially they were
+    // two paged round-trips back to back, and "Sharing now" sat on its
+    // loading line for both. The request walk also decides which grants
+    // are truly active (see below), so it is not optional decoration.
+    const walkConsents = async (): Promise<Grant[]> => {
+      const grants: Grant[] = [];
+      let cursor: string | null = null;
+      for (let page = 0; page < 50; page += 1) {
+        const query = cursor ? `?limit=100&cursor=${encodeURIComponent(cursor)}` : "?limit=100";
+        const response = await fetch(`/api/consents${query}`, { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(20_000) });
+        if (!response.ok) throw new Error("Consents unavailable");
+        const parsed = apiSuccessSchema(consentGrantPageSchema).safeParse(await response.json());
+        if (!parsed.success) throw new Error("Consents unavailable");
+        for (const grant of parsed.data.data.items) {
+          grants.push({
+            id: grant.id,
+            // Server-sent grantee name first: a supporter/CHW grantee is not
+            // in the care-recipients DTO, and an unnamed-looking share would
+            // fall into the bulk-stop group.
+            who: grant.granteeDisplayName?.trim() || names.get(grant.granteeUserId) || "",
+            purpose: grant.purpose,
+            expiresAt: grant.expiresAt,
+            standalone: grant.standalone,
+            requestId: grant.requestId ?? undefined,
+            granteeUserId: grant.granteeUserId,
+          });
+        }
+        cursor = parsed.data.data.nextCursor;
+        if (!cursor) break;
+        // Past the sanity bound the list would be silently truncated and
+        // stop-all could miss shares: fail honestly instead.
+        if (page === 49) throw new Error("Too many shares to list safely");
       }
-      cursor = parsed.data.data.nextCursor;
-      if (!cursor) break;
-      // Past the sanity bound the list would be silently truncated and
-      // stop-all could miss shares: fail honestly instead.
-      if (page === 49) throw new Error("Too many shares to list safely");
-    }
-    // Map grants back to their coordinated request (best effort) so Stop can
-    // revoke the whole request, not only the record grant. If this read
-    // fails, grant-level revoke still cuts record access.
-    try {
+      return grants;
+    };
+    // Map grants back to their coordinated request so Stop can revoke the
+    // whole request, not only the record grant, and so a grant whose only
+    // request is closed or permission-revoked never reappears as active
+    // sharing (live: stop dropped the count to 24, reload brought back 25
+    // while Bondhon and the doctor queue agreed it was stopped — the
+    // consents list on a database without the newest list migration still
+    // returns the unrevoked grant row). Null when this read could not
+    // complete: then nothing is filtered on its word.
+    const walkRequests = async (): Promise<Map<string, { requestId: string; active: boolean }> | null> => {
+      const byGrant = new Map<string, { requestId: string; active: boolean }>();
       let requestCursor: string | null = null;
       for (let page = 0; page < 50; page += 1) {
         const query = requestCursor ? `?limit=50&cursor=${encodeURIComponent(requestCursor)}` : "?limit=50";
-        const response = await fetch(`/api/care-requests${query}`, { credentials: "same-origin", cache: "no-store" });
-        if (!response.ok) break;
+        const response = await fetch(`/api/care-requests${query}`, { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(20_000) });
+        if (!response.ok) return null;
         const parsed = apiSuccessSchema(pageSchema(supportRequestSchema)).safeParse(await response.json());
-        if (!parsed.success) break;
-        const byGrant = new Map<string, string>();
-        for (const request of parsed.data.data.items)
-          for (const grantId of request.consentGrantIds) byGrant.set(grantId, request.id);
-        for (const grant of grants) grant.requestId ??= byGrant.get(grant.id);
+        if (!parsed.success) return null;
+        for (const request of parsed.data.data.items) {
+          const active = request.status !== "closed" && request.coordination?.revokedAt == null;
+          for (const grantId of request.consentGrantIds) {
+            const prior = byGrant.get(grantId);
+            if (!prior || (active && !prior.active)) byGrant.set(grantId, { requestId: request.id, active });
+          }
+        }
         requestCursor = parsed.data.data.nextCursor;
-        if (!requestCursor) break;
+        if (!requestCursor) return byGrant;
       }
-    } catch { /* grant revoke remains available */ }
-    return grants;
+      return null;
+    };
+    const [grants, byGrant] = await Promise.all([walkConsents(), walkRequests().catch(() => null)]);
+    if (!byGrant) return grants;
+    return grants.flatMap((grant): Grant[] => {
+      const carried = byGrant.get(grant.id);
+      if (carried) {
+        // Carried only by a closed/revoked request: stopped, whatever the
+        // consents list still returns. Never list or count it again.
+        if (!carried.active) return [];
+        return [{ ...grant, requestId: grant.requestId ?? carried.requestId, standalone: false }];
+      }
+      // No request carries it. A server-labelled standalone permission
+      // stays as saved-not-sent; an unlabelled one (older list RPC) cannot
+      // be proven sent to anyone, so it is shown the same honest way and
+      // never counted as active sharing.
+      return [{ ...grant, standalone: true }];
+    });
   }, []);
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
     if (!loadedOnce.current) setLoading(true);
-    const [wellness, care] = await Promise.allSettled([
+    // All three reads start together: consents used to wait for the
+    // check-in and recipient reads, stacking three round-trips before
+    // "Sharing now" could settle. Recipient names are filled in below
+    // once both answers are in.
+    const [wellness, care, consents] = await Promise.allSettled([
       loadWellnessEntries(),
-      fetch("/api/care-recipients", { credentials: "same-origin", cache: "no-store" }).then(async response => {
+      fetch("/api/care-recipients", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(20_000) }).then(async response => {
         if (!response.ok) throw new Error("Care recipients unavailable");
         const parsed = apiSuccessSchema(careRecipientsSchema).safeParse(await response.json());
         if (!parsed.success) throw new Error("Care recipients unavailable");
         return parsed.data.data;
       }),
+      fetchAllGrants(new Map()),
     ]);
     if (seq !== loadSeq.current) return; // a newer load superseded this one
     if (wellness.status === "fulfilled") {
@@ -286,13 +343,16 @@ export function ShareSupport({ onShares }: {
     setCareFailed(care.status === "rejected");
     setWellnessFailed(wellness.status === "rejected");
     let consentsLoadFailed = false;
-    try {
+    if (consents.status === "fulfilled") {
       const loadedAt = Date.now();
-      const serverGrants = (await fetchAllGrants(names)).filter(grant => Date.parse(grant.expiresAt) > loadedAt);
-      if (seq !== loadSeq.current) return;
+      const serverGrants = consents.value
+        .filter(grant => Date.parse(grant.expiresAt) > loadedAt)
+        // Names come from the recipients read by grantee id; the parallel
+        // consents walk could not know them yet, so fill any still blank.
+        .map(grant => (grant.who || !grant.granteeUserId ? grant : { ...grant, who: names.get(grant.granteeUserId) ?? "" }));
       setGrants(serverGrants);
       setNowMs(loadedAt);
-    } catch {
+    } else {
       consentsLoadFailed = true;
     }
     if (seq !== loadSeq.current) return;
@@ -529,6 +589,10 @@ export function ShareSupport({ onShares }: {
       // Stay in the dialog with an honest success state: permission was
       // created; this does not claim the provider has seen anything.
       setJustShared(grant);
+      // Reconcile with the server list at once: the expiry/count shown
+      // must be the server's, not this client's frozen attempt values
+      // (timestamp mismatch between the dialog and "Sharing now").
+      void load();
     } catch {
       setError({ en: "Sharing could not be confirmed — it may or may not have been created. Check “Sharing now” below before trying again, so you do not share twice.", bn: "শেয়ার নিশ্চিত করা যায়নি — এটি তৈরি হয়ে থাকতেও পারে, নাও পারে। আবার চেষ্টার আগে নিচে “এখন শেয়ার হচ্ছে” দেখুন, যাতে দুবার শেয়ার না হয়।" });
     } finally {
@@ -543,7 +607,7 @@ export function ShareSupport({ onShares }: {
       if (grant.requestId) {
         // Revoke the coordinated request itself: that withdraws the
         // provider's Bondhon access (records and messages) for this share.
-        const response = await fetch(`/api/care-requests/${encodeURIComponent(grant.requestId)}/revoke`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" } });
+        const response = await fetch(`/api/care-requests/${encodeURIComponent(grant.requestId)}/revoke`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
         if (!response.ok) throw new Error("Revocation failed");
         const parsed = apiSuccessSchema(bondhonDetailSchema).safeParse(await response.json());
         const detail = parsed.success ? parsed.data.data : null;
@@ -551,8 +615,18 @@ export function ShareSupport({ onShares }: {
           && (detail.grants.some(item => item.id === grant.id && item.revokedAt !== null)
             || ("coordination" in detail.request && detail.request.coordination?.revokedAt != null));
         if (!stopped) throw new Error("not confirmed");
+        // Revoke the grant row too: on a database whose request-revoke
+        // does not cascade to grants, the unrevoked grant kept returning
+        // in the consents list after reload (count 24 -> 25) even though
+        // Bondhon and the provider queue already excluded it. The consent
+        // revoke is idempotent; a failure here is verified against a
+        // fresh list in the catch below before anything is claimed.
+        const consentResponse = await fetch(`/api/consents/${encodeURIComponent(grant.id)}/revoke`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
+        if (!consentResponse.ok) throw new Error("grant revoke not confirmed");
+        const consentParsed = apiSuccessSchema(revokeConsentResponseSchema).safeParse(await consentResponse.json());
+        if (!consentParsed.success || consentParsed.data.data.id !== grant.id) throw new Error("grant revoke not confirmed");
       } else {
-        const response = await fetch(`/api/consents/${encodeURIComponent(grant.id)}/revoke`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" } });
+        const response = await fetch(`/api/consents/${encodeURIComponent(grant.id)}/revoke`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
         if (!response.ok) throw new Error("Revocation failed");
         const parsed = apiSuccessSchema(revokeConsentResponseSchema).safeParse(await response.json());
         if (!parsed.success || parsed.data.data.id !== grant.id) throw new Error("not confirmed");
@@ -645,7 +719,9 @@ export function ShareSupport({ onShares }: {
               {consentsFailed && <p className="sm mu" role="alert" style={{ padding: "10px 0" }}>{t({ en: "This list could not be refreshed, so it may be behind. ", bn: "এই তালিকা হালনাগাদ করা যায়নি, তাই এটি পিছিয়ে থাকতে পারে। " })}<button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
               {groups.named.length > 0 && <>
                 <p className="sm" style={{ paddingTop: 10 }}><b>{t(groups.named.every(grant => grant.standalone === true) ? { en: "Permission saved for a named person — not sent yet", bn: "নাম জানা ব্যক্তির জন্য অনুমতি রাখা আছে — এখনও পাঠানো হয়নি" } : { en: "Shared with a named person", bn: "নাম জানা ব্যক্তির সাথে শেয়ার" })}</b> <span className="mu">({countWithWord(groups.named.length, t({ en: groups.named.length === 1 ? "share" : "shares", bn: "টি শেয়ার" }), language)})</span></p>
-                {groups.named.map(grantRow)}
+                <div className="scroll-box" role="region" tabIndex={0} aria-label={t({ en: "Shares with named people", bn: "নাম জানা ব্যক্তির সাথে শেয়ার" })}>{groupByRecipient(groups.named).map(shares => shares.length === 1 ? grantRow(shares[0]) : <details className="who-group" key={shares[0].granteeUserId ?? shares[0].who}>
+                  <summary>{shares[0].who} <span className="mu">({countWithWord(shares.length, t({ en: "shares", bn: "টি শেয়ার" }), language)})</span></summary>
+                  {shares.map(grantRow)}</details>)}</div>
               </>}
               {bulkGroup.length > 0 && <>
                 <p className="sm" style={{ paddingTop: 10 }}><b>{careFailed ? t({ en: "Sample / demo shares and shares whose recipient could not be checked", bn: "নমুনা / ডেমো শেয়ার ও যেসব শেয়ারের প্রাপক যাচাই করা যায়নি" }) : t({ en: "Sample / demo shares and shares with no named recipient", bn: "নমুনা / ডেমো শেয়ার ও নাম জানা প্রাপক ছাড়া শেয়ার" })}</b> <span className="mu">({countWithWord(bulkGroup.length, t({ en: bulkGroup.length === 1 ? "share" : "shares", bn: "টি শেয়ার" }), language)})</span></p>
@@ -662,7 +738,7 @@ export function ShareSupport({ onShares }: {
                     </div>
                   : <p style={{ padding: "8px 0" }}><button type="button" className="btn" ref={stopAllButton} disabled={careFailed} aria-describedby={careFailed ? `${id}-stopall-off` : undefined} onClick={() => { setStopAllResult(null); setConfirmStopAll(true); }}>{t({ en: `Stop all ${countWithWord(bulkGroup.length, bulkGroup.length === 1 ? "share" : "shares", language)} in this group`, bn: `এই দলের সব ${countWithWord(bulkGroup.length, "টি শেয়ার", language)} বন্ধ করুন` })}</button>{careFailed && <span className="xs mu" id={`${id}-stopall-off`} style={{ display: "block", marginTop: 4 }}>{t({ en: "Off until your connected people load, so a named person's share is never stopped by mistake.", bn: "সংযুক্ত ব্যক্তিদের তথ্য না আসা পর্যন্ত বন্ধ, যাতে নাম জানা ব্যক্তির শেয়ার ভুলে বন্ধ না হয়।" })}</span>}</p>}
                 <details className="more"><summary>{t({ en: "See each share in this group", bn: "এই দলের প্রতিটি শেয়ার দেখুন" })}</summary>
-                  <div>{bulkGroup.map(grantRow)}</div></details>
+                  <div className="scroll-box" role="region" tabIndex={0} aria-label={t({ en: "Shares in this group", bn: "এই দলের শেয়ার" })}>{bulkGroup.map(grantRow)}</div></details>
               </>}
             </>
           : consentsFailed ? <p className="sm mu" style={{ padding: "10px 0" }}>{t({ en: "Sharing information could not be loaded, so this may not be complete. ", bn: "শেয়ারের তথ্য আনা যায়নি, তাই এটি সম্পূর্ণ নাও হতে পারে। " })}<button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>
@@ -710,7 +786,7 @@ export function ShareSupport({ onShares }: {
               ? t({ en: "The browser did not give permission, so reminders stay off.", bn: "ব্রাউজার অনুমতি দেয়নি, তাই রিমাইন্ডার বন্ধ থাকছে।" })
               : t({ en: "This browser does not support notifications.", bn: "এই ব্রাউজার নোটিফিকেশন সমর্থন করে না।" })}</span>}
           </span><Toggle on={browserOn} disabled={browserSupported === false || browserNote === "busy"} describedBy={`${id}-browser-reminder-note`} label={t({ en: "Browser reminders", bn: "ব্রাউজারে রিমাইন্ডার" })} onChange={next => void setBrowserReminders(next)} /></div>
-        <div className="sw"><span><b>{t({ en: "Phone notifications", bn: "ফোনের নোটিফিকেশন" })}</b><br /><span className="sm mu">{t({ en: "Not available yet", bn: "এখনও পাওয়া যায় না" })}</span></span><span><Toggle on={false} disabled describedBy={`${id}-phone-off`} label={t({ en: "Phone notifications", bn: "ফোনের নোটিফিকেশন" })} onChange={() => undefined} /><span className="xs mu" id={`${id}-phone-off`} style={{ display: "block" }}>{t({ en: "Not available yet, so this cannot be turned on.", bn: "এখনও পাওয়া যায় না, তাই চালু করা যায় না।" })}</span></span></div>
+        <p className="sm" style={{ paddingTop: 10 }}><Link href="/app/account#notifications">{t({ en: "Phone and text alerts about Bondhon are in your account settings", bn: "বন্ধনের ফোন ও এসএমএস বিজ্ঞপ্তি আপনার অ্যাকাউন্ট সেটিংসে" })}</Link></p>
       </div>
       {open && createPortal(
         <div className="sv6 share-dialog-wrap" lang={language}>
@@ -722,7 +798,7 @@ export function ShareSupport({ onShares }: {
                 <p className="sm">{justShared.who} · {grantWhat(justShared)} · {t({ en: "until", bn: "পর্যন্ত" })} {stamp(justShared.expiresAt)}. {t({ en: justShared.standalone === true ? "It has not been sent to anyone yet — no Bondhon request carries it, so they cannot open it. Send it through a Bondhon request to share. Your diary was not included." : "This does not mean they have seen it yet. Your diary was not included.", bn: justShared.standalone === true ? "এটি এখনও কাউকে পাঠানো হয়নি — বন্ধনের কোনো অনুরোধে এটি নেই, তাই তাঁরা খুলতে পারবেন না। শেয়ার করতে বন্ধনের অনুরোধে পাঠান। আপনার ডায়েরি অন্তর্ভুক্ত হয়নি।" : "এর মানে এই নয় যে তাঁরা ইতিমধ্যে দেখেছেন। আপনার ডায়েরি অন্তর্ভুক্ত হয়নি।" })}</p>
                 {error && <p className="sm" role="alert" style={{ color: "var(--warn)" }}>{t(error)}</p>}
                 <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
-                  <button type="button" className="btn" disabled={stopping === justShared.id} onClick={() => void stop(justShared)}>{stopping === justShared.id ? t({ en: "Stopping…", bn: "বন্ধ হচ্ছে…" }) : t({ en: "Stop this sharing", bn: "এই শেয়ার বন্ধ করুন" })}</button>
+                  <button type="button" className="btn" disabled={stopping === justShared.id} onClick={() => { void stop(justShared).then(stopped => { if (stopped) close(); }); }}>{stopping === justShared.id ? t({ en: "Stopping…", bn: "বন্ধ হচ্ছে…" }) : t({ en: "Stop this sharing", bn: "এই শেয়ার বন্ধ করুন" })}</button>
                   <button type="button" className="btn p" onClick={() => { setJustShared(null); close(); }}>{t({ en: "Done", bn: "হয়ে গেছে" })}</button>
                 </div>
               </div>}

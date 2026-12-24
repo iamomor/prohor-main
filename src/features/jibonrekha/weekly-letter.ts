@@ -7,7 +7,7 @@ const bnDigits = (n: number) => String(n).replace(/\d/gu, (d) => "০১২৩�
 
 // shortcut: draft size table; every row needs clinician confirmation of week and length before launch.
 const sizes: [number, string][] = [[12, "একটা লেবু"], [16, "একটা পেয়ারা"], [20, "একটা কলা"], [28, "একটা বেগুন"], [36, "একটা পেঁপে"]];
-export const sizeForWeek = (week: number) => [...sizes].reverse().find(([from]) => week >= from)?.[1] ?? null;
+export const sizeForWeek = (week: number) => Number.isFinite(week) && week >= 1 && week <= 42 ? [...sizes].reverse().find(([from]) => week >= from)?.[1] ?? null : null;
 
 export type LetterInput = { week: number; nextVisit: { date: string; title: string } | null; savedQuestion: string | null; asOf: string; hideSize: boolean };
 
@@ -15,17 +15,18 @@ export function weeklyLetter({ week, nextVisit, savedQuestion, asOf, hideSize }:
   if (!Number.isInteger(week) || week < 4 || week > 41) return null;
   const size = hideSize ? null : sizeForWeek(week);
   const care = careForWeek(week).map((item) => item.title);
-  const upcoming = nextVisit && nextVisit.date >= asOf ? nextVisit : null;
-  const modelWeek = whoModelContactWeeks.find((w) => w >= week) ?? null;
+  const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(Date.parse(`${value}T00:00:00Z`)).toISOString().slice(0, 10) === value;
+  const upcoming = nextVisit && validDate(nextVisit.date) && nextVisit.date >= asOf ? nextVisit : null;
+  const modelWeek = whoModelContactWeeks.find((w) => w > week) ?? null;
   const lines = [
-    `আপা লিখছি। এখন আপনার ${bnDigits(week)} সপ্তাহ চলছে।`,
+    `আপা লিখছি। আপনার ${bnDigits(week)} সপ্তাহ পূর্ণ হয়েছে।`,
     ...(size ? [`এই সপ্তাহে আপনার বাবু প্রায় ${size} সমান।`] : []),
     ...(care.length ? [`এই সময়ে সাধারণত যা নিয়ে কথা হয়: ${care.join("; ")}।`] : []),
     upcoming
       ? `আপনার পরের চেকআপ ${upcoming.date.split("-").reverse().map((p) => bnDigits(Number(p))).join("/")}। সাথে নেবেন কার্ড, রিপোর্ট আর আপনার প্রশ্ন।`
       : modelWeek ? `ডব্লিউএইচও-র মডেলে পরের যোগাযোগ সাধারণত ${bnDigits(modelWeek)} সপ্তাহে। তারিখ ঠিক করতে আপনার স্বাস্থ্যকর্মীর সঙ্গে কথা বলুন।` : null,
   ].filter((line): line is string => Boolean(line));
-  return { week, lines, size, savedQuestion: savedQuestion?.slice(0, 200) ?? null, nextContactSource: upcoming ? "her_plan" as const : modelWeek ? "who_model" as const : "none" as const };
+  return { week, lines, size, savedQuestion: savedQuestion ? [...new Intl.Segmenter("bn", { granularity: "grapheme" }).segment(savedQuestion)].slice(0, 200).map((part) => part.segment).join("") : null, nextContactSource: upcoming ? "her_plan" as const : modelWeek ? "who_model" as const : "none" as const };
 }
 
 // WHO (2022) postnatal care: at least four contacts in the first six weeks.
@@ -38,7 +39,7 @@ export const postnatalContacts = [
 
 export function fortyDays(birthAt: string | null, now: Date) {
   const hours = birthAt ? (now.getTime() - Date.parse(birthAt)) / 3_600_000 : Number.NaN;
-  if (Number.isNaN(hours) || hours < 0 || hours > 42 * 24) return null;
+  if (Number.isNaN(hours) || hours < 0 || hours >= 42 * 24) return null;
   const day = Math.floor(hours / 24) + 1;
   const contacts = postnatalContacts.map((c) => ({ ...c, state: hours > c.toHour ? "past" as const : hours >= c.fromHour ? "now" as const : "later" as const }));
   return { day, dayLabel: bnDigits(day), contacts };

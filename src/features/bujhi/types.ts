@@ -5,6 +5,11 @@ export type ReviewStatus = "pending" | "verified" | "rejected";
 export type InputMethod = "manual" | "image" | "voice";
 export type Correction = { property: string; before: string; after: string; at: string };
 export type ExtractedReportField = {
+  reportId?: string;
+  extractionMethod?: "ocr" | "embedded-text";
+  valueCandidates?: string[];
+  valueSource?: import("./source-geometry").SourceSpan;
+  sourcePageId?: string;
   ultrasound?: UltrasoundField;
   recordId?: string;
   section?: ReportSection; observationCode?: ObservationCode; structuredResult?: StructuredResult; laboratory?: LaboratoryDetails; sourceLocation?: SourceLocation;
@@ -16,6 +21,11 @@ export type ExtractedReportField = {
   ocrConfidence?: number; correctionHistory?: Correction[];
 };
 export type ExtractedReport = {
+  document?: import("./document-understanding").DocumentContent;
+  ocrAttempts?: { mode: string; text: string; confidence: number }[];
+  ocrMode?:string;
+  reviewText?:string;
+  ocrEvidence?: import("./document-understanding").DocumentLineEvidence[];
   selectedEpisodeId?: string;
   scanSubtype?: UltrasoundSubtype; scanDate?: string;
   id: string; name: string; status: "needs_review"; source: "document_extracted" | "self_reported";
@@ -27,4 +37,3 @@ export type ExtractedReport = {
 };
 
 export type AntenatalReportV2 = ExtractedReport & { schemaVersion: 2; documentType: DocumentType; sections: AntenatalSections; clinicianVerification: { status: "unverified"; documentedClaimOnly: boolean } };
-

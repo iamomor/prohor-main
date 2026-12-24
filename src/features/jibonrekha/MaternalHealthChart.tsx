@@ -89,8 +89,8 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
         {(grouping !== "day" || activeDrill) && <div className="flex flex-wrap items-center gap-3">
             <p className={ui.hint}>{activeDrill ? `${date(activeDrill.from)} – ${date(activeDrill.to)}` :
                 grouping === "week"
-                    ? (aggregated ? t("Weekly totals", "সাপ্তাহিক মোট") : t("Latest reading per week", "সপ্তাহের সর্বশেষ মাপ"))
-                    : (aggregated ? t("Monthly totals", "মাসিক মোট") : t("Latest reading per month", "মাসের সর্বশেষ মাপ"))}</p>
+                    ? (aggregated ? t("Weekly totals", "সাপ্তাহিক মোট") : t("Weekly average of daily readings", "সপ্তাহের দৈনিক মাপের গড়"))
+                    : (aggregated ? t("Monthly totals", "মাসিক মোট") : t("Monthly average of daily readings", "মাসের দৈনিক মাপের গড়"))}</p>
             {activeDrill && <button type="button" className={ui.link} onClick={() => {
                 setDrill(undefined);
                 inspector.current?.focus();
@@ -105,7 +105,8 @@ export function MaternalHealthChart({ days, metric, range, compact, unit, format
                 }} onPointerUp={event => inspectAt(event.currentTarget, event.clientX)}>{plot}</div>
                 <div className="jr-history-dates"><time dateTime={dates[0]}>{date(dates[0])}</time>
                     {count >= 5 && <time className="jr-history-date-midpoint" dateTime={dates[Math.floor(count / 2)]}>{date(dates[Math.floor(count / 2)])}</time>}
-                    {count > 1 && <time dateTime={endDate}>{date(endDate)}</time>}</div>
+                    {count > 1 && <time dateTime={endDate}>{date(endDate)}</time>}
+                    {lower > 0 && <span className={ui.hint}>{t(`Axis starts at ${format(lower)}`, `অক্ষ ${format(lower)} থেকে শুরু`)}</span>}</div>
             </div>
         </div>
         {paired && <p className="jr-history-legend"><span>{t("Systolic · circles", "সিস্টোলিক · বৃত্ত")}</span>

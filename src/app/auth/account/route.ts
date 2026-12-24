@@ -23,14 +23,18 @@ export async function GET() {
     const client = await createServerSupabase();
     const identity = await readIdentity(client);
     if (!client || identity.status !== 200) return respond({ code: "session-required" }, identity.status === 401 ? 401 : 503);
-    const access = await client.rpc("prohor_account_access");
+    // Independent reads run together: sequential RPCs made every account
+    // load (and every save's reload) pay three round trips in a row.
+    const [access, connections, activity] = await Promise.all([
+      client.rpc("prohor_account_access"),
+      client.rpc("prohor_supporter_connections"),
+      // Activity history is additive: if its migration is not applied yet, the page still works and shows no history.
+      client.rpc("prohor_supporter_activity"),
+    ]);
     if (access.error) return failure(access.error);
     const account = accountAccessSchema.parse(access.data);
     if (account.userId !== identity.profile.user_id) return respond({ code: "unconfirmed" }, 503);
-    const connections = await client.rpc("prohor_supporter_connections");
     if (connections.error) return failure(connections.error);
-    // Activity history is additive: if its migration is not applied yet, the page still works and shows no history.
-    const activity = await client.rpc("prohor_supporter_activity");
     return respond({ account, email: identity.profile.email ?? "", pendingEmail: identity.profile.pendingEmail ?? null,
       connections: z.array(supporterConnectionSchema).parse(connections.data),
       activity: activity.error ? [] : z.array(z.strictObject({ id: z.uuid(), action: z.enum(["supporter_invited", "supporter_accepted", "supporter_revoked"]),

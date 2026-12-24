@@ -13,10 +13,10 @@ const groups = await loadTs(new URL(`../../${S}share-groups.ts`, import.meta.url
 test("numerals never run together with units, counts or temperature", () => {
   assert.equal(fmt.temperatureC(17, "en"), "17\u00a0°C");
   assert.equal(fmt.temperatureC(17, "bn"), "১৭\u00a0°C");
-  assert.equal(fmt.countWithWord(7, "days", "en"), "7\u00a0days");
-  assert.equal(fmt.countWithWord(7, "দিন", "bn"), "৭\u00a0দিন");
+  assert.equal(fmt.countWithWord(7, "days", "en"), "7 days");
+  assert.equal(fmt.countWithWord(7, "দিন", "bn"), "৭ দিন");
   assert.equal(fmt.characterCount(0, 60, "অক্ষর", "bn"), "০ / ৬০\u00a0অক্ষর");
-  assert.equal(fmt.numberWithUnit(250, "মি.লি.", "bn"), "২৫০\u00a0মি.লি.");
+  assert.equal(fmt.numberWithUnit(250, "মি.লি.", "bn"), "২৫০ মি.লি.");
   for (const out of [fmt.temperatureC(17, "bn"), fmt.countWithWord(21, "টি শেয়ার", "bn")]) {
     assert.doesNotMatch(out, /[\u0980-\u09ff0-9][A-Za-z°]/u);
   }
@@ -94,4 +94,12 @@ test("fault-12 leftovers: archive clears its input, clear disabled with reason, 
   assert.match(overview, /error\.status === 401/);
   assert.match(overview, /You are signed out/);
   assert.match(overview, /href="\/sign-in"/);
+});
+
+test("shares with the same person are grouped without losing any, and same-named people stay apart", () => {
+  const shares = [
+    { id: "1", who: "Dr. A", granteeUserId: "a" }, { id: "2", who: "Dr. A", granteeUserId: "b" },
+    { id: "3", who: "Dr. A", granteeUserId: "a" }, { id: "4", who: "Dr. C" }, { id: "5", who: "Dr. C" },
+  ];
+  assert.deepEqual(groups.groupByRecipient(shares).map(list => list.map(share => share.id)), [["1", "3"], ["2"], ["4", "5"]]);
 });

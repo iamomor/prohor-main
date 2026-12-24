@@ -1,0 +1,2173 @@
+{
+  "fixtureCount": 10,
+  "synthetic": true,
+  "metrics": {
+    "original": {
+      "expected": 38,
+      "correct": 9,
+      "fieldAccuracy": 0.23684210526315788,
+      "decimals": 8,
+      "correctDecimals": 4,
+      "decimalAccuracy": 0.5,
+      "units": 9,
+      "correctUnits": 4,
+      "unitAccuracy": 0.4444444444444444,
+      "missing": 23,
+      "incorrectAssociations": 0,
+      "recoveredNoFields": 0
+    },
+    "grayscale": {
+      "expected": 38,
+      "correct": 9,
+      "fieldAccuracy": 0.23684210526315788,
+      "decimals": 8,
+      "correctDecimals": 4,
+      "decimalAccuracy": 0.5,
+      "units": 9,
+      "correctUnits": 4,
+      "unitAccuracy": 0.4444444444444444,
+      "missing": 23,
+      "incorrectAssociations": 0,
+      "recoveredNoFields": 0
+    },
+    "contrast": {
+      "expected": 38,
+      "correct": 8,
+      "fieldAccuracy": 0.21052631578947367,
+      "decimals": 8,
+      "correctDecimals": 3,
+      "decimalAccuracy": 0.375,
+      "units": 9,
+      "correctUnits": 3,
+      "unitAccuracy": 0.3333333333333333,
+      "missing": 23,
+      "incorrectAssociations": 0,
+      "recoveredNoFields": 0
+    }
+  },
+  "predictions": [
+    {
+      "id": "verification",
+      "variant": "original",
+      "ms": 1614,
+      "rawText": "PREGNANCY VERIFICATION\n\nSYNTHETIC EXAMPLE - NOT A PATIENT RECORD\nDate issued: 2026-12-20\n\nDocumented status: Pregnancy confirmed\n\nVerification method: Clinic record\n\nWritten finding: Pregnancy documented by the clinic\nRecommendation: Bring this document to the next visit\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "verification",
+      "variant": "grayscale",
+      "ms": 1807,
+      "rawText": "PREGNANCY VERIFICATION\n\nSYNTHETIC EXAMPLE - NOT A PATIENT RECORD\nDate issued: 2026-12-20\n\nDocumented status: Pregnancy confirmed\n\nVerification method: Clinic record\n\nWritten finding: Pregnancy documented by the clinic\nRecommendation: Bring this document to the next visit\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "verification",
+      "variant": "contrast",
+      "ms": 1567,
+      "rawText": "PREGNANCY VERIFICATION\n\nSYNTHETIC EXAMPLE - NOT A PATIENT RECORD\nDate issued: 2026-12-20\n\nDocumented status: Pregnancy confirmed\n\nVerification method: Clinic record\n\nWritten finding: Pregnancy documented by the clinic\nRecommendation: Bring this document to the next visit\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "written",
+      "variant": "original",
+      "ms": 1313,
+      "rawText": "WRITTEN CLINICAL FINDINGS\n\nSYNTHETIC EXAMPLE\n\nFindings: Follow-up discussion is documented\n\nImpression: Assessment remains incomplete\nRecommendation: Review the original record with the clinician\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "written",
+      "variant": "grayscale",
+      "ms": 1567,
+      "rawText": "WRITTEN CLINICAL FINDINGS\n\nSYNTHETIC EXAMPLE\n\nFindings: Follow-up discussion is documented\n\nImpression: Assessment remains incomplete\nRecommendation: Review the original record with the clinician\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "written",
+      "variant": "contrast",
+      "ms": 1860,
+      "rawText": "WRITTEN CLINICAL FINDINGS\n\nSYNTHETIC EXAMPLE\n\nFindings: Follow-up discussion is documented\n\nImpression: Assessment remains incomplete\nRecommendation: Review the original record with the clinician\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "unknown",
+      "variant": "original",
+      "ms": 1144,
+      "rawText": "UNFAMILIAR DOCUMENT FORMAT\nSYNTHETIC EXAMPLE\n\nLumora assay: Indeterminate\n\nReview date: 2026-12-21\n\nComment: A repeat sample was requested\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "unknown",
+      "variant": "grayscale",
+      "ms": 1285,
+      "rawText": "UNFAMILIAR DOCUMENT FORMAT\nSYNTHETIC EXAMPLE\n\nLumora assay: Indeterminate\n\nReview date: 2026-12-21\n\nComment: A repeat sample was requested\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "unknown",
+      "variant": "contrast",
+      "ms": 1113,
+      "rawText": "UNFAMILIAR DOCUMENT FORMAT\nSYNTHETIC EXAMPLE\n\nLumora assay: Indeterminate\n\nReview date: 2026-12-21\n\nComment: A repeat sample was requested\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "incomplete",
+      "variant": "original",
+      "ms": 1123,
+      "rawText": "THYROID REPORT - SYNTHETIC EXAMPLE\nReport date: 2026-12-20\n\nTSH: pending\n\nFT4: Not reported\n\nComments: Sample insufficient\n",
+      "fields": [
+        {
+          "id": "field-2",
+          "label": "TSH",
+          "originalLabel": "TSH",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 3,
+            "page": 1,
+            "box": {
+              "x0": 46,
+              "y0": 213,
+              "x1": 227,
+              "y1": 241
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "TSH: pending",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 94,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "TSH"
+          }
+        },
+        {
+          "id": "field-3",
+          "label": "FT4",
+          "originalLabel": "FT4",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 293,
+              "x1": 280,
+              "y1": 321
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "FT4: Not reported",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 94,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "FT4"
+          }
+        }
+      ],
+      "confidence": 94
+    },
+    {
+      "id": "incomplete",
+      "variant": "grayscale",
+      "ms": 1312,
+      "rawText": "THYROID REPORT - SYNTHETIC EXAMPLE\nReport date: 2026-12-20\n\nTSH: pending\n\nFT4: Not reported\n\nComments: Sample insufficient\n",
+      "fields": [
+        {
+          "id": "field-3",
+          "label": "TSH",
+          "originalLabel": "TSH",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4
+          },
+          "referenceRange": "",
+          "sourceText": "TSH: pending",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 94,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "TSH"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "FT4",
+          "originalLabel": "FT4",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "FT4: Not reported",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 94,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "FT4"
+          }
+        }
+      ],
+      "confidence": 94
+    },
+    {
+      "id": "incomplete",
+      "variant": "contrast",
+      "ms": 1178,
+      "rawText": "THYROID REPORT - SYNTHETIC EXAMPLE\nReport date: 2026-12-20\n\nTSH: pending\n\nFT4: Not reported\n\nComments: Sample insufficient\n",
+      "fields": [
+        {
+          "id": "field-3",
+          "label": "TSH",
+          "originalLabel": "TSH",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4
+          },
+          "referenceRange": "",
+          "sourceText": "TSH: pending",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 94,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "TSH"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "FT4",
+          "originalLabel": "FT4",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "FT4: Not reported",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 94,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "FT4"
+          }
+        }
+      ],
+      "confidence": 94
+    },
+    {
+      "id": "chemistry",
+      "variant": "original",
+      "ms": 1188,
+      "rawText": "KIDNEY AND LIVER REPORT - SYNTHETIC\nReport date: 2026-12-20\n\nCreatinine: 0.73 mg/dL\n\nUrea: 24.6 mg/dL\n\nALT: 19.7 U/L\n\nAST: 22.4 U/L\n\nBilirubin: 0.82 mg/dL\n",
+      "fields": [
+        {
+          "id": "field-2",
+          "label": "Creatinine",
+          "originalLabel": "Creatinine",
+          "value": "0.73",
+          "rawValue": "0.73",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 3,
+            "page": 1,
+            "box": {
+              "x0": 46,
+              "y0": 213,
+              "x1": 348,
+              "y1": 241
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "Creatinine: 0.73 mg/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "0.73"
+          },
+          "laboratory": {
+            "originalTestLabel": "Creatinine"
+          }
+        },
+        {
+          "id": "field-3",
+          "label": "Urea",
+          "originalLabel": "Urea",
+          "value": "24.6",
+          "rawValue": "24.6",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 293,
+              "x1": 276,
+              "y1": 321
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "Urea: 24.6 mg/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "24.6"
+          },
+          "laboratory": {
+            "originalTestLabel": "Urea"
+          }
+        },
+        {
+          "id": "field-4",
+          "label": "ALT",
+          "originalLabel": "ALT",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 5,
+            "page": 1,
+            "box": {
+              "x0": 45,
+              "y0": 373,
+              "x1": 224,
+              "y1": 395
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "ALT: 19.7 U/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "ALT"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "AST",
+          "originalLabel": "AST",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6,
+            "page": 1,
+            "box": {
+              "x0": 45,
+              "y0": 453,
+              "x1": 229,
+              "y1": 475
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "AST: 22.4 U/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "AST"
+          }
+        }
+      ],
+      "confidence": 91
+    },
+    {
+      "id": "chemistry",
+      "variant": "grayscale",
+      "ms": 1294,
+      "rawText": "KIDNEY AND LIVER REPORT - SYNTHETIC\nReport date: 2026-12-20\n\nCreatinine: 0.73 mg/dL\n\nUrea: 24.6 mg/dL\n\nALT: 19.7 U/L\n\nAST: 22.4 U/L\n\nBilirubin: 0.82 mg/dL\n",
+      "fields": [
+        {
+          "id": "field-3",
+          "label": "Creatinine",
+          "originalLabel": "Creatinine",
+          "value": "0.73",
+          "rawValue": "0.73",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4
+          },
+          "referenceRange": "",
+          "sourceText": "Creatinine: 0.73 mg/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "0.73"
+          },
+          "laboratory": {
+            "originalTestLabel": "Creatinine"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "Urea",
+          "originalLabel": "Urea",
+          "value": "24.6",
+          "rawValue": "24.6",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "Urea: 24.6 mg/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "24.6"
+          },
+          "laboratory": {
+            "originalTestLabel": "Urea"
+          }
+        },
+        {
+          "id": "field-7",
+          "label": "ALT",
+          "originalLabel": "ALT",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 8
+          },
+          "referenceRange": "",
+          "sourceText": "ALT: 19.7 U/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "ALT"
+          }
+        },
+        {
+          "id": "field-9",
+          "label": "AST",
+          "originalLabel": "AST",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 10
+          },
+          "referenceRange": "",
+          "sourceText": "AST: 22.4 U/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "AST"
+          }
+        }
+      ],
+      "confidence": 91
+    },
+    {
+      "id": "chemistry",
+      "variant": "contrast",
+      "ms": 1821,
+      "rawText": "KIDNEY AND LIVER REPORT - SYNTHETIC\nReport date: 2026-12-20\n\nCreatinine: 0.73 mg/dL\n\nUrea: 24.6 mg/dL\n\nALT: 19.7 UL\n\nAST: 22.4 U/L\n\nBilirubin: 0.82 mg/dL\n",
+      "fields": [
+        {
+          "id": "field-3",
+          "label": "Creatinine",
+          "originalLabel": "Creatinine",
+          "value": "0.73",
+          "rawValue": "0.73",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4
+          },
+          "referenceRange": "",
+          "sourceText": "Creatinine: 0.73 mg/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 90,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "0.73"
+          },
+          "laboratory": {
+            "originalTestLabel": "Creatinine"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "Urea",
+          "originalLabel": "Urea",
+          "value": "24.6",
+          "rawValue": "24.6",
+          "unit": "mg/dL",
+          "originalUnit": "mg/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "Urea: 24.6 mg/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 90,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "24.6"
+          },
+          "laboratory": {
+            "originalTestLabel": "Urea"
+          }
+        },
+        {
+          "id": "field-7",
+          "label": "ALT",
+          "originalLabel": "ALT",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 8
+          },
+          "referenceRange": "",
+          "sourceText": "ALT: 19.7 UL",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 90,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "ALT"
+          }
+        },
+        {
+          "id": "field-9",
+          "label": "AST",
+          "originalLabel": "AST",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 10
+          },
+          "referenceRange": "",
+          "sourceText": "AST: 22.4 U/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 90,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "AST"
+          }
+        }
+      ],
+      "confidence": 90
+    },
+    {
+      "id": "urine",
+      "variant": "original",
+      "ms": 1314,
+      "rawText": "URINE ROUTINE EXAMINATION - SYNTHETIC\nReport date: 2026-12-20\n\nProtein: Negative\n\nGlucose: Not detected\n\nPus cells: 2-3 /hpf\n\nAppearance: Clear\n",
+      "fields": [
+        {
+          "id": "field-3",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 293,
+              "x1": 340,
+              "y1": 315
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "Glucose: Not detected",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 95,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          }
+        }
+      ],
+      "confidence": 95
+    },
+    {
+      "id": "urine",
+      "variant": "grayscale",
+      "ms": 1290,
+      "rawText": "URINE ROUTINE EXAMINATION - SYNTHETIC\nReport date: 2026-12-20\n\nProtein: Negative\n\nGlucose: Not detected\n\nPus cells: 2-3 /hpf\n\nAppearance: Clear\n",
+      "fields": [
+        {
+          "id": "field-5",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "Glucose: Not detected",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 95,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          }
+        }
+      ],
+      "confidence": 95
+    },
+    {
+      "id": "urine",
+      "variant": "contrast",
+      "ms": 1340,
+      "rawText": "URINE ROUTINE EXAMINATION - SYNTHETIC\nReport date: 2026-12-20\n\nProtein: Negative\n\nGlucose: Not detected\n\nPus cells: 2-3 /hpf\n\nAppearance: Clear\n",
+      "fields": [
+        {
+          "id": "field-5",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "Glucose: Not detected",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 95,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          }
+        }
+      ],
+      "confidence": 95
+    },
+    {
+      "id": "no-hb",
+      "variant": "original",
+      "ms": 1672,
+      "rawText": "GLUCOSE AND THYROID - SYNTHETIC\nReport date: 2026-12-20\n\nGlucose: 5.27 mmol/L\n\nTSH: 2.36 mIU/L\n\nFT4: 1.14 ng/dL\n",
+      "fields": [
+        {
+          "id": "field-0",
+          "label": "GLUCOSE",
+          "originalLabel": "GLUCOSE",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 1,
+            "page": 1,
+            "box": {
+              "x0": 46,
+              "y0": 53,
+              "x1": 605,
+              "y1": 75
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "GLUCOSE AND THYROID - SYNTHETIC",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "GLUCOSE"
+          }
+        },
+        {
+          "id": "field-2",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "5.27",
+          "rawValue": "5.27",
+          "unit": "mmol/L",
+          "originalUnit": "mmol/L",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 3,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 213,
+              "x1": 336,
+              "y1": 235
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "Glucose: 5.27 mmol/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "5.27"
+          },
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          }
+        },
+        {
+          "id": "field-3",
+          "label": "TSH",
+          "originalLabel": "TSH",
+          "value": "2.36",
+          "rawValue": "2.36",
+          "unit": "mIU/L",
+          "originalUnit": "mIU/L",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4,
+            "page": 1,
+            "box": {
+              "x0": 46,
+              "y0": 293,
+              "x1": 268,
+              "y1": 315
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "TSH: 2.36 mIU/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "2.36"
+          },
+          "laboratory": {
+            "originalTestLabel": "TSH"
+          }
+        },
+        {
+          "id": "field-4",
+          "label": "FT4",
+          "originalLabel": "FT4",
+          "value": "1.14",
+          "rawValue": "1.14",
+          "unit": "ng/dL",
+          "originalUnit": "ng/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 5,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 373,
+              "x1": 256,
+              "y1": 401
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "FT4: 1.14 ng/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "1.14"
+          },
+          "laboratory": {
+            "originalTestLabel": "FT4"
+          }
+        }
+      ],
+      "confidence": 91
+    },
+    {
+      "id": "no-hb",
+      "variant": "grayscale",
+      "ms": 1714,
+      "rawText": "GLUCOSE AND THYROID - SYNTHETIC\nReport date: 2026-12-20\n\nGlucose: 5.27 mmol/L\n\nTSH: 2.36 mIU/L\n\nFT4: 1.14 ng/dL\n",
+      "fields": [
+        {
+          "id": "field-0",
+          "label": "GLUCOSE",
+          "originalLabel": "GLUCOSE",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 1
+          },
+          "referenceRange": "",
+          "sourceText": "GLUCOSE AND THYROID - SYNTHETIC",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "GLUCOSE"
+          }
+        },
+        {
+          "id": "field-3",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "5.27",
+          "rawValue": "5.27",
+          "unit": "mmol/L",
+          "originalUnit": "mmol/L",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4
+          },
+          "referenceRange": "",
+          "sourceText": "Glucose: 5.27 mmol/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "5.27"
+          },
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "TSH",
+          "originalLabel": "TSH",
+          "value": "2.36",
+          "rawValue": "2.36",
+          "unit": "mIU/L",
+          "originalUnit": "mIU/L",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "TSH: 2.36 mIU/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "2.36"
+          },
+          "laboratory": {
+            "originalTestLabel": "TSH"
+          }
+        },
+        {
+          "id": "field-7",
+          "label": "FT4",
+          "originalLabel": "FT4",
+          "value": "1.14",
+          "rawValue": "1.14",
+          "unit": "ng/dL",
+          "originalUnit": "ng/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 8
+          },
+          "referenceRange": "",
+          "sourceText": "FT4: 1.14 ng/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 91,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "1.14"
+          },
+          "laboratory": {
+            "originalTestLabel": "FT4"
+          }
+        }
+      ],
+      "confidence": 91
+    },
+    {
+      "id": "no-hb",
+      "variant": "contrast",
+      "ms": 1510,
+      "rawText": "GLUCOSE AND THYROID - SYNTHETIC\nReport date: 2026-12-20\n\nGlucose: 5.27 mmol/L\n\nTSH: 2.36 mU/L\n\nFT4: 1.14 ng/dL\n",
+      "fields": [
+        {
+          "id": "field-0",
+          "label": "GLUCOSE",
+          "originalLabel": "GLUCOSE",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 1
+          },
+          "referenceRange": "",
+          "sourceText": "GLUCOSE AND THYROID - SYNTHETIC",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 89,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "GLUCOSE"
+          }
+        },
+        {
+          "id": "field-3",
+          "label": "Glucose",
+          "originalLabel": "Glucose",
+          "value": "5.27",
+          "rawValue": "5.27",
+          "unit": "mmol/L",
+          "originalUnit": "mmol/L",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 4
+          },
+          "referenceRange": "",
+          "sourceText": "Glucose: 5.27 mmol/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 89,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "5.27"
+          },
+          "laboratory": {
+            "originalTestLabel": "Glucose"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "TSH",
+          "originalLabel": "TSH",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "TSH: 2.36 mU/L",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 89,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "TSH"
+          }
+        },
+        {
+          "id": "field-7",
+          "label": "FT4",
+          "originalLabel": "FT4",
+          "value": "1.14",
+          "rawValue": "1.14",
+          "unit": "ng/dL",
+          "originalUnit": "ng/dL",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "2026-12-20",
+          "sourceLocation": {
+            "line": 8
+          },
+          "referenceRange": "",
+          "sourceText": "FT4: 1.14 ng/dL",
+          "reviewStatus": "pending",
+          "parsingReliability": "recognized",
+          "ocrConfidence": 89,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "numeric",
+            "original": "1.14"
+          },
+          "laboratory": {
+            "originalTestLabel": "FT4"
+          }
+        }
+      ],
+      "confidence": 89
+    },
+    {
+      "id": "ultrasound",
+      "variant": "original",
+      "ms": 2142,
+      "rawText": "OBSTETRIC ULTRASOUND - SYNTHETIC WRITTEN REPORT\nExamination date: 2026-12-20\n\nFindings: Single fetus is documented\n\nPlacenta: Anterior\n\nPresentation: Cephalic\n\nImpression: Refer to the full written report\n\nRecommendation: Discuss these findings at the next visit\n",
+      "fields": [
+        {
+          "id": "scan-1-examination-date",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Examination date",
+          "rawValue": "2026-12-20",
+          "value": "2026-12-20",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Examination date: 2026-12-20",
+          "sourceLocation": {
+            "line": 2,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 133,
+              "x1": 446,
+              "y1": 155
+            }
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "pregnancy",
+            "originalLabel": "Examination date",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "2026-12-20"
+          }
+        },
+        {
+          "id": "scan-2-findings",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Findings",
+          "rawValue": "Single fetus is documented",
+          "value": "Single fetus is documented",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Findings: Single fetus is documented",
+          "sourceLocation": {
+            "line": 3,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 213,
+              "x1": 533,
+              "y1": 241
+            }
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "narrative",
+            "originalLabel": "Findings",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Single fetus is documented"
+          }
+        },
+        {
+          "id": "scan-3-placenta",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Placenta",
+          "rawValue": "Anterior",
+          "value": "Anterior",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Placenta: Anterior",
+          "sourceLocation": {
+            "line": 4,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 293,
+              "x1": 284,
+              "y1": 315
+            }
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "placenta",
+            "originalLabel": "Placenta",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Anterior"
+          }
+        },
+        {
+          "id": "scan-4-presentation",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Presentation",
+          "rawValue": "Cephalic",
+          "value": "Cephalic",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Presentation: Cephalic",
+          "sourceLocation": {
+            "line": 5,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 373,
+              "x1": 346,
+              "y1": 401
+            }
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "heartbeat",
+            "originalLabel": "Presentation",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Cephalic"
+          }
+        },
+        {
+          "id": "scan-5-impression",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Impression",
+          "rawValue": "Refer to the full written report",
+          "value": "Refer to the full written report",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Impression: Refer to the full written report",
+          "sourceLocation": {
+            "line": 6,
+            "page": 1,
+            "box": {
+              "x0": 48,
+              "y0": 453,
+              "x1": 595,
+              "y1": 481
+            }
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "narrative",
+            "originalLabel": "Impression",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Refer to the full written report"
+          }
+        }
+      ],
+      "confidence": 95
+    },
+    {
+      "id": "ultrasound",
+      "variant": "grayscale",
+      "ms": 1941,
+      "rawText": "OBSTETRIC ULTRASOUND - SYNTHETIC WRITTEN REPORT\nExamination date: 2026-12-20\n\nFindings: Single fetus is documented\n\nPlacenta: Anterior\n\nPresentation: Cephalic\n\nImpression: Refer to the full written report\n\nRecommendation: Discuss these findings at the next visit\n",
+      "fields": [
+        {
+          "id": "scan-1-examination-date",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Examination date",
+          "rawValue": "2026-12-20",
+          "value": "2026-12-20",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Examination date: 2026-12-20",
+          "sourceLocation": {
+            "line": 2
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "pregnancy",
+            "originalLabel": "Examination date",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "2026-12-20"
+          }
+        },
+        {
+          "id": "scan-3-findings",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Findings",
+          "rawValue": "Single fetus is documented",
+          "value": "Single fetus is documented",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Findings: Single fetus is documented",
+          "sourceLocation": {
+            "line": 4
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "narrative",
+            "originalLabel": "Findings",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Single fetus is documented"
+          }
+        },
+        {
+          "id": "scan-5-placenta",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Placenta",
+          "rawValue": "Anterior",
+          "value": "Anterior",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Placenta: Anterior",
+          "sourceLocation": {
+            "line": 6
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "placenta",
+            "originalLabel": "Placenta",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Anterior"
+          }
+        },
+        {
+          "id": "scan-7-presentation",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Presentation",
+          "rawValue": "Cephalic",
+          "value": "Cephalic",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Presentation: Cephalic",
+          "sourceLocation": {
+            "line": 8
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "heartbeat",
+            "originalLabel": "Presentation",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Cephalic"
+          }
+        },
+        {
+          "id": "scan-9-impression",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Impression",
+          "rawValue": "Refer to the full written report",
+          "value": "Refer to the full written report",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Impression: Refer to the full written report",
+          "sourceLocation": {
+            "line": 10
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "narrative",
+            "originalLabel": "Impression",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Refer to the full written report"
+          }
+        }
+      ],
+      "confidence": 95
+    },
+    {
+      "id": "ultrasound",
+      "variant": "contrast",
+      "ms": 2056,
+      "rawText": "OBSTETRIC ULTRASOUND - SYNTHETIC WRITTEN REPORT\nExamination date: 2026-12-20\n\nFindings: Single fetus is documented\n\nPlacenta: Anterior\n\nPresentation: Cephalic\n\nImpression: Refer to the full written report\n\nRecommendation: Discuss these findings at the next visit\n",
+      "fields": [
+        {
+          "id": "scan-1-examination-date",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Examination date",
+          "rawValue": "2026-12-20",
+          "value": "2026-12-20",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Examination date: 2026-12-20",
+          "sourceLocation": {
+            "line": 2
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "pregnancy",
+            "originalLabel": "Examination date",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "2026-12-20"
+          }
+        },
+        {
+          "id": "scan-3-findings",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Findings",
+          "rawValue": "Single fetus is documented",
+          "value": "Single fetus is documented",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Findings: Single fetus is documented",
+          "sourceLocation": {
+            "line": 4
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "narrative",
+            "originalLabel": "Findings",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Single fetus is documented"
+          }
+        },
+        {
+          "id": "scan-5-placenta",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Placenta",
+          "rawValue": "Anterior",
+          "value": "Anterior",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Placenta: Anterior",
+          "sourceLocation": {
+            "line": 6
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "placenta",
+            "originalLabel": "Placenta",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Anterior"
+          }
+        },
+        {
+          "id": "scan-7-presentation",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Presentation",
+          "rawValue": "Cephalic",
+          "value": "Cephalic",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Presentation: Cephalic",
+          "sourceLocation": {
+            "line": 8
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "recognized",
+          "ultrasound": {
+            "group": "heartbeat",
+            "originalLabel": "Presentation",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Cephalic"
+          }
+        },
+        {
+          "id": "scan-9-impression",
+          "section": "ultrasound",
+          "category": "ultrasound_report_notes",
+          "label": "Impression",
+          "rawValue": "Refer to the full written report",
+          "value": "Refer to the full written report",
+          "unit": "",
+          "destination": "",
+          "observedAt": "2026-12-20",
+          "reviewStatus": "pending",
+          "sourceText": "Impression: Refer to the full written report",
+          "sourceLocation": {
+            "line": 10
+          },
+          "unitUnavailable": false,
+          "parsingReliability": "uncertain",
+          "ultrasound": {
+            "group": "narrative",
+            "originalLabel": "Impression",
+            "originalUnit": ""
+          },
+          "reportDate": "",
+          "structuredResult": {
+            "type": "textual",
+            "original": "Refer to the full written report"
+          }
+        }
+      ],
+      "confidence": 95
+    },
+    {
+      "id": "cbc-history",
+      "variant": "original",
+      "ms": 3096,
+      "rawText": "HEMATOLOGY - SYNTHETIC HISTORICAL COLUMNS\n\nTest Name       2026-12-20      2026-11-20      Reference Range\nWBC Count       8,430 /mm3      9,210 /mm3      4,000 - 10,000\nRBC Count       4.73 mil/mm3    4.61 mil/mm3    4.5 - 6.0\nHemoglobin      12.7 g/dL      12.4 g/dL      12 - 16\nHematocrit       38.6 %         37.9 %         36 - 46\nPathologist comments: Original column dates must stay visible\n",
+      "fields": [
+        {
+          "id": "field-2",
+          "label": "WBC",
+          "originalLabel": "WBC",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 3,
+            "page": 1,
+            "box": {
+              "x0": 46,
+              "y0": 218,
+              "x1": 951,
+              "y1": 239
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "WBC Count       8,430 /mm3      9,210 /mm3      4,000 - 10,000",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "WBC"
+          }
+        },
+        {
+          "id": "field-3",
+          "label": "RBC",
+          "originalLabel": "RBC",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 4,
+            "page": 1,
+            "box": {
+              "x0": 47,
+              "y0": 298,
+              "x1": 883,
+              "y1": 318
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "RBC Count       4.73 mil/mm3    4.61 mil/mm3    4.5 - 6.0",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "RBC"
+          }
+        },
+        {
+          "id": "field-4",
+          "label": "Hemoglobin",
+          "originalLabel": "Hemoglobin",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 5,
+            "page": 1,
+            "box": {
+              "x0": 46,
+              "y0": 378,
+              "x1": 855,
+              "y1": 400
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "Hemoglobin      12.7 g/dL      12.4 g/dL      12 - 16",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Hemoglobin"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "Hematocrit",
+          "originalLabel": "Hematocrit",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 6,
+            "page": 1,
+            "box": {
+              "x0": 46,
+              "y0": 458,
+              "x1": 855,
+              "y1": 475
+            }
+          },
+          "referenceRange": "",
+          "sourceText": "Hematocrit       38.6 %         37.9 %         36 - 46",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Hematocrit"
+          }
+        }
+      ],
+      "confidence": 92
+    },
+    {
+      "id": "cbc-history",
+      "variant": "grayscale",
+      "ms": 2103,
+      "rawText": "HEMATOLOGY - SYNTHETIC HISTORICAL COLUMNS\n\nTest Name       2026-12-20      2026-11-20      Reference Range\nWBC Count       8,430 /mm3      9,210 /mm3      4,000 - 10,000\nRBC Count       4.73 mil/mm3    4.61 mil/mm3    4.5 - 6.0\nHemoglobin      12.7 g/dL      12.4 g/dL      12 - 16\nHematocrit       38.6 %         37.9 %         36 - 46\nPathologist comments: Original column dates must stay visible\n",
+      "fields": [
+        {
+          "id": "field-3",
+          "label": "WBC",
+          "originalLabel": "WBC",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 4
+          },
+          "referenceRange": "",
+          "sourceText": "WBC Count       8,430 /mm3      9,210 /mm3      4,000 - 10,000",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "WBC"
+          }
+        },
+        {
+          "id": "field-4",
+          "label": "RBC",
+          "originalLabel": "RBC",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 5
+          },
+          "referenceRange": "",
+          "sourceText": "RBC Count       4.73 mil/mm3    4.61 mil/mm3    4.5 - 6.0",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "RBC"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "Hemoglobin",
+          "originalLabel": "Hemoglobin",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "Hemoglobin      12.7 g/dL      12.4 g/dL      12 - 16",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Hemoglobin"
+          }
+        },
+        {
+          "id": "field-6",
+          "label": "Hematocrit",
+          "originalLabel": "Hematocrit",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 7
+          },
+          "referenceRange": "",
+          "sourceText": "Hematocrit       38.6 %         37.9 %         36 - 46",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Hematocrit"
+          }
+        }
+      ],
+      "confidence": 92
+    },
+    {
+      "id": "cbc-history",
+      "variant": "contrast",
+      "ms": 2348,
+      "rawText": "HEMATOLOGY - SYNTHETIC HISTORICAL COLUMNS\n\nTest Name       2026-12-20      2026-11-20      Reference Range\nWBC Count       8,430 /mm3      9,210 /mm3      4,000 - 10,000\nRBC Count       4.73 mil/mm3    4.61 mil/mm3    4.5 - 6.0\nHemoglobin      12.7 g/dL      12.4 g/dL      12 - 16\nHematocrit       38.6 %         37.9 %         36 - 46\nPathologist comments: Original column dates must stay visible\n",
+      "fields": [
+        {
+          "id": "field-3",
+          "label": "WBC",
+          "originalLabel": "WBC",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 4
+          },
+          "referenceRange": "",
+          "sourceText": "WBC Count       8,430 /mm3      9,210 /mm3      4,000 - 10,000",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "WBC"
+          }
+        },
+        {
+          "id": "field-4",
+          "label": "RBC",
+          "originalLabel": "RBC",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 5
+          },
+          "referenceRange": "",
+          "sourceText": "RBC Count       4.73 mil/mm3    4.61 mil/mm3    4.5 - 6.0",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "RBC"
+          }
+        },
+        {
+          "id": "field-5",
+          "label": "Hemoglobin",
+          "originalLabel": "Hemoglobin",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 6
+          },
+          "referenceRange": "",
+          "sourceText": "Hemoglobin      12.7 g/dL      12.4 g/dL      12 - 16",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Hemoglobin"
+          }
+        },
+        {
+          "id": "field-6",
+          "label": "Hematocrit",
+          "originalLabel": "Hematocrit",
+          "value": "",
+          "rawValue": "",
+          "unit": "",
+          "originalUnit": "",
+          "destination": "",
+          "category": "laboratory_tests",
+          "observedAt": "",
+          "reportDate": "",
+          "sourceLocation": {
+            "line": 7
+          },
+          "referenceRange": "",
+          "sourceText": "Hematocrit       38.6 %         37.9 %         36 - 46",
+          "reviewStatus": "pending",
+          "parsingReliability": "uncertain",
+          "ocrConfidence": 92,
+          "section": "laboratory",
+          "structuredResult": {
+            "type": "textual",
+            "original": ""
+          },
+          "laboratory": {
+            "originalTestLabel": "Hematocrit"
+          }
+        }
+      ],
+      "confidence": 92
+    },
+    {
+      "id": "multi-column",
+      "variant": "original",
+      "ms": 1623,
+      "rawText": "ANTENATAL CARD - SYNTHETIC BLANK FORM\nVisit date:          Blood pressure:\n\nWeight:             Fundal height:\n\nLaboratory:           Ultrasound:\n\nInstructions: Blank boxes do not contain patient findings\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "multi-column",
+      "variant": "grayscale",
+      "ms": 1506,
+      "rawText": "ANTENATAL CARD - SYNTHETIC BLANK FORM\nVisit date:          Blood pressure:\n\nWeight:             Fundal height:\n\nLaboratory:           Ultrasound:\n\nInstructions: Blank boxes do not contain patient findings\n",
+      "fields": [],
+      "confidence": 95
+    },
+    {
+      "id": "multi-column",
+      "variant": "contrast",
+      "ms": 1591,
+      "rawText": "ANTENATAL CARD - SYNTHETIC BLANK FORM\nVisit date:         Blood pressure:\n\nWeight:             Fundal height:\n\nLaboratory:          Ultrasound:\n\nInstructions: Blank boxes do not contain patient findings\n",
+      "fields": [],
+      "confidence": 95
+    }
+  ]
+}

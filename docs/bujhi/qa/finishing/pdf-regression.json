@@ -1,0 +1,20 @@
+[
+  {
+    "id": "mixed",
+    "actualProcessing": true,
+    "pageProvenance": "Protein selected source page 2; modal page change and focus checked",
+    "writes": []
+  },
+  {
+    "id": "scanned",
+    "actualProcessing": true,
+    "pageProvenance": "scanned PDF OCR exercised",
+    "writes": []
+  },
+  {
+    "id": "multi-images",
+    "actualProcessing": true,
+    "pageProvenance": "Protein selected source page 2; modal page change and focus checked",
+    "writes": []
+  }
+]

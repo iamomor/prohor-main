@@ -15,7 +15,7 @@ export const roleDetailsSchema = z.strictObject({
 export type RoleDetails = z.infer<typeof roleDetailsSchema>;
 export const emptyRoleDetails: RoleDetails = { phone: "", district: "", careStage: "", supporterType: "",
   qualification: "", specialty: "", serviceArea: "" };
-const phone = z.string().trim().max(32).regex(/^[0-9+() -]*$/);
+const phone = z.string().trim().max(32).regex(/^[0-9০-৯+() -]*$/);
 export const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 // Signup keeps the narrower roleDetailsSchema; these extra self-reported fields are edited after setup.
 export const profileDetailsSchema = roleDetailsSchema.extend({

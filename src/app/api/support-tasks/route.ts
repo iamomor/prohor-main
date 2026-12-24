@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { readIdentity } from "@/lib/auth/access";
@@ -104,8 +105,10 @@ export async function POST(request: Request) {
       if (fallback.error) return failure(fallback.error);
       // The task really was assigned on this path too, so the assignee
       // gets the same generic task alert as the main path.
-      if (typeof fallback.data === "string")
-        await notifyTaskCounterpart(fallback.data, identity.profile.user_id);
+      if (typeof fallback.data === "string") {
+        const taskId = fallback.data;
+        after(() => notifyTaskCounterpart(taskId, identity.profile.user_id));
+      }
       return respond({ id: fallback.data, status: "assigned", limited: true });
     }
     if (error) return failure(error);
@@ -122,7 +125,9 @@ export async function POST(request: Request) {
           ? data
           : null
         : action.taskId;
-    if (notifyTaskId) await notifyTaskCounterpart(notifyTaskId, identity.profile.user_id);
+    // The task is saved; SMS/push must not hold the response (and her
+    // "Saving…" button) hostage behind it.
+    if (notifyTaskId) after(() => notifyTaskCounterpart(notifyTaskId, identity.profile.user_id));
     return respond(action.action === "assign" ? { id: data, status: "assigned" } : { status: data });
   } catch { return respond({ code: "unavailable" }, 503); }
 }

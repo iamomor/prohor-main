@@ -1,7 +1,7 @@
 /** Optional presentation preferences. NOT diagnostic, clinical, or consent data. */
 export const themeIds = ["quiet-garden", "original-rose", "morning-mist"] as const;
 export type ProhorTheme = (typeof themeIds)[number];
-export type ProhorTextScale = "default" | "large" | "extra-large";
+export type ProhorTextScale = "default" | "large" | "extra-large" | "huge";
 export type ProhorCommunication = "text" | "aac";
 export type ProhorLanguage = "bn" | "en";
 export type ProhorLayoutDensity = "comfortable" | "compact" | "spacious";
@@ -60,6 +60,9 @@ export const DEFAULT_PROHOR_PREFERENCES: ProhorAccessPreferences = {
 };
 
 export const ACCESS_PREFERENCES_KEY = "prohor-access-preferences-v1";
+/** Language-only cookie mirror so the server can render her saved language
+ * in the first paint instead of flashing Bangla before hydration. */
+export const LANGUAGE_COOKIE = "prohor-language";
 export const READING_PREFERENCES_KEY = "prohor-home-reading-v1";
 const KEY = ACCESS_PREFERENCES_KEY;
 const PREFERENCES_SCHEMA_VERSION = 5;
@@ -69,7 +72,7 @@ let transientPreferences: ProhorAccessPreferences | null = null;
 export const accessPreferencesAreDurable = () => transientPreferences === null;
 const isTheme = (v: unknown): v is ProhorTheme => themeIds.includes(v as ProhorTheme);
 const isTextScale = (v: unknown): v is ProhorTextScale =>
-  v === "default" || v === "large" || v === "extra-large";
+  v === "default" || v === "large" || v === "extra-large" || v === "huge";
 const isLayoutDensity = (v: unknown): v is ProhorLayoutDensity =>
   v === "comfortable" || v === "compact" || v === "spacious";
 
@@ -217,6 +220,9 @@ export function saveLocalPreferences(preferences: ProhorAccessPreferences): void
       ...canonicalPreferences,
       _schemaVersion: PREFERENCES_SCHEMA_VERSION,
     });
+  try {
+    document.cookie = `${LANGUAGE_COOKIE}=${sanitized.language}; path=/; max-age=31536000; samesite=lax`;
+  } catch { /* cookie mirror is best-effort; localStorage stays the source */ }
   try {
     localStorage.setItem(KEY, storedValue);
     transientPreferences = null;
