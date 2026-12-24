@@ -201,11 +201,21 @@ export function AuthShell({
     if (heading) heading.tabIndex = -1;
     (heading ?? main)?.focus();
   }, [routePath, menuOpen]);
+  const closeMenuRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeMenuRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>("[data-menu-button]")?.focus());
   }, []);
+  useEffect(() => { closeMenuRef.current = closeMenu; }, [closeMenu]);
   const closeIfCurrentPage = useCallback((href: string) => {
     if (href === window.location.pathname) closeMenu();
   }, [closeMenu]);
@@ -235,7 +245,7 @@ export function AuthShell({
     }
     if (event.key !== "Tab" || !drawer.current) return;
     const focusable = drawer.current.querySelectorAll<HTMLElement>(
-      "a[href], button:not([disabled])",
+      "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex='-1'])",
     );
     const first = focusable[0],
       last = focusable[focusable.length - 1];
@@ -372,7 +382,7 @@ export function AuthShell({
           />
           <span className="grid min-w-0 leading-snug">
             <span className="[overflow-wrap:break-word]">{t(item)}</span>
-            {item.module && (
+            {item.module && !item.hideModuleLabel && (
               <span
                 lang="en"
                 className="text-[0.7rem] font-medium text-pro-muted"
@@ -445,8 +455,8 @@ export function AuthShell({
             {/* Non-mother roles already have Account in the sidebar card and
                 nav; only the mother's distinct sharing link belongs here. */}
             {mother && <Link
-              href="/app/care"
-              onClick={onNavigate ? () => onNavigate("/app/care") : undefined}
+              href="/app/bondhon"
+              onClick={onNavigate ? () => onNavigate("/app/bondhon") : undefined}
               className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-pro-primary hover:underline"
             >
               {t({ en: "Manage what you share", bn: "শেয়ার নিয়ন্ত্রণ করুন" })}
@@ -528,6 +538,7 @@ export function AuthShell({
             />
             <div
               ref={drawer}
+              id="auth-menu-drawer"
               role="dialog"
               aria-modal="true"
               aria-label={t({ en: "Menu", bn: "মেনু" })}
@@ -561,6 +572,7 @@ export function AuthShell({
                 type="button"
                 onClick={() => setMenuOpen(true)}
                 aria-expanded={menuOpen}
+                aria-controls="auth-menu-drawer"
                 aria-label={t({ en: "Open menu", bn: "মেনু খুলুন" })}
                 className="grid size-11 shrink-0 place-items-center rounded-control border border-pro-border text-pro-text hover:bg-pro-surface focus-visible:outline-3 focus-visible:outline-pro-focus lg:hidden"
               >
@@ -654,7 +666,7 @@ export function AuthShell({
               {([
                 ["tel:999", Phone, { en: "999 · National emergency service", bn: "৯৯৯ · জাতীয় জরুরি সেবা" }, { en: "Opens your phone dialer", bn: "ফোনের ডায়ালার খুলবে" }],
                 ["tel:16263", Phone, { en: "16263 · Health advice line", bn: "১৬২৬৩ · স্বাস্থ্য বাতায়ন" }, { en: "Opens your phone dialer", bn: "ফোনের ডায়ালার খুলবে" }],
-                ["/safety/information", ShieldCheck, { en: "Read or listen to warning signs", bn: "বিপদচিহ্ন দেখুন ও শুনুন" }, { en: "Shonket", bn: "সংকেত" }],
+                ["/app/safety/information", ShieldCheck, { en: "Read or listen to warning signs", bn: "বিপদচিহ্ন দেখুন ও শুনুন" }, { en: "Shonket", bn: "সংকেত" }],
                 ["/app/care/new", MessageCircle, { en: "Write a help request", bn: "সাহায্যের বার্তা লিখুন" }, { en: "Review before sending", bn: "পাঠানোর আগে দেখে নিন" }],
                 ["/app/safety/first-24-hours", CalendarDays, { en: "The first 24 hours", bn: "প্রথম ২৪ ঘণ্টা" }, { en: "After birth", bn: "জন্মের পরের দিনের পরিকল্পনা" }],
               ] as const).map(([href, Icon, title, hint]) => {

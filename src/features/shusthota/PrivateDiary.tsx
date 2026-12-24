@@ -8,6 +8,7 @@ import { peekVoiceHandoff, subscribeVoiceHandoff, takeVoiceHandoff } from "@/fea
 import { AACComposer, HeldAacText, mergeAacText, ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 import { loadDiaryEntries, saveDiaryEntry, shusthotaErrorCopy, type DiaryHistoryEntry } from "./api";
 import styles from "./ShusthotaOverview.module.css";
+import { characterCount } from "./format";
 
 const copy = {
   title: { en: "A private space for your words", bn: "আপনার কথার জন্য ব্যক্তিগত একটি জায়গা" },
@@ -34,6 +35,7 @@ export function PrivateDiary() {
   const { language, t } = useLanguage();
   const id = useId();
   const submitting = useRef(false);
+  const pendingSave = useRef<{ key: string; fingerprint: string; occurredAt: string } | null>(null);
   const historyRequest = useRef<AbortController | null>(null);
   // A confirmed Prohor Voice diary draft arrives in memory only; it is never sent to a model or saved until she saves.
   const [text, setText] = useState(() => peekVoiceHandoff("draft", (handoff) => handoff.module === "shusthota")?.text ?? "");
@@ -87,7 +89,13 @@ export function PrivateDiary() {
     setSaving(true);
     setSaveStatus(null);
     try {
-      await saveDiaryEntry(value);
+      // Frozen attempt: a retry of the same page reuses the key and the
+      // timestamp, so a lost response cannot save the page twice.
+      if (!pendingSave.current || pendingSave.current.fingerprint !== value)
+        pendingSave.current = { key: crypto.randomUUID(), fingerprint: value, occurredAt: new Date().toISOString() };
+      const submission = pendingSave.current;
+      await saveDiaryEntry(value, submission.occurredAt, { retryKey: submission.key });
+      pendingSave.current = null;
       setText("");
       setSaveStatus({ kind: "success", message: t(copy.saved) });
       await load();
@@ -111,7 +119,7 @@ export function PrivateDiary() {
           <span className="font-semibold">{t(copy.label)}</span>
           <span id={`${id}-hint`} className="pro-muted text-sm leading-relaxed">{t(copy.hint)}</span>
           <textarea id={`${id}-note`} data-voice-target="shusthota" value={text} onChange={event => { setText(event.target.value); if (saveStatus?.kind === "success") setSaveStatus(null); }} maxLength={10000} rows={7} aria-describedby={`${id}-hint ${id}-count`} placeholder={t(copy.placeholder)} className={`${styles.journalPaper} min-h-44 w-full resize-y rounded-field border border-pro-control-border px-4 py-3 text-base leading-relaxed text-pro-text placeholder:text-pro-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-pro-focus`} />
-          <span id={`${id}-count`} className="pro-muted text-sm tabular-nums">{text.length}/10000</span>
+          <span id={`${id}-count`} className="pro-muted text-sm tabular-nums">{characterCount(text.length, 10000, t({ en: "characters", bn: "অক্ষর" }), language)}</span>
         </label>
         <VoiceDictationButton language={language === "en" ? "en" : "bn"} value={text} maxLength={10000} onChange={setText} />
         <AACComposer initialLanguage={language === "en" ? "en" : "bn"} targetLabel={t({ en: "Add to private note", bn: "ব্যক্তিগত নোটে যোগ করুন" })} onInsert={phrase => {

@@ -36,6 +36,34 @@ export function characterCount(used: number, max: number, word: string, language
   return `${shusthotaNumber(used, language)} / ${shusthotaNumber(max, language)}${NBSP}${word}`;
 }
 
+/** Preview cut on a grapheme boundary: never split a Bangla conjunct,
+ *  combining mark, emoji or surrogate pair in half. */
+export function graphemePreview(text: string, maxGraphemes: number): string {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    const parts = [...segmenter.segment(text)];
+    if (parts.length <= maxGraphemes) return text;
+    return `${parts.slice(0, maxGraphemes).map(part => part.segment).join("")}…`;
+  }
+  const chars = [...text];
+  return chars.length <= maxGraphemes ? text : `${chars.slice(0, maxGraphemes).join("")}…`;
+}
+
+/** Honest age of a reading, for headers that show its value. */
+export function ageWords(observedAt: string, now: number): { en: string; bn: string } {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(observedAt)) / 60_000));
+  if (!Number.isFinite(minutes) || minutes < 1) return { en: "just now", bn: "এইমাত্র" };
+  if (minutes < 60) return {
+    en: `${minutes.toLocaleString("en-BD")} ${minutes === 1 ? "minute" : "minutes"} ago`,
+    bn: `${minutes.toLocaleString("bn-BD-u-nu-beng")} মিনিট আগে`,
+  };
+  const hours = Math.floor(minutes / 60);
+  return {
+    en: `${hours.toLocaleString("en-BD")} ${hours === 1 ? "hour" : "hours"} ago`,
+    bn: `${hours.toLocaleString("bn-BD-u-nu-beng")} ঘণ্টা আগে`,
+  };
+}
+
 /** Dhaka calendar day (YYYY-MM-DD) for a timestamp. */
 export function dhakaDayKey(now: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

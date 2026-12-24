@@ -590,9 +590,9 @@ export const currentApiContracts = {
   },
   "PUT /api/ai/shusthota-consent": {
     source: "src/app/api/ai/shusthota-consent/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
-    // expectedUpdatedAt preconditions the write on the row version read;
+    // expectedUpdatedAt (required, null = no row when read) preconditions the write;
     // a moved row is a 409 and the client re-pulls instead of overwriting.
-    request: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }), expectedUpdatedAt: z.string().nullable().optional() }),
+    request: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }), expectedUpdatedAt: z.string().nullable() }),
     responses: {
       200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }), updatedAt: z.string().nullable() }),
       400: z.strictObject({ code: z.literal("invalid") }),
@@ -605,7 +605,7 @@ export const currentApiContracts = {
   "PATCH /api/ai/shusthota-consent": {
     source: "src/app/api/ai/shusthota-consent/route.ts", status: "Limited", owners: ["Samin", "Omor"], auth: "mother",
     // Per-feature toggle: updates only that consent column.
-    request: z.strictObject({ feature: z.enum(["reflection", "finder", "outdoor", "stage", "voice"]), enabled: z.boolean(), expectedUpdatedAt: z.string().nullable().optional() }),
+    request: z.strictObject({ feature: z.enum(["reflection", "finder", "outdoor", "stage", "voice"]), enabled: z.boolean(), expectedUpdatedAt: z.string().nullable() }),
     responses: {
       200: z.strictObject({ enabled: z.strictObject({ reflection: z.boolean(), finder: z.boolean(), outdoor: z.boolean(), stage: z.boolean(), voice: z.boolean() }), updatedAt: z.string().nullable() }),
       400: z.strictObject({ code: z.literal("invalid") }),

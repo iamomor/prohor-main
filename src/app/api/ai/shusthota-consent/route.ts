@@ -87,7 +87,10 @@ export async function PUT(request: Request) {
   const body = await boundedJson(request, 512).catch(() => null);
   const consent = parseConsent(body);
   const expectedUpdatedAt = parseExpectedUpdatedAt(body);
-  if (!consent || (body !== null && typeof body === "object" && "expectedUpdatedAt" in body && expectedUpdatedAt === undefined))
+  // The precondition is required (null = "no row when I read"): an
+  // unpreconditioned full-set PUT silently overwrites another device's
+  // newer choices (lost update).
+  if (!consent || expectedUpdatedAt === undefined)
     return jsonNoStore({ code: "invalid" }, 400);
   return writeResponse(request, (db, userId) => writeAiConsent(db, userId, consent, expectedUpdatedAt));
 }
@@ -103,8 +106,7 @@ export async function PATCH(request: Request) {
     { feature?: unknown; enabled?: unknown; expectedUpdatedAt?: unknown } | null;
   const feature = AI_CONSENT_FEATURES.find(item => item === body?.feature) as AiConsentFeature | undefined;
   const expectedUpdatedAt = parseExpectedUpdatedAt(body);
-  if (!feature || typeof body?.enabled !== "boolean"
-    || (body !== null && "expectedUpdatedAt" in body && expectedUpdatedAt === undefined))
+  if (!feature || typeof body?.enabled !== "boolean" || expectedUpdatedAt === undefined)
     return jsonNoStore({ code: "invalid" }, 400);
   const enabled = body.enabled;
   return writeResponse(request, (db, userId) => patchAiConsentFeature(db, userId, feature, enabled, expectedUpdatedAt));

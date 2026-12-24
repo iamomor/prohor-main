@@ -1467,7 +1467,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>}
                 </section>}
-                <nav className="jr-v4-rail-block jr-module-links" aria-label={L("Related PROHOR tools", "প্রহরে যুক্ত")}>
+                <nav className="jr-v4-rail-block jr-module-links lg:hidden" aria-label={L("Related PROHOR tools", "প্রহরে যুক্ত")}>
                   <p className="mb-2 text-sm font-semibold text-pro-muted">{L("Related PROHOR tools", "প্রহরে যুক্ত")}</p>
                   {([["/app/safety", ShieldCheck, L("Shonket", "সংকেত"), L("Warning signs and urgent help", "বিপদচিহ্ন ও জরুরি")], ["/app/bujhi", FileText, L("Bujhi", "বুঝি"), L("Understand a report", "রিপোর্ট বুঝুন")], ["/app/bondhon", HeartHandshake, L("Bondhon", "বন্ধন"), L("Family and care providers", "পরিবার ও স্বাস্থ্যকর্মী")], ["/app/ask", MessageCircle, L("Barta", "বার্তা"), L("Ask a question", "প্রশ্ন জিজ্ঞাসা")]] as const).map(([href, Icon, name, hint]) =>
                     <Link key={href} href={href} className="jr-action-row"><span className="jr-row-icon"><Icon size={18} aria-hidden="true" /></span><span><b>{name}</b><small>{hint}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>)}

@@ -15,13 +15,13 @@ test("AI toggles show loading, never false OFF, until consent resolves", () => {
 
 test("calm count: loading state + visit sessions always counted once", () => {
   assert.match(read(`${S}CalmSupport.tsx`), /useState<number \| null>\(null\)/);
-  assert.match(read(`${S}weekly-recap.ts`), /visitSessions\.push\(stamp\)/);
-  assert.match(read(`${S}weekly-recap.ts`), /new Set\(\[\.\.\.stored, \.\.\.recentOnly\(visitSessions, now\)\]\)\.size/);
+  assert.match(read(`${S}weekly-recap.ts`), /visitSessions\.push\(\{ stamp, owner: deviceOwnerId\(\) \}\)/);
+  assert.match(read(`${S}weekly-recap.ts`), /session\.owner === deviceOwnerId\(\)/);
 });
 
 test("share dialog never claims nothing shared when active shares exist", () => {
   const share = read(`${S}ShareSupport.tsx`);
-  assert.match(share, /grants\.length > 0/);
+  assert.match(share, /visibleGrants\.length > 0/);
   assert.match(share, /not sent to anyone yet/); // standalone grants are not active sharing
   assert.match(share, /Sample \/ demo share/);
 });

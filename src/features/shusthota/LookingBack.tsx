@@ -82,7 +82,7 @@ function DateField({ label, value, max, language, describedBy, onChange, onState
   describedBy?: string; onChange: (iso: string) => void; onStateChange?: (state: DateState) => void;
 }) {
   const { t } = useLanguage();
-  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-GB";
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
   const digits = (text: string) => text.replace(/[০-৯]/gu, ch => String("০১২৩৪৫৬৭৮৯".indexOf(ch))).replace(/\D/gu, "");
   const shown = (iso: string) => {
     if (!iso) return "";
@@ -122,13 +122,26 @@ function DateField({ label, value, max, language, describedBy, onChange, onState
     onStateChange?.(next);
     onChange(iso);
   }
-  function handle(raw: string) {
+  function handle(raw: string, caretDigits = -1, input?: HTMLInputElement) {
     const all = digits(raw).slice(0, 8);
     const parts = [all.slice(0, 2), all.slice(2, 4), all.slice(4, 8)].filter(Boolean);
     const formatted = parts.join("/");
     // The typed text is always preserved (invalid and future dates too);
     // only the applied filter value is withheld until the date is usable.
-    setText(language === "bn" ? formatted.replace(/\d/gu, ch => "০১২৩৪৫৬৭৮৯"[Number(ch)]) : formatted);
+    const nextText = language === "bn" ? formatted.replace(/\d/gu, ch => "০১২৩৪৫৬৭৮৯"[Number(ch)]) : formatted;
+    setText(nextText);
+    // Reformatting must not throw the caret to the end while she edits the
+    // middle of the date: restore it after the same number of digits.
+    if (input && caretDigits >= 0) {
+      requestAnimationFrame(() => {
+        let seen = 0; let pos = nextText.length;
+        for (let i = 0; i < nextText.length; i += 1) {
+          if (/[0-9০-৯]/u.test(nextText[i])) seen += 1;
+          if (seen >= caretDigits) { pos = i + 1; break; }
+        }
+        try { input.setSelectionRange(caretDigits === 0 ? 0 : pos, caretDigits === 0 ? 0 : pos); } catch { /* not focused */ }
+      });
+    }
     if (all.length === 0) { report("empty", ""); return; }
     if (all.length < 8) { report("partial", ""); return; }
     const day = Number(all.slice(0, 2)), month = Number(all.slice(2, 4)), year = Number(all.slice(4, 8));
@@ -141,11 +154,13 @@ function DateField({ label, value, max, language, describedBy, onChange, onState
   const invalid = state === "invalid" || state === "future";
   return (
     <label className="f">{label}
-      <input type="text" inputMode="numeric" autoComplete="off" lang={language === "bn" ? "bn-BD-u-nu-beng" : "en-GB"}
+      <input type="text" inputMode="numeric" autoComplete="off" lang={language === "bn" ? "bn-BD-u-nu-beng" : "en-BD"}
         value={text} placeholder={language === "bn" ? "দিন/মাস/বছর" : "dd/mm/yyyy"}
         aria-invalid={invalid || undefined}
         aria-describedby={[describedBy, hintId].filter(Boolean).join(" ") || undefined}
-        onChange={event => handle(event.target.value)} />
+        onChange={event => handle(event.target.value,
+          digits(event.target.value.slice(0, event.target.selectionStart ?? event.target.value.length)).length,
+          event.target)} />
       <span className="xs" id={hintId} style={invalid ? { color: "var(--warn)" } : undefined}>
         {state === "future"
           ? t({ en: "That date is in the future, so it was not applied. Your typed date is still here — change it to today or earlier.", bn: "ওই তারিখটি ভবিষ্যতের, তাই প্রয়োগ করা হয়নি। আপনার লেখা তারিখটি এখানেই আছে — আজ বা আগের তারিখ দিন।" })
@@ -178,9 +193,14 @@ function canonicalItems(items: Item[]): Item[] {
     if (item.eventType === "completion_undone") continue;
     if (item.eventType === "completed" && undoneIds.has(item.id)) continue;
     const day = dayKey(item.at);
+    // Water is keyed by its own row id: two identical pours at the same
+    // moment are two pours, not one. Other kinds keep exact-duplicate
+    // folding so an optimistic row and its server row count once.
     const key = item.cat === "habit" && item.habitId
       ? `habit|${item.habitId}|${item.eventType ?? ""}|${day}`
-      : `${item.cat}|${item.at}|${item.value}`;
+      : item.cat === "hydration"
+        ? `hydration|${item.id}`
+        : `${item.cat}|${item.at}|${item.value}`;
     if (seen.has(key)) continue;
     seen.add(key);
     kept.push(item);
@@ -192,11 +212,18 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   const { language, t } = useLanguage();
   const id = useId();
   const ai = useAiDemo();
-  const today = dayKey(new Date(renderedAt).toISOString());
-  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-GB";
+  const [nowMs, setNowMs] = useState(renderedAt);
+  useEffect(() => {
+    const tick = () => setNowMs(Date.now());
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
+  }, []);
+  const today = dayKey(new Date(nowMs).toISOString());
+  const locale = language === "bn" ? "bn-BD-u-nu-beng" : "en-BD";
   const [items, setItems] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Words | null>(null);
   const [partial, setPartial] = useState(false);
   const [view, setView] = useState<View>("cal");
   const [month, setMonth] = useState(monthOf(today));
@@ -212,6 +239,14 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   const [span, setSpan] = useState<7 | 30>(7);
   // Timeline renders a capped page first; show-more reveals the next page.
   const [timelineShown, setTimelineShown] = useState(50);
+  const [dayShown, setDayShown] = useState(50);
+  const prevToday = useRef(today);
+  useEffect(() => {
+    if (prevToday.current === today) return;
+    const wasToday = selected === prevToday.current;
+    prevToday.current = today;
+    if (wasToday) { setSelected(today); setMonth(monthOf(today)); }
+  }, [today, selected]);
   const request = useRef<AbortController | null>(null);
   // Load sequence + invalidation epoch: a load that started before a
   // check-in/water deletion must never apply its pre-delete rows over the
@@ -270,25 +305,28 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
     request.current = controller;
     const seq = ++loadSeq.current;
     const firstLoad = !loadedOnce.current;
-    if (firstLoad) { setLoading(true); setError(""); setPartial(false); setReflectionRows(null); }
+    if (firstLoad) { setLoading(true); setError(null); setPartial(false); setReflectionRows(null); }
     try {
       const [wellness, water, habits, prefs] = await Promise.allSettled([loadWellnessEntries(controller.signal), getHydration("history", controller.signal), getCombinedHabitEvents(), getActivityPreferences()]);
       if (controller.signal.aborted || seq !== loadSeq.current || seq <= invalidatedBefore.current) return;
-      if (wellness.status === "rejected") throw wellness.reason;
-      const next: Item[] = [...fromWellness(wellness.value)];
+      // One failed source must not discard the rest: whatever answered is
+      // shown, labelled partial. Only a total failure is an error.
+      if (wellness.status === "rejected" && water.status === "rejected"
+        && habits.status === "rejected" && prefs.status === "rejected") throw wellness.reason;
+      const next: Item[] = wellness.status === "fulfilled" ? [...fromWellness(wellness.value)] : [];
       if (water.status === "fulfilled") next.push(...water.value.map(e => ({ id: e.id, cat: "hydration" as const, at: e.occurred_at, value: String(e.amount_ml) })));
       if (habits.status === "fulfilled") next.push(...habits.value.map(e => ({ id: e.id, cat: "habit" as const, at: e.occurred_at, value: `${e.habit_label} · ${e.event_type}`, habitId: e.habit_id, eventType: e.event_type, relatedId: e.related_event_id })));
       if (prefs.status === "fulfilled") next.push(...prefs.value.map(e => ({ id: e.id, cat: "preference" as const, at: e.occurred_at, value: e.preferences.length ? e.preferences.join("\u001f") : "none" })));
       loadedOnce.current = true;
-      setError("");
-      setPartial(water.status === "rejected" || habits.status === "rejected" || prefs.status === "rejected");
+      setError(null);
+      setPartial(wellness.status === "rejected" || water.status === "rejected" || habits.status === "rejected" || prefs.status === "rejected");
       setItems(canonicalItems(next));
-      setReflectionRows({
+      setReflectionRows(wellness.status === "fulfilled" ? {
         checkIns: wellness.value.map(({ id, occurred_at, mood, energy }) => ({ id, occurred_at, mood, energy })),
         water: water.status === "fulfilled" ? water.value : null,
-      });
+      } : null);
     } catch (cause) {
-      if (!controller.signal.aborted && seq === loadSeq.current && seq > invalidatedBefore.current) setError(t(shusthotaErrorCopy(cause, "load")));
+      if (!controller.signal.aborted && seq === loadSeq.current && seq > invalidatedBefore.current) setError(shusthotaErrorCopy(cause, "load"));
     } finally {
       if (!controller.signal.aborted && seq === loadSeq.current) setLoading(false);
     }
@@ -342,8 +380,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
         const added = detail.added;
         setItems(current => canonicalItems([...current, { id: added.id, cat: "hydration" as const, at: added.occurred_at, value: String(added.amount_ml) }]));
         setReflectionRows(current => current?.water
-          ? { ...current, water: current.water.some(row => row.id === added.id
-              || (row.amount_ml === added.amount_ml && row.occurred_at === added.occurred_at)) ? current.water : [...current.water, added] }
+          ? { ...current, water: current.water.some(row => row.id === added.id) ? current.water : [...current.water, added] }
           : current);
       }
       if (detail?.removedId) {
@@ -436,7 +473,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   const views: { value: View; label: Words }[] = [
     { value: "cal", label: { en: "Calendar", bn: "ক্যালেন্ডার" } },
     { value: "tl", label: { en: "Timeline", bn: "সময়রেখা" } },
-    { value: "st", label: span === 7 ? { en: "This week", bn: "এই সপ্তাহ" } : { en: `Last ${(30).toLocaleString("en-GB")} days`, bn: `শেষ ${(30).toLocaleString("bn-BD-u-nu-beng")} দিন` } },
+    { value: "st", label: span === 7 ? { en: "This week", bn: "এই সপ্তাহ" } : { en: `Last ${(30).toLocaleString("en-BD")} days`, bn: `শেষ ${(30).toLocaleString("bn-BD-u-nu-beng")} দিন` } },
   ];
   const bars = (rows: (readonly [string, number])[]) => rows.length ? rows.map(([name, count]) => <div className="bar" key={name}><span>{name}</span><span className="t"><i style={{ width: `${Math.min(100, (count / span) * 100)}%` }} /></span><span className="mu">{count.toLocaleString(locale)} {t({ en: "d", bn: "দিন" })}</span></div>) : <p className="sm mu">{t({ en: "Nothing noted in this period.", bn: "এই সময়ে কিছু নোট করা হয়নি।" })}</p>;
   const fmt = (value: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...opts, timeZone: "Asia/Dhaka" }).format(fromKey(value));
@@ -462,7 +499,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
           <div className="lb-skeleton" aria-hidden="true"><i /><i /><i /><i /></div>
         </div>
       )}
-      {error && <p className="note w" role="alert">{error} <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
+      {error && <p className="note w" role="alert">{t(error)} <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
       {showBodies && filterActive && !rangeInvalid && !futureRange && (
         <p className="note lb-filter-banner" role="status">
           {t({ en: "A filter is applied to the calendar, timeline and period view below. ", bn: "নিচের ক্যালেন্ডার, সময়রেখা ও সময়কালের দৃশ্যে ফিল্টার প্রয়োগ হয়েছে। " })}
@@ -504,11 +541,23 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
                 const cats = byDay.get(day) ?? [];
                 return <button key={day} type="button" className={`day${outside ? " o" : ""}${day === today ? " t" : ""}${future ? " future" : ""}`}
                   disabled={future} aria-pressed={day === selected} data-calendar-date={day}
+                  tabIndex={day === selected || (selected > today && day === today) ? 0 : -1}
+                  onKeyDown={event => {
+                    const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1
+                      : event.key === "ArrowDown" ? 7 : event.key === "ArrowUp" ? -7 : 0;
+                    if (!delta) return;
+                    event.preventDefault();
+                    const next = shift(day, delta);
+                    if (next > today) return;
+                    setSelected(next);
+                    if (monthOf(next) !== month) setMonth(monthOf(next));
+                    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-calendar-date="${next}"]`)?.focus());
+                  }}
                   title={future ? t({ en: "Future", bn: "ভবিষ্যৎ" }) : undefined}
                   aria-label={future
                     ? `${fmt(day, { dateStyle: "full" })} — ${t({ en: "Future, not available yet", bn: "ভবিষ্যৎ, এখনও আসেনি" })}`
                     : `${fmt(day, { dateStyle: "full" })}, ${cats.length.toLocaleString(locale)} ${cats.length === 1 ? t({ en: "entry type", bn: "ধরনের এন্ট্রি" }) : t({ en: "entry types", bn: "ধরনের এন্ট্রি" })}`}
-                  onClick={() => { setSelected(day); if (outside) setMonth(monthOf(day)); }}>
+                  onClick={() => { setSelected(day); setDayShown(50); if (outside) setMonth(monthOf(day)); }}>
                   <span style={{ position: "relative", zIndex: 1 }}>{Number(day.slice(8)).toLocaleString(locale)}</span>
                   {future && !outside && <span className="future-label">{t({ en: "Future", bn: "ভবিষ্যৎ" })}</span>}
                   {cats.length > 0 && !future && <span className="d">{cats.map(item => <i key={item} className={catMeta[item].cls} />)}</span>}
@@ -524,7 +573,8 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
               label={t({ en: "Read this day aloud", bn: "এই দিনটি পড়ে শোনান" })} />}
             <div>{selected > today
               ? <p className="sm mu" style={{ marginTop: 8 }}>{t({ en: "This day is in the future. Entries can only be noted up to today.", bn: "এই দিনটি ভবিষ্যতের। আজ পর্যন্তই এন্ট্রি নোট করা যায়।" })}</p>
-              : dayItems.length ? dayItems.map(item => <div className="ent" key={item.id}><b className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%" }} /> {t(catMeta[item.cat].label)}</b><p className="sm" style={item.cat === "rest" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}>{display(item)}</p></div>)
+              : dayItems.length ? <>{dayItems.slice(0, dayShown).map(item => <div className="ent" key={item.id}><b className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%" }} /> {t(catMeta[item.cat].label)}</b><p className="sm" style={item.cat === "rest" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}>{display(item)}</p></div>)}
+              {dayShown < dayItems.length && <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => setDayShown(value => value + 50)}>{t({ en: `Show more entries (${Math.min(dayShown, dayItems.length).toLocaleString(locale)} of ${dayItems.length.toLocaleString(locale)} shown)`, bn: `আরও এন্ট্রি দেখান (${dayItems.length.toLocaleString(locale)} টির মধ্যে ${Math.min(dayShown, dayItems.length).toLocaleString(locale)} টি দেখানো হচ্ছে)` })}</button>}</>
               : <p className="sm mu" style={{ marginTop: 8 }}>{filterActive
                   ? t({ en: "Nothing noted on this day for this filter.", bn: "এই ফিল্টারে এই দিনে কিছু নোট করা হয়নি।" })
                   : t({ en: "Nothing noted on this day.", bn: "এই দিনে কিছু নোট করা হয়নি।" })}</p>}</div>
@@ -596,7 +646,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
       <div className="aicard" id="refl" style={{ marginTop: 20 }}>
         <div className="row sb"><b>{span === 7
           ? t({ en: "Your week, arranged for you", bn: "আপনার সপ্তাহ, আপনার জন্য সাজানো" })
-          : t({ en: `Your last ${(30).toLocaleString("en-GB")} days, arranged for you`, bn: `আপনার শেষ ${(30).toLocaleString("bn-BD-u-nu-beng")} দিন, আপনার জন্য সাজানো` })}</b><span><AiBadge>{t({ en: "AI · sample only", bn: "এআই · শুধু নমুনা" })}</AiBadge> <StatusLabel kind="limited">{t({ en: "Personal counts on device", bn: "ব্যক্তিগত হিসাব ডিভাইসে" })}</StatusLabel></span></div>
+          : t({ en: `Your last ${(30).toLocaleString("en-BD")} days, arranged for you`, bn: `আপনার শেষ ${(30).toLocaleString("bn-BD-u-nu-beng")} দিন, আপনার জন্য সাজানো` })}</b><span><AiBadge>{t({ en: "AI · sample only", bn: "এআই · শুধু নমুনা" })}</AiBadge> <StatusLabel kind="limited">{t({ en: "Personal counts on device", bn: "ব্যক্তিগত হিসাব ডিভাইসে" })}</StatusLabel></span></div>
         <p className="sm mu">{t({ en: "Your logged patterns are calculated on this device. Personal AI is unavailable. The optional AI demo uses synthetic facts.", bn: "আপনার নথিভুক্ত তথ্য এই ডিভাইসেই গোনা হয়। ব্যক্তিগত এআই এখন নেই। ঐচ্ছিক এআই ডেমোতে কৃত্রিম তথ্য ব্যবহৃত হয়।" })}</p>
         <p className="xs mu">{fmt(spanStart, { day: "numeric", month: "short" })} – {fmt(today, { day: "numeric", month: "short", year: "numeric" })} · {countWithWord(span, t({ en: "days", bn: "দিন" }), language)} · {t({ en: "Bangladesh time", bn: "বাংলাদেশ সময়" })}</p>
         <div className="two">

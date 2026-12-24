@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ReadAloudButton } from "@/features/adapt";
 import { useLanguage } from "@/i18n/use-language";
+import { useSafetyBase } from "@/features/shonket/safety-base";
 import { noteCalmSession } from "./weekly-recap";
 
 type Words = { en: string; bn: string };
@@ -74,6 +75,7 @@ export function FiveMinutes() {
 /** Someone to talk to (F1): reviewed help and a person, never a model. */
 export function TalkToSomeone({ difficult = false }: { difficult?: boolean }) {
   const { language } = useLanguage();
+  const safetyBase = useSafetyBase();
   const w = (words: Words) => (language === "bn" ? words.bn : words.en);
   const id = useId();
   // Inside the mood check-in (an h3 card) this sits one level lower.
@@ -83,7 +85,7 @@ export function TalkToSomeone({ difficult = false }: { difficult?: boolean }) {
       <Heading id={id} className="flex items-center gap-2 text-xl font-semibold"><HeartHandshake className="size-5 text-pro-primary" aria-hidden="true" />{w({ en: "Someone to talk to", bn: "কারো সাথে কথা বলুন" })}</Heading>
       {difficult && <p className="font-semibold">{w({ en: "It sounds like a hard day. You are not alone.", bn: "কঠিন দিন যাচ্ছে, বুঝতে পারছি। আপনি একা নন।" })}</p>}
       <div className="flex flex-wrap gap-2">
-        <Link href="/safety/information/perinatal-mental-health" className="pro-btn pro-btn-secondary">{w({ en: "Read what can help now", bn: "এখন কী সাহায্য করতে পারে, পড়ুন" })}</Link>
+        <Link href={`${safetyBase}/information/perinatal-mental-health`} className="pro-btn pro-btn-secondary">{w({ en: "Read what can help now", bn: "এখন কী সাহায্য করতে পারে, পড়ুন" })}</Link>
         <Link href="/app/care/new" className="pro-btn pro-btn-secondary">{w({ en: "Ask a person to contact me", bn: "কেউ আমার সাথে যোগাযোগ করুক" })}</Link>
         <a href="tel:16263" className="pro-btn pro-btn-secondary"><Phone size={16} aria-hidden="true" />{w({ en: "Health line 16263", bn: "স্বাস্থ্য বাতায়ন ১৬২৬৩" })}</a>
         <a href="tel:999" className="pro-btn pro-btn-primary"><Phone size={16} aria-hidden="true" />{w({ en: "Emergency 999", bn: "জরুরি ৯৯৯" })}</a>
