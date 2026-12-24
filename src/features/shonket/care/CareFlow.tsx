@@ -214,17 +214,9 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
     document.addEventListener("click", intercept, true);
     return () => document.removeEventListener("click", intercept, true);
   }, [meaningful, sentId, cancelling]);
-  // The global communication-tools panel (AAC board etc.) is keyed by route,
-  // so it stayed expanded across wizard steps and pushed each new step down.
-  // Collapse it on step change; she can reopen it in one tap, and focus
-  // already moves to the new step heading.
   useEffect(() => {
     if (first.current) return;
     setDict(false);
-    const panel = document.querySelector('section[aria-label="Communication and access"], section[aria-label="যোগাযোগ ও প্রবেশগম্যতা"]');
-    const toggle = [...(panel?.querySelectorAll<HTMLButtonElement>('button[aria-expanded="true"]') ?? [])]
-      .find(button => /communication tools|যোগাযোগের সহায়ক টুল/.test(button.textContent ?? ""));
-    toggle?.click();
   }, [step]);
 
   const loadSeq = useRef(0);

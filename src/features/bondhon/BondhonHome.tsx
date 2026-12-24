@@ -256,8 +256,8 @@ export function EndingSoonest({ items, now, names, onStopSlot }: { items: readon
   </section>;
 }
 
-/** Rail card "Notifications" (prototype): new replies first. Channel opt-in stays one click away. */
-export function RailNotifications({ items, now, names, ready = true, complete = true, children }: { items: readonly SupportRequest[]; now: number; names: RecipientNames; ready?: boolean; complete?: boolean; children?: ReactNode }) {
+/** Rail card "Notifications" (prototype): new replies first. Channel opt-in is on the account page. */
+export function RailNotifications({ items, now, names, ready = true, complete = true }: { items: readonly SupportRequest[]; now: number; names: RecipientNames; ready?: boolean; complete?: boolean }) {
   const { language, t } = useLanguage();
   const replied = items.filter(item => item.status === "responded" && isOpenAccess(accessState(item, now)))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
@@ -271,6 +271,6 @@ export function RailNotifications({ items, now, names, ready = true, complete = 
       : <p className={`${styles.railText} ${styles.meta}`}>{items.some(item => item.status === "responded")
         ? t(words("No replies on sharing that is still open. Older replies stay in your requests below.", "চলমান শেয়ারে উত্তর নেই। পুরোনো উত্তর নিচের অনুরোধে আছে।"))
         : t(words("Nothing yet. Replies and helper updates show here.", "এখনও কিছু নেই। উত্তর ও সহায়কের খবর এখানে দেখাবে।"))}{complete ? "" : ` ${t(words("This covers loaded requests only.", "এটি শুধু আনা অনুরোধের জন্য।"))}`}</p>}
-    {children && <details className={styles.railDetails}><summary>{t(words("Text or phone alerts", "এসএমএস বা ফোন বিজ্ঞপ্তি"))}</summary>{children}</details>}
+    <Link className={styles.textLink} href="/app/account#notifications">{t(words("Text or phone alerts", "এসএমএস বা ফোন বিজ্ঞপ্তি"))}</Link>
   </section>;
 }

@@ -49,10 +49,10 @@ test("F4 drawer modal: inert background, scroll lock, Close first, focus return/
   assert.match(shell, /matchMedia\("\(min-width: 1024px\)"\)/);
 });
 
-test("F5 communication strip clears bottom nav on shell routes; one সহজে ব্যবহার in Shusthota (shell)", () => {
-  const strip = read("src/components/accessibility/ModuleCommunication.tsx");
-  assert.match(strip, /shellRoute=\{\["app", "provider", "supporter", "account"\]/);
-  assert.match(strip, /shellRoute \? "pb-28 lg:pb-4" : "pb-4"/);
+test("F5 communication tools render only on the Adapt page; one সহজে ব্যবহার in Shusthota (shell)", () => {
+  assert.doesNotMatch(read("src/app/layout.tsx"), /ModuleCommunication/);
+  assert.doesNotMatch(shell, /ModuleCommunication/);
+  assert.match(read("src/app/(marketing)/accessibility/SettingsContent.tsx"), /<AdaptPage \/><ModuleCommunication \/>/);
   const shusthota = readdirSync(new URL("../../src/features/shusthota", import.meta.url), { recursive: true })
     .filter((f) => String(f).endsWith(".tsx"))
     .map((f) => read(`src/features/shusthota/${f}`)).join("\n");

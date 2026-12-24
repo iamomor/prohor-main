@@ -22,7 +22,6 @@ import { accommodations, statusNames, words } from "./bondhon-copy";
 import { accessState, digits, formatLeft, formatWhen, isOpenAccess, msLeft, queueView, type QueueFilter } from "./bondhon-view";
 import { clearLocalDraft, parseBondhonDraft, readLocalDraft, writeLocalDraft, type BondhonDraft } from "./bondhon-draft";
 import styles from "./bondhon.module.css";
-const NotificationPreferences = dynamic(() => import("./NotificationPreferences").then(m => m.NotificationPreferences), { ssr: false });
 import { BondhonRail, EndingSoonest, HomeStrip, NeedComposer, RailNotifications, RequestList, useRecipientNames } from "./BondhonHome";
 import { listTitle, redactPhoneLike } from "./notification-truth";
 
@@ -422,7 +421,7 @@ function BondhonSession({ profile, consultEntry }: { profile: OwnProfile; consul
       {provider && cursor && <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={() => void load(cursor)}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
     </div>{!provider && <BondhonRail>
       <EndingSoonest items={listItems} now={now} names={names} onStopSlot={setStopSlot} />
-      <RailNotifications items={items as SupportRequest[]} now={now} names={names} ready={checked} complete={cursor === null}><NotificationPreferences embedded /></RailNotifications>
+      <RailNotifications items={items as SupportRequest[]} now={now} names={names} ready={checked} complete={cursor === null} />
     </BondhonRail>}</div>}
     {view !== "detail" && provider && <article className={styles.providerEmpty}><h2>{t(words("Choose a request", "একটি অনুরোধ বাছুন"))}</h2><p className={styles.meta}>{t(words("Mothers chose exactly what you can see and for how long. Opening a request is recorded in her history as opened.", "মায়েরা ঠিক করেছেন আপনি কী আর কতক্ষণ দেখবেন। অনুরোধ খুললে তাঁর ইতিহাসে খোলা হয়েছে বলে লেখা থাকে।"))}</p></article>}
     {view === "detail" && provider && <CareRequestDetail key={selected} account={profile.user_id} requestId={selected} provider={provider}

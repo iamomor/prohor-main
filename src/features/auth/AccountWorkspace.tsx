@@ -281,10 +281,9 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
           <div role="tabpanel" id={`acct-panel-${shown}`} aria-labelledby={`acct-tab-${shown}`} className="acct-panel">
             {shown === "profile" && <ProfilePanel account={account} act={act} busy={busy} editing={editingProfile} setEditing={setEditingProfile} />}
             {shown === "profile" && <section id="notifications" className="mt-6 scroll-mt-24" aria-label={t({ en: "Notification settings", bn: "বিজ্ঞপ্তির সেটিংস" })}>
-              {/* Same component as the Bondhon rail: one set of switches,
-                  one truth, reachable from both places. */}
+              {/* The only place with these switches; Bondhon and Shusthota link here. */}
               <NotificationPreferences />
-              <p className="acct-hint mt-2">{t({ en: "These are the same switches as in Bondhon — changing them here changes them there too.", bn: "এগুলো বন্ধনের একই সুইচ — এখানে বদলালে সেখানেও বদলাবে।" })}</p>
+              <p className="acct-hint mt-2">{t({ en: "These alerts are about new replies and changes in Bondhon.", bn: "বন্ধনে নতুন উত্তর বা পরিবর্তন এলে এই বিজ্ঞপ্তি যায়।" })}</p>
             </section>}
             {shown === "supporters" && <SupporterSafetyCards key={account.userId} mother={isMother} connections={connections} />}
             {shown === "supporters" && isSupporter && !hideSupportTasks && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
