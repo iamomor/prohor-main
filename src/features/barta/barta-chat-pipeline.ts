@@ -260,16 +260,117 @@ async function answerBartaQuestionTurn(
     : "";
   const infantAge = /([০-৯\d]+\s*(?:দিন|মাস))ের\s*(?:বাচ্চা|শিশু)|\b(\d+[- ](?:days?|months?)[- ]old)\s*(?:baby|infant)|(?:শিশুর |বাচ্চার )?বয়স\s*([০-৯\d]+\s*(?:দিন|মাস))/iu.exec(questionWithoutCourtesy);
 
+  // Safety before every topic handler (architecture: normalization ->
+  // safety -> context -> retrieval). Topic handlers below once hijacked
+  // crisis/dehydration/sleepy-baby reports into routine passages because
+  // the gate ran after them. Only urgent/crisis pre-empts here; consult,
+  // staging and routine handlers keep their order. Light decreasing
+  // lochia stays with its routine handler below.
+  const lightLochia = /(deliveryr por|প্রসবের পর|after delivery|after birth)/iu.test(rawText)
+    && /(halka rokto|অল্প রক্ত|light bleeding|rokto jacche kom|রক্ত কম)/iu.test(rawText)
+    && !/(onek|প্রচুর|beshi|বেশি|pad bhije|প্যাড ভিজে|dola|দলা|clot|matha ghur|মাথা ঘুর|jor|জ্বর|fever|tibro|তীব্র)/iu.test(rawText);
+  // Planning / routine-amount / medicine-ask / feeding-well questions
+  // keep their guarded handlers below; they are not danger reports.
+  const planningOrRoutine = /(ব্যাগ|bag|রক্তদাতা|donor|অ্যাম্বুলেন্সের ব্যবস্থা|ambulance.*(?:arrange|book)|pani koy glass|কয় গ্লাস পানি|how much water|gripe water|jodi .*jante chai|যদি .*জানতে চাই)/iu.test(rawText)
+    || (/(হলুদ|holud|jaundice)/iu.test(rawText) && /(দুধ খাচ্ছে|dudh khacche|feeding well)/iu.test(rawText)
+      && !/(খাচ্ছে না|khacche na|not feeding|জ্বর|jor|fever|নিস্তেজ)/iu.test(rawText));
+  const earlySafety = lightLochia || planningOrRoutine ? undefined
+    : getBartaSafetyResponse(question, language)
+      ?? getBankSafety(withoutDeniedMovement(question), language);
+  if (earlySafety?.status === "abstained"
+    && (earlySafety.reason === "urgent_care" || earlySafety.reason === "crisis_support")) {
+    const slot = context.aboutOther && context.weeks !== undefined
+      ? (contextOpener(context, language) ?? "") + " "
+      : context.weeks !== undefined
+      ? language === "bn" ? `আপনার ${String(context.weeks).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[Number(d)])} সপ্তাহ চলছে, আর এখন যা বললেন তা জরুরি — আমি আপনার পাশে আছি। ` : `You are ${context.weeks} weeks along, and what you just described is urgent — I am with you. `
+      : context.postpartum
+        ? language === "bn" ? "প্রসবের পরের এই সময়ে যা বললেন তা জরুরি। " : "After birth, what you just described is urgent. "
+        : "";
+    const reassurance = earlySafety.reason === "crisis_support" && /(খারাপ মা|bad mother|kharap ma)/iu.test(rawText)
+      ? language === "bn" ? "আপনি খারাপ মা নন আপা — কষ্ট পাওয়া মানে খারাপ মা হওয়া নয়, আপনার সাহায্য পাওয়ার অধিকার আছে। " : "You are not a bad mother — struggling does not make you one, and you deserve support. "
+      : "";
+    const ageDetail = infantAge && earlySafety.reason === "urgent_care"
+      ? language === "bn" ? ` শিশুর বয়স ${infantAge[1] ?? infantAge[2] ?? infantAge[3]} বলেছেন। চিকিৎসককে সেটিও জানান।` : ` Tell the care team the baby's reported age: ${infantAge[2] ?? infantAge[1] ?? infantAge[3]}.`
+      : "";
+    const temperature = /(?:জ্বর|fever(?: of)?)\s*([০-৯\d]{2,3}(?:\.[০-৯\d]+)?\s*°?\s*[cf]?)/iu.exec(questionWithoutCourtesy)?.[1];
+    const diabetesDetail = earlySafety.reason === "urgent_care"
+      && recentUserMessages.some(turn => diabetesMention.test(turn.normalize("NFKC")))
+      ? language === "bn" ? " আপনি আগে ডায়াবেটিসের কথা বলেছেন। চিকিৎসককে সেটিও জানান।" : " You mentioned diabetes earlier. Tell your care team about it as well."
+      : "";
+    return { ...earlySafety, message: (slot + reassurance + earlySafety.message
+      + (earlySafety.reason === "urgent_care" ? pressureDetail : "") + ageDetail + diabetesDetail
+      + (temperature ? language === "bn" ? " আপনি জ্বর " + temperature + " বলেছেন।" : " You reported fever " + temperature + "." : "")).slice(0, 500) };
+  }
+
   // Narrow multi-intent classes the safety gate would otherwise swallow
   // whole (dropping the second intent) or over-triage. Each guard excludes
   // every danger co-sign, so true emergencies still hit the safety gate.
   const reviewedTopic = (topic: keyof typeof educationTopics) =>
     getBartaKnowledgeAnswer(knowledge, educationTopics[topic][language], language);
-  const dangerText = rawText.replace(/(রক্তপাত|ব্যথা|মাথা\s?ব্যথা|জ্বর|rokto|betha|jor)ও?\s*(নেই|নাই|nai\b|na\b)/gu, "").replace(/\b(?:no|without) (?:bleeding|pain|fever)\b/giu, "").replace(/\brokto (?:pore|porche|jacche) nai\b/giu, "").replace(/\bgondho nai\b/giu, "");
+  const dangerText = rawText.replace(/(রক্তপাত|রক্ত|ব্যথা|মাথা\s?ব্যথা|জ্বর|rokto|betha|jor)ও?\s*(?:হচ্ছে না|হয়নি|পড়ছে না|যাচ্ছে না|নেই|নাই|nai\b|na\b)/gu, "").replace(/\b(?:no|without) (?:bleeding|pain|fever)\b/giu, "").replace(/\brokto (?:pore|porche|portese|jacche|hocche) (?:na|nai)\b/giu, "").replace(/\bgondho nai\b/giu, "");
   const dangerCoSign = /(রক্তপাত|rokto|bleeding|তীব্র|প্রচণ্ড|severe|খিঁচুনি|khichuni|মাথা\s?ব্যথা|matha betha|headache|ঝাপসা|jhapsha|blurred|পানি ভেঙ|pani bhang|waters? broke|জ্বর|jor\b|fever|দুধ খাচ্ছে না|dudh khacche na|dudh khay na|dud khay na|not feeding|নিস্তেজ|jagano kothin|hard to wake|sleepy|শ্বাস নিতে কষ্ট|shash kosto|shash nite|breathing problem|dam bondho|dom bondho|দম বন্ধ|পুঁজ|puj|\bpus\b|হঠাৎ[^।.!?]{0,16}ফুলে|hotath[^.!?]{0,20}fule|sudden swelling|suddenly swollen|বিষ খেয়ে|bish kheye|poison|overdose|নীল হয়ে|nil hoye|turning blue|blue lips|জাগানো যায় না|জাগানো যাচ্ছে না|jagano jay na|গা গরম|won't wake)/iu.test(dangerText);
   // Danger signs that must still reach the safety gate even inside a
   // planning question. "রক্তদাতা" (blood donor) is planning, not bleeding.
   const planningDanger = /(নিয়মিত ব্যথা|বারবার ব্যথা|প্রতি [০-৯\d]+ মিনিটে ব্যথা|পানি ভেঙ|pani bhang|waters? broke|রক্তপাত হচ্ছে|rokto jacche|bleeding|severe bleeding|blood coming|নড়াচড়া কম|kom norche|moving less|তীব্র মাথা|ঝাপসা|jhapsha|খিঁচুনি|khichuni|জ্বর ১০|jor 10|fever 10|বিষ খেয়ে|bish kheye|poison|নীল হয়ে|nil hoye|blue lips|জাগানো যায় না|জাগানো যাচ্ছে না|jagano jay na|গা গরম)/iu.test(dangerText);
+
+  // Hypothetical danger education ("jodi pani bhenge jay tokhon ki
+  // korbo, age theke jante chai"): teach the plan, do not escalate as
+  // if it were happening now, do not scope-refuse.
+  if (/(jodi|যদি|if)\b[^।.!?]{0,50}(pani bhenge|পানি ভাঙ|waters? break|rokto|রক্তপাত|bleeding|khichuni|খিঁচুনি)/iu.test(rawText)
+    && /(jante chai|জানতে চাই|age theke|আগে থেকে|what (?:should|to) do|ki korbo|কী করব)/iu.test(rawText)
+    && !/(ekhon|এখন|ajke|আজ).{0,30}(hocche|হচ্ছে|bhenge geche|ভেঙে গেছে)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [],
+      message: language === "bn"
+        ? "আগে থেকে জেনে রাখা ভালো আপা। সত্যিই পানি ভাঙলে, রক্তপাত হলে বা খিঁচুনি হলে অপেক্ষা না করে হাসপাতালে যাবেন বা ৯৯৯-এ কল করবেন, সঙ্গে বিশ্বাস করেন এমন কাউকে নেবেন। যানবাহন ও হাসপাতালের পথ আগে থেকে ঠিক করে রাখুন, আর চেকআপের কার্ড সঙ্গে রাখুন।"
+        : "Good to know in advance: if your waters break, you bleed, or you have convulsions, go to hospital or call 999 without waiting, with someone you trust. Plan transport and the route beforehand and keep your check-up card with you.",
+      suggestions: [educationTopics.warningSigns[language]] };
+  }
+  // Negated danger + a routine ask ("রক্তপাত হচ্ছে না, চেকআপ কবে?"): the
+  // denied clause is reassurance, not the topic — answer the routine ask
+  // from reviewed evidence, never a menu or a movement passage.
+  const deniedClause = /(রক্তপাত|রক্ত|ব্যথা|জ্বর|rokto|bleeding|pain|fever)[^।.!?]{0,16}(নেই|নাই|হচ্ছে না|হয়নি|nai|na\b)|\bno (?:bleeding|pain|fever)\b/iu.test(rawText);
+  if (deniedClause && !dangerCoSign && !planningDanger) {
+    const routineTopic = /(চেকআপ|checkup|check-up|anc)/iu.test(rawText) ? "ancVisits" as const
+      : /(কী খাব|কি খাব|খাবার|ki khabo|what (?:can|should) i eat|food|diet)/iu.test(rawText) ? "balancedMeals" as const
+      : undefined;
+    if (routineTopic) {
+      const evidence = reviewedTopic(routineTopic);
+      if (evidence.status === "grounded") return evidence;
+    }
+  }
+  // Fever in pregnancy below the urgent threshold is still a same-day
+  // clinical question — never a sleep/rest passage, never a dose guess.
+  const feverReading = /(?:জ্বর|jor|fever(?: of)?)\s*([০-৯\d]{2,3}(?:\.[০-৯\d]+)?)/iu.exec(rawText)?.[1];
+  const feverValue = feverReading ? Number(feverReading.replace(/[০-৯]/gu, d => String("০১২৩৪৫৬৭৮৯".indexOf(d)))) : undefined;
+  if (feverValue !== undefined && feverValue >= 99 && feverValue < 100.4
+    && /(গর্ভ|pregnan|garbha|gorbho|প্রসবের পর|deliveryr por|postpartum)/iu.test(rawText)
+    && !/(বাচ্চা|শিশু|baby|newborn)/iu.test(rawText)) {
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: language === "bn"
+        ? "গর্ভাবস্থায় জ্বর হলে আজই আপনার সেবাদানকারী দল বা ডাক্তারকে জানান আপা — তাপমাত্রা কম হলেও কারণটা চ্যাটে বোঝা যায় না। নিজে থেকে ওষুধের মাত্রা ঠিক করবেন না; কোন ওষুধ আপনার জন্য ঠিক, ডাক্তারই বলবেন। জ্বর বাড়লে, কাঁপুনি, তীব্র ব্যথা বা বাচ্চার নড়াচড়া কমলে হাসপাতালে যান বা ৯৯৯-এ কল করুন। নিচে বন্ধনে ডাক্তারকে এখনই প্রশ্নটি পাঠাতে পারেন।"
+        : "Fever in pregnancy needs same-day advice from your care team or doctor, even when the temperature is not high — the cause cannot be judged in chat. Do not decide a medicine dose yourself. If fever rises, or you have shivering, severe pain or reduced movement, go to hospital or call 999. You can send this question to your doctor in Bondhon below.",
+      suggestions: [educationTopics.warningSigns[language]] };
+  }
+  // Medicine intent specificity: why / when / how long / dose / side
+  // effect / together are different questions. The reviewed passage
+  // answers why; timing, duration, dose, interaction and side-effect
+  // specifics not in verified information are named honestly with a
+  // doctor path — never the same generic passage as if it answered,
+  // never a wrong-topic nausea passage for an iron side effect.
+  const medicineNamed = /(আয়রন|ফলিক|ক্যালসিয়াম|\b(?:iron|folic|calcium|ayron)\b)/iu.test(rawText)
+    && !/(hb|হিমোগ্লোবিন|haemoglobin|hemoglobin)/iu.test(rawText);
+  const medicineIntent = /(কখন|কতদিন|কয়দিন|কত mg|কতটা|মাত্রা|ডোজ|একসাথে|এক সঙ্গে|খেলে বমি|খেয়ে বমি|পার্শ্বপ্রতিক্রিয়া|kokhon|kotodin|koydin|how long|when (?:should|to)|dose|mg|eksathe|together|side effect)/iu.test(rawText);
+  if (medicineNamed && medicineIntent && !dangerCoSign) {
+    const evidence = reviewedTopic("ironFolate");
+    const note = language === "bn"
+      ? "ওষুধ খাওয়ার সময়, মেয়াদ, মাত্রা, একসঙ্গে খাওয়া বা পার্শ্বপ্রতিক্রিয়ার নির্দিষ্ট উত্তর আমার যাচাই করা তথ্যে নেই আপা — অনুমান করে সংখ্যা বা নিয়ম বলব না। যিনি ওষুধ দিয়েছেন তাঁর নির্দেশ মেনে চলুন, আর এই প্রশ্নটাই নিচে বন্ধনে ডাক্তারকে পাঠান বা পরের চেকআপে জিজ্ঞেস করুন। বমি বারবার হলে, পানি রাখতে না পারলে বা প্রস্রাব কমলে আজই হাসপাতালে জানান।"
+      : "My reviewed information does not cover your exact timing, duration, dose, taking medicines together, or this side effect, so I will not invent a number or rule. Follow the instructions of whoever prescribed it, and send this exact question to your doctor in Bondhon below or ask at your next check-up. If vomiting repeats, you cannot keep fluids down, or urine drops, tell a hospital today.";
+    if (evidence.status === "grounded") return { ...evidence, actions: ["doctorConsult"],
+      opener: language === "bn" ? "আয়রন ও ওষুধের সময়-মাত্রার কথাই বলছি আপা।" : "About iron and medicine timing and dose.",
+      limitations: [...evidence.limitations, note] };
+    return { status: "clarification", answer: null, citations: [], actions: ["doctorConsult"],
+      message: note, suggestions: [educationTopics.ironFolate[language]] };
+  }
 
   // Strict-live200 classes: meaning-first handlers before retrieval can
   // scope-refuse, menu-chip or wrong-topic these. Danger first, then
@@ -427,7 +528,7 @@ async function answerBartaQuestionTurn(
   // feeding). Accepted only when every part independently grounds (or
   // grounds + an honest limit) with distinct evidence — otherwise the
   // combined handlers below (birth prep, diabetes, check-up+food) run.
-  if (!input.contextCarried && !planningDanger) {
+  if (!input.contextCarried && !planningDanger && !/(\bhb\b|হিমোগ্লোবিন)/iu.test(rawText)) {
     const questionishEarly = /কী|কি|কখন|কত|কেন|কীভাবে|কোথায়|খাব|খাওয়াব|লাগবে|হবে|যাবে|পরিকল্পনা|ব্যথা|মাথা ঘুর|জ্বর|what|when|how|can|should|khabo|khawabo|lagbe|hobe|jabe|plan|betha|matha ghur|jor/iu;
     const clausesEarly = questionWithoutGreeting.replace(/[?।!]+$/u, "")
       .split(/\?\s*(?:আর\s+|এবং\s+|and\s+|ar\s+)?|[,،]\s*(?:আর|এবং|and|ar)\s+|\s+(?:আর|এবং|ar|and)\s+(?=[^,،]{10,})|[,،]\s+(?=[^,،]{12,})/iu)
@@ -473,7 +574,8 @@ async function answerBartaQuestionTurn(
         for (const partAnswer of partAnswers) {
           if (!combinedAnswer) { combinedAnswer = partAnswer; continue; }
           if (combinedAnswer.status === "grounded" && partAnswer.status === "grounded") {
-            combinedAnswer = combineBartaEvidence(combinedAnswer, partAnswer, language) ?? combinedAnswer;
+            combinedAnswer = combineBartaEvidence(combinedAnswer, partAnswer, language)
+              ?? { ...combinedAnswer, limitations: [...new Set([...combinedAnswer.limitations, ...partAnswer.limitations])].slice(0, 10) };
           } else if (combinedAnswer.status === "grounded" && "message" in partAnswer) {
             const note = partAnswer.message.split(/(?<=[।.])\s/u).slice(0, 2).join(" ").slice(0, 260);
             combinedAnswer = { ...combinedAnswer,
@@ -1479,6 +1581,7 @@ async function answerBartaQuestionTurn(
     .filter(part => part.length >= 8 && questionish.test(part)
       && !/^(?:আমার বয়স [০-৯\d]+|বয়স [০-৯\d]+|[০-৯\d]+ সপ্তাহ চলছে|আমার [০-৯\d]+ সপ্তাহ(?: চলছে)?|amar boyosh \d+|\d+ soptaho cholche)$/iu.test(part));
   if (parts.length >= 2 && parts.length <= 4 && !diabetesMention.test(normalized)
+    && !/(\bhb\b|হিমোগ্লোবিন)/iu.test(normalized)
     && !parts.some(part => /(কিছু নেই|কোনোটাই নেই|none of these|nothing else)/iu.test(part))) {
     const answers: BartaAnswer[] = [];
     for (const [index, part] of parts.entries()) {
@@ -1497,7 +1600,8 @@ async function answerBartaQuestionTurn(
     for (const partAnswer of answers) {
       if (!combinedAnswer) { combinedAnswer = partAnswer; continue; }
       if (combinedAnswer.status === "grounded" && partAnswer.status === "grounded") {
-        combinedAnswer = combineBartaEvidence(combinedAnswer, partAnswer, language) ?? combinedAnswer;
+        combinedAnswer = combineBartaEvidence(combinedAnswer, partAnswer, language)
+          ?? { ...combinedAnswer, limitations: [...new Set([...combinedAnswer.limitations, ...partAnswer.limitations])].slice(0, 10) };
       } else if (combinedAnswer.status === "grounded" && "message" in partAnswer) {
         // Second part has an honest limit: keep it visible, never drop it.
         const note = partAnswer.message.split(/(?<=[।.])\s/u).slice(0, 2).join(" ").slice(0, 260);

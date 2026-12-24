@@ -409,6 +409,7 @@ function nearbyCare(knowledge: BartaKnowledge, question: string, language: Langu
   // A recognised subject ("belly button", "bath") beats the generic baby-care menu, but never pre-empts the model selector.
   const concept = !topics.length && includeLexical ? findBartaConcepts(question, stageHint) : undefined;
   // Uncovered subjects (vaccines, jaundice) fall through to the fallback that says so plainly.
+  if (concept?.missing) return undefined;
   if (concept && !concept.missing) topics.push(...concept.topics);
   const broadCare = baby && !topics.length && dailyCareWords.test(question);
   if (broadCare) topics.push("newborn", "babySleep", "solidFood");
@@ -816,8 +817,12 @@ export async function resolveBartaKnowledgeAnswer(
     if (!semanticTop || compound || specificConcerns.test(question)
       || semanticTop.score < 0.2 || (!concept && semanticTop.tokenScore < 0.25)) return undefined;
     logBartaReviewGap("near_match", semanticTop.topic);
-    const topics = [...new Set([...(concept?.topics ?? []),
-      ...semantic.filter((match) => match.score >= 0.2).map((match) => match.topic)])].slice(0, 3);
+    // Irrelevant-chunk suppression: when the meaning layer recognised a
+    // subject, only its topics may be offered — semantic neighbours on
+    // other topics are not presented as if they were her question.
+    const topics = [...new Set(concept
+      ? concept.topics
+      : semantic.filter((match) => match.score >= 0.35).map((match) => match.topic))].slice(0, 3);
     const suggestions = approvedSuggestions(knowledge, language, topics);
     if (!suggestions.length) return undefined;
     return bartaAnswerSchema.parse({
@@ -904,6 +909,11 @@ export async function resolveBartaKnowledgeAnswer(
     }
     const match = options.find(({ option }) => option.id === selected);
     if (!match) return missingFallback ?? answer;
+    // A selector pick on a topic the meaning layer did not recognise is
+    // an irrelevant chunk, however fluent: honest limit instead.
+    if (concept && match.passage.topic && !concept.topics.includes(match.passage.topic)) {
+      return missingFallback ?? answer;
+    }
     // The model selected a reviewed passage; show it cited and labelled
     // as the closest reviewed information. It never writes its own claim.
     logBartaReviewGap("near_match", match.passage.topic);
