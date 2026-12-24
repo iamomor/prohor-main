@@ -85,13 +85,18 @@ const generalWords = new Set(normalizeSemanticTokens("গর্ভাবস্�
 function missesHerFood(question: string, answer: string): boolean {
   if (!matches(eating, question) || !matches(allowed, question)) return false;
   const named = normalizeSemanticTokens(question).filter(term => !generalWords.has(term));
-  return named.length > 0 && !named.some(term => nfkc(answer).includes(term));
+  const words = nfkc(answer).split(/[^\p{L}\p{M}\p{N}]+/u);
+  // Whole words or their endings: "চা" is not in "কাঁচা", nor is it "চাল".
+  return named.length > 0 && !named.some(term => words.some(word => word === term || (term.length > 2 && word.startsWith(term))));
 }
+
+/** The dataset matcher's own openers for "this is only close to what you asked" (approved-knowledge.ts). */
+const onlyClose = /হুবহু এই প্রশ্নের উত্তর পাইনি|কাছাকাছি বিষয়ে যাচাই করা সূত্রে|not an exact answer|closest reviewed information/iu;
 
 function shouldLookFurther(question: string, language: Language, answer: BartaAnswer): boolean {
   const open = answer.status === "clarification" ? !answer.followUpContext
     : answer.status === "abstained" ? answer.reason === "insufficient_evidence"
-      : answer.status === "grounded" && missesHerFood(question, answer.answer);
+      : answer.status === "grounded" && (missesHerFood(question, answer.answer) || matches(onlyClose, answer.opener ?? ""));
   return open && matches(careWords, question) && matches(asks, question) && !matches(needsPerson, question)
     && !isOutsideSectorQuestion(question) && !getBartaSafetyResponse(question, language)
     && !doctorConsultEligible(question, { status: "clarification" });
@@ -215,8 +220,8 @@ export async function answerFromWeb(input: {
 }): Promise<{ answer: BartaAnswer; save?: () => Promise<void> } | undefined> {
   const { language, answer } = input;
   if (process.env.PROHOR_AI_KILL_BARTA_WEB === "1" || !process.env.OPENROUTER_API_KEY?.trim() || !shouldLookFurther(input.question, language, answer)) return undefined;
-  // Only general food advice reaches here as grounded: say it does not cover the food she named.
-  const own = answer.status === "grounded" ? { answer: { ...answer, opener: foodNotCovered[language] } } : undefined;
+  // General food advice stays only with a note that it does not cover the food she named.
+  const own = answer.status === "grounded" && missesHerFood(input.question, answer.answer) ? { answer: { ...answer, opener: foodNotCovered[language] } } : undefined;
   const question = withoutPersonalDetails(input.question);
   if (!question) return own;
   const known = await findSaved(webQuestionKey(question, language), language).catch(() => undefined);

@@ -136,6 +136,22 @@ test("a reviewed answer stays, except general food advice that never mentions th
   expect(general).toMatchObject({ answer: { answer: "নানা ধরনের খাবার খান।", opener: expect.stringContaining("আলাদা তথ্য পাইনি") } });
 });
 
+test("a reviewed answer Barta itself calls only close to the question gives way to a direct one, and stays if none is found", async () => {
+  const source = { sourceId: "3f0c1a52-6f0e-4b8e-9d2c-1a2b3c4d5e6f", chunkId: "4f0c1a52-6f0e-4b8e-9d2c-1a2b3c4d5e6f", sourceVersion: "1", title: "Food", publisher: "WHO", url: "https://www.who.int/x", locator: "p1", reviewedAt: "2026-01-01" };
+  const reviewed = (answer: string, opener?: string): BartaAnswer => ({ status: "grounded", answer, citations: [source], limitations: ["General education"], actionLevel: "education", ...(opener && { opener }) });
+  // The real words of the dataset matcher, so a change there fails here.
+  const matcher = readFileSync("src/features/barta/approved-knowledge.ts", "utf8");
+  const openers = [...matcher.matchAll(/"([^"\n]*(?:হুবহু এই প্রশ্নের|কাছাকাছি বিষয়ে|exact answer|closest reviewed)[^"\n]*)"/gu)].map(match => match[1]);
+  expect(openers.length).toBeGreaterThanOrEqual(6);
+  for (const opener of openers) expect((await ask(hair, reviewed("নিয়মিত চেকআপে যান।", opener)))?.answer, opener).toMatchObject({ origin: "web" });
+  expect(await ask(hair, reviewed("নিয়মিত চেকআপে যান।"))).toBeUndefined();
+  model({ found: false });
+  expect(await ask("গর্ভাবস্থায় দাঁতের চিকিৎসা করা যাবে?", reviewed("নিয়মিত চেকআপে যান।", openers[0]))).toBeUndefined();
+  // "চা" (tea) is not mentioned by "কাঁচা" (raw).
+  model(good);
+  expect((await ask("গর্ভাবস্থায় চা খাওয়া যাবে?", reviewed("কাঁচা মাছ এড়িয়ে চলুন।")))?.answer).toMatchObject({ origin: "web" });
+});
+
 test("no key, a busy service, a spent limit or a broken reply leaves Barta's own answer in place", async () => {
   expect(await web.answerFromWeb({ question: hair, language: "bn", answer: unanswered, allowSearch: async () => false })).toBeUndefined();
   expect(sent).toHaveLength(0);

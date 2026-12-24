@@ -70,7 +70,7 @@ async function run(page: Page, command: string) {
   // The text box shows only when she chooses to type (or speech failed): the panel is the orb first.
   if (!(await panel(page).getByRole("textbox").isVisible())) await panel(page).getByRole("button", { name: "Type instead" }).click();
   await panel(page).getByRole("textbox").fill(command);
-  await panel(page).getByRole("button", { name: /^(Run|Use these words)$/ }).click();
+  await panel(page).getByRole("button", { name: /^(Send|Use these words)$/ }).click();
 }
 
 test.beforeEach(async ({ page }) => { await setup(page); });

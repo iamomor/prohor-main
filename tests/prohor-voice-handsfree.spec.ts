@@ -222,7 +222,7 @@ test("microphone refused: an honest state, typing still works", async ({ page })
   await page.locator(".prohor-voice-fab").click();
   await page.evaluate(() => (window as unknown as { __active: { finish(): void } }).__active?.finish());
   await panel(page).getByRole("textbox").fill("open poth");
-  await panel(page).getByRole("button", { name: /^(Run|Use these words)$/ }).click();
+  await panel(page).getByRole("button", { name: /^(Send|Use these words)$/ }).click();
   await expect(page).toHaveURL(/\/poth$/);
 });
 
