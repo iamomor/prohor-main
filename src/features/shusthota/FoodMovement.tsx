@@ -35,7 +35,7 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
   const [selected, setSelected] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: Words } | null>(null);
   const [steps, setSteps] = useState<{ steps?: number; activeMinutes?: number } | null>(null);
   const submitting = useRef(false);
   // Stable retry key for one intended save: reused when the same selection is
@@ -87,9 +87,9 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
       setLoaded(true);
     } catch {
       setLoaded(false);
-      setMessage({ kind: "error", text: t({ en: "Movement choices are unavailable right now.", bn: "নড়াচড়ার পছন্দ এখন পাওয়া যাচ্ছে না।" }) });
+      setMessage({ kind: "error", text: { en: "Movement choices are unavailable right now.", bn: "নড়াচড়ার পছন্দ এখন পাওয়া যাচ্ছে না।" } });
     }
-  }, [t]);
+  }, []);
   useEffect(() => { void Promise.resolve().then(load); }, [load, refreshVersion]);
   useEffect(() => {
     const controller = new AbortController();
@@ -120,12 +120,12 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
         { retryKey: attempt.retryKey, occurredAt: attempt.occurredAt },
       );
       saveAttempt.current = null;
-      setMessage({ kind: "ok", text: t({ en: "Saved. It shows in Looking back.", bn: "সংরক্ষিত। এটি ‘পেছনে ফিরে দেখা’ অংশে দেখা যাবে।" }) });
+      setMessage({ kind: "ok", text: { en: "Saved. It shows in Looking back.", bn: "সংরক্ষিত। এটি ‘পেছনে ফিরে দেখা’ অংশে দেখা যাবে।" } });
       onSaved?.();
     } catch (cause) {
-      setMessage({ kind: "error", text: t(cause instanceof ShusthotaApiError && cause.status === 403
+      setMessage({ kind: "error", text: cause instanceof ShusthotaApiError && cause.status === 403
         ? { en: "This feature is available to confirmed mother accounts.", bn: "এই সুবিধাটি যাচাইকৃত মায়ের অ্যাকাউন্টের জন্য।" }
-        : { en: "The server did not confirm this change. Try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। আবার চেষ্টা করুন।" }) });
+        : { en: "The server did not confirm this change. Try again.", bn: "সার্ভার পরিবর্তনটি নিশ্চিত করেনি। আবার চেষ্টা করুন।" } });
     } finally {
       submitting.current = false;
       setBusy(false);
@@ -170,7 +170,7 @@ export function FoodMovement({ stage, stageLoaded = false, fromRecords, refreshV
             {prefs.map(item => <button key={item.value} type="button" className="opt topic-chip" aria-pressed={selected.includes(item.value)} onClick={() => toggle(item.value)}>{t(item.label)}</button>)}
           </div>
           <button type="button" className="btn" style={{ minHeight: 44, marginTop: 10 }} disabled={busy || !loaded} onClick={() => void save()}>{busy ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Save what I enjoy", bn: "যা ভালো লাগে তা সংরক্ষণ করুন" })}</button>
-          <p className="sm" role={message?.kind === "error" ? "alert" : "status"} style={{ marginTop: message ? 8 : 0, color: message?.kind === "error" ? "var(--warn)" : undefined }}>{message?.text}</p>
+          <p className="sm" role={message?.kind === "error" ? "alert" : "status"} style={{ marginTop: message ? 8 : 0, color: message?.kind === "error" ? "var(--warn)" : undefined }}>{message ? t(message.text) : null}</p>
           <p className="xs mu" style={{ marginTop: 6 }}>{t({ en: "These choices do not indicate ability or disability and do not affect care access. No exercise instructions are given here.", bn: "এই পছন্দ সক্ষমতা বা প্রতিবন্ধিতা বোঝায় না এবং সেবা পাওয়াকে প্রভাবিত করে না। এখানে কোনো ব্যায়ামের নির্দেশনা নেই।" })}</p>
           {plans.length === 0
             ? <p className="note" style={{ marginTop: 12 }}>{t({ en: "Clinician-approved plans: none published yet. One appears only with a named clinician, source and version. ", bn: "চিকিৎসক-অনুমোদিত পরিকল্পনা: এখনও কিছু প্রকাশিত হয়নি। নামধারী চিকিৎসক, উৎস ও সংস্করণ থাকলেই কেবল একটি দেখানো হবে। " })}<a href="/app/bondhon">{t({ en: "Add your clinician in Bondhon", bn: "বন্ধনে আপনার চিকিৎসককে যোগ করুন" })}</a></p>

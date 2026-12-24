@@ -5,7 +5,8 @@ import { useLanguage } from "@/i18n/use-language";
 import { ReadAloudButton } from "@/features/adapt";
 import type { SupporterConnection } from "@/lib/contracts/account";
 import { safetyCardsSchema, type SafetyCard } from "@/lib/contracts/shonket-safety-card";
-import { readWatch } from "./first-24h";
+import { readWatch, samePlan } from "./first-24h";
+import { shortRef } from "./care/care-data";
 import { SOURCE, topicContent } from "./topic-content";
 
 const signs = topicContent.postpartum.groups[0];
@@ -27,6 +28,7 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
   const { t, language } = useLanguage();
   const [cards, setCards] = useState<SafetyCard[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [sessionChanged, setSessionChanged] = useState(false);
   const [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState("");
   const [preview, setPreview] = useState<SafetyCard["plan"] | null>(null);
@@ -73,12 +75,17 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
         window.clearTimeout(timeout);
       }
     }
-    const initial = window.setTimeout(refresh, 0);
-    const timer = window.setInterval(refresh, 15_000);
+    let timer = 0;
+    const schedule = () => {
+      // 15s when healthy, backing off to 2 minutes while failing.
+      const delay = Math.min(120_000, 15_000 * 2 ** failures.current);
+      timer = window.setTimeout(() => { void refresh().finally(schedule); }, delay);
+    };
+    const initial = window.setTimeout(() => { void refresh().finally(schedule); }, 0);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearTimeout(initial);
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
       pending?.abort();
     };
@@ -90,8 +97,18 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka",
   }).format(new Date(date));
 
-  function review() {
-    const watch = readWatch();
+  async function resolveAccount(): Promise<string | null> {
+    if (accountRef.current) return accountRef.current;
+    try {
+      const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin" });
+      const body = response.ok ? await response.json() as { account?: { userId?: unknown } } : null;
+      accountRef.current = typeof body?.account?.userId === "string" ? body.account.userId : null;
+    } catch { accountRef.current = null; }
+    return accountRef.current;
+  }
+  async function review() {
+    const account = await resolveAccount();
+    const watch = readWatch(account);
     const contacts: SafetyCard["plan"]["contacts"] = [
       ...(watch.transport?.phone ? [{ name: watch.transport.name, phone: watch.transport.phone, kind: "driver" as const }] : []),
       ...watch.donors.flatMap(person => person.phone ? [{ name: person.name, phone: person.phone, kind: "donor" as const }] : []),
@@ -107,7 +124,10 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
     setBusy(true);
     setNotice(null);
     try {
-      const response = await fetch("/api/shonket/safety-cards", { method: "POST", headers: { "Content-Type": "application/json" },
+      const account = await resolveAccount();
+      const response = await fetch("/api/shonket/safety-cards", { method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID(),
+          ...(account ? { "X-Prohor-Account": account } : {}) },
         body: JSON.stringify({ connectionId, plan }) });
       const body = await response.json().catch(() => null) as { verified?: unknown } | null;
       if (!response.ok || body?.verified !== true) throw new Error("Could not confirm safety card change");
@@ -118,7 +138,7 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
       if (!parsed.success) throw new Error("Could not confirm safety card change");
       const stored = parsed.data.find(card => card.connectionId === connectionId);
       const matches = plan === null ? stored === undefined
-        : stored !== undefined && JSON.stringify(stored.plan) === JSON.stringify(plan);
+        : stored !== undefined && samePlan(stored.plan, plan);
       if (!matches) throw new Error("Could not confirm safety card change");
       setCards(parsed.data); setState("ready"); loadedRef.current = true; setRefreshFailed(false);
       setNotice(plan ? "shared" : "removed");
@@ -148,23 +168,25 @@ export function SupporterSafetyCards({ mother, connections }: { mother: boolean;
         <label className="acct-field">{t({ en: "Supporter", bn: "সহায়ক" })}
           <select className="acct-input" disabled={busy} value={selected} onChange={event => { setSelected(event.target.value); setPreview(null); setNotice(null); }}>
             <option value="">{t({ en: "Choose a supporter", bn: "সহায়ক বাছুন" })}</option>
-            {eligible.map(c => <option key={c.id} value={c.id}>{c.supporterName}</option>)}
+            {eligible.map(c => <option key={c.id} value={c.id}>{personLabel(c.supporterName, c.id, { en: "Supporter", bn: "সহায়ক" })}{eligible.filter(other => other.supporterName === c.supporterName).length > 1 ? ` ${shortRef(c.id)}` : ""}</option>)}
           </select>
         </label>
         {preview && recipient ? <div className="grid gap-3">
-          <h3 className="acct-h3">{t({ en: `Share these details with ${recipient.supporterName} until ${until(recipient.expiresAt)}?`, bn: `${recipient.supporterName}-এর সঙ্গে ${until(recipient.expiresAt)} পর্যন্ত এই তথ্য শেয়ার করবেন?` })}</h3>
+          <h3 className="acct-h3">{t({ en: `Share these details with ${personLabel(recipient.supporterName, recipient.id, { en: "Supporter", bn: "সহায়ক" })} until ${until(recipient.expiresAt)}?`, bn: `${personLabel(recipient.supporterName, recipient.id, { en: "Supporter", bn: "সহায়ক" })}-এর সঙ্গে ${until(recipient.expiresAt)} পর্যন্ত এই তথ্য শেয়ার করবেন?` })}</h3>
           <PlanDetails plan={preview} />
           <p className="acct-hint">{t({ en: "Exactly this is shared: the facility and contacts above, nothing else. No SMS or phone notification is sent to the supporter.", bn: "ঠিক এটাই শেয়ার হবে: ওপরের সেবাকেন্দ্র ও যোগাযোগ, আর কিছু নয়। সহায়ককে কোনো SMS বা ফোন নোটিফিকেশন পাঠানো হয় না।" })}</p>
           <div className="acct-actions">
             <button type="button" className="acct-btn acct-btn-primary" disabled={busy} onClick={() => void save(recipient.id, preview)}>{t({ en: "Confirm and share", bn: "নিশ্চিত করে শেয়ার করুন" })}</button>
             <button type="button" className="acct-btn" disabled={busy} onClick={() => setPreview(null)}>{t({ en: "Cancel", bn: "বাতিল" })}</button>
           </div>
-        </div> : <button type="button" className="acct-btn w-fit" disabled={!recipient || busy} onClick={review}>{t({ en: "Review safety card", bn: "নিরাপত্তা কার্ড দেখে নিন" })}</button>}
+        </div> : <button type="button" className="acct-btn w-fit" disabled={!recipient || busy} onClick={() => void review()}>{t({ en: "Review safety card", bn: "নিরাপত্তা কার্ড দেখে নিন" })}</button>}
       </> : <p className="acct-hint">{t({ en: "An invited supporter must accept a connection that includes emergency contact before you can share a card.", bn: "কার্ড শেয়ারের আগে আমন্ত্রিত সহায়ককে জরুরি যোগাযোগের অনুমতিসহ সংযোগ গ্রহণ করতে হবে।" })}</p>}
       <p role="status" className="acct-status">{notice && messages[notice]}</p>
     </>}
     {cards.map(card => <article key={card.connectionId} className="acct-card">
-      <h3 className="acct-h3">{mother ? connections.find(c => c.id === card.connectionId)?.supporterName : card.motherName}</h3>
+      <h3 className="acct-h3">{mother
+        ? personLabel(connections.find(c => c.id === card.connectionId)?.supporterName, card.connectionId, { en: "Supporter", bn: "সহায়ক" })
+        : personLabel(card.motherName, card.connectionId, { en: "Mother", bn: "মা" })}</h3>
       <p className="acct-hint">{t({ en: "Shared until", bn: "শেয়ারের মেয়াদ" })} · {until(card.expiresAt)}</p>
       <PlanDetails plan={card.plan} />
       {mother && (confirmingStop === card.connectionId

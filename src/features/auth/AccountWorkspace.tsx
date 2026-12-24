@@ -187,11 +187,11 @@ export function AccountWorkspace({ supporter = false, hideSupportTasks = false }
             {email && <span className="acct-hero-email"><Mail size={15} aria-hidden="true" /><span lang="en" dir="ltr">{email}</span></span>}
             {approvedRoles.map((r) => (
               <span key={r.role} className="acct-pill" data-tone="ok">
-                {r.role === "supporter" ? <Users size={14} aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}{roleName(r.role, t)}
+                {r.role === "supporter" ? <Users size={14} aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}{roleName(r.role, t, account.provider?.kinds)}
               </span>
             ))}
             {account.roles.filter((r) => r.status === "pending").map((r) => (
-              <span key={r.role} className="acct-pill" data-tone="wait"><Clock size={14} aria-hidden="true" />{roleName(r.role, t)} · {t({ en: "waiting for approval", bn: "অনুমোদনের অপেক্ষায়" })}</span>
+              <span key={r.role} className="acct-pill" data-tone="wait"><Clock size={14} aria-hidden="true" />{roleName(r.role, t, account.provider?.kinds)} · {t({ en: "waiting for approval", bn: "অনুমোদনের অপেক্ষায়" })}</span>
             ))}
           </div>
         </div>

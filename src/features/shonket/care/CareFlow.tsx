@@ -25,7 +25,7 @@ import {
   appendOnce, composeWizardPurpose, hasMeaningfulDraft, nextBlockReason, normalizePhone,
   plainRecordTitle, sentencePresent, toggleSentence, type NextBlock,
 } from "./care-flow-logic";
-import { readFlowDraft, saveFlowDraft, type CallTime, type CareFlowDraft } from "./care-flow-draft";
+import { readFlowDraftStatus, saveFlowDraft, type CallTime, type CareFlowDraft } from "./care-flow-draft";
 
 type Method = "text" | "aac" | "call";
 type Concern = (typeof shonketConcernTypes)[number];
@@ -93,12 +93,14 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
   const [send, setSend] = useState<"idle" | "busy" | "unconfirmed" | "rejected" | "offline">("idle");
   const [sentId, setSentId] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [pendingLeave, setPendingLeave] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [resumeDraft, setResumeDraft] = useState<CareFlowDraft | null>(null);
   const retry = useRef<CareFlowDraft["retry"]>(null);
   const [frozen, setFrozen] = useState<CareFlowDraft["retry"]>(null); // render-safe mirror of retry
   const submitting = useRef(false);
   const [draftReady, setDraftReady] = useState(false);
+  const [draftProblem, setDraftProblem] = useState<"" | "corrupt" | "expired" | "unsaved">("");
   const heading = useRef<HTMLHeadingElement>(null);
   const messageInput = useRef<HTMLTextAreaElement>(null);
   const phoneInput = useRef<HTMLInputElement>(null);
@@ -113,25 +115,40 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
     phone, callTime, savedAt: null,
   }), [step, method, message, heldAac, concerns, onset, to, purpose, own, selection, hours, replies, needs, phone, callTime]);
 
-  async function clearAccountDraft() {
+  async function clearAccountDraft(): Promise<boolean> {
     // Tombstone: there is no DELETE on /api/module-drafts, an empty message
-    // is the cleared state. Best effort — the sample text is also dropped
-    // on read, so it cannot come back even if this fails.
+    // is the cleared state. The response is checked; on failure a device
+    // tombstone marker makes the next visit retry, and callers must not
+    // claim "deleted from your account" until this returns true.
+    const marker = `prohor-shonket-draft-tombstone:${account}`;
     try {
-      await fetch("/api/module-drafts", {
+      const response = await fetch("/api/module-drafts", {
         method: "PUT", credentials: "same-origin", cache: "no-store",
         headers: { "Content-Type": "application/json", "X-Prohor-Account": account },
         body: JSON.stringify({ module: "shonket", payload: { message: "" } }),
         signal: AbortSignal.timeout(5000),
       });
-    } catch { /* device draft is cleared regardless */ }
+      if (!response.ok) throw new Error("tombstone refused");
+      try { localStorage.removeItem(marker); } catch { /* private mode */ }
+      return true;
+    } catch {
+      try { localStorage.setItem(marker, String(Date.now())); } catch { /* private mode */ }
+      return false;
+    }
   }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (sampleDraft) void clearAccountDraft();
-      const restored = readFlowDraft(account);
-      if (restored) setResumeDraft(restored);
+      else {
+        try {
+          if (localStorage.getItem(`prohor-shonket-draft-tombstone:${account}`)) void clearAccountDraft();
+        } catch { /* private mode */ }
+      }
+      const read = readFlowDraftStatus(account);
+      if (read.corrupt) setDraftProblem("corrupt");
+      else if (read.expired) setDraftProblem("expired");
+      if (read.draft) setResumeDraft(read.draft);
       setDraftReady(true);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -140,10 +157,11 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
   useEffect(() => {
     if (!draftReady || resumeDraft || sentId || cancelling) return;
     const full = { ...draft, retry: retry.current };
-    saveFlowDraft(account, hasMeaningfulDraft(full) ? full : null);
+    const kept = saveFlowDraft(account, hasMeaningfulDraft(full) ? full : null);
+    setDraftProblem(current => !kept && hasMeaningfulDraft(full) ? "unsaved" : current === "unsaved" ? "" : current);
   }, [account, draft, draftReady, resumeDraft, sentId, cancelling]);
   useEffect(() => { if (first.current) { first.current = false; return; } window.scrollTo({ top: 0 }); heading.current?.focus({ preventScroll: true }); }, [step]);
-  useEffect(() => { updateCareRequestDraft({ message, method: method ?? "text" }); }, [message, method]);
+  useEffect(() => { updateCareRequestDraft({ message, method: method ?? "text" }, account); }, [message, method, account]);
 
   // Browser Back moves to the previous step, not out of the form.
   useEffect(() => {
@@ -168,14 +186,46 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
     lastPushedStep.current = step;
   }, [step, draftReady, resumeDraft]);
 
-  // Leaving with words typed asks first (reload / close tab). The draft is
-  // also kept on this device, so nothing is silently lost either way.
+  // Any meaningful draft (method, concerns, recipient, phone, own topic —
+  // not only typed words) asks before leaving. An empty draft never prompts.
+  // The draft is also kept on this device, so nothing is silently lost.
+  const meaningful = hasMeaningfulDraft({ ...draft, retry: frozen });
   useEffect(() => {
-    if (!message.trim() || sentId || cancelling) return;
+    if (!meaningful || sentId || cancelling) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [message, sentId, cancelling]);
+  }, [meaningful, sentId, cancelling]);
+  // In-app links (hub, sidebar, rail) ask first too. Emergency tel:/sms:
+  // links and external links are never blocked.
+  useEffect(() => {
+    if (!meaningful || sentId || cancelling) return;
+    const intercept = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const url = new URL(anchor.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingLeave(`${url.pathname}${url.search}${url.hash}`);
+    };
+    document.addEventListener("click", intercept, true);
+    return () => document.removeEventListener("click", intercept, true);
+  }, [meaningful, sentId, cancelling]);
+  // The global communication-tools panel (AAC board etc.) is keyed by route,
+  // so it stayed expanded across wizard steps and pushed each new step down.
+  // Collapse it on step change; she can reopen it in one tap, and focus
+  // already moves to the new step heading.
+  useEffect(() => {
+    if (first.current) return;
+    setDict(false);
+    const panel = document.querySelector('section[aria-label="Communication and access"], section[aria-label="যোগাযোগ ও প্রবেশগম্যতা"]');
+    const toggle = [...(panel?.querySelectorAll<HTMLButtonElement>('button[aria-expanded="true"]') ?? [])]
+      .find(button => /communication tools|যোগাযোগের সহায়ক টুল/.test(button.textContent ?? ""));
+    toggle?.click();
+  }, [step]);
 
   function loadRecipients() {
     setRecipientsLoading(true);
@@ -206,7 +256,7 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account]);
 
-  const purposeLabel = (en: string) => { const found = PURPOSES.find(p => p.en === en); return found ? t(found) : en; };
+  const purposeLabel = (value: string) => { const found = PURPOSES.find(p => p.en === value || p.bn === value); return found ? t(found) : value; };
   const topic = purpose === "own" ? own.trim() : purposeLabel(purpose);
   const person = recipients?.find(r => r.id === to);
   const recipientsState = recipientsFailed ? "failed" : recipientsLoading || recipients === null ? "loading" : "ready";
@@ -233,6 +283,11 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
     to, toStale: staleTo, purpose, own, chosenRecordCount: chosenCount,
   });
   const reviewingSubmission = step === 6 && (send === "busy" || send === "unconfirmed");
+  // Review tags must match the exact sent purpose: a concern/onset dropped
+  // by the 300-char budget is named as dropped, never shown as included.
+  const droppedConcerns = concerns.filter(c => !exactPurpose.includes(t(copy.concerns[c])));
+  const droppedOnset = Boolean(onset && !exactPurpose.includes(t(copy.onset[onset])));
+  const frozenRecords = frozen?.body.coordination?.records ?? null;
 
   function next(from: number) {
     const block = blockFor(from);
@@ -272,7 +327,7 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
     lastPushedStep.current = target;
     setStep(target); setMethod(restored.method); setMessage(restored.message);
     setHeldAac(restored.heldAac); setConcerns(restored.concerns); setOnset(restored.onset); setTo(restored.to);
-    setPurpose(restored.purpose); setOwn(restored.own); setSelection(restored.selection);
+    setPurpose(PURPOSES.find(p => p.en === restored.purpose || p.bn === restored.purpose)?.en ?? restored.purpose); setOwn(restored.own); setSelection(restored.selection);
     setHours(restored.hours); setReplies(restored.replies); setNeeds(restored.needs);
     setPhone(restored.phone); setCallTime(restored.callTime);
     retry.current = restored.retry; setFrozen(restored.retry);
@@ -281,12 +336,15 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
       setTo(null); setStaleTo(true);
     }
   }
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   async function discardResume() {
-    setResumeDraft(null);
+    setResumeDraft(null); setConfirmDiscard(false);
     saveFlowDraft(account, null);
-    updateCareRequestDraft({ message: "", method: "text" });
+    updateCareRequestDraft({ message: "", method: "text" }, account);
     setMessage(""); setMethod(null); setStep(1);
-    await clearAccountDraft();
+    if (!await clearAccountDraft())
+      setNotice(t(w("Deleted from this device. Deleting from your account could not be confirmed — it will be retried next time you open this page.",
+        "এই ডিভাইস থেকে মুছে ফেলা হয়েছে। অ্যাকাউন্ট থেকে মোছা নিশ্চিত করা যায়নি — পরের বার এই পাতা খুললে আবার চেষ্টা করা হবে।")));
   }
   async function cancel() {
     if (cancelling) return;
@@ -294,12 +352,19 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
     saveFlowDraft(account, null);
     setMessage(""); setMethod(null); setPhone(""); setCallTime(null); setConcerns([]);
     setOnset(null); setTo(null); setOwn(""); setSelection({}); setHeldAac("");
-    updateCareRequestDraft({ message: "", method: "text" });
-    await clearAccountDraft();
+    updateCareRequestDraft({ message: "", method: "text" }, account);
+    const accountCleared = await clearAccountDraft();
+    if (!accountCleared) {
+      // Do not claim device+account deletion; stay and say so honestly.
+      setCancelling(false); setConfirmCancel(false);
+      setNotice(t(w("Deleted from this device, but deleting from your account could not be confirmed. It will be retried next time you open this page. Nothing was sent.",
+        "এই ডিভাইস থেকে মুছে ফেলা হয়েছে, কিন্তু অ্যাকাউন্ট থেকে মোছা নিশ্চিত করা যায়নি। পরের বার এই পাতা খুললে আবার চেষ্টা করা হবে। কিছুই পাঠানো হয়নি।")));
+      return;
+    }
     router.push("/app/care");
   }
   function askCancel() {
-    if (message.trim() || phone.trim()) { setConfirmCancel(true); return; }
+    if (meaningful) { setConfirmCancel(true); return; }
     void cancel();
   }
 
@@ -332,7 +397,7 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
       retry.current = null; setFrozen(null);
       saveFlowDraft(account, null);
       rememberRequestId(saved.id);
-      updateCareRequestDraft({ message: "", method: "text" });
+      updateCareRequestDraft({ message: "", method: "text" }, account);
       await clearAccountDraft();
       setSentId(saved.id);
       setSend("idle");
@@ -434,8 +499,11 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
           onClick={() => setCallTime(v => v === c.key ? null : c.key)}>{t(c.label)}</button>)}</div>
         {demoCallLine}
       </div>}
-      <p className="small muted" style={{ marginTop: "1rem" }}>{t(w("Your draft is kept on this device, under your account, so you can come back to it. It is not sent until you press Send.",
-        "আপনার খসড়া এই ডিভাইসে, আপনার অ্যাকাউন্টের জন্য রাখা থাকে — পরে ফিরে আসতে পারবেন। পাঠান না চাপলে কিছুই পাঠানো হয় না।"))}</p>
+      <p className="small muted" style={{ marginTop: "1rem" }}>{draftProblem === "unsaved"
+        ? t(w("This device could not keep your draft (storage may be full or blocked), so do not close this page before sending. It is not sent until you press Send.",
+            "এই ডিভাইস খসড়া রাখতে পারেনি (জায়গা ভরা বা বন্ধ থাকতে পারে), তাই পাঠানোর আগে এই পাতা বন্ধ করবেন না। পাঠান না চাপলে কিছুই পাঠানো হয় না।"))
+        : t(w("Your draft is kept on this device, under your account, so you can come back to it. It is not sent until you press Send.",
+            "আপনার খসড়া এই ডিভাইসে, আপনার অ্যাকাউন্টের জন্য রাখা থাকে — পরে ফিরে আসতে পারবেন। পাঠান না চাপলে কিছুই পাঠানো হয় না।"))}</p>
       <div id={`${id}-block-2`}>{blockLine(2)}</div>{nav(nextButton(2))}</>,
     3: <>{title(w("Can you add a little detail?", "একটু বিস্তারিত বলবেন?"), w("Optional. It helps the provider understand faster. This is not a diagnosis.", "ঐচ্ছিক। এতে সেবাদাতা দ্রুত বুঝতে পারেন। এটা রোগ নির্ণয় নয়।"))}
       <p style={{ fontWeight: 600, marginBottom: ".6rem" }}>{t(w("What worries you?", "কী নিয়ে চিন্তা?"))} <span className="muted small">{t(w(`Choose any · ${concerns.length}/9`, `একাধিক বাছা যায় · ${n(concerns.length)}/৯`))}</span></p>
@@ -456,7 +524,9 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
         : recipients === null ? <p className="muted" role="status">{t(w("Loading recipients…", "প্রাপকের তালিকা আনা হচ্ছে…"))}</p>
         : recipients.length === 0 ? <p className="note w"><Icon name="info" size="sm" /><span>{t(w("No recipient is available right now. Your draft stays on this device — come back later.", "এই মুহূর্তে কোনো প্রাপক নেই। খসড়া এই ডিভাইসেই থাকবে — পরে আবার আসুন।"))}</span></p>
         : <div className="choices" role="radiogroup" aria-labelledby={`${id}-h`}>{recipients.map(r => choice("to", to === r.id, () => { setTo(r.id); setStaleTo(false); },
-          <span className="av">{r.displayName.replace(/^ডা\.\s*|^Dr\.?\s*/u, "").charAt(0)}</span>, r.displayName, t(w("Demo account", "ডেমো অ্যাকাউন্ট")), r.id))}</div>}
+          <span className="av">{(r.displayName.trim() || "•").replace(/^ডা\.\s*|^Dr\.?\s*/u, "").charAt(0)}</span>,
+          /^[0-9a-f-]{36}$/i.test(r.displayName.trim()) || !r.displayName.trim() ? t(w("Demo provider", "ডেমো সেবাদাতা")) : r.displayName,
+          t(w("Demo account", "ডেমো অ্যাকাউন্ট")), r.id))}</div>}
       <p style={{ fontWeight: 600, margin: "1.8rem 0 .6rem" }}>{t(w("About what?", "কী বিষয়ে?"))}</p>
       <div className="chips">{PURPOSES.map(p => <button type="button" className="chip" key={p.en} aria-pressed={purpose === p.en} onClick={() => setPurpose(p.en)}>{t(p)}</button>)}
         <button type="button" className="chip" aria-pressed={purpose === "own"} onClick={() => setPurpose("own")}><Icon name="pen" size="sm" />{t(w("I'll write it", "নিজে লিখব"))}</button></div>
@@ -513,7 +583,10 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
         <span>{t(w("To: ", "প্রাপক: "))}<b style={{ color: "var(--ink)" }}>{person?.displayName ?? t(w("your chosen recipient", "আপনার বাছা প্রাপক"))}</b> · {t(w("Demo account", "ডেমো অ্যাকাউন্ট"))}</span><span className="grow" />
         <ReadAloudButton text={message} language={language === "en" ? "en" : "bn"} compact sensitive /></div>
         <div className="bubble">{message}</div>
-        <div className="bubble-meta">{concerns.map(c => <span className="tag n" key={c}>{t(copy.concerns[c])}</span>)}{onset && <span className="tag n"><Icon name="clock" size="sm" />{t(copy.onset[onset])}</span>}</div>
+        <div className="bubble-meta">{concerns.filter(c => !droppedConcerns.includes(c)).map(c => <span className="tag n" key={c}>{t(copy.concerns[c])}</span>)}{onset && !droppedOnset && <span className="tag n"><Icon name="clock" size="sm" />{t(copy.onset[onset])}</span>}</div>
+        {(droppedConcerns.length > 0 || droppedOnset) && <p className="note w" role="status" style={{ marginTop: ".6rem" }}><Icon name="alert" size="sm" /><span>{t(w(
+          `The topic line is full, so these will not be sent: ${[...droppedConcerns.map(c => t(copy.concerns[c])), ...(droppedOnset && onset ? [t(copy.onset[onset])] : [])].join(", ")}. Shorten the topic or add them to your message if they matter.`,
+          `বিষয়ের লাইন ভরে গেছে, তাই এগুলো পাঠানো হবে না: ${[...droppedConcerns.map(c => t(copy.concerns[c])), ...(droppedOnset && onset ? [t(copy.onset[onset])] : [])].join(", ")}। দরকার হলে বিষয় ছোট করুন, বা বার্তায় লিখে দিন।`))}</span></p>}
         <dl className="facts">
           <div><dt>{t(w("Topic line, exactly as sent", "বিষয়ের লাইন, ঠিক যেভাবে যাবে"))}</dt><dd>{exactPurpose}</dd></div>
           <div><dt>{t(w("How to answer", "উত্তরের উপায়"))}</dt><dd>{method && t(METHODS.find(m => m.key === method)!.title)}</dd></div>
@@ -521,9 +594,17 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
             <dd><span dir="ltr">{phoneResult.valid ? phoneResult.canonical : phone}</span>
               {callTimeLabel && <> · {callTimeLabel}</>}</dd></div>}
           <div><dt>{t(w("Records shared", "শেয়ার করা নথি"))}</dt>
-            <dd>{chosenRecords.length
-              ? chosenRecords.map(item => plainRecordTitle(item.record, language === "en" ? "en" : "bn")).join(", ")
-              : chosenCount ? n(chosenCount) : t(w("None", "নেই"))}</dd></div>
+            <dd>{frozenRecords
+              ? frozenRecords.length ? t(w(`${frozenRecords.length} record(s) in the exact request being retried`, `আবার চেষ্টা করা অনুরোধে ${n(frozenRecords.length)}টি নথি`)) : t(w("None", "নেই"))
+              : !canReceiveRecords && chosenCount
+                ? t(w("None will be sent — this recipient can receive messages only, so chosen records are left out.", "কিছুই পাঠানো হবে না — এই প্রাপক শুধু বার্তা পেতে পারেন, তাই বাছা নথি বাদ যাবে।"))
+              : recordsState === "loading" && chosenCount
+                ? t(w("Still loading your records — the exact list is not known yet.", "নথি এখনও আনা হচ্ছে — ঠিক তালিকা এখনও জানা নেই।"))
+              : recordsState === "failed" && chosenCount
+                ? t(w("Your records could not be loaded, so chosen records cannot be confirmed here.", "নথি আনা যায়নি, তাই বাছা নথি এখানে নিশ্চিত করা যাচ্ছে না।"))
+              : chosenRecords.length
+                ? chosenRecords.map(item => plainRecordTitle(item.record, language === "en" ? "en" : "bn")).join(", ")
+                : t(w("None", "নেই"))}</dd></div>
           <div><dt>{t(w("Permission lasts", "অনুমতির মেয়াদ"))}</dt><dd>{durationLabel}</dd></div>
           <div><dt>{t(w("Can reply", "উত্তর দিতে পারবেন"))}</dt><dd>{t(replies ? w("Yes", "হ্যাঁ") : w("No", "না"))}</dd></div>
           <div><dt>{t(w("Support needs", "বিশেষ সুবিধা"))}</dt><dd>{needWords.join(", ") || t(w("None", "নেই"))}</dd></div></dl>
@@ -581,12 +662,32 @@ export function CareFlow({ account, initialMessage = "", sampleDraft = false }:
             <div className="bubble">{resumeDraft.message}</div></div>}
           <div className="row">
             <button type="button" className="btn p lg" onClick={resume}>{t(w("Continue where I left off", "যেখানে থেমেছিলাম, সেখান থেকে চালাই"))}</button>
-            <button type="button" className="btn g" onClick={() => void discardResume()}>
-              {t(w("Delete it and start new", "মুছে নতুন করে শুরু করি"))}</button>
+            {confirmDiscard
+              ? <><span>{t(w("Delete this draft? It cannot be brought back.", "এই খসড়া মুছবেন? আর ফেরানো যাবে না।"))}</span>
+                  <button type="button" className="btn dl" onClick={() => void discardResume()}>{t(w("Yes, delete it", "হ্যাঁ, মুছুন"))}</button>
+                  <button type="button" className="btn g" onClick={() => setConfirmDiscard(false)}>{t(w("Keep it", "রেখে দিন"))}</button></>
+              : <button type="button" className="btn g" onClick={() => setConfirmDiscard(true)}>
+                  {t(w("Delete it and start new", "মুছে নতুন করে শুরু করি"))}</button>}
           </div>
           <p className="safe-line"><Icon name="alert" size="sm" />{t(w("If you feel very unwell, don't wait: ", "খুব খারাপ লাগলে অপেক্ষা করবেন না: "))}<a className="link" href="tel:999">{t(w("Call 999", "৯৯৯-এ কল করুন"))}</a></p>
         </div>
       : <>
+        {pendingLeave && <div className="note w" role="alertdialog" aria-label={t(w("Leave this form?", "এই ফর্ম ছেড়ে যাবেন?"))} style={{ marginBottom: "1.2rem" }}>
+          <Icon name="alert" size="sm" /><span><b>{t(w("Leave before sending?", "পাঠানোর আগেই ছেড়ে যাবেন?"))}</b>{" "}
+            {t(w("Nothing has been sent. Your draft stays on this device, under your account, and this page will offer to continue it when you come back.",
+              "কিছুই পাঠানো হয়নি। খসড়া এই ডিভাইসে, আপনার অ্যাকাউন্টের জন্য থাকবে — ফিরে এলে এই পাতা সেখান থেকে চালাতে বলবে।"))}
+            <span className="row" style={{ marginTop: ".6rem" }}>
+              <button type="button" className="btn s" onClick={() => { const target = pendingLeave; setPendingLeave(null); router.push(target); }}>
+                {t(w("Leave, keep my draft", "ছেড়ে যাই, খসড়া থাকুক"))}</button>
+              <button type="button" className="btn g" onClick={() => setPendingLeave(null)}>
+                {t(w("Stay and finish", "থাকি, শেষ করি"))}</button>
+            </span></span></div>}
+        {(draftProblem === "corrupt" || draftProblem === "expired") && <p className="note w" role="status" style={{ marginBottom: "1.2rem" }}><Icon name="alert" size="sm" /><span>{t(draftProblem === "corrupt"
+          ? w("Your earlier saved writing on this device could not be read, so it was set aside (and will be deleted within 7 days). Nothing was sent. Please write it again.",
+              "এই ডিভাইসে আগের রাখা লেখা পড়া যায়নি, তাই তা আলাদা করে রাখা হয়েছে (৭ দিনের মধ্যে মুছে যাবে)। কিছুই পাঠানো হয়নি। আবার লিখুন।")
+          : w("Your earlier draft on this device was older than 30 days, so it was deleted. Nothing was sent.",
+              "এই ডিভাইসে আগের খসড়া ৩০ দিনের বেশি পুরোনো ছিল, তাই মুছে ফেলা হয়েছে। কিছুই পাঠানো হয়নি।"))}</span></p>}
+        {notice && step !== 2 && <p className="note q" role="status" style={{ marginBottom: "1.2rem" }}><Icon name="info" size="sm" /><span>{notice}</span></p>}
         <div className="flow-top"><div className="prog" aria-hidden="true">{STEPS.map((s, i) => <i key={s.en} className={i < step ? "on" : ""} />)}</div>
           <span className="stepn">{t(w(`Step ${step}/6 · `, `ধাপ ${n(step)}/৬ · `))}{t(STEPS[step - 1])}</span></div>
         <div key={step} className="area">{screens[step]}</div></>}

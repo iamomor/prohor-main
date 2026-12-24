@@ -28,7 +28,7 @@ export function AiSettings({ embedded = false }: { embedded?: boolean }) {
   const ai = useAiDemo();
   const render = (rows: Row[]) => rows.map(row => (
     <div className="sw" key={row.title.en} style={{ alignItems: "flex-start" }}>
-      <span><b>{t(row.title)}</b> <StatusLabel kind={row.kind} /><br />
+      <span><b>{t(row.title)}</b>{!row.locked && <> <StatusLabel kind={row.kind} /></>}<br />
         <span className="sm"><b>{t({ en: "Sends:", bn: "পাঠায়:" })}</b> {t(row.sends)}</span><br />
         <span className="sm mu"><b>{t({ en: "Never sends:", bn: "কখনো পাঠায় না:" })}</b> {t(row.never)}</span></span>
       {row.locked ? <span className="tag">🔒 {t({ en: "Locked", bn: "বন্ধ" })}</span> : row.feature && (!ai.consentLoaded
@@ -47,7 +47,7 @@ export function AiSettings({ embedded = false }: { embedded?: boolean }) {
       <section className="sec"><div className="sh"><h2>{t({ en: "Never used by AI", bn: "এআই কখনো ব্যবহার করে না" })}</h2></div>{render(locked)}</section>
       <section className="sec"><div className="sh"><h2>{t({ en: "What AI received today", bn: "আজ এআই যা পেয়েছে" })}</h2><button type="button" className="btn" onClick={clearAiLog}>{t({ en: "Clear this list", bn: "এই তালিকা মুছুন" })}</button></div>
         {ai.log.length === 0 ? <p className="sm mu">{t({ en: "Nothing yet on this device. This list is kept only here, for this visit.", bn: "এই ডিভাইসে এখনও কিছু নেই। এই তালিকা শুধু এখানেই, এইবারের জন্য থাকে।" })}</p> : ai.log.map(entry => <div className="tick" key={`${entry.at}-${entry.text}`} style={{ gridTemplateColumns: "6em minmax(0,1fr)" }}><time className="sm mu" dateTime={new Date(entry.at).toISOString()}>{new Date(entry.at).toLocaleTimeString(language === "bn" ? "bn-BD" : "en-GB", { hour: "2-digit", minute: "2-digit" })}</time><span className="sm"><b>{entry.area}</b> · {entry.text}</span></div>)}
-        <p className="xs mu" style={{ marginTop: 8 }}><StatusLabel kind="working" /> {t({ en: "built and live", bn: "তৈরি ও চালু" })} · <StatusLabel kind="prototype" /> {t({ en: "limited preview", bn: "সীমিত প্রিভিউ" })} · <StatusLabel kind="future" /> {t({ en: "not built", bn: "তৈরি হয়নি" })}</p></section>
+        <p className="xs mu" style={{ marginTop: 8 }}><StatusLabel kind="working" /> {t({ en: "built and available to turn on", bn: "তৈরি, চাইলে চালু করা যায়" })} · <StatusLabel kind="prototype" /> {t({ en: "limited preview", bn: "সীমিত প্রিভিউ" })} · <StatusLabel kind="future" /> {t({ en: "not built", bn: "তৈরি হয়নি" })}</p></section>
     </div>
   );
 }

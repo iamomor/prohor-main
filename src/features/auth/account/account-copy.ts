@@ -1,4 +1,5 @@
 import type { SupporterScope } from "@/lib/contracts/account";
+import { providerKindLabel } from "@/features/auth/shell-nav";
 import {
   Baby, Bus, CalendarCheck, ClipboardList, HandHeart, HeartHandshake, House, Pill, Salad, Siren, Users, type LucideIcon,
 } from "lucide-react";
@@ -54,9 +55,10 @@ export const supporterTypes: { value: string; label: Text }[] = [
   { value: "supporter", label: { en: "Friend or other supporter", bn: "বন্ধু বা অন্য সহায়তাকারী" } },
 ];
 
-export const roleName = (role: string, t: T) =>
+export const roleName = (role: string, t: T, providerKinds?: readonly ("doctor" | "chw")[] | null) =>
   role === "mother" ? t({ en: "Mother", bn: "মা" })
-    : role === "provider" ? t({ en: "Care provider", bn: "সেবাদাতা" })
+    // Doctor and স্বাস্থ্যকর্মী are distinct labels, never one generic provider.
+    : role === "provider" ? t(providerKindLabel(providerKinds))
       : role === "supporter" ? t({ en: "Supporter", bn: "সহায়তাকারী" })
         : t({ en: "Account", bn: "অ্যাকাউন্ট" });
 

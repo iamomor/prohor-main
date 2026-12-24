@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { localDateIn } from "@/features/jibonrekha/day-status";
-import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
+import { loadWellnessEntries, ShusthotaApiError, type WellnessHistoryEntry } from "./api";
+import { temperatureC } from "./format";
 import { districtCentres } from "./weather/districts";
 import { useLanguage } from "@/i18n/use-language";
 import { CalmSupport } from "./CalmSupport";
@@ -87,6 +88,9 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
   // never look like "no entry today": CheckIn disables Save/Clear while
   // loading and always confirms a clear unless the load succeeded.
   const [todayState, setTodayState] = useState<"loading" | "loaded" | "failed">("loading");
+  // Only a real 401 earns the signed-out banner; other failures keep their
+  // own honest "could not load" wording and never claim she is signed out.
+  const [signedOut, setSignedOut] = useState(false);
   const mood = todayEntry?.mood ?? null;
   const [water, setWater] = useState<{ ml: number | null; done: number | null; total: number }>({ ml: null, done: null, total: 0 });
   const [outside, setOutside] = useState<OutsideSummary | null>(null);
@@ -114,7 +118,7 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
   const handleSaved = useCallback((saved: RecordedCheckIn) => {
     checkInEpoch.current += 1;
     setTodayState("loaded");
-    try { window.dispatchEvent(new CustomEvent("prohor-shusthota-checkin-changed", { detail: { cleared: false } })); } catch { /* no window */ }
+    try { window.dispatchEvent(new CustomEvent("prohor-shusthota-checkin-changed", { detail: { cleared: false, saved: { mood: saved.mood, energy: saved.energy } } })); } catch { /* no window */ }
     // Replace, never merge: the just-saved entry is today's state, so a
     // field she cleared in it (null) stays cleared instead of the previous
     // entry's value reappearing in the form and rail.
@@ -143,7 +147,9 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
       } : null;
       setTodayEntry(entry && (entry.mood || entry.energy || entry.activity_note || entry.rest_note) ? entry : null);
       setTodayState("loaded");
-    }).catch(() => {
+      setSignedOut(false);
+    }).catch((error: unknown) => {
+      if (error instanceof ShusthotaApiError && error.status === 401) setSignedOut(true);
       if (request.signal.aborted || epoch !== checkInEpoch.current) return;
       // Keep the last known entry: a failed refresh must not blank a saved
       // check-in. But if nothing was ever loaded, say so — a failed first
@@ -160,13 +166,13 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
           the last content on this long page. */}
       <div className="page">
       <div className="ph">
-        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি · সুস্থতা" })}</p><h1>{t(greeting(renderedAt))}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
+        <div><p className="mod">{t({ en: "Wellbeing & diary · Shusthota", bn: "সুস্থতা ও ডায়েরি" })}</p><h1>{t(greeting(renderedAt))}{name ? `, ${name}` : ""}</h1><p className="pur">{t({ en: "A quiet place to notice how today feels. Everything here is optional.", bn: "আজ কেমন লাগছে তা খেয়াল করার একটি শান্ত জায়গা। এখানে সবকিছুই ঐচ্ছিক।" })}</p></div>
       </div>
       <nav className="ctx" aria-label={t({ en: "Connected facts", bn: "যুক্ত তথ্য" })}>
         <Link href="/app/jibonrekha">{stage.loaded
           ? <><b>{stage.week ? `${t({ en: "Week", bn: "সপ্তাহ" })} ${stage.week.toLocaleString(locale)} · ` : ""}{t(stageLabel[stage.stage])}</b> <span>· {t({ en: "Jibonrekha", bn: "জীবনরেখা" })}</span></>
           : <span role="status" aria-label={t({ en: "Loading your stage…", bn: "আপনার ধাপ আনা হচ্ছে…" })}><span className="wh-skeleton wh-skeleton-chip" aria-hidden="true" /></span>}</Link>
-        {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? " " + outside.feels.toLocaleString(locale) + "°" : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
+        {outside && (outside.feels !== null || outside.aqi !== null) && <a href="#outside"><b>{language === "bn" ? districtCentres[outside.district].bn : outside.district}{outside.feels !== null ? ` ${temperatureC(outside.feels, language)}` : ""}{outside.aqi !== null ? `, ${t({ en: "air", bn: "বায়ু" })} ${outside.aqi.toLocaleString(locale)}` : ""}</b> <span>· {t({ en: "outside today", bn: "আজ বাইরে" })}</span></a>}
         {demoAccount && <span className="tag w secondary">{t({ en: "Test records only", bn: "শুধু পরীক্ষামূলক রেকর্ড" })}</span>}
       </nav>
       <nav className="shusthota-anchors" aria-label={t({ en: "On this page", bn: "এই পাতায়" })} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 14 }}>
@@ -178,6 +184,12 @@ export function ShusthotaOverview({ demoAccount, showcaseAccount, renderedAt }: 
           { href: "#share", label: { en: "Share and get support", bn: "শেয়ার করুন ও সহায়তা নিন" } },
         ].map(link => <a key={link.href} href={link.href} className="chip" style={{ minHeight: 44, display: "inline-flex", alignItems: "center" }}>{t(link.label)}</a>)}
       </nav>
+      {signedOut && (
+        <p className="note w" role="alert" style={{ marginTop: 14 }}>
+          {t({ en: "You are signed out, so your Shusthota records cannot load or save right now. Anything you type on this page stays on this page until you sign in again. ", bn: "আপনি সাইন আউট হয়ে গেছেন, তাই এখন আপনার সুস্থতার রেকর্ড আনা বা সংরক্ষণ করা যাচ্ছে না। এই পাতায় যা লিখবেন তা আবার সাইন ইন না করা পর্যন্ত এই পাতাতেই থাকবে। " })}
+          <Link href="/sign-in">{t({ en: "Sign in again", bn: "আবার সাইন ইন করুন" })}</Link>
+        </p>
+      )}
       {stage.loaded && !stage.fromRecords && (
         <p className="xs mu" style={{ marginTop: 10 }}>{t({
           en: "The stage shown above is a general starting point, not taken from your records. You can change it below, and adding your dates in Jibonrekha will set it from your own record.",

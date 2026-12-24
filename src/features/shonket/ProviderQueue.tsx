@@ -15,6 +15,8 @@ export function ProviderQueue() {
   const [items, setItems] = useState<ShonketRequest[]>([]);
   const [opened, setOpened] = useState<Record<string, ShonketRequest>>({});
   const [loading, setLoading] = useState(true);
+  const [loadedOnce, setLoadedOnce] = useState(false);
+  const [sessionChanged, setSessionChanged] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -25,13 +27,17 @@ export function ProviderQueue() {
       const response = await fetch("/api/provider/requests?workflow=shonket&limit=50", { cache: "no-store" });
       const body = await response.json() as { data?: unknown; error?: { message?: string } };
       const parsed = legacyListSchema.safeParse(body.data);
-      if (!response.ok || !parsed.success) throw new Error(t(copy.provider.loadError));
+      if (!response.ok || !parsed.success) {
+        setSessionChanged([401, 403, 409].includes(response.status));
+        throw new Error(t(copy.provider.loadError));
+      }
+      setSessionChanged(false); setLoadedOnce(true);
       setItems(parsed.data);
       setOpened(current => Object.fromEntries(Object.entries(current).flatMap(([id, detail]) => {
         const latest = parsed.data.find(item => item.id === id);
         return latest ? [[id, { ...detail, status: latest.status, revision: latest.revision, updatedAt: latest.updatedAt }]] : [];
       })));
-    } catch { setItems([]); setError(t(copy.provider.loadError)); }
+    } catch { setError(t(copy.provider.loadError)); /* keep last confirmed list: error is not empty */ }
     finally { setLoading(false); }
   }, [copy.provider.loadError, t]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 0); return () => window.clearTimeout(timer); }, [load]);
@@ -42,10 +48,12 @@ export function ProviderQueue() {
       const response = await fetch(`/api/provider/requests/${encodeURIComponent(id)}/open`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const body = await response.json() as { data?: unknown; error?: { message?: string } };
       const parsed = legacyRequestSchema.safeParse(body.data);
-      if (!response.ok || !parsed.success) throw new Error(t(copy.provider.openError));
+      if (!response.ok || !parsed.success) throw new Error([401, 403, 409].includes(response.status)
+        ? t({ en: "The signed-in account or role changed (for example in another tab). Sign in again as the provider, then retry.", bn: "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে)। সেবাদাতা হিসেবে আবার সাইন ইন করে চেষ্টা করুন।" })
+        : t(copy.provider.openError));
       setOpened(current => ({ ...current, [id]: parsed.data })); setItems(current => current.map(item => item.id === id ? parsed.data : item));
       setNotice(t(copy.provider.openConfirmed));
-    } catch { setError(t(copy.provider.openError)); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : t(copy.provider.openError)); }
     finally { setBusyId(""); }
   }
   async function acknowledge(request: ShonketRequest) {
@@ -59,7 +67,9 @@ export function ProviderQueue() {
       const body = await response.json() as { data?: unknown; error?: { message?: string } };
       const confirmed = providerRequestSchema.safeParse(body.data);
       if (!response.ok || !confirmed.success || confirmed.data.id !== request.id || confirmed.data.status !== "acknowledged")
-        throw new Error(response.status === 409 ? t(copy.provider.changed) : t(copy.provider.ackError));
+        throw new Error([401, 403].includes(response.status)
+          ? t({ en: "The signed-in account or role changed (for example in another tab). Sign in again as the provider, then retry.", bn: "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে)। সেবাদাতা হিসেবে আবার সাইন ইন করে চেষ্টা করুন।" })
+          : response.status === 409 ? t(copy.provider.changed) : t(copy.provider.ackError));
       setNotice(t(copy.provider.ackSaved));
       setOpened(current => ({ ...current, [request.id]: { ...request, status: "acknowledged", revision: confirmed.data.revision, updatedAt: confirmed.data.updatedAt } }));
       setItems(current => current.map(item => item.id === request.id
@@ -72,9 +82,11 @@ export function ProviderQueue() {
   return <section className={`${styles.experience} border-y border-pro-border`} aria-labelledby="shonket-provider-title" lang={language}>
     <header className={styles.pageHeader}><p className={styles.eyebrow}>{t(copy.provider.eyebrow)}</p><h2 id="shonket-provider-title" className={styles.sectionTitle}>{t(copy.provider.title)}</h2><p className={styles.lead}>{t(copy.provider.lead)}</p></header>
     {notice && <p role="status" className="rounded-field bg-pro-success-soft p-3">{notice}</p>}
-    {error && <p role="alert" className="rounded-field border border-pro-danger p-3 text-pro-danger">{error}</p>}
+    {error && <p role="alert" className="rounded-field border border-pro-danger p-3 text-pro-danger">{sessionChanged && loadedOnce
+      ? t({ en: "The signed-in account or role changed (for example, a mother account in another tab), so the list could not be refreshed. The requests below are the last confirmed list — nothing was removed. Sign in again as the provider, then refresh.", bn: "সাইন-ইন করা অ্যাকাউন্ট বা ভূমিকা বদলে গেছে (যেমন অন্য ট্যাবে মায়ের অ্যাকাউন্ট), তাই তালিকা আবার আনা যায়নি। নিচের অনুরোধগুলো শেষ নিশ্চিত তালিকা — কিছু সরানো হয়নি। সেবাদাতা হিসেবে আবার সাইন ইন করে রিফ্রেশ করুন।" })
+      : error} <button type="button" className="pro-btn pro-btn-secondary" disabled={loading} onClick={() => void load()}>{t(copy.provider.refresh)}</button></p>}
     {loading && <p role="status">{t(copy.provider.loading)}</p>}
-    {!loading && !error && !items.length && <p className="rounded-card border border-pro-border p-4">{t(copy.provider.empty)}</p>}
+    {!loading && !error && loadedOnce && !items.length && <p className="rounded-card border border-pro-border p-4">{t(copy.provider.empty)}</p>}
     <ul className="border-t border-pro-border">{items.map(item => {
       const detail = opened[item.id];
       const waiting = item.status === "delivered";
@@ -99,8 +111,8 @@ export function ProviderQueue() {
         </div>}
       </li>;
     })}</ul>
-    <p className="text-sm text-pro-muted" role="status">{t({ en: `Showing ${items.length} loaded requests.`, bn: `আনা ${items.length}টি অনুরোধ দেখানো হচ্ছে।` })}
-      {items.length === 50 ? t({ en: " Older requests beyond the latest 50 may not be shown.", bn: " সর্বশেষ ৫০টির আগের পুরোনো অনুরোধ হয়তো দেখানো হচ্ছে না।" }) : ""}</p>
+    {loadedOnce && <p className="text-sm text-pro-muted" role="status">{t({ en: `Showing ${items.length} loaded requests${error ? " (last confirmed list)" : ""}.`, bn: `আনা ${items.length}টি অনুরোধ দেখানো হচ্ছে${error ? " (শেষ নিশ্চিত তালিকা)" : ""}।` })}
+      {items.length === 50 ? t({ en: " Older requests beyond the latest 50 may not be shown.", bn: " সর্বশেষ ৫০টির আগের পুরোনো অনুরোধ হয়তো দেখানো হচ্ছে না।" }) : ""}</p>}
     <button type="button" className="pro-btn pro-btn-secondary w-fit" disabled={loading} onClick={() => void load()}><RefreshCw size={16} aria-hidden="true" /> {t(copy.provider.refresh)}</button>
   </section>;
 }

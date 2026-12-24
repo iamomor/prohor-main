@@ -6,6 +6,7 @@ import { useLanguage } from "@/i18n/use-language";
 import type { FoodStage } from "./nutrition";
 import { deleteWellnessToday, saveWellnessEntry, shusthotaErrorCopy } from "./api";
 import { bdDigits } from "./V6Ui";
+import { characterCount } from "./format";
 
 /** v6 check-in: four drawn faces, a sentence reply, and an optional "+ Energy, activity and rest" reveal. Keeps the existing save contract. */
 type Mood = "comfortable" | "mixed" | "difficult" | "prefer_not_to_say";
@@ -91,7 +92,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
   // duplicate. Editing the answers changes the fingerprint and starts a new
   // submission with a fresh key.
   const pendingSave = useRef<{ key: string; fingerprint: string; occurredAt: string } | null>(null);
-  const [message, setMessage] = useState<{ kind: "ok" | "cleared" | "error" | "hint"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ kind: "ok" | "cleared" | "error" | "hint"; text: Words } | null>(null);
   const [sleep, setSleep] = useState<Sleep>(null);
 
   // Sleep from Google Health, only if she connected it in Jibonrekha. It is shown as information; nothing is written from it.
@@ -175,6 +176,9 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
   // the false "nothing saved yet" state. After a failed load the entry's
   // existence is unknown, so clearing still asks first (below).
   const recordedLoading = !recordedLoaded && !recordedLoadFailed;
+  // Known-empty state: the clear/delete action stays visible but disabled
+  // with its reason, instead of vanishing or acting on nothing.
+  const nothingToClear = recordedLoaded && !hasSavedEntry && !hasAnswers;
   function requestClear() {
     if (clearing || saving || submitting.current || recordedLoading) return;
     // Skip the confirmation only when the load succeeded AND there is
@@ -192,11 +196,11 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
       setMood(null); setEnergy(null); setActivity(null); setRest(""); setSaved(false); setBaseline(null);
       pendingSave.current = null;
       setMessage(count > 0
-        ? { kind: "cleared", text: t({ en: "All of today's check-ins have been cleared.", bn: "আজকের সব খোঁজখবর মুছে দেওয়া হয়েছে।" }) }
+        ? { kind: "cleared", text: { en: "All of today's check-ins have been cleared.", bn: "আজকের সব খোঁজখবর মুছে দেওয়া হয়েছে।" } }
         : null);
       onCleared?.();
     } catch (error) {
-      setMessage({ kind: "error", text: t(shusthotaErrorCopy(error, "delete")) });
+      setMessage({ kind: "error", text: shusthotaErrorCopy(error, "delete") });
     } finally {
       submitting.current = false;
       setClearing(false);
@@ -211,7 +215,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
       // confirmed clear as "Clear answers" instead of a dead-end hint.
       // With nothing saved before, the empty-save guard still applies.
       if (hasSavedEntry) { setMessage(null); setConfirmingClear(true); }
-      else setMessage({ kind: "hint", text: t({ en: "Tap a face first, or write a note.", bn: "আগে একটি মুখ বেছে নিন, অথবা একটি নোট লিখুন।" }) });
+      else setMessage({ kind: "hint", text: { en: "Tap a face first, or write a note.", bn: "আগে একটি মুখ বেছে নিন, অথবা একটি নোট লিখুন।" } });
       return;
     }
     submitting.current = true;
@@ -233,11 +237,11 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
       setSaved(true);
       setBaseline({ mood, energy, activity, rest });
       setMessage({ kind: "ok", text: demoAccount
-        ? t({ en: "Saved. The server confirmed this test entry.", bn: "সংরক্ষিত। সার্ভার এই পরীক্ষামূলক এন্ট্রি নিশ্চিত করেছে।" })
-        : t({ en: "Saved. Your check-in is recorded.", bn: "সংরক্ষিত। আপনার খোঁজখবর রাখা হয়েছে।" }) });
+        ? { en: "Saved. The server confirmed this test entry.", bn: "সংরক্ষিত। সার্ভার এই পরীক্ষামূলক এন্ট্রি নিশ্চিত করেছে।" }
+        : { en: "Saved. Your check-in is recorded.", bn: "সংরক্ষিত। আপনার খোঁজখবর রাখা হয়েছে।" } });
       onSaved?.({ mood, energy, activityNote: answers.activityNote, restNote: answers.restNote });
     } catch (error) {
-      setMessage({ kind: "error", text: t(shusthotaErrorCopy(error, "save")) });
+      setMessage({ kind: "error", text: shusthotaErrorCopy(error, "save") });
     } finally {
       submitting.current = false;
       setSaving(false);
@@ -297,7 +301,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
             {sleep && <p className="device"><span className="src"><b>Google Health</b> · {t({ en: "via Jibonrekha", bn: "জীবনরেখার মাধ্যমে" })}</span><br />{t({ en: "Sleep last night ", bn: "গত রাতের ঘুম " })}<b>{bdDigits(hours, language)} {t({ en: "h", bn: "ঘ" })} {bdDigits(sleep.minutes % 60, language)} {t({ en: "m", bn: "মি" })}</b></p>}
             <textarea className="restnote" value={rest} maxLength={1000} rows={2} disabled={saving || clearing} onChange={event => { setRest(event.target.value); touch(); }}
               aria-label={t({ en: "A note about rest", bn: "বিশ্রাম নিয়ে একটি নোট" })} placeholder={t({ en: "A note about rest, in your words", bn: "নিজের কথায় বিশ্রাম নিয়ে একটি নোট" })} data-voice-target="shusthota" />
-            <p className="xs mu">{rest.length.toLocaleString(language === "bn" ? "bn-BD" : "en")} / {(1000).toLocaleString(language === "bn" ? "bn-BD" : "en")} · {t({ en: "a note, not sleep tracking", bn: "এটি নোট, ঘুমের ট্র্যাকিং নয়" })}</p>
+            <p className="xs mu"><span className="num">{characterCount(rest.length, 1000, t({ en: "characters", bn: "অক্ষর" }), language)}</span> · {t({ en: "a note, not sleep tracking", bn: "এটি নোট, ঘুমের ট্র্যাকিং নয়" })}</p>
             <MicButton onText={words => { setRest(current => (current && !/\s$/.test(current) ? current + " " + words : current + words).slice(0, 1000)); touch(); }} />
           </div>
         </div>
@@ -306,7 +310,11 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
         <button type="button" className="btn p" onClick={() => void save()} disabled={saving || clearing || saveBlocked || recordedLoading}
           style={saving || clearing || saveBlocked || recordedLoading ? { opacity: 0.45, cursor: "not-allowed" } : undefined}>{saving ? t({ en: "Saving…", bn: "সংরক্ষণ হচ্ছে…" }) : t({ en: "Save how I feel", bn: "আমার অনুভূতি সংরক্ষণ করুন" })}</button>
         <button type="button" className="link plain" aria-expanded={open} aria-controls="ext" onClick={() => setOpen(value => !value)}>{open ? t({ en: "− Fewer questions", bn: "− কম প্রশ্ন" }) : t({ en: "+ Energy, activity and rest", bn: "+ শক্তি, কাজকর্ম ও বিশ্রাম" })}</button>
-        <button type="button" className="link plain" style={{ color: "var(--mu)" }} disabled={clearing || saving || recordedLoading} onClick={requestClear}>{clearing ? t({ en: "Clearing…", bn: "মোছা হচ্ছে…" }) : t({ en: "Clear answers", bn: "উত্তর মুছে দিন" })}</button>
+        <button type="button" className="link plain" style={{ color: "var(--mu)" }}
+          disabled={clearing || saving || recordedLoading || nothingToClear}
+          aria-describedby={nothingToClear ? `${id}-nothing-to-clear` : undefined}
+          onClick={requestClear}>{clearing ? t({ en: "Clearing…", bn: "মোছা হচ্ছে…" }) : t({ en: "Clear answers", bn: "উত্তর মুছে দিন" })}</button>
+        {nothingToClear && <span className="xs mu" id={`${id}-nothing-to-clear`}>{t({ en: "Nothing saved yet to clear.", bn: "মোছার মতো এখনও কিছু সংরক্ষিত নেই।" })}</span>}
       </div>
       {confirmingClear && (
         <div className="row" style={{ marginTop: 10 }} role="group" aria-label={t({ en: "Confirm clearing all of today's check-ins", bn: "আজকের সব খোঁজখবর মোছা নিশ্চিত করুন" })}>
@@ -317,7 +325,7 @@ export function CheckIn({ stage, onSaved, onCleared, onMood, recordedMood, recor
         </div>
       )}
       <p className="sm" role={message?.kind === "error" ? "alert" : "status"} style={{ marginTop: 8, color: message?.kind === "error" ? "var(--warn)" : undefined }}>
-        {message?.text}{message?.kind === "ok" && <> <a href="#history">{t({ en: "Find it in Looking back", bn: "দেখুন ‘পেছনে ফিরে দেখা’ অংশে" })}</a>.</>}
+        {message ? t(message.text) : null}{message?.kind === "ok" && <> <a href="#history">{t({ en: "Find it in Looking back", bn: "দেখুন ‘পেছনে ফিরে দেখা’ অংশে" })}</a>.</>}
       </p>
       <p className="sm" style={{ marginTop: 6 }}>{t({ en: "Need a pause? ", bn: "একটু থামতে চান? " })}<a href="#calm">{t({ en: "Take a quiet moment", bn: "একটু শান্ত সময় নিন" })}</a></p>
     </section>

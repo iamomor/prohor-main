@@ -42,10 +42,9 @@ test("context helps with a typo but is not used for compound messages", () => {
   });
 });
 
-test("a preview model match suggests a question for confirmation", async () => {
+test("a global model match answers from the verified passage, cited", async () => {
   const result = await resolveBartaKnowledgeAnswer(knowledge, "What is postpartum follow-up care?", "en",
     async () => "07e4ddd7-06b5-4f5b-8bb3-ab2edbb049bb");
-  expect(result).toMatchObject({
-    status: "clarification", answer: null, citations: [], suggestions: [educationTopics.postnatal.en],
-  });
+  expect(result.status).toBe("grounded");
+  if (result.status === "grounded") expect(result.citations.length).toBeGreaterThan(0);
 });

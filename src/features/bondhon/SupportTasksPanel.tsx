@@ -21,6 +21,12 @@ const kindWords: Record<(typeof supportTaskKinds)[number], Words> = {
 const kindIcons: Record<(typeof supportTaskKinds)[number], LucideIcon> = {
   transport: Car, hospital_bag: ShoppingBag, appointment_logistics: CalendarDays, daily_help: House, review_plan_item: ClipboardList,
 };
+const supporterStatusWords: Record<SupportTask["status"], Words> = {
+  assigned: { en: "New for you · not seen yet", bn: "আপনার জন্য নতুন · এখনও দেখেননি" },
+  acknowledged: { en: "You have seen it", bn: "আপনি দেখেছেন" },
+  completed: { en: "You marked it done", bn: "আপনি সম্পন্ন বলেছেন" },
+  cancelled: { en: "Cancelled by the mother", bn: "মা বাতিল করেছেন" },
+};
 const statusWords: Record<SupportTask["status"], Words> = {
   assigned: { en: "Asked · not yet seen", bn: "বলা হয়েছে · এখনও দেখেননি" },
   acknowledged: { en: "Seen by supporter", bn: "সহায়ক দেখেছেন" },
@@ -74,6 +80,8 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   const { t, language } = useLanguage();
   const id = useId();
   const [tasks, setTasks] = useState<SupportTask[] | null>(null);
+  const [now, setNow] = useState(0);
+  useEffect(() => { window.setTimeout(() => setNow(Date.now()), 0); const timer = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(timer); }, []);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
@@ -120,10 +128,17 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       const body: unknown = await response.json();
       if (seq !== loadSeq.current) return;
       const parsed = response.ok && body && typeof body === "object" ? supportTaskListSchema.safeParse((body as { tasks?: unknown }).tasks) : null;
+      if (seq !== loadSeq.current) return;
       if (parsed?.success) { setTasks(parsed.data); setLoadFailed(false); } else setLoadFailed(true);
     } catch { if (seq === loadSeq.current) setLoadFailed(true); }
   }, []);
-  useEffect(() => { const timer = window.setTimeout(load, 0); return () => window.clearTimeout(timer); }, [load]);
+  useEffect(() => {
+    const timer = window.setTimeout(load, 0);
+    const poll = window.setInterval(() => { if (!document.hidden && !sending.current) void load(); }, 30_000);
+    const vis = () => { if (!document.hidden && !sending.current) void load(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { window.clearTimeout(timer); window.clearInterval(poll); document.removeEventListener("visibilitychange", vis); };
+  }, [load]);
   useEffect(() => {
     if (!movedTask.current) return;
     document.getElementById(`${id}-task-${movedTask.current}`)?.focus();
@@ -156,8 +171,9 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
                 ...(payload.action === "acknowledge" ? { acknowledgedAt: nowIso } : {}),
                 ...(payload.action === "complete" ? { completedAt: nowIso } : {}),
                 ...(payload.action === "cancel" ? { cancelledAt: nowIso } : {}),
-                ...(payload.action === "restore" ? { cancelledAt: null, acknowledgedAt: null, archivedAt: null } : {}),
+                ...(payload.action === "restore" ? { cancelledAt: null, acknowledgedAt: null, completedAt: null, archivedAt: null } : {}),
                 ...(payload.action === "archive" ? { archivedAt: nowIso } : {}),
+                ...(payload.action === "reassign" ? { connectionId: String(payload.connectionId), status: "assigned" as const, acknowledgedAt: null } : {}),
                 ...(payload.action === "edit" ? { kind: payload.kind as SupportTask["kind"], note: (payload.note as string) || null,
                   noteVisible: payload.noteVisible !== false, dueAt: (payload.dueAt as string) || null,
                   priority: payload.priority === "urgent" ? "urgent" as const : "normal" as const } : {}),
@@ -174,7 +190,8 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     return saved;
   }
 
-  const visible = (tasks ?? []).filter(task => role === "mother" ? task.mine : !task.mine);
+  const visible = (tasks ?? []).filter(task => role === "mother" ? task.mine : !task.mine && !task.archivedAt)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const [asking, setAsking] = useState(false);
   const [dismissedRequest, setDismissedRequest] = useState(0);
   const askOpen = asking || openRequest > dismissedRequest;
@@ -192,7 +209,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
     {["assigned", "acknowledged"].includes(task.status) && <>
     <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy} onClick={() => {
       setEditing(task); setKind(task.kind); setNote(task.note ?? ""); setNoteVisible(task.noteVisible === true);
-      setDueAt(task.dueAt ? task.dueAt.slice(0, 16) : ""); setPriority(task.priority === "urgent" ? "urgent" : "normal");
+      setDueAt(task.dueAt ? new Date(Date.parse(task.dueAt) - new Date(task.dueAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""); setPriority(task.priority === "urgent" ? "urgent" : "normal");
       setAsking(true);
     }}>{t({ en: "Edit task", bn: "কাজ বদলান" })}</button>
     <button type="button" className="pro-btn pro-btn-secondary min-h-11" disabled={busy} onClick={() => setConfirmCancel(task)}>{t({ en: "Cancel task", bn: "কাজ বাতিল" })}</button></>}
@@ -219,7 +236,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   </div>;
   return (
     <section aria-labelledby={`${id}-title`} className={`${styles.familySection} ${role === "supporter" ? "jr-role-prototype" : ""}`} lang={language}>
-      {role === "supporter" && tasks !== null && <SupporterHeader tasks={visible} connections={eligible} />}
+      {role === "supporter" && tasks !== null && <SupporterHeader tasks={visible} connections={eligible} now={now} />}
       <header className={styles.familyHead}>
         <h2 id={`${id}-title`}>{t(role === "mother" ? { en: "Help from family", bn: "পরিবারের সাহায্য" } : { en: "Her requests", bn: "তাঁর অনুরোধ" })}</h2>
         {role === "mother" && eligible.length > 0 && <button type="button" className={styles.textLink} onClick={() => { setEditing(null); resetAskForm(); setAsking(true); }}>{t({ en: "Ask for help", bn: "সাহায্য চান" })}</button>}
@@ -253,7 +270,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
           <div className={styles.dialogHead}>
             <span className={styles.dialogIcon} aria-hidden="true"><Hand size={22} /></span>
             <div><h2 id={`${id}-ask`}>{t(editing ? { en: "Edit this task", bn: "এই কাজটি বদলান" } : { en: "Ask family for a hand", bn: "পরিবারের কাছে সাহায্য চান" })}</h2>
-              <p className={styles.meta}>{t({ en: `${chosen?.supporterName ?? "Your helper"} sees only the task and your note.`, bn: `${chosen?.supporterName ?? "আপনার সহায়ক"} শুধু কাজ আর আপনার নোট দেখবেন।` })}</p></div>
+              <p className={styles.meta}>{t(noteVisible ? { en: `${chosen?.supporterName ?? "Your helper"} sees the task and your note.`, bn: `${chosen?.supporterName ?? "আপনার সহায়ক"} কাজ আর আপনার নোট দেখবেন।` } : { en: `${chosen?.supporterName ?? "Your helper"} sees only the task. Your note stays private unless you tick below.`, bn: `${chosen?.supporterName ?? "আপনার সহায়ক"} শুধু কাজ দেখবেন। নিচে টিক না দিলে নোট ব্যক্তিগত থাকবে।` })}</p></div>
             <button type="button" className={styles.closeX} disabled={busy} aria-label={t({ en: "Close", bn: "বন্ধ করুন" })} onClick={closeAsk}><X size={20} aria-hidden="true" /></button>
           </div>
           {!given && connectionsState === "loading" && <p role="status">{t({ en: "Loading your helpers…", bn: "আপনার সহায়কদের আনা হচ্ছে…" })}</p>}
@@ -274,7 +291,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
           <div className={styles.taskWhen}>
             <label className={styles.field}><span>{t({ en: "When? (optional)", bn: "কখন? (ঐচ্ছিক)" })}</span>
               <input className="pro-input min-h-11" type="datetime-local" disabled={busy} value={dueAt}
-                min={new Date().toISOString().slice(0, 16)} onChange={e => setDueAt(e.target.value)} /></label>
+                min={new Date(now - new Date(now).getTimezoneOffset() * 60000).toISOString().slice(0, 16)} onChange={e => setDueAt(e.target.value)} /></label>
             <fieldset className={styles.choices} disabled={busy}><legend className={styles.legend}>{t({ en: "How urgent?", bn: "কতটা জরুরি?" })}</legend>
               <div className={styles.pillRow}>
                 <label className={styles.pill}><input type="radio" name={`${id}-priority`} checked={priority === "normal"} onChange={() => setPriority("normal")} />{t({ en: "Normal", bn: "সাধারণ" })}</label>
@@ -286,6 +303,7 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
           {message?.tone === "error" && <p role="alert" className={styles.error}>{t(message.text)}</p>}
           <div className={styles.dialogFoot}>
             <button type="button" className="pro-btn pro-btn-secondary" disabled={busy} onClick={closeAsk}>{t({ en: "Cancel", bn: "বাতিল" })}</button>
+            {!busy && (!kind || (!editing && !chosenConnection)) && <span className={styles.meta}>{t(!chosenConnection && !editing ? { en: "Choose a helper first.", bn: "আগে সহায়ক বাছুন।" } : { en: "Choose what you need first.", bn: "আগে কী দরকার তা বাছুন।" })}</span>}
             <button type="submit" className="pro-btn pro-btn-primary" disabled={busy || !kind || (!editing && !chosenConnection)}>{t(busy ? { en: "Saving…", bn: "রাখা হচ্ছে…" } : editing ? { en: "Save changes", bn: "বদল রাখুন" } : { en: `Ask ${chosen?.supporterName ?? "for this help"}`, bn: `${chosen?.supporterName ?? "সহায়ক"}কে বলুন` })}</button>
           </div>
         </form>
@@ -347,14 +365,16 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       {role === "supporter" && visible.length > 0 && <div className={styles.supporterLayout}><div className={styles.supporterBoard}>
         {lanes.map(([label, states, tone]) => {
           const items = visible.filter(task => states.includes(task.status));
-          const heading = items.some(task => task.status === "cancelled") ? t({ en: "Done or cancelled", bn: "সম্পন্ন বা বাতিল" }) : t(label);
+          const heading = t(label);
           return <section key={label.en} className={`${styles.lane} ${tone}`} aria-label={heading}>
             <h3>{heading} · {items.length.toLocaleString(language === "bn" ? "bn-BD" : "en-GB")}</h3>
             <ul className={styles.helperTasks}>
         {items.map(task => <li key={task.id} id={`${id}-task-${task.id}`} tabIndex={-1} className={styles.supporterCard} data-state={task.status}>
           <div className={styles.helperTaskBody}>
-            <div className={styles.helperTaskTop}><h3>{t(kindWords[task.kind])}</h3><span className={`${styles.chip} ${task.status === "assigned" ? styles.chipAccent : ""}`}>{t(statusWords[task.status])}</span></div>
-            <p className={styles.meta}><Clock size={16} aria-hidden="true" /> {nameOf(task.connectionId)} · {t({ en: "Asked", bn: "বলা হয়েছে" })} {when.format(new Date(task.createdAt))}</p>
+            <div className={styles.helperTaskTop}><h3>{t(kindWords[task.kind])}</h3><span className={`${styles.chip} ${task.status === "assigned" ? styles.chipAccent : ""}`}>{t(role === "supporter" ? supporterStatusWords[task.status] : statusWords[task.status])}</span></div>
+            <p className={styles.meta}><Clock size={16} aria-hidden="true" /> {nameOf(task.connectionId)} · {t({ en: "Asked", bn: "বলা হয়েছে" })} {when.format(new Date(task.createdAt))}
+            {task.dueAt && <> · {t({ en: "When:", bn: "কখন:" })} {when.format(new Date(task.dueAt))}</>}
+            {task.priority === "urgent" && <> · <strong>{t({ en: "Urgent", bn: "জরুরি" })}</strong></>}</p>
             {task.noteVisible === false ? <p className={styles.meta}><Lock size={16} aria-hidden="true" /> {t({ en: "The mother kept this note private.", bn: "মা এই কাজের নোট দেখাননি।" })}</p>
               : task.note && <p className={styles.quote}>“{task.note}”</p>}
             {["assigned", "acknowledged"].includes(task.status) && <div className={styles.taskActions}>
@@ -369,10 +389,11 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
       </div>
       <aside className={styles.dtAside} aria-label={t({ en: "Supporter summary", bn: "সহায়তাকারীর সারাংশ" })}>
         <h3>{t({ en: "Your next tasks", bn: "আপনার পরের কাজ" })}</h3>
-        <ol className={styles.supporterNext}>{visible.filter(task => task.status === "assigned" || task.status === "acknowledged").slice(0, 3).map((task, index) => <li key={task.id}>
+        <ol className={styles.supporterNext}>{visible.filter(task => task.status === "assigned" || task.status === "acknowledged")
+          .sort((a, b) => Number(b.priority === "urgent") - Number(a.priority === "urgent") || Date.parse(a.dueAt ?? "9999") - Date.parse(b.dueAt ?? "9999") || Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 3).map((task, index) => <li key={task.id}>
           <span aria-hidden="true">{(index + 1).toLocaleString(language === "bn" ? "bn-BD" : "en-GB")}</span><div>
           <a className={styles.textLink} href={`#${id}-task-${task.id}`}>{t(kindWords[task.kind])}</a>
-          <p className={styles.meta}>{t(statusWords[task.status])}</p>
+          <p className={styles.meta}>{t(role === "supporter" ? supporterStatusWords[task.status] : statusWords[task.status])}</p>
         </div></li>)}</ol>
         {eligible.length > 0 && <dl>
           {eligible.map(connection => <div key={connection.id}><dt>{connection.motherName}</dt>
@@ -384,11 +405,12 @@ export function SupportTasksPanel({ role, connections: given, openRequest = 0 }:
   );
 }
 
-function SupporterHeader({ tasks, connections }: { tasks: SupportTask[]; connections: SupporterConnection[] }) {
+function SupporterHeader({ tasks, connections, now }: { tasks: SupportTask[]; connections: SupporterConnection[]; now: number }) {
   const { t, language } = useLanguage();
   const locale = language === "bn" ? "bn-BD" : "en-GB";
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "Asia/Dhaka" });
   const newest = tasks.filter(task => task.status === "assigned" && task.connectionActive).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const isNew = newest ? now - Date.parse(newest.createdAt) < 24 * 3600_000 : false;
   return <header className={styles.supporterHeader}>
     <p className={styles.eyebrow}>{t({ en: "Supporter · Bondhon", bn: "Supporter · সহায়তাকারী" })}</p>
     <h2>{t({ en: "Your tasks", bn: "আপনার দায়িত্বের কাজ" })}</h2>
@@ -397,7 +419,7 @@ function SupporterHeader({ tasks, connections }: { tasks: SupportTask[]; connect
       <p key={connection.id}><strong>{connection.motherName}</strong> · {t({ en: "Access ends", bn: "অনুমতি শেষ" })} <time dateTime={connection.expiresAt}>{date.format(new Date(connection.expiresAt))}</time></p>
     )}</div>}
     {newest && <p className={styles.supporterNotice}>
-      <strong>{t({ en: "New task", bn: "নতুন কাজ" })}:</strong> {t(kindWords[newest.kind])} · <time dateTime={newest.createdAt}>{date.format(new Date(newest.createdAt))}</time>
+      <strong>{t(isNew ? { en: "New task", bn: "নতুন কাজ" } : { en: "Waiting task", bn: "অপেক্ষমাণ কাজ" })}:</strong> {t(kindWords[newest.kind])} · <time dateTime={newest.createdAt}>{date.format(new Date(newest.createdAt))}</time>
     </p>}
   </header>;
 }
