@@ -45,10 +45,16 @@ const SOURCES: Record<string, Words> = {
   document_extracted: w("From a report · you verified", "রিপোর্ট থেকে · আপনি যাচাই করেছেন"),
   clinician_entered: w("Entered by a clinician · not yet confirmed", "চিকিৎসক লিখেছেন · এখনো নিশ্চিত নয়"),
 };
+/** Same provenance, read by the provider: "you" would mean the doctor, so name the mother. */
+const PROVIDER_SOURCES: Record<string, Words> = {
+  self_reported: w("Mother entered it", "মা লিখেছেন"),
+  document_extracted: w("From a report · mother verified", "রিপোর্ট থেকে · মা যাচাই করেছেন"),
+  clinician_entered: SOURCES.clinician_entered,
+};
 const dhakaDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Dhaka", day: "numeric", month: "numeric", year: "numeric" });
 
 /** "Hemoglobin 11.2 g/dL", "1 Dec 2026", "From a report · you verified": never raw keys or ISO timestamps. */
-export function displayField(field: string, value: unknown, lang: Lang): string {
+export function displayField(field: string, value: unknown, lang: Lang, viewer: "mother" | "provider" = "mother"): string {
   if (value === null || value === undefined) return "—";
   if (field === "measurement" && typeof value === "object" && "kind" in value) {
     const m = value as { kind: string; value: string; unit: string | null };
@@ -56,7 +62,12 @@ export function displayField(field: string, value: unknown, lang: Lang): string 
     return [name, digits(m.value, lang), m.unit ? UNITS[m.unit] ?? m.unit : ""].filter(Boolean).join(" ");
   }
   if (field === "provenance" && typeof value === "object" && "source" in value) {
-    const source = SOURCES[(value as { source: string }).source];
+    const provenance = value as { source: string; verification?: string };
+    // Never claim "verified" the data does not carry: report-extracted
+    // rows are user_verified by DB constraint, anything else is pending.
+    if (provenance.source === "document_extracted" && provenance.verification && provenance.verification !== "user_verified")
+      return lang === "bn" ? "রিপোর্ট থেকে · যাচাই বাকি" : "From a report · verification pending";
+    const source = (viewer === "provider" ? PROVIDER_SOURCES : SOURCES)[provenance.source];
     if (source) return source[lang];
   }
   if (DATE_FIELDS.has(field) && typeof value === "string" && Number.isFinite(Date.parse(value))) {
@@ -68,7 +79,7 @@ export function displayField(field: string, value: unknown, lang: Lang): string 
   }
   if (typeof value !== "object") return String(value).replaceAll("_", " ");
   return Object.entries(value).filter(([, item]) => item !== null && item !== undefined)
-    .map(([key, item]) => displayField(key, item, lang)).join(" · ");
+    .map(([key, item]) => displayField(key, item, lang, viewer)).join(" · ");
 }
 
 export const msLeft = (expiresAt: string, now: number): number => {
@@ -189,11 +200,23 @@ export function auditTimeline(audit: readonly AuditItem[], submittedAt?: string)
     entries.push({ key: "submitted", at: submittedAt, who: "you", count: 1, text: w("You sent this request", "আপনি এই অনুরোধ পাঠিয়েছেন") });
   return entries.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || (a.key === "submitted" ? 1 : b.key === "submitted" ? -1 : 0));
 }
-/** The server logs every provider fetch. This says "opened", never "read": a fetch is not a person looking. */
+/** The server logs every provider fetch, including the provider page's own
+ * 30-second auto-refresh. Counting raw fetches told a mother "opened 47
+ * times" for one sitting, so fetches within 5 minutes of each other count
+ * as one opening. This says "opened", never "read": a fetch is not a
+ * person looking. */
 export function providerOpens(audit: readonly AuditItem[]): { count: number; lastAt: string | null; atLeast: boolean } {
-  const reads = audit.filter(item => item.action === "request.provider_read" && item.actor === "provider" && Number.isFinite(Date.parse(item.occurredAt)));
-  const lastAt = reads.reduce<string | null>((best, item) => !best || Date.parse(item.occurredAt) > Date.parse(best) ? item.occurredAt : best, null);
-  return { count: reads.length, lastAt, atLeast: audit.length >= 100 }; // the server returns at most 100 events
+  const reads = audit
+    .filter(item => item.action === "request.provider_read" && item.actor === "provider" && Number.isFinite(Date.parse(item.occurredAt)))
+    .sort((a, b) => Date.parse(a.occurredAt) - Date.parse(b.occurredAt));
+  const times = reads.map(item => Date.parse(item.occurredAt));
+  let count = 0, previous = Number.NEGATIVE_INFINITY;
+  for (const time of times) {
+    if (time - previous > 5 * MINUTE) count++;
+    previous = time;
+  }
+  const lastAt = reads.length ? reads[reads.length - 1].occurredAt : null;
+  return { count, lastAt, atLeast: audit.length >= 100 }; // the server returns at most 100 events
 }
 
 // ---------- visit packs (opt-in shortcuts; sensitive record types are never in a pack)
@@ -312,7 +335,7 @@ export function sharingOverview(items: readonly ListRequest[], now: number, read
 export function ringNodes(active: readonly ListRequest[], names: Readonly<Record<string, string>>, now: number): RingNode[] {
   const people = new Map<string, ListRequest[]>();
   for (const item of active) people.set(item.recipientUserId, [...(people.get(item.recipientUserId) ?? []), item]);
-  return [...people.entries()].slice(0, 3).map(([personId, requests]) => {
+  return [...people.entries()].sort((a, b) => Math.min(...a[1].map(item => item.coordination ? msLeft(item.coordination.expiresAt, now) : Infinity)) - Math.min(...b[1].map(item => item.coordination ? msLeft(item.coordination.expiresAt, now) : Infinity))).slice(0, 6).map(([personId, requests]) => {
     const name = (names[personId] ?? "").trim() || "?";
     return { id: personId, name, initial: [...name][0]?.toUpperCase() ?? "?",
       frac: Math.min(...requests.map(item => item.coordination ? fractionLeft(item.coordination, now) : 0)),

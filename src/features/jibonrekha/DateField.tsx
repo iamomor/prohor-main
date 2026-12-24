@@ -12,8 +12,8 @@ const fromIso = (value: string) => { const [y, m, d] = value.split("-").map(Numb
 const show = (value: string) => new Intl.DateTimeFormat("bn-BD", { dateStyle: "long" }).format(fromIso(value));
 const MONTH_MS = 31 * 86400000;
 
-/** shadcn calendar in a popover. Posts its value as YYYY-MM-DD under `name`, so existing forms read it unchanged. */
-export function DateField({ name, label, hint, hideLabel = false, defaultValue = "", value: controlledValue, triggerRef, min, max, endMonth, required = false, onChange, quickDays = [], rangeNote }: {
+/** Health uses the prototype's native date control; other consumers keep their calendar. Both post YYYY-MM-DD. */
+export function DateField({ name, label, hint, hideLabel = false, defaultValue = "", value: controlledValue, triggerRef, inputRef, native = false, min, max, endMonth, required = false, onChange, quickDays = [], rangeNote }: {
   name: string;
   label: string;
   hint?: string;
@@ -21,6 +21,8 @@ export function DateField({ name, label, hint, hideLabel = false, defaultValue =
   defaultValue?: string;
   value?: string;
   triggerRef?: Ref<HTMLButtonElement>;
+  inputRef?: Ref<HTMLInputElement>;
+  native?: boolean;
   min?: string;
   max?: string;
   endMonth?: string;
@@ -41,6 +43,15 @@ export function DateField({ name, label, hint, hideLabel = false, defaultValue =
   // Month/year dropdowns only help for long spans such as birth dates; short windows page with arrows.
   const longSpan = !min || !lastMonth || fromIso(lastMonth).getTime() - fromIso(min).getTime() > 3 * MONTH_MS;
   const pick = (next: string) => { setValue(next); onChange?.(next); setOpen(false); };
+  if (native) return <div className={`${ui.field} jr-health-date-field`}>
+    <label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</label>
+    {hint && <p id={`${id}-hint`} className={ui.hint}>{hint}</p>}
+    <input ref={inputRef} id={id} name={name} type="date" value={value} min={min} max={max} required={required}
+      aria-describedby={[hint && `${id}-hint`, rangeNote && `${id}-range`].filter(Boolean).join(" ") || undefined}
+      className={ui.input} onChange={event => pick(event.target.value)} />
+    {quickDays.length > 0 && <details className="jr-health-date-shortcuts"><summary>দ্রুত তারিখ বাছুন</summary><div role="group" aria-label="দ্রুত বাছুন">{quickDays.map(day => <button key={day.value} type="button" disabled={Boolean((min && day.value < min) || (max && day.value > max))} aria-pressed={value === day.value} onClick={() => pick(day.value)}>{day.label}</button>)}</div></details>}
+    {rangeNote && <p id={`${id}-range`} className={ui.hint}>{rangeNote}</p>}
+  </div>;
   return <div className={ui.field}>
     <span id={`${id}-label`} className={hideLabel ? "sr-only" : undefined}>{label}{hint && <span className={`${ui.hint} block`}>{hint}</span>}</span>
     <Popover open={open} onOpenChange={setOpen}>

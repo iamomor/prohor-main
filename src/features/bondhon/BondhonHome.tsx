@@ -13,18 +13,29 @@ import styles from "./bondhon.module.css";
 const MESSAGE_LIMIT = 1000;
 const RECENT_COUNT = 3;
 /** Purposes written by automated checks, not by the mother. */
-export const QA_PURPOSE = /^(synthetic\b|showcase v\d|qa\b|test\b)/i;
+export const QA_PURPOSE = /^(synthetic\b|showcase v\d|qa\b)/i; // never bury a real 'Test result…' purpose
 
 /** "What do you need today?": one place to start a care request, plus three shortcuts that each lead somewhere different. */
-export function NeedComposer({ empty, initialMessage = "", onStart, onVisit, onFamily }: {
-  empty: boolean; initialMessage?: string; onStart: (message: string) => void; onVisit: () => void; onFamily: () => void;
+export function NeedComposer({ empty, initialMessage = "", account = "", onStart, onVisit, onFamily, onCheckSharing }: {
+  empty: boolean; initialMessage?: string; account?: string; onStart: (message: string) => void; onVisit: (message: string) => void; onFamily: () => void; onCheckSharing: () => void;
 }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const id = useId();
   // The initial value is the message: arriving from Barta's consult CTA
   // remounts this composer (keyed by the question in the workspace), so
   // her exact question is already written in this box on first render.
-  const [message, setMessage] = useState(initialMessage);
+  const composerKey = account ? `bondhon-composer:${account}` : "";
+  const [message, setMessage] = useState(() => {
+    if (initialMessage) return initialMessage;
+    try { return composerKey ? localStorage.getItem(composerKey) ?? "" : ""; } catch { return ""; }
+  });
+  const [restored] = useState(() => !initialMessage && message.trim().length > 0);
+  // Her words survive a reload: keep the home composer on this device
+  // until she sends or throws the draft away (parent clears the key).
+  useEffect(() => {
+    if (!composerKey) return;
+    try { if (message) localStorage.setItem(composerKey, message); else localStorage.removeItem(composerKey); } catch { /* private mode */ }
+  }, [composerKey, message]);
   const box = useRef<HTMLTextAreaElement>(null);
   // Land her right here; she just presses Continue.
   useEffect(() => {
@@ -37,11 +48,11 @@ export function NeedComposer({ empty, initialMessage = "", onStart, onVisit, onF
   }, [initialMessage]);
   const scrollTo = (target: string) => document.getElementById(target)?.scrollIntoView({ behavior: document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   const shortcuts = [
-    { icon: CalendarDays, title: words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি নিন"), hint: words("Questions and access needs", "প্রশ্ন ও সুবিধার চাহিদা"), run: onVisit, accent: false },
+    { icon: CalendarDays, title: words("Prepare for a visit", "সাক্ষাতের প্রস্তুতি নিন"), hint: words("Visit type chosen for you; add your questions", "সাক্ষাতের ধরন বাছা থাকবে; প্রশ্ন যোগ করুন"), run: () => onVisit(message.trim()), accent: false },
     { icon: Hand, title: words("Ask family for a task", "পরিবারের কাছে কাজ চান"), hint: words("A ride, the bag, a meal", "যাতায়াত, ব্যাগ, খাবার"), run: onFamily, accent: true },
     empty
       ? { icon: Eye, title: words("See how sharing works", "শেয়ার কীভাবে কাজ করে"), hint: words("Three short steps", "তিনটি ছোট ধাপ"), run: () => scrollTo("bondhon-circle"), accent: false }
-      : { icon: Eye, title: words("Check who sees what", "কে কী দেখছেন দেখুন"), hint: words("Change or stop sharing", "শেয়ার বদলান বা বন্ধ করুন"), run: () => scrollTo("bondhon-circle"), accent: false },
+      : { icon: Eye, title: words("Check who sees what", "কে কী দেখছেন দেখুন"), hint: words("Opens who can see what — change or stop sharing", "কে কী দেখছেন খুলবে — শেয়ার বদলান বা বন্ধ করুন"), run: onCheckSharing, accent: false },
   ];
   return <section className={styles.need} aria-labelledby={`${id}-need`}>
     <h2 id={`${id}-need`}>{t(words("What do you need today?", "আজ কী সাহায্য দরকার?"))}</h2>
@@ -50,6 +61,8 @@ export function NeedComposer({ empty, initialMessage = "", onStart, onVisit, onF
       <label htmlFor={`${id}-msg`} className="sr-only">{t(words("Your message", "আপনার বার্তা"))}</label>
       <textarea id={`${id}-msg`} ref={box} rows={2} maxLength={MESSAGE_LIMIT} value={message} onChange={event => setMessage(event.target.value)}
         placeholder={t(words("Tell us in your own words…", "নিজের ভাষায় লিখুন…"))} />
+      {restored && message.trim() && <span className={styles.meta} role="status">{t(words("Your writing was kept on this device.", "আপনার লেখা এই ডিভাইসে রাখা ছিল।"))}</span>}
+      <span className={styles.meta}>{digits(message.length, language)}/{digits(MESSAGE_LIMIT, language)}{message.length >= MESSAGE_LIMIT ? ` · ${t(words("full — more writing will not be added", "ভরে গেছে — এর বেশি যোগ হবে না"))}` : ""}</span>
       <div className={styles.composeBar}>
         <span className={styles.meta}><Lock size={16} aria-hidden="true" /> {t(words("Next you choose who gets it and what they see. Nothing is sent yet.", "এরপর আপনি বাছবেন কে পাবেন ও কী দেখবেন। এখনও কিছু পাঠানো হয়নি।"))}</span>
         <button type="submit" className="pro-btn pro-btn-primary">{t(words("Continue", "এগিয়ে যান"))} <ArrowRight size={18} aria-hidden="true" /></button>
@@ -69,7 +82,7 @@ export function NeedComposer({ empty, initialMessage = "", onStart, onVisit, onF
 export function BondhonRail({ children }: { children?: ReactNode }) {
   const { t } = useLanguage();
   const modules = [
-    { icon: MessageSquare, name: words("Shonket", "সংকেত"), hint: words("Message from pictures", "ছবি দিয়ে বার্তা"), href: "/app/shonket" },
+    { icon: MessageSquare, name: words("Shonket", "সংকেত"), hint: words("Warning signs and urgent help", "সতর্কতার লক্ষণ ও জরুরি সাহায্য"), href: "/app/safety" },
     { icon: Route, name: words("Poth", "পথ"), hint: words("Visit prep and urgent info", "সাক্ষাতের প্রস্তুতি ও জরুরি তথ্য"), href: "/app/poth" },
     { icon: Package, name: words("Jibonrekha", "জীবনরেখা"), hint: words("Visit pack", "সাক্ষাতের প্যাক"), href: "/app/jibonrekha" },
   ];
@@ -96,18 +109,29 @@ export function BondhonRail({ children }: { children?: ReactNode }) {
 }
 
 const STEP_LABELS = [words("Sent", "পাঠানো"), words("Delivered", "পৌঁছেছে"), words("Opened", "খোলা হয়েছে"), words("Replied", "উত্তর"), words("Closed", "বন্ধ")];
-const DEMO_RECIPIENT = words("Your chosen demo recipient", "আপনার বাছাই করা ডেমো প্রাপক");
 
 /** Display names of the approved demo recipients, read once for the whole page. */
-export function useRecipientNames(account: string): Record<string, string> {
-  const [names, setNames] = useState<Record<string, string>>({});
+export type RecipientNames = { names: Record<string, string>; state: "loading" | "ready" | "error" };
+export function useRecipientNames(account: string): RecipientNames {
+  const [result, setResult] = useState<RecipientNames>({ names: {}, state: "loading" });
   useEffect(() => {
     const controller = new AbortController();
-    void careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
-      .then(list => { if (!controller.signal.aborted) setNames(Object.fromEntries(list.map(person => [person.id, person.displayName]))); }, () => {});
+    let attempt = 0;
+    const load = () => {
+      void careFetch("/api/care-recipients", careRecipientsSchema, account, { signal: controller.signal })
+        .then(list => { if (!controller.signal.aborted) setResult({ names: Object.fromEntries(list.filter(person => person.displayName.trim()).map(person => [person.id, person.displayName])), state: "ready" }); },
+          () => { if (!controller.signal.aborted && ++attempt < 3) window.setTimeout(load, attempt * 2000); else if (!controller.signal.aborted) setResult(previous => ({ names: previous.names, state: "error" })); });
+    };
+    load();
     return () => controller.abort();
   }, [account]);
-  return names;
+  return result;
+}
+/** Name for a recipient id: real name, honest loading, or honest failure — never "could not be loaded" while still loading. */
+export function recipientLabel(names: RecipientNames, id: string, t: (w: { en: string; bn: string }) => string): string {
+  return names.names[id]?.trim() || (names.state === "loading"
+    ? t(words("Loading name…", "নাম আনা হচ্ছে…"))
+    : t(words("Demo recipient (name could not be loaded)", "ডেমো প্রাপক (নাম আনা যায়নি)")));
 }
 
 export const initialOf = (name: string) => [...name][0]?.toUpperCase() ?? "?";
@@ -128,7 +152,7 @@ export function HomeStrip({ items, now, ready }: { items: readonly SupportReques
   </div>;
   return <div className={styles.homeStrip}>
     {active.length > 0 && <span><strong>{t(words(`${people} ${people === 1 ? "person" : "people"}`, `${digits(people, "bn")} জন`))}</strong> {t(words("can see something", "কিছু দেখতে পারছেন"))}</span>}
-    {soonest?.coordination && <span><strong>{digits(1, language)}</strong> {t(words("ends in", "শেষ হবে"))} {shortLeft(msLeft(soonest.coordination.expiresAt, now), language)}</span>}
+    {soonest?.coordination && <span>{t(words("Soonest share ends in", "সবচেয়ে আগে শেষ হবে"))} <strong>{shortLeft(msLeft(soonest.coordination.expiresAt, now), language)}</strong></span>}
     {replies > 0 && <span><strong>{digits(replies, language)}</strong> {t(words(replies === 1 ? "reply to read" : "replies to read", "টি উত্তর পড়ার বাকি"))}</span>}
     {demo}{urgent}
   </div>;
@@ -146,53 +170,78 @@ function requestChip(item: SupportRequest, now: number): { label: { en: string; 
 }
 
 /** "Your requests" (prototype): avatar | title, who · when, Sent → Closed stepper, Next line | status chip. Newest three first. */
-export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, onMore }: {
-  items: readonly SupportRequest[]; now: number; names: Record<string, string>; busy: boolean; more: boolean;
-  onOpen: (id: string) => void; onRefresh: () => void; onMore: () => void;
+export function RequestList({ items, now, names, busy, more, onOpen, onRefresh, onMore, checkNote = "" }: {
+  items: readonly SupportRequest[]; now: number; names: RecipientNames; busy: boolean; more: boolean;
+  onOpen: (id: string) => void; onRefresh: () => void; onMore: () => void; checkNote?: string;
 }) {
   const { language, t } = useLanguage();
   const id = useId();
   const [showAll, setShowAll] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | "open" | "replied" | "ended">("all");
   if (!items.length) return null;
   // Automated QA rows ("Synthetic …", "SHOWCASE V2 …", "QA …", "Test …") always go behind "Show older requests".
   const isQa = (item: SupportRequest) => QA_PURPOSE.test(item.purpose);
   const byDate = [...items].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const ordered = [...byDate.filter(item => !isQa(item)), ...byDate.filter(isQa)];
-  const shown = showAll ? ordered : ordered.slice(0, RECENT_COUNT);
-  const older = ordered.length - RECENT_COUNT;
+  const needle = query.trim().toLocaleLowerCase();
+  const filtered = ordered.filter(item => {
+    const access = accessState(item, now);
+    if (filter === "open" && !(access === "active" || access === "ending_soon")) return false;
+    if (filter === "replied" && item.status !== "responded") return false;
+    if (filter === "ended" && (access === "active" || access === "ending_soon")) return false;
+    if (!needle) return true;
+    return [item.purpose, item.message, names.names[item.recipientUserId] ?? ""].join(" ").toLocaleLowerCase().includes(needle);
+  });
+  const searching = Boolean(needle) || filter !== "all";
+  const shown = searching || showAll ? filtered : filtered.slice(0, RECENT_COUNT);
+  const older = filtered.length - RECENT_COUNT;
   return <section aria-labelledby={`${id}-req`} className={styles.requestSection}>
     <div className={styles.sectionHead}>
       <h2 id={`${id}-req`}>{t(words("Your requests", "আপনার অনুরোধ"))}</h2>
       <button type="button" className={styles.textLink} disabled={busy} onClick={onRefresh}>{t(busy ? words("Checking…", "যাচাই হচ্ছে…") : words("Check for replies", "উত্তর আছে কি না দেখুন"))}</button>
     </div>
+    {checkNote && <p role="status" className={styles.meta}>{checkNote}</p>}
+    {items.length > RECENT_COUNT && <div className={styles.requestTools}>
+      <label className={styles.field}><span>{t(words("Find a request", "অনুরোধ খুঁজুন"))}</span>
+        <input className={`pro-input ${styles.searchInput}`} type="search" value={query} onChange={event => setQuery(event.target.value)}
+          placeholder={t(words("Words from the purpose or message", "উদ্দেশ্য বা বার্তার শব্দ"))} /></label>
+      <div className={styles.pillRow} role="group" aria-label={t(words("Show", "দেখান"))}>
+        {([["all", words("All", "সব")], ["open", words("Sharing now", "এখন শেয়ার চলছে")], ["replied", words("Replied", "উত্তর এসেছে")], ["ended", words("Ended", "শেষ হয়েছে")]] as const).map(([key, label]) =>
+          <button key={key} type="button" className={styles.togglePill} aria-pressed={filter === key} onClick={() => setFilter(key)}>{t(label)}</button>)}
+      </div>
+      {searching && <p role="status" className={styles.meta}>{t(words(`${filtered.length} of ${items.length} loaded requests match.`, `আনা ${digits(items.length, "bn")}টি অনুরোধের মধ্যে ${digits(filtered.length, "bn")}টি মিলেছে।`))}</p>}
+    </div>}
+    {searching && !shown.length && <p className={styles.meta}>{t(words("No loaded request matches. Clear the search or load more requests.", "আনা অনুরোধে মিল নেই। খোঁজা মুছুন অথবা আরও অনুরোধ আনুন।"))}</p>}
     <ul className={styles.requestCards}>{shown.map(item => {
       const access = accessState(item, now);
       const stopped = access === "revoked" || access === "expired";
       const reached = ORDER.indexOf(item.status);
       const { next } = nextStep(item.status, access);
-      const who = names[item.recipientUserId] ?? t(DEMO_RECIPIENT);
+      const who = recipientLabel(names, item.recipientUserId, t);
       const chip = requestChip(item, now);
       return <li key={item.id}><button type="button" className={styles.requestCard} onClick={() => onOpen(item.id)}>
         <span aria-hidden="true" className={styles.av}>{initialOf(who)}</span>
         <span className={styles.requestBody}>
           <strong>{item.purpose}</strong>
           <span className={styles.meta}>{who} · {formatWhen(item.createdAt, language, now)}</span>
-          <ol className={styles.dotSteps} aria-label={t(chip.label)}>{STEP_LABELS.map((label, index) =>
+          {item.message.trim() && <span className={styles.requestExcerpt}>{item.message.trim().length > 110 ? `${item.message.trim().slice(0, 110)}…` : item.message.trim()}</span>}
+          <ol className={styles.dotSteps} aria-label={`${t(words("Progress", "অগ্রগতি"))}: ${t(chip.label)}`}>{STEP_LABELS.map((label, index) =>
             <li key={label.en} data-state={stopped ? undefined : index < reached ? "done" : index === reached ? "now" : undefined}><span>{t(label)}</span></li>)}</ol>
           <span className={styles.nextLine}><strong>{t(words("Next:", "এরপর:"))}</strong> {t(next)}</span>
         </span>
         <span className={`${styles.chip} ${chip.tone}`}>{t(chip.label)}</span>
       </button></li>;
     })}</ul>
-    {older > 0 && <button type="button" className={styles.textLink} aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>
+    {!searching && older > 0 && <button type="button" className={styles.textLink} aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>
       {showAll ? t(words("Show fewer requests", "কম অনুরোধ দেখান")) : t(words(`Show older requests (${older})`, `আগের অনুরোধ দেখান (${digits(older, "bn")})`))}
     </button>}
-    {showAll && more && <button type="button" className={styles.textLink} disabled={busy} onClick={onMore}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
+    {(showAll || searching) && more && <button type="button" className={styles.textLink} disabled={busy} onClick={onMore}>{t(words("Load more requests", "আরও অনুরোধ আনুন"))}</button>}
   </section>;
 }
 
 /** Rail card "Ending soonest" (prototype): big time, then the person and what they see. */
-export function EndingSoonest({ items, now, names, onStopSlot }: { items: readonly SupportRequest[]; now: number; names: Record<string, string>; onStopSlot: (slot: HTMLDivElement | null) => void }) {
+export function EndingSoonest({ items, now, names, onStopSlot }: { items: readonly SupportRequest[]; now: number; names: RecipientNames; onStopSlot: (slot: HTMLDivElement | null) => void }) {
   const { language, t } = useLanguage();
   const { active } = splitSharing(items, now);
   if (!active.length) return null;
@@ -203,7 +252,7 @@ export function EndingSoonest({ items, now, names, onStopSlot }: { items: readon
       const soon = accessState(item, now) === "ending_soon";
       return <li key={item.id}>
         <span className={`${styles.clockTime} ${soon ? styles.clockTimeSoon : ""}`}>{item.coordination ? shortLeft(msLeft(item.coordination.expiresAt, now), language) : "—"}</span>
-        <span><strong>{names[item.recipientUserId] ?? t(DEMO_RECIPIENT)}</strong><br /><span className={styles.meta}>{item.purpose}</span></span>
+        <span><strong>{recipientLabel(names, item.recipientUserId, t)}</strong><br /><span className={styles.meta}>{item.purpose}</span></span>
       </li>;
     })}</ul>
     {/* SharingNow portals "Stop all sharing" in here; with one share, Manage in the circle is enough. */}
@@ -212,15 +261,18 @@ export function EndingSoonest({ items, now, names, onStopSlot }: { items: readon
 }
 
 /** Rail card "Notifications" (prototype): new replies first. Channel opt-in stays one click away. */
-export function RailNotifications({ items, now, names, children }: { items: readonly SupportRequest[]; now: number; names: Record<string, string>; children?: ReactNode }) {
+export function RailNotifications({ items, now, names, ready = true, children }: { items: readonly SupportRequest[]; now: number; names: RecipientNames; ready?: boolean; children?: ReactNode }) {
   const { language, t } = useLanguage();
   const replied = items.filter(item => item.status === "responded" && isOpenAccess(accessState(item, now)))
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const latest = replied[0];
   return <section className={styles.railCard}>
     <h3>{t(words("Notifications", "বিজ্ঞপ্তি"))}</h3>
-    {latest ? <p className={styles.railText}><strong>{t(words(`${replied.length} new ${replied.length === 1 ? "reply" : "replies"}`, `${digits(replied.length, "bn")}টি নতুন উত্তর`))}</strong> {t(words("from", "পাঠিয়েছেন"))} {names[latest.recipientUserId] ?? t(DEMO_RECIPIENT)} · {formatWhen(latest.updatedAt, language, now)}</p>
-      : <p className={`${styles.railText} ${styles.meta}`}>{t(words("Nothing yet. Replies and helper updates show here.", "এখনও কিছু নেই। উত্তর ও সহায়কের খবর এখানে দেখাবে।"))}</p>}
+    {!ready ? <p className={`${styles.railText} ${styles.meta}`} role="status">{t(words("Checking for replies…", "উত্তর আছে কি না দেখা হচ্ছে…"))}</p>
+    : latest ? <p className={styles.railText}><strong>{t(words(`${replied.length} new ${replied.length === 1 ? "reply" : "replies"}`, `${digits(replied.length, "bn")}টি নতুন উত্তর`))}</strong> {t(words("from", "পাঠিয়েছেন"))} {recipientLabel(names, latest.recipientUserId, t)} · {formatWhen(latest.updatedAt, language, now)}</p>
+      : <p className={`${styles.railText} ${styles.meta}`}>{items.some(item => item.status === "responded")
+        ? t(words("No new replies on sharing that is still open. Older replies stay in your requests below.", "চলমান শেয়ারে নতুন উত্তর নেই। পুরোনো উত্তর নিচের অনুরোধে আছে।"))
+        : t(words("Nothing yet. Replies and helper updates show here.", "এখনও কিছু নেই। উত্তর ও সহায়কের খবর এখানে দেখাবে।"))}</p>}
     {children && <details className={styles.railDetails}><summary>{t(words("Text or phone alerts", "এসএমএস বা ফোন বিজ্ঞপ্তি"))}</summary>{children}</details>}
   </section>;
 }

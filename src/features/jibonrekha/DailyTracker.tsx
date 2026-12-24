@@ -67,7 +67,9 @@ function readSkipped(accountId: string, date: string): string[] {
     catch { return []; }
 }
 
-export function DailyTracker({ accountId, weights, googleConfigured, onGoogleConnect, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, historyOnly = false, editorOnly = false, feelingEntry, feelingEntries = [], dayNotes = [], manualHistory = [] }: {
+export type DailyEditor = "sleep" | "steps" | "pulse" | "active_minutes";
+
+export function DailyTracker({ accountId, weights, googleConfigured, onGoogleConnect, googleReadRevision = 0, showSleepWeek = false, onAddWeight, records, selectedPregnancyId, onOpen, compact = false, onMore, bloodPressure = [], onAddReading, onTodayProgress, onWeekProgress, initialEditor, initialDate, onEditDaily, historyOnly = false, editorOnly = false, feelingEntry, feelingEntries = [], dayNotes = [], manualHistory = [] }: {
     accountId: string;
     weights: ManualWeight[];
     googleConfigured: boolean;
@@ -94,23 +96,26 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
     dayNotes?: { id: string; occurred_at: string; note: string }[];
     feelingEntry?: { day: string; feeling: string } | null;
     feelingEntries?: readonly { day: string; feeling: string }[];
-    initialEditor?: "sleep" | "steps" | "pulse";
+    initialEditor?: DailyEditor;
+    initialDate?: string;
+    onEditDaily?: (metric: DailyEditor, date: string) => void;
 }) {
     const t = useL();
     const id = useId();
     const earlierDayTrigger = useRef<HTMLButtonElement>(null);
+    const earlierDayInput = useRef<HTMLInputElement>(null);
     const [now, setNow] = useState(() => Date.now());
     // Asia/Dhaka until PROHOR has a timezone setting (see day-status.ts).
     const today = localDateIn(now, DEFAULT_TIME_ZONE);
     // Days the mother explicitly chose to correct after they closed.
-    const [correcting, setCorrecting] = useState<Record<string, boolean>>({});
+    const [correcting, setCorrecting] = useState<Record<string, boolean>>(() => initialDate ? { [initialDate]: true } : {});
     // At local midnight the previous day closes and a new day opens, even if the page stays open.
     useEffect(() => {
         const timer = setTimeout(() => setNow(Date.now()), Math.max(1000, nextLocalMidnight(now, DEFAULT_TIME_ZONE) - Date.now() + 1000));
         return () => clearTimeout(timer);
     }, [now]);
-    const [date, setDate] = useState(today);
-    const visibleDate = useRef(today);
+    const [date, setDate] = useState(initialDate ?? today);
+    const visibleDate = useRef(initialDate ?? today);
     const manualVersion = useRef(0);
     const [manual, setManual] = useState<ManualEntry[] | null>(null);
     const [phoneSteps, setPhoneSteps] = useState<SavedPhoneStep[]>([]);
@@ -440,7 +445,7 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
                     <caption className="sr-only">{dayName.format(new Date(date))}</caption>
                     <thead><tr><th scope="col">{t("Measurement", "মাপ")}</th><th scope="col">{t("Value and source", "মান ও উৎস")}</th></tr></thead>
                     <tbody>{entries.map(entry => <tr key={entry.key}>
-                        <th scope="row">{rowTitle(entry.icon, entry.label)}</th><td>{entry.content}</td>
+                        <th scope="row">{onEditDaily && (entry.key === "sleep" || entry.key === "steps" || entry.key === "active_minutes" || entry.key === "pulse") ? <button type="button" className="jr-health-day-entry" onClick={() => onEditDaily(entry.key as DailyEditor, date)}>{rowTitle(entry.icon, entry.label)}<span className="sr-only"> · {t("Write or correct", "লিখুন বা সংশোধন করুন")}</span></button> : rowTitle(entry.icon, entry.label)}</th><td>{entry.content}</td>
                     </tr>)}</tbody>
                 </table>
             </div>
@@ -550,11 +555,11 @@ export function DailyTracker({ accountId, weights, googleConfigured, onGoogleCon
 
             <div className="jr-tracker-earlier flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-pro-muted">{t("Missed an earlier day?", "আগের কোনো দিন লিখতে ভুলে গেছেন?")}</span>
-                <DateField name="selected-tracker-day" label={t("Earlier day", "আগের দিনের তথ্য")} hideLabel triggerRef={earlierDayTrigger}
+                <DateField native={editorOnly} inputRef={earlierDayInput} name="selected-tracker-day" label={t("Earlier day", "আগের দিনের তথ্য")} hideLabel triggerRef={earlierDayTrigger}
                     value={date === today ? "" : date} min={shiftDate(today, -BACKFILL_DAYS)} max={shiftDate(today, -1)}
                     quickDays={[{ label: t("Yesterday", "গতকাল"), value: shiftDate(today, -1) }, { label: t("Day before", "পরশু"), value: shiftDate(today, -2) }, { label: t("A week ago", "এক সপ্তাহ আগে"), value: shiftDate(today, -7) }]}
-                    rangeNote={t(`Any day in the last ${BACKFILL_DAYS} days.`, `গত ${number.format(BACKFILL_DAYS)} দিনের যেকোনো দিন লেখা যায়।`)} onChange={next => { setCorrecting(state => ({ ...state, [next]: true })); changeDate(next); }} />
-                {date !== today && <button type="button" onClick={() => { changeDate(today); earlierDayTrigger.current?.focus(); }} className={ui.link}>{t("Back to today", "আজকে ফিরুন")}</button>}
+                    rangeNote={t(`Any day in the last ${BACKFILL_DAYS} days.`, `গত ${number.format(BACKFILL_DAYS)} দিনের যেকোনো দিন লেখা যায়।`)} onChange={next => { if (!next || next < shiftDate(today, -BACKFILL_DAYS) || next >= today) return; setCorrecting(state => ({ ...state, [next]: true })); changeDate(next); }} />
+                {date !== today && <button type="button" onClick={() => { changeDate(today); (earlierDayInput.current ?? earlierDayTrigger.current)?.focus(); }} className={ui.link}>{t("Back to today", "আজকে ফিরুন")}</button>}
             </div>
 
             {connection.state === "never" && <p className="text-sm text-pro-muted">{t("Optional:", "ঐচ্ছিক:")}{" "}

@@ -1,6 +1,6 @@
 import { bartaAnswerSchema, type BartaAnswer, type BartaRequest } from "@/lib/contracts/barta";
 import { educationTopics } from "./education-topics";
-import { getBartaRouteResponse, withoutDeniedBleeding } from "./safety-gate";
+import { getBartaRouteResponse, isRoutineDurationOrNormalQuestion, withoutDeniedBleeding } from "./safety-gate";
 
 const pregnancyStatement = {
   en: "I may be pregnant and I am bleeding",
@@ -38,7 +38,10 @@ function clarifyBleeding(question: string, language: BartaRequest["language"]): 
   if (pregnancyRisk.test(text) && (bleeding || happening.test(text))) {
     return getBartaRouteResponse("urgent_care", language);
   }
-  if (afterBirth.test(text) && (bleeding || /(?:চল|হচ্ছে|\b(?:on my period|started my period)\b)/u.test(text))) {
+  // A routine duration/normality question ("How long is bleeding after
+  // delivery?") goes to the reviewed-answer path, not this abstention;
+  // severity wording cancels the guard inside the helper.
+  if (afterBirth.test(text) && !isRoutineDurationOrNormalQuestion(question) && (bleeding || /(?:চল|হচ্ছে|\b(?:on my period|started my period)\b)/u.test(text))) {
     return bartaAnswerSchema.parse({
       status: "abstained", reason: "outside_education_scope", answer: null, citations: [],
       message: language === "bn"

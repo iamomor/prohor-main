@@ -7,6 +7,7 @@ import { useLanguage } from "@/i18n/use-language";
 import { translations } from "@/i18n/translations";
 import styles from "./shonket.module.css";
 import { EmergencyActions } from "./EmergencyActions";
+import { useLanguageSync } from "./care/CareFrame";
 import { ModuleFeatureOverview } from "@/components/product/ModuleFeatureOverview";
 import { ShonketHeroArt, SvcVisual } from "./ShonketArt";
 import { useSafetyBase } from "./safety-base";
@@ -27,6 +28,7 @@ const CHAPTERS = [
 ] as const;
 
 export function SafetyHome() {
+  useLanguageSync();
   const { language, t } = useLanguage();
   const c = translations.shonket.home;
   const base = useSafetyBase();
@@ -157,14 +159,14 @@ export function SafetyHome() {
         <h2 className={styles.sotH2}>{t(c.choicesTitle)}</h2>
         <p className={styles.sotSub}>{t(c.choicesLead)}</p>
 
-        <Link href="/app/care/new" className={styles.sotPath}>
+        <Link href={base.startsWith("/app/") ? "/app/care/new" : "/sign-in?next=/app/care/new"} className={styles.sotPath}>
           <span className={styles.sotPathNum}>{count(1).padStart(2, bn ? "০" : "0")}</span>
           <span className={styles.sotPathVisual}><SvcVisual kind="envelope" /></span>
           <span className={styles.sotGrow}>
             <span className={styles.sotKicker}>{t(c.humanKicker)}</span>
             <h3>{t(c.prepareMessage)}</h3>
             <p>{t(c.prepareDescription)}</p>
-            <p><strong>{t(c.startMessage)}</strong></p>
+            <p><strong>{t(c.startMessage)}</strong>{!base.startsWith("/app/") && <> · {t({ en: "Sign-in needed; you will come straight back to the message page.", bn: "সাইন ইন লাগবে; তারপর সরাসরি বার্তার পাতায় ফিরে আসবেন।" })}</>}</p>
           </span>
           <span className={styles.sotLeader} aria-hidden="true" />
           <span className={styles.sotArr} aria-hidden="true">→</span>

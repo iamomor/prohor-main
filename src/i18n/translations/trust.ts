@@ -96,8 +96,8 @@ export const faq = {
       {
         q: { en: "How does PROHOR support mothers with disabilities without segregating them?", bn: "বিশেষ চাহিদাসম্পন্ন মায়েদের কীভাবে কোনো আলাদা স্তর ছাড়াই প্রহর সেবা দেয়?" },
         a: {
-          en: "PROHOR uses universal adaptive design. Instead of creating a 'Disabled' vs 'Normal' mode, every single mother uses the exact same platform. You can independently adjust contrast, text scale, layout spacing, animation, and symbol-assisted AAC communication at any time without ever having to disclose or prove a medical condition.",
-          bn: "প্রহরে কোনো 'স্বাভাবিক' বা 'অক্ষম' মোড বলে আলাদা কিছু নেই। সব মা একই প্ল্যাটফর্ম ব্যবহার করেন। আপনি নিজেই নিজের সুবিধামতো উচ্চ কনট্রাস্ট, বড় লেখা, বাটনের দূরত্ব বা ছবির মাধ্যমে যোগাযোগ নির্বাচন করতে পারেন।",
+          en: "PROHOR uses universal adaptive design. Instead of creating a 'Disabled' vs 'Normal' mode, every single mother uses the exact same platform. You can independently adjust contrast, text scale, layout spacing, animation, and the talking board (picture and sentence board) at any time without ever having to disclose or prove a medical condition.",
+          bn: "প্রহরে কোনো 'স্বাভাবিক' বা 'অক্ষম' মোড বলে আলাদা কিছু নেই। সব মা একই প্ল্যাটফর্ম ব্যবহার করেন। আপনি নিজেই নিজের সুবিধামতো উচ্চ কনট্রাস্ট, বড় লেখা, বাটনের দূরত্ব বা কথা বলার বোর্ড নির্বাচন করতে পারেন।",
         },
       },
       {

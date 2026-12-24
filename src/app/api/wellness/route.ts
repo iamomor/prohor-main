@@ -1,18 +1,13 @@
 import { z } from "zod";
 import { jsonNoStore } from "@/lib/api-response";
-import { readIdentity } from "@/lib/auth/access";
 import { boundedJson, sameOriginPost, sameOriginRequest, siteOrigin } from "@/lib/auth/validation";
-import { createServerSupabase } from "@/lib/supabase/server";
 import { createWellnessEntryRequestSchema } from "@/lib/contracts/wellness";
+import { futureTimestamp, shusthotaMotherDb, shusthotaRateLimited } from "@/lib/shusthota/server";
+import { recordDateWithinBounds, RECORD_DATE_MESSAGE } from "@/features/shusthota/server-limits";
 
-// Shusthota check-ins. Owner-only via RLS (mvp_private_is_mother); diary lives at /api/diary.
-async function motherDb() {
-  const db = await createServerSupabase();
-  const identity = await readIdentity(db);
-  if (identity.status !== 200) return { status: identity.status, db: null, userId: null };
-  if (identity.profile.role !== "mother" || !db) return { status: 403, db: null, userId: null };
-  return { status: 200, db, userId: identity.profile.user_id };
-}
+// Shusthota check-ins. Owner-only via RLS (mvp_private_is_mother); diary lives
+// at /api/diary. Mother means an approved mother membership, whatever
+// workspace role is currently active (shusthotaMotherDb).
 
 // History pagination: ?offset= pages of 100 with the response shape unchanged,
 // so clients loop pages until a short page instead of truncating at 100 rows.
@@ -29,7 +24,7 @@ function parseOffset(request: Request): number | null {
 export async function GET(request: Request) {
   const offset = parseOffset(request);
   if (offset === null) return jsonNoStore({ message: "Use a valid history page." }, 400);
-  const auth = await motherDb();
+  const auth = await shusthotaMotherDb();
   if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to view check-ins." }, auth.status);
   const result = await auth.db.from("wellness_entries")
     .select("id,occurred_at,mood,energy,activity_note,rest_note,created_at")
@@ -62,11 +57,26 @@ export async function POST(request: Request) {
   let raw: unknown;
   try { raw = await boundedJson(request, 8192); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
   const parsed = createWellnessEntryRequestSchema.safeParse(raw);
-  if (!parsed.success || Date.parse(parsed.data.occurredAt) > Date.now() + 60_000)
+  if (!parsed.success || futureTimestamp(parsed.data.occurredAt))
     return jsonNoStore({ message: "Choose at least one field and a time that is not in the future." }, 400);
-  const auth = await motherDb();
-  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to save a check-in." }, auth.status);
-  const { occurredAt, mood, energy, activityNote, restNote } = parsed.data;
+  // A typo'd year must not silently bury a check-in where she will never find it.
+  if (!recordDateWithinBounds(parsed.data.occurredAt))
+    return jsonNoStore({ message: RECORD_DATE_MESSAGE.bn }, 400);
+  const auth = await shusthotaMotherDb();
+  if (!auth.db || !auth.userId) return jsonNoStore({ message: "Sign in as a mother to save a check-in." }, auth.status);
+  const limited = shusthotaRateLimited(auth.userId, "shusthota-checkin-write", 30);
+  if (limited) return limited;
+  const { occurredAt, mood, energy, activityNote } = parsed.data;
+  // The contract schema trims, which would eat blank lines she typed at the
+  // start or end of her rest note. Store the note exactly as written:
+  // validation above already proved the trimmed note is 1-1,000 characters
+  // (or an explicit null, which is how a cleared field is saved), and the
+  // raw note is capped at the same 1,000 the editor allows. The database
+  // check (btrim length 1-1,000) accepts this shape.
+  const rawRestNote = (raw as { restNote?: unknown }).restNote;
+  const restNote = typeof rawRestNote === "string" && rawRestNote.length <= 1000 && rawRestNote.trim().length >= 1
+    ? rawRestNote
+    : parsed.data.restNote;
   const entry = { occurred_at: occurredAt, mood, energy, activity_note: activityNote, rest_note: restNote };
   // The generated Supabase types predate the retry_key column (migration
   // 20261223180000), so type the payload with the column added locally and
@@ -127,7 +137,7 @@ function dhakaDayRange(now = new Date()) {
 
 export async function DELETE(request: Request) {
   if (!sameOriginRequest(request, siteOrigin(process.env.NEXT_PUBLIC_SITE_URL))) return jsonNoStore({ message: "Request rejected." }, 403);
-  const auth = await motherDb();
+  const auth = await shusthotaMotherDb();
   if (!auth.db || !auth.userId) return jsonNoStore({ message: "Sign in as a mother to clear a check-in." }, auth.status);
   const result = await auth.db.rpc("shusthota_clear_today_checkins");
   if (!result.error && typeof result.data === "number")

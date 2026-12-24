@@ -18,11 +18,15 @@ export const calmSearchRequest = z.strictObject({
   preference: z.enum(calmPreferences),
   category: z.enum(["breathing", "gentle_rest", "mindful_calm", "body_awareness"]).optional(),
   demo: z.literal(true).optional(),
+  purpose: z.literal("finder").optional(),
 });
 
 export const calmSearchResponse = z.discriminatedUnion("mode", [
   z.strictObject({ mode: z.enum(["model", "demo"]), resourceId: idSchema, reason: reasonSchema }),
-  z.strictObject({ mode: z.enum(["off", "no_match", "unavailable", "invalid", "forbidden", "busy"]) }),
+  z.strictObject({ mode: z.enum(["off", "no_match", "unavailable", "invalid", "forbidden", "busy"]),
+    // Distinct, truthful cause: her consent is off, the server AI switch is
+    // off, or the request was refused for another reason. Never conflated.
+    reason: z.enum(["consent_off", "forbidden", "unavailable", "flag_off", "key_missing", "model_invalid"]).optional() }),
 ]);
 
 const selection = z.strictObject({ resourceId: z.union([idSchema, z.literal("no_match")]) });

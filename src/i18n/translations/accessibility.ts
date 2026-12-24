@@ -16,8 +16,8 @@ export const adaptability = {
       {
         bold: { en: "Independent Controls:", bn: "স্বাধীন নিয়ন্ত্রণ ব্যবস্থা:" },
         text: {
-          en: "Theme, contrast, font scaling, motion, and AAC combine freely without resetting inputs or changing care access.",
-          bn: "থিম, কনট্রাস্ট, ফন্ট সাইজ এবং ছবির মাধ্যমে যোগাযোগ স্বাধীনভাবে মিলিয়ে ব্যবহার করা যায়।",
+          en: "Theme, contrast, font scaling, motion, and the talking board combine freely without resetting inputs or changing care access.",
+          bn: "থিম, কনট্রাস্ট, ফন্ট সাইজ এবং কথা বলার বোর্ড স্বাধীনভাবে মিলিয়ে ব্যবহার করা যায়।",
         },
       },
       {
@@ -86,14 +86,14 @@ export const persona = {
     },
     nusrat: {
       name: { en: "Nusrat, 29 • Dhaka", bn: "নুসরাত, ২৯ • ঢাকা" },
-      pref: { en: "Preferences: Standard Palette + Symbol AAC + Spacious Layout", bn: "পছন্দ: সাধারণ থিম + ছবি প্রতীক (AAC) + প্রশস্ত বাটন" },
+      pref: { en: "Preferences: Standard Palette + Talking board + Spacious Layout", bn: "পছন্দ: সাধারণ থিম + কথা বলার বোর্ড + প্রশস্ত বাটন" },
       desc: {
-        en: "Nusrat has cerebral palsy affecting motor speech and fine motor control. She uses spacious touch targets and symbol-assisted AAC to express symptoms.",
+        en: "Nusrat has cerebral palsy affecting motor speech and fine motor control. She uses spacious touch targets and the talking board to express symptoms.",
         bn: "নুসরাতের সেরেব্রাল পলসি থাকার কারণে স্পষ্ট কথা বলা ও নিখুঁত স্পর্শে সমস্যা হয়। তিনি ছবির প্রতীক ও বড় বাটন ব্যবহার করে নিজের লক্ষণ প্রকাশ করেন।",
       },
       points: [
         { en: "Enables Spacious Layout to enlarge button gaps to 48px+ for comfortable touch accuracy.", bn: "ভুল জায়গায় স্পর্শ এড়াতে প্রশস্ত লেআউট সক্রিয় করে বাটনের দূরত্ব বাড়িয়ে নেন।" },
-        { en: "Selects AAC symbol tiles (Nausea, Swollen Ankle, Blood Pressure) to assemble doctor questions without typing.", bn: "টাইপ করার বদলে ছবি ও চিহ্নের মাধ্যমে ডাক্তারের জন্য নিজের প্রশ্নমালা তৈরি করেন।" },
+        { en: "Selects talking-board picture tiles (Nausea, Swollen Ankle, Blood Pressure) to assemble doctor questions without typing.", bn: "টাইপ করার বদলে ছবি ও চিহ্নের মাধ্যমে ডাক্তারের জন্য নিজের প্রশ্নমালা তৈরি করেন।" },
         { en: "Generates a clean, printed clinic summary to hand directly to her attending obstetrician.", bn: "ক্লিনিকে গিয়ে সরাসরি ডাক্তারের হাতে তুলে দেওয়ার মতো একটি পরিচ্ছন্ন সারাংশ প্রিন্ট করেন।" },
       ],
     },

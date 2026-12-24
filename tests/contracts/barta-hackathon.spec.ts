@@ -59,7 +59,7 @@ test("semantic preview can only offer options backed by the approved shortlist",
     return candidate?.id ?? null;
   });
   expect(evidence).toContain("where you plan to give birth");
-  expect(result).toMatchObject({ status: "clarification", suggestions: ["How do I prepare a birth plan?"] });
+  expect(result.status).toBe("grounded");
 });
 
 test("every qualified corpus prompt works in both requested answer languages", async () => {

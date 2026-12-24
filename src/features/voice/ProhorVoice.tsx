@@ -1647,7 +1647,9 @@ function VoiceCircle({ pathname }: { pathname: string }) {
               placeholder={isSecret(pending) ? w({ en: "Password (hidden)", bn: "পাসওয়ার্ড (লুকানো)" }) : w({ en: "Type here", bn: "এখানে লিখুন" })}
               onFocus={() => { if (listening) typeInstead(); }}
             />
-            {heard.trim() && <button type="submit" className="prohor-voice-icon primary" disabled={busy} aria-label={fromSpeech ? w({ en: "Use these words", bn: "এই কথাগুলো চালান" }) : w({ en: "Run", bn: "চালান" })}><SendHorizontal size={18} aria-hidden="true" /></button>}
+            {/* Send stays visible in text mode, disabled until there are words,
+                so she never has to guess how to send what she typed. */}
+            <button type="submit" className="prohor-voice-icon primary prohor-voice-send" disabled={busy || !heard.trim()} aria-label={fromSpeech ? w({ en: "Use these words", bn: "এই কথাগুলো পাঠান" }) : w({ en: "Send", bn: "পাঠান" })}><SendHorizontal size={18} aria-hidden="true" /><span>{fromSpeech ? w({ en: "Use these words", bn: "এই কথাগুলো পাঠান" }) : w({ en: "Send", bn: "পাঠান" })}</span></button>
           </form>}
           <div className="prohor-voice-tools">
             <button type="button" className="prohor-voice-icon ghost" aria-pressed={typing} onClick={() => { if (typing) setTyping(false); else typeInstead(); }} aria-label={w({ en: "Type instead", bn: "লিখে দেব" })}><Keyboard size={20} aria-hidden="true" /></button>
@@ -1730,8 +1732,10 @@ function VoiceCircle({ pathname }: { pathname: string }) {
         data-listening={listening || handsFreeTurn ? "true" : undefined}
         onClick={() => { primeAudio(); if (handsFreeTurn) cancelTurn(); else if (listening) finishListening(); else void startListening(); }}
       >
-        {/* No icon: the orb itself is the voice. Its state is in the button's name and the chip's words. */}
+        {/* The orb plus a visible words label, so the floating button says
+            what it does without needing a screen reader or a guess. */}
         <span ref={orbRef} className="prohor-orb" data-state={orbState} aria-hidden="true"><span className="prohor-orb-swirl" /><span className="prohor-orb-grain" /></span>
+        <span className="prohor-voice-fab-label">{listening || handsFreeTurn ? w({ en: "Stop listening", bn: "শোনা থামান" }) : label}</span>
       </button>
     </div>
   );

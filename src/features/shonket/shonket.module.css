@@ -1749,7 +1749,7 @@
 .sotRailHead { display: flex; justify-content: space-between; color: var(--pro-muted); font-size: .92rem; margin: 2.1rem 0 .5rem; }
 .sotProgress { height: 3px; background: var(--pro-border); border-radius: 99px; overflow: hidden; }
 .sotProgress i { display: block; height: 100%; background: var(--pro-primary); transition: width .45s ease; }
-.sotRail { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin-top: .6rem; }
+.sotRail { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: .6rem; }
 .sotRailBtn { text-align: start; padding: .85rem .85rem .75rem; border-radius: 14px; position: relative; z-index: 1; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; transition: transform .2s; min-height: var(--pro-control-h); }
 .sotRailBtn:hover { transform: translateY(-3px); }
 .sotRailBtn b { display: block; font-size: 1.02rem; }
@@ -1855,3 +1855,19 @@
   .sot *, .sot *::before, .sot *::after { animation: none !important; transition: none !important; }
 }
 .sot h1:focus{outline:none}
+
+/* Shonket plan/hub print summary: screen hides it; print hides chrome and form controls. */
+.planPrint { display: none; }
+@media print {
+  .planNoPrint { display: none !important; }
+  .planPrint { display: block; color: #000; background: #fff; font-size: 12pt; line-height: 1.6; }
+  .planPrint h2 { font-size: 16pt; margin: 0 0 .6rem; }
+  .planPrint ul { margin: 0 0 .8rem; padding-inline-start: 1.2rem; }
+  .planPrint li { margin-bottom: .35rem; }
+  .planPrint .planPrintUrgent { font-size: 14pt; font-weight: 700; }
+  .planPrint a { color: #000; text-decoration: none; }
+}
+
+/* Bangla must never be letter-spaced (breaks conjuncts); eyebrow tracking is Latin-only. */
+:lang(bn) .sotEyebrow, [lang="bn"] .sotEyebrow { letter-spacing: 0; }
+.sotRailBtn { min-width: 0; overflow-wrap: anywhere; }

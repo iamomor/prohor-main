@@ -2,7 +2,8 @@ import { jsonNoStore } from "@/lib/api-response";
 import { boundedJson, sameOriginPost, siteOrigin } from "@/lib/auth/validation";
 import { habitEventRequestSchema } from "@/lib/contracts/shusthota-p1";
 import { idSchema } from "@/lib/contracts/common";
-import { futureTimestamp, shusthotaMotherDb } from "@/lib/shusthota/server";
+import { futureTimestamp, shusthotaMotherDb, shusthotaRateLimited } from "@/lib/shusthota/server";
+import { recordDateWithinBounds, RECORD_DATE_MESSAGE } from "@/features/shusthota/server-limits";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -45,8 +46,35 @@ export async function POST(request: Request, context: Context) {
   try { raw = await boundedJson(request, 8192); } catch { return jsonNoStore({ message: "Invalid request." }, 400); }
   const parsed = habitEventRequestSchema.safeParse(raw);
   if (!parsed.success || futureTimestamp(parsed.data.occurredAt)) return jsonNoStore({ message: "Check the habit activity and time." }, 400);
+  // A typo'd year must not silently bury the activity where she will never find it.
+  if (!recordDateWithinBounds(parsed.data.occurredAt)) return jsonNoStore({ message: RECORD_DATE_MESSAGE.bn }, 400);
   const auth = await shusthotaMotherDb();
-  if (!auth.db) return jsonNoStore({ message: "Sign in as a mother to record habit activity." }, auth.status);
+  if (!auth.db || !auth.userId) return jsonNoStore({ message: "Sign in as a mother to record habit activity." }, auth.status);
+  const limited = shusthotaRateLimited(auth.userId, "shusthota-habit-event-write", 60);
+  if (limited) return limited;
+  const relatedEventId = parsed.data.eventType === "completion_undone" ? parsed.data.relatedEventId : null;
+  // Idempotent retry first, before the active check: archiving a habit makes
+  // it inactive, so an archive (or tick) retry after a lost response would
+  // otherwise 404 even though the first attempt already landed. A retry key
+  // that already recorded this exact event is success, whatever the habit's
+  // current state; the same key with different content is a conflict.
+  const priorRetry = await auth.db.from("wellness_habit_events")
+    .select("id,habit_id,event_type,related_event_id").eq("retry_key", parsed.data.retryKey).maybeSingle();
+  if (priorRetry.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
+  if (priorRetry.data) {
+    if (priorRetry.data.habit_id === id && priorRetry.data.event_type === parsed.data.eventType
+      && priorRetry.data.related_event_id === relatedEventId)
+      return jsonNoStore({ saved: true, id: priorRetry.data.id }, 201);
+    return jsonNoStore({ message: "This habit activity could not be confirmed. Refresh before retrying." }, 409);
+  }
+  // An undo whose completion is already undone (double tap with a fresh key)
+  // has also already reached the desired state.
+  if (relatedEventId !== null) {
+    const undo = await auth.db.from("wellness_habit_events").select("id")
+      .eq("habit_id", id).eq("event_type", "completion_undone").eq("related_event_id", relatedEventId).maybeSingle();
+    if (undo.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
+    if (undo.data) return jsonNoStore({ saved: true, id: undo.data.id }, 201);
+  }
   const active = await auth.db.from("wellness_habits_active").select("id").eq("id", id).maybeSingle();
   if (active.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);
   if (!active.data) return jsonNoStore({ message: "Habit not found or no longer active." }, 404);
@@ -65,7 +93,6 @@ export async function POST(request: Request, context: Context) {
     // already landed) or the one-undo-per-completion index fired (this
     // completion was already undone). Both mean the desired state exists,
     // so confirm which row proves it before reporting success.
-    const relatedEventId = parsed.data.eventType === "completion_undone" ? parsed.data.relatedEventId : null;
     const prior = await auth.db.from("wellness_habit_events")
       .select("id,habit_id,event_type,related_event_id").eq("retry_key", parsed.data.retryKey).maybeSingle();
     if (prior.error) return jsonNoStore({ message: "Habit activity is unavailable." }, 503);

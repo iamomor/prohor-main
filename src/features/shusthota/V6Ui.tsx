@@ -4,11 +4,14 @@ import type { ReactNode } from "react";
 import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/i18n/use-language";
 
-/** Honest status labels used next to every AI helper (Working / Limited / Prototype / Future). */
+/** Honest status labels used next to every AI helper (Available / Limited / Prototype / Future).
+ *  "Available" (ঐচ্ছিক) means built and hers to turn on — never "চালু আছে"
+ *  (it is on), which contradicted the OFF switch beside it. Whether a
+ *  feature is on is shown by its switch alone. */
 export type StatusKind = "working" | "limited" | "prototype" | "future";
 const statusClass: Record<StatusKind, string> = { working: "w", limited: "l", prototype: "p", future: "f" };
 const statusText: Record<StatusKind, { en: string; bn: string }> = {
-  working: { en: "Working", bn: "চালু আছে" },
+  working: { en: "Available", bn: "ঐচ্ছিক" },
   limited: { en: "Limited", bn: "সীমিত" },
   prototype: { en: "Prototype", bn: "প্রোটোটাইপ" },
   future: { en: "Future", bn: "ভবিষ্যৎ" },

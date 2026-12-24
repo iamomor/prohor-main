@@ -462,7 +462,7 @@ const Answer = memo(function Answer({
           </a>
         </div>
       )}
-      {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} />}
+      {extras?.careLinks && !urgent && <BartaCareSteps links={extras.careLinks} locale={locale} account={account} />}
       {!urgent && careHandoff && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/find-care" className={styles.read}>
@@ -481,7 +481,7 @@ const Answer = memo(function Answer({
               className={styles.read}
               disabled={!ready}
               aria-describedby={`${turnId}-visit-privacy`}
-              onClick={() => setSaveStatus(saveVisitQuestion(question))}
+              onClick={() => setSaveStatus(saveVisitQuestion(question, account))}
             >
               {copy.saveVisitQuestion}
             </button>

@@ -37,7 +37,7 @@ test("consult opens with the exact question, doctor-only audience and explicit c
   await expect(dialog.getByRole("radio")).toHaveCount(1);
   await dialog.getByRole("radio", { name: /Dr\. Demo/ }).check();
   for (let step = 0; step < 3; step++) {
-    await dialog.getByRole("button", { name: /এগিয়ে যান|Continue/ }).click();
+    await dialog.getByRole("button", { name: /এগিয়ে যান|Continue|পাঠানোর আগে দেখুন|Review before sending/ }).click();
   }
   const send = dialog.getByRole("button", { name: /অনুমতি দিয়ে পাঠান|Approve and send/ });
   await expect(send).toBeDisabled();

@@ -1,14 +1,18 @@
 // Reads the emergency contact the mother saved in her own account (owner-only /auth/account).
 // Pure, so it is tested in Node. Nothing here sends anything.
 export type ContactState =
-  | { kind: "loading" | "signed-out" | "none" | "failed" }
+  | { kind: "loading" | "signed-out" | "none" | "failed" | "invalid" }
   | { kind: "ready"; name: string; relation: string; phone: string };
 
 export const smsBody = "Please call me as soon as you can. / যত তাড়াতাড়ি পারো আমাকে ফোন দাও।";
 
-/** Digits and a leading + only, so a tel:/sms: link can never carry anything else. */
+/** Bangla digits ০-৯ become ASCII 0-9 (same logic as Adapt's normalizePhone, copied locally). */
+export const toAsciiDigits = (value: string) => value.replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
+
+/** Digits and a leading + only, so a tel:/sms: link can never carry anything else.
+ *  A number saved in Bangla digits (০১৭…) dials exactly like its ASCII form. */
 export function dialable(phone: string): string {
-  const cleaned = phone.replace(/[^0-9+]/g, "");
+  const cleaned = toAsciiDigits(phone).replace(/[^0-9+]/g, "");
   return cleaned.replace(/(?!^)\+/g, "");
 }
 
@@ -29,6 +33,8 @@ export function contactState(status: number, body: unknown): ContactState {
   if (!details || typeof details !== "object") return { kind: "none" };
   const d = details as Record<string, unknown>;
   const phone = text(d.emergencyPhone, 32);
-  if (dialable(phone).replace("+", "").length < 6) return { kind: "none" };
+  if (!phone) return { kind: "none" };
+  // Saved but not dialable is not "not saved": she must fix it, not re-add.
+  if (dialable(phone).replace("+", "").length < 6) return { kind: "invalid" };
   return { kind: "ready", name: text(d.emergencyName, 120), relation: text(d.emergencyRelation, 60), phone };
 }

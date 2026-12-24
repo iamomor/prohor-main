@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 
 type Channel = { channel: "sms" | "push"; optedIn: boolean };
@@ -12,8 +12,10 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "signin" | "error">("loading");
   const [busy, setBusy] = useState(false);
+  const [reload, setReload] = useState(0);
   const [message, setMessage] = useState("");
   const status = useRef<HTMLParagraphElement>(null);
+  const uid = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -24,7 +26,7 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
         setChannels(((await response.json()) as { channels: Channel[] }).channels); setState("ready");
       }).catch(() => { if (!controller.signal.aborted) setState("error"); });
     return () => controller.abort();
-  }, []);
+  }, [reload]);
 
   async function toggle(channel: Channel["channel"], optedIn: boolean) {
     if (busy) return;
@@ -47,13 +49,17 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
       <p className="font-semibold">{t("Status: no SMS or push service is connected. Turning a channel on records your choice only; nothing is sent and nothing can be marked delivered.", "অবস্থা: কোনো এসএমএস বা পুশ সেবা যুক্ত নেই। চালু করলে শুধু আপনার পছন্দ রাখা হয়; কিছু পাঠানো হয় না এবং “পৌঁছেছে” দেখানো যায় না।")}</p>
       {state === "loading" && <p role="status">{t("Loading…", "লোড হচ্ছে…")}</p>}
       {state === "signin" && <p role="status">{t("Sign in to manage notification choices.", "বিজ্ঞপ্তির পছন্দ ঠিক করতে সাইন ইন করুন।")}</p>}
-      {state === "error" && <p role="alert">{t("Notification choices could not be loaded. Nothing has changed.", "বিজ্ঞপ্তির পছন্দ লোড করা যায়নি। কিছু বদলায়নি।")}</p>}
+      {state === "error" && <div className="grid gap-2">
+        <p role="alert">{t("Notification choices could not be loaded. Nothing has changed. Replies still wait for you inside Bondhon.", "বিজ্ঞপ্তির পছন্দ লোড করা যায়নি। কিছু বদলায়নি। উত্তর বন্ধনের ভেতরেই আপনার জন্য থাকবে।")}</p>
+        <button type="button" className="pro-btn pro-btn-secondary justify-self-start" onClick={() => { setState("loading"); setReload(value => value + 1); }}>{t("Try again", "আবার চেষ্টা করুন")}</button>
+      </div>}
       {state === "ready" && channels?.map(item => (
         <label key={item.channel} className="flex min-h-12 items-center gap-3">
-          <input type="checkbox" className="size-5" checked={item.optedIn} disabled={busy} onChange={event => void toggle(item.channel, event.currentTarget.checked)} />
-          <span>{names[item.channel]}</span>
+          <input type="checkbox" className="size-5" checked={item.optedIn} disabled aria-describedby={`${uid}-notify`} onChange={event => void toggle(item.channel, event.currentTarget.checked)} />
+          <span>{names[item.channel]} <span className="text-pro-muted">— {t("not connected yet", "এখনও যুক্ত নয়")}</span></span>
         </label>
       ))}
+      {state === "ready" && <p id={`${uid}-notify`} className="text-pro-muted">{t("These switches stay off until an SMS/push service is connected, so they never promise a message that cannot arrive. Check Bondhon for replies.", "এসএমএস/পুশ সেবা যুক্ত না হওয়া পর্যন্ত এই সুইচ বন্ধ থাকবে, যাতে আসতে পারে না এমন বার্তার প্রতিশ্রুতি না হয়। উত্তরের জন্য বন্ধন দেখুন।")}</p>}
       <p ref={status} tabIndex={-1} role="status" aria-atomic="true">{message}</p>
     </section>
   );

@@ -21,6 +21,8 @@ const artwork = {
   pin: <><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></>,
   access: <><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8.5l7 1.5 7-1.5M12 10v4l-3 6M12 14l3 6"/></>,
   watch: <><rect x="7" y="6" width="10" height="12" rx="3"/><path d="m9 6 1-3h4l1 3M9 18l1 3h4l1-3M12 9.5V12l1.5 1"/></>,
+  phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
+  syringe: <path d="m18 2 4 4M20 4l-9.5 9.5M14 6l4 4M6.5 13.5l4 4L7 21l-4-4zM3 21l1.5-1.5" />,
   flame: <><path d="M12 21a6 6 0 0 0 6-6c0-4-4-6-4-11-3 2-4 5-4 7-1-1-2-2-2-3-1 2-2 4-2 7a6 6 0 0 0 6 6z"/></>,
   home: <><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></>,
   baby: <><circle cx="12" cy="12" r="9"/><path d="M9 11h.01M15 11h.01M9.5 15c.7.6 1.5.9 2.5.9s1.8-.3 2.5-.9M12 3c-1.2 1.4-.6 3 1.2 3"/></>,
@@ -72,6 +74,8 @@ export const Sprout = icon("sprout");
 export const MapPin = icon("pin");
 export const Accessibility = icon("access");
 export const Watch = icon("watch");
+export const Phone = icon("phone");
+export const Syringe = icon("syringe");
 export const Flame = icon("flame");
 
 export const Plus = icon("plus");

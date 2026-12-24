@@ -31,7 +31,7 @@ const snapshotSchema = z.object({
 });
 type Tab = "profile" | "supporters" | "security" | "ai";
 
-export function AccountWorkspace({ supporter = false }: { supporter?: boolean }) {
+export function AccountWorkspace({ supporter = false, hideSupportTasks = false }: { supporter?: boolean; hideSupportTasks?: boolean }) {
   const { t } = useLanguage();
   const router = useRouter();
   const [account, setAccount] = useState<AccountAccess | null>(null);
@@ -49,28 +49,39 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ profile: null, supporters: null, security: null, ai: null });
 
   const load = useCallback(async (signal?: AbortSignal) => {
-    const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal });
-    const body = await response.json();
-    if (!response.ok) throw new Error(typeof body.code === "string" ? body.code : "unconfirmed");
-    const snapshot = snapshotSchema.parse(body);
-    if (signal?.aborted) return;
-    if (accountId.current && accountId.current !== snapshot.account.userId) throw new Error("account-changed");
-    accountId.current = snapshot.account.userId;
-    setAccount(snapshot.account);
-    setEmail(snapshot.email);
-    setPendingEmail(snapshot.pendingEmail);
-    setConnections(snapshot.connections);
-    if (!snapshot.account.onboarded) {
-      const purposes: SignupPurpose[] = snapshot.account.roles
-        .filter((r) => r.status === "approved" && r.role !== "provider").map((r) => r.role as "mother" | "supporter");
-      if (snapshot.account.provider) purposes.push(...snapshot.account.provider.kinds);
-      // Signup accepts only the original detail keys.
-      const { phone, district, careStage, supporterType, qualification, specialty, serviceArea } = snapshot.account.details;
-      setOnboarding((previous) => previous.displayName || previous.purposes.length ? previous : {
-        displayName: snapshot.account.displayName, purposes: purposes.slice(0, 1),
-        organization: snapshot.account.provider?.organization ?? "", registrationNumber: snapshot.account.provider?.registrationNumber ?? "",
-        details: { phone, district, careStage, supporterType, qualification, specialty, serviceArea },
-      });
+    // A hung account read must end in the honest error + retry screen, not an
+    // endless skeleton. The caller's abort (unmount) still wins immediately.
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20_000);
+    const onAbort = () => controller.abort();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const response = await fetch("/auth/account", { cache: "no-store", credentials: "same-origin", signal: controller.signal });
+      const body = await response.json();
+      if (!response.ok) throw new Error(typeof body.code === "string" ? body.code : "unconfirmed");
+      const snapshot = snapshotSchema.parse(body);
+      if (signal?.aborted) return;
+      if (accountId.current && accountId.current !== snapshot.account.userId) throw new Error("account-changed");
+      accountId.current = snapshot.account.userId;
+      setAccount(snapshot.account);
+      setEmail(snapshot.email);
+      setPendingEmail(snapshot.pendingEmail);
+      setConnections(snapshot.connections);
+      if (!snapshot.account.onboarded) {
+        const purposes: SignupPurpose[] = snapshot.account.roles
+          .filter((r) => r.status === "approved" && r.role !== "provider").map((r) => r.role as "mother" | "supporter");
+        if (snapshot.account.provider) purposes.push(...snapshot.account.provider.kinds);
+        // Signup accepts only the original detail keys.
+        const { phone, district, careStage, supporterType, qualification, specialty, serviceArea } = snapshot.account.details;
+        setOnboarding((previous) => previous.displayName || previous.purposes.length ? previous : {
+          displayName: snapshot.account.displayName, purposes: purposes.slice(0, 1),
+          organization: snapshot.account.provider?.organization ?? "", registrationNumber: snapshot.account.provider?.registrationNumber ?? "",
+          details: { phone, district, careStage, supporterType, qualification, specialty, serviceArea },
+        });
+      }
+    } finally {
+      window.clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
     }
   }, []);
 
@@ -149,7 +160,9 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
 
   if (loading && !account) return (
     <div className="grid gap-6" aria-busy="true">
-      <p role="status" className="sr-only">{t({ en: "Loading your account…", bn: "আপনার অ্যাকাউন্ট খোলা হচ্ছে…" })}</p>
+      <p role="status" className="acct-hint">{t(supporter
+        ? { en: "Loading your supporter account…", bn: "আপনার সহায়তাকারীর অ্যাকাউন্ট খোলা হচ্ছে…" }
+        : { en: "Loading your account…", bn: "আপনার অ্যাকাউন্ট খোলা হচ্ছে…" })}</p>
       <div className="acct-skel acct-skel-hero" aria-hidden="true" />
       <div className="acct-skel" aria-hidden="true" />
     </div>
@@ -174,11 +187,11 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
             {email && <span className="acct-hero-email"><Mail size={15} aria-hidden="true" /><span lang="en" dir="ltr">{email}</span></span>}
             {approvedRoles.map((r) => (
               <span key={r.role} className="acct-pill" data-tone="ok">
-                {r.role === "supporter" ? <Users size={14} aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}{roleName(r.role, t)}
+                {r.role === "supporter" ? <Users size={14} aria-hidden="true" /> : <ShieldCheck size={14} aria-hidden="true" />}{roleName(r.role, t, account.provider?.kinds)}
               </span>
             ))}
             {account.roles.filter((r) => r.status === "pending").map((r) => (
-              <span key={r.role} className="acct-pill" data-tone="wait"><Clock size={14} aria-hidden="true" />{roleName(r.role, t)} · {t({ en: "waiting for approval", bn: "অনুমোদনের অপেক্ষায়" })}</span>
+              <span key={r.role} className="acct-pill" data-tone="wait"><Clock size={14} aria-hidden="true" />{roleName(r.role, t, account.provider?.kinds)} · {t({ en: "waiting for approval", bn: "অনুমোদনের অপেক্ষায়" })}</span>
             ))}
           </div>
         </div>
@@ -228,7 +241,7 @@ export function AccountWorkspace({ supporter = false }: { supporter?: boolean })
           <div role="tabpanel" id={`acct-panel-${shown}`} aria-labelledby={`acct-tab-${shown}`} className="acct-panel">
             {shown === "profile" && <ProfilePanel account={account} act={act} busy={busy} editing={editingProfile} setEditing={setEditingProfile} />}
             {shown === "supporters" && <SupporterSafetyCards key={account.userId} mother={isMother} connections={connections} />}
-            {shown === "supporters" && isSupporter && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
+            {shown === "supporters" && isSupporter && !hideSupportTasks && <div className="mb-8"><SupportTasksPanel role="supporter" connections={connections.filter(connection => connection.supporterId === account.userId)} /></div>}
             {shown === "supporters" && <SupportersPanel account={account} connections={connections} act={act} busy={busy} />}
             {shown === "supporters" && isMother && <p className="mt-6"><a href="/app/bondhon#practical-help" className="font-semibold underline">Practical help tasks are in Bondhon · ব্যবহারিক সাহায্যের কাজ বন্ধনে</a></p>}
             {shown === "ai" && <AiSettings embedded />}

@@ -118,7 +118,7 @@ test("editing what I heard cancels the pending action until it is run again", as
   await panel(page).getByRole("textbox").fill("smaller text");
   await expect(panel(page).getByRole("region", { name: "What I'll do" })).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveAttribute("data-text-scale", "large");
-  await panel(page).getByRole("button", { name: "Run" }).click();
+  await panel(page).getByRole("button", { name: "Send" }).click();
   await expect(panel(page).getByRole("region", { name: "What I'll do" })).toContainText("smaller");
 });
 

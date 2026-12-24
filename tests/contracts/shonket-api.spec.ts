@@ -37,10 +37,13 @@ test("Shonket submit validates exact body and calls the existing support-request
   const mock = setup(row);
   const response = await call("create-request", mock, request("POST", input));
   expect(response.status).toBe(201);
-  expect(mock.calls).toEqual([{ name: "mvp_shonket_submit_request", params: {
-    p_message: input.message, p_method: input.method, p_concern_types: input.concernTypes,
-    p_onset: input.onset, p_language: "bn", p_review_confirmed: true, p_idempotency_key: key,
-  } }]);
+  // The window rate-limit check runs before the write RPC.
+  expect(mock.calls).toEqual([
+    { name: "mvp_shonket_rate_limit", params: { p_action: "create-request" } },
+    { name: "mvp_shonket_submit_request", params: {
+      p_message: input.message, p_method: input.method, p_concern_types: input.concernTypes,
+      p_onset: input.onset, p_language: "bn", p_review_confirmed: true, p_idempotency_key: key,
+    } }]);
   for (const bad of [{ ...input, reviewConfirmed: false }, { ...draft }, { ...input, language: "fr" }, { ...input, ownerUserId: mother }, { ...input, extra: true }, { ...input, concernTypes: ["invented"] }, { ...input, message: " " }]) {
     const invalid = setup(row);
     expect((await call("create-request", invalid, request("POST", bad))).status).toBe(400);
@@ -67,8 +70,14 @@ test("mother history and provider queue use bounded workflow-specific projection
   expect(own.calls[0].name).toBe("mvp_shonket_my_requests");
   expect(own.calls[0].params).toEqual({ p_limit: 50 });
   const assigned = setup([{ ...row, events: [] }], "provider");
-  expect((await call("provider-list", assigned, request("GET", undefined, {}, "?workflow=shonket&limit=25"))).status).toBe(200);
+  const queueResponse = await call("provider-list", assigned, request("GET", undefined, {}, "?workflow=shonket&limit=25"));
+  expect(queueResponse.status).toBe(200);
   expect(assigned.calls[0]).toEqual({ name: "mvp_shonket_provider_requests", params: { p_limit: 25 } });
+  // Queue summaries carry no message body until explicit open, and the demo
+  // marking is server truth (provider_mode is always "simulated").
+  const queue = (await queueResponse.json()).data;
+  expect(queue[0].message).toBe("");
+  expect(queue[0].providerMode).toBe("simulated");
   const unauthorized = setup([], "provider");
   expect((await call("request-list", unauthorized, request("GET", undefined, {}, "?workflow=shonket"))).status).toBe(403);
 });
@@ -78,7 +87,9 @@ test("provider open and acknowledge stay assigned, same-origin and revision-boun
   const mock = setup(opened, "provider");
   const openReq = request("POST", {}, { origin });
   expect((await call("shonket-open", mock, openReq, requestId)).status).toBe(200);
-  expect(mock.calls[0]).toEqual({ name: "mvp_shonket_open_request", params: { p_id: requestId } });
+  expect(mock.calls).toEqual([
+    { name: "mvp_shonket_rate_limit", params: { p_action: "shonket-open" } },
+    { name: "mvp_shonket_open_request", params: { p_id: requestId } }]);
   const ackResult = { id: requestId, createdAt: stamp, updatedAt: stamp, revision: 3, status: "acknowledged",
     providerMode: "simulated", method: "text", message: input.message, consentedRecords: [] };
   const ackMock = setup(ackResult, "provider");
@@ -96,7 +107,9 @@ test("denied provider open is a non-revealing 404 and mother revoke calls only t
   const revoked = { ...row, consent: { ...row.consent, revokedAt: stamp, version: 2 } };
   const mock = setup(revoked);
   expect((await call("shonket-revoke", mock, request("POST", undefined, {}), requestId)).status).toBe(200);
-  expect(mock.calls).toEqual([{ name: "mvp_shonket_revoke_request", params: { p_id: requestId } }]);
+  expect(mock.calls).toEqual([
+    { name: "mvp_shonket_rate_limit", params: { p_action: "shonket-revoke" } },
+    { name: "mvp_shonket_revoke_request", params: { p_id: requestId } }]);
   const notRevoked = setup(row);
   expect((await call("shonket-revoke", notRevoked, request("POST", undefined, {}), requestId)).status).toBe(503);
   const asProvider = setup(revoked, "provider");

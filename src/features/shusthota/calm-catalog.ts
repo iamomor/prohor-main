@@ -27,3 +27,37 @@ export const syntheticCalmOptions: readonly CalmOption[] = [
 export function eligibleCalmOptions(options: readonly CalmOption[], language: CalmOption["language"], preference: CalmPreference, category?: ResourceCategory) {
   return options.filter(option => option.language === language && option.formats.includes(preference) && (!category || option.category === category)).slice(0, 30);
 }
+
+/**
+ * The four sample guides a real mother can already start in CalmSupport
+ * (draft scripts from FiveMinutes: breathing / rest / sleep / quiet),
+ * described for matching. Status is truthful: sample, awaiting review —
+ * never clinician-approved, and Gemini must not be presented as having
+ * reviewed them.
+ *
+ * There are currently NO published reviewed calm resources
+ * (reviewed-content.ts candidate list is empty), so the calm AI route
+ * honestly returns no_match for a real mother instead of calling Gemini
+ * over an empty catalog; CalmSupport then falls back to the approved
+ * public-education pick and to these labelled sample guides, which she can
+ * start immediately. When reviewed guides are published they flow through
+ * calmOption() above with no change here.
+ */
+export type SampleCalmGuide = {
+  sampleId: "S1" | "S2" | "S3" | "S4";
+  guideId: "breathing" | "sleep" | "rest" | "quiet";
+  category: ResourceCategory;
+  status: "sample_awaiting_review";
+  label: { en: string; bn: string };
+};
+
+export const sampleCalmGuides: readonly SampleCalmGuide[] = [
+  { sampleId: "S1", guideId: "breathing", category: "breathing", status: "sample_awaiting_review", label: { en: "Sample · awaiting review", bn: "নমুনা · যাচাই বাকি" } },
+  { sampleId: "S2", guideId: "sleep", category: "gentle_rest", status: "sample_awaiting_review", label: { en: "Sample · awaiting review", bn: "নমুনা · যাচাই বাকি" } },
+  { sampleId: "S3", guideId: "rest", category: "body_awareness", status: "sample_awaiting_review", label: { en: "Sample · awaiting review", bn: "নমুনা · যাচাই বাকি" } },
+  { sampleId: "S4", guideId: "quiet", category: "mindful_calm", status: "sample_awaiting_review", label: { en: "Sample · awaiting review", bn: "নমুনা · যাচাই বাকি" } },
+];
+
+export function sampleCalmGuideForCategory(category: ResourceCategory): SampleCalmGuide | undefined {
+  return sampleCalmGuides.find(guide => guide.category === category);
+}

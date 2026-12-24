@@ -17,11 +17,10 @@ test("warning topics expose direct emergency, human and editable Barta actions",
     await page.goto(`/safety/information/${slug}`);
     await expect(page.getByRole("heading", { name: "If something feels wrong right now" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Call 999 now" })).toHaveAttribute("href", "tel:999");
-    await expect(page.getByRole("link", { name: "Ask a person for help" })).toHaveAttribute("href", "/app/care/new");
+    await expect(page.getByRole("link", { name: "Ask a person for help (sign-in needed)" })).toHaveAttribute("href", "/sign-in?next=/app/care/new");
     await expect(page.getByRole("link", { name: "Read about this in Barta" })).toHaveAttribute("href", `/ask?q=${encodeURIComponent(question)}`);
-    await expect(page.getByText("Clinician-reviewed information is not available yet.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Waiting for reviewed content" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Warning signs from the WHO guide" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Warning signs from the WHO guide" })).toBeVisible();
+    await expect(page.getByText("Source-linked draft for information only.")).toBeVisible();
   }
 });
 
@@ -47,7 +46,7 @@ test("warning topic list keeps the immediate-help notice visible", async ({ page
   await page.goto("/safety/information");
   await expect(page.getByLabel("Emergency help")).toBeVisible();
   await expect(page.getByRole("link", { name: "Call 999" })).toHaveAttribute("href", "tel:999");
-  await expect(page.getByRole("link", { name: "Ask a person for help" })).toHaveAttribute("href", "/app/care/new");
+  await expect(page.getByRole("link", { name: "Ask a person for help (sign-in needed)" })).toHaveAttribute("href", "/sign-in?next=/app/care/new");
 });
 
 test("Shonket pages render in Bangla and reflow at required widths", async ({ page }) => {
@@ -65,7 +64,7 @@ test("Shonket pages render in Bangla and reflow at required widths", async ({ pa
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     if (path.startsWith("/safety/information/")) {
-      await expect(page.getByText("চিকিৎসক-পর্যালোচিত তথ্য এখনো পাওয়া যাচ্ছে না।")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "ডব্লিউএইচও নির্দেশিকার সতর্কতার লক্ষণ" })).toBeVisible();
     }
     for (const width of widths) {
       await page.setViewportSize({ width, height: 900 });

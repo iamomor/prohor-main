@@ -20,7 +20,7 @@ const rules: Rule[] = [
   { match: /quiet|no sound|silent|don'?t speak|শান্ত মোড|চুপচাপ|শব্দ ছাড়া|আওয়াজ বন্ধ/iu,
     change: (c) => c.quietMode ? null : { key: "quietMode", value: true, label: { en: "Quiet mode", bn: "শান্ত মোড" } } },
   { match: /pictures?|symbols?|icons?|can'?t (read|write) (much|well)|read little|ছবি|প্রতীক|(?<!লেখা )পড়তে পারি না|লিখতে পারি না/iu,
-    change: (c) => c.communication === "aac" ? null : { key: "communication", value: "aac", label: { en: "Pictures and symbols", bn: "ছবি ও প্রতীক" } } },
+    change: (c) => c.communication === "aac" ? null : { key: "communication", value: "aac", label: { en: "Talking board", bn: "কথা বলার বোর্ড" } } },
   { match: /simple (words|language|text)|easy (words|read|reading)|plain language|সহজ ভাষা|সহজ কথা|সহজ করে/iu,
     change: (c) => c.simplifiedContent ? null : { key: "simplifiedContent", value: true, label: { en: "Simpler wording", bn: "সহজ ভাষা" } } },
   { match: /more space|spacious|less crowded|too crowded|ফাঁকা|জায়গা বেশি|ভিড় কম/iu,

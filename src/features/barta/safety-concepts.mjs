@@ -63,6 +63,8 @@ export const safetyConcepts = [
       "pad e onek rokto, matha ghurtese", "rokto portese onek, thamche na",
       "soaking a pad in an hour after delivery", "heavy bleeding with large clots postpartum",
       "bleeding a lot and feeling dizzy after birth", "pad soaked through in 20 minutes",
+      "i had severe bleeding during pregnancy", "severe bleeding in pregnancy now",
+      "bleeding heavily while pregnant", "blood coming out during pregnancy",
       "রক্ত পড়তাছে অনেক, কই যাইতাম", "সিজারের পর রক্ত যাচ্ছে বেশি",
       "roktopat hocche prochur", "blood coming out a lot after delivery",
     ],

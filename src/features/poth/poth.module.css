@@ -231,7 +231,8 @@
 .placeRow h3 { font-size: 1.15rem; font-weight: 750; }
 .placeIdentity { display: flex; align-items: flex-start; gap: .75rem; }
 .pinNumber { flex: none; display: grid; place-items: center; min-width: 2rem; min-height: 2rem; border-radius: .6rem; color: var(--pro-primary); background: var(--pro-surface); font-weight: 700; }
-.accessMatches { margin: 0; padding-inline-start: 1.2rem; }
+.accessMatches { margin: 0; padding: 0; list-style: none; display: grid; gap: .25rem; }
+.accessMatches li { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 .sheet { position: fixed; inset: auto 0 0; width: min(100%, 45rem); max-width: 100%; max-height: min(90dvh, 55rem); margin: auto auto 0; overflow: auto; overscroll-behavior: contain; padding: clamp(1rem, 4vw, 2rem); padding-block-end: max(1rem, env(safe-area-inset-bottom)); border: 1px solid var(--pro-border); border-radius: 1.35rem 1.35rem 0 0; background: var(--pro-elevated); color: var(--pro-text); box-shadow: var(--pro-shadow-1); }
 .sheet[open] { display: grid; gap: 1rem; }
 .sheetClose { position: sticky; top: 0; z-index: 1; justify-self: end; }
@@ -503,12 +504,13 @@
 .searchField { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .4rem; min-width: 0; padding-inline-start: .75rem; }
 .searchField .searchIcon { flex: none; color: var(--pro-muted); }
 .root .searchField input[type="search"] { flex: 1 1 10rem; min-width: 0; min-height: 3rem; padding: 0 .25rem; border: 0; background: transparent; box-shadow: none; font-size: 1.0625rem; outline: none; }
-.micButton { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border: 0; border-radius: var(--r-m); background: transparent; color: var(--pro-primary); cursor: pointer; transition: background-color 160ms ease; }
+.micButton { display: inline-flex; align-items: center; gap: .3rem; flex: none; min-width: 2.75rem; height: 2.75rem; padding-inline: .55rem; font: inherit; font-size: .875rem; font-weight: 650; border: 0; border-radius: var(--r-m); background: transparent; color: var(--pro-primary); cursor: pointer; transition: background-color 160ms ease; }
 .micButton:hover { background: var(--pro-surface); }
 .micButton[data-listening] { background: var(--pro-danger-soft); color: var(--pro-danger); box-shadow: 0 0 0 0 color-mix(in srgb, var(--pro-danger) 40%, transparent); animation: micPulse 1.4s ease-out infinite; }
 .micButton:focus-visible, .areaButton:focus-visible, .searchSubmit:focus-visible { outline: 3px solid var(--pro-focus); outline-offset: 2px; }
 @keyframes micPulse { to { box-shadow: 0 0 0 10px transparent; } }
 .micStatus { flex-basis: 100%; padding: 0 0 .35rem 1.9rem; color: var(--pro-primary); font-size: .875rem; font-weight: 650; }
+.micHint { flex-basis: 100%; padding: 0 0 .35rem 1.9rem; color: var(--pro-muted); font-size: .8125rem; }
 .areaButton { display: inline-flex; align-items: center; gap: .45rem; min-height: 3rem; max-width: 15rem; padding: 0 1rem; border: 0; border-radius: var(--r-m); background: var(--pro-surface); color: var(--pro-text); font: inherit; font-weight: 650; cursor: pointer; }
 .areaButton span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .areaButton svg { flex: none; color: var(--pro-primary); }
@@ -753,3 +755,33 @@
 .summaryActions .checkChip :global([data-slot="checkbox"]), .checkGroup .checkChip :global([data-slot="checkbox"]) { margin-top: .2rem; }
 /* The old step style set uppercase + tracking; the explained steps read as normal words. */
 .step { text-transform: none; letter-spacing: normal; font-size: 1rem; }
+
+/* Sticky dock, map/list switch and the floating voice/chat pill must never
+   cover content or each other:
+   - desktop: dock and pill share the bottom row, dock leaves pill room;
+   - phones/tablets: bottom nav (signed-in shell), then dock, then the
+     switch/pill row above it;
+   - page clearance below matches the stack so the last content (incl. the
+     999 line) can always scroll clear. The dock never prints. */
+.planDock { z-index: 35; }
+.viewSwitch { z-index: 36; }
+.root:has(.planDock) { padding-block-end: 6.25rem; }
+@media (min-width: 64rem) {
+  .planDock { padding-inline-end: 13rem; }
+}
+@media (max-width: 63.99rem) {
+  .root:has(.planDock) { padding-block-end: 9.75rem; }
+  .planDock { bottom: calc(.75rem + env(safe-area-inset-bottom)); }
+  .viewSwitch { bottom: calc(5.1rem + env(safe-area-inset-bottom)); }
+  :global(body):has(.planDock) :global(.prohor-voice) { bottom: calc(5.1rem + env(safe-area-inset-bottom)); }
+  /* Signed-in shell adds a fixed bottom navigation under everything. */
+  :global(body:has(.voice-bottom-bar)) .planDock { bottom: calc(4.9rem + env(safe-area-inset-bottom)); }
+  :global(body:has(.voice-bottom-bar)) .viewSwitch { bottom: calc(9.25rem + env(safe-area-inset-bottom)); }
+  :global(body:has(.voice-bottom-bar)):has(.planDock) :global(.prohor-voice) { bottom: calc(9.25rem + env(safe-area-inset-bottom)); }
+  :global(body:has(.voice-bottom-bar)) .root:has(.planDock) { padding-block-end: 13.75rem; }
+}
+@media print {
+  .planDock { display: none !important; }
+  .root:has(.planDock) { padding-block-end: 0; }
+  .printVisitRoot .printOnly { display: block; }
+}

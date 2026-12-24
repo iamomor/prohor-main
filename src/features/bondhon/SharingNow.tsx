@@ -9,12 +9,13 @@ import { fieldNames, recordNames, statusNames, words } from "./bondhon-copy";
 import { createPortal } from "react-dom";
 import { accessState, digits, formatLeft, fractionLeft, formatWhen, isOpenAccess, msLeft, shortLeft, ringNodes, sharingOverview, splitSharing, stopRequests, summariseStop, type StopResult } from "./bondhon-view";
 import { RevokeDialog } from "./RevokeDialog";
+import { recipientLabel, type RecipientNames } from "./BondhonHome";
 import { SharingRing } from "./SharingRing";
 import { BondhonGuide } from "./BondhonGuide";
 import styles from "./bondhon.module.css";
 
 function SeeList({ account, id, now }: { account: string; id: string; now: number }) {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const [detail, setDetail] = useState<BondhonDetail | "loading" | "error" | null>(null);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => { const current = controller; return () => current.current?.abort(); }, []);
@@ -35,15 +36,21 @@ function SeeList({ account, id, now }: { account: string; id: string; now: numbe
     {detail === "loading" && <p role="status">{t(words("Checking…", "যাচাই হচ্ছে…"))}</p>}
     {detail === "error" && <p role="alert">{t(words("Could not verify access. Close and reopen this section to retry.", "প্রবেশাধিকার নিশ্চিত হয়নি। আবার চেষ্টা করতে এই অংশ বন্ধ করে খুলুন।"))}</p>}
     {snapshot && (!verified ? <p>{t(words("Current access is not confirmed. Open the request to review its permission history.", "বর্তমান প্রবেশ নিশ্চিত নয়। অনুমতির ইতিহাস দেখতে অনুরোধ খুলুন।"))}</p> : <>
-      <p>{t(words("Message, purpose, communication preference and selected access requests. Only the health-record fields listed below are included.", "বার্তা, উদ্দেশ্য, যোগাযোগের পছন্দ ও বাছাই করা সুবিধার অনুরোধ। নিচে দেখানো স্বাস্থ্য রেকর্ডের তথ্যই অন্তর্ভুক্ত।"))}</p>
+      <p><strong>{t(words("Purpose:", "উদ্দেশ্য:"))}</strong> {snapshot.request.purpose}</p>
+      <p className="whitespace-pre-wrap"><strong>{t(words("Your message:", "আপনার বার্তা:"))}</strong> {snapshot.request.message}</p>
+      <p>{t(snapshot.request.coordination?.allowReplies ? words("They can view and reply about this request.", "তিনি দেখতে ও এই অনুরোধ নিয়ে উত্তর দিতে পারবেন।") : words("View only — no replies.", "শুধু দেখা — উত্তর নয়।"))}
+      {snapshot.request.coordination && <> {t(words("Until", "যতক্ষণ"))} {formatWhen(snapshot.request.coordination.expiresAt, language, now)}.</>}</p>
+      <p>{t(words("Only the health-record fields listed below are included.", "নিচে দেখানো স্বাস্থ্য রেকর্ডের তথ্যই অন্তর্ভুক্ত।"))}</p>
       {snapshot.grants.length ? <ul className={styles.chips}>{snapshot.grants.map(g => <li className={styles.chip} key={g.id}>{t(recordNames[g.record.type])}: {g.record.fields.map(f => t(fieldNames[f] ?? words(f, f))).join(", ")}</li>)}</ul> : <p>{t(words("No health-record fields selected.", "স্বাস্থ্য রেকর্ডের কোনো তথ্য বাছা হয়নি।"))}</p>}
     </>)}
   </details>;
 }
 
-export function SharingNow({ account, items, now, names, ready, complete, stopSlot, onOpen, onNew, onChanged }: {
-  account: string; items: readonly SupportRequest[]; now: number; names: Record<string, string>; ready: boolean; complete: boolean; stopSlot: HTMLDivElement | null;
-  onOpen: (id: string) => void; onNew: () => void; onChanged: () => void;
+export function SharingNow({ account, items, now, names, ready, complete, stopSlot, onOpen, onNew, onChanged, manageSignal = 0, fetchAllActive }: {
+  account: string; items: readonly SupportRequest[]; now: number; names: RecipientNames; ready: boolean; complete: boolean; stopSlot: HTMLDivElement | null;
+  onOpen: (id: string) => void; onNew: () => void; onChanged: (stoppedIds?: string[]) => void;
+  manageSignal?: number;
+  fetchAllActive?: () => Promise<SupportRequest[]>;
 }) {
   const { language, t } = useLanguage();
   const id = useId();
@@ -55,8 +62,8 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
   const keys = useRef<Record<string, string>>({});
   const running = useRef(false);
   const { active } = splitSharing(items, now);
-  const nodes = ringNodes(active, names, now);
-  const who = (item: SupportRequest) => names[item.recipientUserId] ?? t(words("Your chosen demo recipient", "আপনার বাছাই করা ডেমো প্রাপক"));
+  const nodes = ringNodes(active, names.names, now);
+  const who = (item: SupportRequest) => recipientLabel(names, item.recipientUserId, t);
   const count = active.length;
   const peopleRequests = new Map<string, SupportRequest[]>();
   for (const item of active) peopleRequests.set(item.recipientUserId, [...(peopleRequests.get(item.recipientUserId) ?? []), item]);
@@ -79,11 +86,43 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
         revoke: async (requestId, key) => (await careFetch(`/api/care-requests/${requestId}/revoke`, bondhonDetailSchema, account, { post: true, key })).request,
         read: async requestId => (await careFetch(`/api/care-requests/${requestId}/coordination`, bondhonDetailSchema, account)).request,
       });
-      setOutcome(previous => [...(previous ?? []).filter(old => !ids.includes(old.id)), ...results]);
-      setDialog(null); onChanged();
+      setOutcome(results);
+      setDialog(null); onChanged(results.filter(r => r.state === "stopped" || r.state === "ended").map(r => r.id));
     } finally { running.current = false; setBusy(false); }
   }
   const summary = summariseStop(outcome ?? []);
+  const manageSeen = useRef(manageSignal);
+  useEffect(() => {
+    if (manageSignal === manageSeen.current) return;
+    manageSeen.current = manageSignal;
+    const firstPerson = [...peopleRequests.keys()][0];
+    // Signal from the parent sheet (Escape/backdrop/quick action):
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (firstPerson) setManaging(firstPerson);
+    document.getElementById("bondhon-circle")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    // peopleRequests is derived from current items; only the signal retriggers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manageSignal]);
+  const [stopAllItems, setStopAllItems] = useState<SupportRequest[] | null>(null);
+  const [stopAllError, setStopAllError] = useState(false);
+  async function prepareStopAll() {
+    setStopAllError(false);
+    if (!fetchAllActive) { setDialog({ ids: active.map(item => item.id) }); return; }
+    setBusy(true);
+    try {
+      const all = await fetchAllActive();
+      setStopAllItems(all);
+      setDialog({ ids: all.map(item => item.id) });
+    } catch { setStopAllError(true); }
+    finally { setBusy(false); }
+  }
+  const dialogItems = dialog ? dialog.ids.map(id => items.find(item => item.id === id) ?? stopAllItems?.find(item => item.id === id)).filter((item): item is SupportRequest => Boolean(item)) : [];
+  const dialogDetails = dialogItems.map(item => ({
+    title: `${who(item)} — ${item.purpose}`,
+    meta: `${item.message.length > 90 ? `${item.message.slice(0, 90)}…` : item.message}${item.coordination
+      ? ` · ${t(words("Shared until", "শেয়ার চলবে"))} ${formatWhen(item.coordination.expiresAt, language, now)} · ${t(item.coordination.allowReplies ? words("replies allowed", "উত্তরের অনুমতি আছে") : words("view only", "শুধু দেখা"))}`
+      : ` · ${t(words("Sharing details could not be loaded", "শেয়ারের বিবরণ আনা যায়নি"))}`}`,
+  }));
   if (ready && count === 0 && complete && !unchecked && !outcome) return <EmptyCircle onNew={onNew} />;
   return <section id="bondhon-circle" className={`${styles.connected} scroll-mt-24`} aria-labelledby={`${id}-now`}>
     <div className={styles.connectedHead}>
@@ -96,7 +135,7 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
       <p className={ready && count > 0 ? "sr-only" : styles.meta} role="status">{heading}</p>
       {ready && !complete && <p className={styles.notice}>{t(words("More requests remain to load. This is not your complete sharing history.", "আরও অনুরোধ আনা বাকি। এটি আপনার সম্পূর্ণ শেয়ারের ইতিহাস নয়।"))}</p>}
       {ready && unchecked && <p className={styles.notice}>{t(words("Older or unconfirmed permissions need review under Earlier requests. Do not assume that access has ended.", "আগের বা অনিশ্চিত অনুমতি ‘আগের অনুরোধ’ অংশে পর্যালোচনা করুন। প্রবেশ বন্ধ হয়েছে ধরে নেবেন না।"))}</p>}
-      {ready && people > 3 && <p>{t(words(`The diagram shows 3 of ${people} people. All loaded requests are listed below.`, `চিত্রে ${digits(people, "bn")} জনের মধ্যে ৩ জন আছেন। আনা সব অনুরোধ নিচে আছে।`))}</p>}
+      {ready && people > 6 && <p>{t(words(`The diagram shows 6 of ${people} people. All loaded requests are listed below.`, `চিত্রে ${digits(people, "bn")} জনের মধ্যে ৬ জন আছেন। আনা সব অনুরোধ নিচে আছে।`))}</p>}
     {ready && count === 0 && complete && !unchecked && <div className={styles.emptyState}>
       <p className={styles.privatePill}><Lock size={18} aria-hidden="true" /><span><strong>{t(words("Private.", "ব্যক্তিগত।"))}</strong> {t(words("No one can see your records until you choose.", "আপনি না বাছা পর্যন্ত কেউ আপনার রেকর্ড দেখতে পারেন না।"))}</span></p>
       <h3>{t(words("Your sharing circle is empty", "আপনার শেয়ারের বৃত্ত খালি"))}</h3>
@@ -115,7 +154,7 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
         <span aria-hidden="true" className={`${styles.av} ${firstSoon ? styles.avSoon : ""}`}>{[...person][0]?.toUpperCase()}</span>
         <div className={styles.personMain}>
           <p className={styles.personTop}><strong>{person}</strong> <span className={styles.meta}>{t(words("Demo provider · simulated", "ডেমো সেবাদাতা · কৃত্রিম"))}</span></p>
-          <p className={styles.personSees}>{t(words("Sees:", "দেখেন:"))} {first.purpose}{requests.length > 1 && <span className={styles.meta}> {t(words(`+ ${requests.length - 1} more`, `+ আরও ${digits(requests.length - 1, "bn")}টি`))}</span>}</p>
+          <p className={styles.personSees}><strong>{t(words("About:", "বিষয়:"))}</strong> {first.purpose}{requests.length > 1 && <span className={styles.meta}> {t(words(`+ ${requests.length - 1} more`, `+ আরও ${digits(requests.length - 1, "bn")}টি`))}</span>}</p>
           {fc && <div aria-hidden="true" className={`${styles.bar} ${firstSoon ? styles.barSoon : ""}`}><span style={{ width: `${Math.round(fractionLeft(fc, now) * 100)}%` }} /></div>}
           {fc && <p className={`${styles.personLeft} ${firstSoon ? styles.personLeftSoon : ""}`}>{firstSoon ? t(words("Ends soon · ", "শিগগির শেষ · ")) : ""}{t(words(`${left} left`, `আর ${left}`))}</p>}
         </div>
@@ -144,7 +183,8 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
     })}
     {/* Prototype: "Stop all sharing" sits in the rail's Ending soonest card; the stop logic stays here. */}
     {ready && count > 1 && stopSlot && createPortal(<div className={styles.railStop}>
-      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => setDialog({ ids: active.map(item => item.id) })}><Pause size={18} aria-hidden="true" /> {t(words(`Stop all sharing (${count})`, `সব শেয়ার বন্ধ করুন (${digits(count, "bn")})`))}</button>
+      <button type="button" className={`pro-btn pro-btn-secondary ${styles.danger}`} disabled={busy} onClick={() => void prepareStopAll()}><Pause size={18} aria-hidden="true" /> {t(busy ? words("Checking every share…", "সব শেয়ার যাচাই হচ্ছে…") : words(`Stop all sharing (${count}${complete ? "" : "+"})`, `সব শেয়ার বন্ধ করুন (${digits(count, "bn")}${complete ? "" : "+"})`))}</button>
+      {stopAllError && <p role="alert" className={styles.error}>{t(words("We could not load every share, so nothing was stopped. Check your connection and try again.", "সব শেয়ার আনা যায়নি, তাই কিছু বন্ধ করা হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"))}</p>}
       <p className={styles.meta}>{t(words("What was already seen cannot be taken back.", "যা আগে দেখা হয়েছে তা ফিরিয়ে নেওয়া যায় না।"))}</p>
     </div>, stopSlot)}
     {outcome && <div role="status" className={styles.shareCard}>
@@ -158,7 +198,7 @@ export function SharingNow({ account, items, now, names, ready, complete, stopSl
     </div>}
     </div>
     </div>
-    {dialog && <RevokeDialog action={dialog.ids.length > 1 ? "revoke_all" : "revoke"} busy={busy} onConfirm={() => void stop(dialog.ids)} onCancel={() => setDialog(null)} />}
+    {dialog && <RevokeDialog action={dialog.ids.length > 1 ? "revoke_all" : "revoke"} busy={busy} details={dialogDetails} onConfirm={() => void stop(dialog.ids)} onCancel={() => setDialog(null)} />}
   </section>;
 }
 

@@ -55,6 +55,8 @@ const variants: [RegExp, string][] = [
   [/\bbachte iccha kore na\b/gu, "বাঁচতে ইচ্ছে করে না"],
   [/\bbaccha howar por\b/gu, "বাচ্চা হওয়ার পর"],
   [/\bbabby\b/gu, "baby"],
+  [/\b(?:pregnent|pregnat|pregnacy|pregnnacy|pregnancy test kit)\b/gu, "pregnant"],
+  [/\b(?:bleedig|bleeeding|haemorrhage|hemorrhage|haemorrhaging|hemorrhaging)\b/gu, "bleeding"],
   [/\bmovving\b/gu, "moving"],
   [/\bmovment\b/gu, "movement"],
   [/\bmovement kom\b/gu, "movement কম"],
@@ -91,10 +93,34 @@ const variants: [RegExp, string][] = [
   [/\bkhechuni uthse\b/gu, "খিঁচুনি উঠছে"],
   [/\bpaliye jai\b/gu, "নিজেকে শেষ করে দিতে ইচ্ছে করে"],
   [/\bdud khay na\b/gu, "দুধ খাচ্ছে না"],
+  // Bare breathing trouble, any phrasing: "shash kosto", "shash nite
+  // partesi na", typo "brething problem" (fuzzy-corrected above) are the
+  // same emergency as "difficulty breathing" — never off-topic.
+  [/\bshash (?:kosto|koshto)\b/gu, "শ্বাস নিতে কষ্ট"],
+  [/\bshash nite (?:partesi|partasi|parina|pari na|partese na)\b/gu, "শ্বাস নিতে পারছে না"],
+  [/\b(?:breathing problem|shortness of breath|breathless|gasping)\b/gu, "difficulty breathing"],
+  [/শ্বাসকষ্ট|দম বন্ধ হয়ে আসছে|দম আটকে আসছে/gu, "শ্বাস নিতে কষ্ট হচ্ছে"],
+  [/\b(?:dam bondho|dom bondho) (?:hoye|hoiya) (?:asche|ase)\b/gu, "শ্বাস নিতে কষ্ট হচ্ছে"],
 ];
 
+
+// Generic fuzzy typo correction: vocabulary is the meaning-bearing words of
+// every danger/topic class (not screenshot sentences). A token within a
+// small edit distance of exactly one vocabulary word is corrected to it, so
+// unseen typos (bleading, brething, checkupp) generalise across all classes.
+const fuzzyVocab = ["bleeding","pregnant","pregnancy","breathing","movement","moving","fever","vomiting","headache","discharge","constipation","checkup","delivery","newborn","urine","vaccine","diabetes","pressure","swelling","hospital","contractions","jaundice","seizure","rokto","prosrab","baccha","soptaho","betha","holud","dudh","pani","jor","feeding","breastfeeding","sleepy","crying","latch"];
+function editDistance(a:string,b:string):number{const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=0;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+export function fuzzyCorrectBartaTokens(text:string):string{
+  return text.replace(/[a-z]{4,}/gu,(token)=>{
+    if(fuzzyVocab.includes(token)||token==="feeling"||token==="feelings")return token;
+    const limit=token.length>=8?2:1;let best="";let bestD=99;let ties=0;
+    for(const word of fuzzyVocab){if(word[0]!==token[0]||Math.abs(word.length-token.length)>limit)continue;if(token.length===4&&word.length!==5)continue;const dist=editDistance(token,word);if(dist<bestD){bestD=dist;best=word;ties=1;}else if(dist===bestD)ties++;}
+    return bestD<=limit&&ties===1?best:token;
+  });
+}
+
 export function normalizeBartaQuestion(question: string): string {
-  let text = question.normalize("NFKC").toLowerCase().replace(/\s+/gu, " ").trim();
+  let text = fuzzyCorrectBartaTokens(question.normalize("NFKC").toLowerCase()).replace(/\s+/gu, " ").trim();
   text = text.replace(/\b(baby|infant) has stopped moving\b/gu, "$1 stopped moving");
   for (const [pattern, replacement] of variants) {
     text = text.replace(new RegExp(pattern.source.normalize("NFKC"), pattern.flags), replacement.normalize("NFKC"));

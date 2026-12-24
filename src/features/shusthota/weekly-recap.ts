@@ -22,29 +22,48 @@ export function weeklyRecap(c: { days: number; rest: number; calm: number }, lan
 // memory for this visit only and are never persisted or attributed to whoever
 // signs in afterwards.
 const CALM_KEY = "prohor-calm-sessions-v1";
+/** Fired after a session is counted, so every count on the page updates at once. */
+export const CALM_COUNT_CHANGED = "prohor-shusthota-calm-count-changed";
 const unverifiedSessions: string[] = [];
+// Sessions counted this visit, always included (deduped against storage)
+// so the visible count can never stay unchanged after a completion.
+const visitSessions: string[] = [];
 const recentOnly = (list: unknown, now: Date) =>
   (Array.isArray(list) ? list : []).filter((d): d is string => typeof d === "string" && Date.parse(d) > now.getTime() - 7 * 86_400_000);
-export function noteCalmSession(now = new Date()) {
+/**
+ * Count one finished session and return the new weekly count, so the
+ * confirmation and the count she sees always agree. The write is read
+ * back: if storage silently refuses it (quota, private mode), the session
+ * is kept in memory for this visit instead of vanishing from the count.
+ */
+export function noteCalmSession(now = new Date()): number {
   void ensureDeviceOwner();
+  const stamp = now.toISOString();
   const key = deviceKey(CALM_KEY);
-  if (!key) {
-    unverifiedSessions.push(now.toISOString());
-    return;
+  let persisted = false;
+  if (key) {
+    try {
+      const recent = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now);
+      const next = [...recent, stamp].slice(-50);
+      localStorage.setItem(key, JSON.stringify(next));
+      const readBack: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+      persisted = Array.isArray(readBack) && readBack.includes(stamp);
+    } catch { persisted = false; }
   }
-  try {
-    const recent = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now);
-    localStorage.setItem(key, JSON.stringify([...recent, now.toISOString()].slice(-50)));
-  } catch { /* counting is optional */ }
+  visitSessions.push(stamp);
+  if (!persisted) unverifiedSessions.push(stamp);
+  const count = calmSessionsThisWeek(now);
+  try { window.dispatchEvent(new CustomEvent(CALM_COUNT_CHANGED, { detail: { count } })); } catch { /* no window */ }
+  return count;
 }
 export function calmSessionsThisWeek(now = new Date()) {
   void ensureDeviceOwner();
   const key = deviceKey(CALM_KEY);
-  let stored = 0;
+  let stored: string[] = [];
   if (key) {
     try {
-      stored = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now).length;
-    } catch { stored = 0; }
+      stored = recentOnly(JSON.parse(localStorage.getItem(key) ?? "[]"), now);
+    } catch { stored = []; }
   }
-  return stored + recentOnly(unverifiedSessions, now).length;
+  return new Set([...stored, ...recentOnly(visitSessions, now)]).size;
 }
