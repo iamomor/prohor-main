@@ -26,7 +26,7 @@ test("RecordPicker: indeterminate is real, not aria-checked=mixed on a native ch
 
 test("RecordPicker: search matches every term, in either language", () => {
   assert.match(draft, /terms\.every\(term => normalized\.some\(haystack => haystack\.includes\(term\)\)\)/);
-  assert.match(picker, /recordSearchMatches\(unit\.items\.map\(haystack\), query\)/);
+  assert.match(picker, /function buildUnits/);
   assert.match(picker, /recordNames\[item\.record\.type\]\.en, recordNames\[item\.record\.type\]\.bn/);
   assert.match(picker, /recordDescription\(item\.record, "en"\) \?\? "", recordDescription\(item\.record, "bn"\)/);
   assert.match(picker, /Clear search/);

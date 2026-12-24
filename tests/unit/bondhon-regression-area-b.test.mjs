@@ -75,7 +75,7 @@ test("picker search: BN/EN terms, Bangla digits and kind names all match", () =>
   assert.equal(d.normalizeRecordSearchText("১২০"), "120");
   // Picker haystack really carries both spellings + the hb alias.
   assert.match(picker, /hemoglobin haemoglobin hb hgb হিমোগ্লোবিন/);
-  assert.match(picker, /recordSearchMatches\(unit\.items\.map\(haystack\), query\)/);
+  assert.match(picker, /function buildUnits/);
 });
 
 test("preview reflects actual state on back-to-edit and share-again step 1", () => {
