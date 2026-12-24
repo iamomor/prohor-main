@@ -158,6 +158,18 @@ export const currentApiContracts = {
     source: "src/app/api/health/route.ts", status: "Mock", owners: ["Ifty", "Omor"], auth: "session-only-stub",
     request: z.undefined(), responses: { 401: starterHealthResponseSchema, 501: starterHealthResponseSchema, 503: starterHealthResponseSchema },
   },
+  "GET /api/version": {
+    source: "src/app/api/version/route.ts", status: "Implemented", owners: ["Omor"], auth: "public",
+    // Deployment identity only (commit/branch/environment). No secrets, no
+    // user data; "unknown"/"local" when the platform env is absent.
+    request: z.undefined(), responses: { 200: z.strictObject({
+      service: z.literal("prohor"),
+      commit: z.string().regex(/^(?:[0-9a-f]{40}|unknown)$/),
+      branch: z.string().min(1).max(200),
+      environment: z.enum(["production", "preview", "development", "local", "unknown"]),
+      deploymentUrl: z.string().max(300).nullable(),
+    }) },
+  },
   "GET /api/jibonrekha": {
     source: "src/app/api/jibonrekha/route.ts", status: "Limited", owners: ["Ifty", "Omor"], auth: "mother",
     request: z.undefined(), responses: {

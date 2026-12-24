@@ -200,14 +200,16 @@ export function AccountReportReview({
     setReviewStage("check");
     setDraft({ report, source: file, reportId: crypto.randomUUID() });
 
-    setFieldId(supported.length === 1 ? supported[0].id : "");
-    setValue(
-      supported.length === 1 && supported[0].parsingReliability === "recognized"
-        ? supported[0].value
-        : "",
-    );
-    setUnit(supported.length === 1 ? supported[0].unit : "");
-    setDate("");
+    // Prefer the readable hemoglobin row over an unreadable duplicate, and
+    // prefill the save form from it (corrections sync via updateExplanation).
+    const chosen = supported.find((field) => field.parsingReliability === "recognized" && field.value.trim())
+      ?? (supported.length === 1 ? supported[0] : undefined);
+    setFieldId(chosen?.id ?? "");
+    setValue(chosen?.parsingReliability === "recognized" ? chosen.value : "");
+    setUnit(chosen?.unit ?? "");
+    const printedDate = [report.observedAt, ...(report.rawText ?? "").match(/\b20\d{2}-\d{2}-\d{2}\b/g) ?? []]
+      .find((candidate) => candidate && validDate(candidate) && candidate <= dhakaToday());
+    setDate(printedDate ?? "");
     setConfirmed(false);
     setFeedback("");
     setSaved(false);
@@ -359,7 +361,7 @@ export function AccountReportReview({
         {openingPdf && <span role="status">{t({ en: "Opening PDF…", bn: "PDF খোলা হচ্ছে…" })}</span>}
       </label>}
       {draft&&(showUpload||documentStage==="understand")&&<button type="button" className="min-h-12 justify-self-start rounded-control border border-pro-control-border px-4" onClick={()=>documentStage==="understand"?goDocument("verify"):goDocument(documentStage,false)}>{documentStage==="understand"?t({en:"Back to verify",bn:"যাচাইয়ে ফিরুন"}):t({en:"Resume verification",bn:"যাচাইয়ে ফিরুন"})}</button>}
-      <div hidden={Boolean(draft)&&!showUpload}><ImageMedicalEntry reference active={!draft||showUpload} onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={setSummaryStage} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} /></div>
+      <div hidden={Boolean(draft)&&!showUpload}><ImageMedicalEntry reference active={!draft||showUpload} onDraft={openReview} onManualFile={openManual} showProgress={false} onStage={(stage) => { setSummaryStage(stage); if (stage === "reading") setFeedback(""); }} renderSave={(rawText) => <SaveReportSummary rawText={rawText} pregnancies={pregnancies} onSaved={() => setSummaryStage("saved")} />} /></div>
       {draft && !showUpload && (
         <section
           className={workspace.workspace}
@@ -560,7 +562,7 @@ export function AccountReportReview({
                       onChange={(event) => setConfirmed(event.target.checked)}
                     />
 
-                    {t({ en: "I checked the value, unit and date against the report and chose the correct pregnancy record.", bn: "রিপোর্টের সঙ্গে মান, একক ও তারিখ মিলিয়েছি এবং সঠিক গর্ভকালের রেকর্ড বেছে নিয়েছি।" })}
+                    {t({ en: "I checked the value I entered, its unit and the date against the report and chose the correct pregnancy record.", bn: "রিপোর্টের সঙ্গে মান, একক ও তারিখ মিলিয়েছি এবং সঠিক গর্ভকালের রেকর্ড বেছে নিয়েছি।" })}
 
                   </label>
                   {!saved && !locked && (

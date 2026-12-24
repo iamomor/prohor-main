@@ -30,7 +30,7 @@ export function ProfilePanel({ account, act, busy, editing, setEditing }: {
   useEffect(() => {
     if (!isMother) return;
     const controller = new AbortController();
-    fetch("/api/jibonrekha", { cache: "no-store", signal: controller.signal })
+    fetch("/api/jibonrekha", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unavailable"))))
       .then((body: Family) => setFamily({ pregnancies: body.pregnancies ?? [], babies: body.babies ?? [] }))
       .catch(() => { if (!controller.signal.aborted) setFamilyFailed(true); });

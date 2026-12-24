@@ -784,3 +784,19 @@
   .root:has(.planDock) { padding-block-end: 0; }
   .printVisitRoot .printOnly { display: block; }
 }
+
+/* The plan page itself needs the same bottom clearance the dock stack
+   already gets above: without a .planDock (e.g. the signed-in plan), the
+   floating Talk pill sat over the summary actions (incl. Print or PDF) at
+   the end of the page and the sticky summary could not scroll clear of it.
+   Values mirror the existing dock clearance; no layout above the fold
+   changes. */
+.root:has(.planLayout) { padding-block-end: 7.5rem; scroll-padding-block-end: 7.5rem; }
+.summaryActions { scroll-margin-block-end: 7.5rem; }
+@media (max-width: 63.99rem) {
+  .root:has(.planLayout) { padding-block-end: 9.75rem; }
+  :global(body:has(.voice-bottom-bar)) .root:has(.planLayout) { padding-block-end: 13.75rem; }
+}
+@media print {
+  .root:has(.planLayout) { padding-block-end: 0; }
+}

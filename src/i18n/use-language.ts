@@ -2,6 +2,8 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import {
+  ACCESS_PREFERENCES_KEY,
+  LANGUAGE_COOKIE,
   readLocalPreferences,
   saveLocalPreferences,
   type ProhorLanguage,
@@ -20,6 +22,15 @@ function subscribe(callback: () => void) {
 }
 
 function getSnapshot(): ProhorLanguage {
+  // If local preferences were cleared or blocked but the language cookie
+  // mirror survives, honour the cookie so the client agrees with the
+  // server-rendered first paint instead of flipping language on hydration.
+  try {
+    if (typeof document !== "undefined" && !localStorage.getItem(ACCESS_PREFERENCES_KEY)) {
+      const cookie = document.cookie.split("; ").find((part) => part.startsWith(`${LANGUAGE_COOKIE}=`));
+      if (cookie) return cookie.slice(LANGUAGE_COOKIE.length + 1) === "en" ? "en" : "bn";
+    }
+  } catch { /* storage blocked: fall through to the local snapshot */ }
   return readLocalPreferences().language;
 }
 

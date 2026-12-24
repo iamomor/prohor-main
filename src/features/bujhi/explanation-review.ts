@@ -13,7 +13,13 @@ const context = (f: ExtractedReportField) => [f.sourcePageId ?? f.sourceLocation
 /** Collapse exact repeats only within the same known page/date/specimen context. Conflicts remain reviewable. */
 export function explanationRows(fields: ExtractedReportField[]) {
   const seen = new Set<string>();
+  // An unreadable duplicate of a readable result is extraction noise, not a
+  // second finding: drop the empty row when the same observation in the
+  // same context was read with a value.
+  const readable = new Set(fields.filter(f => f.value.trim())
+    .map(f => [observationKey(f.label), context(f)].join("|")));
   return fields.filter(f => {
+    if (!f.value.trim() && readable.has([observationKey(f.label), context(f)].join("|"))) return false;
     if (sourceOnlyLabel(f.label)||administrativeContent(f.label,f.value)) return false;
     const key = [observationKey(f.label), f.value.trim(), f.unit.trim(), f.referenceRange ?? "", context(f)].join("|");
     if (seen.has(key)) return false;
