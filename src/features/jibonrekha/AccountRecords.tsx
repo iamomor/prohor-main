@@ -4,7 +4,8 @@ import { ReadAloudButton, VoiceDictationButton } from "@/features/adapt";
 import { AppDialog } from "@/components/ui/AppDialog";
 import Link from "next/link";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { parseVisitQuestions, readVisitQuestionSnapshot, subscribeToVisitQuestions } from "@/features/shared/visit-questions";
 import { Activity, ArrowLeft, Baby, CalendarPlus, ChevronRight, FileText, Heart, HeartHandshake, Info, LockKeyhole, MapPin, MessageCircle, PenLine, Plus, Printer, ShieldCheck, Smartphone, ShoppingBag, Stethoscope, Watch, X } from "lucide-react";
 import { Gauge as WriteGauge, Scale as WriteScale, Moon as WriteMoon, Footprints as WriteWalk, Note as WriteNote, Stethoscope as WriteVisit, Pill as WritePill, Thermometer as WriteOther, Mic as WriteMic, FileText as RecordFile, Note as RecordNote, Search as RecordSearch, Edit as RecordEdit, Smile as RecordSmile } from "./studio/PrototypeIcons";
 import { AreaNav, areas, type Area } from "./studio/AreaNav";
@@ -344,7 +345,14 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
   const [feelingEntry, setFeelingEntry] = useState<{ feeling: string; date: string; day: string } | null>(null);
   const [planTab, setPlanTab] = useState<"birth" | "bag" | "visit" | "pass" | "pack" | null>(null);
   const [preparationProgress, setPreparationProgress] = useState<PreparationProgress | null>(null);
-  const [visitQuestions, setVisitQuestions] = useState<string[]>([]);
+  // Saved visit questions live in shared storage (Bujhi/Barta/Poth); read
+  // them here so the count and list are never stale at zero. Local edits in
+  // the preparation panel take over once she changes the list.
+  const sharedQuestions = parseVisitQuestions(useSyncExternalStore(subscribeToVisitQuestions, readVisitQuestionSnapshot, () => "[]"));
+  const [localVisitQuestions, setLocalVisitQuestions] = useState<string[] | null>(null);
+  const visitQuestions = localVisitQuestions ?? sharedQuestions;
+  const setVisitQuestions = (next: string[] | ((current: string[]) => string[])) =>
+    setLocalVisitQuestions(typeof next === "function" ? next(visitQuestions) : next);
   const [composer, setComposer] = useState<null | "sym" | "feel" | "cond">(null);
   const [composerText, setComposerText] = useState("");
   const composerInput = useRef<HTMLTextAreaElement>(null);
@@ -662,13 +670,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     care: "যত্নের পরিকল্পনা। হাসপাতালে যাওয়া, ডাক্তার দেখানো, স্বাস্থ্যের এক পাতা ও মাপের তালিকা প্রিন্ট করার চারটি কাজ।",
   }[area];
   const planTabs = [
-    ["birth", ShoppingBag, "হাসপাতালে যাওয়ার প্রস্তুতি", "কোথায় যাবেন, কে সঙ্গে যাবেন", preparationProgress?.settled, preparationProgress?.total],
-    ["bag", ShoppingBag, "ব্যাগ গোছানো", "কী কী সঙ্গে নেবেন", preparationProgress?.bag, preparationProgress?.bagTotal],
-    ["visit", Stethoscope, "ডাক্তার দেখানোর আগে", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন", visitQuestions.length],
-    ["pass", FileText, "আমার স্বাস্থ্যের এক পাতা", "যে কোনো ডাক্তারকে দেখানোর জন্য"],
-    ["pack", FileText, "মাপের তালিকা প্রিন্ট", "বাছাই করা মাপ কাগজে নিন"],
+    ["birth", ShoppingBag, L("Hospital preparation", "হাসপাতালে যাওয়ার প্রস্তুতি"), L("Where to go, who goes with you", "কোথায় যাবেন, কে সঙ্গে যাবেন"), preparationProgress?.settled, preparationProgress?.total],
+    ["bag", ShoppingBag, L("Pack your bag", "ব্যাগ গোছানো"), L("What to take with you", "কী কী সঙ্গে নেবেন"), preparationProgress?.bag, preparationProgress?.bagTotal],
+    ["visit", Stethoscope, L("Before your visit", "ডাক্তার দেখানোর আগে"), L("Prepare questions, medicines and measurements", "প্রশ্ন, ওষুধ ও মাপ গুছিয়ে নিন"), visitQuestions.length],
+    ["pass", FileText, L("My one-page health summary", "আমার স্বাস্থ্যের এক পাতা"), L("To show any doctor", "যে কোনো ডাক্তারকে দেখানোর জন্য")],
+    ["pack", FileText, L("Print measurements list", "মাপের তালিকা প্রিন্ট"), L("Take selected measurements on paper", "বাছাই করা মাপ কাগজে নিন")],
   ] as const;
   function openPreparation(next: typeof planTab) {
+    // The preparation panels live in the care area; opening one from the
+    // health rail must switch area or the click appears to do nothing.
+    if (next !== null && area !== "care") changeArea("care");
     setPlanTab(next);
     requestAnimationFrame(() => {
       if (next === null) { prepHeading.current?.focus(); return; }
@@ -1274,7 +1285,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   void save({ type: "condition", record: { pregnancyId: data.get("pregnancy") || null, label: data.get("label"), documentedAt: `${data.get("date")}T00:00:00+06:00`, sourceNote: data.get("sourceNote") || null } }, form, "আপনার লেখা অবস্থা", "notes").then(saved => { if (saved && area === "history") closeComposer(); });
                 }}
               >
-                <p className={ui.limitedTag}>আপনার নিজের নোট · রোগনির্ণয় নয়</p>
+                <p className={ui.limitedTag}>{L("Your own note · not a diagnosis", "আপনার নিজের নোট · রোগনির্ণয় নয়")}</p>
                 <label className={ui.field}>কী লিখে রাখতে চান?<span className={ui.hint}>যেমন: আগে থেকে থাইরয়েডের সমস্যা আছে</span>
                   <input name="label" maxLength={300} required defaultValue={noteStart} className={ui.input} />
                 </label>

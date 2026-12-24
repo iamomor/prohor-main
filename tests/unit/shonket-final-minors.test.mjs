@@ -24,8 +24,8 @@ test("saved language renders in first paint via cookie mirror", () => {
   assert.match(read("src/lib/access-preferences.ts"), /document\.cookie = `\$\{LANGUAGE_COOKIE\}=/);
   assert.match(read("src/components/marketing/preference-bootstrap.ts"), /prohor-language=/);
   assert.match(read("src/i18n/use-language.ts"), /useSyncExternalStore\(subscribe, getSnapshot, \(\) => initial\)/);
-  for (const layout of ["src/app/app/layout.tsx", "src/app/account/layout.tsx", "src/app/provider/layout.tsx"])
-    assert.match(read(layout), /<InitialLanguage>\{children\}<\/InitialLanguage>/);
+  for (const layout of ["src/app/app/layout.tsx", "src/app/account/layout.tsx", "src/app/provider/layout.tsx", "src/app/supporter/layout.tsx", "src/app/(auth)/layout.tsx"])
+    assert.match(read(layout), /<InitialLanguage><AuthShell/);
 });
 
 test("hub cards prefetch their routes (no click delay, same UI)", () => {
