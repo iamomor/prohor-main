@@ -178,7 +178,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           </select>
         </label>
       </div>
-      <p role="status" className={loading ? "sm mu" : data ? "sr" : "note w"} style={{ marginTop: 10 }}>
+      <p role="status" className={loading ? "sm mu" : data ? "sr-only" : "note w"} style={{ marginTop: 10 }}>
         {loading ? t({ en: "Checking conditions…", bn: "অবস্থা দেখা হচ্ছে…" }) : !data ? t({ en: "Outdoor conditions could not be loaded.", bn: "বাইরের অবস্থা আনা যায়নি।" }) : t({ en: "Outdoor conditions loaded.", bn: "বাইরের অবস্থা দেখানো হয়েছে।" })}
       </p>
       {data && (
@@ -189,14 +189,17 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
             <div><span className="xs mu">{t({ en: "Hottest today", bn: "আজ সর্বোচ্চ" })}</span><b>{data.weather && isTodayInDhaka(data.weather.observedAt, now) ? `${number(data.weather.maxFeelsLikeC)}°` : "—"}</b></div>
             <div><span className="xs mu">{t({ en: "Air quality", bn: "বাতাসের মান" })}</span><b style={warnAir ? { color: "var(--warn)" } : undefined}>{data.air ? number(data.air.usAqi) : "—"}</b>{data.air && <span className="xs" style={warnAir ? { color: "var(--warn)" } : undefined}>{t(aqiBand(data.air.usAqi))}</span>}</div>
           </div>
-          <p className="note" style={{ marginTop: 12 }}>
-            {t({ en: "These are model estimates for the district centre, not a reading of your home or your health. PROHOR has no reviewed heat or air-quality advice yet, so it gives none here. ", bn: "এগুলো জেলার কেন্দ্রের মডেলভিত্তিক অনুমান, আপনার বাড়ি বা স্বাস্থ্যের পরিমাপ নয়। গরম বা বাতাসের মান নিয়ে প্রহরের কাছে এখনও যাচাই করা পরামর্শ নেই, তাই এখানে কোনো পরামর্শ দেওয়া হচ্ছে না। " })}
+          <p className="sm mu" style={{ marginTop: 10 }}>
+            {t({ en: "District estimates, not a reading of your home or your health. ", bn: "জেলার অনুমান, আপনার বাড়ি বা স্বাস্থ্যের পরিমাপ নয়। " })}
             <a href="/app/safety">{t({ en: "Warning signs", bn: "সতর্ক লক্ষণ" })}</a>
           </p>
         </>
       )}
+      <details className="more outside-more"><summary>{t({ en: "What this means today", bn: "আজ এর মানে কী" })}</summary>
       <div className="explain">
-        <div className="row sb"><b>{t({ en: "What this means today", bn: "আজ এর মানে কী" })}</b></div>
+          <p className="sm">
+            {t({ en: "These are model estimates for the district centre, not a reading of your home or your health. PROHOR has no reviewed heat or air-quality advice yet, so it gives none here. ", bn: "এগুলো জেলার কেন্দ্রের মডেলভিত্তিক অনুমান, আপনার বাড়ি বা স্বাস্থ্যের পরিমাপ নয়। গরম বা বাতাসের মান নিয়ে প্রহরের কাছে এখনও যাচাই করা পরামর্শ নেই, তাই এখানে কোনো পরামর্শ দেওয়া হচ্ছে না। " })}
+          </p>
         <div aria-live="polite">
           {!ai.consentLoaded ? (
             <p className="sm mu" role="status">{t({ en: "Loading your AI choice… The numbers above still work without AI.", bn: "আপনার এআই বাছাই আনা হচ্ছে… ওপরের সংখ্যাগুলো এআই ছাড়াই চলবে।" })}</p>
@@ -220,7 +223,10 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
             <p className="xs mu"><button type="button" className="link plain xs" aria-pressed={true} onClick={() => setAiFeature("outdoor", false)}>{t({ en: "Turn explanation off", bn: "ব্যাখ্যা বন্ধ করুন" })}</button></p>
           </>}
         </div>
-        <p className="sm" style={{ marginTop: 12 }}><b>{t({ en: "Ideas for hot days", bn: "গরমের দিনের কিছু ধারণা" })}</b> <StatusLabel kind="future">{t({ en: "Samples shown now · awaiting approval", bn: "নমুনা এখন দেখানো হচ্ছে · অনুমোদনের অপেক্ষায়" })}</StatusLabel></p>
+      </div></details>
+      <details className="more outside-more"><summary>{t({ en: "Ideas for hot days", bn: "গরমের দিনের কিছু ধারণা" })}</summary>
+      <div className="explain">
+        <p className="sm"><StatusLabel kind="future">{t({ en: "Samples shown now · awaiting approval", bn: "নমুনা এখন দেখানো হচ্ছে · অনুমোদনের অপেক্ষায়" })}</StatusLabel></p>
         {hotDay ? <div>
           {templates.map((item, index) => (
             <div key={item.habit} className="tick" style={{ gridTemplateColumns: "minmax(0,1fr) auto", border: index === templates.length - 1 ? 0 : undefined }}>
@@ -233,7 +239,7 @@ export function OutsideToday({ onSummary }: { onSummary?: (summary: OutsideSumma
           : t({ en: "Hot-day sample ideas appear only when the temperature is known and it feels hot, so they are hidden right now.", bn: "তাপমাত্রা জানা থাকলে ও গরম অনুভূত হলেই কেবল গরমের দিনের নমুনা ধারণা দেখা যায়, তাই এখন এগুলো লুকানো আছে।" })}</p>}
         {addError && <p className="xs" role="alert" style={{ color: "var(--warn)" }}>{t({ en: "The habit could not be added. Try again.", bn: "অভ্যাসটি যোগ করা যায়নি। আবার চেষ্টা করুন।" })}</p>}
         <p className="xs mu">{t({ en: "These sample ideas are shown now, before approval, so you can see them — they are not reviewed advice and a midwife has not approved them yet. Adding one only saves it as your own habit.", bn: "এই নমুনা ধারণাগুলো অনুমোদনের আগেই এখন দেখানো হচ্ছে, যাতে আপনি দেখতে পারেন — এগুলো যাচাই করা পরামর্শ নয় এবং মিডওয়াইফ এখনও অনুমোদন দেননি। একটি যোগ করলে তা শুধু আপনার নিজের অভ্যাস হিসেবে সংরক্ষিত হয়।" })}</p>
-      </div>
+      </div></details>
       <p className="src" style={{ marginTop: 6 }}>
         {data?.weather && <>{t({ en: "Modelled for the district centre, ", bn: "জেলার কেন্দ্রের জন্য মডেল, " })}<time dateTime={data.weather.observedAt}>{new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: DISTRICT_TIME_ZONE }).format(new Date(data.weather.observedAt))}</time> {t({ en: "Bangladesh time", bn: "বাংলাদেশ সময়" })}
           {isStale(data.weather.observedAt, now) && <strong> · {t({ en: "Older estimate (2 hours or more)", bn: "পুরোনো অনুমান (২ ঘণ্টা বা তার বেশি)" })}</strong>} · </>}

@@ -12,7 +12,7 @@ import { apiSuccessSchema, pageSchema } from "@/lib/contracts/transport";
 import { loadWellnessEntries, type WellnessHistoryEntry } from "./api";
 import { deviceKey, ensureDeviceOwner, subscribeDeviceOwner } from "./device-prefs";
 import { AiBadge, Toggle } from "./V6Ui";
-import { groupShares, isSampleSharePurpose } from "./share-groups";
+import { groupByRecipient, groupShares, isSampleSharePurpose } from "./share-groups";
 import { countWithWord, shusthotaNumber } from "./format";
 
 /** v6 "Share and get support". Sharing creates a coordinated care request
@@ -719,7 +719,9 @@ export function ShareSupport({ onShares }: {
               {consentsFailed && <p className="sm mu" role="alert" style={{ padding: "10px 0" }}>{t({ en: "This list could not be refreshed, so it may be behind. ", bn: "এই তালিকা হালনাগাদ করা যায়নি, তাই এটি পিছিয়ে থাকতে পারে। " })}<button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
               {groups.named.length > 0 && <>
                 <p className="sm" style={{ paddingTop: 10 }}><b>{t(groups.named.every(grant => grant.standalone === true) ? { en: "Permission saved for a named person — not sent yet", bn: "নাম জানা ব্যক্তির জন্য অনুমতি রাখা আছে — এখনও পাঠানো হয়নি" } : { en: "Shared with a named person", bn: "নাম জানা ব্যক্তির সাথে শেয়ার" })}</b> <span className="mu">({countWithWord(groups.named.length, t({ en: groups.named.length === 1 ? "share" : "shares", bn: "টি শেয়ার" }), language)})</span></p>
-                {groups.named.map(grantRow)}
+                <div className="scroll-box" role="region" tabIndex={0} aria-label={t({ en: "Shares with named people", bn: "নাম জানা ব্যক্তির সাথে শেয়ার" })}>{groupByRecipient(groups.named).map(shares => shares.length === 1 ? grantRow(shares[0]) : <details className="who-group" key={shares[0].granteeUserId ?? shares[0].who}>
+                  <summary>{shares[0].who} <span className="mu">({countWithWord(shares.length, t({ en: "shares", bn: "টি শেয়ার" }), language)})</span></summary>
+                  {shares.map(grantRow)}</details>)}</div>
               </>}
               {bulkGroup.length > 0 && <>
                 <p className="sm" style={{ paddingTop: 10 }}><b>{careFailed ? t({ en: "Sample / demo shares and shares whose recipient could not be checked", bn: "নমুনা / ডেমো শেয়ার ও যেসব শেয়ারের প্রাপক যাচাই করা যায়নি" }) : t({ en: "Sample / demo shares and shares with no named recipient", bn: "নমুনা / ডেমো শেয়ার ও নাম জানা প্রাপক ছাড়া শেয়ার" })}</b> <span className="mu">({countWithWord(bulkGroup.length, t({ en: bulkGroup.length === 1 ? "share" : "shares", bn: "টি শেয়ার" }), language)})</span></p>
@@ -736,7 +738,7 @@ export function ShareSupport({ onShares }: {
                     </div>
                   : <p style={{ padding: "8px 0" }}><button type="button" className="btn" ref={stopAllButton} disabled={careFailed} aria-describedby={careFailed ? `${id}-stopall-off` : undefined} onClick={() => { setStopAllResult(null); setConfirmStopAll(true); }}>{t({ en: `Stop all ${countWithWord(bulkGroup.length, bulkGroup.length === 1 ? "share" : "shares", language)} in this group`, bn: `এই দলের সব ${countWithWord(bulkGroup.length, "টি শেয়ার", language)} বন্ধ করুন` })}</button>{careFailed && <span className="xs mu" id={`${id}-stopall-off`} style={{ display: "block", marginTop: 4 }}>{t({ en: "Off until your connected people load, so a named person's share is never stopped by mistake.", bn: "সংযুক্ত ব্যক্তিদের তথ্য না আসা পর্যন্ত বন্ধ, যাতে নাম জানা ব্যক্তির শেয়ার ভুলে বন্ধ না হয়।" })}</span>}</p>}
                 <details className="more"><summary>{t({ en: "See each share in this group", bn: "এই দলের প্রতিটি শেয়ার দেখুন" })}</summary>
-                  <div>{bulkGroup.map(grantRow)}</div></details>
+                  <div className="scroll-box" role="region" tabIndex={0} aria-label={t({ en: "Shares in this group", bn: "এই দলের শেয়ার" })}>{bulkGroup.map(grantRow)}</div></details>
               </>}
             </>
           : consentsFailed ? <p className="sm mu" style={{ padding: "10px 0" }}>{t({ en: "Sharing information could not be loaded, so this may not be complete. ", bn: "শেয়ারের তথ্য আনা যায়নি, তাই এটি সম্পূর্ণ নাও হতে পারে। " })}<button type="button" className="link plain sm" onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>
@@ -784,7 +786,7 @@ export function ShareSupport({ onShares }: {
               ? t({ en: "The browser did not give permission, so reminders stay off.", bn: "ব্রাউজার অনুমতি দেয়নি, তাই রিমাইন্ডার বন্ধ থাকছে।" })
               : t({ en: "This browser does not support notifications.", bn: "এই ব্রাউজার নোটিফিকেশন সমর্থন করে না।" })}</span>}
           </span><Toggle on={browserOn} disabled={browserSupported === false || browserNote === "busy"} describedBy={`${id}-browser-reminder-note`} label={t({ en: "Browser reminders", bn: "ব্রাউজারে রিমাইন্ডার" })} onChange={next => void setBrowserReminders(next)} /></div>
-        <div className="sw"><span><b>{t({ en: "Phone notifications", bn: "ফোনের নোটিফিকেশন" })}</b><br /><span className="sm mu">{t({ en: "Not available yet", bn: "এখনও পাওয়া যায় না" })}</span></span><span><Toggle on={false} disabled describedBy={`${id}-phone-off`} label={t({ en: "Phone notifications", bn: "ফোনের নোটিফিকেশন" })} onChange={() => undefined} /><span className="xs mu" id={`${id}-phone-off`} style={{ display: "block" }}>{t({ en: "Not available yet, so this cannot be turned on.", bn: "এখনও পাওয়া যায় না, তাই চালু করা যায় না।" })}</span></span></div>
+        <p className="sm" style={{ paddingTop: 10 }}><Link href="/app/account#notifications">{t({ en: "Phone and text alerts about Bondhon are in your account settings", bn: "বন্ধনের ফোন ও এসএমএস বিজ্ঞপ্তি আপনার অ্যাকাউন্ট সেটিংসে" })}</Link></p>
       </div>
       {open && createPortal(
         <div className="sv6 share-dialog-wrap" lang={language}>

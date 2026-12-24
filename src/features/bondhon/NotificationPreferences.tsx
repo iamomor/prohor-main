@@ -97,8 +97,7 @@ function parseStatus(body: Record<string, unknown>): Status | null {
 // acknowledgement, close, revoke or task change. In-app Bondhon messages
 // stay the source of truth. The on/off choice is account-wide (every role
 // and device on this account); push additionally needs each device connected.
-/** `embedded`: inside the Bondhon rail card, which already has the heading and frame. */
-export function NotificationPreferences({ embedded = false }: { embedded?: boolean } = {}) {
+export function NotificationPreferences() {
   const { language } = useLanguage();
   const t = (en: string, bn: string) => (language === "bn" ? bn : en);
   const num = (value: string | number) => digits(value, language);
@@ -615,15 +614,12 @@ export function NotificationPreferences({ embedded = false }: { embedded?: boole
 
   return (
     <section
-      aria-labelledby={embedded ? undefined : "notify-title"}
-      aria-label={embedded ? t("Notification choices", "বিজ্ঞপ্তির পছন্দ") : undefined}
-      className={embedded ? "grid gap-2 text-sm" : "pro-card grid gap-3"}
+      aria-labelledby="notify-title"
+      className="pro-card grid gap-3"
     >
-      {!embedded && (
-        <h2 id="notify-title" className="text-xl font-semibold">
-          {t("Notifications", "বিজ্ঞপ্তি")}
-        </h2>
-      )}
+      <h2 id="notify-title" className="text-xl font-semibold">
+        {t("Notifications", "বিজ্ঞপ্তি")}
+      </h2>
       <p>
         {t(
           "Everything important stays in Bondhon messages inside PROHOR. Notifications are off unless you turn them on, and could only ever say something new or changed is waiting in Bondhon — never health details. These choices apply to your whole account: every role and every device signed in to it.",

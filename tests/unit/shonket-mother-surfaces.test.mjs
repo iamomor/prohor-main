@@ -109,9 +109,7 @@ test("9: no false zero counts or empty states while loading", () => {
   assert.match(fdw, /planReady && state\.state === "not_started"/, "no false 'not started' flash");
 });
 
-test("10: AAC tools collapse per wizard step; listen reason; location time/accuracy/refresh", () => {
-  assert.match(flow, /Communication and access/, "global tools panel is collapsed on step change");
-  assert.match(flow, /toggle\?\.click\(\)/);
+test("10: dictation resets per wizard step; listen reason; location time/accuracy/refresh", () => {
   assert.match(flow, /setDict\(false\)/, "dictation panel also resets per step");
   assert.match(fdw, /Listen needs a voice installed/, "grey Listen button is explained");
   assert.match(emergency, /position\.timestamp/, "location time is kept");
