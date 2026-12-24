@@ -1187,11 +1187,13 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
     {!healthArea && <div className="jr-record-actions flex flex-wrap gap-2"><button type="button" onClick={() => openTask("share")} className={`${ui.secondary} ${ui.small}`}>বাছাই করে প্রিন্ট</button><button type="button" onClick={() => setRecordsTab("profiles")} className={`${ui.secondary} ${ui.small}`}>গর্ভকাল ও শিশু প্রোফাইল</button></div>}
   </div> : null;
 
-  const pregnancyDetails = <section className="jr-week-card grid gap-2" aria-labelledby="jr-pregnancy-details-title">
-    <h2 id="jr-pregnancy-details-title" className="text-xl font-semibold">{L("Pregnancy and birth details", "গর্ভকাল ও জন্মের তথ্য")}</h2>
-    {headerMeta}{headerNotice}
-    <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}>+ শিশুর নথি যোগ করুন</button>
-  </section>;
+  const overdueWithoutBirth = Boolean(stageNow?.dueDatePassedWithoutBirthRecord);
+  const pregnancyDetails = <details className="jr-week-card jr-fold" open={overdueWithoutBirth || undefined}>
+    <summary><span><h2 id="jr-pregnancy-details-title">{L("Pregnancy and birth details", "গর্ভকাল ও জন্মের তথ্য")}</h2>
+      {dueDate && <small>{L("Due date", "সম্ভাব্য তারিখ")} · {new Intl.DateTimeFormat(L("en-GB", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(`${dueDate.slice(0, 10)}T12:00:00+06:00`))}</small>}</span></summary>
+    <div className="grid gap-2">{headerMeta}{headerNotice}
+      <button type="button" onClick={() => openTask("baby")} className={`${ui.secondary} ${ui.small} w-fit`}>+ শিশুর নথি যোগ করুন</button></div>
+  </details>;
   function revealHealthCard(card: "google-health" | "smartwatch" | "phone-sync", connect = false) {
     if (savingRequest.current) { setMessage(L("Saving… please wait a moment.", "সংরক্ষণ হচ্ছে, একটু অপেক্ষা করুন।")); return; }
     if (task === "observation") setTask("home");
@@ -1523,7 +1525,7 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
             </div>
             {records && <LifelineBar stage={shellStage} weeks={journey?.weeks ?? 0} days={journey?.days ?? 0}
               joinedWeek={joinedJourney?.weeks} dueDatePassed={stageNow?.dueDatePassedWithoutBirthRecord} />}
-            {stageNow?.dueDatePassedWithoutBirthRecord && pregnancyDetails}
+            {overdueWithoutBirth && pregnancyDetails}
           </>}
           {area === "care" && <p className="text-pro-muted">{L("Get ready for the hospital and your next visit.", "হাসপাতালে যাওয়া আর ডাক্তার দেখানোর আগে যা লাগবে।")}</p>}
           {area === "journey" && !onBabyPage && <p className="text-pro-muted">{journey && !afterBirth
@@ -1583,14 +1585,16 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
               ? <BabyPanel key={`${shownBabyId}:${babyLog ?? ""}`} babyId={shownBabyId} babies={records.babies} observations={activeObservations} visits={records.visits} now={Date.now()} initialLogKind={babyLog} onSaved={() => void load()} onRecordVisit={openBabyVisit} />
               : <>
               <AreaGrid health={healthArea} rail={healthArea ? healthRail : <>
-                <section className="jr-v4-rail-block grid gap-2" aria-label="Google Health">
-                  <h2 lang="en">Google Health</h2>
-                  <span className="jr-google-state"><i aria-hidden="true" />{connectedWellbeing ? googleConnectionLabel || "পরীক্ষা হচ্ছে…" : "এখন চালু নেই"}</span>
-                  <p className="text-pro-muted">ঘুম, হাঁটা আর হৃদস্পন্দন ফোন থেকে আসবে।</p>
-                  <button type="button" className={ui.primary} onClick={() => revealHealthCard("google-health", googleDisconnected)}>{googleDisconnected ? <><Watch size={18} aria-hidden="true" />{L("Connect", "যুক্ত করুন")}</> : <>Google Health দেখুন <ChevronRight size={16} aria-hidden="true" /></>}</button>
+                <div className="jr-v4-rail-block jr-module-links">
+                <section aria-label="Google Health">
+                  <button type="button" className="jr-action-row" onClick={() => revealHealthCard("google-health", googleDisconnected)}>
+                    <span className="jr-row-icon"><HealthPulse size="1.2em" aria-hidden="true" /></span>
+                    <span><b lang="en">Google Health</b><small>{connectedWellbeing ? googleConnectionLabel || "পরীক্ষা হচ্ছে…" : "এখন চালু নেই"}</small></span>
+                    {googleDisconnected ? <span className={ui.tag}>{L("Connect", "যুক্ত করুন")}</span> : <ChevronRight size={16} aria-hidden="true" />}
+                  </button>
                 </section>
                 {/* A watch link lives only while the Health page is open, so this entry never claims a connection. */}
-                {(phoneSyncEnabled || smartwatchEnabled) && <section className="jr-v4-rail-block jr-module-links"
+                {(phoneSyncEnabled || smartwatchEnabled) && <section
                   aria-label={L("Connected Health", "সংযুক্ত স্বাস্থ্য")}>
                   {phoneSyncEnabled && <button type="button" className="jr-action-row" onClick={() => revealHealthCard("phone-sync")}>
                     <span className="jr-row-icon"><Watch size={18} aria-hidden="true" /></span>
@@ -1603,16 +1607,14 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>}
                 </section>}
-                <nav className="jr-v4-rail-block jr-module-links lg:hidden" aria-label={L("Related PROHOR tools", "প্রহরে যুক্ত")}>
-                  <p className="mb-2 text-sm font-semibold text-pro-muted">{L("Related PROHOR tools", "প্রহরে যুক্ত")}</p>
+                </div>
+                <nav className="jr-v4-rail-block jr-module-links lg:hidden" aria-label={L("Related PROHOR tools", "প্রহরে যুক্ত")}><details>
+                  <summary className="min-h-11 cursor-pointer content-center font-semibold">{L("Related PROHOR tools", "প্রহরে যুক্ত")}</summary>
                   {([["/app/safety", ShieldCheck, L("Shonket", "সংকেত"), L("Warning signs and urgent help", "বিপদচিহ্ন ও জরুরি")], ["/app/bujhi", FileText, L("Bujhi", "বুঝি"), L("Understand a report", "রিপোর্ট বুঝুন")], ["/app/bondhon", HeartHandshake, L("Bondhon", "বন্ধন"), L("Family and care providers", "পরিবার ও স্বাস্থ্যকর্মী")], ["/app/ask", MessageCircle, L("Barta", "বার্তা"), L("Ask a question", "প্রশ্ন জিজ্ঞাসা")]] as const).map(([href, Icon, name, hint]) =>
                     <Link key={href} href={href} className="jr-action-row"><span className="jr-row-icon"><Icon size={18} aria-hidden="true" /></span><span><b>{name}</b><small>{hint}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>)}
-                </nav>
-                <section className="jr-v4-rail-block grid gap-2" aria-label={L("Privacy", "গোপনীয়তা")}>
-                  <p className="text-sm font-semibold text-pro-muted">{L("Kept private", "এখান থেকে শেয়ার হয় না")}</p>
-                  {[L("Your diary", "আপনার ডায়েরি"), L("AI conversations", "এআই কথোপকথন"), L("Original files", "মূল ফাইল")].map(label => <span key={label} className="flex items-center gap-2"><LockKeyhole size={16} aria-hidden="true" />{label}</span>)}
-                </section>
-                <details className="jr-v4-rail-block"><summary className="min-h-11 cursor-pointer font-semibold">{L("More record information", "নথির আরও তথ্য")}</summary><div className="grid gap-4">{rail}</div></details>
+                </details></nav>
+                <details className="jr-v4-rail-block"><summary className="min-h-11 cursor-pointer content-center font-semibold">{L("More record information", "নথির আরও তথ্য")}</summary><div className="grid gap-4">{rail}</div></details>
+                <p className="flex gap-2 text-sm text-pro-muted"><LockKeyhole className="mt-0.5 size-4 shrink-0" aria-hidden="true" /><span>{L("Kept private: your diary, AI conversations and original files.", "এখান থেকে শেয়ার হয় না: আপনার ডায়েরি, এআই কথোপকথন ও মূল ফাইল।")}</span></p>
               </>}>
           {records && healthArea && <div className="jr-health-viewbar">
             <div className="jr-health-subject" role="group" aria-label={L("Whose health", "কার স্বাস্থ্য")}>
@@ -1690,17 +1692,19 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                   <RecoveryPanel notes={records.symptomNotes} now={Date.now()} onWriteNote={writeRecoveryNote} onAddMedicine={addMedicine} onOpenCare={() => changeArea("care")}>{todayTracker}</RecoveryPanel>
                 </div> : !showTodayStage && records.pregnancies.length ? todayTracker : null}
                 {shellStage === "pregnancy" && !showTodayStage && <FeelingRow today={deviceDay} entry={feelingEntry} onSaved={handleFeelingSaved} />}
+                <div className="grid gap-3">
                 {(() => {
                   const note = [...records.symptomNotes].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)).find(note => (!note.pregnancy_id || note.pregnancy_id === selectedPregnancy?.id) && !/^(মনের অবস্থা:|Feeling:)/u.test(note.note));
                   return note && <section className="jr-today-journal" aria-labelledby="jr-today-note">
-                    <h2 id="jr-today-note">{L("Latest note", "সর্বশেষ নোট")}</h2>
-                    <p className="line-clamp-2 break-words">{note.note}</p>
+                    <div className="min-w-0"><h2 id="jr-today-note">{L("Latest note", "সর্বশেষ নোট")}</h2>
+                    <p className="line-clamp-1 break-words">{note.note}</p></div>
                     <button type="button" className={ui.link} onClick={() => { changeArea("history"); setRecordsTab("notes"); }}>{L("Open notes", "নোট খুলুন")}</button>
                   </section>;
                 })()}
-                {!stageNow?.dueDatePassedWithoutBirthRecord && pregnancyDetails}
-                {shellStage === "pregnancy" && <section aria-labelledby="together-title" className="jr-week-card grid gap-3">
-                  <h2 id="together-title" className="text-xl font-semibold">{L("This week, together", "এই সপ্তাহ, একসাথে")}</h2>
+                {!overdueWithoutBirth && pregnancyDetails}
+                {shellStage === "pregnancy" && <details className="jr-week-card jr-fold">
+                  <summary><span><h2 id="together-title">{L("This week, together", "এই সপ্তাহ, একসাথে")}</h2>
+                    <small>{upcomingVisit ? <>{L("Next recorded visit", "পরের লেখা ভিজিট")} · {new Intl.DateTimeFormat(L("en-BD", "bn-BD"), { dateStyle: "medium", timeZone: "Asia/Dhaka" }).format(new Date(upcomingVisit.occurred_at))}</> : L("No upcoming visit recorded", "পরের ভিজিট লেখা নেই")}</small></span></summary>
                   <ul className="jr-plain-list">
                     {journey && <li className="jr-plain-row">
                       <small className="text-pro-muted">সপ্তাহ {bengaliNumber(journey.weeks)}</small>
@@ -1717,7 +1721,8 @@ export function AccountRecords({ accountId, connectedWellbeing, userName, phoneS
                       <button type="button" onClick={() => openPreparation("pack")} className={`${ui.secondary} ${ui.small}`}>{L("Prepare visit summary", "ভিজিটের সারাংশ তৈরি করুন")}</button>
                     </li>
                   </ul>
-                </section>}
+                </details>}
+                </div>
                 <p className="flex gap-2 text-sm text-pro-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{L("This information is only in your account. Nothing has been sent to anyone.", "এই তথ্য শুধু আপনার অ্যাকাউন্টে আছে। কাউকে পাঠানো হয়নি।")}</p>
               </div>}
               {area === "journey" && <div className="jr-area-stack">

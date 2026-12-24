@@ -30,3 +30,13 @@ export function groupShares<T extends GroupableShare>(shares: readonly T[]): Rec
   for (const share of shares) groups[shareGroupKind(share)].push(share);
   return groups;
 }
+
+/** One list per named recipient, in the order each first appears. Two people with the same name stay apart by id. */
+export function groupByRecipient<T extends { who: string; granteeUserId?: string }>(shares: readonly T[]): T[][] {
+  const byPerson = new Map<string, T[]>();
+  for (const share of shares) {
+    const key = share.granteeUserId ?? share.who;
+    byPerson.set(key, [...(byPerson.get(key) ?? []), share]);
+  }
+  return [...byPerson.values()];
+}

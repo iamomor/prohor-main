@@ -23,9 +23,7 @@ type TodayHeroProps = {
 export function TodayHero({ weeks, pressure, topic, onExplore, onAddReading, onAddNote, feeling, children }: TodayHeroProps) {
   const t = useL();
   return <div className="jr-v4-today jr-today-premium" lang={t("en", "bn")}>
-    <BabyStage week={weeks} action={<button type="button" onClick={onExplore} className="jr-stage-primary"><Baby size={19} aria-hidden="true" />{t("Explore baby growth", "শিশুর বৃদ্ধি দেখুন")}</button>} />
-    <div className="grid min-w-0 gap-6">
-      <section aria-labelledby="jr-today-tasks" className="grid gap-2.5">
+      <section aria-labelledby="jr-today-tasks" className="grid min-w-0 gap-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="jr-today-tasks">{t("Today’s check-in", "আজকের খোঁজ")}</h2></div>
         <div className="jr-action-row">
           <span className="jr-row-icon">{pressure ? <Check size={20} aria-hidden="true" /> : <Gauge size={20} aria-hidden="true" />}</span>
@@ -39,6 +37,8 @@ export function TodayHero({ weeks, pressure, topic, onExplore, onAddReading, onA
           <ReadAloudButton compact text={topic} language={t.bn ? "bn" : "en"} label={t("Listen", "শুনুন")} />
         </div>}
       </section>
+    <BabyStage compact week={weeks} action={<button type="button" onClick={onExplore} className="jr-stage-primary"><Baby size={19} aria-hidden="true" />{t("Explore baby growth", "শিশুর বৃদ্ধি দেখুন")}</button>} />
+    <div className="grid min-w-0 gap-6">
       {children}
       <button type="button" onClick={onAddNote} className={`${ui.link} w-fit`}>{t("Write a note", "নোট লিখুন")}</button>
     </div>

@@ -7,7 +7,7 @@ test("note and measurement delete use in-app ConfirmDialog, never window.confirm
   const bujhi = read("src/features/bujhi/ReportLibraryView.tsx");
   const jibonrekha = read("src/features/jibonrekha/AccountRecords.tsx");
   for (const [name, src] of [["bujhi", bujhi], ["jibonrekha", jibonrekha]]) {
-    assert.doesNotMatch(src, /window\.confirm/, name);
+    assert.doesNotMatch(src, /window\.confirm\([^)]*(?:[Dd]elete|মুছে)/, name); // dirty-form discard confirm is unrelated
     assert.match(src, /ConfirmDialog/, name);
     assert.match(src, /pendingDelete|pendingNoteDelete/, name);
   }

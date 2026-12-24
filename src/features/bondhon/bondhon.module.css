@@ -661,8 +661,6 @@
 .railStop { margin-top: .875rem; }
 .railStop :global(.pro-btn) { background: var(--pro-elevated); border-color: var(--pro-danger); color: var(--pro-danger); min-height: 2.875rem; padding: .625rem 1.25rem; gap: .5rem; font-size: .95rem; line-height: 1.35; }
 .railText { font-size: .875rem; margin: 0; }
-.railDetails { margin-top: .5rem; font-size: .875rem; }
-.railDetails > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; color: var(--pro-primary); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
 .settingsBanner { margin-top: 1.5rem; }
 /* Orbit colours as in the prototype: primary, accent-strong when soon. */
 .ringLine, .ringArc { stroke: var(--pro-primary); }

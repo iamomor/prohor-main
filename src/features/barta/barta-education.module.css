@@ -1589,7 +1589,6 @@ details.sources[open] > summary {
   color: var(--pro-muted);
   font-size: 0.78rem;
 }
-.wTrace a,
 .wLink {
   color: var(--pro-primary);
   font-weight: 600;
@@ -2161,6 +2160,9 @@ details.sources[open] > summary {
   border-radius: 24px;
   box-shadow: var(--pro-shadow-1), 0 18px 48px -24px color-mix(in srgb,var(--pro-text) 28%,transparent);
 }
+/* Empty welcome only: leave room for the page header, title and tabs, so the question box is on the
+   first screen. A conversation or the open picture board gets the taller window above. */
+.wChat:where(:has(.wWelcome):not(:has(.wTray[data-open]))) { height: clamp(480px, calc(100svh - 310px), 980px); }
 .wHead { padding: .75rem 1rem .75rem 1.1rem; gap: .8rem; flex-wrap: nowrap; }
 .wWho { flex: 1; min-width: 0; gap: .8rem; }
 .wWho > div { min-width: 0; }

@@ -208,6 +208,9 @@ function canonicalItems(items: Item[]): Item[] {
   return kept.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
+/** Entries shown at a time; "Show more" adds the next ten. */
+const PAGE_SIZE = 10;
+
 export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion?: number; renderedAt: number }) {
   const { language, t } = useLanguage();
   const id = useId();
@@ -238,8 +241,8 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
   const [cat, setCat] = useState<Cat | "all">("all");
   const [span, setSpan] = useState<7 | 30>(7);
   // Timeline renders a capped page first; show-more reveals the next page.
-  const [timelineShown, setTimelineShown] = useState(50);
-  const [dayShown, setDayShown] = useState(50);
+  const [timelineShown, setTimelineShown] = useState(PAGE_SIZE);
+  const [dayShown, setDayShown] = useState(PAGE_SIZE);
   const prevToday = useRef(today);
   useEffect(() => {
     if (prevToday.current === today) return;
@@ -433,7 +436,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
     setMonth(monthOf(today));
     setSelected(today);
     setFilterReset(value => value + 1);
-    setTimelineShown(50);
+    setTimelineShown(PAGE_SIZE);
   };
   const filtered = useMemo(() => items.filter(item => {
     const day = dayKey(item.at);
@@ -488,7 +491,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
       <div className="sh">
         <div><h2 id={`${id}-t`}>{t({ en: "Looking back", bn: "পেছনে ফিরে দেখা" })}</h2><p>{t({ en: "Your own entries. No scores and no medical meaning.", bn: "আপনার নিজের এন্ট্রি। কোনো স্কোর নেই, চিকিৎসাগত অর্থও নেই।" })}</p></div>
         <div className="opts" role="group" aria-label={t({ en: "View", bn: "দেখার ধরন" })}>
-          {views.map(option => <button key={option.value} type="button" className="opt" aria-pressed={view === option.value} onClick={() => { setView(option.value); setTimelineShown(50); }}>{t(option.label)}</button>)}
+          {views.map(option => <button key={option.value} type="button" className="opt" aria-pressed={view === option.value} onClick={() => { setView(option.value); setTimelineShown(PAGE_SIZE); }}>{t(option.label)}</button>)}
         </div>
       </div>
       {partial && <p className="note w" style={{ marginBottom: 10 }}>{t({ en: "Some history could not load right now. You are seeing entries only from the parts that answered. ", bn: "কিছু ইতিহাস এখন আনা যায়নি। যে অংশগুলো সাড়া দিয়েছে শুধু সেগুলোর এন্ট্রি দেখছেন। " })}<button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => void load()}>{t({ en: "Try again", bn: "আবার চেষ্টা করুন" })}</button></p>}
@@ -557,7 +560,7 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
                   aria-label={future
                     ? `${fmt(day, { dateStyle: "full" })} — ${t({ en: "Future, not available yet", bn: "ভবিষ্যৎ, এখনও আসেনি" })}`
                     : `${fmt(day, { dateStyle: "full" })}, ${cats.length.toLocaleString(locale)} ${cats.length === 1 ? t({ en: "entry type", bn: "ধরনের এন্ট্রি" }) : t({ en: "entry types", bn: "ধরনের এন্ট্রি" })}`}
-                  onClick={() => { setSelected(day); setDayShown(50); if (outside) setMonth(monthOf(day)); }}>
+                  onClick={() => { setSelected(day); setDayShown(PAGE_SIZE); if (outside) setMonth(monthOf(day)); }}>
                   <span style={{ position: "relative", zIndex: 1 }}>{Number(day.slice(8)).toLocaleString(locale)}</span>
                   {future && !outside && <span className="future-label">{t({ en: "Future", bn: "ভবিষ্যৎ" })}</span>}
                   {cats.length > 0 && !future && <span className="d">{cats.map(item => <i key={item} className={catMeta[item].cls} />)}</span>}
@@ -573,8 +576,8 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
               label={t({ en: "Read this day aloud", bn: "এই দিনটি পড়ে শোনান" })} />}
             <div>{selected > today
               ? <p className="sm mu" style={{ marginTop: 8 }}>{t({ en: "This day is in the future. Entries can only be noted up to today.", bn: "এই দিনটি ভবিষ্যতের। আজ পর্যন্তই এন্ট্রি নোট করা যায়।" })}</p>
-              : dayItems.length ? <>{dayItems.slice(0, dayShown).map(item => <div className="ent" key={item.id}><b className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%" }} /> {t(catMeta[item.cat].label)}</b><p className="sm" style={item.cat === "rest" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}>{display(item)}</p></div>)}
-              {dayShown < dayItems.length && <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => setDayShown(value => value + 50)}>{t({ en: `Show more entries (${Math.min(dayShown, dayItems.length).toLocaleString(locale)} of ${dayItems.length.toLocaleString(locale)} shown)`, bn: `আরও এন্ট্রি দেখান (${dayItems.length.toLocaleString(locale)} টির মধ্যে ${Math.min(dayShown, dayItems.length).toLocaleString(locale)} টি দেখানো হচ্ছে)` })}</button>}</>
+              : dayItems.length ? <><div className="scroll-box" role="region" tabIndex={0} aria-label={t({ en: "Entries on this day", bn: "এই দিনের এন্ট্রি" })}>{dayItems.slice(0, dayShown).map(item => <div className="ent" key={item.id}><b className="sm"><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%" }} /> {t(catMeta[item.cat].label)}</b><p className="sm" style={item.cat === "rest" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}>{display(item)}</p></div>)}</div>
+              {dayShown < dayItems.length && <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => setDayShown(value => value + PAGE_SIZE)}>{t({ en: `Show more entries (${Math.min(dayShown, dayItems.length).toLocaleString(locale)} of ${dayItems.length.toLocaleString(locale)} shown)`, bn: `আরও এন্ট্রি দেখান (${dayItems.length.toLocaleString(locale)} টির মধ্যে ${Math.min(dayShown, dayItems.length).toLocaleString(locale)} টি দেখানো হচ্ছে)` })}</button>}</>
               : <p className="sm mu" style={{ marginTop: 8 }}>{filterActive
                   ? t({ en: "Nothing noted on this day for this filter.", bn: "এই ফিল্টারে এই দিনে কিছু নোট করা হয়নি।" })
                   : t({ en: "Nothing noted on this day.", bn: "এই দিনে কিছু নোট করা হয়নি।" })}</p>}</div>
@@ -592,9 +595,9 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
                 describedBy={rangeInvalid ? `${id}-range-error` : undefined}
                 onChange={setTo} onStateChange={setToState} />
             </div>
-            {rangeInvalid && <p id={`${id}-range-error`} role="alert" className="sm lb-filter-error">{t({ en: "The From date is after the To date, so this filter was not applied. Your entries are still here — swap the dates to filter, or ", bn: "‘থেকে’ তারিখটি ‘পর্যন্ত’ তারিখের পরে, তাই এই ফিল্টার প্রয়োগ করা হয়নি। আপনার এন্ট্রি ঠিকই আছে — ফিল্টার করতে তারিখ দুটি বদলে দিন, অথবা " })}<button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => { const nextFrom = to; setTo(from); setFrom(nextFrom); setTimelineShown(50); }}>{t({ en: "swap the dates", bn: "তারিখ দুটি বদলে দিন" })}</button> {t({ en: "or", bn: "অথবা" })} <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={clearFilters}>{t({ en: "clear the filters", bn: "ফিল্টার মুছুন" })}</button>.</p>}
+            {rangeInvalid && <p id={`${id}-range-error`} role="alert" className="sm lb-filter-error">{t({ en: "The From date is after the To date, so this filter was not applied. Your entries are still here — swap the dates to filter, or ", bn: "‘থেকে’ তারিখটি ‘পর্যন্ত’ তারিখের পরে, তাই এই ফিল্টার প্রয়োগ করা হয়নি। আপনার এন্ট্রি ঠিকই আছে — ফিল্টার করতে তারিখ দুটি বদলে দিন, অথবা " })}<button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => { const nextFrom = to; setTo(from); setFrom(nextFrom); setTimelineShown(PAGE_SIZE); }}>{t({ en: "swap the dates", bn: "তারিখ দুটি বদলে দিন" })}</button> {t({ en: "or", bn: "অথবা" })} <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={clearFilters}>{t({ en: "clear the filters", bn: "ফিল্টার মুছুন" })}</button>.</p>}
             <label className="f">{t({ en: "Show", bn: "দেখান" })}
-              <select value={cat} onChange={event => { setCat(event.target.value as Cat | "all"); setTimelineShown(50); }}>
+              <select value={cat} onChange={event => { setCat(event.target.value as Cat | "all"); setTimelineShown(PAGE_SIZE); }}>
                 <option value="all">{t({ en: "Everything", bn: "সবকিছু" })}</option>
                 {(Object.keys(catMeta) as Cat[]).map(item => <option key={item} value={item}>{t(catMeta[item].label)}</option>)}
               </select>
@@ -607,14 +610,16 @@ export function LookingBack({ refreshVersion = 0, renderedAt }: { refreshVersion
           {filtered.length === 0 && !loading ? <p className="sm mu">{filterActive
             ? t({ en: "Nothing matches this filter in the timeline.", bn: "সময়রেখায় এই ফিল্টারে কিছু মেলেনি।" })
             : t({ en: "Nothing noted yet.", bn: "এখনও কিছু নোট করা হয়নি।" })}</p> : <>
+            <div className="scroll-box" role="region" tabIndex={0} aria-label={t({ en: "Timeline entries", bn: "সময়রেখার এন্ট্রি" })}>
             {filtered.slice(0, timelineShown).map(item => (
             <div className="tick lb-timeline-row" key={item.id} data-private={item.cat === "rest" ? true : undefined} style={{ gridTemplateColumns: "6.5em minmax(0,1fr)" }}>
               <b className="sm"><time dateTime={item.at}>{new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "Asia/Dhaka" }).format(new Date(item.at))}</time></b>
               <span className="sm" style={item.cat === "rest" ? { whiteSpace: "pre-wrap", overflowWrap: "anywhere" } : undefined}><i className={catMeta[item.cat].cls} style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", marginInlineEnd: 6 }} />{t(catMeta[item.cat].label)}: {display(item)}</span>
             </div>
             ))}
+            </div>
             <p className="xs mu" role="status" style={{ marginTop: 8 }}>{t({ en: `Showing ${Math.min(timelineShown, filtered.length).toLocaleString(locale)} of ${filtered.length.toLocaleString(locale)} entries.`, bn: `${filtered.length.toLocaleString(locale)} টি এন্ট্রির মধ্যে ${Math.min(timelineShown, filtered.length).toLocaleString(locale)} টি দেখানো হচ্ছে।` })}</p>
-            {timelineShown < filtered.length && <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => setTimelineShown(value => value + 50)}>{t({ en: "Show more entries", bn: "আরও এন্ট্রি দেখান" })}</button>}
+            {timelineShown < filtered.length && <button type="button" className="link plain sm" style={{ minHeight: 44 }} onClick={() => setTimelineShown(value => value + PAGE_SIZE)}>{t({ en: "Show more entries", bn: "আরও এন্ট্রি দেখান" })}</button>}
           </>}
         </div>
       )}
