@@ -102,10 +102,26 @@ export async function POST(request: Request) {
       const fallback = await client.rpc("prohor_assign_support_task",
         { p_connection: action.connectionId, p_kind: action.kind, p_note: action.note || null, p_note_visible: action.noteVisible ?? true });
       if (fallback.error) return failure(fallback.error);
+      // The task really was assigned on this path too, so the assignee
+      // gets the same generic task alert as the main path.
+      if (typeof fallback.data === "string")
+        await notifyTaskCounterpart(fallback.data, identity.profile.user_id);
       return respond({ id: fallback.data, status: "assigned", limited: true });
     }
     if (error) return failure(error);
-    const notifyTaskId = action.action === "assign" ? (typeof data === "string" ? data : null) : action.taskId;
+    // Alert only for changes the other person must act on or would wait
+    // for: assigned/reassigned, completed, cancelled. Minor bookkeeping
+    // (acknowledge, edit, restore, delete, archive) stays visible inside
+    // Bondhon without an SMS/push, so alerts never become spam — and the
+    // task alert text is generic ("task updated"), never "new message".
+    const alertWorthy = ["assign", "reassign", "complete", "cancel"].includes(action.action);
+    const notifyTaskId = !alertWorthy
+      ? null
+      : action.action === "assign"
+        ? typeof data === "string"
+          ? data
+          : null
+        : action.taskId;
     if (notifyTaskId) await notifyTaskCounterpart(notifyTaskId, identity.profile.user_id);
     return respond(action.action === "assign" ? { id: data, status: "assigned" } : { status: data });
   } catch { return respond({ code: "unavailable" }, 503); }

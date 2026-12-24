@@ -7,8 +7,8 @@ test("family ask form is fresh on every open; busy buttons explain themselves", 
   const panel = read("src/features/bondhon/SupportTasksPanel.tsx");
   assert.match(panel, /function resetAskForm\(\) \{ setKind\(""\); setNote\(""\); setNoteVisible\(false\)/);
   assert.match(panel, /setEditing\(null\); resetAskForm\(\); setAsking\(true\)/);
-  assert.match(panel, /closeAsk\(\) \{ if \(!sending\.current\) \{[^}]*resetAskForm\(\)/);
-  assert.match(panel, /Working on it… buttons pause until the server confirms/);
+  assert.match(panel, /closeAsk\(force = false\) \{[\s\S]{0,220}resetAskForm\(\)/);
+  assert.match(panel, /Working on it… that task's buttons pause until the server confirms/);
 });
 
 test("source label is verification-aware and perspective-correct", () => {
@@ -31,7 +31,7 @@ test("tracker stages carry known times; receipt purpose never blank", () => {
   assert.match(read("src/features/bondhon/BondhonRequestTracker.tsx"), /fallbackTimes/);
   const detail = read("src/features/bondhon/CareRequestDetail.tsx");
   assert.match(detail, /responded: lastReply\.sentAt/);
-  assert.match(detail, /closed: auditAt\("request\.closed"\) \?\? r\.updatedAt/);
+  assert.match(detail, /auditAt\("request\.closed"\) \? \{ closed: auditAt\("request\.closed"\) \}/); assert.doesNotMatch(detail, /closed: auditAt\("request\.closed"\) \?\? r\.updatedAt/);
   assert.match(detail, /No purpose was written — see your message/);
   // Background refresh must not disable the reply form after acknowledge.
   assert.doesNotMatch(detail, /disabled=\{busy \|\| !!pending \|\| loading\}/);

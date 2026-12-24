@@ -335,7 +335,7 @@ export function EmailSignIn({
                     {step > index ? (
                       <Check size={12} aria-hidden="true" />
                     ) : (
-                      `0${index + 1}`
+                      new Intl.NumberFormat(language === "bn" ? "bn-BD" : "en-GB", { minimumIntegerDigits: 2 }).format(index + 1)
                     )}
                   </span>
                   <span className="auth-step-text">{t(label)}</span>

@@ -55,10 +55,11 @@ export function BondhonFamily() {
           ))}
         </fieldset>
         <p className="mt-3" role="status" data-role-summary>{described.summary}</p>
-        <p className="mt-2 font-semibold">{t("Never shared, with any role:", "কোনো দায়িত্বেই কখনো শেয়ার হয় না:")}</p>
+        <p className="mt-2 font-semibold">{t("Never shared through a supporter connection:", "সহায়ক সংযোগের মাধ্যমে কখনো শেয়ার হয় না:")}</p>
         <ul className={styles.plainList}>{described.never.map((item) => <li key={item}>{item}</li>)}</ul>
-        <p className={styles.meta}>{t("This preview does not give anyone access. To actually connect a helper, add them in your signed-in Bondhon — you confirm every share there, and can end it any time.", "এই আগাম দেখায় কেউ প্রবেশ পান না। সত্যিই সহায়ক যুক্ত করতে সাইন ইন করা বন্ধনে তাঁকে যোগ করুন — প্রতিটি শেয়ার সেখানেই আপনি নিশ্চিত করেন, যেকোনো সময় বন্ধ করতে পারেন।")}</p>
-        <p><a className={styles.textLink} href="/app/bondhon">{t("Open Bondhon to add a helper", "সহায়ক যোগ করতে বন্ধন খুলুন")}</a></p>
+        <p className={styles.meta}>{t("This preview does not give anyone access and does not share anything. To actually connect a helper, they first make a supporter account and send you their account ID; you then invite them from Account → Supporters with a one-time code, choose the help areas and 7, 14 or 30 days, and can stop it any time. That connection opens none of your records. Separately, in Bondhon you may choose specific record fields to share with a provider — only what you pick, only after you press Send.", "এই আগাম দেখায় কেউ প্রবেশ পান না এবং কিছুই শেয়ার হয় না। সত্যিই সহায়ক যুক্ত করতে তিনি আগে সহায়ক অ্যাকাউন্ট খুলে তাঁর অ্যাকাউন্ট আইডি আপনাকে পাঠাবেন; তারপর ‘অ্যাকাউন্ট → সহায়ক’ থেকে একবার ব্যবহারযোগ্য কোড দিয়ে তাঁকে আমন্ত্রণ জানাবেন, সাহায্যের ক্ষেত্র ও ৭, ১৪ বা ৩০ দিন বাছবেন, এবং যেকোনো সময় বন্ধ করতে পারবেন। এই সংযোগে আপনার কোনো নথি খোলে না। আলাদাভাবে, বন্ধনে আপনি নির্দিষ্ট তথ্য বেছে সেবাদাতার সঙ্গে শেয়ার করতে পারেন — শুধু যা বাছবেন, শুধু ‘পাঠান’ চাপার পর।")}</p>
+        <p><a className={styles.textLink} href="/app/account#supporters">{t("Add a supporter in your account", "আপনার অ্যাকাউন্টে সহায়ক যোগ করুন")}</a></p>
+        <p><a className={styles.textLink} href="/app/bondhon">{t("Open Bondhon to share with a provider", "সেবাদাতার সঙ্গে শেয়ার করতে বন্ধন খুলুন")}</a></p>
       </section>
       <section className={styles.panel} aria-labelledby="bondhon-note" data-supporter-note>
         <p className={styles.eyebrow}>{t("For him, or for her mother", "স্বামী বা মায়ের জন্য")}</p>

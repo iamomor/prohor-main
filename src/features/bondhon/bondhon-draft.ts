@@ -96,28 +96,38 @@ export function clearLocalDraft(account: string): void {
   try { localStorage.removeItem(draftStorageKey(account)); } catch { /* storage blocked */ }
 }
 
-/** Add a sentence shortcut once: never duplicate it, never a leading space,
- * and report when it would pass the limit instead of silently cutting. */
+/** A shortcut in either language: the first form is the one added, the
+ * rest are the same sentence in the other language. Switching language
+ * must never let her add the same sentence twice, once per language. */
+export type SentenceForms = string | readonly string[];
+const sentenceForms = (sentence: SentenceForms): string[] =>
+  [...new Set((typeof sentence === "string" ? [sentence] : sentence).map(form => form.trim()).filter(Boolean))];
+
+/** Add a sentence shortcut once: never duplicate it (in either language),
+ * never a leading space, and report when it would pass the limit instead
+ * of silently cutting. */
 export function addSentence(
-  message: string, sentence: string, max = MAX_MESSAGE,
+  message: string, sentence: SentenceForms, max = MAX_MESSAGE,
 ): { text: string; added: boolean; tooLong: boolean } {
-  const clean = sentence.trim();
+  const forms = sentenceForms(sentence);
+  const clean = forms[0] ?? "";
   if (!clean) return { text: message, added: false, tooLong: false };
   const lines = message.split("\n").map(line => line.trim());
-  if (lines.includes(clean)) return { text: message, added: false, tooLong: false };
+  if (forms.some(form => lines.includes(form))) return { text: message, added: false, tooLong: false };
   const base = message.replace(/\s+$/u, "");
   const next = base ? `${base}\n${clean}` : clean;
   if (next.length > max) return { text: message, added: false, tooLong: true };
   return { text: next, added: true, tooLong: false };
 }
 
-/** Remove one shortcut sentence again (exact line), keeping her other text. */
-export function removeSentence(message: string, sentence: string): string {
-  const clean = sentence.trim();
-  return message.split("\n").filter(line => line.trim() !== clean).join("\n").replace(/^\n+/u, "");
+/** Remove one shortcut sentence again (exact line, either language),
+ * keeping her other text. */
+export function removeSentence(message: string, sentence: SentenceForms): string {
+  const forms = sentenceForms(sentence);
+  return message.split("\n").filter(line => !forms.includes(line.trim())).join("\n").replace(/^\n+/u, "");
 }
 
-export function hasSentence(message: string, sentence: string): boolean {
-  const clean = sentence.trim();
-  return message.split("\n").some(line => line.trim() === clean);
+export function hasSentence(message: string, sentence: SentenceForms): boolean {
+  const forms = sentenceForms(sentence);
+  return message.split("\n").some(line => forms.includes(line.trim()));
 }

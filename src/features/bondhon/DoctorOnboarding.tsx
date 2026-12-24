@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLanguage } from "@/i18n/use-language";
 import {
   canApply, doctorFieldLimits, doctorStatusCopy, emptyDoctorApplication,
@@ -61,7 +61,14 @@ export function DoctorOnboarding() {
   const [queueFilter, setQueueFilter] = useState<DoctorQueueFilter>("pending");
   const [queueError, setQueueError] = useState("");
   const [reasons, setReasons] = useState<Record<string, string>>({});
-  const [reviewing, setReviewing] = useState("");
+  // Which action is working, so only that button says "Working…".
+  const [reviewing, setReviewing] = useState<{ userId: string; decision: "approve" | "reject" } | null>(null);
+  const [queueCounts, setQueueCounts] = useState<Record<DoctorQueueFilter, number> | null>(null);
+  // Sequence guard: a slow earlier filter response must never overwrite a
+  // newer filter's list (filter race).
+  const queueSeq = useRef(0);
+  const num = useCallback((value: number) =>
+    new Intl.NumberFormat(language === "bn" ? "bn-BD" : "en-GB").format(value), [language]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const response = await fetch("/api/doctor-onboarding",
@@ -84,16 +91,31 @@ export function DoctorOnboarding() {
   }, []);
 
   const loadQueue = useCallback(async (filter: DoctorQueueFilter) => {
+    const seq = ++queueSeq.current;
     setQueueError("");
-    const response = await fetch(`/api/doctor-onboarding/queue?status=${filter}`,
-      { credentials: "same-origin", cache: "no-store" });
+    // List for this filter + the full list for filter counts, in parallel.
+    const [response, allResponse] = await Promise.all([
+      fetch(`/api/doctor-onboarding/queue?status=${filter}`,
+        { credentials: "same-origin", cache: "no-store" }),
+      fetch(`/api/doctor-onboarding/queue?status=all`,
+        { credentials: "same-origin", cache: "no-store" }),
+    ]);
     const body = await readJson(response);
+    if (seq !== queueSeq.current) return; // a newer filter already won
     if (!response.ok) {
       setQueue(null);
       setQueueError(errorCode(body) === "admin_not_registered" ? "admin_not_registered" : "error");
       return;
     }
     setQueue((body.data as { items: Application[] }).items);
+    if (allResponse.ok) {
+      const all = (await readJson(allResponse)).data as { items: Application[] } | undefined;
+      if (seq === queueSeq.current && all?.items) {
+        const count = (status: string) => all.items.filter(item => item.status === status).length;
+        setQueueCounts({ pending: count("pending"), approved: count("approved"),
+          rejected: count("rejected") + count("revoked"), all: all.items.length });
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -116,6 +138,9 @@ export function DoctorOnboarding() {
           : code === "too_long" ? t("This is too long. Shorten it.", "এটি অনেক লম্বা। ছোট করুন।")
             : t("Check this value and try again.", "এই মানটি দেখে আবার চেষ্টা করুন।")])));
       setMessage(t("Some fields need attention before sending.", "পাঠানোর আগে কিছু ঘর ঠিক করা দরকার।"));
+      const first = fieldOrder.find(({ key }) => parsed.errors[key]);
+      if (first) requestAnimationFrame(() =>
+        document.getElementById(`${uid}-${first.key}`)?.focus());
       return;
     }
     setBusy(true); setMessage(""); setFieldErrors({});
@@ -146,9 +171,13 @@ export function DoctorOnboarding() {
     if (decision === "reject" && reason.length < 3) {
       setQueueError(t("Write the reason for rejection first; the applicant will read it.",
         "আগে প্রত্যাখ্যানের কারণ লিখুন; আবেদনকারী তা পড়বেন।"));
+      document.getElementById(`${uid}-reason-${item.userId}`)?.focus();
       return;
     }
-    setReviewing(item.userId); setQueueError("");
+    if (decision === "approve" && !window.confirm(t(
+      `Approve ${item.fullName || item.displayName || "this applicant"} as a doctor? Mothers will be able to choose them in Bondhon straight away. There is no revoke or re-review button in this panel yet.`,
+      `${item.fullName || item.displayName || "এই আবেদনকারী"}কে ডাক্তার হিসেবে অনুমোদন করবেন? মায়েরা সঙ্গে সঙ্গে বন্ধনে তাঁকে বেছে নিতে পারবেন। এই প্যানেলে এখনো অনুমোদন সরানো বা আবার যাচাইয়ের বোতাম নেই।`))) return;
+    setReviewing({ userId: item.userId, decision }); setQueueError("");
     try {
       const response = await fetch("/api/doctor-onboarding/review", {
         method: "POST", credentials: "same-origin",
@@ -167,13 +196,15 @@ export function DoctorOnboarding() {
     } catch {
       setQueueError(t("That decision could not be confirmed. Reload the queue before trying again.",
         "সেই সিদ্ধান্ত নিশ্চিত করা যায়নি। আবার চেষ্টার আগে তালিকাটি নতুন করে খুলুন।"));
-    } finally { setReviewing(""); }
+    } finally { setReviewing(null); }
   }
 
   if (state === "loading") return (
     <section className={styles.panel} aria-busy="true">
-      <h2>{t("Join as a doctor", "ডাক্তার হিসেবে যোগ দিন")}</h2>
-      <p role="status" className={styles.meta}>{t("Loading…", "লোড হচ্ছে…")}</p>
+      {/* Neutral until role/application state is known: never flash
+          "Join as a doctor" at someone already approved/pending. */}
+      <h2>{t("Doctor application", "ডাক্তার আবেদন")}</h2>
+      <p role="status" className={styles.meta}>{t("Checking your application status…", "আপনার আবেদনের অবস্থা যাচাই হচ্ছে…")}</p>
     </section>
   );
   if (state === "signin") return (
@@ -218,12 +249,15 @@ export function DoctorOnboarding() {
           "এই অ্যাকাউন্টে ইতিমধ্যে স্বাস্থ্যকর্মীর আবেদন আছে। নিচে আবেদন করলে যাচাইয়ের জন্য ডাক্তার আবেদন যোগ হবে।")}</p>}
       </div>
       {message && <p role="status" className={styles.notice}>{message}</p>}
-      {status === "approved" && (
+      {status === "approved" && (<>
+        <p className={styles.meta}>{t(
+          "Mothers choosing a doctor in Bondhon see your name only — your qualification is not shown to them yet, because the recipient list carries no qualification field. Approved details cannot be updated or withdrawn from this page yet; contact the PROHOR team to correct your details or stop receiving requests.",
+          "বন্ধনে ডাক্তার বাছার সময় মায়েরা শুধু আপনার নাম দেখেন — আপনার যোগ্যতা এখনো তাঁদের দেখানো হয় না, কারণ প্রাপক তালিকায় যোগ্যতার কোনো ক্ষেত্র নেই। অনুমোদিত তথ্য এই পাতা থেকে এখনো হালনাগাদ বা প্রত্যাহার করা যায় না; তথ্য ঠিক করতে বা অনুরোধ পাওয়া বন্ধ করতে প্রহর টিমের সঙ্গে যোগাযোগ করুন।")}</p>
         <div className={styles.actions}>
           <Link className="pro-btn pro-btn-primary" href="/provider">{t("Open provider workspace", "সেবাদাতা কর্মক্ষেত্র খুলুন")}</Link>
           <Link className="pro-btn pro-btn-secondary" href="/provider/bondhon">{t("Open Bondhon queue", "বন্ধন তালিকা খুলুন")}</Link>
         </div>
-      )}
+      </>)}
 
       {canApply(status) && (
         <form className={styles.values} onSubmit={submit} noValidate>
@@ -236,20 +270,23 @@ export function DoctorOnboarding() {
                 ? <textarea id={`${uid}-${key}`} className="pro-input" rows={rows}
                     maxLength={doctorFieldLimits[key].max} value={form[key]}
                     aria-invalid={Boolean(fieldErrors[key])}
-                    aria-describedby={fieldErrors[key] ? `${uid}-${key}-error` : undefined}
-                    onChange={event => setForm(previous => ({ ...previous, [key]: event.target.value }))} />
+                    aria-describedby={[hintEn ? `${uid}-${key}-hint` : "", fieldErrors[key] ? `${uid}-${key}-error` : "", `${uid}-${key}-count`].filter(Boolean).join(" ")}
+                    onChange={event => { setFieldErrors(previous => ({ ...previous, [key]: undefined })); setForm(previous => ({ ...previous, [key]: event.target.value })); }} />
                 : <input id={`${uid}-${key}`} className="pro-input" autoComplete={autoComplete}
                     maxLength={doctorFieldLimits[key].max} value={form[key]}
                     aria-invalid={Boolean(fieldErrors[key])}
-                    aria-describedby={fieldErrors[key] ? `${uid}-${key}-error` : undefined}
-                    onChange={event => setForm(previous => ({ ...previous, [key]: event.target.value }))} />}
-              {(hintEn || hintBn) && <span className={styles.meta}>{t(hintEn ?? "", hintBn ?? "")}</span>}
+                    aria-describedby={[hintEn ? `${uid}-${key}-hint` : "", fieldErrors[key] ? `${uid}-${key}-error` : "", `${uid}-${key}-count`].filter(Boolean).join(" ")}
+                    onChange={event => { setFieldErrors(previous => ({ ...previous, [key]: undefined })); setForm(previous => ({ ...previous, [key]: event.target.value })); }} />}
+              {(hintEn || hintBn) && <span id={`${uid}-${key}-hint`} className={styles.meta}>{t(hintEn ?? "", hintBn ?? "")}</span>}
+              <span id={`${uid}-${key}-count`} className={styles.meta}>{t(
+                `${num(form[key].length)} of ${num(doctorFieldLimits[key].max)} characters`,
+                `${num(doctorFieldLimits[key].max)} অক্ষরের মধ্যে ${num(form[key].length)}টি`)}</span>
               {fieldErrors[key] && <span id={`${uid}-${key}-error`} role="alert" className={styles.error}>{fieldErrors[key]}</span>}
             </div>
           ))}
           <p className={styles.meta}>{t(
-            "Your registration number and phone are shown only to the PROHOR review team, never to mothers. Mothers see your name only after approval.",
-            "আপনার নিবন্ধন নম্বর ও ফোন শুধু প্রহর যাচাই টিম দেখবে, মায়েরা কখনো নয়। অনুমোদনের পর মায়েরা শুধু আপনার নাম দেখবেন।")}</p>
+            "Your registration number and phone are shown only to the PROHOR review team, never to mothers. After approval mothers see your name only — your qualification is not shown to them yet.",
+            "আপনার নিবন্ধন নম্বর ও ফোন শুধু প্রহর যাচাই টিম দেখবে, মায়েরা কখনো নয়। অনুমোদনের পর মায়েরা শুধু আপনার নাম দেখবেন — আপনার যোগ্যতা এখনো তাঁদের দেখানো হয় না।")}</p>
           <div className={styles.actions}>
             <button type="submit" className="pro-btn pro-btn-primary" disabled={busy}>
               {busy ? t("Sending…", "পাঠানো হচ্ছে…")
@@ -267,7 +304,7 @@ export function DoctorOnboarding() {
           {!isAdmin && (
             <p role="alert" className={styles.error}>{t(
               "Your email is in ADMIN_EMAILS, but this account is not registered in prohor_admins yet, so the queue stays locked. Run the one insert shown at the top of migration 20261224100000, then reload this page.",
-              "আপনার ইমেল ADMIN_EMAILS-এ আছে, কিন্তু এই অ্যাকাউন্ট এখনো prohor_admins-এ নিবন্ধিত নয়, তাই তালিকা বন্ধ আছে। মাইগ্রেশন 20261224100000-এর শুরুতে দেওয়া একটি insert চালিয়ে পাতাটি নতুন করে খুলুন।")}</p>
+              "আপনার ইমেল ADMIN_EMAILS-এ আছে, কিন্তু এই অ্যাকাউন্ট এখনো prohor_admins-এ নিবন্ধিত নয়, তাই তালিকা বন্ধ আছে। মাইগ্রেশন ২০২৬১২২৪১০০০০০-এর শুরুতে দেওয়া একটি insert চালিয়ে পাতাটি নতুন করে খুলুন।")}</p>
           )}
           {isAdmin && (<>
             <div className={styles.actions} role="group" aria-label={t("Queue filter", "তালিকার ছাঁকনি")}>
@@ -277,6 +314,7 @@ export function DoctorOnboarding() {
                   {filter === "pending" ? t("Waiting", "অপেক্ষমাণ")
                     : filter === "approved" ? t("Approved", "অনুমোদিত")
                       : filter === "rejected" ? t("Rejected", "প্রত্যাখ্যাত") : t("All", "সব")}
+                  {queueCounts ? ` (${num(queueCounts[filter])}${queueCounts.all >= 50 ? "+" : ""})` : ""}
                 </button>
               ))}
             </div>
@@ -306,6 +344,13 @@ export function DoctorOnboarding() {
                       <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
                     ))}
                   </dl>
+                  {item.status !== "pending" && (
+                    <p className={styles.meta}>{item.status === "approved"
+                      ? t("No revoke or re-review button exists here yet — approval cannot be undone from this panel. Escalate to the PROHOR owner if access must be removed.",
+                          "এখানে এখনো অনুমোদন সরানো বা আবার যাচাইয়ের বোতাম নেই — এই প্যানেল থেকে অনুমোদন ফেরানো যায় না। প্রবেশাধিকার সরাতে হলে প্রহরের মালিকের কাছে জানান।")
+                      : t("No re-review button exists here yet — the applicant can correct their details and apply again, which returns them to Waiting.",
+                          "এখানে এখনো আবার যাচাইয়ের বোতাম নেই — আবেদনকারী তথ্য ঠিক করে আবার আবেদন করতে পারেন, তাতে তিনি আবার ‘অপেক্ষমাণ’ তালিকায় আসবেন।")}</p>
+                  )}
                   {item.status === "pending" && item.userId && (
                     <div className={styles.values}>
                       <div className={styles.field}>
@@ -314,16 +359,20 @@ export function DoctorOnboarding() {
                         </label>
                         <textarea id={`${uid}-reason-${item.userId}`} className="pro-input" rows={2} maxLength={500}
                           value={reasons[item.userId] ?? ""}
-                          onChange={event => setReasons(previous => ({ ...previous, [item.userId!]: event.target.value }))} />
+                          aria-describedby={`${uid}-reason-${item.userId}-count`}
+                          onChange={event => { setQueueError(""); setReasons(previous => ({ ...previous, [item.userId!]: event.target.value })); }} />
+                        <span id={`${uid}-reason-${item.userId}-count`} className={styles.meta}>{t(
+                          `${num((reasons[item.userId] ?? "").length)} of ${num(500)} characters`,
+                          `${num(500)} অক্ষরের মধ্যে ${num((reasons[item.userId] ?? "").length)}টি`)}</span>
                       </div>
                       <div className={styles.actions}>
                         <button type="button" className="pro-btn pro-btn-primary" disabled={Boolean(reviewing)}
                           onClick={() => void review(item, "approve")}>
-                          {reviewing === item.userId ? t("Working…", "কাজ চলছে…") : t("Approve as doctor", "ডাক্তার হিসেবে অনুমোদন করুন")}
+                          {reviewing?.userId === item.userId && reviewing.decision === "approve" ? t("Working…", "কাজ চলছে…") : t("Approve as doctor", "ডাক্তার হিসেবে অনুমোদন করুন")}
                         </button>
                         <button type="button" className="pro-btn pro-btn-secondary" disabled={Boolean(reviewing)}
                           onClick={() => void review(item, "reject")}>
-                          {t("Reject with reason", "কারণসহ প্রত্যাখ্যান করুন")}
+                          {reviewing?.userId === item.userId && reviewing.decision === "reject" ? t("Working…", "কাজ চলছে…") : t("Reject with reason", "কারণসহ প্রত্যাখ্যান করুন")}
                         </button>
                       </div>
                     </div>

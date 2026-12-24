@@ -52,7 +52,7 @@ export function SupportersPanel({ account, connections, act, busy }: {
     const name = isMother ? c.supporterName || t({ en: "Supporter", bn: "সহায়ক" }) : c.motherName || t({ en: "Mother", bn: "মা" });
     return (
       <li key={c.id} className="acct-person" data-ended={c.status === "revoked" || c.status === "expired" || undefined}>
-        <span className="acct-person-avatar acct-person-initial" aria-hidden="true">{name.trim().charAt(0).toUpperCase() || "•"}</span>
+        <span className="acct-person-avatar acct-person-initial" aria-hidden="true">{[...name.trim()][0]?.toUpperCase() || "•"}</span>
         <div className="acct-person-body">
           <p className="acct-person-name">{name}</p>
           <div className="acct-person-meta">{statusPill(c.status)}
@@ -100,7 +100,7 @@ export function SupportersPanel({ account, connections, act, busy }: {
         {invitation && <InvitationCode code={invitation} onDone={() => { setInvitation(""); requestAnimationFrame(() => openButton.current?.focus()); }} />}
 
         {isMother && inviting && (
-          <InviteForm act={act} busy={busy}
+          <InviteForm act={act} busy={busy} existingIds={live.map((c) => c.supporterId)}
             onCancel={() => { setInviting(false); requestAnimationFrame(() => openButton.current?.focus()); }}
             onCreated={(code) => { setInviting(false); setInvitation(code); }}
             onError={(code) => announce(false, code)} />
@@ -156,17 +156,20 @@ export function SupportersPanel({ account, connections, act, busy }: {
   );
 }
 
-function InviteForm({ act, busy, onCancel, onCreated, onError }: {
-  act: Act; busy: boolean; onCancel: () => void; onCreated: (code: string) => void; onError: (code: string) => void;
+function InviteForm({ act, busy, existingIds, onCancel, onCreated, onError }: {
+  act: Act; busy: boolean; existingIds: string[]; onCancel: () => void; onCreated: (code: string) => void; onError: (code: string) => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const step = (n: number) => new Intl.NumberFormat(language === "bn" ? "bn-BD" : "en-GB").format(n);
   const [supporterId, setSupporterId] = useState("");
   const [areas, setAreas] = useState<SupporterScope[]>([]);
   const [days, setDays] = useState(30);
   const [reviewed, setReviewed] = useState(false);
   const [touched, setTouched] = useState(false);
   const idValid = uuid.test(supporterId);
-  const toggle = (id: SupporterScope) => setAreas((prev) => (prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]));
+  // Any change after ticking "I checked" un-ticks it: the confirmation must
+  // always describe the exact person/areas/duration being sent.
+  const toggle = (id: SupporterScope) => { setReviewed(false); setAreas((prev) => (prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id])); };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -176,6 +179,7 @@ function InviteForm({ act, busy, onCancel, onCreated, onError }: {
       requestAnimationFrame(() => form.querySelector<HTMLElement>(!idValid ? "#supporter-id" : !areas.length ? ".acct-area input" : "[aria-invalid='true']")?.focus());
       return;
     }
+    if (existingIds.includes(supporterId)) { onError("duplicate-connection"); return; }
     const result = await act({ action: "invite", supporterId, scopes: areas,
       expiresAt: new Date(Date.now() + days * 86_400_000).toISOString(), reviewConfirmed: true });
     const code = result.ok && typeof result.data.invitation === "object" && result.data.invitation
@@ -192,16 +196,17 @@ function InviteForm({ act, busy, onCancel, onCreated, onError }: {
       </div>
 
       <div className="acct-step">
-        <label htmlFor="supporter-id" className="acct-step-title"><span className="acct-num" aria-hidden="true">১</span>{t({ en: "Their PROHOR account ID", bn: "তাঁর প্রহর অ্যাকাউন্ট আইডি" })}</label>
+        <label htmlFor="supporter-id" className="acct-step-title"><span className="acct-num" aria-hidden="true">{step(1)}</span>{t({ en: "Their PROHOR account ID", bn: "তাঁর প্রহর অ্যাকাউন্ট আইডি" })}</label>
         <p id="supporter-id-hint" className="acct-hint">{t({ en: "Your supporter makes a free PROHOR account as a supporter, then copies the ID from Account → Mothers you support and sends it to you.", bn: "সহায়ক প্রহরে ‘সহায়ক’ হিসেবে বিনামূল্যে অ্যাকাউন্ট খুলবেন, তারপর ‘অ্যাকাউন্ট → যে মায়েদের সহায়তা করছেন’ থেকে আইডি কপি করে আপনাকে পাঠাবেন।" })}</p>
         <input id="supporter-id" className="acct-input acct-code" required autoComplete="off" spellCheck={false} maxLength={36} lang="en" dir="ltr"
           placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" value={supporterId} aria-describedby="supporter-id-hint supporter-id-error"
-          aria-invalid={touched && !idValid} onChange={(e) => setSupporterId(e.target.value.trim())} />
+          aria-invalid={touched && !idValid} onChange={(e) => { setReviewed(false); setSupporterId(e.target.value.trim()); }} />
+        {idValid && existingIds.includes(supporterId) && <p role="alert" className="acct-field-error">{t({ en: "This person is already connected or invited. Stop the existing connection below first if you want to replace it.", bn: "এই ব্যক্তি ইতিমধ্যে যুক্ত আছেন বা আমন্ত্রিত। বদলাতে চাইলে আগে নিচের বিদ্যমান সংযোগটি বন্ধ করুন।" })}</p>}
         {touched && !idValid && <p id="supporter-id-error" className="acct-field-error">{t({ en: "Paste the full ID: 36 characters with dashes.", bn: "পুরো আইডি দিন: ড্যাশসহ ৩৬ অক্ষর।" })}</p>}
       </div>
 
       <fieldset className="acct-step" aria-describedby={touched && !areas.length ? "areas-error" : undefined}>
-        <legend className="acct-step-title"><span className="acct-num" aria-hidden="true">২</span>{t({ en: "What can they help you with?", bn: "তিনি কোন কোন কাজে সহায়তা করতে পারেন?" })}</legend>
+        <legend className="acct-step-title"><span className="acct-num" aria-hidden="true">{step(2)}</span>{t({ en: "What can they help you with?", bn: "তিনি কোন কোন কাজে সহায়তা করতে পারেন?" })}</legend>
         <p className="acct-hint">{t({ en: "Choose as many as you like. You can change this later by adding them again.", bn: "যতগুলো দরকার বেছে নিন। পরে আবার যোগ করে বদলাতে পারবেন।" })}</p>
         {helpAreaGroups.map((group) => (
           <div key={group.title.en} className="acct-area-group">
@@ -226,10 +231,10 @@ function InviteForm({ act, busy, onCancel, onCreated, onError }: {
       </fieldset>
 
       <fieldset className="acct-step">
-        <legend className="acct-step-title"><span className="acct-num" aria-hidden="true">৩</span>{t({ en: "For how long?", bn: "কতদিনের জন্য?" })}</legend>
+        <legend className="acct-step-title"><span className="acct-num" aria-hidden="true">{step(3)}</span>{t({ en: "For how long?", bn: "কতদিনের জন্য?" })}</legend>
         <div className="acct-seg">
           {[7, 14, 30].map((n) => (
-            <label key={n}><input type="radio" name="expiry-days" checked={days === n} onChange={() => setDays(n)} />
+            <label key={n}><input type="radio" name="expiry-days" checked={days === n} onChange={() => { setReviewed(false); setDays(n); }} />
               {t({ en: `${n} days`, bn: `${new Intl.NumberFormat("bn-BD").format(n)} দিন` })}</label>
           ))}
         </div>
@@ -237,7 +242,7 @@ function InviteForm({ act, busy, onCancel, onCreated, onError }: {
       </fieldset>
 
       <div className="acct-step">
-        <span className="acct-step-title"><span className="acct-num" aria-hidden="true">৪</span>{t({ en: "Check and create", bn: "দেখে নিয়ে তৈরি করুন" })}</span>
+        <span className="acct-step-title"><span className="acct-num" aria-hidden="true">{step(4)}</span>{t({ en: "Check and create", bn: "দেখে নিয়ে তৈরি করুন" })}</span>
         <label className="acct-tile">
           <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} aria-invalid={touched && !reviewed} />
           <span className="acct-tile-box" aria-hidden="true"><Check size={16} /></span>
@@ -257,7 +262,17 @@ function InviteForm({ act, busy, onCancel, onCreated, onError }: {
 function InvitationCode({ code, onDone }: { code: string; onDone: () => void }) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const done = () => {
+    // The code is shown only now and cannot be shown again; leaving
+    // without sending it loses this invitation.
+    if (!copied && !window.confirm(t({
+      en: "This code is shown only now and cannot be shown again. If you have not sent it to your supporter, it will be lost and you will need to cancel and invite again. Leave anyway?",
+      bn: "এই কোড শুধু এখনই দেখানো হচ্ছে, আবার দেখানো যাবে না। সহায়ককে না পাঠিয়ে থাকলে এটি হারিয়ে যাবে এবং বাতিল করে আবার আমন্ত্রণ জানাতে হবে। তবুও যাবেন?",
+    }))) return;
+    onDone();
+  };
   useEffect(() => { heading.current?.focus(); }, []);
   return (
     <div className="acct-invite-code" role="region" aria-labelledby="acct-code-title">
@@ -265,25 +280,29 @@ function InvitationCode({ code, onDone }: { code: string; onDone: () => void }) 
       <p className="acct-hint">{t({ en: "Send this code privately to your supporter (for example by SMS or WhatsApp). It is shown only now and works once.", bn: "কোডটি গোপনে আপনার সহায়ককে পাঠান (যেমন এসএমএস বা হোয়াটসঅ্যাপে)। এটি শুধু এখনই দেখানো হচ্ছে এবং একবারই কাজ করবে।" })}</p>
       <textarea className="acct-input acct-code" readOnly rows={2} value={code} aria-label={t({ en: "Invitation code", bn: "আমন্ত্রণ কোড" })} onFocus={(e) => e.currentTarget.select()} />
       <div className="acct-actions">
-        <button type="button" className="acct-btn acct-btn-primary" onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true), () => undefined)}>
+        <button type="button" className="acct-btn acct-btn-primary" onClick={() => void navigator.clipboard.writeText(code).then(() => { setCopied(true); setCopyFailed(false); }, () => { setCopied(false); setCopyFailed(true); })}>
           {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}{copied ? t({ en: "Copied", bn: "কপি হয়েছে" }) : t({ en: "Copy code", bn: "কোড কপি করুন" })}
         </button>
-        <button type="button" className="acct-btn" onClick={onDone}>{t({ en: "Done", bn: "হয়ে গেছে" })}</button>
+        <button type="button" className="acct-btn" onClick={done}>{t({ en: "Done", bn: "হয়ে গেছে" })}</button>
       </div>
-      <p className="acct-hint" role="status">{copied ? t({ en: "Code copied.", bn: "কোড কপি হয়েছে।" }) : ""}</p>
+      <p className="acct-hint" role={copyFailed ? "alert" : "status"}>{copyFailed
+        ? t({ en: "Copy did not work here. Press and hold the code above, copy it yourself, and send it to your supporter before pressing Done.", bn: "এখানে কপি হলো না। উপরের কোডটি চেপে ধরে নিজে কপি করুন এবং ‘হয়ে গেছে’ চাপার আগে সহায়ককে পাঠান।" })
+        : copied ? t({ en: "Code copied. Send it to your supporter now — it cannot be shown again.", bn: "কোড কপি হয়েছে। এখনই সহায়ককে পাঠান — এটি আবার দেখানো যাবে না।" }) : ""}</p>
     </div>
   );
 }
 
 function AcceptForm({ account, act, busy, onResult }: { account: AccountAccess; act: Act; busy: boolean; onResult: (ok: boolean, code: string) => void }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const step = (n: number) => new Intl.NumberFormat(language === "bn" ? "bn-BD" : "en-GB").format(n);
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [showId, setShowId] = useState(false);
   return (
     <div className="acct-wizard">
       <div className="acct-step">
-        <span className="acct-step-title"><span className="acct-num" aria-hidden="true">১</span>{t({ en: "Give the mother your account ID", bn: "মাকে আপনার অ্যাকাউন্ট আইডি দিন" })}</span>
+        <span className="acct-step-title"><span className="acct-num" aria-hidden="true">{step(1)}</span>{t({ en: "Give the mother your account ID", bn: "মাকে আপনার অ্যাকাউন্ট আইডি দিন" })}</span>
         <div className="acct-id-row">
           {showId
             ? <code lang="en" dir="ltr">{account.userId}</code>
@@ -291,10 +310,12 @@ function AcceptForm({ account, act, busy, onResult }: { account: AccountAccess; 
           <button type="button" className="acct-btn acct-btn-sm" aria-expanded={showId} onClick={() => setShowId(!showId)}>
             {showId ? t({ en: "Hide ID", bn: "আইডি লুকান" }) : t({ en: "Show ID", bn: "আইডি দেখান" })}
           </button>
-          <button type="button" className="acct-btn acct-btn-sm" onClick={() => void navigator.clipboard.writeText(account.userId).then(() => setCopied(true), () => undefined)}>
+          <button type="button" className="acct-btn acct-btn-sm" onClick={() => void navigator.clipboard.writeText(account.userId).then(() => { setCopied(true); setCopyFailed(false); }, () => { setCopied(false); setCopyFailed(true); setShowId(true); })}>
             {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}{copied ? t({ en: "Copied", bn: "কপি হয়েছে" }) : t({ en: "Copy ID", bn: "আইডি কপি করুন" })}
           </button>
         </div>
+        {copyFailed && <p role="alert" className="acct-field-error">{t({ en: "Copy did not work here. Your ID is shown above — select it and copy it yourself, then send it to the mother.", bn: "এখানে কপি হলো না। আপনার আইডি উপরে দেখানো হয়েছে — বেছে নিজে কপি করে মাকে পাঠান।" })}</p>}
+        {copied && !copyFailed && <p role="status" className="acct-hint">{t({ en: "ID copied.", bn: "আইডি কপি হয়েছে।" })}</p>}
       </div>
       <form className="acct-step" onSubmit={async (e) => {
         e.preventDefault();
@@ -302,7 +323,7 @@ function AcceptForm({ account, act, busy, onResult }: { account: AccountAccess; 
         onResult(result.ok, result.ok ? "saved" : result.code);
         if (result.ok) setCode("");
       }}>
-        <label htmlFor="accept-code" className="acct-step-title"><span className="acct-num" aria-hidden="true">২</span>{t({ en: "Enter the invitation code she sends you", bn: "তিনি যে আমন্ত্রণ কোড পাঠাবেন, সেটি লিখুন" })}</label>
+        <label htmlFor="accept-code" className="acct-step-title"><span className="acct-num" aria-hidden="true">{step(2)}</span>{t({ en: "Enter the invitation code she sends you", bn: "তিনি যে আমন্ত্রণ কোড পাঠাবেন, সেটি লিখুন" })}</label>
         <textarea id="accept-code" className="acct-input acct-code" required maxLength={64} rows={2} lang="en" dir="ltr" spellCheck={false} value={code} aria-describedby="accept-code-hint" onChange={(e) => setCode(e.target.value.trim())} />
         <p id="accept-code-hint" className="acct-hint" role="status">
           {code.length === 64

@@ -1,5 +1,10 @@
-// Bondhon final edition V2: role presets. A role is a named, fixed template that only PREFILLS a
-// scoped grant; the signed-in "before you share" step still confirms it. No model touches this.
+// Bondhon family role preview. IMPORTANT: these roles are an idea/preview
+// only — they are NOT implemented sharing grants. Connecting a supporter
+// today happens in Account → Supporters (account ID + one-time invitation
+// code, help areas, 7/14/30 days she chooses) and opens no records; sharing
+// specific record fields with a provider happens separately in Bondhon.
+// The copy below must never promise role-based sharing, replies, or
+// durations that the product does not implement. No model touches this.
 type Words = { en: string; bn: string };
 export const roleIds = ["driver", "blood_donor", "night_helper", "health_worker"] as const;
 export type RoleId = (typeof roleIds)[number];
@@ -39,7 +44,7 @@ export function describeRole(id: RoleId, lang: "bn" | "en") {
     sees: sees.length ? sees : [lang === "bn" ? "শুরুতে কিছুই না। আপনি নিজে নির্দিষ্ট তথ্য বাছবেন।" : "Nothing at first. You choose exact rows yourself."],
     never: neverShared.map(w),
     summary: lang === "bn"
-      ? `${w(role.name)} দেখবেন: ${sees.length ? join(sees) : "আপনি যা বাছবেন শুধু তা"}। ${role.canReply ? "উত্তর দিতে পারবেন।" : "উত্তর দিতে পারবেন না।"} ${role.defaultDays} দিন পর নিজে থেকে বন্ধ হবে, তার আগেই আপনি বন্ধ করতে পারেন।`
-      : `The ${w(role.name).toLowerCase()} sees: ${sees.length ? join(sees) : "only what you choose"}. ${role.canReply ? "They can reply." : "They cannot reply."} Access ends by itself after ${role.defaultDays} days, and you can end it sooner.`,
+      ? `এটি শুধু একটি ধারণা — প্রহর এই দায়িত্ব অনুযায়ী কিছু শেয়ার করে না। চাইলে ${w(role.name)}কে নিজে জানাতে পারেন: ${sees.length ? join(sees) : "আপনি যা বাছবেন শুধু তা"}। এই আগাম দেখা থেকে তিনি উত্তর দিতে পারবেন না, আর কোনো মেয়াদও চালু হয় না।`
+      : `This is only an idea — PROHOR does not share anything by this role. If you wish, you can tell the ${w(role.name).toLowerCase()} yourself: ${sees.length ? join(sees) : "only what you choose"}. They cannot reply through this preview, and no access period starts.`,
   };
 }
